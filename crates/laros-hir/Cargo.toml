@@ -1,0 +1,20 @@
+[package]
+name = "laros-hir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Position-free HIR (ItemTree, Body, FileExports, FileScope, BodyResolution, StyleCss) for Laros."
+
+[dependencies]
+laros-base.workspace = true
+laros-diagnostics.workspace = true
+laros-syntax.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+laros-test-support.workspace = true
+
+[lints]
+workspace = true

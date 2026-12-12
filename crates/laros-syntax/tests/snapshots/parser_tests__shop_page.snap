@@ -1,0 +1,234 @@
+---
+source: crates/laros-syntax/tests/parser_tests.rs
+expression: snap
+---
+=== SOURCE (376 bytes, trailing-lf) ===
+<!-- routes/shop/page.lr -->
+import { listProducts, Product } from "./products.server"
+
+page Shop() {
+  Async<List<Product>> products = listProducts()
+  <h1>Shop</h1>
+  match (products) {
+    Pending    => <p>Loading products…</p>
+    Failed(e)  => raise e
+    Done(list) => <ul>
+      @for (Product p of list; key p.id) {
+        <li>@{p.name}</li>
+      }
+    </ul>
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..376
+  COMMENT@0..28 "<!-- routes/shop/page.lr -->"
+  NEWLINE@28..29 "\n"
+  IMPORT_DECL@29..86
+    KW_IMPORT@29..35 "import"
+    WHITESPACE@35..36 " "
+    IMPORT_LIST@36..61
+      L_BRACE@36..37 "{"
+      WHITESPACE@37..38 " "
+      IMPORT_SPEC@38..50
+        NAME_DEF@38..50
+          NAME@38..50 "listProducts"
+      COMMA@50..51 ","
+      WHITESPACE@51..52 " "
+      IMPORT_SPEC@52..59
+        NAME_DEF@52..59
+          NAME@52..59 "Product"
+      WHITESPACE@59..60 " "
+      R_BRACE@60..61 "}"
+    WHITESPACE@61..62 " "
+    NAME@62..66 "from"
+    WHITESPACE@66..67 " "
+    STRING_EXPR@67..86
+      STRING_OPEN@67..68 "\""
+      STRING_TEXT@68..85 "./products.server"
+      STRING_CLOSE@85..86 "\""
+  NEWLINE@86..87 "\n"
+  NEWLINE@87..88 "\n"
+  PAGE_DECL@88..375
+    NAME@88..92 "page"
+    WHITESPACE@92..93 " "
+    NAME_DEF@93..97
+      NAME@93..97 "Shop"
+    PARAM_LIST@97..99
+      L_PAREN@97..98 "("
+      R_PAREN@98..99 ")"
+    WHITESPACE@99..100 " "
+    BLOCK@100..375
+      L_BRACE@100..101 "{"
+      NEWLINE@101..102 "\n"
+      WHITESPACE@102..104 "  "
+      VALUE_DECL@104..150
+        NAME_TYPE@104..124
+          NAME@104..109 "Async"
+          TYPE_ARG_LIST@109..124
+            LT@109..110 "<"
+            NAME_TYPE@110..123
+              NAME@110..114 "List"
+              TYPE_ARG_LIST@114..123
+                LT@114..115 "<"
+                NAME_TYPE@115..122
+                  NAME@115..122 "Product"
+                GT@122..123 ">"
+            GT@123..124 ">"
+        WHITESPACE@124..125 " "
+        NAME_DEF@125..133
+          NAME@125..133 "products"
+        WHITESPACE@133..134 " "
+        EQ@134..135 "="
+        WHITESPACE@135..136 " "
+        CALL_EXPR@136..150
+          PATH_EXPR@136..148
+            NAME@136..148 "listProducts"
+          ARG_LIST@148..150
+            L_PAREN@148..149 "("
+            R_PAREN@149..150 ")"
+      NEWLINE@150..151 "\n"
+      WHITESPACE@151..153 "  "
+      EXPR_STMT@153..166
+        ELEMENT@153..166
+          START_TAG@153..157
+            LT@153..154 "<"
+            TAG_NAME@154..156 "h1"
+            GT@156..157 ">"
+          CONTENT@157..161
+            MARKUP_TEXT@157..161 "Shop"
+          END_TAG@161..166
+            LT_SLASH@161..163 "</"
+            TAG_NAME@163..165 "h1"
+            GT@165..166 ">"
+      NEWLINE@166..167 "\n"
+      WHITESPACE@167..169 "  "
+      EXPR_STMT@169..373
+        MATCH_EXPR@169..373
+          KW_MATCH@169..174 "match"
+          WHITESPACE@174..175 " "
+          L_PAREN@175..176 "("
+          PATH_EXPR@176..184
+            NAME@176..184 "products"
+          R_PAREN@184..185 ")"
+          WHITESPACE@185..186 " "
+          L_BRACE@186..187 "{"
+          NEWLINE@187..188 "\n"
+          WHITESPACE@188..192 "    "
+          MATCH_ARM@192..232
+            CASE_PAT@192..199
+              NAME@192..199 "Pending"
+            WHITESPACE@199..203 "    "
+            FAT_ARROW@203..205 "=>"
+            WHITESPACE@205..206 " "
+            ELEMENT@206..232
+              START_TAG@206..209
+                LT@206..207 "<"
+                TAG_NAME@207..208 "p"
+                GT@208..209 ">"
+              CONTENT@209..228
+                MARKUP_TEXT@209..228 "Loading products…"
+              END_TAG@228..232
+                LT_SLASH@228..230 "</"
+                TAG_NAME@230..231 "p"
+                GT@231..232 ">"
+          NEWLINE@232..233 "\n"
+          WHITESPACE@233..237 "    "
+          MATCH_ARM@237..258
+            CASE_PAT@237..246
+              NAME@237..243 "Failed"
+              L_PAREN@243..244 "("
+              BIND_PAT@244..245
+                NAME@244..245 "e"
+              R_PAREN@245..246 ")"
+            WHITESPACE@246..248 "  "
+            FAT_ARROW@248..250 "=>"
+            WHITESPACE@250..251 " "
+            RAISE_EXPR@251..258
+              KW_RAISE@251..256 "raise"
+              WHITESPACE@256..257 " "
+              PATH_EXPR@257..258
+                NAME@257..258 "e"
+          NEWLINE@258..259 "\n"
+          WHITESPACE@259..263 "    "
+          MATCH_ARM@263..369
+            CASE_PAT@263..273
+              NAME@263..267 "Done"
+              L_PAREN@267..268 "("
+              BIND_PAT@268..272
+                NAME@268..272 "list"
+              R_PAREN@272..273 ")"
+            WHITESPACE@273..274 " "
+            FAT_ARROW@274..276 "=>"
+            WHITESPACE@276..277 " "
+            ELEMENT@277..369
+              START_TAG@277..281
+                LT@277..278 "<"
+                TAG_NAME@278..280 "ul"
+                GT@280..281 ">"
+              CONTENT@281..364
+                MARKUP_TEXT@281..288 "\n      "
+                MARKUP_FOR@288..359
+                  AT_FOR@288..292 "@for"
+                  WHITESPACE@292..293 " "
+                  L_PAREN@293..294 "("
+                  NAME_TYPE@294..301
+                    NAME@294..301 "Product"
+                  WHITESPACE@301..302 " "
+                  NAME_DEF@302..303
+                    NAME@302..303 "p"
+                  WHITESPACE@303..304 " "
+                  NAME@304..306 "of"
+                  WHITESPACE@306..307 " "
+                  PATH_EXPR@307..311
+                    NAME@307..311 "list"
+                  SEMI@311..312 ";"
+                  WHITESPACE@312..313 " "
+                  NAME@313..316 "key"
+                  WHITESPACE@316..317 " "
+                  FIELD_EXPR@317..321
+                    PATH_EXPR@317..318
+                      NAME@317..318 "p"
+                    DOT@318..319 "."
+                    NAME@319..321 "id"
+                  R_PAREN@321..322 ")"
+                  WHITESPACE@322..323 " "
+                  BLOCK@323..359
+                    L_BRACE@323..324 "{"
+                    NEWLINE@324..325 "\n"
+                    WHITESPACE@325..333 "        "
+                    EXPR_STMT@333..351
+                      ELEMENT@333..351
+                        START_TAG@333..337
+                          LT@333..334 "<"
+                          TAG_NAME@334..336 "li"
+                          GT@336..337 ">"
+                        CONTENT@337..346
+                          INSERTION_EXPR@337..346
+                            AT_BRACE@337..339 "@{"
+                            EXPR_STMT@339..345
+                              FIELD_EXPR@339..345
+                                PATH_EXPR@339..340
+                                  NAME@339..340 "p"
+                                DOT@340..341 "."
+                                NAME@341..345 "name"
+                            R_BRACE@345..346 "}"
+                        END_TAG@346..351
+                          LT_SLASH@346..348 "</"
+                          TAG_NAME@348..350 "li"
+                          GT@350..351 ">"
+                    NEWLINE@351..352 "\n"
+                    WHITESPACE@352..358 "      "
+                    R_BRACE@358..359 "}"
+                MARKUP_TEXT@359..364 "\n    "
+              END_TAG@364..369
+                LT_SLASH@364..366 "</"
+                TAG_NAME@366..368 "ul"
+                GT@368..369 ">"
+          NEWLINE@369..370 "\n"
+          WHITESPACE@370..372 "  "
+          R_BRACE@372..373 "}"
+      NEWLINE@373..374 "\n"
+      R_BRACE@374..375 "}"
+  NEWLINE@375..376 "\n"
+=== DIAGNOSTICS ===
+(none)

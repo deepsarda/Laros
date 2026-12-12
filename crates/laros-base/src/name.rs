@@ -12,10 +12,25 @@ use std::sync::Arc;
 pub struct Name(Arc<str>);
 
 impl Name {
+    /// Sentinel text used when syntax recovery omitted a required identifier.
+    pub const MISSING_STR: &'static str = "<missing>";
+
     /// Creates a new [`Name`] from any string slice.
     #[must_use]
     pub fn new(text: &str) -> Self {
         Self(Arc::from(text))
+    }
+
+    /// Returns the sentinel [`Name`] representing a missing identifier after error recovery.
+    #[must_use]
+    pub fn missing() -> Self {
+        Self::new(Self::MISSING_STR)
+    }
+
+    /// Returns `true` if this name is the error-recovery missing sentinel.
+    #[must_use]
+    pub fn is_missing(&self) -> bool {
+        self.as_str() == Self::MISSING_STR
     }
 
     /// Returns the identifier text.

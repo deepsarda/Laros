@@ -1,0 +1,93 @@
+---
+source: crates/laros-hir/tests/hir_tests.rs
+expression: full_dump
+---
+=== BODY ===
+root: block 2
+params: l0(todo: t0) l1(status: t3) l2(mark: t6) l3(retry: t8)
+locals:
+  l0: todo (Param)
+  l1: status (Param)
+  l2: mark (Param)
+  l3: retry (Param)
+blocks:
+  b0 (Value): [s0]
+  b1 (Value): [s1]
+  b2 (Markup): [s3]
+stmts:
+  s0: Expr(Idx(8))
+  s1: Expr(Idx(15))
+  s2: Expr(Idx(19))
+  s3: Markup(Idx(3))
+exprs:
+  e0: Path(Path { segments: [Name("todo")] })
+  e1: Field { base: Idx(0), name: Name("done"), optional: false }
+  e2: Path(Path { segments: [Name("todo")] })
+  e3: Field { base: Idx(2), name: Name("done"), optional: false }
+  e4: Path(Path { segments: [Name("mark")] })
+  e5: Path(Path { segments: [Name("todo")] })
+  e6: Field { base: Idx(5), name: Name("done"), optional: false }
+  e7: Unary { op: Not, operand: Idx(6) }
+  e8: Call { callee: Idx(4), type_args: [], args: [CallArg { name: None, value: Idx(7) }] }
+  e9: Lambda(Idx(0))
+  e10: Path(Path { segments: [Name("todo")] })
+  e11: Field { base: Idx(10), name: Name("title"), optional: false }
+  e12: Path(Path { segments: [Name("status")] })
+  e13: Nothing
+  e14: Path(Path { segments: [Name("retry")] })
+  e15: Call { callee: Idx(14), type_args: [], args: [] }
+  e16: Lambda(Idx(1))
+  e17: Element(Idx(2))
+  e18: Raise(None)
+  e19: Match { value: Idx(12), arms: [MatchArm { pat: Idx(3), body: Expr(Idx(13)) }, MatchArm { pat: Idx(6), body: Expr(Idx(17)) }, MatchArm { pat: Idx(7), body: Expr(Idx(18)) }], role: Markup }
+pats:
+  p0: Null
+  p1: Case { path: Path { segments: [Name("Pending")] }, args: [] }
+  p2: Case { path: Path { segments: [Name("Done")] }, args: [] }
+  p3: Or([Idx(0), Idx(1), Idx(2)])
+  p4: Wildcard
+  p5: Case { path: Path { segments: [Name("GaveUp")] }, args: [Idx(4)] }
+  p6: Case { path: Path { segments: [Name("Failed")] }, args: [Idx(5)] }
+  p7: Case { path: Path { segments: [Name("Failed")] }, args: [] }
+elements:
+  el0: Element { tag: Name("input"), is_component: false, self_closing: true, attrs: [Attr { prefix: Plain, name: Name("type"), value: Text("checkbox") }, Attr { prefix: Plain, name: Name("checked"), value: Value(Idx(3)) }, Attr { prefix: On, name: Name("change"), value: Value(Idx(9)) }], children: [] }
+  el1: Element { tag: Name("label"), is_component: false, self_closing: false, attrs: [], children: [Element(Idx(0)), Text(" "), Insertion(Idx(11))] }
+  el2: Element { tag: Name("button"), is_component: false, self_closing: false, attrs: [Attr { prefix: Plain, name: Name("class"), value: Text("note") }, Attr { prefix: On, name: Name("click"), value: Value(Idx(16)) }], children: [Text("Not saved. Try again")] }
+  el3: Element { tag: Name("li"), is_component: false, self_closing: false, attrs: [Attr { prefix: Class, name: Name("done"), value: Value(Idx(1)) }], children: [Element(Idx(1)), Text(" "), Stmt(Idx(2))] }
+types:
+  t0: Named { path: Path { segments: [Name("Todo")] }, args: [] }
+  t1: Named { path: Path { segments: [Name("void")] }, args: [] }
+  t2: Named { path: Path { segments: [Name("Async")] }, args: [Idx(1)] }
+  t3: Nullable(Idx(2))
+  t4: Named { path: Path { segments: [Name("void")] }, args: [] }
+  t5: Named { path: Path { segments: [Name("boolean")] }, args: [] }
+  t6: Function { params: [Idx(5)], ret: Idx(4) }
+  t7: Named { path: Path { segments: [Name("void")] }, args: [] }
+  t8: Function { params: [], ret: Idx(7) }
+inner:
+  in0: InnerBody { name: None, local: None, origin: EventHandlerLambda, params: [], return_type: None, block: Idx(0) }
+  in1: InnerBody { name: None, local: None, origin: EventHandlerLambda, params: [], return_type: None, block: Idx(1) }
+=== RESOLUTION ===
+expr_resolutions:
+  e0: Local(Idx(0))
+  e2: Local(Idx(0))
+  e4: Local(Idx(2))
+  e5: Local(Idx(0))
+  e10: Local(Idx(0))
+  e12: Local(Idx(1))
+  e14: Local(Idx(3))
+type_resolutions:
+  t0: Item(ItemKey { file: FilePath("db/todos.lr"), kind: Record, name: Name("Todo"), nth: 0, container: None })
+  t1: Std(StdId { name: "void", kind: Type })
+  t2: Std(StdId { name: "Async", kind: Type })
+  t4: Std(StdId { name: "void", kind: Type })
+  t5: Std(StdId { name: "boolean", kind: Type })
+  t7: Std(StdId { name: "void", kind: Type })
+pat_resolutions:
+  p1: CaseWaiting
+  p2: CaseWaiting
+  p5: CaseWaiting
+  p6: CaseWaiting
+  p7: CaseWaiting
+=== BODY KINDS ===
+BodyKinds { root: Lifetime, inner: {Idx(0): Lifetime, Idx(1): Lifetime} }

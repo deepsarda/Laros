@@ -1,0 +1,21 @@
+[package]
+name = "laros-db"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Incremental Salsa query database for the Laros compiler front end."
+
+[dependencies]
+laros-base.workspace = true
+laros-diagnostics.workspace = true
+laros-hir.workspace = true
+laros-syntax.workspace = true
+salsa.workspace = true
+
+[dev-dependencies]
+laros-test-support.workspace = true
+
+[lints]
+workspace = true

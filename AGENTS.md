@@ -18,6 +18,7 @@ Use the `.agents/skills/` skills (`laros-spec-lookup`, `laros-compiler-testing`,
 5. **Single-Crate Isolation for External Tools (Rule 2)**: Every reused external tool (`oxc`, `lightningcss`, `html5ever`, `salsa`, etc.) sits behind one dedicated wrapper crate/module with pinned versions and Laros-owned fixed defaults. Nothing outside that wrapper imports the underlying tool directly.
 6. **Logic & Intent Over Prose**: Follow `docs/design.md`'s own rule: *"Where the text and its intent disagree, the intent wins, and the text is a bug."* Never blindly implement a logical contradiction or hack around a flawed spec sentence — stop and surface it.
 7. **Fix Causes, Not Patches**: Avoid cross-feature special cases. Enforce invariants in Rust's type system where possible rather than relying on caller discipline.
+8. **Small, Focused Modules in Subfolders**: Avoid massive monolithic files. Keep hand-written source and test files concise (target ~200–500 lines; split files approaching ~600+ lines) by organizing cohesive subsystems into subfolders (e.g., `body/`, `resolve/`, `scope/`, `tests/lexer/`, `tests/parser/`). Generated files (`ast/generated.rs`) are exempt.
 
 ---
 
@@ -62,7 +63,18 @@ Before marking any non-trivial implementation task complete, run independent rev
 
 ---
 
-## 4. Development Hygiene & Commands
+## 4. Agent Roles & Separation of Duties
+
+The coordinating (main) agent plans, delegates, integrates, and verifies; it does **not** write production code or tests itself.
+
+1. **Implementation agents** — Separate subagents write all production code (compiler crates, xtask, runtime). Each receives a precise brief: the files it owns, the invariants it must uphold, and what "done" means (builds, clippy-clean, existing tests pass).
+2. **Test-writer agent** — A dedicated, separate subagent whose only job is writing tests. It works from the spec (`docs/design.md`) and public APIs, never from the implementer's assumptions, and must follow Section 2 in full (complete-structure assertions, exact diagnostics, regression tests for every fixed bug, Salsa firewall tests). It never edits production code; when a test exposes a bug, it reports the failing input and expected behavior back to the coordinator, who routes the fix to an implementation agent.
+3. **Review agents** — The three reviewers from Section 3 run after implementation and tests land, independently of both the implementer and the test writer.
+4. **No self-grading**: The agent that wrote a piece of code never writes or approves its own tests, and never weakens a test to make it pass. A test is changed only when it contradicts the spec's intent, and the change must be justified to the coordinator.
+
+---
+
+## 5. Development Hygiene & Commands
 
 - Format check: `cargo fmt --all -- --check`
 - Lint check: `cargo clippy --workspace --all-targets -- -D warnings`

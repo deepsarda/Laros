@@ -1,0 +1,216 @@
+---
+source: crates/laros-syntax/tests/parser_tests.rs
+expression: snap
+---
+=== SOURCE (204 bytes, trailing-lf) ===
+Markup m = <p>Hi</p>
+Rate r = http.get<Rate>(url)
+boolean lt = a < b
+((number) => void)? cb = null
+fn1 = () => save()
+fn2 = (Task t) => { "id": t.id }
+fn3 = () => {}
+after(5s) { shown = false }
+after(5s)
+=== OUTPUT ===
+SOURCE_FILE@0..204
+  VALUE_DECL@0..20
+    NAME_TYPE@0..6
+      NAME@0..6 "Markup"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "m"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    ELEMENT@11..20
+      START_TAG@11..14
+        LT@11..12 "<"
+        TAG_NAME@12..13 "p"
+        GT@13..14 ">"
+      CONTENT@14..16
+        MARKUP_TEXT@14..16 "Hi"
+      END_TAG@16..20
+        LT_SLASH@16..18 "</"
+        TAG_NAME@18..19 "p"
+        GT@19..20 ">"
+  NEWLINE@20..21 "\n"
+  VALUE_DECL@21..49
+    NAME_TYPE@21..25
+      NAME@21..25 "Rate"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..27
+      NAME@26..27 "r"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    CALL_EXPR@30..49
+      FIELD_EXPR@30..38
+        PATH_EXPR@30..34
+          NAME@30..34 "http"
+        DOT@34..35 "."
+        NAME@35..38 "get"
+      TYPE_ARG_LIST@38..44
+        LT@38..39 "<"
+        NAME_TYPE@39..43
+          NAME@39..43 "Rate"
+        GT@43..44 ">"
+      ARG_LIST@44..49
+        L_PAREN@44..45 "("
+        ARG@45..48
+          PATH_EXPR@45..48
+            NAME@45..48 "url"
+        R_PAREN@48..49 ")"
+  NEWLINE@49..50 "\n"
+  VALUE_DECL@50..68
+    NAME_TYPE@50..57
+      KW_BOOLEAN@50..57 "boolean"
+    WHITESPACE@57..58 " "
+    NAME_DEF@58..60
+      NAME@58..60 "lt"
+    WHITESPACE@60..61 " "
+    EQ@61..62 "="
+    WHITESPACE@62..63 " "
+    BIN_EXPR@63..68
+      PATH_EXPR@63..64
+        NAME@63..64 "a"
+      WHITESPACE@64..65 " "
+      LT@65..66 "<"
+      WHITESPACE@66..67 " "
+      PATH_EXPR@67..68
+        NAME@67..68 "b"
+  NEWLINE@68..69 "\n"
+  VALUE_DECL@69..98
+    NULLABLE_TYPE@69..88
+      PAREN_TYPE@69..87
+        L_PAREN@69..70 "("
+        FUNCTION_TYPE@70..86
+          L_PAREN@70..71 "("
+          NAME_TYPE@71..77
+            KW_NUMBER@71..77 "number"
+          R_PAREN@77..78 ")"
+          WHITESPACE@78..79 " "
+          FAT_ARROW@79..81 "=>"
+          WHITESPACE@81..82 " "
+          NAME_TYPE@82..86
+            KW_VOID@82..86 "void"
+        R_PAREN@86..87 ")"
+      QUESTION@87..88 "?"
+    WHITESPACE@88..89 " "
+    NAME_DEF@89..91
+      NAME@89..91 "cb"
+    WHITESPACE@91..92 " "
+    EQ@92..93 "="
+    WHITESPACE@93..94 " "
+    NULL_EXPR@94..98
+      KW_NULL@94..98 "null"
+  NEWLINE@98..99 "\n"
+  ASSIGN_STMT@99..117
+    PATH_EXPR@99..102
+      NAME@99..102 "fn1"
+    WHITESPACE@102..103 " "
+    EQ@103..104 "="
+    WHITESPACE@104..105 " "
+    LAMBDA_EXPR@105..117
+      PARAM_LIST@105..107
+        L_PAREN@105..106 "("
+        R_PAREN@106..107 ")"
+      WHITESPACE@107..108 " "
+      FAT_ARROW@108..110 "=>"
+      WHITESPACE@110..111 " "
+      CALL_EXPR@111..117
+        PATH_EXPR@111..115
+          NAME@111..115 "save"
+        ARG_LIST@115..117
+          L_PAREN@115..116 "("
+          R_PAREN@116..117 ")"
+  NEWLINE@117..118 "\n"
+  ASSIGN_STMT@118..150
+    PATH_EXPR@118..121
+      NAME@118..121 "fn2"
+    WHITESPACE@121..122 " "
+    EQ@122..123 "="
+    WHITESPACE@123..124 " "
+    LAMBDA_EXPR@124..150
+      PARAM_LIST@124..132
+        L_PAREN@124..125 "("
+        PARAM@125..131
+          NAME_TYPE@125..129
+            NAME@125..129 "Task"
+          WHITESPACE@129..130 " "
+          NAME_DEF@130..131
+            NAME@130..131 "t"
+        R_PAREN@131..132 ")"
+      WHITESPACE@132..133 " "
+      FAT_ARROW@133..135 "=>"
+      WHITESPACE@135..136 " "
+      MAP_EXPR@136..150
+        L_BRACE@136..137 "{"
+        WHITESPACE@137..138 " "
+        MAP_ENTRY@138..148
+          STRING_EXPR@138..142
+            STRING_OPEN@138..139 "\""
+            STRING_TEXT@139..141 "id"
+            STRING_CLOSE@141..142 "\""
+          COLON@142..143 ":"
+          WHITESPACE@143..144 " "
+          FIELD_EXPR@144..148
+            PATH_EXPR@144..145
+              NAME@144..145 "t"
+            DOT@145..146 "."
+            NAME@146..148 "id"
+        WHITESPACE@148..149 " "
+        R_BRACE@149..150 "}"
+  NEWLINE@150..151 "\n"
+  ASSIGN_STMT@151..165
+    PATH_EXPR@151..154
+      NAME@151..154 "fn3"
+    WHITESPACE@154..155 " "
+    EQ@155..156 "="
+    WHITESPACE@156..157 " "
+    LAMBDA_EXPR@157..165
+      PARAM_LIST@157..159
+        L_PAREN@157..158 "("
+        R_PAREN@158..159 ")"
+      WHITESPACE@159..160 " "
+      FAT_ARROW@160..162 "=>"
+      WHITESPACE@162..163 " "
+      EMPTY_BRACES_EXPR@163..165
+        L_BRACE@163..164 "{"
+        R_BRACE@164..165 "}"
+  NEWLINE@165..166 "\n"
+  EXPR_STMT@166..193
+    TIMER_EXPR@166..193
+      NAME@166..171 "after"
+      L_PAREN@171..172 "("
+      LITERAL_EXPR@172..174
+        DURATION_LIT@172..174 "5s"
+      R_PAREN@174..175 ")"
+      WHITESPACE@175..176 " "
+      BLOCK@176..193
+        L_BRACE@176..177 "{"
+        WHITESPACE@177..178 " "
+        ASSIGN_STMT@178..191
+          PATH_EXPR@178..183
+            NAME@178..183 "shown"
+          WHITESPACE@183..184 " "
+          EQ@184..185 "="
+          WHITESPACE@185..186 " "
+          LITERAL_EXPR@186..191
+            KW_FALSE@186..191 "false"
+        WHITESPACE@191..192 " "
+        R_BRACE@192..193 "}"
+  NEWLINE@193..194 "\n"
+  EXPR_STMT@194..203
+    CALL_EXPR@194..203
+      PATH_EXPR@194..199
+        NAME@194..199 "after"
+      ARG_LIST@199..203
+        L_PAREN@199..200 "("
+        ARG@200..202
+          LITERAL_EXPR@200..202
+            DURATION_LIT@200..202 "5s"
+        R_PAREN@202..203 ")"
+  NEWLINE@203..204 "\n"
+=== DIAGNOSTICS ===
+(none)

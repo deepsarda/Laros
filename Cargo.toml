@@ -2,6 +2,10 @@
 resolver = "2"
 members = [
     "crates/laros-base",
+    "crates/laros-db",
+    "crates/laros-diagnostics",
+    "crates/laros-hir",
+    "crates/laros-syntax",
     "crates/laros-test-support",
     "crates/xtask",
 ]
@@ -14,10 +18,28 @@ repository = "https://github.com/deepsarda/Laros"
 rust-version = "1.100.1"
 
 [workspace.dependencies]
+# Internal crates
+laros-base = { path = "crates/laros-base" }
+laros-diagnostics = { path = "crates/laros-diagnostics" }
+laros-hir = { path = "crates/laros-hir" }
+laros-syntax = { path = "crates/laros-syntax" }
+laros-test-support = { path = "crates/laros-test-support" }
+
 # Pinned external dependencies (per docs/design.md "Technology we reuse")
 datatest-stable = "=0.3.3"
 insta = "=1.49.0"
+line-index = "=0.1.2"
+logos = "=0.16.2"
+miette = { version = "=7.6.0", default-features = false }
+rowan = "=0.17.0"
+salsa = "=0.28.7"
+stacker = "=0.1.25"
 ungrammar = "=1.16.1"
+
+# Standard ecosystem libraries
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+smallvec = "1.15"
 
 # Semver-compatible primitive shared with rowan (kept unpinned so it unifies cleanly)
 text-size = "1.1.1"

@@ -1,0 +1,51 @@
+# Committed Laros diagnostic code registry.
+# Format: <CODE>  <meaning>  [retired]
+# Rule: codes never change meaning and are never reused.
+
+# S — Syntax (lexical, parser, structural validation)
+S001  invalid UTF-8 byte sequence in source file
+S002  unexpected character outside string, comment, or markup text
+S003  JavaScript comment syntax (`//` or `/* */`) used instead of `<!-- -->`
+S004  unclosed `<!--` comment running to end of file
+S005  stray `-->` comment terminator outside a comment
+S006  string literal using single quotes or backticks instead of double quotes
+S007  unclosed single-line string literal or interpolation hole at line break
+S008  invalid Unicode escape sequence `\u{...}`
+S009  unknown string escape sequence
+S010  invalid number literal or unknown/case-mismatched unit suffix
+S011  underscore `_` not between two digits in number literal
+S012  decimal point missing digit before or after `.`
+S013  non-ASCII character in identifier
+S014  refused JavaScript operator (`===`, `!==`, `**`, `++`, `--`, bitwise, ternary)
+S015  unescaped `<` in markup text that starts neither a tag nor a comment
+S016  unclosed CSS `url(` at end of line or invalid character in unquoted `url(...)`
+S017  leading `-` on a new line after a complete statement
+S018  `??` mixed with `&&` or `||` without parentheses
+S019  nesting exceeds 1,000 levels deep
+S020  expected syntax token or expression missing
+S021  unclosed delimiter, block, or element tag
+S022  stray closing delimiter or unmatched closing tag
+S023  `@{ }` used in code mode instead of markup
+S024  bare text at top level of a component, page, or layout body
+S025  `@` keyword in markup not followed by its construct
+S026  `@else` does not follow an `@if` or `@else if` block
+S027  `head` block must appear first in a page or layout body
+S028  `style` block must appear last and at most once in a body
+S029  multiple `head` blocks in a single page or layout body
+S030  invalid multi-line `"""` string formatting or mixed indentation
+S031  `@{ }` block holds disallowed statement (only constants and final value allowed)
+S032  value declaration missing initializer
+
+# F — Files, routes, imports, and name resolution
+F001  file kind placed in wrong folder or wrong filename casing
+F002  imported file not found
+F003  imported file path differs in letter case from file on disk
+F004  imported name not exported or not shared by target module
+F005  name declared more than once in the same or enclosing scope
+F006  name used before its declaration
+F007  unknown name not declared in scope
+F008  replaced JavaScript built-in name used instead of Laros module
+F009  parameter or record field default references a later parameter or field
+
+# H — Markup and accessibility
+H002  an <img> has no alt (useAltText)

@@ -1,0 +1,467 @@
+// Laros Ungrammar specification.
+// Describes every valid CST node shape over `rowan` (except `ERROR`, which is
+// transparent and intentionally has no typed AST wrapper).
+//
+// Regenerate `crates/laros-syntax/src/ast/generated.rs` via:
+//   cargo xtask codegen
+
+SourceFile =
+  ImportDecl* Item*
+
+Item =
+  FunctionDecl
+  | ComponentDecl
+  | PageDecl
+  | LayoutDecl
+  | StoreDecl
+  | RecordDecl
+  | UnionDecl
+  | NewtypeDecl
+  | InterfaceDecl
+  | ImplDecl
+  | CollectionDecl
+  | TagDecl
+  | SessionDecl
+  | CookieDecl
+  | MetricDecl
+  | ConfigDecl
+  | TokensDecl
+  | ThemeDecl
+  | TestDecl
+  | ConstDecl
+  | SetupStmt
+
+ImportDecl =
+  'import' ImportList? ImportSpec? StringExpr?
+
+ImportList =
+  '{' ImportSpec* '}'
+
+ImportSpec =
+  StringExpr? NameDef*
+
+SetupStmt =
+  Expr*
+
+Attribute =
+  '@' NameRef AttrArgList?
+
+AttrArgList =
+  '(' Arg* ')'
+
+TypeParamList =
+  '<' TypeParam* '>'
+
+TypeParam =
+  NameDef
+
+ParamList =
+  '(' Param* ')'
+
+Param =
+  Attribute* Type? NameDef? ParamList? Expr?
+
+Clause =
+  NameRef* Type*
+
+FunctionDecl =
+  Attribute* 'export'? 'expose'? 'function' return_type:Type? NameDef? TypeParamList? ParamList? Clause* body:Block?
+
+ComponentDecl =
+  Attribute* 'export'? 'expose'? 'component' NameDef? TypeParamList? ParamList? Clause* body:Block?
+
+PageDecl =
+  Attribute* 'export'? 'expose'? 'page' NameDef? ParamList? Clause* body:Block?
+
+LayoutDecl =
+  Attribute* 'export'? 'expose'? 'layout' NameDef? ParamList? Clause* body:Block?
+
+StoreDecl =
+  Attribute* 'export'? 'expose'? 'store' NameDef? body:Block?
+
+RecordDecl =
+  Attribute* 'export'? 'expose'? 'record' NameDef? TypeParamList? FieldDecl*
+
+FieldDecl =
+  Attribute* Type? NameDef? Expr?
+
+UnionDecl =
+  Attribute* 'export'? 'expose'? 'union' NameDef? TypeParamList? UnionMember*
+
+UnionMember =
+  Attribute* Type? NameDef? ParamList?
+
+NewtypeDecl =
+  Attribute* 'export'? 'expose'? 'newtype' NameDef? Type?
+
+InterfaceDecl =
+  Attribute* 'export'? 'expose'? 'interface' NameDef? FunctionDecl*
+
+ImplDecl =
+  Attribute* 'impl' Type* FunctionDecl*
+
+CollectionDecl =
+  Attribute* 'export'? 'expose'? 'collection' NameDef? StringExpr? FieldDecl*
+
+TagDecl =
+  Attribute* 'export'? 'expose'? 'tag' NameDef? ParamList?
+
+SessionDecl =
+  Attribute* 'session' Type?
+
+CookieDecl =
+  Attribute* 'export'? 'expose'? 'cookie' Type? NameDef?
+
+MetricDecl =
+  Attribute* 'export'? 'expose'? 'metric' Type? NameDef?
+
+ConfigDecl =
+  Attribute* 'config' ConfigEntry* EnvBlock*
+
+ConfigEntry =
+  StringExpr? NameRef? Expr? ConfigEntry* EnvBlock*
+
+EnvBlock =
+  'env' EnvDecl*
+
+EnvDecl =
+  Attribute* Type? NameDef? Expr?
+
+TokensDecl =
+  Attribute* 'tokens' TokenGroup*
+
+ThemeDecl =
+  Attribute* 'theme' NameDef? TokenGroup*
+
+TokenGroup =
+  NameDef? TokenEntry*
+
+TokenEntry =
+  NameDef? StringExpr? 'design_token_value'?
+
+TestDecl =
+  Attribute* 'test' StringExpr? body:Block?
+
+ConstDecl =
+  Attribute* 'export'? 'expose'? Type? NameDef? Expr?
+
+NameDef =
+  'ident'
+
+NameRef =
+  'ident'
+
+// --- Types ---
+
+Type =
+  NameType
+  | NullableType
+  | FunctionType
+  | ParenType
+
+NameType =
+  'ident'* TypeArgList?
+
+NullableType =
+  Type '?'
+
+FunctionType =
+  Type* '=>' return_type:Type?
+
+TypeArgList =
+  '<' Type* '>'
+
+ParenType =
+  '(' Type? ')'
+
+// --- Statements ---
+
+Block =
+  '{' Stmt* '}'
+
+Stmt =
+  ValueDecl
+  | RefDecl
+  | MountDecl
+  | EffectDecl
+  | FunctionDecl
+  | AssignStmt
+  | ExprStmt
+  | IfStmt
+  | ForStmt
+  | WhileStmt
+  | ReturnStmt
+  | BreakStmt
+  | ContinueStmt
+  | AfterResponseStmt
+  | HeadBlock
+  | StyleBlock
+  | AssertStmt
+  | MockStmt
+  | ProvideStmt
+
+ValueDecl =
+  Attribute* Type? NameDef? Expr?
+
+RefDecl =
+  'ref' Type? NameDef?
+
+MountDecl =
+  'mount' Type? NameDef? Expr? CleanupClause?
+
+EffectDecl =
+  'effect' Block? CleanupClause?
+
+CleanupClause =
+  'cleanup' Block?
+
+AssignStmt =
+  lhs:Expr? rhs:Expr?
+
+ExprStmt =
+  Expr?
+
+IfStmt =
+  'if' cond:Expr? Block* IfStmt?
+
+ForStmt =
+  'for' Type? NameDef? Expr* Block?
+
+WhileStmt =
+  'while' cond:Expr? Block?
+
+ReturnStmt =
+  'return' Expr?
+
+BreakStmt =
+  'break'
+
+ContinueStmt =
+  'continue'
+
+AfterResponseStmt =
+  'after' Block?
+
+HeadBlock =
+  'head' HeadEntry*
+
+HeadEntry =
+  NameRef? Expr?
+
+StyleBlock =
+  'style' '{' '}'
+
+AssertStmt =
+  'assert' Expr?
+
+MockStmt =
+  'mock' PathExpr? NameRef* Expr?
+
+ProvideStmt =
+  'provide' Expr?
+
+// --- Expressions ---
+
+Expr =
+  PathExpr
+  | LiteralExpr
+  | StringExpr
+  | TaggedStringExpr
+  | RateExpr
+  | ParenExpr
+  | CallExpr
+  | FieldExpr
+  | IndexExpr
+  | PrefixExpr
+  | BinExpr
+  | IsExpr
+  | TryExpr
+  | IfExpr
+  | MatchExpr
+  | LambdaExpr
+  | ListExpr
+  | MapExpr
+  | EmptyBracesExpr
+  | RecordExpr
+  | BracesExpr
+  | TimerExpr
+  | RaiseExpr
+  | NotFoundExpr
+  | NothingExpr
+  | NullExpr
+  | SelfExpr
+  | BlockExpr
+  | InsertionExpr
+  | Element
+
+PathExpr =
+  'ident'
+
+LiteralExpr =
+  'number'
+
+StringExpr =
+  StringInterp*
+
+StringInterp =
+  '${' Expr? '}'
+
+TaggedStringExpr =
+  'tagged_string_name' StringExpr?
+
+RateExpr =
+  'number' 'per' 'duration_lit'
+
+ParenExpr =
+  '(' Expr? ')'
+
+CallExpr =
+  callee:Expr? TypeArgList? ArgList?
+
+ArgList =
+  '(' Arg* ')'
+
+Arg =
+  NameRef? Expr?
+
+FieldExpr =
+  base:Expr?
+
+IndexExpr =
+  base:Expr? index:Expr?
+
+PrefixExpr =
+  operand:Expr?
+
+BinExpr =
+  lhs:Expr? rhs:Expr?
+
+IsExpr =
+  value:Expr? Type?
+
+TryExpr =
+  operand:Expr? '?'
+
+IfExpr =
+  'if' Expr* Block*
+
+MatchExpr =
+  'match' scrutinee:Expr? MatchArm*
+
+MatchArm =
+  Pat? '=>' Expr? Block? Stmt?
+
+LambdaExpr =
+  ParamList? '=>' Expr? AssignStmt? Block?
+
+ListExpr =
+  '[' Expr* ']'
+
+MapExpr =
+  '{' MapEntry* '}'
+
+MapEntry =
+  key:Expr? value:Expr?
+
+EmptyBracesExpr =
+  '{' '}'
+
+RecordExpr =
+  Type? RecordField*
+
+RecordField =
+  NameRef? Expr?
+
+BracesExpr =
+  '{' RecordField* '}'
+
+TimerExpr =
+  Type? NameDef? Expr? Block?
+
+RaiseExpr =
+  'raise' Expr?
+
+NotFoundExpr =
+  'notFound'
+
+NothingExpr =
+  'nothing'
+
+NullExpr =
+  'null'
+
+SelfExpr =
+  'self'
+
+BlockExpr =
+  Block
+
+InsertionExpr =
+  '@{' Stmt* '}'
+
+// --- Patterns ---
+
+Pat =
+  WildcardPat
+  | BindPat
+  | TypedPat
+  | CasePat
+  | LiteralPat
+  | NullPat
+  | OrPat
+
+WildcardPat =
+  '_'
+
+BindPat =
+  'ident'
+
+TypedPat =
+  Type? NameDef?
+
+CasePat =
+  NameRef* Pat*
+
+LiteralPat =
+  StringExpr?
+
+NullPat =
+  'null'
+
+OrPat =
+  Pat*
+
+// --- Markup ---
+
+Element =
+  StartTag? Content? EndTag?
+
+StartTag =
+  '<' TagAttribute*
+
+EndTag =
+  '</' '>'
+
+TagAttribute =
+  AttrValueStr? AttrValueHole?
+
+AttrValueStr =
+  InsertionExpr*
+
+AttrValueHole =
+  InsertionExpr?
+
+Content =
+  Element* InsertionExpr* MarkupIf* MarkupFor* MarkupMatch* MarkupCatch*
+
+MarkupIf =
+  '@if' Expr* Block*
+
+MarkupFor =
+  '@for' Type? NameDef? Expr* Block?
+
+MarkupMatch =
+  '@match' scrutinee:Expr? MatchArm*
+
+MarkupCatch =
+  '@catch' NameDef* Block?

@@ -11,4 +11,5 @@ description = "Foundational position-free identifiers, case-exact file paths, an
 workspace = true
 
 [dependencies]
+stacker.workspace = true
 text-size.workspace = true

@@ -1,0 +1,115 @@
+---
+source: crates/laros-syntax/tests/parser_tests.rs
+expression: snap
+---
+=== SOURCE (111 bytes, trailing-lf) ===
+boolean ok = a + b * c == d && e
+boolean mix = a ?? b || c
+number ge = x >= 10
+boolean check = v is List<Task>
+=== OUTPUT ===
+SOURCE_FILE@0..111
+  VALUE_DECL@0..32
+    NAME_TYPE@0..7
+      KW_BOOLEAN@0..7 "boolean"
+    WHITESPACE@7..8 " "
+    NAME_DEF@8..10
+      NAME@8..10 "ok"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    BIN_EXPR@13..32
+      BIN_EXPR@13..27
+        BIN_EXPR@13..22
+          PATH_EXPR@13..14
+            NAME@13..14 "a"
+          WHITESPACE@14..15 " "
+          PLUS@15..16 "+"
+          WHITESPACE@16..17 " "
+          BIN_EXPR@17..22
+            PATH_EXPR@17..18
+              NAME@17..18 "b"
+            WHITESPACE@18..19 " "
+            STAR@19..20 "*"
+            WHITESPACE@20..21 " "
+            PATH_EXPR@21..22
+              NAME@21..22 "c"
+        WHITESPACE@22..23 " "
+        EQ_EQ@23..25 "=="
+        WHITESPACE@25..26 " "
+        PATH_EXPR@26..27
+          NAME@26..27 "d"
+      WHITESPACE@27..28 " "
+      AMP_AMP@28..30 "&&"
+      WHITESPACE@30..31 " "
+      PATH_EXPR@31..32
+        NAME@31..32 "e"
+  NEWLINE@32..33 "\n"
+  VALUE_DECL@33..58
+    NAME_TYPE@33..40
+      KW_BOOLEAN@33..40 "boolean"
+    WHITESPACE@40..41 " "
+    NAME_DEF@41..44
+      NAME@41..44 "mix"
+    WHITESPACE@44..45 " "
+    EQ@45..46 "="
+    WHITESPACE@46..47 " "
+    BIN_EXPR@47..58
+      PATH_EXPR@47..48
+        NAME@47..48 "a"
+      WHITESPACE@48..49 " "
+      QUESTION_QUESTION@49..51 "??"
+      WHITESPACE@51..52 " "
+      BIN_EXPR@52..58
+        PATH_EXPR@52..53
+          NAME@52..53 "b"
+        WHITESPACE@53..54 " "
+        PIPE_PIPE@54..56 "||"
+        WHITESPACE@56..57 " "
+        PATH_EXPR@57..58
+          NAME@57..58 "c"
+  NEWLINE@58..59 "\n"
+  VALUE_DECL@59..78
+    NAME_TYPE@59..65
+      KW_NUMBER@59..65 "number"
+    WHITESPACE@65..66 " "
+    NAME_DEF@66..68
+      NAME@66..68 "ge"
+    WHITESPACE@68..69 " "
+    EQ@69..70 "="
+    WHITESPACE@70..71 " "
+    BIN_EXPR@71..78
+      PATH_EXPR@71..72
+        NAME@71..72 "x"
+      WHITESPACE@72..73 " "
+      GT@73..74 ">"
+      EQ@74..75 "="
+      WHITESPACE@75..76 " "
+      LITERAL_EXPR@76..78
+        NUMBER@76..78 "10"
+  NEWLINE@78..79 "\n"
+  VALUE_DECL@79..110
+    NAME_TYPE@79..86
+      KW_BOOLEAN@79..86 "boolean"
+    WHITESPACE@86..87 " "
+    NAME_DEF@87..92
+      NAME@87..92 "check"
+    WHITESPACE@92..93 " "
+    EQ@93..94 "="
+    WHITESPACE@94..95 " "
+    IS_EXPR@95..110
+      PATH_EXPR@95..96
+        NAME@95..96 "v"
+      WHITESPACE@96..97 " "
+      KW_IS@97..99 "is"
+      WHITESPACE@99..100 " "
+      NAME_TYPE@100..110
+        NAME@100..104 "List"
+        TYPE_ARG_LIST@104..110
+          LT@104..105 "<"
+          NAME_TYPE@105..109
+            NAME@105..109 "Task"
+          GT@109..110 ">"
+  NEWLINE@110..111 "\n"
+=== DIAGNOSTICS ===
+S018@49..51: `??` mixed with `||` needs parentheses

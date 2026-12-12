@@ -1,0 +1,23 @@
+[package]
+name = "laros-syntax"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "7-mode logos lexers, resilient event-driven parser, lossless rowan CST, and typed AST views for Laros."
+
+[lints]
+workspace = true
+
+[dependencies]
+laros-base.workspace = true
+laros-diagnostics.workspace = true
+logos.workspace = true
+rowan.workspace = true
+smallvec.workspace = true
+
+[dev-dependencies]
+datatest-stable.workspace = true
+insta.workspace = true
+laros-test-support.workspace = true

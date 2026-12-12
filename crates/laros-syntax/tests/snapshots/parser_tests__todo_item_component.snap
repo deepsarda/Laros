@@ -1,0 +1,316 @@
+---
+source: crates/laros-syntax/tests/parser_tests.rs
+expression: snap
+---
+=== SOURCE (508 bytes, trailing-lf) ===
+import { Todo } from "~/db/todos"
+
+component TodoItem(Todo todo, Async<void>? status, void mark(boolean done), void retry()) {
+  <li class:done=@{todo.done}>
+    <label>
+      <input type="checkbox" checked=@{todo.done} on:change=@{() => mark(!todo.done)} /> @{todo.title}
+    </label>
+    @match (status) {
+      null | Pending | Done => nothing
+      Failed(GaveUp(_))     => <button class="note" on:click=@{() => retry()}>Not saved. Try again</button>
+      Failed                => raise
+    }
+  </li>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..508
+  IMPORT_DECL@0..33
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..15
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..13
+        NAME_DEF@9..13
+          NAME@9..13 "Todo"
+      WHITESPACE@13..14 " "
+      R_BRACE@14..15 "}"
+    WHITESPACE@15..16 " "
+    NAME@16..20 "from"
+    WHITESPACE@20..21 " "
+    STRING_EXPR@21..33
+      STRING_OPEN@21..22 "\""
+      STRING_TEXT@22..32 "~/db/todos"
+      STRING_CLOSE@32..33 "\""
+  NEWLINE@33..34 "\n"
+  NEWLINE@34..35 "\n"
+  COMPONENT_DECL@35..507
+    NAME@35..44 "component"
+    WHITESPACE@44..45 " "
+    NAME_DEF@45..53
+      NAME@45..53 "TodoItem"
+    PARAM_LIST@53..124
+      L_PAREN@53..54 "("
+      PARAM@54..63
+        NAME_TYPE@54..58
+          NAME@54..58 "Todo"
+        WHITESPACE@58..59 " "
+        NAME_DEF@59..63
+          NAME@59..63 "todo"
+      COMMA@63..64 ","
+      WHITESPACE@64..65 " "
+      PARAM@65..84
+        NULLABLE_TYPE@65..77
+          NAME_TYPE@65..76
+            NAME@65..70 "Async"
+            TYPE_ARG_LIST@70..76
+              LT@70..71 "<"
+              NAME_TYPE@71..75
+                KW_VOID@71..75 "void"
+              GT@75..76 ">"
+          QUESTION@76..77 "?"
+        WHITESPACE@77..78 " "
+        NAME_DEF@78..84
+          NAME@78..84 "status"
+      COMMA@84..85 ","
+      WHITESPACE@85..86 " "
+      PARAM@86..109
+        NAME_TYPE@86..90
+          KW_VOID@86..90 "void"
+        WHITESPACE@90..91 " "
+        NAME_DEF@91..95
+          NAME@91..95 "mark"
+        PARAM_LIST@95..109
+          L_PAREN@95..96 "("
+          PARAM@96..108
+            NAME_TYPE@96..103
+              KW_BOOLEAN@96..103 "boolean"
+            WHITESPACE@103..104 " "
+            NAME_DEF@104..108
+              NAME@104..108 "done"
+          R_PAREN@108..109 ")"
+      COMMA@109..110 ","
+      WHITESPACE@110..111 " "
+      PARAM@111..123
+        NAME_TYPE@111..115
+          KW_VOID@111..115 "void"
+        WHITESPACE@115..116 " "
+        NAME_DEF@116..121
+          NAME@116..121 "retry"
+        PARAM_LIST@121..123
+          L_PAREN@121..122 "("
+          R_PAREN@122..123 ")"
+      R_PAREN@123..124 ")"
+    WHITESPACE@124..125 " "
+    BLOCK@125..507
+      L_BRACE@125..126 "{"
+      NEWLINE@126..127 "\n"
+      WHITESPACE@127..129 "  "
+      EXPR_STMT@129..505
+        ELEMENT@129..505
+          START_TAG@129..157
+            LT@129..130 "<"
+            TAG_NAME@130..132 "li"
+            WHITESPACE@132..133 " "
+            TAG_ATTRIBUTE@133..156
+              ATTR_NAME@133..143 "class:done"
+              EQ@143..144 "="
+              ATTR_VALUE_HOLE@144..156
+                INSERTION_EXPR@144..156
+                  AT_BRACE@144..146 "@{"
+                  EXPR_STMT@146..155
+                    FIELD_EXPR@146..155
+                      PATH_EXPR@146..150
+                        NAME@146..150 "todo"
+                      DOT@150..151 "."
+                      NAME@151..155 "done"
+                  R_BRACE@155..156 "}"
+            GT@156..157 ">"
+          CONTENT@157..500
+            MARKUP_TEXT@157..162 "\n    "
+            ELEMENT@162..285
+              START_TAG@162..169
+                LT@162..163 "<"
+                TAG_NAME@163..168 "label"
+                GT@168..169 ">"
+              CONTENT@169..277
+                MARKUP_TEXT@169..176 "\n      "
+                ELEMENT@176..258
+                  START_TAG@176..258
+                    LT@176..177 "<"
+                    TAG_NAME@177..182 "input"
+                    WHITESPACE@182..183 " "
+                    TAG_ATTRIBUTE@183..198
+                      ATTR_NAME@183..187 "type"
+                      EQ@187..188 "="
+                      ATTR_VALUE_STR@188..198
+                        STRING_OPEN@188..189 "\""
+                        ATTR_TEXT@189..197 "checkbox"
+                        STRING_CLOSE@197..198 "\""
+                    WHITESPACE@198..199 " "
+                    TAG_ATTRIBUTE@199..219
+                      ATTR_NAME@199..206 "checked"
+                      EQ@206..207 "="
+                      ATTR_VALUE_HOLE@207..219
+                        INSERTION_EXPR@207..219
+                          AT_BRACE@207..209 "@{"
+                          EXPR_STMT@209..218
+                            FIELD_EXPR@209..218
+                              PATH_EXPR@209..213
+                                NAME@209..213 "todo"
+                              DOT@213..214 "."
+                              NAME@214..218 "done"
+                          R_BRACE@218..219 "}"
+                    WHITESPACE@219..220 " "
+                    TAG_ATTRIBUTE@220..255
+                      ATTR_NAME@220..229 "on:change"
+                      EQ@229..230 "="
+                      ATTR_VALUE_HOLE@230..255
+                        INSERTION_EXPR@230..255
+                          AT_BRACE@230..232 "@{"
+                          EXPR_STMT@232..254
+                            LAMBDA_EXPR@232..254
+                              PARAM_LIST@232..234
+                                L_PAREN@232..233 "("
+                                R_PAREN@233..234 ")"
+                              WHITESPACE@234..235 " "
+                              FAT_ARROW@235..237 "=>"
+                              WHITESPACE@237..238 " "
+                              CALL_EXPR@238..254
+                                PATH_EXPR@238..242
+                                  NAME@238..242 "mark"
+                                ARG_LIST@242..254
+                                  L_PAREN@242..243 "("
+                                  ARG@243..253
+                                    PREFIX_EXPR@243..253
+                                      BANG@243..244 "!"
+                                      FIELD_EXPR@244..253
+                                        PATH_EXPR@244..248
+                                          NAME@244..248 "todo"
+                                        DOT@248..249 "."
+                                        NAME@249..253 "done"
+                                  R_PAREN@253..254 ")"
+                          R_BRACE@254..255 "}"
+                    WHITESPACE@255..256 " "
+                    SLASH_GT@256..258 "/>"
+                MARKUP_TEXT@258..259 " "
+                INSERTION_EXPR@259..272
+                  AT_BRACE@259..261 "@{"
+                  EXPR_STMT@261..271
+                    FIELD_EXPR@261..271
+                      PATH_EXPR@261..265
+                        NAME@261..265 "todo"
+                      DOT@265..266 "."
+                      NAME@266..271 "title"
+                  R_BRACE@271..272 "}"
+                MARKUP_TEXT@272..277 "\n    "
+              END_TAG@277..285
+                LT_SLASH@277..279 "</"
+                TAG_NAME@279..284 "label"
+                GT@284..285 ">"
+            MARKUP_TEXT@285..290 "\n    "
+            MARKUP_MATCH@290..497
+              AT_MATCH@290..296 "@match"
+              WHITESPACE@296..297 " "
+              L_PAREN@297..298 "("
+              PATH_EXPR@298..304
+                NAME@298..304 "status"
+              R_PAREN@304..305 ")"
+              WHITESPACE@305..306 " "
+              L_BRACE@306..307 "{"
+              NEWLINE@307..308 "\n"
+              WHITESPACE@308..314 "      "
+              MATCH_ARM@314..346
+                OR_PAT@314..335
+                  NULL_PAT@314..318
+                    KW_NULL@314..318 "null"
+                  WHITESPACE@318..319 " "
+                  PIPE@319..320 "|"
+                  WHITESPACE@320..321 " "
+                  CASE_PAT@321..328
+                    NAME@321..328 "Pending"
+                  WHITESPACE@328..329 " "
+                  PIPE@329..330 "|"
+                  WHITESPACE@330..331 " "
+                  CASE_PAT@331..335
+                    NAME@331..335 "Done"
+                WHITESPACE@335..336 " "
+                FAT_ARROW@336..338 "=>"
+                WHITESPACE@338..339 " "
+                NOTHING_EXPR@339..346
+                  KW_NOTHING@339..346 "nothing"
+              NEWLINE@346..347 "\n"
+              WHITESPACE@347..353 "      "
+              MATCH_ARM@353..454
+                CASE_PAT@353..370
+                  NAME@353..359 "Failed"
+                  L_PAREN@359..360 "("
+                  CASE_PAT@360..369
+                    NAME@360..366 "GaveUp"
+                    L_PAREN@366..367 "("
+                    WILDCARD_PAT@367..368
+                      UNDERSCORE@367..368 "_"
+                    R_PAREN@368..369 ")"
+                  R_PAREN@369..370 ")"
+                WHITESPACE@370..375 "     "
+                FAT_ARROW@375..377 "=>"
+                WHITESPACE@377..378 " "
+                ELEMENT@378..454
+                  START_TAG@378..425
+                    LT@378..379 "<"
+                    TAG_NAME@379..385 "button"
+                    WHITESPACE@385..386 " "
+                    TAG_ATTRIBUTE@386..398
+                      ATTR_NAME@386..391 "class"
+                      EQ@391..392 "="
+                      ATTR_VALUE_STR@392..398
+                        STRING_OPEN@392..393 "\""
+                        ATTR_TEXT@393..397 "note"
+                        STRING_CLOSE@397..398 "\""
+                    WHITESPACE@398..399 " "
+                    TAG_ATTRIBUTE@399..424
+                      ATTR_NAME@399..407 "on:click"
+                      EQ@407..408 "="
+                      ATTR_VALUE_HOLE@408..424
+                        INSERTION_EXPR@408..424
+                          AT_BRACE@408..410 "@{"
+                          EXPR_STMT@410..423
+                            LAMBDA_EXPR@410..423
+                              PARAM_LIST@410..412
+                                L_PAREN@410..411 "("
+                                R_PAREN@411..412 ")"
+                              WHITESPACE@412..413 " "
+                              FAT_ARROW@413..415 "=>"
+                              WHITESPACE@415..416 " "
+                              CALL_EXPR@416..423
+                                PATH_EXPR@416..421
+                                  NAME@416..421 "retry"
+                                ARG_LIST@421..423
+                                  L_PAREN@421..422 "("
+                                  R_PAREN@422..423 ")"
+                          R_BRACE@423..424 "}"
+                    GT@424..425 ">"
+                  CONTENT@425..445
+                    MARKUP_TEXT@425..445 "Not saved. Try again"
+                  END_TAG@445..454
+                    LT_SLASH@445..447 "</"
+                    TAG_NAME@447..453 "button"
+                    GT@453..454 ">"
+              NEWLINE@454..455 "\n"
+              WHITESPACE@455..461 "      "
+              MATCH_ARM@461..491
+                CASE_PAT@461..467
+                  NAME@461..467 "Failed"
+                WHITESPACE@467..483 "                "
+                FAT_ARROW@483..485 "=>"
+                WHITESPACE@485..486 " "
+                RAISE_EXPR@486..491
+                  KW_RAISE@486..491 "raise"
+              NEWLINE@491..492 "\n"
+              WHITESPACE@492..496 "    "
+              R_BRACE@496..497 "}"
+            MARKUP_TEXT@497..500 "\n  "
+          END_TAG@500..505
+            LT_SLASH@500..502 "</"
+            TAG_NAME@502..504 "li"
+            GT@504..505 ">"
+      NEWLINE@505..506 "\n"
+      R_BRACE@506..507 "}"
+  NEWLINE@507..508 "\n"
+=== DIAGNOSTICS ===
+(none)

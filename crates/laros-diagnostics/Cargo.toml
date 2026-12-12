@@ -1,0 +1,18 @@
+[package]
+name = "laros-diagnostics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Structured diagnostic model, code registry, BOM-aware line/column mapping, nearest-name suggestions, and terminal/JSON renderers for Laros."
+
+[lints]
+workspace = true
+
+[dependencies]
+laros-base.workspace = true
+line-index.workspace = true
+miette.workspace = true
+serde.workspace = true
+serde_json.workspace = true

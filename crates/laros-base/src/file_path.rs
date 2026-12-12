@@ -110,6 +110,59 @@ impl FilePath {
         self.0.rsplit_once('/').map(|(dir, _)| dir)
     }
 
+    /// Iterates over the `/`-separated path segments from root to file name.
+    pub fn segments(&self) -> impl Iterator<Item = &str> {
+        self.0.split('/')
+    }
+
+    /// Resolves a relative path (`./...` or `../...`) against this file's parent directory.
+    ///
+    /// Returns [`FilePathError::ParentSegment`] if `..` escapes above the project root.
+    pub fn resolve_relative(&self, rel: &str) -> Result<Self, FilePathError> {
+        if rel.as_bytes().contains(&0) {
+            return Err(FilePathError::NulByte);
+        }
+        if rel.starts_with('/') || rel.starts_with('\\') || has_windows_drive_prefix(rel) {
+            return Err(FilePathError::Absolute);
+        }
+        let ends_with_sep = rel.ends_with('/') || rel.ends_with('\\');
+
+        let mut stack: Vec<&str> = match self.parent() {
+            Some(dir) => dir.split('/').collect(),
+            None => Vec::new(),
+        };
+
+        let mut saw_file_segment = false;
+        for seg in rel.split(['/', '\\']) {
+            match seg {
+                "" | "." => {
+                    saw_file_segment = false;
+                }
+                ".." => {
+                    saw_file_segment = false;
+                    if stack.pop().is_none() {
+                        return Err(FilePathError::ParentSegment);
+                    }
+                }
+                part => {
+                    if stack.is_empty() && has_windows_drive_prefix(part) {
+                        return Err(FilePathError::Absolute);
+                    }
+                    stack.push(part);
+                    saw_file_segment = true;
+                }
+            }
+        }
+
+        if stack.is_empty() || (!ends_with_sep && !saw_file_segment) {
+            return Err(FilePathError::Empty);
+        }
+        if ends_with_sep {
+            return Err(FilePathError::TrailingSlash);
+        }
+        Ok(Self(Arc::from(stack.join("/"))))
+    }
+
     /// Returns `true` if `self` and `other` match under ASCII case-insensitive
     /// comparison (or Unicode `to_lowercase` heuristic for non-ASCII paths).
     ///
@@ -348,6 +401,65 @@ mod tests {
                 "routes/a/page.lr",
                 "routes/z/page.lr",
             ]
+        );
+    }
+
+    #[test]
+    fn segments_and_resolve_relative_handle_parents_and_reject_escapes() {
+        let page = FilePath::new("routes/shop/page.lr").unwrap();
+        assert_eq!(
+            page.segments().collect::<Vec<_>>(),
+            vec!["routes", "shop", "page.lr"]
+        );
+        assert_eq!(
+            page.resolve_relative("./todo-item.component.lr").unwrap(),
+            FilePath::new("routes/shop/todo-item.component.lr").unwrap()
+        );
+        assert_eq!(
+            page.resolve_relative("../shared/card.component.lr")
+                .unwrap(),
+            FilePath::new("routes/shared/card.component.lr").unwrap()
+        );
+        assert_eq!(
+            page.resolve_relative("../../db/todos.lr").unwrap(),
+            FilePath::new("db/todos.lr").unwrap()
+        );
+        assert_eq!(
+            page.resolve_relative("../../../outside.lr"),
+            Err(FilePathError::ParentSegment)
+        );
+        assert_eq!(
+            page.resolve_relative("/abs.lr"),
+            Err(FilePathError::Absolute)
+        );
+        assert_eq!(
+            page.resolve_relative("./dir/"),
+            Err(FilePathError::TrailingSlash)
+        );
+        assert_eq!(
+            page.resolve_relative("bad\0.lr"),
+            Err(FilePathError::NulByte)
+        );
+        assert_eq!(
+            page.resolve_relative("../../C:/foo.lr"),
+            Err(FilePathError::Absolute)
+        );
+        assert_eq!(page.resolve_relative(""), Err(FilePathError::Empty));
+        assert_eq!(page.resolve_relative("."), Err(FilePathError::Empty));
+        assert_eq!(page.resolve_relative(".."), Err(FilePathError::Empty));
+        assert_eq!(page.resolve_relative("../.."), Err(FilePathError::Empty));
+        assert_eq!(
+            page.resolve_relative(r"..\shared\card.lr").unwrap(),
+            FilePath::new("routes/shared/card.lr").unwrap()
+        );
+        let root_file = FilePath::new("app.config.lr").unwrap();
+        assert_eq!(
+            root_file.resolve_relative("./tokens.lr").unwrap(),
+            FilePath::new("tokens.lr").unwrap()
+        );
+        assert_eq!(
+            root_file.resolve_relative("../escape.lr"),
+            Err(FilePathError::ParentSegment)
         );
     }
 }
