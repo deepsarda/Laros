@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/laros-base",
+    "crates/laros-test-support",
+    "crates/xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/deepsarda/Laros"
+rust-version = "1.100.1"
+
+[workspace.dependencies]
+# Pinned external dependencies (per docs/design.md "Technology we reuse")
+datatest-stable = "=0.3.3"
+insta = "=1.49.0"
+ungrammar = "=1.16.1"
+
+# Semver-compatible primitive shared with rowan (kept unpinned so it unifies cleanly)
+text-size = "1.1.1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+wildcard_enum_match_arm = "warn"

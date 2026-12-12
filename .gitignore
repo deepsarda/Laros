@@ -1,0 +1,32 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Snapshot pending updates (never commit unreviewed snapshots)
+**/*.snap.new
+
+# Node / JS / Packages
+node_modules/
+dist/
+.vite/
+.nitro/
+.output/
+.laros/
+*.node
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~

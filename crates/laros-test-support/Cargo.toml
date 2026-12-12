@@ -1,0 +1,19 @@
+[package]
+name = "laros-test-support"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Shared test harness utilities enforcing full-tree assertions and lossless invariants."
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+datatest-stable.workspace = true
+insta.workspace = true
+
+[[test]]
+name = "harness_smoke"
+harness = false

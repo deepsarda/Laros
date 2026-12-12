@@ -1,0 +1,3 @@
+page Hello() {
+  <h1>Hello, Laros</h1>
+}

@@ -1,0 +1,18 @@
+# Enforce LF line endings across platforms so lossless syntax-tree byte offsets
+# and snapshot files remain identical on Windows, macOS, and Linux.
+* text=auto eol=lf
+
+*.rs text eol=lf
+*.toml text eol=lf
+*.ungram text eol=lf
+*.lr text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.ts text eol=lf
+*.js text eol=lf
+*.snap text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf

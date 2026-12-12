@@ -1,0 +1,12 @@
+---
+source: crates/laros-test-support/tests/harness_smoke.rs
+expression: snapshot
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+page Hello() {
+  <h1>Hello, Laros</h1>
+}
+=== OUTPUT ===
+PLACEHOLDER_HARNESS_OK
+=== DIAGNOSTICS ===
+(none)

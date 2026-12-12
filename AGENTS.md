@@ -1,0 +1,71 @@
+# Laros — Engineering & Agent Rules
+
+Laros is a full-stack web language and whole-program compiler written in Rust (with Node/browser runtime packages added in later phases). The full architecture and language design live in `docs/design.md`.
+
+Use the `.agents/skills/` skills (`laros-spec-lookup`, `laros-compiler-testing`, `laros-ungrammar-codegen`) when working on specification details, compiler tests, or grammar updates.
+
+---
+
+## 1. Non-Negotiable Architecture & Compiler Invariants
+
+1. **Lossless Syntax Tree (CST)**: `tree.text() == source_text` byte for byte on every input (valid or malformed). Every byte belongs to exactly one token or one piece of trivia.
+2. **Position-Free IR for Salsa Backdating**: `ItemTree`, `Body` (HIR), interned types, facts, and lowering trees MUST NOT store byte offsets, spans, or positions. Positions live strictly in `BodySourceMap` and emitters so editing comments or whitespace stops rebuilds early.
+3. **Analysis Never Fails; Lowering Never Errors**:
+   - The parser always terminates (every loop consumes or exits) and produces a tree with transparent error nodes.
+   - Unresolved names and invalid types become `Unknown` and suppress cascading follow-on errors.
+   - The per-declaration gate guarantees lowering never receives error nodes and never emits user diagnostics.
+4. **Byte-for-Byte Determinism**: Never depend on `HashMap` iteration order, pointer addresses, wall-clock time, or thread scheduling in AST/HIR ordering, IDs, diagnostics, or emitted output.
+5. **Single-Crate Isolation for External Tools (Rule 2)**: Every reused external tool (`oxc`, `lightningcss`, `html5ever`, `salsa`, etc.) sits behind one dedicated wrapper crate/module with pinned versions and Laros-owned fixed defaults. Nothing outside that wrapper imports the underlying tool directly.
+6. **Logic & Intent Over Prose**: Follow `docs/design.md`'s own rule: *"Where the text and its intent disagree, the intent wins, and the text is a bug."* Never blindly implement a logical contradiction or hack around a flawed spec sentence — stop and surface it.
+7. **Fix Causes, Not Patches**: Avoid cross-feature special cases. Enforce invariants in Rust's type system where possible rather than relying on caller discipline.
+
+---
+
+## 2. Extremely High-Quality Testing Standards
+
+Tests are a primary deliverable, not an afterthought. Shallow tests create false confidence and are rejected during review.
+
+### Mandatory Rules
+1. **Assert the Entire Output, Never Just One Node**:
+   - **Parser / CST tests**: ALWAYS assert the **complete lossless syntax tree** — every node kind, every token, every piece of trivia, every error node, and exact byte ranges (via full-tree `insta` snapshots or exact structural comparison). NEVER write parser tests that only check a single child node, node count, or `errors.is_empty()`.
+   - **Lexer tests**: Assert the complete token + trivia sequence (kinds, lengths, `break_before` flags, and exact lexer errors) across the entire input, including mode transitions.
+   - **HIR / Name Resolution / Type Checking / Graph / Lowering tests**: Assert the complete lowered arenas, resolutions, inferred types, fact tables, plans, or emitted bytes — never spot-check one field.
+2. **Enforce Structural Invariants on Every Input**:
+   - Every parser test (valid AND broken/malformed) MUST assert `root.text() == input` (lossless round-trip) and verify all spans lie within bounds.
+   - Every error-recovery test MUST assert the **exact** diagnostic list (exact count, code, anchor/span, message, and fix) — zero unexpected cascading errors, and zero loose `contains("error")` checks.
+3. **Test Realistic Edge Cases & Failure Modes**:
+   - Mode-switch boundaries (`Code` ↔ `Tag` ↔ `AttrText` ↔ `Content` ↔ `String` ↔ `Css` ↔ `DesignToken`), unclosed delimiters/tags/strings, BOM, CRLF vs LF, invalid UTF-8 handling, refused JS operators, line-break statement termination, and deep recursion (`stacker`).
+   - Negative cases: verify invalid programs fail with the exact intended error and do not silently compile.
+4. **Salsa Firewall Tests**:
+   - Every incremental stage must include firewall tests recording Salsa query execution events to prove that edits (e.g., comments, whitespace, body-only edits) backdate at the intended query boundary.
+5. **Snapshot Discipline**:
+   - Never accept `insta` snapshots blindly. Inspect every line of every snapshot diff as carefully as production code.
+   - CI and verification runs MUST use `INSTA_UPDATE=no cargo test --workspace`.
+6. **Reuse Upstream Conformance Suites**:
+   - When integrating or porting reused specifications/components, wire their upstream conformance tests (`html5lib-tests`, CommonMark, Biome a11y, WPT URLs, idiomorph).
+
+---
+
+## 3. Senior-Engineer Code Review Protocol
+
+Before marking any non-trivial implementation task complete, run independent reviews using the project's review subagents (`.agents/plugins/laros-review/`):
+
+1. **`laros-logic-reviewer`** — Senior/Principal Compiler & Systems Engineer focused on first-principles logic, correctness, invariants, edge cases, and architecture.
+2. **`laros-quality-reviewer`** — Focused on code quality, extensibility, maintainability, API ergonomics, crate/module boundaries, and avoiding future technical debt.
+3. **`laros-test-reviewer`** — Focused on test rigor, full-structure assertions, coverage of failure/recovery paths, and catching shallow or tautological tests.
+
+### Core Review Principles
+- **Never Review Diffs in Isolation**: Reviewers MUST inspect the full modified files AND surrounding modules, callers, callees, shared types, and tests to understand the real system context.
+- **Think Like a Senior Engineer**: Ask *"If I were building this from scratch, would I design and implement it this way?"*
+- **Reason From Logic, Not Blind Spec Checklists**: Verify whether the algorithm, data flow, and invariants actually make sense mathematically and operationally. If the implementation obeys a sentence in `docs/design.md` in a way that violates soundness, determinism, or maintainability, flag both the code and the spec gap.
+- **Address All Material Findings**: Resolve all blocking and architectural findings before finishing; do not sweep structural issues under the rug with TODOs.
+
+---
+
+## 4. Development Hygiene & Commands
+
+- Format check: `cargo fmt --all -- --check`
+- Lint check: `cargo clippy --workspace --all-targets -- -D warnings`
+- Full test suite: `INSTA_UPDATE=no cargo test --workspace`
+- Line endings: Keep LF (`\n`) on all source, test, and snapshot files (enforced by `.gitattributes`).
+- On Windows, Rust binaries live in `%USERPROFILE%\.cargo\bin` if not already on `PATH`.

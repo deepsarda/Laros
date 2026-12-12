@@ -1,0 +1,5 @@
+# Third-Party Notices
+
+Laros reuses and ports selected components and conformance suites from open-source projects as documented in `docs/design.md` ("Technology we reuse").
+
+Attribution notices for ported code and embedded test suites are recorded in this file as each component is introduced.

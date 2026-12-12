@@ -1,0 +1,6 @@
+{
+  "name": "laros-review",
+  "displayName": "Laros Senior Review Panel",
+  "version": "0.1.0",
+  "description": "Independent senior-engineer review subagents for Laros: first-principles logic & architecture, code quality/extensibility/maintainability, and test rigor auditing."
+}
