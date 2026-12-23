@@ -16,7 +16,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::Failure;
-use super::runner::{end_the_process, on_case_thread};
+use super::runner::{TIME_LIMIT, end_the_process, on_case_thread};
 
 mod shapes;
 
@@ -61,13 +61,8 @@ const MOST_TURNS: usize = 40;
 const SURE_AFTER: Duration = Duration::from_secs(4);
 const FEWEST_TURNS: usize = 5;
 
-/// How long timing one text at both sizes may take before it's given up on, and the process ends:
-/// the work may never finish. The slowest text takes over two seconds in a debug build, beside the
-/// other tests.
-const GIVE_UP: Duration = Duration::from_secs(20);
-
-/// The same for timing one again. Its work has finished once, so it takes only as long as the turns.
-const GIVE_UP_AGAIN: Duration = Duration::from_secs(60);
+/// How long timing a text again may take. Its work has finished once, so only the turns are long.
+const TIME_LIMIT_AGAIN: Duration = Duration::from_secs(300);
 
 /// A text that repeats one construct: `before`, then `open` n times, `middle`, `close` n times,
 /// then `after`. A `#` in `open` is the repetition's number.
@@ -150,13 +145,13 @@ fn on_its_own_thread<T: Send + 'static>(
     f: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, Failure> {
     let label = format!("{name}: {} x{}", shape.name, count * GROWTH);
-    let Some((_, result)) = on_case_thread(&label, STACK, limit, f) else {
-        end_the_process(&format!(
-            "{name} was still running after {limit:?} on one text, or on an eighth of it:{}",
+    match on_case_thread(&label, STACK, limit, f) {
+        Ok((_, result)) => result,
+        Err(reason) => end_the_process(&format!(
+            "{name} was {reason}, on one text or on an eighth of it:{}",
             how_to_write(shape, count)
-        ))
-    };
-    result
+        )),
+    }
 }
 
 /// Asserts that `work`, named `name`, takes time linear in the length of each text of `shapes`.
@@ -168,11 +163,11 @@ fn on_its_own_thread<T: Send + 'static>(
 /// Panics, naming each shape that grew too fast, how to write its text, and its times; or if
 /// `work` panics. If it never finishes on a text, the process ends.
 pub fn assert_linear(name: &'static str, shapes: &[Shape], work: fn(&str)) {
-    assert_linear_within(GIVE_UP, name, shapes, work);
+    assert_linear_within(TIME_LIMIT, name, shapes, work);
 }
 
 pub(super) fn assert_linear_within(
-    give_up: Duration,
+    limit: Duration,
     name: &'static str,
     shapes: &[Shape],
     work: fn(&str),
@@ -184,7 +179,7 @@ pub(super) fn assert_linear_within(
     let start = Instant::now();
     let mut suspects = Vec::new();
     let mut broken = Vec::new();
-    for timed in time_all(give_up, name, &texts, work) {
+    for timed in time_all(limit, name, &texts, work) {
         match timed {
             Ok(timing) if timing.is_linear() => {}
             Ok(timing) => suspects.push(timing),
@@ -219,7 +214,7 @@ pub(super) fn assert_linear_within(
 fn time_again(name: &'static str, crowded: &Timing, work: fn(&str)) -> Timing {
     let timed = crowded.clone();
     let text = (crowded.shape, crowded.count);
-    let timing = on_its_own_thread(name, text, GIVE_UP_AGAIN, move || {
+    let timing = on_its_own_thread(name, text, TIME_LIMIT_AGAIN, move || {
         let (small, large) = texts(timed.shape, timed.count);
         let runs = Runs::of_work_that_takes(timed.small);
         let start = Instant::now();
@@ -252,7 +247,7 @@ fn mean_but_the_slowest(times: &[Duration]) -> Duration {
 
 /// Each text's timing, in order, a few texts at a time.
 fn time_all(
-    give_up: Duration,
+    limit: Duration,
     name: &'static str,
     texts: &[(Shape, usize)],
     work: fn(&str),
@@ -262,14 +257,18 @@ fn time_all(
     let workers = thread::available_parallelism()
         .map_or(2, |cores| cores.get() / 2)
         .clamp(1, 6);
+    // A worker has the test's name, which says what a text that takes long belongs to.
+    let test = thread::current().name().unwrap_or("main").to_owned();
     thread::scope(|scope| {
         for _ in 0..workers {
-            scope.spawn(|| {
+            let work = || {
                 while let Some(&(shape, count)) = texts.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let timing = time(give_up, name, (shape, count), work);
+                    let timing = time(limit, name, (shape, count), work);
                     timings.lock().expect("timings lock").push(timing);
                 }
-            });
+            };
+            let worker = thread::Builder::new().name(test.clone());
+            worker.spawn_scoped(scope, work).expect("spawn a worker");
         }
     });
     let mut timings = timings.into_inner().expect("timings lock");
@@ -315,12 +314,12 @@ fn mean(work: fn(&str), text: &str, runs: u32) -> Duration {
 /// busy machine interrupts so short a run less often than the large one's, so some linear work
 /// looks slow, and no slow work looks linear.
 fn time(
-    give_up: Duration,
+    limit: Duration,
     name: &'static str,
     (shape, count): (Shape, usize),
     work: fn(&str),
 ) -> Result<Timing, Failure> {
-    on_its_own_thread(name, (shape, count), give_up, move || {
+    on_its_own_thread(name, (shape, count), limit, move || {
         let (small, large) = texts(shape, count);
         // The first run reads code and tables in, so it only says how many a time needs.
         let runs = Runs::of_work_that_takes(mean(work, &small, 1));

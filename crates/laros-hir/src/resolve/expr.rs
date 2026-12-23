@@ -68,10 +68,7 @@ impl ResolveCtx<'_> {
             Expr::Unary { operand, .. } | Expr::Try(operand) => {
                 self.resolve_expr(*operand);
             }
-            Expr::Binary { lhs, rhs, .. } => {
-                self.resolve_expr(*lhs);
-                self.resolve_expr(*rhs);
-            }
+            Expr::Binary { op, lhs, rhs } => self.resolve_operands(expr_id, *op, *lhs, *rhs),
             Expr::Is { value, target } => {
                 self.resolve_expr(*value);
                 self.resolve_is_target(*target);
@@ -111,9 +108,9 @@ impl ResolveCtx<'_> {
             Expr::Map(entries) => self.resolve_map(entries),
             Expr::Record { ty, fields } => {
                 self.resolve_type_ref(*ty);
-                self.resolve_record_fields(expr_id, fields);
+                self.resolve_record_fields(expr_id, Some(*ty), fields);
             }
-            Expr::Braces(fields) => self.resolve_record_fields(expr_id, fields),
+            Expr::Braces(fields) => self.resolve_record_fields(expr_id, None, fields),
             Expr::Str { parts, tag } => {
                 if let Some(t) = tag {
                     self.resolve_expr(*t);
@@ -190,8 +187,14 @@ impl ResolveCtx<'_> {
     }
 
     /// The fields the record literal `record` sets, each once (Declarations → Scope, rule 3).
-    /// What a field's name means is for type checking: it's found through the record's type.
-    fn resolve_record_fields(&mut self, record: ExprId, fields: &[(Name, ExprId)]) {
+    /// What a field's name means is for type checking: it's found through the record's type,
+    /// `ty`, which an npm package's object doesn't write.
+    fn resolve_record_fields(
+        &mut self,
+        record: ExprId,
+        ty: Option<TypeRefId>,
+        fields: &[(Name, ExprId)],
+    ) {
         let mut first: BTreeMap<&Name, u32> = BTreeMap::new();
         for (n, (name, value)) in (0..).zip(fields) {
             let at = |name| ResolveAnchor::ExprName { expr: record, name };
@@ -201,7 +204,11 @@ impl ResolveCtx<'_> {
             } else if !name.is_missing() {
                 first.insert(name, n);
             }
-            self.resolve_expr(*value);
+            if ty.is_some_and(|ty| self.takes_field_name(ty, name)) {
+                self.resolve_field_name(*value);
+            } else {
+                self.resolve_expr(*value);
+            }
         }
     }
 
@@ -219,6 +226,12 @@ impl ResolveCtx<'_> {
         let Some(first) = path.segments.first() else {
             return;
         };
+        if self.db_file_name_part == Some(expr_id) {
+            self.out
+                .expr_resolutions
+                .insert(expr_id, Resolution::Unknown);
+            return;
+        }
         let found = self.lookup_value(first, member, ResolveAnchor::Expr(expr_id));
         if !found.used_before_declaration
             && let Resolution::Local(local) = found.resolution

@@ -446,6 +446,33 @@ macro_rules! file_and_name_codes {
                 fix: "Write the export's name between the quotes.",
                 explain: "A name written as a string in an import is the name of an export Laros can't spell, like $t, so it's never empty.",
             }
+            F052 {
+                meaning: "a database file whose name isn't one plain name",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "server code reaches {0} as db.<name>, and `{1}` isn't a name",
+                fix: "{2}.",
+                explain: "Server code names a database function as db.<file>.<function>, so a database file's name, without .lr, is one plain name: letters a to z and A to Z, digits and _, with no digit first.",
+            }
+            F053 {
+                meaning: "an import path with a script's extension, where only a Laros file or a binding file has the name",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "{0} ends with {1}, and the file of that name is {2}",
+                fix: "Write \"{3}\". laros fix writes it.",
+                explain: "An import names a Laros file without its .lr extension, and a binding file with its .ts.",
+            }
+            F054 {
+                meaning: "an import of a JavaScript file, or of a TypeScript one that isn't a .ts file",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "{0} ends with {1}, and TypeScript or JavaScript of your own is imported only from a .ts file in bindings/",
+                fix: "Put its code in a .ts file in bindings/, and import it from there.",
+                explain: "The code an app runs is Laros, an npm package's, or a binding file's: a TypeScript file in the project's bindings/ folder, imported by its .ts path.",
+            }
         }
     };
 }

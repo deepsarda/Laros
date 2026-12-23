@@ -223,7 +223,15 @@ fn a_standard_library_name_marked_later_resolves_to_its_entry() {
         .collect();
     assert_eq!(
         later,
-        ["Component", "Locale", "hreflang", "latest", "messages", "t"]
+        [
+            "Breaker",
+            "Component",
+            "Locale",
+            "hreflang",
+            "latest",
+            "messages",
+            "t"
+        ]
     );
     let src = concat!(
         "function void f(Locale l) {\n",

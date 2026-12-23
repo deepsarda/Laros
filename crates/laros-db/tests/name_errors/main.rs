@@ -8,16 +8,20 @@
 //! the whole list of its errors: one more, one fewer, or one at another place fails.
 
 mod bare_keys_beside_quoted_ones;
+mod config_values;
 mod declarations_without_a_value;
 mod empty_import_names;
 mod import_lists_without_a_comma;
 mod import_paths;
 mod import_paths_between_folders;
+mod imports_of_scripts;
 mod js_names;
 mod loops_taken_apart;
 mod lost_names;
+mod misnamed_database_files;
 mod names_a_lost_one_cannot_be;
 mod names_declared_twice;
+mod names_of_fields;
 mod project_members;
 mod refused_declarations;
 mod refused_type_parameters;
@@ -33,7 +37,7 @@ use std::ops::Range;
 
 use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
-use laros_diagnostics::{Change, Code, Diagnostic, Edit, Locate, Place};
+use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Edit, Locate, Place};
 
 /// An error a marked project expects at one of its marks.
 #[derive(Debug, Clone)]
@@ -60,6 +64,10 @@ impl Expected {
             rewrite: Some(String::from(text)),
             ..self
         }
+    }
+
+    fn said(&self) -> String {
+        said(self.code, &self.message, &self.fix, self.rewrite.as_deref())
     }
 }
 
@@ -93,14 +101,40 @@ pub fn expected_found(what: &str, found: &str) -> Expected {
     )
 }
 
-/// One error as it's compared: where it is, then what it says, on a line each.
-type Line = (String, Range<u32>, String);
+/// One error as it's compared: where it is, then what it says, on a line each. An error at a
+/// file as a whole, whose name is the mistake, has no range.
+pub type Line = (String, Option<Range<u32>>, String);
 
 /// Asserts that the project `files`, each a path and its marked text, has the errors `expected`
 /// and no other: one at each mark, the files in the order they're given and each one's marks in
 /// the order they open.
 #[track_caller]
 pub fn assert_errors(files: &[(&str, &str)], expected: &[Expected]) {
+    let (found, expected) = compare(files, expected);
+    assert_eq!(found, expected);
+}
+
+/// [`assert_errors`], where `misnamed`, a path of `files` and its error, has that error at the
+/// file itself too.
+#[track_caller]
+pub fn assert_errors_and_misnamed(
+    files: &[(&str, &str)],
+    misnamed: (&str, &Expected),
+    expected: &[Expected],
+) {
+    let (found, mut expected) = compare(files, expected);
+    let (path, e) = misnamed;
+    // Before the errors inside the file, and after those of the files before it.
+    let order = |path: &str| files.iter().position(|(file, _)| *file == path);
+    let at = expected.partition_point(|(file, ..)| order(file) < order(path));
+    expected.insert(at, (String::from(path), None, e.said()));
+    assert_eq!(found, expected);
+}
+
+/// The errors the project `files` has, and `expected` at its marks, both as [`assert_errors`]
+/// compares them.
+#[track_caller]
+pub fn compare(files: &[(&str, &str)], expected: &[Expected]) -> (Vec<Line>, Vec<Line>) {
     let mut db = LarosDb::default();
     let mut marks = Vec::new();
     for &(path, marked) in files {
@@ -112,10 +146,7 @@ pub fn assert_errors(files: &[(&str, &str)], expected: &[Expected]) {
     let expected: Vec<Line> = marks
         .into_iter()
         .zip(expected)
-        .map(|((path, at), e)| {
-            let line = said(e.code, &e.message, &e.fix, e.rewrite.as_deref());
-            (String::from(path), at, line)
-        })
+        .map(|((path, at), e)| (String::from(path), Some(at), e.said()))
         .collect();
 
     let mut found: Vec<Line> = Vec::new();
@@ -130,12 +161,14 @@ pub fn assert_errors(files: &[(&str, &str)], expected: &[Expected]) {
             .collect();
         // What order the stages report in is tested with the queries; here an error is known by
         // its place. An outer one comes before those inside it, as its mark does.
+        let start = |at: &Option<Range<u32>>| at.as_ref().map(|at| at.start);
+        let end = |at: &Option<Range<u32>>| at.as_ref().map(|at| at.end);
         of_file.sort_by(|(_, a, said_a), (_, b, said_b)| {
-            (a.start, b.end, said_a).cmp(&(b.start, a.end, said_b))
+            (start(a), end(b), said_a).cmp(&(start(b), end(a), said_b))
         });
         found.extend(of_file);
     }
-    assert_eq!(found, expected);
+    (found, expected)
 }
 
 /// Asserts that no file of the project has an error.
@@ -153,7 +186,7 @@ fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
         u32::from(range.start())..u32::from(range.end())
     };
     assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code);
-    let at = bytes(&d.anchor);
+    let at = (!matches!(d.anchor, Anchor::File(_))).then(|| bytes(&d.anchor));
     let rewrite = d.edit.as_ref().map(|edit| match edit {
         Edit {
             changes,
@@ -165,7 +198,7 @@ fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
                     place: Place::Replace,
                     text,
                 },
-            ] if bytes(changed) == at => text.to_string(),
+            ] if Some(bytes(changed)) == at => text.to_string(),
             _ => panic!("the edit isn't a rewrite of the error's place: {edit:?}"),
         },
         Edit { safe: false, .. } => panic!("the edit isn't safe: {edit:?}"),

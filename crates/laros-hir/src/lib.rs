@@ -7,6 +7,7 @@
 
 mod body;
 mod body_kinds;
+mod database_name;
 mod declared;
 mod exports;
 mod file_kind;

@@ -9477,12 +9477,12 @@ Providers, scheduled work and endpoints aren't separate declarations. They're fu
 2. A name declared in a block is visible from its declaration to the end of the block. The body of a component, page, layout or store is a block too, with two exceptions: **its functions see each other in any order**, as a file's top-level functions do, and a page's or layout's `head` may use any value its body declares. A function can call itself. Both are in **Components, pages and layouts**, under **The body**, with the check that keeps the first safe.
 3. A name **can't be redeclared** in the same scope, or in a scope inside it. **A list of names is a scope of its own**, so each name stands once in it: type parameters, a record's or a case's fields, a union's cases, a `config`'s settings and `env` entries, a token group. A record literal sets each field once, and a `config` each setting ("`title` is already set, at todo.lr:3"). A name declared twice in one scope:
    - **Scopes nest like this:** the file, with its top-level names and its imports. Then each function, component, page, layout or store, with its parameters and the names its body declares. Then each block, lambda and `match` arm inside it. A loop variable belongs to the loop's body, so the list after `of` is outside its scope.
-   - A parameter, a local, a loop variable or a name bound by a pattern **can't** take a name that's declared around it, all the way out to the file's top-level names and imports.
+   - A parameter, a type parameter, a local, a loop variable or a name bound by a pattern **can't** take a name that's declared around it, all the way out to the file's top-level names and imports.
    - Two scopes side by side, like two `match` arms or two functions, **can** use the same name.
    - **Members aren't names in scope.** A record's or a case's field, a method, a named argument and the parameter names of a signature form are found through their type or their call. So `Note { title: title }` is fine: the first `title` is the field, and the second is the local. A union's new cases belong to the union, so two unions can each have a case `Missing`.
    - **The standard library's names can be reused.** A module like `text`, `format` or `session` isn't declared in your file. So a declaration or an import may take such a name: `string text = asha.label()`, or `import { format } from "date-fns"`. Inside that scope the name means your declaration, and the built-in one is out of reach. This keeps two things working: a module added to the standard library later never breaks your code, and a package's export that shares a module's name can still be imported.
 4. A **type name used as a value** can build a value, as in `UserId("u_123")` or the record literal `User { name: "Asha", email: "asha@example.com" }`. It can name a union case, a built-in type's own member or a member of an npm class, as in `Shape.Circle(2)`, `Async.all(a, b)` and `Chart.register(BarController)`. Otherwise it means the one provided value of that type, like `Viewer.userId` or `Theme.toggle()`, which is available only under `requires` or `uses`. See **Expressions**, under **Type names as values**.
-5. The standard library's modules, like `math`, `log` and `db`, and its built-in types and functions are in scope everywhere. Nothing else is imported automatically. See **Modules**.
+5. The standard library's modules, like `math`, `log` and `db`, and its built-in types and functions are in scope everywhere. **The records only a setting takes, `Allow`, `Destination` and `Breaker`, are in scope only inside `config { }`**, so anywhere else these names are yours. Nothing else is imported automatically. See **Modules**.
 6. **A parameter's default sees the parameters written before it**, as in JavaScript and Kotlin, and the file's names. A default that names a parameter written after it is a compile error. This holds for a function's options and a component's props alike.
 7. **A record's field default sees the fields written before it**, the same rule as a parameter's, and the file's names. A default that names a field written after it is a compile error. Wherever a value of the record is made with the field left out, by a record literal or by a decoder, its default is worked out after the fields before it, from their values in that same record. So:
    - **The hashed form** leaves the field out when it holds its default (**Types**, under **The hashed form**, rule 1): for such a field, that's the default worked out from the fields before it in the same input, so a tab and a server compare the same value.
@@ -9521,6 +9521,20 @@ error: no type named int is declared or imported.
 error: no type named any is declared or imported.
        Laros has no type for any value, so write the type it holds.
 ```
+
+**A type and a name written as in another language are one error, the same one wherever a type and a name can stand**: a constant, a local, `mut` and its kin, a loop's item, a parameter, a prop, a field, a case's payload, a lambda's parameter. The error covers all of what's written, and its advice is what works in Laros:
+
+| Written | The error says | The advice |
+| --- | --- | --- |
+| `a: string`, `a?: string`, `a: string[]` | The type comes first | `string a`, `string? a`, `List<string> a` |
+| `string[] a`, `string \| null a` | That's how TypeScript writes this type | `List<string> a`, `string? a` |
+| `const string a`, `let a: string` | Laros has no `const` or `let` | `string a`; for `let`, `mut string a` |
+| `int a`, `Array<string> a` | No such type is declared | `number a`, `List<string> a` |
+| `any a`, `a: any` | No such type is declared; for the second, the type comes first | Write the type it holds, like `string a` |
+| `a: string \| number`, `string \| number a` | It isn't a type: a union is declared, and has a name | `union Value = string \| number` at the file's top level, and `Value a` here |
+| `a: "x" \| "y"` | The same | `union Value = X \| Y`, and `Value a` |
+| `a: { name: string }`, `a: [string, number]` | It isn't a type: a record is declared, and has a name | `record Value { string name }` or `record Value { string first; number second }`, and `Value a` |
+| `a: void` | `a` can't have the type `void` | Write the type of the value it holds |
 
 Declaring a name again gives this error:
 
@@ -10082,7 +10096,7 @@ A type name can stand where a value is expected. What follows it decides what it
 - **A dotted name whose first part is an import from a package, or `dom`, is that package's type**, like `Stripe.Checkout.Session` or `dom.HTMLCanvasElement`, and not a union case. The compiler tells the two apart by what the first name is: a union of yours, or a name an import brought in.
 - Among Laros's own types, only built-in ones have members of their own. `impl` adds methods to values of your types, never to the type's name.
 - **A provided type is your own**, never a built-in one, so its name as a value means one thing: see **Effects and contexts**, under **Provided values**.
-- **A field's name isn't a type name or a value in scope.** Where a `FieldName<T>` is expected, a field of the record `T` is written bare, as in `FieldError { field: lines, message: "Add a line" }`. See **Types**, under **The expected type**.
+- **A field's name isn't a type name or a value in scope.** Where a `FieldName<T>` is expected, a field of the record `T` is written bare, as in `FieldError { field: lines, message: "Add a line" }`. **There are three such places: `FieldError`'s `field:` and `itemField:`, and the first argument of `@field`.** A bare name there is always a field's, whatever else has that name in scope. Anywhere else a `FieldName<T>` is a value you were given, like an item of `DraftConflict.fields`. See **Types**, under **The expected type**.
 - `Link.here(...)` names `url` fields of the page it's written in, or, in a component, of every page that renders it: see API reference → **1.15 `Link`**.
 
 The class rule in full (overloaded constructors, abstract classes, subclasses, a method passed as a value) is in API reference → **7.3 npm packages and JavaScript**. JavaScript's `new` isn't Laros:
@@ -10471,7 +10485,7 @@ MatchExpr     = "match" "(" Expression ")" "{" Lines(MatchArm) "}" .
 MatchArm      = Pattern "=>" ( Expression | Block | ArmStatement ) .
 ArmStatement  = IfStmt | ForStmt .
 Pattern       = SinglePattern { "|" SinglePattern } .
-SinglePattern = "_" | Literal | "-" number_lit | "null" | Binding | CasePattern .
+SinglePattern = "_" | Literal | "-" number_lit | "null" | Binding | CasePattern .   /* a Literal that isn't a RateLit */
 Binding       = [ Type ] value_identifier .
 CasePattern   = [ TypeName "." ] type_identifier [ "(" List(Pattern) ")" ] .
 ```
@@ -10891,7 +10905,7 @@ A file is read in three modes:
 | In an expression, directly after a name, when the test in rule 3 passes | **Type arguments** | `http.get<Rate>(url)` |
 | Anywhere else | **Less-than** | `count < 3` |
 
-1. **A tag can start wherever a value can start**: at the start of a statement, and after `=`, `(`, `[`, `,`, `:`, `=>`, `return`, an operator, the condition of an `if`, or `else`. Less-than needs a value on its left, so in these places `<` can only be a tag. **Right after a complete tag, a `<` directly followed by a name starts a tag too**: markup is never compared, so on one line `<h1>A</h1> <p>B</p>` in code is two tags, and the second gets the one error of two statements on a line (**Statements and line breaks**), not a broken comparison.
+1. **A tag can start wherever a value can start**: at the start of a statement, and after `=`, `(`, `[`, `,`, `:`, `=>`, `return`, an operator, the condition of an `if`, or `else`. Less-than needs a value on its left, so in these places `<` can only be a tag. **Its name is read whole**: `<is-land>` and `<number-flow>` are tags, though `is` and `number` are words of the language. **Right after a complete tag, a `<` directly followed by a name starts a tag too**: markup is never compared, so on one line `<h1>A</h1> <p>B</p>` in code is two tags, and the second gets the one error of two statements on a line (**Statements and line breaks**), not a broken comparison.
 2. **Where a type is written, `<` after its name opens type arguments.** That's the type of a variable, a field, a parameter or a return value, and the right side of `is`. **At the start of a statement, a type's name followed by `<` opens type arguments**: a comparison there would be a value nothing uses. An insertion's expression is used, so in `@{ }` they open there only where a constant's declaration follows, a type and then a name: `@{High < task.priority}` is a comparison. In a declaration, `<` after the name being declared opens its **type parameters**, as in `record Paged<T>`. See **Generics**.
 3. **In an expression, `<` after a name opens type arguments only when all of this holds:**
    - the code up to the matching `>` reads as a list of types;
@@ -10927,7 +10941,7 @@ Inside markup, `@` switches to code **before these constructs only**:
 
 1. Their bodies are **code**, so a tag inside one switches to markup again.
 2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. The same goes for an `else` straight after the block of the chain's last `else`: it has nothing to continue, and is an error too. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
-3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`.
+3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces and line breaks allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`.
 4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
 5. Braces on their own are text in markup.
 6. **Outside a tag's content you're in code already**, so `if`, `else`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. **Writing `@if`, `@else`, `@for` or `@match` there is an error**, one at the `@`, with a safe fix that drops it (`laros fix`). The parser reads past it as `if`, `else`, `for` or `match`, so nothing after it breaks. **`@catch` is an error there too**, since it stands only inside a `<Boundary>`: see **@catch**, rule 1. **So is `@{ }`**: in code, after `=>` as anywhere else, it's a compile error that says what to write.
@@ -11279,7 +11293,7 @@ There's no `@while`. A loop needs a variable that changes, and code inside marku
 
 ```ebnf
 TagAttribute = attr_name [ "=" ( `"` { attr_text | Insertion } `"` | Insertion ) ] .
-attr_name    = attr_char { attr_char } .
+attr_name    = name_start { attr_char } .
 attr_char    = letter | decimal_digit | "_" | "-" | ":" .
 attr_text    = /* any characters up to the closing `"`, or the next "@{" that switches to code */ .
 Insertion    = "@{" { ConstDecl end } Expression "}" .
@@ -11291,6 +11305,16 @@ ConstDecl    = Type identifier "=" Expression .
 | `name="text"` | **Text**. `@{}` inside the quotes inserts values: `href="/blog/@{slug}"` |
 | `name=@{expr}` | The value of `expr`. What it may be depends on the attribute's kind, below |
 | `name` | `true`, for boolean attributes like `disabled` |
+
+**A value in quotes may span lines**, as an SVG path or a long `class` does, and its line breaks are part of it. **One that's never closed is one error, and ends at its line.** The next `"` tells the two apart, by where it stands:
+
+- **On the value's own line**, it closes the value: `class="a"id="b"` is two attributes. The one exception is a `"` straight after a `=` with neither white space, `/` nor `>` after it, as in `class="a id="b"`: that one opens the next value, so the first was left open. In `href="/search?q="` it closes.
+- **On a later line**, it closes the value if white space, `/`, `>` or the end of the file comes after it. Otherwise it opens something else, like a string in code, and this value was left open.
+
+```
+error: this attribute value is never closed.
+       Close it with `"`.
+```
 
 **A value written any other way is one error, over the whole value**: with no quotes, in single quotes or backticks, or as `{…}`, `${…}` or `#{…}`. An unquoted value runs to the next white space, `>` or `/>`, and none of those ends it inside brackets that close on the same line, as in `class=[a, b]`. One exception keeps HTML's paths whole: on an element that isn't a void one, a value that is `/`, or that has another `/` in it, ends at the `>` alone, so in `<a href=/>Home</a>` the value is `/`, and in `<a href=/x/>` it's `/x/`:
 
@@ -28890,7 +28914,7 @@ A rename is an `Edit` whose change is `Rename { to }` (**Diagnostics**, under **
 1. **Name resolution says *which declaration*, never *whether this use is allowed*.** That's checked at the use, since an import is always allowed (Language specification → **Modules**, under **Imports**, rule 13). Its import errors are the path's (no such file; a file of the wrong kind or in the wrong folder) and the name's (no such name; a name the file never shares, like a private function of a server file), each with the message Language specification → **Modules** prints under **Imports** and **What a module shares**. **An import that fails still declares its name**, of type `Unknown`, so a misspelled import is one error, at the import, and none at its uses. *For example*, `import { Tod } from "~/db/todos"`: one error at `Tod`, naming what `db/todos.lr` does share; every `Tod` below is `Unknown`, and type checking stays quiet about them.
 2. **There are no re-exports.** So a scope reads only the exports of the files it imports, and files that import each other make no cycle of queries. The import-cycle check needs types, so it runs in type checking (**The pipeline**, stage 3), given each import's target.
 3. **`db`, `content` and `env` are made from the project** (Language specification → **Modules**, under **Imports**, rule 14). `project_modules()` reads the file list, each `db/` file's functions, each collection and the config file's `env` block. `db.todos.forUser` resolves through it, segment by segment, and **a segment that isn't there is name resolution's error**, at that segment, as is one in another letter case (Language specification → **Modules**, under **Imports**, its paragraph **Where a file is found**).
-4. **The standard library** comes from the names data (**What the compiler reads from outside**, input 4), looked up only when no name of the file's own matches. The test helpers join it only in a `test` block and a `.test.lr` file.
+4. **The standard library** comes from the names data (**What the compiler reads from outside**, input 4), looked up only when no name of the file's own matches. The test helpers join it only in a `test` block and a `.test.lr` file. The records only a setting takes, `Allow`, `Destination` and `Breaker`, join it only inside `config { }`.
 
 *In the example*, `"~/db/todos"` is `db/todos.lr`, a database file, which shares its types with every file. `Todo` resolves to its record.
 
@@ -28952,6 +28976,7 @@ Three more failing cases, each one error at one anchor:
 | --- | --- |
 | **A member**: a field, a method, a named argument, a prop set by an attribute, an `on:` event | Members aren't names in scope: the value's type finds them |
 | **A capitalized name that is no type in scope**, like `Pending` | It's a union case (Language specification → **Patterns**, under **Pattern forms**, rule 1), and the expected type says which union (**Types**, under **The expected type**) |
+| **A field's bare name**, in `FieldError`'s `field:` and `itemField:` and as `@field`'s first argument (Language specification → **Expressions**, under **Type names as values**) | The record it's a field of comes from around it: the method's own record, the item record of `field:`'s list, or the form's input. A constant or function of that name isn't meant |
 | **A type's name used as a value**, like `Viewer.userId` | Which meaning it has depends on what follows and on the clauses (Language specification → **Expressions**, under **Type names as values**). Name resolution gives the type |
 
 A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolution walks the package's namespaces. A lowercase tag is an element, checked against HTML's and SVG's (Language specification → **Markup**, under **Tags**, rule 1).
@@ -28968,6 +28993,7 @@ A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolu
 | `External(…)` | A name from a package, a binding file or an asset | `Stripe` in `Stripe.Checkout.Session` |
 | `Currency(…)` | A currency written bare where one is expected | `Inr` in `Money<Inr>` |
 | `CaseWaiting` | A capitalized name that is no type in scope, where a case can stand | `Pending` in the example's `@match`; `Free` in `plan is Free` |
+| `FieldWaiting` | A field's bare name, in one of its three places | `confirm` in `FieldError { field: confirm, … }` |
 | `Unknown` | A name that resolves to nothing, after its one error | `Tod` after the failed import above |
 
 *In the example*, `todo`, `status`, `mark` and `retry` resolve to the parameters. `Pending`, `Done`, `Failed` and `GaveUp` wait for the type of `status`, and `class:done`, `checked` and `on:change` for the checks of markup.
@@ -28991,6 +29017,7 @@ pub struct Body {
 }
 pub struct Block { stmts: Vec<StmtId>, role: BlockRole }
 pub enum BlockRole { Value, Markup, Unused, Lambda }
+pub struct AttrArgs { attr: Name, args: Option<Vec<CallArg>> }   // each attribute written, in order; None: no parentheses
 
 pub enum Stmt {
     Value { attr_args: Vec<AttrArgs>, kind: ValueKind, ty: TypeRefId, local: LocalId, init: Option<ExprId> },  // a constant, mut, derived, source, url mut, local mut
@@ -29121,6 +29148,8 @@ The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk mak
 | A setup statement | Itself, named by its order among the file's setup statements | None |
 
 **A declaration inside a body has no signature body of its own.** A nested function's defaults, and the attribute arguments of a nested function or a local declaration, are code of the body it stands in, so a name in one is resolved there like any other. **Some attributes name something that isn't a value in scope**, and no lookup is made for it: the lint in `@allow(unusedSelector, …)`, a destination in `@writes(stripe)` or `@reads(stripe)`, and the field in `@identity(user: userId)` or `@field(email, …)`. What checks an attribute's arguments checks those. A default is read in the function's own scope: it sees the parameters before it, by the same rules as a top-level function's.
+
+**A `config`'s values are code too, and each is kept with its setting**, so `config_setting` finds one by its name without going back to the source. A setting whose value is missing keeps an `Expr::Missing`, never the next setting's value.
 
 `tokens` and `theme` hold design-token values, not code. **The types a signature writes** (a parameter's or prop's type, a return type, a field's type, a union case's payload, a newtype's base, a constant's, cookie's or metric's type, a `config` `env` entry's type, the record a `session` names, the interface and the type an `impl`'s head names, a clause like `requires Viewer`) aren't code either, but they name things, so **each is lowered once, into the signature body**, as a written type with its own id, and name resolution resolves it there, through `file_scope`: an unknown type is reported once, at the type. A parameter in the block's body refers to its type there, never lowers it again. Type checking's `signature(item)` builds the item's types from those resolutions.
 
@@ -29273,7 +29302,7 @@ function List<Account> everyone(List<User> users) {
   return all
 }
 
-function number count(User asha, List<Account> accounts) {
+function number tally(User asha, List<Account> accounts) {
   number none = firstN([]).length          <!-- error 3: firstN's T is never worked out -->
   number n = [asha, 3].length              <!-- error 4: a User and a number have no one type -->
   OrText<string> shown = "x"               <!-- error 5: both members of OrText<string> are a string -->

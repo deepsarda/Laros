@@ -5,12 +5,14 @@ mod attribute_arguments;
 mod body_function_scope;
 mod body_kinds;
 mod cleanup_scope;
+mod field_names;
 mod generics_and_pats;
 mod initializer_call_order;
 mod initializers_in_every_body;
 mod is_targets;
 mod items;
 mod key_errors;
+mod names_of_body_functions;
 mod names_that_resolve;
 mod nearest_name_by_kind;
 mod nested_function_defaults;
@@ -177,6 +179,7 @@ pub(crate) fn resolution_text(body: &Body, resolution: &Resolution) -> String {
         | Resolution::SelfType
         | Resolution::External(_)
         | Resolution::CaseWaiting
+        | Resolution::FieldWaiting
         | Resolution::Unknown => format!("{resolution:?}"),
     }
 }

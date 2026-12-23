@@ -2,8 +2,10 @@
 //! (Language specification → Modules → File kinds; Compiler → 10. The front end → Name resolution →
 //! Imports, the table of where a name is compared).
 
-use laros_base::FilePath;
+use laros_base::{FilePath, Name};
 use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Edit, NoteId};
+
+use crate::database_name::{database_name, is_plain_name, plain_name_for};
 
 /// The semantic kind of a project file, determined strictly from its path: a kind of Laros
 /// source, or [`FileKind::Ignored`] for every file that isn't one.
@@ -103,7 +105,7 @@ impl FileKind {
 }
 
 /// Output of classifying a file path: its [`FileKind`] and the errors of its name and folder
-/// (`F014` to `F020`).
+/// (`F014` to `F020`, and `F052`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FileKindResult {
     pub kind: FileKind,
@@ -211,20 +213,9 @@ pub(crate) fn is_kind_ending(word: &str) -> bool {
     })
 }
 
-/// The name `db.<name>` reaches a database file by: its file name without `.lr`, like `todos`
-/// of `db/todos.lr` (Modules → File kinds, "reached from server code as `db.<name>`"). A file
-/// spelled `todos.LR` is checked as `todos.lr` until it's renamed (`F020`).
-#[must_use]
-pub(crate) fn database_name(path: &FilePath) -> Option<&str> {
-    let name = path.file_name();
-    ends_with_ascii_ignore_case(name, ".lr")
-        .then(|| &name[..name.len() - ".lr".len()])
-        .filter(|name| !name.is_empty())
-}
-
 /// Classifies a project-relative [`FilePath`] into its [`FileKind`] and reports the errors of
-/// its name and folder: a kind in the wrong folder (`F014` to `F019`), and a name in another
-/// letter case (`F020`, with a safe `Change::Rename`).
+/// its name and folder: a kind in the wrong folder (`F014` to `F019`), a name in another letter
+/// case (`F020`, with a safe `Change::Rename`), and a database file no code can name (`F052`).
 #[must_use]
 pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
     let segments: Vec<&str> = path.segments().collect();
@@ -359,6 +350,7 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
                 FileKind::Test
             } else {
                 let stem = &effective_name[..effective_name.len() - ending.len()];
+                let stem = plain_name_for(stem).unwrap_or_else(|| stem.to_owned());
                 diagnostics.push(Diagnostic::new(
                     Code::F018,
                     Anchor::File(path.clone()),
@@ -371,6 +363,7 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
                 end_kind
             }
         } else {
+            diagnostics.extend(not_a_plain_name(path));
             FileKind::Database
         }
     } else if let Some(whole) = matched_whole {
@@ -403,6 +396,25 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
     };
 
     FileKindResult { kind, diagnostics }
+}
+
+/// `F052` for the database file `path`, when what it's called isn't one plain name, so server
+/// code can't write it as `db.<name>` (File kinds, folder rule 3).
+fn not_a_plain_name(path: &FilePath) -> Option<Diagnostic> {
+    let written = database_name(path).filter(|name| !is_plain_name(name))?;
+    let fix = match plain_name_for(written) {
+        Some(plain) => Arg::Note(
+            NoteId::RenameItTo,
+            Box::new([Arg::Text(format!("db/{plain}.lr").into())]),
+        ),
+        None => note(NoteId::RenameWithNameLetters),
+    };
+    let args = [path_arg(path), Arg::Name(Name::new(written)), fix];
+    Some(Diagnostic::new(
+        Code::F052,
+        Anchor::File(path.clone()),
+        args,
+    ))
 }
 
 fn ends_with_ascii_ignore_case(haystack: &str, ascii_suffix: &str) -> bool {

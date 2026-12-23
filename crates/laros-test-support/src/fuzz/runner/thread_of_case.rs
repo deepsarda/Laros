@@ -7,7 +7,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::Check;
-use super::ending::{NAMED_AFTER, end_the_process, print_at_once};
+use super::ending::{TIME_LIMIT, Watched, end_the_process};
 use super::report::this_test;
 use crate::fuzz::{Exercised, Failure, Input};
 
@@ -17,42 +17,37 @@ pub const CASE_STACK: usize = 1 << 20;
 /// What every case thread's name starts with; the panic hook stays quiet on these threads.
 const THREAD_PREFIX: &str = "laros-fuzz";
 
-/// How long a check on one fixed input may run.
-pub(super) const ALONE_LIMIT: Duration = Duration::from_secs(5);
+/// Why work was given up on, as in "still running after 60s".
+pub(crate) type GivenUp = String;
 
 /// What `f` returns and how long it took, run on a case thread named `name` with `stack` bytes
-/// of stack; `None` when it's still running after `limit`. Its thread goes on then, so the caller
-/// says what it knows and ends the process ([`end_the_process`]).
+/// of stack. When it's given up on, after `limit` at the latest, its thread goes on. So the caller
+/// says what it knows then, and ends the process ([`end_the_process`]).
 pub(crate) fn on_case_thread<T: Send + 'static>(
     name: &str,
     stack: usize,
     limit: Duration,
     f: impl FnOnce() -> T + Send + 'static,
-) -> Option<(Duration, Result<T, Failure>)> {
+) -> Result<(Duration, Result<T, Failure>), GivenUp> {
     install_quiet_panic_hook();
     let (sender, receiver) = mpsc::channel();
+    let _watched = {
+        let (name, sender) = (name.to_owned(), sender.clone());
+        // Nobody listens any more if the work has finished just now.
+        let give_up = move |reason| drop(sender.send(Err(reason)));
+        Watched::new(limit, Box::new(move || name.clone()), Box::new(give_up))
+    };
     thread::Builder::new()
         .name(format!("{THREAD_PREFIX} {name}"))
         .stack_size(stack)
         .spawn(move || {
             let start = Instant::now();
             let result = catch_panic(f);
-            // Nobody listens any more when the limit has passed.
-            let _ = sender.send((start.elapsed(), result));
+            // Nobody listens any more if it was given up on.
+            let _ = sender.send(Ok((start.elapsed(), result)));
         })
         .expect("spawn a case thread");
-    let soon = limit.min(NAMED_AFTER);
-    let ran = receiver.recv_timeout(soon).ok();
-    if ran.is_some() || soon == limit {
-        return ran;
-    }
-    let test = thread::current().name().unwrap_or("main").to_owned();
-    print_at_once(&format!("still running after {soon:?}: {name}, in {test}"));
-    let ran = receiver.recv_timeout(limit - soon).ok();
-    if let Some((elapsed, _)) = &ran {
-        print_at_once(&format!("finished after {elapsed:.1?}: {name}, in {test}"));
-    }
-    ran
+    receiver.recv().expect("the work or its watcher answers")
 }
 
 pub(super) fn is_on_a_case_thread() -> bool {
@@ -61,35 +56,43 @@ pub(super) fn is_on_a_case_thread() -> bool {
     name.is_some_and(|name| name.starts_with(THREAD_PREFIX))
 }
 
-/// Runs `check` on `input` on a case thread, or `None` if it runs longer than `limit`.
+/// Runs `check` on `input` on a case thread, for `limit` at the most.
 pub(super) fn run_alone(
     input: &Input,
     check: &Arc<Check>,
     limit: Duration,
-) -> Option<Result<Exercised, Failure>> {
+) -> Result<Result<Exercised, Failure>, GivenUp> {
     let (input, check) = (input.clone(), check.clone());
     let (_, result) = on_case_thread("one input", CASE_STACK, limit, move || check(&input))?;
-    Some(result.and_then(|checked| checked))
+    Ok(result.and_then(|checked| checked))
 }
 
 /// Runs `check` on one fixed input, on a 1 MiB thread as the random cases run, and panics with
-/// the failure if it fails: the body of a regression test. If it runs too long, the process ends.
+/// the failure if it fails: the body of a regression test. If it never finishes, the process ends.
 pub fn assert_passes(
     input: &Input,
     check: impl Fn(&Input) -> Result<Exercised, Failure> + Send + Sync + 'static,
 ) -> Exercised {
+    assert_passes_within(TIME_LIMIT, input, check)
+}
+
+pub(super) fn assert_passes_within(
+    limit: Duration,
+    input: &Input,
+    check: impl Fn(&Input) -> Result<Exercised, Failure> + Send + Sync + 'static,
+) -> Exercised {
     let check: Arc<Check> = Arc::new(check);
-    match run_alone(input, &check, ALONE_LIMIT) {
-        Some(Ok(exercised)) => exercised,
-        Some(Err(failure)) => panic!(
+    match run_alone(input, &check, limit) {
+        Ok(Ok(exercised)) => exercised,
+        Ok(Err(failure)) => panic!(
             "property `{}` broken: {}\n   detail: {}\n   input: {}",
             failure.property,
             failure.signature,
             failure.detail,
             input.to_rust()
         ),
-        None => end_the_process(&format!(
-            "still running after {ALONE_LIMIT:?} on this input:\n      {}\n   reproduce: {}",
+        Err(reason) => end_the_process(&format!(
+            "{reason}, on this input:\n      {}\n   reproduce: {}",
             input.to_rust(),
             this_test()
         )),

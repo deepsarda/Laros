@@ -35,8 +35,8 @@ pub(super) enum Namespace<'n> {
 #[derive(Debug, Clone)]
 pub(super) struct ValueLookup {
     pub(super) resolution: Resolution,
-    /// `true` when the name is declared below this use in a block around it: the use already
-    /// reported `F006`, and resolves to that declaration so nothing else is reported.
+    /// `true` when the name is declared below this use in a block around it: the use has its
+    /// error already, and resolves to that declaration so nothing else is reported.
     pub(super) used_before_declaration: bool,
 }
 
@@ -93,8 +93,12 @@ impl ResolveCtx<'_> {
                 local,
                 default_of: None,
             }) => {
-                let place = Arg::At(self.anchor(ResolveAnchor::Local(local)));
-                self.report(Code::F006, anchor, vec![Arg::Name(name.clone()), place]);
+                // A nearer declaration of the name that an error refused is what the use means, and
+                // that error is the only one.
+                if !self.scopes.refuses(name) {
+                    let place = Arg::At(self.anchor(ResolveAnchor::Local(local)));
+                    self.report(Code::F006, anchor, vec![Arg::Name(name.clone()), place]);
+                }
                 return ValueLookup {
                     resolution: Resolution::Local(local),
                     used_before_declaration: true,
@@ -152,7 +156,7 @@ impl ResolveCtx<'_> {
     /// What `name` finds in the file's scope, and then in the standard library.
     fn find_in_file(&self, name: &Name) -> Option<Resolution> {
         self.file_binding(name)
-            .or_else(|| lookup_std(name.as_str(), self.in_test).map(Resolution::Std))
+            .or_else(|| lookup_std(name.as_str(), self.std_scope).map(Resolution::Std))
     }
 
     fn file_binding(&self, name: &Name) -> Option<Resolution> {

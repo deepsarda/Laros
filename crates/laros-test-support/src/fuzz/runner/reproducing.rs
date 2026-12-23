@@ -178,7 +178,7 @@ fn a_case_with_nothing_wrong_passes_alone() {
 /// What each variable changes, and nothing else.
 #[test]
 fn each_variable_changes_what_a_run_does() {
-    let with = |vars: &'static [(&str, &str)]| {
+    let with = |vars: &[(&str, &str)]| {
         Fuzz::from_vars("named", 300, |key| {
             let var = vars.iter().find(|(name, _)| *name == key);
             var.map(|(_, value)| (*value).to_owned())
@@ -189,11 +189,18 @@ fn each_variable_changes_what_a_run_does() {
         default,
         Fuzz::fixed("named", crate::fuzz::seed_of("named"), 300)
     );
-    let seeded = Fuzz::fixed("named", 0x2a, 300);
+    let seeded = Fuzz {
+        seed: 0x2a,
+        is_other_seed: true,
+        ..default.clone()
+    };
     assert_eq!(with(&[("LAROS_FUZZ_SEED", "0x2a")]), seeded);
     assert_eq!(with(&[("LAROS_FUZZ_SEED", " 42 ")]), seeded);
+    let own = format!("{:#x}", crate::fuzz::seed_of("named"));
+    assert_eq!(with(&[("LAROS_FUZZ_SEED", &own)]), default);
     let of = |cases| Fuzz {
         cases,
+        hang_limit: Duration::from_secs(300),
         ..default.clone()
     };
     assert_eq!(with(&[("LAROS_FUZZ_CASES", "50000")]), of(50_000));

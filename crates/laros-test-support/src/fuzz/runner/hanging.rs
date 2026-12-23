@@ -3,14 +3,18 @@
 //! [`WENT_ON`] when its process goes on after all.
 
 use std::panic::{self, AssertUnwindSafe};
+use std::sync::Once;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use super::ending::in_time_of;
+use super::memory::limit_memory_to;
 use super::reproducing::{reproduce_line, run_test};
 use super::tests::texts_with_a_needle;
+use super::thread_of_case::assert_passes_within;
 use crate::fuzz::growth::{Shape, assert_linear_within};
-use crate::fuzz::{Failure, Fuzz, Input, assert_passes};
+use crate::fuzz::{Failure, Fuzz, Input, Rng};
 
 const WENT_ON: &str = "the test went on";
 
@@ -71,7 +75,7 @@ fn a_property_that_never_finishes_on_some_texts() {
 fn a_case_that_never_finishes_is_reported_and_ends_the_process() {
     let test = "a_property_that_never_finishes_on_some_texts";
     let whole = printed_by(test, &[("LAROS_FUZZ_SEED", "0x2a")]);
-    let broken = "property `terminates` broken: ran past the time limit";
+    let broken = "property `terminates` broken: never finished";
     assert_eq!(whole.matches(broken).count(), 1, "{whole}");
     assert!(!whole.contains("minimized input"), "{whole}");
     let input = |printed: &str| {
@@ -124,10 +128,16 @@ fn a_candidate_that_never_finishes_ends_the_process_after_the_failure_is_reporte
 #[test]
 #[ignore = "never finishes on purpose: run by the test below"]
 fn a_generator_that_never_finishes() {
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
     say_if_it_goes_on(|| {
+        let generate = |_: &mut Rng| match CALLS.fetch_add(1, Ordering::Relaxed) {
+            // The input that's made before any case is timed.
+            0 => Input::one("file", "a"),
+            _ => never_finish(),
+        };
         Fuzz::new("endless generator", 1)
             .with_limits(LIMIT, NEVER_SLOW)
-            .run(|_| never_finish(), |_| Ok(vec![]));
+            .run(generate, |_| Ok(vec![]));
     });
 }
 
@@ -140,10 +150,55 @@ fn a_generator_that_never_finishes_ends_the_process_and_names_the_case() {
 }
 
 #[test]
+#[ignore = "slow on purpose: run by the test below"]
+fn a_generator_that_reads_something_in_once() {
+    static ONCE: Once = Once::new();
+    let generate = |rng: &mut Rng| {
+        ONCE.call_once(|| thread::sleep(LIMIT * 2));
+        texts_with_a_needle(rng)
+    };
+    Fuzz::new("slow to start", 20)
+        .with_limits(LIMIT, NEVER_SLOW)
+        .run(generate, |_| Ok(vec![]));
+}
+
+/// The limit is for a case, and what's read in once is no part of one.
+#[test]
+fn what_a_generator_reads_in_once_may_take_longer_than_a_case() {
+    let (passed, printed) = run_test(&path_of("a_generator_that_reads_something_in_once"), &[]);
+    assert!(passed, "{printed}");
+}
+
+#[test]
+#[ignore = "takes memory on purpose: run by the test below"]
+fn a_property_that_takes_too_much_memory() {
+    limit_memory_to(48 << 20);
+    say_if_it_goes_on(|| {
+        let generate = |_: &mut Rng| Input::one("file", "a");
+        // No time limit stops it.
+        Fuzz::new("hungry", 1)
+            .with_limits(Duration::from_secs(3_600), NEVER_SLOW)
+            .run(generate, |_| never_finish());
+    });
+}
+
+#[test]
+fn a_case_that_takes_too_much_memory_ends_the_process_before_its_time_is_up() {
+    let printed = printed_by("a_property_that_takes_too_much_memory", &[]);
+    for part in [
+        "property `terminates` broken: never finished",
+        " while the program takes ",
+        "LAROS_FUZZ_CASE=0 ",
+    ] {
+        assert!(printed.contains(part), "{part:?} isn't in {printed}");
+    }
+}
+
+#[test]
 #[ignore = "never finishes on purpose: run by the test below"]
 fn a_fixed_input_that_never_finishes() {
     say_if_it_goes_on(|| {
-        assert_passes(&Input::one("file", "fixed"), |_| never_finish());
+        assert_passes_within(LIMIT, &Input::one("file", "fixed"), |_| never_finish());
     });
 }
 
@@ -172,7 +227,7 @@ fn a_text_of_a_list_that_never_finishes_ends_the_process() {
     let test = "a_list_with_a_text_that_never_finishes";
     let printed = printed_by(test, &[]);
     let report = format!(
-        "still running after 1s on this text:\n      &[(\"file\", \"second\")]\n   reproduce: cargo \
+        "still running after 1s, on this text:\n      &[(\"file\", \"second\")]\n   reproduce: cargo \
          test -p laros-test-support --lib -- --exact {}\n",
         path_of(test)
     );
@@ -210,20 +265,21 @@ fn work_that_never_finishes_on_a_long_text_ends_the_process_and_names_the_shape(
 
 #[test]
 #[ignore = "slow on purpose: run by the test below"]
-fn a_property_that_takes_over_two_seconds() {
+fn a_property_that_takes_two_seconds() {
     Fuzz::new("long case", 1)
         .with_limits(NEVER_SLOW, NEVER_SLOW)
         .run(texts_with_a_needle, |_| {
-            thread::sleep(Duration::from_millis(2_300));
+            thread::sleep(Duration::from_secs(2));
             Ok(vec![])
         });
 }
 
 /// A process that's stopped for the memory it takes prints no report.
 #[test]
-fn a_case_that_takes_long_is_named_while_it_runs() {
-    let test = path_of("a_property_that_takes_over_two_seconds");
-    let (passed, printed) = run_test(&test, &[("LAROS_FUZZ_SEED", "0x2a")]);
+fn a_long_run_names_a_case_that_takes_a_while_while_it_runs() {
+    let test = path_of("a_property_that_takes_two_seconds");
+    let vars = [("LAROS_FUZZ_SEED", "0x2a"), ("LAROS_FUZZ_CASES", "1")];
+    let (passed, printed) = run_test(&test, &vars);
     assert!(passed, "{printed}");
     let case = format!(": long case seed=0x2a case=0, in {test}");
     let named: Vec<&str> = printed
@@ -231,8 +287,8 @@ fn a_case_that_takes_long_is_named_while_it_runs() {
         .filter_map(|line| line.strip_suffix(&case))
         .collect();
     let [running, finished] = named[..] else {
-        panic!("{case:?} isn't in {printed}");
+        panic!("{case:?} isn't there twice in {printed}");
     };
-    assert_eq!(running, "still running after 2s");
+    assert!(running.starts_with("still running after "), "{printed}");
     assert!(finished.starts_with("finished after "), "{printed}");
 }

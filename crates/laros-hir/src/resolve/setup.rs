@@ -143,6 +143,7 @@ impl ResolveCtx<'_> {
                 | Resolution::TypeParam(_)
                 | Resolution::SelfType
                 | Resolution::Currency(_)
+                | Resolution::FieldWaiting
                 | Resolution::Unknown,
             )
             | None => Owner::Unknown,

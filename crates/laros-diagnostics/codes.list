@@ -210,6 +210,9 @@ F048  a record literal's field or a config's setting set more than once
 F049  a type of a Laros file written through the name of an `import * as`
 F050  an import with an empty path
 F051  an import of an empty name
+F052  a database file whose name isn't one plain name
+F053  an import path with a script's extension, where only a Laros file or a binding file has the name
+F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file
 
 # H — Markup and accessibility
 H002  an <img> has no alt (useAltText)

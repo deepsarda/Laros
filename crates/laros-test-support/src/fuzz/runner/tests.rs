@@ -1,13 +1,14 @@
 //! The runner's own tests: a failure is reported with its property, its place, its cases and its
 //! input minimized, and each kind of failure is found.
 
+use std::collections::BTreeMap;
 use std::hint::black_box;
 use std::panic;
 use std::thread;
 use std::time::Duration;
 
 use super::CASE_STACK;
-use crate::fuzz::{Failure, Fuzz, Input, Rng, assert_passes};
+use crate::fuzz::{Failure, Fuzz, Input, Rng, Summary, assert_passes};
 
 /// The message of the panic `f` raises.
 fn panic_message(f: impl FnOnce() + panic::UnwindSafe) -> String {
@@ -112,6 +113,53 @@ fn a_clean_run_counts_what_its_cases_exercised() {
     summary.assert_share("needle", 6);
     let short = panic_message(|| summary.assert_share("needle", 2));
     assert!(short.contains("fewer than one in 2"), "{short}");
+}
+
+/// What a run of `cases` cases says when `count` of them exercised `part`.
+fn summary_of(count: usize, cases: usize, is_other_seed: bool) -> Summary {
+    Summary {
+        cases,
+        exercised: BTreeMap::from([("part", count)]),
+        elapsed: Duration::ZERO,
+        is_other_seed,
+    }
+}
+
+fn says_too_few(summary: &Summary, one_in: usize) {
+    let message = panic_message(|| summary.assert_share("part", one_in));
+    let (count, cases) = (summary.count("part"), summary.cases);
+    assert_eq!(
+        message,
+        format!("only {count} of {cases} cases exercised `part`, fewer than one in {one_in}")
+    );
+}
+
+#[test]
+fn the_tests_own_seed_is_held_to_the_exact_share() {
+    summary_of(15, 300, false).assert_share("part", 20);
+    says_too_few(&summary_of(14, 300, false), 20);
+    says_too_few(&summary_of(249, 5_000, false), 20);
+}
+
+#[test]
+fn another_seed_fails_only_when_chance_doesnt_explain_how_few_cases_exercised_a_part() {
+    // Four standard deviations below 250 is 188.4.
+    for (count, cases, one_in) in [(11, 300, 20), (1, 300, 20), (189, 5_000, 20), (120, 120, 1)] {
+        summary_of(count, cases, true).assert_share("part", one_in);
+    }
+    for (count, cases, one_in) in [(188, 5_000, 20), (0, 300, 20), (119, 120, 1)] {
+        says_too_few(&summary_of(count, cases, true), one_in);
+    }
+}
+
+#[test]
+fn a_run_says_whether_its_seed_is_the_tests_own() {
+    let run = |seed: Option<&str>| {
+        let seed_only = |key: &str| seed.filter(|_| key == "LAROS_FUZZ_SEED").map(str::to_owned);
+        Fuzz::from_vars("seeded", 1, seed_only).run(|_| Input::one("file", "a"), |_| Ok(vec![]))
+    };
+    assert!(!run(None).is_other_seed);
+    assert!(run(Some("4")).is_other_seed);
 }
 
 #[test]

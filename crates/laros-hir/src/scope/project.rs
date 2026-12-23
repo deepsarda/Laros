@@ -1,16 +1,19 @@
 //! Project-generated standard modules (`db`, `content`, `env`) (Compiler → 10. The front end → Name resolution → Imports, item 3).
 
 use std::collections::BTreeMap;
+use std::ops::Bound;
 
 use laros_base::{FilePath, Name};
 
-use crate::file_kind::{FileKind, classify_file_kind, database_name};
+use crate::database_name::{database_name, is_plain_name, reached_as, starts_name};
+use crate::file_kind::{FileKind, classify_file_kind};
 use crate::item_tree::{ItemKey, ItemKind, ItemTree};
 
 /// Information about one `db/<stem>.lr` module for `db.<stem>.<fn>`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct DbModuleInfo {
-    /// The name `db.<name>` reaches the file by, spelled as the file's name is.
+    /// The name `db.<name>` reaches the file by, spelled as the file's name is, or, when that
+    /// isn't one plain name (`F052`), the one the file is to have.
     pub stem: Name,
     pub file: FilePath,
     /// The functions this database file declares, by name: each the first of its name, with
@@ -31,6 +34,7 @@ pub struct EnvVarInfo {
 /// (Compiler → 10. The front end → Name resolution → Imports, item 3).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct ProjectModules {
+    /// The database files, each by what its file is called.
     pub db_files: BTreeMap<Name, DbModuleInfo>,
     /// The collections of the project's content files, by name, each with the key its item tree
     /// gave it. A collection's name is unique in the app (API reference → 13.3): of two that
@@ -138,11 +142,11 @@ impl ProjectModules {
     /// names differ only in the letter case of `.lr`, the later in path order, the one spelled
     /// `.lr`, has the name.
     fn add_database_file(&mut self, path: &FilePath, tree: &ItemTree) {
-        let Some(stem) = database_name(path).map(Name::new) else {
+        let (Some(name), Some(stem)) = (database_name(path), reached_as(path)) else {
             return;
         };
         self.db_files.insert(
-            stem.clone(),
+            Name::new(name),
             DbModuleInfo {
                 stem,
                 file: path.clone(),
@@ -151,14 +155,21 @@ impl ProjectModules {
         );
     }
 
-    /// The database file `db.<name>` names: the one spelled exactly so, or else the one file
-    /// whose name is `name` in another letter case. That one is an error where the name is
+    /// The database file `db.<name>` names: the one spelled exactly so, or else a misnamed one
+    /// that is to have the name (`F052`), or else the one file whose name is `name` in another letter case. That one is an error where the name is
     /// written, which is the code's to fix, so the lookup hands back the file that was meant
     /// (Compiler → 10. The front end → Name resolution → Imports, the table of where a name is
     /// compared). Two files that differ from `name` only in letter case name neither.
     #[must_use]
     pub fn lookup_db_file(&self, name: &str) -> DbLookup<'_> {
         if let Some(info) = self.db_files.get(name) {
+            return DbLookup::Exact(info);
+        }
+        if let Some(info) = self
+            .db_files
+            .values()
+            .find(|info| info.stem.as_str() == name)
+        {
             return DbLookup::Exact(info);
         }
         // Compared as the files' own paths are, so every place that compares a name with a
@@ -174,6 +185,16 @@ impl ProjectModules {
             (Some(only), None) => DbLookup::WrongCase(only),
             _ => DbLookup::Missing,
         }
+    }
+
+    /// Whether `written` is what a misnamed database file is called (`F052`), or the start of it
+    /// up to a character no name holds, as `order` is of `db/order-items.lr`.
+    pub(crate) fn starts_a_misnamed_file(&self, written: &str) -> bool {
+        self.db_files
+            .range::<str, _>((Bound::Included(written), Bound::Unbounded))
+            .map(|(name, _)| name.as_str())
+            .take_while(|name| name.starts_with(written))
+            .any(|name| starts_name(written, name) && !is_plain_name(name))
     }
 }
 
@@ -191,7 +212,7 @@ fn first_of_each_name(
 /// Result of looking up a database file name under `db.<name>`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DbLookup<'a> {
-    /// `db/<name>.lr`, in exact letter case.
+    /// `db/<name>.lr`, in exact letter case, or the file that is to be renamed to it.
     Exact(&'a DbModuleInfo),
     /// The one file whose name is the written one in another letter case. Its `stem` is the real
     /// spelling: an error at the written name, whose fix writes the stem there.

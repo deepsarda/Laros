@@ -12,9 +12,9 @@ use laros_base::{FilePath, Name};
 use laros_diagnostics::{Arg, Code, Diagnostic, Edit, NoteId, nearest_name};
 
 use crate::body::{Expr, ExprId};
+use crate::database_name::database_name;
 use crate::declared::kind_note;
 use crate::exports::FileExports;
-use crate::file_kind::database_name;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::scope::{
     DbLookup, DbModuleInfo, FileBinding, FoundName, ImportTarget, ProjectModules, ProjectNames,
@@ -94,6 +94,7 @@ impl Holder {
             | Resolution::SelfType
             | Resolution::Currency(_)
             | Resolution::CaseWaiting
+            | Resolution::FieldWaiting
             | Resolution::Unknown => None,
         }
     }
@@ -166,6 +167,9 @@ impl ResolveCtx<'_> {
             },
             dotted: ResolveAnchor::Expr(field),
         };
+        if let (Holder::Database, Some(project)) = (holder, self.project) {
+            self.begin_db_file_name(&project.modules(), field, name);
+        }
         let member = self.member_of(holder, name, next, at);
         let then = member.holder();
         if let Member::Project(member) = member {
@@ -263,11 +267,16 @@ impl ResolveCtx<'_> {
                 self.out.diagnostics.push(wrong_case);
                 info
             }
+            // The file has its error, for a name that starts so.
+            DbLookup::Missing if modules.starts_a_misnamed_file(name.as_str()) => {
+                return Member::UNKNOWN;
+            }
             DbLookup::Missing => {
                 let file = format!("{}/{name}.lr", ProjectModules::DATABASE_FOLDER);
                 let otherwise =
                     Arg::Note(NoteId::AddDatabaseFile, Box::new([Arg::Text(file.into())]));
-                let fix = did_you_mean(name, modules.db_files.keys(), otherwise);
+                let names = modules.db_files.values().map(|info| &info.stem);
+                let fix = did_you_mean(name, names, otherwise);
                 self.report(Code::F043, at, vec![Arg::Name(name.clone()), fix]);
                 return Member::UNKNOWN;
             }
@@ -292,9 +301,11 @@ impl ResolveCtx<'_> {
             return Member::Project(ProjectMember::DbFunction(function.clone()));
         }
         let exports = project.shared_by(&info.file);
-        if let Some(exports) = &exports
-            && exports.refused_names.contains(name)
-        {
+        let refused = exports
+            .as_ref()
+            .is_some_and(|exports| exports.refused_names.contains(name));
+        // `db.order.items`, where the file is `db/order.items.lr`, has its error there.
+        if refused || modules.starts_a_misnamed_file(&format!("{}.{name}", info.stem)) {
             return Member::UNKNOWN;
         }
         let (code, args) = match exports.and_then(|exports| not_a_function(&exports, info, name)) {

@@ -11,6 +11,9 @@
 //! - `render` has no row, but 19.2 defines it as a test helper;
 //! - the unions and records with [`StdSource::Chapter`] are named in chapters 1–20 and have no
 //!   row of their own;
+//! - `Allow` and `Destination` are types, though their rows say `value of` a setting: the
+//!   config writes them as record literals, `Allow { … }` (17.3 and 17.4). So is `Breaker`,
+//!   which only the row of the field that takes it names (17.6);
 //! - `push` is a module, though its own row (`api`) is the config setting `push { … }`: code
 //!   writes `push.send(…)` (15.5 Web push).
 //!
@@ -21,13 +24,14 @@
 //! Left out on purpose: keywords and contextual keywords (`after`, `every`, `everyFrame`,
 //! `notFound`, `nothing`, `raise`, `import`), which the parser reads; members (`getByRole`,
 //! `click`, `retry`, `Pii.reveal`); union cases (`Pending`, `Usd`), which wait for type
-//! checking; currencies, which [`super::CurrencyId`] holds; and config-only names.
+//! checking, as do a setting's other values, written bare or as a call (`Static`,
+//! `Bearer(…)`); currencies, which [`super::CurrencyId`] holds; and the settings themselves.
 
 use super::StdEntry;
 use super::StdKind::{Api, Component, Module, Type};
 use super::StdSource::{Chapter, MemberRows, Row};
 use super::StdStatus::{Later, V1};
-use super::StdVisibility::{Everywhere, Tests};
+use super::StdVisibility::{Config, Everywhere, Tests};
 use super::{StdKind, StdSource, StdStatus, StdVisibility};
 
 const fn entry(
@@ -49,11 +53,13 @@ const fn entry(
 pub(super) const STD_TABLE: &[StdEntry] = &[
     entry("Action", Api, Everywhere, V1, Row),
     entry("AfterSubmit", Type, Everywhere, V1, Chapter),
+    entry("Allow", Type, Config, V1, Row),
     entry("AppUpdate", Api, Everywhere, V1, Row),
     entry("AriaRole", Api, Tests, V1, Row),
     entry("Async", Type, Everywhere, V1, Row),
     entry("Boundary", Component, Everywhere, V1, Row),
     entry("BoundaryContext", Type, Everywhere, V1, Chapter),
+    entry("Breaker", Type, Config, Later, Chapter),
     entry("BrowserTab", Api, Tests, V1, Row),
     entry("BugKind", Type, Everywhere, V1, Chapter),
     entry("Bytes", Type, Everywhere, V1, Row),
@@ -67,6 +73,7 @@ pub(super) const STD_TABLE: &[StdEntry] = &[
     entry("DateStyle", Type, Everywhere, V1, Chapter),
     entry("DecodeError", Type, Everywhere, V1, Row),
     entry("Denial", Type, Everywhere, V1, Row),
+    entry("Destination", Type, Config, V1, Row),
     entry("Dimensions", Type, Everywhere, V1, Row),
     entry("Document", Component, Everywhere, V1, Row),
     entry("Draft", Api, Everywhere, V1, Row),

@@ -4,6 +4,8 @@
 //! table's note), and each such difference is listed here with the section that settles it, so
 //! any other drift between the spec and the code fails.
 
+mod every_row;
+
 use std::collections::BTreeSet;
 
 use laros_hir::{CurrencyId, StdId, StdKind, StdSource, StdStatus, StdVisibility};
@@ -91,6 +93,18 @@ const KIND_FROM_A_CHAPTER: &[(&str, &str, &str)] = &[
     ("InstallPrompt", "member", "15.6 Installing the app"),
     // API reference → 12.2 What a body declares: `untrack(() => …)` is called.
     ("untrack", "declaration", "12.2 What a body declares"),
+    // API reference → 17.4 and 17.3: the config writes these two as record literals,
+    // `tiles: Allow { … }`, so each is a type, whichever setting it's a value of.
+    (
+        "Allow",
+        "value of `contentPolicy`",
+        "17.4 Sign-in and pages",
+    ),
+    (
+        "Destination",
+        "value of `destinations`",
+        "17.3 Data and services",
+    ),
 ];
 
 #[test]
@@ -153,11 +167,13 @@ fn every_module_is_named_by_its_members_rows() {
 }
 
 /// The names only a chapter defines: unions and records the chapters write in a signature or a
-/// record, with no row of their own (their cases and values have rows, `AfterSubmit.Keep`), and
-/// `render`, which 19.2 defines as a test helper.
+/// record, with no row of their own (their cases and values have rows, `AfterSubmit.Keep`),
+/// `Breaker`, which the later design of a destination's `breaker:` writes (17.6), and `render`,
+/// which 19.2 defines as a test helper.
 const CHAPTER_NAMES: &[&str] = &[
     "AfterSubmit",
     "BoundaryContext",
+    "Breaker",
     "BugKind",
     "Caching",
     "DateStyle",
@@ -239,9 +255,9 @@ fn the_test_helpers_are_the_names_chapter_19_defines() {
             StdSource::Chapter => continue,
         };
         if defining.is_empty() {
-            // `InstallPrompt` and `untrack`, whose rows give another kind, aren't in chapter 19.
+            // The names whose rows give another kind aren't in chapter 19.
             assert!(KIND_FROM_A_CHAPTER.iter().any(|(n, ..)| *n == id.name()));
-            assert_eq!(id.visibility(), StdVisibility::Everywhere);
+            assert_ne!(id.visibility(), StdVisibility::Tests);
             continue;
         }
         assert_eq!(
@@ -260,103 +276,22 @@ fn the_test_helpers_are_the_names_chapter_19_defines() {
     assert_eq!(render.visibility(), StdVisibility::Tests);
 }
 
-/// The bare names the table gives as `api`, `type` or `component` that the standard library
-/// leaves out on purpose, each with why. A row whose name has a `.` names a member
-/// (`math.floor`, `form.reset`), which type checking resolves.
-const LEFT_OUT: &[(&str, &str)] = &[
-    // HTML elements the markup writes as they are, and the placeholder of 12.2.
-    ("<a>", "an HTML element (13.1)"),
-    ("<body>", "an HTML element (13.2)"),
-    ("<form>", "an HTML element (11.1)"),
-    ("<slot>", "an HTML element (14.1)"),
-    ("<Name>", "a placeholder for a component's own name (12.2)"),
-    // Keywords and contextual keywords, which the parser reads.
-    ("after", "a keyword (12.1)"),
-    ("every", "a keyword (12.1)"),
-    ("everyFrame", "a keyword (12.1)"),
-    ("notFound", "a keyword (2.3)"),
-    ("nothing", "a keyword (14.1)"),
-    ("raise", "a keyword (2.6)"),
-    // Words of a `style` block.
-    ("import", "a style block's `@import` (14.5)"),
-    ("var", "a style block's `var(…)` (14.5)"),
-    // Config settings, read from `app.config.lr`.
-    ("app", "a config setting (15.6)"),
-    ("offline", "a config setting (15.2)"),
-    // Members and bindings, which type checking resolves on their value.
-    ("cancel", "an action's member (10.2)"),
-    ("for", "an action's member (10.2)"),
-    ("run", "an action's member (10.2)"),
-    ("status", "an action's member (10.2)"),
-    ("task", "an action's member (10.1)"),
-    ("discard", "an outbox entry's member (10.7)"),
-    ("reports", "a stream's member (10.3)"),
-    ("debounce", "a read's option (9.2)"),
-    ("keepLast", "a read's option (9.2)"),
-    ("poll", "a read's option (9.2)"),
-    ("refresh", "a read's member (9.2)"),
-    ("retry", "a read's member (9.2)"),
-    ("optimistic", "a form's member (11.1)"),
-    ("orUnavailable", "a member of `Result` (2.4)"),
-    ("children", "a component's markup parameter (14.1)"),
-    ("field", "a binding (14.4)"),
-    ("key", "a binding (14.4)"),
-    ("value", "a binding (14.4)"),
-    ("popover", "an attribute (14.4)"),
-    ("popovertarget", "an attribute (14.4)"),
-    ("aria-busy", "an attribute (14.4)"),
-    ("data-laros-failed", "an attribute (14.4)"),
-    ("data-outdated", "an attribute (14.4)"),
-    ("data-theme", "an attribute (14.4)"),
-    ("data-waiting", "an attribute (14.4)"),
-    ("class:", "a binding's prefix (14.4)"),
-    ("style:", "a binding's prefix (14.4)"),
-    ("on:", "a binding's prefix (12.1)"),
-    ("getByAltText", "a `Screen` member (19.2)"),
-    ("getByLabel", "a `Screen` member (19.2)"),
-    ("getByPlaceholder", "a `Screen` member (19.2)"),
-    ("getByRole", "a `Screen` member (19.2)"),
-    ("getByTestId", "a `Screen` member (19.2)"),
-    ("getByText", "a `Screen` member (19.2)"),
-    ("getByTitle", "a `Screen` member (19.2)"),
-    // Union cases, which wait for type checking.
-    ("Done", "a case of `Async` (19.1)"),
-    ("Failed", "a case of `Async` (19.1)"),
-    ("Pending", "a case of `Async` (19.1)"),
-    ("Invalid", "a case of an endpoint's errors (2.1)"),
-    ("Unlisted", "a case of a package's errors (7.3)"),
-    // Not code: a command's flag and a file the build writes.
-    ("--json", "a command's flag (20.3)"),
-    ("llms.txt", "a file the build writes (20.2)"),
-];
-
+/// "The records only a setting takes, `Allow`, `Destination` and `Breaker`, are in scope only
+/// inside `config { }`" (Language specification → Declarations → Scope, rule 5).
 #[test]
-fn every_name_the_table_gives_as_api_type_or_component_is_in_std_or_left_out_on_purpose() {
-    let spec = spec();
-    let (rows, _) = names_table(&spec);
-    let std: BTreeSet<&str> = StdId::all().map(StdId::name).collect();
-    let mut unaccounted = Vec::new();
-    for row in &rows {
-        if !matches!(row.kind, "api" | "type" | "component") {
-            continue;
-        }
-        let member = row.name.contains('.') && row.name != "llms.txt";
-        if member || std.contains(row.bare()) || LEFT_OUT.iter().any(|(n, _)| *n == row.name) {
-            continue;
-        }
-        unaccounted.push((row.name, row.kind, row.defined_in));
-    }
-    assert_eq!(unaccounted, vec![]);
-    for (name, why) in LEFT_OUT {
-        assert!(
-            rows.iter().any(|row| row.name == *name),
-            "`{name}` ({why}) has no row any more"
-        );
-        assert!(
-            !std.contains(name),
-            "`{name}` ({why}) is in the table after all"
-        );
-    }
+fn the_names_of_the_config_are_the_records_only_a_setting_takes() {
+    let of_the_config: Vec<(&str, StdKind)> = StdId::all()
+        .filter(|id| id.visibility() == StdVisibility::Config)
+        .map(|id| (id.name(), id.kind()))
+        .collect();
+    assert_eq!(
+        of_the_config,
+        [
+            ("Allow", StdKind::Type),
+            ("Breaker", StdKind::Type),
+            ("Destination", StdKind::Type),
+        ]
+    );
 }
 
 /// The backticked three-letter names of the paragraph that starts with `lead`.

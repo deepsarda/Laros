@@ -4,12 +4,12 @@
 use std::time::Duration;
 
 use super::Fuzz;
+use super::ending::TIME_LIMIT;
 use crate::fuzz::rng::seed_of;
 
-/// How long one case may run before it's reported as not terminating: several times what the slowest
-/// takes in a debug build on a busy machine, and too short for a loop that adds nodes to take all of
-/// the memory.
-const HANG_LIMIT: Duration = Duration::from_secs(10);
+/// How long one case may run in a longer run than the normal one, instead of [`TIME_LIMIT`]. That goes on beside other work, and may have to
+/// wait for a processor for long.
+const TIME_LIMIT_IN_A_LONG_RUN: Duration = Duration::from_secs(300);
 
 /// A case faster than this is never reported as slow, however fast the others are.
 const SLOW_FLOOR: Duration = Duration::from_millis(400);
@@ -53,8 +53,10 @@ impl Fuzz {
         let mut fuzz = Self::fixed(name, seed_of(name), default_cases);
         if let Some(seed) = read("LAROS_FUZZ_SEED") {
             fuzz.seed = number("LAROS_FUZZ_SEED", &seed);
+            fuzz.is_other_seed = fuzz.seed != seed_of(name);
         }
         if let Some(cases) = read("LAROS_FUZZ_CASES") {
+            fuzz.hang_limit = TIME_LIMIT_IN_A_LONG_RUN;
             fuzz.cases = match cases.strip_suffix('x') {
                 Some(times) => default_cases * count("LAROS_FUZZ_CASES", times),
                 None => count("LAROS_FUZZ_CASES", &cases),
@@ -71,9 +73,10 @@ impl Fuzz {
         Self {
             name,
             seed,
+            is_other_seed: false,
             cases,
             only: None,
-            hang_limit: HANG_LIMIT,
+            hang_limit: TIME_LIMIT,
             slow_floor: SLOW_FLOOR,
             shrinks: true,
         }

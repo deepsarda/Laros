@@ -30,6 +30,10 @@ pub enum Resolution {
     Currency(CurrencyId),
     /// A capitalized name that is no type in scope (union case waiting for type checking).
     CaseWaiting,
+    /// A field's bare name, in one of its three places, like `confirm` in
+    /// `FieldError { field: confirm, … }`: whether the record has that field waits for type
+    /// checking.
+    FieldWaiting,
     /// Unresolved name (after emitting its single diagnostic, or from a failed import), or a key
     /// whose diagnostic waits in [`BodyResolution::key_errors`].
     Unknown,

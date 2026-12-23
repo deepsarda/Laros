@@ -165,6 +165,7 @@ pub(crate) fn resolve_whole_file(path: &str, src: &str) -> WholeFile {
                 Resolution::Std(id) => format!("std {}", id.name()),
                 Resolution::Currency(id) => format!("currency {}", id.name()),
                 Resolution::CaseWaiting => String::from("a case, by the value's type"),
+                Resolution::FieldWaiting => String::from("a field, by the record around it"),
                 Resolution::Unknown => String::from("unknown"),
                 Resolution::External(_) => panic!("an import in a file with none"),
             };

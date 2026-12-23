@@ -6,14 +6,16 @@ use crate::body::{
 
 use super::ResolveAnchor;
 use super::ctx::{Declared, Enclosing, ResolveCtx};
-use super::init_order::{UseSite, declared_local};
+use super::init_order::{RootDecls, UseSite, declared_local};
 use super::member::Holder;
 
 impl<'a> ResolveCtx<'a> {
     /// Resolves the root block of a component, page, layout or store body: its value
     /// initializers record what they use for the initializer-order check, and its functions
-    /// see each other in any order (Scope, rule 2).
+    /// see each other in any order (Scope, rule 2). The parameters are declared already, so
+    /// they never meet a declaration of the block.
     pub(super) fn resolve_component_root(&mut self, block_id: BlockId) {
+        self.root = RootDecls::index(self.body);
         self.resolve_block_with(block_id, |ctx, stmt_id| {
             let body = ctx.body;
             let stmt = &body.stmts[stmt_id];

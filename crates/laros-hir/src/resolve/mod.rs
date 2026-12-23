@@ -9,11 +9,13 @@ mod attribute;
 mod call_graph;
 mod ctx;
 mod expr;
+mod field_name;
 mod foreign_type;
 mod init_order;
 mod lookup;
 mod lost;
 mod member;
+mod misnamed_db_file;
 mod model;
 mod nearest;
 mod pat;
@@ -27,9 +29,9 @@ use crate::body::Body;
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::scope::{FileScope, ProjectNames};
+use crate::std_lib::StdScope;
 
 use ctx::ResolveCtx;
-use init_order::RootDecls;
 
 pub(crate) use expr::task_lambda;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
@@ -40,8 +42,11 @@ pub use signature::{resolve_signature_body, resolve_signature_body_in_project};
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct BodyContext {
     /// In tests: the body of a `test` block, or any declaration of a `.test.lr` file
-    /// (Modules → Imports, rule 14). Test helpers are in scope there.
+    /// (Modules → Imports, rule 14).
     pub(crate) in_test: bool,
+    /// What the body sees of the standard library: the test helpers in a test, and the records
+    /// only a setting takes in the config's block.
+    pub(crate) std_scope: StdScope,
     /// A component, page, layout or store: a body that runs once per instance, whose
     /// functions see each other in any order (Scope, rule 2).
     pub(crate) component_body: bool,
@@ -49,8 +54,16 @@ pub(crate) struct BodyContext {
 
 impl BodyContext {
     pub(crate) fn new(item_kind: ItemKind, file_kind: FileKind) -> Self {
+        let in_test = item_kind == ItemKind::Test || file_kind == FileKind::Test;
         Self {
-            in_test: item_kind == ItemKind::Test || file_kind == FileKind::Test,
+            in_test,
+            std_scope: if item_kind == ItemKind::Config {
+                StdScope::Config
+            } else if in_test {
+                StdScope::Test
+            } else {
+                StdScope::Code
+            },
             component_body: item_kind.has_component_body(),
         }
     }
@@ -95,10 +108,6 @@ fn resolve(
         part: BodyPart::Block,
     };
     let mut ctx = ResolveCtx::new(at, body, file_scope, file_kind, project);
-    if context.component_body {
-        ctx.root = RootDecls::index(body);
-    }
-
     ctx.with_type_params(&body.type_params, |ctx| {
         ctx.in_scope(|ctx| {
             // A parameter's type is resolved with the signature body, which holds it.

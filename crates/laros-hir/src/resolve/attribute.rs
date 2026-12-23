@@ -3,9 +3,10 @@
 
 use laros_base::Name;
 
-use crate::body::{AttrArgs, Body, CallArg, Expr, LocalId};
+use crate::body::{AttrArgs, Body, CallArg, LocalId};
 
 use super::ctx::ResolveCtx;
+use super::field_name::bare_value_name;
 
 impl ResolveCtx<'_> {
     /// Resolves the attribute arguments of a declaration with `params`, which `resolve` goes
@@ -38,7 +39,9 @@ impl ResolveCtx<'_> {
     pub(super) fn resolve_attribute(&mut self, attr: &Name, args: &[CallArg]) {
         self.with_enclosing(self.enclosing.runs_later(), |ctx| {
             for (position, arg) in args.iter().enumerate() {
-                if !names_no_value(ctx.body, attr, position, arg) {
+                if names_a_field(attr, position, arg) {
+                    ctx.resolve_field_name(arg.value);
+                } else if !names_no_value(ctx.body, attr, position, arg) {
                     ctx.resolve_expr(arg.value);
                 }
             }
@@ -46,24 +49,27 @@ impl ResolveCtx<'_> {
     }
 }
 
+/// Whether the argument at `position` of `@attr` is a field's name: the first one of `@field`,
+/// as in `@field(email, "…")` (Expressions → Type names as values).
+fn names_a_field(attr: &Name, position: usize, arg: &CallArg) -> bool {
+    attr.as_str() == "field" && position == 0 && arg.name.is_none()
+}
+
 /// Whether the argument at `position` of `@attr` is a bare name of something no scope holds.
 /// Such a name is left out of the resolutions, for the check that knows those names to read:
 ///
 /// - a lint's name, `@allow(unusedSelector, "…")` (Attributes → Silencing a lint, rule 1);
-/// - a field's name, `@field(email, "…")` and `@identity(user: userId)`, which "isn't a type
-///   name or a value in scope" (Expressions → Type names as values);
+/// - the field of the function's result that holds the user's id, `@identity(user: userId)`,
+///   which isn't one of the three places a field's name is read (API reference → 6.1 The session);
 /// - a destination's name, `@writes(stripe)`: a tag the config file declares, whose spelling
 ///   the casing rules don't bind (Lexical structure → Names, rule 7). A capitalized name there
 ///   is a tag of the project's own, which is in scope like any declaration.
 fn names_no_value(body: &Body, attr: &Name, position: usize, arg: &CallArg) -> bool {
-    let Expr::Path(path) = &body.exprs[arg.value] else {
-        return false;
-    };
-    let [written] = path.segments.as_slice() else {
+    let Some(written) = bare_value_name(body, arg.value) else {
         return false;
     };
     match (attr.as_str(), arg.name.as_ref().map(Name::as_str)) {
-        ("allow" | "field", None) => position == 0,
+        ("allow", None) => position == 0,
         ("identity", Some("user")) => true,
         ("reads" | "writes", None) => !written.is_capitalized(),
         _ => false,

@@ -146,7 +146,7 @@ impl ResolveCtx<'_> {
             .filter(|(_, binding)| binding_sort(binding).is_some_and(|sort| wanted.takes(sort)))
             .map(|(name, _)| name.as_str());
         candidates.extend(file);
-        let std = std_names(self.in_test)
+        let std = std_names(self.std_scope)
             .filter(|&(_, kind)| wanted.takes(std_sort(kind)))
             .map(|(std_name, _)| std_name);
         candidates.extend(std);

@@ -2,7 +2,7 @@
 //! stack, named after its seed and index, so even a stack overflow (which aborts the process
 //! with no panic) names the case that caused it. A panic is caught and reported as a failure; the
 //! distinct failures are minimized and printed with the seed, the case index and the exact input,
-//! ready to paste into a regression test. A case that runs too long is reported in the same way, at
+//! ready to paste into a regression test. A case that never finishes is reported in the same way, at
 //! once, and ends the process ([`ending`]).
 
 use std::collections::BTreeMap;
@@ -17,6 +17,7 @@ use super::{Exercised, Failure, Input};
 mod ending;
 #[cfg(test)]
 mod hanging;
+mod memory;
 mod report;
 #[cfg(test)]
 mod reproducing;
@@ -26,9 +27,9 @@ mod slow;
 mod tests;
 mod thread_of_case;
 
-pub(crate) use ending::end_the_process;
 pub use ending::in_time;
 use ending::in_time_of;
+pub(crate) use ending::{TIME_LIMIT, end_the_process};
 pub use settings::is_long_run;
 pub(crate) use thread_of_case::on_case_thread;
 pub use thread_of_case::{CASE_STACK, assert_passes};
@@ -50,6 +51,8 @@ type Check = dyn Fn(&Input) -> Result<Exercised, Failure> + Send + Sync;
 pub struct Fuzz {
     name: &'static str,
     seed: u64,
+    /// Whether the environment asked for another seed than the test's own.
+    is_other_seed: bool,
     cases: usize,
     only: Option<usize>,
     hang_limit: Duration,
@@ -65,6 +68,7 @@ pub struct Summary {
     /// How many cases exercised each named part of the properties.
     pub exercised: BTreeMap<&'static str, usize>,
     pub elapsed: Duration,
+    is_other_seed: bool,
 }
 
 impl Summary {
@@ -78,19 +82,30 @@ impl Summary {
     /// checked on too few inputs to mean anything. A run of under 100 cases, like one case
     /// reproduced with `LAROS_FUZZ_CASE`, asserts nothing.
     ///
+    /// The test's own seed gives the same count in every run. With another one, the count is up to
+    /// chance, so it's too low only when it's zero, or further below the share than chance explains.
+    ///
     /// # Panics
     /// Panics if too few cases exercised `what`.
     pub fn assert_share(&self, what: &str, one_in: usize) {
-        if self.cases < 100 {
+        let count = self.count(what);
+        if self.cases < 100 || count * one_in >= self.cases {
             return;
         }
         assert!(
-            self.count(what) * one_in >= self.cases,
-            "only {} of {} cases exercised `{what}`, fewer than one in {one_in}",
-            self.count(what),
+            self.is_other_seed && is_down_to_chance(count, self.cases, one_in),
+            "only {count} of {} cases exercised `{what}`, fewer than one in {one_in}",
             self.cases
         );
     }
+}
+
+/// Whether `count` of `cases` is at most four standard deviations below one in `one_in`, and not
+/// zero. That many below, a right share comes out once in some 30,000 runs.
+const fn is_down_to_chance(count: usize, cases: usize, one_in: usize) -> bool {
+    // Both sides of `short <= 4 * deviation` are squared and multiplied by `one_in` twice.
+    let short = cases.saturating_sub(count * one_in);
+    count > 0 && short * short <= 16 * cases * (one_in - 1)
 }
 
 /// One case's result.
@@ -117,6 +132,7 @@ impl Fuzz {
             Some(index) => vec![index],
             None => (0..self.cases).collect(),
         };
+        self.set_up(&indices, &generate);
         let outcomes = self.run_all(&indices, &generate, &check);
 
         let mut failures: Vec<(usize, Failure)> = Vec::new();
@@ -139,6 +155,7 @@ impl Fuzz {
             cases: outcomes.len(),
             exercised,
             elapsed: start.elapsed(),
+            is_other_seed: self.is_other_seed,
         };
         let slowest = outcomes.iter().max_by_key(|o| o.elapsed);
         println!(
@@ -153,6 +170,17 @@ impl Fuzz {
             summary.exercised
         );
         summary
+    }
+
+    /// Makes one input, so whatever `generate` reads in once is there before any case is timed. The
+    /// [`corpus`](crate::fuzz::corpus) is some thousand files, which a cold disk takes long over.
+    fn set_up(&self, indices: &[usize], generate: &Arc<Generate>) {
+        const LIMIT: Duration = Duration::from_secs(600);
+        if let Some(&first) = indices.first() {
+            in_time_of(LIMIT, "the first input to generate", self.name, || {
+                self.input(first, generate)
+            });
+        }
     }
 
     /// The outcome of each case of `indices`, in their order, run on up to 8 cores.
@@ -194,8 +222,8 @@ impl Fuzz {
         outcomes
     }
 
-    /// Runs case `index` on its own 1 MiB thread. If it runs past the hang limit, it's reported and
-    /// the process ends.
+    /// Runs case `index` on its own 1 MiB thread. If it's given up on, it's reported and the process
+    /// ends.
     fn run_case(&self, index: usize, generate: &Arc<Generate>, check: &Arc<Check>) -> Outcome {
         let name = format!("{} seed={:#x} case={index}", self.name, self.seed);
         let input = in_time_of(self.hang_limit, "the input to generate", &name, || {
@@ -204,9 +232,8 @@ impl Fuzz {
         let len = input.len();
         let checked = check.clone();
         let ran = on_case_thread(&name, CASE_STACK, self.hang_limit, move || checked(&input));
-        let (elapsed, result) = ran.unwrap_or_else(|| {
-            let detail = format!("still running after {:?}", self.hang_limit);
-            let hung = Failure::new("terminates", "ran past the time limit", detail);
+        let (elapsed, result) = ran.unwrap_or_else(|reason| {
+            let hung = Failure::new("terminates", "never finished", reason);
             end_the_process(&self.report(&[(index, hung)], generate, check))
         });
         Outcome {

@@ -6,8 +6,9 @@
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 
+use crate::database_name::reached_as;
 use crate::exports::{ExportEntry, FileExports, is_visible_to};
-use crate::file_kind::{FileKind, classify_file_kind, database_name};
+use crate::file_kind::{FileKind, classify_file_kind};
 use crate::item_tree::ItemKind;
 
 /// A name looked up in what `file` shares with a file of the kind `importer`.
@@ -97,10 +98,13 @@ impl<'a> SharedName<'a> {
             FileKind::Client | FileKind::Worker => note(NoteId::MarkExport),
             // Only a function is reached as `db.<file>.<name>`.
             FileKind::Database if kind == ItemKind::Function => {
-                let file = database_name(self.file).unwrap_or_default();
+                let file = reached_as(self.file).unwrap_or_else(Name::missing);
                 Arg::Note(
                     NoteId::CallThroughDb,
-                    Box::new([Arg::Text(file.into()), Arg::Name(self.name.clone())]),
+                    Box::new([
+                        Arg::Text(file.as_str().into()),
+                        Arg::Name(self.name.clone()),
+                    ]),
                 )
             }
             FileKind::Database

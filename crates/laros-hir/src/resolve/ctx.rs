@@ -10,13 +10,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use laros_base::{Container, Name};
 use laros_diagnostics::{Anchor, Arg, BodyRef, Code, Diagnostic, NoteId};
 
-use crate::body::{Body, LocalId, TypeRefId};
+use crate::body::{Body, ExprId, LocalId, TypeRefId};
 use crate::declared::local_declared;
 use crate::file_kind::FileKind;
 use crate::scope::{FileScope, ProjectNames};
-use crate::std_lib::is_std_module_name;
+use crate::std_lib::{StdScope, is_std_module_name};
 
 use super::init_order::{InitUses, RootDecls, UseSite};
+use super::misnamed_db_file::WrittenSoFar;
 use super::{BodyContext, BodyResolution, ResolveAnchor};
 
 /// The lexical scopes around the code being resolved: blocks, a lambda's or function's
@@ -291,7 +292,8 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) body: &'a Body,
     pub(super) file_scope: &'a FileScope,
     pub(super) file_kind: FileKind,
-    pub(super) in_test: bool,
+    /// What this body sees of the standard library.
+    pub(super) std_scope: StdScope,
     /// The body this is, which every diagnostic's anchor names.
     at: BodyRef,
     pub(super) enclosing: Enclosing,
@@ -309,6 +311,10 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) in_valueless_type: bool,
     /// The types inside another one whose error says how to write them as well.
     pub(super) written_out: BTreeSet<TypeRefId>,
+    /// The name of a misnamed database file, as far as the code resolved last writes it.
+    pub(super) db_file_name: Option<WrittenSoFar>,
+    /// The path that is a part of such a name, like the `items` of `db.order-items.all()`.
+    pub(super) db_file_name_part: Option<ExprId>,
     /// The rest of the project, when the caller has one.
     pub(super) project: Option<&'a dyn ProjectNames>,
     pub(super) out: BodyResolution,
@@ -326,7 +332,7 @@ impl<'a> ResolveCtx<'a> {
             body,
             file_scope,
             file_kind,
-            in_test: BodyContext::new(at.item.kind, file_kind).in_test,
+            std_scope: BodyContext::new(at.item.kind, file_kind).std_scope,
             at,
             enclosing: Enclosing::default(),
             scopes: Scopes::default(),
@@ -336,6 +342,8 @@ impl<'a> ResolveCtx<'a> {
             uses: InitUses::default(),
             in_valueless_type: false,
             written_out: BTreeSet::new(),
+            db_file_name: None,
+            db_file_name_part: None,
             project,
             out: BodyResolution::default(),
         }
@@ -485,7 +493,7 @@ impl<'a> ResolveCtx<'a> {
             // An earlier alternative of the same or-pattern bound it: one variable, and any
             // shadowing of an outer name was reported there.
             None if self.scopes.is_or_sibling(name) => None,
-            None => self.declared_around(name),
+            None => self.declared_around(name, local_id),
         };
 
         match previous {
@@ -504,10 +512,11 @@ impl<'a> ResolveCtx<'a> {
         }
     }
 
-    /// What `name` is already declared as around the current scope: in a scope around it, or
-    /// in the file's scope.
-    fn declared_around(&self, name: &Name) -> Option<Arg> {
-        if let Some(local) = self.scopes.around(name) {
+    /// What `name`, which `declaring` takes, is already declared as around the current scope: in
+    /// a scope around it, among the body's own declarations below it, or in the file's scope.
+    fn declared_around(&self, name: &Name, declaring: LocalId) -> Option<Arg> {
+        let local = self.scopes.around(name);
+        if let Some(local) = local.or_else(|| self.declared_below(name, declaring)) {
             return Some(self.local_declared(local));
         }
         if !self.file_scope.bindings.contains_key(name) {
@@ -520,5 +529,21 @@ impl<'a> ResolveCtx<'a> {
                 .cloned()
                 .unwrap_or_else(|| Arg::Note(NoteId::ADeclaration, Box::new([]))),
         )
+    }
+
+    /// The declaration of `name` at the root of the body that counts for a scope inside it
+    /// although it's written further down: the body's functions are declared in any order, and
+    /// `head` sees everything the body declares (Scope, rule 2). Of two declarations at the root
+    /// itself, the second one is the mistake, so `declaring` meets none below it there.
+    fn declared_below(&self, name: &Name, declaring: LocalId) -> Option<LocalId> {
+        if self.root.by_local.contains_key(&declaring) {
+            return None;
+        }
+        let declarations = if self.enclosing.sees_all_body_decls {
+            &self.root.all
+        } else {
+            &self.root.functions
+        };
+        declarations.get(name).copied()
     }
 }

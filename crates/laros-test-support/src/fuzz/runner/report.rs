@@ -9,7 +9,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::ending::end_the_process;
-use super::thread_of_case::{ALONE_LIMIT, run_alone};
+use super::thread_of_case::{GivenUp, run_alone};
 use super::{Check, Fuzz, Generate};
 use crate::fuzz::minimize::{Budget, minimize};
 use crate::fuzz::{Failure, Input};
@@ -21,7 +21,7 @@ const MINIMIZE_TIME: Duration = Duration::from_secs(10);
 
 impl Fuzz {
     /// The report of every distinct failure: its cases, and the input of the shortest of them,
-    /// minimized and whole. An input that ran past the time limit isn't minimized: each candidate
+    /// minimized and whole. An input that never finished isn't minimized: each candidate
     /// would leave one more thread running.
     pub(super) fn report(
         &self,
@@ -88,11 +88,10 @@ impl Fuzz {
                 this_test()
             );
         }
-        if let Some(input) = hung {
+        if let Some((input, reason)) = hung {
             let _ = writeln!(
                 out,
-                "\nMinimizing stopped at an input that was still running after {:?}:\n      {}",
-                self.alone_limit(),
+                "\nMinimizing stopped at an input that was {reason}:\n      {}",
                 input.to_rust()
             );
             end_the_process(&out);
@@ -101,13 +100,13 @@ impl Fuzz {
     }
 
     /// `input` shrunk while `check` still fails it the way it failed first, the number of checks
-    /// that took, and the candidate that ran too long, if one did: it's the last one tried.
+    /// that took, and the candidate that was given up on, if one was: it's the last one tried.
     fn minimized(
         &self,
         input: &Input,
         failure: &Failure,
         check: &Arc<Check>,
-    ) -> (Input, usize, Option<Input>) {
+    ) -> (Input, usize, Option<(Input, GivenUp)>) {
         let mut budget = Budget {
             checks_left: MINIMIZE_CHECKS,
             deadline: Instant::now() + MINIMIZE_TIME,
@@ -118,20 +117,15 @@ impl Fuzz {
             if hung.is_some() {
                 return false;
             }
-            match run_alone(candidate, check, self.alone_limit()) {
-                Some(result) => result.is_err_and(|f| f.same_as(failure)),
-                None => {
-                    hung = Some(candidate.clone());
+            match run_alone(candidate, check, self.hang_limit) {
+                Ok(result) => result.is_err_and(|f| f.same_as(failure)),
+                Err(reason) => {
+                    hung = Some((candidate.clone(), reason));
                     false
                 }
             }
         });
         (small, budget.checks_run, hung)
-    }
-
-    /// How long one candidate may run: no longer than a case.
-    fn alone_limit(&self) -> Duration {
-        self.hang_limit.min(ALONE_LIMIT)
     }
 }
 

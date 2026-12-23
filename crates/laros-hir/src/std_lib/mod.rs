@@ -36,6 +36,31 @@ pub enum StdVisibility {
     /// Only in tests: the body of a `test` block and every declaration of a `.test.lr` file
     /// (Modules → Imports, rule 14; API reference → 19.1).
     Tests,
+    /// Only in the `config { … }` block, as the value of a setting (API reference → 17.
+    /// Configuration, setting by setting). Anywhere else the name is free, and one that isn't
+    /// declared is unknown.
+    Config,
+}
+
+/// What code sees of the standard library, besides the names that are in scope everywhere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StdScope {
+    /// Nothing more.
+    Code,
+    /// The test helpers.
+    Test,
+    /// The records only a setting takes.
+    Config,
+}
+
+impl StdVisibility {
+    fn reaches(self, scope: StdScope) -> bool {
+        match self {
+            Self::Everywhere => true,
+            Self::Tests => scope == StdScope::Test,
+            Self::Config => scope == StdScope::Config,
+        }
+    }
 }
 
 /// Whether a name is in v1.
@@ -87,6 +112,8 @@ impl StdId {
     pub const DOM: Self = Self::must("dom");
     /// The type `Money<C>`, whose type argument is a currency.
     pub const MONEY: Self = Self::must("Money");
+    /// The record `FieldError`, whose `field:` and `itemField:` take a field's name.
+    pub const FIELD_ERROR: Self = Self::must("FieldError");
 
     /// The entry named `name`, which must be in the table: checked when the constant using it
     /// is compiled.
@@ -185,9 +212,9 @@ fn find(name: &str) -> Option<StdId> {
     u16::try_from(index).ok().map(StdId)
 }
 
-/// The standard library name `name`, when it's in scope (`in_test`: in a test).
-pub(crate) fn lookup_std(name: &str, in_test: bool) -> Option<StdId> {
-    find(name).filter(|id| in_test || id.visibility() == StdVisibility::Everywhere)
+/// The standard library name `name`, when `scope` sees it.
+pub(crate) fn lookup_std(name: &str, scope: StdScope) -> Option<StdId> {
+    find(name).filter(|id| id.visibility().reaches(scope))
 }
 
 /// The built-in component named `name`.
@@ -200,11 +227,11 @@ pub(crate) fn is_std_module_name(name: &str) -> bool {
     find(name).is_some_and(|id| id.kind() == StdKind::Module)
 }
 
-/// Every standard library name in scope, with its kind, for a nearest-name suggestion.
-pub(crate) fn std_names(in_test: bool) -> impl Iterator<Item = (&'static str, StdKind)> {
+/// Every standard library name `scope` sees, with its kind, for a nearest-name suggestion.
+pub(crate) fn std_names(scope: StdScope) -> impl Iterator<Item = (&'static str, StdKind)> {
     STD_TABLE
         .iter()
-        .filter(move |entry| in_test || entry.visibility == StdVisibility::Everywhere)
+        .filter(move |entry| entry.visibility.reaches(scope))
         .map(|entry| (entry.name, entry.kind))
 }
 

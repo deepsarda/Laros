@@ -11,8 +11,8 @@ use crate::declared::{imported_from, item_declared};
 use crate::item_tree::{ImportKind, ImportSpec, Item, ItemTree};
 
 use super::path::{
-    LocalLookup, LocalTarget, nearest_sibling, resolve_local_candidate,
-    rewrite_import_path_with_real_case,
+    LocalLookup, LocalTarget, file_named_like_script, is_in_bindings, nearest_sibling,
+    resolve_local_candidate, rewrite_import_path_with_real_case, script_extension,
 };
 use super::{AssetKind, FileBinding, FileScope, ImportTarget, LostNames, ProjectView};
 
@@ -146,9 +146,10 @@ impl<'a> ScopeResolver<'a> {
         }
     }
 
-    /// Resolves a local import candidate (`./...`, `../...`, `~/...`), emitting `F003`
-    /// (wrong case), `F002` (missing file) or `F022` (a path out of the project), and binding
-    /// all imported names as `ImportError` on failure so downstream uses do not cascade.
+    /// Resolves a local import candidate (`./...`, `../...`, `~/...`), emitting `F003` (wrong
+    /// case), `F002` (missing file), `F053` or `F054` (a missing one named like a script) or
+    /// `F022` (a path out of the project), and binding all imported names as `ImportError` on
+    /// failure so downstream uses do not cascade.
     pub(super) fn resolve_local_file(
         &mut self,
         index: usize,
@@ -179,6 +180,7 @@ impl<'a> ScopeResolver<'a> {
                 .with_edit(Edit::safe_replace(at, format!("\"{suggested}\"")));
                 self.report(diagnostic);
             }
+            LocalLookup::Missing(..) if self.report_script(index, raw_path) => {}
             LocalLookup::Missing(expected, all_files) => {
                 let mut args = vec![
                     Arg::Text(raw_path.into()),
@@ -197,6 +199,28 @@ impl<'a> ScopeResolver<'a> {
         // Still bind the names as `ImportError`, so their uses don't cascade.
         self.bind_import_error(kind, index);
         None
+    }
+
+    /// Reports the import path `raw_path`, which names no file an import can, when it has a
+    /// script's extension, and says whether it has: `F053` when there's no such script but a file
+    /// of that name an import can name, and otherwise `F054`.
+    fn report_script(&mut self, index: usize, raw_path: &str) -> bool {
+        let Some(ext) = script_extension(raw_path) else {
+            return false;
+        };
+        let at = self.import_anchor(index, ImportPart::Path);
+        let text = |text: &str| Arg::Text(text.into());
+        let mut args = vec![text(raw_path), text(&format!(".{ext}"))];
+        let error = match file_named_like_script(self.file, raw_path, ext, self.project) {
+            Some((file, path)) => {
+                args.extend([text(file.as_str()), text(&path)]);
+                Diagnostic::new(Code::F053, at.clone(), args)
+                    .with_edit(Edit::safe_replace(at, format!("\"{path}\"")))
+            }
+            None => Diagnostic::new(Code::F054, at, args),
+        };
+        self.report(error);
+        true
     }
 
     pub(super) fn bind_package_import(&mut self, index: usize, raw_path: &str, kind: &ImportKind) {
@@ -243,8 +267,7 @@ impl<'a> ScopeResolver<'a> {
         else {
             return;
         };
-        let in_bindings = target_path.segments().next() == Some("bindings");
-        if !in_bindings {
+        if !is_in_bindings(&target_path) {
             self.report_at_path(
                 index,
                 Code::F021,

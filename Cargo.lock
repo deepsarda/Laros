@@ -415,6 +415,7 @@ version = "0.1.0"
 dependencies = [
  "laros-base",
  "laros-diagnostics",
+ "laros-docs",
  "laros-hir",
  "laros-syntax",
  "laros-test-support",

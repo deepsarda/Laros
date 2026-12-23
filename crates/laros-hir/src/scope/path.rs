@@ -26,6 +26,15 @@ pub(super) fn classify_asset_extension(ext: &str) -> Option<AssetKind> {
     }
 }
 
+/// The extension of the script `raw` names, like `js`, when it isn't a binding file's `.ts`.
+pub(super) fn script_extension(raw: &str) -> Option<&str> {
+    extension_of(raw).filter(|ext| {
+        ["js", "jsx", "tsx", "mjs", "cjs", "mts", "cts"]
+            .iter()
+            .any(|script| script.eq_ignore_ascii_case(ext))
+    })
+}
+
 /// The files a local import can name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum LocalTarget {
@@ -146,6 +155,44 @@ pub(super) fn rewrite_import_path_with_real_case(
     }
     parts.extend_from_slice(&real_segs[common..]);
     parts.join("/")
+}
+
+/// The file `importer` most likely means by `raw_path`, a script's path with the extension
+/// `ext`: the Laros file of that name, or else the binding file. With it, the path that names it.
+/// A script that's in the project, in any letter case, is itself what the path means.
+pub(super) fn file_named_like_script(
+    importer: &FilePath,
+    raw_path: &str,
+    ext: &str,
+    project: &dyn ProjectView,
+) -> Option<(FilePath, String)> {
+    let script = resolve_local_candidate(importer, raw_path, LocalTarget::Asset, project);
+    if let LocalLookup::Exact(_) | LocalLookup::WrongCase(_) = script {
+        return None;
+    }
+    let stem = raw_path.strip_suffix(ext)?.strip_suffix('.')?;
+    [LocalTarget::LarosFile, LocalTarget::BindingFile]
+        .into_iter()
+        .find_map(|target| {
+            let candidate = format!("{stem}{}", target.shared_ending());
+            let file = match resolve_local_candidate(importer, &candidate, target, project) {
+                LocalLookup::Exact(file) | LocalLookup::WrongCase(file) => file,
+                LocalLookup::Missing(..) | LocalLookup::OutsideProject => return None,
+            };
+            let can_import = match target {
+                LocalTarget::LarosFile => &file != importer,
+                LocalTarget::BindingFile | LocalTarget::Asset => is_in_bindings(&file),
+            };
+            can_import.then(|| {
+                let path = rewrite_import_path_with_real_case(importer, raw_path, &file, target);
+                (file, path)
+            })
+        })
+}
+
+/// Whether `file` is in the project's `bindings/` folder, where binding files live.
+pub(super) fn is_in_bindings(file: &FilePath) -> bool {
+    file.segments().next() == Some("bindings")
 }
 
 /// The nearest name, by the nearest-name rule, among the files in the folder `expected` would

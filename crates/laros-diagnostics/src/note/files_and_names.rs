@@ -152,6 +152,14 @@ macro_rules! file_and_name_notes {
             /// The file of a kind named by its whole name, a note above.
             FileOf => "the file of {0}",
 
+            // What to call a database file whose name isn't one plain name (Language
+            // specification → Modules → File kinds).
+
+            /// The plain name nearest to the file's makes it `{0}`.
+            RenameItTo => "Rename it to {0}",
+            /// A name with a letter no name has, like `größe`.
+            RenameWithNameLetters => "Rename it with the letters a to z and A to Z, digits and _, and no digit first",
+
             // How a file's private declaration could be shared (Language specification → Modules →
             // What a module shares, "Mark it export to share it with other server files, …").
 
