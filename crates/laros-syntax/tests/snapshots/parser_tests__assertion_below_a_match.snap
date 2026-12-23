@@ -1,0 +1,161 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (180 bytes, trailing-lf) ===
+test "t" {
+  match (x) { Circle => 1 }
+  assert s.getByText("Milk").isVisible()
+  match (x) {
+    Circle => 1
+    _ => { a() }
+  }
+  assert s.getByText("Milk").isVisible()
+  b()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..180
+  TEST_DECL@0..179
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..179
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      EXPR_STMT@13..38
+        MATCH_EXPR@13..38
+          KW_MATCH@13..18 "match"
+          WHITESPACE@18..19 " "
+          L_PAREN@19..20 "("
+          PATH_EXPR@20..21
+            NAME@20..21 "x"
+          R_PAREN@21..22 ")"
+          WHITESPACE@22..23 " "
+          L_BRACE@23..24 "{"
+          WHITESPACE@24..25 " "
+          MATCH_ARM@25..36
+            CASE_PAT@25..31
+              NAME@25..31 "Circle"
+            WHITESPACE@31..32 " "
+            FAT_ARROW@32..34 "=>"
+            WHITESPACE@34..35 " "
+            LITERAL_EXPR@35..36
+              NUMBER@35..36 "1"
+          WHITESPACE@36..37 " "
+          R_BRACE@37..38 "}"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      ASSERT_STMT@41..79
+        NAME@41..47 "assert"
+        WHITESPACE@47..48 " "
+        CALL_EXPR@48..79
+          FIELD_EXPR@48..77
+            CALL_EXPR@48..67
+              FIELD_EXPR@48..59
+                PATH_EXPR@48..49
+                  NAME@48..49 "s"
+                DOT@49..50 "."
+                NAME@50..59 "getByText"
+              ARG_LIST@59..67
+                L_PAREN@59..60 "("
+                ARG@60..66
+                  STRING_EXPR@60..66
+                    STRING_OPEN@60..61 "\""
+                    STRING_TEXT@61..65 "Milk"
+                    STRING_CLOSE@65..66 "\""
+                R_PAREN@66..67 ")"
+            DOT@67..68 "."
+            NAME@68..77 "isVisible"
+          ARG_LIST@77..79
+            L_PAREN@77..78 "("
+            R_PAREN@78..79 ")"
+      NEWLINE@79..80 "\n"
+      WHITESPACE@80..82 "  "
+      EXPR_STMT@82..130
+        MATCH_EXPR@82..130
+          KW_MATCH@82..87 "match"
+          WHITESPACE@87..88 " "
+          L_PAREN@88..89 "("
+          PATH_EXPR@89..90
+            NAME@89..90 "x"
+          R_PAREN@90..91 ")"
+          WHITESPACE@91..92 " "
+          L_BRACE@92..93 "{"
+          NEWLINE@93..94 "\n"
+          WHITESPACE@94..98 "    "
+          MATCH_ARM@98..109
+            CASE_PAT@98..104
+              NAME@98..104 "Circle"
+            WHITESPACE@104..105 " "
+            FAT_ARROW@105..107 "=>"
+            WHITESPACE@107..108 " "
+            LITERAL_EXPR@108..109
+              NUMBER@108..109 "1"
+          NEWLINE@109..110 "\n"
+          WHITESPACE@110..114 "    "
+          MATCH_ARM@114..126
+            WILDCARD_PAT@114..115
+              UNDERSCORE@114..115 "_"
+            WHITESPACE@115..116 " "
+            FAT_ARROW@116..118 "=>"
+            WHITESPACE@118..119 " "
+            BLOCK@119..126
+              L_BRACE@119..120 "{"
+              WHITESPACE@120..121 " "
+              EXPR_STMT@121..124
+                CALL_EXPR@121..124
+                  PATH_EXPR@121..122
+                    NAME@121..122 "a"
+                  ARG_LIST@122..124
+                    L_PAREN@122..123 "("
+                    R_PAREN@123..124 ")"
+              WHITESPACE@124..125 " "
+              R_BRACE@125..126 "}"
+          NEWLINE@126..127 "\n"
+          WHITESPACE@127..129 "  "
+          R_BRACE@129..130 "}"
+      NEWLINE@130..131 "\n"
+      WHITESPACE@131..133 "  "
+      ASSERT_STMT@133..171
+        NAME@133..139 "assert"
+        WHITESPACE@139..140 " "
+        CALL_EXPR@140..171
+          FIELD_EXPR@140..169
+            CALL_EXPR@140..159
+              FIELD_EXPR@140..151
+                PATH_EXPR@140..141
+                  NAME@140..141 "s"
+                DOT@141..142 "."
+                NAME@142..151 "getByText"
+              ARG_LIST@151..159
+                L_PAREN@151..152 "("
+                ARG@152..158
+                  STRING_EXPR@152..158
+                    STRING_OPEN@152..153 "\""
+                    STRING_TEXT@153..157 "Milk"
+                    STRING_CLOSE@157..158 "\""
+                R_PAREN@158..159 ")"
+            DOT@159..160 "."
+            NAME@160..169 "isVisible"
+          ARG_LIST@169..171
+            L_PAREN@169..170 "("
+            R_PAREN@170..171 ")"
+      NEWLINE@171..172 "\n"
+      WHITESPACE@172..174 "  "
+      EXPR_STMT@174..177
+        CALL_EXPR@174..177
+          PATH_EXPR@174..175
+            NAME@174..175 "b"
+          ARG_LIST@175..177
+            L_PAREN@175..176 "("
+            R_PAREN@176..177 ")"
+      NEWLINE@177..178 "\n"
+      R_BRACE@178..179 "}"
+  NEWLINE@179..180 "\n"
+=== DIAGNOSTICS ===
+(none)

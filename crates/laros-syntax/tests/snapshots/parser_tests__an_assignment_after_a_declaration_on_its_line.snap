@@ -1,0 +1,32 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (19 bytes, trailing-lf) ===
+number a = 1 b = 2
+=== OUTPUT ===
+SOURCE_FILE@0..19
+  VALUE_DECL@0..12
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "a"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    LITERAL_EXPR@11..12
+      NUMBER@11..12 "1"
+  WHITESPACE@12..13 " "
+  ASSIGN_STMT@13..18
+    PATH_EXPR@13..14
+      NAME@13..14 "b"
+    WHITESPACE@14..15 " "
+    EQ@15..16 "="
+    WHITESPACE@16..17 " "
+    LITERAL_EXPR@17..18
+      NUMBER@17..18 "2"
+  NEWLINE@18..19 "\n"
+=== DIAGNOSTICS ===
+S067@13..14 "b": `b = 2` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+    fix: Put `b = 2` on a line of its own, or write `;` before it.

@@ -1,0 +1,241 @@
+//! Merging a collected list (Compiler → 12. Diagnostics → What stops a flood of follow-on
+//! errors, rule 7): "Equal diagnostics are one, merged by code, anchor and args. A graph error's
+//! copies are one too, merged by code, the refused end's anchor and the start's anchor, since
+//! the args that name the route can differ from route to route. The merged message keeps the
+//! first route's chain and counts the rest in `more`." It's done before any anchor is placed, so
+//! two mistakes that print alike stay two.
+
+use laros_base::{FilePath, ItemKey, ItemKind, ItemName, Name, TextRange};
+use laros_diagnostics::{
+    Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, CommandKind, Diagnostic, ImportPart, ItemPart,
+    LineMap, Link, Locate, Source, merge, place_all, render_terminal,
+};
+
+fn fp(path: &str) -> FilePath {
+    FilePath::new(path).expect("valid test path")
+}
+
+fn at(start: u32, end: u32) -> Anchor {
+    Anchor::Syntax {
+        file: fp("lib/a.lr"),
+        range: TextRange::new(start.into(), end.into()),
+    }
+}
+
+/// The `n`th expression of the block or the signature of the function `f`.
+fn expr(part: BodyPart, n: u32) -> Anchor {
+    Anchor::Body {
+        body: BodyRef {
+            item: ItemKey {
+                file: fp("lib/a.lr"),
+                kind: ItemKind::Function,
+                name: ItemName::Ident(Name::new("f")),
+                nth: 0,
+                container: None,
+            },
+            part,
+        },
+        node: BodyNode::Expr(n),
+    }
+}
+
+/// "`name` isn't declared", `F007`, at `anchor`.
+fn undeclared(anchor: Anchor, name: &str) -> Diagnostic {
+    Diagnostic::new(Code::F007, anchor, [Arg::Name(Name::new(name))])
+}
+
+fn with_more(mut diagnostic: Diagnostic, more: u32) -> Diagnostic {
+    diagnostic.more = more;
+    diagnostic
+}
+
+/// Copies of one mistake are one diagnostic, in the place of the first copy, whichever copies
+/// stand between them.
+#[test]
+fn copies_with_one_code_anchor_and_args_are_one_counting_the_others() {
+    let x = undeclared(at(3, 4), "x");
+    let y = undeclared(at(8, 9), "y");
+    assert_eq!(
+        merge(&[x.clone(), y.clone(), x.clone(), x.clone(), y.clone()]),
+        [with_more(x, 2), with_more(y, 1)]
+    );
+    assert_eq!(merge(&[]), []);
+}
+
+/// A copy that already stands for others brings its own count: a copy that counts 3 more is
+/// four mistakes, so with a first that counts 2 more, the one left counts 6.
+#[test]
+fn a_copys_own_count_is_added_to_the_first_ones() {
+    let x = undeclared(at(3, 4), "x");
+    assert_eq!(
+        merge(&[with_more(x.clone(), 2), with_more(x.clone(), 3)]),
+        [with_more(x.clone(), 6)]
+    );
+    assert_eq!(
+        merge(&[with_more(x.clone(), u32::MAX), x.clone()]),
+        [with_more(x, u32::MAX)]
+    );
+}
+
+/// The key is code, anchor and args together: a difference in any one keeps two diagnostics
+/// apart, each with a count of its own.
+#[test]
+fn a_different_code_anchor_or_argument_stays_a_diagnostic_of_its_own() {
+    let base = undeclared(at(3, 4), "x");
+    let cases = [
+        ("args", undeclared(at(3, 4), "y")),
+        // The two arguments print alike, and are two different ones all the same.
+        (
+            "the kind of argument",
+            Diagnostic::new(Code::F007, at(3, 4), [Arg::Text("x".into())]),
+        ),
+        (
+            "one more argument",
+            Diagnostic::new(
+                Code::F007,
+                at(3, 4),
+                [Arg::Name(Name::new("x")), Arg::Name(Name::new("ex"))],
+            ),
+        ),
+        // The same start, so the same line and column once it's placed.
+        ("the end of the range", undeclared(at(3, 5), "x")),
+        (
+            "the kind of anchor",
+            undeclared(
+                Anchor::Text {
+                    file: fp("lib/a.lr"),
+                    range: TextRange::new(3.into(), 4.into()),
+                },
+                "x",
+            ),
+        ),
+        (
+            "the code",
+            Diagnostic::new(Code::F012, at(3, 4), [Arg::Name(Name::new("x"))]),
+        ),
+    ];
+    for (what, other) in cases {
+        assert_eq!(
+            merge(&[base.clone(), other.clone(), base.clone()]),
+            [with_more(base.clone(), 1), other],
+            "{what}"
+        );
+    }
+    // One id in a block body and in the signature body beside it names two different nodes.
+    let block = undeclared(expr(BodyPart::Block, 0), "x");
+    let signature = undeclared(expr(BodyPart::Signature, 0), "x");
+    assert_eq!(
+        merge(&[block.clone(), signature.clone()]),
+        [block, signature]
+    );
+}
+
+/// `ThemeButton` read above no `<Theme>`, found on `route`: a chain from `start` to the refused
+/// end `refused`. No row of the code table has a chain yet, so `F010` stands in for a graph
+/// error's: merging reads the chain, not the row.
+fn no_theme(refused: Anchor, start: Anchor, route: &str) -> Diagnostic {
+    let name = Arg::Name(Name::new("ThemeButton"));
+    Diagnostic::new(
+        Code::F010,
+        refused.clone(),
+        [name.clone(), Arg::Text(route.into()), name],
+    )
+    .with_chain([
+        Link {
+            at: start,
+            note: Arg::Text(format!("rendered on {route}").into()),
+        },
+        Link {
+            at: refused,
+            note: Arg::Text("uses Theme".into()),
+        },
+    ])
+}
+
+/// "Route copies of one component's error share all three" of the code and the two ends'
+/// anchors, whatever their args say of the route: one message, with the first route's args and
+/// chain.
+#[test]
+fn a_graph_errors_copies_merge_by_their_two_ends_and_keep_the_first_ones_chain() {
+    let refused = expr(BodyPart::Block, 4);
+    let start = expr(BodyPart::Block, 1);
+    let copies =
+        ["/", "/about", "/cart"].map(|route| no_theme(refused.clone(), start.clone(), route));
+    assert_eq!(merge(&copies), [with_more(copies[0].clone(), 2)]);
+}
+
+/// "Two different values sent into one call are two errors": the refused end is one, the starts
+/// differ. And an error with a chain is never a copy of one without.
+#[test]
+fn graph_errors_from_two_starts_or_to_two_ends_stay_apart() {
+    let [call, other_call] = [4, 9].map(|n| expr(BodyPart::Block, n));
+    let [email, phone] = [1, 2].map(|n| expr(BodyPart::Block, n));
+    let from_email = no_theme(call.clone(), email.clone(), "/");
+    let from_phone = no_theme(call.clone(), phone, "/");
+    let at_other_call = no_theme(other_call, email, "/");
+    let mut no_chain = from_email.clone();
+    no_chain.chain = Box::new([]);
+    let list = [from_email, from_phone, at_other_call, no_chain];
+    assert_eq!(merge(&list), list);
+}
+
+/// A project of one file, whose every anchor names the same bytes of it.
+struct OneFile(&'static str);
+
+impl Source for OneFile {
+    fn quote(&self, _anchor: &Anchor) -> Option<String> {
+        None
+    }
+
+    fn place(&self, _anchor: &Anchor) -> Option<String> {
+        None
+    }
+}
+
+impl Locate for OneFile {
+    fn item_range(&self, _item: &ItemKey, _part: ItemPart) -> Option<TextRange> {
+        None
+    }
+
+    fn import_range(
+        &self,
+        _import: &laros_base::ImportKey,
+        _part: ImportPart,
+    ) -> Option<TextRange> {
+        None
+    }
+
+    fn body_range(&self, _body: &BodyRef, _node: BodyNode) -> Option<TextRange> {
+        Some(TextRange::new(16.into(), 17.into()))
+    }
+
+    fn line_map(&self, _file: &FilePath) -> Option<LineMap> {
+        Some(LineMap::new(self.0))
+    }
+}
+
+/// Placing a list merges it first, by anchor: copies print once with their count, and two
+/// diagnostics whose anchors differ but place at the same bytes with the same words print
+/// twice.
+#[test]
+fn placing_a_list_merges_by_anchor_and_not_by_where_an_anchor_prints() {
+    let source = OneFile("number a = 1 + x\nnumber b = 2\n");
+    let in_block = undeclared(expr(BodyPart::Block, 0), "x");
+    let in_signature = undeclared(expr(BodyPart::Signature, 0), "x");
+    let placed = place_all(
+        &[in_block.clone(), in_signature, in_block.clone(), in_block],
+        &source,
+        CommandKind::Check,
+    );
+    assert_eq!(
+        render_terminal(&placed),
+        concat!(
+            "error[F007]: `x` isn't declared (lib/a.lr:1).\n",
+            "               and 2 more\n",
+            "             Check the spelling, or declare or import it.\n",
+            "error[F007]: `x` isn't declared (lib/a.lr:1).\n",
+            "             Check the spelling, or declare or import it.\n",
+            "2 errors\n",
+        )
+    );
+}

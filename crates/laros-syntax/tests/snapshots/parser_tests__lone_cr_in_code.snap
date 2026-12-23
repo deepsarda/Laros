@@ -1,0 +1,29 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (12 bytes, trailing-lf) ===
+x = 1<CR>y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..12
+  ASSIGN_STMT@0..5
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LITERAL_EXPR@4..5
+      NUMBER@4..5 "1"
+  ERROR_CHAR@5..6 "\r"
+  ASSIGN_STMT@6..11
+    PATH_EXPR@6..7
+      NAME@6..7 "y"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    LITERAL_EXPR@10..11
+      NUMBER@10..11 "2"
+  NEWLINE@11..12 "\n"
+=== DIAGNOSTICS ===
+S040@5..6 "\r": U+000D, a lone carriage return, can't stand in code
+    fix: Use LF (`\n`) or CRLF (`\r\n`) line endings.

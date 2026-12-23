@@ -1,0 +1,32 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (16 bytes, trailing-lf) ===
+b = x || y ?? z
+=== OUTPUT ===
+SOURCE_FILE@0..16
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "b"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..15
+      BIN_EXPR@4..10
+        PATH_EXPR@4..5
+          NAME@4..5 "x"
+        WHITESPACE@5..6 " "
+        PIPE_PIPE@6..8 "||"
+        WHITESPACE@8..9 " "
+        PATH_EXPR@9..10
+          NAME@9..10 "y"
+      WHITESPACE@10..11 " "
+      QUESTION_QUESTION@11..13 "??"
+      WHITESPACE@13..14 " "
+      PATH_EXPR@14..15
+        NAME@14..15 "z"
+  NEWLINE@15..16 "\n"
+=== DIAGNOSTICS ===
+S086@6..8 "||": `??` and `||` can't be mixed without parentheses: a || b ?? c could mean two things
+    fix: Write (a || b) ?? c, or a || (b ?? c).

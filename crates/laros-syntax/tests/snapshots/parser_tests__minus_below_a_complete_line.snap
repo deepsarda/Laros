@@ -1,0 +1,41 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (40 bytes, trailing-lf) ===
+number change = paid
+  - discount
+end()
+=== OUTPUT ===
+SOURCE_FILE@0..40
+  VALUE_DECL@0..20
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..13
+      NAME@7..13 "change"
+    WHITESPACE@13..14 " "
+    EQ@14..15 "="
+    WHITESPACE@15..16 " "
+    PATH_EXPR@16..20
+      NAME@16..20 "paid"
+  NEWLINE@20..21 "\n"
+  WHITESPACE@21..23 "  "
+  EXPR_STMT@23..33
+    PREFIX_EXPR@23..33
+      MINUS@23..24 "-"
+      WHITESPACE@24..25 " "
+      PATH_EXPR@25..33
+        NAME@25..33 "discount"
+  NEWLINE@33..34 "\n"
+  EXPR_STMT@34..39
+    CALL_EXPR@34..39
+      PATH_EXPR@34..37
+        NAME@34..37 "end"
+      ARG_LIST@37..39
+        L_PAREN@37..38 "("
+        R_PAREN@38..39 ")"
+  NEWLINE@39..40 "\n"
+=== DIAGNOSTICS ===
+S017@23..24 "-": this line starts with `-`, which could subtract from the line above or start a new value
+    fix: Put the `-` at the end of the line above, or write `(-discount)`.

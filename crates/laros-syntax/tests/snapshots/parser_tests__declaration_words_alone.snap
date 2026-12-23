@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (28 bytes, trailing-lf) ===
+type
+let
+enum
+number ok = 1
+=== OUTPUT ===
+SOURCE_FILE@0..28
+  ERROR@0..4
+    PATH_EXPR@0..4
+      NAME@0..4 "type"
+  NEWLINE@4..5 "\n"
+  ERROR@5..8
+    PATH_EXPR@5..8
+      NAME@5..8 "let"
+  NEWLINE@8..9 "\n"
+  ERROR@9..13
+    PATH_EXPR@9..13
+      NAME@9..13 "enum"
+  NEWLINE@13..14 "\n"
+  VALUE_DECL@14..27
+    NAME_TYPE@14..20
+      KW_NUMBER@14..20 "number"
+    WHITESPACE@20..21 " "
+    NAME_DEF@21..23
+      NAME@21..23 "ok"
+    WHITESPACE@23..24 " "
+    EQ@24..25 "="
+    WHITESPACE@25..26 " "
+    LITERAL_EXPR@26..27
+      NUMBER@26..27 "1"
+  NEWLINE@27..28 "\n"
+=== DIAGNOSTICS ===
+S072@0..4 "type": a file's top level holds declarations and setup statements, so `type` can't stand here
+    fix: Move it into the component or function that uses it.
+S072@5..8 "let": a file's top level holds declarations and setup statements, so `let` can't stand here
+    fix: Move it into the component or function that uses it.
+S072@9..13 "enum": a file's top level holds declarations and setup statements, so `enum` can't stand here
+    fix: Move it into the component or function that uses it.

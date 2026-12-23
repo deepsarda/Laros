@@ -1,0 +1,40 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, trailing-lf) ===
+while (a)
+  b()
+c()
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  WHILE_STMT@0..15
+    KW_WHILE@0..5 "while"
+    WHITESPACE@5..6 " "
+    CONDITION@6..9
+      L_PAREN@6..7 "("
+      PATH_EXPR@7..8
+        NAME@7..8 "a"
+      R_PAREN@8..9 ")"
+    NEWLINE@9..10 "\n"
+    WHITESPACE@10..12 "  "
+    BLOCK@12..15
+      EXPR_STMT@12..15
+        CALL_EXPR@12..15
+          PATH_EXPR@12..13
+            NAME@12..13 "b"
+          ARG_LIST@13..15
+            L_PAREN@13..14 "("
+            R_PAREN@14..15 ")"
+  NEWLINE@15..16 "\n"
+  EXPR_STMT@16..19
+    CALL_EXPR@16..19
+      PATH_EXPR@16..17
+        NAME@16..17 "c"
+      ARG_LIST@17..19
+        L_PAREN@17..18 "("
+        R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+=== DIAGNOSTICS ===
+S020@12..13 "b": expected `{`, found `b`
+    fix: Add `{` here.

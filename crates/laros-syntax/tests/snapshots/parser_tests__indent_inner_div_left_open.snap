@@ -1,0 +1,65 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (76 bytes, trailing-lf) ===
+component App() {
+  <div>
+    <div>
+      hello
+    <p>world</p>
+  </div>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..76
+  COMPONENT_DECL@0..75
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..13
+      NAME@10..13 "App"
+    PARAM_LIST@13..15
+      L_PAREN@13..14 "("
+      R_PAREN@14..15 ")"
+    WHITESPACE@15..16 " "
+    BLOCK@16..75
+      L_BRACE@16..17 "{"
+      NEWLINE@17..18 "\n"
+      WHITESPACE@18..20 "  "
+      EXPR_STMT@20..73
+        ELEMENT@20..73
+          START_TAG@20..25
+            LT@20..21 "<"
+            TAG_NAME@21..24 "div"
+            GT@24..25 ">"
+          CONTENT@25..67
+            MARKUP_TEXT@25..30 "\n    "
+            ELEMENT@30..47
+              START_TAG@30..35
+                LT@30..31 "<"
+                TAG_NAME@31..34 "div"
+                GT@34..35 ">"
+              CONTENT@35..47
+                MARKUP_TEXT@35..47 "\n      hello"
+            MARKUP_TEXT@47..52 "\n    "
+            ELEMENT@52..64
+              START_TAG@52..55
+                LT@52..53 "<"
+                TAG_NAME@53..54 "p"
+                GT@54..55 ">"
+              CONTENT@55..60
+                MARKUP_TEXT@55..60 "world"
+              END_TAG@60..64
+                LT_SLASH@60..62 "</"
+                TAG_NAME@62..63 "p"
+                GT@63..64 ">"
+            MARKUP_TEXT@64..67 "\n  "
+          END_TAG@67..73
+            LT_SLASH@67..69 "</"
+            TAG_NAME@69..72 "div"
+            GT@72..73 ">"
+      NEWLINE@73..74 "\n"
+      R_BRACE@74..75 "}"
+  NEWLINE@75..76 "\n"
+=== DIAGNOSTICS ===
+S082@30..34 "<div": <div> is never closed
+    fix: Close it with `</div>`.

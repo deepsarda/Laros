@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (29 bytes, trailing-lf) ===
+page P() {
+  head { foo( }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..29
+  PAGE_DECL@0..28
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..28
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      HEAD_BLOCK@13..26
+        NAME@13..17 "head"
+        WHITESPACE@17..18 " "
+        L_BRACE@18..19 "{"
+        WHITESPACE@19..20 " "
+        HEAD_ENTRY@20..24
+          CALL_EXPR@20..24
+            PATH_EXPR@20..23
+              NAME@20..23 "foo"
+            ARG_LIST@23..24
+              L_PAREN@23..24 "("
+        WHITESPACE@24..25 " "
+        R_BRACE@25..26 "}"
+      NEWLINE@26..27 "\n"
+      R_BRACE@27..28 "}"
+  NEWLINE@28..29 "\n"
+=== DIAGNOSTICS ===
+S021@23..24 "(": this `(` is never closed
+    fix: Close it with `)`.

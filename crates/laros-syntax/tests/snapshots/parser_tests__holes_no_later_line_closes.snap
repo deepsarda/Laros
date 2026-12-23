@@ -1,0 +1,127 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (106 bytes, trailing-lf) ===
+function void f() {
+  if (a) {
+    log.info("a ${b)
+  } else { log.info("c") }
+  log.info("d ${e)
+  g()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..106
+  FUNCTION_DECL@0..105
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..105
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      IF_STMT@22..78
+        KW_IF@22..24 "if"
+        WHITESPACE@24..25 " "
+        CONDITION@25..28
+          L_PAREN@25..26 "("
+          PATH_EXPR@26..27
+            NAME@26..27 "a"
+          R_PAREN@27..28 ")"
+        WHITESPACE@28..29 " "
+        BLOCK@29..55
+          L_BRACE@29..30 "{"
+          NEWLINE@30..31 "\n"
+          WHITESPACE@31..35 "    "
+          EXPR_STMT@35..51
+            CALL_EXPR@35..51
+              FIELD_EXPR@35..43
+                PATH_EXPR@35..38
+                  NAME@35..38 "log"
+                DOT@38..39 "."
+                NAME@39..43 "info"
+              ARG_LIST@43..51
+                L_PAREN@43..44 "("
+                ARG@44..51
+                  STRING_EXPR@44..51
+                    STRING_OPEN@44..45 "\""
+                    STRING_TEXT@45..47 "a "
+                    STRING_INTERP@47..51
+                      DOLLAR_L_BRACE@47..49 "${"
+                      PATH_EXPR@49..50
+                        NAME@49..50 "b"
+                      ERROR@50..51
+                        R_PAREN@50..51 ")"
+          NEWLINE@51..52 "\n"
+          WHITESPACE@52..54 "  "
+          R_BRACE@54..55 "}"
+        WHITESPACE@55..56 " "
+        ELSE_BRANCH@56..78
+          KW_ELSE@56..60 "else"
+          WHITESPACE@60..61 " "
+          BLOCK@61..78
+            L_BRACE@61..62 "{"
+            WHITESPACE@62..63 " "
+            EXPR_STMT@63..76
+              CALL_EXPR@63..76
+                FIELD_EXPR@63..71
+                  PATH_EXPR@63..66
+                    NAME@63..66 "log"
+                  DOT@66..67 "."
+                  NAME@67..71 "info"
+                ARG_LIST@71..76
+                  L_PAREN@71..72 "("
+                  ARG@72..75
+                    STRING_EXPR@72..75
+                      STRING_OPEN@72..73 "\""
+                      STRING_TEXT@73..74 "c"
+                      STRING_CLOSE@74..75 "\""
+                  R_PAREN@75..76 ")"
+            WHITESPACE@76..77 " "
+            R_BRACE@77..78 "}"
+      NEWLINE@78..79 "\n"
+      WHITESPACE@79..81 "  "
+      EXPR_STMT@81..97
+        CALL_EXPR@81..97
+          FIELD_EXPR@81..89
+            PATH_EXPR@81..84
+              NAME@81..84 "log"
+            DOT@84..85 "."
+            NAME@85..89 "info"
+          ARG_LIST@89..97
+            L_PAREN@89..90 "("
+            ARG@90..97
+              STRING_EXPR@90..97
+                STRING_OPEN@90..91 "\""
+                STRING_TEXT@91..93 "d "
+                STRING_INTERP@93..97
+                  DOLLAR_L_BRACE@93..95 "${"
+                  PATH_EXPR@95..96
+                    NAME@95..96 "e"
+                  ERROR@96..97
+                    R_PAREN@96..97 ")"
+      NEWLINE@97..98 "\n"
+      WHITESPACE@98..100 "  "
+      EXPR_STMT@100..103
+        CALL_EXPR@100..103
+          PATH_EXPR@100..101
+            NAME@100..101 "g"
+          ARG_LIST@101..103
+            L_PAREN@101..102 "("
+            R_PAREN@102..103 ")"
+      NEWLINE@103..104 "\n"
+      R_BRACE@104..105 "}"
+  NEWLINE@105..106 "\n"
+=== DIAGNOSTICS ===
+S020@50..51 ")": expected `}`, found `)`
+    fix: Add `}` here.
+S020@96..97 ")": expected `}`, found `)`
+    fix: Add `}` here.

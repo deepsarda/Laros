@@ -1,0 +1,18 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (9 bytes, trailing-lf) ===
+record {
+=== OUTPUT ===
+SOURCE_FILE@0..9
+  RECORD_DECL@0..8
+    NAME@0..6 "record"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+  NEWLINE@8..9 "\n"
+=== DIAGNOSTICS ===
+S020@7..8 "{": expected a name, found `{`
+    fix: Add a name here.
+S021@7..8 "{": this `{` is never closed
+    fix: Close it with `}`.

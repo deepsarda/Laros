@@ -1,0 +1,164 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (179 bytes, trailing-lf) ===
+@if (a) { }
+function void f() { }
+@for function void g() { }
+@match(1) record R { string a }
+@else function void h() { }
+@catch function void i() { }
+@iffy function void ok() { }
+=== OUTPUT ===
+SOURCE_FILE@0..179
+  ERROR@0..11
+    ERROR@0..7
+      AT@0..1 "@"
+      KW_IF@1..3 "if"
+      WHITESPACE@3..4 " "
+      L_PAREN@4..5 "("
+      NAME@5..6 "a"
+      R_PAREN@6..7 ")"
+    WHITESPACE@7..8 " "
+    L_BRACE@8..9 "{"
+    WHITESPACE@9..10 " "
+    R_BRACE@10..11 "}"
+  NEWLINE@11..12 "\n"
+  FUNCTION_DECL@12..33
+    KW_FUNCTION@12..20 "function"
+    WHITESPACE@20..21 " "
+    NAME_TYPE@21..25
+      KW_VOID@21..25 "void"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..27
+      NAME@26..27 "f"
+    PARAM_LIST@27..29
+      L_PAREN@27..28 "("
+      R_PAREN@28..29 ")"
+    WHITESPACE@29..30 " "
+    BLOCK@30..33
+      L_BRACE@30..31 "{"
+      WHITESPACE@31..32 " "
+      R_BRACE@32..33 "}"
+  NEWLINE@33..34 "\n"
+  FUNCTION_DECL@34..60
+    ERROR@34..38
+      AT@34..35 "@"
+      KW_FOR@35..38 "for"
+    WHITESPACE@38..39 " "
+    KW_FUNCTION@39..47 "function"
+    WHITESPACE@47..48 " "
+    NAME_TYPE@48..52
+      KW_VOID@48..52 "void"
+    WHITESPACE@52..53 " "
+    NAME_DEF@53..54
+      NAME@53..54 "g"
+    PARAM_LIST@54..56
+      L_PAREN@54..55 "("
+      R_PAREN@55..56 ")"
+    WHITESPACE@56..57 " "
+    BLOCK@57..60
+      L_BRACE@57..58 "{"
+      WHITESPACE@58..59 " "
+      R_BRACE@59..60 "}"
+  NEWLINE@60..61 "\n"
+  RECORD_DECL@61..92
+    ERROR@61..70
+      AT@61..62 "@"
+      KW_MATCH@62..67 "match"
+      L_PAREN@67..68 "("
+      NUMBER@68..69 "1"
+      R_PAREN@69..70 ")"
+    WHITESPACE@70..71 " "
+    NAME@71..77 "record"
+    WHITESPACE@77..78 " "
+    NAME_DEF@78..79
+      NAME@78..79 "R"
+    WHITESPACE@79..80 " "
+    L_BRACE@80..81 "{"
+    WHITESPACE@81..82 " "
+    FIELD_DECL@82..90
+      NAME_TYPE@82..88
+        KW_STRING@82..88 "string"
+      WHITESPACE@88..89 " "
+      NAME_DEF@89..90
+        NAME@89..90 "a"
+    WHITESPACE@90..91 " "
+    R_BRACE@91..92 "}"
+  NEWLINE@92..93 "\n"
+  FUNCTION_DECL@93..120
+    ERROR@93..98
+      AT@93..94 "@"
+      KW_ELSE@94..98 "else"
+    WHITESPACE@98..99 " "
+    KW_FUNCTION@99..107 "function"
+    WHITESPACE@107..108 " "
+    NAME_TYPE@108..112
+      KW_VOID@108..112 "void"
+    WHITESPACE@112..113 " "
+    NAME_DEF@113..114
+      NAME@113..114 "h"
+    PARAM_LIST@114..116
+      L_PAREN@114..115 "("
+      R_PAREN@115..116 ")"
+    WHITESPACE@116..117 " "
+    BLOCK@117..120
+      L_BRACE@117..118 "{"
+      WHITESPACE@118..119 " "
+      R_BRACE@119..120 "}"
+  NEWLINE@120..121 "\n"
+  FUNCTION_DECL@121..149
+    ERROR@121..127
+      AT@121..122 "@"
+      NAME@122..127 "catch"
+    WHITESPACE@127..128 " "
+    KW_FUNCTION@128..136 "function"
+    WHITESPACE@136..137 " "
+    NAME_TYPE@137..141
+      KW_VOID@137..141 "void"
+    WHITESPACE@141..142 " "
+    NAME_DEF@142..143
+      NAME@142..143 "i"
+    PARAM_LIST@143..145
+      L_PAREN@143..144 "("
+      R_PAREN@144..145 ")"
+    WHITESPACE@145..146 " "
+    BLOCK@146..149
+      L_BRACE@146..147 "{"
+      WHITESPACE@147..148 " "
+      R_BRACE@148..149 "}"
+  NEWLINE@149..150 "\n"
+  FUNCTION_DECL@150..178
+    ATTRIBUTE@150..155
+      AT@150..151 "@"
+      NAME_REF@151..155
+        NAME@151..155 "iffy"
+    WHITESPACE@155..156 " "
+    KW_FUNCTION@156..164 "function"
+    WHITESPACE@164..165 " "
+    NAME_TYPE@165..169
+      KW_VOID@165..169 "void"
+    WHITESPACE@169..170 " "
+    NAME_DEF@170..172
+      NAME@170..172 "ok"
+    PARAM_LIST@172..174
+      L_PAREN@172..173 "("
+      R_PAREN@173..174 ")"
+    WHITESPACE@174..175 " "
+    BLOCK@175..178
+      L_BRACE@175..176 "{"
+      WHITESPACE@176..177 " "
+      R_BRACE@177..178 "}"
+  NEWLINE@178..179 "\n"
+=== DIAGNOSTICS ===
+S116@0..3 "@if": `@if` belongs to markup, so it can't stand before a declaration
+    fix: Remove it, or move it into a component's markup.
+S116@34..38 "@for": `@for` belongs to markup, so it can't stand before a declaration
+    fix: Remove it, or move it into a component's markup.
+S116@61..67 "@match": `@match` belongs to markup, so it can't stand before a declaration
+    fix: Remove it, or move it into a component's markup.
+S116@93..98 "@else": `@else` belongs to markup, so it can't stand before a declaration
+    fix: Remove it, or move it into a component's markup.
+S116@121..127 "@catch": `@catch` belongs to markup, so it can't stand before a declaration
+    fix: Remove it, or move it into a component's markup.

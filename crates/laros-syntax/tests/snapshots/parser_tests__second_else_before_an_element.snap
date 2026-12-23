@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (50 bytes, trailing-lf) ===
+<div>@if (a) { x } else { y } else <b>z</b></div>
+=== OUTPUT ===
+SOURCE_FILE@0..50
+  ELEMENT@0..49
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..43
+      MARKUP_IF@5..29
+        AT_IF@5..8 "@if"
+        WHITESPACE@8..9 " "
+        CONDITION@9..12
+          L_PAREN@9..10 "("
+          PATH_EXPR@10..11
+            NAME@10..11 "a"
+          R_PAREN@11..12 ")"
+        WHITESPACE@12..13 " "
+        BLOCK@13..18
+          L_BRACE@13..14 "{"
+          WHITESPACE@14..15 " "
+          EXPR_STMT@15..16
+            PATH_EXPR@15..16
+              NAME@15..16 "x"
+          WHITESPACE@16..17 " "
+          R_BRACE@17..18 "}"
+        WHITESPACE@18..19 " "
+        ELSE_BRANCH@19..29
+          KW_ELSE@19..23 "else"
+          WHITESPACE@23..24 " "
+          BLOCK@24..29
+            L_BRACE@24..25 "{"
+            WHITESPACE@25..26 " "
+            EXPR_STMT@26..27
+              PATH_EXPR@26..27
+                NAME@26..27 "y"
+            WHITESPACE@27..28 " "
+            R_BRACE@28..29 "}"
+      WHITESPACE@29..30 " "
+      ERROR@30..34
+        KW_ELSE@30..34 "else"
+      MARKUP_TEXT@34..35 " "
+      ELEMENT@35..43
+        START_TAG@35..38
+          LT@35..36 "<"
+          TAG_NAME@36..37 "b"
+          GT@37..38 ">"
+        CONTENT@38..39
+          MARKUP_TEXT@38..39 "z"
+        END_TAG@39..43
+          LT_SLASH@39..41 "</"
+          TAG_NAME@41..42 "b"
+          GT@42..43 ">"
+    END_TAG@43..49
+      LT_SLASH@43..45 "</"
+      TAG_NAME@45..48 "div"
+      GT@48..49 ">"
+  MARKUP_TEXT@49..50 "\n"
+=== DIAGNOSTICS ===
+S130@30..34 "else": this else follows the last else of its @if, so there's nothing for it to continue
+    fix: Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.

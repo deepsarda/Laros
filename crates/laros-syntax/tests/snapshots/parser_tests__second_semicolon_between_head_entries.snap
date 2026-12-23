@@ -1,0 +1,72 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (64 bytes, trailing-lf) ===
+page P() { head { title: "a";; description: "b"; }
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..64
+  PAGE_DECL@0..63
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..63
+      L_BRACE@9..10 "{"
+      WHITESPACE@10..11 " "
+      HEAD_BLOCK@11..50
+        NAME@11..15 "head"
+        WHITESPACE@15..16 " "
+        L_BRACE@16..17 "{"
+        WHITESPACE@17..18 " "
+        HEAD_ENTRY@18..28
+          NAME_REF@18..23
+            NAME@18..23 "title"
+          COLON@23..24 ":"
+          WHITESPACE@24..25 " "
+          STRING_EXPR@25..28
+            STRING_OPEN@25..26 "\""
+            STRING_TEXT@26..27 "a"
+            STRING_CLOSE@27..28 "\""
+        SEMI@28..29 ";"
+        ERROR@29..30
+          SEMI@29..30 ";"
+        WHITESPACE@30..31 " "
+        HEAD_ENTRY@31..47
+          NAME_REF@31..42
+            NAME@31..42 "description"
+          COLON@42..43 ":"
+          WHITESPACE@43..44 " "
+          STRING_EXPR@44..47
+            STRING_OPEN@44..45 "\""
+            STRING_TEXT@45..46 "b"
+            STRING_CLOSE@46..47 "\""
+        SEMI@47..48 ";"
+        WHITESPACE@48..49 " "
+        R_BRACE@49..50 "}"
+      NEWLINE@50..51 "\n"
+      WHITESPACE@51..53 "  "
+      EXPR_STMT@53..61
+        ELEMENT@53..61
+          START_TAG@53..56
+            LT@53..54 "<"
+            TAG_NAME@54..55 "p"
+            GT@55..56 ">"
+          CONTENT@56..57
+            MARKUP_TEXT@56..57 "a"
+          END_TAG@57..61
+            LT_SLASH@57..59 "</"
+            TAG_NAME@59..60 "p"
+            GT@60..61 ">"
+      NEWLINE@61..62 "\n"
+      R_BRACE@62..63 "}"
+  NEWLINE@63..64 "\n"
+=== DIAGNOSTICS ===
+S020@29..30 ";": expected a head entry, found `;`
+    fix: Remove `;`, or write a head entry in its place.

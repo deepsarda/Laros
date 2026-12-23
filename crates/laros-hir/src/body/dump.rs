@@ -1,114 +1,175 @@
 //! Deterministic textual dump of [`Body`] for exhaustive snapshot testing.
+//!
+//! Every part prints the same way: a section per arena or list, written only when it
+//! holds something, with one line per entry, `<prefix><index>: <entry>`, in index order.
 
-use std::fmt::Write as _;
+use std::fmt::{Debug, Write as _};
 
-use laros_base::Name;
+use laros_base::{Arena, Name};
+use laros_diagnostics::BodyNode;
 
-use super::model::Body;
+use super::model::{Body, LocalId, SignatureEntries, TypeRefId};
 
 impl Body {
-    /// Produces a complete, deterministic textual dump of the entire body (every arena,
-    /// block, statement, expression, pattern, element, local, inner body, type_params,
-    /// styles, and diagnostic) for exhaustive full-structure snapshot testing.
+    /// Produces a complete, deterministic textual dump of the entire body: its root, type
+    /// parameters, refused names, types without a value, parameters, every arena, its signature entries and its diagnostics.
     #[must_use]
     pub fn dump(&self) -> String {
         let mut out = String::new();
-        let _ = writeln!(out, "root: block {}", self.root.into_raw());
+        let _ = writeln!(out, "root: b{}", self.root.into_raw());
         if !self.type_params.is_empty() {
             let tps: Vec<&str> = self.type_params.iter().map(Name::as_str).collect();
             let _ = writeln!(out, "type_params: <{}>", tps.join(", "));
         }
-        if !self.params.is_empty() {
-            out.push_str("params:");
-            for &(local, ty) in &self.params {
-                let _ = write!(
-                    out,
-                    " l{}({}: t{})",
-                    local.into_raw(),
-                    self.locals[local].name,
-                    ty.into_raw()
-                );
-            }
-            out.push('\n');
+        if !self.refused_names.is_empty() {
+            let refused: Vec<String> = self.refused_names.iter().map(Name::to_string).collect();
+            let _ = writeln!(out, "refused_names: {}", refused.join(", "));
         }
-        if !self.locals.is_empty() {
-            out.push_str("locals:\n");
-            for (id, loc) in self.locals.iter() {
-                let _ = writeln!(out, "  l{}: {} ({:?})", id.into_raw(), loc.name, loc.origin);
-            }
+        if !self.valueless_types.is_empty() {
+            let valueless: Vec<TypeRefId> = self.valueless_types.iter().copied().collect();
+            let _ = writeln!(out, "valueless_types: {}", type_list(&valueless));
         }
-        if !self.blocks.is_empty() {
-            out.push_str("blocks:\n");
-            for (id, blk) in self.blocks.iter() {
-                let stmts: Vec<String> = blk
-                    .stmts
-                    .iter()
-                    .map(|s| format!("s{}", s.into_raw()))
-                    .collect();
-                let _ = writeln!(
-                    out,
-                    "  b{} ({:?}): [{}]",
-                    id.into_raw(),
-                    blk.role,
-                    stmts.join(", ")
-                );
-            }
+        let types = &self.signature_types;
+        dump_members(&mut out, "params", self, &self.params, &types.params);
+        dump_members(&mut out, "fields", self, &self.fields, &types.fields);
+        if let Some(ty) = types.returns {
+            let _ = writeln!(out, "returns: t{}", ty.into_raw());
         }
-        if !self.stmts.is_empty() {
-            out.push_str("stmts:\n");
-            for (id, stmt) in self.stmts.iter() {
-                let _ = writeln!(out, "  s{}: {:?}", id.into_raw(), stmt);
-            }
+        for clause in &types.clauses {
+            let _ = writeln!(
+                out,
+                "clause {:?} [{}]: {}",
+                clause.keyword,
+                type_list(&clause.names),
+                type_list(&clause.types)
+            );
         }
-        if !self.exprs.is_empty() {
-            out.push_str("exprs:\n");
-            for (id, expr) in self.exprs.iter() {
-                let _ = writeln!(out, "  e{}: {:?}", id.into_raw(), expr);
-            }
+        for member in &types.members {
+            // A member written as a type, `member t0`; a case, with its fields, `member (r: t1)`.
+            let fields: Vec<String> = member
+                .fields
+                .iter()
+                .map(|(name, ty)| format!("{name}: t{}", ty.into_raw()))
+                .collect();
+            let line = match member.ty {
+                Some(ty) if fields.is_empty() => format!("member t{}", ty.into_raw()),
+                Some(ty) => format!("member t{} ({})", ty.into_raw(), fields.join(", ")),
+                None => format!("member ({})", fields.join(", ")),
+            };
+            let _ = writeln!(out, "{line}");
         }
-        if !self.pats.is_empty() {
-            out.push_str("pats:\n");
-            for (id, pat) in self.pats.iter() {
-                let _ = writeln!(out, "  p{}: {:?}", id.into_raw(), pat);
-            }
+        if let Some(ty) = types.interface {
+            let _ = writeln!(out, "interface: t{}", ty.into_raw());
         }
-        if !self.elements.is_empty() {
-            out.push_str("elements:\n");
-            for (id, elem) in self.elements.iter() {
-                let _ = writeln!(out, "  el{}: {:?}", id.into_raw(), elem);
-            }
+        if let Some(ty) = types.declared {
+            let _ = writeln!(out, "declared: t{}", ty.into_raw());
         }
-        if !self.types.is_empty() {
-            out.push_str("types:\n");
-            for (id, ty) in self.types.iter() {
-                let _ = writeln!(out, "  t{}: {:?}", id.into_raw(), ty);
-            }
+        if !types.env.is_empty() {
+            let _ = writeln!(out, "env: {}", type_list(&types.env));
         }
-        if !self.inner.is_empty() {
-            out.push_str("inner:\n");
-            for (id, ib) in self.inner.iter() {
-                let _ = writeln!(out, "  in{}: {:?}", id.into_raw(), ib);
-            }
-        }
-        if !self.styles.is_empty() {
-            out.push_str("styles:\n");
-            for (id, st) in self.styles.iter() {
-                let _ = writeln!(out, "  st{}: {:?}", id.into_raw(), st);
-            }
-        }
-        if !self.signature_entries.attr_args.is_empty()
-            || !self.signature_entries.param_defaults.is_empty()
-            || !self.signature_entries.field_defaults.is_empty()
-            || !self.signature_entries.field_attr_args.is_empty()
-        {
-            let _ = writeln!(out, "signature_entries: {:?}", self.signature_entries);
-        }
+        dump_arena(&mut out, "locals", "l", &self.locals);
+        dump_arena(&mut out, "blocks", "b", &self.blocks);
+        dump_arena(&mut out, "stmts", "s", &self.stmts);
+        dump_arena(&mut out, "exprs", "e", &self.exprs);
+        dump_arena(&mut out, "pats", "p", &self.pats);
+        dump_arena(&mut out, "elements", "el", &self.elements);
+        dump_arena(&mut out, "types", "t", &self.types);
+        dump_arena(&mut out, "inner", "in", &self.inner);
+        dump_arena(&mut out, "styles", "st", &self.styles);
+        dump_signature_entries(&mut out, &self.signature_entries);
         if !self.diagnostics.is_empty() {
             out.push_str("diagnostics:\n");
             for d in &self.diagnostics {
-                let _ = writeln!(out, "  {}@e{}: {:?}", d.code, d.expr.into_raw(), d.args);
+                let _ = writeln!(out, "  {} at {}: {:?}", d.code, node_label(d.node), d.args);
             }
         }
         out
+    }
+}
+
+/// A body's parameters or fields, each with its type when the body holds it (a signature
+/// body does; a block body's are its signature body's).
+fn dump_members(
+    out: &mut String,
+    section: &str,
+    body: &Body,
+    locals: &[LocalId],
+    types: &[TypeRefId],
+) {
+    if locals.is_empty() {
+        return;
+    }
+    let _ = writeln!(out, "{section}:");
+    for (n, &local) in locals.iter().enumerate() {
+        let ty = types
+            .get(n)
+            .map_or_else(String::new, |ty| format!(": t{}", ty.into_raw()));
+        let _ = writeln!(
+            out,
+            "  l{} ({}){ty}",
+            local.into_raw(),
+            body.locals[local].name
+        );
+    }
+}
+
+fn type_list(types: &[TypeRefId]) -> String {
+    let types: Vec<String> = types
+        .iter()
+        .map(|ty| format!("t{}", ty.into_raw()))
+        .collect();
+    types.join(", ")
+}
+
+/// A body node as its arena's lines name it: `e3` for the expression at index 3.
+fn node_label(node: BodyNode) -> String {
+    match node {
+        BodyNode::Expr(raw) => format!("e{raw}"),
+        BodyNode::Pat(raw) => format!("p{raw}"),
+        BodyNode::Element(raw) => format!("el{raw}"),
+        BodyNode::Local(raw) => format!("l{raw}"),
+        BodyNode::Type(raw) => format!("t{raw}"),
+        // A part of a dotted type, after its type's label: `t3.0` is the first part of `t3`.
+        BodyNode::TypeSegment { ty, segment } => format!("t{ty}.{segment}"),
+        // A dotted name up to a part: `t3.0-1` is `lib.Box` of `lib.Box<string>`, and `p2.0-1`
+        // is `lib.Shape` of `lib.Shape.Circle(r)`.
+        BodyNode::TypePath { ty, last } => format!("t{ty}.0-{last}"),
+        BodyNode::PatPath { pat, last } => format!("p{pat}.0-{last}"),
+        // A name an expression writes, a part of a pattern's path, and a nested function's
+        // type parameter, likewise after the label of what writes it.
+        BodyNode::ExprName { expr, name } => format!("e{expr}.{name}"),
+        BodyNode::PatSegment { pat, segment } => format!("p{pat}.{segment}"),
+        BodyNode::TypeParam { function, param } => format!("ib{function}.{param}"),
+        BodyNode::Stmt(raw) => format!("s{raw}"),
+    }
+}
+
+fn dump_arena<T: Debug>(out: &mut String, section: &str, prefix: &str, arena: &Arena<T>) {
+    if arena.is_empty() {
+        return;
+    }
+    let _ = writeln!(out, "{section}:");
+    for (id, entry) in arena.iter() {
+        let _ = writeln!(out, "  {prefix}{}: {entry:?}", id.into_raw());
+    }
+}
+
+fn dump_signature_entries(out: &mut String, entries: &SignatureEntries) {
+    if entries.is_empty() {
+        return;
+    }
+    out.push_str("signature_entries:\n");
+    dump_list(out, "attr_args", &entries.attr_args);
+    dump_list(out, "param_attr_args", &entries.param_attr_args);
+    dump_list(out, "field_attr_args", &entries.field_attr_args);
+    dump_list(out, "union_attr_args", &entries.union_attr_args);
+    dump_list(out, "env_attr_args", &entries.env_attr_args);
+    dump_list(out, "param_defaults", &entries.param_defaults);
+    dump_list(out, "field_defaults", &entries.field_defaults);
+}
+
+fn dump_list<T: Debug>(out: &mut String, name: &str, list: &[T]) {
+    for entry in list {
+        let _ = writeln!(out, "  {name}: {entry:?}");
     }
 }

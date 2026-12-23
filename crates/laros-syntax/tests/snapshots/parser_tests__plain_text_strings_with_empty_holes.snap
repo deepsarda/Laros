@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (55 bytes, trailing-lf) ===
+import { a } from "./${}"
+test "${}" { assert 1 == 1 }
+=== OUTPUT ===
+SOURCE_FILE@0..55
+  IMPORT_DECL@0..25
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..25
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..21 "./"
+      STRING_INTERP@21..24
+        DOLLAR_L_BRACE@21..23 "${"
+        R_BRACE@23..24 "}"
+      STRING_CLOSE@24..25 "\""
+  NEWLINE@25..26 "\n"
+  TEST_DECL@26..54
+    NAME@26..30 "test"
+    WHITESPACE@30..31 " "
+    STRING_EXPR@31..36
+      STRING_OPEN@31..32 "\""
+      STRING_INTERP@32..35
+        DOLLAR_L_BRACE@32..34 "${"
+        R_BRACE@34..35 "}"
+      STRING_CLOSE@35..36 "\""
+    WHITESPACE@36..37 " "
+    BLOCK@37..54
+      L_BRACE@37..38 "{"
+      WHITESPACE@38..39 " "
+      ASSERT_STMT@39..52
+        NAME@39..45 "assert"
+        WHITESPACE@45..46 " "
+        BIN_EXPR@46..52
+          LITERAL_EXPR@46..47
+            NUMBER@46..47 "1"
+          WHITESPACE@47..48 " "
+          EQ_EQ@48..50 "=="
+          WHITESPACE@50..51 " "
+          LITERAL_EXPR@51..52
+            NUMBER@51..52 "1"
+      WHITESPACE@52..53 " "
+      R_BRACE@53..54 "}"
+  NEWLINE@54..55 "\n"
+=== DIAGNOSTICS ===
+S160@21..24 "${}": an import's path is plain text, so it holds no `${ … }`
+    fix: Write the path out in full: it's read before any code runs.
+S160@32..35 "${}": a test's name is plain text, so it holds no `${ … }`
+    fix: Write the name out in full: it's read before any code runs.

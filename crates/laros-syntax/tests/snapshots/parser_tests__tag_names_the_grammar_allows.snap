@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (101 bytes, trailing-lf) ===
+<h1>a</h1><my-widget>b</my-widget><CardHeader>c</CardHeader><Card_2 />
+svg:rect, Card.Header &lt;> e
+=== OUTPUT ===
+SOURCE_FILE@0..101
+  ELEMENT@0..10
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "h1"
+      GT@3..4 ">"
+    CONTENT@4..5
+      MARKUP_TEXT@4..5 "a"
+    END_TAG@5..10
+      LT_SLASH@5..7 "</"
+      TAG_NAME@7..9 "h1"
+      GT@9..10 ">"
+  ELEMENT@10..34
+    START_TAG@10..21
+      LT@10..11 "<"
+      TAG_NAME@11..20 "my-widget"
+      GT@20..21 ">"
+    CONTENT@21..22
+      MARKUP_TEXT@21..22 "b"
+    END_TAG@22..34
+      LT_SLASH@22..24 "</"
+      TAG_NAME@24..33 "my-widget"
+      GT@33..34 ">"
+  ELEMENT@34..60
+    START_TAG@34..46
+      LT@34..35 "<"
+      TAG_NAME@35..45 "CardHeader"
+      GT@45..46 ">"
+    CONTENT@46..47
+      MARKUP_TEXT@46..47 "c"
+    END_TAG@47..60
+      LT_SLASH@47..49 "</"
+      TAG_NAME@49..59 "CardHeader"
+      GT@59..60 ">"
+  ELEMENT@60..70
+    START_TAG@60..70
+      LT@60..61 "<"
+      TAG_NAME@61..67 "Card_2"
+      WHITESPACE@67..68 " "
+      SLASH_GT@68..70 "/>"
+  MARKUP_TEXT@70..101 "\nsvg:rect, Card.Header &lt;> e\n"
+=== DIAGNOSTICS ===
+(none)

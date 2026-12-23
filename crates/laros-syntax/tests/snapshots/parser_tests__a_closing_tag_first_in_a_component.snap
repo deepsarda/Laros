@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (38 bytes, trailing-lf) ===
+component C() {
+  </div>
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..38
+  COMPONENT_DECL@0..37
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..37
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..24
+        LT_SLASH@18..20 "</"
+        TAG_NAME@20..23 "div"
+        GT@23..24 ">"
+      NEWLINE@24..25 "\n"
+      WHITESPACE@25..27 "  "
+      EXPR_STMT@27..35
+        ELEMENT@27..35
+          START_TAG@27..30
+            LT@27..28 "<"
+            TAG_NAME@28..29 "p"
+            GT@29..30 ">"
+          CONTENT@30..31
+            MARKUP_TEXT@30..31 "a"
+          END_TAG@31..35
+            LT_SLASH@31..33 "</"
+            TAG_NAME@33..34 "p"
+            GT@34..35 ">"
+      NEWLINE@35..36 "\n"
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+=== DIAGNOSTICS ===
+S061@18..24 "</div>": </div> closes nothing: no <div> is open here
+    fix: Remove it, or add the <div> it was meant to close.

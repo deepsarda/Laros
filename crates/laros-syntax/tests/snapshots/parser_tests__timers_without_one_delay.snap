@@ -1,0 +1,145 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (99 bytes, trailing-lf) ===
+after(1s, 2s) { a() }
+after(5s,) { a() }
+after(x: 5s) { a() }
+after() { a() }
+every( ) { a() }
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..99
+  EXPR_STMT@0..21
+    TIMER_EXPR@0..21
+      NAME@0..5 "after"
+      L_PAREN@5..6 "("
+      LITERAL_EXPR@6..8
+        DURATION_LIT@6..8 "1s"
+      COMMA@8..9 ","
+      WHITESPACE@9..10 " "
+      ERROR@10..12
+        LITERAL_EXPR@10..12
+          DURATION_LIT@10..12 "2s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      BLOCK@14..21
+        L_BRACE@14..15 "{"
+        WHITESPACE@15..16 " "
+        EXPR_STMT@16..19
+          CALL_EXPR@16..19
+            PATH_EXPR@16..17
+              NAME@16..17 "a"
+            ARG_LIST@17..19
+              L_PAREN@17..18 "("
+              R_PAREN@18..19 ")"
+        WHITESPACE@19..20 " "
+        R_BRACE@20..21 "}"
+  NEWLINE@21..22 "\n"
+  EXPR_STMT@22..40
+    TIMER_EXPR@22..40
+      NAME@22..27 "after"
+      L_PAREN@27..28 "("
+      LITERAL_EXPR@28..30
+        DURATION_LIT@28..30 "5s"
+      COMMA@30..31 ","
+      R_PAREN@31..32 ")"
+      WHITESPACE@32..33 " "
+      BLOCK@33..40
+        L_BRACE@33..34 "{"
+        WHITESPACE@34..35 " "
+        EXPR_STMT@35..38
+          CALL_EXPR@35..38
+            PATH_EXPR@35..36
+              NAME@35..36 "a"
+            ARG_LIST@36..38
+              L_PAREN@36..37 "("
+              R_PAREN@37..38 ")"
+        WHITESPACE@38..39 " "
+        R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+  EXPR_STMT@41..61
+    TIMER_EXPR@41..61
+      NAME@41..46 "after"
+      L_PAREN@46..47 "("
+      ERROR@47..52
+        NAME_REF@47..48
+          NAME@47..48 "x"
+        COLON@48..49 ":"
+        WHITESPACE@49..50 " "
+        LITERAL_EXPR@50..52
+          DURATION_LIT@50..52 "5s"
+      R_PAREN@52..53 ")"
+      WHITESPACE@53..54 " "
+      BLOCK@54..61
+        L_BRACE@54..55 "{"
+        WHITESPACE@55..56 " "
+        EXPR_STMT@56..59
+          CALL_EXPR@56..59
+            PATH_EXPR@56..57
+              NAME@56..57 "a"
+            ARG_LIST@57..59
+              L_PAREN@57..58 "("
+              R_PAREN@58..59 ")"
+        WHITESPACE@59..60 " "
+        R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+  EXPR_STMT@62..77
+    TIMER_EXPR@62..77
+      NAME@62..67 "after"
+      L_PAREN@67..68 "("
+      R_PAREN@68..69 ")"
+      WHITESPACE@69..70 " "
+      BLOCK@70..77
+        L_BRACE@70..71 "{"
+        WHITESPACE@71..72 " "
+        EXPR_STMT@72..75
+          CALL_EXPR@72..75
+            PATH_EXPR@72..73
+              NAME@72..73 "a"
+            ARG_LIST@73..75
+              L_PAREN@73..74 "("
+              R_PAREN@74..75 ")"
+        WHITESPACE@75..76 " "
+        R_BRACE@76..77 "}"
+  NEWLINE@77..78 "\n"
+  EXPR_STMT@78..94
+    TIMER_EXPR@78..94
+      NAME@78..83 "every"
+      L_PAREN@83..84 "("
+      WHITESPACE@84..85 " "
+      R_PAREN@85..86 ")"
+      WHITESPACE@86..87 " "
+      BLOCK@87..94
+        L_BRACE@87..88 "{"
+        WHITESPACE@88..89 " "
+        EXPR_STMT@89..92
+          CALL_EXPR@89..92
+            PATH_EXPR@89..90
+              NAME@89..90 "a"
+            ARG_LIST@90..92
+              L_PAREN@90..91 "("
+              R_PAREN@91..92 ")"
+        WHITESPACE@92..93 " "
+        R_BRACE@93..94 "}"
+  NEWLINE@94..95 "\n"
+  EXPR_STMT@95..98
+    CALL_EXPR@95..98
+      PATH_EXPR@95..96
+        NAME@95..96 "b"
+      ARG_LIST@96..98
+        L_PAREN@96..97 "("
+        R_PAREN@97..98 ")"
+  NEWLINE@98..99 "\n"
+=== DIAGNOSTICS ===
+S020@8..9 ",": expected `)`, found `,`
+    fix: Add `)` here.
+S020@30..31 ",": expected `)`, found `,`
+    fix: Add `)` here.
+S020@48..49 ":": expected `)`, found `:`
+    fix: Add `)` here.
+S065@68..69 ")": a value is missing after `(`
+    fix: Write the value, or remove the `(`.
+S065@85..86 ")": a value is missing after `(`
+    fix: Write the value, or remove the `(`.

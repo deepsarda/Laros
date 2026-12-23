@@ -1,0 +1,62 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (48 bytes, trailing-lf) ===
+<ul>@for (Row r of rows(1)) { <li>a</li> }</ul>
+=== OUTPUT ===
+SOURCE_FILE@0..48
+  ELEMENT@0..47
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..42
+      MARKUP_FOR@4..42
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..13
+          NAME@10..13 "Row"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "r"
+        WHITESPACE@15..16 " "
+        NAME@16..18 "of"
+        WHITESPACE@18..19 " "
+        CALL_EXPR@19..26
+          PATH_EXPR@19..23
+            NAME@19..23 "rows"
+          ARG_LIST@23..26
+            L_PAREN@23..24 "("
+            ARG@24..25
+              LITERAL_EXPR@24..25
+                NUMBER@24..25 "1"
+            R_PAREN@25..26 ")"
+        R_PAREN@26..27 ")"
+        WHITESPACE@27..28 " "
+        BLOCK@28..42
+          L_BRACE@28..29 "{"
+          WHITESPACE@29..30 " "
+          EXPR_STMT@30..40
+            ELEMENT@30..40
+              START_TAG@30..34
+                LT@30..31 "<"
+                TAG_NAME@31..33 "li"
+                GT@33..34 ">"
+              CONTENT@34..35
+                MARKUP_TEXT@34..35 "a"
+              END_TAG@35..40
+                LT_SLASH@35..37 "</"
+                TAG_NAME@37..39 "li"
+                GT@39..40 ">"
+          WHITESPACE@40..41 " "
+          R_BRACE@41..42 "}"
+    END_TAG@42..47
+      LT_SLASH@42..44 "</"
+      TAG_NAME@44..46 "ul"
+      GT@46..47 ">"
+  MARKUP_TEXT@47..48 "\n"
+=== DIAGNOSTICS ===
+S126@4..8 "@for": this @for shows a row per item, and it has no key
+    fix: Add one, like: @for (Row r of rows(1); key r.id) { … }.

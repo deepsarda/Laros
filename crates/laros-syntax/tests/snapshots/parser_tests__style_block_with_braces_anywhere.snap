@@ -1,0 +1,91 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (126 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  style {
+  @media (width > 1px) {
+      p { color: red
+  } }
+    b::before { content: "}" }
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..126
+  COMPONENT_DECL@0..125
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..125
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      STYLE_BLOCK@29..123
+        NAME@29..34 "style"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        NEWLINE@36..37 "\n"
+        WHITESPACE@37..39 "  "
+        CSS_TEXT@39..45 "@media"
+        WHITESPACE@45..46 " "
+        CSS_TEXT@46..52 "(width"
+        WHITESPACE@52..53 " "
+        CSS_TEXT@53..54 ">"
+        WHITESPACE@54..55 " "
+        CSS_TEXT@55..59 "1px)"
+        WHITESPACE@59..60 " "
+        CSS_L_BRACE@60..61 "{"
+        NEWLINE@61..62 "\n"
+        WHITESPACE@62..68 "      "
+        CSS_TEXT@68..69 "p"
+        WHITESPACE@69..70 " "
+        CSS_L_BRACE@70..71 "{"
+        WHITESPACE@71..72 " "
+        CSS_TEXT@72..78 "color:"
+        WHITESPACE@78..79 " "
+        CSS_TEXT@79..82 "red"
+        NEWLINE@82..83 "\n"
+        WHITESPACE@83..85 "  "
+        CSS_R_BRACE@85..86 "}"
+        WHITESPACE@86..87 " "
+        CSS_R_BRACE@87..88 "}"
+        NEWLINE@88..89 "\n"
+        WHITESPACE@89..93 "    "
+        CSS_TEXT@93..102 "b::before"
+        WHITESPACE@102..103 " "
+        CSS_L_BRACE@103..104 "{"
+        WHITESPACE@104..105 " "
+        CSS_TEXT@105..113 "content:"
+        WHITESPACE@113..114 " "
+        CSS_STRING@114..117 "\"}\""
+        WHITESPACE@117..118 " "
+        CSS_R_BRACE@118..119 "}"
+        NEWLINE@119..120 "\n"
+        WHITESPACE@120..122 "  "
+        R_BRACE@122..123 "}"
+      NEWLINE@123..124 "\n"
+      R_BRACE@124..125 "}"
+  NEWLINE@125..126 "\n"
+=== DIAGNOSTICS ===
+(none)

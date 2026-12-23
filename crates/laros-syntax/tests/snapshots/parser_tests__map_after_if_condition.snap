@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+Map<string, number> ages = if (known) { "Asha": 21 } else {}
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  VALUE_DECL@0..60
+    NAME_TYPE@0..19
+      NAME@0..3 "Map"
+      TYPE_ARG_LIST@3..19
+        LT@3..4 "<"
+        NAME_TYPE@4..10
+          KW_STRING@4..10 "string"
+        COMMA@10..11 ","
+        WHITESPACE@11..12 " "
+        NAME_TYPE@12..18
+          KW_NUMBER@12..18 "number"
+        GT@18..19 ">"
+    WHITESPACE@19..20 " "
+    NAME_DEF@20..24
+      NAME@20..24 "ages"
+    WHITESPACE@24..25 " "
+    EQ@25..26 "="
+    WHITESPACE@26..27 " "
+    IF_EXPR@27..60
+      KW_IF@27..29 "if"
+      WHITESPACE@29..30 " "
+      CONDITION@30..37
+        L_PAREN@30..31 "("
+        PATH_EXPR@31..36
+          NAME@31..36 "known"
+        R_PAREN@36..37 ")"
+      WHITESPACE@37..38 " "
+      MAP_EXPR@38..52
+        L_BRACE@38..39 "{"
+        WHITESPACE@39..40 " "
+        MAP_ENTRY@40..50
+          STRING_EXPR@40..46
+            STRING_OPEN@40..41 "\""
+            STRING_TEXT@41..45 "Asha"
+            STRING_CLOSE@45..46 "\""
+          COLON@46..47 ":"
+          WHITESPACE@47..48 " "
+          LITERAL_EXPR@48..50
+            NUMBER@48..50 "21"
+        WHITESPACE@50..51 " "
+        R_BRACE@51..52 "}"
+      WHITESPACE@52..53 " "
+      ELSE_BRANCH@53..60
+        KW_ELSE@53..57 "else"
+        WHITESPACE@57..58 " "
+        EMPTY_BRACES_EXPR@58..60
+          L_BRACE@58..59 "{"
+          R_BRACE@59..60 "}"
+  NEWLINE@60..61 "\n"
+=== DIAGNOSTICS ===
+(none)

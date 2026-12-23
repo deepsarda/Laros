@@ -1,0 +1,78 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (75 bytes, trailing-lf) ===
+page P() {
+  head { title: "ok" }
+  <p>x</p>
+  style { p { margin: 0 } }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..75
+  PAGE_DECL@0..74
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..74
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      HEAD_BLOCK@13..33
+        NAME@13..17 "head"
+        WHITESPACE@17..18 " "
+        L_BRACE@18..19 "{"
+        WHITESPACE@19..20 " "
+        HEAD_ENTRY@20..31
+          NAME_REF@20..25
+            NAME@20..25 "title"
+          COLON@25..26 ":"
+          WHITESPACE@26..27 " "
+          STRING_EXPR@27..31
+            STRING_OPEN@27..28 "\""
+            STRING_TEXT@28..30 "ok"
+            STRING_CLOSE@30..31 "\""
+        WHITESPACE@31..32 " "
+        R_BRACE@32..33 "}"
+      NEWLINE@33..34 "\n"
+      WHITESPACE@34..36 "  "
+      EXPR_STMT@36..44
+        ELEMENT@36..44
+          START_TAG@36..39
+            LT@36..37 "<"
+            TAG_NAME@37..38 "p"
+            GT@38..39 ">"
+          CONTENT@39..40
+            MARKUP_TEXT@39..40 "x"
+          END_TAG@40..44
+            LT_SLASH@40..42 "</"
+            TAG_NAME@42..43 "p"
+            GT@43..44 ">"
+      NEWLINE@44..45 "\n"
+      WHITESPACE@45..47 "  "
+      STYLE_BLOCK@47..72
+        NAME@47..52 "style"
+        WHITESPACE@52..53 " "
+        L_BRACE@53..54 "{"
+        WHITESPACE@54..55 " "
+        CSS_TEXT@55..56 "p"
+        WHITESPACE@56..57 " "
+        CSS_L_BRACE@57..58 "{"
+        WHITESPACE@58..59 " "
+        CSS_TEXT@59..66 "margin:"
+        WHITESPACE@66..67 " "
+        CSS_TEXT@67..68 "0"
+        WHITESPACE@68..69 " "
+        CSS_R_BRACE@69..70 "}"
+        WHITESPACE@70..71 " "
+        R_BRACE@71..72 "}"
+      NEWLINE@72..73 "\n"
+      R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+=== DIAGNOSTICS ===
+(none)

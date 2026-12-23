@@ -1,0 +1,83 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (96 bytes, trailing-lf) ===
+layout L() {
+  head { title: "ok" }
+  <main>@{children}</main>
+  style { main { margin: 0 } }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..96
+  LAYOUT_DECL@0..95
+    NAME@0..6 "layout"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "L"
+    PARAM_LIST@8..10
+      L_PAREN@8..9 "("
+      R_PAREN@9..10 ")"
+    WHITESPACE@10..11 " "
+    BLOCK@11..95
+      L_BRACE@11..12 "{"
+      NEWLINE@12..13 "\n"
+      WHITESPACE@13..15 "  "
+      HEAD_BLOCK@15..35
+        NAME@15..19 "head"
+        WHITESPACE@19..20 " "
+        L_BRACE@20..21 "{"
+        WHITESPACE@21..22 " "
+        HEAD_ENTRY@22..33
+          NAME_REF@22..27
+            NAME@22..27 "title"
+          COLON@27..28 ":"
+          WHITESPACE@28..29 " "
+          STRING_EXPR@29..33
+            STRING_OPEN@29..30 "\""
+            STRING_TEXT@30..32 "ok"
+            STRING_CLOSE@32..33 "\""
+        WHITESPACE@33..34 " "
+        R_BRACE@34..35 "}"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      EXPR_STMT@38..62
+        ELEMENT@38..62
+          START_TAG@38..44
+            LT@38..39 "<"
+            TAG_NAME@39..43 "main"
+            GT@43..44 ">"
+          CONTENT@44..55
+            INSERTION_EXPR@44..55
+              AT_BRACE@44..46 "@{"
+              EXPR_STMT@46..54
+                PATH_EXPR@46..54
+                  NAME@46..54 "children"
+              R_BRACE@54..55 "}"
+          END_TAG@55..62
+            LT_SLASH@55..57 "</"
+            TAG_NAME@57..61 "main"
+            GT@61..62 ">"
+      NEWLINE@62..63 "\n"
+      WHITESPACE@63..65 "  "
+      STYLE_BLOCK@65..93
+        NAME@65..70 "style"
+        WHITESPACE@70..71 " "
+        L_BRACE@71..72 "{"
+        WHITESPACE@72..73 " "
+        CSS_TEXT@73..77 "main"
+        WHITESPACE@77..78 " "
+        CSS_L_BRACE@78..79 "{"
+        WHITESPACE@79..80 " "
+        CSS_TEXT@80..87 "margin:"
+        WHITESPACE@87..88 " "
+        CSS_TEXT@88..89 "0"
+        WHITESPACE@89..90 " "
+        CSS_R_BRACE@90..91 "}"
+        WHITESPACE@91..92 " "
+        R_BRACE@92..93 "}"
+      NEWLINE@93..94 "\n"
+      R_BRACE@94..95 "}"
+  NEWLINE@95..96 "\n"
+=== DIAGNOSTICS ===
+(none)

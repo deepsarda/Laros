@@ -1,0 +1,154 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (196 bytes, trailing-lf) ===
+function void async() { }
+record R { string async }
+function number f(R r, void done(number async)) {
+  number async = 1
+  async = async + r.async
+  async
+  function void g() { }
+  return async
+}
+=== OUTPUT ===
+SOURCE_FILE@0..196
+  FUNCTION_DECL@0..25
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..19
+      NAME@14..19 "async"
+    PARAM_LIST@19..21
+      L_PAREN@19..20 "("
+      R_PAREN@20..21 ")"
+    WHITESPACE@21..22 " "
+    BLOCK@22..25
+      L_BRACE@22..23 "{"
+      WHITESPACE@23..24 " "
+      R_BRACE@24..25 "}"
+  NEWLINE@25..26 "\n"
+  RECORD_DECL@26..51
+    NAME@26..32 "record"
+    WHITESPACE@32..33 " "
+    NAME_DEF@33..34
+      NAME@33..34 "R"
+    WHITESPACE@34..35 " "
+    L_BRACE@35..36 "{"
+    WHITESPACE@36..37 " "
+    FIELD_DECL@37..49
+      NAME_TYPE@37..43
+        KW_STRING@37..43 "string"
+      WHITESPACE@43..44 " "
+      NAME_DEF@44..49
+        NAME@44..49 "async"
+    WHITESPACE@49..50 " "
+    R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+  FUNCTION_DECL@52..195
+    KW_FUNCTION@52..60 "function"
+    WHITESPACE@60..61 " "
+    NAME_TYPE@61..67
+      KW_NUMBER@61..67 "number"
+    WHITESPACE@67..68 " "
+    NAME_DEF@68..69
+      NAME@68..69 "f"
+    PARAM_LIST@69..99
+      L_PAREN@69..70 "("
+      PARAM@70..73
+        NAME_TYPE@70..71
+          NAME@70..71 "R"
+        WHITESPACE@71..72 " "
+        NAME_DEF@72..73
+          NAME@72..73 "r"
+      COMMA@73..74 ","
+      WHITESPACE@74..75 " "
+      PARAM@75..98
+        NAME_TYPE@75..79
+          KW_VOID@75..79 "void"
+        WHITESPACE@79..80 " "
+        NAME_DEF@80..84
+          NAME@80..84 "done"
+        PARAM_LIST@84..98
+          L_PAREN@84..85 "("
+          PARAM@85..97
+            NAME_TYPE@85..91
+              KW_NUMBER@85..91 "number"
+            WHITESPACE@91..92 " "
+            NAME_DEF@92..97
+              NAME@92..97 "async"
+          R_PAREN@97..98 ")"
+      R_PAREN@98..99 ")"
+    WHITESPACE@99..100 " "
+    BLOCK@100..195
+      L_BRACE@100..101 "{"
+      NEWLINE@101..102 "\n"
+      WHITESPACE@102..104 "  "
+      VALUE_DECL@104..120
+        NAME_TYPE@104..110
+          KW_NUMBER@104..110 "number"
+        WHITESPACE@110..111 " "
+        NAME_DEF@111..116
+          NAME@111..116 "async"
+        WHITESPACE@116..117 " "
+        EQ@117..118 "="
+        WHITESPACE@118..119 " "
+        LITERAL_EXPR@119..120
+          NUMBER@119..120 "1"
+      NEWLINE@120..121 "\n"
+      WHITESPACE@121..123 "  "
+      ASSIGN_STMT@123..146
+        PATH_EXPR@123..128
+          NAME@123..128 "async"
+        WHITESPACE@128..129 " "
+        EQ@129..130 "="
+        WHITESPACE@130..131 " "
+        BIN_EXPR@131..146
+          PATH_EXPR@131..136
+            NAME@131..136 "async"
+          WHITESPACE@136..137 " "
+          PLUS@137..138 "+"
+          WHITESPACE@138..139 " "
+          FIELD_EXPR@139..146
+            PATH_EXPR@139..140
+              NAME@139..140 "r"
+            DOT@140..141 "."
+            NAME@141..146 "async"
+      NEWLINE@146..147 "\n"
+      WHITESPACE@147..149 "  "
+      EXPR_STMT@149..154
+        PATH_EXPR@149..154
+          NAME@149..154 "async"
+      NEWLINE@154..155 "\n"
+      WHITESPACE@155..157 "  "
+      FUNCTION_DECL@157..178
+        KW_FUNCTION@157..165 "function"
+        WHITESPACE@165..166 " "
+        NAME_TYPE@166..170
+          KW_VOID@166..170 "void"
+        WHITESPACE@170..171 " "
+        NAME_DEF@171..172
+          NAME@171..172 "g"
+        PARAM_LIST@172..174
+          L_PAREN@172..173 "("
+          R_PAREN@173..174 ")"
+        WHITESPACE@174..175 " "
+        BLOCK@175..178
+          L_BRACE@175..176 "{"
+          WHITESPACE@176..177 " "
+          R_BRACE@177..178 "}"
+      NEWLINE@178..179 "\n"
+      WHITESPACE@179..181 "  "
+      RETURN_STMT@181..193
+        KW_RETURN@181..187 "return"
+        WHITESPACE@187..188 " "
+        PATH_EXPR@188..193
+          NAME@188..193 "async"
+      NEWLINE@193..194 "\n"
+      R_BRACE@194..195 "}"
+  NEWLINE@195..196 "\n"
+=== DIAGNOSTICS ===
+(none)

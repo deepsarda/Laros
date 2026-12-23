@@ -1,0 +1,96 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (93 bytes, trailing-lf) ===
+List<"x> a = []
+Map<string, "x> b = []
+High < "x
+Box<number, "x>(1)
+y = Box<"x> { a: 1 }
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..93
+  VALUE_DECL@0..15
+    NAME_TYPE@0..15
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..15
+        LT@4..5 "<"
+        ERROR@5..15
+          STRING_EXPR@5..15
+            STRING_OPEN@5..6 "\""
+            STRING_TEXT@6..15 "x> a = []"
+  NEWLINE@15..16 "\n"
+  VALUE_DECL@16..38
+    NAME_TYPE@16..38
+      NAME@16..19 "Map"
+      TYPE_ARG_LIST@19..38
+        LT@19..20 "<"
+        NAME_TYPE@20..26
+          KW_STRING@20..26 "string"
+        COMMA@26..27 ","
+        WHITESPACE@27..28 " "
+        ERROR@28..38
+          STRING_EXPR@28..38
+            STRING_OPEN@28..29 "\""
+            STRING_TEXT@29..38 "x> b = []"
+  NEWLINE@38..39 "\n"
+  VALUE_DECL@39..48
+    NAME_TYPE@39..48
+      NAME@39..43 "High"
+      WHITESPACE@43..44 " "
+      TYPE_ARG_LIST@44..48
+        LT@44..45 "<"
+        WHITESPACE@45..46 " "
+        ERROR@46..48
+          STRING_EXPR@46..48
+            STRING_OPEN@46..47 "\""
+            STRING_TEXT@47..48 "x"
+  NEWLINE@48..49 "\n"
+  VALUE_DECL@49..67
+    NAME_TYPE@49..67
+      NAME@49..52 "Box"
+      TYPE_ARG_LIST@52..67
+        LT@52..53 "<"
+        NAME_TYPE@53..59
+          KW_NUMBER@53..59 "number"
+        COMMA@59..60 ","
+        WHITESPACE@60..61 " "
+        ERROR@61..67
+          STRING_EXPR@61..67
+            STRING_OPEN@61..62 "\""
+            STRING_TEXT@62..67 "x>(1)"
+  NEWLINE@67..68 "\n"
+  ASSIGN_STMT@68..88
+    PATH_EXPR@68..69
+      NAME@68..69 "y"
+    WHITESPACE@69..70 " "
+    EQ@70..71 "="
+    WHITESPACE@71..72 " "
+    BIN_EXPR@72..88
+      PATH_EXPR@72..75
+        NAME@72..75 "Box"
+      LT@75..76 "<"
+      STRING_EXPR@76..88
+        STRING_OPEN@76..77 "\""
+        STRING_TEXT@77..88 "x> { a: 1 }"
+  NEWLINE@88..89 "\n"
+  EXPR_STMT@89..92
+    CALL_EXPR@89..92
+      PATH_EXPR@89..90
+        NAME@89..90 "g"
+      ARG_LIST@90..92
+        L_PAREN@90..91 "("
+        R_PAREN@91..92 ")"
+  NEWLINE@92..93 "\n"
+=== DIAGNOSTICS ===
+S007@5..6 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@28..29 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@46..47 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@61..62 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@76..77 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

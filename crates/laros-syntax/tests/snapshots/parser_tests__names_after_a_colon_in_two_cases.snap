@@ -1,0 +1,154 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (181 bytes, trailing-lf) ===
+<p class:done=@{a} class:Done=@{b} class:DONE=@{c}>x</p>
+<my-list on:pick=@{d} on:Pick=@{e}></my-list>
+<Card on:save=@{f} on:Save=@{g} />
+<p style:color=@{h} style:Color=@{i}>y</p>
+=== OUTPUT ===
+SOURCE_FILE@0..181
+  ELEMENT@0..56
+    START_TAG@0..51
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..18
+        ATTR_NAME@3..13 "class:done"
+        EQ@13..14 "="
+        ATTR_VALUE_HOLE@14..18
+          INSERTION_EXPR@14..18
+            AT_BRACE@14..16 "@{"
+            EXPR_STMT@16..17
+              PATH_EXPR@16..17
+                NAME@16..17 "a"
+            R_BRACE@17..18 "}"
+      WHITESPACE@18..19 " "
+      TAG_ATTRIBUTE@19..34
+        ATTR_NAME@19..29 "class:Done"
+        EQ@29..30 "="
+        ATTR_VALUE_HOLE@30..34
+          INSERTION_EXPR@30..34
+            AT_BRACE@30..32 "@{"
+            EXPR_STMT@32..33
+              PATH_EXPR@32..33
+                NAME@32..33 "b"
+            R_BRACE@33..34 "}"
+      WHITESPACE@34..35 " "
+      TAG_ATTRIBUTE@35..50
+        ATTR_NAME@35..45 "class:DONE"
+        EQ@45..46 "="
+        ATTR_VALUE_HOLE@46..50
+          INSERTION_EXPR@46..50
+            AT_BRACE@46..48 "@{"
+            EXPR_STMT@48..49
+              PATH_EXPR@48..49
+                NAME@48..49 "c"
+            R_BRACE@49..50 "}"
+      GT@50..51 ">"
+    CONTENT@51..52
+      MARKUP_TEXT@51..52 "x"
+    END_TAG@52..56
+      LT_SLASH@52..54 "</"
+      TAG_NAME@54..55 "p"
+      GT@55..56 ">"
+  MARKUP_TEXT@56..57 "\n"
+  ELEMENT@57..102
+    START_TAG@57..92
+      LT@57..58 "<"
+      TAG_NAME@58..65 "my-list"
+      WHITESPACE@65..66 " "
+      TAG_ATTRIBUTE@66..78
+        ATTR_NAME@66..73 "on:pick"
+        EQ@73..74 "="
+        ATTR_VALUE_HOLE@74..78
+          INSERTION_EXPR@74..78
+            AT_BRACE@74..76 "@{"
+            EXPR_STMT@76..77
+              PATH_EXPR@76..77
+                NAME@76..77 "d"
+            R_BRACE@77..78 "}"
+      WHITESPACE@78..79 " "
+      TAG_ATTRIBUTE@79..91
+        ATTR_NAME@79..86 "on:Pick"
+        EQ@86..87 "="
+        ATTR_VALUE_HOLE@87..91
+          INSERTION_EXPR@87..91
+            AT_BRACE@87..89 "@{"
+            EXPR_STMT@89..90
+              PATH_EXPR@89..90
+                NAME@89..90 "e"
+            R_BRACE@90..91 "}"
+      GT@91..92 ">"
+    CONTENT@92..92
+    END_TAG@92..102
+      LT_SLASH@92..94 "</"
+      TAG_NAME@94..101 "my-list"
+      GT@101..102 ">"
+  MARKUP_TEXT@102..103 "\n"
+  ELEMENT@103..137
+    START_TAG@103..137
+      LT@103..104 "<"
+      TAG_NAME@104..108 "Card"
+      WHITESPACE@108..109 " "
+      TAG_ATTRIBUTE@109..121
+        ATTR_NAME@109..116 "on:save"
+        EQ@116..117 "="
+        ATTR_VALUE_HOLE@117..121
+          INSERTION_EXPR@117..121
+            AT_BRACE@117..119 "@{"
+            EXPR_STMT@119..120
+              PATH_EXPR@119..120
+                NAME@119..120 "f"
+            R_BRACE@120..121 "}"
+      WHITESPACE@121..122 " "
+      TAG_ATTRIBUTE@122..134
+        ATTR_NAME@122..129 "on:Save"
+        EQ@129..130 "="
+        ATTR_VALUE_HOLE@130..134
+          INSERTION_EXPR@130..134
+            AT_BRACE@130..132 "@{"
+            EXPR_STMT@132..133
+              PATH_EXPR@132..133
+                NAME@132..133 "g"
+            R_BRACE@133..134 "}"
+      WHITESPACE@134..135 " "
+      SLASH_GT@135..137 "/>"
+  MARKUP_TEXT@137..138 "\n"
+  ELEMENT@138..180
+    START_TAG@138..175
+      LT@138..139 "<"
+      TAG_NAME@139..140 "p"
+      WHITESPACE@140..141 " "
+      TAG_ATTRIBUTE@141..157
+        ATTR_NAME@141..152 "style:color"
+        EQ@152..153 "="
+        ATTR_VALUE_HOLE@153..157
+          INSERTION_EXPR@153..157
+            AT_BRACE@153..155 "@{"
+            EXPR_STMT@155..156
+              PATH_EXPR@155..156
+                NAME@155..156 "h"
+            R_BRACE@156..157 "}"
+      WHITESPACE@157..158 " "
+      TAG_ATTRIBUTE@158..174
+        ATTR_NAME@158..169 "style:Color"
+        EQ@169..170 "="
+        ATTR_VALUE_HOLE@170..174
+          INSERTION_EXPR@170..174
+            AT_BRACE@170..172 "@{"
+            EXPR_STMT@172..173
+              PATH_EXPR@172..173
+                NAME@172..173 "i"
+            R_BRACE@173..174 "}"
+      GT@174..175 ">"
+    CONTENT@175..176
+      MARKUP_TEXT@175..176 "y"
+    END_TAG@176..180
+      LT_SLASH@176..178 "</"
+      TAG_NAME@178..179 "p"
+      GT@179..180 ">"
+  MARKUP_TEXT@180..181 "\n"
+=== DIAGNOSTICS ===
+(none)

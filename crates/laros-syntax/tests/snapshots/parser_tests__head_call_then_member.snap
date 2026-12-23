@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (42 bytes, trailing-lf) ===
+page P() {
+  head { meta(name: "a").x }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..42
+  PAGE_DECL@0..41
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..41
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      HEAD_BLOCK@13..39
+        NAME@13..17 "head"
+        WHITESPACE@17..18 " "
+        L_BRACE@18..19 "{"
+        WHITESPACE@19..20 " "
+        HEAD_ENTRY@20..35
+          CALL_EXPR@20..35
+            PATH_EXPR@20..24
+              NAME@20..24 "meta"
+            ARG_LIST@24..35
+              L_PAREN@24..25 "("
+              ARG@25..34
+                NAME_REF@25..29
+                  NAME@25..29 "name"
+                COLON@29..30 ":"
+                WHITESPACE@30..31 " "
+                STRING_EXPR@31..34
+                  STRING_OPEN@31..32 "\""
+                  STRING_TEXT@32..33 "a"
+                  STRING_CLOSE@33..34 "\""
+              R_PAREN@34..35 ")"
+        ERROR@35..37
+          DOT@35..36 "."
+          NAME@36..37 "x"
+        WHITESPACE@37..38 " "
+        R_BRACE@38..39 "}"
+      NEWLINE@39..40 "\n"
+      R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+=== DIAGNOSTICS ===
+S020@35..36 ".": expected `,` or `}`, found `.`
+    fix: Add `,` or `}` here.

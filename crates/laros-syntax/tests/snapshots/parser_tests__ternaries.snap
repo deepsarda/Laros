@@ -1,0 +1,157 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (90 bytes, trailing-lf) ===
+x = c ? a : b
+x = c ? (a) : b
+x = c ? (a) : (b)
+x = c ? f(id: 1) : [b]
+x = c ? -a : b
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..90
+  ASSIGN_STMT@0..13
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    ERROR@4..13
+      PATH_EXPR@4..5
+        NAME@4..5 "c"
+      WHITESPACE@5..6 " "
+      QUESTION@6..7 "?"
+      WHITESPACE@7..8 " "
+      PATH_EXPR@8..9
+        NAME@8..9 "a"
+      WHITESPACE@9..10 " "
+      COLON@10..11 ":"
+      WHITESPACE@11..12 " "
+      PATH_EXPR@12..13
+        NAME@12..13 "b"
+  NEWLINE@13..14 "\n"
+  ASSIGN_STMT@14..29
+    PATH_EXPR@14..15
+      NAME@14..15 "x"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    ERROR@18..29
+      PATH_EXPR@18..19
+        NAME@18..19 "c"
+      WHITESPACE@19..20 " "
+      QUESTION@20..21 "?"
+      WHITESPACE@21..22 " "
+      PAREN_EXPR@22..25
+        L_PAREN@22..23 "("
+        PATH_EXPR@23..24
+          NAME@23..24 "a"
+        R_PAREN@24..25 ")"
+      WHITESPACE@25..26 " "
+      COLON@26..27 ":"
+      WHITESPACE@27..28 " "
+      PATH_EXPR@28..29
+        NAME@28..29 "b"
+  NEWLINE@29..30 "\n"
+  ASSIGN_STMT@30..47
+    PATH_EXPR@30..31
+      NAME@30..31 "x"
+    WHITESPACE@31..32 " "
+    EQ@32..33 "="
+    WHITESPACE@33..34 " "
+    ERROR@34..47
+      PATH_EXPR@34..35
+        NAME@34..35 "c"
+      WHITESPACE@35..36 " "
+      QUESTION@36..37 "?"
+      WHITESPACE@37..38 " "
+      PAREN_EXPR@38..41
+        L_PAREN@38..39 "("
+        PATH_EXPR@39..40
+          NAME@39..40 "a"
+        R_PAREN@40..41 ")"
+      WHITESPACE@41..42 " "
+      COLON@42..43 ":"
+      WHITESPACE@43..44 " "
+      PAREN_EXPR@44..47
+        L_PAREN@44..45 "("
+        PATH_EXPR@45..46
+          NAME@45..46 "b"
+        R_PAREN@46..47 ")"
+  NEWLINE@47..48 "\n"
+  ASSIGN_STMT@48..70
+    PATH_EXPR@48..49
+      NAME@48..49 "x"
+    WHITESPACE@49..50 " "
+    EQ@50..51 "="
+    WHITESPACE@51..52 " "
+    ERROR@52..70
+      PATH_EXPR@52..53
+        NAME@52..53 "c"
+      WHITESPACE@53..54 " "
+      QUESTION@54..55 "?"
+      WHITESPACE@55..56 " "
+      CALL_EXPR@56..64
+        PATH_EXPR@56..57
+          NAME@56..57 "f"
+        ARG_LIST@57..64
+          L_PAREN@57..58 "("
+          ARG@58..63
+            NAME_REF@58..60
+              NAME@58..60 "id"
+            COLON@60..61 ":"
+            WHITESPACE@61..62 " "
+            LITERAL_EXPR@62..63
+              NUMBER@62..63 "1"
+          R_PAREN@63..64 ")"
+      WHITESPACE@64..65 " "
+      COLON@65..66 ":"
+      WHITESPACE@66..67 " "
+      LIST_EXPR@67..70
+        L_BRACKET@67..68 "["
+        PATH_EXPR@68..69
+          NAME@68..69 "b"
+        R_BRACKET@69..70 "]"
+  NEWLINE@70..71 "\n"
+  ASSIGN_STMT@71..85
+    PATH_EXPR@71..72
+      NAME@71..72 "x"
+    WHITESPACE@72..73 " "
+    EQ@73..74 "="
+    WHITESPACE@74..75 " "
+    ERROR@75..85
+      PATH_EXPR@75..76
+        NAME@75..76 "c"
+      WHITESPACE@76..77 " "
+      QUESTION@77..78 "?"
+      WHITESPACE@78..79 " "
+      PREFIX_EXPR@79..81
+        MINUS@79..80 "-"
+        PATH_EXPR@80..81
+          NAME@80..81 "a"
+      WHITESPACE@81..82 " "
+      COLON@82..83 ":"
+      WHITESPACE@83..84 " "
+      PATH_EXPR@84..85
+        NAME@84..85 "b"
+  NEWLINE@85..86 "\n"
+  EXPR_STMT@86..89
+    CALL_EXPR@86..89
+      PATH_EXPR@86..87
+        NAME@86..87 "g"
+      ARG_LIST@87..89
+        L_PAREN@87..88 "("
+        R_PAREN@88..89 ")"
+  NEWLINE@89..90 "\n"
+=== DIAGNOSTICS ===
+S059@6..7 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.
+S059@20..21 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.
+S059@36..37 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.
+S059@54..55 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.
+S059@77..78 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.

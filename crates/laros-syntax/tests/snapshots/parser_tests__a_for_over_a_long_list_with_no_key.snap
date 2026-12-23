@@ -1,0 +1,122 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (118 bytes, trailing-lf) ===
+<ul>@for (Row r of rows.filter((Row r) => r.open && r.owner == me && !r.hidden && r.due < today)) { <li>a</li> }</ul>
+=== OUTPUT ===
+SOURCE_FILE@0..118
+  ELEMENT@0..117
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..112
+      MARKUP_FOR@4..112
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..13
+          NAME@10..13 "Row"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "r"
+        WHITESPACE@15..16 " "
+        NAME@16..18 "of"
+        WHITESPACE@18..19 " "
+        CALL_EXPR@19..96
+          FIELD_EXPR@19..30
+            PATH_EXPR@19..23
+              NAME@19..23 "rows"
+            DOT@23..24 "."
+            NAME@24..30 "filter"
+          ARG_LIST@30..96
+            L_PAREN@30..31 "("
+            ARG@31..95
+              LAMBDA_EXPR@31..95
+                PARAM_LIST@31..38
+                  L_PAREN@31..32 "("
+                  PARAM@32..37
+                    NAME_TYPE@32..35
+                      NAME@32..35 "Row"
+                    WHITESPACE@35..36 " "
+                    NAME_DEF@36..37
+                      NAME@36..37 "r"
+                  R_PAREN@37..38 ")"
+                WHITESPACE@38..39 " "
+                FAT_ARROW@39..41 "=>"
+                WHITESPACE@41..42 " "
+                BIN_EXPR@42..95
+                  BIN_EXPR@42..78
+                    BIN_EXPR@42..65
+                      FIELD_EXPR@42..48
+                        PATH_EXPR@42..43
+                          NAME@42..43 "r"
+                        DOT@43..44 "."
+                        NAME@44..48 "open"
+                      WHITESPACE@48..49 " "
+                      AMP_AMP@49..51 "&&"
+                      WHITESPACE@51..52 " "
+                      BIN_EXPR@52..65
+                        FIELD_EXPR@52..59
+                          PATH_EXPR@52..53
+                            NAME@52..53 "r"
+                          DOT@53..54 "."
+                          NAME@54..59 "owner"
+                        WHITESPACE@59..60 " "
+                        EQ_EQ@60..62 "=="
+                        WHITESPACE@62..63 " "
+                        PATH_EXPR@63..65
+                          NAME@63..65 "me"
+                    WHITESPACE@65..66 " "
+                    AMP_AMP@66..68 "&&"
+                    WHITESPACE@68..69 " "
+                    PREFIX_EXPR@69..78
+                      BANG@69..70 "!"
+                      FIELD_EXPR@70..78
+                        PATH_EXPR@70..71
+                          NAME@70..71 "r"
+                        DOT@71..72 "."
+                        NAME@72..78 "hidden"
+                  WHITESPACE@78..79 " "
+                  AMP_AMP@79..81 "&&"
+                  WHITESPACE@81..82 " "
+                  BIN_EXPR@82..95
+                    FIELD_EXPR@82..87
+                      PATH_EXPR@82..83
+                        NAME@82..83 "r"
+                      DOT@83..84 "."
+                      NAME@84..87 "due"
+                    WHITESPACE@87..88 " "
+                    LT@88..89 "<"
+                    WHITESPACE@89..90 " "
+                    PATH_EXPR@90..95
+                      NAME@90..95 "today"
+            R_PAREN@95..96 ")"
+        R_PAREN@96..97 ")"
+        WHITESPACE@97..98 " "
+        BLOCK@98..112
+          L_BRACE@98..99 "{"
+          WHITESPACE@99..100 " "
+          EXPR_STMT@100..110
+            ELEMENT@100..110
+              START_TAG@100..104
+                LT@100..101 "<"
+                TAG_NAME@101..103 "li"
+                GT@103..104 ">"
+              CONTENT@104..105
+                MARKUP_TEXT@104..105 "a"
+              END_TAG@105..110
+                LT_SLASH@105..107 "</"
+                TAG_NAME@107..109 "li"
+                GT@109..110 ">"
+          WHITESPACE@110..111 " "
+          R_BRACE@111..112 "}"
+    END_TAG@112..117
+      LT_SLASH@112..114 "</"
+      TAG_NAME@114..116 "ul"
+      GT@116..117 ">"
+  MARKUP_TEXT@117..118 "\n"
+=== DIAGNOSTICS ===
+S126@4..8 "@for": this @for shows a row per item, and it has no key
+    fix: Add one, like: @for (Todo t of todos; key t.id) { … }.

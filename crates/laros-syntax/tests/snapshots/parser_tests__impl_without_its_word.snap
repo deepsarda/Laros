@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+Shape for Circle { }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  ERROR@0..20
+    PATH_EXPR@0..5
+      NAME@0..5 "Shape"
+    WHITESPACE@5..6 " "
+    ERROR@6..20
+      KW_FOR@6..9 "for"
+      WHITESPACE@9..10 " "
+      NAME@10..16 "Circle"
+      WHITESPACE@16..17 " "
+      L_BRACE@17..18 "{"
+      WHITESPACE@18..19 " "
+      R_BRACE@19..20 "}"
+  NEWLINE@20..21 "\n"
+  RECORD_DECL@21..42
+    NAME@21..27 "record"
+    WHITESPACE@27..28 " "
+    NAME_DEF@28..29
+      NAME@28..29 "R"
+    WHITESPACE@29..30 " "
+    L_BRACE@30..31 "{"
+    WHITESPACE@31..32 " "
+    FIELD_DECL@32..40
+      NAME_TYPE@32..38
+        KW_STRING@32..38 "string"
+      WHITESPACE@38..39 " "
+      NAME_DEF@39..40
+        NAME@39..40 "s"
+    WHITESPACE@40..41 " "
+    R_BRACE@41..42 "}"
+  NEWLINE@42..43 "\n"
+=== DIAGNOSTICS ===
+S072@0..20 "Shape for Circle { }": a file's top level holds declarations and setup statements, so `Shape for Circle { }` can't stand here
+    fix: Move it into the component or function that uses it.

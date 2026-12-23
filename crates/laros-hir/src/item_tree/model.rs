@@ -1,91 +1,18 @@
-//! Position-free data structures for [`ItemTree`] and [`ItemSourceMap`].
+//! Position-free data structures for [`ItemTree`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use laros_base::{FilePath, Name, TextRange};
-use laros_syntax::SyntaxNodePtr;
+use laros_base::{FilePath, ImportKey, Name};
 
-/// The kind of a top-level (or `impl`-nested) declaration in an [`ItemTree`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum ItemKind {
-    Function,
-    Component,
-    Page,
-    Layout,
-    Store,
-    Record,
-    Union,
-    Newtype,
-    Interface,
-    Impl,
-    Collection,
-    Tag,
-    Session,
-    Cookie,
-    Metric,
-    Config,
-    Tokens,
-    Theme,
-    Test,
-    Constant,
-    Setup,
-}
+use super::signature::Signature;
+pub use laros_base::{Container, ImplKey, ItemKey, ItemKind, ItemName};
 
-impl ItemKind {
-    /// Returns `true` if this declaration introduces a type name (`record`, `union`, `newtype`, `interface`, `collection`).
-    #[must_use]
-    pub const fn is_type(self) -> bool {
-        matches!(
-            self,
-            Self::Record | Self::Union | Self::Newtype | Self::Interface | Self::Collection
-        )
-    }
-
-    /// Returns `true` if this declaration introduces a top-level name in file scope.
-    ///
-    /// `session SessionData` configures the session using an existing record type and does
-    /// NOT declare a new top-level name.
-    #[must_use]
-    pub const fn has_file_scope_name(self) -> bool {
-        !matches!(
-            self,
-            Self::Impl
-                | Self::Session
-                | Self::Config
-                | Self::Tokens
-                | Self::Theme
-                | Self::Test
-                | Self::Setup
-        )
-    }
-}
-
-/// Sharing modifier on a declaration (`docs/design.md:28665`).
+/// Sharing modifier on a declaration (Compiler → 10. The front end → Name resolution → A file's items, exports and kind).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Shared {
     None,
     Export,
     Expose,
-}
-
-/// Identifies the enclosing `impl` block for a method item (`docs/design.md:28671`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ImplKey {
-    pub target_type: Name,
-    pub interface_name: Option<Name>,
-}
-
-/// Stable, position-free identity of a declaration within a file (`docs/design.md:28670-28674`).
-///
-/// In a valid file `nth` is always `0`. When a file contains duplicate declarations of
-/// the same `(kind, name, container)`, `nth` disambiguates them in written order (`0, 1, ...`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ItemKey {
-    pub file: FilePath,
-    pub kind: ItemKind,
-    pub name: Name,
-    pub nth: u32,
-    pub container: Option<ImplKey>,
 }
 
 /// One named specifier inside `import { ... } from "..."`.
@@ -95,13 +22,40 @@ pub struct ImportSpec {
     pub imported: Name,
     /// Local binding name in this file (defaults to `imported` when no `as` alias is written).
     pub local: Name,
-    /// `true` if the imported name was written as a string literal (`"$t"`).
+    /// `true` if `imported` is the text of a string (`"$t"`), which may be the empty one of
+    /// `{ "" as x }`. `false` for a string that has no text to import by, one with a `${…}` in
+    /// it or broken off at its opening quote: its syntax error is the one, and the name is lost.
     pub is_string_name: bool,
     /// `true` if an explicit `as <local>` alias was written.
     pub has_alias: bool,
+    /// `true` if the `,` between it and what stands beside it is missing. The two may be parts
+    /// of one name then, like the `type` of JavaScript's `{ type User }`, so what this one names
+    /// is sure only once it's found.
+    pub misses_comma: bool,
 }
 
-/// Form of an `import` declaration (`docs/design.md:11980-11998`).
+impl ImportSpec {
+    /// A name error recovery lost: it stands in the list, and nothing says what it is.
+    #[must_use]
+    pub(super) fn missing() -> Self {
+        Self {
+            imported: Name::missing(),
+            local: Name::missing(),
+            is_string_name: false,
+            has_alias: false,
+            misses_comma: false,
+        }
+    }
+
+    /// Whether it's `"" as x`, which names no export. A `""` with no `as` isn't: the parser
+    /// reported it, since a name written as a string always takes one.
+    #[must_use]
+    pub(crate) fn renames_an_empty_name(&self) -> bool {
+        self.is_string_name && self.imported.is_missing() && self.has_alias
+    }
+}
+
+/// Form of an `import` declaration (Language specification → Modules → Imports).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ImportKind {
     /// `import { a, b as c } from "..."`
@@ -118,45 +72,46 @@ pub enum ImportKind {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Import {
     pub kind: ImportKind,
-    pub path: String,
-}
-
-/// Canonical, position-free signature representation (no bodies, no comments, no byte offsets).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct SignatureText {
-    /// Canonical space-separated non-trivia signature tokens.
-    pub canonical: String,
-    /// Whether this item has an explicit `return_type` of `void` (for functions).
-    pub is_void_return: bool,
-    /// Parameter names in written order (for functions, components, pages, layouts, tags).
-    pub param_names: Vec<Name>,
-    /// Field names in written order (for records and collections).
-    pub field_names: Vec<Name>,
-    /// `env` declaration entries extracted from a `config` block (for `project_modules`).
-    pub env_decls: Vec<EnvDeclSummary>,
-}
-
-/// Position-free summary of an `env` declaration inside `app.config.lr`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct EnvDeclSummary {
-    pub name: Name,
-    pub is_public: bool,
-    pub has_default: bool,
-    pub attrs: Vec<Name>,
+    /// The path as written, which may be the empty one of `import { a } from ""`. `None` when
+    /// the import has none, or one with a `${…}` in it: the syntax error is the one, and its
+    /// names import nothing.
+    pub path: Option<String>,
+    /// How many of the file's top-level declarations ([`ItemTree::items`]) are written before
+    /// it: where its names bind among theirs, so of an import and a declaration of one name,
+    /// the later is the one redeclared (Language specification → Declarations → Scope, rule 3).
+    pub items_before: u32,
 }
 
 /// One position-free declaration in an [`ItemTree`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Item {
+    /// Its id's key, which holds its kind ([`Item::kind`]).
     pub key: ItemKey,
-    pub kind: ItemKind,
+    /// The name this declaration declares in its file's scope; [`Name::missing`] when it
+    /// declares none ([`ItemKind::has_file_scope_name`]) or error recovery lost it.
     pub name: Name,
     pub shared: Shared,
     /// Attribute names only (attribute arguments are code, lowered in `signature_body`).
     pub attrs: Vec<Name>,
-    pub signature: SignatureText,
+    /// Its signature as written, of its own kind.
+    pub signature: Signature,
     /// Nested methods inside an `impl` or `interface`.
     pub inner: Vec<Item>,
+}
+
+impl Import {
+    /// The path its id's key holds: the one written, or an empty one for an import without.
+    fn key_path(&self) -> &str {
+        self.path.as_deref().unwrap_or_default()
+    }
+}
+
+impl Item {
+    /// Its kind, which its key holds.
+    #[must_use]
+    pub fn kind(&self) -> ItemKind {
+        self.key.kind
+    }
 }
 
 /// Position-free summary of a file's imports, top-level declarations, and setup statements.
@@ -164,6 +119,10 @@ pub struct Item {
 pub struct ItemTree {
     pub imports: Vec<Import>,
     pub items: Vec<Item>,
+    /// The names of declarations written at the top level in a way the grammar refuses, like
+    /// the `Color` of `enum Color { … }`. Nothing declares them, and their syntax error is the
+    /// one, so a use of one in this file, or an import of it, is no second error.
+    pub refused_names: BTreeSet<Name>,
     pub setup_count: u32,
 }
 
@@ -173,6 +132,29 @@ impl ItemTree {
         self.items
             .iter()
             .flat_map(|item| std::iter::once(item).chain(item.inner.iter()))
+    }
+
+    /// The key of the `index`th import of the tree of `file`: its path, and how many imports of
+    /// the same path come before it.
+    #[must_use]
+    pub fn import_key(&self, file: &FilePath, index: usize) -> Option<ImportKey> {
+        self.import_keys(file).nth(index)
+    }
+
+    /// The key of each import of the tree of `file` ([`Self::import_key`]), in written order.
+    pub fn import_keys(&self, file: &FilePath) -> impl Iterator<Item = ImportKey> {
+        let mut seen: BTreeMap<&str, u32> = BTreeMap::new();
+        self.imports.iter().map(move |import| {
+            let path = import.key_path();
+            let seen = seen.entry(path).or_default();
+            let nth = *seen;
+            *seen += 1;
+            ImportKey {
+                file: file.clone(),
+                path: path.into(),
+                nth,
+            }
+        })
     }
 
     /// Finds an item by its [`ItemKey`].
@@ -189,30 +171,5 @@ impl ItemTree {
             }
         }
         None
-    }
-}
-
-/// Source locations for an import declaration (stored outside [`ItemTree`]).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ImportSource {
-    pub decl_ptr: SyntaxNodePtr,
-    pub path_range: Option<TextRange>,
-    pub spec_ptrs: Vec<SyntaxNodePtr>,
-}
-
-/// Side table mapping [`ItemTree`] entries to CST [`SyntaxNodePtr`]s.
-///
-/// Kept separate from [`ItemTree`] so whitespace/comment edits backdate `file_items`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ItemSourceMap {
-    pub item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr>,
-    pub import_sources: Vec<ImportSource>,
-}
-
-impl ItemSourceMap {
-    /// Returns the CST pointer for `key`, if present.
-    #[must_use]
-    pub fn item_ptr(&self, key: &ItemKey) -> Option<SyntaxNodePtr> {
-        self.item_ptrs.get(key).copied()
     }
 }

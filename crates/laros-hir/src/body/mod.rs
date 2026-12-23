@@ -1,148 +1,101 @@
 //! Position-free HIR `Body`, arenas, `BodySourceMap`, and CST-to-HIR lowering
-//! (`docs/design.md:28783-28947`).
+//! (Compiler → 10. The front end → Bodies).
 //!
 //! Invariant: ZERO byte offsets, spans, or `SyntaxNodePtr`s appear in [`Body`].
 //! All source pointers live exclusively in [`BodySourceMap`].
 
-#![allow(clippy::wildcard_enum_match_arm)]
-
 mod dump;
+mod lower_config;
+mod lower_control;
 mod lower_expr;
+mod lower_fn;
 mod lower_markup;
 mod lower_pat;
+mod lower_shared;
 mod lower_signature;
 mod lower_stmt;
 mod lower_string;
 mod model;
 mod ops;
+mod owner;
+pub(crate) mod visit;
+
+use std::collections::BTreeSet;
 
 use laros_base::{Arena, Name};
-use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr, ast::AstNode};
-
-use crate::item_tree::{ItemKind, first_identifier_text};
-
-pub use lower_signature::lower_signature_body;
-pub use model::{
-    AssignOp, Attr, AttrPart, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole, Body,
-    BodyDiagnostic, BodySourceMap, CallArg, Element, ElementId, ElseBranch, Expr, ExprId,
-    HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin, Local, LocalId, LocalOrigin, MarkupChild,
-    MatchArm, MatchArmBody, Pat, PatId, Path, SignatureEntries, Stmt, StmtId, StrPart, StyleId,
-    StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp, ValueKind,
+use laros_syntax::{
+    SyntaxKind, SyntaxNode, SyntaxNodePtr,
+    ast::{self, AstNode},
 };
 
-use ops::extract_assign_op_opt;
+pub(crate) use lower_shared::names_refused_in;
+pub use lower_signature::{lower_signature_body, lower_signature_body_in};
+pub use model::{
+    AssignOp, Attr, AttrArgs, AttrPart, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole,
+    Body, BodyDiagnostic, BodySourceMap, CallArg, ClauseTypes, Element, ElementId, ElseBranch,
+    EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin, Local, LocalId,
+    LocalOrigin, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs, MemberTypes, Pat, PatId,
+    Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart, StyleId, StyleRef, TimerKind,
+    TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
+};
+pub use owner::BodyOwner;
 
-/// Lowers a declaration CST node into its position-free [`Body`] and [`BodySourceMap`].
+/// Lowers a declaration into its position-free [`Body`] and [`BodySourceMap`]: its type
+/// parameters, its parameters, and the code its kind holds. A parameter is a local here; its
+/// type is written in the signature, so it's lowered only into the signature body
+/// ([`lower_signature_body`]).
 #[must_use]
-pub fn lower_body(
-    kind: ItemKind,
-    decl_node: &SyntaxNode,
-    is_void_return: bool,
-) -> (Body, BodySourceMap) {
+pub fn lower_body(owner: &BodyOwner) -> (Body, BodySourceMap) {
+    lower_body_in(owner, &[])
+}
+
+/// [`lower_body`], for a function of an `impl` or an `interface` that itself refuses names:
+/// `refused_around` is [`ItemSourceMap::refused_around`](crate::ItemSourceMap::refused_around).
+#[must_use]
+pub fn lower_body_in(owner: &BodyOwner, refused_around: &[Name]) -> (Body, BodySourceMap) {
+    let decl_node = owner.syntax();
     let mut ctx = LowerCtx::new();
-
-    // Lower declaration type parameters (e.g. `component Picker<T>(...)`, `function List<T> firstN<T>(...)`).
-    if let Some(tp_list) = decl_node
+    ctx.type_params = lower_shared::type_param_names(decl_node);
+    ctx.refused_names = [refused_around, &names_refused_in(decl_node)].concat();
+    ctx.params = decl_node
         .children()
-        .find(|c| c.kind() == SyntaxKind::TYPE_PARAM_LIST)
-    {
-        for tp in tp_list
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::TYPE_PARAM)
-        {
-            let name = first_identifier_text(&tp);
-            if !name.is_empty() {
-                ctx.type_params.push(Name::from(name));
-            }
-        }
-    }
+        .find_map(ast::ParamList::cast)
+        .into_iter()
+        .flat_map(|list| list.params())
+        .map(|param| ctx.lower_param_local(&param))
+        .collect();
 
-    // Lower declaration parameters (functions, components, pages, layouts).
-    if let Some(param_list) = decl_node
-        .children()
-        .find(|c| c.kind() == SyntaxKind::PARAM_LIST)
-    {
-        for p in param_list
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::PARAM)
-        {
-            let pair = ctx.lower_param(&p);
-            ctx.params.push(pair);
-        }
-    }
-
-    let root = match kind {
-        ItemKind::Component | ItemKind::Page | ItemKind::Layout => {
-            if let Some(blk) = decl_node.children().find(|c| c.kind() == SyntaxKind::BLOCK) {
-                ctx.lower_block(&blk, BlockRole::Markup)
-            } else {
-                ctx.alloc_empty_block(BlockRole::Markup)
-            }
-        }
-        ItemKind::Function => {
-            let role = if is_void_return {
+    let root = match owner {
+        BodyOwner::Function(decl) => {
+            let role = if decl.returns_void() {
                 BlockRole::Unused
             } else {
                 BlockRole::Value
             };
-            if let Some(blk) = decl_node.children().find(|c| c.kind() == SyntaxKind::BLOCK) {
-                ctx.lower_block(&blk, role)
-            } else {
-                ctx.alloc_empty_block(role)
-            }
+            ctx.lower_child_block(decl.body(), role)
         }
-        ItemKind::Store | ItemKind::Test => {
-            if let Some(blk) = decl_node.children().find(|c| c.kind() == SyntaxKind::BLOCK) {
-                ctx.lower_block(&blk, BlockRole::Unused)
-            } else {
-                ctx.alloc_empty_block(BlockRole::Unused)
-            }
-        }
-        ItemKind::Constant => {
+        BodyOwner::Component(decl) => ctx.lower_child_block(decl.body(), BlockRole::Markup),
+        BodyOwner::Page(decl) => ctx.lower_child_block(decl.body(), BlockRole::Markup),
+        BodyOwner::Layout(decl) => ctx.lower_child_block(decl.body(), BlockRole::Markup),
+        BodyOwner::Store(decl) => ctx.lower_child_block(decl.body(), BlockRole::Unused),
+        BodyOwner::Test(decl) => ctx.lower_child_block(decl.body(), BlockRole::Unused),
+        BodyOwner::Constant(decl) => {
             let mut stmts = Vec::new();
-            if let Some(init_node) = decl_node.children().find(|c| is_expr_node(c.kind())) {
-                let expr = ctx.lower_expr(&init_node, BlockRole::Value);
-                let stmt = ctx.alloc_stmt(Stmt::Expr(expr), Some(&init_node));
-                stmts.push(stmt);
+            if let Some(init) = decl.expr() {
+                let expr = ctx.lower_expr(init.syntax(), BlockRole::Value);
+                stmts.push(ctx.alloc_stmt(Stmt::Expr(expr), Some(init.syntax())));
             }
-            ctx.blocks.alloc(Block {
-                stmts,
-                role: BlockRole::Value,
-            })
+            ctx.alloc_block(stmts, BlockRole::Value)
         }
-        ItemKind::Config => {
-            let mut stmts = Vec::new();
-            ctx.lower_config_values(decl_node, &mut stmts);
-            ctx.blocks.alloc(Block {
-                stmts,
-                role: BlockRole::Unused,
-            })
+        BodyOwner::Config(decl) => {
+            let stmts = ctx.lower_config_values(decl);
+            ctx.alloc_block(stmts, BlockRole::Unused)
         }
-        ItemKind::Setup => {
-            let mut stmts = Vec::new();
-            let exprs: Vec<SyntaxNode> = decl_node
-                .children()
-                .filter(|c| is_expr_node(c.kind()))
-                .collect();
-            let assign_op = extract_assign_op_opt(decl_node);
-            if let Some(op) = assign_op
-                && exprs.len() >= 2
-            {
-                let target = ctx.lower_expr(&exprs[0], BlockRole::Value);
-                let value = ctx.lower_expr(&exprs[1], BlockRole::Value);
-                let s = ctx.alloc_stmt(Stmt::Assign { target, op, value }, Some(decl_node));
-                stmts.push(s);
-            } else if let Some(first) = exprs.first() {
-                let e = ctx.lower_expr(first, BlockRole::Unused);
-                let s = ctx.alloc_stmt(Stmt::Expr(e), Some(decl_node));
-                stmts.push(s);
-            }
-            ctx.blocks.alloc(Block {
-                stmts,
-                role: BlockRole::Unused,
-            })
+        BodyOwner::Setup(setup) => {
+            let stmts = ctx.lower_setup(setup);
+            ctx.alloc_block(stmts, BlockRole::Unused)
         }
-        _ => ctx.alloc_empty_block(BlockRole::Unused),
+        BodyOwner::Declaration(_) => ctx.alloc_empty_block(BlockRole::Unused),
     };
 
     ctx.finish(root)
@@ -158,12 +111,15 @@ pub(super) struct LowerCtx {
     pub(super) locals: Arena<Local>,
     pub(super) inner: Arena<InnerBody>,
     pub(super) styles: Arena<StyleRef>,
-    pub(super) params: Vec<(LocalId, TypeRefId)>,
+    pub(super) params: Vec<LocalId>,
+    pub(super) fields: Vec<LocalId>,
     pub(super) type_params: Vec<Name>,
+    pub(super) refused_names: Vec<Name>,
+    pub(super) valueless_types: BTreeSet<TypeRefId>,
     pub(super) signature_entries: SignatureEntries,
+    pub(super) signature_types: SignatureTypes,
     pub(super) diagnostics: Vec<BodyDiagnostic>,
     pub(super) source_map: BodySourceMap,
-    pub(super) style_counter: u32,
 }
 
 impl LowerCtx {
@@ -179,11 +135,14 @@ impl LowerCtx {
             inner: Arena::new(),
             styles: Arena::new(),
             params: Vec::new(),
+            fields: Vec::new(),
             type_params: Vec::new(),
+            refused_names: Vec::new(),
+            valueless_types: BTreeSet::new(),
             signature_entries: SignatureEntries::default(),
+            signature_types: SignatureTypes::default(),
             diagnostics: Vec::new(),
             source_map: BodySourceMap::default(),
-            style_counter: 0,
         }
     }
 
@@ -200,9 +159,13 @@ impl LowerCtx {
                 inner: self.inner,
                 styles: self.styles,
                 params: self.params,
+                fields: self.fields,
                 type_params: self.type_params,
+                refused_names: self.refused_names,
+                valueless_types: self.valueless_types,
                 root,
                 signature_entries: self.signature_entries,
+                signature_types: self.signature_types,
                 diagnostics: self.diagnostics,
             },
             self.source_map,
@@ -212,7 +175,7 @@ impl LowerCtx {
     pub(super) fn alloc_expr(&mut self, expr: Expr, node: Option<&SyntaxNode>) -> ExprId {
         let id = self.exprs.alloc(expr);
         if let Some(n) = node {
-            self.source_map.expr_map.insert(id, SyntaxNodePtr::new(n));
+            self.source_map.record_expr(id, SyntaxNodePtr::new(n));
         }
         id
     }
@@ -256,59 +219,35 @@ impl LowerCtx {
         })
     }
 
-    fn lower_config_values(&mut self, node: &SyntaxNode, out: &mut Vec<StmtId>) {
-        laros_base::maybe_grow(|| {
-            for child in node.children() {
-                match child.kind() {
-                    SyntaxKind::CONFIG_ENTRY => {
-                        // Select the value expression AFTER `:` so string-keyed entries (`"a": expr`)
-                        // lower `expr` rather than the key string!
-                        let mut saw_colon = false;
-                        for el in child.children_with_tokens() {
-                            match el {
-                                SyntaxElement::Token(tok) if tok.kind() == SyntaxKind::COLON => {
-                                    saw_colon = true;
-                                }
-                                SyntaxElement::Node(n) if saw_colon && is_expr_node(n.kind()) => {
-                                    let e = self.lower_expr(&n, BlockRole::Value);
-                                    let s = self.alloc_stmt(Stmt::Expr(e), Some(&n));
-                                    out.push(s);
-                                    break;
-                                }
-                                _ => {}
-                            }
-                        }
-                        self.lower_config_values(&child, out);
-                    }
-                    SyntaxKind::ENV_BLOCK => {
-                        for env_decl in child
-                            .children()
-                            .filter(|c| c.kind() == SyntaxKind::ENV_DECL)
-                        {
-                            if let Some(def_node) =
-                                env_decl.children().find(|c| is_expr_node(c.kind()))
-                            {
-                                let e = self.lower_expr(&def_node, BlockRole::Value);
-                                let s = self.alloc_stmt(Stmt::Expr(e), Some(&def_node));
-                                out.push(s);
-                            }
-                        }
-                    }
-                    _ => {}
-                }
+    pub(super) fn alloc_block(&mut self, stmts: Vec<StmtId>, role: BlockRole) -> BlockId {
+        self.blocks.alloc(Block { stmts, role })
+    }
+
+    /// A setup statement: `target = value` (or `+=` and the rest), or one value.
+    fn lower_setup(&mut self, setup: &ast::SetupStmt) -> Vec<StmtId> {
+        let mut exprs = setup.exprs();
+        let (first, second) = (exprs.next(), exprs.next());
+        let stmt = match (setup.assign_op().map(ops::assign_op), first, second) {
+            (Some(op), Some(target), Some(value)) => {
+                let target = self.lower_expr(target.syntax(), BlockRole::Value);
+                let value = self.lower_expr(value.syntax(), BlockRole::Value);
+                Stmt::Assign { target, op, value }
             }
-        });
+            (_, Some(first), _) => Stmt::Expr(self.lower_expr(first.syntax(), BlockRole::Unused)),
+            (_, None, _) => return Vec::new(),
+        };
+        vec![self.alloc_stmt(stmt, Some(setup.syntax()))]
     }
 }
 
 pub(super) fn is_expr_node(kind: SyntaxKind) -> bool {
-    laros_syntax::ast::Expr::can_cast(kind)
+    ast::Expr::can_cast(kind)
 }
 
 pub(super) fn is_pat_node(kind: SyntaxKind) -> bool {
-    laros_syntax::ast::Pat::can_cast(kind)
+    ast::Pat::can_cast(kind)
 }
 
 pub(super) fn is_stmt_node(kind: SyntaxKind) -> bool {
-    laros_syntax::ast::Stmt::can_cast(kind)
+    ast::Stmt::can_cast(kind)
 }

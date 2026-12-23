@@ -7,12 +7,27 @@ mod css_tokens;
 mod markup;
 mod strings;
 
-use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Code, render_text};
-use laros_syntax::{LexError, Mode, SyntaxKind, lex};
+use std::ops::Range;
+
+use laros_base::{FilePath, TextRange, TextSize};
+use laros_diagnostics::{Change, Code, Diagnostic};
+use laros_syntax::{Mode, SyntaxKind, TextSource, lex};
 use laros_test_support::{
     assert_contiguous_coverage, assert_lossless_round_trip, assert_span_in_bounds,
 };
+
+/// The file every lexer test's text is, where its errors are anchored.
+pub(crate) fn test_file() -> FilePath {
+    FilePath::new("test.lr").expect("a valid path")
+}
+
+/// The text range a lexer error is anchored at.
+pub(crate) fn error_range(error: &Diagnostic) -> TextRange {
+    error
+        .anchor
+        .direct_range()
+        .expect("a lexer error is anchored at its text")
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct StreamItem<'a> {
@@ -24,7 +39,8 @@ pub(crate) struct StreamItem<'a> {
 
 /// Runs `lex(mode, input, offset)` until `EOF`, asserting lossless round-trip,
 /// contiguous byte coverage, and valid UTF-8 diagnostic spans on every input.
-pub(crate) fn lex_all_in_mode(mode: Mode, input: &str) -> (Vec<StreamItem<'_>>, Vec<LexError>) {
+pub(crate) fn lex_all_in_mode(mode: Mode, input: &str) -> (Vec<StreamItem<'_>>, Vec<Diagnostic>) {
+    let file = test_file();
     let mut items = Vec::new();
     let mut errors = Vec::new();
     let mut lengths = Vec::new();
@@ -32,7 +48,7 @@ pub(crate) fn lex_all_in_mode(mode: Mode, input: &str) -> (Vec<StreamItem<'_>>, 
     let mut offset = 0usize;
 
     loop {
-        let lexed = lex(mode, input, TextSize::try_from(offset).unwrap());
+        let lexed = lex(&file, mode, input, TextSize::try_from(offset).unwrap());
         let step_start = offset;
 
         for piece in &lexed.trivia {
@@ -50,11 +66,9 @@ pub(crate) fn lex_all_in_mode(mode: Mode, input: &str) -> (Vec<StreamItem<'_>>, 
         }
 
         for err in &lexed.errors {
-            assert_span_in_bounds(
-                input,
-                usize::from(err.range.start()),
-                usize::from(err.range.end()),
-            );
+            let range = error_range(err);
+            assert_eq!(err.anchor.file(), Some(&file));
+            assert_span_in_bounds(input, usize::from(range.start()), usize::from(range.end()));
             errors.push(err.clone());
         }
 
@@ -110,25 +124,81 @@ pub(crate) fn triv(kind: SyntaxKind, text: &str) -> StreamItem<'_> {
     }
 }
 
-pub(crate) fn err_details<'a>(
-    input: &'a str,
-    errors: &'a [LexError],
-) -> Vec<(Code, &'a str, TextRange, Option<&'a str>)> {
+/// One lexer error, with everything a person sees: the code, the exact span and its text,
+/// the rendered message and fix line, and the safe replacement `laros fix` would write.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct LexDiag {
+    pub(crate) code: Code,
+    pub(crate) at: Range<usize>,
+    pub(crate) text: String,
+    pub(crate) message: String,
+    pub(crate) fix: String,
+    pub(crate) safe: Option<String>,
+}
+
+impl LexDiag {
+    pub(crate) fn safe(mut self, replacement: &str) -> Self {
+        self.safe = Some(replacement.to_owned());
+        self
+    }
+}
+
+/// An expected lexer error with no safe replacement.
+pub(crate) fn ldiag(code: Code, at: Range<usize>, text: &str, message: &str, fix: &str) -> LexDiag {
+    LexDiag {
+        code,
+        at,
+        text: text.to_owned(),
+        message: message.to_owned(),
+        fix: fix.to_owned(),
+        safe: None,
+    }
+}
+
+/// The byte range of the `nth` (0-based) occurrence of `needle` in `input`.
+pub(crate) fn at(input: &str, needle: &str, nth: usize) -> Range<usize> {
+    let start = input
+        .match_indices(needle)
+        .nth(nth)
+        .unwrap_or_else(|| panic!("occurrence {nth} of {needle:?} in {input:?}"))
+        .0;
+    start..start + needle.len()
+}
+
+/// Renders every error in full; each code's message and fix must take exactly its args.
+pub(crate) fn lex_diags(input: &str, errors: &[Diagnostic]) -> Vec<LexDiag> {
+    let file = test_file();
+    let source = TextSource::new(&file, input);
     errors
         .iter()
         .map(|e| {
-            let start = usize::from(e.range.start());
-            let end = usize::from(e.range.end());
+            let range = error_range(e);
+            let (start, end) = (usize::from(range.start()), usize::from(range.end()));
             assert_span_in_bounds(input, start, end);
-            // Ensure error text & fix templates render cleanly with provided args.
-            let _ = render_text(e.code.row().text, &e.args);
-            let _ = render_text(e.code.row().fix, &e.args);
-            (
-                e.code,
-                &input[start..end],
-                e.range,
-                e.safe_replacement.as_deref(),
-            )
+            assert_eq!(
+                e.args.len(),
+                e.code.arg_count(),
+                "{:?} built with the wrong number of arguments",
+                e.code
+            );
+            LexDiag {
+                code: e.code,
+                at: start..end,
+                text: input[start..end].to_owned(),
+                message: e.code.message_in(&e.args, &source),
+                fix: e.code.fix_in(&e.args, &source),
+                safe: safe_replacement(e),
+            }
         })
         .collect()
+}
+
+/// The text `laros fix` writes in place of an error's own text, when its edit is one safe
+/// replacement there.
+fn safe_replacement(error: &Diagnostic) -> Option<String> {
+    let edit = error.edit.as_ref().filter(|edit| edit.safe)?;
+    match &edit.changes[..] {
+        [Change::Text { at, text, .. }] if *at == error.anchor => Some(text.clone()),
+        _ => panic!("{:?}'s edit is not one replacement of its text", error.code),
+    }
 }

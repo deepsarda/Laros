@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (29 bytes, trailing-lf) ===
+s = "sum ${a +
+b}" + c
+t = 2
+=== OUTPUT ===
+SOURCE_FILE@0..29
+  ASSIGN_STMT@0..22
+    PATH_EXPR@0..1
+      NAME@0..1 "s"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..22
+      STRING_EXPR@4..18
+        STRING_OPEN@4..5 "\""
+        STRING_TEXT@5..9 "sum "
+        STRING_INTERP@9..17
+          DOLLAR_L_BRACE@9..11 "${"
+          BIN_EXPR@11..14
+            PATH_EXPR@11..12
+              NAME@11..12 "a"
+            WHITESPACE@12..13 " "
+            PLUS@13..14 "+"
+          NEWLINE@14..15 "\n"
+          ERROR@15..16
+            NAME@15..16 "b"
+          R_BRACE@16..17 "}"
+        STRING_CLOSE@17..18 "\""
+      WHITESPACE@18..19 " "
+      PLUS@19..20 "+"
+      WHITESPACE@20..21 " "
+      PATH_EXPR@21..22
+        NAME@21..22 "c"
+  NEWLINE@22..23 "\n"
+  ASSIGN_STMT@23..28
+    PATH_EXPR@23..24
+      NAME@23..24 "t"
+    WHITESPACE@24..25 " "
+    EQ@25..26 "="
+    WHITESPACE@26..27 " "
+    LITERAL_EXPR@27..28
+      NUMBER@27..28 "2"
+  NEWLINE@28..29 "\n"
+=== DIAGNOSTICS ===
+S046@9..11 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

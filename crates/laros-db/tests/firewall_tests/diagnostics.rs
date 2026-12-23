@@ -1,12 +1,13 @@
-//! End-to-end `front_end_diagnostics`, `style_css`, and `docs` query tests asserting
-//! exact `Diagnostic` structs: codes, `Anchor::Syntax` byte ranges, `Diagnostic::chain`
-//! (`Link`) for `F005`/`F006`/`F009`, safe `Edit` changes, and `S030`/`S027`/`S028`/`S031`.
+//! End-to-end `front_end_diagnostics`, `style_css` and `docs`: every diagnostic of a file, in
+//! the order the stages report them, read as a reader sees it, through [`DbLocate`]: its code,
+//! the bytes its anchor names and the text there, its message and fix with their places, and
+//! its edit (`crate::Shown`).
 
 use laros_base::{TextRange, TextSize};
 use laros_db::{ItemId, LarosDb, body, docs, file_items, front_end_diagnostics, style_css};
-use laros_diagnostics::{Anchor, Change, Code, Edit, Link, Place};
+use laros_diagnostics::Code;
 
-use crate::{TODO_ITEM_SRC, fp};
+use crate::{Shown, TODO_ITEM_SRC, fp, nth_range, shown};
 
 fn range_of(src: &str, needle: &str) -> TextRange {
     let start = src
@@ -18,11 +19,33 @@ fn range_of(src: &str, needle: &str) -> TextRange {
     )
 }
 
+/// One expected diagnostic, at the `nth` `needle` of `src` in `file`.
+#[allow(clippy::too_many_arguments)]
+fn at(
+    code: Code,
+    file: &str,
+    src: &str,
+    needle: &str,
+    nth: usize,
+    message: &str,
+    fix: &str,
+    edit: Option<(Vec<String>, bool)>,
+) -> Shown {
+    Shown {
+        code,
+        at: (file.to_owned(), Some(nth_range(src, needle, nth))),
+        text: Some(needle.to_owned()),
+        message: message.to_owned(),
+        fix: fix.to_owned(),
+        edit,
+    }
+}
+
 #[test]
 fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
     let mut db = LarosDb::new();
     let comp_path = fp("routes/todos/todo-item.component.lr");
-    let bad_page_path = fp("routes/todos/Page.lr");
+    let page = "routes/todos/Page.lr";
 
     let page_src = concat!(
         "import { TodoItem } from \"./Todo-Item.component\"\n",
@@ -40,190 +63,133 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
     );
 
     let comp_sf = db.set_file(comp_path, TODO_ITEM_SRC);
-    let page_sf = db.set_file(bad_page_path.clone(), page_src);
-    let fl = db.file_list();
+    let page_sf = db.set_file(fp(page), page_src);
 
-    // Verify `style_css` query strips comment and maps `.note` back to exact file bytes.
-    let comp_items = file_items(&db, comp_sf);
+    // `style_css` strips the comment and maps `.note` back to its bytes in the file.
+    let comp_items = file_items(&db, comp_sf.laros(&db).expect("a Laros file"));
     let comp_id = ItemId::new(&db, comp_items.items[0].key.clone());
-    let sc = style_css(&db, fl, comp_id).expect("style block extracted");
+    let sc = style_css(&db, comp_id).expect("style block extracted");
     assert_eq!(sc.css, "\n    \n    .note { color: red; }\n  ");
     let note_off = sc.css.find(".note").expect(".note") as u32;
     let file_range = sc
-        .map_range_to_file(TextRange::new(
+        .map
+        .map_range(TextRange::new(
             TextSize::from(note_off),
             TextSize::from(note_off + 5),
         ))
         .expect("mapped range");
     assert_eq!(file_range, range_of(TODO_ITEM_SRC, ".note"));
 
-    // Verify `docs` and `body` queries on `TodoItem`.
-    assert_eq!(
-        docs(&db, fl, comp_id).as_deref(),
-        Some("Renders one todo row.")
-    );
-    assert_eq!(body(&db, fl, comp_id).diagnostics, vec![]);
+    // `docs` and `body` of `TodoItem`.
+    assert_eq!(docs(&db, comp_id).as_deref(), Some("Renders one todo row."));
+    assert_eq!(body(&db, comp_id).diagnostics, vec![]);
 
-    // Verify `front_end_diagnostics` collects ALL stages in exact order with exact anchors,
-    // safe edits, and provenance chain links (`F005`, `F006`, `F009`).
-    let diags = front_end_diagnostics(&db, fl, page_sf);
-    let codes: Vec<Code> = diags.iter().map(|d| d.code).collect();
+    // Every stage's errors, in stage order: the file's name, its imports, then the page's
+    // block body (lowering, then resolution), then its signature.
+    let ml = "\"\"\"\n  ok\n\tmixed\n  \"\"\"";
     assert_eq!(
-        codes,
+        shown(
+            &db,
+            &front_end_diagnostics(&db, page_sf.laros(&db).expect("a Laros file"))
+        ),
         vec![
-            Code::F001,
-            Code::F003,
-            Code::S030,
-            Code::F005,
-            Code::F006,
-            Code::F008,
-            Code::F009,
+            // Imports, "Letter case counts": "routes/about/Page.lr is named like page.lr in
+            // another letter case, so it isn't the page of /about."
+            Shown {
+                code: Code::F020,
+                at: (page.to_owned(), None),
+                text: None,
+                message: String::from(
+                    "routes/todos/Page.lr is named like page.lr in another letter case, so it isn't the page of /todos"
+                ),
+                fix: String::from("Rename it to page.lr. laros fix renames it."),
+                edit: Some((
+                    vec![String::from(
+                        "rename routes/todos/Page.lr to routes/todos/page.lr"
+                    )],
+                    true
+                )),
+            },
+            at(
+                Code::F003,
+                page,
+                page_src,
+                "\"./Todo-Item.component\"",
+                0,
+                "./Todo-Item.component names the file routes/todos/todo-item.component.lr in another letter case",
+                "Write \"./todo-item.component\". laros fix writes it.",
+                Some((
+                    vec![format!(
+                        "replace {:?} with \"./todo-item.component\"",
+                        nth_range(page_src, "\"./Todo-Item.component\"", 0)
+                    )],
+                    true
+                )),
+            ),
+            // At the whole string.
+            at(
+                Code::S064,
+                page,
+                page_src,
+                ml,
+                0,
+                "line 3 of this string is indented with a tab, and line 2 with spaces, so they share no indentation",
+                "Indent every line of the string the same way: all tabs, or all spaces.",
+                None,
+            ),
+            // Scope: "`title` is already declared: it's a parameter of `add`."
+            at(
+                Code::F005,
+                page,
+                page_src,
+                "a",
+                // The `a` of `page`, of `string a = b`, then of `string a = "dup"`.
+                2,
+                "`a` is already declared: it's a parameter of `Todos`",
+                "Give this one another name.",
+                None,
+            ),
+            // Scope: "`toggle` isn't declared yet: it's declared below, at basket.component.lr:5."
+            at(
+                Code::F006,
+                page,
+                page_src,
+                "later",
+                0,
+                "`later` isn't declared yet: it's declared below, at routes/todos/Page.lr:5",
+                "Move its declaration above this line.",
+                None,
+            ),
+            // Scopes inside a body: `Math.max(a, b)`'s one error names `math.max`.
+            at(
+                Code::F008,
+                page,
+                page_src,
+                "Math",
+                0,
+                "Laros has no `Math`",
+                "Use `math.max`.",
+                None,
+            ),
+            // Scope: "the default of `first` reads `last`, a parameter written after it."
+            at(
+                Code::F009,
+                page,
+                page_src,
+                "b",
+                0,
+                "the default of `a` reads `b`, a parameter written after it",
+                "Move `b` before `a`, or work the value out in the body.",
+                None,
+            ),
         ]
-    );
-
-    // 0: F001 (`Page.lr` wrong case, safe Rename edit).
-    assert_eq!(diags[0].anchor, Anchor::File(bad_page_path.clone()));
-    assert_eq!(
-        diags[0].edit,
-        Some(Edit {
-            changes: vec![Change::Rename {
-                file: bad_page_path.clone(),
-                to: fp("routes/todos/page.lr"),
-            }]
-            .into(),
-            safe: true,
-        })
-    );
-
-    // 1: F003 (`"./Todo-Item.component"` wrong case, safe Replace edit on exact string range).
-    let bad_import_range = range_of(page_src, "\"./Todo-Item.component\"");
-    assert_eq!(
-        diags[1].anchor,
-        Anchor::Syntax {
-            file: bad_page_path.clone(),
-            range: bad_import_range,
-        }
-    );
-    assert_eq!(
-        diags[1].edit,
-        Some(Edit {
-            changes: vec![Change::Text {
-                at: Anchor::Syntax {
-                    file: bad_page_path.clone(),
-                    range: bad_import_range,
-                },
-                place: Place::Replace,
-                text: String::from("\"./todo-item.component\""),
-            }]
-            .into(),
-            safe: true,
-        })
-    );
-
-    // 2: S030 (multi-line string mixed tab/space indentation anchored on the string literal).
-    let ml_range = range_of(page_src, "\"\"\"\n  ok\n\tmixed\n  \"\"\"");
-    assert_eq!(
-        diags[2].anchor,
-        Anchor::Syntax {
-            file: bad_page_path.clone(),
-            range: ml_range,
-        }
-    );
-
-    // 3: F005 (redeclared `a`) carries `Link` pointing back to param `a` ("first declared here").
-    let param_a_pos = page_src.find("string a = b").unwrap() as u32 + "string ".len() as u32;
-    let param_a_range =
-        TextRange::new(TextSize::from(param_a_pos), TextSize::from(param_a_pos + 1));
-    let dup_a_pos = page_src.find("string a = \"dup\"").unwrap() as u32 + "string ".len() as u32;
-    let dup_a_range = TextRange::new(TextSize::from(dup_a_pos), TextSize::from(dup_a_pos + 1));
-    assert_eq!(
-        diags[3].anchor,
-        Anchor::Syntax {
-            file: bad_page_path.clone(),
-            range: dup_a_range,
-        }
-    );
-    assert_eq!(
-        diags[3].chain.as_ref(),
-        &[Link {
-            at: Anchor::Syntax {
-                file: bad_page_path.clone(),
-                range: param_a_range,
-            },
-            text: "a".into(),
-            note: "first declared here".into(),
-        }]
-    );
-
-    // 4: F006 (`later` used before declaration) carries `Link` ("declared below here").
-    let later_use_pos =
-        page_src.find("number y = later").unwrap() as u32 + "number y = ".len() as u32;
-    let later_use_range = TextRange::new(
-        TextSize::from(later_use_pos),
-        TextSize::from(later_use_pos + "later".len() as u32),
-    );
-    let later_decl_pos = page_src.find("number later = 1").unwrap() as u32 + "number ".len() as u32;
-    let later_decl_range = TextRange::new(
-        TextSize::from(later_decl_pos),
-        TextSize::from(later_decl_pos + "later".len() as u32),
-    );
-    assert_eq!(
-        diags[4].anchor,
-        Anchor::Syntax {
-            file: bad_page_path.clone(),
-            range: later_use_range,
-        }
-    );
-    assert_eq!(
-        diags[4].chain.as_ref(),
-        &[Link {
-            at: Anchor::Syntax {
-                file: bad_page_path.clone(),
-                range: later_decl_range,
-            },
-            text: "later".into(),
-            note: "declared below here".into(),
-        }]
-    );
-
-    // 5: F008 (`Math` replaced JS built-in).
-    assert_eq!(
-        diags[5].anchor,
-        Anchor::Syntax {
-            file: bad_page_path.clone(),
-            range: range_of(page_src, "Math"),
-        }
-    );
-
-    // 6: F009 (`string a = b` reads later param `b`) carries `Link` ("declared after this default").
-    let b_use_pos = page_src.find("string a = b").unwrap() as u32 + "string a = ".len() as u32;
-    let b_use_range = TextRange::new(TextSize::from(b_use_pos), TextSize::from(b_use_pos + 1));
-    let b_decl_pos = page_src.find("string b = \"\"").unwrap() as u32 + "string ".len() as u32;
-    let b_decl_range = TextRange::new(TextSize::from(b_decl_pos), TextSize::from(b_decl_pos + 1));
-    assert_eq!(
-        diags[6].anchor,
-        Anchor::Syntax {
-            file: bad_page_path.clone(),
-            range: b_use_range,
-        }
-    );
-    assert_eq!(
-        diags[6].chain.as_ref(),
-        &[Link {
-            at: Anchor::Syntax {
-                file: bad_page_path,
-                range: b_decl_range,
-            },
-            text: "b".into(),
-            note: "declared after this default".into(),
-        }]
     );
 }
 
 #[test]
-fn front_end_diagnostics_surfaces_structural_validation_codes_s027_s028_s031() {
+fn front_end_diagnostics_surfaces_late_head_non_trailing_style_and_insertion_assignment() {
     let mut db = LarosDb::new();
-    let path = fp("routes/invalid/page.lr");
+    let page = "routes/invalid/page.lr";
     let src = concat!(
         "page Invalid() {\n",
         "  mut number n = 1\n",
@@ -232,37 +198,226 @@ fn front_end_diagnostics_surfaces_structural_validation_codes_s027_s028_s031() {
         "  <p>@{ n = 2; n }</p>\n",
         "}\n",
     );
-    let sf = db.set_file(path.clone(), src);
-    let fl = db.file_list();
-
-    let diags = front_end_diagnostics(&db, fl, sf);
-    let codes: Vec<Code> = diags.iter().map(|d| d.code).collect();
-    assert_eq!(codes, vec![Code::S027, Code::S028, Code::S031]);
-
-    // S027: `head` keyword after another statement in page body.
+    let sf = db.set_file(fp(page), src);
+    let at = |code, needle: &str, message: &str, fix: &str| {
+        at(code, page, src, needle, 0, message, fix, None)
+    };
     assert_eq!(
-        diags[0].anchor,
-        Anchor::Syntax {
-            file: path.clone(),
-            range: range_of(src, "head"),
-        }
+        shown(
+            &db,
+            &front_end_diagnostics(&db, sf.laros(&db).expect("a Laros file"))
+        ),
+        vec![
+            // Declarations → Components, pages and layouts → The body, rule 2's errors.
+            at(
+                Code::S027,
+                "head",
+                "head must come first in a page's or a layout's body, and here something stands above it",
+                "Move head { … } to the top of the body.",
+            ),
+            at(
+                Code::S028,
+                "style",
+                "style must come last in a body, and here something stands below it",
+                "Move style { … } to the end of the body, and keep one style block per body.",
+            ),
+            // Markup → Inserting values: "a @{ } block holds constants and then its value, so
+            // `count += 1` can't stand here. Code inside markup can't change variables."
+            at(
+                Code::S031,
+                "n = 2",
+                "a @{ } block holds constants and then its value, so `n = 2` can't stand here. Code inside markup can't change variables",
+                "Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.",
+            ),
+        ]
     );
+}
 
-    // S028: `style` keyword not last in page body.
-    assert_eq!(
-        diags[1].anchor,
-        Anchor::Syntax {
-            file: path.clone(),
-            range: range_of(src, "style"),
-        }
+/// A missing name is an error at the import's name, and a second declaration of a name at the
+/// second one's name: in the order the file writes them, the import first.
+#[test]
+fn front_end_diagnostics_anchors_missing_export_on_import_spec_and_duplicate_item() {
+    let mut db = LarosDb::new();
+    let page = "routes/shop/page.lr";
+    db.set_file(
+        fp("routes/shop/todo-item.component.lr"),
+        "component TodoItem() { <li /> }\n",
     );
+    let page_src = concat!(
+        "import { MissingExport } from \"./todo-item.component\"\n",
+        "function number helper() { return 1 }\n",
+        "function number helper() { return 2 }\n",
+        "page Shop() { <h1>Shop</h1> }\n",
+    );
+    let page_sf = db.set_file(fp(page), page_src);
+    assert_eq!(
+        shown(
+            &db,
+            &front_end_diagnostics(&db, page_sf.laros(&db).expect("a Laros file"))
+        ),
+        vec![
+            // What a module shares: "db/todos.lr declares no Tod." / "It shares Todo and
+            // NewTodo. Did you mean Todo?", with no line where no name is close.
+            at(
+                Code::F028,
+                page,
+                page_src,
+                "MissingExport",
+                0,
+                "routes/shop/todo-item.component.lr declares no MissingExport",
+                "It shares TodoItem.",
+                None,
+            ),
+            at(
+                Code::F005,
+                page,
+                page_src,
+                "helper",
+                1,
+                "`helper` is already declared: it's a function declared at routes/shop/page.lr:2",
+                "Give this one another name.",
+                None,
+            ),
+        ]
+    );
+}
 
-    // S031: assignment `n = 2` inside `@{ ... }` insertion.
-    assert_eq!(
-        diags[2].anchor,
-        Anchor::Syntax {
-            file: path,
-            range: range_of(src, "n = 2"),
-        }
+/// A parameter's unknown type is one error, from the signature, not one more from the block
+/// that reads the parameter.
+#[test]
+fn front_end_diagnostics_does_not_duplicate_unknown_parameter_type_errors() {
+    let mut db = LarosDb::new();
+    let path = "lib/param-types.lr";
+    let src = concat!(
+        "function void greet(Bogus x) {}\n",
+        "component Card(Date d) { <p>hi</p> }\n",
     );
+    let sf = db.set_file(fp(path), src);
+    assert_eq!(
+        shown(
+            &db,
+            &front_end_diagnostics(&db, sf.laros(&db).expect("a Laros file"))
+        ),
+        vec![
+            // Scope: "no type named Ordr is declared or imported."
+            at(
+                Code::F034,
+                path,
+                src,
+                "Bogus",
+                0,
+                "no type named Bogus is declared or imported",
+                "Check the spelling, or import it: import { Bogus } from \"…\".",
+                None,
+            ),
+            // API reference → 3.10: "`Date`, `Date.now()` | `time.now()` and the date types".
+            at(
+                Code::F008,
+                path,
+                src,
+                "Date",
+                0,
+                "Laros has no `Date`",
+                "Use `time.now()` and the date types.",
+                None,
+            ),
+        ]
+    );
+}
+
+/// A record's unknown field type and its second field of one name are each one error, with
+/// no chain: the message says what the first `dup` is.
+#[test]
+fn front_end_diagnostics_reports_record_unknown_field_type_and_duplicate_field() {
+    let mut db = LarosDb::new();
+    let path = "lib/bad-record.lr";
+    let src = concat!(
+        "record Bad {\n",
+        "  Bogus a\n",
+        "  number dup\n",
+        "  number dup\n",
+        "}\n",
+    );
+    let sf = db.set_file(fp(path), src);
+    assert_eq!(
+        shown(
+            &db,
+            &front_end_diagnostics(&db, sf.laros(&db).expect("a Laros file"))
+        ),
+        vec![
+            at(
+                Code::F034,
+                path,
+                src,
+                "Bogus",
+                0,
+                "no type named Bogus is declared or imported",
+                "Check the spelling, or import it: import { Bogus } from \"…\".",
+                None,
+            ),
+            at(
+                Code::F005,
+                path,
+                src,
+                "dup",
+                1,
+                "`dup` is already declared: it's a field of Bad",
+                "Give this one another name.",
+                None,
+            ),
+        ]
+    );
+}
+
+/// A keyword where an import's name goes is the one error of the import and of what uses it,
+/// through every stage: the local name after `as` is still declared, as a failed import's is. A
+/// keyword imported by itself, or as the alias, is looked up nowhere, and an unknown name below may
+/// be the one it lost: "while a declaration the name could mean has lost its own name to an error
+/// … an unknown name in its scope gets no error of its own" (Compiler → 10. The front end → Scopes
+/// inside a body, item 4).
+#[test]
+fn a_keyword_in_an_import_is_its_one_error_through_every_stage() {
+    let keyword_if = |src: &str, nth: usize| {
+        at(
+            Code::S095,
+            "routes/page.lr",
+            src,
+            "if",
+            nth,
+            "`if` is a keyword of the language, so it can't be a name",
+            "Choose another name.",
+            None,
+        )
+    };
+    for (import, nth) in [
+        ("import { if as x } from \"./helpers\"", 0),
+        ("import { if } from \"./helpers\"", 0),
+        ("import { helper as if } from \"./helpers\"", 0),
+    ] {
+        let mut db = LarosDb::new();
+        db.set_file(
+            fp("routes/helpers.lr"),
+            "function string helper() { return \"\" }\n",
+        );
+        let src = format!("{import}\npage P() {{\n  <p>@{{x}}</p>\n}}\n");
+        let sf = db.set_file(fp("routes/page.lr"), src.as_str());
+        let file = sf.laros(&db).expect("a Laros file");
+        let diagnostics = front_end_diagnostics(&db, file);
+        assert_eq!(
+            shown(&db, &diagnostics),
+            [keyword_if(&src, nth)],
+            "{import}"
+        );
+        let page = ItemId::new(&db, file_items(&db, file).items[0].key.clone());
+        let page_body = body(&db, page);
+        let exprs: Vec<_> = page_body.exprs.iter().map(|(id, _)| id).collect();
+        let [x] = exprs[..] else {
+            panic!("the use of x alone: {exprs:?}");
+        };
+        assert_eq!(
+            laros_db::body_resolution(&db, page).expr_resolutions.get(x),
+            Some(&laros_hir::Resolution::Unknown),
+            "{import}"
+        );
+    }
 }

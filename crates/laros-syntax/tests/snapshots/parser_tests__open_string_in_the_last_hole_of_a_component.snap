@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+component A() {
+  <p>@{f("abc)}</p>
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  COMPONENT_DECL@0..37
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..37
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..35
+        ELEMENT@18..35
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..35
+            INSERTION_EXPR@21..35
+              AT_BRACE@21..23 "@{"
+              EXPR_STMT@23..35
+                CALL_EXPR@23..35
+                  PATH_EXPR@23..24
+                    NAME@23..24 "f"
+                  ARG_LIST@24..35
+                    L_PAREN@24..25 "("
+                    ARG@25..35
+                      STRING_EXPR@25..35
+                        STRING_OPEN@25..26 "\""
+                        STRING_TEXT@26..35 "abc)}</p>"
+      NEWLINE@35..36 "\n"
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+  RECORD_DECL@38..59
+    NAME@38..44 "record"
+    WHITESPACE@44..45 " "
+    NAME_DEF@45..46
+      NAME@45..46 "R"
+    WHITESPACE@46..47 " "
+    L_BRACE@47..48 "{"
+    WHITESPACE@48..49 " "
+    FIELD_DECL@49..57
+      NAME_TYPE@49..55
+        KW_STRING@49..55 "string"
+      WHITESPACE@55..56 " "
+      NAME_DEF@56..57
+        NAME@56..57 "s"
+    WHITESPACE@57..58 " "
+    R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S007@25..26 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

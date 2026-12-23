@@ -1,125 +1,45 @@
-//! Position-free diagnostic data structures (safe to store inside Salsa queries).
+//! The diagnostic value every stage makes (Compiler → 12. Diagnostics → What a diagnostic is).
+//!
+//! It holds no words and no position except a [`Anchor::Syntax`] or [`Anchor::Text`] range:
+//! its place is an anchor, and its words come from the code table when it's printed. So an
+//! answer that holds it comes out equal after an edit that only moves code.
 
-use laros_base::{FilePath, Name, TextRange};
+use std::time::Duration;
 
-use crate::Code;
+use laros_base::{FilePath, Name};
 
-/// Which part of a top-level declaration an [`Anchor::Item`] points to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum ItemPart {
-    Whole,
-    Name,
-    Param(u32),
-    Field(u32),
-    Attr(u32),
-    Import(u32),
-    ImportName(u32, u32),
-}
+use crate::{Anchor, Code, NoteId};
 
-/// Where a diagnostic points.
-///
-/// Only [`Anchor::Syntax`] and [`Anchor::Text`] carry byte ranges (parsing and
-/// raw-text checks re-run on edits anyway). All semantic anchors carry stable
-/// position-free IDs so editing comments/whitespace does not invalidate cached
-/// diagnostics.
+/// One thing a message names, filling one hole of its code's text or fix.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Anchor {
-    /// Lexer, parser, or structural CST validation error.
-    Syntax { file: FilePath, range: TextRange },
-    /// Non-`.lr` text error (CSS block mapped back to file, Markdown frontmatter, binding file).
-    Text { file: FilePath, range: TextRange },
-    /// A top-level item or signature part in a file.
-    Item {
-        file: FilePath,
-        item_index: u32,
-        part: ItemPart,
-    },
-    /// An expression inside an item body (`expr_id` is arena index).
-    Expr {
-        file: FilePath,
-        item_index: u32,
-        expr_id: u32,
-    },
-    /// A pattern inside an item body (`pat_id` is arena index).
-    Pat {
-        file: FilePath,
-        item_index: u32,
-        pat_id: u32,
-    },
-    /// A markup element inside an item body (`element_id` is arena index).
-    Element {
-        file: FilePath,
-        item_index: u32,
-        element_id: u32,
-    },
-    /// A whole-file diagnostic (e.g. file kind in wrong folder).
-    File(FilePath),
-    /// A project-wide diagnostic with no single file.
-    Project,
-}
-
-impl Anchor {
-    /// Returns the file associated with this anchor, or `None` for [`Anchor::Project`].
-    #[must_use]
-    pub fn file(&self) -> Option<&FilePath> {
-        match self {
-            Self::Syntax { file, .. }
-            | Self::Text { file, .. }
-            | Self::Item { file, .. }
-            | Self::Expr { file, .. }
-            | Self::Pat { file, .. }
-            | Self::Element { file, .. }
-            | Self::File(file) => Some(file),
-            Self::Project => None,
-        }
-    }
-
-    /// Returns the direct byte range if this anchor carries one (`Syntax` or `Text`).
-    #[must_use]
-    pub const fn direct_range(&self) -> Option<TextRange> {
-        match self {
-            Self::Syntax { range, .. } | Self::Text { range, .. } => Some(*range),
-            Self::Item { .. }
-            | Self::Expr { .. }
-            | Self::Pat { .. }
-            | Self::Element { .. }
-            | Self::File(_)
-            | Self::Project => None,
-        }
-    }
-}
-
-/// One typed argument substituted into a [`crate::CodeRow`]'s `{0}`, `{1}`, ... holes.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Arg {
+    /// A name of the code.
     Name(Name),
+    /// A type, as Laros writes it. Until type checking has its type value, the printed text.
     Ty(Box<str>),
+    /// A number.
     Count(u32),
+    /// A length of time, printed like `60 s`.
+    Duration(Duration),
+    /// Plain text that isn't code: a package's name, a route's path.
     Text(Box<str>),
-    Quote(Box<str>),
+    /// Code to quote, by its anchor: printed from the tree, never retyped.
+    Quote(Anchor),
+    /// Another place, by its anchor: printed `path:line` when the message is printed, the path
+    /// from the project root, as at the end of a message's first line.
+    At(Anchor),
+    /// A fixed note from the catalogue, with holes of its own.
+    Note(NoteId, Box<[Arg]>),
 }
 
-impl Arg {
-    /// Renders this argument for substitution into a message template.
-    #[must_use]
-    pub fn format_value(&self) -> String {
-        match self {
-            Self::Name(name) => name.as_str().to_owned(),
-            Self::Ty(ty) | Self::Text(ty) | Self::Quote(ty) => ty.to_string(),
-            Self::Count(n) => n.to_string(),
-        }
-    }
-}
-
-/// One link in a diagnostic provenance chain.
+/// One line of a chain: the code at `at`, quoted, and its note.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Link {
     pub at: Anchor,
-    pub text: Box<str>,
-    pub note: Box<str>,
+    pub note: Arg,
 }
 
-/// Where a [`Change::Text`] edit applies relative to its anchor.
+/// Where a [`Change::Text`] writes, relative to its anchored node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Place {
     Before,
@@ -127,48 +47,71 @@ pub enum Place {
     Replace,
 }
 
-/// One atomic change within a suggested [`Edit`].
+/// One change of an [`Edit`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Change {
+    /// Writes `text` before, after or in place of the anchored node.
     Text {
         at: Anchor,
         place: Place,
         text: String,
     },
-    Rename {
-        file: FilePath,
-        to: FilePath,
-    },
+    /// Renames a file, changing nothing in it.
+    Rename { file: FilePath, to: FilePath },
 }
 
-/// A machine-applicable fix proposed by a diagnostic (`laros fix` / LSP quick fix).
+/// What `laros fix` can write for a diagnostic, and the editor offers as a quick fix.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Edit {
     pub changes: Box<[Change]>,
-    /// `true` when applying the edit preserves runtime semantics (spelling/syntax only).
+    /// `true` when applying it can't change what the code does: only its spelling changes.
     pub safe: bool,
 }
 
-/// One structured compiler diagnostic.
+impl Edit {
+    /// One safe change writing `text` in place of the node at `at`.
+    #[must_use]
+    pub fn safe_replace(at: Anchor, text: impl Into<String>) -> Self {
+        Self {
+            changes: Box::new([Change::Text {
+                at,
+                place: Place::Replace,
+                text: text.into(),
+            }]),
+            safe: true,
+        }
+    }
+}
+
+/// One error or warning the compiler reports.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Diagnostic {
+    /// Its row of the code table.
     pub code: Code,
+    /// Where it points.
     pub anchor: Anchor,
+    /// What its text names, one per hole.
     pub args: Box<[Arg]>,
+    /// The links between two ends: empty for most.
     pub chain: Box<[Link]>,
+    /// What `laros fix` can write, when it can.
     pub edit: Option<Edit>,
+    /// A lint's: the declaration whose `@allow` silences it.
     pub allow_on: Option<Anchor>,
+    /// Other copies of the same mistake, set when the list is collected; 0 for most.
     pub more: u32,
 }
 
 impl Diagnostic {
-    /// Constructs a simple diagnostic with no chain, edit, or `@allow` target.
+    /// A diagnostic with no chain, edit or `@allow` target.
     #[must_use]
     pub fn new(code: Code, anchor: Anchor, args: impl Into<Box<[Arg]>>) -> Self {
+        let args = args.into();
+        code.debug_assert_arg_count(args.len());
         Self {
             code,
             anchor,
-            args: args.into(),
+            args,
             chain: Box::new([]),
             edit: None,
             allow_on: None,
@@ -176,38 +119,95 @@ impl Diagnostic {
         }
     }
 
-    /// Attaches a machine-applicable [`Edit`] to this diagnostic.
+    /// Attaches what `laros fix` can write.
     #[must_use]
     pub fn with_edit(mut self, edit: Edit) -> Self {
         self.edit = Some(edit);
         self
     }
 
-    /// Attaches chain links to this diagnostic.
+    /// Attaches the chain's links.
     #[must_use]
     pub fn with_chain(mut self, chain: impl Into<Box<[Link]>>) -> Self {
         self.chain = chain.into();
         self
     }
 
-    /// Sets the declaration anchor where `@allow(lint, "reason")` can silence this diagnostic.
+    /// Sets the declaration whose `@allow(lint, "reason")` silences this lint.
     #[must_use]
     pub fn with_allow_on(mut self, allow_on: Anchor) -> Self {
         self.allow_on = Some(allow_on);
         self
     }
+
+    /// Every anchor this diagnostic holds, its own first: the chain's, the edit's changes',
+    /// its `@allow` target's and its quotes', nested notes included.
+    pub fn anchors_mut(&mut self) -> impl Iterator<Item = &mut Anchor> {
+        let args = self.args.iter_mut().flat_map(Arg::anchors_mut);
+        let chain = self
+            .chain
+            .iter_mut()
+            .flat_map(|link| std::iter::once(&mut link.at).chain(link.note.anchors_mut()));
+        let edit = self
+            .edit
+            .iter_mut()
+            .flat_map(|edit| edit.changes.iter_mut())
+            .filter_map(|change| match change {
+                Change::Text { at, .. } => Some(at),
+                Change::Rename { .. } => None,
+            });
+        std::iter::once(&mut self.anchor)
+            .chain(args)
+            .chain(chain)
+            .chain(edit)
+            .chain(self.allow_on.iter_mut())
+    }
+}
+
+impl Arg {
+    /// The anchors this argument quotes or names the place of, a note's arguments' included.
+    fn anchors_mut(&mut self) -> Box<dyn Iterator<Item = &mut Anchor> + '_> {
+        match self {
+            Self::Quote(anchor) | Self::At(anchor) => Box::new(std::iter::once(anchor)),
+            Self::Note(_, args) => Box::new(args.iter_mut().flat_map(Self::anchors_mut)),
+            Self::Name(_) | Self::Ty(_) | Self::Count(_) | Self::Duration(_) | Self::Text(_) => {
+                Box::new(std::iter::empty())
+            }
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use laros_base::TextSize;
+    use laros_base::{ItemKey, ItemKind, ItemName, TextSize};
 
     use super::*;
+    use crate::{BodyNode, BodyPart, BodyRef, ItemPart, Source};
+
+    fn item_key(file: &FilePath) -> ItemKey {
+        ItemKey {
+            file: file.clone(),
+            kind: ItemKind::Function,
+            name: ItemName::Ident(Name::new("f")),
+            nth: 0,
+            container: None,
+        }
+    }
+
+    fn body_anchor(file: &FilePath, node: BodyNode) -> Anchor {
+        Anchor::Body {
+            body: BodyRef {
+                item: item_key(file),
+                part: BodyPart::Block,
+            },
+            node,
+        }
+    }
 
     #[test]
     fn anchor_file_and_direct_range_cover_all_variants() {
         let f = FilePath::new("routes/page.lr").unwrap();
-        let r = TextRange::new(TextSize::from(2), TextSize::from(8));
+        let r = laros_base::TextRange::new(TextSize::from(2), TextSize::from(8));
 
         let cases = [
             (
@@ -228,40 +228,15 @@ mod tests {
             ),
             (
                 Anchor::Item {
-                    file: f.clone(),
-                    item_index: 0,
+                    item: item_key(&f),
                     part: ItemPart::Name,
                 },
                 Some(&f),
                 None,
             ),
-            (
-                Anchor::Expr {
-                    file: f.clone(),
-                    item_index: 0,
-                    expr_id: 1,
-                },
-                Some(&f),
-                None,
-            ),
-            (
-                Anchor::Pat {
-                    file: f.clone(),
-                    item_index: 0,
-                    pat_id: 2,
-                },
-                Some(&f),
-                None,
-            ),
-            (
-                Anchor::Element {
-                    file: f.clone(),
-                    item_index: 0,
-                    element_id: 3,
-                },
-                Some(&f),
-                None,
-            ),
+            (body_anchor(&f, BodyNode::Expr(1)), Some(&f), None),
+            (body_anchor(&f, BodyNode::Pat(2)), Some(&f), None),
+            (body_anchor(&f, BodyNode::Element(3)), Some(&f), None),
             (Anchor::File(f.clone()), Some(&f), None),
             (Anchor::Project, None, None),
         ];
@@ -272,13 +247,23 @@ mod tests {
         }
     }
 
+    /// Quotes every anchor as the same code.
+    struct FixedSource(&'static str);
+
+    impl Source for FixedSource {
+        fn quote(&self, _anchor: &Anchor) -> Option<String> {
+            Some(self.0.to_owned())
+        }
+    }
+
     #[test]
     fn arg_format_value_and_diagnostic_builders_work_for_all_variants() {
-        assert_eq!(Arg::Name(Name::new("x")).format_value(), "x");
-        assert_eq!(Arg::Ty("List<Todo>".into()).format_value(), "List<Todo>");
-        assert_eq!(Arg::Count(42).format_value(), "42");
-        assert_eq!(Arg::Text("hello".into()).format_value(), "hello");
-        assert_eq!(Arg::Quote("`===`".into()).format_value(), "`===`");
+        let source = FixedSource("`===`");
+        assert_eq!(Arg::Name(Name::new("x")).print(&source), "x");
+        assert_eq!(Arg::Ty("List<Todo>".into()).print(&source), "List<Todo>");
+        assert_eq!(Arg::Count(42).print(&source), "42");
+        assert_eq!(Arg::Text("hello".into()).print(&source), "hello");
+        assert_eq!(Arg::Quote(Anchor::Project).print(&source), "`===`");
 
         let f = FilePath::new("a.lr").unwrap();
         let edit = Edit {
@@ -291,16 +276,24 @@ mod tests {
         };
         let link = Link {
             at: Anchor::File(f.clone()),
-            text: "a".into(),
-            note: "here".into(),
+            note: Arg::Text("here".into()),
         };
-        let d = Diagnostic::new(Code::F001, Anchor::File(f.clone()), [Arg::Text("m".into())])
+        let args = [Arg::Text("m".into()), Arg::Text("fix".into())];
+        let d = Diagnostic::new(Code::F017, Anchor::File(f.clone()), args.clone())
             .with_edit(edit.clone())
             .with_chain([link.clone()])
-            .with_allow_on(Anchor::File(f));
-        assert_eq!(d.edit, Some(edit));
-        assert_eq!(d.chain.as_ref(), &[link]);
-        assert!(d.allow_on.is_some());
-        assert_eq!(d.more, 0);
+            .with_allow_on(Anchor::File(f.clone()));
+        assert_eq!(
+            d,
+            Diagnostic {
+                code: Code::F017,
+                anchor: Anchor::File(f.clone()),
+                args: args.into(),
+                chain: Box::new([link]),
+                edit: Some(edit),
+                allow_on: Some(Anchor::File(f)),
+                more: 0,
+            }
+        );
     }
 }

@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (47 bytes, trailing-lf) ===
+x = match (n) {
+  0 => if (a) { 1 }
+  _ => 2
+}
+=== OUTPUT ===
+SOURCE_FILE@0..47
+  ASSIGN_STMT@0..46
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..46
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "n"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..35
+        LITERAL_PAT@18..19
+          NUMBER@18..19 "0"
+        WHITESPACE@19..20 " "
+        FAT_ARROW@20..22 "=>"
+        WHITESPACE@22..23 " "
+        IF_STMT@23..35
+          KW_IF@23..25 "if"
+          WHITESPACE@25..26 " "
+          CONDITION@26..29
+            L_PAREN@26..27 "("
+            PATH_EXPR@27..28
+              NAME@27..28 "a"
+            R_PAREN@28..29 ")"
+          WHITESPACE@29..30 " "
+          BLOCK@30..35
+            L_BRACE@30..31 "{"
+            WHITESPACE@31..32 " "
+            EXPR_STMT@32..33
+              LITERAL_EXPR@32..33
+                NUMBER@32..33 "1"
+            WHITESPACE@33..34 " "
+            R_BRACE@34..35 "}"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      MATCH_ARM@38..44
+        WILDCARD_PAT@38..39
+          UNDERSCORE@38..39 "_"
+        WHITESPACE@39..40 " "
+        FAT_ARROW@40..42 "=>"
+        WHITESPACE@42..43 " "
+        LITERAL_EXPR@43..44
+          NUMBER@43..44 "2"
+      NEWLINE@44..45 "\n"
+      R_BRACE@45..46 "}"
+  NEWLINE@46..47 "\n"
+=== DIAGNOSTICS ===
+(none)

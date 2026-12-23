@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (18 bytes, no-trailing-lf) ===
+try { g() } catch 
+=== OUTPUT ===
+SOURCE_FILE@0..18
+  ERROR@0..11
+    ERROR@0..3
+      NAME@0..3 "try"
+    WHITESPACE@3..4 " "
+    BLOCK@4..11
+      L_BRACE@4..5 "{"
+      WHITESPACE@5..6 " "
+      EXPR_STMT@6..9
+        CALL_EXPR@6..9
+          PATH_EXPR@6..7
+            NAME@6..7 "g"
+          ARG_LIST@7..9
+            L_PAREN@7..8 "("
+            R_PAREN@8..9 ")"
+      WHITESPACE@9..10 " "
+      R_BRACE@10..11 "}"
+  WHITESPACE@11..12 " "
+  ERROR@12..17
+    NAME@12..17 "catch"
+  WHITESPACE@17..18 " "
+=== DIAGNOSTICS ===
+S159@0..3 "try": Laros has no `try`
+    fix: Write `match (…) { Ok(value) => …; Err(error) => … }` instead.

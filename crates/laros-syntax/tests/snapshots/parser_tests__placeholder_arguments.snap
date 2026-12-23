@@ -1,0 +1,106 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (82 bytes, trailing-lf) ===
+@reads(...)
+function void f() {
+  g(...)
+  g(..., 1)
+  g(1, ...)
+  g(name: ...)
+}
+=== OUTPUT ===
+SOURCE_FILE@0..82
+  FUNCTION_DECL@0..81
+    ATTRIBUTE@0..11
+      AT@0..1 "@"
+      NAME_REF@1..6
+        NAME@1..6 "reads"
+      ATTR_ARG_LIST@6..11
+        L_PAREN@6..7 "("
+        ARG@7..10
+          LITERAL_EXPR@7..10
+            PLACEHOLDER@7..10 "..."
+        R_PAREN@10..11 ")"
+    NEWLINE@11..12 "\n"
+    KW_FUNCTION@12..20 "function"
+    WHITESPACE@20..21 " "
+    NAME_TYPE@21..25
+      KW_VOID@21..25 "void"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..27
+      NAME@26..27 "f"
+    PARAM_LIST@27..29
+      L_PAREN@27..28 "("
+      R_PAREN@28..29 ")"
+    WHITESPACE@29..30 " "
+    BLOCK@30..81
+      L_BRACE@30..31 "{"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..34 "  "
+      EXPR_STMT@34..40
+        CALL_EXPR@34..40
+          PATH_EXPR@34..35
+            NAME@34..35 "g"
+          ARG_LIST@35..40
+            L_PAREN@35..36 "("
+            ARG@36..39
+              LITERAL_EXPR@36..39
+                PLACEHOLDER@36..39 "..."
+            R_PAREN@39..40 ")"
+      NEWLINE@40..41 "\n"
+      WHITESPACE@41..43 "  "
+      EXPR_STMT@43..52
+        CALL_EXPR@43..52
+          PATH_EXPR@43..44
+            NAME@43..44 "g"
+          ARG_LIST@44..52
+            L_PAREN@44..45 "("
+            ARG@45..48
+              LITERAL_EXPR@45..48
+                PLACEHOLDER@45..48 "..."
+            COMMA@48..49 ","
+            WHITESPACE@49..50 " "
+            ARG@50..51
+              LITERAL_EXPR@50..51
+                NUMBER@50..51 "1"
+            R_PAREN@51..52 ")"
+      NEWLINE@52..53 "\n"
+      WHITESPACE@53..55 "  "
+      EXPR_STMT@55..64
+        CALL_EXPR@55..64
+          PATH_EXPR@55..56
+            NAME@55..56 "g"
+          ARG_LIST@56..64
+            L_PAREN@56..57 "("
+            ARG@57..58
+              LITERAL_EXPR@57..58
+                NUMBER@57..58 "1"
+            COMMA@58..59 ","
+            WHITESPACE@59..60 " "
+            ARG@60..63
+              LITERAL_EXPR@60..63
+                PLACEHOLDER@60..63 "..."
+            R_PAREN@63..64 ")"
+      NEWLINE@64..65 "\n"
+      WHITESPACE@65..67 "  "
+      EXPR_STMT@67..79
+        CALL_EXPR@67..79
+          PATH_EXPR@67..68
+            NAME@67..68 "g"
+          ARG_LIST@68..79
+            L_PAREN@68..69 "("
+            ARG@69..78
+              NAME_REF@69..73
+                NAME@69..73 "name"
+              COLON@73..74 ":"
+              WHITESPACE@74..75 " "
+              LITERAL_EXPR@75..78
+                PLACEHOLDER@75..78 "..."
+            R_PAREN@78..79 ")"
+      NEWLINE@79..80 "\n"
+      R_BRACE@80..81 "}"
+  NEWLINE@81..82 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,61 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+page P() {
+  <div>@{ head { title: "No" } }</div>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  PAGE_DECL@0..51
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..51
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      EXPR_STMT@13..49
+        ELEMENT@13..49
+          START_TAG@13..18
+            LT@13..14 "<"
+            TAG_NAME@14..17 "div"
+            GT@17..18 ">"
+          CONTENT@18..43
+            INSERTION_EXPR@18..43
+              AT_BRACE@18..20 "@{"
+              WHITESPACE@20..21 " "
+              HEAD_BLOCK@21..41
+                NAME@21..25 "head"
+                WHITESPACE@25..26 " "
+                L_BRACE@26..27 "{"
+                WHITESPACE@27..28 " "
+                HEAD_ENTRY@28..39
+                  NAME_REF@28..33
+                    NAME@28..33 "title"
+                  COLON@33..34 ":"
+                  WHITESPACE@34..35 " "
+                  STRING_EXPR@35..39
+                    STRING_OPEN@35..36 "\""
+                    STRING_TEXT@36..38 "No"
+                    STRING_CLOSE@38..39 "\""
+                WHITESPACE@39..40 " "
+                R_BRACE@40..41 "}"
+              WHITESPACE@41..42 " "
+              R_BRACE@42..43 "}"
+          END_TAG@43..49
+            LT_SLASH@43..45 "</"
+            TAG_NAME@45..48 "div"
+            GT@48..49 ">"
+      NEWLINE@49..50 "\n"
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+=== DIAGNOSTICS ===
+S033@21..25 "head": head can only stand at the top of a page's or a layout's body, and this one is inside markup
+    fix: Move head { … } to the top of a page's or a layout's body.

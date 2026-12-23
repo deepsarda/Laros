@@ -1,0 +1,34 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (25 bytes, trailing-lf) ===
+<div>
+  <a href="x>y</a>
+=== OUTPUT ===
+SOURCE_FILE@0..25
+  ELEMENT@0..25
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..25
+      MARKUP_TEXT@5..8 "\n  "
+      ELEMENT@8..25
+        START_TAG@8..24
+          LT@8..9 "<"
+          TAG_NAME@9..10 "a"
+          WHITESPACE@10..11 " "
+          TAG_ATTRIBUTE@11..24
+            ATTR_NAME@11..15 "href"
+            EQ@15..16 "="
+            ATTR_VALUE_STR@16..24
+              STRING_OPEN@16..17 "\""
+              ATTR_TEXT@17..24 "x>y</a>"
+        CONTENT@24..25
+          MARKUP_TEXT@24..25 "\n"
+=== DIAGNOSTICS ===
+S082@0..4 "<div": <div> is never closed
+    fix: Close it with `</div>`.
+S047@16..17 "\"": this attribute value isn't closed before the end of its line
+    fix: Close it with `"` on the same line.

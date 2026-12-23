@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (56 bytes, trailing-lf) ===
+function void f() {
+  Map<string, number> m = { ... }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..56
+  FUNCTION_DECL@0..55
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..55
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      VALUE_DECL@22..53
+        NAME_TYPE@22..41
+          NAME@22..25 "Map"
+          TYPE_ARG_LIST@25..41
+            LT@25..26 "<"
+            NAME_TYPE@26..32
+              KW_STRING@26..32 "string"
+            COMMA@32..33 ","
+            WHITESPACE@33..34 " "
+            NAME_TYPE@34..40
+              KW_NUMBER@34..40 "number"
+            GT@40..41 ">"
+        WHITESPACE@41..42 " "
+        NAME_DEF@42..43
+          NAME@42..43 "m"
+        WHITESPACE@43..44 " "
+        EQ@44..45 "="
+        WHITESPACE@45..46 " "
+        EMPTY_BRACES_EXPR@46..53
+          L_BRACE@46..47 "{"
+          WHITESPACE@47..48 " "
+          PLACEHOLDER@48..51 "..."
+          WHITESPACE@51..52 " "
+          R_BRACE@52..53 "}"
+      NEWLINE@53..54 "\n"
+      R_BRACE@54..55 "}"
+  NEWLINE@55..56 "\n"
+=== DIAGNOSTICS ===
+(none)

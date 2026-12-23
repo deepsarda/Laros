@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (47 bytes, trailing-lf) ===
+<button on:click={() => { save() }}>x</button>
+=== OUTPUT ===
+SOURCE_FILE@0..47
+  ELEMENT@0..46
+    START_TAG@0..36
+      LT@0..1 "<"
+      TAG_NAME@1..7 "button"
+      WHITESPACE@7..8 " "
+      TAG_ATTRIBUTE@8..35
+        ATTR_NAME@8..16 "on:click"
+        EQ@16..17 "="
+        ERROR@17..35
+          L_BRACE@17..18 "{"
+          L_PAREN@18..19 "("
+          R_PAREN@19..20 ")"
+          WHITESPACE@20..21 " "
+          FAT_ARROW@21..23 "=>"
+          WHITESPACE@23..24 " "
+          L_BRACE@24..25 "{"
+          WHITESPACE@25..26 " "
+          NAME@26..30 "save"
+          L_PAREN@30..31 "("
+          R_PAREN@31..32 ")"
+          WHITESPACE@32..33 " "
+          R_BRACE@33..34 "}"
+          R_BRACE@34..35 "}"
+      GT@35..36 ">"
+    CONTENT@36..37
+      MARKUP_TEXT@36..37 "x"
+    END_TAG@37..46
+      LT_SLASH@37..39 "</"
+      TAG_NAME@39..45 "button"
+      GT@45..46 ">"
+  MARKUP_TEXT@46..47 "\n"
+=== DIAGNOSTICS ===
+S120@17..35 "{() => { save() }}": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `on:click=@{() => { save() }}`.

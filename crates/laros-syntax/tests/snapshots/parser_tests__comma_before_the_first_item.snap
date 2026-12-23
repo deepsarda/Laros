@@ -1,0 +1,106 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (105 bytes, trailing-lf) ===
+import { , } from "pkg"
+function void f(, number a) { }
+function void g<,>() { }
+record R { , string a }
+=== OUTPUT ===
+SOURCE_FILE@0..105
+  IMPORT_DECL@0..23
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      ERROR@9..10
+        COMMA@9..10 ","
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..23
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..22 "pkg"
+      STRING_CLOSE@22..23 "\""
+  NEWLINE@23..24 "\n"
+  FUNCTION_DECL@24..55
+    KW_FUNCTION@24..32 "function"
+    WHITESPACE@32..33 " "
+    NAME_TYPE@33..37
+      KW_VOID@33..37 "void"
+    WHITESPACE@37..38 " "
+    NAME_DEF@38..39
+      NAME@38..39 "f"
+    PARAM_LIST@39..51
+      L_PAREN@39..40 "("
+      ERROR@40..41
+        COMMA@40..41 ","
+      WHITESPACE@41..42 " "
+      PARAM@42..50
+        NAME_TYPE@42..48
+          KW_NUMBER@42..48 "number"
+        WHITESPACE@48..49 " "
+        NAME_DEF@49..50
+          NAME@49..50 "a"
+      R_PAREN@50..51 ")"
+    WHITESPACE@51..52 " "
+    BLOCK@52..55
+      L_BRACE@52..53 "{"
+      WHITESPACE@53..54 " "
+      R_BRACE@54..55 "}"
+  NEWLINE@55..56 "\n"
+  FUNCTION_DECL@56..80
+    KW_FUNCTION@56..64 "function"
+    WHITESPACE@64..65 " "
+    NAME_TYPE@65..69
+      KW_VOID@65..69 "void"
+    WHITESPACE@69..70 " "
+    NAME_DEF@70..71
+      NAME@70..71 "g"
+    TYPE_PARAM_LIST@71..74
+      LT@71..72 "<"
+      ERROR@72..73
+        COMMA@72..73 ","
+      GT@73..74 ">"
+    PARAM_LIST@74..76
+      L_PAREN@74..75 "("
+      R_PAREN@75..76 ")"
+    WHITESPACE@76..77 " "
+    BLOCK@77..80
+      L_BRACE@77..78 "{"
+      WHITESPACE@78..79 " "
+      R_BRACE@79..80 "}"
+  NEWLINE@80..81 "\n"
+  RECORD_DECL@81..104
+    NAME@81..87 "record"
+    WHITESPACE@87..88 " "
+    NAME_DEF@88..89
+      NAME@88..89 "R"
+    WHITESPACE@89..90 " "
+    L_BRACE@90..91 "{"
+    WHITESPACE@91..92 " "
+    ERROR@92..93
+      COMMA@92..93 ","
+    WHITESPACE@93..94 " "
+    FIELD_DECL@94..102
+      NAME_TYPE@94..100
+        KW_STRING@94..100 "string"
+      WHITESPACE@100..101 " "
+      NAME_DEF@101..102
+        NAME@101..102 "a"
+    WHITESPACE@102..103 " "
+    R_BRACE@103..104 "}"
+  NEWLINE@104..105 "\n"
+=== DIAGNOSTICS ===
+S020@9..10 ",": expected an imported name, found `,`
+    fix: Remove `,`, or write an imported name in its place.
+S020@40..41 ",": expected a parameter, found `,`
+    fix: Remove `,`, or write a parameter in its place.
+S020@72..73 ",": expected a type parameter, found `,`
+    fix: Remove `,`, or write a type parameter in its place.
+S020@92..93 ",": expected a field, found `,`
+    fix: Remove `,`, or write a field in its place.

@@ -1,0 +1,21 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (13 bytes, trailing-lf) ===
+tokens { + }
+=== OUTPUT ===
+SOURCE_FILE@0..13
+  TOKENS_DECL@0..12
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    WHITESPACE@8..9 " "
+    ERROR@9..10
+      PLUS@9..10 "+"
+    WHITESPACE@10..11 " "
+    R_BRACE@11..12 "}"
+  NEWLINE@12..13 "\n"
+=== DIAGNOSTICS ===
+S020@9..10 "+": expected a name, found `+`
+    fix: Remove `+`, or write a name in its place.

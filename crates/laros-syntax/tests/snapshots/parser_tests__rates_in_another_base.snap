@@ -1,0 +1,101 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (97 bytes, trailing-lf) ===
+Rate r = 0xFF per 1m
+Rate r = 0b1_01 per 1m
+Rate r = 0o17 per 1m
+f(limit: 0xff_ff per 1m, 2)
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..97
+  VALUE_DECL@0..20
+    NAME_TYPE@0..4
+      NAME@0..4 "Rate"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "r"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    RATE_EXPR@9..20
+      NUMBER@9..13 "0xFF"
+      WHITESPACE@13..14 " "
+      NAME@14..17 "per"
+      WHITESPACE@17..18 " "
+      DURATION_LIT@18..20 "1m"
+  NEWLINE@20..21 "\n"
+  VALUE_DECL@21..43
+    NAME_TYPE@21..25
+      NAME@21..25 "Rate"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..27
+      NAME@26..27 "r"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    RATE_EXPR@30..43
+      NUMBER@30..36 "0b1_01"
+      WHITESPACE@36..37 " "
+      NAME@37..40 "per"
+      WHITESPACE@40..41 " "
+      DURATION_LIT@41..43 "1m"
+  NEWLINE@43..44 "\n"
+  VALUE_DECL@44..64
+    NAME_TYPE@44..48
+      NAME@44..48 "Rate"
+    WHITESPACE@48..49 " "
+    NAME_DEF@49..50
+      NAME@49..50 "r"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    RATE_EXPR@53..64
+      NUMBER@53..57 "0o17"
+      WHITESPACE@57..58 " "
+      NAME@58..61 "per"
+      WHITESPACE@61..62 " "
+      DURATION_LIT@62..64 "1m"
+  NEWLINE@64..65 "\n"
+  EXPR_STMT@65..92
+    CALL_EXPR@65..92
+      PATH_EXPR@65..66
+        NAME@65..66 "f"
+      ARG_LIST@66..92
+        L_PAREN@66..67 "("
+        ARG@67..88
+          NAME_REF@67..72
+            NAME@67..72 "limit"
+          COLON@72..73 ":"
+          WHITESPACE@73..74 " "
+          RATE_EXPR@74..88
+            NUMBER@74..81 "0xff_ff"
+            WHITESPACE@81..82 " "
+            NAME@82..85 "per"
+            WHITESPACE@85..86 " "
+            DURATION_LIT@86..88 "1m"
+        COMMA@88..89 ","
+        WHITESPACE@89..90 " "
+        ARG@90..91
+          LITERAL_EXPR@90..91
+            NUMBER@90..91 "2"
+        R_PAREN@91..92 ")"
+  NEWLINE@92..93 "\n"
+  EXPR_STMT@93..96
+    CALL_EXPR@93..96
+      PATH_EXPR@93..94
+        NAME@93..94 "g"
+      ARG_LIST@94..96
+        L_PAREN@94..95 "("
+        R_PAREN@95..96 ")"
+  NEWLINE@96..97 "\n"
+=== DIAGNOSTICS ===
+S141@9..13 "0xFF": `0xFF` isn't a decimal number, and a rate counts in one
+    fix: Write the rate as `255 per 1m`.
+S141@30..36 "0b1_01": `0b1_01` isn't a decimal number, and a rate counts in one
+    fix: Write the rate as `5 per 1m`.
+S141@53..57 "0o17": `0o17` isn't a decimal number, and a rate counts in one
+    fix: Write the rate as `15 per 1m`.
+S141@74..81 "0xff_ff": `0xff_ff` isn't a decimal number, and a rate counts in one
+    fix: Write the rate as `65535 per 1m`.

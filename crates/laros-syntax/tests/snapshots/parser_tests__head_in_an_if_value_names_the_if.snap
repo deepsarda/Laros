@@ -1,0 +1,86 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (80 bytes, trailing-lf) ===
+page P(boolean b) {
+  number n = if (b) { head { title: "No" }
+    1 } else 2
+}
+=== OUTPUT ===
+SOURCE_FILE@0..80
+  PAGE_DECL@0..79
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..17
+      L_PAREN@6..7 "("
+      PARAM@7..16
+        NAME_TYPE@7..14
+          KW_BOOLEAN@7..14 "boolean"
+        WHITESPACE@14..15 " "
+        NAME_DEF@15..16
+          NAME@15..16 "b"
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..79
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      VALUE_DECL@22..77
+        NAME_TYPE@22..28
+          KW_NUMBER@22..28 "number"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..30
+          NAME@29..30 "n"
+        WHITESPACE@30..31 " "
+        EQ@31..32 "="
+        WHITESPACE@32..33 " "
+        IF_EXPR@33..77
+          KW_IF@33..35 "if"
+          WHITESPACE@35..36 " "
+          CONDITION@36..39
+            L_PAREN@36..37 "("
+            PATH_EXPR@37..38
+              NAME@37..38 "b"
+            R_PAREN@38..39 ")"
+          WHITESPACE@39..40 " "
+          BLOCK@40..70
+            L_BRACE@40..41 "{"
+            WHITESPACE@41..42 " "
+            HEAD_BLOCK@42..62
+              NAME@42..46 "head"
+              WHITESPACE@46..47 " "
+              L_BRACE@47..48 "{"
+              WHITESPACE@48..49 " "
+              HEAD_ENTRY@49..60
+                NAME_REF@49..54
+                  NAME@49..54 "title"
+                COLON@54..55 ":"
+                WHITESPACE@55..56 " "
+                STRING_EXPR@56..60
+                  STRING_OPEN@56..57 "\""
+                  STRING_TEXT@57..59 "No"
+                  STRING_CLOSE@59..60 "\""
+              WHITESPACE@60..61 " "
+              R_BRACE@61..62 "}"
+            NEWLINE@62..63 "\n"
+            WHITESPACE@63..67 "    "
+            EXPR_STMT@67..68
+              LITERAL_EXPR@67..68
+                NUMBER@67..68 "1"
+            WHITESPACE@68..69 " "
+            R_BRACE@69..70 "}"
+          WHITESPACE@70..71 " "
+          ELSE_BRANCH@71..77
+            KW_ELSE@71..75 "else"
+            WHITESPACE@75..76 " "
+            LITERAL_EXPR@76..77
+              NUMBER@76..77 "2"
+      NEWLINE@77..78 "\n"
+      R_BRACE@78..79 "}"
+  NEWLINE@79..80 "\n"
+=== DIAGNOSTICS ===
+S033@42..46 "head": head can only stand at the top of a page's or a layout's body, and this one is inside an `if`
+    fix: Move head { … } to the top of a page's or a layout's body.

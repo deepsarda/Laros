@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (25 bytes, trailing-lf) ===
+x = [<p></p. 2, 3]
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..25
+  ASSIGN_STMT@0..18
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..18
+      L_BRACKET@4..5 "["
+      ELEMENT@5..14
+        START_TAG@5..8
+          LT@5..6 "<"
+          TAG_NAME@6..7 "p"
+          GT@7..8 ">"
+        CONTENT@8..8
+        END_TAG@8..14
+          LT_SLASH@8..10 "</"
+          TAG_NAME@10..11 "p"
+          ERROR@11..14
+            DOT@11..12 "."
+            WHITESPACE@12..13 " "
+            NUMBER@13..14 "2"
+      COMMA@14..15 ","
+      WHITESPACE@15..16 " "
+      LITERAL_EXPR@16..17
+        NUMBER@16..17 "3"
+      R_BRACKET@17..18 "]"
+  NEWLINE@18..19 "\n"
+  ASSIGN_STMT@19..24
+    PATH_EXPR@19..20
+      NAME@19..20 "y"
+    WHITESPACE@20..21 " "
+    EQ@21..22 "="
+    WHITESPACE@22..23 " "
+    LITERAL_EXPR@23..24
+      NUMBER@23..24 "2"
+  NEWLINE@24..25 "\n"
+=== DIAGNOSTICS ===
+S020@11..12 ".": expected `>`, found `.`
+    fix: Remove `.`, or write `>` in its place.

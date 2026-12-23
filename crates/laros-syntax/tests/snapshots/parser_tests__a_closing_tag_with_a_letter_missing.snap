@@ -1,0 +1,34 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (27 bytes, trailing-lf) ===
+<div><span>a</spn> b</div>
+=== OUTPUT ===
+SOURCE_FILE@0..27
+  ELEMENT@0..26
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..20
+      ELEMENT@5..18
+        START_TAG@5..11
+          LT@5..6 "<"
+          TAG_NAME@6..10 "span"
+          GT@10..11 ">"
+        CONTENT@11..12
+          MARKUP_TEXT@11..12 "a"
+        END_TAG@12..18
+          LT_SLASH@12..14 "</"
+          TAG_NAME@14..17 "spn"
+          GT@17..18 ">"
+      MARKUP_TEXT@18..20 " b"
+    END_TAG@20..26
+      LT_SLASH@20..22 "</"
+      TAG_NAME@22..25 "div"
+      GT@25..26 ">"
+  MARKUP_TEXT@26..27 "\n"
+=== DIAGNOSTICS ===
+S122@12..18 "</spn>": </spn> doesn't match the <span> it closes
+    fix: Write </span>.

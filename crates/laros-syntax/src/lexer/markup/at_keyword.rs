@@ -1,0 +1,267 @@
+//! `@if`, `@for`, `@match`, `@catch` and the refused `@else` in markup content, and what a
+//! message says of a keyword without its construct (Language specification → Markup → Modes →
+//! Back to code with @, rules 2 and 3).
+
+use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+
+use crate::SyntaxKind;
+use crate::lexer::{Src, line_break_at};
+
+use super::for_header::for_header;
+use super::starts_tag;
+
+/// One `@` keyword: its word, what a message calls one, its token kind, what its construct needs,
+/// and the construct as the fix writes it, with `{}` where the person's own text goes and
+/// `placeholder` when there's none.
+struct AtKeyword {
+    word: &'static str,
+    called: &'static str,
+    kind: SyntaxKind,
+    needs: NoteId,
+    construct: &'static str,
+    placeholder: &'static str,
+}
+
+const AT_KEYWORDS: [AtKeyword; 4] = [
+    AtKeyword {
+        word: "if",
+        called: "an @if",
+        kind: SyntaxKind::AT_IF,
+        needs: NoteId::ParensAroundCondition,
+        construct: "@if ({}) {",
+        placeholder: "x",
+    },
+    AtKeyword {
+        word: "for",
+        called: "a @for",
+        kind: SyntaxKind::AT_FOR,
+        needs: NoteId::ParensAroundHeader,
+        construct: "@for ({}) {",
+        placeholder: "T x of xs; key x.id",
+    },
+    AtKeyword {
+        word: "match",
+        called: "a @match",
+        kind: SyntaxKind::AT_MATCH,
+        needs: NoteId::ParensAroundValue,
+        construct: "@match ({}) {",
+        placeholder: "x",
+    },
+    AtKeyword {
+        word: "catch",
+        called: "a @catch",
+        kind: SyntaxKind::AT_CATCH,
+        needs: NoteId::ParensAroundParameters,
+        construct: "@catch ({}) {",
+        placeholder: "err, ctx",
+    },
+];
+
+/// How much of the person's own text a fix writes out, in characters.
+const MAX_QUOTED_CHARS: usize = 40;
+
+/// Tests whether the `@` at `offset` starts more than text: `@if`, `@for`, `@match` or
+/// `@catch`, or an `@else`.
+///
+/// Returns `Some((kind, token_len, optional_typo_error))` or `None` if it is plain text. For an
+/// `@else` the token is its `@` alone: in markup it's always an error, and code reads the rest
+/// of it, as it reads the `@else` right after an `@if`'s block.
+///
+/// A keyword followed by white space and something that isn't its construct is a typo, not plain
+/// text (rule 3 of Back to code with @). With a `{` further on its line, it lacks only the
+/// parentheses (`@if x {`), and is read as the keyword. Without one it's most likely a word of a
+/// sentence (`use @if when needed`): the text goes on after its error, and the fix, which quotes
+/// no word of the sentence as a condition, still says how to write either.
+pub(super) fn check_at_keyword(
+    src: Src<'_>,
+    offset: usize,
+) -> Option<(SyntaxKind, usize, Option<Diagnostic>)> {
+    let rest = &src.text[offset + 1..];
+    if let Some(after) = rest.strip_prefix("else") {
+        let meant = ends_at_keyword(after)
+            && (after.starts_with('{') || starts_something_after_blanks(after));
+        return meant.then_some((SyntaxKind::AT, 1, None));
+    }
+
+    let kw = AT_KEYWORDS.iter().find(|kw| rest.starts_with(kw.word))?;
+    let after = &rest[kw.word.len()..];
+    if !ends_at_keyword(after) {
+        return None;
+    }
+    let token_len = 1 + kw.word.len();
+    if after_blanks(after).starts_with('(') {
+        return Some((kw.kind, token_len, None));
+    }
+    starts_something_after_blanks(after).then(|| {
+        let header = bare_header(after);
+        let kind = if header.has_block {
+            kw.kind
+        } else {
+            SyntaxKind::MARKUP_TEXT
+        };
+        let own = match kw.word {
+            _ if !header.has_block => String::new(),
+            "catch" => catch_names(header.own),
+            "for" => for_header(header.own),
+            _ => own_or(header.own, ""),
+        };
+        let own = if own.is_empty() { kw.placeholder } else { &own };
+        let fix = kw.construct.replace("{}", own);
+        let written = || src.quote(offset, offset + token_len);
+        let args = [
+            src.quote(offset, offset + token_len + header.quoted_len),
+            Arg::Text(kw.called.into()),
+            Arg::Note(kw.needs, [].into()),
+            Arg::Text(fix.into()),
+            written(),
+            Arg::Text(format!("@@{}", kw.word).into()),
+        ];
+        let typo = src.error(Code::S025, offset, offset + token_len, args);
+        (kind, token_len, Some(typo))
+    })
+}
+
+/// The two names a fix writes for a `@catch`, from what's `written` where its parentheses go. One
+/// name is the failure's, and the context's is added. What holds anything but names, like a type,
+/// gives none.
+fn catch_names(written: &str) -> String {
+    let parts = written.split(',').map(str::trim);
+    let names: Vec<_> = parts.filter(|part| !part.is_empty()).collect();
+    if !names.iter().all(|name| is_name(name)) {
+        return String::new();
+    }
+    match names.as_slice() {
+        [] => String::new(),
+        [failure] => format!("{failure}, ctx"),
+        [failure, context, ..] => format!("{failure}, {context}"),
+    }
+}
+
+/// Whether `text` is one name and nothing else.
+pub(super) fn is_name(text: &str) -> bool {
+    text.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Whether the `@` at `offset`, at the start of a line in a tag, starts an `@` keyword of the
+/// markup the tag was meant to end above: the whole word, before white space, a `(` or a `{`.
+/// `@click` or `@match="x"` is an attribute as another language writes it.
+pub(crate) fn starts_at_keyword(text: &str, offset: usize) -> bool {
+    let Some(rest) = text[offset..].strip_prefix('@') else {
+        return false;
+    };
+    let words = AT_KEYWORDS.iter().map(|kw| kw.word).chain(["else"]);
+    words
+        .filter_map(|word| rest.strip_prefix(word))
+        .any(|after| {
+            after.is_empty()
+                || after.starts_with(['(', '{'])
+                || after_blanks(after).len() < after.len()
+        })
+}
+
+/// Whether an `@` keyword directly followed by `after` is the whole word. A name character, a
+/// `.` or a `-` there makes it part of a longer word, which is text: `@format`, `@elsewhere`,
+/// `bob@match.com`.
+pub(crate) fn ends_at_keyword(after: &str) -> bool {
+    !after.starts_with(|c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+}
+
+/// `after`, the text after a keyword, from where the spaces and line breaks that may stand between
+/// it and its construct end. A `\r` with no `\n` after it is neither.
+fn after_blanks(after: &str) -> &str {
+    let bytes = after.as_bytes();
+    let mut at = 0;
+    while matches!(bytes.get(at), Some(b' ' | b'\t' | b'\n')) || bytes[at..].starts_with(b"\r\n") {
+        at += 1;
+    }
+    &after[at..]
+}
+
+/// Whether `after` starts with white space, a line break included, then anything more.
+fn starts_something_after_blanks(after: &str) -> bool {
+    let more = after_blanks(after);
+    more.len() < after.len() && !more.is_empty()
+}
+
+/// What stands where a keyword's parentheses go.
+pub(crate) struct BareHeader<'a> {
+    /// How much of the text after the keyword the message quotes: its spaces, then up to the
+    /// first `{` on the line, or the text before a tag, an `@` or the line's end.
+    pub(crate) quoted_len: usize,
+    /// The person's own text, which the fix writes in parentheses: without the `)` of a pair
+    /// whose `(` is what's missing.
+    pub(crate) own: &'a str,
+    /// Whether a `{` ends it.
+    pub(crate) has_block: bool,
+}
+
+/// The header without parentheses in `after`, the text after its keyword: in `@if x {` the
+/// message quotes ` x {`, and the fix writes `@if (x) {`.
+pub(crate) fn bare_header(after: &str) -> BareHeader<'_> {
+    let header = after.trim_start_matches([' ', '\t']);
+    let spaces = after.len() - header.len();
+    // One pass, which stops at whichever comes first: a file can hold many of these. No
+    // condition holds an `@`, so another keyword ends it too.
+    let bytes = header.as_bytes();
+    let mut tag_at = None;
+    let end = (0..bytes.len())
+        .find(|&i| match bytes[i] {
+            b'{' | b'@' => true,
+            b'<' if bytes.get(i + 1) == Some(&b'/') => true,
+            b'<' => {
+                // `@if a <b {` compares, and `@if <b>x</b>` is a word before a tag: only a `{`
+                // further on tells.
+                tag_at = tag_at.or_else(|| starts_tag(header, i).then_some(i));
+                false
+            }
+            _ => line_break_at(bytes, i),
+        })
+        .unwrap_or(bytes.len());
+    let has_block = bytes.get(end) == Some(&b'{');
+    let end = if has_block {
+        end
+    } else {
+        tag_at.unwrap_or(end)
+    };
+    let own = header[..end].trim_end();
+    let quoted_len = if has_block {
+        spaces + end + 1
+    } else if own.is_empty() {
+        0
+    } else {
+        spaces + own.len()
+    };
+    BareHeader {
+        quoted_len,
+        own: without_extra_closes(own),
+        has_block,
+    }
+}
+
+/// `text` without the `)`s at its end that close no `(` of its own.
+fn without_extra_closes(text: &str) -> &str {
+    let extra = text.matches(')').count();
+    let mut extra = extra.saturating_sub(text.matches('(').count());
+    let mut kept = text;
+    while extra > 0
+        && let Some(before) = kept.strip_suffix(')')
+    {
+        kept = before.trim_end();
+        extra -= 1;
+    }
+    kept
+}
+
+/// The person's own text as a fix writes it, cut at [`MAX_QUOTED_CHARS`] characters with `…`, or
+/// `placeholder` when there's none.
+pub(crate) fn own_or(own: &str, placeholder: &str) -> String {
+    if own.is_empty() {
+        return placeholder.to_owned();
+    }
+    if own.chars().count() <= MAX_QUOTED_CHARS {
+        return own.to_owned();
+    }
+    let kept: String = own.chars().take(MAX_QUOTED_CHARS - 1).collect();
+    format!("{}…", kept.trim_end())
+}

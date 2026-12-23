@@ -1,0 +1,52 @@
+//! Property tests of the whole front end over random projects: one file of each kind at its
+//! path, read from text or from bytes that aren't UTF-8, projects of several files that import
+//! each other, and the spec's examples and the snapshots' sources, mutated
+//! (`laros_test_support::fuzz`). On every project, through every stage (parsing, validation,
+//! the item tree, each body's lowering and resolution, the file's diagnostics, placing them for
+//! `check` and `build`, and printing them to the terminal and `--json`):
+//!
+//! 1. Nothing panics.
+//! 2. Each file's tree holds its text byte for byte, and has no empty node but an empty
+//!    element's `CONTENT`.
+//! 3. Every anchor of every diagnostic, its own and those of its quotes, chain and edit, has a
+//!    range, inside its file and on character boundaries, whether it holds the range or the
+//!    source maps give it. Only a whole file or the project has none.
+//! 4. Every placed diagnostic, of `check` and of `build`, says the file, the lines and the
+//!    columns its anchor's range is at, counted here from the text alone, and the list is in
+//!    the order it prints in (`places`).
+//! 5. A file with a syntax error, found by the parser alone, has it in its own diagnostics, and
+//!    an error in what `check` and `build` print (`syntax_errors`).
+//! 6. The front end is deterministic: a second, fresh database, with the files set in reverse
+//!    order, gives the same answers (`answers`: the item trees, bodies, source maps, exports,
+//!    scopes, resolutions, kinds, documentation and CSS) and the same diagnostics, placed and
+//!    printed the same.
+//! 7. A comment line appended to a file with no syntax errors, as an edit to the same database,
+//!    changes no answer, no diagnostic's code, anchor or arguments, and no line of the report.
+//! 8. After an edit, a database that had answered every query before it gives exactly the
+//!    answers and the report a fresh database of the edited project gives (`edits`).
+//! 9. A comment line or a blank line added between a file's statements or declarations, where
+//!    it's neither documentation nor content, leaves every answer that holds no position as it
+//!    was, and every diagnostic before it's placed (`neutral_edits`).
+//! 10. Each project's check terminates, and none takes many times what others of its length do
+//!     (the runner's check). Time is linear in the text over each construct nested and repeated
+//!     (`growth`).
+//!
+//! Each case runs on a thread with a 1 MiB stack; a failure prints its seed, its case index
+//! and its files, minimized and whole, and the command that runs it alone (see
+//! `laros_test_support::fuzz::Fuzz`, which also says how to run for longer).
+
+mod answers;
+mod edits;
+mod generated;
+mod growth;
+mod known_failures;
+mod mutated;
+mod neutral_edits;
+mod pipeline;
+mod places;
+mod projects;
+mod properties;
+mod raw_bytes;
+mod syntax_errors;
+
+pub(crate) use properties::check_project;

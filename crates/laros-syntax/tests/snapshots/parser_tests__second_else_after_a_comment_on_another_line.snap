@@ -1,0 +1,75 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (68 bytes, trailing-lf) ===
+<div>
+  @if (a) { x }
+  else { y }
+  <!-- c -->
+  else { z }
+</div>
+=== OUTPUT ===
+SOURCE_FILE@0..68
+  ELEMENT@0..67
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..61
+      MARKUP_TEXT@5..8 "\n  "
+      MARKUP_IF@8..34
+        AT_IF@8..11 "@if"
+        WHITESPACE@11..12 " "
+        CONDITION@12..15
+          L_PAREN@12..13 "("
+          PATH_EXPR@13..14
+            NAME@13..14 "a"
+          R_PAREN@14..15 ")"
+        WHITESPACE@15..16 " "
+        BLOCK@16..21
+          L_BRACE@16..17 "{"
+          WHITESPACE@17..18 " "
+          EXPR_STMT@18..19
+            PATH_EXPR@18..19
+              NAME@18..19 "x"
+          WHITESPACE@19..20 " "
+          R_BRACE@20..21 "}"
+        NEWLINE@21..22 "\n"
+        WHITESPACE@22..24 "  "
+        ELSE_BRANCH@24..34
+          KW_ELSE@24..28 "else"
+          WHITESPACE@28..29 " "
+          BLOCK@29..34
+            L_BRACE@29..30 "{"
+            WHITESPACE@30..31 " "
+            EXPR_STMT@31..32
+              PATH_EXPR@31..32
+                NAME@31..32 "y"
+            WHITESPACE@32..33 " "
+            R_BRACE@33..34 "}"
+      NEWLINE@34..35 "\n"
+      WHITESPACE@35..37 "  "
+      COMMENT@37..47 "<!-- c -->"
+      NEWLINE@47..48 "\n"
+      WHITESPACE@48..50 "  "
+      ERROR@50..60
+        KW_ELSE@50..54 "else"
+        WHITESPACE@54..55 " "
+        BLOCK@55..60
+          L_BRACE@55..56 "{"
+          WHITESPACE@56..57 " "
+          EXPR_STMT@57..58
+            PATH_EXPR@57..58
+              NAME@57..58 "z"
+          WHITESPACE@58..59 " "
+          R_BRACE@59..60 "}"
+      MARKUP_TEXT@60..61 "\n"
+    END_TAG@61..67
+      LT_SLASH@61..63 "</"
+      TAG_NAME@63..66 "div"
+      GT@66..67 ">"
+  MARKUP_TEXT@67..68 "\n"
+=== DIAGNOSTICS ===
+S130@50..54 "else": this else follows the last else of its @if, so there's nothing for it to continue
+    fix: Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.

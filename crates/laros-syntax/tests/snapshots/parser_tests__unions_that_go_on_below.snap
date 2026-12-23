@@ -1,0 +1,112 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (128 bytes, trailing-lf) ===
+union A =
+  Small | Large
+union B = Small |
+  @status(402) Large(number n) |
+  List<string> |
+  page.Kind
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..128
+  UNION_DECL@0..25
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "A"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    NEWLINE@9..10 "\n"
+    WHITESPACE@10..12 "  "
+    UNION_MEMBER@12..17
+      NAME_DEF@12..17
+        NAME@12..17 "Small"
+    WHITESPACE@17..18 " "
+    PIPE@18..19 "|"
+    WHITESPACE@19..20 " "
+    UNION_MEMBER@20..25
+      NAME_DEF@20..25
+        NAME@20..25 "Large"
+  NEWLINE@25..26 "\n"
+  UNION_DECL@26..105
+    NAME@26..31 "union"
+    WHITESPACE@31..32 " "
+    NAME_DEF@32..33
+      NAME@32..33 "B"
+    WHITESPACE@33..34 " "
+    EQ@34..35 "="
+    WHITESPACE@35..36 " "
+    UNION_MEMBER@36..41
+      NAME_DEF@36..41
+        NAME@36..41 "Small"
+    WHITESPACE@41..42 " "
+    PIPE@42..43 "|"
+    NEWLINE@43..44 "\n"
+    WHITESPACE@44..46 "  "
+    UNION_MEMBER@46..74
+      ATTRIBUTE@46..58
+        AT@46..47 "@"
+        NAME_REF@47..53
+          NAME@47..53 "status"
+        ATTR_ARG_LIST@53..58
+          L_PAREN@53..54 "("
+          ARG@54..57
+            LITERAL_EXPR@54..57
+              NUMBER@54..57 "402"
+          R_PAREN@57..58 ")"
+      WHITESPACE@58..59 " "
+      NAME_DEF@59..64
+        NAME@59..64 "Large"
+      PARAM_LIST@64..74
+        L_PAREN@64..65 "("
+        PARAM@65..73
+          NAME_TYPE@65..71
+            KW_NUMBER@65..71 "number"
+          WHITESPACE@71..72 " "
+          NAME_DEF@72..73
+            NAME@72..73 "n"
+        R_PAREN@73..74 ")"
+    WHITESPACE@74..75 " "
+    PIPE@75..76 "|"
+    NEWLINE@76..77 "\n"
+    WHITESPACE@77..79 "  "
+    UNION_MEMBER@79..91
+      NAME_TYPE@79..91
+        NAME@79..83 "List"
+        TYPE_ARG_LIST@83..91
+          LT@83..84 "<"
+          NAME_TYPE@84..90
+            KW_STRING@84..90 "string"
+          GT@90..91 ">"
+    WHITESPACE@91..92 " "
+    PIPE@92..93 "|"
+    NEWLINE@93..94 "\n"
+    WHITESPACE@94..96 "  "
+    UNION_MEMBER@96..105
+      NAME_TYPE@96..105
+        NAME@96..100 "page"
+        DOT@100..101 "."
+        NAME@101..105 "Kind"
+  NEWLINE@105..106 "\n"
+  RECORD_DECL@106..127
+    NAME@106..112 "record"
+    WHITESPACE@112..113 " "
+    NAME_DEF@113..114
+      NAME@113..114 "R"
+    WHITESPACE@114..115 " "
+    L_BRACE@115..116 "{"
+    WHITESPACE@116..117 " "
+    FIELD_DECL@117..125
+      NAME_TYPE@117..123
+        KW_STRING@117..123 "string"
+      WHITESPACE@123..124 " "
+      NAME_DEF@124..125
+        NAME@124..125 "s"
+    WHITESPACE@125..126 " "
+    R_BRACE@126..127 "}"
+  NEWLINE@127..128 "\n"
+=== DIAGNOSTICS ===
+(none)

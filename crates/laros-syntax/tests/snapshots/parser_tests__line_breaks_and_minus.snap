@@ -1,5 +1,5 @@
 ---
-source: crates/laros-syntax/tests/parser_tests.rs
+source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (121 bytes, trailing-lf) ===
@@ -66,10 +66,11 @@ SOURCE_FILE@0..121
   IF_STMT@65..86
     KW_IF@65..67 "if"
     WHITESPACE@67..68 " "
-    L_PAREN@68..69 "("
-    PATH_EXPR@69..74
-      NAME@69..74 "ready"
-    R_PAREN@74..75 ")"
+    CONDITION@68..75
+      L_PAREN@68..69 "("
+      PATH_EXPR@69..74
+        NAME@69..74 "ready"
+      R_PAREN@74..75 ")"
     NEWLINE@75..76 "\n"
     BLOCK@76..86
       L_BRACE@76..77 "{"
@@ -105,4 +106,5 @@ SOURCE_FILE@0..121
         NAME@112..120 "discount"
   NEWLINE@120..121 "\n"
 === DIAGNOSTICS ===
-S017@110..111: this line starts with `-`, which could subtract from the line above or start a new value
+S017@110..111 "-": this line starts with `-`, which could subtract from the line above or start a new value
+    fix: Put the `-` at the end of the line above, or write `(-discount)`.

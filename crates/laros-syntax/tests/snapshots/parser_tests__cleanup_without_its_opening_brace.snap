@@ -1,0 +1,60 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+mount Chart c = Chart(e) cleanup c.destroy() }
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  MOUNT_DECL@0..24
+    NAME@0..5 "mount"
+    WHITESPACE@5..6 " "
+    NAME_TYPE@6..11
+      NAME@6..11 "Chart"
+    WHITESPACE@11..12 " "
+    NAME_DEF@12..13
+      NAME@12..13 "c"
+    WHITESPACE@13..14 " "
+    EQ@14..15 "="
+    WHITESPACE@15..16 " "
+    CALL_EXPR@16..24
+      PATH_EXPR@16..21
+        NAME@16..21 "Chart"
+      ARG_LIST@21..24
+        L_PAREN@21..22 "("
+        ARG@22..23
+          PATH_EXPR@22..23
+            NAME@22..23 "e"
+        R_PAREN@23..24 ")"
+  WHITESPACE@24..25 " "
+  ERROR@25..32
+    NAME@25..32 "cleanup"
+  WHITESPACE@32..33 " "
+  EXPR_STMT@33..44
+    CALL_EXPR@33..44
+      FIELD_EXPR@33..42
+        PATH_EXPR@33..34
+          NAME@33..34 "c"
+        DOT@34..35 "."
+        NAME@35..42 "destroy"
+      ARG_LIST@42..44
+        L_PAREN@42..43 "("
+        R_PAREN@43..44 ")"
+  WHITESPACE@44..45 " "
+  ERROR@45..46
+    R_BRACE@45..46 "}"
+  NEWLINE@46..47 "\n"
+  EXPR_STMT@47..50
+    CALL_EXPR@47..50
+      PATH_EXPR@47..48
+        NAME@47..48 "b"
+      ARG_LIST@48..50
+        L_PAREN@48..49 "("
+        R_PAREN@49..50 ")"
+  NEWLINE@50..51 "\n"
+=== DIAGNOSTICS ===
+S067@25..32 "cleanup": `cleanup` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+    fix: Put `cleanup` on a line of its own, or write `;` before it.
+S022@45..46 "}": this `}` closes nothing: no `{` is open here
+    fix: Remove it, or add the `{` it was meant to close.

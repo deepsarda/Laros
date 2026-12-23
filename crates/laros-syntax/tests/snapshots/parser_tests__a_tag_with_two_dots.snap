@@ -1,0 +1,25 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+<Ui.Card.Header>x</Ui.Card.Header>
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  ELEMENT@0..34
+    START_TAG@0..16
+      LT@0..1 "<"
+      ERROR@1..15
+        TAG_NAME@1..15 "Ui.Card.Header"
+      GT@15..16 ">"
+    CONTENT@16..17
+      MARKUP_TEXT@16..17 "x"
+    END_TAG@17..34
+      LT_SLASH@17..19 "</"
+      ERROR@19..33
+        TAG_NAME@19..33 "Ui.Card.Header"
+      GT@33..34 ">"
+  MARKUP_TEXT@34..35 "\n"
+=== DIAGNOSTICS ===
+S121@1..15 "Ui.Card.Header": `Ui.Card.Header` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
+    fix: Write one name, like <UiCardHeader>.

@@ -1,0 +1,89 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (94 bytes, trailing-lf) ===
+function number f(number n) {
+  number y = match (n) {
+    0 => 1
+  number z = 2
+  return y
+}
+=== OUTPUT ===
+SOURCE_FILE@0..94
+  FUNCTION_DECL@0..93
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_NUMBER@9..15 "number"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "f"
+    PARAM_LIST@17..27
+      L_PAREN@17..18 "("
+      PARAM@18..26
+        NAME_TYPE@18..24
+          KW_NUMBER@18..24 "number"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..26
+          NAME@25..26 "n"
+      R_PAREN@26..27 ")"
+    WHITESPACE@27..28 " "
+    BLOCK@28..93
+      L_BRACE@28..29 "{"
+      NEWLINE@29..30 "\n"
+      WHITESPACE@30..32 "  "
+      VALUE_DECL@32..65
+        NAME_TYPE@32..38
+          KW_NUMBER@32..38 "number"
+        WHITESPACE@38..39 " "
+        NAME_DEF@39..40
+          NAME@39..40 "y"
+        WHITESPACE@40..41 " "
+        EQ@41..42 "="
+        WHITESPACE@42..43 " "
+        MATCH_EXPR@43..65
+          KW_MATCH@43..48 "match"
+          WHITESPACE@48..49 " "
+          L_PAREN@49..50 "("
+          PATH_EXPR@50..51
+            NAME@50..51 "n"
+          R_PAREN@51..52 ")"
+          WHITESPACE@52..53 " "
+          L_BRACE@53..54 "{"
+          NEWLINE@54..55 "\n"
+          WHITESPACE@55..59 "    "
+          MATCH_ARM@59..65
+            LITERAL_PAT@59..60
+              NUMBER@59..60 "0"
+            WHITESPACE@60..61 " "
+            FAT_ARROW@61..63 "=>"
+            WHITESPACE@63..64 " "
+            LITERAL_EXPR@64..65
+              NUMBER@64..65 "1"
+      NEWLINE@65..66 "\n"
+      WHITESPACE@66..68 "  "
+      VALUE_DECL@68..80
+        NAME_TYPE@68..74
+          KW_NUMBER@68..74 "number"
+        WHITESPACE@74..75 " "
+        NAME_DEF@75..76
+          NAME@75..76 "z"
+        WHITESPACE@76..77 " "
+        EQ@77..78 "="
+        WHITESPACE@78..79 " "
+        LITERAL_EXPR@79..80
+          NUMBER@79..80 "2"
+      NEWLINE@80..81 "\n"
+      WHITESPACE@81..83 "  "
+      RETURN_STMT@83..91
+        KW_RETURN@83..89 "return"
+        WHITESPACE@89..90 " "
+        PATH_EXPR@90..91
+          NAME@90..91 "y"
+      NEWLINE@91..92 "\n"
+      R_BRACE@92..93 "}"
+  NEWLINE@93..94 "\n"
+=== DIAGNOSTICS ===
+S021@53..54 "{": this `{` is never closed
+    fix: Close it with `}`.

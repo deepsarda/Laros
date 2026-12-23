@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (27 bytes, trailing-lf) ===
+<Card size=f(a, b) open />
+=== OUTPUT ===
+SOURCE_FILE@0..27
+  ELEMENT@0..26
+    START_TAG@0..26
+      LT@0..1 "<"
+      TAG_NAME@1..5 "Card"
+      WHITESPACE@5..6 " "
+      TAG_ATTRIBUTE@6..18
+        ATTR_NAME@6..10 "size"
+        EQ@10..11 "="
+        ERROR@11..18
+          ATTR_TEXT@11..18 "f(a, b)"
+      WHITESPACE@18..19 " "
+      TAG_ATTRIBUTE@19..23
+        ATTR_NAME@19..23 "open"
+      WHITESPACE@23..24 " "
+      SLASH_GT@24..26 "/>"
+  MARKUP_TEXT@26..27 "\n"
+=== DIAGNOSTICS ===
+S120@11..18 "f(a, b)": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `size=@{…}`.

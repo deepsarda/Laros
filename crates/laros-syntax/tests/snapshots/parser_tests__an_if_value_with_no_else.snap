@@ -1,0 +1,39 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (19 bytes, trailing-lf) ===
+x = if (a) 1
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..19
+  ASSIGN_STMT@0..12
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..12
+      KW_IF@4..6 "if"
+      WHITESPACE@6..7 " "
+      CONDITION@7..10
+        L_PAREN@7..8 "("
+        PATH_EXPR@8..9
+          NAME@8..9 "a"
+        R_PAREN@9..10 ")"
+      WHITESPACE@10..11 " "
+      LITERAL_EXPR@11..12
+        NUMBER@11..12 "1"
+  NEWLINE@12..13 "\n"
+  ASSIGN_STMT@13..18
+    PATH_EXPR@13..14
+      NAME@13..14 "y"
+    WHITESPACE@14..15 " "
+    EQ@15..16 "="
+    WHITESPACE@16..17 " "
+    LITERAL_EXPR@17..18
+      NUMBER@17..18 "2"
+  NEWLINE@18..19 "\n"
+=== DIAGNOSTICS ===
+S094@11..12 "1": this `if` is a value, so it needs an `else`
+    fix: Add the `else`, like: else "".

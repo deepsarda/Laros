@@ -1,0 +1,46 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (36 bytes, trailing-lf) ===
+<div>@if (a) {}else {}else {}</div>
+=== OUTPUT ===
+SOURCE_FILE@0..36
+  ELEMENT@0..35
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..29
+      MARKUP_IF@5..22
+        AT_IF@5..8 "@if"
+        WHITESPACE@8..9 " "
+        CONDITION@9..12
+          L_PAREN@9..10 "("
+          PATH_EXPR@10..11
+            NAME@10..11 "a"
+          R_PAREN@11..12 ")"
+        WHITESPACE@12..13 " "
+        BLOCK@13..15
+          L_BRACE@13..14 "{"
+          R_BRACE@14..15 "}"
+        ELSE_BRANCH@15..22
+          KW_ELSE@15..19 "else"
+          WHITESPACE@19..20 " "
+          BLOCK@20..22
+            L_BRACE@20..21 "{"
+            R_BRACE@21..22 "}"
+      ERROR@22..29
+        KW_ELSE@22..26 "else"
+        WHITESPACE@26..27 " "
+        BLOCK@27..29
+          L_BRACE@27..28 "{"
+          R_BRACE@28..29 "}"
+    END_TAG@29..35
+      LT_SLASH@29..31 "</"
+      TAG_NAME@31..34 "div"
+      GT@34..35 ">"
+  MARKUP_TEXT@35..36 "\n"
+=== DIAGNOSTICS ===
+S130@22..26 "else": this else follows the last else of its @if, so there's nothing for it to continue
+    fix: Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.

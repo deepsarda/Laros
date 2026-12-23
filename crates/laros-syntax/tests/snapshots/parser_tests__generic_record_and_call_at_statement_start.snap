@@ -1,0 +1,153 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (159 bytes, trailing-lf) ===
+function Box<number> makeBox() {
+  Box<number> { value: 1 }
+}
+function void f() {
+  Some<number>(1)
+}
+component C() {
+  <p>@{ Box<number> { value: 1 } }</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..159
+  FUNCTION_DECL@0..61
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..20
+      NAME@9..12 "Box"
+      TYPE_ARG_LIST@12..20
+        LT@12..13 "<"
+        NAME_TYPE@13..19
+          KW_NUMBER@13..19 "number"
+        GT@19..20 ">"
+    WHITESPACE@20..21 " "
+    NAME_DEF@21..28
+      NAME@21..28 "makeBox"
+    PARAM_LIST@28..30
+      L_PAREN@28..29 "("
+      R_PAREN@29..30 ")"
+    WHITESPACE@30..31 " "
+    BLOCK@31..61
+      L_BRACE@31..32 "{"
+      NEWLINE@32..33 "\n"
+      WHITESPACE@33..35 "  "
+      EXPR_STMT@35..59
+        RECORD_EXPR@35..59
+          NAME_TYPE@35..46
+            NAME@35..38 "Box"
+            TYPE_ARG_LIST@38..46
+              LT@38..39 "<"
+              NAME_TYPE@39..45
+                KW_NUMBER@39..45 "number"
+              GT@45..46 ">"
+          WHITESPACE@46..47 " "
+          L_BRACE@47..48 "{"
+          WHITESPACE@48..49 " "
+          RECORD_FIELD@49..57
+            NAME_REF@49..54
+              NAME@49..54 "value"
+            COLON@54..55 ":"
+            WHITESPACE@55..56 " "
+            LITERAL_EXPR@56..57
+              NUMBER@56..57 "1"
+          WHITESPACE@57..58 " "
+          R_BRACE@58..59 "}"
+      NEWLINE@59..60 "\n"
+      R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+  FUNCTION_DECL@62..101
+    KW_FUNCTION@62..70 "function"
+    WHITESPACE@70..71 " "
+    NAME_TYPE@71..75
+      KW_VOID@71..75 "void"
+    WHITESPACE@75..76 " "
+    NAME_DEF@76..77
+      NAME@76..77 "f"
+    PARAM_LIST@77..79
+      L_PAREN@77..78 "("
+      R_PAREN@78..79 ")"
+    WHITESPACE@79..80 " "
+    BLOCK@80..101
+      L_BRACE@80..81 "{"
+      NEWLINE@81..82 "\n"
+      WHITESPACE@82..84 "  "
+      EXPR_STMT@84..99
+        CALL_EXPR@84..99
+          PATH_EXPR@84..88
+            NAME@84..88 "Some"
+          TYPE_ARG_LIST@88..96
+            LT@88..89 "<"
+            NAME_TYPE@89..95
+              KW_NUMBER@89..95 "number"
+            GT@95..96 ">"
+          ARG_LIST@96..99
+            L_PAREN@96..97 "("
+            ARG@97..98
+              LITERAL_EXPR@97..98
+                NUMBER@97..98 "1"
+            R_PAREN@98..99 ")"
+      NEWLINE@99..100 "\n"
+      R_BRACE@100..101 "}"
+  NEWLINE@101..102 "\n"
+  COMPONENT_DECL@102..158
+    NAME@102..111 "component"
+    WHITESPACE@111..112 " "
+    NAME_DEF@112..113
+      NAME@112..113 "C"
+    PARAM_LIST@113..115
+      L_PAREN@113..114 "("
+      R_PAREN@114..115 ")"
+    WHITESPACE@115..116 " "
+    BLOCK@116..158
+      L_BRACE@116..117 "{"
+      NEWLINE@117..118 "\n"
+      WHITESPACE@118..120 "  "
+      EXPR_STMT@120..156
+        ELEMENT@120..156
+          START_TAG@120..123
+            LT@120..121 "<"
+            TAG_NAME@121..122 "p"
+            GT@122..123 ">"
+          CONTENT@123..152
+            INSERTION_EXPR@123..152
+              AT_BRACE@123..125 "@{"
+              WHITESPACE@125..126 " "
+              EXPR_STMT@126..150
+                RECORD_EXPR@126..150
+                  NAME_TYPE@126..137
+                    NAME@126..129 "Box"
+                    TYPE_ARG_LIST@129..137
+                      LT@129..130 "<"
+                      NAME_TYPE@130..136
+                        KW_NUMBER@130..136 "number"
+                      GT@136..137 ">"
+                  WHITESPACE@137..138 " "
+                  L_BRACE@138..139 "{"
+                  WHITESPACE@139..140 " "
+                  RECORD_FIELD@140..148
+                    NAME_REF@140..145
+                      NAME@140..145 "value"
+                    COLON@145..146 ":"
+                    WHITESPACE@146..147 " "
+                    LITERAL_EXPR@147..148
+                      NUMBER@147..148 "1"
+                  WHITESPACE@148..149 " "
+                  R_BRACE@149..150 "}"
+              WHITESPACE@150..151 " "
+              R_BRACE@151..152 "}"
+          END_TAG@152..156
+            LT_SLASH@152..154 "</"
+            TAG_NAME@154..155 "p"
+            GT@155..156 ">"
+      NEWLINE@156..157 "\n"
+      R_BRACE@157..158 "}"
+  NEWLINE@158..159 "\n"
+=== DIAGNOSTICS ===
+S113@38..46 "<number>": a record is built by its name alone, so `<number>` can't stand between `Box` and its fields
+    fix: Declare the value with its type instead, like `Box<number> value = Box { … }`.
+S113@129..137 "<number>": a record is built by its name alone, so `<number>` can't stand between `Box` and its fields
+    fix: Declare the value with its type instead, like `Box<number> value = Box { … }`.

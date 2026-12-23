@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (44 bytes, trailing-lf) ===
+function void f() {
+  number a = 1
+  </p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..44
+  FUNCTION_DECL@0..43
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..43
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      VALUE_DECL@22..34
+        NAME_TYPE@22..28
+          KW_NUMBER@22..28 "number"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..30
+          NAME@29..30 "a"
+        WHITESPACE@30..31 " "
+        EQ@31..32 "="
+        WHITESPACE@32..33 " "
+        LITERAL_EXPR@33..34
+          NUMBER@33..34 "1"
+      NEWLINE@34..35 "\n"
+      WHITESPACE@35..37 "  "
+      ERROR@37..41
+        LT_SLASH@37..39 "</"
+        TAG_NAME@39..40 "p"
+        GT@40..41 ">"
+      NEWLINE@41..42 "\n"
+      R_BRACE@42..43 "}"
+  NEWLINE@43..44 "\n"
+=== DIAGNOSTICS ===
+S061@37..41 "</p>": </p> closes nothing: no <p> is open here
+    fix: Remove it, or add the <p> it was meant to close.

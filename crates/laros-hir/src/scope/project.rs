@@ -1,19 +1,21 @@
-//! Project-generated standard modules (`db`, `content`, `env`) (`docs/design.md:28704`).
+//! Project-generated standard modules (`db`, `content`, `env`) (Compiler → 10. The front end → Name resolution → Imports, item 3).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use laros_base::{FilePath, Name};
 
-use crate::file_kind::{FileKind, classify_file_kind};
-use crate::item_tree::{ItemKind, ItemTree};
+use crate::file_kind::{FileKind, classify_file_kind, database_name};
+use crate::item_tree::{ItemKey, ItemKind, ItemTree};
 
 /// Information about one `db/<stem>.lr` module for `db.<stem>.<fn>`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct DbModuleInfo {
+    /// The name `db.<name>` reaches the file by, spelled as the file's name is.
     pub stem: Name,
     pub file: FilePath,
-    /// Function names declared in this database file.
-    pub functions: BTreeSet<Name>,
+    /// The functions this database file declares, by name: each the first of its name, with
+    /// the key its item tree gave it.
+    pub functions: BTreeMap<Name, ItemKey>,
 }
 
 /// Information about one `env` variable declared in `app.config.lr`.
@@ -21,128 +23,179 @@ pub struct DbModuleInfo {
 pub struct EnvVarInfo {
     pub name: Name,
     pub is_public: bool,
-    pub has_default: bool,
 }
 
-/// Project-generated standard modules (`db`, `content`, `env`), built from the file list
-/// and relevant item trees (`docs/design.md:28704`).
+/// Project-generated standard modules (`db`, `content`, `env`): the files that hold them, which
+/// [`ProjectModules::is_database_file`], [`ProjectModules::is_content_file`] and
+/// [`ProjectModules::is_config_file`] pick out of a project, read for the names they declare
+/// (Compiler → 10. The front end → Name resolution → Imports, item 3).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct ProjectModules {
     pub db_files: BTreeMap<Name, DbModuleInfo>,
-    pub collections: BTreeMap<Name, FilePath>,
+    /// The collections of the project's content files, by name, each with the key its item tree
+    /// gave it. A collection's name is unique in the app (API reference → 13.3): of two that
+    /// share one, the first by path has it.
+    pub collections: BTreeMap<Name, ItemKey>,
     pub env_vars: BTreeMap<Name, EnvVarInfo>,
 }
 
 impl ProjectModules {
-    /// Builds [`ProjectModules`] from all project file paths and an `item_tree` lookup callback.
+    /// The folder whose files `db.<name>` reaches.
+    pub const DATABASE_FOLDER: &'static str = "db";
+
+    /// The project's config file, whose `env` block `env.<name>` reaches.
+    pub const CONFIG_FILE: &'static str = "app.config.lr";
+
+    /// Whether `path` is a database file `db.<name>` reaches: one directly in `db/`. One in a
+    /// folder inside it is misplaced (`F016`), and no name reaches it.
+    #[must_use]
+    pub fn is_database_file(path: &FilePath) -> bool {
+        path.parent() == Some(Self::DATABASE_FOLDER)
+            && classify_file_kind(path).kind == FileKind::Database
+    }
+
+    /// Whether `path` is a content file, which declares collections. It may stand in any folder.
+    #[must_use]
+    pub fn is_content_file(path: &FilePath) -> bool {
+        classify_file_kind(path).kind == FileKind::Content
+    }
+
+    /// Whether `path` is the project's config file: [`Self::CONFIG_FILE`], or, until it's
+    /// renamed, that name in another letter case. One in a folder is misplaced (`F015`), and
+    /// declares nothing.
+    #[must_use]
+    pub fn is_config_file(path: &FilePath) -> bool {
+        path.parent().is_none() && classify_file_kind(path).kind == FileKind::Config
+    }
+
+    /// The `env` entries the config file `config` declares, each the first of its name, in the
+    /// names' order: moving one, or a slip that left one without its name, changes nothing here.
+    #[must_use]
+    pub fn env_names(config: &ItemTree) -> Vec<EnvVarInfo> {
+        let mut by_name: BTreeMap<&Name, EnvVarInfo> = BTreeMap::new();
+        let entries = config
+            .items
+            .iter()
+            .flat_map(|item| item.signature.env_entries())
+            .filter(|entry| !entry.name.is_missing());
+        for entry in entries {
+            by_name.entry(&entry.name).or_insert_with(|| EnvVarInfo {
+                name: entry.name.clone(),
+                is_public: entry.is_public,
+            });
+        }
+        by_name.into_values().collect()
+    }
+
+    /// The project's modules, from its database and content files, sorted by path, each with its
+    /// items, and the config file's [`Self::env_names`]. A file of another kind adds nothing.
+    pub fn new<'a>(
+        files: impl IntoIterator<Item = (&'a FilePath, &'a ItemTree)>,
+        env_names: &[EnvVarInfo],
+    ) -> Self {
+        let mut out = Self {
+            env_vars: env_names
+                .iter()
+                .map(|env| (env.name.clone(), env.clone()))
+                .collect(),
+            ..Self::default()
+        };
+        for (path, tree) in files {
+            if Self::is_database_file(path) {
+                out.add_database_file(path, tree);
+            } else if Self::is_content_file(path) {
+                for (name, collection) in first_of_each_name(tree, ItemKind::Collection) {
+                    out.collections.entry(name).or_insert(collection);
+                }
+            }
+        }
+        out
+    }
+
+    /// The project's modules from every file of the project, sorted by path, and each one's
+    /// items: what the query database works out by reading only the files that matter.
     pub fn build<'a>(
         file_list: &[FilePath],
         mut item_tree_of: impl FnMut(&FilePath) -> Option<&'a ItemTree>,
     ) -> Self {
-        let mut out = Self::default();
-
-        for path in file_list {
-            let kind = classify_file_kind(path).kind;
-            match kind {
-                FileKind::Database => {
-                    // Only files directly inside root `db/` belong to `db.<stem>` (ignore misplaced `db/sub/x.lr`).
-                    if path.parent() == Some("db")
-                        && let Some(stem) = path
-                            .file_name()
-                            .strip_suffix(".lr")
-                            .filter(|s| !s.is_empty())
-                    {
-                        let mut functions = BTreeSet::new();
-                        if let Some(tree) = item_tree_of(path) {
-                            for item in &tree.items {
-                                if item.kind == ItemKind::Function && item.key.nth == 0 {
-                                    functions.insert(item.name.clone());
-                                }
-                            }
-                        }
-                        out.db_files.insert(
-                            Name::new(stem),
-                            DbModuleInfo {
-                                stem: Name::new(stem),
-                                file: path.clone(),
-                                functions,
-                            },
-                        );
-                    }
-                }
-                FileKind::Content => {
-                    if let Some(tree) = item_tree_of(path) {
-                        for item in &tree.items {
-                            if item.kind == ItemKind::Collection && item.key.nth == 0 {
-                                out.collections.insert(item.name.clone(), path.clone());
-                            }
-                        }
-                    }
-                }
-                FileKind::Config => {
-                    // Only root `app.config.lr` contributes `env` vars (ignore misplaced `sub/app.config.lr`).
-                    if path.parent().is_none()
-                        && let Some(tree) = item_tree_of(path)
-                    {
-                        for item in &tree.items {
-                            if item.kind == ItemKind::Config {
-                                for env in &item.signature.env_decls {
-                                    out.env_vars.insert(
-                                        env.name.clone(),
-                                        EnvVarInfo {
-                                            name: env.name.clone(),
-                                            is_public: env.is_public,
-                                            has_default: env.has_default,
-                                        },
-                                    );
-                                }
-                            }
-                        }
-                    }
-                }
-                FileKind::Page
-                | FileKind::Layout
-                | FileKind::NotFound
-                | FileKind::Forbidden
-                | FileKind::RouteServer
-                | FileKind::Server
-                | FileKind::Client
-                | FileKind::Worker
-                | FileKind::Component
-                | FileKind::Store
-                | FileKind::Test
-                | FileKind::Tokens
-                | FileKind::Ordinary
-                | FileKind::Ignored => {}
-            }
-        }
-
-        out
+        let config = file_list
+            .iter()
+            .find(|path| path.as_str() == Self::CONFIG_FILE)
+            .or_else(|| file_list.iter().find(|path| Self::is_config_file(path)));
+        let env_names = config
+            .and_then(&mut item_tree_of)
+            .map(Self::env_names)
+            .unwrap_or_default();
+        let files: Vec<(&FilePath, &ItemTree)> = file_list
+            .iter()
+            .filter(|path| Self::is_database_file(path) || Self::is_content_file(path))
+            .filter_map(|path| Some((path, item_tree_of(path)?)))
+            .collect();
+        Self::new(files, &env_names)
     }
 
-    /// Looks up `db.<name>` with exact case first, falling back to case-insensitive match.
+    /// Adds the functions `db.<name>` reaches in the database file at `path`. Of two files whose
+    /// names differ only in the letter case of `.lr`, the later in path order, the one spelled
+    /// `.lr`, has the name.
+    fn add_database_file(&mut self, path: &FilePath, tree: &ItemTree) {
+        let Some(stem) = database_name(path).map(Name::new) else {
+            return;
+        };
+        self.db_files.insert(
+            stem.clone(),
+            DbModuleInfo {
+                stem,
+                file: path.clone(),
+                functions: first_of_each_name(tree, ItemKind::Function).collect(),
+            },
+        );
+    }
+
+    /// The database file `db.<name>` names: the one spelled exactly so, or else the one file
+    /// whose name is `name` in another letter case. That one is an error where the name is
+    /// written, which is the code's to fix, so the lookup hands back the file that was meant
+    /// (Compiler → 10. The front end → Name resolution → Imports, the table of where a name is
+    /// compared). Two files that differ from `name` only in letter case name neither.
     #[must_use]
     pub fn lookup_db_file(&self, name: &str) -> DbLookup<'_> {
         if let Some(info) = self.db_files.get(name) {
             return DbLookup::Exact(info);
         }
-        let matches: Vec<&DbModuleInfo> = self
+        // Compared as the files' own paths are, so every place that compares a name with a
+        // file's agrees on what another letter case is.
+        let Ok(written) = FilePath::new(&format!("{}/{name}.lr", Self::DATABASE_FOLDER)) else {
+            return DbLookup::Missing;
+        };
+        let mut in_other_case = self
             .db_files
             .values()
-            .filter(|info| info.stem.as_str().eq_ignore_ascii_case(name))
-            .collect();
-        if matches.len() == 1 {
-            DbLookup::WrongCase(matches[0])
-        } else {
-            DbLookup::Missing
+            .filter(|info| info.file.eq_ignore_case(&written));
+        match (in_other_case.next(), in_other_case.next()) {
+            (Some(only), None) => DbLookup::WrongCase(only),
+            _ => DbLookup::Missing,
         }
     }
+}
+
+/// The declarations of `kind` at the top of `tree`, each the first of its name.
+fn first_of_each_name(
+    tree: &ItemTree,
+    kind: ItemKind,
+) -> impl Iterator<Item = (Name, ItemKey)> + '_ {
+    tree.items
+        .iter()
+        .filter(move |item| item.kind() == kind && item.key.nth == 0 && !item.name.is_missing())
+        .map(|item| (item.name.clone(), item.key.clone()))
 }
 
 /// Result of looking up a database file name under `db.<name>`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DbLookup<'a> {
+    /// `db/<name>.lr`, in exact letter case.
     Exact(&'a DbModuleInfo),
+    /// The one file whose name is the written one in another letter case. Its `stem` is the real
+    /// spelling: an error at the written name, whose fix writes the stem there.
     WrongCase(&'a DbModuleInfo),
+    /// No file, or several that differ from the name only in letter case.
     Missing,
 }

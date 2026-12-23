@@ -1,0 +1,185 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (217 bytes, trailing-lf) ===
+interface N {
+  function void a() { save() }
+  @pure
+  function void b()
+  function void c<T>(T x)
+  function void d() requires Viewer
+  function void e() where T is N
+  function string ok(Self other, number n = 1)
+}
+=== OUTPUT ===
+SOURCE_FILE@0..217
+  INTERFACE_DECL@0..216
+    NAME@0..9 "interface"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "N"
+    WHITESPACE@11..12 " "
+    L_BRACE@12..13 "{"
+    NEWLINE@13..14 "\n"
+    WHITESPACE@14..16 "  "
+    FUNCTION_DECL@16..44
+      KW_FUNCTION@16..24 "function"
+      WHITESPACE@24..25 " "
+      NAME_TYPE@25..29
+        KW_VOID@25..29 "void"
+      WHITESPACE@29..30 " "
+      NAME_DEF@30..31
+        NAME@30..31 "a"
+      PARAM_LIST@31..33
+        L_PAREN@31..32 "("
+        R_PAREN@32..33 ")"
+      WHITESPACE@33..34 " "
+      ERROR@34..44
+        BLOCK@34..44
+          L_BRACE@34..35 "{"
+          WHITESPACE@35..36 " "
+          EXPR_STMT@36..42
+            CALL_EXPR@36..42
+              PATH_EXPR@36..40
+                NAME@36..40 "save"
+              ARG_LIST@40..42
+                L_PAREN@40..41 "("
+                R_PAREN@41..42 ")"
+          WHITESPACE@42..43 " "
+          R_BRACE@43..44 "}"
+    NEWLINE@44..45 "\n"
+    WHITESPACE@45..47 "  "
+    FUNCTION_DECL@47..72
+      ATTRIBUTE@47..52
+        AT@47..48 "@"
+        NAME_REF@48..52
+          NAME@48..52 "pure"
+      NEWLINE@52..53 "\n"
+      WHITESPACE@53..55 "  "
+      KW_FUNCTION@55..63 "function"
+      WHITESPACE@63..64 " "
+      NAME_TYPE@64..68
+        KW_VOID@64..68 "void"
+      WHITESPACE@68..69 " "
+      NAME_DEF@69..70
+        NAME@69..70 "b"
+      PARAM_LIST@70..72
+        L_PAREN@70..71 "("
+        R_PAREN@71..72 ")"
+    NEWLINE@72..73 "\n"
+    WHITESPACE@73..75 "  "
+    FUNCTION_DECL@75..98
+      KW_FUNCTION@75..83 "function"
+      WHITESPACE@83..84 " "
+      NAME_TYPE@84..88
+        KW_VOID@84..88 "void"
+      WHITESPACE@88..89 " "
+      NAME_DEF@89..90
+        NAME@89..90 "c"
+      TYPE_PARAM_LIST@90..93
+        LT@90..91 "<"
+        TYPE_PARAM@91..92
+          NAME_DEF@91..92
+            NAME@91..92 "T"
+        GT@92..93 ">"
+      PARAM_LIST@93..98
+        L_PAREN@93..94 "("
+        PARAM@94..97
+          NAME_TYPE@94..95
+            NAME@94..95 "T"
+          WHITESPACE@95..96 " "
+          NAME_DEF@96..97
+            NAME@96..97 "x"
+        R_PAREN@97..98 ")"
+    NEWLINE@98..99 "\n"
+    WHITESPACE@99..101 "  "
+    FUNCTION_DECL@101..134
+      KW_FUNCTION@101..109 "function"
+      WHITESPACE@109..110 " "
+      NAME_TYPE@110..114
+        KW_VOID@110..114 "void"
+      WHITESPACE@114..115 " "
+      NAME_DEF@115..116
+        NAME@115..116 "d"
+      PARAM_LIST@116..118
+        L_PAREN@116..117 "("
+        R_PAREN@117..118 ")"
+      WHITESPACE@118..119 " "
+      ERROR@119..134
+        CLAUSE@119..134
+          NAME@119..127 "requires"
+          WHITESPACE@127..128 " "
+          NAME_TYPE@128..134
+            NAME@128..134 "Viewer"
+    NEWLINE@134..135 "\n"
+    WHITESPACE@135..137 "  "
+    FUNCTION_DECL@137..167
+      KW_FUNCTION@137..145 "function"
+      WHITESPACE@145..146 " "
+      NAME_TYPE@146..150
+        KW_VOID@146..150 "void"
+      WHITESPACE@150..151 " "
+      NAME_DEF@151..152
+        NAME@151..152 "e"
+      PARAM_LIST@152..154
+        L_PAREN@152..153 "("
+        R_PAREN@153..154 ")"
+      WHITESPACE@154..155 " "
+      ERROR@155..167
+        CLAUSE@155..167
+          NAME@155..160 "where"
+          WHITESPACE@160..161 " "
+          NAME_REF@161..162
+            NAME@161..162 "T"
+          WHITESPACE@162..163 " "
+          KW_IS@163..165 "is"
+          WHITESPACE@165..166 " "
+          NAME_TYPE@166..167
+            NAME@166..167 "N"
+    NEWLINE@167..168 "\n"
+    WHITESPACE@168..170 "  "
+    FUNCTION_DECL@170..214
+      KW_FUNCTION@170..178 "function"
+      WHITESPACE@178..179 " "
+      NAME_TYPE@179..185
+        KW_STRING@179..185 "string"
+      WHITESPACE@185..186 " "
+      NAME_DEF@186..188
+        NAME@186..188 "ok"
+      PARAM_LIST@188..214
+        L_PAREN@188..189 "("
+        PARAM@189..199
+          NAME_TYPE@189..193
+            KW_SELF_TYPE@189..193 "Self"
+          WHITESPACE@193..194 " "
+          NAME_DEF@194..199
+            NAME@194..199 "other"
+        COMMA@199..200 ","
+        WHITESPACE@200..201 " "
+        PARAM@201..213
+          NAME_TYPE@201..207
+            KW_NUMBER@201..207 "number"
+          WHITESPACE@207..208 " "
+          NAME_DEF@208..209
+            NAME@208..209 "n"
+          WHITESPACE@209..210 " "
+          EQ@210..211 "="
+          WHITESPACE@211..212 " "
+          LITERAL_EXPR@212..213
+            NUMBER@212..213 "1"
+        R_PAREN@213..214 ")"
+    NEWLINE@214..215 "\n"
+    R_BRACE@215..216 "}"
+  NEWLINE@216..217 "\n"
+=== DIAGNOSTICS ===
+S101@34..35 "{": a function in an interface is a signature, so it can't have a body
+    fix: Write only `function`, its return type, its name and its parameters.
+S101@47..52 "@pure": a function in an interface is a signature, so it can't have an attribute
+    fix: Write only `function`, its return type, its name and its parameters.
+S101@90..93 "<T>": a function in an interface is a signature, so it can't have type parameters
+    fix: Write only `function`, its return type, its name and its parameters.
+S101@119..134 "requires Viewer": a function in an interface is a signature, so it can't have a clause
+    fix: Write only `function`, its return type, its name and its parameters.
+S101@155..167 "where T is N": a function in an interface is a signature, so it can't have a clause
+    fix: Write only `function`, its return type, its name and its parameters.

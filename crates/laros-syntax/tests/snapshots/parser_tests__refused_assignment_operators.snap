@@ -1,0 +1,39 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, trailing-lf) ===
+z ??= f(1)
+z >>>= 2
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  ASSIGN_STMT@0..10
+    PATH_EXPR@0..1
+      NAME@0..1 "z"
+    WHITESPACE@1..2 " "
+    REFUSED_ASSIGN@2..5 "??="
+    WHITESPACE@5..6 " "
+    CALL_EXPR@6..10
+      PATH_EXPR@6..7
+        NAME@6..7 "f"
+      ARG_LIST@7..10
+        L_PAREN@7..8 "("
+        ARG@8..9
+          LITERAL_EXPR@8..9
+            NUMBER@8..9 "1"
+        R_PAREN@9..10 ")"
+  NEWLINE@10..11 "\n"
+  ASSIGN_STMT@11..19
+    PATH_EXPR@11..12
+      NAME@11..12 "z"
+    WHITESPACE@12..13 " "
+    REFUSED_ASSIGN@13..17 ">>>="
+    WHITESPACE@17..18 " "
+    LITERAL_EXPR@18..19
+      NUMBER@18..19 "2"
+  NEWLINE@19..20 "\n"
+=== DIAGNOSTICS ===
+S149@2..5 "??=": Laros has no `??=`
+    fix: Write the whole assignment, like x = x ?? y.
+S149@13..17 ">>>=": Laros has no `>>>=`
+    fix: Write the whole assignment, like x = math.shiftRightUnsigned(x, y).

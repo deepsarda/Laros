@@ -1,0 +1,22 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (6 bytes, trailing-lf) ===
+f(,,)
+=== OUTPUT ===
+SOURCE_FILE@0..6
+  EXPR_STMT@0..5
+    CALL_EXPR@0..5
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..5
+        L_PAREN@1..2 "("
+        ERROR@2..4
+          COMMA@2..3 ","
+          COMMA@3..4 ","
+        R_PAREN@4..5 ")"
+  NEWLINE@5..6 "\n"
+=== DIAGNOSTICS ===
+S020@2..4 ",,": expected an argument, found `,,`
+    fix: Remove `,,`, or write an argument in its place.

@@ -1,0 +1,115 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (125 bytes, trailing-lf) ===
+List<number> all = [...]
+List<number> rest = [1, ...]
+Map<string, number> ages = { "Asha": ... }
+User u = User { name: ... }
+=== OUTPUT ===
+SOURCE_FILE@0..125
+  VALUE_DECL@0..24
+    NAME_TYPE@0..12
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..12
+        LT@4..5 "<"
+        NAME_TYPE@5..11
+          KW_NUMBER@5..11 "number"
+        GT@11..12 ">"
+    WHITESPACE@12..13 " "
+    NAME_DEF@13..16
+      NAME@13..16 "all"
+    WHITESPACE@16..17 " "
+    EQ@17..18 "="
+    WHITESPACE@18..19 " "
+    LIST_EXPR@19..24
+      L_BRACKET@19..20 "["
+      LITERAL_EXPR@20..23
+        PLACEHOLDER@20..23 "..."
+      R_BRACKET@23..24 "]"
+  NEWLINE@24..25 "\n"
+  VALUE_DECL@25..53
+    NAME_TYPE@25..37
+      NAME@25..29 "List"
+      TYPE_ARG_LIST@29..37
+        LT@29..30 "<"
+        NAME_TYPE@30..36
+          KW_NUMBER@30..36 "number"
+        GT@36..37 ">"
+    WHITESPACE@37..38 " "
+    NAME_DEF@38..42
+      NAME@38..42 "rest"
+    WHITESPACE@42..43 " "
+    EQ@43..44 "="
+    WHITESPACE@44..45 " "
+    LIST_EXPR@45..53
+      L_BRACKET@45..46 "["
+      LITERAL_EXPR@46..47
+        NUMBER@46..47 "1"
+      COMMA@47..48 ","
+      WHITESPACE@48..49 " "
+      LITERAL_EXPR@49..52
+        PLACEHOLDER@49..52 "..."
+      R_BRACKET@52..53 "]"
+  NEWLINE@53..54 "\n"
+  VALUE_DECL@54..96
+    NAME_TYPE@54..73
+      NAME@54..57 "Map"
+      TYPE_ARG_LIST@57..73
+        LT@57..58 "<"
+        NAME_TYPE@58..64
+          KW_STRING@58..64 "string"
+        COMMA@64..65 ","
+        WHITESPACE@65..66 " "
+        NAME_TYPE@66..72
+          KW_NUMBER@66..72 "number"
+        GT@72..73 ">"
+    WHITESPACE@73..74 " "
+    NAME_DEF@74..78
+      NAME@74..78 "ages"
+    WHITESPACE@78..79 " "
+    EQ@79..80 "="
+    WHITESPACE@80..81 " "
+    MAP_EXPR@81..96
+      L_BRACE@81..82 "{"
+      WHITESPACE@82..83 " "
+      MAP_ENTRY@83..94
+        STRING_EXPR@83..89
+          STRING_OPEN@83..84 "\""
+          STRING_TEXT@84..88 "Asha"
+          STRING_CLOSE@88..89 "\""
+        COLON@89..90 ":"
+        WHITESPACE@90..91 " "
+        LITERAL_EXPR@91..94
+          PLACEHOLDER@91..94 "..."
+      WHITESPACE@94..95 " "
+      R_BRACE@95..96 "}"
+  NEWLINE@96..97 "\n"
+  VALUE_DECL@97..124
+    NAME_TYPE@97..101
+      NAME@97..101 "User"
+    WHITESPACE@101..102 " "
+    NAME_DEF@102..103
+      NAME@102..103 "u"
+    WHITESPACE@103..104 " "
+    EQ@104..105 "="
+    WHITESPACE@105..106 " "
+    RECORD_EXPR@106..124
+      NAME_TYPE@106..110
+        NAME@106..110 "User"
+      WHITESPACE@110..111 " "
+      L_BRACE@111..112 "{"
+      WHITESPACE@112..113 " "
+      RECORD_FIELD@113..122
+        NAME_REF@113..117
+          NAME@113..117 "name"
+        COLON@117..118 ":"
+        WHITESPACE@118..119 " "
+        LITERAL_EXPR@119..122
+          PLACEHOLDER@119..122 "..."
+      WHITESPACE@122..123 " "
+      R_BRACE@123..124 "}"
+  NEWLINE@124..125 "\n"
+=== DIAGNOSTICS ===
+(none)

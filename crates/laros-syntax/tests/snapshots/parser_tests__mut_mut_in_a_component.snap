@@ -1,0 +1,60 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+component C() {
+  mut mut number x = 1
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  COMPONENT_DECL@0..51
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..51
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      VALUE_DECL@18..38
+        KW_MUT@18..21 "mut"
+        WHITESPACE@21..22 " "
+        ERROR@22..25
+          KW_MUT@22..25 "mut"
+        WHITESPACE@25..26 " "
+        NAME_TYPE@26..32
+          KW_NUMBER@26..32 "number"
+        WHITESPACE@32..33 " "
+        NAME_DEF@33..34
+          NAME@33..34 "x"
+        WHITESPACE@34..35 " "
+        EQ@35..36 "="
+        WHITESPACE@36..37 " "
+        LITERAL_EXPR@37..38
+          NUMBER@37..38 "1"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      EXPR_STMT@41..49
+        ELEMENT@41..49
+          START_TAG@41..44
+            LT@41..42 "<"
+            TAG_NAME@42..43 "p"
+            GT@43..44 ">"
+          CONTENT@44..45
+            MARKUP_TEXT@44..45 "a"
+          END_TAG@45..49
+            LT_SLASH@45..47 "</"
+            TAG_NAME@47..48 "p"
+            GT@48..49 ">"
+      NEWLINE@49..50 "\n"
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+=== DIAGNOSTICS ===
+S151@18..25 "mut mut": a value can't be declared with `mut mut`
+    fix: Write `mut number x`.

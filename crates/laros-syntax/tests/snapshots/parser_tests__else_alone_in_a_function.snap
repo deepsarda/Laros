@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, trailing-lf) ===
+function void f() {
+  else { g() }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  FUNCTION_DECL@0..36
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..36
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..34
+        KW_ELSE@22..26 "else"
+        WHITESPACE@26..27 " "
+        BLOCK@27..34
+          L_BRACE@27..28 "{"
+          WHITESPACE@28..29 " "
+          EXPR_STMT@29..32
+            CALL_EXPR@29..32
+              PATH_EXPR@29..30
+                NAME@29..30 "g"
+              ARG_LIST@30..32
+                L_PAREN@30..31 "("
+                R_PAREN@31..32 ")"
+          WHITESPACE@32..33 " "
+          R_BRACE@33..34 "}"
+      NEWLINE@34..35 "\n"
+      R_BRACE@35..36 "}"
+  NEWLINE@36..37 "\n"
+=== DIAGNOSTICS ===
+S075@22..26 "else": this `else` doesn't follow an `if` block, so there's nothing for it to continue
+    fix: Put it after the closing `}` of an `if`, or remove it.

@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+component C() {
+  boolean local open = true
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  COMPONENT_DECL@0..56
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..56
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      VALUE_DECL@18..43
+        NAME_TYPE@18..25
+          KW_BOOLEAN@18..25 "boolean"
+        WHITESPACE@25..26 " "
+        LOCAL_KW@26..31 "local"
+        WHITESPACE@31..32 " "
+        NAME_DEF@32..36
+          NAME@32..36 "open"
+        WHITESPACE@36..37 " "
+        EQ@37..38 "="
+        WHITESPACE@38..39 " "
+        LITERAL_EXPR@39..43
+          KW_TRUE@39..43 "true"
+      NEWLINE@43..44 "\n"
+      WHITESPACE@44..46 "  "
+      EXPR_STMT@46..54
+        ELEMENT@46..54
+          START_TAG@46..49
+            LT@46..47 "<"
+            TAG_NAME@47..48 "p"
+            GT@48..49 ">"
+          CONTENT@49..50
+            MARKUP_TEXT@49..50 "a"
+          END_TAG@50..54
+            LT_SLASH@50..52 "</"
+            TAG_NAME@52..53 "p"
+            GT@53..54 ">"
+      NEWLINE@54..55 "\n"
+      R_BRACE@55..56 "}"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+S151@18..31 "boolean local": a value can't be declared with `boolean local`
+    fix: Write `local mut boolean open`.

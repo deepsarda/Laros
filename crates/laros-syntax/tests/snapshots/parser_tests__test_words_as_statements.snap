@@ -1,0 +1,94 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (106 bytes, trailing-lf) ===
+test "t" {
+  mock db.todos.list => []
+  provide viewer
+  assert 1 + 1 == 2
+  if (ready) { assert done }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..106
+  TEST_DECL@0..105
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..105
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      MOCK_STMT@13..37
+        NAME@13..17 "mock"
+        WHITESPACE@17..18 " "
+        FIELD_EXPR@18..31
+          FIELD_EXPR@18..26
+            PATH_EXPR@18..20
+              NAME@18..20 "db"
+            DOT@20..21 "."
+            NAME@21..26 "todos"
+          DOT@26..27 "."
+          NAME@27..31 "list"
+        WHITESPACE@31..32 " "
+        FAT_ARROW@32..34 "=>"
+        WHITESPACE@34..35 " "
+        LIST_EXPR@35..37
+          L_BRACKET@35..36 "["
+          R_BRACKET@36..37 "]"
+      NEWLINE@37..38 "\n"
+      WHITESPACE@38..40 "  "
+      PROVIDE_STMT@40..54
+        NAME@40..47 "provide"
+        WHITESPACE@47..48 " "
+        PATH_EXPR@48..54
+          NAME@48..54 "viewer"
+      NEWLINE@54..55 "\n"
+      WHITESPACE@55..57 "  "
+      ASSERT_STMT@57..74
+        NAME@57..63 "assert"
+        WHITESPACE@63..64 " "
+        BIN_EXPR@64..74
+          BIN_EXPR@64..69
+            LITERAL_EXPR@64..65
+              NUMBER@64..65 "1"
+            WHITESPACE@65..66 " "
+            PLUS@66..67 "+"
+            WHITESPACE@67..68 " "
+            LITERAL_EXPR@68..69
+              NUMBER@68..69 "1"
+          WHITESPACE@69..70 " "
+          EQ_EQ@70..72 "=="
+          WHITESPACE@72..73 " "
+          LITERAL_EXPR@73..74
+            NUMBER@73..74 "2"
+      NEWLINE@74..75 "\n"
+      WHITESPACE@75..77 "  "
+      IF_STMT@77..103
+        KW_IF@77..79 "if"
+        WHITESPACE@79..80 " "
+        CONDITION@80..87
+          L_PAREN@80..81 "("
+          PATH_EXPR@81..86
+            NAME@81..86 "ready"
+          R_PAREN@86..87 ")"
+        WHITESPACE@87..88 " "
+        BLOCK@88..103
+          L_BRACE@88..89 "{"
+          WHITESPACE@89..90 " "
+          ASSERT_STMT@90..101
+            NAME@90..96 "assert"
+            WHITESPACE@96..97 " "
+            PATH_EXPR@97..101
+              NAME@97..101 "done"
+          WHITESPACE@101..102 " "
+          R_BRACE@102..103 "}"
+      NEWLINE@103..104 "\n"
+      R_BRACE@104..105 "}"
+  NEWLINE@105..106 "\n"
+=== DIAGNOSTICS ===
+(none)

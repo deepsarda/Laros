@@ -1,0 +1,154 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (163 bytes, trailing-lf) ===
+string?? a = null
+record R { number??? b }
+function List<string>?? f(User?? c, List<string??> d) { return null }
+string? ok = null
+((number) => void)? fine = null
+=== OUTPUT ===
+SOURCE_FILE@0..163
+  VALUE_DECL@0..17
+    NULLABLE_TYPE@0..8
+      NAME_TYPE@0..6
+        KW_STRING@0..6 "string"
+      ERROR@6..8
+        QUESTION_QUESTION@6..8 "??"
+    WHITESPACE@8..9 " "
+    NAME_DEF@9..10
+      NAME@9..10 "a"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    NULL_EXPR@13..17
+      KW_NULL@13..17 "null"
+  NEWLINE@17..18 "\n"
+  RECORD_DECL@18..42
+    NAME@18..24 "record"
+    WHITESPACE@24..25 " "
+    NAME_DEF@25..26
+      NAME@25..26 "R"
+    WHITESPACE@26..27 " "
+    L_BRACE@27..28 "{"
+    WHITESPACE@28..29 " "
+    FIELD_DECL@29..40
+      NULLABLE_TYPE@29..38
+        NAME_TYPE@29..35
+          KW_NUMBER@29..35 "number"
+        ERROR@35..38
+          QUESTION_QUESTION@35..37 "??"
+          QUESTION@37..38 "?"
+      WHITESPACE@38..39 " "
+      NAME_DEF@39..40
+        NAME@39..40 "b"
+    WHITESPACE@40..41 " "
+    R_BRACE@41..42 "}"
+  NEWLINE@42..43 "\n"
+  FUNCTION_DECL@43..112
+    KW_FUNCTION@43..51 "function"
+    WHITESPACE@51..52 " "
+    NULLABLE_TYPE@52..66
+      NAME_TYPE@52..64
+        NAME@52..56 "List"
+        TYPE_ARG_LIST@56..64
+          LT@56..57 "<"
+          NAME_TYPE@57..63
+            KW_STRING@57..63 "string"
+          GT@63..64 ">"
+      ERROR@64..66
+        QUESTION_QUESTION@64..66 "??"
+    WHITESPACE@66..67 " "
+    NAME_DEF@67..68
+      NAME@67..68 "f"
+    PARAM_LIST@68..96
+      L_PAREN@68..69 "("
+      PARAM@69..77
+        NULLABLE_TYPE@69..75
+          NAME_TYPE@69..73
+            NAME@69..73 "User"
+          ERROR@73..75
+            QUESTION_QUESTION@73..75 "??"
+        WHITESPACE@75..76 " "
+        NAME_DEF@76..77
+          NAME@76..77 "c"
+      COMMA@77..78 ","
+      WHITESPACE@78..79 " "
+      PARAM@79..95
+        NAME_TYPE@79..93
+          NAME@79..83 "List"
+          TYPE_ARG_LIST@83..93
+            LT@83..84 "<"
+            NULLABLE_TYPE@84..92
+              NAME_TYPE@84..90
+                KW_STRING@84..90 "string"
+              ERROR@90..92
+                QUESTION_QUESTION@90..92 "??"
+            GT@92..93 ">"
+        WHITESPACE@93..94 " "
+        NAME_DEF@94..95
+          NAME@94..95 "d"
+      R_PAREN@95..96 ")"
+    WHITESPACE@96..97 " "
+    BLOCK@97..112
+      L_BRACE@97..98 "{"
+      WHITESPACE@98..99 " "
+      RETURN_STMT@99..110
+        KW_RETURN@99..105 "return"
+        WHITESPACE@105..106 " "
+        NULL_EXPR@106..110
+          KW_NULL@106..110 "null"
+      WHITESPACE@110..111 " "
+      R_BRACE@111..112 "}"
+  NEWLINE@112..113 "\n"
+  VALUE_DECL@113..130
+    NULLABLE_TYPE@113..120
+      NAME_TYPE@113..119
+        KW_STRING@113..119 "string"
+      QUESTION@119..120 "?"
+    WHITESPACE@120..121 " "
+    NAME_DEF@121..123
+      NAME@121..123 "ok"
+    WHITESPACE@123..124 " "
+    EQ@124..125 "="
+    WHITESPACE@125..126 " "
+    NULL_EXPR@126..130
+      KW_NULL@126..130 "null"
+  NEWLINE@130..131 "\n"
+  VALUE_DECL@131..162
+    NULLABLE_TYPE@131..150
+      PAREN_TYPE@131..149
+        L_PAREN@131..132 "("
+        FUNCTION_TYPE@132..148
+          L_PAREN@132..133 "("
+          NAME_TYPE@133..139
+            KW_NUMBER@133..139 "number"
+          R_PAREN@139..140 ")"
+          WHITESPACE@140..141 " "
+          FAT_ARROW@141..143 "=>"
+          WHITESPACE@143..144 " "
+          NAME_TYPE@144..148
+            KW_VOID@144..148 "void"
+        R_PAREN@148..149 ")"
+      QUESTION@149..150 "?"
+    WHITESPACE@150..151 " "
+    NAME_DEF@151..155
+      NAME@151..155 "fine"
+    WHITESPACE@155..156 " "
+    EQ@156..157 "="
+    WHITESPACE@157..158 " "
+    NULL_EXPR@158..162
+      KW_NULL@158..162 "null"
+  NEWLINE@162..163 "\n"
+=== DIAGNOSTICS ===
+S105@6..8 "??": `string??` has a `?` too many: a type takes one
+    fix: Write `string?`.
+S105@35..38 "???": `number???` has a `?` too many: a type takes one
+    fix: Write `number?`.
+S105@64..66 "??": `List<string>??` has a `?` too many: a type takes one
+    fix: Write `List<string>?`.
+S105@73..75 "??": `User??` has a `?` too many: a type takes one
+    fix: Write `User?`.
+S105@90..92 "??": `string??` has a `?` too many: a type takes one
+    fix: Write `string?`.

@@ -1,0 +1,54 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (48 bytes, trailing-lf) ===
+component C(Row r) {
+  <p>@match (r) /* b</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..48
+  COMPONENT_DECL@0..47
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..18
+      L_PAREN@11..12 "("
+      PARAM@12..17
+        NAME_TYPE@12..15
+          NAME@12..15 "Row"
+        WHITESPACE@15..16 " "
+        NAME_DEF@16..17
+          NAME@16..17 "r"
+      R_PAREN@17..18 ")"
+    WHITESPACE@18..19 " "
+    BLOCK@19..47
+      L_BRACE@19..20 "{"
+      NEWLINE@20..21 "\n"
+      WHITESPACE@21..23 "  "
+      EXPR_STMT@23..45
+        ELEMENT@23..45
+          START_TAG@23..26
+            LT@23..24 "<"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+          CONTENT@26..41
+            MARKUP_MATCH@26..36
+              AT_MATCH@26..32 "@match"
+              WHITESPACE@32..33 " "
+              L_PAREN@33..34 "("
+              PATH_EXPR@34..35
+                NAME@34..35 "r"
+              R_PAREN@35..36 ")"
+            MARKUP_TEXT@36..41 " /* b"
+          END_TAG@41..45
+            LT_SLASH@41..43 "</"
+            TAG_NAME@43..44 "p"
+            GT@44..45 ">"
+      NEWLINE@45..46 "\n"
+      R_BRACE@46..47 "}"
+  NEWLINE@47..48 "\n"
+=== DIAGNOSTICS ===
+S020@37..39 "/*": expected `{`, found `/*`
+    fix: Add `{` here.

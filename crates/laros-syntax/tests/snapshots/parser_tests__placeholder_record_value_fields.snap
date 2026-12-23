@@ -1,0 +1,60 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+User u = User { name: "Asha", ... }
+User v = User { ... }
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  VALUE_DECL@0..35
+    NAME_TYPE@0..4
+      NAME@0..4 "User"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "u"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    RECORD_EXPR@9..35
+      NAME_TYPE@9..13
+        NAME@9..13 "User"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      WHITESPACE@15..16 " "
+      RECORD_FIELD@16..28
+        NAME_REF@16..20
+          NAME@16..20 "name"
+        COLON@20..21 ":"
+        WHITESPACE@21..22 " "
+        STRING_EXPR@22..28
+          STRING_OPEN@22..23 "\""
+          STRING_TEXT@23..27 "Asha"
+          STRING_CLOSE@27..28 "\""
+      COMMA@28..29 ","
+      WHITESPACE@29..30 " "
+      PLACEHOLDER@30..33 "..."
+      WHITESPACE@33..34 " "
+      R_BRACE@34..35 "}"
+  NEWLINE@35..36 "\n"
+  VALUE_DECL@36..57
+    NAME_TYPE@36..40
+      NAME@36..40 "User"
+    WHITESPACE@40..41 " "
+    NAME_DEF@41..42
+      NAME@41..42 "v"
+    WHITESPACE@42..43 " "
+    EQ@43..44 "="
+    WHITESPACE@44..45 " "
+    RECORD_EXPR@45..57
+      NAME_TYPE@45..49
+        NAME@45..49 "User"
+      WHITESPACE@49..50 " "
+      L_BRACE@50..51 "{"
+      WHITESPACE@51..52 " "
+      PLACEHOLDER@52..55 "..."
+      WHITESPACE@55..56 " "
+      R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+=== DIAGNOSTICS ===
+(none)

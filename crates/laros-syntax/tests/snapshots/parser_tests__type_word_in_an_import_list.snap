@@ -1,0 +1,108 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (106 bytes, trailing-lf) ===
+import { type A, B, type C as See } from "./b"
+import {
+  D,
+  type E,
+} from "./c"
+record R { string a }
+=== OUTPUT ===
+SOURCE_FILE@0..106
+  IMPORT_DECL@0..46
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..35
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..15
+        ERROR@9..13
+          NAME@9..13 "type"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "A"
+      COMMA@15..16 ","
+      WHITESPACE@16..17 " "
+      IMPORT_SPEC@17..18
+        NAME_DEF@17..18
+          NAME@17..18 "B"
+      COMMA@18..19 ","
+      WHITESPACE@19..20 " "
+      IMPORT_SPEC@20..33
+        ERROR@20..24
+          NAME@20..24 "type"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..26
+          NAME@25..26 "C"
+        WHITESPACE@26..27 " "
+        IMPORT_ALIAS@27..33
+          NAME@27..29 "as"
+          WHITESPACE@29..30 " "
+          NAME_DEF@30..33
+            NAME@30..33 "See"
+      WHITESPACE@33..34 " "
+      R_BRACE@34..35 "}"
+    WHITESPACE@35..36 " "
+    NAME@36..40 "from"
+    WHITESPACE@40..41 " "
+    STRING_EXPR@41..46
+      STRING_OPEN@41..42 "\""
+      STRING_TEXT@42..45 "./b"
+      STRING_CLOSE@45..46 "\""
+  NEWLINE@46..47 "\n"
+  IMPORT_DECL@47..83
+    KW_IMPORT@47..53 "import"
+    WHITESPACE@53..54 " "
+    IMPORT_LIST@54..72
+      L_BRACE@54..55 "{"
+      NEWLINE@55..56 "\n"
+      WHITESPACE@56..58 "  "
+      IMPORT_SPEC@58..59
+        NAME_DEF@58..59
+          NAME@58..59 "D"
+      COMMA@59..60 ","
+      NEWLINE@60..61 "\n"
+      WHITESPACE@61..63 "  "
+      IMPORT_SPEC@63..69
+        ERROR@63..67
+          NAME@63..67 "type"
+        WHITESPACE@67..68 " "
+        NAME_DEF@68..69
+          NAME@68..69 "E"
+      COMMA@69..70 ","
+      NEWLINE@70..71 "\n"
+      R_BRACE@71..72 "}"
+    WHITESPACE@72..73 " "
+    NAME@73..77 "from"
+    WHITESPACE@77..78 " "
+    STRING_EXPR@78..83
+      STRING_OPEN@78..79 "\""
+      STRING_TEXT@79..82 "./c"
+      STRING_CLOSE@82..83 "\""
+  NEWLINE@83..84 "\n"
+  RECORD_DECL@84..105
+    NAME@84..90 "record"
+    WHITESPACE@90..91 " "
+    NAME_DEF@91..92
+      NAME@91..92 "R"
+    WHITESPACE@92..93 " "
+    L_BRACE@93..94 "{"
+    WHITESPACE@94..95 " "
+    FIELD_DECL@95..103
+      NAME_TYPE@95..101
+        KW_STRING@95..101 "string"
+      WHITESPACE@101..102 " "
+      NAME_DEF@102..103
+        NAME@102..103 "a"
+    WHITESPACE@103..104 " "
+    R_BRACE@104..105 "}"
+  NEWLINE@105..106 "\n"
+=== DIAGNOSTICS ===
+S156@9..13 "type": Laros has no `type`
+    fix: Write the name alone, like { A }.
+S156@20..24 "type": Laros has no `type`
+    fix: Write the name alone, like { C }.
+S156@63..67 "type": Laros has no `type`
+    fix: Write the name alone, like { E }.

@@ -1,0 +1,71 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (67 bytes, trailing-lf) ===
+page P() { <p>a</p>; record Q { string s } }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..67
+  PAGE_DECL@0..44
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..44
+      L_BRACE@9..10 "{"
+      WHITESPACE@10..11 " "
+      EXPR_STMT@11..19
+        ELEMENT@11..19
+          START_TAG@11..14
+            LT@11..12 "<"
+            TAG_NAME@12..13 "p"
+            GT@13..14 ">"
+          CONTENT@14..15
+            MARKUP_TEXT@14..15 "a"
+          END_TAG@15..19
+            LT_SLASH@15..17 "</"
+            TAG_NAME@17..18 "p"
+            GT@18..19 ">"
+      SEMI@19..20 ";"
+      WHITESPACE@20..21 " "
+      ERROR@21..42
+        NAME@21..27 "record"
+        WHITESPACE@27..28 " "
+        NAME_DEF@28..29
+          NAME@28..29 "Q"
+        WHITESPACE@29..30 " "
+        L_BRACE@30..31 "{"
+        WHITESPACE@31..32 " "
+        KW_STRING@32..38 "string"
+        WHITESPACE@38..39 " "
+        NAME@39..40 "s"
+        WHITESPACE@40..41 " "
+        R_BRACE@41..42 "}"
+      WHITESPACE@42..43 " "
+      R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+  RECORD_DECL@45..66
+    NAME@45..51 "record"
+    WHITESPACE@51..52 " "
+    NAME_DEF@52..53
+      NAME@52..53 "R"
+    WHITESPACE@53..54 " "
+    L_BRACE@54..55 "{"
+    WHITESPACE@55..56 " "
+    FIELD_DECL@56..64
+      NAME_TYPE@56..62
+        KW_STRING@56..62 "string"
+      WHITESPACE@62..63 " "
+      NAME_DEF@63..64
+        NAME@63..64 "s"
+    WHITESPACE@64..65 " "
+    R_BRACE@65..66 "}"
+  NEWLINE@66..67 "\n"
+=== DIAGNOSTICS ===
+S157@21..27 "record": `record` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.

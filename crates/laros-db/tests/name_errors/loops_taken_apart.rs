@@ -1,0 +1,214 @@
+//! A loop whose header is written as in JavaScript, Svelte or Vue, its item taken apart or its
+//! parentheses left out, is one error, and the names it gives are still declared: "One mistake
+//! gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors). A name
+//! that the header doesn't give is reported as ever, and so is one of its names after the loop.
+
+use laros_diagnostics::Code;
+
+use crate::{Expected, assert_errors, error, expected_found, unknown};
+
+fn taken_apart(keyword: &str, parts: &str, key: &str) -> Expected {
+    error(
+        Code::S159,
+        &format!("Laros has no `{keyword} ({parts} of …)`"),
+        &format!(
+            "Write `{keyword} (MapEntry<string, number> e of ages.entries{key}) {{ … }}` instead."
+        ),
+    )
+}
+
+/// The one error of a component that shows `@for (header) { block }`, whose parts are `parts`.
+#[track_caller]
+fn assert_only_the_parts(header: &str, parts: &str, block: &str) {
+    let marked = header.replacen(parts, &format!("«{parts}»"), 1);
+    let source = [
+        "record Todo { string id, string title }\n",
+        "component C(List<Todo> todos) {\n",
+        &format!("  <ul>@for ({marked}) {{ {block} }}</ul>\n"),
+        "}\n",
+    ]
+    .concat();
+    assert_errors(
+        &[("components/c.component.lr", &source)],
+        &[taken_apart("@for", parts, "; key e.key")],
+    );
+}
+
+#[test]
+fn the_names_of_an_items_parts_are_declared_in_the_loops_block() {
+    for (header, parts, block) in [
+        (
+            "{ id, title } of todos; key id",
+            "{ id, title }",
+            "<li>@{id} @{title}</li>",
+        ),
+        (
+            "{ id, title } of todos",
+            "{ id, title }",
+            "<li>@{id} @{title}</li>",
+        ),
+        (
+            "{ id: a, title: b } of todos; key a",
+            "{ id: a, title: b }",
+            "<li>@{a} @{b}</li>",
+        ),
+        (
+            "{ id, ...rest } of todos; key id",
+            "{ id, ...rest }",
+            "<li>@{id} @{rest}</li>",
+        ),
+        ("[a, b] of todos; key a", "[a, b]", "<li>@{a} @{b}</li>"),
+        (
+            "const [a, b] of todos; key a",
+            "const [a, b]",
+            "<li>@{a} @{b}</li>",
+        ),
+        ("(t, i) of todos; key i", "(t, i)", "<li>@{t.id} @{i}</li>"),
+        (
+            "Todo t, number i of todos; key t.id",
+            "Todo t, number i",
+            "<li>@{t.id} @{i}</li>",
+        ),
+    ] {
+        assert_only_the_parts(header, parts, block);
+    }
+}
+
+#[test]
+fn a_name_in_none_of_the_parts_and_a_part_after_the_loop_are_unknown() {
+    assert_errors(
+        &[(
+            "components/c.component.lr",
+            concat!(
+                "record Todo { string id, string title }\n",
+                "component C(List<Todo> todos) {\n",
+                "  <ul>@for («{ id }» of todos; key id) { <li>@{id} @{«wrong»}</li> } @{«id»}</ul>\n",
+                "}\n",
+            ),
+        )],
+        &[
+            taken_apart("@for", "{ id }", "; key e.key"),
+            unknown("wrong", None),
+            unknown("id", None),
+        ],
+    );
+}
+
+#[test]
+fn a_for_in_code_declares_the_names_of_its_items_parts_too() {
+    assert_errors(
+        &[(
+            "lib/a.lr",
+            concat!(
+                "record Todo { string id, string title }\n",
+                "function void f(List<Todo> todos) {\n",
+                "  for («{ id, title }» of todos) { log.info(id, title) }\n",
+                "}\n",
+            ),
+        )],
+        &[taken_apart("for", "{ id, title }", "")],
+    );
+}
+
+/// `S025` at an `@for` with no parentheses, which quotes its header and writes `meant`.
+fn no_parentheses(header: &str, meant: &str) -> Expected {
+    error(
+        Code::S025,
+        &format!("`@for {header} {{` looks like a @for without the parentheses around its header"),
+        &format!("Write `@for ({meant}) {{`. To show the text \"@for\", write `@@for`."),
+    )
+}
+
+/// The errors of a component with the list `names`, whose loop has the `header`, with each error
+/// in it marked, and shows `row`.
+#[track_caller]
+fn assert_loop_errors(header: &str, row: &str, expected: &[Expected]) {
+    let source = [
+        "component C(List<string> names) {\n",
+        &format!("  <ul>«@for» {header} {{ <li>{row}</li> }}</ul>\n"),
+        "}\n",
+    ]
+    .concat();
+    assert_errors(&[("components/c.component.lr", &source)], expected);
+}
+
+#[test]
+fn a_loop_without_its_parentheses_is_one_error_and_declares_the_names_its_header_gives() {
+    for (header, meant, row) in [
+        ("n of names", "… n of names; key …", "@{n}"),
+        ("n in names", "… n of names; key …", "@{n}"),
+        ("names as n", "… n of names; key …", "@{n}"),
+        ("names as n (n)", "… n of names; key …", "@{n}"),
+        ("a, b of names", "… of names; key …", "@{a} @{b}"),
+        (
+            "string n of names; key n)",
+            "string n of names; key n",
+            "@{n}",
+        ),
+        ("names", "… of names; key …", "<b>a</b>"),
+    ] {
+        assert_loop_errors(header, row, &[no_parentheses(header, meant)]);
+    }
+}
+
+/// `@for x {` gives a list and no name for its item, and no `x` is declared to be the list.
+#[test]
+fn a_loop_without_its_parentheses_over_an_unknown_list_has_the_lists_error_too() {
+    assert_loop_errors(
+        "«x»",
+        "a",
+        &[no_parentheses("x", "… of x; key …"), unknown("x", None)],
+    );
+}
+
+#[test]
+fn a_name_the_header_of_a_loop_without_its_parentheses_does_not_give_is_unknown() {
+    assert_loop_errors(
+        "names as n",
+        "@{n} @{«row»}",
+        &[
+            no_parentheses("names as n", "… n of names; key …"),
+            unknown("row", None),
+        ],
+    );
+}
+
+/// Go's, Python's and Rust's loops and conditions have no parentheses. The missing `(` is the one
+/// error of each header here.
+#[test]
+fn the_names_of_a_header_without_its_parentheses_are_declared_in_its_block() {
+    let no_paren = |found: &str| expected_found("`(`", found);
+    assert_errors(
+        &[(
+            "lib/a.lr",
+            concat!(
+                "function void g(string s) { }\n",
+                "function void f(List<string> names, Map<string, number> ages, boolean ok) {\n",
+                "  for «a», b of ages { g(a); log.info(b); g(«c») }\n",
+                "  for «names» as n { g(n); g(«as») }\n",
+                "  for «n» in names { g(n); g(«in») }\n",
+                "  for «n» of names { g(n); g(«m») }\n",
+                "  for «string» n of names) { g(n) }\n",
+                "  for «names» { g(\"a\") }\n",
+                "  if «ok») { g(\"a\"); g(«wrong») }\n",
+                "  g(«n»)\n",
+                "}\n",
+            ),
+        )],
+        &[
+            no_paren("a"),
+            unknown("c", None),
+            no_paren("names"),
+            unknown("as", None),
+            no_paren("n"),
+            unknown("in", Some("n")),
+            no_paren("n"),
+            unknown("m", None),
+            no_paren("string"),
+            no_paren("names"),
+            no_paren("ok"),
+            unknown("wrong", None),
+            unknown("n", None),
+        ],
+    );
+}

@@ -1,0 +1,16 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (5 bytes, no-trailing-lf) ===
+List<
+=== OUTPUT ===
+SOURCE_FILE@0..5
+  VALUE_DECL@0..5
+    NAME_TYPE@0..5
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..5
+        LT@4..5 "<"
+=== DIAGNOSTICS ===
+S021@4..5 "<": this `<` is never closed
+    fix: Close it with `>` after its type arguments.

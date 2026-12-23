@@ -1,0 +1,26 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (25 bytes, trailing-lf) ===
+<input size=10 disabled>
+=== OUTPUT ===
+SOURCE_FILE@0..25
+  ELEMENT@0..24
+    START_TAG@0..24
+      LT@0..1 "<"
+      TAG_NAME@1..6 "input"
+      WHITESPACE@6..7 " "
+      TAG_ATTRIBUTE@7..14
+        ATTR_NAME@7..11 "size"
+        EQ@11..12 "="
+        ERROR@12..14
+          ATTR_TEXT@12..14 "10"
+      WHITESPACE@14..15 " "
+      TAG_ATTRIBUTE@15..23
+        ATTR_NAME@15..23 "disabled"
+      GT@23..24 ">"
+  MARKUP_TEXT@24..25 "\n"
+=== DIAGNOSTICS ===
+S120@12..14 "10": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `size="10"`.

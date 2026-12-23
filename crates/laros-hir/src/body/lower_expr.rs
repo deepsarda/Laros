@@ -1,17 +1,23 @@
-//! Expression CST-to-HIR lowering (`Expr`, lambdas, match expressions, literals, operators).
+//! Expression CST-to-HIR lowering (`Expr`, `if` and `match` values, literals, operators).
+//! Lambdas are in `lower_fn`.
 
 use laros_base::Name;
-use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr};
-
-use crate::item_tree::{first_identifier_text, is_type_node};
-use crate::literal::{Literal, decode_duration_token, decode_number_token};
-
-use super::model::{
-    Block, BlockRole, CallArg, Expr, ExprId, InnerBody, InnerBodyOrigin, Local, LocalOrigin,
-    MatchArm, MatchArmBody, Pat, Path, Stmt, TimerKind, TypeRef,
+use laros_diagnostics::{BodyNode, Code};
+use laros_syntax::lexer::Unit;
+use laros_syntax::{
+    SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr, SyntaxToken,
+    ast::{self, AstNode},
 };
-use super::ops::{extract_binary_op, extract_unary_op, lower_literal_expr};
-use super::{LowerCtx, is_expr_node, is_pat_node, is_stmt_node};
+
+use crate::literal::{Literal, decode_number_token};
+
+use super::LowerCtx;
+use super::lower_shared::name_of;
+use super::model::{
+    Block, BlockRole, BodyDiagnostic, ElseBranch, Expr, ExprId, InnerBodyOrigin, LocalOrigin,
+    MatchArm, MatchArmBody, Pat, Path, Stmt, StmtId, TimerKind, TypeRefId,
+};
+use super::ops::{binary_op, lower_literal, unary_op};
 
 impl LowerCtx {
     pub(super) fn lower_expr(&mut self, node: &SyntaxNode, role: BlockRole) -> ExprId {
@@ -19,338 +25,198 @@ impl LowerCtx {
     }
 
     fn lower_expr_inner(&mut self, node: &SyntaxNode, role: BlockRole) -> ExprId {
-        match node.kind() {
-            SyntaxKind::ERROR => self.alloc_expr(Expr::Missing, Some(node)),
-            SyntaxKind::PATH_EXPR => {
-                let text = first_identifier_text(node);
-                self.alloc_expr(Expr::Path(Path::single(Name::from(text))), Some(node))
-            }
-            SyntaxKind::LITERAL_EXPR => {
-                let lit = lower_literal_expr(node);
-                self.alloc_expr(Expr::Lit(lit), Some(node))
-            }
-            SyntaxKind::RATE_EXPR => {
-                let tokens: Vec<_> = node
-                    .children_with_tokens()
-                    .filter_map(SyntaxElement::into_token)
-                    .filter(|t| !t.kind().is_trivia())
-                    .collect();
-                let count = tokens
-                    .first()
-                    .map(|t| decode_number_token(t.text()))
-                    .unwrap_or_else(|| decode_number_token("0"));
-                let (per, unit) = tokens
-                    .last()
-                    .map(|t| decode_duration_token(t.text()))
-                    .unwrap_or_else(|| decode_duration_token("1s"));
-                self.alloc_expr(Expr::Lit(Literal::Rate { count, per, unit }), Some(node))
-            }
-            SyntaxKind::STRING_EXPR => self.lower_string_expr(node, None),
-            SyntaxKind::TAGGED_STRING_EXPR => {
+        let Some(expr) = ast::Expr::cast(node.clone()) else {
+            return self.alloc_expr(Expr::Missing, Some(node));
+        };
+        let lowered = match &expr {
+            ast::Expr::PathExpr(_) => Expr::Path(Path::single(name_of(Some(node)))),
+            ast::Expr::LiteralExpr(literal) => literal.literal().map_or(Expr::Missing, |token| {
+                Expr::Lit(lower_literal(&token, false))
+            }),
+            ast::Expr::RateExpr(rate) => lower_rate(rate),
+            ast::Expr::StringExpr(_) => return self.lower_string_expr(node, None),
+            ast::Expr::TaggedStringExpr(tagged) => {
                 let tag_name = node
                     .children_with_tokens()
                     .filter_map(SyntaxElement::into_token)
                     .find(|t| t.kind() == SyntaxKind::TAGGED_STRING_NAME)
-                    .map(|t| Name::new(t.text()))
-                    .unwrap_or_else(|| Name::new("<missing>"));
-                let tag_expr = self.alloc_expr(Expr::Path(Path::single(tag_name)), Some(node));
-                if let Some(str_node) = node
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::STRING_EXPR)
+                    .map_or_else(Name::missing, |t| Name::new(t.text()));
+                // A name and a one-line string that broke off at its line is almost always a
+                // hole missing its `}` (`b">Hi</p>` in `"a @{b">Hi</p>`): it's the name
+                // alone, so the parser's one error isn't followed by a tag's
+                // (Compiler → 10. The front end → The lexers → How one mode is built).
+                if tagged
+                    .string_expr()
+                    .is_some_and(|s| broke_off_at_line(s.syntax()))
                 {
-                    self.lower_string_expr(&str_node, Some(tag_expr))
-                } else {
-                    self.alloc_expr(
-                        Expr::Str {
-                            parts: Vec::new(),
-                            tag: Some(tag_expr),
-                        },
-                        Some(node),
-                    )
+                    return self.alloc_expr(Expr::Path(Path::single(tag_name)), Some(node));
                 }
-            }
-            SyntaxKind::PAREN_EXPR => {
-                if let Some(inner) = node.children().find(|c| is_expr_node(c.kind())) {
-                    self.lower_expr(&inner, role)
-                } else {
-                    self.alloc_expr(Expr::Missing, Some(node))
-                }
-            }
-            SyntaxKind::CALL_EXPR => {
-                let callee = node
-                    .children()
-                    .find(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                let type_args = node
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::TYPE_ARG_LIST)
-                    .map(|list| {
-                        list.children()
-                            .filter(|c| is_type_node(c.kind()))
-                            .map(|t| self.lower_type(&t))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let args = node
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::ARG_LIST)
-                    .map(|list| {
-                        list.children()
-                            .filter(|c| c.kind() == SyntaxKind::ARG)
-                            .map(|a| self.lower_call_arg(&a))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                self.alloc_expr(
-                    Expr::Call {
-                        callee,
-                        type_args,
-                        args,
+                let tag = self.alloc_expr(Expr::Path(Path::single(tag_name)), Some(node));
+                match tagged.string_expr() {
+                    Some(string) => return self.lower_string_expr(string.syntax(), Some(tag)),
+                    None => Expr::Str {
+                        parts: Vec::new(),
+                        tag: Some(tag),
                     },
-                    Some(node),
-                )
+                }
             }
-            SyntaxKind::FIELD_EXPR => {
-                let base = node
-                    .children()
-                    .find(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                let tokens: Vec<_> = node
+            ast::Expr::ParenExpr(paren) => match paren.expr() {
+                Some(inner) => return self.lower_expr(inner.syntax(), role),
+                None => Expr::Missing,
+            },
+            ast::Expr::CallExpr(call) => {
+                let callee = self.lower_child_expr(call.callee(), BlockRole::Value);
+                let type_args = self.lower_type_args(call.type_arg_list());
+                let args = call
+                    .arg_list()
+                    .map(|list| list.args().map(|a| self.lower_call_arg(&a)).collect())
+                    .unwrap_or_default();
+                Expr::Call {
+                    callee,
+                    type_args,
+                    args,
+                }
+            }
+            ast::Expr::FieldExpr(field) => {
+                let base = self.lower_child_expr(field.base(), BlockRole::Value);
+                let optional = node
                     .children_with_tokens()
-                    .filter_map(SyntaxElement::into_token)
-                    .filter(|t| !t.kind().is_trivia())
-                    .collect();
-                let optional = tokens.iter().any(|t| t.kind() == SyntaxKind::QUESTION_DOT);
-                let name = tokens
-                    .last()
-                    .filter(|t| !matches!(t.kind(), SyntaxKind::DOT | SyntaxKind::QUESTION_DOT))
-                    .map(|t| Name::new(t.text()))
-                    .unwrap_or_else(|| Name::new("<missing>"));
-                self.alloc_expr(
-                    Expr::Field {
-                        base,
-                        name,
-                        optional,
-                    },
-                    Some(node),
-                )
+                    .any(|element| element.kind() == SyntaxKind::QUESTION_DOT);
+                let name = field_name_token(field)
+                    .map_or_else(Name::missing, |token| Name::new(token.text()));
+                Expr::Field {
+                    base,
+                    name,
+                    optional,
+                }
             }
-            SyntaxKind::INDEX_EXPR => {
-                let exprs: Vec<SyntaxNode> =
-                    node.children().filter(|c| is_expr_node(c.kind())).collect();
-                let base = exprs
-                    .first()
-                    .map(|e| self.lower_expr(e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                let index = exprs
-                    .get(1)
-                    .map(|e| self.lower_expr(e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                self.alloc_expr(Expr::Index { base, index }, Some(node))
+            ast::Expr::IndexExpr(index) => {
+                let base = self.lower_child_expr(index.base(), BlockRole::Value);
+                let index = self.lower_child_expr(index.index(), BlockRole::Value);
+                Expr::Index { base, index }
             }
-            SyntaxKind::PREFIX_EXPR => {
-                let op = extract_unary_op(node);
-                let operand = node
-                    .children()
-                    .find(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                self.alloc_expr(Expr::Unary { op, operand }, Some(node))
+            ast::Expr::PrefixExpr(prefix) => {
+                let op = unary_op(prefix.op());
+                let operand = self.lower_child_expr(prefix.operand(), BlockRole::Value);
+                Expr::Unary { op, operand }
             }
-            SyntaxKind::BIN_EXPR => {
-                let exprs: Vec<SyntaxNode> =
-                    node.children().filter(|c| is_expr_node(c.kind())).collect();
-                let lhs = exprs
-                    .first()
-                    .map(|e| self.lower_expr(e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                let rhs = exprs
-                    .get(1)
-                    .map(|e| self.lower_expr(e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                let op = extract_binary_op(node);
-                self.alloc_expr(Expr::Binary { op, lhs, rhs }, Some(node))
+            ast::Expr::BinExpr(bin) => {
+                let lhs = self.lower_child_expr(bin.lhs(), BlockRole::Value);
+                let rhs = self.lower_child_expr(bin.rhs(), BlockRole::Value);
+                let op = binary_op(bin.op());
+                Expr::Binary { op, lhs, rhs }
             }
-            SyntaxKind::IS_EXPR => {
-                let value = node
-                    .children()
-                    .find(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                let target = node
-                    .children()
-                    .find(|c| is_type_node(c.kind()))
-                    .map(|t| self.lower_type(&t))
-                    .unwrap_or_else(|| self.alloc_type(TypeRef::Missing, None));
-                self.alloc_expr(Expr::Is { value, target }, Some(node))
+            ast::Expr::IsExpr(is) => {
+                let value = self.lower_child_expr(is.value(), BlockRole::Value);
+                let target = self.lower_child_type(is.ty());
+                Expr::Is { value, target }
             }
-            SyntaxKind::TRY_EXPR => {
-                let operand = node
-                    .children()
-                    .find(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                self.alloc_expr(Expr::Try(operand), Some(node))
+            ast::Expr::TryExpr(try_expr) => {
+                Expr::Try(self.lower_child_expr(try_expr.operand(), BlockRole::Value))
             }
-            SyntaxKind::IF_EXPR => {
-                // `if (c) then_val else else_val` (expression form; branches can be Expr or Block).
-                let children: Vec<SyntaxNode> = node
-                    .children()
-                    .filter(|c| is_expr_node(c.kind()) || c.kind() == SyntaxKind::BLOCK)
-                    .collect();
-                let cond = children
-                    .first()
-                    .map(|n| self.lower_expr_or_block(n, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                let then_expr = children
-                    .get(1)
-                    .map(|n| self.lower_expr_or_block(n, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                let else_expr = children
-                    .get(2)
-                    .map(|n| self.lower_expr_or_block(n, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                self.alloc_expr(
-                    Expr::If {
-                        cond,
-                        then_expr,
-                        else_expr,
-                    },
-                    Some(node),
-                )
+            ast::Expr::IfExpr(if_expr) => self.lower_if_expr(if_expr),
+            ast::Expr::MatchExpr(_) => return self.lower_match_expr(node, role),
+            ast::Expr::LambdaExpr(lambda) => {
+                return self.lower_lambda_expr(lambda, InnerBodyOrigin::Lambda);
             }
-            SyntaxKind::MATCH_EXPR => self.lower_match_expr(node, role),
-            SyntaxKind::LAMBDA_EXPR => self.lower_lambda_expr(node, InnerBodyOrigin::Lambda),
-            SyntaxKind::LIST_EXPR => {
-                let items = node
-                    .children()
-                    .filter(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value))
-                    .collect();
-                self.alloc_expr(Expr::List(items), Some(node))
-            }
-            SyntaxKind::MAP_EXPR => {
-                let entries = node
-                    .children()
-                    .filter(|c| c.kind() == SyntaxKind::MAP_ENTRY)
+            ast::Expr::ListExpr(list) => Expr::List(
+                list.exprs()
+                    .map(|e| self.lower_expr(e.syntax(), BlockRole::Value))
+                    .collect(),
+            ),
+            ast::Expr::MapExpr(map) => Expr::Map(
+                map.map_entries()
                     .map(|entry| {
-                        let exprs: Vec<SyntaxNode> = entry
-                            .children()
-                            .filter(|c| is_expr_node(c.kind()))
-                            .collect();
-                        let k = exprs
-                            .first()
-                            .map(|e| self.lower_expr(e, BlockRole::Value))
-                            .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                        let v = exprs
-                            .get(1)
-                            .map(|e| self.lower_expr(e, BlockRole::Value))
-                            .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-                        (k, v)
+                        let key = self.lower_child_expr(entry.key(), BlockRole::Value);
+                        let value = self.lower_child_expr(entry.value(), BlockRole::Value);
+                        (key, value)
                     })
-                    .collect();
-                self.alloc_expr(Expr::Map(entries), Some(node))
+                    .collect(),
+            ),
+            ast::Expr::EmptyBracesExpr(_) => Expr::EmptyBraces,
+            ast::Expr::RecordExpr(record) => {
+                let ty = self.lower_child_type(record.ty());
+                let fields = self.lower_record_fields(record.record_fields());
+                Expr::Record { ty, fields }
             }
-            SyntaxKind::EMPTY_BRACES_EXPR => self.alloc_expr(Expr::EmptyBraces, Some(node)),
-            SyntaxKind::RECORD_EXPR => {
-                let ty = node
-                    .children()
-                    .find(|c| is_type_node(c.kind()))
-                    .map(|t| self.lower_type(&t))
-                    .unwrap_or_else(|| self.alloc_type(TypeRef::Missing, None));
-                let fields = self.lower_record_fields(node);
-                self.alloc_expr(Expr::Record { ty, fields }, Some(node))
+            ast::Expr::BracesExpr(braces) => {
+                Expr::Braces(self.lower_record_fields(braces.record_fields()))
             }
-            SyntaxKind::BRACES_EXPR => {
-                let fields = self.lower_record_fields(node);
-                self.alloc_expr(Expr::Braces(fields), Some(node))
-            }
-            SyntaxKind::TIMER_EXPR => {
-                let kind_name = node
-                    .children_with_tokens()
-                    .filter_map(SyntaxElement::into_token)
-                    .find(|t| !t.kind().is_trivia())
-                    .map(|t| t.text().to_owned())
-                    .unwrap_or_default();
-                let kind = match kind_name.as_str() {
-                    "every" => TimerKind::Every,
-                    "everyFrame" => TimerKind::EveryFrame,
-                    _ => TimerKind::After,
-                };
-                let arg = node
-                    .children()
-                    .find(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value));
-                let param = node
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::NAME_DEF)
-                    .map(|nd| {
-                        let ty = node
-                            .children()
-                            .find(|c| is_type_node(c.kind()))
-                            .map(|t| self.lower_type(&t))
-                            .unwrap_or_else(|| self.alloc_type(TypeRef::Missing, None));
-                        let local = self.alloc_local(
-                            Local {
-                                name: Name::from(first_identifier_text(&nd)),
-                                origin: LocalOrigin::Param,
-                            },
-                            Some(&nd),
-                        );
-                        (local, ty)
-                    });
-                let block = node
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::BLOCK)
-                    .map(|b| self.lower_block(&b, BlockRole::Unused))
-                    .unwrap_or_else(|| self.alloc_empty_block(BlockRole::Unused));
-                self.alloc_expr(
-                    Expr::Timer {
-                        kind,
-                        arg,
-                        param,
-                        block,
-                    },
-                    Some(node),
-                )
-            }
-            SyntaxKind::RAISE_EXPR => {
-                let val = node
-                    .children()
-                    .find(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value));
-                self.alloc_expr(Expr::Raise(val), Some(node))
-            }
-            SyntaxKind::NOT_FOUND_EXPR => self.alloc_expr(Expr::NotFound, Some(node)),
-            SyntaxKind::NOTHING_EXPR => self.alloc_expr(Expr::Nothing, Some(node)),
-            SyntaxKind::NULL_EXPR => self.alloc_expr(Expr::Null, Some(node)),
-            SyntaxKind::SELF_EXPR => self.alloc_expr(Expr::SelfValue, Some(node)),
-            SyntaxKind::BLOCK_EXPR => {
-                let blk = node
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::BLOCK)
-                    .map(|b| self.lower_block(&b, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_empty_block(BlockRole::Value));
-                self.alloc_expr(Expr::Block(blk), Some(node))
-            }
-            SyntaxKind::INSERTION_EXPR => self.lower_insertion_expr(node, false),
-            SyntaxKind::ELEMENT => {
-                let el = self.lower_element(node);
-                self.alloc_expr(Expr::Element(el), Some(node))
-            }
-            _ => self.alloc_expr(Expr::Missing, Some(node)),
+            ast::Expr::TimerExpr(timer) => self.lower_timer(timer),
+            ast::Expr::RaiseExpr(raise) => Expr::Raise(
+                raise
+                    .expr()
+                    .map(|e| self.lower_expr(e.syntax(), BlockRole::Value)),
+            ),
+            ast::Expr::NotFoundExpr(_) => Expr::NotFound,
+            ast::Expr::NothingExpr(_) => Expr::Nothing,
+            ast::Expr::NullExpr(_) => Expr::Null,
+            ast::Expr::SelfExpr(_) => Expr::SelfValue,
+            ast::Expr::InsertionExpr(_) => return self.lower_insertion_expr(node, false),
+            ast::Expr::Element(_) => Expr::Element(self.lower_element(node)),
+        };
+        self.alloc_expr(lowered, Some(node))
+    }
+
+    /// `if (c) a else b` as a value: each branch is a block or a value.
+    fn lower_if_expr(&mut self, if_expr: &ast::IfExpr) -> Expr {
+        let cond = self.lower_condition(if_expr.condition());
+        let then_expr = match (if_expr.then_block(), if_expr.then_value()) {
+            (Some(block), _) => self.lower_block_expr(&block),
+            (None, value) => self.lower_child_expr(value, BlockRole::Value),
+        };
+        let else_branch = if_expr.else_branch();
+        let else_expr = match (
+            else_branch.as_ref().and_then(ast::ElseBranch::block),
+            else_branch.as_ref().and_then(ast::ElseBranch::expr),
+        ) {
+            (Some(block), _) => self.lower_block_expr(&block),
+            (None, value) => self.lower_child_expr(value, BlockRole::Value),
+        };
+        Expr::If {
+            cond,
+            then_expr,
+            else_expr,
         }
     }
 
-    fn lower_expr_or_block(&mut self, node: &SyntaxNode, role: BlockRole) -> ExprId {
-        if node.kind() == SyntaxKind::BLOCK {
-            let blk = self.lower_block(node, role);
-            self.alloc_expr(Expr::Block(blk), Some(node))
-        } else {
-            self.lower_expr(node, role)
+    fn lower_block_expr(&mut self, block: &ast::Block) -> ExprId {
+        let blk = self.lower_block(block.syntax(), BlockRole::Value);
+        self.alloc_expr(Expr::Block(blk), Some(block.syntax()))
+    }
+
+    fn lower_timer(&mut self, timer: &ast::TimerExpr) -> Expr {
+        // The parser builds a timer only at its word, so `None` never comes.
+        let kind = match timer.kind() {
+            Some(ast::TimerKind::After) | None => TimerKind::After,
+            Some(ast::TimerKind::Every) => TimerKind::Every,
+            Some(ast::TimerKind::EveryFrame) => TimerKind::EveryFrame,
+        };
+        let arg = timer
+            .expr()
+            .map(|e| self.lower_expr(e.syntax(), BlockRole::Value));
+        // `everyFrame(number dt)`; `after` and `every` take a value instead.
+        let param = match (timer.ty(), timer.name_def()) {
+            (None, None) => None,
+            (ty, name) => {
+                let (ty, local) = self.lower_typed_local(ty, name, LocalOrigin::Param);
+                Some((local, ty))
+            }
+        };
+        let block = self.lower_child_block(timer.block(), BlockRole::Unused);
+        Expr::Timer {
+            kind,
+            arg,
+            param,
+            block,
         }
+    }
+
+    pub(super) fn lower_type_args(&mut self, list: Option<ast::TypeArgList>) -> Vec<TypeRefId> {
+        list.into_iter()
+            .flat_map(|list| list.types())
+            .map(|t| self.lower_type(t.syntax()))
+            .collect()
     }
 
     pub(super) fn lower_insertion_expr(
@@ -359,22 +225,19 @@ impl LowerCtx {
         is_event_handler: bool,
     ) -> ExprId {
         let child_stmts: Vec<SyntaxNode> = node.children().collect();
-        // Fast path: single expression inside `@{ expr }` collapses directly to `expr`!
-        if child_stmts.len() == 1
-            && child_stmts[0].kind() == SyntaxKind::EXPR_STMT
-            && let Some(expr_node) = child_stmts[0].children().find(|c| is_expr_node(c.kind()))
+        // One value alone, `@{ expr }`, is that value.
+        if let [only] = child_stmts.as_slice()
+            && let Some(ast::Stmt::ExprStmt(expr_stmt)) = ast::Stmt::cast(only.clone())
+            && let Some(expr) = expr_stmt.expr()
         {
-            if is_event_handler && expr_node.kind() == SyntaxKind::LAMBDA_EXPR {
-                return self.lower_lambda_expr(&expr_node, InnerBodyOrigin::EventHandlerLambda);
+            if is_event_handler && let ast::Expr::LambdaExpr(lambda) = &expr {
+                return self.lower_lambda_expr(lambda, InnerBodyOrigin::EventHandlerLambda);
             }
-            return self.lower_expr(&expr_node, BlockRole::Value);
+            return self.lower_expr(expr.syntax(), BlockRole::Value);
         }
 
-        // Multi-statement `@{ consts...; value }` lowers to a `BlockRole::Value` block expression.
-        let mut stmts = Vec::new();
-        for ch in &child_stmts {
-            self.lower_stmt_into(ch, BlockRole::Value, &mut stmts);
-        }
+        // `@{ consts…; value }` is a value block.
+        let stmts = self.lower_stmts(&child_stmts, BlockRole::Value);
         let blk = self.blocks.alloc(Block {
             stmts,
             role: BlockRole::Value,
@@ -385,127 +248,140 @@ impl LowerCtx {
         self.alloc_expr(Expr::Block(blk), Some(node))
     }
 
-    fn lower_lambda_expr(&mut self, node: &SyntaxNode, origin: InnerBodyOrigin) -> ExprId {
-        let mut params = Vec::new();
-        if let Some(pl) = node.children().find(|c| c.kind() == SyntaxKind::PARAM_LIST) {
-            for p in pl.children().filter(|c| c.kind() == SyntaxKind::PARAM) {
-                params.push(self.lower_param(&p));
-            }
-        }
-
-        let block = if let Some(blk_node) = node.children().find(|c| c.kind() == SyntaxKind::BLOCK)
-        {
-            self.lower_block(&blk_node, BlockRole::Value)
-        } else if let Some(assign_node) = node
-            .children()
-            .find(|c| c.kind() == SyntaxKind::ASSIGN_STMT)
-        {
-            let mut stmts = Vec::new();
-            self.lower_stmt_into(&assign_node, BlockRole::Unused, &mut stmts);
-            let b = self.blocks.alloc(Block {
-                stmts,
-                role: BlockRole::Unused,
-            });
-            self.source_map
-                .block_map
-                .insert(b, SyntaxNodePtr::new(&assign_node));
-            b
-        } else if let Some(body_expr) = node.children().find(|c| is_expr_node(c.kind())) {
-            let e = self.lower_expr(&body_expr, BlockRole::Value);
-            let s = self.alloc_stmt(Stmt::Expr(e), Some(&body_expr));
-            let b = self.blocks.alloc(Block {
-                stmts: vec![s],
-                role: BlockRole::Value,
-            });
-            self.source_map
-                .block_map
-                .insert(b, SyntaxNodePtr::new(&body_expr));
-            b
-        } else {
-            self.alloc_empty_block(BlockRole::Value)
-        };
-
-        let ib = self.inner.alloc(InnerBody {
-            name: None,
-            local: None,
-            origin,
-            params,
-            return_type: None,
-            block,
-        });
-        self.source_map
-            .inner_map
-            .insert(ib, SyntaxNodePtr::new(node));
-        self.alloc_expr(Expr::Lambda(ib), Some(node))
-    }
-
+    /// A `match` value or an `@match`: the value, then each arm's pattern and body.
     pub(super) fn lower_match_expr(&mut self, node: &SyntaxNode, role: BlockRole) -> ExprId {
-        let value = node
-            .children()
-            .find(|c| is_expr_node(c.kind()))
-            .map(|e| self.lower_expr(&e, BlockRole::Value))
-            .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-
-        let mut arms = Vec::new();
-        for arm_node in node
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::MATCH_ARM)
-        {
-            let pat = arm_node
-                .children()
-                .find(|c| is_pat_node(c.kind()))
-                .map(|p| self.lower_pat(&p))
-                .unwrap_or_else(|| self.alloc_pat(Pat::Missing, None));
-
-            let body = if let Some(blk) =
-                arm_node.children().find(|c| c.kind() == SyntaxKind::BLOCK)
-            {
-                MatchArmBody::Block(self.lower_block(&blk, role))
-            } else if let Some(expr_node) = arm_node.children().find(|c| is_expr_node(c.kind())) {
-                MatchArmBody::Expr(self.lower_expr(&expr_node, role))
-            } else if let Some(stmt_node) = arm_node.children().find(|c| is_stmt_node(c.kind())) {
-                let mut stmts = Vec::new();
-                self.lower_stmt_into(&stmt_node, role, &mut stmts);
-                let blk = self.blocks.alloc(Block { stmts, role });
-                MatchArmBody::Block(blk)
-            } else {
-                MatchArmBody::Expr(self.alloc_expr(Expr::Missing, None))
-            };
-            arms.push(MatchArm { pat, body });
-        }
-
+        let (scrutinee, arms) = if let Some(m) = ast::MatchExpr::cast(node.clone()) {
+            (m.scrutinee(), m.match_arms().collect::<Vec<_>>())
+        } else if let Some(m) = ast::MarkupMatch::cast(node.clone()) {
+            (m.scrutinee(), m.match_arms().collect())
+        } else {
+            (None, Vec::new())
+        };
+        let value = self.lower_child_expr(scrutinee, BlockRole::Value);
+        let arms = arms
+            .iter()
+            .map(|arm| self.lower_match_arm(arm, role))
+            .collect();
         self.alloc_expr(Expr::Match { value, arms, role }, Some(node))
     }
 
-    pub(super) fn lower_call_arg(&mut self, arg_node: &SyntaxNode) -> CallArg {
-        let name = arg_node
-            .children()
-            .find(|c| c.kind() == SyntaxKind::NAME_REF)
-            .map(|n| Name::from(first_identifier_text(&n)));
-        let value = arg_node
-            .children()
-            .find(|c| is_expr_node(c.kind()))
-            .map(|e| self.lower_expr(&e, BlockRole::Value))
-            .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
-        CallArg { name, value }
+    fn lower_match_arm(&mut self, arm: &ast::MatchArm, role: BlockRole) -> MatchArm {
+        let pat = match arm.pat() {
+            Some(pat) => self.lower_pat(pat.syntax()),
+            None => self.alloc_pat(Pat::Missing, None),
+        };
+        let body = if let Some(block) = arm.block() {
+            MatchArmBody::Block(self.lower_block(block.syntax(), role))
+        } else if let Some(expr) = arm.expr() {
+            MatchArmBody::Expr(self.lower_expr(expr.syntax(), role))
+        } else if let Some(stmt) = arm.stmt() {
+            // `=> for (…) { … }` and `=> if (…) { … }`: a block of that one statement.
+            let mut stmts = Vec::new();
+            self.lower_stmt_into(stmt.syntax(), role, &mut stmts);
+            MatchArmBody::Block(self.blocks.alloc(Block { stmts, role }))
+        } else {
+            MatchArmBody::Expr(self.alloc_expr(Expr::Missing, None))
+        };
+        // Every arm of a `match` used as a value gives a value; one of a `match` that shows
+        // markup, or whose value nothing uses, needn't (Language specification → Patterns →
+        // Arms, rule 3). Whether a lambda's value is used is its type's to say, so a `match` in
+        // a `Lambda` place is type checking's.
+        if role == BlockRole::Value
+            && let Some((code, stmt)) = self.arm_with_no_value(arm, &body)
+        {
+            self.diagnostics.push(BodyDiagnostic {
+                code,
+                node: BodyNode::Stmt(stmt.into_raw()),
+                args: Vec::new(),
+            });
+        }
+        MatchArm { pat, body }
     }
 
-    fn lower_record_fields(&mut self, node: &SyntaxNode) -> Vec<(Name, ExprId)> {
-        node.children()
-            .filter(|c| c.kind() == SyntaxKind::RECORD_FIELD)
-            .map(|rf| {
-                let name = rf
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::NAME_REF)
-                    .map(|n| Name::from(first_identifier_text(&n)))
-                    .unwrap_or_else(|| Name::new("<missing>"));
-                let value = rf
-                    .children()
-                    .find(|c| is_expr_node(c.kind()))
-                    .map(|e| self.lower_expr(&e, BlockRole::Value))
-                    .unwrap_or_else(|| self.alloc_expr(Expr::Missing, None));
+    /// The error of an arm that is a statement and so gives no value, with that statement: a
+    /// `for`, or an `if` with no `else`. The parser reads an `if` as a value only when it has its
+    /// `else`, so one that lacks it is a statement. The error is at the last `if` of its chain of
+    /// `else if`s, the one the `else` would follow. `None` for any other arm, and for a chain that
+    /// ends in an `else` or in an `if` that [`ast::IfStmt::lacks_else`] says isn't missing one.
+    fn arm_with_no_value(
+        &self,
+        arm: &ast::MatchArm,
+        body: &MatchArmBody,
+    ) -> Option<(Code, StmtId)> {
+        let MatchArmBody::Block(block) = *body else {
+            return None;
+        };
+        let mut stmt = *self.blocks[block].stmts.first()?;
+        let written = arm.stmt()?;
+        if let ast::Stmt::ForStmt(_) = written {
+            return Some((Code::S099, stmt));
+        }
+        let ast::Stmt::IfStmt(mut if_stmt) = written else {
+            return None;
+        };
+        while let Some(next) = if_stmt.else_if() {
+            let Stmt::If {
+                else_branch: Some(ElseBranch::ElseIf(next_stmt)),
+                ..
+            } = self.stmts[stmt]
+            else {
+                return None;
+            };
+            (if_stmt, stmt) = (next, next_stmt);
+        }
+        if_stmt.lacks_else().then_some((Code::S093, stmt))
+    }
+
+    fn lower_record_fields(
+        &mut self,
+        fields: ast::AstChildren<ast::RecordField>,
+    ) -> Vec<(Name, ExprId)> {
+        fields
+            .map(|field| {
+                let name = name_of(field.name_ref().as_ref().map(AstNode::syntax));
+                let value = self.lower_child_expr(field.expr(), BlockRole::Value);
                 (name, value)
             })
             .collect()
     }
+}
+
+/// The name a field expression writes after its `.` or `?.`, or `None` where it broke off.
+pub(super) fn field_name_token(field: &ast::FieldExpr) -> Option<SyntaxToken> {
+    field
+        .syntax()
+        .children_with_tokens()
+        .filter_map(SyntaxElement::into_token)
+        .filter(|token| !token.kind().is_trivia())
+        .last()
+        .filter(|token| !matches!(token.kind(), SyntaxKind::DOT | SyntaxKind::QUESTION_DOT))
+}
+
+/// `5 per 1m`: the count and the period. The parser builds a rate only from both.
+fn lower_rate(rate: &ast::RateExpr) -> Expr {
+    let count = rate
+        .count()
+        .and_then(|token| token.digits().map(decode_number_token));
+    let period = rate.period().and_then(|token| {
+        let ast::LiteralKind::Number(Some(Unit::Duration(unit))) = token.kind() else {
+            return None;
+        };
+        Some((decode_number_token(token.digits()?), unit))
+    });
+    if let (Some(count), Some((per, unit))) = (count, period) {
+        Expr::Lit(Literal::Rate { count, per, unit })
+    } else {
+        Expr::Missing
+    }
+}
+
+/// Whether a one-line string's text ran to the end of its line with no closing `"`.
+fn broke_off_at_line(string: &SyntaxNode) -> bool {
+    let mut tokens = string
+        .children_with_tokens()
+        .filter_map(SyntaxElement::into_token);
+    tokens
+        .next()
+        .is_some_and(|open| open.kind() == SyntaxKind::STRING_OPEN)
+        && !tokens.any(|t| t.kind() == SyntaxKind::STRING_CLOSE)
 }

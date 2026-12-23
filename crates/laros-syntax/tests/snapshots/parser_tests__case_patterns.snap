@@ -1,0 +1,147 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (162 bytes, trailing-lf) ===
+number n = match (s) {
+  Circle(r) => r
+  Shape.Dot => 1
+  a.Shape.Rect(w, _) | a.Shape.Square(w) => 2
+  Failed(App(NotFound)) => 3
+  Shape s => 4
+  other => 5
+}
+=== OUTPUT ===
+SOURCE_FILE@0..162
+  VALUE_DECL@0..161
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "n"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    MATCH_EXPR@11..161
+      KW_MATCH@11..16 "match"
+      WHITESPACE@16..17 " "
+      L_PAREN@17..18 "("
+      PATH_EXPR@18..19
+        NAME@18..19 "s"
+      R_PAREN@19..20 ")"
+      WHITESPACE@20..21 " "
+      L_BRACE@21..22 "{"
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..25 "  "
+      MATCH_ARM@25..39
+        CASE_PAT@25..34
+          NAME@25..31 "Circle"
+          L_PAREN@31..32 "("
+          BIND_PAT@32..33
+            NAME@32..33 "r"
+          R_PAREN@33..34 ")"
+        WHITESPACE@34..35 " "
+        FAT_ARROW@35..37 "=>"
+        WHITESPACE@37..38 " "
+        PATH_EXPR@38..39
+          NAME@38..39 "r"
+      NEWLINE@39..40 "\n"
+      WHITESPACE@40..42 "  "
+      MATCH_ARM@42..56
+        CASE_PAT@42..51
+          NAME@42..47 "Shape"
+          DOT@47..48 "."
+          NAME_REF@48..51
+            NAME@48..51 "Dot"
+        WHITESPACE@51..52 " "
+        FAT_ARROW@52..54 "=>"
+        WHITESPACE@54..55 " "
+        LITERAL_EXPR@55..56
+          NUMBER@55..56 "1"
+      NEWLINE@56..57 "\n"
+      WHITESPACE@57..59 "  "
+      MATCH_ARM@59..102
+        OR_PAT@59..97
+          CASE_PAT@59..77
+            NAME@59..60 "a"
+            DOT@60..61 "."
+            NAME_REF@61..66
+              NAME@61..66 "Shape"
+            DOT@66..67 "."
+            NAME_REF@67..71
+              NAME@67..71 "Rect"
+            L_PAREN@71..72 "("
+            BIND_PAT@72..73
+              NAME@72..73 "w"
+            COMMA@73..74 ","
+            WHITESPACE@74..75 " "
+            WILDCARD_PAT@75..76
+              UNDERSCORE@75..76 "_"
+            R_PAREN@76..77 ")"
+          WHITESPACE@77..78 " "
+          PIPE@78..79 "|"
+          WHITESPACE@79..80 " "
+          CASE_PAT@80..97
+            NAME@80..81 "a"
+            DOT@81..82 "."
+            NAME_REF@82..87
+              NAME@82..87 "Shape"
+            DOT@87..88 "."
+            NAME_REF@88..94
+              NAME@88..94 "Square"
+            L_PAREN@94..95 "("
+            BIND_PAT@95..96
+              NAME@95..96 "w"
+            R_PAREN@96..97 ")"
+        WHITESPACE@97..98 " "
+        FAT_ARROW@98..100 "=>"
+        WHITESPACE@100..101 " "
+        LITERAL_EXPR@101..102
+          NUMBER@101..102 "2"
+      NEWLINE@102..103 "\n"
+      WHITESPACE@103..105 "  "
+      MATCH_ARM@105..131
+        CASE_PAT@105..126
+          NAME@105..111 "Failed"
+          L_PAREN@111..112 "("
+          CASE_PAT@112..125
+            NAME@112..115 "App"
+            L_PAREN@115..116 "("
+            CASE_PAT@116..124
+              NAME@116..124 "NotFound"
+            R_PAREN@124..125 ")"
+          R_PAREN@125..126 ")"
+        WHITESPACE@126..127 " "
+        FAT_ARROW@127..129 "=>"
+        WHITESPACE@129..130 " "
+        LITERAL_EXPR@130..131
+          NUMBER@130..131 "3"
+      NEWLINE@131..132 "\n"
+      WHITESPACE@132..134 "  "
+      MATCH_ARM@134..146
+        TYPED_PAT@134..141
+          NAME_TYPE@134..139
+            NAME@134..139 "Shape"
+          WHITESPACE@139..140 " "
+          NAME_DEF@140..141
+            NAME@140..141 "s"
+        WHITESPACE@141..142 " "
+        FAT_ARROW@142..144 "=>"
+        WHITESPACE@144..145 " "
+        LITERAL_EXPR@145..146
+          NUMBER@145..146 "4"
+      NEWLINE@146..147 "\n"
+      WHITESPACE@147..149 "  "
+      MATCH_ARM@149..159
+        BIND_PAT@149..154
+          NAME@149..154 "other"
+        WHITESPACE@154..155 " "
+        FAT_ARROW@155..157 "=>"
+        WHITESPACE@157..158 " "
+        LITERAL_EXPR@158..159
+          NUMBER@158..159 "5"
+      NEWLINE@159..160 "\n"
+      R_BRACE@160..161 "}"
+  NEWLINE@161..162 "\n"
+=== DIAGNOSTICS ===
+(none)

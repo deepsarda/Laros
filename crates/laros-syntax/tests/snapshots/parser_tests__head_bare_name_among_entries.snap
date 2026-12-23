@@ -1,0 +1,115 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (126 bytes, trailing-lf) ===
+page P() {
+  head {
+    title: "Home"
+    title
+    meta(name: "a", content: "b")
+    link(rel: "icon", href: "/f.png")
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..126
+  PAGE_DECL@0..125
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..125
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      HEAD_BLOCK@13..123
+        NAME@13..17 "head"
+        WHITESPACE@17..18 " "
+        L_BRACE@18..19 "{"
+        NEWLINE@19..20 "\n"
+        WHITESPACE@20..24 "    "
+        HEAD_ENTRY@24..37
+          NAME_REF@24..29
+            NAME@24..29 "title"
+          COLON@29..30 ":"
+          WHITESPACE@30..31 " "
+          STRING_EXPR@31..37
+            STRING_OPEN@31..32 "\""
+            STRING_TEXT@32..36 "Home"
+            STRING_CLOSE@36..37 "\""
+        NEWLINE@37..38 "\n"
+        WHITESPACE@38..42 "    "
+        ERROR@42..47
+          PATH_EXPR@42..47
+            NAME@42..47 "title"
+        NEWLINE@47..48 "\n"
+        WHITESPACE@48..52 "    "
+        HEAD_ENTRY@52..81
+          CALL_EXPR@52..81
+            PATH_EXPR@52..56
+              NAME@52..56 "meta"
+            ARG_LIST@56..81
+              L_PAREN@56..57 "("
+              ARG@57..66
+                NAME_REF@57..61
+                  NAME@57..61 "name"
+                COLON@61..62 ":"
+                WHITESPACE@62..63 " "
+                STRING_EXPR@63..66
+                  STRING_OPEN@63..64 "\""
+                  STRING_TEXT@64..65 "a"
+                  STRING_CLOSE@65..66 "\""
+              COMMA@66..67 ","
+              WHITESPACE@67..68 " "
+              ARG@68..80
+                NAME_REF@68..75
+                  NAME@68..75 "content"
+                COLON@75..76 ":"
+                WHITESPACE@76..77 " "
+                STRING_EXPR@77..80
+                  STRING_OPEN@77..78 "\""
+                  STRING_TEXT@78..79 "b"
+                  STRING_CLOSE@79..80 "\""
+              R_PAREN@80..81 ")"
+        NEWLINE@81..82 "\n"
+        WHITESPACE@82..86 "    "
+        HEAD_ENTRY@86..119
+          CALL_EXPR@86..119
+            PATH_EXPR@86..90
+              NAME@86..90 "link"
+            ARG_LIST@90..119
+              L_PAREN@90..91 "("
+              ARG@91..102
+                NAME_REF@91..94
+                  NAME@91..94 "rel"
+                COLON@94..95 ":"
+                WHITESPACE@95..96 " "
+                STRING_EXPR@96..102
+                  STRING_OPEN@96..97 "\""
+                  STRING_TEXT@97..101 "icon"
+                  STRING_CLOSE@101..102 "\""
+              COMMA@102..103 ","
+              WHITESPACE@103..104 " "
+              ARG@104..118
+                NAME_REF@104..108
+                  NAME@104..108 "href"
+                COLON@108..109 ":"
+                WHITESPACE@109..110 " "
+                STRING_EXPR@110..118
+                  STRING_OPEN@110..111 "\""
+                  STRING_TEXT@111..117 "/f.png"
+                  STRING_CLOSE@117..118 "\""
+              R_PAREN@118..119 ")"
+        NEWLINE@119..120 "\n"
+        WHITESPACE@120..122 "  "
+        R_BRACE@122..123 "}"
+      NEWLINE@123..124 "\n"
+      R_BRACE@124..125 "}"
+  NEWLINE@125..126 "\n"
+=== DIAGNOSTICS ===
+S097@42..47 "title": `title` can't stand in head, which holds fields and meta(…) and link(…) lines
+    fix: Write a field, like title: …, or a meta(…) or link(…) line.

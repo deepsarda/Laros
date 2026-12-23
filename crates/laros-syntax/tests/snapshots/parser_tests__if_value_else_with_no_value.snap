@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (17 bytes, no-trailing-lf) ===
+x = if (a) 1 else
+=== OUTPUT ===
+SOURCE_FILE@0..17
+  ASSIGN_STMT@0..17
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..17
+      KW_IF@4..6 "if"
+      WHITESPACE@6..7 " "
+      CONDITION@7..10
+        L_PAREN@7..8 "("
+        PATH_EXPR@8..9
+          NAME@8..9 "a"
+        R_PAREN@9..10 ")"
+      WHITESPACE@10..11 " "
+      LITERAL_EXPR@11..12
+        NUMBER@11..12 "1"
+      WHITESPACE@12..13 " "
+      ELSE_BRANCH@13..17
+        KW_ELSE@13..17 "else"
+=== DIAGNOSTICS ===
+S065@17..17 "": a value is missing after `else`
+    fix: Write the value, or remove the `else`.

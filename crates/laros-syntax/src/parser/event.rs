@@ -1,4 +1,5 @@
-//! Event list and `rowan` GreenNode replay builder (`docs/design.md:28372-28420`).
+//! Event list and `rowan` GreenNode replay builder (Compiler → 10. The front end → The parser → Its
+//! method).
 //!
 //! Guarantees:
 //! - Every byte of the source text is emitted in order (`lossless`).
@@ -7,9 +8,10 @@
 //!   starts or ends with trivia (while the root `SOURCE_FILE` keeps all file trivia).
 
 use laros_base::TextSize;
-use rowan::{GreenNode, GreenNodeBuilder, Language};
+use rowan::GreenNode;
 
-use crate::{LarosLanguage, SyntaxKind};
+use crate::SyntaxKind;
+use crate::parser::green::TreeBuilder;
 
 /// Flat parser event emitted during recursive descent before tree construction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,20 +38,21 @@ pub(crate) fn replay(text: &str, mut events: Vec<Event>) -> GreenNode {
     // non-root Finish nodes so no inner CST node starts or ends with trivia.
     hoist_trivia(&mut events);
 
-    let mut builder = GreenNodeBuilder::new();
+    let mut builder = TreeBuilder::default();
     let mut cursor = 0usize;
 
-    // `hoist_trivia` has already resolved all `forward_parent` chains and removed `Tombstone`/`EOF` starts.
+    // `hoist_trivia` has already resolved all `forward_parent` chains and removed `Tombstone`/`EOF`
+    // starts.
     for ev in events {
         match ev {
             Event::Start { kind, .. } => {
                 debug_assert_ne!(kind, SyntaxKind::EOF);
-                builder.start_node(LarosLanguage::kind_to_raw(kind));
+                builder.start_node(kind);
             }
             Event::Token { kind, len } | Event::Trivia { kind, len } => {
                 let n = usize::from(len);
                 let slice = &text[cursor..cursor + n];
-                builder.token(LarosLanguage::kind_to_raw(kind), slice);
+                builder.token(kind, slice);
                 cursor += n;
             }
             Event::Finish => {

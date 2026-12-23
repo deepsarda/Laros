@@ -1,0 +1,402 @@
+//! The type and the name of a parameter, a field and a constant (Language specification →
+//! Declarations: `Param = Type identifier …`, `ValueDecl = [ ValueKind ] Type identifier "="
+//! Expression`; Types → Records: `FieldDecl`). Each mistake in one is one error, and the
+//! declaration keeps what's right in it.
+
+use laros_diagnostics::Code;
+
+use crate::{Diag, Entry, assert_parse, at, diag};
+
+/// `S102`: the `void` that ends `before` is the type of `name`.
+fn void_type(input: &str, before: &str, name: &str) -> Diag {
+    let end = at(input, &format!("{before} {name}"), 0).start + before.len();
+    diag(
+        Code::S102,
+        end - "void".len()..end,
+        "void",
+        &format!("`{name}` can't have the type `void`: there would be nothing to put in it"),
+        &format!("Write the type of the value it holds, or remove `{name}`."),
+    )
+}
+
+/// `S103`: the name `at` has no type before it, or, for a function, no `return type`.
+fn no_type(input: &str, at: std::ops::Range<usize>, what: &str, example: &str) -> Diag {
+    let name = &input[at.clone()];
+    diag(
+        Code::S103,
+        at,
+        name,
+        &format!("`{name}` has no {what}"),
+        &format!("Write it before the name, like `{example}`."),
+    )
+}
+
+/// `S104`: `written` has its type after its name, and `right` is Laros's order.
+fn type_after(input: &str, written: &str, nth: usize, right: &str) -> Diag {
+    diag(
+        Code::S104,
+        at(input, written, nth),
+        written,
+        &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
+        &format!("Write `{right}`."),
+    )
+}
+
+/// `S107`: `written` stands where a name goes and can't be one.
+fn no_name(input: &str, context: &str, written: &str, why: &str) -> Diag {
+    let end = at(input, context, 0).end;
+    diag(
+        Code::S107,
+        end - written.len()..end,
+        written,
+        &format!("`{written}` isn't a name: {why}"),
+        "Write a name that starts with a letter.",
+    )
+}
+
+/// "A variable, a field or a parameter can't have it, because there would be nothing to put in
+/// it" (Types → void and never). It's written as a return type, and as a type argument.
+#[test]
+fn a_parameter_or_a_field_of_type_void_is_one_error() {
+    let input = concat!(
+        "function void f(void a, number n) { }\n",
+        "record R { void b; number n }\n",
+        "union U = C(void c) | D\n",
+        "tag T(void d)\n",
+        "collection P from \"x/*.md\" { void e }\n",
+        "component C(void f) { <p>a</p> }\n",
+        "function void ok(void done(number n), () => void go, Result<void, E> r) { }\n",
+        "record Ok { Async<void> a; () => void b }\n",
+    );
+    assert_parse(
+        "void_as_the_type_of_a_parameter_or_a_field",
+        Entry::File,
+        input,
+        &[
+            void_type(input, "f(void", "a"),
+            void_type(input, "record R { void", "b"),
+            void_type(input, "C(void", "c"),
+            void_type(input, "T(void", "d"),
+            void_type(input, "\"x/*.md\" { void", "e"),
+            void_type(input, "component C(void", "f"),
+        ],
+    );
+}
+
+/// "A variable … can't have it": a value of a file, of a store or of a body, `mut` or not.
+#[test]
+fn a_value_of_type_void_is_one_error() {
+    let input = concat!(
+        "void h = 1\n",
+        "store S {\n  void i = 1\n  mut void j = 2\n  number n = 3\n}\n",
+        "component C() {\n  derived void k = 1\n  <p>a</p>\n}\n",
+        "function void f() {\n  void l = g()\n  mut void m = 1\n  l()\n}\n",
+        "function void g() { }\n",
+    );
+    assert_parse(
+        "void_as_the_type_of_a_value",
+        Entry::File,
+        input,
+        &["h", "i", "j", "k", "l", "m"].map(|name| void_type(input, "void", name)),
+    );
+}
+
+/// A lambda's parameter is a parameter like any other: "every parameter is a type and a name"
+/// (Expressions → Lambdas).
+#[test]
+fn a_lambdas_parameter_of_type_void_is_one_error() {
+    let input = "function void f() {\n  xs.map((void a) => 1)\n  xs.map((number b) => 1)\n}\n";
+    assert_parse(
+        "void_as_the_type_of_a_lambdas_parameter",
+        Entry::File,
+        input,
+        &[void_type(input, "map((void", "a")],
+    );
+}
+
+#[test]
+fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
+    let input = concat!(
+        "function f() { }\n",
+        "function void g(a, string b, c, d = 1) { }\n",
+        "record R { e; string b; f = 1 }\n",
+        "component C(title) { <p>a</p> }\n",
+        "union U = One(g) | Two(string b)\n",
+        "tag T(id)\n",
+        "impl R { function h() { } }\n",
+        "interface N { function i() }\n",
+        "function void ok(string a, number n = 1) { }\n",
+    );
+    let after = |before: &str, name: &str| {
+        let start = at(input, before, 0).end;
+        assert_eq!(&input[start..start + name.len()], name);
+        start..start + name.len()
+    };
+    let untyped = |before: &str, name: &str| {
+        no_type(
+            input,
+            after(before, name),
+            "type",
+            &format!("string {name}"),
+        )
+    };
+    let unreturned = |before: &str, name: &str| {
+        let example = format!("function void {name}()");
+        no_type(input, after(before, name), "return type", &example)
+    };
+    assert_parse(
+        "names_with_no_type",
+        Entry::File,
+        input,
+        &[
+            unreturned("function ", "f"),
+            untyped("g(", "a"),
+            untyped("string b, ", "c"),
+            untyped("c, ", "d"),
+            untyped("record R { ", "e"),
+            untyped("string b; ", "f"),
+            untyped("component C(", "title"),
+            untyped("One(", "g"),
+            untyped("tag T(", "id"),
+            unreturned("impl R { function ", "h"),
+            unreturned("interface N { function ", "i"),
+        ],
+    );
+}
+
+#[test]
+fn a_stores_value_with_no_type_is_one_error_at_its_name() {
+    let input = "store S {\n  mut a = 3\n  derived b = a\n  number ok = 1\n}\n";
+    assert_parse(
+        "store_values_with_no_type",
+        Entry::File,
+        input,
+        &[
+            no_type(input, at(input, "a", 0), "type", "mut number a"),
+            no_type(input, at(input, "b", 0), "type", "derived string b"),
+        ],
+    );
+}
+
+#[test]
+fn a_type_after_its_name_is_one_error_over_both() {
+    let input = concat!(
+        "function void f(title: string, note?: string, tags: List<string>, on: (number) => void) { }\n",
+        "component C(size: number) { <p>a</p> }\n",
+        "record R { name: string; more?: string; string ok }\n",
+        "union U = One(x: number)\n",
+        "tag T(id: string)\n",
+        "count: number = 3\n",
+        "store S { total: number = 3 }\n",
+        "function void ok(string title, string? note, List<string> tags, (number) => void on) { }\n",
+    );
+    assert_parse(
+        "types_after_their_names",
+        Entry::File,
+        input,
+        &[
+            type_after(input, "title: string", 0, "string title"),
+            type_after(input, "note?: string", 0, "string? note"),
+            type_after(input, "tags: List<string>", 0, "List<string> tags"),
+            type_after(input, "on: (number) => void", 0, "(number) => void on"),
+            type_after(input, "size: number", 0, "number size"),
+            type_after(input, "name: string", 0, "string name"),
+            type_after(input, "more?: string", 0, "string? more"),
+            type_after(input, "x: number", 0, "number x"),
+            type_after(input, "id: string", 0, "string id"),
+            type_after(input, "count: number", 0, "number count"),
+            type_after(input, "total: number", 0, "number total"),
+        ],
+    );
+}
+
+/// The `?` after a name says that it may be left out, so it's the type's in Laros. A function's
+/// type takes one only in parentheses of its own: without them, the `?` would be its result's.
+#[test]
+fn an_optional_function_after_its_name_is_written_in_parentheses() {
+    let input = concat!(
+        "function void f(y?: (number) => void) { }\n",
+        "function void g(string x, on?: (number, string) => number?, () => void ok) { }\n",
+        "record R { done?: () => void; string id }\n",
+        "function void h(((number) => void)? fine = null) { }\n",
+    );
+    assert_parse(
+        "optional_functions_after_their_names",
+        Entry::File,
+        input,
+        &[
+            type_after(input, "y?: (number) => void", 0, "((number) => void)? y"),
+            type_after(
+                input,
+                "on?: (number, string) => number?",
+                0,
+                "((number, string) => number?)? on",
+            ),
+            type_after(input, "done?: () => void", 0, "(() => void)? done"),
+        ],
+    );
+}
+
+/// The return type stands before the name (Declarations → Functions, rule 1), so one after the
+/// parameters is the function's one mistake.
+#[test]
+fn a_return_type_after_the_parameters_is_one_error() {
+    let input = concat!(
+        "function f(): void { }\n",
+        "function g(string a): List<number> { return [1] }\n",
+        "function List<number> ok(string a) { return [1] }\n",
+    );
+    assert_parse(
+        "return_types_after_the_parameters",
+        Entry::File,
+        input,
+        &[
+            type_after(input, ": void", 0, "function void f"),
+            type_after(input, ": List<number>", 0, "function List<number> g"),
+        ],
+    );
+}
+
+#[test]
+fn more_than_one_question_mark_after_a_type_is_one_error_at_the_marks() {
+    let input = concat!(
+        "string?? a = null\n",
+        "record R { number??? b }\n",
+        "function List<string>?? f(User?? c, List<string??> d) { return null }\n",
+        "string? ok = null\n",
+        "((number) => void)? fine = null\n",
+    );
+    let marks = |written: &str, right: &str| {
+        let range = at(input, written, 0);
+        let marks = written.trim_start_matches(|c| c != '?');
+        diag(
+            Code::S105,
+            range.end - marks.len()..range.end,
+            marks,
+            &format!("`{written}` has a `?` too many: a type takes one"),
+            &format!("Write `{right}`."),
+        )
+    };
+    assert_parse(
+        "too_many_question_marks",
+        Entry::File,
+        input,
+        &[
+            marks("string??", "string?"),
+            marks("number???", "number?"),
+            marks("List<string>??", "List<string>?"),
+            marks("User??", "User?"),
+            {
+                let inner = at(input, "<string??", 0);
+                diag(
+                    Code::S105,
+                    inner.end - 2..inner.end,
+                    "??",
+                    "`string??` has a `?` too many: a type takes one",
+                    "Write `string?`.",
+                )
+            },
+        ],
+    );
+}
+
+/// A value's name starts with a lowercase letter or `_` (Language specification → Lexical structure
+/// → Names, rule 5).
+#[test]
+fn a_constant_with_an_uppercase_name_is_one_error_that_writes_it_in_lowercase() {
+    let input = concat!(
+        "number Limit = 3\n",
+        "string API_KEY = \"a\"\n",
+        "List<string> URLBase = []\n",
+        "function void f() { number Count = 1 }\n",
+        "number limit = 3\n",
+        "number _x = 3\n",
+        "number x_Y1 = 3\n",
+    );
+    let uppercase = |name: &str, right: &str| {
+        diag(
+            Code::S106,
+            at(input, name, 0),
+            name,
+            "constant names start with a lowercase letter",
+            &format!("Rename `{name}` to `{right}`."),
+        )
+    };
+    assert_parse(
+        "constants_with_uppercase_names",
+        Entry::File,
+        input,
+        &[
+            uppercase("Limit", "limit"),
+            uppercase("API_KEY", "apiKey"),
+            uppercase("URLBase", "urlBase"),
+            uppercase("Count", "count"),
+        ],
+    );
+}
+
+/// A name can't start with a digit, and `_` alone is the wildcard (Language specification → Lexical
+/// structure → Names, rules 1 and 2).
+#[test]
+fn a_wildcard_or_a_number_where_a_name_goes_is_one_error() {
+    let input = concat!(
+        "function void _() { }\n",
+        "number _ = 1\n",
+        "record R { string _; string 1a; string ok }\n",
+        "function void f(string _, string 2b, string _ok) { }\n",
+        "record 3d { string a }\n",
+        "component 4c() { <p>a</p> }\n",
+        "tag 5e(string a)\n",
+        "record A1_b { string a1 }\n",
+    );
+    let wildcard = "on its own it's the wildcard in patterns";
+    let digit = "a name can't start with a digit";
+    assert_parse(
+        "what_is_no_name_where_one_goes",
+        Entry::File,
+        input,
+        &[
+            no_name(input, "function void _", "_", wildcard),
+            no_name(input, "number _", "_", wildcard),
+            no_name(input, "record R { string _", "_", wildcard),
+            no_name(input, "string 1a", "1a", digit),
+            no_name(input, "f(string _", "_", wildcard),
+            no_name(input, "string 2b", "2b", digit),
+            no_name(input, "record 3d", "3d", digit),
+            no_name(input, "component 4c", "4c", digit),
+            no_name(input, "tag 5e", "5e", digit),
+        ],
+    );
+}
+
+#[test]
+fn a_parameter_taken_apart_in_braces_is_one_error_over_what_stands_for_it() {
+    let input = concat!(
+        "function void f({ a, b }) { }\n",
+        "function void g({ c }: Props) { }\n",
+        "function void h(string ok, { d = 1 }) { }\n",
+        "component C({ title }) { <p>a</p> }\n",
+        "component Ok(Props props) { <p>@{props.title}</p> }\n",
+    );
+    let apart = |written: &str| {
+        diag(
+            Code::S108,
+            at(input, written, 0),
+            written,
+            &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
+            "Write a type and a name, like `Point point`, and read its fields in the body, like \
+             `point.x`.",
+        )
+    };
+    assert_parse(
+        "parameters_taken_apart",
+        Entry::File,
+        input,
+        &[
+            apart("{ a, b }"),
+            apart("{ c }"),
+            apart("{ d = 1 }"),
+            apart("{ title }"),
+        ],
+    );
+}

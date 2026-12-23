@@ -1,0 +1,24 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (17 bytes, trailing-lf) ===
+record Foo { + }
+=== OUTPUT ===
+SOURCE_FILE@0..17
+  RECORD_DECL@0..16
+    NAME@0..6 "record"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..10
+      NAME@7..10 "Foo"
+    WHITESPACE@10..11 " "
+    L_BRACE@11..12 "{"
+    WHITESPACE@12..13 " "
+    ERROR@13..14
+      PLUS@13..14 "+"
+    WHITESPACE@14..15 " "
+    R_BRACE@15..16 "}"
+  NEWLINE@16..17 "\n"
+=== DIAGNOSTICS ===
+S020@13..14 "+": expected a field, found `+`
+    fix: Remove `+`, or write a field in its place.

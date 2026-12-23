@@ -1,0 +1,25 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+<!-- a<CR>b -->
+number b = 2
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  COMMENT@0..12 "<!-- a\rb -->"
+  NEWLINE@12..13 "\n"
+  VALUE_DECL@13..25
+    NAME_TYPE@13..19
+      KW_NUMBER@13..19 "number"
+    WHITESPACE@19..20 " "
+    NAME_DEF@20..21
+      NAME@20..21 "b"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    LITERAL_EXPR@24..25
+      NUMBER@24..25 "2"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+(none)

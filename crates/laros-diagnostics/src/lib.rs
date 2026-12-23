@@ -1,23 +1,30 @@
-//! Laros diagnostic model, code table, BOM-aware line/column mapping,
-//! nearest-name matching, and terminal (`miette`) / JSON renderers.
+//! Laros diagnostics: the one diagnostic value every stage makes, the code table and the note
+//! catalogue that hold their words, placing anchors through the source maps, BOM-aware
+//! line/column mapping, nearest-name matching, and the terminal / JSON renderers.
 //!
-//! Per `docs/design.md` (Compiler -> 12. Diagnostics):
-//! - Diagnostics store no rendered prose and no line/column numbers; positions
-//!   are resolved only at collection/rendering time.
+//! Per Compiler → 12. Diagnostics:
+//! - A diagnostic holds no words and no position except a syntax or text anchor's range; its
+//!   words come from the code table, and its place from [`Locate`], when it's printed.
 //! - Severity is settled by the invoking command (`ErrorInBuild` is a warning
 //!   in `check`/`dev`/`lsp`/`test`, and an error in `build`).
 //! - One diagnostic value renders consistently to terminal, `--json`, and LSP.
 
+mod anchor;
 mod code;
 mod line_map;
+mod locate;
 mod model;
 mod nearest;
+mod note;
 mod render;
+mod text;
 
+pub use anchor::{Anchor, BodyNode, BodyPart, BodyRef, ImportPart, ItemPart};
 pub use code::{Code, CodeRow, CommandKind, SettledSeverity, Severity};
 pub use line_map::{JsonRange, LineMap, LspPosition, LspRange};
-pub use model::{Anchor, Arg, Change, Diagnostic, Edit, ItemPart, Link, Place};
+pub use locate::{Locate, merge, place_all, place_text};
+pub use model::{Arg, Change, Diagnostic, Edit, Link, Place};
 pub use nearest::{nearest_name, osa_distance};
-pub use render::{
-    PlacedDiagnostic, PlacedLink, merge_and_sort, render_json, render_terminal, render_text,
-};
+pub use note::NoteId;
+pub use render::{PlacedDiagnostic, PlacedLink, render_json, render_terminal, sort_placed};
+pub use text::{NoSource, Source, render_text};

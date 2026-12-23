@@ -1,0 +1,84 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (79 bytes, trailing-lf) ===
+component C() {
+  effect ("x) {
+    b()
+  }
+  <p>a</p>
+}
+function void h() { }
+=== OUTPUT ===
+SOURCE_FILE@0..79
+  COMPONENT_DECL@0..56
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..56
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EFFECT_DECL@18..43
+        NAME@18..24 "effect"
+        WHITESPACE@24..25 " "
+        ERROR@25..31
+          L_PAREN@25..26 "("
+          STRING_OPEN@26..27 "\""
+          STRING_TEXT@27..31 "x) {"
+        NEWLINE@31..32 "\n"
+        WHITESPACE@32..36 "    "
+        BLOCK@36..43
+          EXPR_STMT@36..39
+            CALL_EXPR@36..39
+              PATH_EXPR@36..37
+                NAME@36..37 "b"
+              ARG_LIST@37..39
+                L_PAREN@37..38 "("
+                R_PAREN@38..39 ")"
+          NEWLINE@39..40 "\n"
+          WHITESPACE@40..42 "  "
+          R_BRACE@42..43 "}"
+      NEWLINE@43..44 "\n"
+      WHITESPACE@44..46 "  "
+      EXPR_STMT@46..54
+        ELEMENT@46..54
+          START_TAG@46..49
+            LT@46..47 "<"
+            TAG_NAME@47..48 "p"
+            GT@48..49 ">"
+          CONTENT@49..50
+            MARKUP_TEXT@49..50 "a"
+          END_TAG@50..54
+            LT_SLASH@50..52 "</"
+            TAG_NAME@52..53 "p"
+            GT@53..54 ">"
+      NEWLINE@54..55 "\n"
+      R_BRACE@55..56 "}"
+  NEWLINE@56..57 "\n"
+  FUNCTION_DECL@57..78
+    KW_FUNCTION@57..65 "function"
+    WHITESPACE@65..66 " "
+    NAME_TYPE@66..70
+      KW_VOID@66..70 "void"
+    WHITESPACE@70..71 " "
+    NAME_DEF@71..72
+      NAME@71..72 "h"
+    PARAM_LIST@72..74
+      L_PAREN@72..73 "("
+      R_PAREN@73..74 ")"
+    WHITESPACE@74..75 " "
+    BLOCK@75..78
+      L_BRACE@75..76 "{"
+      WHITESPACE@76..77 " "
+      R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+=== DIAGNOSTICS ===
+S020@25..31 "(\"x) {": expected `{`, found `("x) {`
+    fix: Remove `("x) {`, or write `{` in its place.

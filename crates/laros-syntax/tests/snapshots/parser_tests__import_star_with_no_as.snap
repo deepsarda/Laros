@@ -1,0 +1,24 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, trailing-lf) ===
+import * from "pkg"
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  IMPORT_DECL@0..19
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_SPEC@7..8
+      STAR@7..8 "*"
+    WHITESPACE@8..9 " "
+    NAME@9..13 "from"
+    WHITESPACE@13..14 " "
+    STRING_EXPR@14..19
+      STRING_OPEN@14..15 "\""
+      STRING_TEXT@15..18 "pkg"
+      STRING_CLOSE@18..19 "\""
+  NEWLINE@19..20 "\n"
+=== DIAGNOSTICS ===
+S020@9..13 "from": expected `as`, found `from`
+    fix: Add `as` here.

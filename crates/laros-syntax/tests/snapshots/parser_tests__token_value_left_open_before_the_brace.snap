@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (66 bytes, trailing-lf) ===
+theme Dark { color { a: rgb(1, 2, 3 }; space { b: "y"; c: 4px } }
+=== OUTPUT ===
+SOURCE_FILE@0..66
+  THEME_DECL@0..65
+    NAME@0..5 "theme"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..10
+      NAME@6..10 "Dark"
+    WHITESPACE@10..11 " "
+    L_BRACE@11..12 "{"
+    WHITESPACE@12..13 " "
+    TOKEN_GROUP@13..37
+      NAME_DEF@13..18
+        NAME@13..18 "color"
+      WHITESPACE@18..19 " "
+      L_BRACE@19..20 "{"
+      WHITESPACE@20..21 " "
+      TOKEN_ENTRY@21..35
+        NAME_DEF@21..22
+          NAME@21..22 "a"
+        COLON@22..23 ":"
+        WHITESPACE@23..24 " "
+        DESIGN_TOKEN_VALUE@24..35 "rgb(1, 2, 3"
+      WHITESPACE@35..36 " "
+      R_BRACE@36..37 "}"
+    SEMI@37..38 ";"
+    WHITESPACE@38..39 " "
+    TOKEN_GROUP@39..63
+      NAME_DEF@39..44
+        NAME@39..44 "space"
+      WHITESPACE@44..45 " "
+      L_BRACE@45..46 "{"
+      WHITESPACE@46..47 " "
+      TOKEN_ENTRY@47..53
+        NAME_DEF@47..48
+          NAME@47..48 "b"
+        COLON@48..49 ":"
+        WHITESPACE@49..50 " "
+        STRING_EXPR@50..53
+          STRING_OPEN@50..51 "\""
+          STRING_TEXT@51..52 "y"
+          STRING_CLOSE@52..53 "\""
+      SEMI@53..54 ";"
+      WHITESPACE@54..55 " "
+      TOKEN_ENTRY@55..61
+        NAME_DEF@55..56
+          NAME@55..56 "c"
+        COLON@56..57 ":"
+        WHITESPACE@57..58 " "
+        DESIGN_TOKEN_VALUE@58..61 "4px"
+      WHITESPACE@61..62 " "
+      R_BRACE@62..63 "}"
+    WHITESPACE@63..64 " "
+    R_BRACE@64..65 "}"
+  NEWLINE@65..66 "\n"
+=== DIAGNOSTICS ===
+S119@24..35 "rgb(1, 2, 3": `rgb(1, 2, 3` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"rgb(1, 2, 3)"`.

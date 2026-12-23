@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (21 bytes, trailing-lf) ===
+mut number
+count = 0
+=== OUTPUT ===
+SOURCE_FILE@0..21
+  VALUE_DECL@0..10
+    KW_MUT@0..3 "mut"
+    WHITESPACE@3..4 " "
+    NAME_TYPE@4..10
+      KW_NUMBER@4..10 "number"
+  NEWLINE@10..11 "\n"
+  ASSIGN_STMT@11..20
+    PATH_EXPR@11..16
+      NAME@11..16 "count"
+    WHITESPACE@16..17 " "
+    EQ@17..18 "="
+    WHITESPACE@18..19 " "
+    LITERAL_EXPR@19..20
+      NUMBER@19..20 "0"
+  NEWLINE@20..21 "\n"
+=== DIAGNOSTICS ===
+S074@4..10 "number": `number` declares nothing: its line ends before the name
+    fix: Write the name on the same line, like `number total = 0`.

@@ -3,15 +3,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::{Anchor, Code, ImportPart};
 use laros_hir::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, ExportEntry, ExportVisibility, FileBinding,
-    FileExports, FileKind, ImportKind, ItemKey, ItemKind, ItemTree, ProjectModules,
-    ScopeDiagAnchor, classify_file_kind, compute_file_exports, lower_item_tree, resolve_file_scope,
+    FileExports, FileKind, ImportKind, ItemKey, ItemKind, ItemName, ItemTree, ProjectModules,
+    classify_file_kind, compute_file_exports, lower_item_tree, resolve_file_scope,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_fix, render_diag_message};
+use crate::{fp, import_at, render_diag_fix, render_diag_message, safe_replacement};
 
 #[test]
 fn exports_project_modules_and_file_scope_exact_case_and_errors() {
@@ -57,7 +57,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
         (&cfg_path, cfg_src),
         (&col_path, col_src),
     ] {
-        let parsed = parse_file(src);
+        let parsed = parse_file(p, src);
         assert_eq!(parsed.errors(), &[], "syntax errors in {p}");
         let (tree, _) = lower_item_tree(p, &parsed.syntax());
         let exp = compute_file_exports(classify_file_kind(p).kind, &tree);
@@ -69,41 +69,36 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
     let todo_key = ItemKey {
         file: db_path.clone(),
         kind: ItemKind::Record,
-        name: Name::new("Todo"),
+        name: ItemName::Ident(Name::new("Todo")),
         nth: 0,
         container: None,
     };
     let todos_tag_key = ItemKey {
         file: db_path.clone(),
         kind: ItemKind::Tag,
-        name: Name::new("Todos"),
+        name: ItemName::Ident(Name::new("Todos")),
         nth: 0,
         container: None,
     };
     assert_eq!(
         exports[&db_path],
         FileExports {
-            entries: BTreeMap::from([
-                (
-                    Name::new("Todo"),
-                    ExportEntry {
-                        name: Name::new("Todo"),
-                        kind: ItemKind::Record,
-                        item: todo_key.clone(),
-                        visibility: ExportVisibility::AnyFile,
-                    },
-                ),
-                (
-                    Name::new("Todos"),
-                    ExportEntry {
-                        name: Name::new("Todos"),
-                        kind: ItemKind::Tag,
-                        item: todos_tag_key,
-                        visibility: ExportVisibility::AnyFile,
-                    },
-                ),
-            ]),
-            private_names: BTreeSet::from([Name::new("list")]),
+            entries: vec![
+                ExportEntry {
+                    name: Name::new("Todo"),
+                    kind: ItemKind::Record,
+                    item: todo_key.clone(),
+                    visibility: ExportVisibility::AnyFile,
+                },
+                ExportEntry {
+                    name: Name::new("Todos"),
+                    kind: ItemKind::Tag,
+                    item: todos_tag_key,
+                    visibility: ExportVisibility::AnyFile,
+                },
+            ],
+            private_names: BTreeMap::from([(Name::new("list"), ItemKind::Function)]),
+            refused_names: BTreeSet::new(),
         }
     );
 
@@ -111,54 +106,46 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
     assert_eq!(
         exports[&srv_path],
         FileExports {
-            entries: BTreeMap::from([
-                (
-                    Name::new("Order"),
-                    ExportEntry {
-                        name: Name::new("Order"),
+            entries: vec![
+                ExportEntry {
+                    name: Name::new("Order"),
+                    kind: ItemKind::Record,
+                    item: ItemKey {
+                        file: srv_path.clone(),
                         kind: ItemKind::Record,
-                        item: ItemKey {
-                            file: srv_path.clone(),
-                            kind: ItemKind::Record,
-                            name: Name::new("Order"),
-                            nth: 0,
-                            container: None,
-                        },
-                        visibility: ExportVisibility::AnyFile,
+                        name: ItemName::Ident(Name::new("Order")),
+                        nth: 0,
+                        container: None,
                     },
-                ),
-                (
-                    Name::new("countOrders"),
-                    ExportEntry {
-                        name: Name::new("countOrders"),
+                    visibility: ExportVisibility::AnyFile,
+                },
+                ExportEntry {
+                    name: Name::new("listOrders"),
+                    kind: ItemKind::Function,
+                    item: ItemKey {
+                        file: srv_path.clone(),
                         kind: ItemKind::Function,
-                        item: ItemKey {
-                            file: srv_path.clone(),
-                            kind: ItemKind::Function,
-                            name: Name::new("countOrders"),
-                            nth: 0,
-                            container: None,
-                        },
-                        visibility: ExportVisibility::ServerFilesOnly,
+                        name: ItemName::Ident(Name::new("listOrders")),
+                        nth: 0,
+                        container: None,
                     },
-                ),
-                (
-                    Name::new("listOrders"),
-                    ExportEntry {
-                        name: Name::new("listOrders"),
+                    visibility: ExportVisibility::AnyFile,
+                },
+                ExportEntry {
+                    name: Name::new("countOrders"),
+                    kind: ItemKind::Function,
+                    item: ItemKey {
+                        file: srv_path.clone(),
                         kind: ItemKind::Function,
-                        item: ItemKey {
-                            file: srv_path.clone(),
-                            kind: ItemKind::Function,
-                            name: Name::new("listOrders"),
-                            nth: 0,
-                            container: None,
-                        },
-                        visibility: ExportVisibility::AnyFile,
+                        name: ItemName::Ident(Name::new("countOrders")),
+                        nth: 0,
+                        container: None,
                     },
-                ),
-            ]),
-            private_names: BTreeSet::from([Name::new("secretHelper")]),
+                    visibility: ExportVisibility::AnyFile,
+                },
+            ],
+            private_names: BTreeMap::from([(Name::new("secretHelper"), ItemKind::Function)]),
+            refused_names: BTreeSet::new(),
         }
     );
 
@@ -178,20 +165,37 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
     let expected_db_info = DbModuleInfo {
         stem: Name::new("todos"),
         file: db_path.clone(),
-        functions: BTreeSet::from([Name::new("list")]),
+        functions: BTreeMap::from([(
+            Name::new("list"),
+            ItemKey {
+                file: db_path.clone(),
+                kind: ItemKind::Function,
+                name: ItemName::Ident(Name::new("list")),
+                nth: 0,
+                container: None,
+            },
+        )]),
     };
     assert_eq!(
         proj,
         ProjectModules {
             db_files: BTreeMap::from([(Name::new("todos"), expected_db_info.clone())]),
-            collections: BTreeMap::from([(Name::new("BlogPost"), col_path.clone())]),
+            collections: BTreeMap::from([(
+                Name::new("BlogPost"),
+                ItemKey {
+                    file: col_path.clone(),
+                    kind: ItemKind::Collection,
+                    name: ItemName::Ident(Name::new("BlogPost")),
+                    nth: 0,
+                    container: None,
+                },
+            )]),
             env_vars: BTreeMap::from([
                 (
                     Name::new("appUrl"),
                     EnvVarInfo {
                         name: Name::new("appUrl"),
                         is_public: true,
-                        has_default: true,
                     },
                 ),
                 (
@@ -199,7 +203,6 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                     EnvVarInfo {
                         name: Name::new("dbUrl"),
                         is_public: false,
-                        has_default: false,
                     },
                 ),
             ]),
@@ -228,7 +231,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
         "import \"leaflet/dist/leaflet.css\"\n",
         "page Shop() { <h1>Shop</h1> }\n",
     );
-    let page_parse = parse_file(page_src);
+    let page_parse = parse_file(&page_path, page_src);
     assert_eq!(page_parse.errors(), &[]);
     let (page_tree, _) = lower_item_tree(&page_path, &page_parse.syntax());
     assert_eq!(page_tree.imports.len(), 9);
@@ -246,7 +249,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
             FileBinding::LocalItem(ItemKey {
                 file: page_path.clone(),
                 kind: ItemKind::Page,
-                name: Name::new("Shop"),
+                name: ItemName::Ident(Name::new("Shop")),
                 nth: 0,
                 container: None,
             }),
@@ -278,14 +281,14 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
     );
 
     // Assert EXACT diagnostics: code, anchor, safe_replacement, rendered message, and rendered fix.
-    let rendered: Vec<(Code, ScopeDiagAnchor, Option<&str>, String, String)> = scope
+    let rendered: Vec<(Code, Anchor, Option<&str>, String, String)> = scope
         .diagnostics
         .iter()
         .map(|d| {
             (
                 d.code,
                 d.anchor.clone(),
-                d.safe_replacement.as_deref(),
+                safe_replacement(d),
                 render_diag_message(d.code, &d.args),
                 render_diag_fix(d.code, &d.args),
             )
@@ -296,142 +299,58 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
         vec![
             (
                 Code::F003,
-                ScopeDiagAnchor::ImportPath { import_idx: 1 },
+                import_at(&page_tree, &page_path, 1, ImportPart::Path),
                 Some("\"./todo-item.component\""),
                 String::from(
                     "./Todo-Item.component names the file routes/shop/todo-item.component.lr in another letter case"
                 ),
                 String::from("Write \"./todo-item.component\". laros fix writes it."),
             ),
+            // What a module shares: "db/todos.lr declares no Tod." / "It shares Todo and
+            // NewTodo. Did you mean Todo?"
             (
-                Code::F004,
-                ScopeDiagAnchor::ImportSpec {
-                    import_idx: 2,
-                    spec_idx: 0,
-                },
+                Code::F028,
+                import_at(&page_tree, &page_path, 2, ImportPart::Specifier(0)),
                 None,
-                String::from("`Tod` isn't exported by `db/todos.lr`"),
-                String::from("Did you mean `Todo`? It shares: Todo, Todos."),
+                String::from("db/todos.lr declares no Tod"),
+                String::from("It shares Todo and Todos. Did you mean Todo?"),
             ),
+            // "clean is private to todos.server.lr, so other files can't import it." / "Mark it
+            // export to share it with other server files, or import what the file shares: Todo,
+            // listTodos, countFor.": the shared names in written order (the spec's file declares
+            // Todo, listTodos, countFor, then clean; `scope_shared_names` pins the order alone).
             (
-                Code::F004,
-                ScopeDiagAnchor::ImportSpec {
-                    import_idx: 3,
-                    spec_idx: 0,
-                },
+                Code::F029,
+                import_at(&page_tree, &page_path, 3, ImportPart::Specifier(0)),
                 None,
-                String::from("`secretHelper` isn't exported by `routes/shop/todos.server.lr`"),
                 String::from(
-                    "`secretHelper` is private to `routes/shop/todos.server.lr`. It shares: Order, countOrders, listOrders."
+                    "secretHelper is private to routes/shop/todos.server.lr, so other files can't import it"
+                ),
+                String::from(
+                    "Mark it export to share it with other server files, or import what the file shares: Order, listOrders, countOrders."
                 ),
             ),
+            // Imports: "./todo-itme.component names no file: there's no
+            // routes/(app)/todos/todo-itme.component.lr." / "Check the path. The folder holds
+            // todo-item.component.lr."
             (
                 Code::F002,
-                ScopeDiagAnchor::ImportPath { import_idx: 4 },
+                import_at(&page_tree, &page_path, 4, ImportPart::Path),
                 None,
-                String::from("no file `./todo-itme.component` exists in the project"),
                 String::from(
-                    "Check the path: there is no `routes/shop/todo-itme.component.lr`. Did you mean `todo-item.component.lr`?"
+                    "./todo-itme.component names no file: there's no routes/shop/todo-itme.component.lr"
                 ),
+                String::from("Check the path. The folder holds todo-item.component.lr."),
             ),
             (
-                Code::F001,
-                ScopeDiagAnchor::ImportPath { import_idx: 7 },
+                Code::F021,
+                import_at(&page_tree, &page_path, 7, ImportPart::Path),
                 None,
-                String::from("binding file `lib/raw.ts` must live under `bindings/`"),
-                String::from("Move this TypeScript binding file into `bindings/`."),
+                String::from(
+                    "lib/raw.ts is a binding file outside bindings/, where binding files live"
+                ),
+                String::from("Move it into bindings/, and import it from there."),
             ),
         ]
-    );
-}
-
-#[test]
-fn session_and_record_with_same_name_do_not_emit_duplicate_f005() {
-    let path = fp("lib/auth.server.lr");
-    let src = concat!(
-        "record SessionData {\n",
-        "  string userId\n",
-        "}\n",
-        "session SessionData\n",
-    );
-    let parsed = parse_file(src);
-    assert_eq!(parsed.errors(), &[]);
-
-    let (tree, _) = lower_item_tree(&path, &parsed.syntax());
-    assert_eq!(tree.items.len(), 2);
-    assert_eq!(tree.items[0].kind, ItemKind::Record);
-    assert_eq!(tree.items[1].kind, ItemKind::Session);
-
-    let scope = resolve_file_scope(
-        &path,
-        FileKind::Server,
-        &tree,
-        std::slice::from_ref(&path),
-        |_| None,
-    );
-    assert_eq!(scope.diagnostics, vec![]);
-    assert_eq!(
-        scope.bindings,
-        BTreeMap::from([(
-            Name::new("SessionData"),
-            FileBinding::LocalItem(tree.items[0].key.clone()),
-        )])
-    );
-
-    let exp = compute_file_exports(FileKind::Server, &tree);
-    assert_eq!(
-        exp,
-        FileExports {
-            entries: BTreeMap::from([(
-                Name::new("SessionData"),
-                ExportEntry {
-                    name: Name::new("SessionData"),
-                    kind: ItemKind::Record,
-                    item: tree.items[0].key.clone(),
-                    visibility: ExportVisibility::AnyFile,
-                },
-            )]),
-            private_names: BTreeSet::new(),
-        }
-    );
-}
-
-#[test]
-fn project_modules_ignores_misplaced_db_subfolder_and_nested_app_config() {
-    let bad_db = fp("db/sub/x.lr");
-    let bad_cfg = fp("sub/app.config.lr");
-    let good_db = fp("db/users.lr");
-
-    let mut trees: BTreeMap<FilePath, ItemTree> = BTreeMap::new();
-    for (p, src) in [
-        (&bad_db, "function void hidden() {}\n"),
-        (
-            &bad_cfg,
-            "config {\n  env {\n    public string leaked = \"x\"\n  }\n}\n",
-        ),
-        (&good_db, "function void find() {}\n"),
-    ] {
-        let parsed = parse_file(src);
-        assert_eq!(parsed.errors(), &[]);
-        let (tree, _) = lower_item_tree(p, &parsed.syntax());
-        trees.insert(p.clone(), tree);
-    }
-
-    let file_list = vec![bad_db, bad_cfg, good_db.clone()];
-    let proj = ProjectModules::build(&file_list, |p| trees.get(p));
-    assert_eq!(
-        proj,
-        ProjectModules {
-            db_files: BTreeMap::from([(
-                Name::new("users"),
-                DbModuleInfo {
-                    stem: Name::new("users"),
-                    file: good_db,
-                    functions: BTreeSet::from([Name::new("find")]),
-                },
-            )]),
-            collections: BTreeMap::new(),
-            env_vars: BTreeMap::new(),
-        }
     );
 }

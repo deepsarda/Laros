@@ -1,0 +1,193 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (262 bytes, trailing-lf) ===
+funtion void a() { }
+export fucntion number b(string s) { return 1 }
+@public expose functon List<string> c() { return [] }
+store S {
+  funcion number d() { return 1 }
+  mut number n = 0
+}
+function void e() {
+  funtion number f() { return 1 }
+  number ok = f()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..262
+  ERROR@0..20
+    NAME@0..7 "funtion"
+    WHITESPACE@7..8 " "
+    KW_VOID@8..12 "void"
+    WHITESPACE@12..13 " "
+    NAME_DEF@13..14
+      NAME@13..14 "a"
+    L_PAREN@14..15 "("
+    R_PAREN@15..16 ")"
+    WHITESPACE@16..17 " "
+    L_BRACE@17..18 "{"
+    WHITESPACE@18..19 " "
+    R_BRACE@19..20 "}"
+  NEWLINE@20..21 "\n"
+  ERROR@21..68
+    KW_EXPORT@21..27 "export"
+    WHITESPACE@27..28 " "
+    NAME@28..36 "fucntion"
+    WHITESPACE@36..37 " "
+    KW_NUMBER@37..43 "number"
+    WHITESPACE@43..44 " "
+    NAME_DEF@44..45
+      NAME@44..45 "b"
+    L_PAREN@45..46 "("
+    KW_STRING@46..52 "string"
+    WHITESPACE@52..53 " "
+    NAME@53..54 "s"
+    R_PAREN@54..55 ")"
+    WHITESPACE@55..56 " "
+    L_BRACE@56..57 "{"
+    WHITESPACE@57..58 " "
+    KW_RETURN@58..64 "return"
+    WHITESPACE@64..65 " "
+    NUMBER@65..66 "1"
+    WHITESPACE@66..67 " "
+    R_BRACE@67..68 "}"
+  NEWLINE@68..69 "\n"
+  ERROR@69..122
+    ATTRIBUTE@69..76
+      AT@69..70 "@"
+      NAME_REF@70..76
+        NAME@70..76 "public"
+    WHITESPACE@76..77 " "
+    KW_EXPOSE@77..83 "expose"
+    WHITESPACE@83..84 " "
+    NAME@84..91 "functon"
+    WHITESPACE@91..92 " "
+    NAME@92..96 "List"
+    LT@96..97 "<"
+    KW_STRING@97..103 "string"
+    GT@103..104 ">"
+    WHITESPACE@104..105 " "
+    NAME_DEF@105..106
+      NAME@105..106 "c"
+    L_PAREN@106..107 "("
+    R_PAREN@107..108 ")"
+    WHITESPACE@108..109 " "
+    L_BRACE@109..110 "{"
+    WHITESPACE@110..111 " "
+    KW_RETURN@111..117 "return"
+    WHITESPACE@117..118 " "
+    L_BRACKET@118..119 "["
+    R_BRACKET@119..120 "]"
+    WHITESPACE@120..121 " "
+    R_BRACE@121..122 "}"
+  NEWLINE@122..123 "\n"
+  STORE_DECL@123..187
+    NAME@123..128 "store"
+    WHITESPACE@128..129 " "
+    NAME_DEF@129..130
+      NAME@129..130 "S"
+    WHITESPACE@130..131 " "
+    BLOCK@131..187
+      L_BRACE@131..132 "{"
+      NEWLINE@132..133 "\n"
+      WHITESPACE@133..135 "  "
+      ERROR@135..166
+        NAME@135..142 "funcion"
+        WHITESPACE@142..143 " "
+        KW_NUMBER@143..149 "number"
+        WHITESPACE@149..150 " "
+        NAME_DEF@150..151
+          NAME@150..151 "d"
+        L_PAREN@151..152 "("
+        R_PAREN@152..153 ")"
+        WHITESPACE@153..154 " "
+        L_BRACE@154..155 "{"
+        WHITESPACE@155..156 " "
+        KW_RETURN@156..162 "return"
+        WHITESPACE@162..163 " "
+        NUMBER@163..164 "1"
+        WHITESPACE@164..165 " "
+        R_BRACE@165..166 "}"
+      NEWLINE@166..167 "\n"
+      WHITESPACE@167..169 "  "
+      VALUE_DECL@169..185
+        KW_MUT@169..172 "mut"
+        WHITESPACE@172..173 " "
+        NAME_TYPE@173..179
+          KW_NUMBER@173..179 "number"
+        WHITESPACE@179..180 " "
+        NAME_DEF@180..181
+          NAME@180..181 "n"
+        WHITESPACE@181..182 " "
+        EQ@182..183 "="
+        WHITESPACE@183..184 " "
+        LITERAL_EXPR@184..185
+          NUMBER@184..185 "0"
+      NEWLINE@185..186 "\n"
+      R_BRACE@186..187 "}"
+  NEWLINE@187..188 "\n"
+  FUNCTION_DECL@188..261
+    KW_FUNCTION@188..196 "function"
+    WHITESPACE@196..197 " "
+    NAME_TYPE@197..201
+      KW_VOID@197..201 "void"
+    WHITESPACE@201..202 " "
+    NAME_DEF@202..203
+      NAME@202..203 "e"
+    PARAM_LIST@203..205
+      L_PAREN@203..204 "("
+      R_PAREN@204..205 ")"
+    WHITESPACE@205..206 " "
+    BLOCK@206..261
+      L_BRACE@206..207 "{"
+      NEWLINE@207..208 "\n"
+      WHITESPACE@208..210 "  "
+      ERROR@210..241
+        NAME@210..217 "funtion"
+        WHITESPACE@217..218 " "
+        KW_NUMBER@218..224 "number"
+        WHITESPACE@224..225 " "
+        NAME_DEF@225..226
+          NAME@225..226 "f"
+        L_PAREN@226..227 "("
+        R_PAREN@227..228 ")"
+        WHITESPACE@228..229 " "
+        L_BRACE@229..230 "{"
+        WHITESPACE@230..231 " "
+        KW_RETURN@231..237 "return"
+        WHITESPACE@237..238 " "
+        NUMBER@238..239 "1"
+        WHITESPACE@239..240 " "
+        R_BRACE@240..241 "}"
+      NEWLINE@241..242 "\n"
+      WHITESPACE@242..244 "  "
+      VALUE_DECL@244..259
+        NAME_TYPE@244..250
+          KW_NUMBER@244..250 "number"
+        WHITESPACE@250..251 " "
+        NAME_DEF@251..253
+          NAME@251..253 "ok"
+        WHITESPACE@253..254 " "
+        EQ@254..255 "="
+        WHITESPACE@255..256 " "
+        CALL_EXPR@256..259
+          PATH_EXPR@256..257
+            NAME@256..257 "f"
+          ARG_LIST@257..259
+            L_PAREN@257..258 "("
+            R_PAREN@258..259 ")"
+      NEWLINE@259..260 "\n"
+      R_BRACE@260..261 "}"
+  NEWLINE@261..262 "\n"
+=== DIAGNOSTICS ===
+S156@0..7 "funtion": Laros has no `funtion`
+    fix: Write a function, like function void a() { … }.
+S156@28..36 "fucntion": Laros has no `fucntion`
+    fix: Write a function, like function number b() { … }.
+S156@84..91 "functon": Laros has no `functon`
+    fix: Write a function, like function List<string> c() { … }.
+S156@135..142 "funcion": Laros has no `funcion`
+    fix: Write a function, like function number d() { … }.
+S156@210..217 "funtion": Laros has no `funtion`
+    fix: Write a function, like function number f() { … }.

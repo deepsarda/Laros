@@ -1,0 +1,101 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (105 bytes, trailing-lf) ===
+function number f(number n, boolean a) {
+  return match (n) {
+    0 => @if (a) 1 else 2
+    _ => 3
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..105
+  FUNCTION_DECL@0..104
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_NUMBER@9..15 "number"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "f"
+    PARAM_LIST@17..38
+      L_PAREN@17..18 "("
+      PARAM@18..26
+        NAME_TYPE@18..24
+          KW_NUMBER@18..24 "number"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..26
+          NAME@25..26 "n"
+      COMMA@26..27 ","
+      WHITESPACE@27..28 " "
+      PARAM@28..37
+        NAME_TYPE@28..35
+          KW_BOOLEAN@28..35 "boolean"
+        WHITESPACE@35..36 " "
+        NAME_DEF@36..37
+          NAME@36..37 "a"
+      R_PAREN@37..38 ")"
+    WHITESPACE@38..39 " "
+    BLOCK@39..104
+      L_BRACE@39..40 "{"
+      NEWLINE@40..41 "\n"
+      WHITESPACE@41..43 "  "
+      RETURN_STMT@43..102
+        KW_RETURN@43..49 "return"
+        WHITESPACE@49..50 " "
+        MATCH_EXPR@50..102
+          KW_MATCH@50..55 "match"
+          WHITESPACE@55..56 " "
+          L_PAREN@56..57 "("
+          PATH_EXPR@57..58
+            NAME@57..58 "n"
+          R_PAREN@58..59 ")"
+          WHITESPACE@59..60 " "
+          L_BRACE@60..61 "{"
+          NEWLINE@61..62 "\n"
+          WHITESPACE@62..66 "    "
+          MATCH_ARM@66..87
+            LITERAL_PAT@66..67
+              NUMBER@66..67 "0"
+            WHITESPACE@67..68 " "
+            FAT_ARROW@68..70 "=>"
+            WHITESPACE@70..71 " "
+            IF_EXPR@71..87
+              AT@71..72 "@"
+              KW_IF@72..74 "if"
+              WHITESPACE@74..75 " "
+              CONDITION@75..78
+                L_PAREN@75..76 "("
+                PATH_EXPR@76..77
+                  NAME@76..77 "a"
+                R_PAREN@77..78 ")"
+              WHITESPACE@78..79 " "
+              LITERAL_EXPR@79..80
+                NUMBER@79..80 "1"
+              WHITESPACE@80..81 " "
+              ELSE_BRANCH@81..87
+                KW_ELSE@81..85 "else"
+                WHITESPACE@85..86 " "
+                LITERAL_EXPR@86..87
+                  NUMBER@86..87 "2"
+          NEWLINE@87..88 "\n"
+          WHITESPACE@88..92 "    "
+          MATCH_ARM@92..98
+            WILDCARD_PAT@92..93
+              UNDERSCORE@92..93 "_"
+            WHITESPACE@93..94 " "
+            FAT_ARROW@94..96 "=>"
+            WHITESPACE@96..97 " "
+            LITERAL_EXPR@97..98
+              NUMBER@97..98 "3"
+          NEWLINE@98..99 "\n"
+          WHITESPACE@99..101 "  "
+          R_BRACE@101..102 "}"
+      NEWLINE@102..103 "\n"
+      R_BRACE@103..104 "}"
+  NEWLINE@104..105 "\n"
+=== DIAGNOSTICS ===
+S034@71..72 "@": @ only switches to code inside markup, and here you're in code already
+    fix: Write `if` without the `@`.
+    safe: ""

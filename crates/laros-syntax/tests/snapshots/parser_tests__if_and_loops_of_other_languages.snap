@@ -1,0 +1,121 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (85 bytes, trailing-lf) ===
+unless (a) { g() } else { h() }
+until (a) { g() }
+foreach (Task t of l) { g(t) }
+j()
+=== OUTPUT ===
+SOURCE_FILE@0..85
+  IF_STMT@0..31
+    ERROR@0..6
+      NAME@0..6 "unless"
+    WHITESPACE@6..7 " "
+    CONDITION@7..10
+      L_PAREN@7..8 "("
+      PATH_EXPR@8..9
+        NAME@8..9 "a"
+      R_PAREN@9..10 ")"
+    WHITESPACE@10..11 " "
+    BLOCK@11..18
+      L_BRACE@11..12 "{"
+      WHITESPACE@12..13 " "
+      EXPR_STMT@13..16
+        CALL_EXPR@13..16
+          PATH_EXPR@13..14
+            NAME@13..14 "g"
+          ARG_LIST@14..16
+            L_PAREN@14..15 "("
+            R_PAREN@15..16 ")"
+      WHITESPACE@16..17 " "
+      R_BRACE@17..18 "}"
+    WHITESPACE@18..19 " "
+    ELSE_BRANCH@19..31
+      KW_ELSE@19..23 "else"
+      WHITESPACE@23..24 " "
+      BLOCK@24..31
+        L_BRACE@24..25 "{"
+        WHITESPACE@25..26 " "
+        EXPR_STMT@26..29
+          CALL_EXPR@26..29
+            PATH_EXPR@26..27
+              NAME@26..27 "h"
+            ARG_LIST@27..29
+              L_PAREN@27..28 "("
+              R_PAREN@28..29 ")"
+        WHITESPACE@29..30 " "
+        R_BRACE@30..31 "}"
+  NEWLINE@31..32 "\n"
+  WHILE_STMT@32..49
+    ERROR@32..37
+      NAME@32..37 "until"
+    WHITESPACE@37..38 " "
+    CONDITION@38..41
+      L_PAREN@38..39 "("
+      PATH_EXPR@39..40
+        NAME@39..40 "a"
+      R_PAREN@40..41 ")"
+    WHITESPACE@41..42 " "
+    BLOCK@42..49
+      L_BRACE@42..43 "{"
+      WHITESPACE@43..44 " "
+      EXPR_STMT@44..47
+        CALL_EXPR@44..47
+          PATH_EXPR@44..45
+            NAME@44..45 "g"
+          ARG_LIST@45..47
+            L_PAREN@45..46 "("
+            R_PAREN@46..47 ")"
+      WHITESPACE@47..48 " "
+      R_BRACE@48..49 "}"
+  NEWLINE@49..50 "\n"
+  FOR_STMT@50..80
+    ERROR@50..57
+      NAME@50..57 "foreach"
+    WHITESPACE@57..58 " "
+    L_PAREN@58..59 "("
+    NAME_TYPE@59..63
+      NAME@59..63 "Task"
+    WHITESPACE@63..64 " "
+    NAME_DEF@64..65
+      NAME@64..65 "t"
+    WHITESPACE@65..66 " "
+    NAME@66..68 "of"
+    WHITESPACE@68..69 " "
+    PATH_EXPR@69..70
+      NAME@69..70 "l"
+    R_PAREN@70..71 ")"
+    WHITESPACE@71..72 " "
+    BLOCK@72..80
+      L_BRACE@72..73 "{"
+      WHITESPACE@73..74 " "
+      EXPR_STMT@74..78
+        CALL_EXPR@74..78
+          PATH_EXPR@74..75
+            NAME@74..75 "g"
+          ARG_LIST@75..78
+            L_PAREN@75..76 "("
+            ARG@76..77
+              PATH_EXPR@76..77
+                NAME@76..77 "t"
+            R_PAREN@77..78 ")"
+      WHITESPACE@78..79 " "
+      R_BRACE@79..80 "}"
+  NEWLINE@80..81 "\n"
+  EXPR_STMT@81..84
+    CALL_EXPR@81..84
+      PATH_EXPR@81..82
+        NAME@81..82 "j"
+      ARG_LIST@82..84
+        L_PAREN@82..83 "("
+        R_PAREN@83..84 ")"
+  NEWLINE@84..85 "\n"
+=== DIAGNOSTICS ===
+S159@0..6 "unless": Laros has no `unless`
+    fix: Write `if (!(…)) { … }` instead.
+S159@32..37 "until": Laros has no `until`
+    fix: Write `while (!(…)) { … }` instead.
+S159@50..57 "foreach": Laros has no `foreach`
+    fix: Write `for (Task task of tasks) { … }` instead.

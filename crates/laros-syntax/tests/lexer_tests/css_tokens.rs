@@ -2,10 +2,10 @@ use laros_base::TextSize;
 use laros_diagnostics::Code;
 use laros_syntax::{Mode, SyntaxKind, lex};
 
-use crate::{err_details, lex_all_in_mode, tok, triv};
+use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, test_file, tok, triv};
 
 #[test]
-fn css_mode_urls_strings_comments_and_eol_recovery() {
+fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
     let css = ".a { background: url(//cdn.example.com/bg.png); content: \"}\"; }\n\
 .b { background: URL(a\\)b.png); }\n\
 .c { background: url( \"a b.png\" ); }\n\
@@ -75,7 +75,7 @@ fn css_mode_urls_strings_comments_and_eol_recovery() {
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::CSS_TEXT, "background:", false),
             triv(SyntaxKind::WHITESPACE, " "),
-            tok(SyntaxKind::CSS_URL, "url(bg.png;", false),
+            tok(SyntaxKind::CSS_UNCLOSED_URL, "url(bg.png;", false),
             triv(SyntaxKind::NEWLINE, "\n"),
             tok(SyntaxKind::CSS_R_BRACE, "}", true),
             triv(SyntaxKind::NEWLINE, "\n"),
@@ -85,7 +85,7 @@ fn css_mode_urls_strings_comments_and_eol_recovery() {
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::CSS_TEXT, "background:", false),
             triv(SyntaxKind::WHITESPACE, " "),
-            tok(SyntaxKind::CSS_URL, "url(a b.png)", false),
+            tok(SyntaxKind::CSS_BAD_URL, "url(a b.png)", false),
             tok(SyntaxKind::CSS_TEXT, ";", false),
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::CSS_R_BRACE, "}", false),
@@ -96,7 +96,7 @@ fn css_mode_urls_strings_comments_and_eol_recovery() {
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::CSS_TEXT, "background:", false),
             triv(SyntaxKind::WHITESPACE, " "),
-            tok(SyntaxKind::CSS_URL, "url(a(b)", false),
+            tok(SyntaxKind::CSS_BAD_URL, "url(a(b)", false),
             tok(SyntaxKind::CSS_TEXT, ");", false),
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::CSS_R_BRACE, "}", false),
@@ -108,23 +108,74 @@ fn css_mode_urls_strings_comments_and_eol_recovery() {
     );
 
     assert_eq!(
-        err_details(css, &errors)
-            .into_iter()
-            .map(|(code, text, _, repl)| (code, text, repl))
-            .collect::<Vec<_>>(),
-        vec![
-            (Code::S016, "url(bg.png;", None),
-            (Code::S016, "url(a b.png)", None),
-            (Code::S016, "url(a(b)", None),
-            (Code::S003, "// bad", Some("<!-- bad -->")),
+        lex_diags(css, &errors),
+        [
+            unclosed_url(at(css, "url(bg.png;", 0), "url(bg.png;", "url(bg.png)"),
+            bad_url(at(css, "url(a b.png)", 0), "url(a b.png)", "a space", "url(\"a b.png\")"),
+            bad_url(at(css, "url(a(b)", 0), "url(a(b)", "a `(`", "url(\"a(b\")"),
+            ldiag(
+                Code::S003,
+                at(css, "// bad", 0),
+                "// bad",
+                "`//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
+                "Put the text between <!-- and -->. `laros fix` does this.",
+            )
+            .safe("<!-- bad -->"),
         ]
+    );
+}
+
+/// The fix line closes the address the `url(` holds, on its own line
+/// (Language specification → Styles → Syntax, rule 7).
+fn unclosed_url(at: std::ops::Range<usize>, text: &str, closed: &str) -> LexDiag {
+    ldiag(
+        Code::S016,
+        at,
+        text,
+        "this url( is never closed, so it ends at the end of its line",
+        &format!("Close it with ) on the same line: {closed}."),
+    )
+}
+
+/// The fix line quotes the address the `url(` holds (Language specification → Styles → Syntax, rule 7).
+fn bad_url(at: std::ops::Range<usize>, text: &str, what: &str, quoted: &str) -> LexDiag {
+    ldiag(
+        Code::S060,
+        at,
+        text,
+        &format!("{text} holds {what}, which an address outside quotes can't"),
+        &format!("Put the address in quotes: {quoted}."),
+    )
+}
+
+#[test]
+fn an_escaped_paren_at_a_line_end_leaves_the_url_unclosed() {
+    let css = ".a { background: url(a\\)\n}";
+    let (items, errors) = lex_all_in_mode(Mode::Css, css);
+    assert_eq!(
+        items,
+        vec![
+            tok(SyntaxKind::CSS_TEXT, ".a", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_L_BRACE, "{", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_TEXT, "background:", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_UNCLOSED_URL, "url(a\\)", false),
+            triv(SyntaxKind::NEWLINE, "\n"),
+            tok(SyntaxKind::CSS_R_BRACE, "}", true),
+        ]
+    );
+    assert_eq!(
+        lex_diags(css, &errors),
+        [unclosed_url(17..24, "url(a\\)", "url(a\\))")]
     );
 }
 
 #[test]
 fn design_token_mode_reads_single_value_up_to_delimiter() {
     let input = " 4px; 1.5rem\ncubic-bezier(0.2, 0, 0, 1) <!-- note -->}";
-    let l1 = lex(Mode::DesignToken, input, 0.into());
+    let l1 = lex(&test_file(), Mode::DesignToken, input, 0.into());
     assert_eq!(l1.errors.as_slice(), &[]);
     assert_eq!(
         l1.trivia.as_slice(),
@@ -138,6 +189,7 @@ fn design_token_mode_reads_single_value_up_to_delimiter() {
 
     let start2 = input.find("cubic-bezier").unwrap();
     let l2 = lex(
+        &test_file(),
         Mode::DesignToken,
         input,
         TextSize::try_from(start2).unwrap(),
@@ -155,7 +207,7 @@ fn design_token_mode_multiline_comment_returns_eof_after_trivia() {
     // Regression: a multiline `<!-- ...\n... -->` comment before a token value ends the line
     // in `Mode::DesignToken`, returning `EOF` with `break_before: true` instead of falling through.
     let input = " <!-- line1\nline2 --> 4px";
-    let l = lex(Mode::DesignToken, input, 0.into());
+    let l = lex(&test_file(), Mode::DesignToken, input, 0.into());
     assert_eq!(l.errors.as_slice(), &[]);
     assert_eq!(
         l.trivia.as_slice(),
@@ -174,4 +226,79 @@ fn design_token_mode_multiline_comment_returns_eof_after_trivia() {
     assert_eq!(usize::from(l.token.len), 0);
     assert!(l.token.break_before);
     assert_eq!(&input[usize::from(l.total_len())..], " 4px");
+}
+
+#[test]
+fn design_token_mode_empty_values_crlf_and_trailing_whitespace_trim() {
+    // Empty value before `;`, `}`, and `\n` returns EOF after horizontal whitespace trivia.
+    for (input, expected_rest) in [("  ;", ";"), ("  }", "}"), ("  \n", "\n")] {
+        let l = lex(&test_file(), Mode::DesignToken, input, 0.into());
+        assert_eq!(l.errors.as_slice(), &[]);
+        assert_eq!(
+            l.trivia.as_slice(),
+            &[laros_syntax::Piece {
+                kind: SyntaxKind::WHITESPACE,
+                len: 2.into(),
+            }]
+        );
+        assert_eq!(l.token.kind, SyntaxKind::EOF);
+        assert_eq!(usize::from(l.token.len), 0);
+        assert!(!l.token.break_before);
+        assert_eq!(&input[usize::from(l.total_len())..], expected_rest);
+    }
+
+    // CRLF terminates the token value cleanly, leaving `\r\n` unconsumed.
+    let crlf = " 12px\r\n";
+    let l_crlf = lex(&test_file(), Mode::DesignToken, crlf, 0.into());
+    assert_eq!(l_crlf.errors.as_slice(), &[]);
+    assert_eq!(
+        l_crlf.trivia.as_slice(),
+        &[laros_syntax::Piece {
+            kind: SyntaxKind::WHITESPACE,
+            len: 1.into(),
+        }]
+    );
+    assert_eq!(l_crlf.token.kind, SyntaxKind::DESIGN_TOKEN_VALUE);
+    assert_eq!(&crlf[1..usize::from(l_crlf.total_len())], "12px");
+    assert_eq!(&crlf[usize::from(l_crlf.total_len())..], "\r\n");
+
+    // Trailing horizontal whitespace before `<!-- note -->` is trimmed from DESIGN_TOKEN_VALUE.
+    let trimmed = " 4px   <!-- note -->\n";
+    let l_trim = lex(&test_file(), Mode::DesignToken, trimmed, 0.into());
+    assert_eq!(l_trim.errors.as_slice(), &[]);
+    assert_eq!(
+        l_trim.trivia.as_slice(),
+        &[laros_syntax::Piece {
+            kind: SyntaxKind::WHITESPACE,
+            len: 1.into(),
+        }]
+    );
+    assert_eq!(l_trim.token.kind, SyntaxKind::DESIGN_TOKEN_VALUE);
+    assert_eq!(&trimmed[1..usize::from(l_trim.total_len())], "4px");
+    assert_eq!(
+        &trimmed[usize::from(l_trim.total_len())..],
+        "   <!-- note -->\n"
+    );
+}
+
+#[test]
+fn css_mode_string_crlf_line_continuation() {
+    let css = ".a { content: \"a\\\r\nb\"; }";
+    let (items, errors) = lex_all_in_mode(Mode::Css, css);
+    assert_eq!(errors, vec![]);
+    assert_eq!(
+        items,
+        vec![
+            tok(SyntaxKind::CSS_TEXT, ".a", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_L_BRACE, "{", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_TEXT, "content:", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_STRING, "\"a\\\r\nb\"", false),
+            tok(SyntaxKind::CSS_TEXT, ";", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_R_BRACE, "}", false),
+        ]
+    );
 }

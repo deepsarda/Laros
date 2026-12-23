@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (59 bytes, trailing-lf) ===
+page P() {
+  head { page.meta(name: "a", content: "b") }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..59
+  PAGE_DECL@0..58
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..58
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      HEAD_BLOCK@13..56
+        NAME@13..17 "head"
+        WHITESPACE@17..18 " "
+        L_BRACE@18..19 "{"
+        WHITESPACE@19..20 " "
+        ERROR@20..54
+          CALL_EXPR@20..54
+            FIELD_EXPR@20..29
+              PATH_EXPR@20..24
+                NAME@20..24 "page"
+              DOT@24..25 "."
+              NAME@25..29 "meta"
+            ARG_LIST@29..54
+              L_PAREN@29..30 "("
+              ARG@30..39
+                NAME_REF@30..34
+                  NAME@30..34 "name"
+                COLON@34..35 ":"
+                WHITESPACE@35..36 " "
+                STRING_EXPR@36..39
+                  STRING_OPEN@36..37 "\""
+                  STRING_TEXT@37..38 "a"
+                  STRING_CLOSE@38..39 "\""
+              COMMA@39..40 ","
+              WHITESPACE@40..41 " "
+              ARG@41..53
+                NAME_REF@41..48
+                  NAME@41..48 "content"
+                COLON@48..49 ":"
+                WHITESPACE@49..50 " "
+                STRING_EXPR@50..53
+                  STRING_OPEN@50..51 "\""
+                  STRING_TEXT@51..52 "b"
+                  STRING_CLOSE@52..53 "\""
+              R_PAREN@53..54 ")"
+        WHITESPACE@54..55 " "
+        R_BRACE@55..56 "}"
+      NEWLINE@56..57 "\n"
+      R_BRACE@57..58 "}"
+  NEWLINE@58..59 "\n"
+=== DIAGNOSTICS ===
+S097@20..54 "page.meta(name: \"a\", content: \"b\")": `page.meta(name: "a", content: "b")` can't stand in head, which holds fields and meta(…) and link(…) lines
+    fix: Write a field, like title: …, or a meta(…) or link(…) line.

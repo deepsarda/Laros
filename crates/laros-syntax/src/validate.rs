@@ -1,105 +1,180 @@
-//! Structural CST validation pass (`validate(file)`, `docs/design.md:28627-28640`).
+//! Structural CST validation pass (`validate(file)`, Compiler → 10. The front end → The typed layer
+//! over the tree).
 //!
 //! Checks tree-level structural rules that the resilient grammar deliberately
-//! accepts so broken files still parse cleanly:
-//! - `head { ... }` must appear first in a page or layout body, and at most once (`S027`, `S029`).
-//! - `style { ... }` must appear last in a body, and at most once (`S028`).
-//! - `@{ ... }` insertion blocks may hold only constant `VALUE_DECL`s followed by a final value expression (`S031`).
+//! accepts so broken files still parse cleanly (Language specification → Declarations → Components,
+//! pages and layouts → The body):
+//! - `head { ... }` stands only directly in a page's or a layout's body (`S033`), first
+//!   (`S027`) and once (`S029`).
+//! - `style { ... }` stands only directly in a component's, a page's or a layout's body
+//!   (`S036`), last and once (`S028`).
+//! - `@{ ... }` insertion blocks hold only constant `VALUE_DECL`s followed by a final value
+//!   expression: a state declaration, an assignment or a loop is `S031`, and any other
+//!   statement out of place `S092`.
+//! - An `if` used as a value has an `else` (`S094`): the grammar's `IfExpr` takes one. An `if`
+//!   arm of a `match` with no `else` is a statement, never an `IF_EXPR`: body lowering checks it
+//!   (`S093`), which knows whether that `match` is a value.
 
-#![allow(clippy::wildcard_enum_match_arm)]
+#![expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "each check names the few node kinds it's about; every other kind passes"
+)]
 
-use laros_diagnostics::{Arg, Code};
+mod decls;
+mod if_values;
+mod markup;
+mod stmts;
 
-use crate::{SyntaxError, SyntaxKind, SyntaxNode};
+use laros_base::{FilePath, TextRange};
+use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
-/// Runs structural validation over a parsed CST root.
+use crate::ast::MissingElses;
+use crate::lexer::syntax_anchor;
+use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
+
+/// Runs structural validation over the tree `root` of `file`, its errors anchored in `file`.
 #[must_use]
-pub fn validate(root: &SyntaxNode) -> Vec<SyntaxError> {
-    let mut errors = Vec::new();
-    walk_validate(root, &mut errors);
-    errors
-}
-
-fn walk_validate(node: &SyntaxNode, errors: &mut Vec<SyntaxError>) {
-    laros_base::maybe_grow(|| {
+pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
+    let mut errors = Errors {
+        file,
+        list: Vec::new(),
+    };
+    let mut missing_elses = MissingElses::default();
+    for node in root.descendants() {
+        markup::validate_markup(&node, &mut errors);
         match node.kind() {
             SyntaxKind::PAGE_DECL | SyntaxKind::LAYOUT_DECL | SyntaxKind::COMPONENT_DECL => {
                 if let Some(body) = node.children().find(|c| c.kind() == SyntaxKind::BLOCK) {
-                    validate_ui_body(&body, errors);
+                    validate_ui_body(&body, &mut errors);
                 }
             }
-            SyntaxKind::INSERTION_EXPR => {
-                validate_insertion_block(node, errors);
+            SyntaxKind::HEAD_BLOCK if !is_direct_body_stmt(&node, takes_head) => {
+                errors.push(Code::S033, first_token_range(&node), [holder(&node)]);
+            }
+            SyntaxKind::STYLE_BLOCK if !is_direct_body_stmt(&node, takes_style) => {
+                errors.push(Code::S036, first_token_range(&node), [holder(&node)]);
+            }
+            SyntaxKind::INSERTION_EXPR => validate_insertion_block(&node, &mut errors),
+            SyntaxKind::RECORD_EXPR => decls::validate_record_literal(&node, &mut errors),
+            SyntaxKind::ASSIGN_STMT => stmts::validate_assignment(&node, &mut errors),
+            SyntaxKind::IF_EXPR => {
+                if_values::validate_if_value(&node, &mut missing_elses, &mut errors);
             }
             _ => {}
         }
-
-        for child in node.children() {
-            walk_validate(&child, errors);
-        }
-    });
+    }
+    errors.list
 }
 
-fn validate_ui_body(body: &SyntaxNode, errors: &mut Vec<SyntaxError>) {
-    let stmts: Vec<SyntaxNode> = body.children().collect();
-    let total = stmts.len();
+/// The errors found so far, and the file they're anchored in.
+struct Errors<'a> {
+    file: &'a FilePath,
+    list: Vec<Diagnostic>,
+}
+
+impl Errors<'_> {
+    fn push(&mut self, code: Code, range: TextRange, args: impl Into<Box<[Arg]>>) {
+        let anchor = syntax_anchor(self.file, range);
+        self.list.push(Diagnostic::new(code, anchor, args));
+    }
+}
+
+/// A page's and a layout's body may start with `head`.
+fn takes_head(kind: SyntaxKind) -> bool {
+    matches!(kind, SyntaxKind::PAGE_DECL | SyntaxKind::LAYOUT_DECL)
+}
+
+/// A component's, a page's and a layout's body may end with `style`.
+fn takes_style(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::PAGE_DECL | SyntaxKind::LAYOUT_DECL | SyntaxKind::COMPONENT_DECL
+    )
+}
+
+/// Returns `true` if `node` stands directly in the body of a declaration whose kind
+/// `owner` accepts.
+fn is_direct_body_stmt(node: &SyntaxNode, owner: fn(SyntaxKind) -> bool) -> bool {
+    node.parent()
+        .filter(|body| body.kind() == SyntaxKind::BLOCK)
+        .and_then(|body| body.parent())
+        .is_some_and(|decl| owner(decl.kind()))
+}
+
+/// What holds a misplaced `head` (`S033`) or `style` (`S036`), as the note its message names it
+/// by.
+fn holder(block: &SyntaxNode) -> Arg {
+    Arg::Note(block_holder(block), [].into())
+}
+
+/// What holds a misplaced `head` or `style`: the nearest of a component, a store, a function,
+/// an `if`, a `for`, a `match` arm, a block or markup (Language specification → Declarations →
+/// Components, pages and layouts → The body).
+fn block_holder(block: &SyntaxNode) -> NoteId {
+    for ancestor in block.ancestors().skip(1) {
+        if let Some(holder) = describe_holder(ancestor.kind()) {
+            return holder;
+        }
+        let parent_described = ancestor
+            .parent()
+            .is_some_and(|parent| describe_holder(parent.kind()).is_some());
+        if ancestor.kind() == SyntaxKind::BLOCK && !parent_described {
+            return NoteId::ABlock;
+        }
+    }
+    NoteId::ABlock
+}
+
+fn describe_holder(kind: SyntaxKind) -> Option<NoteId> {
+    Some(match kind {
+        SyntaxKind::COMPONENT_DECL => NoteId::AComponent,
+        SyntaxKind::STORE_DECL => NoteId::AStore,
+        SyntaxKind::FUNCTION_DECL | SyntaxKind::LAMBDA_EXPR => NoteId::AFunction,
+        SyntaxKind::IF_STMT
+        | SyntaxKind::IF_EXPR
+        | SyntaxKind::MARKUP_IF
+        | SyntaxKind::ELSE_BRANCH => NoteId::AnIf,
+        SyntaxKind::FOR_STMT | SyntaxKind::MARKUP_FOR => NoteId::AFor,
+        SyntaxKind::MATCH_ARM => NoteId::AMatchArm,
+        SyntaxKind::ELEMENT
+        | SyntaxKind::CONTENT
+        | SyntaxKind::INSERTION_EXPR
+        | SyntaxKind::MARKUP_MATCH
+        | SyntaxKind::MARKUP_CATCH => NoteId::Markup,
+        _ => return None,
+    })
+}
+
+/// `head` first and once, `style` last and once, in a component's, a page's or a
+/// layout's body. An error node takes no place: what broke is its own error.
+fn validate_ui_body(body: &SyntaxNode, errors: &mut Errors<'_>) {
+    let stmts: Vec<SyntaxNode> = body
+        .children()
+        .filter(|stmt| stmt.kind() != SyntaxKind::ERROR)
+        .collect();
+    let takes_head = body.parent().is_some_and(|decl| takes_head(decl.kind()));
     let mut seen_head = false;
-    let mut seen_style = false;
 
     for (idx, stmt) in stmts.iter().enumerate() {
         match stmt.kind() {
-            SyntaxKind::HEAD_BLOCK => {
-                let kw_range = first_token_range(stmt);
-                if seen_head {
-                    errors.push(SyntaxError {
-                        code: Code::S029,
-                        range: kw_range,
-                        args: Box::new([]),
-                        safe_replacement: None,
-                    });
+            // A component's `head` is `S033`, from `validate`'s walk.
+            SyntaxKind::HEAD_BLOCK if takes_head => {
+                let code = if seen_head {
+                    Some(Code::S029)
+                } else if idx != 0 {
+                    Some(Code::S027)
                 } else {
-                    seen_head = true;
-                    if idx != 0 {
-                        errors.push(SyntaxError {
-                            code: Code::S027,
-                            range: kw_range,
-                            args: Box::new([]),
-                            safe_replacement: None,
-                        });
-                    }
+                    None
+                };
+                seen_head = true;
+                if let Some(code) = code {
+                    errors.push(code, first_token_range(stmt), []);
                 }
             }
             SyntaxKind::STYLE_BLOCK => {
-                let kw_range = first_token_range(stmt);
-                if seen_style {
-                    errors.push(SyntaxError {
-                        code: Code::S028,
-                        range: kw_range,
-                        args: Box::new([
-                            Arg::Text("a body can have only one `style` block".into()),
-                            Arg::Text("Merge the CSS rules into a single `style { ... }` block at the end of the body.".into()),
-                        ]),
-                        safe_replacement: None,
-                    });
-                } else {
-                    seen_style = true;
-                    if idx + 1 != total {
-                        errors.push(SyntaxError {
-                            code: Code::S028,
-                            range: kw_range,
-                            args: Box::new([
-                                Arg::Text(
-                                    "`style` must come last in a component, page, or layout body"
-                                        .into(),
-                                ),
-                                Arg::Text(
-                                    "Move the `style { ... }` block to the bottom of the body."
-                                        .into(),
-                                ),
-                            ]),
-                            safe_replacement: None,
-                        });
-                    }
+                // With two, the last one is right (Language specification → Styles → Syntax).
+                if idx + 1 != stmts.len() {
+                    errors.push(Code::S028, first_token_range(stmt), []);
                 }
             }
             _ => {}
@@ -107,45 +182,93 @@ fn validate_ui_body(body: &SyntaxNode, errors: &mut Vec<SyntaxError>) {
     }
 }
 
-fn validate_insertion_block(node: &SyntaxNode, errors: &mut Vec<SyntaxError>) {
-    let stmts: Vec<SyntaxNode> = node.children().collect();
+fn validate_insertion_block(node: &SyntaxNode, errors: &mut Errors<'_>) {
+    // An error node isn't a statement: the parser reported it, and the value is the last
+    // statement around it.
+    let stmts: Vec<SyntaxNode> = node
+        .children()
+        .filter(|c| c.kind() != SyntaxKind::ERROR)
+        .collect();
     let total = stmts.len();
     for (idx, stmt) in stmts.iter().enumerate() {
         let is_last = idx + 1 == total;
-        match stmt.kind() {
-            SyntaxKind::EXPR_STMT if is_last => {}
-            SyntaxKind::VALUE_DECL if !is_last => {
-                // Only plain constant declarations (no `mut`, `derived`, `source`, `url`, `local`) are allowed.
-                let has_non_const_kind = stmt.children_with_tokens().any(|el| {
-                    el.as_token().is_some_and(|t| {
-                        t.kind() == SyntaxKind::KW_MUT
-                            || (t.kind() == SyntaxKind::NAME
-                                && matches!(t.text(), "derived" | "source" | "url" | "local"))
-                    })
-                });
-                if has_non_const_kind {
-                    errors.push(SyntaxError {
-                        code: Code::S031,
-                        range: stmt.text_range(),
-                        args: Box::new([Arg::Text(stmt.text().to_string().trim().into())]),
-                        safe_replacement: None,
-                    });
-                }
-            }
-            SyntaxKind::ERROR => {}
-            _ => {
-                errors.push(SyntaxError {
-                    code: Code::S031,
-                    range: stmt.text_range(),
-                    args: Box::new([Arg::Text(stmt.text().to_string().trim().into())]),
-                    safe_replacement: None,
-                });
-            }
+        let misplaced = match stmt.kind() {
+            // Code inside markup can't change variables: a state declaration (`mut`,
+            // `derived`, `source`, `url mut`, `local mut`), an assignment or a loop.
+            SyntaxKind::VALUE_DECL if has_state_modifier(stmt) => Some(Code::S031),
+            SyntaxKind::ASSIGN_STMT => Some(Code::S031),
+            // One without its body broke off, as `@{for}` does, and has its error.
+            SyntaxKind::FOR_STMT | SyntaxKind::WHILE_STMT => stmt
+                .children()
+                .any(|child| child.kind() == SyntaxKind::BLOCK)
+                .then_some(Code::S031),
+            // Constants, then the value.
+            SyntaxKind::VALUE_DECL => is_last.then_some(Code::S092),
+            // It stands for whatever goes there, and a command has its own error for it.
+            SyntaxKind::EXPR_STMT if is_placeholder(stmt) => None,
+            SyntaxKind::EXPR_STMT => (!is_last).then_some(Code::S092),
+            // A `head` or a `style` here is its own placement error (`S033`, `S036`):
+            // one mistake, one message.
+            SyntaxKind::HEAD_BLOCK | SyntaxKind::STYLE_BLOCK => None,
+            _ => Some(Code::S092),
+        };
+        // A value that is only out of place because the next statement runs into it on its
+        // line is part of the parser's error for that line ("starts another statement on
+        // this line", or the next one's own): one mistake, one message.
+        let same_mistake = stmt.kind() == SyntaxKind::EXPR_STMT && runs_into_next_on_its_line(stmt);
+        if let Some(code) = misplaced.filter(|_| !same_mistake) {
+            let range = stmt.text_range();
+            errors.push(code, range, [Arg::Quote(syntax_anchor(errors.file, range))]);
         }
     }
 }
 
-fn first_token_range(node: &SyntaxNode) -> laros_base::TextRange {
+/// Whether `stmt` is a `...` alone, which an example writes for statements left out.
+fn is_placeholder(stmt: &SyntaxNode) -> bool {
+    stmt.first_token().is_some_and(|token| {
+        token.kind() == SyntaxKind::PLACEHOLDER && token.text_range() == stmt.text_range()
+    })
+}
+
+/// Whether the next node after `stmt` starts on the same line, with no `;` between them.
+/// The parser reports every such line: a statement is ended by a line break or a `;`.
+fn runs_into_next_on_its_line(stmt: &SyntaxNode) -> bool {
+    let mut next = stmt.next_sibling_or_token();
+    while let Some(element) = next {
+        match &element {
+            SyntaxElement::Node(_) => return true,
+            SyntaxElement::Token(token)
+                if matches!(token.kind(), SyntaxKind::SEMI | SyntaxKind::NEWLINE)
+                    || token.text().contains('\n') =>
+            {
+                return false;
+            }
+            SyntaxElement::Token(_) => {}
+        }
+        next = element.next_sibling_or_token();
+    }
+    false
+}
+
+/// Returns `true` if `value_decl` declares state: it carries `mut`, `derived`, `source`,
+/// `url mut` or `local mut`.
+fn has_state_modifier(value_decl: &SyntaxNode) -> bool {
+    value_decl
+        .children_with_tokens()
+        .filter_map(SyntaxElement::into_token)
+        .any(|tok| {
+            matches!(
+                tok.kind(),
+                SyntaxKind::KW_MUT
+                    | SyntaxKind::DERIVED_KW
+                    | SyntaxKind::SOURCE_KW
+                    | SyntaxKind::URL_KW
+                    | SyntaxKind::LOCAL_KW
+            )
+        })
+}
+
+fn first_token_range(node: &SyntaxNode) -> TextRange {
     node.first_token()
         .map_or_else(|| node.text_range(), |t| t.text_range())
 }

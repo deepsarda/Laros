@@ -1,0 +1,30 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (13 bytes, trailing-lf) ===
+if (ok);
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..13
+  IF_STMT@0..7
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..7
+      L_PAREN@3..4 "("
+      PATH_EXPR@4..6
+        NAME@4..6 "ok"
+      R_PAREN@6..7 ")"
+  SEMI@7..8 ";"
+  NEWLINE@8..9 "\n"
+  EXPR_STMT@9..12
+    CALL_EXPR@9..12
+      PATH_EXPR@9..10
+        NAME@9..10 "b"
+      ARG_LIST@10..12
+        L_PAREN@10..11 "("
+        R_PAREN@11..12 ")"
+  NEWLINE@12..13 "\n"
+=== DIAGNOSTICS ===
+S020@7..8 ";": expected `{`, found `;`
+    fix: Add `{` here.

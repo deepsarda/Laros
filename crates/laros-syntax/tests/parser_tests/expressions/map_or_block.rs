@@ -1,0 +1,136 @@
+//! Where either an expression or a block may follow, directly after `=>`, after an `if`'s
+//! condition and after `else`, a `{` opens a block, unless what's inside it is a map's entries
+//! (Language specification → Expressions: "An entry, `key: value`, can't start a statement, so
+//! the compiler knows which it's reading by the first `:`"). Each map below parses as a map with
+//! no error, and each block beside it as a block.
+
+use laros_syntax::SyntaxKind;
+
+use crate::{Checked, Entry, assert_parse};
+
+/// How many maps, map entries and blocks `checked` holds.
+fn maps_entries_blocks(checked: &Checked) -> (usize, usize, usize) {
+    (
+        checked.count(SyntaxKind::MAP_EXPR),
+        checked.count(SyntaxKind::MAP_ENTRY),
+        checked.count(SyntaxKind::BLOCK),
+    )
+}
+
+/// The spec's own line: the `if`'s branch is a map of one entry. The `else {}` is empty, which
+/// is a map only where a `Map` is expected, so which it is waits for the types; it's no error.
+#[test]
+fn an_ifs_branch_of_entries_is_a_map() {
+    let checked = assert_parse(
+        "map_after_if_condition",
+        Entry::Body,
+        "Map<string, number> ages = if (known) { \"Asha\": 21 } else {}\n",
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (1, 1, 0));
+    assert_eq!(checked.count(SyntaxKind::EMPTY_BRACES_EXPR), 1);
+}
+
+#[test]
+fn an_elses_branch_of_entries_is_a_map() {
+    let checked = assert_parse(
+        "map_after_else",
+        Entry::Body,
+        "x = if (k) 1 else { \"a\": 1 }\n",
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (1, 1, 0));
+}
+
+#[test]
+fn an_arms_value_of_entries_is_a_map() {
+    let checked = assert_parse(
+        "map_after_arm_arrow",
+        Entry::Body,
+        "x = match (k) { _ => { \"a\": 1 } }\n",
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (1, 1, 0));
+}
+
+/// The spec's lambda: `(Task t) => { "id": t.id }` returns a map of one entry. `() => {}` is
+/// empty braces, a map where a `Map` is expected and a block anywhere else, which the parser
+/// can't tell, so it's neither yet.
+#[test]
+fn a_lambdas_body_of_entries_is_a_map_and_empty_braces_are_neither_map_nor_block() {
+    let checked = assert_parse(
+        "map_after_lambda_arrow",
+        Entry::Body,
+        "f((Task t) => { \"id\": t.id })\ng(() => {})\n",
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (1, 1, 0));
+    assert_eq!(checked.count(SyntaxKind::EMPTY_BRACES_EXPR), 1);
+}
+
+/// The same places with a statement inside the braces read a block: an `if`'s, an `else`'s, an
+/// arm's and a lambda's.
+#[test]
+fn the_same_places_with_a_statement_inside_are_blocks() {
+    let checked = assert_parse(
+        "blocks_where_a_map_could_be",
+        Entry::Body,
+        concat!(
+            "if (k) { g() }\n",
+            "if (k) { g() } else { h() }\n",
+            "match (k) { _ => { g() } }\n",
+            "f(() => { g() })\n",
+        ),
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (0, 0, 5));
+}
+
+/// Empty braces where an `if`'s value or an arm's goes are neither yet: the types decide, as for
+/// the lambda's above. The `if` that is a statement has blocks, empty ones too.
+#[test]
+fn empty_braces_as_an_ifs_value_and_as_an_arms_value_are_neither_map_nor_block() {
+    let checked = assert_parse(
+        "empty_braces_of_an_if_and_of_arms",
+        Entry::Body,
+        concat!(
+            "Map<string, number> a = if (k) {} else {}\n",
+            "Map<string, number> b = match (k) {\n",
+            "  Some(v) => {}\n",
+            "  _ => { }\n",
+            "}\n",
+            "f(if (k) {} else { \"a\": 1 })\n",
+            "match (k) { _ => {} }\n",
+        ),
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (1, 1, 0));
+    assert_eq!(checked.count(SyntaxKind::EMPTY_BRACES_EXPR), 6);
+
+    let statement = assert_parse(
+        "empty_braces_of_an_if_statement",
+        Entry::Body,
+        "if (k) {} else {}\n",
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&statement), (0, 0, 2));
+    assert_eq!(statement.count(SyntaxKind::EMPTY_BRACES_EXPR), 0);
+}
+
+/// "A field whose name is a reserved word is written quoted there, beside the bare ones:
+/// `{ mode: Payment, "function": tool }`" (Expressions → Literals), in any order.
+#[test]
+fn a_bare_key_and_a_quoted_one_stand_in_one_map() {
+    let checked = assert_parse(
+        "bare_and_quoted_keys_in_one_map",
+        Entry::Body,
+        concat!(
+            "Tool a = { mode: 1, \"function\": tool }\n",
+            "Tool a = { \"function\": tool, mode: 1 }\n",
+            "f({ mode: { \"if\": 1, count: 2 }, \"function\": tool })\n",
+            "f(() => { mode: 1, \"function\": tool })\n",
+        ),
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (5, 10, 0));
+}

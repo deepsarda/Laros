@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+component C() {
+  @catch (err) {
+    <p>x</p>
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  COMPONENT_DECL@0..51
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..51
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..49
+        AT@18..19 "@"
+        NAME@19..24 "catch"
+        WHITESPACE@24..25 " "
+        L_PAREN@25..26 "("
+        NAME_DEF@26..29
+          NAME@26..29 "err"
+        R_PAREN@29..30 ")"
+        WHITESPACE@30..31 " "
+        BLOCK@31..49
+          L_BRACE@31..32 "{"
+          NEWLINE@32..33 "\n"
+          WHITESPACE@33..37 "    "
+          EXPR_STMT@37..45
+            ELEMENT@37..45
+              START_TAG@37..40
+                LT@37..38 "<"
+                TAG_NAME@38..39 "p"
+                GT@39..40 ">"
+              CONTENT@40..41
+                MARKUP_TEXT@40..41 "x"
+              END_TAG@41..45
+                LT_SLASH@41..43 "</"
+                TAG_NAME@43..44 "p"
+                GT@44..45 ">"
+          NEWLINE@45..46 "\n"
+          WHITESPACE@46..48 "  "
+          R_BRACE@48..49 "}"
+      NEWLINE@49..50 "\n"
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+=== DIAGNOSTICS ===
+S128@18..24 "@catch": @catch stands only inside a <Boundary>, as its last child
+    fix: Move it to the end of a <Boundary>, or remove it.

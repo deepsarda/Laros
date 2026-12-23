@@ -1,0 +1,78 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+<div>
+  <a href="/@{x">y
+    <b>z</b>
+  </a>
+  <i>w</i>
+</div>
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  ELEMENT@0..62
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..56
+      MARKUP_TEXT@5..8 "\n  "
+      ELEMENT@8..44
+        START_TAG@8..24
+          LT@8..9 "<"
+          TAG_NAME@9..10 "a"
+          WHITESPACE@10..11 " "
+          TAG_ATTRIBUTE@11..24
+            ATTR_NAME@11..15 "href"
+            EQ@15..16 "="
+            ATTR_VALUE_STR@16..24
+              STRING_OPEN@16..17 "\""
+              ATTR_TEXT@17..18 "/"
+              INSERTION_EXPR@18..24
+                AT_BRACE@18..20 "@{"
+                EXPR_STMT@20..24
+                  TAGGED_STRING_EXPR@20..24
+                    TAGGED_STRING_NAME@20..21 "x"
+                    STRING_EXPR@21..24
+                      STRING_OPEN@21..22 "\""
+                      STRING_TEXT@22..24 ">y"
+        CONTENT@24..40
+          MARKUP_TEXT@24..29 "\n    "
+          ELEMENT@29..37
+            START_TAG@29..32
+              LT@29..30 "<"
+              TAG_NAME@30..31 "b"
+              GT@31..32 ">"
+            CONTENT@32..33
+              MARKUP_TEXT@32..33 "z"
+            END_TAG@33..37
+              LT_SLASH@33..35 "</"
+              TAG_NAME@35..36 "b"
+              GT@36..37 ">"
+          MARKUP_TEXT@37..40 "\n  "
+        END_TAG@40..44
+          LT_SLASH@40..42 "</"
+          TAG_NAME@42..43 "a"
+          GT@43..44 ">"
+      MARKUP_TEXT@44..47 "\n  "
+      ELEMENT@47..55
+        START_TAG@47..50
+          LT@47..48 "<"
+          TAG_NAME@48..49 "i"
+          GT@49..50 ">"
+        CONTENT@50..51
+          MARKUP_TEXT@50..51 "w"
+        END_TAG@51..55
+          LT_SLASH@51..53 "</"
+          TAG_NAME@53..54 "i"
+          GT@54..55 ">"
+      MARKUP_TEXT@55..56 "\n"
+    END_TAG@56..62
+      LT_SLASH@56..58 "</"
+      TAG_NAME@58..61 "div"
+      GT@61..62 ">"
+  MARKUP_TEXT@62..63 "\n"
+=== DIAGNOSTICS ===
+S007@21..22 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

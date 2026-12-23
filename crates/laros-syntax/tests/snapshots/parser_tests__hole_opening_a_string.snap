@@ -1,0 +1,26 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (10 bytes, trailing-lf) ===
+x = "${a"
+=== OUTPUT ===
+SOURCE_FILE@0..10
+  ASSIGN_STMT@0..9
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..9
+      STRING_OPEN@4..5 "\""
+      STRING_INTERP@5..9
+        DOLLAR_L_BRACE@5..7 "${"
+        TAGGED_STRING_EXPR@7..9
+          TAGGED_STRING_NAME@7..8 "a"
+          STRING_EXPR@8..9
+            STRING_OPEN@8..9 "\""
+  NEWLINE@9..10 "\n"
+=== DIAGNOSTICS ===
+S007@8..9 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

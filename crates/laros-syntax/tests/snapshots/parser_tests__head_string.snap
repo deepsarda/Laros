@@ -1,0 +1,41 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (31 bytes, trailing-lf) ===
+page P() {
+  head { "text" }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..31
+  PAGE_DECL@0..30
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..30
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      HEAD_BLOCK@13..28
+        NAME@13..17 "head"
+        WHITESPACE@17..18 " "
+        L_BRACE@18..19 "{"
+        WHITESPACE@19..20 " "
+        ERROR@20..26
+          STRING_EXPR@20..26
+            STRING_OPEN@20..21 "\""
+            STRING_TEXT@21..25 "text"
+            STRING_CLOSE@25..26 "\""
+        WHITESPACE@26..27 " "
+        R_BRACE@27..28 "}"
+      NEWLINE@28..29 "\n"
+      R_BRACE@29..30 "}"
+  NEWLINE@30..31 "\n"
+=== DIAGNOSTICS ===
+S097@20..26 "\"text\"": `"text"` can't stand in head, which holds fields and meta(…) and link(…) lines
+    fix: Write a field, like title: …, or a meta(…) or link(…) line.

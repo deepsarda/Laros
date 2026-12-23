@@ -1,0 +1,44 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+function number if(string return) { return return }
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  FUNCTION_DECL@0..51
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_NUMBER@9..15 "number"
+    WHITESPACE@15..16 " "
+    ERROR@16..18
+      KW_IF@16..18 "if"
+    PARAM_LIST@18..33
+      L_PAREN@18..19 "("
+      PARAM@19..32
+        NAME_TYPE@19..25
+          KW_STRING@19..25 "string"
+        WHITESPACE@25..26 " "
+        ERROR@26..32
+          KW_RETURN@26..32 "return"
+      R_PAREN@32..33 ")"
+    WHITESPACE@33..34 " "
+    BLOCK@34..51
+      L_BRACE@34..35 "{"
+      WHITESPACE@35..36 " "
+      RETURN_STMT@36..42
+        KW_RETURN@36..42 "return"
+      WHITESPACE@42..43 " "
+      RETURN_STMT@43..49
+        KW_RETURN@43..49 "return"
+      WHITESPACE@49..50 " "
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+=== DIAGNOSTICS ===
+S095@16..18 "if": `if` is a keyword of the language, so it can't be a name
+    fix: Choose another name.
+S095@26..32 "return": `return` is a keyword of the language, so it can't be a name
+    fix: Choose another name.
+S065@43..49 "return": a value is missing after `return`
+    fix: Write the value, or remove the `return`.

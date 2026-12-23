@@ -1,0 +1,78 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (77 bytes, trailing-lf) ===
+everyFrame = Todo { a: 1 }
+total = 0
+number y = 1
+everyFrame = Todo { a: 1 }
+=== OUTPUT ===
+SOURCE_FILE@0..77
+  ASSIGN_STMT@0..26
+    PATH_EXPR@0..10
+      NAME@0..10 "everyFrame"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    RECORD_EXPR@13..26
+      NAME_TYPE@13..17
+        NAME@13..17 "Todo"
+      WHITESPACE@17..18 " "
+      L_BRACE@18..19 "{"
+      WHITESPACE@19..20 " "
+      RECORD_FIELD@20..24
+        NAME_REF@20..21
+          NAME@20..21 "a"
+        COLON@21..22 ":"
+        WHITESPACE@22..23 " "
+        LITERAL_EXPR@23..24
+          NUMBER@23..24 "1"
+      WHITESPACE@24..25 " "
+      R_BRACE@25..26 "}"
+  NEWLINE@26..27 "\n"
+  ASSIGN_STMT@27..36
+    PATH_EXPR@27..32
+      NAME@27..32 "total"
+    WHITESPACE@32..33 " "
+    EQ@33..34 "="
+    WHITESPACE@34..35 " "
+    LITERAL_EXPR@35..36
+      NUMBER@35..36 "0"
+  NEWLINE@36..37 "\n"
+  VALUE_DECL@37..49
+    NAME_TYPE@37..43
+      KW_NUMBER@37..43 "number"
+    WHITESPACE@43..44 " "
+    NAME_DEF@44..45
+      NAME@44..45 "y"
+    WHITESPACE@45..46 " "
+    EQ@46..47 "="
+    WHITESPACE@47..48 " "
+    LITERAL_EXPR@48..49
+      NUMBER@48..49 "1"
+  NEWLINE@49..50 "\n"
+  ASSIGN_STMT@50..76
+    PATH_EXPR@50..60
+      NAME@50..60 "everyFrame"
+    WHITESPACE@60..61 " "
+    EQ@61..62 "="
+    WHITESPACE@62..63 " "
+    RECORD_EXPR@63..76
+      NAME_TYPE@63..67
+        NAME@63..67 "Todo"
+      WHITESPACE@67..68 " "
+      L_BRACE@68..69 "{"
+      WHITESPACE@69..70 " "
+      RECORD_FIELD@70..74
+        NAME_REF@70..71
+          NAME@70..71 "a"
+        COLON@71..72 ":"
+        WHITESPACE@72..73 " "
+        LITERAL_EXPR@73..74
+          NUMBER@73..74 "1"
+      WHITESPACE@74..75 " "
+      R_BRACE@75..76 "}"
+  NEWLINE@76..77 "\n"
+=== DIAGNOSTICS ===
+(none)

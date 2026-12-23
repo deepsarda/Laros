@@ -1,0 +1,23 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (15 bytes, no-trailing-lf) ===
+string s = "abc
+=== OUTPUT ===
+SOURCE_FILE@0..15
+  VALUE_DECL@0..15
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "s"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    STRING_EXPR@11..15
+      STRING_OPEN@11..12 "\""
+      STRING_TEXT@12..15 "abc"
+=== DIAGNOSTICS ===
+S007@11..12 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

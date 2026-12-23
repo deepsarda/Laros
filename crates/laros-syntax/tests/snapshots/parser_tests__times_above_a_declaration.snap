@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (32 bytes, trailing-lf) ===
+x = price *
+List<string> y = []
+=== OUTPUT ===
+SOURCE_FILE@0..32
+  ASSIGN_STMT@0..11
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..11
+      PATH_EXPR@4..9
+        NAME@4..9 "price"
+      WHITESPACE@9..10 " "
+      STAR@10..11 "*"
+  NEWLINE@11..12 "\n"
+  VALUE_DECL@12..31
+    NAME_TYPE@12..24
+      NAME@12..16 "List"
+      TYPE_ARG_LIST@16..24
+        LT@16..17 "<"
+        NAME_TYPE@17..23
+          KW_STRING@17..23 "string"
+        GT@23..24 ">"
+    WHITESPACE@24..25 " "
+    NAME_DEF@25..26
+      NAME@25..26 "y"
+    WHITESPACE@26..27 " "
+    EQ@27..28 "="
+    WHITESPACE@28..29 " "
+    LIST_EXPR@29..31
+      L_BRACKET@29..30 "["
+      R_BRACKET@30..31 "]"
+  NEWLINE@31..32 "\n"
+=== DIAGNOSTICS ===
+S065@11..11 "": a value is missing after `*`
+    fix: Write the value, or remove the `*`.

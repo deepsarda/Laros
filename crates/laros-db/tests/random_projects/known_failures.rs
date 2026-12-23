@@ -1,0 +1,37 @@
+//! Inputs that broke a property before, each checked through every stage on its own as the
+//! random cases are, so a fix stays fixed whatever the random cases happen to draw.
+
+use laros_test_support::fuzz::{Input, assert_passes};
+
+use crate::check_project;
+
+/// An attribute call cut off at the end of a function body, before its `)`.
+#[test]
+fn an_attribute_call_cut_off_inside_a_function_body_passes_every_stage() {
+    assert_passes(
+        &Input::one("lib/a.lr", "function void f() {\n  @deprecated(\"x\"\n"),
+        check_project,
+    );
+}
+
+/// A tag whose name starts with a non-ASCII letter followed by a digit, inside a component:
+/// every range its diagnostics name lies on character boundaries, so they're placed and
+/// printed.
+#[test]
+fn a_tag_name_of_a_non_ascii_letter_and_a_digit_is_placed_and_printed() {
+    assert_passes(
+        &Input::one("components/c.component.lr", "component C() {\n  <é3x>hi\n}"),
+        check_project,
+    );
+}
+
+/// A `"""` string laid out wrong is an error wherever a string can be written, in a pattern too.
+#[test]
+fn a_multi_line_string_laid_out_wrong_is_printed_wherever_it_stands() {
+    for text in [
+        "string a = \"\"\"x\"\"\"\n",
+        "function number f(string a) {\n  match (a) {\n    \"\"\"x\"\"\" => 1\n    _ => 2\n  }\n}\n",
+    ] {
+        assert_passes(&Input::one("lib/a.lr", text), check_project);
+    }
+}

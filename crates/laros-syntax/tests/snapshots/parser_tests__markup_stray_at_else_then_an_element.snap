@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (24 bytes, no-trailing-lf) ===
+<p>hi @else <b>x</b></p>
+=== OUTPUT ===
+SOURCE_FILE@0..24
+  ELEMENT@0..24
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..20
+      MARKUP_TEXT@3..6 "hi "
+      ERROR@6..11
+        AT@6..7 "@"
+        KW_ELSE@7..11 "else"
+      MARKUP_TEXT@11..12 " "
+      ELEMENT@12..20
+        START_TAG@12..15
+          LT@12..13 "<"
+          TAG_NAME@13..14 "b"
+          GT@14..15 ">"
+        CONTENT@15..16
+          MARKUP_TEXT@15..16 "x"
+        END_TAG@16..20
+          LT_SLASH@16..18 "</"
+          TAG_NAME@18..19 "b"
+          GT@19..20 ">"
+    END_TAG@20..24
+      LT_SLASH@20..22 "</"
+      TAG_NAME@22..23 "p"
+      GT@23..24 ">"
+=== DIAGNOSTICS ===
+S026@6..11 "@else": this @else doesn't follow an @if block, so there's nothing for it to continue
+    fix: Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `@@else`.

@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (25 bytes, trailing-lf) ===
+<p class='a id="c">x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..25
+  ELEMENT@0..24
+    START_TAG@0..19
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..11
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ERROR@9..11
+          ATTR_TEXT@9..11 "'a"
+      WHITESPACE@11..12 " "
+      TAG_ATTRIBUTE@12..18
+        ATTR_NAME@12..14 "id"
+        EQ@14..15 "="
+        ATTR_VALUE_STR@15..18
+          STRING_OPEN@15..16 "\""
+          ATTR_TEXT@16..17 "c"
+          STRING_CLOSE@17..18 "\""
+      GT@18..19 ">"
+    CONTENT@19..20
+      MARKUP_TEXT@19..20 "x"
+    END_TAG@20..24
+      LT_SLASH@20..22 "</"
+      TAG_NAME@22..23 "p"
+      GT@23..24 ">"
+  MARKUP_TEXT@24..25 "\n"
+=== DIAGNOSTICS ===
+S120@9..11 "'a": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `class="a"`.

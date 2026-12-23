@@ -1,0 +1,109 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (119 bytes, trailing-lf) ===
+import {
+    a
+} from "./x"
+
+component Price(Product p) {
+  if (open) {
+    <p>@{p.price}</p>
+  <button>Buy</button>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..119
+  IMPORT_DECL@0..27
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..16
+      L_BRACE@7..8 "{"
+      NEWLINE@8..9 "\n"
+      WHITESPACE@9..13 "    "
+      IMPORT_SPEC@13..14
+        NAME_DEF@13..14
+          NAME@13..14 "a"
+      NEWLINE@14..15 "\n"
+      R_BRACE@15..16 "}"
+    WHITESPACE@16..17 " "
+    NAME@17..21 "from"
+    WHITESPACE@21..22 " "
+    STRING_EXPR@22..27
+      STRING_OPEN@22..23 "\""
+      STRING_TEXT@23..26 "./x"
+      STRING_CLOSE@26..27 "\""
+  NEWLINE@27..28 "\n"
+  NEWLINE@28..29 "\n"
+  COMPONENT_DECL@29..118
+    NAME@29..38 "component"
+    WHITESPACE@38..39 " "
+    NAME_DEF@39..44
+      NAME@39..44 "Price"
+    PARAM_LIST@44..55
+      L_PAREN@44..45 "("
+      PARAM@45..54
+        NAME_TYPE@45..52
+          NAME@45..52 "Product"
+        WHITESPACE@52..53 " "
+        NAME_DEF@53..54
+          NAME@53..54 "p"
+      R_PAREN@54..55 ")"
+    WHITESPACE@55..56 " "
+    BLOCK@56..118
+      L_BRACE@56..57 "{"
+      NEWLINE@57..58 "\n"
+      WHITESPACE@58..60 "  "
+      IF_STMT@60..93
+        KW_IF@60..62 "if"
+        WHITESPACE@62..63 " "
+        CONDITION@63..69
+          L_PAREN@63..64 "("
+          PATH_EXPR@64..68
+            NAME@64..68 "open"
+          R_PAREN@68..69 ")"
+        WHITESPACE@69..70 " "
+        BLOCK@70..93
+          L_BRACE@70..71 "{"
+          NEWLINE@71..72 "\n"
+          WHITESPACE@72..76 "    "
+          EXPR_STMT@76..93
+            ELEMENT@76..93
+              START_TAG@76..79
+                LT@76..77 "<"
+                TAG_NAME@77..78 "p"
+                GT@78..79 ">"
+              CONTENT@79..89
+                INSERTION_EXPR@79..89
+                  AT_BRACE@79..81 "@{"
+                  EXPR_STMT@81..88
+                    FIELD_EXPR@81..88
+                      PATH_EXPR@81..82
+                        NAME@81..82 "p"
+                      DOT@82..83 "."
+                      NAME@83..88 "price"
+                  R_BRACE@88..89 "}"
+              END_TAG@89..93
+                LT_SLASH@89..91 "</"
+                TAG_NAME@91..92 "p"
+                GT@92..93 ">"
+      NEWLINE@93..94 "\n"
+      WHITESPACE@94..96 "  "
+      EXPR_STMT@96..116
+        ELEMENT@96..116
+          START_TAG@96..104
+            LT@96..97 "<"
+            TAG_NAME@97..103 "button"
+            GT@103..104 ">"
+          CONTENT@104..107
+            MARKUP_TEXT@104..107 "Buy"
+          END_TAG@107..116
+            LT_SLASH@107..109 "</"
+            TAG_NAME@109..115 "button"
+            GT@115..116 ">"
+      NEWLINE@116..117 "\n"
+      R_BRACE@117..118 "}"
+  NEWLINE@118..119 "\n"
+=== DIAGNOSTICS ===
+S021@70..71 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.

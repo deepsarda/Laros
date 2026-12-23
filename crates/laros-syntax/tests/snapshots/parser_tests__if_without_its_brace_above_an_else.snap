@@ -1,0 +1,103 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (95 bytes, trailing-lf) ===
+function void f() {
+  if (ok)
+    a()
+  } else {
+    c()
+  }
+  b()
+}
+record Below { string b }
+=== OUTPUT ===
+SOURCE_FILE@0..95
+  FUNCTION_DECL@0..68
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..68
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      IF_STMT@22..60
+        KW_IF@22..24 "if"
+        WHITESPACE@24..25 " "
+        CONDITION@25..29
+          L_PAREN@25..26 "("
+          PATH_EXPR@26..28
+            NAME@26..28 "ok"
+          R_PAREN@28..29 ")"
+        NEWLINE@29..30 "\n"
+        WHITESPACE@30..34 "    "
+        BLOCK@34..41
+          EXPR_STMT@34..37
+            CALL_EXPR@34..37
+              PATH_EXPR@34..35
+                NAME@34..35 "a"
+              ARG_LIST@35..37
+                L_PAREN@35..36 "("
+                R_PAREN@36..37 ")"
+          NEWLINE@37..38 "\n"
+          WHITESPACE@38..40 "  "
+          R_BRACE@40..41 "}"
+        WHITESPACE@41..42 " "
+        ELSE_BRANCH@42..60
+          KW_ELSE@42..46 "else"
+          WHITESPACE@46..47 " "
+          BLOCK@47..60
+            L_BRACE@47..48 "{"
+            NEWLINE@48..49 "\n"
+            WHITESPACE@49..53 "    "
+            EXPR_STMT@53..56
+              CALL_EXPR@53..56
+                PATH_EXPR@53..54
+                  NAME@53..54 "c"
+                ARG_LIST@54..56
+                  L_PAREN@54..55 "("
+                  R_PAREN@55..56 ")"
+            NEWLINE@56..57 "\n"
+            WHITESPACE@57..59 "  "
+            R_BRACE@59..60 "}"
+      NEWLINE@60..61 "\n"
+      WHITESPACE@61..63 "  "
+      EXPR_STMT@63..66
+        CALL_EXPR@63..66
+          PATH_EXPR@63..64
+            NAME@63..64 "b"
+          ARG_LIST@64..66
+            L_PAREN@64..65 "("
+            R_PAREN@65..66 ")"
+      NEWLINE@66..67 "\n"
+      R_BRACE@67..68 "}"
+  NEWLINE@68..69 "\n"
+  RECORD_DECL@69..94
+    NAME@69..75 "record"
+    WHITESPACE@75..76 " "
+    NAME_DEF@76..81
+      NAME@76..81 "Below"
+    WHITESPACE@81..82 " "
+    L_BRACE@82..83 "{"
+    WHITESPACE@83..84 " "
+    FIELD_DECL@84..92
+      NAME_TYPE@84..90
+        KW_STRING@84..90 "string"
+      WHITESPACE@90..91 " "
+      NAME_DEF@91..92
+        NAME@91..92 "b"
+    WHITESPACE@92..93 " "
+    R_BRACE@93..94 "}"
+  NEWLINE@94..95 "\n"
+=== DIAGNOSTICS ===
+S020@34..35 "a": expected `{`, found `a`
+    fix: Add `{` here.

@@ -1,0 +1,40 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+function void f() {
+  mut number count
+}
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  FUNCTION_DECL@0..40
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..40
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      VALUE_DECL@22..38
+        KW_MUT@22..25 "mut"
+        WHITESPACE@25..26 " "
+        NAME_TYPE@26..32
+          KW_NUMBER@26..32 "number"
+        WHITESPACE@32..33 " "
+        NAME_DEF@33..38
+          NAME@33..38 "count"
+      NEWLINE@38..39 "\n"
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+S032@33..38 "count": `count` has no starting value
+    fix: Give it one, like mut number count = 0.

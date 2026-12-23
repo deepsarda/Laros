@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+for (string[] row of rows) {
+  save(row)
+}
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  FOR_STMT@0..42
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    L_PAREN@4..5 "("
+    ERROR@5..13
+      NAME_TYPE@5..11
+        KW_STRING@5..11 "string"
+      L_BRACKET@11..12 "["
+      R_BRACKET@12..13 "]"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..17
+      NAME@14..17 "row"
+    WHITESPACE@17..18 " "
+    NAME@18..20 "of"
+    WHITESPACE@20..21 " "
+    PATH_EXPR@21..25
+      NAME@21..25 "rows"
+    R_PAREN@25..26 ")"
+    WHITESPACE@26..27 " "
+    BLOCK@27..42
+      L_BRACE@27..28 "{"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      EXPR_STMT@31..40
+        CALL_EXPR@31..40
+          PATH_EXPR@31..35
+            NAME@31..35 "save"
+          ARG_LIST@35..40
+            L_PAREN@35..36 "("
+            ARG@36..39
+              PATH_EXPR@36..39
+                NAME@36..39 "row"
+            R_PAREN@39..40 ")"
+      NEWLINE@40..41 "\n"
+      R_BRACE@41..42 "}"
+  NEWLINE@42..43 "\n"
+=== DIAGNOSTICS ===
+S152@5..13 "string[]": `string[]` is how TypeScript writes this type
+    fix: Write `List<string>`.

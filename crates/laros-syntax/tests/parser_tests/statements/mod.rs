@@ -1,0 +1,27 @@
+//! Statements: missing required values, a test's `mock` targets, `@` keywords written in code,
+//! declarations with no starting value, those only a file's top level holds, statements as other
+//! languages write them, and words at a body's top level.
+
+mod as_in_other_languages;
+mod at_keywords_in_code;
+mod bodies_without_their_brace;
+mod borrowed_words;
+mod cleanup_out_of_place;
+mod declarations_in_a_body;
+mod declarations_still_being_typed;
+mod else_without_if;
+mod foreign_loops;
+mod headers_without_their_parentheses;
+mod lines_that_cannot_start_a_statement;
+mod lines_that_continue;
+mod lines_that_end;
+mod loops_still_being_typed;
+mod missing_values;
+mod mock_targets;
+mod modifiers_out_of_order;
+mod names_alone_on_a_line;
+mod one_line_items;
+mod setup_statements;
+mod statements_below_a_match;
+mod top_level_words;
+mod values_missing_at_a_lines_end;

@@ -1,0 +1,109 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (118 bytes, trailing-lf) ===
+function void f(boolean b) {
+  if (b) { provide }
+  assert()
+  mock()
+  number provide = 1
+  log.info(assert, mock)
+}
+=== OUTPUT ===
+SOURCE_FILE@0..118
+  FUNCTION_DECL@0..117
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..26
+      L_PAREN@15..16 "("
+      PARAM@16..25
+        NAME_TYPE@16..23
+          KW_BOOLEAN@16..23 "boolean"
+        WHITESPACE@23..24 " "
+        NAME_DEF@24..25
+          NAME@24..25 "b"
+      R_PAREN@25..26 ")"
+    WHITESPACE@26..27 " "
+    BLOCK@27..117
+      L_BRACE@27..28 "{"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      IF_STMT@31..49
+        KW_IF@31..33 "if"
+        WHITESPACE@33..34 " "
+        CONDITION@34..37
+          L_PAREN@34..35 "("
+          PATH_EXPR@35..36
+            NAME@35..36 "b"
+          R_PAREN@36..37 ")"
+        WHITESPACE@37..38 " "
+        BLOCK@38..49
+          L_BRACE@38..39 "{"
+          WHITESPACE@39..40 " "
+          EXPR_STMT@40..47
+            PATH_EXPR@40..47
+              NAME@40..47 "provide"
+          WHITESPACE@47..48 " "
+          R_BRACE@48..49 "}"
+      NEWLINE@49..50 "\n"
+      WHITESPACE@50..52 "  "
+      EXPR_STMT@52..60
+        CALL_EXPR@52..60
+          PATH_EXPR@52..58
+            NAME@52..58 "assert"
+          ARG_LIST@58..60
+            L_PAREN@58..59 "("
+            R_PAREN@59..60 ")"
+      NEWLINE@60..61 "\n"
+      WHITESPACE@61..63 "  "
+      EXPR_STMT@63..69
+        CALL_EXPR@63..69
+          PATH_EXPR@63..67
+            NAME@63..67 "mock"
+          ARG_LIST@67..69
+            L_PAREN@67..68 "("
+            R_PAREN@68..69 ")"
+      NEWLINE@69..70 "\n"
+      WHITESPACE@70..72 "  "
+      VALUE_DECL@72..90
+        NAME_TYPE@72..78
+          KW_NUMBER@72..78 "number"
+        WHITESPACE@78..79 " "
+        NAME_DEF@79..86
+          NAME@79..86 "provide"
+        WHITESPACE@86..87 " "
+        EQ@87..88 "="
+        WHITESPACE@88..89 " "
+        LITERAL_EXPR@89..90
+          NUMBER@89..90 "1"
+      NEWLINE@90..91 "\n"
+      WHITESPACE@91..93 "  "
+      EXPR_STMT@93..115
+        CALL_EXPR@93..115
+          FIELD_EXPR@93..101
+            PATH_EXPR@93..96
+              NAME@93..96 "log"
+            DOT@96..97 "."
+            NAME@97..101 "info"
+          ARG_LIST@101..115
+            L_PAREN@101..102 "("
+            ARG@102..108
+              PATH_EXPR@102..108
+                NAME@102..108 "assert"
+            COMMA@108..109 ","
+            WHITESPACE@109..110 " "
+            ARG@110..114
+              PATH_EXPR@110..114
+                NAME@110..114 "mock"
+            R_PAREN@114..115 ")"
+      NEWLINE@115..116 "\n"
+      R_BRACE@116..117 "}"
+  NEWLINE@117..118 "\n"
+=== DIAGNOSTICS ===
+(none)

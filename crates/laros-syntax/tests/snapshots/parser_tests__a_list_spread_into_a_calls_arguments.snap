@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (49 bytes, trailing-lf) ===
+function void f() {
+  x = f(...a ?? b)
+  y = 2
+}
+=== OUTPUT ===
+SOURCE_FILE@0..49
+  FUNCTION_DECL@0..48
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..48
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ASSIGN_STMT@22..38
+        PATH_EXPR@22..23
+          NAME@22..23 "x"
+        WHITESPACE@23..24 " "
+        EQ@24..25 "="
+        WHITESPACE@25..26 " "
+        CALL_EXPR@26..38
+          PATH_EXPR@26..27
+            NAME@26..27 "f"
+          ARG_LIST@27..38
+            L_PAREN@27..28 "("
+            ARG@28..37
+              ERROR@28..37
+                PLACEHOLDER@28..31 "..."
+                BIN_EXPR@31..37
+                  PATH_EXPR@31..32
+                    NAME@31..32 "a"
+                  WHITESPACE@32..33 " "
+                  QUESTION_QUESTION@33..35 "??"
+                  WHITESPACE@35..36 " "
+                  PATH_EXPR@36..37
+                    NAME@36..37 "b"
+            R_PAREN@37..38 ")"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      ASSIGN_STMT@41..46
+        PATH_EXPR@41..42
+          NAME@41..42 "y"
+        WHITESPACE@42..43 " "
+        EQ@43..44 "="
+        WHITESPACE@44..45 " "
+        LITERAL_EXPR@45..46
+          NUMBER@45..46 "2"
+      NEWLINE@46..47 "\n"
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+=== DIAGNOSTICS ===
+S068@28..37 "...a ?? b": `...` isn't valid Laros code
+    fix: Write each argument, or let the function take a list and pass a ?? b.

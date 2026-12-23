@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (48 bytes, trailing-lf) ===
+page P() {
+  head { if (x) { 1 } else { 2 } }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..48
+  PAGE_DECL@0..47
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..47
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      HEAD_BLOCK@13..45
+        NAME@13..17 "head"
+        WHITESPACE@17..18 " "
+        L_BRACE@18..19 "{"
+        WHITESPACE@19..20 " "
+        ERROR@20..43
+          IF_EXPR@20..43
+            KW_IF@20..22 "if"
+            WHITESPACE@22..23 " "
+            CONDITION@23..26
+              L_PAREN@23..24 "("
+              PATH_EXPR@24..25
+                NAME@24..25 "x"
+              R_PAREN@25..26 ")"
+            WHITESPACE@26..27 " "
+            BLOCK@27..32
+              L_BRACE@27..28 "{"
+              WHITESPACE@28..29 " "
+              EXPR_STMT@29..30
+                LITERAL_EXPR@29..30
+                  NUMBER@29..30 "1"
+              WHITESPACE@30..31 " "
+              R_BRACE@31..32 "}"
+            WHITESPACE@32..33 " "
+            ELSE_BRANCH@33..43
+              KW_ELSE@33..37 "else"
+              WHITESPACE@37..38 " "
+              BLOCK@38..43
+                L_BRACE@38..39 "{"
+                WHITESPACE@39..40 " "
+                EXPR_STMT@40..41
+                  LITERAL_EXPR@40..41
+                    NUMBER@40..41 "2"
+                WHITESPACE@41..42 " "
+                R_BRACE@42..43 "}"
+        WHITESPACE@43..44 " "
+        R_BRACE@44..45 "}"
+      NEWLINE@45..46 "\n"
+      R_BRACE@46..47 "}"
+  NEWLINE@47..48 "\n"
+=== DIAGNOSTICS ===
+S097@20..43 "if (x) { 1 } else { 2 }": `if (x) { 1 } else { 2 }` can't stand in head, which holds fields and meta(…) and link(…) lines
+    fix: Write a field, like title: …, or a meta(…) or link(…) line.

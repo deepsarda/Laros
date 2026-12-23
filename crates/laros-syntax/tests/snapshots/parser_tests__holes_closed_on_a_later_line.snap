@@ -1,0 +1,260 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (222 bytes, trailing-lf) ===
+s = "sum ${a
+}"
+s = "sum ${a
+  } items"
+s = "sum ${a +
+  b} and ${c}"
+s = "sum ${f(a,
+  "b",
+  c)}"
+s = "sum ${run(() => {
+  a()
+  b()
+})}"
+s = "sum ${f({
+  a: 1,
+  b: "x"
+})} done"
+s = "sum ${a + <!-- one -->
+  b}"
+t = 2
+=== OUTPUT ===
+SOURCE_FILE@0..222
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "s"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..15
+      STRING_OPEN@4..5 "\""
+      STRING_TEXT@5..9 "sum "
+      STRING_INTERP@9..14
+        DOLLAR_L_BRACE@9..11 "${"
+        PATH_EXPR@11..12
+          NAME@11..12 "a"
+        NEWLINE@12..13 "\n"
+        R_BRACE@13..14 "}"
+      STRING_CLOSE@14..15 "\""
+  NEWLINE@15..16 "\n"
+  ASSIGN_STMT@16..39
+    PATH_EXPR@16..17
+      NAME@16..17 "s"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    STRING_EXPR@20..39
+      STRING_OPEN@20..21 "\""
+      STRING_TEXT@21..25 "sum "
+      STRING_INTERP@25..32
+        DOLLAR_L_BRACE@25..27 "${"
+        PATH_EXPR@27..28
+          NAME@27..28 "a"
+        NEWLINE@28..29 "\n"
+        WHITESPACE@29..31 "  "
+        R_BRACE@31..32 "}"
+      STRING_TEXT@32..38 " items"
+      STRING_CLOSE@38..39 "\""
+  NEWLINE@39..40 "\n"
+  ASSIGN_STMT@40..69
+    PATH_EXPR@40..41
+      NAME@40..41 "s"
+    WHITESPACE@41..42 " "
+    EQ@42..43 "="
+    WHITESPACE@43..44 " "
+    STRING_EXPR@44..69
+      STRING_OPEN@44..45 "\""
+      STRING_TEXT@45..49 "sum "
+      STRING_INTERP@49..59
+        DOLLAR_L_BRACE@49..51 "${"
+        BIN_EXPR@51..54
+          PATH_EXPR@51..52
+            NAME@51..52 "a"
+          WHITESPACE@52..53 " "
+          PLUS@53..54 "+"
+        NEWLINE@54..55 "\n"
+        WHITESPACE@55..57 "  "
+        ERROR@57..58
+          NAME@57..58 "b"
+        R_BRACE@58..59 "}"
+      STRING_TEXT@59..64 " and "
+      STRING_INTERP@64..68
+        DOLLAR_L_BRACE@64..66 "${"
+        PATH_EXPR@66..67
+          NAME@66..67 "c"
+        R_BRACE@67..68 "}"
+      STRING_CLOSE@68..69 "\""
+  NEWLINE@69..70 "\n"
+  ASSIGN_STMT@70..99
+    PATH_EXPR@70..71
+      NAME@70..71 "s"
+    WHITESPACE@71..72 " "
+    EQ@72..73 "="
+    WHITESPACE@73..74 " "
+    STRING_EXPR@74..99
+      STRING_OPEN@74..75 "\""
+      STRING_TEXT@75..79 "sum "
+      STRING_INTERP@79..98
+        DOLLAR_L_BRACE@79..81 "${"
+        CALL_EXPR@81..85
+          PATH_EXPR@81..82
+            NAME@81..82 "f"
+          ARG_LIST@82..85
+            L_PAREN@82..83 "("
+            ARG@83..84
+              PATH_EXPR@83..84
+                NAME@83..84 "a"
+            COMMA@84..85 ","
+        NEWLINE@85..86 "\n"
+        WHITESPACE@86..88 "  "
+        ERROR@88..97
+          STRING_OPEN@88..89 "\""
+          STRING_TEXT@89..90 "b"
+          STRING_CLOSE@90..91 "\""
+          COMMA@91..92 ","
+          NEWLINE@92..93 "\n"
+          WHITESPACE@93..95 "  "
+          NAME@95..96 "c"
+          R_PAREN@96..97 ")"
+        R_BRACE@97..98 "}"
+      STRING_CLOSE@98..99 "\""
+  NEWLINE@99..100 "\n"
+  ASSIGN_STMT@100..139
+    PATH_EXPR@100..101
+      NAME@100..101 "s"
+    WHITESPACE@101..102 " "
+    EQ@102..103 "="
+    WHITESPACE@103..104 " "
+    STRING_EXPR@104..139
+      STRING_OPEN@104..105 "\""
+      STRING_TEXT@105..109 "sum "
+      STRING_INTERP@109..138
+        DOLLAR_L_BRACE@109..111 "${"
+        CALL_EXPR@111..122
+          PATH_EXPR@111..114
+            NAME@111..114 "run"
+          ARG_LIST@114..122
+            L_PAREN@114..115 "("
+            ARG@115..122
+              LAMBDA_EXPR@115..122
+                PARAM_LIST@115..117
+                  L_PAREN@115..116 "("
+                  R_PAREN@116..117 ")"
+                WHITESPACE@117..118 " "
+                FAT_ARROW@118..120 "=>"
+                WHITESPACE@120..121 " "
+                BLOCK@121..122
+                  L_BRACE@121..122 "{"
+        NEWLINE@122..123 "\n"
+        WHITESPACE@123..125 "  "
+        ERROR@125..137
+          NAME@125..126 "a"
+          L_PAREN@126..127 "("
+          R_PAREN@127..128 ")"
+          NEWLINE@128..129 "\n"
+          WHITESPACE@129..131 "  "
+          NAME@131..132 "b"
+          L_PAREN@132..133 "("
+          R_PAREN@133..134 ")"
+          NEWLINE@134..135 "\n"
+          R_BRACE@135..136 "}"
+          R_PAREN@136..137 ")"
+        R_BRACE@137..138 "}"
+      STRING_CLOSE@138..139 "\""
+  NEWLINE@139..140 "\n"
+  ASSIGN_STMT@140..181
+    PATH_EXPR@140..141
+      NAME@140..141 "s"
+    WHITESPACE@141..142 " "
+    EQ@142..143 "="
+    WHITESPACE@143..144 " "
+    STRING_EXPR@144..181
+      STRING_OPEN@144..145 "\""
+      STRING_TEXT@145..149 "sum "
+      STRING_INTERP@149..175
+        DOLLAR_L_BRACE@149..151 "${"
+        CALL_EXPR@151..154
+          PATH_EXPR@151..152
+            NAME@151..152 "f"
+          ARG_LIST@152..154
+            L_PAREN@152..153 "("
+            ARG@153..154
+              BRACES_EXPR@153..154
+                L_BRACE@153..154 "{"
+        NEWLINE@154..155 "\n"
+        WHITESPACE@155..157 "  "
+        ERROR@157..174
+          NAME@157..158 "a"
+          COLON@158..159 ":"
+          WHITESPACE@159..160 " "
+          NUMBER@160..161 "1"
+          COMMA@161..162 ","
+          NEWLINE@162..163 "\n"
+          WHITESPACE@163..165 "  "
+          NAME@165..166 "b"
+          COLON@166..167 ":"
+          WHITESPACE@167..168 " "
+          STRING_OPEN@168..169 "\""
+          STRING_TEXT@169..170 "x"
+          STRING_CLOSE@170..171 "\""
+          NEWLINE@171..172 "\n"
+          R_BRACE@172..173 "}"
+          R_PAREN@173..174 ")"
+        R_BRACE@174..175 "}"
+      STRING_TEXT@175..180 " done"
+      STRING_CLOSE@180..181 "\""
+  NEWLINE@181..182 "\n"
+  ASSIGN_STMT@182..215
+    PATH_EXPR@182..183
+      NAME@182..183 "s"
+    WHITESPACE@183..184 " "
+    EQ@184..185 "="
+    WHITESPACE@185..186 " "
+    STRING_EXPR@186..215
+      STRING_OPEN@186..187 "\""
+      STRING_TEXT@187..191 "sum "
+      STRING_INTERP@191..214
+        DOLLAR_L_BRACE@191..193 "${"
+        BIN_EXPR@193..196
+          PATH_EXPR@193..194
+            NAME@193..194 "a"
+          WHITESPACE@194..195 " "
+          PLUS@195..196 "+"
+        WHITESPACE@196..197 " "
+        COMMENT@197..209 "<!-- one -->"
+        NEWLINE@209..210 "\n"
+        WHITESPACE@210..212 "  "
+        ERROR@212..213
+          NAME@212..213 "b"
+        R_BRACE@213..214 "}"
+      STRING_CLOSE@214..215 "\""
+  NEWLINE@215..216 "\n"
+  ASSIGN_STMT@216..221
+    PATH_EXPR@216..217
+      NAME@216..217 "t"
+    WHITESPACE@217..218 " "
+    EQ@218..219 "="
+    WHITESPACE@219..220 " "
+    LITERAL_EXPR@220..221
+      NUMBER@220..221 "2"
+  NEWLINE@221..222 "\n"
+=== DIAGNOSTICS ===
+S046@9..11 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S046@25..27 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S046@49..51 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S046@79..81 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S046@109..111 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S046@149..151 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S046@191..193 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

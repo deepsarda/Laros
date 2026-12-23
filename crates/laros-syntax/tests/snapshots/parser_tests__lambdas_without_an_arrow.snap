@@ -1,0 +1,243 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (150 bytes, trailing-lf) ===
+f((number a) a * 2)
+f((number b, string c) "x", 1)
+f((number d) { g(d) })
+f((number e) {
+  g(e)
+  g(e)
+})
+f((number h) -h)
+f((number i) => i * 2)
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..150
+  EXPR_STMT@0..19
+    CALL_EXPR@0..19
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..19
+        L_PAREN@1..2 "("
+        ARG@2..18
+          LAMBDA_EXPR@2..18
+            PARAM_LIST@2..12
+              L_PAREN@2..3 "("
+              PARAM@3..11
+                NAME_TYPE@3..9
+                  KW_NUMBER@3..9 "number"
+                WHITESPACE@9..10 " "
+                NAME_DEF@10..11
+                  NAME@10..11 "a"
+              R_PAREN@11..12 ")"
+            WHITESPACE@12..13 " "
+            ERROR@13..18
+              BIN_EXPR@13..18
+                PATH_EXPR@13..14
+                  NAME@13..14 "a"
+                WHITESPACE@14..15 " "
+                STAR@15..16 "*"
+                WHITESPACE@16..17 " "
+                LITERAL_EXPR@17..18
+                  NUMBER@17..18 "2"
+        R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+  EXPR_STMT@20..50
+    CALL_EXPR@20..50
+      PATH_EXPR@20..21
+        NAME@20..21 "f"
+      ARG_LIST@21..50
+        L_PAREN@21..22 "("
+        ARG@22..46
+          LAMBDA_EXPR@22..46
+            PARAM_LIST@22..42
+              L_PAREN@22..23 "("
+              PARAM@23..31
+                NAME_TYPE@23..29
+                  KW_NUMBER@23..29 "number"
+                WHITESPACE@29..30 " "
+                NAME_DEF@30..31
+                  NAME@30..31 "b"
+              COMMA@31..32 ","
+              WHITESPACE@32..33 " "
+              PARAM@33..41
+                NAME_TYPE@33..39
+                  KW_STRING@33..39 "string"
+                WHITESPACE@39..40 " "
+                NAME_DEF@40..41
+                  NAME@40..41 "c"
+              R_PAREN@41..42 ")"
+            WHITESPACE@42..43 " "
+            ERROR@43..46
+              STRING_EXPR@43..46
+                STRING_OPEN@43..44 "\""
+                STRING_TEXT@44..45 "x"
+                STRING_CLOSE@45..46 "\""
+        COMMA@46..47 ","
+        WHITESPACE@47..48 " "
+        ARG@48..49
+          LITERAL_EXPR@48..49
+            NUMBER@48..49 "1"
+        R_PAREN@49..50 ")"
+  NEWLINE@50..51 "\n"
+  EXPR_STMT@51..73
+    CALL_EXPR@51..73
+      PATH_EXPR@51..52
+        NAME@51..52 "f"
+      ARG_LIST@52..73
+        L_PAREN@52..53 "("
+        ARG@53..72
+          LAMBDA_EXPR@53..72
+            PARAM_LIST@53..63
+              L_PAREN@53..54 "("
+              PARAM@54..62
+                NAME_TYPE@54..60
+                  KW_NUMBER@54..60 "number"
+                WHITESPACE@60..61 " "
+                NAME_DEF@61..62
+                  NAME@61..62 "d"
+              R_PAREN@62..63 ")"
+            WHITESPACE@63..64 " "
+            ERROR@64..72
+              BLOCK@64..72
+                L_BRACE@64..65 "{"
+                WHITESPACE@65..66 " "
+                EXPR_STMT@66..70
+                  CALL_EXPR@66..70
+                    PATH_EXPR@66..67
+                      NAME@66..67 "g"
+                    ARG_LIST@67..70
+                      L_PAREN@67..68 "("
+                      ARG@68..69
+                        PATH_EXPR@68..69
+                          NAME@68..69 "d"
+                      R_PAREN@69..70 ")"
+                WHITESPACE@70..71 " "
+                R_BRACE@71..72 "}"
+        R_PAREN@72..73 ")"
+  NEWLINE@73..74 "\n"
+  EXPR_STMT@74..105
+    CALL_EXPR@74..105
+      PATH_EXPR@74..75
+        NAME@74..75 "f"
+      ARG_LIST@75..105
+        L_PAREN@75..76 "("
+        ARG@76..104
+          LAMBDA_EXPR@76..104
+            PARAM_LIST@76..86
+              L_PAREN@76..77 "("
+              PARAM@77..85
+                NAME_TYPE@77..83
+                  KW_NUMBER@77..83 "number"
+                WHITESPACE@83..84 " "
+                NAME_DEF@84..85
+                  NAME@84..85 "e"
+              R_PAREN@85..86 ")"
+            WHITESPACE@86..87 " "
+            ERROR@87..104
+              BLOCK@87..104
+                L_BRACE@87..88 "{"
+                NEWLINE@88..89 "\n"
+                WHITESPACE@89..91 "  "
+                EXPR_STMT@91..95
+                  CALL_EXPR@91..95
+                    PATH_EXPR@91..92
+                      NAME@91..92 "g"
+                    ARG_LIST@92..95
+                      L_PAREN@92..93 "("
+                      ARG@93..94
+                        PATH_EXPR@93..94
+                          NAME@93..94 "e"
+                      R_PAREN@94..95 ")"
+                NEWLINE@95..96 "\n"
+                WHITESPACE@96..98 "  "
+                EXPR_STMT@98..102
+                  CALL_EXPR@98..102
+                    PATH_EXPR@98..99
+                      NAME@98..99 "g"
+                    ARG_LIST@99..102
+                      L_PAREN@99..100 "("
+                      ARG@100..101
+                        PATH_EXPR@100..101
+                          NAME@100..101 "e"
+                      R_PAREN@101..102 ")"
+                NEWLINE@102..103 "\n"
+                R_BRACE@103..104 "}"
+        R_PAREN@104..105 ")"
+  NEWLINE@105..106 "\n"
+  EXPR_STMT@106..122
+    CALL_EXPR@106..122
+      PATH_EXPR@106..107
+        NAME@106..107 "f"
+      ARG_LIST@107..122
+        L_PAREN@107..108 "("
+        ARG@108..121
+          LAMBDA_EXPR@108..121
+            PARAM_LIST@108..118
+              L_PAREN@108..109 "("
+              PARAM@109..117
+                NAME_TYPE@109..115
+                  KW_NUMBER@109..115 "number"
+                WHITESPACE@115..116 " "
+                NAME_DEF@116..117
+                  NAME@116..117 "h"
+              R_PAREN@117..118 ")"
+            WHITESPACE@118..119 " "
+            ERROR@119..121
+              PREFIX_EXPR@119..121
+                MINUS@119..120 "-"
+                PATH_EXPR@120..121
+                  NAME@120..121 "h"
+        R_PAREN@121..122 ")"
+  NEWLINE@122..123 "\n"
+  EXPR_STMT@123..145
+    CALL_EXPR@123..145
+      PATH_EXPR@123..124
+        NAME@123..124 "f"
+      ARG_LIST@124..145
+        L_PAREN@124..125 "("
+        ARG@125..144
+          LAMBDA_EXPR@125..144
+            PARAM_LIST@125..135
+              L_PAREN@125..126 "("
+              PARAM@126..134
+                NAME_TYPE@126..132
+                  KW_NUMBER@126..132 "number"
+                WHITESPACE@132..133 " "
+                NAME_DEF@133..134
+                  NAME@133..134 "i"
+              R_PAREN@134..135 ")"
+            WHITESPACE@135..136 " "
+            FAT_ARROW@136..138 "=>"
+            WHITESPACE@138..139 " "
+            BIN_EXPR@139..144
+              PATH_EXPR@139..140
+                NAME@139..140 "i"
+              WHITESPACE@140..141 " "
+              STAR@141..142 "*"
+              WHITESPACE@142..143 " "
+              LITERAL_EXPR@143..144
+                NUMBER@143..144 "2"
+        R_PAREN@144..145 ")"
+  NEWLINE@145..146 "\n"
+  EXPR_STMT@146..149
+    CALL_EXPR@146..149
+      PATH_EXPR@146..147
+        NAME@146..147 "g"
+      ARG_LIST@147..149
+        L_PAREN@147..148 "("
+        R_PAREN@148..149 ")"
+  NEWLINE@149..150 "\n"
+=== DIAGNOSTICS ===
+S145@13..14 "a": a lambda's parameters are followed by `=>`, and here `a` follows them
+    fix: Write (number a) => a * 2.
+S145@43..44 "\"": a lambda's parameters are followed by `=>`, and here `"` follows them
+    fix: Write (number b, string c) => "x".
+S145@64..65 "{": a lambda's parameters are followed by `=>`, and here `{` follows them
+    fix: Write (number d) => { g(d) }.
+S145@87..88 "{": a lambda's parameters are followed by `=>`, and here `{` follows them
+    fix: Write (number e) => { … }.
+S145@119..120 "-": a lambda's parameters are followed by `=>`, and here `-` follows them
+    fix: Write (number h) => -h.

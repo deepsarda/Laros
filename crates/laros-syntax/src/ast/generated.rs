@@ -100,7 +100,7 @@ pub enum Item {
     TokensDecl(TokensDecl),
     ThemeDecl(ThemeDecl),
     TestDecl(TestDecl),
-    ConstDecl(ConstDecl),
+    ValueDecl(ValueDecl),
     SetupStmt(SetupStmt),
 }
 
@@ -125,7 +125,7 @@ impl AstNode for Item {
             || TokensDecl::can_cast(kind)
             || ThemeDecl::can_cast(kind)
             || TestDecl::can_cast(kind)
-            || ConstDecl::can_cast(kind)
+            || ValueDecl::can_cast(kind)
             || SetupStmt::can_cast(kind)
     }
 
@@ -187,8 +187,8 @@ impl AstNode for Item {
         if TestDecl::can_cast(syntax.kind()) {
             return TestDecl::cast(syntax).map(Self::TestDecl);
         }
-        if ConstDecl::can_cast(syntax.kind()) {
-            return ConstDecl::cast(syntax).map(Self::ConstDecl);
+        if ValueDecl::can_cast(syntax.kind()) {
+            return ValueDecl::cast(syntax).map(Self::ValueDecl);
         }
         if SetupStmt::can_cast(syntax.kind()) {
             return SetupStmt::cast(syntax).map(Self::SetupStmt);
@@ -217,7 +217,7 @@ impl AstNode for Item {
             Self::TokensDecl(it) => it.syntax(),
             Self::ThemeDecl(it) => it.syntax(),
             Self::TestDecl(it) => it.syntax(),
-            Self::ConstDecl(it) => it.syntax(),
+            Self::ValueDecl(it) => it.syntax(),
             Self::SetupStmt(it) => it.syntax(),
         }
     }
@@ -678,11 +678,6 @@ impl ImplDecl {
     }
 
     #[must_use]
-    pub fn types(&self) -> AstChildren<Type> {
-        support::children(&self.syntax)
-    }
-
-    #[must_use]
     pub fn function_decls(&self) -> AstChildren<FunctionDecl> {
         support::children(&self.syntax)
     }
@@ -1044,13 +1039,13 @@ impl TestDecl {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ConstDecl {
+pub struct ValueDecl {
     syntax: SyntaxNode,
 }
 
-impl AstNode for ConstDecl {
+impl AstNode for ValueDecl {
     fn can_cast(kind: SyntaxKind) -> bool {
-        kind == SyntaxKind::CONST_DECL
+        kind == SyntaxKind::VALUE_DECL
     }
 
     fn cast(syntax: SyntaxNode) -> Option<Self> {
@@ -1066,7 +1061,7 @@ impl AstNode for ConstDecl {
     }
 }
 
-impl ConstDecl {
+impl ValueDecl {
     #[must_use]
     pub fn attributes(&self) -> AstChildren<Attribute> {
         support::children(&self.syntax)
@@ -1178,8 +1173,13 @@ impl ImportSpec {
     }
 
     #[must_use]
-    pub fn name_defs(&self) -> AstChildren<NameDef> {
-        support::children(&self.syntax)
+    pub fn name_def(&self) -> Option<NameDef> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn import_alias(&self) -> Option<ImportAlias> {
+        support::child(&self.syntax)
     }
 }
 
@@ -1237,6 +1237,36 @@ impl AstNode for NameDef {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ImportAlias {
+    syntax: SyntaxNode,
+}
+
+impl AstNode for ImportAlias {
+    fn can_cast(kind: SyntaxKind) -> bool {
+        kind == SyntaxKind::IMPORT_ALIAS
+    }
+
+    fn cast(syntax: SyntaxNode) -> Option<Self> {
+        if Self::can_cast(syntax.kind()) {
+            Some(Self { syntax })
+        } else {
+            None
+        }
+    }
+
+    fn syntax(&self) -> &SyntaxNode {
+        &self.syntax
+    }
+}
+
+impl ImportAlias {
+    #[must_use]
+    pub fn name_def(&self) -> Option<NameDef> {
+        support::child(&self.syntax)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Expr {
     PathExpr(PathExpr),
     LiteralExpr(LiteralExpr),
@@ -1265,7 +1295,6 @@ pub enum Expr {
     NothingExpr(NothingExpr),
     NullExpr(NullExpr),
     SelfExpr(SelfExpr),
-    BlockExpr(BlockExpr),
     InsertionExpr(InsertionExpr),
     Element(Element),
 }
@@ -1299,7 +1328,6 @@ impl AstNode for Expr {
             || NothingExpr::can_cast(kind)
             || NullExpr::can_cast(kind)
             || SelfExpr::can_cast(kind)
-            || BlockExpr::can_cast(kind)
             || InsertionExpr::can_cast(kind)
             || Element::can_cast(kind)
     }
@@ -1386,9 +1414,6 @@ impl AstNode for Expr {
         if SelfExpr::can_cast(syntax.kind()) {
             return SelfExpr::cast(syntax).map(Self::SelfExpr);
         }
-        if BlockExpr::can_cast(syntax.kind()) {
-            return BlockExpr::cast(syntax).map(Self::BlockExpr);
-        }
         if InsertionExpr::can_cast(syntax.kind()) {
             return InsertionExpr::cast(syntax).map(Self::InsertionExpr);
         }
@@ -1427,7 +1452,6 @@ impl AstNode for Expr {
             Self::NothingExpr(it) => it.syntax(),
             Self::NullExpr(it) => it.syntax(),
             Self::SelfExpr(it) => it.syntax(),
-            Self::BlockExpr(it) => it.syntax(),
             Self::InsertionExpr(it) => it.syntax(),
             Self::Element(it) => it.syntax(),
         }
@@ -1919,17 +1943,12 @@ impl AstNode for ConfigEntry {
 
 impl ConfigEntry {
     #[must_use]
-    pub fn string_expr(&self) -> Option<StringExpr> {
+    pub fn config_key(&self) -> Option<ConfigKey> {
         support::child(&self.syntax)
     }
 
     #[must_use]
-    pub fn name_ref(&self) -> Option<NameRef> {
-        support::child(&self.syntax)
-    }
-
-    #[must_use]
-    pub fn expr(&self) -> Option<Expr> {
+    pub fn value(&self) -> Option<Expr> {
         support::child(&self.syntax)
     }
 
@@ -1971,6 +1990,41 @@ impl EnvBlock {
     #[must_use]
     pub fn env_decls(&self) -> AstChildren<EnvDecl> {
         support::children(&self.syntax)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ConfigKey {
+    syntax: SyntaxNode,
+}
+
+impl AstNode for ConfigKey {
+    fn can_cast(kind: SyntaxKind) -> bool {
+        kind == SyntaxKind::CONFIG_KEY
+    }
+
+    fn cast(syntax: SyntaxNode) -> Option<Self> {
+        if Self::can_cast(syntax.kind()) {
+            Some(Self { syntax })
+        } else {
+            None
+        }
+    }
+
+    fn syntax(&self) -> &SyntaxNode {
+        &self.syntax
+    }
+}
+
+impl ConfigKey {
+    #[must_use]
+    pub fn name_ref(&self) -> Option<NameRef> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn string_expr(&self) -> Option<StringExpr> {
+        support::child(&self.syntax)
     }
 }
 
@@ -2177,11 +2231,6 @@ impl FunctionType {
     pub fn types(&self) -> AstChildren<Type> {
         support::children(&self.syntax)
     }
-
-    #[must_use]
-    pub fn return_type(&self) -> Option<Type> {
-        support::children(&self.syntax).last()
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -2373,51 +2422,6 @@ impl AstNode for Stmt {
             Self::MockStmt(it) => it.syntax(),
             Self::ProvideStmt(it) => it.syntax(),
         }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ValueDecl {
-    syntax: SyntaxNode,
-}
-
-impl AstNode for ValueDecl {
-    fn can_cast(kind: SyntaxKind) -> bool {
-        kind == SyntaxKind::VALUE_DECL
-    }
-
-    fn cast(syntax: SyntaxNode) -> Option<Self> {
-        if Self::can_cast(syntax.kind()) {
-            Some(Self { syntax })
-        } else {
-            None
-        }
-    }
-
-    fn syntax(&self) -> &SyntaxNode {
-        &self.syntax
-    }
-}
-
-impl ValueDecl {
-    #[must_use]
-    pub fn attributes(&self) -> AstChildren<Attribute> {
-        support::children(&self.syntax)
-    }
-
-    #[must_use]
-    pub fn ty(&self) -> Option<Type> {
-        support::child(&self.syntax)
-    }
-
-    #[must_use]
-    pub fn name_def(&self) -> Option<NameDef> {
-        support::child(&self.syntax)
-    }
-
-    #[must_use]
-    pub fn expr(&self) -> Option<Expr> {
-        support::child(&self.syntax)
     }
 }
 
@@ -2626,17 +2630,17 @@ impl AstNode for IfStmt {
 
 impl IfStmt {
     #[must_use]
-    pub fn cond(&self) -> Option<Expr> {
+    pub fn condition(&self) -> Option<Condition> {
         support::child(&self.syntax)
     }
 
     #[must_use]
-    pub fn blocks(&self) -> AstChildren<Block> {
-        support::children(&self.syntax)
+    pub fn then_branch(&self) -> Option<Block> {
+        support::child(&self.syntax)
     }
 
     #[must_use]
-    pub fn if_stmt(&self) -> Option<IfStmt> {
+    pub fn else_branch(&self) -> Option<ElseBranch> {
         support::child(&self.syntax)
     }
 }
@@ -2676,12 +2680,17 @@ impl ForStmt {
     }
 
     #[must_use]
-    pub fn exprs(&self) -> AstChildren<Expr> {
-        support::children(&self.syntax)
+    pub fn iterable(&self) -> Option<Expr> {
+        support::child(&self.syntax)
     }
 
     #[must_use]
-    pub fn block(&self) -> Option<Block> {
+    pub fn for_key(&self) -> Option<ForKey> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn body(&self) -> Option<Block> {
         support::child(&self.syntax)
     }
 }
@@ -2711,12 +2720,12 @@ impl AstNode for WhileStmt {
 
 impl WhileStmt {
     #[must_use]
-    pub fn cond(&self) -> Option<Expr> {
+    pub fn condition(&self) -> Option<Condition> {
         support::child(&self.syntax)
     }
 
     #[must_use]
-    pub fn block(&self) -> Option<Block> {
+    pub fn body(&self) -> Option<Block> {
         support::child(&self.syntax)
     }
 }
@@ -2935,18 +2944,13 @@ impl AstNode for MockStmt {
 
 impl MockStmt {
     #[must_use]
-    pub fn path_expr(&self) -> Option<PathExpr> {
+    pub fn target(&self) -> Option<Expr> {
         support::child(&self.syntax)
     }
 
     #[must_use]
-    pub fn name_refs(&self) -> AstChildren<NameRef> {
-        support::children(&self.syntax)
-    }
-
-    #[must_use]
-    pub fn expr(&self) -> Option<Expr> {
-        support::child(&self.syntax)
+    pub fn value(&self) -> Option<Expr> {
+        support::children(&self.syntax).nth(1)
     }
 }
 
@@ -3006,6 +3010,151 @@ impl AstNode for CleanupClause {
 impl CleanupClause {
     #[must_use]
     pub fn block(&self) -> Option<Block> {
+        support::child(&self.syntax)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Condition {
+    syntax: SyntaxNode,
+}
+
+impl AstNode for Condition {
+    fn can_cast(kind: SyntaxKind) -> bool {
+        kind == SyntaxKind::CONDITION
+    }
+
+    fn cast(syntax: SyntaxNode) -> Option<Self> {
+        if Self::can_cast(syntax.kind()) {
+            Some(Self { syntax })
+        } else {
+            None
+        }
+    }
+
+    fn syntax(&self) -> &SyntaxNode {
+        &self.syntax
+    }
+}
+
+impl Condition {
+    #[must_use]
+    pub fn expr(&self) -> Option<Expr> {
+        support::child(&self.syntax)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ElseBranch {
+    syntax: SyntaxNode,
+}
+
+impl AstNode for ElseBranch {
+    fn can_cast(kind: SyntaxKind) -> bool {
+        kind == SyntaxKind::ELSE_BRANCH
+    }
+
+    fn cast(syntax: SyntaxNode) -> Option<Self> {
+        if Self::can_cast(syntax.kind()) {
+            Some(Self { syntax })
+        } else {
+            None
+        }
+    }
+
+    fn syntax(&self) -> &SyntaxNode {
+        &self.syntax
+    }
+}
+
+impl ElseBranch {
+    #[must_use]
+    pub fn if_stmt(&self) -> Option<IfStmt> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn markup_if(&self) -> Option<MarkupIf> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn block(&self) -> Option<Block> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn expr(&self) -> Option<Expr> {
+        support::child(&self.syntax)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct MarkupIf {
+    syntax: SyntaxNode,
+}
+
+impl AstNode for MarkupIf {
+    fn can_cast(kind: SyntaxKind) -> bool {
+        kind == SyntaxKind::MARKUP_IF
+    }
+
+    fn cast(syntax: SyntaxNode) -> Option<Self> {
+        if Self::can_cast(syntax.kind()) {
+            Some(Self { syntax })
+        } else {
+            None
+        }
+    }
+
+    fn syntax(&self) -> &SyntaxNode {
+        &self.syntax
+    }
+}
+
+impl MarkupIf {
+    #[must_use]
+    pub fn condition(&self) -> Option<Condition> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn then_branch(&self) -> Option<Block> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn else_branch(&self) -> Option<ElseBranch> {
+        support::child(&self.syntax)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ForKey {
+    syntax: SyntaxNode,
+}
+
+impl AstNode for ForKey {
+    fn can_cast(kind: SyntaxKind) -> bool {
+        kind == SyntaxKind::FOR_KEY
+    }
+
+    fn cast(syntax: SyntaxNode) -> Option<Self> {
+        if Self::can_cast(syntax.kind()) {
+            Some(Self { syntax })
+        } else {
+            None
+        }
+    }
+
+    fn syntax(&self) -> &SyntaxNode {
+        &self.syntax
+    }
+}
+
+impl ForKey {
+    #[must_use]
+    pub fn expr(&self) -> Option<Expr> {
         support::child(&self.syntax)
     }
 }
@@ -3434,13 +3583,23 @@ impl AstNode for IfExpr {
 
 impl IfExpr {
     #[must_use]
-    pub fn exprs(&self) -> AstChildren<Expr> {
-        support::children(&self.syntax)
+    pub fn condition(&self) -> Option<Condition> {
+        support::child(&self.syntax)
     }
 
     #[must_use]
-    pub fn blocks(&self) -> AstChildren<Block> {
-        support::children(&self.syntax)
+    pub fn then_block(&self) -> Option<Block> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn then_value(&self) -> Option<Expr> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn else_branch(&self) -> Option<ElseBranch> {
+        support::child(&self.syntax)
     }
 }
 
@@ -3836,36 +3995,6 @@ impl AstNode for SelfExpr {
 
     fn syntax(&self) -> &SyntaxNode {
         &self.syntax
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct BlockExpr {
-    syntax: SyntaxNode,
-}
-
-impl AstNode for BlockExpr {
-    fn can_cast(kind: SyntaxKind) -> bool {
-        kind == SyntaxKind::BLOCK_EXPR
-    }
-
-    fn cast(syntax: SyntaxNode) -> Option<Self> {
-        if Self::can_cast(syntax.kind()) {
-            Some(Self { syntax })
-        } else {
-            None
-        }
-    }
-
-    fn syntax(&self) -> &SyntaxNode {
-        &self.syntax
-    }
-}
-
-impl BlockExpr {
-    #[must_use]
-    pub fn block(&self) -> Option<Block> {
-        support::child(&self.syntax)
     }
 }
 
@@ -4577,41 +4706,6 @@ impl AttrValueHole {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct MarkupIf {
-    syntax: SyntaxNode,
-}
-
-impl AstNode for MarkupIf {
-    fn can_cast(kind: SyntaxKind) -> bool {
-        kind == SyntaxKind::MARKUP_IF
-    }
-
-    fn cast(syntax: SyntaxNode) -> Option<Self> {
-        if Self::can_cast(syntax.kind()) {
-            Some(Self { syntax })
-        } else {
-            None
-        }
-    }
-
-    fn syntax(&self) -> &SyntaxNode {
-        &self.syntax
-    }
-}
-
-impl MarkupIf {
-    #[must_use]
-    pub fn exprs(&self) -> AstChildren<Expr> {
-        support::children(&self.syntax)
-    }
-
-    #[must_use]
-    pub fn blocks(&self) -> AstChildren<Block> {
-        support::children(&self.syntax)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MarkupFor {
     syntax: SyntaxNode,
 }
@@ -4646,12 +4740,17 @@ impl MarkupFor {
     }
 
     #[must_use]
-    pub fn exprs(&self) -> AstChildren<Expr> {
-        support::children(&self.syntax)
+    pub fn iterable(&self) -> Option<Expr> {
+        support::child(&self.syntax)
     }
 
     #[must_use]
-    pub fn block(&self) -> Option<Block> {
+    pub fn for_key(&self) -> Option<ForKey> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn body(&self) -> Option<Block> {
         support::child(&self.syntax)
     }
 }
@@ -4749,12 +4848,13 @@ pub const UNGRAMMAR_NODE_KINDS: &[SyntaxKind] = &[
     SyntaxKind::TOKENS_DECL,
     SyntaxKind::THEME_DECL,
     SyntaxKind::TEST_DECL,
-    SyntaxKind::CONST_DECL,
+    SyntaxKind::VALUE_DECL,
     SyntaxKind::SETUP_STMT,
     SyntaxKind::IMPORT_LIST,
     SyntaxKind::IMPORT_SPEC,
     SyntaxKind::STRING_EXPR,
     SyntaxKind::NAME_DEF,
+    SyntaxKind::IMPORT_ALIAS,
     SyntaxKind::ATTRIBUTE,
     SyntaxKind::NAME_REF,
     SyntaxKind::ATTR_ARG_LIST,
@@ -4769,6 +4869,7 @@ pub const UNGRAMMAR_NODE_KINDS: &[SyntaxKind] = &[
     SyntaxKind::UNION_MEMBER,
     SyntaxKind::CONFIG_ENTRY,
     SyntaxKind::ENV_BLOCK,
+    SyntaxKind::CONFIG_KEY,
     SyntaxKind::ENV_DECL,
     SyntaxKind::TOKEN_GROUP,
     SyntaxKind::TOKEN_ENTRY,
@@ -4777,7 +4878,6 @@ pub const UNGRAMMAR_NODE_KINDS: &[SyntaxKind] = &[
     SyntaxKind::FUNCTION_TYPE,
     SyntaxKind::PAREN_TYPE,
     SyntaxKind::TYPE_ARG_LIST,
-    SyntaxKind::VALUE_DECL,
     SyntaxKind::REF_DECL,
     SyntaxKind::MOUNT_DECL,
     SyntaxKind::EFFECT_DECL,
@@ -4796,6 +4896,10 @@ pub const UNGRAMMAR_NODE_KINDS: &[SyntaxKind] = &[
     SyntaxKind::MOCK_STMT,
     SyntaxKind::PROVIDE_STMT,
     SyntaxKind::CLEANUP_CLAUSE,
+    SyntaxKind::CONDITION,
+    SyntaxKind::ELSE_BRANCH,
+    SyntaxKind::MARKUP_IF,
+    SyntaxKind::FOR_KEY,
     SyntaxKind::HEAD_ENTRY,
     SyntaxKind::PATH_EXPR,
     SyntaxKind::LITERAL_EXPR,
@@ -4823,7 +4927,6 @@ pub const UNGRAMMAR_NODE_KINDS: &[SyntaxKind] = &[
     SyntaxKind::NOTHING_EXPR,
     SyntaxKind::NULL_EXPR,
     SyntaxKind::SELF_EXPR,
-    SyntaxKind::BLOCK_EXPR,
     SyntaxKind::INSERTION_EXPR,
     SyntaxKind::ELEMENT,
     SyntaxKind::STRING_INTERP,
@@ -4844,7 +4947,6 @@ pub const UNGRAMMAR_NODE_KINDS: &[SyntaxKind] = &[
     SyntaxKind::TAG_ATTRIBUTE,
     SyntaxKind::ATTR_VALUE_STR,
     SyntaxKind::ATTR_VALUE_HOLE,
-    SyntaxKind::MARKUP_IF,
     SyntaxKind::MARKUP_FOR,
     SyntaxKind::MARKUP_MATCH,
     SyntaxKind::MARKUP_CATCH,

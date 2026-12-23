@@ -1,0 +1,460 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (515 bytes, trailing-lf) ===
+import { type, let, const, class, struct, fn, enum, def, func, var } from "pkg"
+type(1)
+enum.a = 1
+let()
+fn(a)
+def = 2
+class.b()
+record Row { string type; number let; string enum; string class }
+component C(string type) { <p class="a" title=@{type}>a</p> }
+function void f(string type, number let, Row class) {
+  number enum = 1
+  type = "a"
+  fn(type)
+  let.go()
+  x = { "a": type }
+  y = Row { type: type, let: const, enum: "", class: "" }
+  class.type = "b"
+}
+number struct = 1
+function void def(number var) { }
+=== OUTPUT ===
+SOURCE_FILE@0..515
+  IMPORT_DECL@0..79
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..68
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..13
+        NAME_DEF@9..13
+          NAME@9..13 "type"
+      COMMA@13..14 ","
+      WHITESPACE@14..15 " "
+      IMPORT_SPEC@15..18
+        NAME_DEF@15..18
+          NAME@15..18 "let"
+      COMMA@18..19 ","
+      WHITESPACE@19..20 " "
+      IMPORT_SPEC@20..25
+        NAME_DEF@20..25
+          NAME@20..25 "const"
+      COMMA@25..26 ","
+      WHITESPACE@26..27 " "
+      IMPORT_SPEC@27..32
+        NAME_DEF@27..32
+          NAME@27..32 "class"
+      COMMA@32..33 ","
+      WHITESPACE@33..34 " "
+      IMPORT_SPEC@34..40
+        NAME_DEF@34..40
+          NAME@34..40 "struct"
+      COMMA@40..41 ","
+      WHITESPACE@41..42 " "
+      IMPORT_SPEC@42..44
+        NAME_DEF@42..44
+          NAME@42..44 "fn"
+      COMMA@44..45 ","
+      WHITESPACE@45..46 " "
+      IMPORT_SPEC@46..50
+        NAME_DEF@46..50
+          NAME@46..50 "enum"
+      COMMA@50..51 ","
+      WHITESPACE@51..52 " "
+      IMPORT_SPEC@52..55
+        NAME_DEF@52..55
+          NAME@52..55 "def"
+      COMMA@55..56 ","
+      WHITESPACE@56..57 " "
+      IMPORT_SPEC@57..61
+        NAME_DEF@57..61
+          NAME@57..61 "func"
+      COMMA@61..62 ","
+      WHITESPACE@62..63 " "
+      IMPORT_SPEC@63..66
+        NAME_DEF@63..66
+          NAME@63..66 "var"
+      WHITESPACE@66..67 " "
+      R_BRACE@67..68 "}"
+    WHITESPACE@68..69 " "
+    NAME@69..73 "from"
+    WHITESPACE@73..74 " "
+    STRING_EXPR@74..79
+      STRING_OPEN@74..75 "\""
+      STRING_TEXT@75..78 "pkg"
+      STRING_CLOSE@78..79 "\""
+  NEWLINE@79..80 "\n"
+  SETUP_STMT@80..87
+    CALL_EXPR@80..87
+      PATH_EXPR@80..84
+        NAME@80..84 "type"
+      ARG_LIST@84..87
+        L_PAREN@84..85 "("
+        ARG@85..86
+          LITERAL_EXPR@85..86
+            NUMBER@85..86 "1"
+        R_PAREN@86..87 ")"
+  NEWLINE@87..88 "\n"
+  SETUP_STMT@88..98
+    FIELD_EXPR@88..94
+      PATH_EXPR@88..92
+        NAME@88..92 "enum"
+      DOT@92..93 "."
+      NAME@93..94 "a"
+    WHITESPACE@94..95 " "
+    EQ@95..96 "="
+    WHITESPACE@96..97 " "
+    LITERAL_EXPR@97..98
+      NUMBER@97..98 "1"
+  NEWLINE@98..99 "\n"
+  SETUP_STMT@99..104
+    CALL_EXPR@99..104
+      PATH_EXPR@99..102
+        NAME@99..102 "let"
+      ARG_LIST@102..104
+        L_PAREN@102..103 "("
+        R_PAREN@103..104 ")"
+  NEWLINE@104..105 "\n"
+  SETUP_STMT@105..110
+    CALL_EXPR@105..110
+      PATH_EXPR@105..107
+        NAME@105..107 "fn"
+      ARG_LIST@107..110
+        L_PAREN@107..108 "("
+        ARG@108..109
+          PATH_EXPR@108..109
+            NAME@108..109 "a"
+        R_PAREN@109..110 ")"
+  NEWLINE@110..111 "\n"
+  SETUP_STMT@111..118
+    PATH_EXPR@111..114
+      NAME@111..114 "def"
+    WHITESPACE@114..115 " "
+    EQ@115..116 "="
+    WHITESPACE@116..117 " "
+    LITERAL_EXPR@117..118
+      NUMBER@117..118 "2"
+  NEWLINE@118..119 "\n"
+  SETUP_STMT@119..128
+    CALL_EXPR@119..128
+      FIELD_EXPR@119..126
+        PATH_EXPR@119..124
+          NAME@119..124 "class"
+        DOT@124..125 "."
+        NAME@125..126 "b"
+      ARG_LIST@126..128
+        L_PAREN@126..127 "("
+        R_PAREN@127..128 ")"
+  NEWLINE@128..129 "\n"
+  RECORD_DECL@129..194
+    NAME@129..135 "record"
+    WHITESPACE@135..136 " "
+    NAME_DEF@136..139
+      NAME@136..139 "Row"
+    WHITESPACE@139..140 " "
+    L_BRACE@140..141 "{"
+    WHITESPACE@141..142 " "
+    FIELD_DECL@142..153
+      NAME_TYPE@142..148
+        KW_STRING@142..148 "string"
+      WHITESPACE@148..149 " "
+      NAME_DEF@149..153
+        NAME@149..153 "type"
+    SEMI@153..154 ";"
+    WHITESPACE@154..155 " "
+    FIELD_DECL@155..165
+      NAME_TYPE@155..161
+        KW_NUMBER@155..161 "number"
+      WHITESPACE@161..162 " "
+      NAME_DEF@162..165
+        NAME@162..165 "let"
+    SEMI@165..166 ";"
+    WHITESPACE@166..167 " "
+    FIELD_DECL@167..178
+      NAME_TYPE@167..173
+        KW_STRING@167..173 "string"
+      WHITESPACE@173..174 " "
+      NAME_DEF@174..178
+        NAME@174..178 "enum"
+    SEMI@178..179 ";"
+    WHITESPACE@179..180 " "
+    FIELD_DECL@180..192
+      NAME_TYPE@180..186
+        KW_STRING@180..186 "string"
+      WHITESPACE@186..187 " "
+      NAME_DEF@187..192
+        NAME@187..192 "class"
+    WHITESPACE@192..193 " "
+    R_BRACE@193..194 "}"
+  NEWLINE@194..195 "\n"
+  COMPONENT_DECL@195..256
+    NAME@195..204 "component"
+    WHITESPACE@204..205 " "
+    NAME_DEF@205..206
+      NAME@205..206 "C"
+    PARAM_LIST@206..219
+      L_PAREN@206..207 "("
+      PARAM@207..218
+        NAME_TYPE@207..213
+          KW_STRING@207..213 "string"
+        WHITESPACE@213..214 " "
+        NAME_DEF@214..218
+          NAME@214..218 "type"
+      R_PAREN@218..219 ")"
+    WHITESPACE@219..220 " "
+    BLOCK@220..256
+      L_BRACE@220..221 "{"
+      WHITESPACE@221..222 " "
+      EXPR_STMT@222..254
+        ELEMENT@222..254
+          START_TAG@222..249
+            LT@222..223 "<"
+            TAG_NAME@223..224 "p"
+            WHITESPACE@224..225 " "
+            TAG_ATTRIBUTE@225..234
+              ATTR_NAME@225..230 "class"
+              EQ@230..231 "="
+              ATTR_VALUE_STR@231..234
+                STRING_OPEN@231..232 "\""
+                ATTR_TEXT@232..233 "a"
+                STRING_CLOSE@233..234 "\""
+            WHITESPACE@234..235 " "
+            TAG_ATTRIBUTE@235..248
+              ATTR_NAME@235..240 "title"
+              EQ@240..241 "="
+              ATTR_VALUE_HOLE@241..248
+                INSERTION_EXPR@241..248
+                  AT_BRACE@241..243 "@{"
+                  EXPR_STMT@243..247
+                    PATH_EXPR@243..247
+                      NAME@243..247 "type"
+                  R_BRACE@247..248 "}"
+            GT@248..249 ">"
+          CONTENT@249..250
+            MARKUP_TEXT@249..250 "a"
+          END_TAG@250..254
+            LT_SLASH@250..252 "</"
+            TAG_NAME@252..253 "p"
+            GT@253..254 ">"
+      WHITESPACE@254..255 " "
+      R_BRACE@255..256 "}"
+  NEWLINE@256..257 "\n"
+  FUNCTION_DECL@257..462
+    KW_FUNCTION@257..265 "function"
+    WHITESPACE@265..266 " "
+    NAME_TYPE@266..270
+      KW_VOID@266..270 "void"
+    WHITESPACE@270..271 " "
+    NAME_DEF@271..272
+      NAME@271..272 "f"
+    PARAM_LIST@272..308
+      L_PAREN@272..273 "("
+      PARAM@273..284
+        NAME_TYPE@273..279
+          KW_STRING@273..279 "string"
+        WHITESPACE@279..280 " "
+        NAME_DEF@280..284
+          NAME@280..284 "type"
+      COMMA@284..285 ","
+      WHITESPACE@285..286 " "
+      PARAM@286..296
+        NAME_TYPE@286..292
+          KW_NUMBER@286..292 "number"
+        WHITESPACE@292..293 " "
+        NAME_DEF@293..296
+          NAME@293..296 "let"
+      COMMA@296..297 ","
+      WHITESPACE@297..298 " "
+      PARAM@298..307
+        NAME_TYPE@298..301
+          NAME@298..301 "Row"
+        WHITESPACE@301..302 " "
+        NAME_DEF@302..307
+          NAME@302..307 "class"
+      R_PAREN@307..308 ")"
+    WHITESPACE@308..309 " "
+    BLOCK@309..462
+      L_BRACE@309..310 "{"
+      NEWLINE@310..311 "\n"
+      WHITESPACE@311..313 "  "
+      VALUE_DECL@313..328
+        NAME_TYPE@313..319
+          KW_NUMBER@313..319 "number"
+        WHITESPACE@319..320 " "
+        NAME_DEF@320..324
+          NAME@320..324 "enum"
+        WHITESPACE@324..325 " "
+        EQ@325..326 "="
+        WHITESPACE@326..327 " "
+        LITERAL_EXPR@327..328
+          NUMBER@327..328 "1"
+      NEWLINE@328..329 "\n"
+      WHITESPACE@329..331 "  "
+      ASSIGN_STMT@331..341
+        PATH_EXPR@331..335
+          NAME@331..335 "type"
+        WHITESPACE@335..336 " "
+        EQ@336..337 "="
+        WHITESPACE@337..338 " "
+        STRING_EXPR@338..341
+          STRING_OPEN@338..339 "\""
+          STRING_TEXT@339..340 "a"
+          STRING_CLOSE@340..341 "\""
+      NEWLINE@341..342 "\n"
+      WHITESPACE@342..344 "  "
+      EXPR_STMT@344..352
+        CALL_EXPR@344..352
+          PATH_EXPR@344..346
+            NAME@344..346 "fn"
+          ARG_LIST@346..352
+            L_PAREN@346..347 "("
+            ARG@347..351
+              PATH_EXPR@347..351
+                NAME@347..351 "type"
+            R_PAREN@351..352 ")"
+      NEWLINE@352..353 "\n"
+      WHITESPACE@353..355 "  "
+      EXPR_STMT@355..363
+        CALL_EXPR@355..363
+          FIELD_EXPR@355..361
+            PATH_EXPR@355..358
+              NAME@355..358 "let"
+            DOT@358..359 "."
+            NAME@359..361 "go"
+          ARG_LIST@361..363
+            L_PAREN@361..362 "("
+            R_PAREN@362..363 ")"
+      NEWLINE@363..364 "\n"
+      WHITESPACE@364..366 "  "
+      ASSIGN_STMT@366..383
+        PATH_EXPR@366..367
+          NAME@366..367 "x"
+        WHITESPACE@367..368 " "
+        EQ@368..369 "="
+        WHITESPACE@369..370 " "
+        MAP_EXPR@370..383
+          L_BRACE@370..371 "{"
+          WHITESPACE@371..372 " "
+          MAP_ENTRY@372..381
+            STRING_EXPR@372..375
+              STRING_OPEN@372..373 "\""
+              STRING_TEXT@373..374 "a"
+              STRING_CLOSE@374..375 "\""
+            COLON@375..376 ":"
+            WHITESPACE@376..377 " "
+            PATH_EXPR@377..381
+              NAME@377..381 "type"
+          WHITESPACE@381..382 " "
+          R_BRACE@382..383 "}"
+      NEWLINE@383..384 "\n"
+      WHITESPACE@384..386 "  "
+      ASSIGN_STMT@386..441
+        PATH_EXPR@386..387
+          NAME@386..387 "y"
+        WHITESPACE@387..388 " "
+        EQ@388..389 "="
+        WHITESPACE@389..390 " "
+        RECORD_EXPR@390..441
+          NAME_TYPE@390..393
+            NAME@390..393 "Row"
+          WHITESPACE@393..394 " "
+          L_BRACE@394..395 "{"
+          WHITESPACE@395..396 " "
+          RECORD_FIELD@396..406
+            NAME_REF@396..400
+              NAME@396..400 "type"
+            COLON@400..401 ":"
+            WHITESPACE@401..402 " "
+            PATH_EXPR@402..406
+              NAME@402..406 "type"
+          COMMA@406..407 ","
+          WHITESPACE@407..408 " "
+          RECORD_FIELD@408..418
+            NAME_REF@408..411
+              NAME@408..411 "let"
+            COLON@411..412 ":"
+            WHITESPACE@412..413 " "
+            PATH_EXPR@413..418
+              NAME@413..418 "const"
+          COMMA@418..419 ","
+          WHITESPACE@419..420 " "
+          RECORD_FIELD@420..428
+            NAME_REF@420..424
+              NAME@420..424 "enum"
+            COLON@424..425 ":"
+            WHITESPACE@425..426 " "
+            STRING_EXPR@426..428
+              STRING_OPEN@426..427 "\""
+              STRING_CLOSE@427..428 "\""
+          COMMA@428..429 ","
+          WHITESPACE@429..430 " "
+          RECORD_FIELD@430..439
+            NAME_REF@430..435
+              NAME@430..435 "class"
+            COLON@435..436 ":"
+            WHITESPACE@436..437 " "
+            STRING_EXPR@437..439
+              STRING_OPEN@437..438 "\""
+              STRING_CLOSE@438..439 "\""
+          WHITESPACE@439..440 " "
+          R_BRACE@440..441 "}"
+      NEWLINE@441..442 "\n"
+      WHITESPACE@442..444 "  "
+      ASSIGN_STMT@444..460
+        FIELD_EXPR@444..454
+          PATH_EXPR@444..449
+            NAME@444..449 "class"
+          DOT@449..450 "."
+          NAME@450..454 "type"
+        WHITESPACE@454..455 " "
+        EQ@455..456 "="
+        WHITESPACE@456..457 " "
+        STRING_EXPR@457..460
+          STRING_OPEN@457..458 "\""
+          STRING_TEXT@458..459 "b"
+          STRING_CLOSE@459..460 "\""
+      NEWLINE@460..461 "\n"
+      R_BRACE@461..462 "}"
+  NEWLINE@462..463 "\n"
+  VALUE_DECL@463..480
+    NAME_TYPE@463..469
+      KW_NUMBER@463..469 "number"
+    WHITESPACE@469..470 " "
+    NAME_DEF@470..476
+      NAME@470..476 "struct"
+    WHITESPACE@476..477 " "
+    EQ@477..478 "="
+    WHITESPACE@478..479 " "
+    LITERAL_EXPR@479..480
+      NUMBER@479..480 "1"
+  NEWLINE@480..481 "\n"
+  FUNCTION_DECL@481..514
+    KW_FUNCTION@481..489 "function"
+    WHITESPACE@489..490 " "
+    NAME_TYPE@490..494
+      KW_VOID@490..494 "void"
+    WHITESPACE@494..495 " "
+    NAME_DEF@495..498
+      NAME@495..498 "def"
+    PARAM_LIST@498..510
+      L_PAREN@498..499 "("
+      PARAM@499..509
+        NAME_TYPE@499..505
+          KW_NUMBER@499..505 "number"
+        WHITESPACE@505..506 " "
+        NAME_DEF@506..509
+          NAME@506..509 "var"
+      R_PAREN@509..510 ")"
+    WHITESPACE@510..511 " "
+    BLOCK@511..514
+      L_BRACE@511..512 "{"
+      WHITESPACE@512..513 " "
+      R_BRACE@513..514 "}"
+  NEWLINE@514..515 "\n"
+=== DIAGNOSTICS ===
+(none)

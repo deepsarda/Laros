@@ -1,18 +1,22 @@
-//! Typed AST views generated from `laros.ungram` over lossless `rowan` CST nodes
-//! (`docs/design.md:28587-28641`).
+//! Typed AST views over the lossless CST: generated from `laros.ungram`, with hand-written
+//! ones in `ext` for what a node's tokens mean.
 
+mod ext;
 #[allow(clippy::all, dead_code, unreachable_pub)]
 mod generated;
 
 use std::marker::PhantomData;
 
-use rowan::SyntaxNodeChildren;
+use crate::{SyntaxKind, SyntaxNode, SyntaxNodeChildren};
 
-use crate::{LarosLanguage, SyntaxKind, SyntaxNode};
-
+pub(crate) use ext::MissingElses;
+pub use ext::{
+    AssignOp, AttrPrefix, BinOp, ClauseKeyword, LiteralKind, LiteralToken, MultilineStringError,
+    PrefixOp, StringPart, StringValue, TextPiece, TimerKind, ValueModifier,
+};
 pub use generated::*;
 
-/// Trait implemented by every typed AST view over a `rowan::SyntaxNode`.
+/// Trait implemented by every typed AST view over a [`SyntaxNode`].
 pub trait AstNode: Sized {
     /// Returns `true` if `kind` can be cast to `Self`.
     fn can_cast(kind: SyntaxKind) -> bool;
@@ -27,7 +31,7 @@ pub trait AstNode: Sized {
 /// Iterator over typed child AST nodes of a given parent `SyntaxNode`.
 #[derive(Debug, Clone)]
 pub struct AstChildren<N> {
-    inner: SyntaxNodeChildren<LarosLanguage>,
+    inner: SyntaxNodeChildren,
     ph: PhantomData<N>,
 }
 
@@ -69,7 +73,8 @@ mod tests {
     #[test]
     fn ungrammar_has_exact_one_to_one_parity_with_syntax_kind_nodes() {
         // Every composite SyntaxKind (except `ERROR`, which has no typed AST view)
-        // must have a production in `laros.ungram`, and vice versa (`docs/design.md:28626`).
+        // must have a production in `laros.ungram`, and vice versa (Compiler → 10. The front end →
+        // The typed layer over the tree).
         let expected: BTreeSet<SyntaxKind> = SyntaxKind::ALL_NODE_KINDS
             .iter()
             .copied()

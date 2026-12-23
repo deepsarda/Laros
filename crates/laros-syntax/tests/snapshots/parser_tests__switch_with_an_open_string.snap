@@ -1,0 +1,93 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (92 bytes, trailing-lf) ===
+function void f() {
+  a()
+  switch ("x) {
+    b()
+    c()
+  }
+  d()
+}
+function void h() { }
+=== OUTPUT ===
+SOURCE_FILE@0..92
+  FUNCTION_DECL@0..69
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..69
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      EXPR_STMT@22..25
+        CALL_EXPR@22..25
+          PATH_EXPR@22..23
+            NAME@22..23 "a"
+          ARG_LIST@23..25
+            L_PAREN@23..24 "("
+            R_PAREN@24..25 ")"
+      NEWLINE@25..26 "\n"
+      WHITESPACE@26..28 "  "
+      ERROR@28..61
+        ERROR@28..34
+          NAME@28..34 "switch"
+        WHITESPACE@34..35 " "
+        L_PAREN@35..36 "("
+        STRING_OPEN@36..37 "\""
+        STRING_TEXT@37..41 "x) {"
+        NEWLINE@41..42 "\n"
+        WHITESPACE@42..46 "    "
+        NAME@46..47 "b"
+        L_PAREN@47..48 "("
+        R_PAREN@48..49 ")"
+        NEWLINE@49..50 "\n"
+        WHITESPACE@50..54 "    "
+        NAME@54..55 "c"
+        L_PAREN@55..56 "("
+        R_PAREN@56..57 ")"
+        NEWLINE@57..58 "\n"
+        WHITESPACE@58..60 "  "
+        R_BRACE@60..61 "}"
+      NEWLINE@61..62 "\n"
+      WHITESPACE@62..64 "  "
+      EXPR_STMT@64..67
+        CALL_EXPR@64..67
+          PATH_EXPR@64..65
+            NAME@64..65 "d"
+          ARG_LIST@65..67
+            L_PAREN@65..66 "("
+            R_PAREN@66..67 ")"
+      NEWLINE@67..68 "\n"
+      R_BRACE@68..69 "}"
+  NEWLINE@69..70 "\n"
+  FUNCTION_DECL@70..91
+    KW_FUNCTION@70..78 "function"
+    WHITESPACE@78..79 " "
+    NAME_TYPE@79..83
+      KW_VOID@79..83 "void"
+    WHITESPACE@83..84 " "
+    NAME_DEF@84..85
+      NAME@84..85 "h"
+    PARAM_LIST@85..87
+      L_PAREN@85..86 "("
+      R_PAREN@86..87 ")"
+    WHITESPACE@87..88 " "
+    BLOCK@88..91
+      L_BRACE@88..89 "{"
+      WHITESPACE@89..90 " "
+      R_BRACE@90..91 "}"
+  NEWLINE@91..92 "\n"
+=== DIAGNOSTICS ===
+S159@28..34 "switch": Laros has no `switch`
+    fix: Write `match (…) { … }` instead.

@@ -1,0 +1,77 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (76 bytes, trailing-lf) ===
+function void f() {
+  import {
+  b } from "y"
+  g()
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..76
+  FUNCTION_DECL@0..53
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..53
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..45
+        KW_IMPORT@22..28 "import"
+        WHITESPACE@28..29 " "
+        L_BRACE@29..30 "{"
+        NEWLINE@30..31 "\n"
+        WHITESPACE@31..33 "  "
+        NAME_DEF@33..34
+          NAME@33..34 "b"
+        WHITESPACE@34..35 " "
+        R_BRACE@35..36 "}"
+        WHITESPACE@36..37 " "
+        NAME@37..41 "from"
+        WHITESPACE@41..42 " "
+        STRING_OPEN@42..43 "\""
+        STRING_TEXT@43..44 "y"
+        STRING_CLOSE@44..45 "\""
+      NEWLINE@45..46 "\n"
+      WHITESPACE@46..48 "  "
+      EXPR_STMT@48..51
+        CALL_EXPR@48..51
+          PATH_EXPR@48..49
+            NAME@48..49 "g"
+          ARG_LIST@49..51
+            L_PAREN@49..50 "("
+            R_PAREN@50..51 ")"
+      NEWLINE@51..52 "\n"
+      R_BRACE@52..53 "}"
+  NEWLINE@53..54 "\n"
+  RECORD_DECL@54..75
+    NAME@54..60 "record"
+    WHITESPACE@60..61 " "
+    NAME_DEF@61..62
+      NAME@61..62 "R"
+    WHITESPACE@62..63 " "
+    L_BRACE@63..64 "{"
+    WHITESPACE@64..65 " "
+    FIELD_DECL@65..73
+      NAME_TYPE@65..71
+        KW_STRING@65..71 "string"
+      WHITESPACE@71..72 " "
+      NAME_DEF@72..73
+        NAME@72..73 "s"
+    WHITESPACE@73..74 " "
+    R_BRACE@74..75 "}"
+  NEWLINE@75..76 "\n"
+=== DIAGNOSTICS ===
+S157@22..28 "import": `import` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.

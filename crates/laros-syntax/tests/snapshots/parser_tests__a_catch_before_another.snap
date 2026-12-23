@@ -1,0 +1,62 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (64 bytes, trailing-lf) ===
+<Boundary>@catch (err, ctx) { x }@catch (e, c) { y }</Boundary>
+=== OUTPUT ===
+SOURCE_FILE@0..64
+  ELEMENT@0..63
+    START_TAG@0..10
+      LT@0..1 "<"
+      TAG_NAME@1..9 "Boundary"
+      GT@9..10 ">"
+    CONTENT@10..52
+      MARKUP_CATCH@10..33
+        AT_CATCH@10..16 "@catch"
+        WHITESPACE@16..17 " "
+        L_PAREN@17..18 "("
+        NAME_DEF@18..21
+          NAME@18..21 "err"
+        COMMA@21..22 ","
+        WHITESPACE@22..23 " "
+        NAME_DEF@23..26
+          NAME@23..26 "ctx"
+        R_PAREN@26..27 ")"
+        WHITESPACE@27..28 " "
+        BLOCK@28..33
+          L_BRACE@28..29 "{"
+          WHITESPACE@29..30 " "
+          EXPR_STMT@30..31
+            PATH_EXPR@30..31
+              NAME@30..31 "x"
+          WHITESPACE@31..32 " "
+          R_BRACE@32..33 "}"
+      MARKUP_CATCH@33..52
+        AT_CATCH@33..39 "@catch"
+        WHITESPACE@39..40 " "
+        L_PAREN@40..41 "("
+        NAME_DEF@41..42
+          NAME@41..42 "e"
+        COMMA@42..43 ","
+        WHITESPACE@43..44 " "
+        NAME_DEF@44..45
+          NAME@44..45 "c"
+        R_PAREN@45..46 ")"
+        WHITESPACE@46..47 " "
+        BLOCK@47..52
+          L_BRACE@47..48 "{"
+          WHITESPACE@48..49 " "
+          EXPR_STMT@49..50
+            PATH_EXPR@49..50
+              NAME@49..50 "y"
+          WHITESPACE@50..51 " "
+          R_BRACE@51..52 "}"
+    END_TAG@52..63
+      LT_SLASH@52..54 "</"
+      TAG_NAME@54..62 "Boundary"
+      GT@62..63 ">"
+  MARKUP_TEXT@63..64 "\n"
+=== DIAGNOSTICS ===
+S128@10..16 "@catch": @catch stands only inside a <Boundary>, as its last child
+    fix: Move it to the end of a <Boundary>, or remove it.

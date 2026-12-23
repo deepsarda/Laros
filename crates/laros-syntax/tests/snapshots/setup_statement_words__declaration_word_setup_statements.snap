@@ -1,0 +1,250 @@
+---
+source: crates/laros-syntax/tests/setup_statement_words.rs
+expression: setup_statements_only(src)
+---
+=== SOURCE (279 bytes, trailing-lf) ===
+component.x = 1
+layout.y()
+store.reset()
+store(a)
+record.z = 1
+union.w()
+impl.v = 1
+interface.u()
+newtype.t = 1
+test.only = true
+collection.load()
+metric.inc()
+tag.add(a)
+config.debug = false
+cookie.secure = true
+session.maxAge = 1
+theme.dark = true
+tokens.x = 1
+messages.load()
+=== OUTPUT ===
+SOURCE_FILE@0..279
+  SETUP_STMT@0..15
+    FIELD_EXPR@0..11
+      PATH_EXPR@0..9
+        NAME@0..9 "component"
+      DOT@9..10 "."
+      NAME@10..11 "x"
+    WHITESPACE@11..12 " "
+    EQ@12..13 "="
+    WHITESPACE@13..14 " "
+    LITERAL_EXPR@14..15
+      NUMBER@14..15 "1"
+  NEWLINE@15..16 "\n"
+  SETUP_STMT@16..26
+    CALL_EXPR@16..26
+      FIELD_EXPR@16..24
+        PATH_EXPR@16..22
+          NAME@16..22 "layout"
+        DOT@22..23 "."
+        NAME@23..24 "y"
+      ARG_LIST@24..26
+        L_PAREN@24..25 "("
+        R_PAREN@25..26 ")"
+  NEWLINE@26..27 "\n"
+  SETUP_STMT@27..40
+    CALL_EXPR@27..40
+      FIELD_EXPR@27..38
+        PATH_EXPR@27..32
+          NAME@27..32 "store"
+        DOT@32..33 "."
+        NAME@33..38 "reset"
+      ARG_LIST@38..40
+        L_PAREN@38..39 "("
+        R_PAREN@39..40 ")"
+  NEWLINE@40..41 "\n"
+  SETUP_STMT@41..49
+    CALL_EXPR@41..49
+      PATH_EXPR@41..46
+        NAME@41..46 "store"
+      ARG_LIST@46..49
+        L_PAREN@46..47 "("
+        ARG@47..48
+          PATH_EXPR@47..48
+            NAME@47..48 "a"
+        R_PAREN@48..49 ")"
+  NEWLINE@49..50 "\n"
+  SETUP_STMT@50..62
+    FIELD_EXPR@50..58
+      PATH_EXPR@50..56
+        NAME@50..56 "record"
+      DOT@56..57 "."
+      NAME@57..58 "z"
+    WHITESPACE@58..59 " "
+    EQ@59..60 "="
+    WHITESPACE@60..61 " "
+    LITERAL_EXPR@61..62
+      NUMBER@61..62 "1"
+  NEWLINE@62..63 "\n"
+  SETUP_STMT@63..72
+    CALL_EXPR@63..72
+      FIELD_EXPR@63..70
+        PATH_EXPR@63..68
+          NAME@63..68 "union"
+        DOT@68..69 "."
+        NAME@69..70 "w"
+      ARG_LIST@70..72
+        L_PAREN@70..71 "("
+        R_PAREN@71..72 ")"
+  NEWLINE@72..73 "\n"
+  SETUP_STMT@73..83
+    FIELD_EXPR@73..79
+      PATH_EXPR@73..77
+        NAME@73..77 "impl"
+      DOT@77..78 "."
+      NAME@78..79 "v"
+    WHITESPACE@79..80 " "
+    EQ@80..81 "="
+    WHITESPACE@81..82 " "
+    LITERAL_EXPR@82..83
+      NUMBER@82..83 "1"
+  NEWLINE@83..84 "\n"
+  SETUP_STMT@84..97
+    CALL_EXPR@84..97
+      FIELD_EXPR@84..95
+        PATH_EXPR@84..93
+          NAME@84..93 "interface"
+        DOT@93..94 "."
+        NAME@94..95 "u"
+      ARG_LIST@95..97
+        L_PAREN@95..96 "("
+        R_PAREN@96..97 ")"
+  NEWLINE@97..98 "\n"
+  SETUP_STMT@98..111
+    FIELD_EXPR@98..107
+      PATH_EXPR@98..105
+        NAME@98..105 "newtype"
+      DOT@105..106 "."
+      NAME@106..107 "t"
+    WHITESPACE@107..108 " "
+    EQ@108..109 "="
+    WHITESPACE@109..110 " "
+    LITERAL_EXPR@110..111
+      NUMBER@110..111 "1"
+  NEWLINE@111..112 "\n"
+  SETUP_STMT@112..128
+    FIELD_EXPR@112..121
+      PATH_EXPR@112..116
+        NAME@112..116 "test"
+      DOT@116..117 "."
+      NAME@117..121 "only"
+    WHITESPACE@121..122 " "
+    EQ@122..123 "="
+    WHITESPACE@123..124 " "
+    LITERAL_EXPR@124..128
+      KW_TRUE@124..128 "true"
+  NEWLINE@128..129 "\n"
+  SETUP_STMT@129..146
+    CALL_EXPR@129..146
+      FIELD_EXPR@129..144
+        PATH_EXPR@129..139
+          NAME@129..139 "collection"
+        DOT@139..140 "."
+        NAME@140..144 "load"
+      ARG_LIST@144..146
+        L_PAREN@144..145 "("
+        R_PAREN@145..146 ")"
+  NEWLINE@146..147 "\n"
+  SETUP_STMT@147..159
+    CALL_EXPR@147..159
+      FIELD_EXPR@147..157
+        PATH_EXPR@147..153
+          NAME@147..153 "metric"
+        DOT@153..154 "."
+        NAME@154..157 "inc"
+      ARG_LIST@157..159
+        L_PAREN@157..158 "("
+        R_PAREN@158..159 ")"
+  NEWLINE@159..160 "\n"
+  SETUP_STMT@160..170
+    CALL_EXPR@160..170
+      FIELD_EXPR@160..167
+        PATH_EXPR@160..163
+          NAME@160..163 "tag"
+        DOT@163..164 "."
+        NAME@164..167 "add"
+      ARG_LIST@167..170
+        L_PAREN@167..168 "("
+        ARG@168..169
+          PATH_EXPR@168..169
+            NAME@168..169 "a"
+        R_PAREN@169..170 ")"
+  NEWLINE@170..171 "\n"
+  SETUP_STMT@171..191
+    FIELD_EXPR@171..183
+      PATH_EXPR@171..177
+        NAME@171..177 "config"
+      DOT@177..178 "."
+      NAME@178..183 "debug"
+    WHITESPACE@183..184 " "
+    EQ@184..185 "="
+    WHITESPACE@185..186 " "
+    LITERAL_EXPR@186..191
+      KW_FALSE@186..191 "false"
+  NEWLINE@191..192 "\n"
+  SETUP_STMT@192..212
+    FIELD_EXPR@192..205
+      PATH_EXPR@192..198
+        NAME@192..198 "cookie"
+      DOT@198..199 "."
+      NAME@199..205 "secure"
+    WHITESPACE@205..206 " "
+    EQ@206..207 "="
+    WHITESPACE@207..208 " "
+    LITERAL_EXPR@208..212
+      KW_TRUE@208..212 "true"
+  NEWLINE@212..213 "\n"
+  SETUP_STMT@213..231
+    FIELD_EXPR@213..227
+      PATH_EXPR@213..220
+        NAME@213..220 "session"
+      DOT@220..221 "."
+      NAME@221..227 "maxAge"
+    WHITESPACE@227..228 " "
+    EQ@228..229 "="
+    WHITESPACE@229..230 " "
+    LITERAL_EXPR@230..231
+      NUMBER@230..231 "1"
+  NEWLINE@231..232 "\n"
+  SETUP_STMT@232..249
+    FIELD_EXPR@232..242
+      PATH_EXPR@232..237
+        NAME@232..237 "theme"
+      DOT@237..238 "."
+      NAME@238..242 "dark"
+    WHITESPACE@242..243 " "
+    EQ@243..244 "="
+    WHITESPACE@244..245 " "
+    LITERAL_EXPR@245..249
+      KW_TRUE@245..249 "true"
+  NEWLINE@249..250 "\n"
+  SETUP_STMT@250..262
+    FIELD_EXPR@250..258
+      PATH_EXPR@250..256
+        NAME@250..256 "tokens"
+      DOT@256..257 "."
+      NAME@257..258 "x"
+    WHITESPACE@258..259 " "
+    EQ@259..260 "="
+    WHITESPACE@260..261 " "
+    LITERAL_EXPR@261..262
+      NUMBER@261..262 "1"
+  NEWLINE@262..263 "\n"
+  SETUP_STMT@263..278
+    CALL_EXPR@263..278
+      FIELD_EXPR@263..276
+        PATH_EXPR@263..271
+          NAME@263..271 "messages"
+        DOT@271..272 "."
+        NAME@272..276 "load"
+      ARG_LIST@276..278
+        L_PAREN@276..277 "("
+        R_PAREN@277..278 ")"
+  NEWLINE@278..279 "\n"
+=== DIAGNOSTICS ===
+(none)

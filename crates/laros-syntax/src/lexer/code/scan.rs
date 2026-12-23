@@ -1,0 +1,354 @@
+//! Code-mode scanning loop and identifier / bad-string recovery helpers.
+
+use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use logos::Logos;
+use smallvec::SmallVec;
+
+use crate::SyntaxKind;
+use crate::lexer::code::js_string::{self, Unconvertible};
+use crate::lexer::code::{CodeToken, map_simple_code_token};
+use crate::lexer::name::{NameChars, scan_name};
+use crate::lexer::{
+    Lexed, Piece, Src, Token, number, scan_nested_comment, scan_refused_block_comment,
+    scan_refused_line_comment, ts, unexpected_char_error,
+};
+
+pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
+    let text = src.text;
+    let mut trivia: SmallVec<[Piece; 2]> = SmallVec::new();
+    let mut errors: SmallVec<[Diagnostic; 1]> = SmallVec::new();
+    let mut break_before = false;
+
+    // Leading UTF-8 BOM at byte 0 is trivia (`BOM`). Anywhere else it's `ERROR_CHAR`.
+    if offset == 0 && text.starts_with('\u{feff}') {
+        trivia.push(Piece {
+            kind: SyntaxKind::BOM,
+            len: ts(3),
+        });
+        offset = 3;
+    }
+
+    loop {
+        if offset >= text.len() {
+            return Lexed {
+                trivia,
+                token: Token {
+                    kind: SyntaxKind::EOF,
+                    len: ts(0),
+                    break_before,
+                },
+                errors,
+            };
+        }
+
+        let slice = &text[offset..];
+        let mut lexer = CodeToken::lexer(slice);
+        let Some(next) = lexer.next() else {
+            return Lexed {
+                trivia,
+                token: Token {
+                    kind: SyntaxKind::EOF,
+                    len: ts(0),
+                    break_before,
+                },
+                errors,
+            };
+        };
+
+        let raw_len = lexer.span().end;
+        let raw_str = &slice[..raw_len];
+
+        match next {
+            Ok(CodeToken::Whitespace) => {
+                trivia.push(Piece {
+                    kind: SyntaxKind::WHITESPACE,
+                    len: ts(raw_len),
+                });
+                offset += raw_len;
+            }
+            Ok(CodeToken::Newline) => {
+                trivia.push(Piece {
+                    kind: SyntaxKind::NEWLINE,
+                    len: ts(raw_len),
+                });
+                break_before = true;
+                offset += raw_len;
+            }
+            Ok(CodeToken::CommentStart) => {
+                let (len, has_nl, err) = scan_nested_comment(src, offset);
+                trivia.push(Piece {
+                    kind: SyntaxKind::COMMENT,
+                    len: ts(len),
+                });
+                if has_nl {
+                    break_before = true;
+                }
+                if let Some(e) = err {
+                    errors.push(e);
+                }
+                offset += len;
+            }
+            Ok(CodeToken::StrayCommentEnd) => {
+                trivia.push(Piece {
+                    kind: SyntaxKind::COMMENT,
+                    len: ts(raw_len),
+                });
+                errors.push(src.error(Code::S005, offset, offset + raw_len, []));
+                offset += raw_len;
+            }
+            Ok(CodeToken::RefusedLineComment) => {
+                let (len, err) = scan_refused_line_comment(src, offset);
+                trivia.push(Piece {
+                    kind: SyntaxKind::COMMENT,
+                    len: ts(len),
+                });
+                errors.push(err);
+                offset += len;
+            }
+            Ok(CodeToken::RefusedBlockComment) => {
+                let (len, has_nl, err) = scan_refused_block_comment(src, offset);
+                trivia.push(Piece {
+                    kind: SyntaxKind::COMMENT,
+                    len: ts(len),
+                });
+                if has_nl {
+                    break_before = true;
+                }
+                errors.push(err);
+                offset += len;
+            }
+
+            // --- Non-trivia tokens ---
+            Ok(CodeToken::Name) => {
+                // Non-ASCII letters right after an ASCII start (`gr` + `öße`) are the name's.
+                if let Some((full_len, Some(error))) =
+                    scan_name(src, offset, raw_len, NameChars::Code)
+                {
+                    errors.push(error);
+                    return Lexed {
+                        trivia,
+                        token: Token {
+                            kind: SyntaxKind::NAME,
+                            len: ts(full_len),
+                            break_before,
+                        },
+                        errors,
+                    };
+                }
+
+                if raw_str == "_" {
+                    return Lexed {
+                        trivia,
+                        token: Token {
+                            kind: SyntaxKind::UNDERSCORE,
+                            len: ts(1),
+                            break_before,
+                        },
+                        errors,
+                    };
+                }
+
+                let kw = SyntaxKind::from_keyword(raw_str);
+                // Tagged string: identifier directly followed by `"` or `"""` with no whitespace.
+                if kw == SyntaxKind::NAME && text.as_bytes().get(offset + raw_len) == Some(&b'"') {
+                    return Lexed {
+                        trivia,
+                        token: Token {
+                            kind: SyntaxKind::TAGGED_STRING_NAME,
+                            len: ts(raw_len),
+                            break_before,
+                        },
+                        errors,
+                    };
+                }
+
+                return Lexed {
+                    trivia,
+                    token: Token {
+                        kind: kw,
+                        len: ts(raw_len),
+                        break_before,
+                    },
+                    errors,
+                };
+            }
+            Ok(CodeToken::NumberLike) => {
+                let res = number::classify_number(src, raw_str, offset);
+                if let Some(e) = res.error {
+                    errors.push(e);
+                }
+                return Lexed {
+                    trivia,
+                    token: Token {
+                        kind: res.kind,
+                        len: ts(res.len),
+                        break_before,
+                    },
+                    errors,
+                };
+            }
+            Ok(CodeToken::DotDigit) => {
+                let res = number::classify_dot_digit(src, raw_str, offset);
+                if let Some(e) = res.error {
+                    errors.push(e);
+                }
+                return Lexed {
+                    trivia,
+                    token: Token {
+                        kind: res.kind,
+                        len: ts(res.len),
+                        break_before,
+                    },
+                    errors,
+                };
+            }
+            Ok(CodeToken::SingleQuote) => {
+                let (len, err) = scan_bad_string(src, offset, b'\'', NoteId::SingleQuotes);
+                errors.push(err);
+                return Lexed {
+                    trivia,
+                    token: Token {
+                        kind: SyntaxKind::BAD_STRING,
+                        len: ts(len),
+                        break_before,
+                    },
+                    errors,
+                };
+            }
+            Ok(CodeToken::Backtick) => {
+                let (len, err) = scan_bad_string(src, offset, b'`', NoteId::Backticks);
+                errors.push(err);
+                return Lexed {
+                    trivia,
+                    token: Token {
+                        kind: SyntaxKind::BAD_STRING,
+                        len: ts(len),
+                        break_before,
+                    },
+                    errors,
+                };
+            }
+            Ok(tok) => {
+                let Some((kind, maybe_err)) = map_simple_code_token(src, tok, offset, raw_len)
+                else {
+                    // Each token `map_simple_code_token` leaves to the scanner has its own arm
+                    // above; should one ever reach here, it stays in the tree as an error.
+                    let first_ch = slice.chars().next().unwrap_or(char::REPLACEMENT_CHARACTER);
+                    trivia.push(Piece {
+                        kind: SyntaxKind::ERROR_CHAR,
+                        len: ts(raw_len),
+                    });
+                    errors.push(unexpected_char_error(
+                        src,
+                        first_ch,
+                        offset,
+                        offset + raw_len,
+                    ));
+                    offset += raw_len;
+                    continue;
+                };
+                if let Some(e) = maybe_err {
+                    errors.push(e);
+                }
+                return Lexed {
+                    trivia,
+                    token: Token {
+                        kind,
+                        len: ts(raw_len),
+                        break_before,
+                    },
+                    errors,
+                };
+            }
+            Err(()) => {
+                // A non-ASCII letter starting a name (`über`): the whole word is the name.
+                let first_ch = slice.chars().next().expect("non-empty slice");
+                if let Some((full_len, error)) = scan_name(src, offset, 0, NameChars::Code) {
+                    errors.extend(error);
+                    return Lexed {
+                        trivia,
+                        token: Token {
+                            kind: SyntaxKind::NAME,
+                            len: ts(full_len),
+                            break_before,
+                        },
+                        errors,
+                    };
+                }
+
+                if let Some((len, err)) = scan_typographic_string(src, offset) {
+                    errors.push(err);
+                    return Lexed {
+                        trivia,
+                        token: Token {
+                            kind: SyntaxKind::BAD_STRING,
+                            len: ts(len),
+                            break_before,
+                        },
+                        errors,
+                    };
+                }
+
+                // Unexpected character skipped as `ERROR_CHAR` trivia.
+                let ch_len = first_ch.len_utf8();
+                trivia.push(Piece {
+                    kind: SyntaxKind::ERROR_CHAR,
+                    len: ts(ch_len),
+                });
+                errors.push(unexpected_char_error(
+                    src,
+                    first_ch,
+                    offset,
+                    offset + ch_len,
+                ));
+                offset += ch_len;
+            }
+        }
+    }
+}
+
+/// A string in single quotes or backticks, of the kind `quotes` names: its one error, and its
+/// length. `laros fix` writes it in double quotes when it's closed and its text carries over
+/// for certain (`S006`). Otherwise the fix line says what to write by hand: where a string
+/// that never closed was meant to end is a guess (`S043`), and some escapes (`S044`) and
+/// `${…}` code (`S045`) can't be carried over for certain (Language specification → Lexical
+/// structure → Literals → Strings).
+fn scan_bad_string(src: Src<'_>, start: usize, delim: u8, quotes: NoteId) -> (usize, Diagnostic) {
+    let (end, closed) = js_string::scan_js_string(src.text.as_bytes(), start);
+    let quote = src.quote(start, end);
+    let quotes = Arg::Note(quotes, [].into());
+    let err = if closed {
+        match js_string::to_laros_string(&src.text[start + 1..end - 1], delim == b'`') {
+            Ok(fixed) => src.fixable_error(
+                Code::S006,
+                (start, end),
+                [quote, quotes, Arg::Text(fixed.as_str().into())],
+                fixed,
+            ),
+            Err(Unconvertible::Escape) => src.error(Code::S044, start, end, [quote, quotes]),
+            Err(Unconvertible::Interpolation) => src.error(Code::S045, start, end, [quote, quotes]),
+        }
+    } else {
+        src.error(Code::S043, start, end, [quote, quotes])
+    };
+    (end - start, err)
+}
+
+/// A string in typographic quotes, like `“c d”`: its length, and its one error. The text between
+/// them was pasted with them, so `laros fix` writes both as `"` and keeps it, unless it holds a `"`
+/// of its own. `None` where the quote at `start` opens no string.
+fn scan_typographic_string(src: Src<'_>, start: usize) -> Option<(usize, Diagnostic)> {
+    let (end, closed) = js_string::scan_typographic_string(src.text, start)?;
+    let written = &src.text[start..end];
+    let mut inner = written.chars();
+    let open = inner.next()?;
+    inner.next_back();
+    let inner = inner.as_str();
+    let args = [src.quote(start, start + open.len_utf8())];
+    let err = if closed && !inner.contains('"') {
+        src.fixable_error(Code::S037, (start, end), args, format!("\"{inner}\""))
+    } else {
+        src.error(Code::S037, start, end, args)
+    };
+    Some((written.len(), err))
+}

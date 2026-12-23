@@ -1,0 +1,35 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (24 bytes, trailing-lf) ===
+page P() { head { + } }
+=== OUTPUT ===
+SOURCE_FILE@0..24
+  PAGE_DECL@0..23
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..23
+      L_BRACE@9..10 "{"
+      WHITESPACE@10..11 " "
+      HEAD_BLOCK@11..21
+        NAME@11..15 "head"
+        WHITESPACE@15..16 " "
+        L_BRACE@16..17 "{"
+        WHITESPACE@17..18 " "
+        ERROR@18..19
+          PLUS@18..19 "+"
+        WHITESPACE@19..20 " "
+        R_BRACE@20..21 "}"
+      WHITESPACE@21..22 " "
+      R_BRACE@22..23 "}"
+  NEWLINE@23..24 "\n"
+=== DIAGNOSTICS ===
+S020@18..19 "+": expected a head entry, found `+`
+    fix: Remove `+`, or write a head entry in its place.

@@ -1,0 +1,77 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (74 bytes, trailing-lf) ===
+store S {
+  number a = 1
+  import { b, c as d } from "y"
+  number z = 1
+}
+=== OUTPUT ===
+SOURCE_FILE@0..74
+  STORE_DECL@0..73
+    NAME@0..5 "store"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "S"
+    WHITESPACE@7..8 " "
+    BLOCK@8..73
+      L_BRACE@8..9 "{"
+      NEWLINE@9..10 "\n"
+      WHITESPACE@10..12 "  "
+      VALUE_DECL@12..24
+        NAME_TYPE@12..18
+          KW_NUMBER@12..18 "number"
+        WHITESPACE@18..19 " "
+        NAME_DEF@19..20
+          NAME@19..20 "a"
+        WHITESPACE@20..21 " "
+        EQ@21..22 "="
+        WHITESPACE@22..23 " "
+        LITERAL_EXPR@23..24
+          NUMBER@23..24 "1"
+      NEWLINE@24..25 "\n"
+      WHITESPACE@25..27 "  "
+      ERROR@27..56
+        KW_IMPORT@27..33 "import"
+        WHITESPACE@33..34 " "
+        L_BRACE@34..35 "{"
+        WHITESPACE@35..36 " "
+        NAME_DEF@36..37
+          NAME@36..37 "b"
+        COMMA@37..38 ","
+        WHITESPACE@38..39 " "
+        NAME@39..40 "c"
+        WHITESPACE@40..41 " "
+        NAME@41..43 "as"
+        WHITESPACE@43..44 " "
+        NAME_DEF@44..45
+          NAME@44..45 "d"
+        WHITESPACE@45..46 " "
+        R_BRACE@46..47 "}"
+        WHITESPACE@47..48 " "
+        NAME@48..52 "from"
+        WHITESPACE@52..53 " "
+        STRING_OPEN@53..54 "\""
+        STRING_TEXT@54..55 "y"
+        STRING_CLOSE@55..56 "\""
+      NEWLINE@56..57 "\n"
+      WHITESPACE@57..59 "  "
+      VALUE_DECL@59..71
+        NAME_TYPE@59..65
+          KW_NUMBER@59..65 "number"
+        WHITESPACE@65..66 " "
+        NAME_DEF@66..67
+          NAME@66..67 "z"
+        WHITESPACE@67..68 " "
+        EQ@68..69 "="
+        WHITESPACE@69..70 " "
+        LITERAL_EXPR@70..71
+          NUMBER@70..71 "1"
+      NEWLINE@71..72 "\n"
+      R_BRACE@72..73 "}"
+  NEWLINE@73..74 "\n"
+=== DIAGNOSTICS ===
+S118@27..56 "import { b, c as d } from \"y\"": a store holds values and functions, so `import { b, c as d } from "y"` can't stand in it
+    fix: Move it to the top of the file, above every declaration.

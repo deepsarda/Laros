@@ -1,8 +1,9 @@
 use laros_base::TextSize;
 use laros_diagnostics::Code;
-use laros_syntax::{Mode, SyntaxKind, decode_utf8_source, lex};
+use laros_syntax::{Mode, SyntaxKind, lex};
+use laros_test_support::assert_lossless_round_trip;
 
-use crate::{err_details, lex_all_in_mode, tok};
+use crate::{LexDiag, ldiag, lex_all_in_mode, lex_diags, test_file, tok};
 
 #[test]
 fn string_single_and_multi_escapes_interpolations_and_errors() {
@@ -11,24 +12,50 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
     let mut offset = 0usize;
     let mut parts = Vec::new();
     let mut errors = Vec::new();
+    let mut reconstructed = String::new();
     while offset < s.len() {
-        let l = lex(Mode::StringSingle, s, TextSize::try_from(offset).unwrap());
+        let l = lex(
+            &test_file(),
+            Mode::StringSingle,
+            s,
+            TextSize::try_from(offset).unwrap(),
+        );
+        assert!(l.trivia.is_empty(), "StringSingle must not emit trivia");
         errors.extend(l.errors);
         let len = usize::from(l.token.len);
-        parts.push((l.token.kind, &s[offset..offset + len]));
+        let slice = &s[offset..offset + len];
+        parts.push((l.token.kind, slice));
+        reconstructed.push_str(slice);
         offset += len;
         if l.token.kind == SyntaxKind::DOLLAR_L_BRACE {
             // Switch to Code for `x}`
-            let c1 = lex(Mode::Code, s, TextSize::try_from(offset).unwrap());
+            let c1 = lex(
+                &test_file(),
+                Mode::Code,
+                s,
+                TextSize::try_from(offset).unwrap(),
+            );
+            assert!(c1.trivia.is_empty());
             let l1 = usize::from(c1.token.len);
-            parts.push((c1.token.kind, &s[offset..offset + l1]));
+            let s1 = &s[offset..offset + l1];
+            parts.push((c1.token.kind, s1));
+            reconstructed.push_str(s1);
             offset += l1;
-            let c2 = lex(Mode::Code, s, TextSize::try_from(offset).unwrap());
+            let c2 = lex(
+                &test_file(),
+                Mode::Code,
+                s,
+                TextSize::try_from(offset).unwrap(),
+            );
+            assert!(c2.trivia.is_empty());
             let l2 = usize::from(c2.token.len);
-            parts.push((c2.token.kind, &s[offset..offset + l2]));
+            let s2 = &s[offset..offset + l2];
+            parts.push((c2.token.kind, s2));
+            reconstructed.push_str(s2);
             offset += l2;
         }
     }
+    assert_lossless_round_trip(s, &reconstructed);
     assert_eq!(errors, vec![]);
     assert_eq!(
         parts,
@@ -49,16 +76,27 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
     let mut off = 0usize;
     let mut bad_tokens = Vec::new();
     let mut bad_errs = Vec::new();
+    let mut bad_reconstructed = String::new();
     loop {
-        let l = lex(Mode::StringSingle, bad, TextSize::try_from(off).unwrap());
+        let l = lex(
+            &test_file(),
+            Mode::StringSingle,
+            bad,
+            TextSize::try_from(off).unwrap(),
+        );
+        assert!(l.trivia.is_empty(), "StringSingle must not emit trivia");
         bad_errs.extend(l.errors);
         if l.token.kind == SyntaxKind::EOF {
             break;
         }
         let len = usize::from(l.token.len);
-        bad_tokens.push((l.token.kind, &bad[off..off + len]));
+        let slice = &bad[off..off + len];
+        bad_tokens.push((l.token.kind, slice));
+        bad_reconstructed.push_str(slice);
         off += len;
     }
+    bad_reconstructed.push_str(&bad[off..]);
+    assert_lossless_round_trip(bad, &bad_reconstructed);
     assert_eq!(
         bad_tokens,
         vec![
@@ -71,17 +109,32 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
         ]
     );
     assert_eq!(
-        err_details(bad, &bad_errs)
-            .into_iter()
-            .map(|(c, t, _, _)| (c, t))
-            .collect::<Vec<_>>(),
-        vec![
-            (Code::S008, "\\u{}"),
-            (Code::S008, "\\u{1234567}"),
-            (Code::S008, "\\u{110000}"),
-            (Code::S008, "\\u{D800}"),
-            (Code::S009, "\\q"),
-            (Code::S008, "\\u{1F"),
+        lex_diags(bad, &bad_errs),
+        [
+            bad_code_point(0..4, "\\u{}", "\\u{} is empty, with no hex digit"),
+            bad_code_point(
+                4..15,
+                "\\u{1234567}",
+                "\\u{1234567} is too long, with more than six hex digits"
+            ),
+            bad_code_point(
+                15..25,
+                "\\u{110000}",
+                "\\u{110000} is past 10FFFF, the highest Unicode code point",
+            ),
+            bad_code_point(
+                25..33,
+                "\\u{D800}",
+                "\\u{D800} is a surrogate, which isn't a character on its own",
+            ),
+            ldiag(
+                Code::S009,
+                33..35,
+                "\\q",
+                "\\q isn't an escape",
+                "Write \\\\q for a backslash and a q. The escapes are \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{…}.",
+            ),
+            bad_code_point(35..40, "\\u{1F", "\\u{1F is missing its closing `}`"),
         ]
     );
     assert_eq!(&bad[off..], "\n"); // newline left for parser (which emits S007 at opening quote)!
@@ -100,12 +153,146 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
 }
 
 #[test]
-fn decode_utf8_source_reports_exact_bad_byte_and_line() {
-    let (valid, err) = decode_utf8_source(b"page Home() {}\n");
-    assert_eq!(valid, "page Home() {}\n");
-    assert_eq!(err, None);
+fn string_multi_escapes_interpolation_four_quotes_and_unclosed_eof() {
+    // Escapes (`\n`, `\u{1F600}`), `${x}` interpolation, and 4 quotes (`""""`) in Mode::StringMulti.
+    let s = "a\\n\\u{1F600}${x}\"\"\"\"";
+    let mut off = 0usize;
+    let mut parts = Vec::new();
+    let mut errs = Vec::new();
+    let mut reconstructed = String::new();
+    while off < s.len() {
+        let l = lex(
+            &test_file(),
+            Mode::StringMulti,
+            s,
+            TextSize::try_from(off).unwrap(),
+        );
+        assert!(l.trivia.is_empty(), "StringMulti must not emit trivia");
+        errs.extend(l.errors);
+        if l.token.kind == SyntaxKind::EOF {
+            break;
+        }
+        let len = usize::from(l.token.len);
+        let slice = &s[off..off + len];
+        parts.push((l.token.kind, slice));
+        reconstructed.push_str(slice);
+        off += len;
+        if l.token.kind == SyntaxKind::DOLLAR_L_BRACE {
+            let c1 = lex(
+                &test_file(),
+                Mode::Code,
+                s,
+                TextSize::try_from(off).unwrap(),
+            );
+            assert!(c1.trivia.is_empty());
+            let l1 = usize::from(c1.token.len);
+            parts.push((c1.token.kind, &s[off..off + l1]));
+            reconstructed.push_str(&s[off..off + l1]);
+            off += l1;
+            let c2 = lex(
+                &test_file(),
+                Mode::Code,
+                s,
+                TextSize::try_from(off).unwrap(),
+            );
+            assert!(c2.trivia.is_empty());
+            let l2 = usize::from(c2.token.len);
+            parts.push((c2.token.kind, &s[off..off + l2]));
+            reconstructed.push_str(&s[off..off + l2]);
+            off += l2;
+        } else if l.token.kind == SyntaxKind::MULTILINE_STRING_CLOSE {
+            break;
+        }
+    }
+    let trailing = &s[off..];
+    reconstructed.push_str(trailing);
+    assert_lossless_round_trip(s, &reconstructed);
+    assert_eq!(errs, vec![]);
+    assert_eq!(
+        parts,
+        vec![
+            (SyntaxKind::STRING_TEXT, "a"),
+            (SyntaxKind::STRING_ESCAPE, "\\n"),
+            (SyntaxKind::STRING_ESCAPE, "\\u{1F600}"),
+            (SyntaxKind::DOLLAR_L_BRACE, "${"),
+            (SyntaxKind::NAME, "x"),
+            (SyntaxKind::R_BRACE, "}"),
+            (SyntaxKind::MULTILINE_STRING_CLOSE, "\"\"\""),
+        ]
+    );
+    assert_eq!(trailing, "\"");
 
-    let (lossy, err) = decode_utf8_source(b"line1\nline2\nline3\npre\xE9post");
-    assert_eq!(lossy, "line1\nline2\nline3\npre\u{FFFD}post");
-    assert_eq!(err, Some((0xE9, 4)));
+    // Unclosed `"""` running to EOF in Mode::StringMulti.
+    let unclosed = "line 1\nline 2\"\"";
+    let (items, errors) = lex_all_in_mode(Mode::StringMulti, unclosed);
+    assert_eq!(errors, vec![]);
+    assert_eq!(
+        items,
+        vec![tok(SyntaxKind::STRING_TEXT, "line 1\nline 2\"\"", false)]
+    );
+}
+
+#[test]
+fn string_single_crlf_and_trailing_lone_backslash_at_eof() {
+    // CRLF terminates Mode::StringSingle before `\r\n`, leaving `\r\n` for the parser.
+    let crlf = "abc\r\n";
+    let mut off = 0usize;
+    let mut parts = Vec::new();
+    let mut errs = Vec::new();
+    let mut reconstructed = String::new();
+    loop {
+        let l = lex(
+            &test_file(),
+            Mode::StringSingle,
+            crlf,
+            TextSize::try_from(off).unwrap(),
+        );
+        assert!(l.trivia.is_empty(), "StringSingle must not emit trivia");
+        errs.extend(l.errors);
+        if l.token.kind == SyntaxKind::EOF {
+            break;
+        }
+        let len = usize::from(l.token.len);
+        let slice = &crlf[off..off + len];
+        parts.push((l.token.kind, slice));
+        reconstructed.push_str(slice);
+        off += len;
+    }
+    reconstructed.push_str(&crlf[off..]);
+    assert_lossless_round_trip(crlf, &reconstructed);
+    assert_eq!(errs, vec![]);
+    assert_eq!(parts, vec![(SyntaxKind::STRING_TEXT, "abc")]);
+    assert_eq!(&crlf[off..], "\r\n");
+
+    // Trailing lone backslash at EOF in Mode::StringSingle.
+    let lone_bs = "abc\\";
+    let (bs_items, bs_errs) = lex_all_in_mode(Mode::StringSingle, lone_bs);
+    assert_eq!(
+        bs_items,
+        vec![
+            tok(SyntaxKind::STRING_TEXT, "abc", false),
+            tok(SyntaxKind::STRING_ESCAPE, "\\", false),
+        ]
+    );
+    assert_eq!(
+        lex_diags(lone_bs, &bs_errs),
+        [ldiag(
+            Code::S009,
+            3..4,
+            "\\",
+            "\\ isn't an escape",
+            "Write \\\\ for a backslash and nothing. The escapes are \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{…}.",
+        )]
+    );
+}
+
+/// Every `\u{…}` mistake shares one fix line (Language specification → Lexical structure → Literals → Strings, the printed errors).
+fn bad_code_point(at: std::ops::Range<usize>, text: &str, message: &str) -> LexDiag {
+    ldiag(
+        Code::S008,
+        at,
+        text,
+        message,
+        "Write a character's code point, from 1 to 6 hex digits, at most 10FFFF and outside D800 to DFFF.",
+    )
 }

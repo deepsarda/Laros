@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, trailing-lf) ===
+f(() => g(1) })
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  EXPR_STMT@0..15
+    CALL_EXPR@0..15
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..15
+        L_PAREN@1..2 "("
+        ARG@2..12
+          LAMBDA_EXPR@2..12
+            PARAM_LIST@2..4
+              L_PAREN@2..3 "("
+              R_PAREN@3..4 ")"
+            WHITESPACE@4..5 " "
+            FAT_ARROW@5..7 "=>"
+            WHITESPACE@7..8 " "
+            CALL_EXPR@8..12
+              PATH_EXPR@8..9
+                NAME@8..9 "g"
+              ARG_LIST@9..12
+                L_PAREN@9..10 "("
+                ARG@10..11
+                  LITERAL_EXPR@10..11
+                    NUMBER@10..11 "1"
+                R_PAREN@11..12 ")"
+        WHITESPACE@12..13 " "
+        ERROR@13..14
+          R_BRACE@13..14 "}"
+        R_PAREN@14..15 ")"
+  NEWLINE@15..16 "\n"
+  EXPR_STMT@16..19
+    CALL_EXPR@16..19
+      PATH_EXPR@16..17
+        NAME@16..17 "g"
+      ARG_LIST@17..19
+        L_PAREN@17..18 "("
+        R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+=== DIAGNOSTICS ===
+S022@13..14 "}": this `}` closes nothing: no `{` is open here
+    fix: Remove it, or add the `{` it was meant to close.

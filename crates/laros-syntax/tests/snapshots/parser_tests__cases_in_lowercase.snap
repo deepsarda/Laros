@@ -1,0 +1,151 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (158 bytes, trailing-lf) ===
+number n = match (s) {
+  Shape.circle(r) => r
+  Shape.dot => 1
+  square(r) => 2
+  a.Shape.rect => 3
+  Shape._line => 4
+  Circle(inner(x)) => 5
+  other => 6
+}
+=== OUTPUT ===
+SOURCE_FILE@0..158
+  VALUE_DECL@0..157
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "n"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    MATCH_EXPR@11..157
+      KW_MATCH@11..16 "match"
+      WHITESPACE@16..17 " "
+      L_PAREN@17..18 "("
+      PATH_EXPR@18..19
+        NAME@18..19 "s"
+      R_PAREN@19..20 ")"
+      WHITESPACE@20..21 " "
+      L_BRACE@21..22 "{"
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..25 "  "
+      MATCH_ARM@25..45
+        CASE_PAT@25..40
+          NAME@25..30 "Shape"
+          DOT@30..31 "."
+          NAME_REF@31..37
+            NAME@31..37 "circle"
+          L_PAREN@37..38 "("
+          BIND_PAT@38..39
+            NAME@38..39 "r"
+          R_PAREN@39..40 ")"
+        WHITESPACE@40..41 " "
+        FAT_ARROW@41..43 "=>"
+        WHITESPACE@43..44 " "
+        PATH_EXPR@44..45
+          NAME@44..45 "r"
+      NEWLINE@45..46 "\n"
+      WHITESPACE@46..48 "  "
+      MATCH_ARM@48..62
+        CASE_PAT@48..57
+          NAME@48..53 "Shape"
+          DOT@53..54 "."
+          NAME_REF@54..57
+            NAME@54..57 "dot"
+        WHITESPACE@57..58 " "
+        FAT_ARROW@58..60 "=>"
+        WHITESPACE@60..61 " "
+        LITERAL_EXPR@61..62
+          NUMBER@61..62 "1"
+      NEWLINE@62..63 "\n"
+      WHITESPACE@63..65 "  "
+      MATCH_ARM@65..79
+        CASE_PAT@65..74
+          NAME@65..71 "square"
+          L_PAREN@71..72 "("
+          BIND_PAT@72..73
+            NAME@72..73 "r"
+          R_PAREN@73..74 ")"
+        WHITESPACE@74..75 " "
+        FAT_ARROW@75..77 "=>"
+        WHITESPACE@77..78 " "
+        LITERAL_EXPR@78..79
+          NUMBER@78..79 "2"
+      NEWLINE@79..80 "\n"
+      WHITESPACE@80..82 "  "
+      MATCH_ARM@82..99
+        CASE_PAT@82..94
+          NAME@82..83 "a"
+          DOT@83..84 "."
+          NAME_REF@84..89
+            NAME@84..89 "Shape"
+          DOT@89..90 "."
+          NAME_REF@90..94
+            NAME@90..94 "rect"
+        WHITESPACE@94..95 " "
+        FAT_ARROW@95..97 "=>"
+        WHITESPACE@97..98 " "
+        LITERAL_EXPR@98..99
+          NUMBER@98..99 "3"
+      NEWLINE@99..100 "\n"
+      WHITESPACE@100..102 "  "
+      MATCH_ARM@102..118
+        CASE_PAT@102..113
+          NAME@102..107 "Shape"
+          DOT@107..108 "."
+          NAME_REF@108..113
+            NAME@108..113 "_line"
+        WHITESPACE@113..114 " "
+        FAT_ARROW@114..116 "=>"
+        WHITESPACE@116..117 " "
+        LITERAL_EXPR@117..118
+          NUMBER@117..118 "4"
+      NEWLINE@118..119 "\n"
+      WHITESPACE@119..121 "  "
+      MATCH_ARM@121..142
+        CASE_PAT@121..137
+          NAME@121..127 "Circle"
+          L_PAREN@127..128 "("
+          CASE_PAT@128..136
+            NAME@128..133 "inner"
+            L_PAREN@133..134 "("
+            BIND_PAT@134..135
+              NAME@134..135 "x"
+            R_PAREN@135..136 ")"
+          R_PAREN@136..137 ")"
+        WHITESPACE@137..138 " "
+        FAT_ARROW@138..140 "=>"
+        WHITESPACE@140..141 " "
+        LITERAL_EXPR@141..142
+          NUMBER@141..142 "5"
+      NEWLINE@142..143 "\n"
+      WHITESPACE@143..145 "  "
+      MATCH_ARM@145..155
+        BIND_PAT@145..150
+          NAME@145..150 "other"
+        WHITESPACE@150..151 " "
+        FAT_ARROW@151..153 "=>"
+        WHITESPACE@153..154 " "
+        LITERAL_EXPR@154..155
+          NUMBER@154..155 "6"
+      NEWLINE@155..156 "\n"
+      R_BRACE@156..157 "}"
+  NEWLINE@157..158 "\n"
+=== DIAGNOSTICS ===
+S142@31..37 "circle": `circle` isn't a case: a case's name starts with an uppercase letter
+    fix: Write it as its union declares it, like `Circle`.
+S142@54..57 "dot": `dot` isn't a case: a case's name starts with an uppercase letter
+    fix: Write it as its union declares it, like `Dot`.
+S142@65..71 "square": `square` isn't a case: a case's name starts with an uppercase letter
+    fix: Write it as its union declares it, like `Square`.
+S142@90..94 "rect": `rect` isn't a case: a case's name starts with an uppercase letter
+    fix: Write it as its union declares it, like `Rect`.
+S142@108..113 "_line": `_line` isn't a case: a case's name starts with an uppercase letter
+    fix: Write it as its union declares it, like `Line`.
+S142@128..133 "inner": `inner` isn't a case: a case's name starts with an uppercase letter
+    fix: Write it as its union declares it, like `Inner`.

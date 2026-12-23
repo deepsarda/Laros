@@ -1,0 +1,69 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (67 bytes, trailing-lf) ===
+page P() {
+  url mut string? q
+  url mut boolean flag
+  <p>x</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..67
+  PAGE_DECL@0..66
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..66
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      VALUE_DECL@13..30
+        URL_KW@13..16 "url"
+        WHITESPACE@16..17 " "
+        KW_MUT@17..20 "mut"
+        WHITESPACE@20..21 " "
+        NULLABLE_TYPE@21..28
+          NAME_TYPE@21..27
+            KW_STRING@21..27 "string"
+          QUESTION@27..28 "?"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..30
+          NAME@29..30 "q"
+      NEWLINE@30..31 "\n"
+      WHITESPACE@31..33 "  "
+      VALUE_DECL@33..53
+        URL_KW@33..36 "url"
+        WHITESPACE@36..37 " "
+        KW_MUT@37..40 "mut"
+        WHITESPACE@40..41 " "
+        NAME_TYPE@41..48
+          KW_BOOLEAN@41..48 "boolean"
+        WHITESPACE@48..49 " "
+        NAME_DEF@49..53
+          NAME@49..53 "flag"
+      NEWLINE@53..54 "\n"
+      WHITESPACE@54..56 "  "
+      EXPR_STMT@56..64
+        ELEMENT@56..64
+          START_TAG@56..59
+            LT@56..57 "<"
+            TAG_NAME@57..58 "p"
+            GT@58..59 ">"
+          CONTENT@59..60
+            MARKUP_TEXT@59..60 "x"
+          END_TAG@60..64
+            LT_SLASH@60..62 "</"
+            TAG_NAME@62..63 "p"
+            GT@63..64 ">"
+      NEWLINE@64..65 "\n"
+      R_BRACE@65..66 "}"
+  NEWLINE@66..67 "\n"
+=== DIAGNOSTICS ===
+S032@49..53 "flag": `flag` has no starting value
+    fix: Give it one, like url mut boolean flag = false.

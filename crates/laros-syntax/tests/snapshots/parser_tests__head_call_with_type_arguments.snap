@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+page P() {
+  head { meta<T>(x) }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  PAGE_DECL@0..34
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..34
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      HEAD_BLOCK@13..32
+        NAME@13..17 "head"
+        WHITESPACE@17..18 " "
+        L_BRACE@18..19 "{"
+        WHITESPACE@19..20 " "
+        ERROR@20..30
+          CALL_EXPR@20..30
+            PATH_EXPR@20..24
+              NAME@20..24 "meta"
+            TYPE_ARG_LIST@24..27
+              LT@24..25 "<"
+              NAME_TYPE@25..26
+                NAME@25..26 "T"
+              GT@26..27 ">"
+            ARG_LIST@27..30
+              L_PAREN@27..28 "("
+              ARG@28..29
+                PATH_EXPR@28..29
+                  NAME@28..29 "x"
+              R_PAREN@29..30 ")"
+        WHITESPACE@30..31 " "
+        R_BRACE@31..32 "}"
+      NEWLINE@32..33 "\n"
+      R_BRACE@33..34 "}"
+  NEWLINE@34..35 "\n"
+=== DIAGNOSTICS ===
+S097@20..30 "meta<T>(x)": `meta<T>(x)` can't stand in head, which holds fields and meta(…) and link(…) lines
+    fix: Write a field, like title: …, or a meta(…) or link(…) line.

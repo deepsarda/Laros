@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (33 bytes, trailing-lf) ===
+x = {
+  "a": b
+  - c,
+  "d": 1
+}
+=== OUTPUT ===
+SOURCE_FILE@0..33
+  ASSIGN_STMT@0..32
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MAP_EXPR@4..32
+      L_BRACE@4..5 "{"
+      NEWLINE@5..6 "\n"
+      WHITESPACE@6..8 "  "
+      MAP_ENTRY@8..20
+        STRING_EXPR@8..11
+          STRING_OPEN@8..9 "\""
+          STRING_TEXT@9..10 "a"
+          STRING_CLOSE@10..11 "\""
+        COLON@11..12 ":"
+        WHITESPACE@12..13 " "
+        BIN_EXPR@13..20
+          PATH_EXPR@13..14
+            NAME@13..14 "b"
+          NEWLINE@14..15 "\n"
+          WHITESPACE@15..17 "  "
+          MINUS@17..18 "-"
+          WHITESPACE@18..19 " "
+          PATH_EXPR@19..20
+            NAME@19..20 "c"
+      COMMA@20..21 ","
+      NEWLINE@21..22 "\n"
+      WHITESPACE@22..24 "  "
+      MAP_ENTRY@24..30
+        STRING_EXPR@24..27
+          STRING_OPEN@24..25 "\""
+          STRING_TEXT@25..26 "d"
+          STRING_CLOSE@26..27 "\""
+        COLON@27..28 ":"
+        WHITESPACE@28..29 " "
+        LITERAL_EXPR@29..30
+          NUMBER@29..30 "1"
+      NEWLINE@30..31 "\n"
+      R_BRACE@31..32 "}"
+  NEWLINE@32..33 "\n"
+=== DIAGNOSTICS ===
+(none)

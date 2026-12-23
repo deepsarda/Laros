@@ -1,0 +1,56 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+ref(Pro)
+total = 0
+number y = 1
+ref(Pro)
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  EXPR_STMT@0..8
+    CALL_EXPR@0..8
+      PATH_EXPR@0..3
+        NAME@0..3 "ref"
+      ARG_LIST@3..8
+        L_PAREN@3..4 "("
+        ARG@4..7
+          PATH_EXPR@4..7
+            NAME@4..7 "Pro"
+        R_PAREN@7..8 ")"
+  NEWLINE@8..9 "\n"
+  ASSIGN_STMT@9..18
+    PATH_EXPR@9..14
+      NAME@9..14 "total"
+    WHITESPACE@14..15 " "
+    EQ@15..16 "="
+    WHITESPACE@16..17 " "
+    LITERAL_EXPR@17..18
+      NUMBER@17..18 "0"
+  NEWLINE@18..19 "\n"
+  VALUE_DECL@19..31
+    NAME_TYPE@19..25
+      KW_NUMBER@19..25 "number"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..27
+      NAME@26..27 "y"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    LITERAL_EXPR@30..31
+      NUMBER@30..31 "1"
+  NEWLINE@31..32 "\n"
+  EXPR_STMT@32..40
+    CALL_EXPR@32..40
+      PATH_EXPR@32..35
+        NAME@32..35 "ref"
+      ARG_LIST@35..40
+        L_PAREN@35..36 "("
+        ARG@36..39
+          PATH_EXPR@36..39
+            NAME@36..39 "Pro"
+        R_PAREN@39..40 ")"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+(none)

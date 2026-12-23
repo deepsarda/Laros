@@ -1,0 +1,83 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (82 bytes, trailing-lf) ===
+function void f() {
+  import { b, c as d } from "y"
+  g()
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..82
+  FUNCTION_DECL@0..59
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..59
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..51
+        KW_IMPORT@22..28 "import"
+        WHITESPACE@28..29 " "
+        L_BRACE@29..30 "{"
+        WHITESPACE@30..31 " "
+        NAME_DEF@31..32
+          NAME@31..32 "b"
+        COMMA@32..33 ","
+        WHITESPACE@33..34 " "
+        NAME@34..35 "c"
+        WHITESPACE@35..36 " "
+        NAME@36..38 "as"
+        WHITESPACE@38..39 " "
+        NAME_DEF@39..40
+          NAME@39..40 "d"
+        WHITESPACE@40..41 " "
+        R_BRACE@41..42 "}"
+        WHITESPACE@42..43 " "
+        NAME@43..47 "from"
+        WHITESPACE@47..48 " "
+        STRING_OPEN@48..49 "\""
+        STRING_TEXT@49..50 "y"
+        STRING_CLOSE@50..51 "\""
+      NEWLINE@51..52 "\n"
+      WHITESPACE@52..54 "  "
+      EXPR_STMT@54..57
+        CALL_EXPR@54..57
+          PATH_EXPR@54..55
+            NAME@54..55 "g"
+          ARG_LIST@55..57
+            L_PAREN@55..56 "("
+            R_PAREN@56..57 ")"
+      NEWLINE@57..58 "\n"
+      R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+  RECORD_DECL@60..81
+    NAME@60..66 "record"
+    WHITESPACE@66..67 " "
+    NAME_DEF@67..68
+      NAME@67..68 "R"
+    WHITESPACE@68..69 " "
+    L_BRACE@69..70 "{"
+    WHITESPACE@70..71 " "
+    FIELD_DECL@71..79
+      NAME_TYPE@71..77
+        KW_STRING@71..77 "string"
+      WHITESPACE@77..78 " "
+      NAME_DEF@78..79
+        NAME@78..79 "s"
+    WHITESPACE@79..80 " "
+    R_BRACE@80..81 "}"
+  NEWLINE@81..82 "\n"
+=== DIAGNOSTICS ===
+S157@22..28 "import": `import` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.

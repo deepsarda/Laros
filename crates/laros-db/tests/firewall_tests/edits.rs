@@ -2,44 +2,91 @@
 
 use laros_db::{
     ItemId, LarosDb, body_kinds, body_resolution, body_source_map, docs, file_exports, file_items,
-    file_kind, file_scope, project_modules,
+    file_kind, file_scope, project_modules, signature_body, signature_resolution,
 };
 use laros_diagnostics::Code;
 
-use crate::{DB_TODOS_SRC, PAGE_SRC, TODO_ITEM_SRC, executed_query_counts, fp, query_counts};
+use crate::{
+    CONFIG, DB_TODOS_SRC, Keys, PAGE_SRC, REPARSE, Shown, TODO_ITEM_SRC, executed_queries,
+    forget_executed_queries, fp, nth_range, queries, shown,
+};
+
+const DB: &str = "db/todos.lr";
+const COMPONENT: &str = "routes/todos/todo-item.component.lr";
+const PAGE: &str = "routes/todos/page.lr";
 
 #[test]
 fn firewall_comment_body_signature_export_and_file_list_edits() {
     let mut db = LarosDb::with_event_logging();
 
-    let db_path = fp("db/todos.lr");
-    let comp_path = fp("routes/todos/todo-item.component.lr");
-    let page_path = fp("routes/todos/page.lr");
+    let db_path = fp(DB);
+    let comp_path = fp(COMPONENT);
+    let page_path = fp(PAGE);
 
     let _db_sf = db.set_file(db_path, DB_TODOS_SRC);
     let comp_sf = db.set_file(comp_path.clone(), TODO_ITEM_SRC);
     let page_sf = db.set_file(page_path, PAGE_SRC);
-    let fl = db.file_list();
 
     // Prime all queries on initial state.
-    let comp_items = file_items(&db, comp_sf);
+    let comp_items = file_items(&db, comp_sf.laros(&db).expect("a Laros file"));
     let todo_key = comp_items.items[0].key.clone();
     let todo_id = ItemId::new(&db, todo_key.clone());
 
-    assert_eq!(file_scope(&db, fl, page_sf).diagnostics, vec![]);
-    assert_eq!(body_resolution(&db, fl, todo_id).diagnostics, vec![]);
-    let kinds_initial = body_kinds(&db, fl, todo_id);
-    let bmap_initial = body_source_map(&db, fl, todo_id);
-    let doc_initial = docs(&db, fl, todo_id);
+    assert_eq!(
+        file_scope(&db, page_sf.laros(&db).expect("a Laros file")).diagnostics,
+        vec![]
+    );
+    assert_eq!(body_resolution(&db, todo_id).diagnostics, vec![]);
+    let kinds_initial = body_kinds(&db, todo_id);
+    let bmap_initial = body_source_map(&db, todo_id);
+    let doc_initial = docs(&db, todo_id);
     assert_eq!(doc_initial.as_deref(), Some("Renders one todo row."));
-    let _pm = project_modules(&db, fl);
+    let _pm = project_modules(&db);
     let _fk = file_kind(&db, comp_sf);
-    let _ex = file_exports(&db, comp_sf);
+    let _ex = file_exports(&db, comp_sf.laros(&db).expect("a Laros file"));
 
-    let initial_counts = executed_query_counts(&db);
-    assert!(
-        initial_counts.get("parse").copied().unwrap_or(0) >= 3,
-        "expected initial priming to parse all 3 files, got: {initial_counts:?}"
+    // Priming runs each query once per file or item it's asked for: every file is parsed, and
+    // has its items and kind read, once; the page's scope looks up the component's file
+    // (`file_at`) and reads its exports, and the component's the database's; the project's
+    // modules list the files of `db/` and the content files, and look for the config file's `env`
+    // names; and the component's body is lowered, mapped and resolved once.
+    let keys = Keys::files(&db, &[DB, COMPONENT, PAGE])
+        .item(todo_id, "TodoItem")
+        .path(&db, CONFIG)
+        .folder(&db, "db");
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            (DB, REPARSE),
+            (DB, &["file_kind", "file_at", "file_exports"]),
+            (COMPONENT, REPARSE),
+            (
+                COMPONENT,
+                &[
+                    "file_kind",
+                    "file_at",
+                    "file_exports",
+                    "file_scope",
+                    "file_item_source_map",
+                ],
+            ),
+            (PAGE, REPARSE),
+            (PAGE, &["file_kind", "file_scope"]),
+            (CONFIG, &["file_at"]),
+            ("db/", &["files_in"]),
+            ("", &["project_modules", "content_files", "env_names"]),
+            (
+                "TodoItem",
+                &[
+                    "lowered_body_pair",
+                    "body",
+                    "body_source_map",
+                    "body_resolution",
+                    "body_kinds",
+                    "docs",
+                ],
+            ),
+        ])
     );
 
     // =========================================================================
@@ -56,23 +103,22 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     db.set_file(comp_path.clone(), with_comment);
 
     let todo_id_1 = ItemId::new(&db, todo_key.clone());
-    let _ = file_exports(&db, comp_sf);
-    let _ = file_scope(&db, fl, comp_sf);
-    let _ = file_scope(&db, fl, page_sf);
-    let _ = body_resolution(&db, fl, todo_id_1);
-    let kinds_after_comment = body_kinds(&db, fl, todo_id_1);
-    let bmap_after_comment = body_source_map(&db, fl, todo_id_1);
+    let _ = file_exports(&db, comp_sf.laros(&db).expect("a Laros file"));
+    let _ = file_scope(&db, comp_sf.laros(&db).expect("a Laros file"));
+    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = body_resolution(&db, todo_id_1);
+    let kinds_after_comment = body_kinds(&db, todo_id_1);
+    let bmap_after_comment = body_source_map(&db, todo_id_1);
 
     assert_eq!(
-        executed_query_counts(&db),
-        query_counts(&[
-            ("parse", 1),
-            ("file_items_with_map", 1),
-            ("file_items", 1),
-            ("file_item_source_map", 1),
-            ("lowered_body_pair", 1),
-            ("body", 1),
-            ("body_source_map", 1),
+        executed_queries(&db, &keys),
+        queries(&[
+            (COMPONENT, REPARSE),
+            (COMPONENT, &["file_item_source_map"]),
+            (
+                "TodoItem",
+                &["lowered_body_pair", "body", "body_source_map"],
+            ),
         ])
     );
     assert_eq!(kinds_initial, kinds_after_comment);
@@ -84,28 +130,26 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     // EQUAL (backdating downstream queries), while `file_exports` and `file_scope`
     // (including `page.lr`!) MUST NOT EXECUTE!
     // =========================================================================
-    let res_before_reword = body_resolution(&db, fl, todo_id_1);
-    let _ = executed_query_counts(&db);
+    let res_before_reword = body_resolution(&db, todo_id_1);
+    forget_executed_queries(&db);
     let reworded = TODO_ITEM_SRC.replace("Not saved. Try again", "Save failed. Retry");
     db.set_file(comp_path.clone(), reworded);
 
     let todo_id_2 = ItemId::new(&db, todo_key.clone());
-    let _ = file_exports(&db, comp_sf);
-    let _ = file_scope(&db, fl, page_sf);
-    let res_after_reword = body_resolution(&db, fl, todo_id_2);
-    let kinds_after_reword = body_kinds(&db, fl, todo_id_2);
+    let _ = file_exports(&db, comp_sf.laros(&db).expect("a Laros file"));
+    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let res_after_reword = body_resolution(&db, todo_id_2);
+    let kinds_after_reword = body_kinds(&db, todo_id_2);
 
     assert_eq!(
-        executed_query_counts(&db),
-        query_counts(&[
-            ("parse", 1),
-            ("file_items_with_map", 1),
-            ("file_items", 1),
-            ("file_item_source_map", 1),
-            ("lowered_body_pair", 1),
-            ("body", 1),
-            ("body_resolution", 1),
-            ("body_kinds", 1),
+        executed_queries(&db, &keys),
+        queries(&[
+            (COMPONENT, REPARSE),
+            (COMPONENT, &["file_item_source_map"]),
+            (
+                "TodoItem",
+                &["lowered_body_pair", "body", "body_resolution", "body_kinds",],
+            ),
         ])
     );
     assert_eq!(res_before_reword, res_after_reword);
@@ -119,15 +163,10 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     let renamed_param = TODO_ITEM_SRC.replace("retry", "again");
     db.set_file(comp_path.clone(), renamed_param);
 
-    let _ = file_scope(&db, fl, page_sf);
+    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
-        executed_query_counts(&db),
-        query_counts(&[
-            ("parse", 1),
-            ("file_items_with_map", 1),
-            ("file_items", 1),
-            ("file_exports", 1),
-        ])
+        executed_queries(&db, &keys),
+        queries(&[(COMPONENT, REPARSE), (COMPONENT, &["file_exports"])])
     );
 
     // =========================================================================
@@ -139,8 +178,11 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
         fp("lib/unrelated.lr"),
         "function number one() { return 1 }\n",
     );
-    let _ = file_scope(&db, fl, page_sf);
-    assert_eq!(executed_query_counts(&db), query_counts(&[("file_at", 1)]));
+    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[(COMPONENT, &["file_at"])])
+    );
 
     // =========================================================================
     // FIREWALL 5: Rename the exported component (`TodoItem` -> `TodoRow`).
@@ -150,27 +192,40 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     let renamed_export = TODO_ITEM_SRC.replace("component TodoItem", "component TodoRow");
     db.set_file(comp_path, renamed_export);
 
-    let page_scope_after = file_scope(&db, fl, page_sf);
+    let page_scope_after = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
-        executed_query_counts(&db),
-        query_counts(&[
-            ("parse", 1),
-            ("file_items_with_map", 1),
-            ("file_items", 1),
-            ("file_exports", 1),
-            ("file_scope", 1),
+        executed_queries(&db, &keys),
+        queries(&[
+            (COMPONENT, REPARSE),
+            (COMPONENT, &["file_exports"]),
+            (PAGE, &["file_scope"]),
         ])
     );
-    assert_eq!(page_scope_after.diagnostics.len(), 1);
-    assert_eq!(page_scope_after.diagnostics[0].code, Code::F004);
+    // What a module shares: the page's import names what the file no longer declares, at the
+    // name, and what it shares instead. `TodoRow` is too far from `TodoItem` for a "Did you
+    // mean" line.
+    assert_eq!(
+        shown(&db, &page_scope_after.diagnostics),
+        [Shown {
+            code: Code::F028,
+            at: (
+                String::from("routes/todos/page.lr"),
+                Some(nth_range(PAGE_SRC, "TodoItem", 0)),
+            ),
+            text: Some(String::from("TodoItem")),
+            message: String::from("routes/todos/todo-item.component.lr declares no TodoItem"),
+            fix: String::from("It shares TodoRow."),
+            edit: None,
+        }]
+    );
 }
 
 #[test]
-fn firewall_remove_file_backdates_unrelated_and_reports_f002_on_imported() {
+fn firewall_remove_file_backdates_unrelated_and_reports_missing_import_on_imported() {
     let mut db = LarosDb::with_event_logging();
 
-    let comp_path = fp("routes/todos/todo-item.component.lr");
-    let page_path = fp("routes/todos/page.lr");
+    let comp_path = fp(COMPONENT);
+    let page_path = fp(PAGE);
     let unrelated_path = fp("lib/unrelated.lr");
 
     db.set_file(comp_path.clone(), "component TodoItem() { <li /> }\n");
@@ -179,31 +234,171 @@ fn firewall_remove_file_backdates_unrelated_and_reports_f002_on_imported() {
         unrelated_path.clone(),
         "function number helper() { return 1 }\n",
     );
-    let fl = db.file_list();
 
     // Prime `page.lr`'s `file_scope`.
-    assert_eq!(file_scope(&db, fl, page_sf).diagnostics, vec![]);
-    let _ = executed_query_counts(&db);
+    assert_eq!(
+        file_scope(&db, page_sf.laros(&db).expect("a Laros file")).diagnostics,
+        vec![]
+    );
+    let keys = Keys::files(&db, &[COMPONENT, PAGE, "lib/unrelated.lr"]);
+    forget_executed_queries(&db);
 
     // Removing a non-existent file returns `false` and does not disturb `FileList`.
     assert!(!db.remove_file(&fp("lib/never-existed.lr")));
-    let _ = file_scope(&db, fl, page_sf);
-    assert_eq!(executed_query_counts(&db), query_counts(&[]));
+    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    assert_eq!(executed_queries(&db, &keys), queries(&[]));
 
     // Removing an unrelated file updates `FileList`, so `file_at` re-checks and backdates;
     // `page.lr`'s `file_scope` MUST NOT re-execute!
     assert!(db.remove_file(&unrelated_path));
-    assert_eq!(file_scope(&db, fl, page_sf).diagnostics, vec![]);
-    assert_eq!(executed_query_counts(&db), query_counts(&[("file_at", 1)]));
+    assert_eq!(
+        file_scope(&db, page_sf.laros(&db).expect("a Laros file")).diagnostics,
+        vec![]
+    );
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[(COMPONENT, &["file_at"])])
+    );
 
     // Removing the imported component file invalidates `file_at` -> `page.lr`'s `file_scope`
     // MUST re-run and emit exact `F002`!
     assert!(db.remove_file(&comp_path));
-    let scope_after = file_scope(&db, fl, page_sf);
+    let scope_after = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
-        executed_query_counts(&db),
-        query_counts(&[("file_at", 1), ("file_scope", 1)])
+        executed_queries(&db, &keys),
+        queries(&[(COMPONENT, &["file_at"]), (PAGE, &["file_scope"])])
     );
-    assert_eq!(scope_after.diagnostics.len(), 1);
-    assert_eq!(scope_after.diagnostics[0].code, Code::F002);
+    // Imports: "./todo-itme.component names no file: there's no
+    // routes/(app)/todos/todo-itme.component.lr." The folder holds only `page.lr`, nothing
+    // close, so the fix is the check alone.
+    assert_eq!(
+        shown(&db, &scope_after.diagnostics),
+        [Shown {
+            code: Code::F002,
+            at: (
+                String::from("routes/todos/page.lr"),
+                Some(nth_range(PAGE_SRC, "\"./todo-item.component\"", 0)),
+            ),
+            text: Some(String::from("\"./todo-item.component\"")),
+            message: String::from(
+                "./todo-item.component names no file: there's no routes/todos/todo-item.component.lr"
+            ),
+            fix: String::from("Check the path."),
+            edit: None,
+        }]
+    );
+}
+
+#[test]
+fn firewall_signature_body_and_resolution_backdate_on_comment_and_body_edits() {
+    let mut db = LarosDb::with_event_logging();
+
+    let path = fp("lib/range.lr");
+    let src_v1 = concat!(
+        "function number step(number from = 0, number to = from + 1) {\n",
+        "  return to - from\n",
+        "}\n",
+    );
+    let sf = db.set_file(path.clone(), src_v1);
+
+    let fn_key = file_items(&db, sf.laros(&db).expect("a Laros file")).items[0]
+        .key
+        .clone();
+    let fn_id = ItemId::new(&db, fn_key.clone());
+
+    let sig_body_0 = signature_body(&db, fn_id);
+    let sig_res_0 = signature_resolution(&db, fn_id);
+    assert_eq!(sig_res_0.diagnostics, vec![]);
+    let range = "lib/range.lr";
+    let keys = Keys::files(&db, &[range]).item(fn_id, "step");
+    forget_executed_queries(&db);
+
+    // 1. Comment edit above/inside the function: `signature_body` backdates -> `signature_resolution` MUST NOT run!
+    let with_comment = concat!(
+        "<!-- computes step delta -->\n\n",
+        "function number step(number from = 0, number to = from + 1) {\n",
+        "  <!-- body comment -->\n",
+        "  return to - from\n",
+        "}\n",
+    );
+    db.set_file(path.clone(), with_comment);
+    let fn_id_1 = ItemId::new(&db, fn_key.clone());
+    let sig_body_1 = signature_body(&db, fn_id_1);
+    let sig_res_1 = signature_resolution(&db, fn_id_1);
+    assert_eq!(sig_body_0, sig_body_1);
+    assert_eq!(sig_res_0, sig_res_1);
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            (range, REPARSE),
+            (range, &["file_item_source_map"]),
+            ("step", &["lowered_signature_body_pair", "signature_body"]),
+        ])
+    );
+
+    // 2. Body-only edit (leaving signature byte offsets unchanged): even `lowered_signature_body_pair`
+    //    backdates, so NEITHER `signature_body` NOR `signature_resolution` runs!
+    let body_edited = concat!(
+        "<!-- computes step delta -->\n\n",
+        "function number step(number from = 0, number to = from + 1) {\n",
+        "  number diff = to - from\n",
+        "  return diff * 2\n",
+        "}\n",
+    );
+    db.set_file(path.clone(), body_edited);
+    let fn_id_2 = ItemId::new(&db, fn_key.clone());
+    let sig_body_2 = signature_body(&db, fn_id_2);
+    let sig_res_2 = signature_resolution(&db, fn_id_2);
+    assert_eq!(sig_body_0, sig_body_2);
+    assert_eq!(sig_res_0, sig_res_2);
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            (range, REPARSE),
+            (range, &["file_item_source_map"]),
+            ("step", &["lowered_signature_body_pair"]),
+        ])
+    );
+
+    // 3. Editing a default expression in the signature DOES change `signature_body` ->
+    //    `signature_resolution` MUST re-run and report `F009`!
+    let sig_edited = concat!(
+        "function number step(number from = to, number to = 1) {\n",
+        "  number diff = to - from\n",
+        "  return diff * 2\n",
+        "}\n",
+    );
+    db.set_file(path, sig_edited);
+    let fn_id_3 = ItemId::new(&db, fn_key);
+    let sig_res_3 = signature_resolution(&db, fn_id_3);
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            (range, REPARSE),
+            (range, &["file_item_source_map"]),
+            (
+                "step",
+                &[
+                    "lowered_signature_body_pair",
+                    "signature_body",
+                    "signature_resolution",
+                ],
+            ),
+        ])
+    );
+    // Scope: "the default of `first` reads `last`, a parameter written after it."
+    assert_eq!(
+        shown(&db, &sig_res_3.diagnostics),
+        [Shown {
+            code: Code::F009,
+            at: (
+                String::from("lib/range.lr"),
+                Some(nth_range(sig_edited, "to", 0)),
+            ),
+            text: Some(String::from("to")),
+            message: String::from("the default of `from` reads `to`, a parameter written after it"),
+            fix: String::from("Move `to` before `from`, or work the value out in the body."),
+            edit: None,
+        }]
+    );
 }

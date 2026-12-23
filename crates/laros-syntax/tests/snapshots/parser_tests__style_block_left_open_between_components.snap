@@ -1,0 +1,140 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (147 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  style {
+    p { color: red }
+  }
+}
+component D() {
+  <p>x</p>
+  style { p { color: red }
+}
+component E() { <b>1</b> }
+=== OUTPUT ===
+SOURCE_FILE@0..147
+  COMPONENT_DECL@0..63
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..63
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      STYLE_BLOCK@29..61
+        NAME@29..34 "style"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        NEWLINE@36..37 "\n"
+        WHITESPACE@37..41 "    "
+        CSS_TEXT@41..42 "p"
+        WHITESPACE@42..43 " "
+        CSS_L_BRACE@43..44 "{"
+        WHITESPACE@44..45 " "
+        CSS_TEXT@45..51 "color:"
+        WHITESPACE@51..52 " "
+        CSS_TEXT@52..55 "red"
+        WHITESPACE@55..56 " "
+        CSS_R_BRACE@56..57 "}"
+        NEWLINE@57..58 "\n"
+        WHITESPACE@58..60 "  "
+        R_BRACE@60..61 "}"
+      NEWLINE@61..62 "\n"
+      R_BRACE@62..63 "}"
+  NEWLINE@63..64 "\n"
+  COMPONENT_DECL@64..119
+    NAME@64..73 "component"
+    WHITESPACE@73..74 " "
+    NAME_DEF@74..75
+      NAME@74..75 "D"
+    PARAM_LIST@75..77
+      L_PAREN@75..76 "("
+      R_PAREN@76..77 ")"
+    WHITESPACE@77..78 " "
+    BLOCK@78..119
+      L_BRACE@78..79 "{"
+      NEWLINE@79..80 "\n"
+      WHITESPACE@80..82 "  "
+      EXPR_STMT@82..90
+        ELEMENT@82..90
+          START_TAG@82..85
+            LT@82..83 "<"
+            TAG_NAME@83..84 "p"
+            GT@84..85 ">"
+          CONTENT@85..86
+            MARKUP_TEXT@85..86 "x"
+          END_TAG@86..90
+            LT_SLASH@86..88 "</"
+            TAG_NAME@88..89 "p"
+            GT@89..90 ">"
+      NEWLINE@90..91 "\n"
+      WHITESPACE@91..93 "  "
+      STYLE_BLOCK@93..117
+        NAME@93..98 "style"
+        WHITESPACE@98..99 " "
+        L_BRACE@99..100 "{"
+        WHITESPACE@100..101 " "
+        CSS_TEXT@101..102 "p"
+        WHITESPACE@102..103 " "
+        CSS_L_BRACE@103..104 "{"
+        WHITESPACE@104..105 " "
+        CSS_TEXT@105..111 "color:"
+        WHITESPACE@111..112 " "
+        CSS_TEXT@112..115 "red"
+        WHITESPACE@115..116 " "
+        CSS_R_BRACE@116..117 "}"
+      NEWLINE@117..118 "\n"
+      R_BRACE@118..119 "}"
+  NEWLINE@119..120 "\n"
+  COMPONENT_DECL@120..146
+    NAME@120..129 "component"
+    WHITESPACE@129..130 " "
+    NAME_DEF@130..131
+      NAME@130..131 "E"
+    PARAM_LIST@131..133
+      L_PAREN@131..132 "("
+      R_PAREN@132..133 ")"
+    WHITESPACE@133..134 " "
+    BLOCK@134..146
+      L_BRACE@134..135 "{"
+      WHITESPACE@135..136 " "
+      EXPR_STMT@136..144
+        ELEMENT@136..144
+          START_TAG@136..139
+            LT@136..137 "<"
+            TAG_NAME@137..138 "b"
+            GT@138..139 ">"
+          CONTENT@139..140
+            MARKUP_TEXT@139..140 "1"
+          END_TAG@140..144
+            LT_SLASH@140..142 "</"
+            TAG_NAME@142..143 "b"
+            GT@143..144 ">"
+      WHITESPACE@144..145 " "
+      R_BRACE@145..146 "}"
+  NEWLINE@146..147 "\n"
+=== DIAGNOSTICS ===
+S021@99..100 "{": this `{` is never closed
+    fix: Close it with `}` where its CSS ends.

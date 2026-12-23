@@ -1,0 +1,17 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (5 bytes, no-trailing-lf) ===
+a <p 
+=== OUTPUT ===
+SOURCE_FILE@0..5
+  MARKUP_TEXT@0..2 "a "
+  ELEMENT@2..4
+    START_TAG@2..4
+      LT@2..3 "<"
+      TAG_NAME@3..4 "p"
+  MARKUP_TEXT@4..5 " "
+=== DIAGNOSTICS ===
+S021@2..3 "<": this `<p` is never closed
+    fix: Close it with `>` or `/>`.

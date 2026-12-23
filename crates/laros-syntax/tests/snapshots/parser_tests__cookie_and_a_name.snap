@@ -1,0 +1,26 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, trailing-lf) ===
+cookie currency
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  VALUE_DECL@0..15
+    ERROR@0..15
+      NAME@0..6 "cookie"
+      WHITESPACE@6..7 " "
+      NAME@7..15 "currency"
+  NEWLINE@15..16 "\n"
+  EXPR_STMT@16..19
+    CALL_EXPR@16..19
+      PATH_EXPR@16..17
+        NAME@16..17 "b"
+      ARG_LIST@17..19
+        L_PAREN@17..18 "("
+        R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+=== DIAGNOSTICS ===
+S085@7..15 "currency": `currency` has no starting value
+    fix: Give it one: write `= value` after `currency`.

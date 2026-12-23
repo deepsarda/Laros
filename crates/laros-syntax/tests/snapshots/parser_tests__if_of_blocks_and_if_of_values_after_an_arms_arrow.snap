@@ -1,0 +1,93 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (82 bytes, trailing-lf) ===
+Done(p) => if (p.ok) { "yes" } else { "no" }
+Done(p) => if (p.ok) "yes" else "no"
+=== OUTPUT ===
+SOURCE_FILE@0..82
+  MATCH_ARM@0..44
+    CASE_PAT@0..7
+      NAME@0..4 "Done"
+      L_PAREN@4..5 "("
+      BIND_PAT@5..6
+        NAME@5..6 "p"
+      R_PAREN@6..7 ")"
+    WHITESPACE@7..8 " "
+    FAT_ARROW@8..10 "=>"
+    WHITESPACE@10..11 " "
+    IF_STMT@11..44
+      KW_IF@11..13 "if"
+      WHITESPACE@13..14 " "
+      CONDITION@14..20
+        L_PAREN@14..15 "("
+        FIELD_EXPR@15..19
+          PATH_EXPR@15..16
+            NAME@15..16 "p"
+          DOT@16..17 "."
+          NAME@17..19 "ok"
+        R_PAREN@19..20 ")"
+      WHITESPACE@20..21 " "
+      BLOCK@21..30
+        L_BRACE@21..22 "{"
+        WHITESPACE@22..23 " "
+        EXPR_STMT@23..28
+          STRING_EXPR@23..28
+            STRING_OPEN@23..24 "\""
+            STRING_TEXT@24..27 "yes"
+            STRING_CLOSE@27..28 "\""
+        WHITESPACE@28..29 " "
+        R_BRACE@29..30 "}"
+      WHITESPACE@30..31 " "
+      ELSE_BRANCH@31..44
+        KW_ELSE@31..35 "else"
+        WHITESPACE@35..36 " "
+        BLOCK@36..44
+          L_BRACE@36..37 "{"
+          WHITESPACE@37..38 " "
+          EXPR_STMT@38..42
+            STRING_EXPR@38..42
+              STRING_OPEN@38..39 "\""
+              STRING_TEXT@39..41 "no"
+              STRING_CLOSE@41..42 "\""
+          WHITESPACE@42..43 " "
+          R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+  MATCH_ARM@45..81
+    CASE_PAT@45..52
+      NAME@45..49 "Done"
+      L_PAREN@49..50 "("
+      BIND_PAT@50..51
+        NAME@50..51 "p"
+      R_PAREN@51..52 ")"
+    WHITESPACE@52..53 " "
+    FAT_ARROW@53..55 "=>"
+    WHITESPACE@55..56 " "
+    IF_EXPR@56..81
+      KW_IF@56..58 "if"
+      WHITESPACE@58..59 " "
+      CONDITION@59..65
+        L_PAREN@59..60 "("
+        FIELD_EXPR@60..64
+          PATH_EXPR@60..61
+            NAME@60..61 "p"
+          DOT@61..62 "."
+          NAME@62..64 "ok"
+        R_PAREN@64..65 ")"
+      WHITESPACE@65..66 " "
+      STRING_EXPR@66..71
+        STRING_OPEN@66..67 "\""
+        STRING_TEXT@67..70 "yes"
+        STRING_CLOSE@70..71 "\""
+      WHITESPACE@71..72 " "
+      ELSE_BRANCH@72..81
+        KW_ELSE@72..76 "else"
+        WHITESPACE@76..77 " "
+        STRING_EXPR@77..81
+          STRING_OPEN@77..78 "\""
+          STRING_TEXT@78..80 "no"
+          STRING_CLOSE@80..81 "\""
+  NEWLINE@81..82 "\n"
+=== DIAGNOSTICS ===
+(none)

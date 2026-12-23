@@ -1,0 +1,86 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (72 bytes, trailing-lf) ===
+component C(number a) {
+  boolean b = a < 3
+  if (a < 4) { <p>x</p> }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..72
+  COMPONENT_DECL@0..71
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..21
+      L_PAREN@11..12 "("
+      PARAM@12..20
+        NAME_TYPE@12..18
+          KW_NUMBER@12..18 "number"
+        WHITESPACE@18..19 " "
+        NAME_DEF@19..20
+          NAME@19..20 "a"
+      R_PAREN@20..21 ")"
+    WHITESPACE@21..22 " "
+    BLOCK@22..71
+      L_BRACE@22..23 "{"
+      NEWLINE@23..24 "\n"
+      WHITESPACE@24..26 "  "
+      VALUE_DECL@26..43
+        NAME_TYPE@26..33
+          KW_BOOLEAN@26..33 "boolean"
+        WHITESPACE@33..34 " "
+        NAME_DEF@34..35
+          NAME@34..35 "b"
+        WHITESPACE@35..36 " "
+        EQ@36..37 "="
+        WHITESPACE@37..38 " "
+        BIN_EXPR@38..43
+          PATH_EXPR@38..39
+            NAME@38..39 "a"
+          WHITESPACE@39..40 " "
+          LT@40..41 "<"
+          WHITESPACE@41..42 " "
+          LITERAL_EXPR@42..43
+            NUMBER@42..43 "3"
+      NEWLINE@43..44 "\n"
+      WHITESPACE@44..46 "  "
+      IF_STMT@46..69
+        KW_IF@46..48 "if"
+        WHITESPACE@48..49 " "
+        CONDITION@49..56
+          L_PAREN@49..50 "("
+          BIN_EXPR@50..55
+            PATH_EXPR@50..51
+              NAME@50..51 "a"
+            WHITESPACE@51..52 " "
+            LT@52..53 "<"
+            WHITESPACE@53..54 " "
+            LITERAL_EXPR@54..55
+              NUMBER@54..55 "4"
+          R_PAREN@55..56 ")"
+        WHITESPACE@56..57 " "
+        BLOCK@57..69
+          L_BRACE@57..58 "{"
+          WHITESPACE@58..59 " "
+          EXPR_STMT@59..67
+            ELEMENT@59..67
+              START_TAG@59..62
+                LT@59..60 "<"
+                TAG_NAME@60..61 "p"
+                GT@61..62 ">"
+              CONTENT@62..63
+                MARKUP_TEXT@62..63 "x"
+              END_TAG@63..67
+                LT_SLASH@63..65 "</"
+                TAG_NAME@65..66 "p"
+                GT@66..67 ">"
+          WHITESPACE@67..68 " "
+          R_BRACE@68..69 "}"
+      NEWLINE@69..70 "\n"
+      R_BRACE@70..71 "}"
+  NEWLINE@71..72 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,251 @@
+//! Reads a declaration's [`Signature`] from its typed node.
+
+use laros_base::Name;
+use laros_syntax::ast::{self, AstNode};
+use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
+
+use super::{
+    CallableSig, Clause, ClauseKeyword, CollectionSig, ConfigItem, EnvEntry, Field, FunctionSig,
+    Member, Param, RecordSig, Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
+    WrittenType,
+};
+use crate::item_tree::decl::{attr_names, spelled};
+use crate::item_tree::{canonical_tokens, extract_plain_string_text};
+
+/// The signature of `item`, of its own kind.
+pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
+    match item {
+        ast::Item::FunctionDecl(decl) => Signature::Function(FunctionSig {
+            returns: decl.return_type().map(|ty| written(&ty)),
+            type_params: type_params(decl.type_param_list()),
+            params: params(decl.param_list()),
+            clauses: clauses(decl.clauses()),
+        }),
+        ast::Item::ComponentDecl(decl) => Signature::Component(CallableSig {
+            type_params: type_params(decl.type_param_list()),
+            params: params(decl.param_list()),
+            clauses: clauses(decl.clauses()),
+        }),
+        ast::Item::PageDecl(decl) => Signature::Page(CallableSig {
+            type_params: Vec::new(),
+            params: params(decl.param_list()),
+            clauses: clauses(decl.clauses()),
+        }),
+        ast::Item::LayoutDecl(decl) => Signature::Layout(CallableSig {
+            type_params: Vec::new(),
+            params: params(decl.param_list()),
+            clauses: clauses(decl.clauses()),
+        }),
+        ast::Item::StoreDecl(_) => Signature::Store,
+        ast::Item::RecordDecl(decl) => Signature::Record(RecordSig {
+            type_params: type_params(decl.type_param_list()),
+            fields: decl
+                .field_decls()
+                .map(|field| lower_field(&field))
+                .collect(),
+        }),
+        ast::Item::UnionDecl(decl) => Signature::Union(UnionSig {
+            type_params: type_params(decl.type_param_list()),
+            members: decl
+                .union_members()
+                .map(|member| Member {
+                    attrs: attr_names(member.attributes()),
+                    ty: member.ty().map(|ty| written(&ty)),
+                    name: name_of(member.name_def()),
+                    params: member.param_list().map(|list| params(Some(list))),
+                })
+                .collect(),
+        }),
+        ast::Item::NewtypeDecl(decl) => Signature::Newtype {
+            base: decl.ty().map(|ty| written(&ty)),
+        },
+        ast::Item::InterfaceDecl(_) => Signature::Interface,
+        ast::Item::ImplDecl(_) => Signature::Impl,
+        ast::Item::CollectionDecl(decl) => Signature::Collection(CollectionSig {
+            folder: decl
+                .string_expr()
+                .map(|folder| extract_plain_string_text(folder.syntax()).into()),
+            fields: decl
+                .field_decls()
+                .map(|field| lower_field(&field))
+                .collect(),
+        }),
+        ast::Item::TagDecl(decl) => Signature::Tag {
+            params: params(decl.param_list()),
+        },
+        ast::Item::SessionDecl(_) => Signature::Session,
+        ast::Item::CookieDecl(decl) => Signature::Cookie {
+            ty: decl.ty().map(|ty| written(&ty)),
+        },
+        ast::Item::MetricDecl(decl) => Signature::Metric {
+            ty: decl.ty().map(|ty| written(&ty)),
+        },
+        ast::Item::ConfigDecl(decl) => Signature::Config {
+            items: config_items(decl.syntax()),
+        },
+        ast::Item::TokensDecl(decl) => Signature::Tokens {
+            groups: decl
+                .token_groups()
+                .map(|group| lower_group(&group))
+                .collect(),
+        },
+        ast::Item::ThemeDecl(decl) => Signature::Theme {
+            groups: decl
+                .token_groups()
+                .map(|group| lower_group(&group))
+                .collect(),
+        },
+        ast::Item::TestDecl(_) => Signature::Test,
+        ast::Item::ValueDecl(decl) => Signature::Constant {
+            ty: decl.ty().map(|ty| written(&ty)),
+        },
+        ast::Item::SetupStmt(_) => Signature::Setup,
+    }
+}
+
+fn written(ty: &ast::Type) -> WrittenType {
+    WrittenType::new(canonical_tokens(ty.syntax()))
+}
+
+/// The name a name definition spells; [`Name::missing`] when there's none.
+fn name_of(name: Option<ast::NameDef>) -> Name {
+    name.and_then(|name| spelled(name.syntax()))
+        .unwrap_or_else(Name::missing)
+}
+
+fn type_params(list: Option<ast::TypeParamList>) -> Vec<Name> {
+    list.into_iter()
+        .flat_map(|list| list.type_params())
+        .map(|param| name_of(param.name_def()))
+        .collect()
+}
+
+/// A parameter list's parameters. A parameter written as a function nests a list of its own,
+/// as deep as the parser lets brackets nest.
+fn params(list: Option<ast::ParamList>) -> Vec<Param> {
+    laros_base::maybe_grow(|| {
+        list.into_iter()
+            .flat_map(|list| list.params())
+            .map(|param| Param {
+                attrs: attr_names(param.attributes()),
+                ty: param.ty().map(|ty| written(&ty)),
+                name: name_of(param.name_def()),
+                params: param.param_list().map(|list| params(Some(list))),
+                has_default: has_token(param.syntax(), SyntaxKind::EQ),
+            })
+            .collect()
+    })
+}
+
+fn lower_field(field: &ast::FieldDecl) -> Field {
+    Field {
+        attrs: attr_names(field.attributes()),
+        ty: field.ty().map(|ty| written(&ty)),
+        name: name_of(field.name_def()),
+        has_default: has_token(field.syntax(), SyntaxKind::EQ),
+    }
+}
+
+impl ClauseKeyword {
+    /// The word `clause` starts with, as the syntax tree decodes it. `None` only for a clause
+    /// node the parser didn't make, which isn't a clause anyone wrote.
+    pub(crate) fn of(clause: &ast::Clause) -> Option<Self> {
+        Some(match clause.keyword()? {
+            ast::ClauseKeyword::Requires => Self::Requires,
+            ast::ClauseKeyword::Uses => Self::Uses,
+            ast::ClauseKeyword::Reports => Self::Reports,
+            ast::ClauseKeyword::Where => Self::Where,
+        })
+    }
+}
+
+/// The clauses of a signature, in written order.
+fn clauses(clauses: ast::AstChildren<ast::Clause>) -> Vec<Clause> {
+    clauses.filter_map(|clause| lower_clause(&clause)).collect()
+}
+
+fn lower_clause(clause: &ast::Clause) -> Option<Clause> {
+    Some(Clause {
+        keyword: ClauseKeyword::of(clause)?,
+        names: clause
+            .name_refs()
+            .map(|name| spelled(name.syntax()).unwrap_or_else(Name::missing))
+            .collect(),
+        types: clause.types().map(|ty| written(&ty)).collect(),
+    })
+}
+
+/// The settings and `env` entries directly under `node` (the config, or a setting), in
+/// written order.
+fn config_items(node: &SyntaxNode) -> Vec<ConfigItem> {
+    laros_base::maybe_grow(|| {
+        let mut out = Vec::new();
+        for child in node.children() {
+            if let Some(entry) = ast::ConfigEntry::cast(child.clone()) {
+                out.push(ConfigItem::Setting(Setting {
+                    key: setting_key(entry.config_key()),
+                    items: config_items(&child),
+                }));
+            } else if let Some(block) = ast::EnvBlock::cast(child) {
+                out.extend(block.env_decls().map(|decl| {
+                    ConfigItem::Env(EnvEntry {
+                        attrs: attr_names(decl.attributes()),
+                        is_public: has_token(decl.syntax(), SyntaxKind::PUBLIC_KW),
+                        ty: decl.ty().map(|ty| written(&ty)),
+                        name: name_of(decl.name_def()),
+                        has_default: has_token(decl.syntax(), SyntaxKind::EQ),
+                    })
+                }));
+            }
+        }
+        out
+    })
+}
+
+fn setting_key(key: Option<ast::ConfigKey>) -> SettingKey {
+    let Some(key) = key else {
+        return SettingKey::Missing;
+    };
+    if let Some(name) = key.name_ref().and_then(|name| spelled(name.syntax())) {
+        return SettingKey::Name(name);
+    }
+    match key.string_expr() {
+        Some(text) => SettingKey::Text(extract_plain_string_text(text.syntax()).into()),
+        None => SettingKey::Missing,
+    }
+}
+
+fn lower_group(group: &ast::TokenGroup) -> TokenGroup {
+    TokenGroup {
+        name: name_of(group.name_def()),
+        entries: group
+            .token_entries()
+            .map(|entry| TokenEntry {
+                name: name_of(entry.name_def()),
+                value: token_value(&entry).into(),
+            })
+            .collect(),
+    }
+}
+
+/// A design token's value as written: its string, or its CSS value.
+fn token_value(entry: &ast::TokenEntry) -> String {
+    if let Some(string) = entry.string_expr() {
+        return canonical_tokens(string.syntax());
+    }
+    entry
+        .syntax()
+        .children_with_tokens()
+        .filter_map(SyntaxElement::into_token)
+        .find(|token| token.kind() == SyntaxKind::DESIGN_TOKEN_VALUE)
+        .map(|token| token.text().to_owned())
+        .unwrap_or_default()
+}
+
+/// Whether `node` has a `kind` token as a direct child: an `=` that starts a default, which
+/// counts even when error recovery lost the value after it.
+fn has_token(node: &SyntaxNode, kind: SyntaxKind) -> bool {
+    node.children_with_tokens()
+        .filter_map(SyntaxElement::into_token)
+        .any(|token| token.kind() == kind)
+}

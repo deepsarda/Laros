@@ -1,0 +1,127 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (115 bytes, trailing-lf) ===
+after(5s)
+every(x, y).z
+number n = every(n: 3)
+number k = everyFrame(3) + 1
+after()
+after<number>(3)
+after = every
+=== OUTPUT ===
+SOURCE_FILE@0..115
+  EXPR_STMT@0..9
+    CALL_EXPR@0..9
+      PATH_EXPR@0..5
+        NAME@0..5 "after"
+      ARG_LIST@5..9
+        L_PAREN@5..6 "("
+        ARG@6..8
+          LITERAL_EXPR@6..8
+            DURATION_LIT@6..8 "5s"
+        R_PAREN@8..9 ")"
+  NEWLINE@9..10 "\n"
+  EXPR_STMT@10..23
+    FIELD_EXPR@10..23
+      CALL_EXPR@10..21
+        PATH_EXPR@10..15
+          NAME@10..15 "every"
+        ARG_LIST@15..21
+          L_PAREN@15..16 "("
+          ARG@16..17
+            PATH_EXPR@16..17
+              NAME@16..17 "x"
+          COMMA@17..18 ","
+          WHITESPACE@18..19 " "
+          ARG@19..20
+            PATH_EXPR@19..20
+              NAME@19..20 "y"
+          R_PAREN@20..21 ")"
+      DOT@21..22 "."
+      NAME@22..23 "z"
+  NEWLINE@23..24 "\n"
+  VALUE_DECL@24..46
+    NAME_TYPE@24..30
+      KW_NUMBER@24..30 "number"
+    WHITESPACE@30..31 " "
+    NAME_DEF@31..32
+      NAME@31..32 "n"
+    WHITESPACE@32..33 " "
+    EQ@33..34 "="
+    WHITESPACE@34..35 " "
+    CALL_EXPR@35..46
+      PATH_EXPR@35..40
+        NAME@35..40 "every"
+      ARG_LIST@40..46
+        L_PAREN@40..41 "("
+        ARG@41..45
+          NAME_REF@41..42
+            NAME@41..42 "n"
+          COLON@42..43 ":"
+          WHITESPACE@43..44 " "
+          LITERAL_EXPR@44..45
+            NUMBER@44..45 "3"
+        R_PAREN@45..46 ")"
+  NEWLINE@46..47 "\n"
+  VALUE_DECL@47..75
+    NAME_TYPE@47..53
+      KW_NUMBER@47..53 "number"
+    WHITESPACE@53..54 " "
+    NAME_DEF@54..55
+      NAME@54..55 "k"
+    WHITESPACE@55..56 " "
+    EQ@56..57 "="
+    WHITESPACE@57..58 " "
+    BIN_EXPR@58..75
+      CALL_EXPR@58..71
+        PATH_EXPR@58..68
+          NAME@58..68 "everyFrame"
+        ARG_LIST@68..71
+          L_PAREN@68..69 "("
+          ARG@69..70
+            LITERAL_EXPR@69..70
+              NUMBER@69..70 "3"
+          R_PAREN@70..71 ")"
+      WHITESPACE@71..72 " "
+      PLUS@72..73 "+"
+      WHITESPACE@73..74 " "
+      LITERAL_EXPR@74..75
+        NUMBER@74..75 "1"
+  NEWLINE@75..76 "\n"
+  EXPR_STMT@76..83
+    CALL_EXPR@76..83
+      PATH_EXPR@76..81
+        NAME@76..81 "after"
+      ARG_LIST@81..83
+        L_PAREN@81..82 "("
+        R_PAREN@82..83 ")"
+  NEWLINE@83..84 "\n"
+  EXPR_STMT@84..100
+    CALL_EXPR@84..100
+      PATH_EXPR@84..89
+        NAME@84..89 "after"
+      TYPE_ARG_LIST@89..97
+        LT@89..90 "<"
+        NAME_TYPE@90..96
+          KW_NUMBER@90..96 "number"
+        GT@96..97 ">"
+      ARG_LIST@97..100
+        L_PAREN@97..98 "("
+        ARG@98..99
+          LITERAL_EXPR@98..99
+            NUMBER@98..99 "3"
+        R_PAREN@99..100 ")"
+  NEWLINE@100..101 "\n"
+  ASSIGN_STMT@101..114
+    PATH_EXPR@101..106
+      NAME@101..106 "after"
+    WHITESPACE@106..107 " "
+    EQ@107..108 "="
+    WHITESPACE@108..109 " "
+    PATH_EXPR@109..114
+      NAME@109..114 "every"
+  NEWLINE@114..115 "\n"
+=== DIAGNOSTICS ===
+(none)

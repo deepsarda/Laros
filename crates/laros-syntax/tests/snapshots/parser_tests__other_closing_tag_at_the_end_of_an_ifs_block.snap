@@ -1,0 +1,61 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, trailing-lf) ===
+<p>@if (a) { <b>3</i> }</p>
+<p>c</p>
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  ELEMENT@0..27
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..23
+      MARKUP_IF@3..23
+        AT_IF@3..6 "@if"
+        WHITESPACE@6..7 " "
+        CONDITION@7..10
+          L_PAREN@7..8 "("
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          R_PAREN@9..10 ")"
+        WHITESPACE@10..11 " "
+        BLOCK@11..23
+          L_BRACE@11..12 "{"
+          WHITESPACE@12..13 " "
+          EXPR_STMT@13..21
+            ELEMENT@13..21
+              START_TAG@13..16
+                LT@13..14 "<"
+                TAG_NAME@14..15 "b"
+                GT@15..16 ">"
+              CONTENT@16..21
+                MARKUP_TEXT@16..17 "3"
+                ERROR@17..21
+                  LT_SLASH@17..19 "</"
+                  TAG_NAME@19..20 "i"
+                  GT@20..21 ">"
+          WHITESPACE@21..22 " "
+          R_BRACE@22..23 "}"
+    END_TAG@23..27
+      LT_SLASH@23..25 "</"
+      TAG_NAME@25..26 "p"
+      GT@26..27 ">"
+  MARKUP_TEXT@27..28 "\n"
+  ELEMENT@28..36
+    START_TAG@28..31
+      LT@28..29 "<"
+      TAG_NAME@29..30 "p"
+      GT@30..31 ">"
+    CONTENT@31..32
+      MARKUP_TEXT@31..32 "c"
+    END_TAG@32..36
+      LT_SLASH@32..34 "</"
+      TAG_NAME@34..35 "p"
+      GT@35..36 ">"
+  MARKUP_TEXT@36..37 "\n"
+=== DIAGNOSTICS ===
+S061@17..21 "</i>": </i> closes nothing: no <i> is open here
+    fix: Remove it, or add the <i> it was meant to close.

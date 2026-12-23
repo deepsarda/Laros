@@ -1,14 +1,10 @@
-//! Sorting, merging, template formatting, `miette` terminal rendering, and
-//! `--json` serialization for Laros diagnostics.
-
-use std::collections::BTreeMap;
-use std::fmt;
+//! Sorting, template formatting, terminal rendering, and `--json` serialization for placed
+//! Laros diagnostics.
 
 use laros_base::FilePath;
-use miette::{Diagnostic as MietteDiagnostic, ReportHandler};
 use serde::Serialize;
 
-use crate::{Arg, Code, CommandKind, JsonRange, SettledSeverity};
+use crate::{Code, JsonRange, SettledSeverity};
 
 /// One resolved chain link ready for terminal, JSON, or LSP output.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,12 +33,14 @@ pub struct PlacedDiagnostic {
 
 impl PlacedDiagnostic {
     /// Builds a [`PlacedDiagnostic`] by formatting the code row's `text` and `fix`
-    /// templates against `args` and settling severity for `command`.
+    /// templates against `args` and settling severity for `command`: a printer's test input.
+    /// A real list is placed from its diagnostics by [`crate::place_all`].
+    #[cfg(test)]
     #[must_use]
-    pub fn from_code(
+    pub(crate) fn from_code(
         code: Code,
-        command: CommandKind,
-        args: &[Arg],
+        command: crate::CommandKind,
+        args: &[crate::Arg],
         file: Option<FilePath>,
         range: Option<JsonRange>,
         chain: Vec<PlacedLink>,
@@ -53,8 +51,8 @@ impl PlacedDiagnostic {
             code,
             severity: row.severity.settle(command),
             lint: row.lint,
-            message: render_text(row.text, args),
-            fix: render_text(row.fix, args),
+            message: code.message(args),
+            fix: code.fix(args),
             file,
             range,
             chain,
@@ -74,153 +72,17 @@ impl PlacedDiagnostic {
     }
 }
 
-/// Substitutes `{0}`, `{1}`, ... placeholders in a code row template with `args`.
-///
-/// Escaped braces `{{` and `}}` render as literal `{` and `}`.
+/// Sorts a placed list into the order it's printed, by `(file, line, column)`: the project's
+/// first, then each file's by path, its whole-file ones first (What stops a flood of
+/// follow-on errors, "Every diagnostic is printed"). Code and message break a tie, so the
+/// order never depends on the order the list was collected in.
 #[must_use]
-pub fn render_text(template: &str, args: &[Arg]) -> String {
-    let mut out = String::with_capacity(template.len());
-    let bytes = template.as_bytes();
-    let mut i = 0usize;
-
-    while i < bytes.len() {
-        if bytes[i] == b'{' {
-            if i + 1 < bytes.len() && bytes[i + 1] == b'{' {
-                out.push('{');
-                i += 2;
-                continue;
-            }
-            if let Some(close_rel) = template[i + 1..].find('}') {
-                let inner = &template[i + 1..i + 1 + close_rel];
-                if !inner.is_empty()
-                    && inner.bytes().all(|b| b.is_ascii_digit())
-                    && let Ok(idx) = inner.parse::<usize>()
-                    && let Some(arg) = args.get(idx)
-                {
-                    out.push_str(&arg.format_value());
-                    i += close_rel + 2;
-                    continue;
-                }
-            }
-        } else if bytes[i] == b'}' && i + 1 < bytes.len() && bytes[i + 1] == b'}' {
-            out.push('}');
-            i += 2;
-            continue;
-        }
-
-        let ch = template[i..].chars().next().expect("valid UTF-8");
-        out.push(ch);
-        i += ch.len_utf8();
-    }
-
-    out
-}
-
-/// Deterministically merges duplicate diagnostics and sorts them in Laros's
-/// canonical order:
-/// 1. Project diagnostics first (`file == None`)
-/// 2. Per file, ordered lexicographically by `FilePath`
-/// 3. Whole-file diagnostics (`range == None`) before line-anchored diagnostics
-/// 4. By 1-based `(line, column)`, then `code`, then `message`
-#[must_use]
-pub fn merge_and_sort(mut diagnostics: Vec<PlacedDiagnostic>) -> Vec<PlacedDiagnostic> {
+pub fn sort_placed(mut diagnostics: Vec<PlacedDiagnostic>) -> Vec<PlacedDiagnostic> {
     diagnostics.sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
-
-    let mut deduped: BTreeMap<
-        (Option<FilePath>, Option<JsonRange>, Code, String),
-        PlacedDiagnostic,
-    > = BTreeMap::new();
-
-    for diag in diagnostics {
-        let key = (
-            diag.file.clone(),
-            diag.range,
-            diag.code,
-            diag.message.clone(),
-        );
-        match deduped.get_mut(&key) {
-            Some(existing) => {
-                existing.more = existing.more.saturating_add(1).saturating_add(diag.more);
-            }
-            None => {
-                deduped.insert(key, diag);
-            }
-        }
-    }
-
-    let mut out: Vec<PlacedDiagnostic> = deduped.into_values().collect();
-    out.sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
-    out
-}
-
-/// Internal `miette::Diagnostic` adapter rendered by [`LarosReportHandler`].
-#[derive(Debug)]
-struct LarosMietteReport<'a> {
-    diag: &'a PlacedDiagnostic,
-}
-
-impl fmt::Display for LarosMietteReport<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.diag.message)
-    }
-}
-
-impl std::error::Error for LarosMietteReport<'_> {}
-
-impl MietteDiagnostic for LarosMietteReport<'_> {
-    fn code<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
-        Some(Box::new(self.diag.code.as_str()))
-    }
-
-    fn severity(&self) -> Option<miette::Severity> {
-        Some(match self.diag.severity {
-            SettledSeverity::Error => miette::Severity::Error,
-            SettledSeverity::Warning => miette::Severity::Warning,
-        })
-    }
-
-    fn help<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
-        Some(Box::new(self.diag.fix.as_str()))
-    }
-}
-
-/// Laros's own `miette::ReportHandler` implementing the single-shape terminal
-/// format from `docs/design.md` (no source snippets, aligned fix & chain lines).
-#[derive(Debug, Default)]
-struct LarosReportHandler;
-
-impl ReportHandler for LarosReportHandler {
-    fn debug(&self, diagnostic: &dyn MietteDiagnostic, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let sev = match diagnostic.severity() {
-            Some(miette::Severity::Warning) => "warning",
-            Some(miette::Severity::Advice) => "advice",
-            Some(miette::Severity::Error) | None => "error",
-        };
-        let code = diagnostic
-            .code()
-            .map(|c| format!("[{c}]"))
-            .unwrap_or_default();
-        let prefix = format!("{sev}{code}: ");
-        writeln!(f, "{prefix}{diagnostic}.")?;
-        if let Some(help) = diagnostic.help() {
-            let indent = " ".repeat(prefix.len());
-            writeln!(f, "{indent}{help}")?;
-        }
-        Ok(())
-    }
+    diagnostics
 }
 
 fn format_one_terminal(diag: &PlacedDiagnostic) -> String {
-    let report = LarosMietteReport { diag };
-    let handler = LarosReportHandler;
-    struct Adapter<'a>(&'a LarosReportHandler, &'a LarosMietteReport<'a>);
-    impl fmt::Display for Adapter<'_> {
-        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            self.0.debug(self.1, f)
-        }
-    }
-    let _ = &Adapter(&handler, &report);
-
     let prefix = format!("{}[{}]: ", diag.severity.as_str(), diag.code.as_str());
     let indent = " ".repeat(prefix.len());
     let place = match (&diag.file, diag.range) {
@@ -231,12 +93,7 @@ fn format_one_terminal(diag: &PlacedDiagnostic) -> String {
 
     let mut out = String::new();
     out.push_str(&format!("{prefix}{}{place}.\n", diag.message));
-    for link in &diag.chain {
-        out.push_str(&format!(
-            "{indent}  → {}  {} ({}:{})\n",
-            link.text, link.note, link.file, link.line
-        ));
-    }
+    push_chain(&mut out, &indent, &diag.chain);
     if diag.more > 0 && !diag.count_in_text {
         out.push_str(&format!("{indent}  and {} more\n", diag.more));
     }
@@ -244,9 +101,37 @@ fn format_one_terminal(diag: &PlacedDiagnostic) -> String {
     out
 }
 
+/// A chain's lines, as Compiler → 12. Diagnostics prints its example: two spaces further in
+/// than the fix, the first link (where the chain starts) bare and each after it behind `→ `,
+/// two spaces further in again; every note in one column, three spaces past the longest link;
+/// each line ending with its own `(path:line)`.
+fn push_chain(out: &mut String, indent: &str, chain: &[PlacedLink]) {
+    let starts: Vec<String> = chain
+        .iter()
+        .enumerate()
+        .map(|(index, link)| match index {
+            0 => format!("  {}", link.text),
+            _ => format!("    → {}", link.text),
+        })
+        .collect();
+    let notes_at = starts
+        .iter()
+        .map(|start| start.chars().count())
+        .max()
+        .unwrap_or(0)
+        + 3;
+    for (start, link) in starts.iter().zip(chain) {
+        let gap = " ".repeat(notes_at - start.chars().count());
+        out.push_str(&format!(
+            "{indent}{start}{gap}{} ({}:{})\n",
+            link.note, link.file, link.line
+        ));
+    }
+}
+
 /// Renders a list of placed diagnostics to Laros's canonical terminal format.
 ///
-/// Returns an empty string when `diagnostics` is empty (`docs/design.md:20269`).
+/// Returns an empty string when `diagnostics` is empty (API reference → 20.3 Diagnostics, **What's printed**: a clean run prints nothing).
 #[must_use]
 pub fn render_terminal(diagnostics: &[PlacedDiagnostic]) -> String {
     if diagnostics.is_empty() {
@@ -355,9 +240,10 @@ mod tests {
     use laros_base::Name;
 
     use super::*;
+    use crate::{Arg, CommandKind, render_text};
 
     #[test]
-    fn renders_h002_terminal_and_json_matching_design_doc_exactly() {
+    fn renders_missing_alt_error_terminal_and_json_matching_design_doc_exactly() {
         let diag = PlacedDiagnostic::from_code(
             Code::H002,
             CommandKind::Check,
@@ -415,37 +301,42 @@ mod tests {
         assert_eq!(json, serde_json::json!({ "diagnostics": [] }));
     }
 
+    /// The order of API reference → 20.3 Diagnostics, its row "What's printed": the project's
+    /// diagnostics first, then each file's by path, a file's whole-file ones before the rest,
+    /// then by line and column. Sorting drops nothing: copies of one mistake were merged before
+    /// they were placed ([`crate::merge`]), into one that prints `and 1 more`. No row of the
+    /// table is about the whole project yet, so `F015`'s text stands in for one: the renderer
+    /// prints whatever place it's given.
     #[test]
-    fn merges_duplicates_and_sorts_project_then_file_whole_then_line_col() {
+    fn sorts_the_project_then_each_file_whole_then_by_line_and_column() {
+        let tokens = [
+            Arg::Text("tokens.lr".into()),
+            Arg::Text("the design tokens".into()),
+            Arg::Text("lib/tokens.lr".into()),
+        ];
         let project = PlacedDiagnostic::from_code(
-            Code::F001,
+            Code::F015,
             CommandKind::Check,
-            &[
-                Arg::Text("project issue".into()),
-                Arg::Text("fix it".into()),
-            ],
+            &tokens,
             None,
             None,
             vec![],
             0,
         );
-        let file_a_whole = PlacedDiagnostic::from_code(
-            Code::F001,
+        let static_whole = PlacedDiagnostic::from_code(
+            Code::F019,
             CommandKind::Check,
-            &[
-                Arg::Text("wrong folder".into()),
-                Arg::Text("move it".into()),
-            ],
-            Some(FilePath::new("a.lr").unwrap()),
+            &[Arg::Text("static/a.lr".into())],
+            Some(FilePath::new("static/a.lr").unwrap()),
             None,
             vec![],
             0,
         );
-        let file_a_line2 = PlacedDiagnostic::from_code(
+        let static_line2 = PlacedDiagnostic::from_code(
             Code::S005,
             CommandKind::Check,
             &[],
-            Some(FilePath::new("a.lr").unwrap()),
+            Some(FilePath::new("static/a.lr").unwrap()),
             Some(JsonRange {
                 line: 2,
                 column: 1,
@@ -453,9 +344,9 @@ mod tests {
                 end_column: 4,
             }),
             vec![],
-            0,
+            1,
         );
-        let file_b_line1 = PlacedDiagnostic::from_code(
+        let b_line1 = PlacedDiagnostic::from_code(
             Code::S004,
             CommandKind::Check,
             &[],
@@ -470,36 +361,27 @@ mod tests {
             0,
         );
 
-        let sorted = merge_and_sort(vec![
-            file_b_line1.clone(),
-            file_a_line2.clone(),
-            file_a_line2.clone(),
-            file_a_whole.clone(),
+        let sorted = sort_placed(vec![
+            static_line2.clone(),
+            b_line1.clone(),
+            static_whole.clone(),
             project.clone(),
         ]);
-
-        assert_eq!(sorted.len(), 4);
-        assert_eq!(sorted[0].file, None);
-        assert_eq!(sorted[1].file.as_ref().map(FilePath::as_str), Some("a.lr"));
-        assert_eq!(sorted[1].range, None);
-        assert_eq!(sorted[2].file.as_ref().map(FilePath::as_str), Some("a.lr"));
-        assert_eq!(sorted[2].range.unwrap().line, 2);
-        assert_eq!(sorted[2].more, 1);
-        assert_eq!(sorted[3].file.as_ref().map(FilePath::as_str), Some("b.lr"));
+        assert_eq!(sorted, vec![project, b_line1, static_whole, static_line2]);
 
         let rendered = render_terminal(&sorted);
         assert_eq!(
             rendered,
             concat!(
-                "error[F001]: project issue.\n",
-                "             fix it\n",
-                "error[F001]: wrong folder (a.lr).\n",
-                "             move it\n",
-                "error[S005]: --> ends a comment, and no comment is open here (a.lr:2).\n",
-                "               and 1 more\n",
-                "             Remove it, or add the <!-- it was meant to close.\n",
+                "error[F015]: tokens.lr is the file of the design tokens, and it lives at the project root.\n",
+                "             Move lib/tokens.lr to the project root, or rename it.\n",
                 "error[S004]: this <!-- is never closed, so the comment runs to the end of the file (b.lr:1).\n",
                 "             Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.\n",
+                "error[F019]: static/ serves its files as they are, so static/a.lr would publish its code (static/a.lr).\n",
+                "             Move it out of static/, or give it an ending like .txt if it's meant to be served as text.\n",
+                "error[S005]: --> ends a comment, and no comment is open here (static/a.lr:2).\n",
+                "               and 1 more\n",
+                "             Remove it, or add the <!-- it was meant to close.\n",
                 "4 errors\n",
             )
         );
@@ -515,17 +397,12 @@ mod tests {
     }
 
     #[test]
-    fn renders_warnings_mixed_summary_count_in_text_and_preexisting_more() {
-        let mut w1 =
-            PlacedDiagnostic::from_code(Code::H002, CommandKind::Check, &[], None, None, vec![], 2);
-        w1.severity = SettledSeverity::Warning;
-        let mut w2 = w1.clone();
-        w2.more = 3;
-        let merged = merge_and_sort(vec![w1, w2]);
-        assert_eq!(merged.len(), 1);
-        assert_eq!(merged[0].more, 6);
+    fn renders_a_warning_with_its_count_and_a_summary_of_errors_and_warnings() {
+        let mut warning =
+            PlacedDiagnostic::from_code(Code::H002, CommandKind::Check, &[], None, None, vec![], 6);
+        warning.severity = SettledSeverity::Warning;
         assert_eq!(
-            render_terminal(&merged),
+            render_terminal(std::slice::from_ref(&warning)),
             concat!(
                 "warning[H002]: this <img> has no alt.\n",
                 "                 and 6 more\n",
@@ -534,12 +411,16 @@ mod tests {
             )
         );
 
-        let mut count_in_text = merged[0].clone();
+        let mut count_in_text = warning;
         count_in_text.count_in_text = true;
         let e1 = PlacedDiagnostic::from_code(
-            Code::F001,
+            Code::F015,
             CommandKind::Check,
-            &[Arg::Text("bad".into()), Arg::Text("fix".into())],
+            &[
+                Arg::Text("app.config.lr".into()),
+                Arg::Text("the project's config".into()),
+                Arg::Text("lib/app.config.lr".into()),
+            ],
             None,
             None,
             vec![],
@@ -548,8 +429,8 @@ mod tests {
         assert_eq!(
             render_terminal(&[e1, count_in_text]),
             concat!(
-                "error[F001]: bad.\n",
-                "             fix\n",
+                "error[F015]: app.config.lr is the file of the project's config, and it lives at the project root.\n",
+                "             Move lib/app.config.lr to the project root, or rename it.\n",
                 "warning[H002]: this <img> has no alt.\n",
                 "               Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.\n",
                 "1 error, 1 warning\n",
@@ -557,63 +438,101 @@ mod tests {
         );
     }
 
+    /// The chain of Compiler → 12. Diagnostics, its first example (a `Pii<string>` passed into
+    /// a package), as the terminal and `--json` print it: the message's line with its place,
+    /// then one line per link, two spaces further in than the fix, the first (the body the chain
+    /// starts in) bare and each after it behind `→ `, their notes lined up in one column three
+    /// spaces past the longest, each line ending with its own `(path:line)` (From one diagnostic
+    /// to the terminal, the editor and --json; API reference → 20.3, One message shape). No row
+    /// of the code table has a chain yet, so the diagnostic is built whole: the renderer prints
+    /// whatever chain it's given.
     #[test]
     fn renders_chain_links_in_terminal_and_json() {
-        let diag = PlacedDiagnostic::from_code(
-            Code::F006,
-            CommandKind::Check,
-            &[Arg::Name(Name::new("toggle"))],
-            Some(FilePath::new("basket.component.lr").unwrap()),
-            Some(JsonRange {
-                line: 4,
-                column: 32,
-                end_line: 4,
-                end_column: 38,
+        let file = FilePath::new("orders/receipt.server.lr").unwrap();
+        let link = |text: &str, note: &str, line: u32, column: u32| PlacedLink {
+            text: String::from(text),
+            note: String::from(note),
+            file: file.clone(),
+            line,
+            column,
+        };
+        let diag = PlacedDiagnostic {
+            code: Code::F010,
+            severity: SettledSeverity::Error,
+            lint: None,
+            message: String::from(
+                "resend.emails.send can't take o.email: it's a Pii, and the compiler can't follow it into a package",
+            ),
+            fix: String::from("Write o.email.reveal(\"…\") here, with the reason it leaves."),
+            file: Some(file.clone()),
+            range: Some(JsonRange {
+                line: 20,
+                column: 9,
+                end_line: 20,
+                end_column: 16,
             }),
-            vec![PlacedLink {
-                text: String::from("toggle"),
-                note: String::from("declared here"),
-                file: FilePath::new("basket.component.lr").unwrap(),
-                line: 5,
-                column: 17,
-            }],
-            0,
-        );
+            chain: vec![
+                link("sendReceipt", "orders/receipt.server.lr", 18, 10),
+                link("o.email", "Pii<string>", 20, 9),
+                link(
+                    "resend.emails.send",
+                    "the npm package \"resend\", its field to:",
+                    20,
+                    5,
+                ),
+            ],
+            more: 0,
+            count_in_text: false,
+        };
 
         let terminal = render_terminal(std::slice::from_ref(&diag));
         assert_eq!(
             terminal,
             concat!(
-                "error[F006]: `toggle` isn't declared yet (basket.component.lr:4).\n",
-                "               → toggle  declared here (basket.component.lr:5)\n",
-                "             Move the declaration of `toggle` above this use.\n",
+                "error[F010]: resend.emails.send can't take o.email: it's a Pii, and the compiler can't follow it into a package (orders/receipt.server.lr:20).\n",
+                "               sendReceipt              orders/receipt.server.lr (orders/receipt.server.lr:18)\n",
+                "                 → o.email              Pii<string> (orders/receipt.server.lr:20)\n",
+                "                 → resend.emails.send   the npm package \"resend\", its field to: (orders/receipt.server.lr:20)\n",
+                "             Write o.email.reveal(\"…\") here, with the reason it leaves.\n",
                 "1 error\n",
             )
         );
 
         let json: serde_json::Value =
             serde_json::from_str(&render_json(&[diag])).expect("valid json");
+        let link_json = |text: &str, note: &str, line: u32, column: u32| {
+            serde_json::json!({
+                "text": text,
+                "note": note,
+                "file": "orders/receipt.server.lr",
+                "line": line,
+                "column": column
+            })
+        };
         assert_eq!(
             json,
             serde_json::json!({
                 "diagnostics": [{
-                    "code": "F006",
+                    "code": "F010",
                     "severity": "error",
                     "lint": null,
-                    "message": "`toggle` isn't declared yet",
-                    "fix": "Move the declaration of `toggle` above this use.",
-                    "file": "basket.component.lr",
-                    "line": 4,
-                    "column": 32,
-                    "endLine": 4,
-                    "endColumn": 38,
-                    "chain": [{
-                        "text": "toggle",
-                        "note": "declared here",
-                        "file": "basket.component.lr",
-                        "line": 5,
-                        "column": 17
-                    }],
+                    "message": "resend.emails.send can't take o.email: it's a Pii, and the compiler can't follow it into a package",
+                    "fix": "Write o.email.reveal(\"…\") here, with the reason it leaves.",
+                    "file": "orders/receipt.server.lr",
+                    "line": 20,
+                    "column": 9,
+                    "endLine": 20,
+                    "endColumn": 16,
+                    "chain": [
+                        link_json("sendReceipt", "orders/receipt.server.lr", 18, 10),
+                        link_json("o.email", "Pii<string>", 20, 9),
+                        link_json(
+                            "resend.emails.send",
+                            "the npm package \"resend\", its field to:",
+                            20,
+                            5
+                        )
+                    ],
                     "more": 0
                 }]
             })

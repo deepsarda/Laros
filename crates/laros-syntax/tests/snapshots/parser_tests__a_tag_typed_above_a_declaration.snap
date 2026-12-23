@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (39 bytes, trailing-lf) ===
+component C() {
+  <sp
+  number a = 1
+}
+=== OUTPUT ===
+SOURCE_FILE@0..39
+  COMPONENT_DECL@0..38
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..38
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..36
+        ELEMENT@18..36
+          START_TAG@18..36
+            LT@18..19 "<"
+            TAG_NAME@19..21 "sp"
+            NEWLINE@21..22 "\n"
+            WHITESPACE@22..24 "  "
+            TAG_ATTRIBUTE@24..30
+              ATTR_NAME@24..30 "number"
+            WHITESPACE@30..31 " "
+            TAG_ATTRIBUTE@31..36
+              ATTR_NAME@31..32 "a"
+              WHITESPACE@32..33 " "
+              EQ@33..34 "="
+              WHITESPACE@34..35 " "
+              ERROR@35..36
+                ATTR_TEXT@35..36 "1"
+      NEWLINE@36..37 "\n"
+      R_BRACE@37..38 "}"
+  NEWLINE@38..39 "\n"
+=== DIAGNOSTICS ===
+S021@18..19 "<": this `<sp` is never closed
+    fix: Close it with `>` or `/>`.

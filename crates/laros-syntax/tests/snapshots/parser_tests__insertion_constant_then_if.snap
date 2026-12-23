@@ -1,0 +1,62 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (46 bytes, trailing-lf) ===
+<p>@{ string s = "a"
+ if (c) s else "b" }</p>
+=== OUTPUT ===
+SOURCE_FILE@0..46
+  ELEMENT@0..45
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..41
+      INSERTION_EXPR@3..41
+        AT_BRACE@3..5 "@{"
+        WHITESPACE@5..6 " "
+        VALUE_DECL@6..20
+          NAME_TYPE@6..12
+            KW_STRING@6..12 "string"
+          WHITESPACE@12..13 " "
+          NAME_DEF@13..14
+            NAME@13..14 "s"
+          WHITESPACE@14..15 " "
+          EQ@15..16 "="
+          WHITESPACE@16..17 " "
+          STRING_EXPR@17..20
+            STRING_OPEN@17..18 "\""
+            STRING_TEXT@18..19 "a"
+            STRING_CLOSE@19..20 "\""
+        NEWLINE@20..21 "\n"
+        WHITESPACE@21..22 " "
+        EXPR_STMT@22..39
+          IF_EXPR@22..39
+            KW_IF@22..24 "if"
+            WHITESPACE@24..25 " "
+            CONDITION@25..28
+              L_PAREN@25..26 "("
+              PATH_EXPR@26..27
+                NAME@26..27 "c"
+              R_PAREN@27..28 ")"
+            WHITESPACE@28..29 " "
+            PATH_EXPR@29..30
+              NAME@29..30 "s"
+            WHITESPACE@30..31 " "
+            ELSE_BRANCH@31..39
+              KW_ELSE@31..35 "else"
+              WHITESPACE@35..36 " "
+              STRING_EXPR@36..39
+                STRING_OPEN@36..37 "\""
+                STRING_TEXT@37..38 "b"
+                STRING_CLOSE@38..39 "\""
+        WHITESPACE@39..40 " "
+        R_BRACE@40..41 "}"
+    END_TAG@41..45
+      LT_SLASH@41..43 "</"
+      TAG_NAME@43..44 "p"
+      GT@44..45 ">"
+  MARKUP_TEXT@45..46 "\n"
+=== DIAGNOSTICS ===
+(none)

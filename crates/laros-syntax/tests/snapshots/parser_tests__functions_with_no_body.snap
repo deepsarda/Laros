@@ -1,0 +1,123 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (157 bytes, trailing-lf) ===
+function void a()
+function string b(string s)
+function void c() requires Viewer
+@public
+expose function void d()
+function void below()
+{
+}
+function void e()
+=== OUTPUT ===
+SOURCE_FILE@0..157
+  FUNCTION_DECL@0..17
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "a"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+  NEWLINE@17..18 "\n"
+  FUNCTION_DECL@18..45
+    KW_FUNCTION@18..26 "function"
+    WHITESPACE@26..27 " "
+    NAME_TYPE@27..33
+      KW_STRING@27..33 "string"
+    WHITESPACE@33..34 " "
+    NAME_DEF@34..35
+      NAME@34..35 "b"
+    PARAM_LIST@35..45
+      L_PAREN@35..36 "("
+      PARAM@36..44
+        NAME_TYPE@36..42
+          KW_STRING@36..42 "string"
+        WHITESPACE@42..43 " "
+        NAME_DEF@43..44
+          NAME@43..44 "s"
+      R_PAREN@44..45 ")"
+  NEWLINE@45..46 "\n"
+  FUNCTION_DECL@46..79
+    KW_FUNCTION@46..54 "function"
+    WHITESPACE@54..55 " "
+    NAME_TYPE@55..59
+      KW_VOID@55..59 "void"
+    WHITESPACE@59..60 " "
+    NAME_DEF@60..61
+      NAME@60..61 "c"
+    PARAM_LIST@61..63
+      L_PAREN@61..62 "("
+      R_PAREN@62..63 ")"
+    WHITESPACE@63..64 " "
+    CLAUSE@64..79
+      NAME@64..72 "requires"
+      WHITESPACE@72..73 " "
+      NAME_TYPE@73..79
+        NAME@73..79 "Viewer"
+  NEWLINE@79..80 "\n"
+  FUNCTION_DECL@80..112
+    ATTRIBUTE@80..87
+      AT@80..81 "@"
+      NAME_REF@81..87
+        NAME@81..87 "public"
+    NEWLINE@87..88 "\n"
+    KW_EXPOSE@88..94 "expose"
+    WHITESPACE@94..95 " "
+    KW_FUNCTION@95..103 "function"
+    WHITESPACE@103..104 " "
+    NAME_TYPE@104..108
+      KW_VOID@104..108 "void"
+    WHITESPACE@108..109 " "
+    NAME_DEF@109..110
+      NAME@109..110 "d"
+    PARAM_LIST@110..112
+      L_PAREN@110..111 "("
+      R_PAREN@111..112 ")"
+  NEWLINE@112..113 "\n"
+  FUNCTION_DECL@113..138
+    KW_FUNCTION@113..121 "function"
+    WHITESPACE@121..122 " "
+    NAME_TYPE@122..126
+      KW_VOID@122..126 "void"
+    WHITESPACE@126..127 " "
+    NAME_DEF@127..132
+      NAME@127..132 "below"
+    PARAM_LIST@132..134
+      L_PAREN@132..133 "("
+      R_PAREN@133..134 ")"
+    NEWLINE@134..135 "\n"
+    BLOCK@135..138
+      L_BRACE@135..136 "{"
+      NEWLINE@136..137 "\n"
+      R_BRACE@137..138 "}"
+  NEWLINE@138..139 "\n"
+  FUNCTION_DECL@139..156
+    KW_FUNCTION@139..147 "function"
+    WHITESPACE@147..148 " "
+    NAME_TYPE@148..152
+      KW_VOID@148..152 "void"
+    WHITESPACE@152..153 " "
+    NAME_DEF@153..154
+      NAME@153..154 "e"
+    PARAM_LIST@154..156
+      L_PAREN@154..155 "("
+      R_PAREN@155..156 ")"
+  NEWLINE@156..157 "\n"
+=== DIAGNOSTICS ===
+S100@14..15 "a": `a` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@34..35 "b": `b` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@60..61 "c": `c` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@109..110 "d": `d` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@153..154 "e": `e` has no body
+    fix: Write its body after its header, between `{` and `}`.

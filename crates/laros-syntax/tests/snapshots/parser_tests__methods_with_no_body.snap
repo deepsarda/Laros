@@ -1,0 +1,228 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (267 bytes, trailing-lf) ===
+store S {
+  mut number n = 0
+  function void a()
+  function void b()
+  function void ok() { n = 1 }
+}
+impl R {
+  function void c()
+  function void d()
+  @validate
+  function void fine() { }
+}
+function void outer() {
+  function void e()
+  function void g()
+  save()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..267
+  STORE_DECL@0..101
+    NAME@0..5 "store"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "S"
+    WHITESPACE@7..8 " "
+    BLOCK@8..101
+      L_BRACE@8..9 "{"
+      NEWLINE@9..10 "\n"
+      WHITESPACE@10..12 "  "
+      VALUE_DECL@12..28
+        KW_MUT@12..15 "mut"
+        WHITESPACE@15..16 " "
+        NAME_TYPE@16..22
+          KW_NUMBER@16..22 "number"
+        WHITESPACE@22..23 " "
+        NAME_DEF@23..24
+          NAME@23..24 "n"
+        WHITESPACE@24..25 " "
+        EQ@25..26 "="
+        WHITESPACE@26..27 " "
+        LITERAL_EXPR@27..28
+          NUMBER@27..28 "0"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      FUNCTION_DECL@31..48
+        KW_FUNCTION@31..39 "function"
+        WHITESPACE@39..40 " "
+        NAME_TYPE@40..44
+          KW_VOID@40..44 "void"
+        WHITESPACE@44..45 " "
+        NAME_DEF@45..46
+          NAME@45..46 "a"
+        PARAM_LIST@46..48
+          L_PAREN@46..47 "("
+          R_PAREN@47..48 ")"
+      NEWLINE@48..49 "\n"
+      WHITESPACE@49..51 "  "
+      FUNCTION_DECL@51..68
+        KW_FUNCTION@51..59 "function"
+        WHITESPACE@59..60 " "
+        NAME_TYPE@60..64
+          KW_VOID@60..64 "void"
+        WHITESPACE@64..65 " "
+        NAME_DEF@65..66
+          NAME@65..66 "b"
+        PARAM_LIST@66..68
+          L_PAREN@66..67 "("
+          R_PAREN@67..68 ")"
+      NEWLINE@68..69 "\n"
+      WHITESPACE@69..71 "  "
+      FUNCTION_DECL@71..99
+        KW_FUNCTION@71..79 "function"
+        WHITESPACE@79..80 " "
+        NAME_TYPE@80..84
+          KW_VOID@80..84 "void"
+        WHITESPACE@84..85 " "
+        NAME_DEF@85..87
+          NAME@85..87 "ok"
+        PARAM_LIST@87..89
+          L_PAREN@87..88 "("
+          R_PAREN@88..89 ")"
+        WHITESPACE@89..90 " "
+        BLOCK@90..99
+          L_BRACE@90..91 "{"
+          WHITESPACE@91..92 " "
+          ASSIGN_STMT@92..97
+            PATH_EXPR@92..93
+              NAME@92..93 "n"
+            WHITESPACE@93..94 " "
+            EQ@94..95 "="
+            WHITESPACE@95..96 " "
+            LITERAL_EXPR@96..97
+              NUMBER@96..97 "1"
+          WHITESPACE@97..98 " "
+          R_BRACE@98..99 "}"
+      NEWLINE@99..100 "\n"
+      R_BRACE@100..101 "}"
+  NEWLINE@101..102 "\n"
+  IMPL_DECL@102..191
+    NAME@102..106 "impl"
+    WHITESPACE@106..107 " "
+    NAME_TYPE@107..108
+      NAME@107..108 "R"
+    WHITESPACE@108..109 " "
+    L_BRACE@109..110 "{"
+    NEWLINE@110..111 "\n"
+    WHITESPACE@111..113 "  "
+    FUNCTION_DECL@113..130
+      KW_FUNCTION@113..121 "function"
+      WHITESPACE@121..122 " "
+      NAME_TYPE@122..126
+        KW_VOID@122..126 "void"
+      WHITESPACE@126..127 " "
+      NAME_DEF@127..128
+        NAME@127..128 "c"
+      PARAM_LIST@128..130
+        L_PAREN@128..129 "("
+        R_PAREN@129..130 ")"
+    NEWLINE@130..131 "\n"
+    WHITESPACE@131..133 "  "
+    FUNCTION_DECL@133..150
+      KW_FUNCTION@133..141 "function"
+      WHITESPACE@141..142 " "
+      NAME_TYPE@142..146
+        KW_VOID@142..146 "void"
+      WHITESPACE@146..147 " "
+      NAME_DEF@147..148
+        NAME@147..148 "d"
+      PARAM_LIST@148..150
+        L_PAREN@148..149 "("
+        R_PAREN@149..150 ")"
+    NEWLINE@150..151 "\n"
+    WHITESPACE@151..153 "  "
+    FUNCTION_DECL@153..189
+      ATTRIBUTE@153..162
+        AT@153..154 "@"
+        NAME_REF@154..162
+          NAME@154..162 "validate"
+      NEWLINE@162..163 "\n"
+      WHITESPACE@163..165 "  "
+      KW_FUNCTION@165..173 "function"
+      WHITESPACE@173..174 " "
+      NAME_TYPE@174..178
+        KW_VOID@174..178 "void"
+      WHITESPACE@178..179 " "
+      NAME_DEF@179..183
+        NAME@179..183 "fine"
+      PARAM_LIST@183..185
+        L_PAREN@183..184 "("
+        R_PAREN@184..185 ")"
+      WHITESPACE@185..186 " "
+      BLOCK@186..189
+        L_BRACE@186..187 "{"
+        WHITESPACE@187..188 " "
+        R_BRACE@188..189 "}"
+    NEWLINE@189..190 "\n"
+    R_BRACE@190..191 "}"
+  NEWLINE@191..192 "\n"
+  FUNCTION_DECL@192..266
+    KW_FUNCTION@192..200 "function"
+    WHITESPACE@200..201 " "
+    NAME_TYPE@201..205
+      KW_VOID@201..205 "void"
+    WHITESPACE@205..206 " "
+    NAME_DEF@206..211
+      NAME@206..211 "outer"
+    PARAM_LIST@211..213
+      L_PAREN@211..212 "("
+      R_PAREN@212..213 ")"
+    WHITESPACE@213..214 " "
+    BLOCK@214..266
+      L_BRACE@214..215 "{"
+      NEWLINE@215..216 "\n"
+      WHITESPACE@216..218 "  "
+      FUNCTION_DECL@218..235
+        KW_FUNCTION@218..226 "function"
+        WHITESPACE@226..227 " "
+        NAME_TYPE@227..231
+          KW_VOID@227..231 "void"
+        WHITESPACE@231..232 " "
+        NAME_DEF@232..233
+          NAME@232..233 "e"
+        PARAM_LIST@233..235
+          L_PAREN@233..234 "("
+          R_PAREN@234..235 ")"
+      NEWLINE@235..236 "\n"
+      WHITESPACE@236..238 "  "
+      FUNCTION_DECL@238..255
+        KW_FUNCTION@238..246 "function"
+        WHITESPACE@246..247 " "
+        NAME_TYPE@247..251
+          KW_VOID@247..251 "void"
+        WHITESPACE@251..252 " "
+        NAME_DEF@252..253
+          NAME@252..253 "g"
+        PARAM_LIST@253..255
+          L_PAREN@253..254 "("
+          R_PAREN@254..255 ")"
+      NEWLINE@255..256 "\n"
+      WHITESPACE@256..258 "  "
+      EXPR_STMT@258..264
+        CALL_EXPR@258..264
+          PATH_EXPR@258..262
+            NAME@258..262 "save"
+          ARG_LIST@262..264
+            L_PAREN@262..263 "("
+            R_PAREN@263..264 ")"
+      NEWLINE@264..265 "\n"
+      R_BRACE@265..266 "}"
+  NEWLINE@266..267 "\n"
+=== DIAGNOSTICS ===
+S100@45..46 "a": `a` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@65..66 "b": `b` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@127..128 "c": `c` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@147..148 "d": `d` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@232..233 "e": `e` has no body
+    fix: Write its body after its header, between `{` and `}`.
+S100@252..253 "g": `g` has no body
+    fix: Write its body after its header, between `{` and `}`.

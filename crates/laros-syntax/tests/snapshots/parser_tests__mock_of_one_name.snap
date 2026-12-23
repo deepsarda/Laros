@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+test "t" {
+  mock listTodos => 1
+}
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  TEST_DECL@0..34
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..34
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      MOCK_STMT@13..32
+        NAME@13..17 "mock"
+        WHITESPACE@17..18 " "
+        PATH_EXPR@18..27
+          NAME@18..27 "listTodos"
+        WHITESPACE@27..28 " "
+        FAT_ARROW@28..30 "=>"
+        WHITESPACE@30..31 " "
+        LITERAL_EXPR@31..32
+          NUMBER@31..32 "1"
+      NEWLINE@32..33 "\n"
+      R_BRACE@33..34 "}"
+  NEWLINE@34..35 "\n"
+=== DIAGNOSTICS ===
+(none)

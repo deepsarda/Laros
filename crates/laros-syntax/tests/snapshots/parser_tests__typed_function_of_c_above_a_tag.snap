@@ -1,0 +1,25 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (16 bytes, trailing-lf) ===
+number x(
+tag T
+=== OUTPUT ===
+SOURCE_FILE@0..16
+  ERROR@0..9
+    KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "x"
+    L_PAREN@8..9 "("
+  NEWLINE@9..10 "\n"
+  TAG_DECL@10..15
+    NAME@10..13 "tag"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "T"
+  NEWLINE@15..16 "\n"
+=== DIAGNOSTICS ===
+S156@0..8 "number x": Laros has no `number x(…)`
+    fix: Write a function, like function number x() { … }.

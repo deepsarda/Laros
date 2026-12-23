@@ -1,0 +1,117 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (101 bytes, trailing-lf) ===
+rows.map((string[] a) => a)
+rows.map((User | null b, number c) => b)
+rows.map((List<string> a) => a)
+=== OUTPUT ===
+SOURCE_FILE@0..101
+  EXPR_STMT@0..27
+    CALL_EXPR@0..27
+      FIELD_EXPR@0..8
+        PATH_EXPR@0..4
+          NAME@0..4 "rows"
+        DOT@4..5 "."
+        NAME@5..8 "map"
+      ARG_LIST@8..27
+        L_PAREN@8..9 "("
+        ARG@9..26
+          LAMBDA_EXPR@9..26
+            PARAM_LIST@9..21
+              L_PAREN@9..10 "("
+              PARAM@10..20
+                ERROR@10..18
+                  NAME_TYPE@10..16
+                    KW_STRING@10..16 "string"
+                  L_BRACKET@16..17 "["
+                  R_BRACKET@17..18 "]"
+                WHITESPACE@18..19 " "
+                NAME_DEF@19..20
+                  NAME@19..20 "a"
+              R_PAREN@20..21 ")"
+            WHITESPACE@21..22 " "
+            FAT_ARROW@22..24 "=>"
+            WHITESPACE@24..25 " "
+            PATH_EXPR@25..26
+              NAME@25..26 "a"
+        R_PAREN@26..27 ")"
+  NEWLINE@27..28 "\n"
+  EXPR_STMT@28..68
+    CALL_EXPR@28..68
+      FIELD_EXPR@28..36
+        PATH_EXPR@28..32
+          NAME@28..32 "rows"
+        DOT@32..33 "."
+        NAME@33..36 "map"
+      ARG_LIST@36..68
+        L_PAREN@36..37 "("
+        ARG@37..67
+          LAMBDA_EXPR@37..67
+            PARAM_LIST@37..62
+              L_PAREN@37..38 "("
+              PARAM@38..51
+                ERROR@38..49
+                  NAME_TYPE@38..42
+                    NAME@38..42 "User"
+                  WHITESPACE@42..43 " "
+                  PIPE@43..44 "|"
+                  WHITESPACE@44..45 " "
+                  KW_NULL@45..49 "null"
+                WHITESPACE@49..50 " "
+                NAME_DEF@50..51
+                  NAME@50..51 "b"
+              COMMA@51..52 ","
+              WHITESPACE@52..53 " "
+              PARAM@53..61
+                NAME_TYPE@53..59
+                  KW_NUMBER@53..59 "number"
+                WHITESPACE@59..60 " "
+                NAME_DEF@60..61
+                  NAME@60..61 "c"
+              R_PAREN@61..62 ")"
+            WHITESPACE@62..63 " "
+            FAT_ARROW@63..65 "=>"
+            WHITESPACE@65..66 " "
+            PATH_EXPR@66..67
+              NAME@66..67 "b"
+        R_PAREN@67..68 ")"
+  NEWLINE@68..69 "\n"
+  EXPR_STMT@69..100
+    CALL_EXPR@69..100
+      FIELD_EXPR@69..77
+        PATH_EXPR@69..73
+          NAME@69..73 "rows"
+        DOT@73..74 "."
+        NAME@74..77 "map"
+      ARG_LIST@77..100
+        L_PAREN@77..78 "("
+        ARG@78..99
+          LAMBDA_EXPR@78..99
+            PARAM_LIST@78..94
+              L_PAREN@78..79 "("
+              PARAM@79..93
+                NAME_TYPE@79..91
+                  NAME@79..83 "List"
+                  TYPE_ARG_LIST@83..91
+                    LT@83..84 "<"
+                    NAME_TYPE@84..90
+                      KW_STRING@84..90 "string"
+                    GT@90..91 ">"
+                WHITESPACE@91..92 " "
+                NAME_DEF@92..93
+                  NAME@92..93 "a"
+              R_PAREN@93..94 ")"
+            WHITESPACE@94..95 " "
+            FAT_ARROW@95..97 "=>"
+            WHITESPACE@97..98 " "
+            PATH_EXPR@98..99
+              NAME@98..99 "a"
+        R_PAREN@99..100 ")"
+  NEWLINE@100..101 "\n"
+=== DIAGNOSTICS ===
+S152@10..18 "string[]": `string[]` is how TypeScript writes this type
+    fix: Write `List<string>`.
+S152@38..49 "User | null": `User | null` is how TypeScript writes this type
+    fix: Write `User?`.

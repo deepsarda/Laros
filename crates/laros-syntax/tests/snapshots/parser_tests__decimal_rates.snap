@@ -1,0 +1,79 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (86 bytes, trailing-lf) ===
+Rate r = 10 per 1m
+Rate r = 1_000 per 24h
+Rate r = 1.5 per 1m
+number per = 0xFF + per
+=== OUTPUT ===
+SOURCE_FILE@0..86
+  VALUE_DECL@0..18
+    NAME_TYPE@0..4
+      NAME@0..4 "Rate"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "r"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    RATE_EXPR@9..18
+      NUMBER@9..11 "10"
+      WHITESPACE@11..12 " "
+      NAME@12..15 "per"
+      WHITESPACE@15..16 " "
+      DURATION_LIT@16..18 "1m"
+  NEWLINE@18..19 "\n"
+  VALUE_DECL@19..41
+    NAME_TYPE@19..23
+      NAME@19..23 "Rate"
+    WHITESPACE@23..24 " "
+    NAME_DEF@24..25
+      NAME@24..25 "r"
+    WHITESPACE@25..26 " "
+    EQ@26..27 "="
+    WHITESPACE@27..28 " "
+    RATE_EXPR@28..41
+      NUMBER@28..33 "1_000"
+      WHITESPACE@33..34 " "
+      NAME@34..37 "per"
+      WHITESPACE@37..38 " "
+      DURATION_LIT@38..41 "24h"
+  NEWLINE@41..42 "\n"
+  VALUE_DECL@42..61
+    NAME_TYPE@42..46
+      NAME@42..46 "Rate"
+    WHITESPACE@46..47 " "
+    NAME_DEF@47..48
+      NAME@47..48 "r"
+    WHITESPACE@48..49 " "
+    EQ@49..50 "="
+    WHITESPACE@50..51 " "
+    RATE_EXPR@51..61
+      NUMBER@51..54 "1.5"
+      WHITESPACE@54..55 " "
+      NAME@55..58 "per"
+      WHITESPACE@58..59 " "
+      DURATION_LIT@59..61 "1m"
+  NEWLINE@61..62 "\n"
+  VALUE_DECL@62..85
+    NAME_TYPE@62..68
+      KW_NUMBER@62..68 "number"
+    WHITESPACE@68..69 " "
+    NAME_DEF@69..72
+      NAME@69..72 "per"
+    WHITESPACE@72..73 " "
+    EQ@73..74 "="
+    WHITESPACE@74..75 " "
+    BIN_EXPR@75..85
+      LITERAL_EXPR@75..79
+        NUMBER@75..79 "0xFF"
+      WHITESPACE@79..80 " "
+      PLUS@80..81 "+"
+      WHITESPACE@81..82 " "
+      PATH_EXPR@82..85
+        NAME@82..85 "per"
+  NEWLINE@85..86 "\n"
+=== DIAGNOSTICS ===
+(none)

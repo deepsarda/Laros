@@ -1,0 +1,270 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (263 bytes, trailing-lf) ===
+function void f(int[] a, b: int, c: Array<int>, const int d, int?? e) { }
+function void g(float | null a, b?: bool, c: Array<Array<Boolean>>, String[] d) { }
+function void h(Map<string, int>[] a, List<Number[]> b, const Array<String> c) { }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..263
+  FUNCTION_DECL@0..73
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..69
+      L_PAREN@15..16 "("
+      PARAM@16..23
+        ERROR@16..21
+          NAME_TYPE@16..19
+            NAME@16..19 "int"
+          L_BRACKET@19..20 "["
+          R_BRACKET@20..21 "]"
+        WHITESPACE@21..22 " "
+        NAME_DEF@22..23
+          NAME@22..23 "a"
+      COMMA@23..24 ","
+      WHITESPACE@24..25 " "
+      PARAM@25..31
+        NAME_DEF@25..26
+          NAME@25..26 "b"
+        ERROR@26..27
+          COLON@26..27 ":"
+        WHITESPACE@27..28 " "
+        ERROR@28..31
+          NAME_TYPE@28..31
+            NAME@28..31 "int"
+      COMMA@31..32 ","
+      WHITESPACE@32..33 " "
+      PARAM@33..46
+        NAME_DEF@33..34
+          NAME@33..34 "c"
+        ERROR@34..35
+          COLON@34..35 ":"
+        WHITESPACE@35..36 " "
+        ERROR@36..46
+          NAME_TYPE@36..46
+            NAME@36..41 "Array"
+            TYPE_ARG_LIST@41..46
+              LT@41..42 "<"
+              NAME_TYPE@42..45
+                NAME@42..45 "int"
+              GT@45..46 ">"
+      COMMA@46..47 ","
+      WHITESPACE@47..48 " "
+      PARAM@48..59
+        ERROR@48..53
+          NAME@48..53 "const"
+        WHITESPACE@53..54 " "
+        ERROR@54..57
+          NAME_TYPE@54..57
+            NAME@54..57 "int"
+        WHITESPACE@57..58 " "
+        NAME_DEF@58..59
+          NAME@58..59 "d"
+      COMMA@59..60 ","
+      WHITESPACE@60..61 " "
+      PARAM@61..68
+        ERROR@61..66
+          NULLABLE_TYPE@61..66
+            NAME_TYPE@61..64
+              NAME@61..64 "int"
+            ERROR@64..66
+              QUESTION_QUESTION@64..66 "??"
+        WHITESPACE@66..67 " "
+        NAME_DEF@67..68
+          NAME@67..68 "e"
+      R_PAREN@68..69 ")"
+    WHITESPACE@69..70 " "
+    BLOCK@70..73
+      L_BRACE@70..71 "{"
+      WHITESPACE@71..72 " "
+      R_BRACE@72..73 "}"
+  NEWLINE@73..74 "\n"
+  FUNCTION_DECL@74..157
+    KW_FUNCTION@74..82 "function"
+    WHITESPACE@82..83 " "
+    NAME_TYPE@83..87
+      KW_VOID@83..87 "void"
+    WHITESPACE@87..88 " "
+    NAME_DEF@88..89
+      NAME@88..89 "g"
+    PARAM_LIST@89..153
+      L_PAREN@89..90 "("
+      PARAM@90..104
+        ERROR@90..102
+          NAME_TYPE@90..95
+            NAME@90..95 "float"
+          WHITESPACE@95..96 " "
+          PIPE@96..97 "|"
+          WHITESPACE@97..98 " "
+          KW_NULL@98..102 "null"
+        WHITESPACE@102..103 " "
+        NAME_DEF@103..104
+          NAME@103..104 "a"
+      COMMA@104..105 ","
+      WHITESPACE@105..106 " "
+      PARAM@106..114
+        NAME_DEF@106..107
+          NAME@106..107 "b"
+        ERROR@107..109
+          QUESTION@107..108 "?"
+          COLON@108..109 ":"
+        WHITESPACE@109..110 " "
+        ERROR@110..114
+          NAME_TYPE@110..114
+            NAME@110..114 "bool"
+      COMMA@114..115 ","
+      WHITESPACE@115..116 " "
+      PARAM@116..140
+        NAME_DEF@116..117
+          NAME@116..117 "c"
+        ERROR@117..118
+          COLON@117..118 ":"
+        WHITESPACE@118..119 " "
+        ERROR@119..140
+          NAME_TYPE@119..140
+            NAME@119..124 "Array"
+            TYPE_ARG_LIST@124..140
+              LT@124..125 "<"
+              NAME_TYPE@125..139
+                NAME@125..130 "Array"
+                TYPE_ARG_LIST@130..139
+                  LT@130..131 "<"
+                  NAME_TYPE@131..138
+                    NAME@131..138 "Boolean"
+                  GT@138..139 ">"
+              GT@139..140 ">"
+      COMMA@140..141 ","
+      WHITESPACE@141..142 " "
+      PARAM@142..152
+        ERROR@142..150
+          NAME_TYPE@142..148
+            NAME@142..148 "String"
+          L_BRACKET@148..149 "["
+          R_BRACKET@149..150 "]"
+        WHITESPACE@150..151 " "
+        NAME_DEF@151..152
+          NAME@151..152 "d"
+      R_PAREN@152..153 ")"
+    WHITESPACE@153..154 " "
+    BLOCK@154..157
+      L_BRACE@154..155 "{"
+      WHITESPACE@155..156 " "
+      R_BRACE@156..157 "}"
+  NEWLINE@157..158 "\n"
+  FUNCTION_DECL@158..240
+    KW_FUNCTION@158..166 "function"
+    WHITESPACE@166..167 " "
+    NAME_TYPE@167..171
+      KW_VOID@167..171 "void"
+    WHITESPACE@171..172 " "
+    NAME_DEF@172..173
+      NAME@172..173 "h"
+    PARAM_LIST@173..236
+      L_PAREN@173..174 "("
+      PARAM@174..194
+        ERROR@174..192
+          NAME_TYPE@174..190
+            NAME@174..177 "Map"
+            TYPE_ARG_LIST@177..190
+              LT@177..178 "<"
+              NAME_TYPE@178..184
+                KW_STRING@178..184 "string"
+              COMMA@184..185 ","
+              WHITESPACE@185..186 " "
+              NAME_TYPE@186..189
+                NAME@186..189 "int"
+              GT@189..190 ">"
+          L_BRACKET@190..191 "["
+          R_BRACKET@191..192 "]"
+        WHITESPACE@192..193 " "
+        NAME_DEF@193..194
+          NAME@193..194 "a"
+      COMMA@194..195 ","
+      WHITESPACE@195..196 " "
+      PARAM@196..212
+        NAME_TYPE@196..210
+          NAME@196..200 "List"
+          TYPE_ARG_LIST@200..210
+            LT@200..201 "<"
+            ERROR@201..209
+              NAME_TYPE@201..207
+                NAME@201..207 "Number"
+              L_BRACKET@207..208 "["
+              R_BRACKET@208..209 "]"
+            GT@209..210 ">"
+        WHITESPACE@210..211 " "
+        NAME_DEF@211..212
+          NAME@211..212 "b"
+      COMMA@212..213 ","
+      WHITESPACE@213..214 " "
+      PARAM@214..235
+        ERROR@214..219
+          NAME@214..219 "const"
+        WHITESPACE@219..220 " "
+        ERROR@220..233
+          NAME_TYPE@220..233
+            NAME@220..225 "Array"
+            TYPE_ARG_LIST@225..233
+              LT@225..226 "<"
+              NAME_TYPE@226..232
+                NAME@226..232 "String"
+              GT@232..233 ">"
+        WHITESPACE@233..234 " "
+        NAME_DEF@234..235
+          NAME@234..235 "c"
+      R_PAREN@235..236 ")"
+    WHITESPACE@236..237 " "
+    BLOCK@237..240
+      L_BRACE@237..238 "{"
+      WHITESPACE@238..239 " "
+      R_BRACE@239..240 "}"
+  NEWLINE@240..241 "\n"
+  RECORD_DECL@241..262
+    NAME@241..247 "record"
+    WHITESPACE@247..248 " "
+    NAME_DEF@248..249
+      NAME@248..249 "R"
+    WHITESPACE@249..250 " "
+    L_BRACE@250..251 "{"
+    WHITESPACE@251..252 " "
+    FIELD_DECL@252..260
+      NAME_TYPE@252..258
+        KW_STRING@252..258 "string"
+      WHITESPACE@258..259 " "
+      NAME_DEF@259..260
+        NAME@259..260 "s"
+    WHITESPACE@260..261 " "
+    R_BRACE@261..262 "}"
+  NEWLINE@262..263 "\n"
+=== DIAGNOSTICS ===
+S152@16..21 "int[]": `int[]` is how TypeScript writes this type
+    fix: Write `List<number>`.
+S104@25..31 "b: int": `b: int` is in TypeScript's order: in Laros the type comes first
+    fix: Write `number b`.
+S104@33..46 "c: Array<int>": `c: Array<int>` is in TypeScript's order: in Laros the type comes first
+    fix: Write `List<number> c`.
+S156@48..53 "const": Laros has no `const`
+    fix: Write a type, like number d.
+S105@64..66 "??": `int??` has a `?` too many: a type takes one
+    fix: Write `number?`.
+S152@90..102 "float | null": `float | null` is how TypeScript writes this type
+    fix: Write `number?`.
+S104@106..114 "b?: bool": `b?: bool` is in TypeScript's order: in Laros the type comes first
+    fix: Write `boolean? b`.
+S104@116..140 "c: Array<Array<Boolean>>": `c: Array<Array<Boolean>>` is in TypeScript's order: in Laros the type comes first
+    fix: Write `List<List<boolean>> c`.
+S152@142..150 "String[]": `String[]` is how TypeScript writes this type
+    fix: Write `List<string>`.
+S152@174..192 "Map<string, int>[]": `Map<string, int>[]` is how TypeScript writes this type
+    fix: Write `List<Map<string, number>>`.
+S152@201..209 "Number[]": `Number[]` is how TypeScript writes this type
+    fix: Write `List<number>`.
+S156@214..219 "const": Laros has no `const`
+    fix: Write a type, like List<string> c.

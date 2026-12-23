@@ -1,0 +1,28 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+interface Shape { + - * }
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  INTERFACE_DECL@0..25
+    NAME@0..9 "interface"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..15
+      NAME@10..15 "Shape"
+    WHITESPACE@15..16 " "
+    L_BRACE@16..17 "{"
+    WHITESPACE@17..18 " "
+    ERROR@18..23
+      PLUS@18..19 "+"
+      WHITESPACE@19..20 " "
+      MINUS@20..21 "-"
+      WHITESPACE@21..22 " "
+      STAR@22..23 "*"
+    WHITESPACE@23..24 " "
+    R_BRACE@24..25 "}"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+S020@18..19 "+": expected a function signature, found `+`
+    fix: Remove `+`, or write a function signature in its place.

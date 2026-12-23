@@ -1,0 +1,173 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (133 bytes, trailing-lf) ===
+component C() {
+  Markup m = c ? <b>a</b> : <i>d</i>
+  <p>@{c ? <b>a</b> : <i>d</i>}</p>
+  <p>@{if (c) <b>a</b> else <i>d</i>}</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..133
+  COMPONENT_DECL@0..132
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..132
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      VALUE_DECL@18..52
+        NAME_TYPE@18..24
+          NAME@18..24 "Markup"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..26
+          NAME@25..26 "m"
+        WHITESPACE@26..27 " "
+        EQ@27..28 "="
+        WHITESPACE@28..29 " "
+        ERROR@29..52
+          PATH_EXPR@29..30
+            NAME@29..30 "c"
+          WHITESPACE@30..31 " "
+          QUESTION@31..32 "?"
+          WHITESPACE@32..33 " "
+          ELEMENT@33..41
+            START_TAG@33..36
+              LT@33..34 "<"
+              TAG_NAME@34..35 "b"
+              GT@35..36 ">"
+            CONTENT@36..37
+              MARKUP_TEXT@36..37 "a"
+            END_TAG@37..41
+              LT_SLASH@37..39 "</"
+              TAG_NAME@39..40 "b"
+              GT@40..41 ">"
+          WHITESPACE@41..42 " "
+          COLON@42..43 ":"
+          WHITESPACE@43..44 " "
+          ELEMENT@44..52
+            START_TAG@44..47
+              LT@44..45 "<"
+              TAG_NAME@45..46 "i"
+              GT@46..47 ">"
+            CONTENT@47..48
+              MARKUP_TEXT@47..48 "d"
+            END_TAG@48..52
+              LT_SLASH@48..50 "</"
+              TAG_NAME@50..51 "i"
+              GT@51..52 ">"
+      NEWLINE@52..53 "\n"
+      WHITESPACE@53..55 "  "
+      EXPR_STMT@55..88
+        ELEMENT@55..88
+          START_TAG@55..58
+            LT@55..56 "<"
+            TAG_NAME@56..57 "p"
+            GT@57..58 ">"
+          CONTENT@58..84
+            INSERTION_EXPR@58..84
+              AT_BRACE@58..60 "@{"
+              EXPR_STMT@60..83
+                ERROR@60..83
+                  PATH_EXPR@60..61
+                    NAME@60..61 "c"
+                  WHITESPACE@61..62 " "
+                  QUESTION@62..63 "?"
+                  WHITESPACE@63..64 " "
+                  ELEMENT@64..72
+                    START_TAG@64..67
+                      LT@64..65 "<"
+                      TAG_NAME@65..66 "b"
+                      GT@66..67 ">"
+                    CONTENT@67..68
+                      MARKUP_TEXT@67..68 "a"
+                    END_TAG@68..72
+                      LT_SLASH@68..70 "</"
+                      TAG_NAME@70..71 "b"
+                      GT@71..72 ">"
+                  WHITESPACE@72..73 " "
+                  COLON@73..74 ":"
+                  WHITESPACE@74..75 " "
+                  ELEMENT@75..83
+                    START_TAG@75..78
+                      LT@75..76 "<"
+                      TAG_NAME@76..77 "i"
+                      GT@77..78 ">"
+                    CONTENT@78..79
+                      MARKUP_TEXT@78..79 "d"
+                    END_TAG@79..83
+                      LT_SLASH@79..81 "</"
+                      TAG_NAME@81..82 "i"
+                      GT@82..83 ">"
+              R_BRACE@83..84 "}"
+          END_TAG@84..88
+            LT_SLASH@84..86 "</"
+            TAG_NAME@86..87 "p"
+            GT@87..88 ">"
+      NEWLINE@88..89 "\n"
+      WHITESPACE@89..91 "  "
+      EXPR_STMT@91..130
+        ELEMENT@91..130
+          START_TAG@91..94
+            LT@91..92 "<"
+            TAG_NAME@92..93 "p"
+            GT@93..94 ">"
+          CONTENT@94..126
+            INSERTION_EXPR@94..126
+              AT_BRACE@94..96 "@{"
+              EXPR_STMT@96..125
+                IF_EXPR@96..125
+                  KW_IF@96..98 "if"
+                  WHITESPACE@98..99 " "
+                  CONDITION@99..102
+                    L_PAREN@99..100 "("
+                    PATH_EXPR@100..101
+                      NAME@100..101 "c"
+                    R_PAREN@101..102 ")"
+                  WHITESPACE@102..103 " "
+                  ELEMENT@103..111
+                    START_TAG@103..106
+                      LT@103..104 "<"
+                      TAG_NAME@104..105 "b"
+                      GT@105..106 ">"
+                    CONTENT@106..107
+                      MARKUP_TEXT@106..107 "a"
+                    END_TAG@107..111
+                      LT_SLASH@107..109 "</"
+                      TAG_NAME@109..110 "b"
+                      GT@110..111 ">"
+                  WHITESPACE@111..112 " "
+                  ELSE_BRANCH@112..125
+                    KW_ELSE@112..116 "else"
+                    WHITESPACE@116..117 " "
+                    ELEMENT@117..125
+                      START_TAG@117..120
+                        LT@117..118 "<"
+                        TAG_NAME@118..119 "i"
+                        GT@119..120 ">"
+                      CONTENT@120..121
+                        MARKUP_TEXT@120..121 "d"
+                      END_TAG@121..125
+                        LT_SLASH@121..123 "</"
+                        TAG_NAME@123..124 "i"
+                        GT@124..125 ">"
+              R_BRACE@125..126 "}"
+          END_TAG@126..130
+            LT_SLASH@126..128 "</"
+            TAG_NAME@128..129 "p"
+            GT@129..130 ">"
+      NEWLINE@130..131 "\n"
+      R_BRACE@131..132 "}"
+  NEWLINE@132..133 "\n"
+=== DIAGNOSTICS ===
+S059@31..32 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.
+S059@62..63 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.

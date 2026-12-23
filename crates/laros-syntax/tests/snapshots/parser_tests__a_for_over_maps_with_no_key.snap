@@ -1,0 +1,64 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+<ul>@for (Map<string, number> m of maps) { <li>a</li> }</ul>
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  ELEMENT@0..60
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..55
+      MARKUP_FOR@4..55
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..29
+          NAME@10..13 "Map"
+          TYPE_ARG_LIST@13..29
+            LT@13..14 "<"
+            NAME_TYPE@14..20
+              KW_STRING@14..20 "string"
+            COMMA@20..21 ","
+            WHITESPACE@21..22 " "
+            NAME_TYPE@22..28
+              KW_NUMBER@22..28 "number"
+            GT@28..29 ">"
+        WHITESPACE@29..30 " "
+        NAME_DEF@30..31
+          NAME@30..31 "m"
+        WHITESPACE@31..32 " "
+        NAME@32..34 "of"
+        WHITESPACE@34..35 " "
+        PATH_EXPR@35..39
+          NAME@35..39 "maps"
+        R_PAREN@39..40 ")"
+        WHITESPACE@40..41 " "
+        BLOCK@41..55
+          L_BRACE@41..42 "{"
+          WHITESPACE@42..43 " "
+          EXPR_STMT@43..53
+            ELEMENT@43..53
+              START_TAG@43..47
+                LT@43..44 "<"
+                TAG_NAME@44..46 "li"
+                GT@46..47 ">"
+              CONTENT@47..48
+                MARKUP_TEXT@47..48 "a"
+              END_TAG@48..53
+                LT_SLASH@48..50 "</"
+                TAG_NAME@50..52 "li"
+                GT@52..53 ">"
+          WHITESPACE@53..54 " "
+          R_BRACE@54..55 "}"
+    END_TAG@55..60
+      LT_SLASH@55..57 "</"
+      TAG_NAME@57..59 "ul"
+      GT@59..60 ">"
+  MARKUP_TEXT@60..61 "\n"
+=== DIAGNOSTICS ===
+S126@4..8 "@for": this @for shows a row per item, and it has no key
+    fix: Add one, like: @for (Map<string, number> m of maps; key …) { … }.

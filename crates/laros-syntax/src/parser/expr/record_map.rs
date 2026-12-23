@@ -1,162 +1,288 @@
 //! List literals, brace/map literals, and record literals.
 
+use laros_diagnostics::{Code, NoteId};
+
 use crate::SyntaxKind;
-use crate::parser::expr::parse_expr;
-use crate::parser::{BracketKind, CompletedMarker, Parser, decls};
+use crate::parser::expr::pratt::parse_rest_of_expr;
+use crate::parser::expr::{
+    at_expr_start, brace_scan, expect_expr_after, missing_value_in, parse_expr,
+};
+use crate::parser::lines::LineItems;
+use crate::parser::stmt::StmtList;
+use crate::parser::{
+    Checkpoint, CompletedMarker, ListItemEnd, Marker, Nest, Parser, decls, note, stmt, token,
+};
 
 pub(super) fn parse_list_expr(p: &mut Parser<'_>) -> CompletedMarker {
-    if p.check_and_skip_excess_nesting(SyntaxKind::L_BRACKET, SyntaxKind::R_BRACKET) {
-        return p.start().complete(p, SyntaxKind::ERROR);
-    }
-    let m = p.start();
-    p.bump(); // `[`
-    p.nesting_depth += 1;
-    p.bracket_stack.push(BracketKind::Bracket);
-    while !p.at(SyntaxKind::R_BRACKET) && !p.at(SyntaxKind::EOF) {
-        if parse_expr(p).is_none() {
-            if p.at_enclosing_close_bracket() {
-                break;
-            }
-            p.error_bump(
-                "expected list element",
-                "Write an expression or close the list with `]`.",
-            );
-        }
-        if !p.eat(SyntaxKind::COMMA) {
-            break;
-        }
-    }
-    p.bracket_stack.pop();
-    p.nesting_depth -= 1;
-    p.expect(SyntaxKind::R_BRACKET, "`]`");
-    m.complete(p, SyntaxKind::LIST_EXPR)
-}
-
-/// Parses `{}` (`EMPTY_BRACES_EXPR`), `{ k: v }` (`MAP_EXPR` or `BRACES_EXPR`),
-/// or a block expression (`BLOCK_EXPR`).
-pub(super) fn parse_brace_expr(p: &mut Parser<'_>) -> CompletedMarker {
-    if p.check_and_skip_excess_nesting(SyntaxKind::L_BRACE, SyntaxKind::R_BRACE) {
-        return p.start().complete(p, SyntaxKind::ERROR);
-    }
-    if p.nth(1) == SyntaxKind::R_BRACE {
+    p.nested_node(Nest::Bracket, |p| {
         let m = p.start();
+        p.bump(); // `[`
+        let mut end = ListItemEnd::End;
+        while !p.at(SyntaxKind::R_BRACKET) && !p.at(SyntaxKind::EOF) {
+            if p.take_closing_tags_for_item() {
+                continue;
+            }
+            if p.at(SyntaxKind::COMMA) {
+                p.skip_extra_commas(NoteId::AListItem);
+                continue;
+            }
+            let item = p.checkpoint();
+            if parse_expr(p).is_none() {
+                if p.at_enclosing_close_bracket() || at_header_body(p) {
+                    break;
+                }
+                p.error_bump_expected(note(NoteId::AListItem));
+                continue;
+            }
+            end = p.finish_list_item(item, SyntaxKind::R_BRACKET);
+            if end != ListItemEnd::Next {
+                break;
+            }
+        }
+        p.close_list(end);
+        m.complete(p, SyntaxKind::LIST_EXPR)
+    })
+}
+
+/// Whether the braces at the cursor hold no entry: `{}`, or `{ ... }`, whose entries are left
+/// out, so nothing tells a map from named fields there either.
+fn at_empty_braces(p: &mut Parser<'_>) -> bool {
+    let left_out = p.nth(1) == SyntaxKind::PLACEHOLDER;
+    let close = if left_out { 2 } else { 1 };
+    p.nth(close) == SyntaxKind::R_BRACE
+}
+
+/// Whether the braces at the cursor show at their first tokens that they hold entries: a field by
+/// its name, `name:`, or what JavaScript spreads into an object, or an entry left out and a `,`
+/// after it.
+fn at_entries(p: &mut Parser<'_>) -> bool {
+    p.spread_at(1)
+        || matches!(
+            (p.nth(1), p.nth(2)),
+            (SyntaxKind::NAME, SyntaxKind::COLON) | (SyntaxKind::PLACEHOLDER, SyntaxKind::COMMA)
+        )
+}
+
+/// Whether the `{` at the cursor is a header's body, so no value starts there: its parentheses
+/// are missing, or one or more of its `)` are, as in `if (f( { save() }` (Compiler → 10. The front
+/// end → The parser → Recovery, rule 1).
+pub(super) fn at_header_body(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::L_BRACE)
+        && (p.in_bare_header()
+            || (p.in_header_brackets()
+                && !at_empty_braces(p)
+                && !at_entries(p)
+                && !brace_scan::hold_entries(p)))
+}
+
+/// Parses `{}` (`EMPTY_BRACES_EXPR`), `{ name: v }` (`BRACES_EXPR`), or `{ k: v }`
+/// (`MAP_EXPR`).
+pub(super) fn parse_brace_expr(p: &mut Parser<'_>) -> CompletedMarker {
+    p.nested_node(Nest::Map, |p| {
+        let m = p.start();
+        if at_empty_braces(p) {
+            p.bump(); // `{`
+            if p.refused_placeholder_at(0) {
+                p.refuse_spread(NoteId::SpreadInBraces);
+            } else {
+                p.eat_placeholder_item();
+            }
+            p.bump(); // `}`
+            return m.complete(p, SyntaxKind::EMPTY_BRACES_EXPR);
+        }
         p.bump(); // `{`
-        p.bump(); // `}`
-        return m.complete(p, SyntaxKind::EMPTY_BRACES_EXPR);
+        parse_entries(p, m, None)
+    })
+}
+
+/// The entries of `braces`, from after their `{` through their `}`. `first_key` is the first
+/// entry when its key is read already, with where it began.
+///
+/// Braces whose every key is a name hold fields: `{ id: 1, name: "a" }`, an npm package's object or
+/// a form's start. **One key of any other form makes them a map**, wherever it stands, and a name
+/// among its keys is a value like any other: `{ "a": 1, key: val }`. A package's object may be
+/// written so too, when a field's name is a reserved word: `{ mode: 1, "function": tool }`
+/// (Language specification → Expressions → Literals). The type expected tells what the keys are.
+fn parse_entries(
+    p: &mut Parser<'_>,
+    braces: Marker,
+    first_key: Option<(Checkpoint, Marker)>,
+) -> CompletedMarker {
+    let mut fields = Vec::new();
+    let mut is_map = first_key.is_some();
+    let mut end = ListItemEnd::Next;
+    if let Some((item, entry)) = first_key {
+        parse_entry_value(p, entry);
+        end = p.finish_list_item(item, SyntaxKind::R_BRACE);
     }
-
-    // Named-field braces `{ id: 1, name: "a" }` (for npm package objects / form starts)
-    // vs Map literal `{ "a": 1, key: val }`.
-    let is_named_braces = p.nth(1) == SyntaxKind::NAME && p.nth(2) == SyntaxKind::COLON;
-    let m = p.start();
-    p.bump(); // `{`
-    p.nesting_depth += 1;
-    p.bracket_stack.push(BracketKind::MapBrace);
-
-    if is_named_braces {
-        while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
-            let fm = p.start();
-            decls::parse_name_ref(p);
-            if p.expect(SyntaxKind::COLON, "`:`") {
-                let _ = parse_expr(p);
-            }
-            fm.complete(p, SyntaxKind::RECORD_FIELD);
-            if !p.eat(SyntaxKind::COMMA) {
-                break;
-            }
+    while end == ListItemEnd::Next && !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
+        if p.at(SyntaxKind::COMMA) {
+            p.skip_extra_commas(NoteId::AMapEntry);
+            continue;
         }
-        p.bracket_stack.pop();
-        p.nesting_depth -= 1;
-        p.expect(SyntaxKind::R_BRACE, "`}`");
-        m.complete(p, SyntaxKind::BRACES_EXPR)
+        end = p.list_item(SyntaxKind::R_BRACE, |p| {
+            if p.spread_at(0) || (p.refused_placeholder_at(0) && p.nth(1) != SyntaxKind::COLON) {
+                p.refuse_spread(NoteId::SpreadInBraces);
+            } else if !is_map && (at_named_field(p) || (!fields.is_empty() && !at_map_key(p))) {
+                fields.extend(parse_record_field(p));
+            } else {
+                parse_map_entry(p);
+                is_map = true;
+            }
+        });
+    }
+    p.close_list(end);
+    let kind = if is_map {
+        for Field { node, name } in fields {
+            node.restate(p, SyntaxKind::MAP_ENTRY);
+            name.restate(p, SyntaxKind::PATH_EXPR);
+        }
+        SyntaxKind::MAP_EXPR
     } else {
-        while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
-            let em = p.start();
-            let _ = parse_expr(p);
-            if p.expect(SyntaxKind::COLON, "`:`") {
-                let _ = parse_expr(p);
-            }
-            em.complete(p, SyntaxKind::MAP_ENTRY);
-            if !p.eat(SyntaxKind::COMMA) {
-                break;
-            }
-        }
-        p.bracket_stack.pop();
-        p.nesting_depth -= 1;
-        p.expect(SyntaxKind::R_BRACE, "`}`");
-        m.complete(p, SyntaxKind::MAP_EXPR)
+        SyntaxKind::BRACES_EXPR
+    };
+    braces.complete(p, kind)
+}
+
+/// Whether `name:` stands at the cursor.
+fn at_named_field(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::COLON
+}
+
+/// Whether what stands after a field by its name is a map's key: a value, but no name alone, which
+/// is a field whose value is missing, as in JavaScript's `{ a: 1, b }`.
+fn at_map_key(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::NAME) {
+        return at_expr_start(p);
+    }
+    let record = p.scan_type_lookahead(0);
+    p.continues_value_at(1) || record.is_some_and(|end| p.nth(end) == SyntaxKind::L_BRACE)
+}
+
+/// A field by its name, with its name.
+struct Field {
+    node: CompletedMarker,
+    name: CompletedMarker,
+}
+
+/// `name: value`, one field of a record literal or of named braces: `None` when it lacks its name.
+fn parse_record_field(p: &mut Parser<'_>) -> Option<Field> {
+    let m = p.start();
+    let name = p.node_of(decls::parse_name_ref);
+    if p.expect(SyntaxKind::COLON, ":") {
+        let _ = expect_expr_after(p, ":");
+    }
+    let node = m.complete_unless_empty(p, SyntaxKind::RECORD_FIELD)?;
+    Some(Field { node, name: name? })
+}
+
+/// `key: value`, one entry of a map literal.
+fn parse_map_entry(p: &mut Parser<'_>) {
+    let m = p.start();
+    let before = p.checkpoint();
+    let key = p.ctx().map_key(p.nest.len());
+    if p.with_ctx(key, parse_expr).is_none() {
+        // No key: the entry is broken, and its rest is one error node, so `value` is never
+        // read as the key.
+        m.abandon(p);
+        missing_value_in(p, Code::S090, []);
+        return;
+    }
+    if p.found_mistake_since(before) && !p.at(SyntaxKind::COLON) {
+        // What the key has wrong may have taken the `:` too.
+        m.complete(p, SyntaxKind::MAP_ENTRY);
+        return;
+    }
+    parse_entry_value(p, m);
+}
+
+/// `: value`, after the key of the map's `entry`.
+fn parse_entry_value(p: &mut Parser<'_>, entry: Marker) {
+    if p.expect(SyntaxKind::COLON, ":") {
+        let _ = expect_expr_after(p, ":");
+    }
+    entry.complete(p, SyntaxKind::MAP_ENTRY);
+}
+
+/// The `{` where either a value or a block may follow: directly after `=>` (a lambda's or an
+/// arm's), after an `if` value's condition and after its `else` (Language specification →
+/// Expressions). Braces that hold a form's fields by name are those fields; empty braces are a
+/// map where a `Map` is expected and an empty block anywhere else, which the types decide; any
+/// other braces are a block, unless its first item is a value with a `:` after it, a map's first
+/// key (Compiler → 10. The front end → The parser → Where the grammar alone can't choose). Braces
+/// that are a value may have more of one after them, as in `() => { "a": 1 }.size`.
+///
+/// **The first item is read before the braces are known to be a map**, as a block's first
+/// statement, since a key may be any value: `Color.Red`, `UserId("u_1")`, `-1`. Only an `if` reads
+/// differently as a statement, so one that is a key is told ahead. In a block that produces markup,
+/// a word may start a line of text, so there any key is.
+///
+/// A block's statements are those of a `list`.
+pub(super) fn parse_value_or_block(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
+    let braces = parse_braces(p, list);
+    match braces.kind(p) {
+        SyntaxKind::MAP_EXPR | SyntaxKind::BRACES_EXPR => parse_rest_of_expr(p, braces),
+        _ => braces,
     }
 }
 
-pub(super) fn is_map_or_braces_after_lbrace(p: &mut Parser<'_>) -> bool {
-    // Check `{ key : ... }` where `key` is a string, number, or identifier followed by `:`.
-    if p.nth(1) == SyntaxKind::NAME && p.nth(2) == SyntaxKind::COLON {
-        return true;
+/// The braces that [`parse_value_or_block`] starts with.
+fn parse_braces(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
+    if p.nth(1) == SyntaxKind::R_BRACE || at_entries(p) || brace_scan::start_with_if_as_key(p) {
+        return parse_brace_expr(p);
     }
-    if matches!(
-        p.nth(1),
-        SyntaxKind::NUMBER | SyntaxKind::BAD_STRING | SyntaxKind::KW_TRUE | SyntaxKind::KW_FALSE
-    ) && p.nth(2) == SyntaxKind::COLON
+    if list == StmtList::UiBody
+        && !brace_scan::start_with_key(p)
+        && let Some(block) = p.node_of(stmt::parse_ui_body)
     {
-        return true;
+        return block;
     }
-    if p.nth(1) == SyntaxKind::STRING_OPEN {
-        // Scan past the string literal on this line, skipping `\"` / `\\` escapes.
-        let tok_end = usize::from(p.nth_range(1).end());
-        let bytes = p.text().as_bytes();
-        let mut idx = tok_end;
-        let mut escaped = false;
-        while idx < bytes.len() {
-            let b = bytes[idx];
-            if escaped {
-                escaped = false;
-                idx += 1;
-                continue;
+    p.nested_node(Nest::Block, |p| {
+        let braces = p.start();
+        let open = p.current_range();
+        p.bump(); // `{`
+        p.last_token_can_end_stmt = false;
+
+        let mut lines = LineItems::default();
+        if stmt::at_stmt_start(p) {
+            let before = p.checkpoint();
+            let item = lines.start(p);
+            let key = p.ctx().map_key(p.nest.len());
+            let first = p.with_ctx(key, |p| p.node_of(|p| stmt::parse_stmt(p, StmtList::Code)));
+            if p.at(SyntaxKind::COLON)
+                && let Some(key) = first.filter(|node| node.kind(p) == SyntaxKind::EXPR_STMT)
+            {
+                p.block_is_map();
+                let entry = key.reopen(p);
+                return parse_entries(p, braces, Some((before, entry)));
             }
-            if b == b'\\' {
-                escaped = true;
-                idx += 1;
-                continue;
-            }
-            if b == b'\n' || b == b'\r' {
-                return false;
-            }
-            if b == b'"' {
-                let after = p.text()[idx + 1..].trim_start_matches([' ', '\t']);
-                return after.starts_with(':');
-            }
-            idx += 1;
+            lines.finish(p, item, NoteId::AnotherStatement);
         }
-    }
-    false
+        stmt::parse_stmts_after(p, SyntaxKind::R_BRACE, StmtList::Code, lines);
+        stmt::close_block(p, open);
+        braces.complete(p, SyntaxKind::BLOCK)
+    })
 }
 
+/// `Type { name: value, … }`: fields are `Fields(FieldInit)`, each ended by `,`, `;` or a
+/// line break (Language specification → How to read this specification → Grammar notation; Language
+/// specification → Expressions → Grammar).
 pub(super) fn parse_record_expr(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
     decls::parse_type(p);
-    if p.expect(SyntaxKind::L_BRACE, "`{`") {
-        p.bracket_stack.push(BracketKind::MapBrace);
-        while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
-            if p.eat(SyntaxKind::SEMI) || p.eat(SyntaxKind::COMMA) {
-                continue;
-            }
-            let before = p.offset();
-            let fm = p.start();
-            decls::parse_name_ref(p);
-            if p.expect(SyntaxKind::COLON, "`:`") {
-                let _ = parse_expr(p);
-            }
-            fm.complete(p, SyntaxKind::RECORD_FIELD);
-            p.eat(SyntaxKind::COMMA);
-            p.eat(SyntaxKind::SEMI);
-            p.ensure_progress(
-                before,
-                "unexpected token in record literal",
-                "Write a field like `name: value`.",
-            );
-        }
-        p.bracket_stack.pop();
-        p.expect(SyntaxKind::R_BRACE, "`}`");
+    if !p.at(SyntaxKind::L_BRACE) {
+        p.error_expected(token("{"));
+        return m.complete(p, SyntaxKind::RECORD_EXPR);
     }
+    let _ = p.nested(Nest::Fields, |p| {
+        p.bump(); // `{`
+        p.field_list(NoteId::AField, |p, _| {
+            if p.spread_at(0) {
+                p.refuse_spread(NoteId::SpreadInBraces);
+            } else {
+                parse_record_field(p);
+            }
+        });
+    });
     m.complete(p, SyntaxKind::RECORD_EXPR)
 }

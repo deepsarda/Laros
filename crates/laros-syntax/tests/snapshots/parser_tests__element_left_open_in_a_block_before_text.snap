@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+<p>@if (a) { <b>3 } c</p>
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  ELEMENT@0..25
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..21
+      MARKUP_IF@3..19
+        AT_IF@3..6 "@if"
+        WHITESPACE@6..7 " "
+        CONDITION@7..10
+          L_PAREN@7..8 "("
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          R_PAREN@9..10 ")"
+        WHITESPACE@10..11 " "
+        BLOCK@11..19
+          L_BRACE@11..12 "{"
+          WHITESPACE@12..13 " "
+          EXPR_STMT@13..17
+            ELEMENT@13..17
+              START_TAG@13..16
+                LT@13..14 "<"
+                TAG_NAME@14..15 "b"
+                GT@15..16 ">"
+              CONTENT@16..17
+                MARKUP_TEXT@16..17 "3"
+          WHITESPACE@17..18 " "
+          R_BRACE@18..19 "}"
+      MARKUP_TEXT@19..21 " c"
+    END_TAG@21..25
+      LT_SLASH@21..23 "</"
+      TAG_NAME@23..24 "p"
+      GT@24..25 ">"
+  MARKUP_TEXT@25..26 "\n"
+=== DIAGNOSTICS ===
+S082@13..15 "<b": <b> is never closed
+    fix: Close it with `</b>`.

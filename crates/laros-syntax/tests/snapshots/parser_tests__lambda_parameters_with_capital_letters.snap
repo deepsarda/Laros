@@ -1,0 +1,89 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+f((number N) => 1)
+f((Item I, number b) => { g(b) })
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  EXPR_STMT@0..18
+    CALL_EXPR@0..18
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..18
+        L_PAREN@1..2 "("
+        ARG@2..17
+          LAMBDA_EXPR@2..17
+            PARAM_LIST@2..12
+              L_PAREN@2..3 "("
+              PARAM@3..11
+                NAME_TYPE@3..9
+                  KW_NUMBER@3..9 "number"
+                WHITESPACE@9..10 " "
+                NAME_DEF@10..11
+                  NAME@10..11 "N"
+              R_PAREN@11..12 ")"
+            WHITESPACE@12..13 " "
+            FAT_ARROW@13..15 "=>"
+            WHITESPACE@15..16 " "
+            LITERAL_EXPR@16..17
+              NUMBER@16..17 "1"
+        R_PAREN@17..18 ")"
+  NEWLINE@18..19 "\n"
+  EXPR_STMT@19..52
+    CALL_EXPR@19..52
+      PATH_EXPR@19..20
+        NAME@19..20 "f"
+      ARG_LIST@20..52
+        L_PAREN@20..21 "("
+        ARG@21..51
+          LAMBDA_EXPR@21..51
+            PARAM_LIST@21..39
+              L_PAREN@21..22 "("
+              PARAM@22..28
+                NAME_TYPE@22..26
+                  NAME@22..26 "Item"
+                WHITESPACE@26..27 " "
+                NAME_DEF@27..28
+                  NAME@27..28 "I"
+              COMMA@28..29 ","
+              WHITESPACE@29..30 " "
+              PARAM@30..38
+                NAME_TYPE@30..36
+                  KW_NUMBER@30..36 "number"
+                WHITESPACE@36..37 " "
+                NAME_DEF@37..38
+                  NAME@37..38 "b"
+              R_PAREN@38..39 ")"
+            WHITESPACE@39..40 " "
+            FAT_ARROW@40..42 "=>"
+            WHITESPACE@42..43 " "
+            BLOCK@43..51
+              L_BRACE@43..44 "{"
+              WHITESPACE@44..45 " "
+              EXPR_STMT@45..49
+                CALL_EXPR@45..49
+                  PATH_EXPR@45..46
+                    NAME@45..46 "g"
+                  ARG_LIST@46..49
+                    L_PAREN@46..47 "("
+                    ARG@47..48
+                      PATH_EXPR@47..48
+                        NAME@47..48 "b"
+                    R_PAREN@48..49 ")"
+              WHITESPACE@49..50 " "
+              R_BRACE@50..51 "}"
+        R_PAREN@51..52 ")"
+  NEWLINE@52..53 "\n"
+  EXPR_STMT@53..56
+    CALL_EXPR@53..56
+      PATH_EXPR@53..54
+        NAME@53..54 "g"
+      ARG_LIST@54..56
+        L_PAREN@54..55 "("
+        R_PAREN@55..56 ")"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+(none)

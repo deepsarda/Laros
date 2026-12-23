@@ -1,0 +1,150 @@
+---
+source: crates/laros-syntax/tests/setup_statement_words.rs
+expression: setup_statements_only(src)
+---
+=== SOURCE (124 bytes, trailing-lf) ===
+type.x = 1
+env.x = 1
+head.x = 1
+style.x = 1
+mount.x()
+ref.x = 1
+effect.x()
+derived.x = 1
+source.x = 1
+url.x = 1
+local.x = 1
+=== OUTPUT ===
+SOURCE_FILE@0..124
+  SETUP_STMT@0..10
+    FIELD_EXPR@0..6
+      PATH_EXPR@0..4
+        NAME@0..4 "type"
+      DOT@4..5 "."
+      NAME@5..6 "x"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    LITERAL_EXPR@9..10
+      NUMBER@9..10 "1"
+  NEWLINE@10..11 "\n"
+  SETUP_STMT@11..20
+    FIELD_EXPR@11..16
+      PATH_EXPR@11..14
+        NAME@11..14 "env"
+      DOT@14..15 "."
+      NAME@15..16 "x"
+    WHITESPACE@16..17 " "
+    EQ@17..18 "="
+    WHITESPACE@18..19 " "
+    LITERAL_EXPR@19..20
+      NUMBER@19..20 "1"
+  NEWLINE@20..21 "\n"
+  SETUP_STMT@21..31
+    FIELD_EXPR@21..27
+      PATH_EXPR@21..25
+        NAME@21..25 "head"
+      DOT@25..26 "."
+      NAME@26..27 "x"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    LITERAL_EXPR@30..31
+      NUMBER@30..31 "1"
+  NEWLINE@31..32 "\n"
+  SETUP_STMT@32..43
+    FIELD_EXPR@32..39
+      PATH_EXPR@32..37
+        NAME@32..37 "style"
+      DOT@37..38 "."
+      NAME@38..39 "x"
+    WHITESPACE@39..40 " "
+    EQ@40..41 "="
+    WHITESPACE@41..42 " "
+    LITERAL_EXPR@42..43
+      NUMBER@42..43 "1"
+  NEWLINE@43..44 "\n"
+  SETUP_STMT@44..53
+    CALL_EXPR@44..53
+      FIELD_EXPR@44..51
+        PATH_EXPR@44..49
+          NAME@44..49 "mount"
+        DOT@49..50 "."
+        NAME@50..51 "x"
+      ARG_LIST@51..53
+        L_PAREN@51..52 "("
+        R_PAREN@52..53 ")"
+  NEWLINE@53..54 "\n"
+  SETUP_STMT@54..63
+    FIELD_EXPR@54..59
+      PATH_EXPR@54..57
+        NAME@54..57 "ref"
+      DOT@57..58 "."
+      NAME@58..59 "x"
+    WHITESPACE@59..60 " "
+    EQ@60..61 "="
+    WHITESPACE@61..62 " "
+    LITERAL_EXPR@62..63
+      NUMBER@62..63 "1"
+  NEWLINE@63..64 "\n"
+  SETUP_STMT@64..74
+    CALL_EXPR@64..74
+      FIELD_EXPR@64..72
+        PATH_EXPR@64..70
+          NAME@64..70 "effect"
+        DOT@70..71 "."
+        NAME@71..72 "x"
+      ARG_LIST@72..74
+        L_PAREN@72..73 "("
+        R_PAREN@73..74 ")"
+  NEWLINE@74..75 "\n"
+  SETUP_STMT@75..88
+    FIELD_EXPR@75..84
+      PATH_EXPR@75..82
+        NAME@75..82 "derived"
+      DOT@82..83 "."
+      NAME@83..84 "x"
+    WHITESPACE@84..85 " "
+    EQ@85..86 "="
+    WHITESPACE@86..87 " "
+    LITERAL_EXPR@87..88
+      NUMBER@87..88 "1"
+  NEWLINE@88..89 "\n"
+  SETUP_STMT@89..101
+    FIELD_EXPR@89..97
+      PATH_EXPR@89..95
+        NAME@89..95 "source"
+      DOT@95..96 "."
+      NAME@96..97 "x"
+    WHITESPACE@97..98 " "
+    EQ@98..99 "="
+    WHITESPACE@99..100 " "
+    LITERAL_EXPR@100..101
+      NUMBER@100..101 "1"
+  NEWLINE@101..102 "\n"
+  SETUP_STMT@102..111
+    FIELD_EXPR@102..107
+      PATH_EXPR@102..105
+        NAME@102..105 "url"
+      DOT@105..106 "."
+      NAME@106..107 "x"
+    WHITESPACE@107..108 " "
+    EQ@108..109 "="
+    WHITESPACE@109..110 " "
+    LITERAL_EXPR@110..111
+      NUMBER@110..111 "1"
+  NEWLINE@111..112 "\n"
+  SETUP_STMT@112..123
+    FIELD_EXPR@112..119
+      PATH_EXPR@112..117
+        NAME@112..117 "local"
+      DOT@117..118 "."
+      NAME@118..119 "x"
+    WHITESPACE@119..120 " "
+    EQ@120..121 "="
+    WHITESPACE@121..122 " "
+    LITERAL_EXPR@122..123
+      NUMBER@122..123 "1"
+  NEWLINE@123..124 "\n"
+=== DIAGNOSTICS ===
+(none)

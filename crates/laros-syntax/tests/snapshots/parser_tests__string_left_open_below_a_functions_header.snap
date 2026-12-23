@@ -1,0 +1,62 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+function void f()
+  "x) {
+  a()
+}
+record Below { string b }
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  FUNCTION_DECL@0..33
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    NEWLINE@17..18 "\n"
+    WHITESPACE@18..20 "  "
+    ERROR@20..25
+      STRING_EXPR@20..25
+        STRING_OPEN@20..21 "\""
+        STRING_TEXT@21..25 "x) {"
+    NEWLINE@25..26 "\n"
+    WHITESPACE@26..28 "  "
+    BLOCK@28..33
+      EXPR_STMT@28..31
+        CALL_EXPR@28..31
+          PATH_EXPR@28..29
+            NAME@28..29 "a"
+          ARG_LIST@29..31
+            L_PAREN@29..30 "("
+            R_PAREN@30..31 ")"
+      NEWLINE@31..32 "\n"
+      R_BRACE@32..33 "}"
+  NEWLINE@33..34 "\n"
+  RECORD_DECL@34..59
+    NAME@34..40 "record"
+    WHITESPACE@40..41 " "
+    NAME_DEF@41..46
+      NAME@41..46 "Below"
+    WHITESPACE@46..47 " "
+    L_BRACE@47..48 "{"
+    WHITESPACE@48..49 " "
+    FIELD_DECL@49..57
+      NAME_TYPE@49..55
+        KW_STRING@49..55 "string"
+      WHITESPACE@55..56 " "
+      NAME_DEF@56..57
+        NAME@56..57 "b"
+    WHITESPACE@57..58 " "
+    R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S007@20..21 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

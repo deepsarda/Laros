@@ -1,0 +1,32 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (28 bytes, trailing-lf) ===
+componnt Foo() { <p>x</p> }
+=== OUTPUT ===
+SOURCE_FILE@0..28
+  ERROR@0..27
+    PATH_EXPR@0..8
+      NAME@0..8 "componnt"
+    WHITESPACE@8..9 " "
+    ERROR@9..27
+      NAME@9..12 "Foo"
+      L_PAREN@12..13 "("
+      R_PAREN@13..14 ")"
+      WHITESPACE@14..15 " "
+      L_BRACE@15..16 "{"
+      WHITESPACE@16..17 " "
+      LT@17..18 "<"
+      ATTR_NAME@18..19 "p"
+      GT@19..20 ">"
+      MARKUP_TEXT@20..21 "x"
+      LT_SLASH@21..23 "</"
+      ATTR_NAME@23..24 "p"
+      GT@24..25 ">"
+      WHITESPACE@25..26 " "
+      R_BRACE@26..27 "}"
+  NEWLINE@27..28 "\n"
+=== DIAGNOSTICS ===
+S072@0..27 "componnt Foo() { <p>x</p> }": a file's top level holds declarations and setup statements, so `componnt Foo() { <p>x</p> }` can't stand here
+    fix: Move it into the component or function that uses it.

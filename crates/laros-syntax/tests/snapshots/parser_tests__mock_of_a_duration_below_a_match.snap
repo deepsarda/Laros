@@ -1,0 +1,133 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (130 bytes, trailing-lf) ===
+test "t" {
+  match (x) { Circle => 1 }
+  mock f => 10m
+  match (x) {
+    Circle => 1
+    _ => { a() }
+  }
+  mock f => 10m
+  b()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..130
+  TEST_DECL@0..129
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..129
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      EXPR_STMT@13..38
+        MATCH_EXPR@13..38
+          KW_MATCH@13..18 "match"
+          WHITESPACE@18..19 " "
+          L_PAREN@19..20 "("
+          PATH_EXPR@20..21
+            NAME@20..21 "x"
+          R_PAREN@21..22 ")"
+          WHITESPACE@22..23 " "
+          L_BRACE@23..24 "{"
+          WHITESPACE@24..25 " "
+          MATCH_ARM@25..36
+            CASE_PAT@25..31
+              NAME@25..31 "Circle"
+            WHITESPACE@31..32 " "
+            FAT_ARROW@32..34 "=>"
+            WHITESPACE@34..35 " "
+            LITERAL_EXPR@35..36
+              NUMBER@35..36 "1"
+          WHITESPACE@36..37 " "
+          R_BRACE@37..38 "}"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      MOCK_STMT@41..54
+        NAME@41..45 "mock"
+        WHITESPACE@45..46 " "
+        PATH_EXPR@46..47
+          NAME@46..47 "f"
+        WHITESPACE@47..48 " "
+        FAT_ARROW@48..50 "=>"
+        WHITESPACE@50..51 " "
+        LITERAL_EXPR@51..54
+          DURATION_LIT@51..54 "10m"
+      NEWLINE@54..55 "\n"
+      WHITESPACE@55..57 "  "
+      EXPR_STMT@57..105
+        MATCH_EXPR@57..105
+          KW_MATCH@57..62 "match"
+          WHITESPACE@62..63 " "
+          L_PAREN@63..64 "("
+          PATH_EXPR@64..65
+            NAME@64..65 "x"
+          R_PAREN@65..66 ")"
+          WHITESPACE@66..67 " "
+          L_BRACE@67..68 "{"
+          NEWLINE@68..69 "\n"
+          WHITESPACE@69..73 "    "
+          MATCH_ARM@73..84
+            CASE_PAT@73..79
+              NAME@73..79 "Circle"
+            WHITESPACE@79..80 " "
+            FAT_ARROW@80..82 "=>"
+            WHITESPACE@82..83 " "
+            LITERAL_EXPR@83..84
+              NUMBER@83..84 "1"
+          NEWLINE@84..85 "\n"
+          WHITESPACE@85..89 "    "
+          MATCH_ARM@89..101
+            WILDCARD_PAT@89..90
+              UNDERSCORE@89..90 "_"
+            WHITESPACE@90..91 " "
+            FAT_ARROW@91..93 "=>"
+            WHITESPACE@93..94 " "
+            BLOCK@94..101
+              L_BRACE@94..95 "{"
+              WHITESPACE@95..96 " "
+              EXPR_STMT@96..99
+                CALL_EXPR@96..99
+                  PATH_EXPR@96..97
+                    NAME@96..97 "a"
+                  ARG_LIST@97..99
+                    L_PAREN@97..98 "("
+                    R_PAREN@98..99 ")"
+              WHITESPACE@99..100 " "
+              R_BRACE@100..101 "}"
+          NEWLINE@101..102 "\n"
+          WHITESPACE@102..104 "  "
+          R_BRACE@104..105 "}"
+      NEWLINE@105..106 "\n"
+      WHITESPACE@106..108 "  "
+      MOCK_STMT@108..121
+        NAME@108..112 "mock"
+        WHITESPACE@112..113 " "
+        PATH_EXPR@113..114
+          NAME@113..114 "f"
+        WHITESPACE@114..115 " "
+        FAT_ARROW@115..117 "=>"
+        WHITESPACE@117..118 " "
+        LITERAL_EXPR@118..121
+          DURATION_LIT@118..121 "10m"
+      NEWLINE@121..122 "\n"
+      WHITESPACE@122..124 "  "
+      EXPR_STMT@124..127
+        CALL_EXPR@124..127
+          PATH_EXPR@124..125
+            NAME@124..125 "b"
+          ARG_LIST@125..127
+            L_PAREN@125..126 "("
+            R_PAREN@126..127 ")"
+      NEWLINE@127..128 "\n"
+      R_BRACE@128..129 "}"
+  NEWLINE@129..130 "\n"
+=== DIAGNOSTICS ===
+(none)

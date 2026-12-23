@@ -1,0 +1,26 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (12 bytes, trailing-lf) ===
+<p>@{ }</p>
+=== OUTPUT ===
+SOURCE_FILE@0..12
+  ELEMENT@0..11
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..7
+      INSERTION_EXPR@3..7
+        AT_BRACE@3..5 "@{"
+        WHITESPACE@5..6 " "
+        R_BRACE@6..7 "}"
+    END_TAG@7..11
+      LT_SLASH@7..9 "</"
+      TAG_NAME@9..10 "p"
+      GT@10..11 ">"
+  MARKUP_TEXT@11..12 "\n"
+=== DIAGNOSTICS ===
+S125@3..7 "@{ }": this @{ } is empty, and it inserts the value written in it
+    fix: Write a value between its braces, or remove it.

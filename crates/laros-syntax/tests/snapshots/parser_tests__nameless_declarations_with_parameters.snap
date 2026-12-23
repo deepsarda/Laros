@@ -1,0 +1,221 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (247 bytes, trailing-lf) ===
+component (string title) { <p>@{title}</p> }
+page () { <p>a</p> }
+layout (Markup children) { <main>@{children}</main> }
+function void (string a) { log.info(a) }
+function List<string> () { return [] }
+component Ok(string title) { <p>@{title}</p> }
+=== OUTPUT ===
+SOURCE_FILE@0..247
+  COMPONENT_DECL@0..44
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    PARAM_LIST@10..24
+      L_PAREN@10..11 "("
+      PARAM@11..23
+        NAME_TYPE@11..17
+          KW_STRING@11..17 "string"
+        WHITESPACE@17..18 " "
+        NAME_DEF@18..23
+          NAME@18..23 "title"
+      R_PAREN@23..24 ")"
+    WHITESPACE@24..25 " "
+    BLOCK@25..44
+      L_BRACE@25..26 "{"
+      WHITESPACE@26..27 " "
+      EXPR_STMT@27..42
+        ELEMENT@27..42
+          START_TAG@27..30
+            LT@27..28 "<"
+            TAG_NAME@28..29 "p"
+            GT@29..30 ">"
+          CONTENT@30..38
+            INSERTION_EXPR@30..38
+              AT_BRACE@30..32 "@{"
+              EXPR_STMT@32..37
+                PATH_EXPR@32..37
+                  NAME@32..37 "title"
+              R_BRACE@37..38 "}"
+          END_TAG@38..42
+            LT_SLASH@38..40 "</"
+            TAG_NAME@40..41 "p"
+            GT@41..42 ">"
+      WHITESPACE@42..43 " "
+      R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+  PAGE_DECL@45..65
+    NAME@45..49 "page"
+    WHITESPACE@49..50 " "
+    PARAM_LIST@50..52
+      L_PAREN@50..51 "("
+      R_PAREN@51..52 ")"
+    WHITESPACE@52..53 " "
+    BLOCK@53..65
+      L_BRACE@53..54 "{"
+      WHITESPACE@54..55 " "
+      EXPR_STMT@55..63
+        ELEMENT@55..63
+          START_TAG@55..58
+            LT@55..56 "<"
+            TAG_NAME@56..57 "p"
+            GT@57..58 ">"
+          CONTENT@58..59
+            MARKUP_TEXT@58..59 "a"
+          END_TAG@59..63
+            LT_SLASH@59..61 "</"
+            TAG_NAME@61..62 "p"
+            GT@62..63 ">"
+      WHITESPACE@63..64 " "
+      R_BRACE@64..65 "}"
+  NEWLINE@65..66 "\n"
+  LAYOUT_DECL@66..119
+    NAME@66..72 "layout"
+    WHITESPACE@72..73 " "
+    PARAM_LIST@73..90
+      L_PAREN@73..74 "("
+      PARAM@74..89
+        NAME_TYPE@74..80
+          NAME@74..80 "Markup"
+        WHITESPACE@80..81 " "
+        NAME_DEF@81..89
+          NAME@81..89 "children"
+      R_PAREN@89..90 ")"
+    WHITESPACE@90..91 " "
+    BLOCK@91..119
+      L_BRACE@91..92 "{"
+      WHITESPACE@92..93 " "
+      EXPR_STMT@93..117
+        ELEMENT@93..117
+          START_TAG@93..99
+            LT@93..94 "<"
+            TAG_NAME@94..98 "main"
+            GT@98..99 ">"
+          CONTENT@99..110
+            INSERTION_EXPR@99..110
+              AT_BRACE@99..101 "@{"
+              EXPR_STMT@101..109
+                PATH_EXPR@101..109
+                  NAME@101..109 "children"
+              R_BRACE@109..110 "}"
+          END_TAG@110..117
+            LT_SLASH@110..112 "</"
+            TAG_NAME@112..116 "main"
+            GT@116..117 ">"
+      WHITESPACE@117..118 " "
+      R_BRACE@118..119 "}"
+  NEWLINE@119..120 "\n"
+  FUNCTION_DECL@120..160
+    KW_FUNCTION@120..128 "function"
+    WHITESPACE@128..129 " "
+    NAME_TYPE@129..133
+      KW_VOID@129..133 "void"
+    WHITESPACE@133..134 " "
+    PARAM_LIST@134..144
+      L_PAREN@134..135 "("
+      PARAM@135..143
+        NAME_TYPE@135..141
+          KW_STRING@135..141 "string"
+        WHITESPACE@141..142 " "
+        NAME_DEF@142..143
+          NAME@142..143 "a"
+      R_PAREN@143..144 ")"
+    WHITESPACE@144..145 " "
+    BLOCK@145..160
+      L_BRACE@145..146 "{"
+      WHITESPACE@146..147 " "
+      EXPR_STMT@147..158
+        CALL_EXPR@147..158
+          FIELD_EXPR@147..155
+            PATH_EXPR@147..150
+              NAME@147..150 "log"
+            DOT@150..151 "."
+            NAME@151..155 "info"
+          ARG_LIST@155..158
+            L_PAREN@155..156 "("
+            ARG@156..157
+              PATH_EXPR@156..157
+                NAME@156..157 "a"
+            R_PAREN@157..158 ")"
+      WHITESPACE@158..159 " "
+      R_BRACE@159..160 "}"
+  NEWLINE@160..161 "\n"
+  FUNCTION_DECL@161..199
+    KW_FUNCTION@161..169 "function"
+    WHITESPACE@169..170 " "
+    NAME_TYPE@170..182
+      NAME@170..174 "List"
+      TYPE_ARG_LIST@174..182
+        LT@174..175 "<"
+        NAME_TYPE@175..181
+          KW_STRING@175..181 "string"
+        GT@181..182 ">"
+    WHITESPACE@182..183 " "
+    PARAM_LIST@183..185
+      L_PAREN@183..184 "("
+      R_PAREN@184..185 ")"
+    WHITESPACE@185..186 " "
+    BLOCK@186..199
+      L_BRACE@186..187 "{"
+      WHITESPACE@187..188 " "
+      RETURN_STMT@188..197
+        KW_RETURN@188..194 "return"
+        WHITESPACE@194..195 " "
+        LIST_EXPR@195..197
+          L_BRACKET@195..196 "["
+          R_BRACKET@196..197 "]"
+      WHITESPACE@197..198 " "
+      R_BRACE@198..199 "}"
+  NEWLINE@199..200 "\n"
+  COMPONENT_DECL@200..246
+    NAME@200..209 "component"
+    WHITESPACE@209..210 " "
+    NAME_DEF@210..212
+      NAME@210..212 "Ok"
+    PARAM_LIST@212..226
+      L_PAREN@212..213 "("
+      PARAM@213..225
+        NAME_TYPE@213..219
+          KW_STRING@213..219 "string"
+        WHITESPACE@219..220 " "
+        NAME_DEF@220..225
+          NAME@220..225 "title"
+      R_PAREN@225..226 ")"
+    WHITESPACE@226..227 " "
+    BLOCK@227..246
+      L_BRACE@227..228 "{"
+      WHITESPACE@228..229 " "
+      EXPR_STMT@229..244
+        ELEMENT@229..244
+          START_TAG@229..232
+            LT@229..230 "<"
+            TAG_NAME@230..231 "p"
+            GT@231..232 ">"
+          CONTENT@232..240
+            INSERTION_EXPR@232..240
+              AT_BRACE@232..234 "@{"
+              EXPR_STMT@234..239
+                PATH_EXPR@234..239
+                  NAME@234..239 "title"
+              R_BRACE@239..240 "}"
+          END_TAG@240..244
+            LT_SLASH@240..242 "</"
+            TAG_NAME@242..243 "p"
+            GT@243..244 ">"
+      WHITESPACE@244..245 " "
+      R_BRACE@245..246 "}"
+  NEWLINE@246..247 "\n"
+=== DIAGNOSTICS ===
+S020@10..11 "(": expected a name, found `(`
+    fix: Add a name here.
+S020@50..51 "(": expected a name, found `(`
+    fix: Add a name here.
+S020@73..74 "(": expected a name, found `(`
+    fix: Add a name here.
+S020@134..135 "(": expected a name, found `(`
+    fix: Add a name here.
+S020@183..184 "(": expected a name, found `(`
+    fix: Add a name here.

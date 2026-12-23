@@ -1,0 +1,15 @@
+[package]
+name = "laros-docs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Reads docs/design.md: its Markdown blocks, its Laros examples with the messages that follow them, and the parser entry each one is written for."
+
+[lints]
+workspace = true
+
+# No dependencies, and never one on laros-syntax or a crate that uses it: xtask generates part
+# of laros-syntax, so what xtask uses must build when laros-syntax doesn't.
+[dependencies]

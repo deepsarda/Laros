@@ -1,0 +1,81 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (68 bytes, trailing-lf) ===
+tokens { color { a: ; b: "y" } }
+tokens { color {
+  c:
+  d: "y"
+} }
+=== OUTPUT ===
+SOURCE_FILE@0..68
+  TOKENS_DECL@0..32
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    WHITESPACE@8..9 " "
+    TOKEN_GROUP@9..30
+      NAME_DEF@9..14
+        NAME@9..14 "color"
+      WHITESPACE@14..15 " "
+      L_BRACE@15..16 "{"
+      WHITESPACE@16..17 " "
+      TOKEN_ENTRY@17..19
+        NAME_DEF@17..18
+          NAME@17..18 "a"
+        COLON@18..19 ":"
+      WHITESPACE@19..20 " "
+      SEMI@20..21 ";"
+      WHITESPACE@21..22 " "
+      TOKEN_ENTRY@22..28
+        NAME_DEF@22..23
+          NAME@22..23 "b"
+        COLON@23..24 ":"
+        WHITESPACE@24..25 " "
+        STRING_EXPR@25..28
+          STRING_OPEN@25..26 "\""
+          STRING_TEXT@26..27 "y"
+          STRING_CLOSE@27..28 "\""
+      WHITESPACE@28..29 " "
+      R_BRACE@29..30 "}"
+    WHITESPACE@30..31 " "
+    R_BRACE@31..32 "}"
+  NEWLINE@32..33 "\n"
+  TOKENS_DECL@33..67
+    NAME@33..39 "tokens"
+    WHITESPACE@39..40 " "
+    L_BRACE@40..41 "{"
+    WHITESPACE@41..42 " "
+    TOKEN_GROUP@42..65
+      NAME_DEF@42..47
+        NAME@42..47 "color"
+      WHITESPACE@47..48 " "
+      L_BRACE@48..49 "{"
+      NEWLINE@49..50 "\n"
+      WHITESPACE@50..52 "  "
+      TOKEN_ENTRY@52..54
+        NAME_DEF@52..53
+          NAME@52..53 "c"
+        COLON@53..54 ":"
+      NEWLINE@54..55 "\n"
+      WHITESPACE@55..57 "  "
+      TOKEN_ENTRY@57..63
+        NAME_DEF@57..58
+          NAME@57..58 "d"
+        COLON@58..59 ":"
+        WHITESPACE@59..60 " "
+        STRING_EXPR@60..63
+          STRING_OPEN@60..61 "\""
+          STRING_TEXT@61..62 "y"
+          STRING_CLOSE@62..63 "\""
+      NEWLINE@63..64 "\n"
+      R_BRACE@64..65 "}"
+    WHITESPACE@65..66 " "
+    R_BRACE@66..67 "}"
+  NEWLINE@67..68 "\n"
+=== DIAGNOSTICS ===
+S020@20..21 ";": expected a design token value, found `;`
+    fix: Add a design token value here.
+S020@57..58 "d": expected a design token value, found `d`
+    fix: Add a design token value here.

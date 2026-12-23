@@ -1,0 +1,237 @@
+//! The standard library's names, as code writes them bare (`math`, `List`, `redirect`,
+//! `<Boundary>`), and the JavaScript globals Laros replaces (API reference → The names table;
+//! 19.1 and 19.2 for the test helpers; 3.10 JavaScript globals and what replaces them).
+
+mod currency;
+mod js;
+mod table;
+
+use std::fmt;
+
+pub use currency::CurrencyId;
+pub(crate) use js::{JsReplacement, replaced_js_global};
+
+use table::STD_TABLE;
+
+/// What sort of name a standard library entry is: the names table's own kinds, and `Module`
+/// for a module, which the names table lists only through its members (`math.floor`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum StdKind {
+    /// Something you call or write: a function or a built-in (`redirect`, `Action`).
+    Api,
+    /// A type (`string`, `List`, `Result`).
+    Type,
+    /// A built-in component (`<Boundary>`, `<Image>`).
+    Component,
+    /// A module (`math`, `http`), including the three made from the project (`db`, `content`,
+    /// `env`) and the test helpers' (`network`, `clock`).
+    Module,
+}
+
+/// Where a standard library name is in scope.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum StdVisibility {
+    /// Everywhere.
+    Everywhere,
+    /// Only in tests: the body of a `test` block and every declaration of a `.test.lr` file
+    /// (Modules → Imports, rule 14; API reference → 19.1).
+    Tests,
+}
+
+/// Whether a name is in v1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum StdStatus {
+    V1,
+    /// `later` in the names table: the name is reserved, and the feature ships after v1.
+    Later,
+}
+
+/// Where the spec lists a standard library name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum StdSource {
+    /// A row of the names table names it, with its kind.
+    Row,
+    /// Only rows of its members name it (`math.floor`, `Optimistic.create`).
+    MemberRows,
+    /// No row: a chapter defines it.
+    Chapter,
+}
+
+/// One entry of the standard library table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct StdEntry {
+    pub(crate) name: &'static str,
+    pub(crate) kind: StdKind,
+    pub(crate) visibility: StdVisibility,
+    pub(crate) status: StdStatus,
+    pub(crate) source: StdSource,
+}
+
+/// A standard library name: an index into the table, so comparing two is one integer
+/// comparison.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct StdId(u16);
+
+impl StdId {
+    /// The built-in `action(task, ...)`.
+    pub const ACTION: Self = Self::must("action");
+    /// The built-in `formFor(task, ...)`.
+    pub const FORM_FOR: Self = Self::must("formFor");
+    /// The module made from the files in `db/`.
+    pub const DB: Self = Self::must("db");
+    /// The module made from the project's collections.
+    pub const CONTENT: Self = Self::must("content");
+    /// The module made from the config file's `env` block.
+    pub const ENV: Self = Self::must("env");
+    /// The module that holds everything the browser defines.
+    pub const DOM: Self = Self::must("dom");
+    /// The type `Money<C>`, whose type argument is a currency.
+    pub const MONEY: Self = Self::must("Money");
+
+    /// The entry named `name`, which must be in the table: checked when the constant using it
+    /// is compiled.
+    const fn must(name: &str) -> Self {
+        let mut index = 0;
+        while index < STD_TABLE.len() {
+            if str_eq(STD_TABLE[index].name, name) {
+                // The table's length is checked to fit `u16` below.
+                #[allow(clippy::cast_possible_truncation)]
+                return Self(index as u16);
+            }
+            index += 1;
+        }
+        panic!("no standard library entry has this name");
+    }
+
+    /// The entry named `name` of kind `kind`, wherever it's visible.
+    #[must_use]
+    pub fn of(name: &str, kind: StdKind) -> Option<Self> {
+        find(name).filter(|id| id.kind() == kind)
+    }
+
+    fn entry(self) -> &'static StdEntry {
+        &STD_TABLE[usize::from(self.0)]
+    }
+
+    /// The name, as code writes it.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        self.entry().name
+    }
+
+    #[must_use]
+    pub fn kind(self) -> StdKind {
+        self.entry().kind
+    }
+
+    #[must_use]
+    pub fn visibility(self) -> StdVisibility {
+        self.entry().visibility
+    }
+
+    #[must_use]
+    pub fn status(self) -> StdStatus {
+        self.entry().status
+    }
+
+    #[must_use]
+    pub fn source(self) -> StdSource {
+        self.entry().source
+    }
+
+    /// Every entry, sorted by name.
+    pub fn all() -> impl ExactSizeIterator<Item = Self> {
+        (0..STD_TABLE.len())
+            .map(|index| Self(u16::try_from(index).expect("the table's length fits u16")))
+    }
+
+    /// `true` for the built-ins whose first argument is a task lambda that runs later, on
+    /// submit (`action(...)` and `formFor(...)`), rather than during the call.
+    #[must_use]
+    pub fn takes_task_lambda(self) -> bool {
+        self == Self::ACTION || self == Self::FORM_FOR
+    }
+}
+
+impl fmt::Debug for StdId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("StdId")
+            .field("name", &self.name())
+            .field("kind", &self.kind())
+            .finish()
+    }
+}
+
+const fn str_eq(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// The entry named `name`, whatever its visibility.
+fn find(name: &str) -> Option<StdId> {
+    let index = STD_TABLE
+        .binary_search_by(|entry| entry.name.cmp(name))
+        .ok()?;
+    u16::try_from(index).ok().map(StdId)
+}
+
+/// The standard library name `name`, when it's in scope (`in_test`: in a test).
+pub(crate) fn lookup_std(name: &str, in_test: bool) -> Option<StdId> {
+    find(name).filter(|id| in_test || id.visibility() == StdVisibility::Everywhere)
+}
+
+/// The built-in component named `name`.
+pub(crate) fn lookup_std_component(name: &str) -> Option<StdId> {
+    find(name).filter(|id| id.kind() == StdKind::Component)
+}
+
+/// Whether `name` is a standard library module's, made from the project or not.
+pub(crate) fn is_std_module_name(name: &str) -> bool {
+    find(name).is_some_and(|id| id.kind() == StdKind::Module)
+}
+
+/// Every standard library name in scope, with its kind, for a nearest-name suggestion.
+pub(crate) fn std_names(in_test: bool) -> impl Iterator<Item = (&'static str, StdKind)> {
+    STD_TABLE
+        .iter()
+        .filter(move |entry| in_test || entry.visibility == StdVisibility::Everywhere)
+        .map(|entry| (entry.name, entry.kind))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_is_sorted_by_name_with_one_entry_per_name_and_fits_a_u16() {
+        assert!(u16::try_from(STD_TABLE.len()).is_ok());
+        for pair in STD_TABLE.windows(2) {
+            assert!(
+                pair[0].name < pair[1].name,
+                "{} must come before {}",
+                pair[0].name,
+                pair[1].name
+            );
+        }
+    }
+
+    #[test]
+    fn named_constants_name_their_entries() {
+        assert_eq!(StdId::ACTION.name(), "action");
+        assert_eq!(StdId::FORM_FOR.name(), "formFor");
+        assert_eq!(StdId::DB.name(), "db");
+        assert_eq!(StdId::CONTENT.name(), "content");
+        assert_eq!(StdId::ENV.name(), "env");
+        assert_eq!(StdId::MONEY.name(), "Money");
+    }
+}

@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+Rate r = 0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF per 1m
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  VALUE_DECL@0..62
+    NAME_TYPE@0..4
+      NAME@0..4 "Rate"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "r"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    RATE_EXPR@9..62
+      NUMBER@9..55 "0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF"
+      WHITESPACE@55..56 " "
+      NAME@56..59 "per"
+      WHITESPACE@59..60 " "
+      DURATION_LIT@60..62 "1m"
+  NEWLINE@62..63 "\n"
+=== DIAGNOSTICS ===
+S141@9..55 "0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF": `0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF` isn't a decimal number, and a rate counts in one
+    fix: Write the rate as `… per 1m`.

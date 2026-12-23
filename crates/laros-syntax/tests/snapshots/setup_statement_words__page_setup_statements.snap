@@ -1,0 +1,68 @@
+---
+source: crates/laros-syntax/tests/setup_statement_words.rs
+expression: setup_statements_only(src)
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+page.title = "x"
+page.meta(a)
+page["x"] = 1
+page(a)
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  SETUP_STMT@0..16
+    FIELD_EXPR@0..10
+      PATH_EXPR@0..4
+        NAME@0..4 "page"
+      DOT@4..5 "."
+      NAME@5..10 "title"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    STRING_EXPR@13..16
+      STRING_OPEN@13..14 "\""
+      STRING_TEXT@14..15 "x"
+      STRING_CLOSE@15..16 "\""
+  NEWLINE@16..17 "\n"
+  SETUP_STMT@17..29
+    CALL_EXPR@17..29
+      FIELD_EXPR@17..26
+        PATH_EXPR@17..21
+          NAME@17..21 "page"
+        DOT@21..22 "."
+        NAME@22..26 "meta"
+      ARG_LIST@26..29
+        L_PAREN@26..27 "("
+        ARG@27..28
+          PATH_EXPR@27..28
+            NAME@27..28 "a"
+        R_PAREN@28..29 ")"
+  NEWLINE@29..30 "\n"
+  SETUP_STMT@30..43
+    INDEX_EXPR@30..39
+      PATH_EXPR@30..34
+        NAME@30..34 "page"
+      L_BRACKET@34..35 "["
+      STRING_EXPR@35..38
+        STRING_OPEN@35..36 "\""
+        STRING_TEXT@36..37 "x"
+        STRING_CLOSE@37..38 "\""
+      R_BRACKET@38..39 "]"
+    WHITESPACE@39..40 " "
+    EQ@40..41 "="
+    WHITESPACE@41..42 " "
+    LITERAL_EXPR@42..43
+      NUMBER@42..43 "1"
+  NEWLINE@43..44 "\n"
+  SETUP_STMT@44..51
+    CALL_EXPR@44..51
+      PATH_EXPR@44..48
+        NAME@44..48 "page"
+      ARG_LIST@48..51
+        L_PAREN@48..49 "("
+        ARG@49..50
+          PATH_EXPR@49..50
+            NAME@49..50 "a"
+        R_PAREN@50..51 ")"
+  NEWLINE@51..52 "\n"
+=== DIAGNOSTICS ===
+(none)

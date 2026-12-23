@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+interface Shape {
+  number area(
+  function number size()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  INTERFACE_DECL@0..59
+    NAME@0..9 "interface"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..15
+      NAME@10..15 "Shape"
+    WHITESPACE@15..16 " "
+    L_BRACE@16..17 "{"
+    NEWLINE@17..18 "\n"
+    WHITESPACE@18..20 "  "
+    ERROR@20..32
+      KW_NUMBER@20..26 "number"
+      WHITESPACE@26..27 " "
+      NAME_DEF@27..31
+        NAME@27..31 "area"
+      L_PAREN@31..32 "("
+    NEWLINE@32..33 "\n"
+    WHITESPACE@33..35 "  "
+    FUNCTION_DECL@35..57
+      KW_FUNCTION@35..43 "function"
+      WHITESPACE@43..44 " "
+      NAME_TYPE@44..50
+        KW_NUMBER@44..50 "number"
+      WHITESPACE@50..51 " "
+      NAME_DEF@51..55
+        NAME@51..55 "size"
+      PARAM_LIST@55..57
+        L_PAREN@55..56 "("
+        R_PAREN@56..57 ")"
+    NEWLINE@57..58 "\n"
+    R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S156@20..31 "number area": Laros has no `number area(…)`
+    fix: Write a function, like function number area().

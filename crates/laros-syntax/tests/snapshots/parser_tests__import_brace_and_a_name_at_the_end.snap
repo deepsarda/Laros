@@ -1,0 +1,20 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (10 bytes, no-trailing-lf) ===
+import { a
+=== OUTPUT ===
+SOURCE_FILE@0..10
+  IMPORT_DECL@0..10
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..10
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+=== DIAGNOSTICS ===
+S021@7..8 "{": this `{` is never closed
+    fix: Close it with `}`.

@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+<Boundary>@catch (AppError e, Context c) { x }</Boundary>
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  ELEMENT@0..57
+    START_TAG@0..10
+      LT@0..1 "<"
+      TAG_NAME@1..9 "Boundary"
+      GT@9..10 ">"
+    CONTENT@10..46
+      MARKUP_CATCH@10..46
+        AT_CATCH@10..16 "@catch"
+        WHITESPACE@16..17 " "
+        L_PAREN@17..18 "("
+        ERROR@18..26
+          NAME_TYPE@18..26
+            NAME@18..26 "AppError"
+        WHITESPACE@26..27 " "
+        NAME_DEF@27..28
+          NAME@27..28 "e"
+        COMMA@28..29 ","
+        WHITESPACE@29..30 " "
+        ERROR@30..37
+          NAME_TYPE@30..37
+            NAME@30..37 "Context"
+        WHITESPACE@37..38 " "
+        NAME_DEF@38..39
+          NAME@38..39 "c"
+        R_PAREN@39..40 ")"
+        WHITESPACE@40..41 " "
+        BLOCK@41..46
+          L_BRACE@41..42 "{"
+          WHITESPACE@42..43 " "
+          EXPR_STMT@43..44
+            PATH_EXPR@43..44
+              NAME@43..44 "x"
+          WHITESPACE@44..45 " "
+          R_BRACE@45..46 "}"
+    END_TAG@46..57
+      LT_SLASH@46..48 "</"
+      TAG_NAME@48..56 "Boundary"
+      GT@56..57 ">"
+  MARKUP_TEXT@57..58 "\n"
+=== DIAGNOSTICS ===
+S127@17..40 "(AppError e, Context c)": a @catch takes two names, for the failure and its context, and no types
+    fix: Write `@catch (e, c) { … }`.

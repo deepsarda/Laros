@@ -5,6 +5,10 @@
 //! 2. Valid UTF-8 char boundaries and in-bounds byte spans on all nodes/diagnostics.
 //! 3. Contiguous token+trivia coverage summing to `input.len()`.
 //! 4. Complete tree structure + complete diagnostic list (never single-node checks).
+//!
+//! [`fuzz`] checks properties like these on generated and mutated inputs.
+
+pub mod fuzz;
 
 use std::path::Path;
 
@@ -116,7 +120,8 @@ pub fn snapshot_name_from_fixture(root: &Path, fixture_path: &Path) -> String {
 /// CST or HIR dump), and exact diagnostics.
 ///
 /// Distinct inputs like `""` vs `"\n"` or `"a"` vs `"a\n"` vs `"a\r\n"` always
-/// produce distinct snapshot representations.
+/// produce distinct snapshot representations, and so do a carriage return or a byte-order mark
+/// and the text of its marker.
 #[must_use]
 pub fn format_compiler_snapshot<S: AsRef<str>>(
     source: &str,
@@ -158,26 +163,42 @@ pub fn format_compiler_snapshot<S: AsRef<str>>(
     out
 }
 
+/// The source as a snapshot shows it. A carriage return prints as `<CR>` and a byte-order mark,
+/// wherever it stands, as `<BOM>`, since neither shows otherwise. A source that holds either of
+/// them, or the text `<CR>` or `<BOM>` itself, is shown marked: each of its `<` that a reader
+/// could take for a marker's start (one right before another `<`, a carriage return, a
+/// byte-order mark, `CR>` or `BOM>`) is doubled. Any other source is shown as it is.
+///
+/// So a shown source holds the text `<CR>` or `<BOM>` exactly when it's marked, and each shown
+/// source reads back as one source: read from the left, `<<` is a `<`, `<CR>` a carriage return,
+/// `<BOM>` a byte-order mark, and every other character itself.
 fn make_invisible_source_chars_visible(source: &str) -> String {
-    if !source.contains('\r') && !source.starts_with('\u{feff}') {
+    let marked = source.contains(['\r', '\u{feff}'])
+        || source.contains(CR_MARKER)
+        || source.contains(BOM_MARKER);
+    if !marked {
         return source.to_owned();
     }
     let mut out = String::with_capacity(source.len() + 8);
-    let rest = if let Some(stripped) = source.strip_prefix('\u{feff}') {
-        out.push_str("<BOM>");
-        stripped
-    } else {
-        source
-    };
-    for ch in rest.chars() {
-        if ch == '\r' {
-            out.push_str("<CR>");
-        } else {
-            out.push(ch);
+    for (at, ch) in source.char_indices() {
+        match ch {
+            '\r' => out.push_str(CR_MARKER),
+            '\u{feff}' => out.push_str(BOM_MARKER),
+            '<' => {
+                let rest = &source[at + 1..];
+                let reads_as_a_marker = rest.starts_with(['<', '\r', '\u{feff}'])
+                    || rest.starts_with(&CR_MARKER[1..])
+                    || rest.starts_with(&BOM_MARKER[1..]);
+                out.push_str(if reads_as_a_marker { "<<" } else { "<" });
+            }
+            _ => out.push(ch),
         }
     }
     out
 }
+
+const CR_MARKER: &str = "<CR>";
+const BOM_MARKER: &str = "<BOM>";
 
 fn byte_offset_to_line_col(text: &str, byte_offset: usize) -> (usize, usize) {
     let mut line = 1usize;
@@ -351,6 +372,67 @@ mod tests {
         assert_eq!(b, "stmt__add");
         assert_ne!(a, b);
         assert_eq!(top, "hello");
+    }
+
+    /// Reads a shown source back, as the doc of [`make_invisible_source_chars_visible`] says a
+    /// reader does.
+    fn read_back(shown: &str) -> String {
+        if !shown.contains(CR_MARKER) && !shown.contains(BOM_MARKER) {
+            return shown.to_owned();
+        }
+        let mut out = String::new();
+        let mut rest = shown;
+        while let Some(ch) = rest.chars().next() {
+            let (read, len) = if rest.starts_with("<<") {
+                ('<', 2)
+            } else if rest.starts_with(CR_MARKER) {
+                ('\r', CR_MARKER.len())
+            } else if rest.starts_with(BOM_MARKER) {
+                ('\u{feff}', BOM_MARKER.len())
+            } else {
+                (ch, ch.len_utf8())
+            };
+            out.push(read);
+            rest = &rest[len..];
+        }
+        out
+    }
+
+    #[test]
+    fn a_marker_written_as_text_never_reads_as_the_character_it_marks() {
+        let cases = [
+            // Shown as they are: no carriage return, no byte-order mark, no marker's text.
+            ("a << b", "a << b"),
+            ("<p>a</p>", "<p>a</p>"),
+            ("<CRx>", "<CRx>"),
+            // Marked: each character, and each `<` a marker could start with doubled.
+            ("a\r\nb", "a<CR>\nb"),
+            ("\u{feff}a", "<BOM>a"),
+            ("a\u{feff}b", "a<BOM>b"),
+            ("x = \"<CR>\"", "x = \"<<CR>\""),
+            ("<!-- <BOM> -->", "<!-- <<BOM> -->"),
+            ("<\r", "<<<CR>"),
+            ("<\u{feff}", "<<<BOM>"),
+            ("<<CR>", "<<<<CR>"),
+            ("a << b\r", "a <<< b<CR>"),
+            ("<p>a\rb</p>", "<p>a<CR>b</p>"),
+        ];
+        for (source, shown) in cases {
+            assert_eq!(
+                make_invisible_source_chars_visible(source),
+                shown,
+                "{source:?}"
+            );
+            assert_eq!(read_back(shown), source, "{shown:?}");
+        }
+        // A carriage return and the text of its marker are told apart, as are a byte-order mark
+        // and the text of its.
+        for (a, b) in [("a\r", "a<CR>"), ("\u{feff}a", "<BOM>a")] {
+            assert_ne!(
+                format_compiler_snapshot(a, "T", &[] as &[&str]),
+                format_compiler_snapshot(b, "T", &[] as &[&str]),
+            );
+        }
     }
 
     #[test]

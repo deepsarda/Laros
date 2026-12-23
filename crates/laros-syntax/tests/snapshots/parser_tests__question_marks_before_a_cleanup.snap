@@ -1,0 +1,264 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (289 bytes, trailing-lf) ===
+component C(boolean open) {
+  mount Chart a = make()? cleanup { a.destroy() }
+  mount Chart b = make(id: 1)? cleanup {
+    if (open) { show(<Card title="a: b" />) }
+    log.info("gone", id: 1)
+  }
+  mount Chart c = make()? cleanup { show(<b>c</b>) }
+  mount Chart d = make()?
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..289
+  COMPONENT_DECL@0..288
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..25
+      L_PAREN@11..12 "("
+      PARAM@12..24
+        NAME_TYPE@12..19
+          KW_BOOLEAN@12..19 "boolean"
+        WHITESPACE@19..20 " "
+        NAME_DEF@20..24
+          NAME@20..24 "open"
+      R_PAREN@24..25 ")"
+    WHITESPACE@25..26 " "
+    BLOCK@26..288
+      L_BRACE@26..27 "{"
+      NEWLINE@27..28 "\n"
+      WHITESPACE@28..30 "  "
+      MOUNT_DECL@30..77
+        NAME@30..35 "mount"
+        WHITESPACE@35..36 " "
+        NAME_TYPE@36..41
+          NAME@36..41 "Chart"
+        WHITESPACE@41..42 " "
+        NAME_DEF@42..43
+          NAME@42..43 "a"
+        WHITESPACE@43..44 " "
+        EQ@44..45 "="
+        WHITESPACE@45..46 " "
+        TRY_EXPR@46..53
+          CALL_EXPR@46..52
+            PATH_EXPR@46..50
+              NAME@46..50 "make"
+            ARG_LIST@50..52
+              L_PAREN@50..51 "("
+              R_PAREN@51..52 ")"
+          QUESTION@52..53 "?"
+        WHITESPACE@53..54 " "
+        CLEANUP_CLAUSE@54..77
+          NAME@54..61 "cleanup"
+          WHITESPACE@61..62 " "
+          BLOCK@62..77
+            L_BRACE@62..63 "{"
+            WHITESPACE@63..64 " "
+            EXPR_STMT@64..75
+              CALL_EXPR@64..75
+                FIELD_EXPR@64..73
+                  PATH_EXPR@64..65
+                    NAME@64..65 "a"
+                  DOT@65..66 "."
+                  NAME@66..73 "destroy"
+                ARG_LIST@73..75
+                  L_PAREN@73..74 "("
+                  R_PAREN@74..75 ")"
+            WHITESPACE@75..76 " "
+            R_BRACE@76..77 "}"
+      NEWLINE@77..78 "\n"
+      WHITESPACE@78..80 "  "
+      MOUNT_DECL@80..196
+        NAME@80..85 "mount"
+        WHITESPACE@85..86 " "
+        NAME_TYPE@86..91
+          NAME@86..91 "Chart"
+        WHITESPACE@91..92 " "
+        NAME_DEF@92..93
+          NAME@92..93 "b"
+        WHITESPACE@93..94 " "
+        EQ@94..95 "="
+        WHITESPACE@95..96 " "
+        TRY_EXPR@96..108
+          CALL_EXPR@96..107
+            PATH_EXPR@96..100
+              NAME@96..100 "make"
+            ARG_LIST@100..107
+              L_PAREN@100..101 "("
+              ARG@101..106
+                NAME_REF@101..103
+                  NAME@101..103 "id"
+                COLON@103..104 ":"
+                WHITESPACE@104..105 " "
+                LITERAL_EXPR@105..106
+                  NUMBER@105..106 "1"
+              R_PAREN@106..107 ")"
+          QUESTION@107..108 "?"
+        WHITESPACE@108..109 " "
+        CLEANUP_CLAUSE@109..196
+          NAME@109..116 "cleanup"
+          WHITESPACE@116..117 " "
+          BLOCK@117..196
+            L_BRACE@117..118 "{"
+            NEWLINE@118..119 "\n"
+            WHITESPACE@119..123 "    "
+            IF_STMT@123..164
+              KW_IF@123..125 "if"
+              WHITESPACE@125..126 " "
+              CONDITION@126..132
+                L_PAREN@126..127 "("
+                PATH_EXPR@127..131
+                  NAME@127..131 "open"
+                R_PAREN@131..132 ")"
+              WHITESPACE@132..133 " "
+              BLOCK@133..164
+                L_BRACE@133..134 "{"
+                WHITESPACE@134..135 " "
+                EXPR_STMT@135..162
+                  CALL_EXPR@135..162
+                    PATH_EXPR@135..139
+                      NAME@135..139 "show"
+                    ARG_LIST@139..162
+                      L_PAREN@139..140 "("
+                      ARG@140..161
+                        ELEMENT@140..161
+                          START_TAG@140..161
+                            LT@140..141 "<"
+                            TAG_NAME@141..145 "Card"
+                            WHITESPACE@145..146 " "
+                            TAG_ATTRIBUTE@146..158
+                              ATTR_NAME@146..151 "title"
+                              EQ@151..152 "="
+                              ATTR_VALUE_STR@152..158
+                                STRING_OPEN@152..153 "\""
+                                ATTR_TEXT@153..157 "a: b"
+                                STRING_CLOSE@157..158 "\""
+                            WHITESPACE@158..159 " "
+                            SLASH_GT@159..161 "/>"
+                      R_PAREN@161..162 ")"
+                WHITESPACE@162..163 " "
+                R_BRACE@163..164 "}"
+            NEWLINE@164..165 "\n"
+            WHITESPACE@165..169 "    "
+            EXPR_STMT@169..192
+              CALL_EXPR@169..192
+                FIELD_EXPR@169..177
+                  PATH_EXPR@169..172
+                    NAME@169..172 "log"
+                  DOT@172..173 "."
+                  NAME@173..177 "info"
+                ARG_LIST@177..192
+                  L_PAREN@177..178 "("
+                  ARG@178..184
+                    STRING_EXPR@178..184
+                      STRING_OPEN@178..179 "\""
+                      STRING_TEXT@179..183 "gone"
+                      STRING_CLOSE@183..184 "\""
+                  COMMA@184..185 ","
+                  WHITESPACE@185..186 " "
+                  ARG@186..191
+                    NAME_REF@186..188
+                      NAME@186..188 "id"
+                    COLON@188..189 ":"
+                    WHITESPACE@189..190 " "
+                    LITERAL_EXPR@190..191
+                      NUMBER@190..191 "1"
+                  R_PAREN@191..192 ")"
+            NEWLINE@192..193 "\n"
+            WHITESPACE@193..195 "  "
+            R_BRACE@195..196 "}"
+      NEWLINE@196..197 "\n"
+      WHITESPACE@197..199 "  "
+      MOUNT_DECL@199..249
+        NAME@199..204 "mount"
+        WHITESPACE@204..205 " "
+        NAME_TYPE@205..210
+          NAME@205..210 "Chart"
+        WHITESPACE@210..211 " "
+        NAME_DEF@211..212
+          NAME@211..212 "c"
+        WHITESPACE@212..213 " "
+        EQ@213..214 "="
+        WHITESPACE@214..215 " "
+        TRY_EXPR@215..222
+          CALL_EXPR@215..221
+            PATH_EXPR@215..219
+              NAME@215..219 "make"
+            ARG_LIST@219..221
+              L_PAREN@219..220 "("
+              R_PAREN@220..221 ")"
+          QUESTION@221..222 "?"
+        WHITESPACE@222..223 " "
+        CLEANUP_CLAUSE@223..249
+          NAME@223..230 "cleanup"
+          WHITESPACE@230..231 " "
+          BLOCK@231..249
+            L_BRACE@231..232 "{"
+            WHITESPACE@232..233 " "
+            EXPR_STMT@233..247
+              CALL_EXPR@233..247
+                PATH_EXPR@233..237
+                  NAME@233..237 "show"
+                ARG_LIST@237..247
+                  L_PAREN@237..238 "("
+                  ARG@238..246
+                    ELEMENT@238..246
+                      START_TAG@238..241
+                        LT@238..239 "<"
+                        TAG_NAME@239..240 "b"
+                        GT@240..241 ">"
+                      CONTENT@241..242
+                        MARKUP_TEXT@241..242 "c"
+                      END_TAG@242..246
+                        LT_SLASH@242..244 "</"
+                        TAG_NAME@244..245 "b"
+                        GT@245..246 ">"
+                  R_PAREN@246..247 ")"
+            WHITESPACE@247..248 " "
+            R_BRACE@248..249 "}"
+      NEWLINE@249..250 "\n"
+      WHITESPACE@250..252 "  "
+      MOUNT_DECL@252..275
+        NAME@252..257 "mount"
+        WHITESPACE@257..258 " "
+        NAME_TYPE@258..263
+          NAME@258..263 "Chart"
+        WHITESPACE@263..264 " "
+        NAME_DEF@264..265
+          NAME@264..265 "d"
+        WHITESPACE@265..266 " "
+        EQ@266..267 "="
+        WHITESPACE@267..268 " "
+        TRY_EXPR@268..275
+          CALL_EXPR@268..274
+            PATH_EXPR@268..272
+              NAME@268..272 "make"
+            ARG_LIST@272..274
+              L_PAREN@272..273 "("
+              R_PAREN@273..274 ")"
+          QUESTION@274..275 "?"
+      NEWLINE@275..276 "\n"
+      WHITESPACE@276..278 "  "
+      EXPR_STMT@278..286
+        ELEMENT@278..286
+          START_TAG@278..281
+            LT@278..279 "<"
+            TAG_NAME@279..280 "p"
+            GT@280..281 ">"
+          CONTENT@281..282
+            MARKUP_TEXT@281..282 "a"
+          END_TAG@282..286
+            LT_SLASH@282..284 "</"
+            TAG_NAME@284..285 "p"
+            GT@285..286 ">"
+      NEWLINE@286..287 "\n"
+      R_BRACE@287..288 "}"
+  NEWLINE@288..289 "\n"
+=== DIAGNOSTICS ===
+(none)

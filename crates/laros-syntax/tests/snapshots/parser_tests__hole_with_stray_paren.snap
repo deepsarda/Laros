@@ -1,0 +1,26 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (11 bytes, trailing-lf) ===
+x = "${)}"
+=== OUTPUT ===
+SOURCE_FILE@0..11
+  ASSIGN_STMT@0..10
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..10
+      STRING_OPEN@4..5 "\""
+      STRING_INTERP@5..9
+        DOLLAR_L_BRACE@5..7 "${"
+        ERROR@7..8
+          R_PAREN@7..8 ")"
+        R_BRACE@8..9 "}"
+      STRING_CLOSE@9..10 "\""
+  NEWLINE@10..11 "\n"
+=== DIAGNOSTICS ===
+S022@7..8 ")": this `)` closes nothing: no `(` is open here
+    fix: Remove it, or add the `(` it was meant to close.

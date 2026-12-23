@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, trailing-lf) ===
+import
+number n = 1
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  IMPORT_DECL@0..6
+    KW_IMPORT@0..6 "import"
+  NEWLINE@6..7 "\n"
+  VALUE_DECL@7..19
+    NAME_TYPE@7..13
+      KW_NUMBER@7..13 "number"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "n"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    LITERAL_EXPR@18..19
+      NUMBER@18..19 "1"
+  NEWLINE@19..20 "\n"
+=== DIAGNOSTICS ===
+S020@7..13 "number": expected an imported name, found `number`
+    fix: Add an imported name here.

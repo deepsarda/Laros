@@ -1,18 +1,28 @@
-//! Lossless syntax front-end for Laros: 7-mode lexers, resilient parser,
-//! `rowan` lossless CST, typed AST views, and structural validation.
+//! Lossless syntax front end for Laros: the lexers (one per mode), the resilient parser, the
+//! lossless syntax tree, typed AST views, and structural validation.
 
 pub mod ast;
 pub mod lexer;
 mod parser;
+mod quote;
 mod syntax_kind;
+mod tree;
 mod validate;
 
-pub use lexer::{LexError, Lexed, Mode, Piece, Token, decode_utf8_source, lex};
+pub use lexer::{Lexed, Mode, Piece, Token, lex};
+pub use parser::{MAX_NESTING_DEPTH, Parse, laros_name_in_type, parse_file};
+pub use quote::{TextSource, TokenList};
+// Entry points for examples, a whole file or a fragment of one, with `...` placeholders: for
+// tests only.
+#[doc(hidden)]
 pub use parser::{
-    MAX_NESTING_DEPTH, Parse, SyntaxError, parse_body_snippet, parse_config_snippet,
-    parse_content_snippet, parse_file, parse_match_arms_snippet,
+    parse_body_snippet, parse_config_snippet, parse_content_snippet, parse_example_file,
+    parse_match_arms_snippet,
 };
-pub use syntax_kind::{
-    LarosLanguage, SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr, SyntaxToken,
+pub(crate) use syntax_kind::LarosLanguage;
+pub use syntax_kind::SyntaxKind;
+pub use tree::{
+    SyntaxElement, SyntaxElementChildren, SyntaxNode, SyntaxNodeChildren, SyntaxNodePtr,
+    SyntaxText, SyntaxToken,
 };
 pub use validate::validate;

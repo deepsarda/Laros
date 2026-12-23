@@ -1,0 +1,68 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (54 bytes, trailing-lf) ===
+component C(boolean x) {
+  <p>@if (x</p>
+  <b>y</b>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..54
+  COMPONENT_DECL@0..53
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..22
+      L_PAREN@11..12 "("
+      PARAM@12..21
+        NAME_TYPE@12..19
+          KW_BOOLEAN@12..19 "boolean"
+        WHITESPACE@19..20 " "
+        NAME_DEF@20..21
+          NAME@20..21 "x"
+      R_PAREN@21..22 ")"
+    WHITESPACE@22..23 " "
+    BLOCK@23..53
+      L_BRACE@23..24 "{"
+      NEWLINE@24..25 "\n"
+      WHITESPACE@25..27 "  "
+      EXPR_STMT@27..40
+        ELEMENT@27..40
+          START_TAG@27..30
+            LT@27..28 "<"
+            TAG_NAME@28..29 "p"
+            GT@29..30 ">"
+          CONTENT@30..36
+            MARKUP_IF@30..36
+              AT_IF@30..33 "@if"
+              WHITESPACE@33..34 " "
+              CONDITION@34..36
+                L_PAREN@34..35 "("
+                PATH_EXPR@35..36
+                  NAME@35..36 "x"
+          END_TAG@36..40
+            LT_SLASH@36..38 "</"
+            TAG_NAME@38..39 "p"
+            GT@39..40 ">"
+      NEWLINE@40..41 "\n"
+      WHITESPACE@41..43 "  "
+      EXPR_STMT@43..51
+        ELEMENT@43..51
+          START_TAG@43..46
+            LT@43..44 "<"
+            TAG_NAME@44..45 "b"
+            GT@45..46 ">"
+          CONTENT@46..47
+            MARKUP_TEXT@46..47 "y"
+          END_TAG@47..51
+            LT_SLASH@47..49 "</"
+            TAG_NAME@49..50 "b"
+            GT@50..51 ">"
+      NEWLINE@51..52 "\n"
+      R_BRACE@52..53 "}"
+  NEWLINE@53..54 "\n"
+=== DIAGNOSTICS ===
+S021@34..35 "(": this `(` is never closed
+    fix: Close it with `)`.

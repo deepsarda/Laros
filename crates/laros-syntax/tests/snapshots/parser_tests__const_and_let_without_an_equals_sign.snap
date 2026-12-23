@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (29 bytes, trailing-lf) ===
+const a "x"
+let b "y"
+save()
+=== OUTPUT ===
+SOURCE_FILE@0..29
+  VALUE_DECL@0..11
+    ERROR@0..5
+      NAME@0..5 "const"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "a"
+    WHITESPACE@7..8 " "
+    ERROR@8..11
+      STRING_OPEN@8..9 "\""
+      STRING_TEXT@9..10 "x"
+      STRING_CLOSE@10..11 "\""
+  NEWLINE@11..12 "\n"
+  VALUE_DECL@12..21
+    ERROR@12..15
+      NAME@12..15 "let"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "b"
+    WHITESPACE@17..18 " "
+    ERROR@18..21
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..20 "y"
+      STRING_CLOSE@20..21 "\""
+  NEWLINE@21..22 "\n"
+  EXPR_STMT@22..28
+    CALL_EXPR@22..28
+      PATH_EXPR@22..26
+        NAME@22..26 "save"
+      ARG_LIST@26..28
+        L_PAREN@26..27 "("
+        R_PAREN@27..28 ")"
+  NEWLINE@28..29 "\n"
+=== DIAGNOSTICS ===
+S156@0..5 "const": Laros has no `const`
+    fix: Write a type, like string a.
+S156@12..15 "let": Laros has no `let`
+    fix: Write a type, like mut string b.

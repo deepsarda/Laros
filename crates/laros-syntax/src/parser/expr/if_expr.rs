@@ -1,0 +1,205 @@
+//! An `if` used as a value, and one after an arm's `=>`, which is a statement or a value by what
+//! its branches are (Compiler → 10. The front end → The parser → Where the grammar alone can't
+//! choose).
+//!
+//! Both are read by the one loop of [`Chain::parse`], a chain of `else if`s included, so an `if`
+//! reads the same in every place and its length never deepens the Rust stack.
+
+use laros_base::TextRange;
+use laros_diagnostics::{Code, NoteId};
+
+use crate::SyntaxKind;
+use crate::parser::cursor::SwallowedElse;
+use crate::parser::expr::record_map::parse_value_or_block;
+use crate::parser::expr::{expect_expr_after, expect_expr_in, pratt};
+use crate::parser::stmt::{StmtList, eat_stray_at, parse_condition, stray_at_keyword};
+use crate::parser::{
+    CompletedMarker, HeaderEnd, Marker, Parser, expected_found, note, quoted, token,
+};
+
+/// `if (cond) a else b`: an `IF_EXPR`. Its branches are values or blocks, and each `else` is an
+/// `ELSE_BRANCH`, so no branch can take another's place. One with no `else` is reported by
+/// `validate`.
+pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
+    Chain::parse(p, StmtList::Code).first
+}
+
+/// An `if` after an arm's `=>`: an `IF_STMT`, the arm's statement, when every branch is a block,
+/// an empty `{}` included, and an `IF_EXPR` when any is a value. With no `else` it's an
+/// `IF_STMT`, so a branch that is a value lacks its braces.
+///
+/// The branches decide, so they're read first, as an `if` value's anywhere are. Looking ahead for
+/// the `{` after the condition couldn't tell: the condition may be of any length and hold
+/// strings, and the `{` may open a map. An `if` with an operator after it is that operator's
+/// operand, which only a value can be.
+///
+/// A branch's block holds statements of `list`.
+pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
+    let chain = Chain::parse(p, list);
+    let whole = pratt::parse_rest_of_expr(p, chain.first);
+    if !whole.is(chain.first) || (chain.has_else && chain.value_branch.is_some()) {
+        return whole;
+    }
+    if let Some(branch) = chain.value_branch {
+        branch.report_in_a_statement(p);
+    }
+    for part in chain.ifs {
+        part.restate(p, SyntaxKind::IF_STMT);
+    }
+    for braces in chain.empty_braces {
+        braces.restate(p, SyntaxKind::BLOCK);
+    }
+    whole
+}
+
+/// An `if` with the `else if`s that continue it, read as `IF_EXPR`s.
+struct Chain {
+    /// The `if` that holds the others.
+    first: CompletedMarker,
+    ifs: Vec<CompletedMarker>,
+    /// The branches that are an empty `{}`, a map or a block by where they stand.
+    empty_braces: Vec<CompletedMarker>,
+    /// The first branch that isn't a block.
+    value_branch: Option<ValueBranch>,
+    /// The last `if` has an `else`.
+    has_else: bool,
+}
+
+/// A branch that isn't a block.
+#[derive(Debug, Clone, Copy)]
+enum ValueBranch {
+    /// A value with no braces around it, by its first token.
+    Bare(TextRange),
+    /// Braces that hold a map's entries, or fields by name.
+    Entries(TextRange),
+    /// One that's missing or holds a mistake, which is reported.
+    Broken,
+}
+
+impl ValueBranch {
+    /// Reports the branch of a statement as an `if` outside an arm has it reported: a value where
+    /// a block's `{` goes, and what's left of its line is part of that one error. A map's entries
+    /// have their braces, so what that `if` lacks is its `else`. Where a one-line hole ends after
+    /// the branch, the `else` may stand past it, and the hole has the error.
+    fn report_in_a_statement(self, p: &mut Parser<'_>) {
+        if p.ends_with_its_hole() {
+            return;
+        }
+        match self {
+            Self::Bare(first_token) => {
+                let found = quoted(p.quote(first_token));
+                p.error_at(
+                    Code::S020,
+                    first_token,
+                    expected_found(token("{"), found, false),
+                );
+                p.recover_rest_of_statement();
+            }
+            Self::Entries(braces) => {
+                p.error_at(Code::S094, braces, [note(NoteId::LikeAnEmptyElse)]);
+            }
+            Self::Broken => {}
+        }
+    }
+}
+
+impl Chain {
+    /// Reads the chain at `if`, or at the `@` before it that code refuses. A branch's block holds
+    /// statements of `list`.
+    fn parse(p: &mut Parser<'_>, list: StmtList) -> Self {
+        let mut empty_braces = Vec::new();
+        let mut value_branch = None;
+        let mut has_else = false;
+        // Each `if` that an `else if` continues, with the `ELSE_BRANCH` that holds the next.
+        let mut open: Vec<(Marker, Marker)> = Vec::new();
+        let mut branch = |p: &mut Parser<'_>, value: fn(&mut Parser<'_>) -> Option<_>| {
+            let first_token = p.current_range();
+            let before = p.checkpoint();
+            let mut entries = false;
+            if p.at(SyntaxKind::L_BRACE) {
+                let braces = parse_value_or_block(p, list);
+                match braces.kind(p) {
+                    SyntaxKind::EMPTY_BRACES_EXPR => return empty_braces.push(braces),
+                    SyntaxKind::BLOCK => return,
+                    _ => entries = true,
+                }
+            } else {
+                value(p);
+            }
+            let found = match p.span_since(before) {
+                Some(braces) if entries && p.clean_since(before) => ValueBranch::Entries(braces),
+                Some(_) if !entries && p.clean_since(before) => ValueBranch::Bare(first_token),
+                _ => ValueBranch::Broken,
+            };
+            value_branch.get_or_insert(found);
+        };
+
+        // The word and the header of an `else if` are in the text of the string left open before
+        // it.
+        let mut header_swallowed = false;
+        let last = loop {
+            let if_m = p.start();
+            let header = if std::mem::take(&mut header_swallowed) {
+                HeaderEnd::Closed
+            } else {
+                eat_stray_at(p);
+                p.bump(); // `if`
+                parse_condition(p, "if")
+            };
+            if header == HeaderEnd::Closed {
+                branch(p, |p| expect_expr_in(p, Code::S088, []));
+            } else {
+                branch(p, |_| None::<CompletedMarker>);
+            }
+            if let Some(next) = p.at_swallowed_else() {
+                let else_m = p.start();
+                if next == SwallowedElse::If {
+                    open.push((if_m, else_m));
+                    header_swallowed = true;
+                    continue;
+                }
+                has_else = true;
+                branch(p, |_| None::<CompletedMarker>);
+                else_m.complete(p, SyntaxKind::ELSE_BRANCH);
+                break if_m;
+            }
+            p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::KW_ELSE);
+            if !at_keyword(p, SyntaxKind::KW_ELSE) {
+                break if_m;
+            }
+            let else_m = p.start();
+            eat_stray_at(p);
+            p.bump(); // `else`
+            if at_keyword(p, SyntaxKind::KW_IF) {
+                open.push((if_m, else_m));
+                continue;
+            }
+            has_else = true;
+            branch(p, |p| expect_expr_after(p, "else"));
+            else_m.complete(p, SyntaxKind::ELSE_BRANCH);
+            break if_m;
+        };
+
+        let mut first = last.complete(p, SyntaxKind::IF_EXPR);
+        let mut ifs = vec![first];
+        for (if_m, else_m) in open.into_iter().rev() {
+            // An `else` takes a whole value, so an operator after the last branch is part of it.
+            pratt::parse_rest_of_expr(p, first);
+            else_m.complete(p, SyntaxKind::ELSE_BRANCH);
+            first = if_m.complete(p, SyntaxKind::IF_EXPR);
+            ifs.push(first);
+        }
+        Self {
+            first,
+            ifs,
+            empty_braces,
+            value_branch,
+            has_else,
+        }
+    }
+}
+
+/// Whether `keyword` stands at the cursor, or the `@` before it that code refuses (`S034`).
+fn at_keyword(p: &mut Parser<'_>, keyword: SyntaxKind) -> bool {
+    p.at(keyword) || stray_at_keyword(p) == Some(keyword)
+}

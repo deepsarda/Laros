@@ -1,0 +1,85 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (87 bytes, trailing-lf) ===
+page P(Status s) {
+  <div>@match (s) { _ => { style { .a { color: red; } } } }</div>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..87
+  PAGE_DECL@0..86
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..16
+      L_PAREN@6..7 "("
+      PARAM@7..15
+        NAME_TYPE@7..13
+          NAME@7..13 "Status"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "s"
+      R_PAREN@15..16 ")"
+    WHITESPACE@16..17 " "
+    BLOCK@17..86
+      L_BRACE@17..18 "{"
+      NEWLINE@18..19 "\n"
+      WHITESPACE@19..21 "  "
+      EXPR_STMT@21..84
+        ELEMENT@21..84
+          START_TAG@21..26
+            LT@21..22 "<"
+            TAG_NAME@22..25 "div"
+            GT@25..26 ">"
+          CONTENT@26..78
+            MARKUP_MATCH@26..78
+              AT_MATCH@26..32 "@match"
+              WHITESPACE@32..33 " "
+              L_PAREN@33..34 "("
+              PATH_EXPR@34..35
+                NAME@34..35 "s"
+              R_PAREN@35..36 ")"
+              WHITESPACE@36..37 " "
+              L_BRACE@37..38 "{"
+              WHITESPACE@38..39 " "
+              MATCH_ARM@39..76
+                WILDCARD_PAT@39..40
+                  UNDERSCORE@39..40 "_"
+                WHITESPACE@40..41 " "
+                FAT_ARROW@41..43 "=>"
+                WHITESPACE@43..44 " "
+                BLOCK@44..76
+                  L_BRACE@44..45 "{"
+                  WHITESPACE@45..46 " "
+                  STYLE_BLOCK@46..74
+                    NAME@46..51 "style"
+                    WHITESPACE@51..52 " "
+                    L_BRACE@52..53 "{"
+                    WHITESPACE@53..54 " "
+                    CSS_TEXT@54..56 ".a"
+                    WHITESPACE@56..57 " "
+                    CSS_L_BRACE@57..58 "{"
+                    WHITESPACE@58..59 " "
+                    CSS_TEXT@59..65 "color:"
+                    WHITESPACE@65..66 " "
+                    CSS_TEXT@66..70 "red;"
+                    WHITESPACE@70..71 " "
+                    CSS_R_BRACE@71..72 "}"
+                    WHITESPACE@72..73 " "
+                    R_BRACE@73..74 "}"
+                  WHITESPACE@74..75 " "
+                  R_BRACE@75..76 "}"
+              WHITESPACE@76..77 " "
+              R_BRACE@77..78 "}"
+          END_TAG@78..84
+            LT_SLASH@78..80 "</"
+            TAG_NAME@80..83 "div"
+            GT@83..84 ">"
+      NEWLINE@84..85 "\n"
+      R_BRACE@85..86 "}"
+  NEWLINE@86..87 "\n"
+=== DIAGNOSTICS ===
+S036@46..51 "style": style can only stand at the end of a component's, a page's or a layout's body, and this one is inside a `match` arm
+    fix: Move style { … } to the end of a component's, a page's or a layout's body.

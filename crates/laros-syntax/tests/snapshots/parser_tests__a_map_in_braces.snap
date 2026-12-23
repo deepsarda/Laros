@@ -1,0 +1,35 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (27 bytes, trailing-lf) ===
+<Card data={{ "a": 1 }} />
+=== OUTPUT ===
+SOURCE_FILE@0..27
+  ELEMENT@0..26
+    START_TAG@0..26
+      LT@0..1 "<"
+      TAG_NAME@1..5 "Card"
+      WHITESPACE@5..6 " "
+      TAG_ATTRIBUTE@6..23
+        ATTR_NAME@6..10 "data"
+        EQ@10..11 "="
+        ERROR@11..23
+          L_BRACE@11..12 "{"
+          L_BRACE@12..13 "{"
+          WHITESPACE@13..14 " "
+          STRING_OPEN@14..15 "\""
+          STRING_TEXT@15..16 "a"
+          STRING_CLOSE@16..17 "\""
+          COLON@17..18 ":"
+          WHITESPACE@18..19 " "
+          NUMBER@19..20 "1"
+          WHITESPACE@20..21 " "
+          R_BRACE@21..22 "}"
+          R_BRACE@22..23 "}"
+      WHITESPACE@23..24 " "
+      SLASH_GT@24..26 "/>"
+  MARKUP_TEXT@26..27 "\n"
+=== DIAGNOSTICS ===
+S120@11..23 "{{ \"a\": 1 }}": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `data=@{{ "a": 1 }}`.

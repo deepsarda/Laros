@@ -1,0 +1,75 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (80 bytes, trailing-lf) ===
+void save() {
+  if (ok) {
+    g()
+  }
+  config { a: 1 }
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..80
+  ERROR@0..57
+    KW_VOID@0..4 "void"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..9
+      NAME@5..9 "save"
+    L_PAREN@9..10 "("
+    R_PAREN@10..11 ")"
+    WHITESPACE@11..12 " "
+    L_BRACE@12..13 "{"
+    NEWLINE@13..14 "\n"
+    WHITESPACE@14..16 "  "
+    KW_IF@16..18 "if"
+    WHITESPACE@18..19 " "
+    L_PAREN@19..20 "("
+    NAME@20..22 "ok"
+    R_PAREN@22..23 ")"
+    WHITESPACE@23..24 " "
+    L_BRACE@24..25 "{"
+    NEWLINE@25..26 "\n"
+    WHITESPACE@26..30 "    "
+    NAME@30..31 "g"
+    L_PAREN@31..32 "("
+    R_PAREN@32..33 ")"
+    NEWLINE@33..34 "\n"
+    WHITESPACE@34..36 "  "
+    R_BRACE@36..37 "}"
+    NEWLINE@37..38 "\n"
+    WHITESPACE@38..40 "  "
+    NAME@40..46 "config"
+    WHITESPACE@46..47 " "
+    L_BRACE@47..48 "{"
+    WHITESPACE@48..49 " "
+    NAME@49..50 "a"
+    COLON@50..51 ":"
+    WHITESPACE@51..52 " "
+    NUMBER@52..53 "1"
+    WHITESPACE@53..54 " "
+    R_BRACE@54..55 "}"
+    NEWLINE@55..56 "\n"
+    R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+  RECORD_DECL@58..79
+    NAME@58..64 "record"
+    WHITESPACE@64..65 " "
+    NAME_DEF@65..66
+      NAME@65..66 "R"
+    WHITESPACE@66..67 " "
+    L_BRACE@67..68 "{"
+    WHITESPACE@68..69 " "
+    FIELD_DECL@69..77
+      NAME_TYPE@69..75
+        KW_STRING@69..75 "string"
+      WHITESPACE@75..76 " "
+      NAME_DEF@76..77
+        NAME@76..77 "s"
+    WHITESPACE@77..78 " "
+    R_BRACE@78..79 "}"
+  NEWLINE@79..80 "\n"
+=== DIAGNOSTICS ===
+S156@0..9 "void save": Laros has no `void save(…)`
+    fix: Write a function, like function void save() { … }.

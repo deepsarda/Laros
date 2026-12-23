@@ -1,0 +1,188 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (190 bytes, trailing-lf) ===
+<ul>@for (Row r of rows; key r.id) { <li>a</li> }</ul>
+<ul>@for (
+  string s of names;
+  key s
+) { <li>b</li> }</ul>
+<button on:click=@{() => { for (Row r of rows) { save(r) } }}>c</button>
+=== OUTPUT ===
+SOURCE_FILE@0..190
+  ELEMENT@0..54
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..49
+      MARKUP_FOR@4..49
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..13
+          NAME@10..13 "Row"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "r"
+        WHITESPACE@15..16 " "
+        NAME@16..18 "of"
+        WHITESPACE@18..19 " "
+        PATH_EXPR@19..23
+          NAME@19..23 "rows"
+        FOR_KEY@23..33
+          SEMI@23..24 ";"
+          WHITESPACE@24..25 " "
+          NAME@25..28 "key"
+          WHITESPACE@28..29 " "
+          FIELD_EXPR@29..33
+            PATH_EXPR@29..30
+              NAME@29..30 "r"
+            DOT@30..31 "."
+            NAME@31..33 "id"
+        R_PAREN@33..34 ")"
+        WHITESPACE@34..35 " "
+        BLOCK@35..49
+          L_BRACE@35..36 "{"
+          WHITESPACE@36..37 " "
+          EXPR_STMT@37..47
+            ELEMENT@37..47
+              START_TAG@37..41
+                LT@37..38 "<"
+                TAG_NAME@38..40 "li"
+                GT@40..41 ">"
+              CONTENT@41..42
+                MARKUP_TEXT@41..42 "a"
+              END_TAG@42..47
+                LT_SLASH@42..44 "</"
+                TAG_NAME@44..46 "li"
+                GT@46..47 ">"
+          WHITESPACE@47..48 " "
+          R_BRACE@48..49 "}"
+    END_TAG@49..54
+      LT_SLASH@49..51 "</"
+      TAG_NAME@51..53 "ul"
+      GT@53..54 ">"
+  MARKUP_TEXT@54..55 "\n"
+  ELEMENT@55..116
+    START_TAG@55..59
+      LT@55..56 "<"
+      TAG_NAME@56..58 "ul"
+      GT@58..59 ">"
+    CONTENT@59..111
+      MARKUP_FOR@59..111
+        AT_FOR@59..63 "@for"
+        WHITESPACE@63..64 " "
+        L_PAREN@64..65 "("
+        NEWLINE@65..66 "\n"
+        WHITESPACE@66..68 "  "
+        NAME_TYPE@68..74
+          KW_STRING@68..74 "string"
+        WHITESPACE@74..75 " "
+        NAME_DEF@75..76
+          NAME@75..76 "s"
+        WHITESPACE@76..77 " "
+        NAME@77..79 "of"
+        WHITESPACE@79..80 " "
+        PATH_EXPR@80..85
+          NAME@80..85 "names"
+        FOR_KEY@85..94
+          SEMI@85..86 ";"
+          NEWLINE@86..87 "\n"
+          WHITESPACE@87..89 "  "
+          NAME@89..92 "key"
+          WHITESPACE@92..93 " "
+          PATH_EXPR@93..94
+            NAME@93..94 "s"
+        NEWLINE@94..95 "\n"
+        R_PAREN@95..96 ")"
+        WHITESPACE@96..97 " "
+        BLOCK@97..111
+          L_BRACE@97..98 "{"
+          WHITESPACE@98..99 " "
+          EXPR_STMT@99..109
+            ELEMENT@99..109
+              START_TAG@99..103
+                LT@99..100 "<"
+                TAG_NAME@100..102 "li"
+                GT@102..103 ">"
+              CONTENT@103..104
+                MARKUP_TEXT@103..104 "b"
+              END_TAG@104..109
+                LT_SLASH@104..106 "</"
+                TAG_NAME@106..108 "li"
+                GT@108..109 ">"
+          WHITESPACE@109..110 " "
+          R_BRACE@110..111 "}"
+    END_TAG@111..116
+      LT_SLASH@111..113 "</"
+      TAG_NAME@113..115 "ul"
+      GT@115..116 ">"
+  MARKUP_TEXT@116..117 "\n"
+  ELEMENT@117..189
+    START_TAG@117..179
+      LT@117..118 "<"
+      TAG_NAME@118..124 "button"
+      WHITESPACE@124..125 " "
+      TAG_ATTRIBUTE@125..178
+        ATTR_NAME@125..133 "on:click"
+        EQ@133..134 "="
+        ATTR_VALUE_HOLE@134..178
+          INSERTION_EXPR@134..178
+            AT_BRACE@134..136 "@{"
+            EXPR_STMT@136..177
+              LAMBDA_EXPR@136..177
+                PARAM_LIST@136..138
+                  L_PAREN@136..137 "("
+                  R_PAREN@137..138 ")"
+                WHITESPACE@138..139 " "
+                FAT_ARROW@139..141 "=>"
+                WHITESPACE@141..142 " "
+                BLOCK@142..177
+                  L_BRACE@142..143 "{"
+                  WHITESPACE@143..144 " "
+                  FOR_STMT@144..175
+                    KW_FOR@144..147 "for"
+                    WHITESPACE@147..148 " "
+                    L_PAREN@148..149 "("
+                    NAME_TYPE@149..152
+                      NAME@149..152 "Row"
+                    WHITESPACE@152..153 " "
+                    NAME_DEF@153..154
+                      NAME@153..154 "r"
+                    WHITESPACE@154..155 " "
+                    NAME@155..157 "of"
+                    WHITESPACE@157..158 " "
+                    PATH_EXPR@158..162
+                      NAME@158..162 "rows"
+                    R_PAREN@162..163 ")"
+                    WHITESPACE@163..164 " "
+                    BLOCK@164..175
+                      L_BRACE@164..165 "{"
+                      WHITESPACE@165..166 " "
+                      EXPR_STMT@166..173
+                        CALL_EXPR@166..173
+                          PATH_EXPR@166..170
+                            NAME@166..170 "save"
+                          ARG_LIST@170..173
+                            L_PAREN@170..171 "("
+                            ARG@171..172
+                              PATH_EXPR@171..172
+                                NAME@171..172 "r"
+                            R_PAREN@172..173 ")"
+                      WHITESPACE@173..174 " "
+                      R_BRACE@174..175 "}"
+                  WHITESPACE@175..176 " "
+                  R_BRACE@176..177 "}"
+            R_BRACE@177..178 "}"
+      GT@178..179 ">"
+    CONTENT@179..180
+      MARKUP_TEXT@179..180 "c"
+    END_TAG@180..189
+      LT_SLASH@180..182 "</"
+      TAG_NAME@182..188 "button"
+      GT@188..189 ">"
+  MARKUP_TEXT@189..190 "\n"
+=== DIAGNOSTICS ===
+(none)

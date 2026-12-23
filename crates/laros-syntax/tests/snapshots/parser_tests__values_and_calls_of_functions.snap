@@ -1,0 +1,131 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (145 bytes, trailing-lf) ===
+number a = g()
+function void f(number funtion) {
+  number b = (1)
+  g(1)
+  funtion = 2
+  number functions = funtion
+  mut List<string> c = g()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..145
+  VALUE_DECL@0..14
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "a"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    CALL_EXPR@11..14
+      PATH_EXPR@11..12
+        NAME@11..12 "g"
+      ARG_LIST@12..14
+        L_PAREN@12..13 "("
+        R_PAREN@13..14 ")"
+  NEWLINE@14..15 "\n"
+  FUNCTION_DECL@15..144
+    KW_FUNCTION@15..23 "function"
+    WHITESPACE@23..24 " "
+    NAME_TYPE@24..28
+      KW_VOID@24..28 "void"
+    WHITESPACE@28..29 " "
+    NAME_DEF@29..30
+      NAME@29..30 "f"
+    PARAM_LIST@30..46
+      L_PAREN@30..31 "("
+      PARAM@31..45
+        NAME_TYPE@31..37
+          KW_NUMBER@31..37 "number"
+        WHITESPACE@37..38 " "
+        NAME_DEF@38..45
+          NAME@38..45 "funtion"
+      R_PAREN@45..46 ")"
+    WHITESPACE@46..47 " "
+    BLOCK@47..144
+      L_BRACE@47..48 "{"
+      NEWLINE@48..49 "\n"
+      WHITESPACE@49..51 "  "
+      VALUE_DECL@51..65
+        NAME_TYPE@51..57
+          KW_NUMBER@51..57 "number"
+        WHITESPACE@57..58 " "
+        NAME_DEF@58..59
+          NAME@58..59 "b"
+        WHITESPACE@59..60 " "
+        EQ@60..61 "="
+        WHITESPACE@61..62 " "
+        PAREN_EXPR@62..65
+          L_PAREN@62..63 "("
+          LITERAL_EXPR@63..64
+            NUMBER@63..64 "1"
+          R_PAREN@64..65 ")"
+      NEWLINE@65..66 "\n"
+      WHITESPACE@66..68 "  "
+      EXPR_STMT@68..72
+        CALL_EXPR@68..72
+          PATH_EXPR@68..69
+            NAME@68..69 "g"
+          ARG_LIST@69..72
+            L_PAREN@69..70 "("
+            ARG@70..71
+              LITERAL_EXPR@70..71
+                NUMBER@70..71 "1"
+            R_PAREN@71..72 ")"
+      NEWLINE@72..73 "\n"
+      WHITESPACE@73..75 "  "
+      ASSIGN_STMT@75..86
+        PATH_EXPR@75..82
+          NAME@75..82 "funtion"
+        WHITESPACE@82..83 " "
+        EQ@83..84 "="
+        WHITESPACE@84..85 " "
+        LITERAL_EXPR@85..86
+          NUMBER@85..86 "2"
+      NEWLINE@86..87 "\n"
+      WHITESPACE@87..89 "  "
+      VALUE_DECL@89..115
+        NAME_TYPE@89..95
+          KW_NUMBER@89..95 "number"
+        WHITESPACE@95..96 " "
+        NAME_DEF@96..105
+          NAME@96..105 "functions"
+        WHITESPACE@105..106 " "
+        EQ@106..107 "="
+        WHITESPACE@107..108 " "
+        PATH_EXPR@108..115
+          NAME@108..115 "funtion"
+      NEWLINE@115..116 "\n"
+      WHITESPACE@116..118 "  "
+      VALUE_DECL@118..142
+        KW_MUT@118..121 "mut"
+        WHITESPACE@121..122 " "
+        NAME_TYPE@122..134
+          NAME@122..126 "List"
+          TYPE_ARG_LIST@126..134
+            LT@126..127 "<"
+            NAME_TYPE@127..133
+              KW_STRING@127..133 "string"
+            GT@133..134 ">"
+        WHITESPACE@134..135 " "
+        NAME_DEF@135..136
+          NAME@135..136 "c"
+        WHITESPACE@136..137 " "
+        EQ@137..138 "="
+        WHITESPACE@138..139 " "
+        CALL_EXPR@139..142
+          PATH_EXPR@139..140
+            NAME@139..140 "g"
+          ARG_LIST@140..142
+            L_PAREN@140..141 "("
+            R_PAREN@141..142 ")"
+      NEWLINE@142..143 "\n"
+      R_BRACE@143..144 "}"
+  NEWLINE@144..145 "\n"
+=== DIAGNOSTICS ===
+(none)

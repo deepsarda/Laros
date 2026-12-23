@@ -1,0 +1,278 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (231 bytes, trailing-lf) ===
+after(if (a) wait(b, [c, d], { "e": 1 }) else 5s) { a() }
+after(delay("a) b")) { a() }
+every(delay("(")) { a() }
+every(delay("a${b(")")} {")) { a() }
+after(delay(<p>a ) (</p>)) { a() }
+after(match (a) { 1 => 1s; _ => 2s }) { a() }
+=== OUTPUT ===
+SOURCE_FILE@0..231
+  EXPR_STMT@0..57
+    TIMER_EXPR@0..57
+      NAME@0..5 "after"
+      L_PAREN@5..6 "("
+      IF_EXPR@6..48
+        KW_IF@6..8 "if"
+        WHITESPACE@8..9 " "
+        CONDITION@9..12
+          L_PAREN@9..10 "("
+          PATH_EXPR@10..11
+            NAME@10..11 "a"
+          R_PAREN@11..12 ")"
+        WHITESPACE@12..13 " "
+        CALL_EXPR@13..40
+          PATH_EXPR@13..17
+            NAME@13..17 "wait"
+          ARG_LIST@17..40
+            L_PAREN@17..18 "("
+            ARG@18..19
+              PATH_EXPR@18..19
+                NAME@18..19 "b"
+            COMMA@19..20 ","
+            WHITESPACE@20..21 " "
+            ARG@21..27
+              LIST_EXPR@21..27
+                L_BRACKET@21..22 "["
+                PATH_EXPR@22..23
+                  NAME@22..23 "c"
+                COMMA@23..24 ","
+                WHITESPACE@24..25 " "
+                PATH_EXPR@25..26
+                  NAME@25..26 "d"
+                R_BRACKET@26..27 "]"
+            COMMA@27..28 ","
+            WHITESPACE@28..29 " "
+            ARG@29..39
+              MAP_EXPR@29..39
+                L_BRACE@29..30 "{"
+                WHITESPACE@30..31 " "
+                MAP_ENTRY@31..37
+                  STRING_EXPR@31..34
+                    STRING_OPEN@31..32 "\""
+                    STRING_TEXT@32..33 "e"
+                    STRING_CLOSE@33..34 "\""
+                  COLON@34..35 ":"
+                  WHITESPACE@35..36 " "
+                  LITERAL_EXPR@36..37
+                    NUMBER@36..37 "1"
+                WHITESPACE@37..38 " "
+                R_BRACE@38..39 "}"
+            R_PAREN@39..40 ")"
+        WHITESPACE@40..41 " "
+        ELSE_BRANCH@41..48
+          KW_ELSE@41..45 "else"
+          WHITESPACE@45..46 " "
+          LITERAL_EXPR@46..48
+            DURATION_LIT@46..48 "5s"
+      R_PAREN@48..49 ")"
+      WHITESPACE@49..50 " "
+      BLOCK@50..57
+        L_BRACE@50..51 "{"
+        WHITESPACE@51..52 " "
+        EXPR_STMT@52..55
+          CALL_EXPR@52..55
+            PATH_EXPR@52..53
+              NAME@52..53 "a"
+            ARG_LIST@53..55
+              L_PAREN@53..54 "("
+              R_PAREN@54..55 ")"
+        WHITESPACE@55..56 " "
+        R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+  EXPR_STMT@58..86
+    TIMER_EXPR@58..86
+      NAME@58..63 "after"
+      L_PAREN@63..64 "("
+      CALL_EXPR@64..77
+        PATH_EXPR@64..69
+          NAME@64..69 "delay"
+        ARG_LIST@69..77
+          L_PAREN@69..70 "("
+          ARG@70..76
+            STRING_EXPR@70..76
+              STRING_OPEN@70..71 "\""
+              STRING_TEXT@71..75 "a) b"
+              STRING_CLOSE@75..76 "\""
+          R_PAREN@76..77 ")"
+      R_PAREN@77..78 ")"
+      WHITESPACE@78..79 " "
+      BLOCK@79..86
+        L_BRACE@79..80 "{"
+        WHITESPACE@80..81 " "
+        EXPR_STMT@81..84
+          CALL_EXPR@81..84
+            PATH_EXPR@81..82
+              NAME@81..82 "a"
+            ARG_LIST@82..84
+              L_PAREN@82..83 "("
+              R_PAREN@83..84 ")"
+        WHITESPACE@84..85 " "
+        R_BRACE@85..86 "}"
+  NEWLINE@86..87 "\n"
+  EXPR_STMT@87..112
+    TIMER_EXPR@87..112
+      NAME@87..92 "every"
+      L_PAREN@92..93 "("
+      CALL_EXPR@93..103
+        PATH_EXPR@93..98
+          NAME@93..98 "delay"
+        ARG_LIST@98..103
+          L_PAREN@98..99 "("
+          ARG@99..102
+            STRING_EXPR@99..102
+              STRING_OPEN@99..100 "\""
+              STRING_TEXT@100..101 "("
+              STRING_CLOSE@101..102 "\""
+          R_PAREN@102..103 ")"
+      R_PAREN@103..104 ")"
+      WHITESPACE@104..105 " "
+      BLOCK@105..112
+        L_BRACE@105..106 "{"
+        WHITESPACE@106..107 " "
+        EXPR_STMT@107..110
+          CALL_EXPR@107..110
+            PATH_EXPR@107..108
+              NAME@107..108 "a"
+            ARG_LIST@108..110
+              L_PAREN@108..109 "("
+              R_PAREN@109..110 ")"
+        WHITESPACE@110..111 " "
+        R_BRACE@111..112 "}"
+  NEWLINE@112..113 "\n"
+  EXPR_STMT@113..149
+    TIMER_EXPR@113..149
+      NAME@113..118 "every"
+      L_PAREN@118..119 "("
+      CALL_EXPR@119..140
+        PATH_EXPR@119..124
+          NAME@119..124 "delay"
+        ARG_LIST@124..140
+          L_PAREN@124..125 "("
+          ARG@125..139
+            STRING_EXPR@125..139
+              STRING_OPEN@125..126 "\""
+              STRING_TEXT@126..127 "a"
+              STRING_INTERP@127..136
+                DOLLAR_L_BRACE@127..129 "${"
+                CALL_EXPR@129..135
+                  PATH_EXPR@129..130
+                    NAME@129..130 "b"
+                  ARG_LIST@130..135
+                    L_PAREN@130..131 "("
+                    ARG@131..134
+                      STRING_EXPR@131..134
+                        STRING_OPEN@131..132 "\""
+                        STRING_TEXT@132..133 ")"
+                        STRING_CLOSE@133..134 "\""
+                    R_PAREN@134..135 ")"
+                R_BRACE@135..136 "}"
+              STRING_TEXT@136..138 " {"
+              STRING_CLOSE@138..139 "\""
+          R_PAREN@139..140 ")"
+      R_PAREN@140..141 ")"
+      WHITESPACE@141..142 " "
+      BLOCK@142..149
+        L_BRACE@142..143 "{"
+        WHITESPACE@143..144 " "
+        EXPR_STMT@144..147
+          CALL_EXPR@144..147
+            PATH_EXPR@144..145
+              NAME@144..145 "a"
+            ARG_LIST@145..147
+              L_PAREN@145..146 "("
+              R_PAREN@146..147 ")"
+        WHITESPACE@147..148 " "
+        R_BRACE@148..149 "}"
+  NEWLINE@149..150 "\n"
+  EXPR_STMT@150..184
+    TIMER_EXPR@150..184
+      NAME@150..155 "after"
+      L_PAREN@155..156 "("
+      CALL_EXPR@156..175
+        PATH_EXPR@156..161
+          NAME@156..161 "delay"
+        ARG_LIST@161..175
+          L_PAREN@161..162 "("
+          ARG@162..174
+            ELEMENT@162..174
+              START_TAG@162..165
+                LT@162..163 "<"
+                TAG_NAME@163..164 "p"
+                GT@164..165 ">"
+              CONTENT@165..170
+                MARKUP_TEXT@165..170 "a ) ("
+              END_TAG@170..174
+                LT_SLASH@170..172 "</"
+                TAG_NAME@172..173 "p"
+                GT@173..174 ">"
+          R_PAREN@174..175 ")"
+      R_PAREN@175..176 ")"
+      WHITESPACE@176..177 " "
+      BLOCK@177..184
+        L_BRACE@177..178 "{"
+        WHITESPACE@178..179 " "
+        EXPR_STMT@179..182
+          CALL_EXPR@179..182
+            PATH_EXPR@179..180
+              NAME@179..180 "a"
+            ARG_LIST@180..182
+              L_PAREN@180..181 "("
+              R_PAREN@181..182 ")"
+        WHITESPACE@182..183 " "
+        R_BRACE@183..184 "}"
+  NEWLINE@184..185 "\n"
+  EXPR_STMT@185..230
+    TIMER_EXPR@185..230
+      NAME@185..190 "after"
+      L_PAREN@190..191 "("
+      MATCH_EXPR@191..221
+        KW_MATCH@191..196 "match"
+        WHITESPACE@196..197 " "
+        L_PAREN@197..198 "("
+        PATH_EXPR@198..199
+          NAME@198..199 "a"
+        R_PAREN@199..200 ")"
+        WHITESPACE@200..201 " "
+        L_BRACE@201..202 "{"
+        WHITESPACE@202..203 " "
+        MATCH_ARM@203..210
+          LITERAL_PAT@203..204
+            NUMBER@203..204 "1"
+          WHITESPACE@204..205 " "
+          FAT_ARROW@205..207 "=>"
+          WHITESPACE@207..208 " "
+          LITERAL_EXPR@208..210
+            DURATION_LIT@208..210 "1s"
+        SEMI@210..211 ";"
+        WHITESPACE@211..212 " "
+        MATCH_ARM@212..219
+          WILDCARD_PAT@212..213
+            UNDERSCORE@212..213 "_"
+          WHITESPACE@213..214 " "
+          FAT_ARROW@214..216 "=>"
+          WHITESPACE@216..217 " "
+          LITERAL_EXPR@217..219
+            DURATION_LIT@217..219 "2s"
+        WHITESPACE@219..220 " "
+        R_BRACE@220..221 "}"
+      R_PAREN@221..222 ")"
+      WHITESPACE@222..223 " "
+      BLOCK@223..230
+        L_BRACE@223..224 "{"
+        WHITESPACE@224..225 " "
+        EXPR_STMT@225..228
+          CALL_EXPR@225..228
+            PATH_EXPR@225..226
+              NAME@225..226 "a"
+            ARG_LIST@226..228
+              L_PAREN@226..227 "("
+              R_PAREN@227..228 ")"
+        WHITESPACE@228..229 " "
+        R_BRACE@229..230 "}"
+  NEWLINE@230..231 "\n"
+=== DIAGNOSTICS ===
+(none)

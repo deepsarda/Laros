@@ -1,0 +1,19 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (9 bytes, no-trailing-lf) ===
+match (s)
+=== OUTPUT ===
+SOURCE_FILE@0..9
+  EXPR_STMT@0..9
+    MATCH_EXPR@0..9
+      KW_MATCH@0..5 "match"
+      WHITESPACE@5..6 " "
+      L_PAREN@6..7 "("
+      PATH_EXPR@7..8
+        NAME@7..8 "s"
+      R_PAREN@8..9 ")"
+=== DIAGNOSTICS ===
+S020@9..9 "": expected `{`, found end of file
+    fix: Add `{` here.

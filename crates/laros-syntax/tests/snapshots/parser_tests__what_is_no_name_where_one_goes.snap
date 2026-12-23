@@ -1,0 +1,211 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (226 bytes, trailing-lf) ===
+function void _() { }
+number _ = 1
+record R { string _; string 1a; string ok }
+function void f(string _, string 2b, string _ok) { }
+record 3d { string a }
+component 4c() { <p>a</p> }
+tag 5e(string a)
+record A1_b { string a1 }
+=== OUTPUT ===
+SOURCE_FILE@0..226
+  FUNCTION_DECL@0..21
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    ERROR@14..15
+      UNDERSCORE@14..15 "_"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..21
+      L_BRACE@18..19 "{"
+      WHITESPACE@19..20 " "
+      R_BRACE@20..21 "}"
+  NEWLINE@21..22 "\n"
+  VALUE_DECL@22..34
+    NAME_TYPE@22..28
+      KW_NUMBER@22..28 "number"
+    WHITESPACE@28..29 " "
+    ERROR@29..30
+      UNDERSCORE@29..30 "_"
+    WHITESPACE@30..31 " "
+    EQ@31..32 "="
+    WHITESPACE@32..33 " "
+    LITERAL_EXPR@33..34
+      NUMBER@33..34 "1"
+  NEWLINE@34..35 "\n"
+  RECORD_DECL@35..78
+    NAME@35..41 "record"
+    WHITESPACE@41..42 " "
+    NAME_DEF@42..43
+      NAME@42..43 "R"
+    WHITESPACE@43..44 " "
+    L_BRACE@44..45 "{"
+    WHITESPACE@45..46 " "
+    FIELD_DECL@46..54
+      NAME_TYPE@46..52
+        KW_STRING@46..52 "string"
+      WHITESPACE@52..53 " "
+      ERROR@53..54
+        UNDERSCORE@53..54 "_"
+    SEMI@54..55 ";"
+    WHITESPACE@55..56 " "
+    FIELD_DECL@56..65
+      NAME_TYPE@56..62
+        KW_STRING@56..62 "string"
+      WHITESPACE@62..63 " "
+      ERROR@63..65
+        NUMBER@63..65 "1a"
+    SEMI@65..66 ";"
+    WHITESPACE@66..67 " "
+    FIELD_DECL@67..76
+      NAME_TYPE@67..73
+        KW_STRING@67..73 "string"
+      WHITESPACE@73..74 " "
+      NAME_DEF@74..76
+        NAME@74..76 "ok"
+    WHITESPACE@76..77 " "
+    R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+  FUNCTION_DECL@79..131
+    KW_FUNCTION@79..87 "function"
+    WHITESPACE@87..88 " "
+    NAME_TYPE@88..92
+      KW_VOID@88..92 "void"
+    WHITESPACE@92..93 " "
+    NAME_DEF@93..94
+      NAME@93..94 "f"
+    PARAM_LIST@94..127
+      L_PAREN@94..95 "("
+      PARAM@95..103
+        NAME_TYPE@95..101
+          KW_STRING@95..101 "string"
+        WHITESPACE@101..102 " "
+        ERROR@102..103
+          UNDERSCORE@102..103 "_"
+      COMMA@103..104 ","
+      WHITESPACE@104..105 " "
+      PARAM@105..114
+        NAME_TYPE@105..111
+          KW_STRING@105..111 "string"
+        WHITESPACE@111..112 " "
+        ERROR@112..114
+          NUMBER@112..114 "2b"
+      COMMA@114..115 ","
+      WHITESPACE@115..116 " "
+      PARAM@116..126
+        NAME_TYPE@116..122
+          KW_STRING@116..122 "string"
+        WHITESPACE@122..123 " "
+        NAME_DEF@123..126
+          NAME@123..126 "_ok"
+      R_PAREN@126..127 ")"
+    WHITESPACE@127..128 " "
+    BLOCK@128..131
+      L_BRACE@128..129 "{"
+      WHITESPACE@129..130 " "
+      R_BRACE@130..131 "}"
+  NEWLINE@131..132 "\n"
+  RECORD_DECL@132..154
+    NAME@132..138 "record"
+    WHITESPACE@138..139 " "
+    ERROR@139..141
+      DURATION_LIT@139..141 "3d"
+    WHITESPACE@141..142 " "
+    L_BRACE@142..143 "{"
+    WHITESPACE@143..144 " "
+    FIELD_DECL@144..152
+      NAME_TYPE@144..150
+        KW_STRING@144..150 "string"
+      WHITESPACE@150..151 " "
+      NAME_DEF@151..152
+        NAME@151..152 "a"
+    WHITESPACE@152..153 " "
+    R_BRACE@153..154 "}"
+  NEWLINE@154..155 "\n"
+  COMPONENT_DECL@155..182
+    NAME@155..164 "component"
+    WHITESPACE@164..165 " "
+    ERROR@165..167
+      NUMBER@165..167 "4c"
+    PARAM_LIST@167..169
+      L_PAREN@167..168 "("
+      R_PAREN@168..169 ")"
+    WHITESPACE@169..170 " "
+    BLOCK@170..182
+      L_BRACE@170..171 "{"
+      WHITESPACE@171..172 " "
+      EXPR_STMT@172..180
+        ELEMENT@172..180
+          START_TAG@172..175
+            LT@172..173 "<"
+            TAG_NAME@173..174 "p"
+            GT@174..175 ">"
+          CONTENT@175..176
+            MARKUP_TEXT@175..176 "a"
+          END_TAG@176..180
+            LT_SLASH@176..178 "</"
+            TAG_NAME@178..179 "p"
+            GT@179..180 ">"
+      WHITESPACE@180..181 " "
+      R_BRACE@181..182 "}"
+  NEWLINE@182..183 "\n"
+  TAG_DECL@183..199
+    NAME@183..186 "tag"
+    WHITESPACE@186..187 " "
+    ERROR@187..189
+      NUMBER@187..189 "5e"
+    PARAM_LIST@189..199
+      L_PAREN@189..190 "("
+      PARAM@190..198
+        NAME_TYPE@190..196
+          KW_STRING@190..196 "string"
+        WHITESPACE@196..197 " "
+        NAME_DEF@197..198
+          NAME@197..198 "a"
+      R_PAREN@198..199 ")"
+  NEWLINE@199..200 "\n"
+  RECORD_DECL@200..225
+    NAME@200..206 "record"
+    WHITESPACE@206..207 " "
+    NAME_DEF@207..211
+      NAME@207..211 "A1_b"
+    WHITESPACE@211..212 " "
+    L_BRACE@212..213 "{"
+    WHITESPACE@213..214 " "
+    FIELD_DECL@214..223
+      NAME_TYPE@214..220
+        KW_STRING@214..220 "string"
+      WHITESPACE@220..221 " "
+      NAME_DEF@221..223
+        NAME@221..223 "a1"
+    WHITESPACE@223..224 " "
+    R_BRACE@224..225 "}"
+  NEWLINE@225..226 "\n"
+=== DIAGNOSTICS ===
+S107@14..15 "_": `_` isn't a name: on its own it's the wildcard in patterns
+    fix: Write a name that starts with a letter.
+S107@29..30 "_": `_` isn't a name: on its own it's the wildcard in patterns
+    fix: Write a name that starts with a letter.
+S107@53..54 "_": `_` isn't a name: on its own it's the wildcard in patterns
+    fix: Write a name that starts with a letter.
+S107@63..65 "1a": `1a` isn't a name: a name can't start with a digit
+    fix: Write a name that starts with a letter.
+S107@102..103 "_": `_` isn't a name: on its own it's the wildcard in patterns
+    fix: Write a name that starts with a letter.
+S107@112..114 "2b": `2b` isn't a name: a name can't start with a digit
+    fix: Write a name that starts with a letter.
+S107@139..141 "3d": `3d` isn't a name: a name can't start with a digit
+    fix: Write a name that starts with a letter.
+S107@165..167 "4c": `4c` isn't a name: a name can't start with a digit
+    fix: Write a name that starts with a letter.
+S107@187..189 "5e": `5e` isn't a name: a name can't start with a digit
+    fix: Write a name that starts with a letter.

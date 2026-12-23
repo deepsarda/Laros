@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+function void f()
+  log.info("a")
+}
+function void g() { }
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  FUNCTION_DECL@0..35
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    NEWLINE@17..18 "\n"
+    WHITESPACE@18..20 "  "
+    BLOCK@20..35
+      EXPR_STMT@20..33
+        CALL_EXPR@20..33
+          FIELD_EXPR@20..28
+            PATH_EXPR@20..23
+              NAME@20..23 "log"
+            DOT@23..24 "."
+            NAME@24..28 "info"
+          ARG_LIST@28..33
+            L_PAREN@28..29 "("
+            ARG@29..32
+              STRING_EXPR@29..32
+                STRING_OPEN@29..30 "\""
+                STRING_TEXT@30..31 "a"
+                STRING_CLOSE@31..32 "\""
+            R_PAREN@32..33 ")"
+      NEWLINE@33..34 "\n"
+      R_BRACE@34..35 "}"
+  NEWLINE@35..36 "\n"
+  FUNCTION_DECL@36..57
+    KW_FUNCTION@36..44 "function"
+    WHITESPACE@44..45 " "
+    NAME_TYPE@45..49
+      KW_VOID@45..49 "void"
+    WHITESPACE@49..50 " "
+    NAME_DEF@50..51
+      NAME@50..51 "g"
+    PARAM_LIST@51..53
+      L_PAREN@51..52 "("
+      R_PAREN@52..53 ")"
+    WHITESPACE@53..54 " "
+    BLOCK@54..57
+      L_BRACE@54..55 "{"
+      WHITESPACE@55..56 " "
+      R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+=== DIAGNOSTICS ===
+S100@14..15 "f": `f` has no body
+    fix: Write its body after its header, between `{` and `}`.

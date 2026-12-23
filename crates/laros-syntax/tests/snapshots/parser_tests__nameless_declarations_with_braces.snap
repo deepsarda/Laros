@@ -1,0 +1,142 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (157 bytes, trailing-lf) ===
+store { mut number n = 0 }
+record { string a }
+interface { function void f() }
+theme { color { ink: "#111" } }
+component { <p>a</p> }
+record Ok { string a }
+=== OUTPUT ===
+SOURCE_FILE@0..157
+  STORE_DECL@0..26
+    NAME@0..5 "store"
+    WHITESPACE@5..6 " "
+    BLOCK@6..26
+      L_BRACE@6..7 "{"
+      WHITESPACE@7..8 " "
+      VALUE_DECL@8..24
+        KW_MUT@8..11 "mut"
+        WHITESPACE@11..12 " "
+        NAME_TYPE@12..18
+          KW_NUMBER@12..18 "number"
+        WHITESPACE@18..19 " "
+        NAME_DEF@19..20
+          NAME@19..20 "n"
+        WHITESPACE@20..21 " "
+        EQ@21..22 "="
+        WHITESPACE@22..23 " "
+        LITERAL_EXPR@23..24
+          NUMBER@23..24 "0"
+      WHITESPACE@24..25 " "
+      R_BRACE@25..26 "}"
+  NEWLINE@26..27 "\n"
+  RECORD_DECL@27..46
+    NAME@27..33 "record"
+    WHITESPACE@33..34 " "
+    L_BRACE@34..35 "{"
+    WHITESPACE@35..36 " "
+    FIELD_DECL@36..44
+      NAME_TYPE@36..42
+        KW_STRING@36..42 "string"
+      WHITESPACE@42..43 " "
+      NAME_DEF@43..44
+        NAME@43..44 "a"
+    WHITESPACE@44..45 " "
+    R_BRACE@45..46 "}"
+  NEWLINE@46..47 "\n"
+  INTERFACE_DECL@47..78
+    NAME@47..56 "interface"
+    WHITESPACE@56..57 " "
+    L_BRACE@57..58 "{"
+    WHITESPACE@58..59 " "
+    FUNCTION_DECL@59..76
+      KW_FUNCTION@59..67 "function"
+      WHITESPACE@67..68 " "
+      NAME_TYPE@68..72
+        KW_VOID@68..72 "void"
+      WHITESPACE@72..73 " "
+      NAME_DEF@73..74
+        NAME@73..74 "f"
+      PARAM_LIST@74..76
+        L_PAREN@74..75 "("
+        R_PAREN@75..76 ")"
+    WHITESPACE@76..77 " "
+    R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+  THEME_DECL@79..110
+    NAME@79..84 "theme"
+    WHITESPACE@84..85 " "
+    L_BRACE@85..86 "{"
+    WHITESPACE@86..87 " "
+    TOKEN_GROUP@87..108
+      NAME_DEF@87..92
+        NAME@87..92 "color"
+      WHITESPACE@92..93 " "
+      L_BRACE@93..94 "{"
+      WHITESPACE@94..95 " "
+      TOKEN_ENTRY@95..106
+        NAME_DEF@95..98
+          NAME@95..98 "ink"
+        COLON@98..99 ":"
+        WHITESPACE@99..100 " "
+        STRING_EXPR@100..106
+          STRING_OPEN@100..101 "\""
+          STRING_TEXT@101..105 "#111"
+          STRING_CLOSE@105..106 "\""
+      WHITESPACE@106..107 " "
+      R_BRACE@107..108 "}"
+    WHITESPACE@108..109 " "
+    R_BRACE@109..110 "}"
+  NEWLINE@110..111 "\n"
+  COMPONENT_DECL@111..133
+    NAME@111..120 "component"
+    WHITESPACE@120..121 " "
+    BLOCK@121..133
+      L_BRACE@121..122 "{"
+      WHITESPACE@122..123 " "
+      EXPR_STMT@123..131
+        ELEMENT@123..131
+          START_TAG@123..126
+            LT@123..124 "<"
+            TAG_NAME@124..125 "p"
+            GT@125..126 ">"
+          CONTENT@126..127
+            MARKUP_TEXT@126..127 "a"
+          END_TAG@127..131
+            LT_SLASH@127..129 "</"
+            TAG_NAME@129..130 "p"
+            GT@130..131 ">"
+      WHITESPACE@131..132 " "
+      R_BRACE@132..133 "}"
+  NEWLINE@133..134 "\n"
+  RECORD_DECL@134..156
+    NAME@134..140 "record"
+    WHITESPACE@140..141 " "
+    NAME_DEF@141..143
+      NAME@141..143 "Ok"
+    WHITESPACE@143..144 " "
+    L_BRACE@144..145 "{"
+    WHITESPACE@145..146 " "
+    FIELD_DECL@146..154
+      NAME_TYPE@146..152
+        KW_STRING@146..152 "string"
+      WHITESPACE@152..153 " "
+      NAME_DEF@153..154
+        NAME@153..154 "a"
+    WHITESPACE@154..155 " "
+    R_BRACE@155..156 "}"
+  NEWLINE@156..157 "\n"
+=== DIAGNOSTICS ===
+S020@6..7 "{": expected a name, found `{`
+    fix: Add a name here.
+S020@34..35 "{": expected a name, found `{`
+    fix: Add a name here.
+S020@57..58 "{": expected a name, found `{`
+    fix: Add a name here.
+S020@85..86 "{": expected a name, found `{`
+    fix: Add a name here.
+S020@121..122 "{": expected a name, found `{`
+    fix: Add a name here.

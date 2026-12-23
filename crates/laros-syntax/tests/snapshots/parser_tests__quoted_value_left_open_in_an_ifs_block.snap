@@ -1,0 +1,80 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (75 bytes, trailing-lf) ===
+component C(boolean a) {
+  if (a) {
+    <p class="b>c</p>
+  }
+  <i>d</i>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..75
+  COMPONENT_DECL@0..74
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..22
+      L_PAREN@11..12 "("
+      PARAM@12..21
+        NAME_TYPE@12..19
+          KW_BOOLEAN@12..19 "boolean"
+        WHITESPACE@19..20 " "
+        NAME_DEF@20..21
+          NAME@20..21 "a"
+      R_PAREN@21..22 ")"
+    WHITESPACE@22..23 " "
+    BLOCK@23..74
+      L_BRACE@23..24 "{"
+      NEWLINE@24..25 "\n"
+      WHITESPACE@25..27 "  "
+      IF_STMT@27..61
+        KW_IF@27..29 "if"
+        WHITESPACE@29..30 " "
+        CONDITION@30..33
+          L_PAREN@30..31 "("
+          PATH_EXPR@31..32
+            NAME@31..32 "a"
+          R_PAREN@32..33 ")"
+        WHITESPACE@33..34 " "
+        BLOCK@34..61
+          L_BRACE@34..35 "{"
+          NEWLINE@35..36 "\n"
+          WHITESPACE@36..40 "    "
+          EXPR_STMT@40..57
+            ELEMENT@40..57
+              START_TAG@40..57
+                LT@40..41 "<"
+                TAG_NAME@41..42 "p"
+                WHITESPACE@42..43 " "
+                TAG_ATTRIBUTE@43..57
+                  ATTR_NAME@43..48 "class"
+                  EQ@48..49 "="
+                  ATTR_VALUE_STR@49..57
+                    STRING_OPEN@49..50 "\""
+                    ATTR_TEXT@50..57 "b>c</p>"
+          NEWLINE@57..58 "\n"
+          WHITESPACE@58..60 "  "
+          R_BRACE@60..61 "}"
+      NEWLINE@61..62 "\n"
+      WHITESPACE@62..64 "  "
+      EXPR_STMT@64..72
+        ELEMENT@64..72
+          START_TAG@64..67
+            LT@64..65 "<"
+            TAG_NAME@65..66 "i"
+            GT@66..67 ">"
+          CONTENT@67..68
+            MARKUP_TEXT@67..68 "d"
+          END_TAG@68..72
+            LT_SLASH@68..70 "</"
+            TAG_NAME@70..71 "i"
+            GT@71..72 ">"
+      NEWLINE@72..73 "\n"
+      R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+=== DIAGNOSTICS ===
+S047@49..50 "\"": this attribute value isn't closed before the end of its line
+    fix: Close it with `"` on the same line.

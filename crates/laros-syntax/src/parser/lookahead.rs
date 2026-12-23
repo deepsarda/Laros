@@ -1,24 +1,39 @@
 //! Bounded parser lookahead and line-break statement termination rules
-//! (`docs/design.md:10780-10783, 28444-28484`).
+//! (Language specification → Markup → Modes → Where a tag can start; Compiler → 10. The front end →
+//! The parser → Where a statement ends).
 
 use crate::SyntaxKind;
-use crate::parser::{BracketKind, MAX_NESTING_DEPTH, Parser};
+use crate::parser::type_scan::TypeNames;
+use crate::parser::{Nest, Parser};
 
 impl Parser<'_> {
-    /// Evaluates the four statement-termination rules from `docs/design.md:28444-28461`.
+    /// Whether the innermost bracket open at the cursor is a `(`, a `[` or the `{` of a map, where a
+    /// line break ends nothing (Language specification → Lexical structure → Statements and line
+    /// breaks, rule 3).
+    pub(crate) fn in_list_or_parens(&self) -> bool {
+        matches!(
+            self.innermost_bracket(),
+            Some(Nest::Paren | Nest::Header | Nest::Bracket | Nest::Map)
+        )
+    }
+
+    /// Evaluates the four statement-termination rules from Compiler → 10. The front end → The
+    /// parser → Where a statement ends.
     pub(crate) fn statement_ends_at_line_break(&mut self, header_waiting_for_body: bool) -> bool {
         if !self.current_break_before() {
             return false;
+        }
+        // A header without its parentheses ends with its line: the lexer's or the parser's
+        // one error quoted that line.
+        if self.in_bare_header() {
+            return true;
         }
         // Condition 1: last consumed token can end a statement.
         if !self.last_token_can_end_stmt {
             return false;
         }
         // Condition 3: innermost open bracket isn't `(`, `[`, or map `{`.
-        if matches!(
-            self.bracket_stack.last(),
-            Some(BracketKind::Paren | BracketKind::Bracket | BracketKind::MapBrace)
-        ) {
+        if self.in_list_or_parens() {
             return false;
         }
         // Condition 4: no header is waiting for its body.
@@ -48,6 +63,7 @@ impl Parser<'_> {
                 | SyntaxKind::STAR_EQ
                 | SyntaxKind::SLASH_EQ
                 | SyntaxKind::PERCENT_EQ
+                | SyntaxKind::REFUSED_ASSIGN
                 | SyntaxKind::FAT_ARROW
                 | SyntaxKind::PIPE
                 | SyntaxKind::KW_IS
@@ -69,150 +85,70 @@ impl Parser<'_> {
         true
     }
 
-    /// Bounded lookahead checking `docs/design.md:10780-10783` (rule 3):
-    /// In an expression after a name, `<` opens type arguments iff `< TypeList > (` holds.
+    /// Bounded lookahead checking Language specification → Markup → Modes → Where a tag can start
+    /// (rule 3): In an expression after a name, `<` opens type arguments iff `< TypeList > (`
+    /// holds. In `f<>()` the types are what's missing, and in `f<int>()` they're another
+    /// language's.
     pub(crate) fn is_expr_type_args_call(&mut self) -> bool {
         if !self.at(SyntaxKind::LT) {
             return false;
         }
-        let Some(after_gt) = self.scan_type_args_lookahead(0) else {
+        if self.nth(1) == SyntaxKind::GT {
+            return self.nth(2) == SyntaxKind::L_PAREN;
+        }
+        if let Some(after_gt) = self.scan_type_args_lookahead(0, TypeNames::Laros) {
+            return self.nth(after_gt) == SyntaxKind::L_PAREN;
+        }
+        self.is_call_with_foreign_types()
+    }
+
+    /// Whether the `<` at the cursor opens type arguments written as in another language,
+    /// `parse<int>(` or `parse<string[]>(`. By rule 3 it's less-than, so this takes only what's
+    /// never right as that: one type, since `a<int>(b)` would compare a comparison, or a list with
+    /// more in it than names. `both(a<int, int>(b))` may be two comparisons of a value called `int`.
+    /// The `<` touches a name before it and the `>` the `(`, as no less-than of the formatter's does.
+    fn is_call_with_foreign_types(&mut self) -> bool {
+        let before = usize::from(self.current_range().start());
+        let is_in_name = |c: char| c.is_alphanumeric() || c == '_';
+        if !self.text()[..before].ends_with(is_in_name) {
+            return false;
+        }
+        let Some(after_gt) = self.scan_type_args_lookahead(0, TypeNames::Foreign) else {
             return false;
         };
         self.nth(after_gt) == SyntaxKind::L_PAREN
+            && self.nth_is_contiguous_with_prev(after_gt)
+            && !self.is_list_of_names(1, after_gt - 1)
     }
 
-    /// Scans `< TypeArg (, TypeArg)* >` starting at lookahead index `i`.
-    /// Returns the index immediately after the matching `>`, or `None`.
-    pub(crate) fn scan_type_args_lookahead(&mut self, i: usize) -> Option<usize> {
-        self.scan_type_args_lookahead_depth(i, 0)
-    }
-
-    fn scan_type_args_lookahead_depth(&mut self, mut i: usize, depth: usize) -> Option<usize> {
-        if depth > MAX_NESTING_DEPTH || self.nth(i) != SyntaxKind::LT {
-            return None;
+    /// Whether lookahead tokens `from` to `end` are several names with a `,` between them.
+    fn is_list_of_names(&mut self, from: usize, end: usize) -> bool {
+        let mut several = false;
+        for n in from..end {
+            match self.nth(n) {
+                SyntaxKind::COMMA => several = true,
+                SyntaxKind::NAME | SyntaxKind::DOT => {}
+                _ => return false,
+            }
         }
-        laros_base::maybe_grow(|| {
-            i += 1;
-            let mut count = 0usize;
-            loop {
-                if self.nth(i) == SyntaxKind::KW_VOID {
-                    i += 1;
-                } else {
-                    i = self.scan_type_lookahead_depth(i, depth + 1)?;
-                }
-                count += 1;
-                if self.nth(i) == SyntaxKind::COMMA {
-                    i += 1;
-                    if self.nth(i) == SyntaxKind::GT {
-                        return Some(i + 1);
-                    }
-                } else if self.nth(i) == SyntaxKind::GT {
-                    return if count > 0 { Some(i + 1) } else { None };
-                } else {
-                    return None;
-                }
-            }
-        })
+        several
     }
 
-    /// Scans a syntactic `Type` starting at lookahead index `i` without emitting events.
-    /// Never crosses mode switches.
-    pub(crate) fn scan_type_lookahead(&mut self, i: usize) -> Option<usize> {
-        self.scan_type_lookahead_depth(i, 0)
-    }
-
-    fn scan_type_lookahead_depth(&mut self, mut i: usize, depth: usize) -> Option<usize> {
-        if depth > MAX_NESTING_DEPTH {
-            return None;
-        }
-        laros_base::maybe_grow(|| {
-            match self.nth(i) {
-                SyntaxKind::KW_STRING
-                | SyntaxKind::KW_NUMBER
-                | SyntaxKind::KW_BOOLEAN
-                | SyntaxKind::KW_NEVER
-                | SyntaxKind::KW_SELF_TYPE => {
-                    i += 1;
-                }
-                SyntaxKind::NAME => {
-                    // `{ ident "." } type_identifier [ TypeArgs ]`
-                    // Walk dotted prefixes while followed by `.` + `NAME`.
-                    while self.nth(i) == SyntaxKind::NAME
-                        && self.nth(i + 1) == SyntaxKind::DOT
-                        && self.nth(i + 2) == SyntaxKind::NAME
-                    {
-                        i += 2;
-                    }
-                    let final_name = self.nth_text(i);
-                    let is_upper = final_name
-                        .as_bytes()
-                        .first()
-                        .is_some_and(u8::is_ascii_uppercase);
-                    if !is_upper {
-                        return None;
-                    }
-                    i += 1;
-                    if self.nth(i) == SyntaxKind::LT {
-                        i = self.scan_type_args_lookahead_depth(i, depth + 1)?;
-                    }
-                }
-                SyntaxKind::L_PAREN => {
-                    // Function type `(T, U) => R` or parenthesised type `(T)`.
-                    i += 1;
-                    if self.nth(i) == SyntaxKind::R_PAREN {
-                        i += 1;
-                        if self.nth(i) != SyntaxKind::FAT_ARROW {
-                            return None;
-                        }
-                        i += 1;
-                        if self.nth(i) == SyntaxKind::KW_VOID {
-                            i += 1;
-                        } else {
-                            i = self.scan_type_lookahead_depth(i, depth + 1)?;
-                        }
-                    } else {
-                        i = self.scan_type_lookahead_depth(i, depth + 1)?;
-                        let mut multiple = false;
-                        while self.nth(i) == SyntaxKind::COMMA {
-                            multiple = true;
-                            i += 1;
-                            if self.nth(i) == SyntaxKind::R_PAREN {
-                                break;
-                            }
-                            i = self.scan_type_lookahead_depth(i, depth + 1)?;
-                        }
-                        if self.nth(i) != SyntaxKind::R_PAREN {
-                            return None;
-                        }
-                        i += 1;
-                        if self.nth(i) == SyntaxKind::FAT_ARROW {
-                            i += 1;
-                            if self.nth(i) == SyntaxKind::KW_VOID {
-                                i += 1;
-                            } else {
-                                i = self.scan_type_lookahead_depth(i, depth + 1)?;
-                            }
-                        } else if multiple {
-                            return None;
-                        }
-                    }
-                }
-                _ => return None,
-            }
-
-            if self.nth(i) == SyntaxKind::QUESTION {
-                i += 1;
-            }
-            Some(i)
-        })
-    }
-
-    /// Lookahead: `Type lowercase_name` at index 0 on the same line (starts a `ValueDecl` or `TypedPat`).
+    /// Lookahead: `Type lowercase_name` at index 0 on the same line (starts a `ValueDecl` or
+    /// `TypedPat`). A keyword in the name's place, with `=` after it on the line, is a value
+    /// declaration named with a keyword (`number if = 1`), which its name's error reports.
     pub(crate) fn is_type_then_value_ident(&mut self) -> bool {
         let Some(after_ty) = self.scan_type_lookahead(0) else {
             return false;
         };
-        if self.nth(after_ty) != SyntaxKind::NAME || self.nth_break_before(after_ty) {
+        if self.nth_break_before(after_ty) {
+            return false;
+        }
+        if self.nth(after_ty).is_reserved_keyword() {
+            return self.nth(after_ty + 1) == SyntaxKind::EQ
+                && !self.nth_break_before(after_ty + 1);
+        }
+        if self.nth(after_ty) != SyntaxKind::NAME {
             return false;
         }
         let text = self.nth_text(after_ty);
@@ -221,29 +157,9 @@ impl Parser<'_> {
             .is_some_and(|&b| b.is_ascii_lowercase() || b == b'_')
     }
 
-    /// Lookahead: `(` starts a lambda iff `() =>` or `( Type lowercase_name (, | ))`.
-    pub(crate) fn is_lambda_start(&mut self) -> bool {
-        if !self.at(SyntaxKind::L_PAREN) {
-            return false;
-        }
-        if self.nth(1) == SyntaxKind::R_PAREN {
-            return self.nth(2) == SyntaxKind::FAT_ARROW;
-        }
-        let Some(after_ty) = self.scan_type_lookahead(1) else {
-            return false;
-        };
-        if self.nth(after_ty) != SyntaxKind::NAME {
-            return false;
-        }
-        let name = self.nth_text(after_ty);
-        let is_lower = name
-            .as_bytes()
-            .first()
-            .is_some_and(|&b| b.is_ascii_lowercase() || b == b'_');
-        is_lower
-            && matches!(
-                self.nth(after_ty + 1),
-                SyntaxKind::COMMA | SyntaxKind::R_PAREN
-            )
+    /// Whether a keyword stands where a name goes, on the name's line: the name its writer
+    /// meant, not the start of what follows.
+    pub(crate) fn at_keyword_as_name(&mut self) -> bool {
+        self.current().is_reserved_keyword() && !self.current_break_before()
     }
 }

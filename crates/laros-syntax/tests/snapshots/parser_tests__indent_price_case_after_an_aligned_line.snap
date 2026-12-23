@@ -1,0 +1,135 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (170 bytes, trailing-lf) ===
+function number t(number a,
+                      number b) {
+  return a + b
+}
+
+component Price(Product p) {
+  if (open) {
+    <p>@{p.price}</p>
+  <button>Buy</button>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..170
+  FUNCTION_DECL@0..78
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_NUMBER@9..15 "number"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "t"
+    PARAM_LIST@17..59
+      L_PAREN@17..18 "("
+      PARAM@18..26
+        NAME_TYPE@18..24
+          KW_NUMBER@18..24 "number"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..26
+          NAME@25..26 "a"
+      COMMA@26..27 ","
+      NEWLINE@27..28 "\n"
+      WHITESPACE@28..50 "                      "
+      PARAM@50..58
+        NAME_TYPE@50..56
+          KW_NUMBER@50..56 "number"
+        WHITESPACE@56..57 " "
+        NAME_DEF@57..58
+          NAME@57..58 "b"
+      R_PAREN@58..59 ")"
+    WHITESPACE@59..60 " "
+    BLOCK@60..78
+      L_BRACE@60..61 "{"
+      NEWLINE@61..62 "\n"
+      WHITESPACE@62..64 "  "
+      RETURN_STMT@64..76
+        KW_RETURN@64..70 "return"
+        WHITESPACE@70..71 " "
+        BIN_EXPR@71..76
+          PATH_EXPR@71..72
+            NAME@71..72 "a"
+          WHITESPACE@72..73 " "
+          PLUS@73..74 "+"
+          WHITESPACE@74..75 " "
+          PATH_EXPR@75..76
+            NAME@75..76 "b"
+      NEWLINE@76..77 "\n"
+      R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+  NEWLINE@79..80 "\n"
+  COMPONENT_DECL@80..169
+    NAME@80..89 "component"
+    WHITESPACE@89..90 " "
+    NAME_DEF@90..95
+      NAME@90..95 "Price"
+    PARAM_LIST@95..106
+      L_PAREN@95..96 "("
+      PARAM@96..105
+        NAME_TYPE@96..103
+          NAME@96..103 "Product"
+        WHITESPACE@103..104 " "
+        NAME_DEF@104..105
+          NAME@104..105 "p"
+      R_PAREN@105..106 ")"
+    WHITESPACE@106..107 " "
+    BLOCK@107..169
+      L_BRACE@107..108 "{"
+      NEWLINE@108..109 "\n"
+      WHITESPACE@109..111 "  "
+      IF_STMT@111..144
+        KW_IF@111..113 "if"
+        WHITESPACE@113..114 " "
+        CONDITION@114..120
+          L_PAREN@114..115 "("
+          PATH_EXPR@115..119
+            NAME@115..119 "open"
+          R_PAREN@119..120 ")"
+        WHITESPACE@120..121 " "
+        BLOCK@121..144
+          L_BRACE@121..122 "{"
+          NEWLINE@122..123 "\n"
+          WHITESPACE@123..127 "    "
+          EXPR_STMT@127..144
+            ELEMENT@127..144
+              START_TAG@127..130
+                LT@127..128 "<"
+                TAG_NAME@128..129 "p"
+                GT@129..130 ">"
+              CONTENT@130..140
+                INSERTION_EXPR@130..140
+                  AT_BRACE@130..132 "@{"
+                  EXPR_STMT@132..139
+                    FIELD_EXPR@132..139
+                      PATH_EXPR@132..133
+                        NAME@132..133 "p"
+                      DOT@133..134 "."
+                      NAME@134..139 "price"
+                  R_BRACE@139..140 "}"
+              END_TAG@140..144
+                LT_SLASH@140..142 "</"
+                TAG_NAME@142..143 "p"
+                GT@143..144 ">"
+      NEWLINE@144..145 "\n"
+      WHITESPACE@145..147 "  "
+      EXPR_STMT@147..167
+        ELEMENT@147..167
+          START_TAG@147..155
+            LT@147..148 "<"
+            TAG_NAME@148..154 "button"
+            GT@154..155 ">"
+          CONTENT@155..158
+            MARKUP_TEXT@155..158 "Buy"
+          END_TAG@158..167
+            LT_SLASH@158..160 "</"
+            TAG_NAME@160..166 "button"
+            GT@166..167 ">"
+      NEWLINE@167..168 "\n"
+      R_BRACE@168..169 "}"
+  NEWLINE@169..170 "\n"
+=== DIAGNOSTICS ===
+S021@121..122 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.

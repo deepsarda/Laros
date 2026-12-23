@@ -1,0 +1,222 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (306 bytes, trailing-lf) ===
+Chart
+  .defaults
+  .font.size = 12
+sentry["browser"]
+
+  <!-- the key is public -->
+  .init(
+    "key",
+    sampleRate: 0.5,
+  )
+i18n.options =
+  load()
+    .language
+    ?.name
+    ?? "en"
+map.zoom = small
+  + 1
+  * 2
+map.style = if (dark) "night"
+  else "day"
+source
+  .start()
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..306
+  SETUP_STMT@0..35
+    FIELD_EXPR@0..30
+      FIELD_EXPR@0..25
+        FIELD_EXPR@0..17
+          PATH_EXPR@0..5
+            NAME@0..5 "Chart"
+          NEWLINE@5..6 "\n"
+          WHITESPACE@6..8 "  "
+          DOT@8..9 "."
+          NAME@9..17 "defaults"
+        NEWLINE@17..18 "\n"
+        WHITESPACE@18..20 "  "
+        DOT@20..21 "."
+        NAME@21..25 "font"
+      DOT@25..26 "."
+      NAME@26..30 "size"
+    WHITESPACE@30..31 " "
+    EQ@31..32 "="
+    WHITESPACE@32..33 " "
+    LITERAL_EXPR@33..35
+      NUMBER@33..35 "12"
+  NEWLINE@35..36 "\n"
+  SETUP_STMT@36..128
+    CALL_EXPR@36..128
+      FIELD_EXPR@36..91
+        INDEX_EXPR@36..53
+          PATH_EXPR@36..42
+            NAME@36..42 "sentry"
+          L_BRACKET@42..43 "["
+          STRING_EXPR@43..52
+            STRING_OPEN@43..44 "\""
+            STRING_TEXT@44..51 "browser"
+            STRING_CLOSE@51..52 "\""
+          R_BRACKET@52..53 "]"
+        NEWLINE@53..54 "\n"
+        NEWLINE@54..55 "\n"
+        WHITESPACE@55..57 "  "
+        COMMENT@57..83 "<!-- the key is public -->"
+        NEWLINE@83..84 "\n"
+        WHITESPACE@84..86 "  "
+        DOT@86..87 "."
+        NAME@87..91 "init"
+      ARG_LIST@91..128
+        L_PAREN@91..92 "("
+        NEWLINE@92..93 "\n"
+        WHITESPACE@93..97 "    "
+        ARG@97..102
+          STRING_EXPR@97..102
+            STRING_OPEN@97..98 "\""
+            STRING_TEXT@98..101 "key"
+            STRING_CLOSE@101..102 "\""
+        COMMA@102..103 ","
+        NEWLINE@103..104 "\n"
+        WHITESPACE@104..108 "    "
+        ARG@108..123
+          NAME_REF@108..118
+            NAME@108..118 "sampleRate"
+          COLON@118..119 ":"
+          WHITESPACE@119..120 " "
+          LITERAL_EXPR@120..123
+            NUMBER@120..123 "0.5"
+        COMMA@123..124 ","
+        NEWLINE@124..125 "\n"
+        WHITESPACE@125..127 "  "
+        R_PAREN@127..128 ")"
+  NEWLINE@128..129 "\n"
+  SETUP_STMT@129..189
+    FIELD_EXPR@129..141
+      PATH_EXPR@129..133
+        NAME@129..133 "i18n"
+      DOT@133..134 "."
+      NAME@134..141 "options"
+    WHITESPACE@141..142 " "
+    EQ@142..143 "="
+    NEWLINE@143..144 "\n"
+    WHITESPACE@144..146 "  "
+    BIN_EXPR@146..189
+      FIELD_EXPR@146..177
+        FIELD_EXPR@146..166
+          CALL_EXPR@146..152
+            PATH_EXPR@146..150
+              NAME@146..150 "load"
+            ARG_LIST@150..152
+              L_PAREN@150..151 "("
+              R_PAREN@151..152 ")"
+          NEWLINE@152..153 "\n"
+          WHITESPACE@153..157 "    "
+          DOT@157..158 "."
+          NAME@158..166 "language"
+        NEWLINE@166..167 "\n"
+        WHITESPACE@167..171 "    "
+        QUESTION_DOT@171..173 "?."
+        NAME@173..177 "name"
+      NEWLINE@177..178 "\n"
+      WHITESPACE@178..182 "    "
+      QUESTION_QUESTION@182..184 "??"
+      WHITESPACE@184..185 " "
+      STRING_EXPR@185..189
+        STRING_OPEN@185..186 "\""
+        STRING_TEXT@186..188 "en"
+        STRING_CLOSE@188..189 "\""
+  NEWLINE@189..190 "\n"
+  SETUP_STMT@190..218
+    FIELD_EXPR@190..198
+      PATH_EXPR@190..193
+        NAME@190..193 "map"
+      DOT@193..194 "."
+      NAME@194..198 "zoom"
+    WHITESPACE@198..199 " "
+    EQ@199..200 "="
+    WHITESPACE@200..201 " "
+    BIN_EXPR@201..218
+      PATH_EXPR@201..206
+        NAME@201..206 "small"
+      NEWLINE@206..207 "\n"
+      WHITESPACE@207..209 "  "
+      PLUS@209..210 "+"
+      WHITESPACE@210..211 " "
+      BIN_EXPR@211..218
+        LITERAL_EXPR@211..212
+          NUMBER@211..212 "1"
+        NEWLINE@212..213 "\n"
+        WHITESPACE@213..215 "  "
+        STAR@215..216 "*"
+        WHITESPACE@216..217 " "
+        LITERAL_EXPR@217..218
+          NUMBER@217..218 "2"
+  NEWLINE@218..219 "\n"
+  SETUP_STMT@219..261
+    FIELD_EXPR@219..228
+      PATH_EXPR@219..222
+        NAME@219..222 "map"
+      DOT@222..223 "."
+      NAME@223..228 "style"
+    WHITESPACE@228..229 " "
+    EQ@229..230 "="
+    WHITESPACE@230..231 " "
+    IF_EXPR@231..261
+      KW_IF@231..233 "if"
+      WHITESPACE@233..234 " "
+      CONDITION@234..240
+        L_PAREN@234..235 "("
+        PATH_EXPR@235..239
+          NAME@235..239 "dark"
+        R_PAREN@239..240 ")"
+      WHITESPACE@240..241 " "
+      STRING_EXPR@241..248
+        STRING_OPEN@241..242 "\""
+        STRING_TEXT@242..247 "night"
+        STRING_CLOSE@247..248 "\""
+      NEWLINE@248..249 "\n"
+      WHITESPACE@249..251 "  "
+      ELSE_BRANCH@251..261
+        KW_ELSE@251..255 "else"
+        WHITESPACE@255..256 " "
+        STRING_EXPR@256..261
+          STRING_OPEN@256..257 "\""
+          STRING_TEXT@257..260 "day"
+          STRING_CLOSE@260..261 "\""
+  NEWLINE@261..262 "\n"
+  SETUP_STMT@262..279
+    CALL_EXPR@262..279
+      FIELD_EXPR@262..277
+        PATH_EXPR@262..268
+          NAME@262..268 "source"
+        NEWLINE@268..269 "\n"
+        WHITESPACE@269..271 "  "
+        DOT@271..272 "."
+        NAME@272..277 "start"
+      ARG_LIST@277..279
+        L_PAREN@277..278 "("
+        R_PAREN@278..279 ")"
+  NEWLINE@279..280 "\n"
+  RECORD_DECL@280..305
+    NAME@280..286 "record"
+    WHITESPACE@286..287 " "
+    NAME_DEF@287..292
+      NAME@287..292 "Below"
+    WHITESPACE@292..293 " "
+    L_BRACE@293..294 "{"
+    WHITESPACE@294..295 " "
+    FIELD_DECL@295..303
+      NAME_TYPE@295..301
+        KW_STRING@295..301 "string"
+      WHITESPACE@301..302 " "
+      NAME_DEF@302..303
+        NAME@302..303 "s"
+    WHITESPACE@303..304 " "
+    R_BRACE@304..305 "}"
+  NEWLINE@305..306 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+component C() {
+  number mut count = 0
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  COMPONENT_DECL@0..51
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..51
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      VALUE_DECL@18..38
+        NAME_TYPE@18..24
+          KW_NUMBER@18..24 "number"
+        WHITESPACE@24..25 " "
+        KW_MUT@25..28 "mut"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..34
+          NAME@29..34 "count"
+        WHITESPACE@34..35 " "
+        EQ@35..36 "="
+        WHITESPACE@36..37 " "
+        LITERAL_EXPR@37..38
+          NUMBER@37..38 "0"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      EXPR_STMT@41..49
+        ELEMENT@41..49
+          START_TAG@41..44
+            LT@41..42 "<"
+            TAG_NAME@42..43 "p"
+            GT@43..44 ">"
+          CONTENT@44..45
+            MARKUP_TEXT@44..45 "a"
+          END_TAG@45..49
+            LT_SLASH@45..47 "</"
+            TAG_NAME@47..48 "p"
+            GT@48..49 ">"
+      NEWLINE@49..50 "\n"
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+=== DIAGNOSTICS ===
+S151@18..28 "number mut": a value can't be declared with `number mut`
+    fix: Write `mut number count`.

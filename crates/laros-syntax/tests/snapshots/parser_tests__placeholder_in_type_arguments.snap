@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+function void f(List<...> xs) {
+  Map<string, ...> m = {}
+}
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  FUNCTION_DECL@0..59
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..29
+      L_PAREN@15..16 "("
+      PARAM@16..21
+        NAME_TYPE@16..21
+          NAME@16..20 "List"
+          TYPE_ARG_LIST@20..21
+            LT@20..21 "<"
+      ERROR@21..28
+        PLACEHOLDER@21..24 "..."
+        GT@24..25 ">"
+        WHITESPACE@25..26 " "
+        NAME@26..28 "xs"
+      R_PAREN@28..29 ")"
+    WHITESPACE@29..30 " "
+    BLOCK@30..59
+      L_BRACE@30..31 "{"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..34 "  "
+      VALUE_DECL@34..57
+        ERROR@34..50
+          NAME_TYPE@34..50
+            NAME@34..37 "Map"
+            TYPE_ARG_LIST@37..50
+              LT@37..38 "<"
+              NAME_TYPE@38..44
+                KW_STRING@38..44 "string"
+              COMMA@44..45 ","
+              WHITESPACE@45..46 " "
+              ERROR@46..49
+                PLACEHOLDER@46..49 "..."
+              GT@49..50 ">"
+        WHITESPACE@50..51 " "
+        NAME_DEF@51..52
+          NAME@51..52 "m"
+        WHITESPACE@52..53 " "
+        EQ@53..54 "="
+        WHITESPACE@54..55 " "
+        EMPTY_BRACES_EXPR@55..57
+          L_BRACE@55..56 "{"
+          R_BRACE@56..57 "}"
+      NEWLINE@57..58 "\n"
+      R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S020@21..24 "...": expected a type, found `...`
+    fix: Add a type here.
+S073@46..49 "...": `...` isn't a type: at the start of a statement, `Map <` opens type arguments, never a comparison
+    fix: Write the comparison where its value is used: after `=`, in a condition, or as an argument.

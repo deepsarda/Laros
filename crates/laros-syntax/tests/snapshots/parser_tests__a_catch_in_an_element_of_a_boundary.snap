@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (56 bytes, trailing-lf) ===
+<Boundary><div>@catch (err, ctx) { x }</div></Boundary>
+=== OUTPUT ===
+SOURCE_FILE@0..56
+  ELEMENT@0..55
+    START_TAG@0..10
+      LT@0..1 "<"
+      TAG_NAME@1..9 "Boundary"
+      GT@9..10 ">"
+    CONTENT@10..44
+      ELEMENT@10..44
+        START_TAG@10..15
+          LT@10..11 "<"
+          TAG_NAME@11..14 "div"
+          GT@14..15 ">"
+        CONTENT@15..38
+          MARKUP_CATCH@15..38
+            AT_CATCH@15..21 "@catch"
+            WHITESPACE@21..22 " "
+            L_PAREN@22..23 "("
+            NAME_DEF@23..26
+              NAME@23..26 "err"
+            COMMA@26..27 ","
+            WHITESPACE@27..28 " "
+            NAME_DEF@28..31
+              NAME@28..31 "ctx"
+            R_PAREN@31..32 ")"
+            WHITESPACE@32..33 " "
+            BLOCK@33..38
+              L_BRACE@33..34 "{"
+              WHITESPACE@34..35 " "
+              EXPR_STMT@35..36
+                PATH_EXPR@35..36
+                  NAME@35..36 "x"
+              WHITESPACE@36..37 " "
+              R_BRACE@37..38 "}"
+        END_TAG@38..44
+          LT_SLASH@38..40 "</"
+          TAG_NAME@40..43 "div"
+          GT@43..44 ">"
+    END_TAG@44..55
+      LT_SLASH@44..46 "</"
+      TAG_NAME@46..54 "Boundary"
+      GT@54..55 ">"
+  MARKUP_TEXT@55..56 "\n"
+=== DIAGNOSTICS ===
+S128@15..21 "@catch": @catch stands only inside a <Boundary>, as its last child
+    fix: Move it to the end of a <Boundary>, or remove it.

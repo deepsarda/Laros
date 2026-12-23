@@ -1,0 +1,36 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (25 bytes, trailing-lf) ===
+<div data=a/b/>
+<p>c</p>
+=== OUTPUT ===
+SOURCE_FILE@0..25
+  ELEMENT@0..15
+    START_TAG@0..15
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      WHITESPACE@4..5 " "
+      TAG_ATTRIBUTE@5..14
+        ATTR_NAME@5..9 "data"
+        EQ@9..10 "="
+        ERROR@10..14
+          ATTR_TEXT@10..14 "a/b/"
+      GT@14..15 ">"
+  MARKUP_TEXT@15..16 "\n"
+  ELEMENT@16..24
+    START_TAG@16..19
+      LT@16..17 "<"
+      TAG_NAME@17..18 "p"
+      GT@18..19 ">"
+    CONTENT@19..20
+      MARKUP_TEXT@19..20 "c"
+    END_TAG@20..24
+      LT_SLASH@20..22 "</"
+      TAG_NAME@22..23 "p"
+      GT@23..24 ">"
+  MARKUP_TEXT@24..25 "\n"
+=== DIAGNOSTICS ===
+S120@10..14 "a/b/": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `data="a/b/"`.

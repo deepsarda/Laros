@@ -1,0 +1,332 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (303 bytes, trailing-lf) ===
+page P<T>() { <p>a</p> }
+layout L<T>(Markup children) { <main>a</main> }
+store S<T> { mut number n = 1 }
+newtype Id<T>(string)
+tag Row<T>(string a)
+impl Paged<T> { function void f() { } }
+record R<T> { T a }
+union U<T> = Some(T value) | None
+component C<T>(T a) { <p>a</p> }
+function void f<T>(T a) { }
+=== OUTPUT ===
+SOURCE_FILE@0..303
+  PAGE_DECL@0..24
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    ERROR@6..9
+      TYPE_PARAM_LIST@6..9
+        LT@6..7 "<"
+        TYPE_PARAM@7..8
+          NAME_DEF@7..8
+            NAME@7..8 "T"
+        GT@8..9 ">"
+    PARAM_LIST@9..11
+      L_PAREN@9..10 "("
+      R_PAREN@10..11 ")"
+    WHITESPACE@11..12 " "
+    BLOCK@12..24
+      L_BRACE@12..13 "{"
+      WHITESPACE@13..14 " "
+      EXPR_STMT@14..22
+        ELEMENT@14..22
+          START_TAG@14..17
+            LT@14..15 "<"
+            TAG_NAME@15..16 "p"
+            GT@16..17 ">"
+          CONTENT@17..18
+            MARKUP_TEXT@17..18 "a"
+          END_TAG@18..22
+            LT_SLASH@18..20 "</"
+            TAG_NAME@20..21 "p"
+            GT@21..22 ">"
+      WHITESPACE@22..23 " "
+      R_BRACE@23..24 "}"
+  NEWLINE@24..25 "\n"
+  LAYOUT_DECL@25..72
+    NAME@25..31 "layout"
+    WHITESPACE@31..32 " "
+    NAME_DEF@32..33
+      NAME@32..33 "L"
+    ERROR@33..36
+      TYPE_PARAM_LIST@33..36
+        LT@33..34 "<"
+        TYPE_PARAM@34..35
+          NAME_DEF@34..35
+            NAME@34..35 "T"
+        GT@35..36 ">"
+    PARAM_LIST@36..53
+      L_PAREN@36..37 "("
+      PARAM@37..52
+        NAME_TYPE@37..43
+          NAME@37..43 "Markup"
+        WHITESPACE@43..44 " "
+        NAME_DEF@44..52
+          NAME@44..52 "children"
+      R_PAREN@52..53 ")"
+    WHITESPACE@53..54 " "
+    BLOCK@54..72
+      L_BRACE@54..55 "{"
+      WHITESPACE@55..56 " "
+      EXPR_STMT@56..70
+        ELEMENT@56..70
+          START_TAG@56..62
+            LT@56..57 "<"
+            TAG_NAME@57..61 "main"
+            GT@61..62 ">"
+          CONTENT@62..63
+            MARKUP_TEXT@62..63 "a"
+          END_TAG@63..70
+            LT_SLASH@63..65 "</"
+            TAG_NAME@65..69 "main"
+            GT@69..70 ">"
+      WHITESPACE@70..71 " "
+      R_BRACE@71..72 "}"
+  NEWLINE@72..73 "\n"
+  STORE_DECL@73..104
+    NAME@73..78 "store"
+    WHITESPACE@78..79 " "
+    NAME_DEF@79..80
+      NAME@79..80 "S"
+    ERROR@80..83
+      TYPE_PARAM_LIST@80..83
+        LT@80..81 "<"
+        TYPE_PARAM@81..82
+          NAME_DEF@81..82
+            NAME@81..82 "T"
+        GT@82..83 ">"
+    WHITESPACE@83..84 " "
+    BLOCK@84..104
+      L_BRACE@84..85 "{"
+      WHITESPACE@85..86 " "
+      VALUE_DECL@86..102
+        KW_MUT@86..89 "mut"
+        WHITESPACE@89..90 " "
+        NAME_TYPE@90..96
+          KW_NUMBER@90..96 "number"
+        WHITESPACE@96..97 " "
+        NAME_DEF@97..98
+          NAME@97..98 "n"
+        WHITESPACE@98..99 " "
+        EQ@99..100 "="
+        WHITESPACE@100..101 " "
+        LITERAL_EXPR@101..102
+          NUMBER@101..102 "1"
+      WHITESPACE@102..103 " "
+      R_BRACE@103..104 "}"
+  NEWLINE@104..105 "\n"
+  NEWTYPE_DECL@105..126
+    NAME@105..112 "newtype"
+    WHITESPACE@112..113 " "
+    NAME_DEF@113..115
+      NAME@113..115 "Id"
+    ERROR@115..118
+      TYPE_PARAM_LIST@115..118
+        LT@115..116 "<"
+        TYPE_PARAM@116..117
+          NAME_DEF@116..117
+            NAME@116..117 "T"
+        GT@117..118 ">"
+    L_PAREN@118..119 "("
+    NAME_TYPE@119..125
+      KW_STRING@119..125 "string"
+    R_PAREN@125..126 ")"
+  NEWLINE@126..127 "\n"
+  TAG_DECL@127..147
+    NAME@127..130 "tag"
+    WHITESPACE@130..131 " "
+    NAME_DEF@131..134
+      NAME@131..134 "Row"
+    ERROR@134..137
+      TYPE_PARAM_LIST@134..137
+        LT@134..135 "<"
+        TYPE_PARAM@135..136
+          NAME_DEF@135..136
+            NAME@135..136 "T"
+        GT@136..137 ">"
+    PARAM_LIST@137..147
+      L_PAREN@137..138 "("
+      PARAM@138..146
+        NAME_TYPE@138..144
+          KW_STRING@138..144 "string"
+        WHITESPACE@144..145 " "
+        NAME_DEF@145..146
+          NAME@145..146 "a"
+      R_PAREN@146..147 ")"
+  NEWLINE@147..148 "\n"
+  IMPL_DECL@148..187
+    NAME@148..152 "impl"
+    WHITESPACE@152..153 " "
+    NAME_TYPE@153..158
+      NAME@153..158 "Paged"
+    ERROR@158..161
+      TYPE_ARG_LIST@158..161
+        LT@158..159 "<"
+        NAME_TYPE@159..160
+          NAME@159..160 "T"
+        GT@160..161 ">"
+    WHITESPACE@161..162 " "
+    L_BRACE@162..163 "{"
+    WHITESPACE@163..164 " "
+    FUNCTION_DECL@164..185
+      KW_FUNCTION@164..172 "function"
+      WHITESPACE@172..173 " "
+      NAME_TYPE@173..177
+        KW_VOID@173..177 "void"
+      WHITESPACE@177..178 " "
+      NAME_DEF@178..179
+        NAME@178..179 "f"
+      PARAM_LIST@179..181
+        L_PAREN@179..180 "("
+        R_PAREN@180..181 ")"
+      WHITESPACE@181..182 " "
+      BLOCK@182..185
+        L_BRACE@182..183 "{"
+        WHITESPACE@183..184 " "
+        R_BRACE@184..185 "}"
+    WHITESPACE@185..186 " "
+    R_BRACE@186..187 "}"
+  NEWLINE@187..188 "\n"
+  RECORD_DECL@188..207
+    NAME@188..194 "record"
+    WHITESPACE@194..195 " "
+    NAME_DEF@195..196
+      NAME@195..196 "R"
+    TYPE_PARAM_LIST@196..199
+      LT@196..197 "<"
+      TYPE_PARAM@197..198
+        NAME_DEF@197..198
+          NAME@197..198 "T"
+      GT@198..199 ">"
+    WHITESPACE@199..200 " "
+    L_BRACE@200..201 "{"
+    WHITESPACE@201..202 " "
+    FIELD_DECL@202..205
+      NAME_TYPE@202..203
+        NAME@202..203 "T"
+      WHITESPACE@203..204 " "
+      NAME_DEF@204..205
+        NAME@204..205 "a"
+    WHITESPACE@205..206 " "
+    R_BRACE@206..207 "}"
+  NEWLINE@207..208 "\n"
+  UNION_DECL@208..241
+    NAME@208..213 "union"
+    WHITESPACE@213..214 " "
+    NAME_DEF@214..215
+      NAME@214..215 "U"
+    TYPE_PARAM_LIST@215..218
+      LT@215..216 "<"
+      TYPE_PARAM@216..217
+        NAME_DEF@216..217
+          NAME@216..217 "T"
+      GT@217..218 ">"
+    WHITESPACE@218..219 " "
+    EQ@219..220 "="
+    WHITESPACE@220..221 " "
+    UNION_MEMBER@221..234
+      NAME_DEF@221..225
+        NAME@221..225 "Some"
+      PARAM_LIST@225..234
+        L_PAREN@225..226 "("
+        PARAM@226..233
+          NAME_TYPE@226..227
+            NAME@226..227 "T"
+          WHITESPACE@227..228 " "
+          NAME_DEF@228..233
+            NAME@228..233 "value"
+        R_PAREN@233..234 ")"
+    WHITESPACE@234..235 " "
+    PIPE@235..236 "|"
+    WHITESPACE@236..237 " "
+    UNION_MEMBER@237..241
+      NAME_DEF@237..241
+        NAME@237..241 "None"
+  NEWLINE@241..242 "\n"
+  COMPONENT_DECL@242..274
+    NAME@242..251 "component"
+    WHITESPACE@251..252 " "
+    NAME_DEF@252..253
+      NAME@252..253 "C"
+    TYPE_PARAM_LIST@253..256
+      LT@253..254 "<"
+      TYPE_PARAM@254..255
+        NAME_DEF@254..255
+          NAME@254..255 "T"
+      GT@255..256 ">"
+    PARAM_LIST@256..261
+      L_PAREN@256..257 "("
+      PARAM@257..260
+        NAME_TYPE@257..258
+          NAME@257..258 "T"
+        WHITESPACE@258..259 " "
+        NAME_DEF@259..260
+          NAME@259..260 "a"
+      R_PAREN@260..261 ")"
+    WHITESPACE@261..262 " "
+    BLOCK@262..274
+      L_BRACE@262..263 "{"
+      WHITESPACE@263..264 " "
+      EXPR_STMT@264..272
+        ELEMENT@264..272
+          START_TAG@264..267
+            LT@264..265 "<"
+            TAG_NAME@265..266 "p"
+            GT@266..267 ">"
+          CONTENT@267..268
+            MARKUP_TEXT@267..268 "a"
+          END_TAG@268..272
+            LT_SLASH@268..270 "</"
+            TAG_NAME@270..271 "p"
+            GT@271..272 ">"
+      WHITESPACE@272..273 " "
+      R_BRACE@273..274 "}"
+  NEWLINE@274..275 "\n"
+  FUNCTION_DECL@275..302
+    KW_FUNCTION@275..283 "function"
+    WHITESPACE@283..284 " "
+    NAME_TYPE@284..288
+      KW_VOID@284..288 "void"
+    WHITESPACE@288..289 " "
+    NAME_DEF@289..290
+      NAME@289..290 "f"
+    TYPE_PARAM_LIST@290..293
+      LT@290..291 "<"
+      TYPE_PARAM@291..292
+        NAME_DEF@291..292
+          NAME@291..292 "T"
+      GT@292..293 ">"
+    PARAM_LIST@293..298
+      L_PAREN@293..294 "("
+      PARAM@294..297
+        NAME_TYPE@294..295
+          NAME@294..295 "T"
+        WHITESPACE@295..296 " "
+        NAME_DEF@296..297
+          NAME@296..297 "a"
+      R_PAREN@297..298 ")"
+    WHITESPACE@298..299 " "
+    BLOCK@299..302
+      L_BRACE@299..300 "{"
+      WHITESPACE@300..301 " "
+      R_BRACE@301..302 "}"
+  NEWLINE@302..303 "\n"
+=== DIAGNOSTICS ===
+S114@6..9 "<T>": a page takes no type parameters
+    fix: Remove `<T>`.
+S114@33..36 "<T>": a layout takes no type parameters
+    fix: Remove `<T>`.
+S114@80..83 "<T>": a store takes no type parameters
+    fix: Remove `<T>`.
+S114@115..118 "<T>": a newtype takes no type parameters
+    fix: Remove `<T>`.
+S114@134..137 "<T>": a tag takes no type parameters
+    fix: Remove `<T>`.
+S114@158..161 "<T>": the type in an `impl` takes no type parameters
+    fix: Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.

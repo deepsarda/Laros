@@ -1,0 +1,206 @@
+//! Values written as another language writes them. Of JavaScript's operators that "don't exist",
+//! each "is one compile error, whose fix is the table's right column" (Language specification →
+//! Lexical structure → Operators and punctuation), and Laros has no spread and no pattern after
+//! `is`. So each of these is one error at what was written, and the statements around it stay.
+
+use laros_diagnostics::Code;
+use laros_syntax::SyntaxKind;
+
+use crate::{Diag, Entry, assert_parse, at, check, diag};
+
+/// What the assignment operator `op` in `input` is reported as, where `value` writes it in full.
+fn no_such_assignment(input: &str, op: &str, value: &str) -> Diag {
+    diag(
+        Code::S149,
+        at(input, op, 0),
+        op,
+        &format!("Laros has no `{op}`"),
+        &format!("Write the whole assignment, like x = {value}."),
+    )
+}
+
+/// `+=`, `-=`, `*=`, `/=` and `%=` are all there are. The others are "the same functions, with
+/// `=`", or "`=` with the operator".
+#[test]
+fn an_assignment_operator_laros_has_none_of_is_one_error_that_writes_it_in_full() {
+    for (line, op, value) in [
+        ("z ^= 2", "^=", "math.bitXor(x, y)"),
+        ("z **= 2", "**=", "math.pow(x, y)"),
+        ("z &= 2", "&=", "math.bitAnd(x, y)"),
+        ("z |= 2", "|=", "math.bitOr(x, y)"),
+        ("z <<= 2", "<<=", "math.shiftLeft(x, y)"),
+        ("z >>= 2", ">>=", "math.shiftRight(x, y)"),
+        ("z >>>= 2", ">>>=", "math.shiftRightUnsigned(x, y)"),
+        ("z ??= 2", "??=", "x ?? y"),
+        ("z &&= c", "&&=", "x && y"),
+        ("z ||= c", "||=", "x || y"),
+        ("t.u ??= f(1)", "??=", "x ?? y"),
+        ("l[0] ^=\n  2", "^=", "math.bitXor(x, y)"),
+    ] {
+        let input = format!("a()\n{line}\nb()\n");
+        let checked = check(Entry::Body, &input);
+        assert_eq!(
+            checked.diags,
+            [no_such_assignment(&input, op, value)],
+            "{input:?}"
+        );
+        let statements: Vec<(SyntaxKind, String)> = checked
+            .root()
+            .children()
+            .map(|node| (node.kind(), node.text().to_string()))
+            .collect();
+        assert_eq!(
+            statements,
+            [
+                (SyntaxKind::EXPR_STMT, "a()".to_owned()),
+                (SyntaxKind::ASSIGN_STMT, line.to_owned()),
+                (SyntaxKind::EXPR_STMT, "b()".to_owned()),
+            ],
+            "{input:?}"
+        );
+    }
+}
+
+/// The operator is one token of the assignment, the ones made of a `>` too.
+#[test]
+fn the_tree_of_an_assignment_operator_laros_has_none_of() {
+    let input = "z ??= f(1)\nz >>>= 2\n";
+    assert_parse(
+        "refused_assignment_operators",
+        Entry::Body,
+        input,
+        &[
+            no_such_assignment(input, "??=", "x ?? y"),
+            no_such_assignment(input, ">>>=", "math.shiftRightUnsigned(x, y)"),
+        ],
+    );
+}
+
+/// `~=` is `!=` in some languages, and no language's assignment.
+#[test]
+fn a_tilde_and_an_equals_sign_may_have_meant_a_comparison_or_an_assignment() {
+    let input = "a()\nz ~= 2\nb()\n";
+    assert_parse(
+        "a_tilde_and_an_equals_sign",
+        Entry::Body,
+        input,
+        &[diag(
+            Code::S149,
+            at(input, "~=", 0),
+            "~=",
+            "Laros has no `~=`",
+            "To compare, write `!=`. To change a value, write `=`.",
+        )],
+    );
+}
+
+/// What the fields `fields` after a case in `input` are reported as.
+fn no_pattern_after_is(input: &str, fields: &str) -> Diag {
+    let start = at(input, &format!("Circle{fields}"), 0).start + "Circle".len();
+    diag(
+        Code::S170,
+        start..start + fields.len(),
+        fields,
+        "a pattern can't follow `is`",
+        "To look inside a case, use `match`. To compare with a whole value, use `==`.",
+    )
+}
+
+/// "What follows `is` is a type, or a union's case without its fields. `shape is Circle(r)` is one
+/// compile error" (Lexical structure → Operators and punctuation; Expressions → is, rule 1).
+#[test]
+fn a_case_with_its_fields_after_is_is_one_error_over_the_fields() {
+    for (line, fields) in [
+        ("x = c is Circle(r)", "(r)"),
+        ("x = c is Circle(r) && e", "(r)"),
+        ("x = c is Circle(3, 4)", "(3, 4)"),
+        ("x = c is Circle(number r)", "(number r)"),
+        ("x = c is Circle()", "()"),
+        ("x = c is Shape.Circle(r)", "(r)"),
+        ("f(c is Circle(r), 2)", "(r)"),
+        ("if (c is Circle(r)) { d() }", "(r)"),
+        ("while (c is Circle(r)) { d() }", "(r)"),
+    ] {
+        let input = format!("a()\n{line}\nb()\n");
+        assert_eq!(
+            check(Entry::Body, &input).diags,
+            [no_pattern_after_is(&input, fields)],
+            "{input:?}"
+        );
+    }
+}
+
+#[test]
+fn the_fields_of_a_case_after_is_are_an_error_node_of_their_own() {
+    let input = "if (shape is Circle(r) && r > 2) { d(r) }\nb()\n";
+    assert_parse(
+        "a_pattern_after_is",
+        Entry::Body,
+        input,
+        &[no_pattern_after_is(input, "(r)")],
+    );
+    assert_parse(
+        "a_case_without_its_fields_after_is",
+        Entry::Body,
+        "x = plan is Free\nx = (c is Circle) && e\nif (c is Shape.Circle) { d() }\n",
+        &[],
+    );
+}
+
+/// What a string `pair` in typographic quotes in `input`, which holds `text`, is reported as.
+fn typographic_pair(input: &str, pair: &str, text: &str) -> Diag {
+    let opening = pair.chars().next().expect("a quote");
+    diag(
+        Code::S037,
+        at(input, pair, 0),
+        pair,
+        &format!("`{opening}` can't stand in code: it's a typographic quote, and strings use `\"`"),
+        "Write \"…\", with straight quotes.",
+    )
+    .safe(&format!("\"{text}\""))
+}
+
+/// "A typographic quote where a string can start opens one, which ends at the next quote on its
+/// line, typographic or `"`: one error for the pair, whose fix writes both as `"`" (Compiler →
+/// 10. The front end → The lexers → Errors the lexer finds).
+#[test]
+fn typographic_quotes_are_one_error_for_the_pair_and_the_text_between_is_a_string() {
+    for (line, pair, text) in [
+        ("x = “c d”", "“c d”", "c d"),
+        ("x = “c d\"", "“c d\"", "c d"),
+        ("x = ‘c d’", "‘c d’", "c d"),
+        ("x = ”c d”", "”c d”", "c d"),
+        ("f(“c”, 2)", "“c”", "c"),
+        ("x = “it's”", "“it's”", "it's"),
+        ("x = “”", "“”", ""),
+    ] {
+        let input = format!("a()\n{line}\nb()\n");
+        let checked = check(Entry::Body, &input);
+        assert_eq!(
+            checked.diags,
+            [typographic_pair(&input, pair, text)],
+            "{input:?}"
+        );
+        let strings: Vec<String> = checked
+            .root()
+            .descendants()
+            .filter(|node| node.kind() == SyntaxKind::STRING_EXPR)
+            .map(|node| node.text().to_string())
+            .collect();
+        assert_eq!(strings, [pair], "{input:?}");
+    }
+}
+
+#[test]
+fn the_tree_of_strings_in_typographic_quotes() {
+    let input = "f(“c d”, 2)\nx = ‘e’ + g\n";
+    assert_parse(
+        "strings_in_typographic_quotes",
+        Entry::Body,
+        input,
+        &[
+            typographic_pair(input, "“c d”", "c d"),
+            typographic_pair(input, "‘e’", "e"),
+        ],
+    );
+}

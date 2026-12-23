@@ -1,0 +1,54 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (22 bytes, trailing-lf) ===
+f("abc
+x = g(b, c
+d()
+=== OUTPUT ===
+SOURCE_FILE@0..22
+  EXPR_STMT@0..6
+    CALL_EXPR@0..6
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..6
+        L_PAREN@1..2 "("
+        ARG@2..6
+          STRING_EXPR@2..6
+            STRING_OPEN@2..3 "\""
+            STRING_TEXT@3..6 "abc"
+  NEWLINE@6..7 "\n"
+  ASSIGN_STMT@7..17
+    PATH_EXPR@7..8
+      NAME@7..8 "x"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    CALL_EXPR@11..17
+      PATH_EXPR@11..12
+        NAME@11..12 "g"
+      ARG_LIST@12..17
+        L_PAREN@12..13 "("
+        ARG@13..14
+          PATH_EXPR@13..14
+            NAME@13..14 "b"
+        COMMA@14..15 ","
+        WHITESPACE@15..16 " "
+        ARG@16..17
+          PATH_EXPR@16..17
+            NAME@16..17 "c"
+  NEWLINE@17..18 "\n"
+  EXPR_STMT@18..21
+    CALL_EXPR@18..21
+      PATH_EXPR@18..19
+        NAME@18..19 "d"
+      ARG_LIST@19..21
+        L_PAREN@19..20 "("
+        R_PAREN@20..21 ")"
+  NEWLINE@21..22 "\n"
+=== DIAGNOSTICS ===
+S007@2..3 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S021@12..13 "(": this `(` is never closed
+    fix: Close it with `)`.

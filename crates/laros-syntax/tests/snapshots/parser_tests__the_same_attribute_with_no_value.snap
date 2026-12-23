@@ -1,0 +1,23 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+<input disabled disabled>
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  ELEMENT@0..25
+    START_TAG@0..25
+      LT@0..1 "<"
+      TAG_NAME@1..6 "input"
+      WHITESPACE@6..7 " "
+      TAG_ATTRIBUTE@7..15
+        ATTR_NAME@7..15 "disabled"
+      WHITESPACE@15..16 " "
+      TAG_ATTRIBUTE@16..24
+        ATTR_NAME@16..24 "disabled"
+      GT@24..25 ">"
+  MARKUP_TEXT@25..26 "\n"
+=== DIAGNOSTICS ===
+S129@16..24 "disabled": `disabled` is on this tag already
+    fix: Keep one of them.

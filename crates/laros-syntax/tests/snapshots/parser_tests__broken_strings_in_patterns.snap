@@ -1,0 +1,74 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+number n = match (s) {
+  "a${b" => 1
+  'a${b}' => 2
+  _ => 3
+}
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  VALUE_DECL@0..62
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "n"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    MATCH_EXPR@11..62
+      KW_MATCH@11..16 "match"
+      WHITESPACE@16..17 " "
+      L_PAREN@17..18 "("
+      PATH_EXPR@18..19
+        NAME@18..19 "s"
+      R_PAREN@19..20 ")"
+      WHITESPACE@20..21 " "
+      L_BRACE@21..22 "{"
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..25 "  "
+      MATCH_ARM@25..36
+        LITERAL_PAT@25..36
+          STRING_EXPR@25..36
+            STRING_OPEN@25..26 "\""
+            STRING_TEXT@26..27 "a"
+            STRING_INTERP@27..36
+              DOLLAR_L_BRACE@27..29 "${"
+              TAGGED_STRING_EXPR@29..36
+                TAGGED_STRING_NAME@29..30 "b"
+                STRING_EXPR@30..36
+                  STRING_OPEN@30..31 "\""
+                  STRING_TEXT@31..36 " => 1"
+      NEWLINE@36..37 "\n"
+      WHITESPACE@37..39 "  "
+      MATCH_ARM@39..51
+        LITERAL_PAT@39..46
+          STRING_EXPR@39..46
+            BAD_STRING@39..46 "'a${b}'"
+        WHITESPACE@46..47 " "
+        FAT_ARROW@47..49 "=>"
+        WHITESPACE@49..50 " "
+        LITERAL_EXPR@50..51
+          NUMBER@50..51 "2"
+      NEWLINE@51..52 "\n"
+      WHITESPACE@52..54 "  "
+      MATCH_ARM@54..60
+        WILDCARD_PAT@54..55
+          UNDERSCORE@54..55 "_"
+        WHITESPACE@55..56 " "
+        FAT_ARROW@56..58 "=>"
+        WHITESPACE@58..59 " "
+        LITERAL_EXPR@59..60
+          NUMBER@59..60 "3"
+      NEWLINE@60..61 "\n"
+      R_BRACE@61..62 "}"
+  NEWLINE@62..63 "\n"
+=== DIAGNOSTICS ===
+S007@30..31 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S006@39..46 "'a${b}'": strings use double quotes, and 'a${b}' uses single ones
+    fix: Write "a\${b}". laros fix writes it.
+    safe: "\"a\\${b}\""

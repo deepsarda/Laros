@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+import {
+  Todo,
+  if,
+  Item
+} from "./a"
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  IMPORT_DECL@0..42
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..31
+      L_BRACE@7..8 "{"
+      NEWLINE@8..9 "\n"
+      WHITESPACE@9..11 "  "
+      IMPORT_SPEC@11..15
+        NAME_DEF@11..15
+          NAME@11..15 "Todo"
+      COMMA@15..16 ","
+      NEWLINE@16..17 "\n"
+      WHITESPACE@17..19 "  "
+      IMPORT_SPEC@19..21
+        ERROR@19..21
+          KW_IF@19..21 "if"
+      COMMA@21..22 ","
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..25 "  "
+      IMPORT_SPEC@25..29
+        NAME_DEF@25..29
+          NAME@25..29 "Item"
+      NEWLINE@29..30 "\n"
+      R_BRACE@30..31 "}"
+    WHITESPACE@31..32 " "
+    NAME@32..36 "from"
+    WHITESPACE@36..37 " "
+    STRING_EXPR@37..42
+      STRING_OPEN@37..38 "\""
+      STRING_TEXT@38..41 "./a"
+      STRING_CLOSE@41..42 "\""
+  NEWLINE@42..43 "\n"
+=== DIAGNOSTICS ===
+S095@19..21 "if": `if` is a keyword of the language, so it can't be a name
+    fix: Choose another name.

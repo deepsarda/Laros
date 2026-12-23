@@ -1,0 +1,149 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (144 bytes, trailing-lf) ===
+test "t" {
+  match (x) { Circle => 1 }
+  assert (Todo a) => a
+  match (x) {
+    Circle => 1
+    _ => { a() }
+  }
+  assert (Todo a) => a
+  b()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..144
+  TEST_DECL@0..143
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..143
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      EXPR_STMT@13..38
+        MATCH_EXPR@13..38
+          KW_MATCH@13..18 "match"
+          WHITESPACE@18..19 " "
+          L_PAREN@19..20 "("
+          PATH_EXPR@20..21
+            NAME@20..21 "x"
+          R_PAREN@21..22 ")"
+          WHITESPACE@22..23 " "
+          L_BRACE@23..24 "{"
+          WHITESPACE@24..25 " "
+          MATCH_ARM@25..36
+            CASE_PAT@25..31
+              NAME@25..31 "Circle"
+            WHITESPACE@31..32 " "
+            FAT_ARROW@32..34 "=>"
+            WHITESPACE@34..35 " "
+            LITERAL_EXPR@35..36
+              NUMBER@35..36 "1"
+          WHITESPACE@36..37 " "
+          R_BRACE@37..38 "}"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      ASSERT_STMT@41..61
+        NAME@41..47 "assert"
+        WHITESPACE@47..48 " "
+        LAMBDA_EXPR@48..61
+          PARAM_LIST@48..56
+            L_PAREN@48..49 "("
+            PARAM@49..55
+              NAME_TYPE@49..53
+                NAME@49..53 "Todo"
+              WHITESPACE@53..54 " "
+              NAME_DEF@54..55
+                NAME@54..55 "a"
+            R_PAREN@55..56 ")"
+          WHITESPACE@56..57 " "
+          FAT_ARROW@57..59 "=>"
+          WHITESPACE@59..60 " "
+          PATH_EXPR@60..61
+            NAME@60..61 "a"
+      NEWLINE@61..62 "\n"
+      WHITESPACE@62..64 "  "
+      EXPR_STMT@64..112
+        MATCH_EXPR@64..112
+          KW_MATCH@64..69 "match"
+          WHITESPACE@69..70 " "
+          L_PAREN@70..71 "("
+          PATH_EXPR@71..72
+            NAME@71..72 "x"
+          R_PAREN@72..73 ")"
+          WHITESPACE@73..74 " "
+          L_BRACE@74..75 "{"
+          NEWLINE@75..76 "\n"
+          WHITESPACE@76..80 "    "
+          MATCH_ARM@80..91
+            CASE_PAT@80..86
+              NAME@80..86 "Circle"
+            WHITESPACE@86..87 " "
+            FAT_ARROW@87..89 "=>"
+            WHITESPACE@89..90 " "
+            LITERAL_EXPR@90..91
+              NUMBER@90..91 "1"
+          NEWLINE@91..92 "\n"
+          WHITESPACE@92..96 "    "
+          MATCH_ARM@96..108
+            WILDCARD_PAT@96..97
+              UNDERSCORE@96..97 "_"
+            WHITESPACE@97..98 " "
+            FAT_ARROW@98..100 "=>"
+            WHITESPACE@100..101 " "
+            BLOCK@101..108
+              L_BRACE@101..102 "{"
+              WHITESPACE@102..103 " "
+              EXPR_STMT@103..106
+                CALL_EXPR@103..106
+                  PATH_EXPR@103..104
+                    NAME@103..104 "a"
+                  ARG_LIST@104..106
+                    L_PAREN@104..105 "("
+                    R_PAREN@105..106 ")"
+              WHITESPACE@106..107 " "
+              R_BRACE@107..108 "}"
+          NEWLINE@108..109 "\n"
+          WHITESPACE@109..111 "  "
+          R_BRACE@111..112 "}"
+      NEWLINE@112..113 "\n"
+      WHITESPACE@113..115 "  "
+      ASSERT_STMT@115..135
+        NAME@115..121 "assert"
+        WHITESPACE@121..122 " "
+        LAMBDA_EXPR@122..135
+          PARAM_LIST@122..130
+            L_PAREN@122..123 "("
+            PARAM@123..129
+              NAME_TYPE@123..127
+                NAME@123..127 "Todo"
+              WHITESPACE@127..128 " "
+              NAME_DEF@128..129
+                NAME@128..129 "a"
+            R_PAREN@129..130 ")"
+          WHITESPACE@130..131 " "
+          FAT_ARROW@131..133 "=>"
+          WHITESPACE@133..134 " "
+          PATH_EXPR@134..135
+            NAME@134..135 "a"
+      NEWLINE@135..136 "\n"
+      WHITESPACE@136..138 "  "
+      EXPR_STMT@138..141
+        CALL_EXPR@138..141
+          PATH_EXPR@138..139
+            NAME@138..139 "b"
+          ARG_LIST@139..141
+            L_PAREN@139..140 "("
+            R_PAREN@140..141 ")"
+      NEWLINE@141..142 "\n"
+      R_BRACE@142..143 "}"
+  NEWLINE@143..144 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,72 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (78 bytes, no-trailing-lf) ===
+<p>@if (a) {} elsewhere @if (a) {} else2 @if (a) {} else_x @if (a) {} Else</p>
+=== OUTPUT ===
+SOURCE_FILE@0..78
+  ELEMENT@0..78
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..74
+      MARKUP_IF@3..13
+        AT_IF@3..6 "@if"
+        WHITESPACE@6..7 " "
+        CONDITION@7..10
+          L_PAREN@7..8 "("
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          R_PAREN@9..10 ")"
+        WHITESPACE@10..11 " "
+        BLOCK@11..13
+          L_BRACE@11..12 "{"
+          R_BRACE@12..13 "}"
+      MARKUP_TEXT@13..24 " elsewhere "
+      MARKUP_IF@24..34
+        AT_IF@24..27 "@if"
+        WHITESPACE@27..28 " "
+        CONDITION@28..31
+          L_PAREN@28..29 "("
+          PATH_EXPR@29..30
+            NAME@29..30 "a"
+          R_PAREN@30..31 ")"
+        WHITESPACE@31..32 " "
+        BLOCK@32..34
+          L_BRACE@32..33 "{"
+          R_BRACE@33..34 "}"
+      MARKUP_TEXT@34..41 " else2 "
+      MARKUP_IF@41..51
+        AT_IF@41..44 "@if"
+        WHITESPACE@44..45 " "
+        CONDITION@45..48
+          L_PAREN@45..46 "("
+          PATH_EXPR@46..47
+            NAME@46..47 "a"
+          R_PAREN@47..48 ")"
+        WHITESPACE@48..49 " "
+        BLOCK@49..51
+          L_BRACE@49..50 "{"
+          R_BRACE@50..51 "}"
+      MARKUP_TEXT@51..59 " else_x "
+      MARKUP_IF@59..69
+        AT_IF@59..62 "@if"
+        WHITESPACE@62..63 " "
+        CONDITION@63..66
+          L_PAREN@63..64 "("
+          PATH_EXPR@64..65
+            NAME@64..65 "a"
+          R_PAREN@65..66 ")"
+        WHITESPACE@66..67 " "
+        BLOCK@67..69
+          L_BRACE@67..68 "{"
+          R_BRACE@68..69 "}"
+      MARKUP_TEXT@69..74 " Else"
+    END_TAG@74..78
+      LT_SLASH@74..76 "</"
+      TAG_NAME@76..77 "p"
+      GT@77..78 ">"
+=== DIAGNOSTICS ===
+(none)

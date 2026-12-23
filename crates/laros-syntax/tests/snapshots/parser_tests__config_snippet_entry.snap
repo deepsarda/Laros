@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (70 bytes, trailing-lf) ===
+target: Node()
+env { public string appUrl = "http://localhost:3000" }
+=== OUTPUT ===
+SOURCE_FILE@0..70
+  CONFIG_ENTRY@0..14
+    CONFIG_KEY@0..6
+      NAME_REF@0..6
+        NAME@0..6 "target"
+    COLON@6..7 ":"
+    WHITESPACE@7..8 " "
+    CALL_EXPR@8..14
+      PATH_EXPR@8..12
+        NAME@8..12 "Node"
+      ARG_LIST@12..14
+        L_PAREN@12..13 "("
+        R_PAREN@13..14 ")"
+  NEWLINE@14..15 "\n"
+  ENV_BLOCK@15..69
+    NAME@15..18 "env"
+    WHITESPACE@18..19 " "
+    L_BRACE@19..20 "{"
+    WHITESPACE@20..21 " "
+    ENV_DECL@21..67
+      PUBLIC_KW@21..27 "public"
+      WHITESPACE@27..28 " "
+      NAME_TYPE@28..34
+        KW_STRING@28..34 "string"
+      WHITESPACE@34..35 " "
+      NAME_DEF@35..41
+        NAME@35..41 "appUrl"
+      WHITESPACE@41..42 " "
+      EQ@42..43 "="
+      WHITESPACE@43..44 " "
+      STRING_EXPR@44..67
+        STRING_OPEN@44..45 "\""
+        STRING_TEXT@45..66 "http://localhost:3000"
+        STRING_CLOSE@66..67 "\""
+    WHITESPACE@67..68 " "
+    R_BRACE@68..69 "}"
+  NEWLINE@69..70 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (12 bytes, trailing-lf) ===
+save a;
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..12
+  VALUE_DECL@0..6
+    ERROR@0..6
+      NAME@0..4 "save"
+      WHITESPACE@4..5 " "
+      NAME@5..6 "a"
+  SEMI@6..7 ";"
+  NEWLINE@7..8 "\n"
+  EXPR_STMT@8..11
+    CALL_EXPR@8..11
+      PATH_EXPR@8..9
+        NAME@8..9 "b"
+      ARG_LIST@9..11
+        L_PAREN@9..10 "("
+        R_PAREN@10..11 ")"
+  NEWLINE@11..12 "\n"
+=== DIAGNOSTICS ===
+S085@5..6 "a": `a` has no starting value
+    fix: Give it one: write `= value` after `a`.

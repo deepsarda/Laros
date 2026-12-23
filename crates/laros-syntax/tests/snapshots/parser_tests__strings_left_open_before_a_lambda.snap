@@ -1,0 +1,242 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (218 bytes, trailing-lf) ===
+run("abc, () => {
+  b()
+})
+number x = run("abc, () => {
+  b()
+}, 3)
+run(
+  "abc, () => {
+    b()
+  }
+)
+run([1, "abc], () => {
+  b()
+}, 3)
+m = { "a": "abc, b: () => {
+  b()
+} }
+r = R { a: "abc, b: () => {
+  b()
+} }
+c()
+=== OUTPUT ===
+SOURCE_FILE@0..218
+  EXPR_STMT@0..26
+    CALL_EXPR@0..26
+      PATH_EXPR@0..3
+        NAME@0..3 "run"
+      ARG_LIST@3..26
+        L_PAREN@3..4 "("
+        ARG@4..17
+          STRING_EXPR@4..17
+            STRING_OPEN@4..5 "\""
+            STRING_TEXT@5..17 "abc, () => {"
+        NEWLINE@17..18 "\n"
+        WHITESPACE@18..20 "  "
+        BLOCK@20..25
+          EXPR_STMT@20..23
+            CALL_EXPR@20..23
+              PATH_EXPR@20..21
+                NAME@20..21 "b"
+              ARG_LIST@21..23
+                L_PAREN@21..22 "("
+                R_PAREN@22..23 ")"
+          NEWLINE@23..24 "\n"
+          R_BRACE@24..25 "}"
+        R_PAREN@25..26 ")"
+  NEWLINE@26..27 "\n"
+  VALUE_DECL@27..67
+    NAME_TYPE@27..33
+      KW_NUMBER@27..33 "number"
+    WHITESPACE@33..34 " "
+    NAME_DEF@34..35
+      NAME@34..35 "x"
+    WHITESPACE@35..36 " "
+    EQ@36..37 "="
+    WHITESPACE@37..38 " "
+    CALL_EXPR@38..67
+      PATH_EXPR@38..41
+        NAME@38..41 "run"
+      ARG_LIST@41..67
+        L_PAREN@41..42 "("
+        ARG@42..55
+          STRING_EXPR@42..55
+            STRING_OPEN@42..43 "\""
+            STRING_TEXT@43..55 "abc, () => {"
+        NEWLINE@55..56 "\n"
+        WHITESPACE@56..58 "  "
+        BLOCK@58..63
+          EXPR_STMT@58..61
+            CALL_EXPR@58..61
+              PATH_EXPR@58..59
+                NAME@58..59 "b"
+              ARG_LIST@59..61
+                L_PAREN@59..60 "("
+                R_PAREN@60..61 ")"
+          NEWLINE@61..62 "\n"
+          R_BRACE@62..63 "}"
+        COMMA@63..64 ","
+        WHITESPACE@64..65 " "
+        ARG@65..66
+          LITERAL_EXPR@65..66
+            NUMBER@65..66 "3"
+        R_PAREN@66..67 ")"
+  NEWLINE@67..68 "\n"
+  EXPR_STMT@68..102
+    CALL_EXPR@68..102
+      PATH_EXPR@68..71
+        NAME@68..71 "run"
+      ARG_LIST@71..102
+        L_PAREN@71..72 "("
+        NEWLINE@72..73 "\n"
+        WHITESPACE@73..75 "  "
+        ARG@75..88
+          STRING_EXPR@75..88
+            STRING_OPEN@75..76 "\""
+            STRING_TEXT@76..88 "abc, () => {"
+        NEWLINE@88..89 "\n"
+        WHITESPACE@89..93 "    "
+        BLOCK@93..100
+          EXPR_STMT@93..96
+            CALL_EXPR@93..96
+              PATH_EXPR@93..94
+                NAME@93..94 "b"
+              ARG_LIST@94..96
+                L_PAREN@94..95 "("
+                R_PAREN@95..96 ")"
+          NEWLINE@96..97 "\n"
+          WHITESPACE@97..99 "  "
+          R_BRACE@99..100 "}"
+        NEWLINE@100..101 "\n"
+        R_PAREN@101..102 ")"
+  NEWLINE@102..103 "\n"
+  EXPR_STMT@103..137
+    CALL_EXPR@103..137
+      PATH_EXPR@103..106
+        NAME@103..106 "run"
+      ARG_LIST@106..137
+        L_PAREN@106..107 "("
+        ARG@107..125
+          LIST_EXPR@107..125
+            L_BRACKET@107..108 "["
+            LITERAL_EXPR@108..109
+              NUMBER@108..109 "1"
+            COMMA@109..110 ","
+            WHITESPACE@110..111 " "
+            STRING_EXPR@111..125
+              STRING_OPEN@111..112 "\""
+              STRING_TEXT@112..125 "abc], () => {"
+        NEWLINE@125..126 "\n"
+        WHITESPACE@126..128 "  "
+        BLOCK@128..133
+          EXPR_STMT@128..131
+            CALL_EXPR@128..131
+              PATH_EXPR@128..129
+                NAME@128..129 "b"
+              ARG_LIST@129..131
+                L_PAREN@129..130 "("
+                R_PAREN@130..131 ")"
+          NEWLINE@131..132 "\n"
+          R_BRACE@132..133 "}"
+        COMMA@133..134 ","
+        WHITESPACE@134..135 " "
+        ARG@135..136
+          LITERAL_EXPR@135..136
+            NUMBER@135..136 "3"
+        R_PAREN@136..137 ")"
+  NEWLINE@137..138 "\n"
+  ASSIGN_STMT@138..175
+    PATH_EXPR@138..139
+      NAME@138..139 "m"
+    WHITESPACE@139..140 " "
+    EQ@140..141 "="
+    WHITESPACE@141..142 " "
+    MAP_EXPR@142..175
+      L_BRACE@142..143 "{"
+      WHITESPACE@143..144 " "
+      MAP_ENTRY@144..165
+        STRING_EXPR@144..147
+          STRING_OPEN@144..145 "\""
+          STRING_TEXT@145..146 "a"
+          STRING_CLOSE@146..147 "\""
+        COLON@147..148 ":"
+        WHITESPACE@148..149 " "
+        STRING_EXPR@149..165
+          STRING_OPEN@149..150 "\""
+          STRING_TEXT@150..165 "abc, b: () => {"
+      NEWLINE@165..166 "\n"
+      WHITESPACE@166..168 "  "
+      BLOCK@168..173
+        EXPR_STMT@168..171
+          CALL_EXPR@168..171
+            PATH_EXPR@168..169
+              NAME@168..169 "b"
+            ARG_LIST@169..171
+              L_PAREN@169..170 "("
+              R_PAREN@170..171 ")"
+        NEWLINE@171..172 "\n"
+        R_BRACE@172..173 "}"
+      WHITESPACE@173..174 " "
+      R_BRACE@174..175 "}"
+  NEWLINE@175..176 "\n"
+  ASSIGN_STMT@176..213
+    PATH_EXPR@176..177
+      NAME@176..177 "r"
+    WHITESPACE@177..178 " "
+    EQ@178..179 "="
+    WHITESPACE@179..180 " "
+    RECORD_EXPR@180..213
+      NAME_TYPE@180..181
+        NAME@180..181 "R"
+      WHITESPACE@181..182 " "
+      L_BRACE@182..183 "{"
+      WHITESPACE@183..184 " "
+      RECORD_FIELD@184..203
+        NAME_REF@184..185
+          NAME@184..185 "a"
+        COLON@185..186 ":"
+        WHITESPACE@186..187 " "
+        STRING_EXPR@187..203
+          STRING_OPEN@187..188 "\""
+          STRING_TEXT@188..203 "abc, b: () => {"
+      NEWLINE@203..204 "\n"
+      WHITESPACE@204..206 "  "
+      BLOCK@206..211
+        EXPR_STMT@206..209
+          CALL_EXPR@206..209
+            PATH_EXPR@206..207
+              NAME@206..207 "b"
+            ARG_LIST@207..209
+              L_PAREN@207..208 "("
+              R_PAREN@208..209 ")"
+        NEWLINE@209..210 "\n"
+        R_BRACE@210..211 "}"
+      WHITESPACE@211..212 " "
+      R_BRACE@212..213 "}"
+  NEWLINE@213..214 "\n"
+  EXPR_STMT@214..217
+    CALL_EXPR@214..217
+      PATH_EXPR@214..215
+        NAME@214..215 "c"
+      ARG_LIST@215..217
+        L_PAREN@215..216 "("
+        R_PAREN@216..217 ")"
+  NEWLINE@217..218 "\n"
+=== DIAGNOSTICS ===
+S007@4..5 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@42..43 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@75..76 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@111..112 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@149..150 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@187..188 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

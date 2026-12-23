@@ -1,0 +1,82 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (80 bytes, trailing-lf) ===
+<ul>@for (const [name, age] of ages; key name) { <li>@{name} @{age}</li> }</ul>
+=== OUTPUT ===
+SOURCE_FILE@0..80
+  ELEMENT@0..79
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..74
+      ERROR@4..74
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        BLOCK@9..74
+          L_PAREN@9..10 "("
+          ERROR@10..15
+            NAME@10..15 "const"
+          WHITESPACE@15..16 " "
+          L_BRACKET@16..17 "["
+          VALUE_DECL@17..21
+            NAME_DEF@17..21
+              NAME@17..21 "name"
+          COMMA@21..22 ","
+          WHITESPACE@22..23 " "
+          VALUE_DECL@23..26
+            NAME_DEF@23..26
+              NAME@23..26 "age"
+          R_BRACKET@26..27 "]"
+          WHITESPACE@27..28 " "
+          NAME@28..30 "of"
+          WHITESPACE@30..31 " "
+          PATH_EXPR@31..35
+            NAME@31..35 "ages"
+          ERROR@35..45
+            SEMI@35..36 ";"
+            WHITESPACE@36..37 " "
+            NAME@37..40 "key"
+            WHITESPACE@40..41 " "
+            NAME@41..45 "name"
+          R_PAREN@45..46 ")"
+          WHITESPACE@46..47 " "
+          BLOCK@47..74
+            L_BRACE@47..48 "{"
+            WHITESPACE@48..49 " "
+            EXPR_STMT@49..72
+              ELEMENT@49..72
+                START_TAG@49..53
+                  LT@49..50 "<"
+                  TAG_NAME@50..52 "li"
+                  GT@52..53 ">"
+                CONTENT@53..67
+                  INSERTION_EXPR@53..60
+                    AT_BRACE@53..55 "@{"
+                    EXPR_STMT@55..59
+                      PATH_EXPR@55..59
+                        NAME@55..59 "name"
+                    R_BRACE@59..60 "}"
+                  MARKUP_TEXT@60..61 " "
+                  INSERTION_EXPR@61..67
+                    AT_BRACE@61..63 "@{"
+                    EXPR_STMT@63..66
+                      PATH_EXPR@63..66
+                        NAME@63..66 "age"
+                    R_BRACE@66..67 "}"
+                END_TAG@67..72
+                  LT_SLASH@67..69 "</"
+                  TAG_NAME@69..71 "li"
+                  GT@71..72 ">"
+            WHITESPACE@72..73 " "
+            R_BRACE@73..74 "}"
+    END_TAG@74..79
+      LT_SLASH@74..76 "</"
+      TAG_NAME@76..78 "ul"
+      GT@78..79 ">"
+  MARKUP_TEXT@79..80 "\n"
+=== DIAGNOSTICS ===
+S159@10..27 "const [name, age]": Laros has no `@for (const [name, age] of …)`
+    fix: Write `@for (MapEntry<string, number> e of ages.entries; key e.key) { … }` instead.

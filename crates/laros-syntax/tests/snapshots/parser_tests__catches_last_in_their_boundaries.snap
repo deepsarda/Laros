@@ -1,0 +1,173 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (234 bytes, trailing-lf) ===
+<Boundary>
+  <Orders />
+  @catch (err, ctx) {
+    <p>@{ctx.errorId}</p>
+  }
+  <!-- c -->
+</Boundary>
+<Boundary>@if (a) { x }<Boundary>@catch (e, c) { y }</Boundary>@catch
+(e, c)
+{ z }</Boundary>
+<p>me@catch.com @@catch (x) @catch</p>
+=== OUTPUT ===
+SOURCE_FILE@0..234
+  ELEMENT@0..100
+    START_TAG@0..10
+      LT@0..1 "<"
+      TAG_NAME@1..9 "Boundary"
+      GT@9..10 ">"
+    CONTENT@10..89
+      MARKUP_TEXT@10..13 "\n  "
+      ELEMENT@13..23
+        START_TAG@13..23
+          LT@13..14 "<"
+          TAG_NAME@14..20 "Orders"
+          WHITESPACE@20..21 " "
+          SLASH_GT@21..23 "/>"
+      MARKUP_TEXT@23..26 "\n  "
+      MARKUP_CATCH@26..75
+        AT_CATCH@26..32 "@catch"
+        WHITESPACE@32..33 " "
+        L_PAREN@33..34 "("
+        NAME_DEF@34..37
+          NAME@34..37 "err"
+        COMMA@37..38 ","
+        WHITESPACE@38..39 " "
+        NAME_DEF@39..42
+          NAME@39..42 "ctx"
+        R_PAREN@42..43 ")"
+        WHITESPACE@43..44 " "
+        BLOCK@44..75
+          L_BRACE@44..45 "{"
+          NEWLINE@45..46 "\n"
+          WHITESPACE@46..50 "    "
+          EXPR_STMT@50..71
+            ELEMENT@50..71
+              START_TAG@50..53
+                LT@50..51 "<"
+                TAG_NAME@51..52 "p"
+                GT@52..53 ">"
+              CONTENT@53..67
+                INSERTION_EXPR@53..67
+                  AT_BRACE@53..55 "@{"
+                  EXPR_STMT@55..66
+                    FIELD_EXPR@55..66
+                      PATH_EXPR@55..58
+                        NAME@55..58 "ctx"
+                      DOT@58..59 "."
+                      NAME@59..66 "errorId"
+                  R_BRACE@66..67 "}"
+              END_TAG@67..71
+                LT_SLASH@67..69 "</"
+                TAG_NAME@69..70 "p"
+                GT@70..71 ">"
+          NEWLINE@71..72 "\n"
+          WHITESPACE@72..74 "  "
+          R_BRACE@74..75 "}"
+      MARKUP_TEXT@75..78 "\n  "
+      COMMENT@78..88 "<!-- c -->"
+      MARKUP_TEXT@88..89 "\n"
+    END_TAG@89..100
+      LT_SLASH@89..91 "</"
+      TAG_NAME@91..99 "Boundary"
+      GT@99..100 ">"
+  MARKUP_TEXT@100..101 "\n"
+  ELEMENT@101..194
+    START_TAG@101..111
+      LT@101..102 "<"
+      TAG_NAME@102..110 "Boundary"
+      GT@110..111 ">"
+    CONTENT@111..183
+      MARKUP_IF@111..124
+        AT_IF@111..114 "@if"
+        WHITESPACE@114..115 " "
+        CONDITION@115..118
+          L_PAREN@115..116 "("
+          PATH_EXPR@116..117
+            NAME@116..117 "a"
+          R_PAREN@117..118 ")"
+        WHITESPACE@118..119 " "
+        BLOCK@119..124
+          L_BRACE@119..120 "{"
+          WHITESPACE@120..121 " "
+          EXPR_STMT@121..122
+            PATH_EXPR@121..122
+              NAME@121..122 "x"
+          WHITESPACE@122..123 " "
+          R_BRACE@123..124 "}"
+      ELEMENT@124..164
+        START_TAG@124..134
+          LT@124..125 "<"
+          TAG_NAME@125..133 "Boundary"
+          GT@133..134 ">"
+        CONTENT@134..153
+          MARKUP_CATCH@134..153
+            AT_CATCH@134..140 "@catch"
+            WHITESPACE@140..141 " "
+            L_PAREN@141..142 "("
+            NAME_DEF@142..143
+              NAME@142..143 "e"
+            COMMA@143..144 ","
+            WHITESPACE@144..145 " "
+            NAME_DEF@145..146
+              NAME@145..146 "c"
+            R_PAREN@146..147 ")"
+            WHITESPACE@147..148 " "
+            BLOCK@148..153
+              L_BRACE@148..149 "{"
+              WHITESPACE@149..150 " "
+              EXPR_STMT@150..151
+                PATH_EXPR@150..151
+                  NAME@150..151 "y"
+              WHITESPACE@151..152 " "
+              R_BRACE@152..153 "}"
+        END_TAG@153..164
+          LT_SLASH@153..155 "</"
+          TAG_NAME@155..163 "Boundary"
+          GT@163..164 ">"
+      MARKUP_CATCH@164..183
+        AT_CATCH@164..170 "@catch"
+        NEWLINE@170..171 "\n"
+        L_PAREN@171..172 "("
+        NAME_DEF@172..173
+          NAME@172..173 "e"
+        COMMA@173..174 ","
+        WHITESPACE@174..175 " "
+        NAME_DEF@175..176
+          NAME@175..176 "c"
+        R_PAREN@176..177 ")"
+        NEWLINE@177..178 "\n"
+        BLOCK@178..183
+          L_BRACE@178..179 "{"
+          WHITESPACE@179..180 " "
+          EXPR_STMT@180..181
+            PATH_EXPR@180..181
+              NAME@180..181 "z"
+          WHITESPACE@181..182 " "
+          R_BRACE@182..183 "}"
+    END_TAG@183..194
+      LT_SLASH@183..185 "</"
+      TAG_NAME@185..193 "Boundary"
+      GT@193..194 ">"
+  MARKUP_TEXT@194..195 "\n"
+  ELEMENT@195..233
+    START_TAG@195..198
+      LT@195..196 "<"
+      TAG_NAME@196..197 "p"
+      GT@197..198 ">"
+    CONTENT@198..229
+      MARKUP_TEXT@198..211 "me@catch.com "
+      MARKUP_TEXT@211..213 "@@"
+      MARKUP_TEXT@213..229 "catch (x) @catch"
+    END_TAG@229..233
+      LT_SLASH@229..231 "</"
+      TAG_NAME@231..232 "p"
+      GT@232..233 ">"
+  MARKUP_TEXT@233..234 "\n"
+=== DIAGNOSTICS ===
+(none)

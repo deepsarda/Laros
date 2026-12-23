@@ -1,0 +1,125 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (74 bytes, trailing-lf) ===
+number s = 5
+s
+f(s, h)
+f(5 * s, 5s)
+x = [5, s]
+f(s: 5, h: 2)
+f(10 per 1m)
+=== OUTPUT ===
+SOURCE_FILE@0..74
+  VALUE_DECL@0..12
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "s"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    LITERAL_EXPR@11..12
+      NUMBER@11..12 "5"
+  NEWLINE@12..13 "\n"
+  EXPR_STMT@13..14
+    PATH_EXPR@13..14
+      NAME@13..14 "s"
+  NEWLINE@14..15 "\n"
+  EXPR_STMT@15..22
+    CALL_EXPR@15..22
+      PATH_EXPR@15..16
+        NAME@15..16 "f"
+      ARG_LIST@16..22
+        L_PAREN@16..17 "("
+        ARG@17..18
+          PATH_EXPR@17..18
+            NAME@17..18 "s"
+        COMMA@18..19 ","
+        WHITESPACE@19..20 " "
+        ARG@20..21
+          PATH_EXPR@20..21
+            NAME@20..21 "h"
+        R_PAREN@21..22 ")"
+  NEWLINE@22..23 "\n"
+  EXPR_STMT@23..35
+    CALL_EXPR@23..35
+      PATH_EXPR@23..24
+        NAME@23..24 "f"
+      ARG_LIST@24..35
+        L_PAREN@24..25 "("
+        ARG@25..30
+          BIN_EXPR@25..30
+            LITERAL_EXPR@25..26
+              NUMBER@25..26 "5"
+            WHITESPACE@26..27 " "
+            STAR@27..28 "*"
+            WHITESPACE@28..29 " "
+            PATH_EXPR@29..30
+              NAME@29..30 "s"
+        COMMA@30..31 ","
+        WHITESPACE@31..32 " "
+        ARG@32..34
+          LITERAL_EXPR@32..34
+            DURATION_LIT@32..34 "5s"
+        R_PAREN@34..35 ")"
+  NEWLINE@35..36 "\n"
+  ASSIGN_STMT@36..46
+    PATH_EXPR@36..37
+      NAME@36..37 "x"
+    WHITESPACE@37..38 " "
+    EQ@38..39 "="
+    WHITESPACE@39..40 " "
+    LIST_EXPR@40..46
+      L_BRACKET@40..41 "["
+      LITERAL_EXPR@41..42
+        NUMBER@41..42 "5"
+      COMMA@42..43 ","
+      WHITESPACE@43..44 " "
+      PATH_EXPR@44..45
+        NAME@44..45 "s"
+      R_BRACKET@45..46 "]"
+  NEWLINE@46..47 "\n"
+  EXPR_STMT@47..60
+    CALL_EXPR@47..60
+      PATH_EXPR@47..48
+        NAME@47..48 "f"
+      ARG_LIST@48..60
+        L_PAREN@48..49 "("
+        ARG@49..53
+          NAME_REF@49..50
+            NAME@49..50 "s"
+          COLON@50..51 ":"
+          WHITESPACE@51..52 " "
+          LITERAL_EXPR@52..53
+            NUMBER@52..53 "5"
+        COMMA@53..54 ","
+        WHITESPACE@54..55 " "
+        ARG@55..59
+          NAME_REF@55..56
+            NAME@55..56 "h"
+          COLON@56..57 ":"
+          WHITESPACE@57..58 " "
+          LITERAL_EXPR@58..59
+            NUMBER@58..59 "2"
+        R_PAREN@59..60 ")"
+  NEWLINE@60..61 "\n"
+  EXPR_STMT@61..73
+    CALL_EXPR@61..73
+      PATH_EXPR@61..62
+        NAME@61..62 "f"
+      ARG_LIST@62..73
+        L_PAREN@62..63 "("
+        ARG@63..72
+          RATE_EXPR@63..72
+            NUMBER@63..65 "10"
+            WHITESPACE@65..66 " "
+            NAME@66..69 "per"
+            WHITESPACE@69..70 " "
+            DURATION_LIT@70..72 "1m"
+        R_PAREN@72..73 ")"
+  NEWLINE@73..74 "\n"
+=== DIAGNOSTICS ===
+(none)

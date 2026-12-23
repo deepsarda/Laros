@@ -1,0 +1,243 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (232 bytes, trailing-lf) ===
+int a = 3
+float b = 1.5
+bool c = true
+string[] d = []
+List<number>[] e = []
+string | null f = null
+function void g() {
+  int h = 3
+  boolean[] i = []
+}
+store S { int j = 3; number[] k = [] }
+List<string> ok = []
+string? fine = null
+=== OUTPUT ===
+SOURCE_FILE@0..232
+  VALUE_DECL@0..9
+    ERROR@0..3
+      NAME@0..3 "int"
+    WHITESPACE@3..4 " "
+    NAME_DEF@4..5
+      NAME@4..5 "a"
+    WHITESPACE@5..6 " "
+    EQ@6..7 "="
+    WHITESPACE@7..8 " "
+    LITERAL_EXPR@8..9
+      NUMBER@8..9 "3"
+  NEWLINE@9..10 "\n"
+  VALUE_DECL@10..23
+    ERROR@10..15
+      NAME@10..15 "float"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "b"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    LITERAL_EXPR@20..23
+      NUMBER@20..23 "1.5"
+  NEWLINE@23..24 "\n"
+  VALUE_DECL@24..37
+    ERROR@24..28
+      NAME@24..28 "bool"
+    WHITESPACE@28..29 " "
+    NAME_DEF@29..30
+      NAME@29..30 "c"
+    WHITESPACE@30..31 " "
+    EQ@31..32 "="
+    WHITESPACE@32..33 " "
+    LITERAL_EXPR@33..37
+      KW_TRUE@33..37 "true"
+  NEWLINE@37..38 "\n"
+  VALUE_DECL@38..53
+    ERROR@38..46
+      KW_STRING@38..44 "string"
+      L_BRACKET@44..45 "["
+      R_BRACKET@45..46 "]"
+    WHITESPACE@46..47 " "
+    NAME_DEF@47..48
+      NAME@47..48 "d"
+    WHITESPACE@48..49 " "
+    EQ@49..50 "="
+    WHITESPACE@50..51 " "
+    LIST_EXPR@51..53
+      L_BRACKET@51..52 "["
+      R_BRACKET@52..53 "]"
+  NEWLINE@53..54 "\n"
+  VALUE_DECL@54..75
+    ERROR@54..68
+      NAME@54..58 "List"
+      LT@58..59 "<"
+      KW_NUMBER@59..65 "number"
+      GT@65..66 ">"
+      L_BRACKET@66..67 "["
+      R_BRACKET@67..68 "]"
+    WHITESPACE@68..69 " "
+    NAME_DEF@69..70
+      NAME@69..70 "e"
+    WHITESPACE@70..71 " "
+    EQ@71..72 "="
+    WHITESPACE@72..73 " "
+    LIST_EXPR@73..75
+      L_BRACKET@73..74 "["
+      R_BRACKET@74..75 "]"
+  NEWLINE@75..76 "\n"
+  VALUE_DECL@76..98
+    ERROR@76..89
+      KW_STRING@76..82 "string"
+      WHITESPACE@82..83 " "
+      PIPE@83..84 "|"
+      WHITESPACE@84..85 " "
+      KW_NULL@85..89 "null"
+    WHITESPACE@89..90 " "
+    NAME_DEF@90..91
+      NAME@90..91 "f"
+    WHITESPACE@91..92 " "
+    EQ@92..93 "="
+    WHITESPACE@93..94 " "
+    NULL_EXPR@94..98
+      KW_NULL@94..98 "null"
+  NEWLINE@98..99 "\n"
+  FUNCTION_DECL@99..151
+    KW_FUNCTION@99..107 "function"
+    WHITESPACE@107..108 " "
+    NAME_TYPE@108..112
+      KW_VOID@108..112 "void"
+    WHITESPACE@112..113 " "
+    NAME_DEF@113..114
+      NAME@113..114 "g"
+    PARAM_LIST@114..116
+      L_PAREN@114..115 "("
+      R_PAREN@115..116 ")"
+    WHITESPACE@116..117 " "
+    BLOCK@117..151
+      L_BRACE@117..118 "{"
+      NEWLINE@118..119 "\n"
+      WHITESPACE@119..121 "  "
+      VALUE_DECL@121..130
+        ERROR@121..124
+          NAME@121..124 "int"
+        WHITESPACE@124..125 " "
+        NAME_DEF@125..126
+          NAME@125..126 "h"
+        WHITESPACE@126..127 " "
+        EQ@127..128 "="
+        WHITESPACE@128..129 " "
+        LITERAL_EXPR@129..130
+          NUMBER@129..130 "3"
+      NEWLINE@130..131 "\n"
+      WHITESPACE@131..133 "  "
+      VALUE_DECL@133..149
+        ERROR@133..142
+          KW_BOOLEAN@133..140 "boolean"
+          L_BRACKET@140..141 "["
+          R_BRACKET@141..142 "]"
+        WHITESPACE@142..143 " "
+        NAME_DEF@143..144
+          NAME@143..144 "i"
+        WHITESPACE@144..145 " "
+        EQ@145..146 "="
+        WHITESPACE@146..147 " "
+        LIST_EXPR@147..149
+          L_BRACKET@147..148 "["
+          R_BRACKET@148..149 "]"
+      NEWLINE@149..150 "\n"
+      R_BRACE@150..151 "}"
+  NEWLINE@151..152 "\n"
+  STORE_DECL@152..190
+    NAME@152..157 "store"
+    WHITESPACE@157..158 " "
+    NAME_DEF@158..159
+      NAME@158..159 "S"
+    WHITESPACE@159..160 " "
+    BLOCK@160..190
+      L_BRACE@160..161 "{"
+      WHITESPACE@161..162 " "
+      VALUE_DECL@162..171
+        ERROR@162..165
+          NAME@162..165 "int"
+        WHITESPACE@165..166 " "
+        NAME_DEF@166..167
+          NAME@166..167 "j"
+        WHITESPACE@167..168 " "
+        EQ@168..169 "="
+        WHITESPACE@169..170 " "
+        LITERAL_EXPR@170..171
+          NUMBER@170..171 "3"
+      SEMI@171..172 ";"
+      WHITESPACE@172..173 " "
+      VALUE_DECL@173..188
+        ERROR@173..181
+          KW_NUMBER@173..179 "number"
+          L_BRACKET@179..180 "["
+          R_BRACKET@180..181 "]"
+        WHITESPACE@181..182 " "
+        NAME_DEF@182..183
+          NAME@182..183 "k"
+        WHITESPACE@183..184 " "
+        EQ@184..185 "="
+        WHITESPACE@185..186 " "
+        LIST_EXPR@186..188
+          L_BRACKET@186..187 "["
+          R_BRACKET@187..188 "]"
+      WHITESPACE@188..189 " "
+      R_BRACE@189..190 "}"
+  NEWLINE@190..191 "\n"
+  VALUE_DECL@191..211
+    NAME_TYPE@191..203
+      NAME@191..195 "List"
+      TYPE_ARG_LIST@195..203
+        LT@195..196 "<"
+        NAME_TYPE@196..202
+          KW_STRING@196..202 "string"
+        GT@202..203 ">"
+    WHITESPACE@203..204 " "
+    NAME_DEF@204..206
+      NAME@204..206 "ok"
+    WHITESPACE@206..207 " "
+    EQ@207..208 "="
+    WHITESPACE@208..209 " "
+    LIST_EXPR@209..211
+      L_BRACKET@209..210 "["
+      R_BRACKET@210..211 "]"
+  NEWLINE@211..212 "\n"
+  VALUE_DECL@212..231
+    NULLABLE_TYPE@212..219
+      NAME_TYPE@212..218
+        KW_STRING@212..218 "string"
+      QUESTION@218..219 "?"
+    WHITESPACE@219..220 " "
+    NAME_DEF@220..224
+      NAME@220..224 "fine"
+    WHITESPACE@224..225 " "
+    EQ@225..226 "="
+    WHITESPACE@226..227 " "
+    NULL_EXPR@227..231
+      KW_NULL@227..231 "null"
+  NEWLINE@231..232 "\n"
+=== DIAGNOSTICS ===
+S150@0..3 "int": `int` isn't a type, and a declaration starts with its type
+    fix: Write it like `number a`.
+S150@10..15 "float": `float` isn't a type, and a declaration starts with its type
+    fix: Write it like `number b`.
+S150@24..28 "bool": `bool` isn't a type, and a declaration starts with its type
+    fix: Write it like `boolean c`.
+S152@38..46 "string[]": `string[]` is how TypeScript writes this type
+    fix: Write `List<string>`.
+S152@54..68 "List<number>[]": `List<number>[]` is how TypeScript writes this type
+    fix: Write `List<List<number>>`.
+S152@76..89 "string | null": `string | null` is how TypeScript writes this type
+    fix: Write `string?`.
+S150@121..124 "int": `int` isn't a type, and a declaration starts with its type
+    fix: Write it like `number h`.
+S152@133..142 "boolean[]": `boolean[]` is how TypeScript writes this type
+    fix: Write `List<boolean>`.
+S150@162..165 "int": `int` isn't a type, and a declaration starts with its type
+    fix: Write it like `number j`.
+S152@173..181 "number[]": `number[]` is how TypeScript writes this type
+    fix: Write `List<number>`.

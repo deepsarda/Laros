@@ -427,10 +427,13 @@ version = "0.1.0"
 dependencies = [
  "laros-base",
  "line-index",
- "miette",
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "laros-docs"
+version = "0.1.0"
 
 [[package]]
 name = "laros-hir"
@@ -440,7 +443,6 @@ dependencies = [
  "laros-base",
  "laros-diagnostics",
  "laros-syntax",
- "laros-test-support",
 ]
 
 [[package]]
@@ -451,6 +453,7 @@ dependencies = [
  "insta",
  "laros-base",
  "laros-diagnostics",
+ "laros-docs",
  "laros-test-support",
  "logos",
  "rowan",
@@ -463,6 +466,7 @@ version = "0.1.0"
 dependencies = [
  "datatest-stable",
  "insta",
+ "laros-docs",
 ]
 
 [[package]]
@@ -553,16 +557,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
 dependencies = [
  "autocfg",
-]
-
-[[package]]
-name = "miette"
-version = "7.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f98efec8807c63c752b5bd61f862c165c115b0a35685bdcfd9238c7aeb592b7"
-dependencies = [
- "cfg-if",
- "unicode-width",
 ]
 
 [[package]]
@@ -952,12 +946,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
-name = "unicode-width"
-version = "0.1.14"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7dd6e30e90baa6f72411720665d41d89b9a3d039dc45b8faea1ddd07f617f6af"
-
-[[package]]
 name = "utf8parse"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1016,6 +1004,7 @@ dependencies = [
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "laros-docs",
  "ungrammar",
 ]
 

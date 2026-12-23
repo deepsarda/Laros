@@ -28,7 +28,8 @@ text ─parse─▶ lossless CST (rowan) ─names─▶ position-free HIR ─typ
 - `crates/laros-lower` — 6 lowering passes and 4 emitters
 - `crates/laros-db` — Salsa incremental query database & driver
 - `crates/laros-fmt` / `crates/laros-fix` / `crates/laros-lsp` / `crates/laros-cli` / `crates/laros-napi` — Developer tooling & Vite bridge
-- `crates/xtask` — Codegen (`laros.ungram`), design-doc example extractor, maintenance tasks
+- `crates/laros-docs` — Reads `docs/design.md`: its Markdown blocks and its Laros examples, for `xtask` and the tests
+- `crates/xtask` — Codegen (`laros.ungram`), design-doc checks, maintenance tasks
 
 ## Development
 
@@ -40,8 +41,11 @@ INSTA_UPDATE=no cargo test --workspace
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 
-# Inspect extracted examples from docs/design.md
+# Count the examples extracted from docs/design.md
 cargo xtask doc-examples --stats
+
+# Check that each one parses as the document marks it (part of the full test run)
+cargo test -p laros-syntax --test doc_examples
 ```
 
 ## License

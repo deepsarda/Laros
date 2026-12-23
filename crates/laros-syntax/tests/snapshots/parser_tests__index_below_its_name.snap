@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (14 bytes, trailing-lf) ===
+a
+[0] = 1
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..14
+  EXPR_STMT@0..1
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+  NEWLINE@1..2 "\n"
+  ASSIGN_STMT@2..9
+    LIST_EXPR@2..5
+      L_BRACKET@2..3 "["
+      LITERAL_EXPR@3..4
+        NUMBER@3..4 "0"
+      R_BRACKET@4..5 "]"
+    WHITESPACE@5..6 " "
+    EQ@6..7 "="
+    WHITESPACE@7..8 " "
+    LITERAL_EXPR@8..9
+      NUMBER@8..9 "1"
+  NEWLINE@9..10 "\n"
+  EXPR_STMT@10..13
+    CALL_EXPR@10..13
+      PATH_EXPR@10..11
+        NAME@10..11 "b"
+      ARG_LIST@11..13
+        L_PAREN@11..12 "("
+        R_PAREN@12..13 ")"
+  NEWLINE@13..14 "\n"
+=== DIAGNOSTICS ===
+S154@2..5 "[0]": `[0]` can't be assigned to
+    fix: Assign to a variable, or to a field or an item of one, like `todos[0].done = true`.

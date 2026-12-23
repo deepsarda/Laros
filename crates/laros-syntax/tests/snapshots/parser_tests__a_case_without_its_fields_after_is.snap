@@ -1,0 +1,81 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (71 bytes, trailing-lf) ===
+x = plan is Free
+x = (c is Circle) && e
+if (c is Shape.Circle) { d() }
+=== OUTPUT ===
+SOURCE_FILE@0..71
+  ASSIGN_STMT@0..16
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IS_EXPR@4..16
+      PATH_EXPR@4..8
+        NAME@4..8 "plan"
+      WHITESPACE@8..9 " "
+      KW_IS@9..11 "is"
+      WHITESPACE@11..12 " "
+      NAME_TYPE@12..16
+        NAME@12..16 "Free"
+  NEWLINE@16..17 "\n"
+  ASSIGN_STMT@17..39
+    PATH_EXPR@17..18
+      NAME@17..18 "x"
+    WHITESPACE@18..19 " "
+    EQ@19..20 "="
+    WHITESPACE@20..21 " "
+    BIN_EXPR@21..39
+      PAREN_EXPR@21..34
+        L_PAREN@21..22 "("
+        IS_EXPR@22..33
+          PATH_EXPR@22..23
+            NAME@22..23 "c"
+          WHITESPACE@23..24 " "
+          KW_IS@24..26 "is"
+          WHITESPACE@26..27 " "
+          NAME_TYPE@27..33
+            NAME@27..33 "Circle"
+        R_PAREN@33..34 ")"
+      WHITESPACE@34..35 " "
+      AMP_AMP@35..37 "&&"
+      WHITESPACE@37..38 " "
+      PATH_EXPR@38..39
+        NAME@38..39 "e"
+  NEWLINE@39..40 "\n"
+  IF_STMT@40..70
+    KW_IF@40..42 "if"
+    WHITESPACE@42..43 " "
+    CONDITION@43..62
+      L_PAREN@43..44 "("
+      IS_EXPR@44..61
+        PATH_EXPR@44..45
+          NAME@44..45 "c"
+        WHITESPACE@45..46 " "
+        KW_IS@46..48 "is"
+        WHITESPACE@48..49 " "
+        NAME_TYPE@49..61
+          NAME@49..54 "Shape"
+          DOT@54..55 "."
+          NAME@55..61 "Circle"
+      R_PAREN@61..62 ")"
+    WHITESPACE@62..63 " "
+    BLOCK@63..70
+      L_BRACE@63..64 "{"
+      WHITESPACE@64..65 " "
+      EXPR_STMT@65..68
+        CALL_EXPR@65..68
+          PATH_EXPR@65..66
+            NAME@65..66 "d"
+          ARG_LIST@66..68
+            L_PAREN@66..67 "("
+            R_PAREN@67..68 ")"
+      WHITESPACE@68..69 " "
+      R_BRACE@69..70 "}"
+  NEWLINE@70..71 "\n"
+=== DIAGNOSTICS ===
+(none)

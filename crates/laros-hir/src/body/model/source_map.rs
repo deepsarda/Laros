@@ -1,0 +1,136 @@
+//! A body's source map: the side table from each node of a [`super::Body`] to the syntax it
+//! was lowered from, kept apart so an edit that moves code changes only the map (Compiler →
+//! 10. The front end → Bodies).
+
+use std::collections::BTreeMap;
+
+use laros_base::{Idx, TextRange};
+use laros_diagnostics::BodyNode;
+use laros_syntax::ast::{self, AstNode, NameType};
+use laros_syntax::{SyntaxNode, SyntaxNodePtr};
+
+use crate::body::lower_expr::field_name_token;
+use crate::body::lower_pat::case_segments;
+
+use super::{BlockId, ElementId, ExprId, InnerBodyId, LocalId, PatId, StmtId, StyleId, TypeRefId};
+
+/// Side table mapping every [`Body`](super::Body) arena ID to its CST [`SyntaxNodePtr`], and an
+/// expression's or an element's pointer back to its ID (Compiler → 10. The front end → Bodies).
+///
+/// Kept completely separate from [`Body`](super::Body) so comment/whitespace edits only change
+/// `BodySourceMap`, while `Body` backdates cleanly!
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BodySourceMap {
+    pub expr_map: BTreeMap<ExprId, SyntaxNodePtr>,
+    pub pat_map: BTreeMap<PatId, SyntaxNodePtr>,
+    pub stmt_map: BTreeMap<StmtId, SyntaxNodePtr>,
+    pub type_map: BTreeMap<TypeRefId, SyntaxNodePtr>,
+    pub block_map: BTreeMap<BlockId, SyntaxNodePtr>,
+    pub element_map: BTreeMap<ElementId, SyntaxNodePtr>,
+    pub local_map: BTreeMap<LocalId, SyntaxNodePtr>,
+    pub inner_map: BTreeMap<InnerBodyId, SyntaxNodePtr>,
+    pub style_map: BTreeMap<StyleId, SyntaxNodePtr>,
+    /// [`Self::expr_map`] read backwards; a node several expressions share names the first.
+    expr_by_ptr: BTreeMap<SyntaxNodePtr, ExprId>,
+    /// [`Self::element_map`] read backwards.
+    element_by_ptr: BTreeMap<SyntaxNodePtr, ElementId>,
+}
+
+impl BodySourceMap {
+    /// The expression lowered from the node `ptr` names: the first, if several were.
+    #[must_use]
+    pub fn expr_for_ptr(&self, ptr: SyntaxNodePtr) -> Option<ExprId> {
+        self.expr_by_ptr.get(&ptr).copied()
+    }
+
+    /// The element lowered from the node `ptr` names.
+    #[must_use]
+    pub fn element_for_ptr(&self, ptr: SyntaxNodePtr) -> Option<ElementId> {
+        self.element_by_ptr.get(&ptr).copied()
+    }
+
+    /// Records that `id` was lowered from `ptr`'s node, both ways.
+    pub(in crate::body) fn record_expr(&mut self, id: ExprId, ptr: SyntaxNodePtr) {
+        self.expr_map.insert(id, ptr);
+        self.expr_by_ptr.entry(ptr).or_insert(id);
+    }
+
+    /// Records that `id` was lowered from `ptr`'s node, both ways.
+    pub(in crate::body) fn record_element(&mut self, id: ElementId, ptr: SyntaxNodePtr) {
+        self.element_map.insert(id, ptr);
+        self.element_by_ptr.entry(ptr).or_insert(id);
+    }
+
+    /// The source range of `node` in the tree under `root`, the one this map was lowered
+    /// from, or `None` when lowering recorded no node for it. A name that is part of another
+    /// node, like a part of a dotted type, is read from that node there.
+    #[must_use]
+    pub fn node_range(&self, root: &SyntaxNode, node: BodyNode) -> Option<TextRange> {
+        let ptr = match node {
+            BodyNode::Expr(raw) => self.expr_map.get(&Idx::from_raw(raw)),
+            BodyNode::Local(raw) => self.local_map.get(&Idx::from_raw(raw)),
+            BodyNode::Type(raw) => self.type_map.get(&Idx::from_raw(raw)),
+            BodyNode::TypeSegment { ty, segment } => {
+                let ty = self.type_map.get(&Idx::from_raw(ty))?.try_to_node(root)?;
+                return type_segment_range(&ty, segment);
+            }
+            BodyNode::TypePath { ty, last } => {
+                let ty = self.type_map.get(&Idx::from_raw(ty))?.try_to_node(root)?;
+                return Some(type_segment_range(&ty, 0)?.cover(type_segment_range(&ty, last)?));
+            }
+            BodyNode::ExprName { expr, name } => {
+                let expr = self.expr_map.get(&Idx::from_raw(expr))?.try_to_node(root)?;
+                return expr_name_range(&expr, name);
+            }
+            BodyNode::Pat(raw) => self.pat_map.get(&Idx::from_raw(raw)),
+            BodyNode::PatSegment { pat, segment } => {
+                let pat = self.pat_map.get(&Idx::from_raw(pat))?.try_to_node(root)?;
+                return nth(case_segments(&pat), segment).map(|(_, range)| range);
+            }
+            BodyNode::PatPath { pat, last } => {
+                let pat = self.pat_map.get(&Idx::from_raw(pat))?.try_to_node(root)?;
+                let (_, first) = case_segments(&pat).next()?;
+                let (_, last) = nth(case_segments(&pat), last)?;
+                return Some(first.cover(last));
+            }
+            BodyNode::TypeParam { function, param } => {
+                let function = self.inner_map.get(&Idx::from_raw(function))?;
+                return type_param_range(&function.try_to_node(root)?, param);
+            }
+            BodyNode::Element(raw) => self.element_map.get(&Idx::from_raw(raw)),
+            BodyNode::Stmt(raw) => self.stmt_map.get(&Idx::from_raw(raw)),
+        };
+        ptr.map(|p| p.text_range())
+    }
+}
+
+/// The range of the `segment`th part of the named type `ty`, read from the same
+/// [`NameType::segments`] its path is lowered from.
+fn type_segment_range(ty: &SyntaxNode, segment: u32) -> Option<TextRange> {
+    let segments = NameType::cast(ty.clone())?.segments();
+    nth(segments, segment).map(|token| token.text_range())
+}
+
+/// The range of the `name`th name the expression `expr` writes: a field expression's one name,
+/// the one after its `.`, or a field of a record literal.
+fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
+    if let Some(field) = ast::FieldExpr::cast(expr.clone()) {
+        let only = field_name_token(&field).filter(|_| name == 0)?;
+        return Some(only.text_range());
+    }
+    let fields = expr.children().filter_map(ast::RecordField::cast);
+    let name = nth(fields, name)?.name_ref()?;
+    Some(name.syntax().text_range())
+}
+
+/// The range of the name of the `param`th type parameter of the function `function`.
+fn type_param_range(function: &SyntaxNode, param: u32) -> Option<TextRange> {
+    let list = function.children().find_map(ast::TypeParamList::cast)?;
+    let name = nth(list.type_params(), param)?.name_def()?;
+    Some(name.syntax().text_range())
+}
+
+/// The `n`th of `parts`, counted from `0`.
+fn nth<P>(parts: impl IntoIterator<Item = P>, n: u32) -> Option<P> {
+    parts.into_iter().nth(usize::try_from(n).ok()?)
+}

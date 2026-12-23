@@ -1,0 +1,60 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (56 bytes, trailing-lf) ===
+component C() {
+  derived mut number d = 1
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..56
+  COMPONENT_DECL@0..55
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..55
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      VALUE_DECL@18..42
+        DERIVED_KW@18..25 "derived"
+        WHITESPACE@25..26 " "
+        ERROR@26..29
+          KW_MUT@26..29 "mut"
+        WHITESPACE@29..30 " "
+        NAME_TYPE@30..36
+          KW_NUMBER@30..36 "number"
+        WHITESPACE@36..37 " "
+        NAME_DEF@37..38
+          NAME@37..38 "d"
+        WHITESPACE@38..39 " "
+        EQ@39..40 "="
+        WHITESPACE@40..41 " "
+        LITERAL_EXPR@41..42
+          NUMBER@41..42 "1"
+      NEWLINE@42..43 "\n"
+      WHITESPACE@43..45 "  "
+      EXPR_STMT@45..53
+        ELEMENT@45..53
+          START_TAG@45..48
+            LT@45..46 "<"
+            TAG_NAME@46..47 "p"
+            GT@47..48 ">"
+          CONTENT@48..49
+            MARKUP_TEXT@48..49 "a"
+          END_TAG@49..53
+            LT_SLASH@49..51 "</"
+            TAG_NAME@51..52 "p"
+            GT@52..53 ">"
+      NEWLINE@53..54 "\n"
+      R_BRACE@54..55 "}"
+  NEWLINE@55..56 "\n"
+=== DIAGNOSTICS ===
+S151@18..29 "derived mut": a value can't be declared with `derived mut`
+    fix: Write `derived number d`.

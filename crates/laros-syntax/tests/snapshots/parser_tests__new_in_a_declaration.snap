@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (27 bytes, trailing-lf) ===
+a()
+Foo x = new Foo(1)
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..27
+  EXPR_STMT@0..3
+    CALL_EXPR@0..3
+      PATH_EXPR@0..1
+        NAME@0..1 "a"
+      ARG_LIST@1..3
+        L_PAREN@1..2 "("
+        R_PAREN@2..3 ")"
+  NEWLINE@3..4 "\n"
+  VALUE_DECL@4..22
+    NAME_TYPE@4..7
+      NAME@4..7 "Foo"
+    WHITESPACE@7..8 " "
+    NAME_DEF@8..9
+      NAME@8..9 "x"
+    WHITESPACE@9..10 " "
+    EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    ERROR@12..15
+      NAME@12..15 "new"
+    WHITESPACE@15..16 " "
+    CALL_EXPR@16..22
+      PATH_EXPR@16..19
+        NAME@16..19 "Foo"
+      ARG_LIST@19..22
+        L_PAREN@19..20 "("
+        ARG@20..21
+          LITERAL_EXPR@20..21
+            NUMBER@20..21 "1"
+        R_PAREN@21..22 ")"
+  NEWLINE@22..23 "\n"
+  EXPR_STMT@23..26
+    CALL_EXPR@23..26
+      PATH_EXPR@23..24
+        NAME@23..24 "b"
+      ARG_LIST@24..26
+        L_PAREN@24..25 "("
+        R_PAREN@25..26 ")"
+  NEWLINE@26..27 "\n"
+=== DIAGNOSTICS ===
+S149@12..15 "new": Laros has no `new`
+    fix: Call the class's name: Foo(1).

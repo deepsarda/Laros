@@ -3,17 +3,39 @@
 //! `BodyKinds`, `StyleCss`, literal decoding, multi-line dedent, and markup whitespace.
 
 mod body;
+mod body_owners_and_signatures;
+mod body_strings;
+mod body_value_match;
+mod body_walk_and_source_map;
+mod config_env_types;
+mod deep_nesting;
+mod doc_comments;
 mod file_kind;
 mod item_tree;
+mod keyword_imports;
+mod multiline_string_patterns;
+mod number_literals;
+mod project_modules;
+mod recovered_values;
+mod recovery_lowering;
+mod refused_names;
 mod resolve;
 mod scope;
+mod scope_imports;
+mod scope_shared_names;
+mod scope_written_order;
+mod std_names_table;
 mod style_css;
+mod visit;
 
-use laros_base::{FilePath, Name};
-use laros_diagnostics::{Arg, Code, render_text};
+use laros_base::{FilePath, Name, TextRange};
+use laros_diagnostics::{
+    Anchor, Arg, BodyNode, BodyPart, Change, Code, Diagnostic, ImportPart, Place, Source,
+};
 use laros_hir::{
-    BodyKind, FileKind, MarkupChild, Resolution, compute_body_kinds, compute_file_exports,
-    lower_body, lower_item_tree, resolve_body, resolve_file_scope,
+    BodyKind, BodyOwner, FileKind, ItemName, ItemTree, LocalId, MarkupChild, Resolution,
+    ResolveAnchor, compute_body_kinds, compute_file_exports, lower_body, lower_item_tree,
+    lower_signature_body, resolve_body, resolve_file_scope, resolve_signature_body,
 };
 use laros_syntax::parse_file;
 
@@ -21,12 +43,176 @@ pub fn fp(s: &str) -> FilePath {
     FilePath::new(s).expect("valid test path")
 }
 
-pub fn render_diag_message(code: Code, args: &[Arg]) -> String {
-    render_text(code.row().text, args)
+/// The range of a syntax error: its `Anchor::Syntax` range.
+pub fn syntax_range(diagnostic: &Diagnostic) -> TextRange {
+    let Anchor::Syntax { range, .. } = &diagnostic.anchor else {
+        panic!(
+            "a syntax error's anchor is `Anchor::Syntax`, not {:?}",
+            diagnostic.anchor
+        );
+    };
+    *range
 }
 
+/// A [`Source`] that prints each place a message names as the anchor it names, like
+/// `[Basket block local 5]`, and each quote as `…`: a test reads the whole message with the
+/// anchors it holds, and a wrong anchor reads as a wrong message. A real project prints a place
+/// as `path:line`; laros-db's firewall tests print them through `DbLocate`.
+#[derive(Debug, Clone, Copy)]
+pub struct NamedPlaces;
+
+impl Source for NamedPlaces {
+    fn quote(&self, _anchor: &Anchor) -> Option<String> {
+        None
+    }
+
+    fn place(&self, anchor: &Anchor) -> Option<String> {
+        Some(place_name(anchor))
+    }
+}
+
+/// How [`NamedPlaces`] prints `anchor`.
+pub fn place_name(anchor: &Anchor) -> String {
+    fn item_name(name: &ItemName) -> String {
+        if let ItemName::Ident(name) = name {
+            name.to_string()
+        } else {
+            format!("{name:?}")
+        }
+    }
+    match anchor {
+        Anchor::Body { body, node } => {
+            let part = match body.part {
+                BodyPart::Block => "block",
+                BodyPart::Signature => "signature",
+            };
+            let node = match node {
+                BodyNode::Expr(raw) => format!("expr {raw}"),
+                BodyNode::Pat(raw) => format!("pat {raw}"),
+                BodyNode::Element(raw) => format!("element {raw}"),
+                BodyNode::Local(raw) => format!("local {raw}"),
+                BodyNode::Type(raw) => format!("type {raw}"),
+                BodyNode::TypeSegment { ty, segment } => format!("type {ty} part {segment}"),
+                BodyNode::TypePath { ty, last } => format!("type {ty} to part {last}"),
+                BodyNode::ExprName { expr, name } => format!("expr {expr} name {name}"),
+                BodyNode::PatSegment { pat, segment } => format!("pat {pat} part {segment}"),
+                BodyNode::PatPath { pat, last } => format!("pat {pat} to part {last}"),
+                BodyNode::TypeParam { function, param } => {
+                    format!("function {function} type parameter {param}")
+                }
+                BodyNode::Stmt(raw) => format!("stmt {raw}"),
+            };
+            format!("[{} {part} {node}]", item_name(&body.item.name))
+        }
+        Anchor::Item { item, part } => format!("[{} {part:?}]", item_name(&item.name)),
+        Anchor::Import { import, part } => format!("[import {} {part:?}]", import.path),
+        Anchor::Syntax { file, range } | Anchor::Text { file, range } => {
+            format!("[{file} {range:?}]")
+        }
+        Anchor::File(file) => file.to_string(),
+        Anchor::Project => String::from("[project]"),
+    }
+}
+
+/// A diagnostic's message, its places printed by [`NamedPlaces`].
+pub fn render_diag_message(code: Code, args: &[Arg]) -> String {
+    code.message_in(args, &NamedPlaces)
+}
+
+/// A diagnostic's fix, its places printed by [`NamedPlaces`].
 pub fn render_diag_fix(code: Code, args: &[Arg]) -> String {
-    render_text(code.row().fix, args)
+    code.fix_in(args, &NamedPlaces)
+}
+
+/// A resolution diagnostic's link to a local of its body, read back from the place its message
+/// prints (an `Arg::At`, at the top or inside a note): the local, and which relation it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RelatedLocal {
+    pub local: LocalId,
+    pub kind: RelatedLocalKind,
+}
+
+/// The relation of a diagnostic to a local, by its code. Only these two codes print a local's
+/// place; `F009` names the later parameter or field by name, and `F010` and `F013` name their
+/// calls (Declarations → Scope; Components, pages and layouts → The body, rule 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RelatedLocalKind {
+    /// `F005`: where the name was first declared.
+    FirstDeclared,
+    /// `F006`: where the name is declared, below its use.
+    DeclaredBelow,
+}
+
+impl RelatedLocalKind {
+    fn of(code: Code) -> Option<Self> {
+        [
+            (Code::F005, Self::FirstDeclared),
+            (Code::F006, Self::DeclaredBelow),
+        ]
+        .into_iter()
+        .find_map(|(carrier, kind)| (carrier == code).then_some(kind))
+    }
+}
+
+/// The first place `diagnostic`'s message prints that is a local of its body, with the
+/// relation its code gives it.
+pub fn related_local(diagnostic: &Diagnostic) -> Option<RelatedLocal> {
+    fn local_at(args: &[Arg]) -> Option<LocalId> {
+        args.iter().find_map(|arg| {
+            if let Arg::At(at) = arg
+                && let Some(ResolveAnchor::Local(local)) = ResolveAnchor::of(at)
+            {
+                return Some(local);
+            }
+            if let Arg::Note(_, inner) = arg {
+                return local_at(inner);
+            }
+            None
+        })
+    }
+    let local = local_at(&diagnostic.args);
+    if let Some(local) = local {
+        let kind = RelatedLocalKind::of(diagnostic.code).unwrap_or_else(|| {
+            panic!(
+                "{} prints the place of local {local:?}, and no relation names it",
+                diagnostic.code
+            )
+        });
+        return Some(RelatedLocal { local, kind });
+    }
+    None
+}
+
+/// The anchor of `part` of the `index`th import of `tree`, the item tree of `file`.
+pub fn import_at(tree: &ItemTree, file: &FilePath, index: usize, part: ImportPart) -> Anchor {
+    Anchor::Import {
+        import: tree
+            .import_key(file, index)
+            .expect("an import at that index"),
+        part,
+    }
+}
+
+/// The text a diagnostic's safe edit writes in place of the node it points at, when its edit is
+/// one safe replacement.
+pub fn safe_replacement(diagnostic: &Diagnostic) -> Option<&str> {
+    let edit = diagnostic.edit.as_ref().filter(|edit| edit.safe)?;
+    match edit.changes.as_ref() {
+        [
+            Change::Text {
+                place: Place::Replace,
+                text,
+                ..
+            },
+        ] => Some(text),
+        _ => None,
+    }
+}
+
+/// The node of its body a resolution diagnostic points at.
+pub fn body_anchor(diagnostic: &Diagnostic) -> ResolveAnchor {
+    ResolveAnchor::of(&diagnostic.anchor)
+        .unwrap_or_else(|| panic!("expected a body anchor, got {:?}", diagnostic.anchor))
 }
 
 #[test]
@@ -48,7 +234,7 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
         "}\n",
     );
 
-    // Exact design-doc backdating example (`docs/design.md:28980-28991`):
+    // The backdating example of Compiler → 10. The front end → Queries, and what an edit rebuilds:
     // insert a 42-byte comment above `<button ...>`.
     let src_after = src_before.replace(
         "      Failed(GaveUp(_))",
@@ -56,12 +242,15 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
     );
 
     let db_path = fp("db/todos.lr");
-    let db_parse = parse_file("record Todo { string id; string title; boolean done }\n");
+    let db_parse = parse_file(
+        &db_path,
+        "record Todo { string id; string title; boolean done }\n",
+    );
     let (db_tree, _) = lower_item_tree(&db_path, &db_parse.syntax());
     let db_exp = compute_file_exports(FileKind::Database, &db_tree);
 
-    let p_before = parse_file(src_before);
-    let p_after = parse_file(src_after.as_str());
+    let p_before = parse_file(&path, src_before);
+    let p_after = parse_file(&path, src_after.as_str());
     assert_eq!(p_before.errors(), &[]);
     assert_eq!(p_after.errors(), &[]);
 
@@ -79,12 +268,21 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
         .unwrap()
         .to_node(&p_after.syntax());
 
-    let (body_b, bmap_b) = lower_body(item.kind, &decl_b, false);
-    let (body_a, bmap_a) = lower_body(item.kind, &decl_a, false);
+    let (body_b, bmap_b) = lower_body(&BodyOwner::cast(decl_b.clone()).expect("a declaration"));
+    let (body_a, bmap_a) = lower_body(&BodyOwner::cast(decl_a.clone()).expect("a declaration"));
 
     // Core Salsa backdating invariant: comment edit leaves Body 100% EQUAL, while BodySourceMap changes!
     assert_eq!(body_b, body_a);
     assert_ne!(bmap_b, bmap_a);
+
+    // The signature body, which holds the props' types, is equal too. Its map is as well: the
+    // comment is below the signature, so nothing in it moved.
+    let (sig_b, sigmap_b) =
+        lower_signature_body(&BodyOwner::cast(decl_b.clone()).expect("a declaration"));
+    let (sig_a, sigmap_a) =
+        lower_signature_body(&BodyOwner::cast(decl_a.clone()).expect("a declaration"));
+    assert_eq!(sig_b, sig_a);
+    assert_eq!(sigmap_b, sigmap_a);
 
     // Verify markup whitespace rules on `TodoItem`:
     // `<label>` children must be: [Element(input), Text(" "), Insertion(todo.title)].
@@ -109,7 +307,7 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
     );
     assert_eq!(scope.diagnostics, vec![]);
 
-    let res = resolve_body(item.kind, FileKind::Component, &body_b, &scope);
+    let res = resolve_body(&item.key, FileKind::Component, &body_b, &scope);
     assert_eq!(
         res.diagnostics,
         vec![],
@@ -124,18 +322,21 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
         .count();
     assert_eq!(case_waiting_count, 5);
 
-    let kinds = compute_body_kinds(item.kind, FileKind::Component, &body_b, &res);
+    let kinds = compute_body_kinds(item.key.kind, FileKind::Component, &body_b, &res);
     assert_eq!(kinds.root, BodyKind::Lifetime);
     assert_eq!(kinds.inner.len(), 2);
     for k in kinds.inner.values() {
         assert_eq!(*k, BodyKind::Lifetime);
     }
 
+    let sig_res = resolve_signature_body(&item.key, FileKind::Component, &sig_b, &scope);
     let full_dump = format!(
-        "=== BODY ===\n{}=== RESOLUTION ===\n{}=== BODY KINDS ===\n{:?}\n",
+        "=== BODY ===\n{}=== RESOLUTION ===\n{}=== BODY KINDS ===\n{:?}\n=== SIGNATURE BODY ===\n{}=== SIGNATURE RESOLUTION ===\n{}",
         body_b.dump(),
         res.dump(),
-        kinds
+        kinds,
+        sig_b.dump(),
+        sig_res.dump(),
     );
     insta::with_settings!({ snapshot_path => "../snapshots" }, {
         insta::assert_snapshot!("todo_item_hir_and_resolution", full_dump);

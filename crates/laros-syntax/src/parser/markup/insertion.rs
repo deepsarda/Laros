@@ -1,0 +1,358 @@
+//! `@{ … }` in markup, in content and as an attribute's value, and where one left open ends
+//! (Language specification → Markup → Inserting values).
+
+use laros_diagnostics::{Code, NoteId};
+
+use crate::SyntaxKind;
+use crate::lexer::{Mode, starts_at_keyword, starts_tag, tag_name_len};
+use crate::parser::{ClosingTags, HoleEnd, Nest, Parser, note, stmt};
+
+/// Where an `@{ }` in markup stands. It may run to its `}` across lines, but in a quoted attribute
+/// value on its own line only, as a `${ }` in a string does (Language specification → Lexical
+/// structure → Literals → Strings; Compiler → 10. The front end → The lexers → How one mode is
+/// built).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum InsertionIn {
+    Content,
+    /// It's an attribute's value.
+    Tag,
+    QuotedValue,
+}
+
+/// Parses an `@{ … }` insertion in markup, switching to `Mode::Code` inside and restoring
+/// the caller's mode afterward.
+///
+/// Its code ends early at a closing tag that belongs to the markup around it, and, in a
+/// one-line hole, at its line's end. Any other closing tag, before a `}` that closes the hole, is
+/// that code's one mistake: in `@{a </b>}` with no `<b>` open, the hole closes as written
+/// (Compiler → 10. The front end → The parser → Recovery, rule 2). A one-line hole that broke off
+/// after an error inside it gets no error of its own: its missing `}` is the same slip (Compiler →
+/// 10. The front end → The lexers → How one mode is built).
+///
+/// One that may span lines and is certainly left open on its first ([`CodeEnd::LeftOpen`]) ends
+/// with that line too, so the markup below reads as usual, and its missing `}` is the one error.
+/// Code that broke there is an error node: what it makes of the markup it swallowed on the line
+/// isn't what anyone wrote.
+pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd {
+    let one_line = place == InsertionIn::QuotedValue;
+    let caller_mode = p.mode();
+    let end = p.nested(Nest::Block, |p| {
+        let m = p.start();
+        let open_range = p.current_range();
+        let before = p.checkpoint();
+        p.bump(); // `@{`
+        let code_end = code_end(p);
+        let left_open = !one_line && code_end == CodeEnd::LeftOpen;
+        let ends_code = if let CodeEnd::Closed(at) = code_end {
+            ClosingTags::NoneBefore(at)
+        } else if left_open || place != InsertionIn::Content {
+            // In a start tag, whose element isn't open yet, one is most likely that element's.
+            ClosingTags::Every
+        } else {
+            ClosingTags::OrMisspelt
+        };
+        let parse_code = |p: &mut Parser<'_>| parse_insertion_code(p, ends_code);
+        let end = if left_open {
+            let code = p.start();
+            let (end, swallowed) = p.quietly(|p| p.one_line_hole(parse_code));
+            // The missing `}` is the one error, unless some construct in the code read past what
+            // ends it and came to a `}` after all.
+            let missing = end != HoleEnd::Closed;
+            p.report_unless_said(swallowed, missing);
+            if let Some(hole) = m.span(p).filter(|_| missing) {
+                p.cover(hole);
+            }
+            if p.found_mistake_since(before) {
+                code.complete_unless_empty(p, SyntaxKind::ERROR);
+            } else {
+                code.abandon(p);
+            }
+            end
+        } else if one_line {
+            p.one_line_hole(parse_code)
+        } else {
+            parse_code(p)
+        };
+        if end != HoleEnd::Closed {
+            let args = [p.quote(open_range), note(NoteId::CloseHole)];
+            if one_line {
+                p.report_cut_hole(open_range, before);
+            } else if left_open {
+                p.note_cut_bracket(open_range);
+                p.error_at(Code::S021, open_range, args);
+            } else {
+                p.report_unclosed(open_range, Code::S021, args);
+            }
+        }
+        m.complete(p, SyntaxKind::INSERTION_EXPR);
+        end
+    });
+    p.switch_mode(caller_mode);
+    // An over-deep insertion is one error node through its `}` already.
+    end.unwrap_or(HoleEnd::Closed)
+}
+
+/// The code of an `@{ }` and its `}`, from after the `@{`: zero or more statements, then a final
+/// value. `closing_tags` end it.
+fn parse_insertion_code(p: &mut Parser<'_>, closing_tags: ClosingTags) -> HoleEnd {
+    p.switch_mode(Mode::Code);
+    let ctx = p.ctx().insertion(closing_tags);
+    p.with_ctx(ctx, |p| {
+        stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, stmt::StmtList::Insertion);
+        if p.eat(SyntaxKind::R_BRACE) {
+            HoleEnd::Closed
+        } else if p.at_hole_end() {
+            HoleEnd::CutAtLine
+        } else {
+            HoleEnd::Open
+        }
+    })
+}
+
+/// Where the code of an `@{` ends, as far as its first line tells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CodeEnd {
+    /// At the `}` at this byte, on the line.
+    Closed(usize),
+    /// The `@{` is certainly never closed.
+    LeftOpen,
+    Unsure,
+}
+
+/// Where the code at the cursor, after an `@{`, ends.
+fn code_end(p: &Parser<'_>) -> CodeEnd {
+    let (line, end) = scan_first_line(p);
+    let at = p.offset() + line.len();
+    let rest = &p.text()[at..];
+    if end == LineEnd::Closed && rest.starts_with('}') {
+        CodeEnd::Closed(at)
+    } else if is_left_open(line, end, rest) {
+        CodeEnd::LeftOpen
+    } else {
+        CodeEnd::Unsure
+    }
+}
+
+/// Whether the `@{` whose code's first line is `line`, which comes to `end`, is certainly never
+/// closed: a closing tag stands in that code, or starts the next line, or the line ends after a
+/// complete value, with no bracket of its own open, and what follows, in `rest`, is the markup
+/// around it: a tag, an `@` keyword, or words before one of those or the file's end rather than
+/// before a `}`.
+///
+/// It says no to one with a `{` of its own open as well, which its code ends and reports with it.
+/// And it says no where the code could still go on, so no hole that closes is ever cut: after an
+/// operator, a `(` or a declaration, whose value, or the insertion's, may stand on the next line;
+/// after the start of a declaration that [goes on](goes_on_as_a_declaration) there; and where it
+/// can't tell, at a comment, a tag or a string of several lines inside the hole.
+fn is_left_open(line: &str, end: LineEnd, rest: &str) -> bool {
+    let below = rest.trim_start();
+    match end {
+        LineEnd::ClosingTag => return true,
+        LineEnd::InTheHole | LineEnd::InABracket if below.starts_with("</") => return true,
+        LineEnd::Closed | LineEnd::InABracket | LineEnd::Unsure => return false,
+        LineEnd::InTheHole => {}
+    }
+    // The `>` is the tag's own, after a value: `<div class:on=@{ok>`.
+    let code = line.trim_end();
+    let value = code.strip_suffix("/>").or(code.strip_suffix('>'));
+    let has_tag_end = value.is_some();
+    let value = value.unwrap_or(code).trim_end();
+    // No tag is the member a `.` names.
+    if value.ends_with('.') {
+        return starts_markup(below);
+    }
+    if !ends_a_value(value) || starts_more_than_a_value(value) || goes_on_as_a_declaration(below) {
+        return false;
+    }
+    if starts_markup(below) {
+        return true;
+    }
+    // Words there, or already on its line (`Hello @{name and more`), are text: no operator joins
+    // them to the value.
+    let first_word = below.split(|c| !is_word_char(c)).next().unwrap_or_default();
+    let words_below = !has_tag_end && !matches!(first_word, "" | "is" | "else");
+    (words_below || holds_two_words(value)) && !reaches_a_close(below)
+}
+
+/// Whether the text `next`, at a line's start, starts what only markup can hold.
+fn starts_markup(next: &str) -> bool {
+    (next.starts_with('<') && !next.starts_with("<!") && starts_tag(next, 0))
+        || starts_at_keyword(next, 0)
+}
+
+const fn is_word_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+/// Whether `code` ends where a value may: at a name, a literal or a closing bracket. After an
+/// `await`, the value is still to come.
+fn ends_a_value(code: &str) -> bool {
+    let last_word = code.rsplit(|c| !is_word_char(c)).next();
+    last_word != Some("await")
+        && code.ends_with(|c| is_word_char(c) || matches!(c, ')' | ']' | '}' | '"'))
+}
+
+/// Whether the text `below` a hole's first line goes on with a declaration that starts on it: the
+/// `=` stands there, and the name before it may too, as in `Post first` above `= posts.at(0)`.
+fn goes_on_as_a_declaration(below: &str) -> bool {
+    let after_words = below.trim_start_matches(|c: char| is_word_char(c) || c.is_whitespace());
+    after_words.starts_with('=')
+}
+
+/// Whether `code`, the first line of a hole, may be followed by a value on the next: a constant's
+/// declaration, whose insertion's value comes after it, or an `if`, whose branch may.
+fn starts_more_than_a_value(code: &str) -> bool {
+    let mut words = code.split(|c| !is_word_char(c));
+    let assigns = code.match_indices('=').any(|(at, _)| {
+        !code[..at].ends_with(['=', '!', '<', '>']) && !code[at + 1..].starts_with(['=', '>'])
+    });
+    assigns || words.any(|word| matches!(word, "if" | "else" | "match" | "is"))
+}
+
+/// Whether two words stand side by side in `code`, as no value has them but after `await`.
+fn holds_two_words(code: &str) -> bool {
+    let words: Vec<&str> = code
+        .split([' ', '\t'])
+        .filter(|word| !word.is_empty())
+        .collect();
+    words.windows(2).any(|pair| {
+        let [left, right] = pair else { return false };
+        left.chars().all(is_word_char) && *left != "await" && right.chars().all(is_word_char)
+    })
+}
+
+/// Whether a `}` comes in `text` before the next tag or `@`, where a hole left open above it
+/// may close after all. If it does, `text` is code: what stands in a string or a comment there
+/// decides nothing, nor does the `<` of `List<number>`.
+fn reaches_a_close(text: &str) -> bool {
+    let mut at = 0;
+    while let Some(next) = text[at..].find(['}', '@', '<', '"']) {
+        at += next;
+        let rest = &text[at..];
+        at += match rest.as_bytes()[0] {
+            b'}' => return true,
+            b'@' => return false,
+            b'"' if text[..at].ends_with('\\') => 1,
+            b'"' => string_len(rest),
+            _ if rest.starts_with("<!--") => match rest.find("-->") {
+                Some(end) => end + "-->".len(),
+                None => return false,
+            },
+            _ if rest.starts_with("</") => return false,
+            // Straight after a word it compares, or opens type arguments. In a text it may start a
+            // tag there, whose closing tag says so.
+            _ if starts_tag(rest, 0) && !text[..at].ends_with(is_word_char) => return false,
+            _ => 1,
+        };
+    }
+    false
+}
+
+/// How long the string is that opens at the start of `text`, with its quotes. A quote that no
+/// other closes, on its line or, for a `"""`, anywhere, is a character of a text.
+fn string_len(text: &str) -> usize {
+    const MULTILINE: &str = "\"\"\"";
+    if let Some(inside) = text.strip_prefix(MULTILINE) {
+        let end = inside.find(MULTILINE);
+        return MULTILINE.len() + end.map_or(0, |end| end + MULTILINE.len());
+    }
+    let mut after_backslash = false;
+    let end = text[1..].find(|c| {
+        let ends = c == '\n' || (c == '"' && !after_backslash);
+        after_backslash = c == '\\' && !after_backslash;
+        ends
+    });
+    match end {
+        Some(end) if text[1 + end..].starts_with('"') => end + 2,
+        _ => 1,
+    }
+}
+
+/// What the first line of a hole's code comes to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LineEnd {
+    /// The `}` that closes the hole, or a bracket that closes none of the line's.
+    Closed,
+    /// The closing tag of an element open around the hole, or, in a hole not closed on the line,
+    /// any other: no code holds one.
+    ClosingTag,
+    /// The line's end, with every bracket and string opened on it closed.
+    InTheHole,
+    /// The line's end, inside a bracket or a string opened on it.
+    InABracket,
+    /// A tag, a comment or a `"""`, which this scan doesn't read, or a `{` left open, whose code
+    /// may stand on the lines below.
+    Unsure,
+}
+
+/// Reads the first line of the hole's code at the cursor for its brackets and strings: the line
+/// up to what decided, and what that was.
+fn scan_first_line<'a>(p: &Parser<'a>) -> (&'a str, LineEnd) {
+    let text = &p.text()[p.offset()..];
+    let bytes = text.as_bytes();
+    // Where the first closing tag stands that closes no element open around the hole.
+    let mut stray_tag = None;
+    // What closes each bracket open, innermost last; a `"` for a string, whose `${` opens code.
+    let mut open = Vec::new();
+    let mut at = 0;
+    let end = loop {
+        let rest = &bytes[at.min(bytes.len())..];
+        let Some(&byte) = rest.first().filter(|&&byte| byte != b'\n') else {
+            break if let Some(tag) = stray_tag {
+                at = tag;
+                LineEnd::ClosingTag
+            } else if open.is_empty() {
+                LineEnd::InTheHole
+            } else if open.contains(&b'}') {
+                LineEnd::Unsure
+            } else {
+                LineEnd::InABracket
+            };
+        };
+        if open.last() == Some(&b'"') {
+            match byte {
+                b'"' => {
+                    open.pop();
+                }
+                b'\\' if rest.get(1) != Some(&b'\n') => at += 1,
+                b'$' if rest.starts_with(b"${") => {
+                    open.push(b'}');
+                    at += 1;
+                }
+                _ => {}
+            }
+            at += 1;
+            continue;
+        }
+        match byte {
+            b'"' if rest.starts_with(b"\"\"\"") => break LineEnd::Unsure,
+            b'"' => open.push(b'"'),
+            b'(' => open.push(b')'),
+            b'[' => open.push(b']'),
+            b'{' => open.push(b'}'),
+            b')' | b']' | b'}' => {
+                if open.pop() != Some(byte) {
+                    break LineEnd::Closed;
+                }
+            }
+            b'<' if rest.starts_with(b"</") && !open.contains(&b'}') => {
+                let name = at + "</".len();
+                let name_end = name + tag_name_len(text, name);
+                if p.has_open_element(&text[name..name_end]) {
+                    break LineEnd::ClosingTag;
+                }
+                stray_tag.get_or_insert(at);
+                at = name_end;
+                continue;
+            }
+            // Straight after a word it compares, or opens type arguments.
+            b'<' if text[..at].ends_with(is_word_char) => {}
+            b'<' if rest.starts_with(b"<!--") || starts_tag(text, at) => break LineEnd::Unsure,
+            b'/' if rest.starts_with(b"//") || rest.starts_with(b"/*") => break LineEnd::Unsure,
+            b'\'' | b'`' | b'@' => break LineEnd::Unsure,
+            _ => {}
+        }
+        at += 1;
+    };
+    (&text[..at.min(bytes.len())], end)
+}

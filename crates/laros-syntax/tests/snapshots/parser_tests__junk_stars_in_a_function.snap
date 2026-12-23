@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (36 bytes, trailing-lf) ===
+function void f() {
+  * * *
+  g()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..36
+  FUNCTION_DECL@0..35
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..35
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..27
+        STAR@22..23 "*"
+        WHITESPACE@23..24 " "
+        STAR@24..25 "*"
+        WHITESPACE@25..26 " "
+        STAR@26..27 "*"
+      NEWLINE@27..28 "\n"
+      WHITESPACE@28..30 "  "
+      EXPR_STMT@30..33
+        CALL_EXPR@30..33
+          PATH_EXPR@30..31
+            NAME@30..31 "g"
+          ARG_LIST@31..33
+            L_PAREN@31..32 "("
+            R_PAREN@32..33 ")"
+      NEWLINE@33..34 "\n"
+      R_BRACE@34..35 "}"
+  NEWLINE@35..36 "\n"
+=== DIAGNOSTICS ===
+S077@22..27 "* * *": `* * *` can't start a statement
+    fix: Remove it, or complete the statement it belongs to.

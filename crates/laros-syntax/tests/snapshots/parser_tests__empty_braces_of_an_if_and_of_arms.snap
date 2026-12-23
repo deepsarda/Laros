@@ -1,0 +1,173 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (158 bytes, trailing-lf) ===
+Map<string, number> a = if (k) {} else {}
+Map<string, number> b = match (k) {
+  Some(v) => {}
+  _ => { }
+}
+f(if (k) {} else { "a": 1 })
+match (k) { _ => {} }
+=== OUTPUT ===
+SOURCE_FILE@0..158
+  VALUE_DECL@0..41
+    NAME_TYPE@0..19
+      NAME@0..3 "Map"
+      TYPE_ARG_LIST@3..19
+        LT@3..4 "<"
+        NAME_TYPE@4..10
+          KW_STRING@4..10 "string"
+        COMMA@10..11 ","
+        WHITESPACE@11..12 " "
+        NAME_TYPE@12..18
+          KW_NUMBER@12..18 "number"
+        GT@18..19 ">"
+    WHITESPACE@19..20 " "
+    NAME_DEF@20..21
+      NAME@20..21 "a"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    IF_EXPR@24..41
+      KW_IF@24..26 "if"
+      WHITESPACE@26..27 " "
+      CONDITION@27..30
+        L_PAREN@27..28 "("
+        PATH_EXPR@28..29
+          NAME@28..29 "k"
+        R_PAREN@29..30 ")"
+      WHITESPACE@30..31 " "
+      EMPTY_BRACES_EXPR@31..33
+        L_BRACE@31..32 "{"
+        R_BRACE@32..33 "}"
+      WHITESPACE@33..34 " "
+      ELSE_BRANCH@34..41
+        KW_ELSE@34..38 "else"
+        WHITESPACE@38..39 " "
+        EMPTY_BRACES_EXPR@39..41
+          L_BRACE@39..40 "{"
+          R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+  VALUE_DECL@42..106
+    NAME_TYPE@42..61
+      NAME@42..45 "Map"
+      TYPE_ARG_LIST@45..61
+        LT@45..46 "<"
+        NAME_TYPE@46..52
+          KW_STRING@46..52 "string"
+        COMMA@52..53 ","
+        WHITESPACE@53..54 " "
+        NAME_TYPE@54..60
+          KW_NUMBER@54..60 "number"
+        GT@60..61 ">"
+    WHITESPACE@61..62 " "
+    NAME_DEF@62..63
+      NAME@62..63 "b"
+    WHITESPACE@63..64 " "
+    EQ@64..65 "="
+    WHITESPACE@65..66 " "
+    MATCH_EXPR@66..106
+      KW_MATCH@66..71 "match"
+      WHITESPACE@71..72 " "
+      L_PAREN@72..73 "("
+      PATH_EXPR@73..74
+        NAME@73..74 "k"
+      R_PAREN@74..75 ")"
+      WHITESPACE@75..76 " "
+      L_BRACE@76..77 "{"
+      NEWLINE@77..78 "\n"
+      WHITESPACE@78..80 "  "
+      MATCH_ARM@80..93
+        CASE_PAT@80..87
+          NAME@80..84 "Some"
+          L_PAREN@84..85 "("
+          BIND_PAT@85..86
+            NAME@85..86 "v"
+          R_PAREN@86..87 ")"
+        WHITESPACE@87..88 " "
+        FAT_ARROW@88..90 "=>"
+        WHITESPACE@90..91 " "
+        EMPTY_BRACES_EXPR@91..93
+          L_BRACE@91..92 "{"
+          R_BRACE@92..93 "}"
+      NEWLINE@93..94 "\n"
+      WHITESPACE@94..96 "  "
+      MATCH_ARM@96..104
+        WILDCARD_PAT@96..97
+          UNDERSCORE@96..97 "_"
+        WHITESPACE@97..98 " "
+        FAT_ARROW@98..100 "=>"
+        WHITESPACE@100..101 " "
+        EMPTY_BRACES_EXPR@101..104
+          L_BRACE@101..102 "{"
+          WHITESPACE@102..103 " "
+          R_BRACE@103..104 "}"
+      NEWLINE@104..105 "\n"
+      R_BRACE@105..106 "}"
+  NEWLINE@106..107 "\n"
+  EXPR_STMT@107..135
+    CALL_EXPR@107..135
+      PATH_EXPR@107..108
+        NAME@107..108 "f"
+      ARG_LIST@108..135
+        L_PAREN@108..109 "("
+        ARG@109..134
+          IF_EXPR@109..134
+            KW_IF@109..111 "if"
+            WHITESPACE@111..112 " "
+            CONDITION@112..115
+              L_PAREN@112..113 "("
+              PATH_EXPR@113..114
+                NAME@113..114 "k"
+              R_PAREN@114..115 ")"
+            WHITESPACE@115..116 " "
+            EMPTY_BRACES_EXPR@116..118
+              L_BRACE@116..117 "{"
+              R_BRACE@117..118 "}"
+            WHITESPACE@118..119 " "
+            ELSE_BRANCH@119..134
+              KW_ELSE@119..123 "else"
+              WHITESPACE@123..124 " "
+              MAP_EXPR@124..134
+                L_BRACE@124..125 "{"
+                WHITESPACE@125..126 " "
+                MAP_ENTRY@126..132
+                  STRING_EXPR@126..129
+                    STRING_OPEN@126..127 "\""
+                    STRING_TEXT@127..128 "a"
+                    STRING_CLOSE@128..129 "\""
+                  COLON@129..130 ":"
+                  WHITESPACE@130..131 " "
+                  LITERAL_EXPR@131..132
+                    NUMBER@131..132 "1"
+                WHITESPACE@132..133 " "
+                R_BRACE@133..134 "}"
+        R_PAREN@134..135 ")"
+  NEWLINE@135..136 "\n"
+  EXPR_STMT@136..157
+    MATCH_EXPR@136..157
+      KW_MATCH@136..141 "match"
+      WHITESPACE@141..142 " "
+      L_PAREN@142..143 "("
+      PATH_EXPR@143..144
+        NAME@143..144 "k"
+      R_PAREN@144..145 ")"
+      WHITESPACE@145..146 " "
+      L_BRACE@146..147 "{"
+      WHITESPACE@147..148 " "
+      MATCH_ARM@148..155
+        WILDCARD_PAT@148..149
+          UNDERSCORE@148..149 "_"
+        WHITESPACE@149..150 " "
+        FAT_ARROW@150..152 "=>"
+        WHITESPACE@152..153 " "
+        EMPTY_BRACES_EXPR@153..155
+          L_BRACE@153..154 "{"
+          R_BRACE@154..155 "}"
+      WHITESPACE@155..156 " "
+      R_BRACE@156..157 "}"
+  NEWLINE@157..158 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,318 @@
+//! Text in a list of statements that no statement takes: a run of tokens no statement starts with,
+//! words left over on a line, and text where a body holds code. Each is one error node with one
+//! error over it (Compiler → The front end → The parser → Recovery, rules 1 and 3).
+
+use laros_diagnostics::{Arg, Code};
+
+use crate::SyntaxKind;
+use crate::lexer::range_usize;
+use crate::parser::Parser;
+use crate::parser::ahead::is_left_open;
+use crate::parser::lines::first_line_of;
+use crate::parser::stmt::misplaced::starts_value;
+use crate::parser::stmt::{StmtList, at_stmt_start, contextual_stmt_at};
+
+/// A run of tokens no statement starts with, from the cursor up to the list's recovery
+/// set: its end, a `}`, a `;`, a word that starts a declaration or a statement, or a line
+/// that can start one (Recovery, rules 1 and 3). It's one error node with one error over
+/// the whole run, so `* * *` and `* foo bar` are one mistake each. A run that starts with
+/// `,` on the line of a statement that parsed cleanly (`after_statement`) joins it to more,
+/// as JavaScript's comma operator does: Laros has none, and its one error says so (`S098`).
+///
+/// The run never takes a bracket closing around the list (rule 2); a bracket the run opened
+/// itself is the run's, and so is its close. What the run's tokens report on their own is
+/// part of its one error, and so is an error the statement before said at its first token, where
+/// it stopped: that one stands for the run.
+pub(super) fn skip_junk_run(p: &mut Parser<'_>, end_tok: SyntaxKind, after_statement: bool) {
+    let said = p.said_at_cursor();
+    let joins = after_statement && p.at(SyntaxKind::COMMA) && !p.current_break_before();
+    let m = p.start();
+    // The closes of the brackets the run opened and hasn't closed, innermost last.
+    let mut own = Vec::new();
+    loop {
+        let kind = p.current();
+        if let Some(close) = close_of(kind) {
+            own.push(close);
+        } else if let Some(at) = own.iter().rposition(|&close| close == kind) {
+            own.truncate(at);
+        }
+        p.bump_unit();
+        if at_run_end(p, end_tok, &own) {
+            break;
+        }
+    }
+    if let Some(span) = m.span(p) {
+        if said {
+            p.cover(span);
+        } else if joins {
+            p.error_over(Code::S098, span, []);
+        } else {
+            let quoted = p.quote(first_line_of(p.text(), span));
+            p.error_over(Code::S077, span, [quoted]);
+        }
+    }
+    m.complete(p, SyntaxKind::ERROR);
+}
+
+/// The close of the bracket `kind` opens, if it opens one.
+const fn close_of(kind: SyntaxKind) -> Option<SyntaxKind> {
+    match kind {
+        SyntaxKind::L_PAREN => Some(SyntaxKind::R_PAREN),
+        SyntaxKind::L_BRACKET => Some(SyntaxKind::R_BRACKET),
+        SyntaxKind::L_BRACE => Some(SyntaxKind::R_BRACE),
+        _ => None,
+    }
+}
+
+/// Whether a junk run ends at the cursor, with `own` the closes of the brackets it opened
+/// and hasn't closed. A close of one of those is the run's; a close of a bracket open
+/// around the list never is (rule 2), however many of its own the run has open.
+fn at_run_end(p: &mut Parser<'_>, end_tok: SyntaxKind, own: &[SyntaxKind]) -> bool {
+    if p.at(SyntaxKind::EOF) || (p.current_break_before() && at_stmt_start(p)) {
+        return true;
+    }
+    if own.contains(&p.current()) {
+        return false;
+    }
+    p.at_enclosing_close_bracket()
+        || (own.is_empty()
+            && (p.at(end_tok)
+                || p.at(SyntaxKind::R_BRACE)
+                || p.at(SyntaxKind::SEMI)
+                || at_stmt_word(p)))
+}
+
+/// Whether a word that starts a declaration or a statement stands at the cursor: the body's
+/// recovery set, besides `}` (Recovery, rule 1). A name or a value starts a statement too, but
+/// only a line's first token is read as one: in the middle of a run, `foo` is part of it.
+fn at_stmt_word(p: &mut Parser<'_>) -> bool {
+    matches!(
+        p.current(),
+        SyntaxKind::KW_IF
+            | SyntaxKind::KW_FOR
+            | SyntaxKind::KW_WHILE
+            | SyntaxKind::KW_MATCH
+            | SyntaxKind::KW_RETURN
+            | SyntaxKind::KW_BREAK
+            | SyntaxKind::KW_CONTINUE
+            | SyntaxKind::KW_FUNCTION
+            | SyntaxKind::KW_MUT
+            | SyntaxKind::KW_NUMBER
+            | SyntaxKind::KW_STRING
+            | SyntaxKind::KW_BOOLEAN
+            | SyntaxKind::AT
+    ) || contextual_stmt_at(p).is_some()
+}
+
+/// Whether what's left at the cursor of a line whose statement has ended is only words, like the
+/// `s` of `number x = 30 s` or the `per d` of `10 per d`: a name with nothing after it on the
+/// line that a statement could go on with.
+pub(super) fn at_leftover_words(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::NAME)
+        && contextual_stmt_at(p).is_none()
+        && (ends_line(p, 1)
+            || (p.nth(1) == SyntaxKind::NAME
+                && !p.is_type_then_value_ident()
+                && (ends_line(p, 2) || p.nth(2) == SyntaxKind::NAME)))
+}
+
+/// The words left over at the cursor, up to the line's end, as one error node. They're part of
+/// the line's one error, so no name is looked up in them (Recovery, rule 3).
+pub(super) fn skip_leftover_words(p: &mut Parser<'_>) {
+    let m = p.start();
+    while !p.at_line_item_end() {
+        p.skip_construct();
+    }
+    m.complete_unless_empty(p, SyntaxKind::ERROR);
+}
+
+/// Whether a word stands at the cursor before a value on its line that isn't its own, as in `print
+/// user.name`: no statement starts so. An `@{ }` holds a value, so in one a word before a last word
+/// is that value, and the other is what's left over.
+pub(super) fn at_word_before_value(p: &mut Parser<'_>, list: StmtList) -> bool {
+    p.at(SyntaxKind::NAME)
+        && !p.nth_break_before(1)
+        && !p.nth_is_contiguous_with_prev(1)
+        && starts_value(p.nth(1))
+        && p.nth(1) != SyntaxKind::BANG
+        && !(list == StmtList::Insertion && p.nth(1) == SyntaxKind::NAME && ends_line(p, 2))
+}
+
+/// Whether a word with an apostrophe stands at the cursor, as in `it's fine`: the lexer reads a
+/// string left open at its line.
+pub(super) fn at_apostrophe(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::NAME)
+        && p.nth(1) == SyntaxKind::BAD_STRING
+        && p.nth_is_contiguous_with_prev(1)
+        && p.nth_text(1).starts_with('\'')
+        && is_left_open(p.nth_text(1))
+}
+
+/// The line of words at the cursor, up to its end, as one error node. Its quote has the one error.
+pub(super) fn skip_words_with_apostrophe(p: &mut Parser<'_>) {
+    let m = p.start();
+    p.bump();
+    let text = p.current_range();
+    p.bump();
+    p.note_broken_string(text);
+    m.complete(p, SyntaxKind::ERROR);
+}
+
+/// The word at the cursor as an error node with no error of its own, so it isn't looked up: the
+/// value after it, which starts another statement on its line, has the line's one error.
+pub(super) fn skip_word(p: &mut Parser<'_>) {
+    let m = p.start();
+    p.bump();
+    m.complete(p, SyntaxKind::ERROR);
+}
+
+/// Whether the line of lookahead token `n - 1` ends before token `n`, or its statement does.
+pub(super) fn ends_line(p: &mut Parser<'_>, n: usize) -> bool {
+    matches!(
+        p.nth(n),
+        SyntaxKind::EOF
+            | SyntaxKind::SEMI
+            | SyntaxKind::R_BRACE
+            | SyntaxKind::R_PAREN
+            | SyntaxKind::R_BRACKET
+    ) || p.nth_break_before(n)
+}
+
+/// Whether a line of text stands at the cursor, where a block that produces markup holds code
+/// (Compiler → The front end → The parser → Where the grammar alone can't choose; Language
+/// specification → Markup → Text, rule 2): two names where no declaration starts, or a word and
+/// what no statement goes on with, like a tag, an `@{ }` or a `,`.
+pub(crate) fn at_text_line(p: &mut Parser<'_>) -> bool {
+    if ends_line(p, 1) {
+        return false;
+    }
+    let next = p.nth(1);
+    match p.current() {
+        SyntaxKind::NUMBER => {
+            next == SyntaxKind::NAME
+                && !(p.nth_is_contextual_kw(1, "per") && p.nth(2) == SyntaxKind::DURATION_LIT)
+        }
+        SyntaxKind::NAME => match next {
+            // Two names followed by `=`, `(` or `;` are a declaration's start, and stay one.
+            SyntaxKind::NAME => {
+                p.nth(2) != SyntaxKind::EQ
+                    && (p.nth_break_before(2)
+                        || !matches!(p.nth(2), SyntaxKind::L_PAREN | SyntaxKind::SEMI))
+            }
+            SyntaxKind::LT => at_tag_after_word(p, 1),
+            SyntaxKind::AT_BRACE | SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::BANG => true,
+            // The `'` of `It's` opens a string, as the lexer reads it.
+            SyntaxKind::BAD_STRING => p.nth_is_contiguous_with_prev(1),
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+/// Whether the `<` at lookahead `n`, after a word and a space, starts a tag, as in `Hello <b>`,
+/// and neither compares nor opens type arguments.
+fn at_tag_after_word(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth(n) == SyntaxKind::LT
+        && !p.nth_is_contiguous_with_prev(n)
+        && p.nth(n + 1) == SyntaxKind::NAME
+        && p.nth_is_contiguous_with_prev(n + 1)
+        && p.nth_text(n + 1)
+            .starts_with(|c: char| c.is_ascii_lowercase())
+        && matches!(
+            p.nth(n + 2),
+            SyntaxKind::GT | SyntaxKind::SLASH | SyntaxKind::NAME
+        )
+}
+
+/// Whether text stands at the cursor straight after an element, on its line, in a block that
+/// produces markup: `<b>Asha</b> hello`.
+pub(super) fn at_text_after_element(p: &mut Parser<'_>) -> bool {
+    matches!(
+        p.current(),
+        SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::BANG
+    ) || at_leftover_words(p)
+        || at_text_line(p)
+}
+
+/// The text at the cursor, up to its line's end, as one error node with one error over it, so
+/// what the code lexer makes of the line (a `'` read as a quote, `//` read as a comment) is part
+/// of that one mistake.
+pub(crate) fn parse_text_line(p: &mut Parser<'_>) {
+    let m = p.start();
+    // The closes found so far may stand on the line: each search that fails is the last one.
+    let (mut braces_close, mut tags_close) = (true, true);
+    while !p.at(SyntaxKind::EOF)
+        && (!p.current_break_before() || m.span(p).is_none())
+        && !p.at(SyntaxKind::R_BRACE)
+        && !p.at(SyntaxKind::SEMI)
+        && !p.at_enclosing_close_bracket()
+    {
+        if braces_close && p.at(SyntaxKind::L_BRACE) {
+            // JSX's `{name}` is part of the text.
+            braces_close = rest_of_line(p).contains('}');
+            if braces_close {
+                p.skip_construct();
+                continue;
+            }
+        } else if tags_close && at_tag_start(p) {
+            tags_close = rest_of_line(p).contains("</");
+            if tags_close {
+                p.last_token_can_end_stmt = false;
+                p.skip_construct();
+                continue;
+            }
+        }
+        if p.at(SyntaxKind::BAD_STRING) && is_left_open(p.current_text()) {
+            // The `'` of `it's fine }` takes the rest of the line, and the `}` is a block's.
+            let text = p.current_range();
+            p.bump();
+            p.note_broken_string(text);
+            break;
+        }
+        p.bump_unit();
+    }
+    if let Some(words) = m.span(p) {
+        let start = usize::from(words.start());
+        let mut end = usize::from(words.end());
+        if p.at(SyntaxKind::EOF) || p.current_break_before() {
+            end += refused_trivia_to_line_end(&p.text()[end..]);
+        }
+        p.cover(range_usize(start, end));
+        let mut line = p.text()[start..end].trim_end();
+        while line.matches('}').count() > line.matches('{').count()
+            && let Some(inside) = line.strip_suffix('}')
+        {
+            line = inside.trim_end();
+        }
+        let range = range_usize(start, start + line.len());
+        let phrase = p.text()[first_line_of(p.text(), range)].trim().to_owned();
+        // The words are text, not code: the message and its fix print them as written.
+        p.error_at(Code::S024, range, [Arg::Text(phrase.into())]);
+    }
+    m.complete(p, SyntaxKind::ERROR);
+}
+
+/// Whether a tag stands at the cursor in a line of text.
+fn at_tag_start(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::LT) && p.nth(1) == SyntaxKind::NAME && p.nth_is_contiguous_with_prev(1)
+}
+
+/// The cursor's line from the cursor on.
+fn rest_of_line<'a>(p: &mut Parser<'a>) -> &'a str {
+    let end = p.end_of_line();
+    let start = p.current_token_start();
+    &p.text()[start..end.max(start)]
+}
+
+/// How much of `rest`, the trivia that ends a line of words, is text the code lexer
+/// refused (a `//` it read as a comment): all of it to the line's end, but its trailing
+/// whitespace, unless it's whitespace or a comment written `<!-- -->`, which stay outside.
+fn refused_trivia_to_line_end(rest: &str) -> usize {
+    let line = rest.lines().next().unwrap_or_default();
+    let words = line.trim_start();
+    if words.is_empty() || words.starts_with("<!--") {
+        0
+    } else {
+        line.trim_end().len()
+    }
+}

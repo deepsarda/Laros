@@ -1,0 +1,88 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (129 bytes, trailing-lf) ===
+impl Shape for Square {
+  function Square scaled(number by) { return x }
+  function boolean same(Square other) { return true }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..129
+  IMPL_DECL@0..128
+    NAME@0..4 "impl"
+    WHITESPACE@4..5 " "
+    NAME_TYPE@5..10
+      NAME@5..10 "Shape"
+    WHITESPACE@10..11 " "
+    KW_FOR@11..14 "for"
+    WHITESPACE@14..15 " "
+    NAME_TYPE@15..21
+      NAME@15..21 "Square"
+    WHITESPACE@21..22 " "
+    L_BRACE@22..23 "{"
+    NEWLINE@23..24 "\n"
+    WHITESPACE@24..26 "  "
+    FUNCTION_DECL@26..72
+      KW_FUNCTION@26..34 "function"
+      WHITESPACE@34..35 " "
+      NAME_TYPE@35..41
+        NAME@35..41 "Square"
+      WHITESPACE@41..42 " "
+      NAME_DEF@42..48
+        NAME@42..48 "scaled"
+      PARAM_LIST@48..59
+        L_PAREN@48..49 "("
+        PARAM@49..58
+          NAME_TYPE@49..55
+            KW_NUMBER@49..55 "number"
+          WHITESPACE@55..56 " "
+          NAME_DEF@56..58
+            NAME@56..58 "by"
+        R_PAREN@58..59 ")"
+      WHITESPACE@59..60 " "
+      BLOCK@60..72
+        L_BRACE@60..61 "{"
+        WHITESPACE@61..62 " "
+        RETURN_STMT@62..70
+          KW_RETURN@62..68 "return"
+          WHITESPACE@68..69 " "
+          PATH_EXPR@69..70
+            NAME@69..70 "x"
+        WHITESPACE@70..71 " "
+        R_BRACE@71..72 "}"
+    NEWLINE@72..73 "\n"
+    WHITESPACE@73..75 "  "
+    FUNCTION_DECL@75..126
+      KW_FUNCTION@75..83 "function"
+      WHITESPACE@83..84 " "
+      NAME_TYPE@84..91
+        KW_BOOLEAN@84..91 "boolean"
+      WHITESPACE@91..92 " "
+      NAME_DEF@92..96
+        NAME@92..96 "same"
+      PARAM_LIST@96..110
+        L_PAREN@96..97 "("
+        PARAM@97..109
+          NAME_TYPE@97..103
+            NAME@97..103 "Square"
+          WHITESPACE@103..104 " "
+          NAME_DEF@104..109
+            NAME@104..109 "other"
+        R_PAREN@109..110 ")"
+      WHITESPACE@110..111 " "
+      BLOCK@111..126
+        L_BRACE@111..112 "{"
+        WHITESPACE@112..113 " "
+        RETURN_STMT@113..124
+          KW_RETURN@113..119 "return"
+          WHITESPACE@119..120 " "
+          LITERAL_EXPR@120..124
+            KW_TRUE@120..124 "true"
+        WHITESPACE@124..125 " "
+        R_BRACE@125..126 "}"
+    NEWLINE@126..127 "\n"
+    R_BRACE@127..128 "}"
+  NEWLINE@128..129 "\n"
+=== DIAGNOSTICS ===
+(none)

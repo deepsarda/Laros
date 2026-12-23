@@ -1,0 +1,22 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (12 bytes, trailing-lf) ===
+Foo<Bar>(x)
+=== OUTPUT ===
+SOURCE_FILE@0..12
+  ERROR@0..11
+    PATH_EXPR@0..3
+      NAME@0..3 "Foo"
+    ERROR@3..11
+      LT@3..4 "<"
+      NAME@4..7 "Bar"
+      GT@7..8 ">"
+      L_PAREN@8..9 "("
+      NAME@9..10 "x"
+      R_PAREN@10..11 ")"
+  NEWLINE@11..12 "\n"
+=== DIAGNOSTICS ===
+S072@0..11 "Foo<Bar>(x)": a file's top level holds declarations and setup statements, so `Foo<Bar>(x)` can't stand here
+    fix: Move it into the component or function that uses it.

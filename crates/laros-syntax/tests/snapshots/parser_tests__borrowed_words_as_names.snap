@@ -1,0 +1,100 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (92 bytes, trailing-lf) ===
+number do = loop + until
+try()
+throw(do)
+switch(do)
+unless(do, foreach)
+loop = elif
+x.try()
+=== OUTPUT ===
+SOURCE_FILE@0..92
+  VALUE_DECL@0..24
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..9
+      NAME@7..9 "do"
+    WHITESPACE@9..10 " "
+    EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    BIN_EXPR@12..24
+      PATH_EXPR@12..16
+        NAME@12..16 "loop"
+      WHITESPACE@16..17 " "
+      PLUS@17..18 "+"
+      WHITESPACE@18..19 " "
+      PATH_EXPR@19..24
+        NAME@19..24 "until"
+  NEWLINE@24..25 "\n"
+  EXPR_STMT@25..30
+    CALL_EXPR@25..30
+      PATH_EXPR@25..28
+        NAME@25..28 "try"
+      ARG_LIST@28..30
+        L_PAREN@28..29 "("
+        R_PAREN@29..30 ")"
+  NEWLINE@30..31 "\n"
+  EXPR_STMT@31..40
+    CALL_EXPR@31..40
+      PATH_EXPR@31..36
+        NAME@31..36 "throw"
+      ARG_LIST@36..40
+        L_PAREN@36..37 "("
+        ARG@37..39
+          PATH_EXPR@37..39
+            NAME@37..39 "do"
+        R_PAREN@39..40 ")"
+  NEWLINE@40..41 "\n"
+  EXPR_STMT@41..51
+    CALL_EXPR@41..51
+      PATH_EXPR@41..47
+        NAME@41..47 "switch"
+      ARG_LIST@47..51
+        L_PAREN@47..48 "("
+        ARG@48..50
+          PATH_EXPR@48..50
+            NAME@48..50 "do"
+        R_PAREN@50..51 ")"
+  NEWLINE@51..52 "\n"
+  EXPR_STMT@52..71
+    CALL_EXPR@52..71
+      PATH_EXPR@52..58
+        NAME@52..58 "unless"
+      ARG_LIST@58..71
+        L_PAREN@58..59 "("
+        ARG@59..61
+          PATH_EXPR@59..61
+            NAME@59..61 "do"
+        COMMA@61..62 ","
+        WHITESPACE@62..63 " "
+        ARG@63..70
+          PATH_EXPR@63..70
+            NAME@63..70 "foreach"
+        R_PAREN@70..71 ")"
+  NEWLINE@71..72 "\n"
+  ASSIGN_STMT@72..83
+    PATH_EXPR@72..76
+      NAME@72..76 "loop"
+    WHITESPACE@76..77 " "
+    EQ@77..78 "="
+    WHITESPACE@78..79 " "
+    PATH_EXPR@79..83
+      NAME@79..83 "elif"
+  NEWLINE@83..84 "\n"
+  EXPR_STMT@84..91
+    CALL_EXPR@84..91
+      FIELD_EXPR@84..89
+        PATH_EXPR@84..85
+          NAME@84..85 "x"
+        DOT@85..86 "."
+        NAME@86..89 "try"
+      ARG_LIST@89..91
+        L_PAREN@89..90 "("
+        R_PAREN@90..91 ")"
+  NEWLINE@91..92 "\n"
+=== DIAGNOSTICS ===
+(none)

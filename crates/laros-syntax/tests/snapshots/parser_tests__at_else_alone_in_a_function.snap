@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (38 bytes, trailing-lf) ===
+function void f() {
+  @else { g() }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..38
+  FUNCTION_DECL@0..37
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..37
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..35
+        AT@22..23 "@"
+        KW_ELSE@23..27 "else"
+        WHITESPACE@27..28 " "
+        BLOCK@28..35
+          L_BRACE@28..29 "{"
+          WHITESPACE@29..30 " "
+          EXPR_STMT@30..33
+            CALL_EXPR@30..33
+              PATH_EXPR@30..31
+                NAME@30..31 "g"
+              ARG_LIST@31..33
+                L_PAREN@31..32 "("
+                R_PAREN@32..33 ")"
+          WHITESPACE@33..34 " "
+          R_BRACE@34..35 "}"
+      NEWLINE@35..36 "\n"
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+=== DIAGNOSTICS ===
+S034@22..23 "@": @ only switches to code inside markup, and here you're in code already
+    fix: Write `else` without the `@`.
+    safe: ""
+S075@23..27 "else": this `else` doesn't follow an `if` block, so there's nothing for it to continue
+    fix: Put it after the closing `}` of an `if`, or remove it.

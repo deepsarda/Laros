@@ -1,0 +1,124 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (117 bytes, no-trailing-lf) ===
+<p>@if (a) {} don't @if (a) {} " @if (a) {} // @if (a) {} /* @if (a) {} ` @if (a) {} \ @if (a) {} # @if (a) {} 1x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..117
+  ELEMENT@0..117
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..113
+      MARKUP_IF@3..13
+        AT_IF@3..6 "@if"
+        WHITESPACE@6..7 " "
+        CONDITION@7..10
+          L_PAREN@7..8 "("
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          R_PAREN@9..10 ")"
+        WHITESPACE@10..11 " "
+        BLOCK@11..13
+          L_BRACE@11..12 "{"
+          R_BRACE@12..13 "}"
+      MARKUP_TEXT@13..20 " don't "
+      MARKUP_IF@20..30
+        AT_IF@20..23 "@if"
+        WHITESPACE@23..24 " "
+        CONDITION@24..27
+          L_PAREN@24..25 "("
+          PATH_EXPR@25..26
+            NAME@25..26 "a"
+          R_PAREN@26..27 ")"
+        WHITESPACE@27..28 " "
+        BLOCK@28..30
+          L_BRACE@28..29 "{"
+          R_BRACE@29..30 "}"
+      MARKUP_TEXT@30..33 " \" "
+      MARKUP_IF@33..43
+        AT_IF@33..36 "@if"
+        WHITESPACE@36..37 " "
+        CONDITION@37..40
+          L_PAREN@37..38 "("
+          PATH_EXPR@38..39
+            NAME@38..39 "a"
+          R_PAREN@39..40 ")"
+        WHITESPACE@40..41 " "
+        BLOCK@41..43
+          L_BRACE@41..42 "{"
+          R_BRACE@42..43 "}"
+      MARKUP_TEXT@43..47 " // "
+      MARKUP_IF@47..57
+        AT_IF@47..50 "@if"
+        WHITESPACE@50..51 " "
+        CONDITION@51..54
+          L_PAREN@51..52 "("
+          PATH_EXPR@52..53
+            NAME@52..53 "a"
+          R_PAREN@53..54 ")"
+        WHITESPACE@54..55 " "
+        BLOCK@55..57
+          L_BRACE@55..56 "{"
+          R_BRACE@56..57 "}"
+      MARKUP_TEXT@57..61 " /* "
+      MARKUP_IF@61..71
+        AT_IF@61..64 "@if"
+        WHITESPACE@64..65 " "
+        CONDITION@65..68
+          L_PAREN@65..66 "("
+          PATH_EXPR@66..67
+            NAME@66..67 "a"
+          R_PAREN@67..68 ")"
+        WHITESPACE@68..69 " "
+        BLOCK@69..71
+          L_BRACE@69..70 "{"
+          R_BRACE@70..71 "}"
+      MARKUP_TEXT@71..74 " ` "
+      MARKUP_IF@74..84
+        AT_IF@74..77 "@if"
+        WHITESPACE@77..78 " "
+        CONDITION@78..81
+          L_PAREN@78..79 "("
+          PATH_EXPR@79..80
+            NAME@79..80 "a"
+          R_PAREN@80..81 ")"
+        WHITESPACE@81..82 " "
+        BLOCK@82..84
+          L_BRACE@82..83 "{"
+          R_BRACE@83..84 "}"
+      MARKUP_TEXT@84..87 " \\ "
+      MARKUP_IF@87..97
+        AT_IF@87..90 "@if"
+        WHITESPACE@90..91 " "
+        CONDITION@91..94
+          L_PAREN@91..92 "("
+          PATH_EXPR@92..93
+            NAME@92..93 "a"
+          R_PAREN@93..94 ")"
+        WHITESPACE@94..95 " "
+        BLOCK@95..97
+          L_BRACE@95..96 "{"
+          R_BRACE@96..97 "}"
+      MARKUP_TEXT@97..100 " # "
+      MARKUP_IF@100..110
+        AT_IF@100..103 "@if"
+        WHITESPACE@103..104 " "
+        CONDITION@104..107
+          L_PAREN@104..105 "("
+          PATH_EXPR@105..106
+            NAME@105..106 "a"
+          R_PAREN@106..107 ")"
+        WHITESPACE@107..108 " "
+        BLOCK@108..110
+          L_BRACE@108..109 "{"
+          R_BRACE@109..110 "}"
+      MARKUP_TEXT@110..113 " 1x"
+    END_TAG@113..117
+      LT_SLASH@113..115 "</"
+      TAG_NAME@115..116 "p"
+      GT@116..117 ">"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,107 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (117 bytes, trailing-lf) ===
+layout L() {
+  style { main { margin: 0 } }
+  <main>@{children}</main>
+  head { title: "A" }
+  head { title: "B" }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..117
+  LAYOUT_DECL@0..116
+    NAME@0..6 "layout"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "L"
+    PARAM_LIST@8..10
+      L_PAREN@8..9 "("
+      R_PAREN@9..10 ")"
+    WHITESPACE@10..11 " "
+    BLOCK@11..116
+      L_BRACE@11..12 "{"
+      NEWLINE@12..13 "\n"
+      WHITESPACE@13..15 "  "
+      STYLE_BLOCK@15..43
+        NAME@15..20 "style"
+        WHITESPACE@20..21 " "
+        L_BRACE@21..22 "{"
+        WHITESPACE@22..23 " "
+        CSS_TEXT@23..27 "main"
+        WHITESPACE@27..28 " "
+        CSS_L_BRACE@28..29 "{"
+        WHITESPACE@29..30 " "
+        CSS_TEXT@30..37 "margin:"
+        WHITESPACE@37..38 " "
+        CSS_TEXT@38..39 "0"
+        WHITESPACE@39..40 " "
+        CSS_R_BRACE@40..41 "}"
+        WHITESPACE@41..42 " "
+        R_BRACE@42..43 "}"
+      NEWLINE@43..44 "\n"
+      WHITESPACE@44..46 "  "
+      EXPR_STMT@46..70
+        ELEMENT@46..70
+          START_TAG@46..52
+            LT@46..47 "<"
+            TAG_NAME@47..51 "main"
+            GT@51..52 ">"
+          CONTENT@52..63
+            INSERTION_EXPR@52..63
+              AT_BRACE@52..54 "@{"
+              EXPR_STMT@54..62
+                PATH_EXPR@54..62
+                  NAME@54..62 "children"
+              R_BRACE@62..63 "}"
+          END_TAG@63..70
+            LT_SLASH@63..65 "</"
+            TAG_NAME@65..69 "main"
+            GT@69..70 ">"
+      NEWLINE@70..71 "\n"
+      WHITESPACE@71..73 "  "
+      HEAD_BLOCK@73..92
+        NAME@73..77 "head"
+        WHITESPACE@77..78 " "
+        L_BRACE@78..79 "{"
+        WHITESPACE@79..80 " "
+        HEAD_ENTRY@80..90
+          NAME_REF@80..85
+            NAME@80..85 "title"
+          COLON@85..86 ":"
+          WHITESPACE@86..87 " "
+          STRING_EXPR@87..90
+            STRING_OPEN@87..88 "\""
+            STRING_TEXT@88..89 "A"
+            STRING_CLOSE@89..90 "\""
+        WHITESPACE@90..91 " "
+        R_BRACE@91..92 "}"
+      NEWLINE@92..93 "\n"
+      WHITESPACE@93..95 "  "
+      HEAD_BLOCK@95..114
+        NAME@95..99 "head"
+        WHITESPACE@99..100 " "
+        L_BRACE@100..101 "{"
+        WHITESPACE@101..102 " "
+        HEAD_ENTRY@102..112
+          NAME_REF@102..107
+            NAME@102..107 "title"
+          COLON@107..108 ":"
+          WHITESPACE@108..109 " "
+          STRING_EXPR@109..112
+            STRING_OPEN@109..110 "\""
+            STRING_TEXT@110..111 "B"
+            STRING_CLOSE@111..112 "\""
+        WHITESPACE@112..113 " "
+        R_BRACE@113..114 "}"
+      NEWLINE@114..115 "\n"
+      R_BRACE@115..116 "}"
+  NEWLINE@116..117 "\n"
+=== DIAGNOSTICS ===
+S028@15..20 "style": style must come last in a body, and here something stands below it
+    fix: Move style { … } to the end of the body, and keep one style block per body.
+S027@73..77 "head": head must come first in a page's or a layout's body, and here something stands above it
+    fix: Move head { … } to the top of the body.
+S029@95..99 "head": a page or layout can have only one `head` block
+    fix: Merge the entries into a single `head { ... }` block at the top of the body.

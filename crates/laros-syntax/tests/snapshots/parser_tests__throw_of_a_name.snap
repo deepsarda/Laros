@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (33 bytes, trailing-lf) ===
+if (a) { throw e }
+throw err
+j()
+=== OUTPUT ===
+SOURCE_FILE@0..33
+  IF_STMT@0..18
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..6
+      L_PAREN@3..4 "("
+      PATH_EXPR@4..5
+        NAME@4..5 "a"
+      R_PAREN@5..6 ")"
+    WHITESPACE@6..7 " "
+    BLOCK@7..18
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      ERROR@9..16
+        ERROR@9..14
+          NAME@9..14 "throw"
+        WHITESPACE@14..15 " "
+        NAME@15..16 "e"
+      WHITESPACE@16..17 " "
+      R_BRACE@17..18 "}"
+  NEWLINE@18..19 "\n"
+  ERROR@19..28
+    ERROR@19..24
+      NAME@19..24 "throw"
+    WHITESPACE@24..25 " "
+    NAME@25..28 "err"
+  NEWLINE@28..29 "\n"
+  EXPR_STMT@29..32
+    CALL_EXPR@29..32
+      PATH_EXPR@29..30
+        NAME@29..30 "j"
+      ARG_LIST@30..32
+        L_PAREN@30..31 "("
+        R_PAREN@31..32 ")"
+  NEWLINE@32..33 "\n"
+=== DIAGNOSTICS ===
+S159@9..14 "throw": Laros has no `throw`
+    fix: Write `return Err(…)` instead.
+S159@19..24 "throw": Laros has no `throw`
+    fix: Write `return Err(…)` instead.

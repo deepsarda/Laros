@@ -1,0 +1,182 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (162 bytes, trailing-lf) ===
+number n = match (s) {
+  "a${b}c${d}" => 1
+  """
+  a ${e}
+  """ => 2
+  "x" | "a${f}" => 3
+  Circle("a${g}") => 4
+  "x" => 5
+  """
+  a
+  """ => 6
+  "\${b}" => 7
+}
+=== OUTPUT ===
+SOURCE_FILE@0..162
+  VALUE_DECL@0..161
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "n"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    MATCH_EXPR@11..161
+      KW_MATCH@11..16 "match"
+      WHITESPACE@16..17 " "
+      L_PAREN@17..18 "("
+      PATH_EXPR@18..19
+        NAME@18..19 "s"
+      R_PAREN@19..20 ")"
+      WHITESPACE@20..21 " "
+      L_BRACE@21..22 "{"
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..25 "  "
+      MATCH_ARM@25..42
+        LITERAL_PAT@25..37
+          STRING_EXPR@25..37
+            STRING_OPEN@25..26 "\""
+            STRING_TEXT@26..27 "a"
+            STRING_INTERP@27..31
+              DOLLAR_L_BRACE@27..29 "${"
+              PATH_EXPR@29..30
+                NAME@29..30 "b"
+              R_BRACE@30..31 "}"
+            STRING_TEXT@31..32 "c"
+            STRING_INTERP@32..36
+              DOLLAR_L_BRACE@32..34 "${"
+              PATH_EXPR@34..35
+                NAME@34..35 "d"
+              R_BRACE@35..36 "}"
+            STRING_CLOSE@36..37 "\""
+        WHITESPACE@37..38 " "
+        FAT_ARROW@38..40 "=>"
+        WHITESPACE@40..41 " "
+        LITERAL_EXPR@41..42
+          NUMBER@41..42 "1"
+      NEWLINE@42..43 "\n"
+      WHITESPACE@43..45 "  "
+      MATCH_ARM@45..68
+        LITERAL_PAT@45..63
+          STRING_EXPR@45..63
+            MULTILINE_STRING_OPEN@45..48 "\"\"\""
+            STRING_TEXT@48..53 "\n  a "
+            STRING_INTERP@53..57
+              DOLLAR_L_BRACE@53..55 "${"
+              PATH_EXPR@55..56
+                NAME@55..56 "e"
+              R_BRACE@56..57 "}"
+            STRING_TEXT@57..60 "\n  "
+            MULTILINE_STRING_CLOSE@60..63 "\"\"\""
+        WHITESPACE@63..64 " "
+        FAT_ARROW@64..66 "=>"
+        WHITESPACE@66..67 " "
+        LITERAL_EXPR@67..68
+          NUMBER@67..68 "2"
+      NEWLINE@68..69 "\n"
+      WHITESPACE@69..71 "  "
+      MATCH_ARM@71..89
+        OR_PAT@71..84
+          LITERAL_PAT@71..74
+            STRING_EXPR@71..74
+              STRING_OPEN@71..72 "\""
+              STRING_TEXT@72..73 "x"
+              STRING_CLOSE@73..74 "\""
+          WHITESPACE@74..75 " "
+          PIPE@75..76 "|"
+          WHITESPACE@76..77 " "
+          LITERAL_PAT@77..84
+            STRING_EXPR@77..84
+              STRING_OPEN@77..78 "\""
+              STRING_TEXT@78..79 "a"
+              STRING_INTERP@79..83
+                DOLLAR_L_BRACE@79..81 "${"
+                PATH_EXPR@81..82
+                  NAME@81..82 "f"
+                R_BRACE@82..83 "}"
+              STRING_CLOSE@83..84 "\""
+        WHITESPACE@84..85 " "
+        FAT_ARROW@85..87 "=>"
+        WHITESPACE@87..88 " "
+        LITERAL_EXPR@88..89
+          NUMBER@88..89 "3"
+      NEWLINE@89..90 "\n"
+      WHITESPACE@90..92 "  "
+      MATCH_ARM@92..112
+        CASE_PAT@92..107
+          NAME@92..98 "Circle"
+          L_PAREN@98..99 "("
+          LITERAL_PAT@99..106
+            STRING_EXPR@99..106
+              STRING_OPEN@99..100 "\""
+              STRING_TEXT@100..101 "a"
+              STRING_INTERP@101..105
+                DOLLAR_L_BRACE@101..103 "${"
+                PATH_EXPR@103..104
+                  NAME@103..104 "g"
+                R_BRACE@104..105 "}"
+              STRING_CLOSE@105..106 "\""
+          R_PAREN@106..107 ")"
+        WHITESPACE@107..108 " "
+        FAT_ARROW@108..110 "=>"
+        WHITESPACE@110..111 " "
+        LITERAL_EXPR@111..112
+          NUMBER@111..112 "4"
+      NEWLINE@112..113 "\n"
+      WHITESPACE@113..115 "  "
+      MATCH_ARM@115..123
+        LITERAL_PAT@115..118
+          STRING_EXPR@115..118
+            STRING_OPEN@115..116 "\""
+            STRING_TEXT@116..117 "x"
+            STRING_CLOSE@117..118 "\""
+        WHITESPACE@118..119 " "
+        FAT_ARROW@119..121 "=>"
+        WHITESPACE@121..122 " "
+        LITERAL_EXPR@122..123
+          NUMBER@122..123 "5"
+      NEWLINE@123..124 "\n"
+      WHITESPACE@124..126 "  "
+      MATCH_ARM@126..144
+        LITERAL_PAT@126..139
+          STRING_EXPR@126..139
+            MULTILINE_STRING_OPEN@126..129 "\"\"\""
+            STRING_TEXT@129..136 "\n  a\n  "
+            MULTILINE_STRING_CLOSE@136..139 "\"\"\""
+        WHITESPACE@139..140 " "
+        FAT_ARROW@140..142 "=>"
+        WHITESPACE@142..143 " "
+        LITERAL_EXPR@143..144
+          NUMBER@143..144 "6"
+      NEWLINE@144..145 "\n"
+      WHITESPACE@145..147 "  "
+      MATCH_ARM@147..159
+        LITERAL_PAT@147..154
+          STRING_EXPR@147..154
+            STRING_OPEN@147..148 "\""
+            STRING_ESCAPE@148..150 "\\$"
+            STRING_TEXT@150..153 "{b}"
+            STRING_CLOSE@153..154 "\""
+        WHITESPACE@154..155 " "
+        FAT_ARROW@155..157 "=>"
+        WHITESPACE@157..158 " "
+        LITERAL_EXPR@158..159
+          NUMBER@158..159 "7"
+      NEWLINE@159..160 "\n"
+      R_BRACE@160..161 "}"
+  NEWLINE@161..162 "\n"
+=== DIAGNOSTICS ===
+S143@27..31 "${b}": a pattern's string holds no `${…}`: it's a value to compare with, not one to work out
+    fix: Match on a name, and compare it with the string in an `if`.
+S143@53..57 "${e}": a pattern's string holds no `${…}`: it's a value to compare with, not one to work out
+    fix: Match on a name, and compare it with the string in an `if`.
+S143@79..83 "${f}": a pattern's string holds no `${…}`: it's a value to compare with, not one to work out
+    fix: Match on a name, and compare it with the string in an `if`.
+S143@101..105 "${g}": a pattern's string holds no `${…}`: it's a value to compare with, not one to work out
+    fix: Match on a name, and compare it with the string in an `if`.

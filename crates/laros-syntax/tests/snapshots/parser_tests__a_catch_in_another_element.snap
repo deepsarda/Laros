@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+<div>@catch (err, ctx) { x }</div>
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  ELEMENT@0..34
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..28
+      MARKUP_CATCH@5..28
+        AT_CATCH@5..11 "@catch"
+        WHITESPACE@11..12 " "
+        L_PAREN@12..13 "("
+        NAME_DEF@13..16
+          NAME@13..16 "err"
+        COMMA@16..17 ","
+        WHITESPACE@17..18 " "
+        NAME_DEF@18..21
+          NAME@18..21 "ctx"
+        R_PAREN@21..22 ")"
+        WHITESPACE@22..23 " "
+        BLOCK@23..28
+          L_BRACE@23..24 "{"
+          WHITESPACE@24..25 " "
+          EXPR_STMT@25..26
+            PATH_EXPR@25..26
+              NAME@25..26 "x"
+          WHITESPACE@26..27 " "
+          R_BRACE@27..28 "}"
+    END_TAG@28..34
+      LT_SLASH@28..30 "</"
+      TAG_NAME@30..33 "div"
+      GT@33..34 ">"
+  MARKUP_TEXT@34..35 "\n"
+=== DIAGNOSTICS ===
+S128@5..11 "@catch": @catch stands only inside a <Boundary>, as its last child
+    fix: Move it to the end of a <Boundary>, or remove it.

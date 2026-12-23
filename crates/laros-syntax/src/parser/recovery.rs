@@ -1,222 +1,267 @@
-//! Parser error recovery, nesting limits, and pass-2 indentation recovery
-//! (`docs/design.md:28486-28564`).
+//! Parser error recovery: error nodes, a list's items and where it breaks off, and forward progress
+//! (Compiler → 10. The front end → The parser → Recovery, rules 1 to 3). Rule 4, the second
+//! parse, is in `indent.rs`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::lexer::ts;
-use crate::parser::event::Event;
-use crate::parser::{BracketKind, MAX_NESTING_DEPTH, Parser};
+use crate::parser::nesting::close_text;
+use crate::parser::{Checkpoint, Parser, either, expected_found, is_junk, note, quoted, stmt};
 
-/// Active second-pass indentation recovery configuration.
-#[derive(Debug, Clone)]
-pub(super) struct IndentRecovery {
-    /// Byte offsets of suspect `{` or `<tag>` openings whose close should be
-    /// inferred at the first dedented line.
-    pub(super) suspects: Vec<usize>,
-    pub(super) indent_unit: usize,
+/// Where [`Parser::finish_list_item`] left a list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ListItemEnd {
+    /// A `,` was read: the next item follows.
+    Next,
+    /// The list ends here: its close should follow, and its absence is still unreported.
+    End,
+    /// The list broke off with its error reported: its missing close needs no other.
+    Broken,
 }
 
 impl Parser<'_> {
-    /// Checks whether entering a nested construct would exceed [`MAX_NESTING_DEPTH`].
-    ///
-    /// If so, reports `S019` and consumes balanced tokens up to the matching close
-    /// with a non-recursive counter loop (`docs/design.md:28548`), returning `true`.
-    pub(crate) fn check_and_skip_excess_nesting(
-        &mut self,
-        open: SyntaxKind,
-        close: SyntaxKind,
-    ) -> bool {
-        if self.nesting_depth < MAX_NESTING_DEPTH {
-            return false;
+    /// Closes the innermost bracket after its list ended at `end`. A list that broke off
+    /// already said what it expected there, so its bracket is only noted unclosed, for the
+    /// second parse to place its end (Recovery, rule 4).
+    pub(crate) fn close_list(&mut self, end: ListItemEnd) -> bool {
+        if end != ListItemEnd::Broken {
+            return self.expect_close();
         }
-        let m = self.start();
-        self.error_here(Code::S019, []);
-        let mut depth = 0usize;
-        while !self.at(SyntaxKind::EOF) {
-            let k = self.current();
-            self.bump();
-            if k == open {
-                depth += 1;
-            } else if k == close {
-                depth = depth.saturating_sub(1);
-                if depth == 0 {
-                    break;
-                }
-            }
-        }
-        m.complete(self, SyntaxKind::ERROR);
-        true
-    }
-
-    /// Records a suspect opening offset during pass 1 for potential pass-2 indentation recovery.
-    pub(crate) fn note_suspect_if_indented_mismatch(
-        &mut self,
-        open_offset: usize,
-        close_offset: usize,
-    ) {
-        if self.indent_recovery.is_some() {
-            return;
-        }
-        let open_indent = line_indent_cols(self.text, open_offset);
-        let close_indent = line_indent_cols(self.text, close_offset);
-        if close_indent != open_indent {
-            self.suspects.push(open_offset);
-        }
-    }
-
-    /// During pass 2, returns `true` if `open_offset` is a suspect and the current token
-    /// begins a new line at or left of `open_offset`'s indentation (and isn't the matching close).
-    pub(crate) fn should_close_suspect_by_indent(
-        &mut self,
-        open_offset: usize,
-        matching_close: SyntaxKind,
-    ) -> bool {
-        let indent_unit = match &self.indent_recovery {
-            Some(rec) if rec.suspects.contains(&open_offset) => rec.indent_unit,
-            _ => return false,
-        };
-        if !self.current_break_before() || self.at(matching_close) || self.at(SyntaxKind::EOF) {
-            return false;
-        }
-        let open_steps = line_indent_steps(self.text, open_offset, indent_unit);
-        let cur_start = self.current_token_start();
-        let cur_steps = line_indent_steps(self.text, cur_start, indent_unit);
-        cur_steps <= open_steps
-    }
-
-    /// During pass 2, checks if a suspect element's current `MARKUP_TEXT` token spans
-    /// across a newline onto a dedented line (at or left of `open_offset`'s indentation)
-    /// that isn't its own matching closing tag. If so, emits only the text before that
-    /// newline, rewinds `self.offset` to the newline, and returns `true` so the element
-    /// closes cleanly and the parent parses the dedented line.
-    pub(crate) fn try_split_markup_text_for_suspect(
-        &mut self,
-        open_offset: usize,
-        expected_tag: &str,
-    ) -> bool {
-        let indent_unit = match &self.indent_recovery {
-            Some(rec) if rec.suspects.contains(&open_offset) => rec.indent_unit,
-            _ => return false,
-        };
-        self.fill_lookahead(0);
-        let token_start = self.lookahead[0].token_start;
-        let next_offset = self.lookahead[0].next_offset;
-        if self.lookahead[0].lexed.token.kind != SyntaxKind::MARKUP_TEXT {
-            return false;
-        }
-
-        let open_steps = line_indent_steps(self.text, open_offset, indent_unit);
-        let bytes = self.text.as_bytes();
-        let mut pos = token_start;
-        while pos < next_offset {
-            if bytes[pos] == b'\n' {
-                let cut_pos = if pos > token_start && bytes[pos - 1] == b'\r' {
-                    pos - 1
-                } else {
-                    pos
-                };
-                let mut first_non_ws = pos + 1;
-                while first_non_ws < bytes.len()
-                    && (bytes[first_non_ws] == b' ' || bytes[first_non_ws] == b'\t')
-                {
-                    first_non_ws += 1;
-                }
-                if first_non_ws < bytes.len()
-                    && bytes[first_non_ws] != b'\n'
-                    && bytes[first_non_ws] != b'\r'
-                {
-                    let is_matching_close = self.text[first_non_ws..]
-                        .strip_prefix("</")
-                        .and_then(|rest| rest.strip_prefix(expected_tag))
-                        .is_some_and(|after| {
-                            after.is_empty()
-                                || after.starts_with('>')
-                                || after.starts_with([' ', '\t', '\r', '\n'])
-                        });
-                    if !is_matching_close
-                        && line_indent_steps(self.text, first_non_ws, indent_unit) <= open_steps
-                    {
-                        let cached = self.lookahead.remove(0);
-                        self.lookahead.clear();
-                        for piece in &cached.lexed.trivia {
-                            self.events.push(Event::Trivia {
-                                kind: piece.kind,
-                                len: piece.len,
-                            });
-                        }
-                        for err in cached.lexed.errors {
-                            self.errors.push(err.into());
-                        }
-                        let prefix_len = cut_pos - cached.token_start;
-                        if prefix_len > 0 {
-                            self.events.push(Event::Token {
-                                kind: SyntaxKind::MARKUP_TEXT,
-                                len: ts(prefix_len),
-                            });
-                            self.tokens_consumed += 1;
-                        }
-                        self.offset = cut_pos;
-                        return true;
-                    }
-                }
-            }
-            pos += 1;
+        if let Some(open) = self.nest.last().copied() {
+            self.note_unclosed(usize::from(open.at.start()));
+            self.note_cut_bracket(open.at);
         }
         false
     }
-
-    /// Returns `true` if the current token is a closing delimiter belonging to an
-    /// enclosing bracket/block (Recovery rule 2: brackets are never swallowed).
-    pub(crate) fn at_enclosing_close_bracket(&mut self) -> bool {
-        let k = self.current();
-        self.bracket_stack.iter().any(|&b| match b {
-            BracketKind::Paren => k == SyntaxKind::R_PAREN,
-            BracketKind::Bracket => k == SyntaxKind::R_BRACKET,
-            BracketKind::BlockBrace | BracketKind::MapBrace => k == SyntaxKind::R_BRACE,
-        })
-    }
-
-    /// Guarantees loop termination in delimited recovery loops: if an iteration
-    /// made zero forward progress and is not at EOF, consumes one unexpected token
-    /// inside an `ERROR` node with `S020`.
-    pub(crate) fn ensure_progress(&mut self, before: usize, msg: &str, fix: &str) {
-        if self.offset() == before && !self.at(SyntaxKind::EOF) {
-            self.error_bump(msg, fix);
-        }
-    }
 }
 
-pub(super) fn detect_indent_unit(text: &str) -> usize {
-    for line in text.lines() {
-        let spaces = line.bytes().take_while(|&b| b == b' ').count();
-        if spaces > 0 && spaces < line.len() {
-            return spaces;
+impl Parser<'_> {
+    /// Wraps a single unexpected token into an `ERROR` node, reported with `code` and `args`.
+    /// A token that opens a string or a hole takes the whole string or hole with it.
+    pub(crate) fn error_bump(&mut self, code: Code, args: impl Into<Box<[Arg]>>) {
+        if self.at(SyntaxKind::EOF) {
+            return;
+        }
+        let m = self.start();
+        self.error_here(code, args);
+        self.bump_unit();
+        m.complete(self, SyntaxKind::ERROR);
+    }
+
+    /// [`Self::error_bump`] with `S020`: "expected `expected`, found" the token.
+    pub(crate) fn error_bump_expected(&mut self, expected: Arg) {
+        if self.at(SyntaxKind::EOF) {
+            return;
+        }
+        let found = self.found();
+        let junk = is_junk(self.current());
+        self.error_bump(Code::S020, expected_found(expected, found, junk));
+    }
+
+    /// Reads one item of a list closed by `close` with `read`, or, in an example, the
+    /// placeholder for one left out, and what ends it ([`Self::finish_list_item`]). For a list
+    /// whose items are no values: one of values reads a placeholder as any other.
+    pub(crate) fn list_item(
+        &mut self,
+        close: SyntaxKind,
+        read: impl FnOnce(&mut Self),
+    ) -> ListItemEnd {
+        let item = self.checkpoint();
+        if !self.eat_placeholder_item() {
+            read(self);
+        }
+        self.finish_list_item(item, close)
+    }
+
+    /// Ends one item of a list closed by `close` (arguments, parameters, a list, a map, a
+    /// record literal): a `,` leads to the next item, and anything else before the next
+    /// `,` or the close is one error node (Recovery rule 1, Compiler → 10. The front end → The
+    /// parser → Recovery). The node reports an error only if the item, begun at `item`, found no
+    /// mistake of its own. It never takes a bracket closing around the list (rule 2). A list in `( )`
+    /// or `[ ]` also stops at a `{` or `=>`, which follows the brackets (a body, a lambda's arrow).
+    /// A close that closes nothing is reported as itself, which says nothing of this list's
+    /// own close, so a list it broke off still ends unclosed with an error of its own. So is a
+    /// closing tag that closes nothing, and what ends the item follows it.
+    ///
+    /// A lambda whose head a string left open in the item swallowed has its block here.
+    pub(crate) fn finish_list_item(&mut self, item: Checkpoint, close: SyntaxKind) -> ListItemEnd {
+        self.eat_swallowed_block();
+        self.take_closing_tags();
+        if self.eat(SyntaxKind::COMMA) {
+            return ListItemEnd::Next;
+        }
+        let stops_at_body = close != SyntaxKind::R_BRACE;
+        let at_stop = |p: &mut Self| {
+            p.at(SyntaxKind::COMMA)
+                || p.at(close)
+                || (stops_at_body
+                    && matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW))
+                || p.at(SyntaxKind::EOF)
+                || p.at_enclosing_close_bracket()
+        };
+        if at_stop(self) {
+            return ListItemEnd::End;
+        }
+        if self.at_broken_string_end() && self.consumed_since(item) {
+            // The string left open swallowed the `,`. An item that read nothing isn't one it ended:
+            // what stands there is skipped, so the list goes on.
+            return ListItemEnd::Next;
+        }
+        let mut close_unsaid = false;
+        if !self.found_mistake_since(item) {
+            close_unsaid = self.report_stray_close();
+            if !close_unsaid {
+                self.error_expected_here(either(",", close_text(close)));
+            }
+        }
+        let m = self.start();
+        while !at_stop(self) {
+            self.skip_construct();
+        }
+        m.complete(self, SyntaxKind::ERROR);
+        if self.eat(SyntaxKind::COMMA) {
+            ListItemEnd::Next
+        } else if self.at(close) || close_unsaid {
+            ListItemEnd::End
+        } else {
+            ListItemEnd::Broken
         }
     }
-    2
-}
 
-fn line_indent_cols(text: &str, byte_offset: usize) -> usize {
-    let clamped = byte_offset.min(text.len());
-    let line_start = text[..clamped].rfind('\n').map_or(0, |i| i + 1);
-    text.as_bytes()[line_start..clamped]
-        .iter()
-        .take_while(|&&b| b == b' ' || b == b'\t')
-        .count()
-}
+    /// Takes the `,` at the cursor, which no item of its list stands before, and the ones after it
+    /// on its line, as one error node with one error (Language specification → How to read this
+    /// specification → Grammar notation: two commas in a row are a syntax error). `expected` is what
+    /// the list holds.
+    pub(crate) fn skip_extra_commas(&mut self, expected: NoteId) {
+        let m = self.start();
+        self.bump();
+        while self.at(SyntaxKind::COMMA) && !self.current_break_before() {
+            self.bump();
+        }
+        if let Some(commas) = m.span(self) {
+            let found = quoted(self.quote(commas));
+            let args = expected_found(note(expected), found, true);
+            self.error_at(Code::S020, commas, args);
+        }
+        m.complete(self, SyntaxKind::ERROR);
+    }
 
-fn line_indent_steps(text: &str, byte_offset: usize, indent_unit: usize) -> usize {
-    let clamped = byte_offset.min(text.len());
-    let line_start = text[..clamped].rfind('\n').map_or(0, |i| i + 1);
-    let mut tabs = 0usize;
-    let mut spaces = 0usize;
-    for &b in &text.as_bytes()[line_start..clamped] {
-        match b {
-            b'\t' => tabs += 1,
-            b' ' => spaces += 1,
-            _ => break,
+    /// Reads a `Fields(X)` list, from after its `{` through its `}`: each item with `read`, which
+    /// is given where the item began, or, in an example, the placeholder for one left out.
+    /// `expected` is what the list holds, as the error for a `,` with no item before it names it.
+    pub(crate) fn field_list(
+        &mut self,
+        expected: NoteId,
+        mut read: impl FnMut(&mut Self, Checkpoint),
+    ) {
+        while !self.at(SyntaxKind::R_BRACE)
+            && !self.at(SyntaxKind::EOF)
+            && !self.at_enclosing_close_bracket()
+        {
+            if self.take_closing_tags_for_item() {
+                continue;
+            }
+            if self.at(SyntaxKind::COMMA) {
+                self.skip_extra_commas(expected);
+                continue;
+            }
+            let item = self.checkpoint();
+            // Below a complete field, a line that starts with `-` could subtract from its value.
+            if !stmt::refuse_minus_below(self, Self::skip_rest_of_field_item)
+                && !self.eat_placeholder_item()
+            {
+                read(self, item);
+            }
+            if !self.finish_field_item(item) {
+                break;
+            }
+        }
+        self.expect_close();
+    }
+
+    /// Ends one item of a `Fields(X)` list in `{ }` (a record's fields, a record
+    /// literal's, a `head`'s entries): `,`, `;` or a line break ends the item
+    /// (Language specification → How to read this specification → Grammar notation). Anything else
+    /// on the item's line before the next `,`, `;` or `}` is one error node, which reports an error
+    /// only if the item, begun at `item`, found no mistake of its own. An item that took no
+    /// token is junk itself. Returns `false` where the list breaks off.
+    pub(crate) fn finish_field_item(&mut self, item: Checkpoint) -> bool {
+        let moved = self.consumed_since(item);
+        self.eat_swallowed_block();
+        self.take_closing_tags();
+        if self.eat(SyntaxKind::COMMA)
+            || self.eat(SyntaxKind::SEMI)
+            || (moved && (self.at(SyntaxKind::R_BRACE) || self.current_break_before()))
+        {
+            return true;
+        }
+        if self.at(SyntaxKind::EOF) || self.at_enclosing_close_bracket() {
+            return false;
+        }
+        if !self.found_mistake_since(item) {
+            self.error_expected(either(",", "}"));
+        }
+        let m = self.start();
+        self.skip_construct();
+        self.skip_rest_of_field_item();
+        m.complete(self, SyntaxKind::ERROR);
+        if !self.eat(SyntaxKind::COMMA) {
+            self.eat(SyntaxKind::SEMI);
+        }
+        true
+    }
+
+    /// Skips what's left of a `Fields(X)` item, brackets whole, up to the `,`, `;`, `}` or line
+    /// break that ends it, or a bracket closing around the list (Recovery rule 2).
+    pub(crate) fn skip_rest_of_field_item(&mut self) {
+        while !(matches!(
+            self.current(),
+            SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
+        ) || self.at_enclosing_close_bracket()
+            || self.current_break_before())
+        {
+            self.skip_construct();
         }
     }
-    tabs + spaces / indent_unit.max(1)
+
+    /// Wraps what's left of a broken statement's line in one error node, with no error of
+    /// its own: the statement's error is the one, and the next line starts afresh
+    /// (Compiler → 10. The front end → The parser → Recovery). Brackets are skipped whole, and one
+    /// around the statement is never taken (Recovery rule 2).
+    pub(crate) fn recover_rest_of_statement(&mut self) {
+        if self.at_line_item_end() {
+            return;
+        }
+        let m = self.start();
+        self.skip_rest_of_line();
+        m.complete(self, SyntaxKind::ERROR);
+    }
+
+    /// Skips what's left of the line, in the node open around it: up to a line break, a `;`,
+    /// a `}` or a bracket closing around it, which it never takes (Recovery, rules 2 and 3).
+    /// Brackets are skipped whole.
+    pub(crate) fn skip_rest_of_line(&mut self) {
+        while !self.at_line_item_end() {
+            self.skip_construct();
+        }
+    }
+
+    /// Whether a line's item ends at the cursor: at the end of the text, a line break, a
+    /// `;`, a `}`, or a bracket closing around it.
+    pub(crate) fn at_line_item_end(&mut self) -> bool {
+        self.at(SyntaxKind::EOF)
+            || self.current_break_before()
+            || self.at(SyntaxKind::SEMI)
+            || self.at(SyntaxKind::R_BRACE)
+            || self.at_enclosing_close_bracket()
+    }
+
+    /// Guarantees loop termination in delimited recovery loops: if an iteration begun at
+    /// `before` consumed no token and is not at EOF, consumes one unexpected token inside an
+    /// `ERROR` node with `S020`, "expected `expected`, found" it.
+    pub(crate) fn ensure_progress(&mut self, before: Checkpoint, expected: Arg) {
+        if !self.consumed_since(before) && !self.at(SyntaxKind::EOF) {
+            self.error_bump_expected(expected);
+        }
+    }
 }

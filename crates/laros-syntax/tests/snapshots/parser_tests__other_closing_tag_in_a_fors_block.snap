@@ -1,0 +1,65 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (53 bytes, trailing-lf) ===
+<ul>@for (Row r of rows; key r.id) { <b>3</i> }</ul>
+=== OUTPUT ===
+SOURCE_FILE@0..53
+  ELEMENT@0..52
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..47
+      MARKUP_FOR@4..47
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..13
+          NAME@10..13 "Row"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "r"
+        WHITESPACE@15..16 " "
+        NAME@16..18 "of"
+        WHITESPACE@18..19 " "
+        PATH_EXPR@19..23
+          NAME@19..23 "rows"
+        FOR_KEY@23..33
+          SEMI@23..24 ";"
+          WHITESPACE@24..25 " "
+          NAME@25..28 "key"
+          WHITESPACE@28..29 " "
+          FIELD_EXPR@29..33
+            PATH_EXPR@29..30
+              NAME@29..30 "r"
+            DOT@30..31 "."
+            NAME@31..33 "id"
+        R_PAREN@33..34 ")"
+        WHITESPACE@34..35 " "
+        BLOCK@35..47
+          L_BRACE@35..36 "{"
+          WHITESPACE@36..37 " "
+          EXPR_STMT@37..45
+            ELEMENT@37..45
+              START_TAG@37..40
+                LT@37..38 "<"
+                TAG_NAME@38..39 "b"
+                GT@39..40 ">"
+              CONTENT@40..45
+                MARKUP_TEXT@40..41 "3"
+                ERROR@41..45
+                  LT_SLASH@41..43 "</"
+                  TAG_NAME@43..44 "i"
+                  GT@44..45 ">"
+          WHITESPACE@45..46 " "
+          R_BRACE@46..47 "}"
+    END_TAG@47..52
+      LT_SLASH@47..49 "</"
+      TAG_NAME@49..51 "ul"
+      GT@51..52 ">"
+  MARKUP_TEXT@52..53 "\n"
+=== DIAGNOSTICS ===
+S061@41..45 "</i>": </i> closes nothing: no <i> is open here
+    fix: Remove it, or add the <i> it was meant to close.

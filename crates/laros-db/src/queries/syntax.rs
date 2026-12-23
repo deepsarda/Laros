@@ -1,81 +1,50 @@
-//! File lookup, CST parsing, structural validation, and path-based file-kind classification.
+//! CST parsing, structural validation, and path-based file-kind classification.
 
 use std::sync::Arc;
 
-use laros_base::FilePath;
-use laros_diagnostics::{Anchor, Change, Diagnostic, Edit, Place};
+use laros_diagnostics::Diagnostic;
 use laros_hir::{FileKindResult, classify_file_kind};
-use laros_syntax::{Parse, parse_file, validate as validate_cst};
-use salsa::Database as SalsaDatabase;
+use laros_syntax::{Parse, TokenList, parse_file, validate as validate_cst};
 
-use crate::inputs::{FileList, FilePathId, SourceFile};
+use crate::Db;
+use crate::inputs::SourceFile;
 
-/// Looks up one [`SourceFile`] by exact [`FilePathId`] (`docs/design.md:28957, 28978`).
+/// Parses a Laros file into an immutable lossless CST. `file` is Laros source: it comes from a
+/// [`crate::LarosFile`].
 ///
-/// When an unrelated file is added or removed, `file_at` re-runs for queried paths and
-/// returns the identical `Some(SourceFile)` (or `None`), backdating every `file_scope`
-/// that does not import the changed path!
-#[salsa::tracked(returns(clone))]
-pub fn file_at<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    path_id: FilePathId<'db>,
-) -> Option<SourceFile> {
-    let target = path_id.path(db);
-    let files = file_list.files(db);
-    files
-        .binary_search_by(|sf| sf.path(db).cmp(target))
-        .ok()
-        .map(|idx| files[idx])
+/// Declared `no_eq` (`docs/design.md`, The front end, query table row 2): any edit to the
+/// text gives a new tree, so comparing old and new trees would cost a full (and, on
+/// pathologically deep trees, deeply recursive) walk for nothing. The firewalls are the
+/// queries built from the tree (`file_items`, `body`, ...), which do compare equal.
+#[salsa::tracked(returns(clone), no_eq)]
+pub(crate) fn parse(db: &dyn Db, file: SourceFile) -> Arc<Parse> {
+    let text = file.text(db);
+    Arc::new(parse_file(file.path(db), &text))
 }
 
-/// Parses a `.lr` file into an immutable lossless CST (`docs/design.md:28958`).
-#[salsa::tracked(returns(clone))]
-pub fn parse(db: &dyn SalsaDatabase, file: SourceFile) -> Arc<Parse> {
-    let text = file.text(db);
-    Arc::new(parse_file(&text))
+/// `file`'s tokens, to quote its code from, listed once however many errors quote it. Only placing
+/// a diagnostic that quotes code asks for them, so a file with none never lists its tokens.
+///
+/// Declared `no_eq`, like [`parse`]: it holds the whole text, so no edit leaves it as it was.
+#[salsa::tracked(returns(clone), no_eq)]
+pub(crate) fn token_list(db: &dyn Db, file: SourceFile) -> TokenList {
+    TokenList::new(&parse(db, file), file.text(db))
 }
 
 /// Runs CST parsing + structural validation (`head` first, `style` last, `@{ }` purity)
-/// and returns all syntax diagnostics with `Anchor::Syntax` (`docs/design.md:28959`).
+/// and returns all syntax diagnostics with `Anchor::Syntax` (Compiler → 10. The front end → The typed layer over the tree).
 #[salsa::tracked(returns(clone))]
-pub fn validate(db: &dyn SalsaDatabase, file: SourceFile) -> Arc<[Diagnostic]> {
+pub(crate) fn validate(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     let parsed = parse(db, file);
     let path = file.path(db);
-    let mut diags: Vec<Diagnostic> = Vec::new();
-
-    for err in parsed.errors() {
-        diags.push(syntax_error_to_diagnostic(path, err));
-    }
-    for err in validate_cst(&parsed.syntax()) {
-        diags.push(syntax_error_to_diagnostic(path, &err));
-    }
+    let mut diags = parsed.errors().to_vec();
+    diags.extend(validate_cst(path, &parsed.syntax()));
     diags.into()
 }
 
 /// Classifies a file's kind from its path alone — NEVER reads `file.text(db)`!
-/// (`docs/design.md:28649, 28960`)
+/// (Language specification → Modules → File kinds; Compiler → 10. The front end → Name resolution → A file's items, exports and kind)
 #[salsa::tracked(returns(clone))]
-pub fn file_kind(db: &dyn SalsaDatabase, file: SourceFile) -> Arc<FileKindResult> {
+pub fn file_kind(db: &dyn Db, file: SourceFile) -> Arc<FileKindResult> {
     Arc::new(classify_file_kind(file.path(db)))
-}
-
-fn syntax_error_to_diagnostic(path: &FilePath, err: &laros_syntax::SyntaxError) -> Diagnostic {
-    let anchor = Anchor::Syntax {
-        file: path.clone(),
-        range: err.range,
-    };
-    let mut diag = Diagnostic::new(err.code, anchor.clone(), err.args.to_vec());
-    if let Some(repl) = &err.safe_replacement {
-        diag = diag.with_edit(Edit {
-            changes: vec![Change::Text {
-                at: anchor,
-                place: Place::Replace,
-                text: repl.clone(),
-            }]
-            .into(),
-            safe: true,
-        });
-    }
-    diag
 }

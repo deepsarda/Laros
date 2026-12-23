@@ -4,6 +4,7 @@ members = [
     "crates/laros-base",
     "crates/laros-db",
     "crates/laros-diagnostics",
+    "crates/laros-docs",
     "crates/laros-hir",
     "crates/laros-syntax",
     "crates/laros-test-support",
@@ -21,6 +22,7 @@ rust-version = "1.100.1"
 # Internal crates
 laros-base = { path = "crates/laros-base" }
 laros-diagnostics = { path = "crates/laros-diagnostics" }
+laros-docs = { path = "crates/laros-docs" }
 laros-hir = { path = "crates/laros-hir" }
 laros-syntax = { path = "crates/laros-syntax" }
 laros-test-support = { path = "crates/laros-test-support" }
@@ -30,7 +32,6 @@ datatest-stable = "=0.3.3"
 insta = "=1.49.0"
 line-index = "=0.1.2"
 logos = "=0.16.2"
-miette = { version = "=7.6.0", default-features = false }
 rowan = "=0.17.0"
 salsa = "=0.28.7"
 stacker = "=0.1.25"

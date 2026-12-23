@@ -1,0 +1,171 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (170 bytes, trailing-lf) ===
+Tool a = { mode: 1, "function": tool }
+Tool a = { "function": tool, mode: 1 }
+f({ mode: { "if": 1, count: 2 }, "function": tool })
+f(() => { mode: 1, "function": tool })
+=== OUTPUT ===
+SOURCE_FILE@0..170
+  VALUE_DECL@0..38
+    NAME_TYPE@0..4
+      NAME@0..4 "Tool"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "a"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    MAP_EXPR@9..38
+      L_BRACE@9..10 "{"
+      WHITESPACE@10..11 " "
+      MAP_ENTRY@11..18
+        PATH_EXPR@11..15
+          NAME@11..15 "mode"
+        COLON@15..16 ":"
+        WHITESPACE@16..17 " "
+        LITERAL_EXPR@17..18
+          NUMBER@17..18 "1"
+      COMMA@18..19 ","
+      WHITESPACE@19..20 " "
+      MAP_ENTRY@20..36
+        STRING_EXPR@20..30
+          STRING_OPEN@20..21 "\""
+          STRING_TEXT@21..29 "function"
+          STRING_CLOSE@29..30 "\""
+        COLON@30..31 ":"
+        WHITESPACE@31..32 " "
+        PATH_EXPR@32..36
+          NAME@32..36 "tool"
+      WHITESPACE@36..37 " "
+      R_BRACE@37..38 "}"
+  NEWLINE@38..39 "\n"
+  VALUE_DECL@39..77
+    NAME_TYPE@39..43
+      NAME@39..43 "Tool"
+    WHITESPACE@43..44 " "
+    NAME_DEF@44..45
+      NAME@44..45 "a"
+    WHITESPACE@45..46 " "
+    EQ@46..47 "="
+    WHITESPACE@47..48 " "
+    MAP_EXPR@48..77
+      L_BRACE@48..49 "{"
+      WHITESPACE@49..50 " "
+      MAP_ENTRY@50..66
+        STRING_EXPR@50..60
+          STRING_OPEN@50..51 "\""
+          STRING_TEXT@51..59 "function"
+          STRING_CLOSE@59..60 "\""
+        COLON@60..61 ":"
+        WHITESPACE@61..62 " "
+        PATH_EXPR@62..66
+          NAME@62..66 "tool"
+      COMMA@66..67 ","
+      WHITESPACE@67..68 " "
+      MAP_ENTRY@68..75
+        PATH_EXPR@68..72
+          NAME@68..72 "mode"
+        COLON@72..73 ":"
+        WHITESPACE@73..74 " "
+        LITERAL_EXPR@74..75
+          NUMBER@74..75 "1"
+      WHITESPACE@75..76 " "
+      R_BRACE@76..77 "}"
+  NEWLINE@77..78 "\n"
+  EXPR_STMT@78..130
+    CALL_EXPR@78..130
+      PATH_EXPR@78..79
+        NAME@78..79 "f"
+      ARG_LIST@79..130
+        L_PAREN@79..80 "("
+        ARG@80..129
+          MAP_EXPR@80..129
+            L_BRACE@80..81 "{"
+            WHITESPACE@81..82 " "
+            MAP_ENTRY@82..109
+              PATH_EXPR@82..86
+                NAME@82..86 "mode"
+              COLON@86..87 ":"
+              WHITESPACE@87..88 " "
+              MAP_EXPR@88..109
+                L_BRACE@88..89 "{"
+                WHITESPACE@89..90 " "
+                MAP_ENTRY@90..97
+                  STRING_EXPR@90..94
+                    STRING_OPEN@90..91 "\""
+                    STRING_TEXT@91..93 "if"
+                    STRING_CLOSE@93..94 "\""
+                  COLON@94..95 ":"
+                  WHITESPACE@95..96 " "
+                  LITERAL_EXPR@96..97
+                    NUMBER@96..97 "1"
+                COMMA@97..98 ","
+                WHITESPACE@98..99 " "
+                MAP_ENTRY@99..107
+                  PATH_EXPR@99..104
+                    NAME@99..104 "count"
+                  COLON@104..105 ":"
+                  WHITESPACE@105..106 " "
+                  LITERAL_EXPR@106..107
+                    NUMBER@106..107 "2"
+                WHITESPACE@107..108 " "
+                R_BRACE@108..109 "}"
+            COMMA@109..110 ","
+            WHITESPACE@110..111 " "
+            MAP_ENTRY@111..127
+              STRING_EXPR@111..121
+                STRING_OPEN@111..112 "\""
+                STRING_TEXT@112..120 "function"
+                STRING_CLOSE@120..121 "\""
+              COLON@121..122 ":"
+              WHITESPACE@122..123 " "
+              PATH_EXPR@123..127
+                NAME@123..127 "tool"
+            WHITESPACE@127..128 " "
+            R_BRACE@128..129 "}"
+        R_PAREN@129..130 ")"
+  NEWLINE@130..131 "\n"
+  EXPR_STMT@131..169
+    CALL_EXPR@131..169
+      PATH_EXPR@131..132
+        NAME@131..132 "f"
+      ARG_LIST@132..169
+        L_PAREN@132..133 "("
+        ARG@133..168
+          LAMBDA_EXPR@133..168
+            PARAM_LIST@133..135
+              L_PAREN@133..134 "("
+              R_PAREN@134..135 ")"
+            WHITESPACE@135..136 " "
+            FAT_ARROW@136..138 "=>"
+            WHITESPACE@138..139 " "
+            MAP_EXPR@139..168
+              L_BRACE@139..140 "{"
+              WHITESPACE@140..141 " "
+              MAP_ENTRY@141..148
+                PATH_EXPR@141..145
+                  NAME@141..145 "mode"
+                COLON@145..146 ":"
+                WHITESPACE@146..147 " "
+                LITERAL_EXPR@147..148
+                  NUMBER@147..148 "1"
+              COMMA@148..149 ","
+              WHITESPACE@149..150 " "
+              MAP_ENTRY@150..166
+                STRING_EXPR@150..160
+                  STRING_OPEN@150..151 "\""
+                  STRING_TEXT@151..159 "function"
+                  STRING_CLOSE@159..160 "\""
+                COLON@160..161 ":"
+                WHITESPACE@161..162 " "
+                PATH_EXPR@162..166
+                  NAME@162..166 "tool"
+              WHITESPACE@166..167 " "
+              R_BRACE@167..168 "}"
+        R_PAREN@168..169 ")"
+  NEWLINE@169..170 "\n"
+=== DIAGNOSTICS ===
+(none)

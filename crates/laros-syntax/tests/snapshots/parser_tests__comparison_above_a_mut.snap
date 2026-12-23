@@ -1,0 +1,38 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+x = a ==
+mut number z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  ASSIGN_STMT@0..8
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..8
+      PATH_EXPR@4..5
+        NAME@4..5 "a"
+      WHITESPACE@5..6 " "
+      EQ_EQ@6..8 "=="
+  NEWLINE@8..9 "\n"
+  VALUE_DECL@9..25
+    KW_MUT@9..12 "mut"
+    WHITESPACE@12..13 " "
+    NAME_TYPE@13..19
+      KW_NUMBER@13..19 "number"
+    WHITESPACE@19..20 " "
+    NAME_DEF@20..21
+      NAME@20..21 "z"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    LITERAL_EXPR@24..25
+      NUMBER@24..25 "1"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+S065@8..8 "": a value is missing after `==`
+    fix: Write the value, or remove the `==`.

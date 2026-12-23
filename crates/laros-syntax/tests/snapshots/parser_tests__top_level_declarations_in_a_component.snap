@@ -1,0 +1,123 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (155 bytes, trailing-lf) ===
+component C() {
+  record Row {
+    string a
+  }
+  cookie string currency
+  <p on:click=@{() => {
+    union Shape = Circle | Square
+    save()
+  }}>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..155
+  COMPONENT_DECL@0..154
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..154
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..47
+        NAME@18..24 "record"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..28
+          NAME@25..28 "Row"
+        WHITESPACE@28..29 " "
+        L_BRACE@29..30 "{"
+        NEWLINE@30..31 "\n"
+        WHITESPACE@31..35 "    "
+        KW_STRING@35..41 "string"
+        WHITESPACE@41..42 " "
+        NAME@42..43 "a"
+        NEWLINE@43..44 "\n"
+        WHITESPACE@44..46 "  "
+        R_BRACE@46..47 "}"
+      NEWLINE@47..48 "\n"
+      WHITESPACE@48..50 "  "
+      ERROR@50..72
+        NAME@50..56 "cookie"
+        WHITESPACE@56..57 " "
+        KW_STRING@57..63 "string"
+        WHITESPACE@63..64 " "
+        NAME_DEF@64..72
+          NAME@64..72 "currency"
+      NEWLINE@72..73 "\n"
+      WHITESPACE@73..75 "  "
+      EXPR_STMT@75..152
+        ELEMENT@75..152
+          START_TAG@75..147
+            LT@75..76 "<"
+            TAG_NAME@76..77 "p"
+            WHITESPACE@77..78 " "
+            TAG_ATTRIBUTE@78..146
+              ATTR_NAME@78..86 "on:click"
+              EQ@86..87 "="
+              ATTR_VALUE_HOLE@87..146
+                INSERTION_EXPR@87..146
+                  AT_BRACE@87..89 "@{"
+                  EXPR_STMT@89..145
+                    LAMBDA_EXPR@89..145
+                      PARAM_LIST@89..91
+                        L_PAREN@89..90 "("
+                        R_PAREN@90..91 ")"
+                      WHITESPACE@91..92 " "
+                      FAT_ARROW@92..94 "=>"
+                      WHITESPACE@94..95 " "
+                      BLOCK@95..145
+                        L_BRACE@95..96 "{"
+                        NEWLINE@96..97 "\n"
+                        WHITESPACE@97..101 "    "
+                        ERROR@101..130
+                          NAME@101..106 "union"
+                          WHITESPACE@106..107 " "
+                          NAME_DEF@107..112
+                            NAME@107..112 "Shape"
+                          WHITESPACE@112..113 " "
+                          EQ@113..114 "="
+                          WHITESPACE@114..115 " "
+                          NAME@115..121 "Circle"
+                          WHITESPACE@121..122 " "
+                          PIPE@122..123 "|"
+                          WHITESPACE@123..124 " "
+                          NAME@124..130 "Square"
+                        NEWLINE@130..131 "\n"
+                        WHITESPACE@131..135 "    "
+                        EXPR_STMT@135..141
+                          CALL_EXPR@135..141
+                            PATH_EXPR@135..139
+                              NAME@135..139 "save"
+                            ARG_LIST@139..141
+                              L_PAREN@139..140 "("
+                              R_PAREN@140..141 ")"
+                        NEWLINE@141..142 "\n"
+                        WHITESPACE@142..144 "  "
+                        R_BRACE@144..145 "}"
+                  R_BRACE@145..146 "}"
+            GT@146..147 ">"
+          CONTENT@147..148
+            MARKUP_TEXT@147..148 "a"
+          END_TAG@148..152
+            LT_SLASH@148..150 "</"
+            TAG_NAME@150..151 "p"
+            GT@151..152 ">"
+      NEWLINE@152..153 "\n"
+      R_BRACE@153..154 "}"
+  NEWLINE@154..155 "\n"
+=== DIAGNOSTICS ===
+S157@18..24 "record": `record` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.
+S157@50..56 "cookie": `cookie` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.
+S157@101..106 "union": `union` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.

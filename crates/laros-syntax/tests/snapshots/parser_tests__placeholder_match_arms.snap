@@ -1,0 +1,87 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (109 bytes, trailing-lf) ===
+function number f(Shape s) {
+  return match (s) {
+    Circle(r) => r
+    ...
+    Square => ...
+    ...
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..109
+  FUNCTION_DECL@0..108
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_NUMBER@9..15 "number"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "f"
+    PARAM_LIST@17..26
+      L_PAREN@17..18 "("
+      PARAM@18..25
+        NAME_TYPE@18..23
+          NAME@18..23 "Shape"
+        WHITESPACE@23..24 " "
+        NAME_DEF@24..25
+          NAME@24..25 "s"
+      R_PAREN@25..26 ")"
+    WHITESPACE@26..27 " "
+    BLOCK@27..108
+      L_BRACE@27..28 "{"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      RETURN_STMT@31..106
+        KW_RETURN@31..37 "return"
+        WHITESPACE@37..38 " "
+        MATCH_EXPR@38..106
+          KW_MATCH@38..43 "match"
+          WHITESPACE@43..44 " "
+          L_PAREN@44..45 "("
+          PATH_EXPR@45..46
+            NAME@45..46 "s"
+          R_PAREN@46..47 ")"
+          WHITESPACE@47..48 " "
+          L_BRACE@48..49 "{"
+          NEWLINE@49..50 "\n"
+          WHITESPACE@50..54 "    "
+          MATCH_ARM@54..68
+            CASE_PAT@54..63
+              NAME@54..60 "Circle"
+              L_PAREN@60..61 "("
+              BIND_PAT@61..62
+                NAME@61..62 "r"
+              R_PAREN@62..63 ")"
+            WHITESPACE@63..64 " "
+            FAT_ARROW@64..66 "=>"
+            WHITESPACE@66..67 " "
+            PATH_EXPR@67..68
+              NAME@67..68 "r"
+          NEWLINE@68..69 "\n"
+          WHITESPACE@69..73 "    "
+          PLACEHOLDER@73..76 "..."
+          NEWLINE@76..77 "\n"
+          WHITESPACE@77..81 "    "
+          MATCH_ARM@81..94
+            CASE_PAT@81..87
+              NAME@81..87 "Square"
+            WHITESPACE@87..88 " "
+            FAT_ARROW@88..90 "=>"
+            WHITESPACE@90..91 " "
+            LITERAL_EXPR@91..94
+              PLACEHOLDER@91..94 "..."
+          NEWLINE@94..95 "\n"
+          WHITESPACE@95..99 "    "
+          PLACEHOLDER@99..102 "..."
+          NEWLINE@102..103 "\n"
+          WHITESPACE@103..105 "  "
+          R_BRACE@105..106 "}"
+      NEWLINE@106..107 "\n"
+      R_BRACE@107..108 "}"
+  NEWLINE@108..109 "\n"
+=== DIAGNOSTICS ===
+(none)

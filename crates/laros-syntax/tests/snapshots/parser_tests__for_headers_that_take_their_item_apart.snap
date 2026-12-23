@@ -1,0 +1,348 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (296 bytes, trailing-lf) ===
+for ({ id, title } of todos) { g(id, title) }
+for (const { id: a, ...rest } of todos) {
+  g(a, rest)
+}
+for ([name, age] of ages) { g(name, age) }
+for (let [n, m] of ages) { g(n, m) }
+for ((t, i) of todos) { g(t, i) }
+for (Todo t, number i of todos) { g(t, i) }
+for (Todo t of todos) { g(t) }
+h()
+=== OUTPUT ===
+SOURCE_FILE@0..296
+  ERROR@0..45
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    BLOCK@4..45
+      L_PAREN@4..5 "("
+      L_BRACE@5..6 "{"
+      WHITESPACE@6..7 " "
+      VALUE_DECL@7..9
+        NAME_DEF@7..9
+          NAME@7..9 "id"
+      COMMA@9..10 ","
+      WHITESPACE@10..11 " "
+      VALUE_DECL@11..16
+        NAME_DEF@11..16
+          NAME@11..16 "title"
+      WHITESPACE@16..17 " "
+      R_BRACE@17..18 "}"
+      WHITESPACE@18..19 " "
+      NAME@19..21 "of"
+      WHITESPACE@21..22 " "
+      PATH_EXPR@22..27
+        NAME@22..27 "todos"
+      R_PAREN@27..28 ")"
+      WHITESPACE@28..29 " "
+      BLOCK@29..45
+        L_BRACE@29..30 "{"
+        WHITESPACE@30..31 " "
+        EXPR_STMT@31..43
+          CALL_EXPR@31..43
+            PATH_EXPR@31..32
+              NAME@31..32 "g"
+            ARG_LIST@32..43
+              L_PAREN@32..33 "("
+              ARG@33..35
+                PATH_EXPR@33..35
+                  NAME@33..35 "id"
+              COMMA@35..36 ","
+              WHITESPACE@36..37 " "
+              ARG@37..42
+                PATH_EXPR@37..42
+                  NAME@37..42 "title"
+              R_PAREN@42..43 ")"
+        WHITESPACE@43..44 " "
+        R_BRACE@44..45 "}"
+  NEWLINE@45..46 "\n"
+  ERROR@46..102
+    KW_FOR@46..49 "for"
+    WHITESPACE@49..50 " "
+    BLOCK@50..102
+      L_PAREN@50..51 "("
+      ERROR@51..56
+        NAME@51..56 "const"
+      WHITESPACE@56..57 " "
+      L_BRACE@57..58 "{"
+      WHITESPACE@58..59 " "
+      VALUE_DECL@59..64
+        ERROR@59..62
+          NAME@59..61 "id"
+          COLON@61..62 ":"
+        WHITESPACE@62..63 " "
+        NAME_DEF@63..64
+          NAME@63..64 "a"
+      COMMA@64..65 ","
+      WHITESPACE@65..66 " "
+      VALUE_DECL@66..73
+        ERROR@66..73
+          PLACEHOLDER@66..69 "..."
+          NAME@69..73 "rest"
+      WHITESPACE@73..74 " "
+      R_BRACE@74..75 "}"
+      WHITESPACE@75..76 " "
+      NAME@76..78 "of"
+      WHITESPACE@78..79 " "
+      PATH_EXPR@79..84
+        NAME@79..84 "todos"
+      R_PAREN@84..85 ")"
+      WHITESPACE@85..86 " "
+      BLOCK@86..102
+        L_BRACE@86..87 "{"
+        NEWLINE@87..88 "\n"
+        WHITESPACE@88..90 "  "
+        EXPR_STMT@90..100
+          CALL_EXPR@90..100
+            PATH_EXPR@90..91
+              NAME@90..91 "g"
+            ARG_LIST@91..100
+              L_PAREN@91..92 "("
+              ARG@92..93
+                PATH_EXPR@92..93
+                  NAME@92..93 "a"
+              COMMA@93..94 ","
+              WHITESPACE@94..95 " "
+              ARG@95..99
+                PATH_EXPR@95..99
+                  NAME@95..99 "rest"
+              R_PAREN@99..100 ")"
+        NEWLINE@100..101 "\n"
+        R_BRACE@101..102 "}"
+  NEWLINE@102..103 "\n"
+  ERROR@103..145
+    KW_FOR@103..106 "for"
+    WHITESPACE@106..107 " "
+    BLOCK@107..145
+      L_PAREN@107..108 "("
+      L_BRACKET@108..109 "["
+      VALUE_DECL@109..113
+        NAME_DEF@109..113
+          NAME@109..113 "name"
+      COMMA@113..114 ","
+      WHITESPACE@114..115 " "
+      VALUE_DECL@115..118
+        NAME_DEF@115..118
+          NAME@115..118 "age"
+      R_BRACKET@118..119 "]"
+      WHITESPACE@119..120 " "
+      NAME@120..122 "of"
+      WHITESPACE@122..123 " "
+      PATH_EXPR@123..127
+        NAME@123..127 "ages"
+      R_PAREN@127..128 ")"
+      WHITESPACE@128..129 " "
+      BLOCK@129..145
+        L_BRACE@129..130 "{"
+        WHITESPACE@130..131 " "
+        EXPR_STMT@131..143
+          CALL_EXPR@131..143
+            PATH_EXPR@131..132
+              NAME@131..132 "g"
+            ARG_LIST@132..143
+              L_PAREN@132..133 "("
+              ARG@133..137
+                PATH_EXPR@133..137
+                  NAME@133..137 "name"
+              COMMA@137..138 ","
+              WHITESPACE@138..139 " "
+              ARG@139..142
+                PATH_EXPR@139..142
+                  NAME@139..142 "age"
+              R_PAREN@142..143 ")"
+        WHITESPACE@143..144 " "
+        R_BRACE@144..145 "}"
+  NEWLINE@145..146 "\n"
+  ERROR@146..182
+    KW_FOR@146..149 "for"
+    WHITESPACE@149..150 " "
+    BLOCK@150..182
+      L_PAREN@150..151 "("
+      ERROR@151..154
+        NAME@151..154 "let"
+      WHITESPACE@154..155 " "
+      L_BRACKET@155..156 "["
+      VALUE_DECL@156..157
+        NAME_DEF@156..157
+          NAME@156..157 "n"
+      COMMA@157..158 ","
+      WHITESPACE@158..159 " "
+      VALUE_DECL@159..160
+        NAME_DEF@159..160
+          NAME@159..160 "m"
+      R_BRACKET@160..161 "]"
+      WHITESPACE@161..162 " "
+      NAME@162..164 "of"
+      WHITESPACE@164..165 " "
+      PATH_EXPR@165..169
+        NAME@165..169 "ages"
+      R_PAREN@169..170 ")"
+      WHITESPACE@170..171 " "
+      BLOCK@171..182
+        L_BRACE@171..172 "{"
+        WHITESPACE@172..173 " "
+        EXPR_STMT@173..180
+          CALL_EXPR@173..180
+            PATH_EXPR@173..174
+              NAME@173..174 "g"
+            ARG_LIST@174..180
+              L_PAREN@174..175 "("
+              ARG@175..176
+                PATH_EXPR@175..176
+                  NAME@175..176 "n"
+              COMMA@176..177 ","
+              WHITESPACE@177..178 " "
+              ARG@178..179
+                PATH_EXPR@178..179
+                  NAME@178..179 "m"
+              R_PAREN@179..180 ")"
+        WHITESPACE@180..181 " "
+        R_BRACE@181..182 "}"
+  NEWLINE@182..183 "\n"
+  ERROR@183..216
+    KW_FOR@183..186 "for"
+    WHITESPACE@186..187 " "
+    BLOCK@187..216
+      L_PAREN@187..188 "("
+      L_PAREN@188..189 "("
+      VALUE_DECL@189..190
+        NAME_DEF@189..190
+          NAME@189..190 "t"
+      COMMA@190..191 ","
+      WHITESPACE@191..192 " "
+      VALUE_DECL@192..193
+        NAME_DEF@192..193
+          NAME@192..193 "i"
+      R_PAREN@193..194 ")"
+      WHITESPACE@194..195 " "
+      NAME@195..197 "of"
+      WHITESPACE@197..198 " "
+      PATH_EXPR@198..203
+        NAME@198..203 "todos"
+      R_PAREN@203..204 ")"
+      WHITESPACE@204..205 " "
+      BLOCK@205..216
+        L_BRACE@205..206 "{"
+        WHITESPACE@206..207 " "
+        EXPR_STMT@207..214
+          CALL_EXPR@207..214
+            PATH_EXPR@207..208
+              NAME@207..208 "g"
+            ARG_LIST@208..214
+              L_PAREN@208..209 "("
+              ARG@209..210
+                PATH_EXPR@209..210
+                  NAME@209..210 "t"
+              COMMA@210..211 ","
+              WHITESPACE@211..212 " "
+              ARG@212..213
+                PATH_EXPR@212..213
+                  NAME@212..213 "i"
+              R_PAREN@213..214 ")"
+        WHITESPACE@214..215 " "
+        R_BRACE@215..216 "}"
+  NEWLINE@216..217 "\n"
+  ERROR@217..260
+    KW_FOR@217..220 "for"
+    WHITESPACE@220..221 " "
+    BLOCK@221..260
+      L_PAREN@221..222 "("
+      VALUE_DECL@222..228
+        NAME_TYPE@222..226
+          NAME@222..226 "Todo"
+        WHITESPACE@226..227 " "
+        NAME_DEF@227..228
+          NAME@227..228 "t"
+      COMMA@228..229 ","
+      WHITESPACE@229..230 " "
+      VALUE_DECL@230..238
+        NAME_TYPE@230..236
+          KW_NUMBER@230..236 "number"
+        WHITESPACE@236..237 " "
+        NAME_DEF@237..238
+          NAME@237..238 "i"
+      WHITESPACE@238..239 " "
+      NAME@239..241 "of"
+      WHITESPACE@241..242 " "
+      PATH_EXPR@242..247
+        NAME@242..247 "todos"
+      R_PAREN@247..248 ")"
+      WHITESPACE@248..249 " "
+      BLOCK@249..260
+        L_BRACE@249..250 "{"
+        WHITESPACE@250..251 " "
+        EXPR_STMT@251..258
+          CALL_EXPR@251..258
+            PATH_EXPR@251..252
+              NAME@251..252 "g"
+            ARG_LIST@252..258
+              L_PAREN@252..253 "("
+              ARG@253..254
+                PATH_EXPR@253..254
+                  NAME@253..254 "t"
+              COMMA@254..255 ","
+              WHITESPACE@255..256 " "
+              ARG@256..257
+                PATH_EXPR@256..257
+                  NAME@256..257 "i"
+              R_PAREN@257..258 ")"
+        WHITESPACE@258..259 " "
+        R_BRACE@259..260 "}"
+  NEWLINE@260..261 "\n"
+  FOR_STMT@261..291
+    KW_FOR@261..264 "for"
+    WHITESPACE@264..265 " "
+    L_PAREN@265..266 "("
+    NAME_TYPE@266..270
+      NAME@266..270 "Todo"
+    WHITESPACE@270..271 " "
+    NAME_DEF@271..272
+      NAME@271..272 "t"
+    WHITESPACE@272..273 " "
+    NAME@273..275 "of"
+    WHITESPACE@275..276 " "
+    PATH_EXPR@276..281
+      NAME@276..281 "todos"
+    R_PAREN@281..282 ")"
+    WHITESPACE@282..283 " "
+    BLOCK@283..291
+      L_BRACE@283..284 "{"
+      WHITESPACE@284..285 " "
+      EXPR_STMT@285..289
+        CALL_EXPR@285..289
+          PATH_EXPR@285..286
+            NAME@285..286 "g"
+          ARG_LIST@286..289
+            L_PAREN@286..287 "("
+            ARG@287..288
+              PATH_EXPR@287..288
+                NAME@287..288 "t"
+            R_PAREN@288..289 ")"
+      WHITESPACE@289..290 " "
+      R_BRACE@290..291 "}"
+  NEWLINE@291..292 "\n"
+  EXPR_STMT@292..295
+    CALL_EXPR@292..295
+      PATH_EXPR@292..293
+        NAME@292..293 "h"
+      ARG_LIST@293..295
+        L_PAREN@293..294 "("
+        R_PAREN@294..295 ")"
+  NEWLINE@295..296 "\n"
+=== DIAGNOSTICS ===
+S159@5..18 "{ id, title }": Laros has no `for ({ id, title } of …)`
+    fix: Write `for (MapEntry<string, number> e of ages.entries) { … }` instead.
+S159@51..75 "const { id: a, ...rest }": Laros has no `for (const { id: a, ...rest } of …)`
+    fix: Write `for (MapEntry<string, number> e of ages.entries) { … }` instead.
+S159@108..119 "[name, age]": Laros has no `for ([name, age] of …)`
+    fix: Write `for (MapEntry<string, number> e of ages.entries) { … }` instead.
+S159@151..161 "let [n, m]": Laros has no `for (let [n, m] of …)`
+    fix: Write `for (MapEntry<string, number> e of ages.entries) { … }` instead.
+S159@188..194 "(t, i)": Laros has no `for ((t, i) of …)`
+    fix: Write `for (MapEntry<string, number> e of ages.entries) { … }` instead.
+S159@222..238 "Todo t, number i": Laros has no `for (Todo t, number i of …)`
+    fix: Write `for (MapEntry<string, number> e of ages.entries) { … }` instead.

@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (23 bytes, trailing-lf) ===
+<p><input></input></p>
+=== OUTPUT ===
+SOURCE_FILE@0..23
+  ELEMENT@0..22
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..18
+      ELEMENT@3..10
+        START_TAG@3..10
+          LT@3..4 "<"
+          TAG_NAME@4..9 "input"
+          GT@9..10 ">"
+      ERROR@10..18
+        LT_SLASH@10..12 "</"
+        TAG_NAME@12..17 "input"
+        GT@17..18 ">"
+    END_TAG@18..22
+      LT_SLASH@18..20 "</"
+      TAG_NAME@20..21 "p"
+      GT@21..22 ">"
+  MARKUP_TEXT@22..23 "\n"
+=== DIAGNOSTICS ===
+S123@10..18 "</input>": </input> closes nothing: no <input> is open here
+    fix: Remove it.

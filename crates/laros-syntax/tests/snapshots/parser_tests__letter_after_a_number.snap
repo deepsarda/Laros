@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (13 bytes, trailing-lf) ===
+x += 1é
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..13
+  ASSIGN_STMT@0..6
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    PLUS_EQ@2..4 "+="
+    WHITESPACE@4..5 " "
+    LITERAL_EXPR@5..6
+      NUMBER@5..6 "1"
+  ERROR@6..8
+    NAME@6..8 "é"
+  NEWLINE@8..9 "\n"
+  EXPR_STMT@9..12
+    CALL_EXPR@9..12
+      PATH_EXPR@9..10
+        NAME@9..10 "g"
+      ARG_LIST@10..12
+        L_PAREN@10..11 "("
+        R_PAREN@11..12 ")"
+  NEWLINE@12..13 "\n"
+=== DIAGNOSTICS ===
+S067@6..8 "é": `é` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+    fix: Put `é` on a line of its own, or write `;` before it.

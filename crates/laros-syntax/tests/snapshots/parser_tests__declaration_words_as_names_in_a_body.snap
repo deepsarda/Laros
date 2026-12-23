@@ -1,0 +1,108 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (112 bytes, trailing-lf) ===
+number record = 1
+record = 2
+tag(1)
+store.a = 1
+test
+for (string page of pages) { save(page, theme, config.a) }
+=== OUTPUT ===
+SOURCE_FILE@0..112
+  VALUE_DECL@0..17
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..13
+      NAME@7..13 "record"
+    WHITESPACE@13..14 " "
+    EQ@14..15 "="
+    WHITESPACE@15..16 " "
+    LITERAL_EXPR@16..17
+      NUMBER@16..17 "1"
+  NEWLINE@17..18 "\n"
+  ASSIGN_STMT@18..28
+    PATH_EXPR@18..24
+      NAME@18..24 "record"
+    WHITESPACE@24..25 " "
+    EQ@25..26 "="
+    WHITESPACE@26..27 " "
+    LITERAL_EXPR@27..28
+      NUMBER@27..28 "2"
+  NEWLINE@28..29 "\n"
+  EXPR_STMT@29..35
+    CALL_EXPR@29..35
+      PATH_EXPR@29..32
+        NAME@29..32 "tag"
+      ARG_LIST@32..35
+        L_PAREN@32..33 "("
+        ARG@33..34
+          LITERAL_EXPR@33..34
+            NUMBER@33..34 "1"
+        R_PAREN@34..35 ")"
+  NEWLINE@35..36 "\n"
+  ASSIGN_STMT@36..47
+    FIELD_EXPR@36..43
+      PATH_EXPR@36..41
+        NAME@36..41 "store"
+      DOT@41..42 "."
+      NAME@42..43 "a"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    LITERAL_EXPR@46..47
+      NUMBER@46..47 "1"
+  NEWLINE@47..48 "\n"
+  EXPR_STMT@48..52
+    PATH_EXPR@48..52
+      NAME@48..52 "test"
+  NEWLINE@52..53 "\n"
+  FOR_STMT@53..111
+    KW_FOR@53..56 "for"
+    WHITESPACE@56..57 " "
+    L_PAREN@57..58 "("
+    NAME_TYPE@58..64
+      KW_STRING@58..64 "string"
+    WHITESPACE@64..65 " "
+    NAME_DEF@65..69
+      NAME@65..69 "page"
+    WHITESPACE@69..70 " "
+    NAME@70..72 "of"
+    WHITESPACE@72..73 " "
+    PATH_EXPR@73..78
+      NAME@73..78 "pages"
+    R_PAREN@78..79 ")"
+    WHITESPACE@79..80 " "
+    BLOCK@80..111
+      L_BRACE@80..81 "{"
+      WHITESPACE@81..82 " "
+      EXPR_STMT@82..109
+        CALL_EXPR@82..109
+          PATH_EXPR@82..86
+            NAME@82..86 "save"
+          ARG_LIST@86..109
+            L_PAREN@86..87 "("
+            ARG@87..91
+              PATH_EXPR@87..91
+                NAME@87..91 "page"
+            COMMA@91..92 ","
+            WHITESPACE@92..93 " "
+            ARG@93..98
+              PATH_EXPR@93..98
+                NAME@93..98 "theme"
+            COMMA@98..99 ","
+            WHITESPACE@99..100 " "
+            ARG@100..108
+              FIELD_EXPR@100..108
+                PATH_EXPR@100..106
+                  NAME@100..106 "config"
+                DOT@106..107 "."
+                NAME@107..108 "a"
+            R_PAREN@108..109 ")"
+      WHITESPACE@109..110 " "
+      R_BRACE@110..111 "}"
+  NEWLINE@111..112 "\n"
+=== DIAGNOSTICS ===
+(none)

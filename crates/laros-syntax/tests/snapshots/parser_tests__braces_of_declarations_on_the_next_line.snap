@@ -1,0 +1,249 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (338 bytes, trailing-lf) ===
+record Page<T>
+{
+  List<T> items
+  string? next
+}
+interface Named
+{
+  function string name()
+}
+impl Named for
+  User
+{
+  function string name()
+    uses Db
+  {
+    return self.first
+  }
+}
+collection posts from "posts/*.md"
+{
+  string title
+}
+tokens
+{
+  color
+  {
+    ink: "#111"
+  }
+}
+test "adds"
+{
+  assert a
+}
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..338
+  RECORD_DECL@0..49
+    NAME@0..6 "record"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..11
+      NAME@7..11 "Page"
+    TYPE_PARAM_LIST@11..14
+      LT@11..12 "<"
+      TYPE_PARAM@12..13
+        NAME_DEF@12..13
+          NAME@12..13 "T"
+      GT@13..14 ">"
+    NEWLINE@14..15 "\n"
+    L_BRACE@15..16 "{"
+    NEWLINE@16..17 "\n"
+    WHITESPACE@17..19 "  "
+    FIELD_DECL@19..32
+      NAME_TYPE@19..26
+        NAME@19..23 "List"
+        TYPE_ARG_LIST@23..26
+          LT@23..24 "<"
+          NAME_TYPE@24..25
+            NAME@24..25 "T"
+          GT@25..26 ">"
+      WHITESPACE@26..27 " "
+      NAME_DEF@27..32
+        NAME@27..32 "items"
+    NEWLINE@32..33 "\n"
+    WHITESPACE@33..35 "  "
+    FIELD_DECL@35..47
+      NULLABLE_TYPE@35..42
+        NAME_TYPE@35..41
+          KW_STRING@35..41 "string"
+        QUESTION@41..42 "?"
+      WHITESPACE@42..43 " "
+      NAME_DEF@43..47
+        NAME@43..47 "next"
+    NEWLINE@47..48 "\n"
+    R_BRACE@48..49 "}"
+  NEWLINE@49..50 "\n"
+  INTERFACE_DECL@50..94
+    NAME@50..59 "interface"
+    WHITESPACE@59..60 " "
+    NAME_DEF@60..65
+      NAME@60..65 "Named"
+    NEWLINE@65..66 "\n"
+    L_BRACE@66..67 "{"
+    NEWLINE@67..68 "\n"
+    WHITESPACE@68..70 "  "
+    FUNCTION_DECL@70..92
+      KW_FUNCTION@70..78 "function"
+      WHITESPACE@78..79 " "
+      NAME_TYPE@79..85
+        KW_STRING@79..85 "string"
+      WHITESPACE@85..86 " "
+      NAME_DEF@86..90
+        NAME@86..90 "name"
+      PARAM_LIST@90..92
+        L_PAREN@90..91 "("
+        R_PAREN@91..92 ")"
+    NEWLINE@92..93 "\n"
+    R_BRACE@93..94 "}"
+  NEWLINE@94..95 "\n"
+  IMPL_DECL@95..187
+    NAME@95..99 "impl"
+    WHITESPACE@99..100 " "
+    NAME_TYPE@100..105
+      NAME@100..105 "Named"
+    WHITESPACE@105..106 " "
+    KW_FOR@106..109 "for"
+    NEWLINE@109..110 "\n"
+    WHITESPACE@110..112 "  "
+    NAME_TYPE@112..116
+      NAME@112..116 "User"
+    NEWLINE@116..117 "\n"
+    L_BRACE@117..118 "{"
+    NEWLINE@118..119 "\n"
+    WHITESPACE@119..121 "  "
+    FUNCTION_DECL@121..185
+      KW_FUNCTION@121..129 "function"
+      WHITESPACE@129..130 " "
+      NAME_TYPE@130..136
+        KW_STRING@130..136 "string"
+      WHITESPACE@136..137 " "
+      NAME_DEF@137..141
+        NAME@137..141 "name"
+      PARAM_LIST@141..143
+        L_PAREN@141..142 "("
+        R_PAREN@142..143 ")"
+      NEWLINE@143..144 "\n"
+      WHITESPACE@144..148 "    "
+      CLAUSE@148..155
+        NAME@148..152 "uses"
+        WHITESPACE@152..153 " "
+        NAME_TYPE@153..155
+          NAME@153..155 "Db"
+      NEWLINE@155..156 "\n"
+      WHITESPACE@156..158 "  "
+      BLOCK@158..185
+        L_BRACE@158..159 "{"
+        NEWLINE@159..160 "\n"
+        WHITESPACE@160..164 "    "
+        RETURN_STMT@164..181
+          KW_RETURN@164..170 "return"
+          WHITESPACE@170..171 " "
+          FIELD_EXPR@171..181
+            SELF_EXPR@171..175
+              KW_SELF@171..175 "self"
+            DOT@175..176 "."
+            NAME@176..181 "first"
+        NEWLINE@181..182 "\n"
+        WHITESPACE@182..184 "  "
+        R_BRACE@184..185 "}"
+    NEWLINE@185..186 "\n"
+    R_BRACE@186..187 "}"
+  NEWLINE@187..188 "\n"
+  COLLECTION_DECL@188..241
+    NAME@188..198 "collection"
+    WHITESPACE@198..199 " "
+    NAME_DEF@199..204
+      NAME@199..204 "posts"
+    WHITESPACE@204..205 " "
+    NAME@205..209 "from"
+    WHITESPACE@209..210 " "
+    STRING_EXPR@210..222
+      STRING_OPEN@210..211 "\""
+      STRING_TEXT@211..221 "posts/*.md"
+      STRING_CLOSE@221..222 "\""
+    NEWLINE@222..223 "\n"
+    L_BRACE@223..224 "{"
+    NEWLINE@224..225 "\n"
+    WHITESPACE@225..227 "  "
+    FIELD_DECL@227..239
+      NAME_TYPE@227..233
+        KW_STRING@227..233 "string"
+      WHITESPACE@233..234 " "
+      NAME_DEF@234..239
+        NAME@234..239 "title"
+    NEWLINE@239..240 "\n"
+    R_BRACE@240..241 "}"
+  NEWLINE@241..242 "\n"
+  TOKENS_DECL@242..284
+    NAME@242..248 "tokens"
+    NEWLINE@248..249 "\n"
+    L_BRACE@249..250 "{"
+    NEWLINE@250..251 "\n"
+    WHITESPACE@251..253 "  "
+    TOKEN_GROUP@253..282
+      NAME_DEF@253..258
+        NAME@253..258 "color"
+      NEWLINE@258..259 "\n"
+      WHITESPACE@259..261 "  "
+      L_BRACE@261..262 "{"
+      NEWLINE@262..263 "\n"
+      WHITESPACE@263..267 "    "
+      TOKEN_ENTRY@267..278
+        NAME_DEF@267..270
+          NAME@267..270 "ink"
+        COLON@270..271 ":"
+        WHITESPACE@271..272 " "
+        STRING_EXPR@272..278
+          STRING_OPEN@272..273 "\""
+          STRING_TEXT@273..277 "#111"
+          STRING_CLOSE@277..278 "\""
+      NEWLINE@278..279 "\n"
+      WHITESPACE@279..281 "  "
+      R_BRACE@281..282 "}"
+    NEWLINE@282..283 "\n"
+    R_BRACE@283..284 "}"
+  NEWLINE@284..285 "\n"
+  TEST_DECL@285..311
+    NAME@285..289 "test"
+    WHITESPACE@289..290 " "
+    STRING_EXPR@290..296
+      STRING_OPEN@290..291 "\""
+      STRING_TEXT@291..295 "adds"
+      STRING_CLOSE@295..296 "\""
+    NEWLINE@296..297 "\n"
+    BLOCK@297..311
+      L_BRACE@297..298 "{"
+      NEWLINE@298..299 "\n"
+      WHITESPACE@299..301 "  "
+      ASSERT_STMT@301..309
+        NAME@301..307 "assert"
+        WHITESPACE@307..308 " "
+        PATH_EXPR@308..309
+          NAME@308..309 "a"
+      NEWLINE@309..310 "\n"
+      R_BRACE@310..311 "}"
+  NEWLINE@311..312 "\n"
+  RECORD_DECL@312..337
+    NAME@312..318 "record"
+    WHITESPACE@318..319 " "
+    NAME_DEF@319..324
+      NAME@319..324 "Below"
+    WHITESPACE@324..325 " "
+    L_BRACE@325..326 "{"
+    WHITESPACE@326..327 " "
+    FIELD_DECL@327..335
+      NAME_TYPE@327..333
+        KW_STRING@327..333 "string"
+      WHITESPACE@333..334 " "
+      NAME_DEF@334..335
+        NAME@334..335 "s"
+    WHITESPACE@335..336 " "
+    R_BRACE@336..337 "}"
+  NEWLINE@337..338 "\n"
+=== DIAGNOSTICS ===
+(none)

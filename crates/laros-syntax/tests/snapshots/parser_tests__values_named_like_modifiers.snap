@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (69 bytes, trailing-lf) ===
+number derived = 1
+string url = ""
+boolean local = true
+derived += 1
+=== OUTPUT ===
+SOURCE_FILE@0..69
+  VALUE_DECL@0..18
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..14
+      NAME@7..14 "derived"
+    WHITESPACE@14..15 " "
+    EQ@15..16 "="
+    WHITESPACE@16..17 " "
+    LITERAL_EXPR@17..18
+      NUMBER@17..18 "1"
+  NEWLINE@18..19 "\n"
+  VALUE_DECL@19..34
+    NAME_TYPE@19..25
+      KW_STRING@19..25 "string"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..29
+      NAME@26..29 "url"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    STRING_EXPR@32..34
+      STRING_OPEN@32..33 "\""
+      STRING_CLOSE@33..34 "\""
+  NEWLINE@34..35 "\n"
+  VALUE_DECL@35..55
+    NAME_TYPE@35..42
+      KW_BOOLEAN@35..42 "boolean"
+    WHITESPACE@42..43 " "
+    NAME_DEF@43..48
+      NAME@43..48 "local"
+    WHITESPACE@48..49 " "
+    EQ@49..50 "="
+    WHITESPACE@50..51 " "
+    LITERAL_EXPR@51..55
+      KW_TRUE@51..55 "true"
+  NEWLINE@55..56 "\n"
+  ASSIGN_STMT@56..68
+    PATH_EXPR@56..63
+      NAME@56..63 "derived"
+    WHITESPACE@63..64 " "
+    PLUS_EQ@64..66 "+="
+    WHITESPACE@66..67 " "
+    LITERAL_EXPR@67..68
+      NUMBER@67..68 "1"
+  NEWLINE@68..69 "\n"
+=== DIAGNOSTICS ===
+(none)

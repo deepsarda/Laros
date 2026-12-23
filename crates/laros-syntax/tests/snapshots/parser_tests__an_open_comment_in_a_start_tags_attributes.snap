@@ -1,0 +1,17 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (19 bytes, trailing-lf) ===
+<p <!-- note>x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..19
+  ELEMENT@0..2
+    START_TAG@0..2
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+  MARKUP_TEXT@2..3 " "
+  COMMENT@3..19 "<!-- note>x</p>\n"
+=== DIAGNOSTICS ===
+S004@3..7 "<!--": this <!-- is never closed, so the comment runs to the end of the file
+    fix: Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.

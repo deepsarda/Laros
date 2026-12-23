@@ -1,0 +1,15 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (4 bytes, trailing-lf) ===
+foo
+=== OUTPUT ===
+SOURCE_FILE@0..4
+  ERROR@0..3
+    PATH_EXPR@0..3
+      NAME@0..3 "foo"
+  NEWLINE@3..4 "\n"
+=== DIAGNOSTICS ===
+S072@0..3 "foo": a file's top level holds declarations and setup statements, so `foo` can't stand here
+    fix: Move it into the component or function that uses it.

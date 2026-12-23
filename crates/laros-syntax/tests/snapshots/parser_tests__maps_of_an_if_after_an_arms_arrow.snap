@@ -1,0 +1,76 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+x = match (k) { _ => if (j) { "a": 1 } else { "b": 2 } }
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  ASSIGN_STMT@0..56
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..56
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "k"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      WHITESPACE@15..16 " "
+      MATCH_ARM@16..54
+        WILDCARD_PAT@16..17
+          UNDERSCORE@16..17 "_"
+        WHITESPACE@17..18 " "
+        FAT_ARROW@18..20 "=>"
+        WHITESPACE@20..21 " "
+        IF_EXPR@21..54
+          KW_IF@21..23 "if"
+          WHITESPACE@23..24 " "
+          CONDITION@24..27
+            L_PAREN@24..25 "("
+            PATH_EXPR@25..26
+              NAME@25..26 "j"
+            R_PAREN@26..27 ")"
+          WHITESPACE@27..28 " "
+          MAP_EXPR@28..38
+            L_BRACE@28..29 "{"
+            WHITESPACE@29..30 " "
+            MAP_ENTRY@30..36
+              STRING_EXPR@30..33
+                STRING_OPEN@30..31 "\""
+                STRING_TEXT@31..32 "a"
+                STRING_CLOSE@32..33 "\""
+              COLON@33..34 ":"
+              WHITESPACE@34..35 " "
+              LITERAL_EXPR@35..36
+                NUMBER@35..36 "1"
+            WHITESPACE@36..37 " "
+            R_BRACE@37..38 "}"
+          WHITESPACE@38..39 " "
+          ELSE_BRANCH@39..54
+            KW_ELSE@39..43 "else"
+            WHITESPACE@43..44 " "
+            MAP_EXPR@44..54
+              L_BRACE@44..45 "{"
+              WHITESPACE@45..46 " "
+              MAP_ENTRY@46..52
+                STRING_EXPR@46..49
+                  STRING_OPEN@46..47 "\""
+                  STRING_TEXT@47..48 "b"
+                  STRING_CLOSE@48..49 "\""
+                COLON@49..50 ":"
+                WHITESPACE@50..51 " "
+                LITERAL_EXPR@51..52
+                  NUMBER@51..52 "2"
+              WHITESPACE@52..53 " "
+              R_BRACE@53..54 "}"
+      WHITESPACE@54..55 " "
+      R_BRACE@55..56 "}"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+(none)

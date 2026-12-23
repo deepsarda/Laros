@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+component C() {
+  <p>a</p></>
+  <b>c</b>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  COMPONENT_DECL@0..42
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..42
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "a"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      ERROR@26..29
+        LT_SLASH@26..28 "</"
+        GT@28..29 ">"
+      NEWLINE@29..30 "\n"
+      WHITESPACE@30..32 "  "
+      EXPR_STMT@32..40
+        ELEMENT@32..40
+          START_TAG@32..35
+            LT@32..33 "<"
+            TAG_NAME@33..34 "b"
+            GT@34..35 ">"
+          CONTENT@35..36
+            MARKUP_TEXT@35..36 "c"
+          END_TAG@36..40
+            LT_SLASH@36..38 "</"
+            TAG_NAME@38..39 "b"
+            GT@39..40 ">"
+      NEWLINE@40..41 "\n"
+      R_BRACE@41..42 "}"
+  NEWLINE@42..43 "\n"
+=== DIAGNOSTICS ===
+S131@26..29 "</>": this closing tag has no name, and there's nothing here for it to close
+    fix: Remove it.

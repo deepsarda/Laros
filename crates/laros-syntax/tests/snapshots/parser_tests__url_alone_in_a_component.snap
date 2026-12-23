@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (49 bytes, trailing-lf) ===
+component C() {
+  url string q = ""
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..49
+  COMPONENT_DECL@0..48
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..48
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      VALUE_DECL@18..35
+        URL_KW@18..21 "url"
+        WHITESPACE@21..22 " "
+        NAME_TYPE@22..28
+          KW_STRING@22..28 "string"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..30
+          NAME@29..30 "q"
+        WHITESPACE@30..31 " "
+        EQ@31..32 "="
+        WHITESPACE@32..33 " "
+        STRING_EXPR@33..35
+          STRING_OPEN@33..34 "\""
+          STRING_CLOSE@34..35 "\""
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      EXPR_STMT@38..46
+        ELEMENT@38..46
+          START_TAG@38..41
+            LT@38..39 "<"
+            TAG_NAME@39..40 "p"
+            GT@40..41 ">"
+          CONTENT@41..42
+            MARKUP_TEXT@41..42 "a"
+          END_TAG@42..46
+            LT_SLASH@42..44 "</"
+            TAG_NAME@44..45 "p"
+            GT@45..46 ">"
+      NEWLINE@46..47 "\n"
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+=== DIAGNOSTICS ===
+S151@18..21 "url": a value can't be declared with `url`
+    fix: Write `url mut string q`.

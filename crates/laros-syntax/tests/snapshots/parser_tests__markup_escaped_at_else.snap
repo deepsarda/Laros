@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, no-trailing-lf) ===
+<p>@if (a) {} @@else { x } @@else</p>
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  ELEMENT@0..37
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..33
+      MARKUP_IF@3..13
+        AT_IF@3..6 "@if"
+        WHITESPACE@6..7 " "
+        CONDITION@7..10
+          L_PAREN@7..8 "("
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          R_PAREN@9..10 ")"
+        WHITESPACE@10..11 " "
+        BLOCK@11..13
+          L_BRACE@11..12 "{"
+          R_BRACE@12..13 "}"
+      MARKUP_TEXT@13..14 " "
+      MARKUP_TEXT@14..16 "@@"
+      MARKUP_TEXT@16..27 "else { x } "
+      MARKUP_TEXT@27..29 "@@"
+      MARKUP_TEXT@29..33 "else"
+    END_TAG@33..37
+      LT_SLASH@33..35 "</"
+      TAG_NAME@35..36 "p"
+      GT@36..37 ">"
+=== DIAGNOSTICS ===
+(none)

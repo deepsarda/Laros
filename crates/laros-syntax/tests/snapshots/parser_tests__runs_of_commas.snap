@@ -1,0 +1,83 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (48 bytes, trailing-lf) ===
+f(a,,, b)
+f(,,)
+g((number a,,,, number b) => a)
+=== OUTPUT ===
+SOURCE_FILE@0..48
+  EXPR_STMT@0..9
+    CALL_EXPR@0..9
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..9
+        L_PAREN@1..2 "("
+        ARG@2..3
+          PATH_EXPR@2..3
+            NAME@2..3 "a"
+        COMMA@3..4 ","
+        ERROR@4..6
+          COMMA@4..5 ","
+          COMMA@5..6 ","
+        WHITESPACE@6..7 " "
+        ARG@7..8
+          PATH_EXPR@7..8
+            NAME@7..8 "b"
+        R_PAREN@8..9 ")"
+  NEWLINE@9..10 "\n"
+  EXPR_STMT@10..15
+    CALL_EXPR@10..15
+      PATH_EXPR@10..11
+        NAME@10..11 "f"
+      ARG_LIST@11..15
+        L_PAREN@11..12 "("
+        ERROR@12..14
+          COMMA@12..13 ","
+          COMMA@13..14 ","
+        R_PAREN@14..15 ")"
+  NEWLINE@15..16 "\n"
+  EXPR_STMT@16..47
+    CALL_EXPR@16..47
+      PATH_EXPR@16..17
+        NAME@16..17 "g"
+      ARG_LIST@17..47
+        L_PAREN@17..18 "("
+        ARG@18..46
+          LAMBDA_EXPR@18..46
+            PARAM_LIST@18..41
+              L_PAREN@18..19 "("
+              PARAM@19..27
+                NAME_TYPE@19..25
+                  KW_NUMBER@19..25 "number"
+                WHITESPACE@25..26 " "
+                NAME_DEF@26..27
+                  NAME@26..27 "a"
+              COMMA@27..28 ","
+              ERROR@28..31
+                COMMA@28..29 ","
+                COMMA@29..30 ","
+                COMMA@30..31 ","
+              WHITESPACE@31..32 " "
+              PARAM@32..40
+                NAME_TYPE@32..38
+                  KW_NUMBER@32..38 "number"
+                WHITESPACE@38..39 " "
+                NAME_DEF@39..40
+                  NAME@39..40 "b"
+              R_PAREN@40..41 ")"
+            WHITESPACE@41..42 " "
+            FAT_ARROW@42..44 "=>"
+            WHITESPACE@44..45 " "
+            PATH_EXPR@45..46
+              NAME@45..46 "a"
+        R_PAREN@46..47 ")"
+  NEWLINE@47..48 "\n"
+=== DIAGNOSTICS ===
+S020@4..6 ",,": expected an argument, found `,,`
+    fix: Remove `,,`, or write an argument in its place.
+S020@12..14 ",,": expected an argument, found `,,`
+    fix: Remove `,,`, or write an argument in its place.
+S020@28..31 ",,,": expected a parameter, found `,,,`
+    fix: Remove `,,,`, or write a parameter in its place.

@@ -1,0 +1,143 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (186 bytes, trailing-lf) ===
+component Counter() {
+  mut number count = 0
+  derived boolean even = count % 2 == 0
+  <button on:click=@{() => count += 1}>
+    @{count} is @{if (even) "even" else "odd"}
+  </button>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..186
+  COMPONENT_DECL@0..185
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..17
+      NAME@10..17 "Counter"
+    PARAM_LIST@17..19
+      L_PAREN@17..18 "("
+      R_PAREN@18..19 ")"
+    WHITESPACE@19..20 " "
+    BLOCK@20..185
+      L_BRACE@20..21 "{"
+      NEWLINE@21..22 "\n"
+      WHITESPACE@22..24 "  "
+      VALUE_DECL@24..44
+        KW_MUT@24..27 "mut"
+        WHITESPACE@27..28 " "
+        NAME_TYPE@28..34
+          KW_NUMBER@28..34 "number"
+        WHITESPACE@34..35 " "
+        NAME_DEF@35..40
+          NAME@35..40 "count"
+        WHITESPACE@40..41 " "
+        EQ@41..42 "="
+        WHITESPACE@42..43 " "
+        LITERAL_EXPR@43..44
+          NUMBER@43..44 "0"
+      NEWLINE@44..45 "\n"
+      WHITESPACE@45..47 "  "
+      VALUE_DECL@47..84
+        DERIVED_KW@47..54 "derived"
+        WHITESPACE@54..55 " "
+        NAME_TYPE@55..62
+          KW_BOOLEAN@55..62 "boolean"
+        WHITESPACE@62..63 " "
+        NAME_DEF@63..67
+          NAME@63..67 "even"
+        WHITESPACE@67..68 " "
+        EQ@68..69 "="
+        WHITESPACE@69..70 " "
+        BIN_EXPR@70..84
+          BIN_EXPR@70..79
+            PATH_EXPR@70..75
+              NAME@70..75 "count"
+            WHITESPACE@75..76 " "
+            PERCENT@76..77 "%"
+            WHITESPACE@77..78 " "
+            LITERAL_EXPR@78..79
+              NUMBER@78..79 "2"
+          WHITESPACE@79..80 " "
+          EQ_EQ@80..82 "=="
+          WHITESPACE@82..83 " "
+          LITERAL_EXPR@83..84
+            NUMBER@83..84 "0"
+      NEWLINE@84..85 "\n"
+      WHITESPACE@85..87 "  "
+      EXPR_STMT@87..183
+        ELEMENT@87..183
+          START_TAG@87..124
+            LT@87..88 "<"
+            TAG_NAME@88..94 "button"
+            WHITESPACE@94..95 " "
+            TAG_ATTRIBUTE@95..123
+              ATTR_NAME@95..103 "on:click"
+              EQ@103..104 "="
+              ATTR_VALUE_HOLE@104..123
+                INSERTION_EXPR@104..123
+                  AT_BRACE@104..106 "@{"
+                  EXPR_STMT@106..122
+                    LAMBDA_EXPR@106..122
+                      PARAM_LIST@106..108
+                        L_PAREN@106..107 "("
+                        R_PAREN@107..108 ")"
+                      WHITESPACE@108..109 " "
+                      FAT_ARROW@109..111 "=>"
+                      WHITESPACE@111..112 " "
+                      ASSIGN_STMT@112..122
+                        PATH_EXPR@112..117
+                          NAME@112..117 "count"
+                        WHITESPACE@117..118 " "
+                        PLUS_EQ@118..120 "+="
+                        WHITESPACE@120..121 " "
+                        LITERAL_EXPR@121..122
+                          NUMBER@121..122 "1"
+                  R_BRACE@122..123 "}"
+            GT@123..124 ">"
+          CONTENT@124..174
+            MARKUP_TEXT@124..129 "\n    "
+            INSERTION_EXPR@129..137
+              AT_BRACE@129..131 "@{"
+              EXPR_STMT@131..136
+                PATH_EXPR@131..136
+                  NAME@131..136 "count"
+              R_BRACE@136..137 "}"
+            MARKUP_TEXT@137..141 " is "
+            INSERTION_EXPR@141..171
+              AT_BRACE@141..143 "@{"
+              EXPR_STMT@143..170
+                IF_EXPR@143..170
+                  KW_IF@143..145 "if"
+                  WHITESPACE@145..146 " "
+                  CONDITION@146..152
+                    L_PAREN@146..147 "("
+                    PATH_EXPR@147..151
+                      NAME@147..151 "even"
+                    R_PAREN@151..152 ")"
+                  WHITESPACE@152..153 " "
+                  STRING_EXPR@153..159
+                    STRING_OPEN@153..154 "\""
+                    STRING_TEXT@154..158 "even"
+                    STRING_CLOSE@158..159 "\""
+                  WHITESPACE@159..160 " "
+                  ELSE_BRANCH@160..170
+                    KW_ELSE@160..164 "else"
+                    WHITESPACE@164..165 " "
+                    STRING_EXPR@165..170
+                      STRING_OPEN@165..166 "\""
+                      STRING_TEXT@166..169 "odd"
+                      STRING_CLOSE@169..170 "\""
+              R_BRACE@170..171 "}"
+            MARKUP_TEXT@171..174 "\n  "
+          END_TAG@174..183
+            LT_SLASH@174..176 "</"
+            TAG_NAME@176..182 "button"
+            GT@182..183 ">"
+      NEWLINE@183..184 "\n"
+      R_BRACE@184..185 "}"
+  NEWLINE@185..186 "\n"
+=== DIAGNOSTICS ===
+(none)

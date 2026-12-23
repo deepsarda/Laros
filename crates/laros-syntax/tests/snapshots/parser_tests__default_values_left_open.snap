@@ -1,0 +1,241 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (242 bytes, trailing-lf) ===
+function void f(string a = "x) {
+  log.info(a)
+}
+component C(string a = "x) {
+  <p>@{a}</p>
+}
+function void g(string a = "x) {
+log.info(a)
+}
+record A {
+  string a = "x
+  string b
+}
+tokens { color {
+  a: "x
+  b: 4px
+} }
+function void ok() { }
+=== OUTPUT ===
+SOURCE_FILE@0..242
+  FUNCTION_DECL@0..48
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..32
+      L_PAREN@15..16 "("
+      PARAM@16..32
+        NAME_TYPE@16..22
+          KW_STRING@16..22 "string"
+        WHITESPACE@22..23 " "
+        NAME_DEF@23..24
+          NAME@23..24 "a"
+        WHITESPACE@24..25 " "
+        EQ@25..26 "="
+        WHITESPACE@26..27 " "
+        STRING_EXPR@27..32
+          STRING_OPEN@27..28 "\""
+          STRING_TEXT@28..32 "x) {"
+    NEWLINE@32..33 "\n"
+    WHITESPACE@33..35 "  "
+    BLOCK@35..48
+      EXPR_STMT@35..46
+        CALL_EXPR@35..46
+          FIELD_EXPR@35..43
+            PATH_EXPR@35..38
+              NAME@35..38 "log"
+            DOT@38..39 "."
+            NAME@39..43 "info"
+          ARG_LIST@43..46
+            L_PAREN@43..44 "("
+            ARG@44..45
+              PATH_EXPR@44..45
+                NAME@44..45 "a"
+            R_PAREN@45..46 ")"
+      NEWLINE@46..47 "\n"
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  COMPONENT_DECL@49..93
+    NAME@49..58 "component"
+    WHITESPACE@58..59 " "
+    NAME_DEF@59..60
+      NAME@59..60 "C"
+    PARAM_LIST@60..77
+      L_PAREN@60..61 "("
+      PARAM@61..77
+        NAME_TYPE@61..67
+          KW_STRING@61..67 "string"
+        WHITESPACE@67..68 " "
+        NAME_DEF@68..69
+          NAME@68..69 "a"
+        WHITESPACE@69..70 " "
+        EQ@70..71 "="
+        WHITESPACE@71..72 " "
+        STRING_EXPR@72..77
+          STRING_OPEN@72..73 "\""
+          STRING_TEXT@73..77 "x) {"
+    NEWLINE@77..78 "\n"
+    WHITESPACE@78..80 "  "
+    BLOCK@80..93
+      EXPR_STMT@80..91
+        ELEMENT@80..91
+          START_TAG@80..83
+            LT@80..81 "<"
+            TAG_NAME@81..82 "p"
+            GT@82..83 ">"
+          CONTENT@83..87
+            INSERTION_EXPR@83..87
+              AT_BRACE@83..85 "@{"
+              EXPR_STMT@85..86
+                PATH_EXPR@85..86
+                  NAME@85..86 "a"
+              R_BRACE@86..87 "}"
+          END_TAG@87..91
+            LT_SLASH@87..89 "</"
+            TAG_NAME@89..90 "p"
+            GT@90..91 ">"
+      NEWLINE@91..92 "\n"
+      R_BRACE@92..93 "}"
+  NEWLINE@93..94 "\n"
+  FUNCTION_DECL@94..140
+    KW_FUNCTION@94..102 "function"
+    WHITESPACE@102..103 " "
+    NAME_TYPE@103..107
+      KW_VOID@103..107 "void"
+    WHITESPACE@107..108 " "
+    NAME_DEF@108..109
+      NAME@108..109 "g"
+    PARAM_LIST@109..126
+      L_PAREN@109..110 "("
+      PARAM@110..126
+        NAME_TYPE@110..116
+          KW_STRING@110..116 "string"
+        WHITESPACE@116..117 " "
+        NAME_DEF@117..118
+          NAME@117..118 "a"
+        WHITESPACE@118..119 " "
+        EQ@119..120 "="
+        WHITESPACE@120..121 " "
+        STRING_EXPR@121..126
+          STRING_OPEN@121..122 "\""
+          STRING_TEXT@122..126 "x) {"
+    NEWLINE@126..127 "\n"
+    BLOCK@127..140
+      EXPR_STMT@127..138
+        CALL_EXPR@127..138
+          FIELD_EXPR@127..135
+            PATH_EXPR@127..130
+              NAME@127..130 "log"
+            DOT@130..131 "."
+            NAME@131..135 "info"
+          ARG_LIST@135..138
+            L_PAREN@135..136 "("
+            ARG@136..137
+              PATH_EXPR@136..137
+                NAME@136..137 "a"
+            R_PAREN@137..138 ")"
+      NEWLINE@138..139 "\n"
+      R_BRACE@139..140 "}"
+  NEWLINE@140..141 "\n"
+  RECORD_DECL@141..180
+    NAME@141..147 "record"
+    WHITESPACE@147..148 " "
+    NAME_DEF@148..149
+      NAME@148..149 "A"
+    WHITESPACE@149..150 " "
+    L_BRACE@150..151 "{"
+    NEWLINE@151..152 "\n"
+    WHITESPACE@152..154 "  "
+    FIELD_DECL@154..167
+      NAME_TYPE@154..160
+        KW_STRING@154..160 "string"
+      WHITESPACE@160..161 " "
+      NAME_DEF@161..162
+        NAME@161..162 "a"
+      WHITESPACE@162..163 " "
+      EQ@163..164 "="
+      WHITESPACE@164..165 " "
+      STRING_EXPR@165..167
+        STRING_OPEN@165..166 "\""
+        STRING_TEXT@166..167 "x"
+    NEWLINE@167..168 "\n"
+    WHITESPACE@168..170 "  "
+    FIELD_DECL@170..178
+      NAME_TYPE@170..176
+        KW_STRING@170..176 "string"
+      WHITESPACE@176..177 " "
+      NAME_DEF@177..178
+        NAME@177..178 "b"
+    NEWLINE@178..179 "\n"
+    R_BRACE@179..180 "}"
+  NEWLINE@180..181 "\n"
+  TOKENS_DECL@181..218
+    NAME@181..187 "tokens"
+    WHITESPACE@187..188 " "
+    L_BRACE@188..189 "{"
+    WHITESPACE@189..190 " "
+    TOKEN_GROUP@190..216
+      NAME_DEF@190..195
+        NAME@190..195 "color"
+      WHITESPACE@195..196 " "
+      L_BRACE@196..197 "{"
+      NEWLINE@197..198 "\n"
+      WHITESPACE@198..200 "  "
+      TOKEN_ENTRY@200..205
+        NAME_DEF@200..201
+          NAME@200..201 "a"
+        COLON@201..202 ":"
+        WHITESPACE@202..203 " "
+        STRING_EXPR@203..205
+          STRING_OPEN@203..204 "\""
+          STRING_TEXT@204..205 "x"
+      NEWLINE@205..206 "\n"
+      WHITESPACE@206..208 "  "
+      TOKEN_ENTRY@208..214
+        NAME_DEF@208..209
+          NAME@208..209 "b"
+        COLON@209..210 ":"
+        WHITESPACE@210..211 " "
+        DESIGN_TOKEN_VALUE@211..214 "4px"
+      NEWLINE@214..215 "\n"
+      R_BRACE@215..216 "}"
+    WHITESPACE@216..217 " "
+    R_BRACE@217..218 "}"
+  NEWLINE@218..219 "\n"
+  FUNCTION_DECL@219..241
+    KW_FUNCTION@219..227 "function"
+    WHITESPACE@227..228 " "
+    NAME_TYPE@228..232
+      KW_VOID@228..232 "void"
+    WHITESPACE@232..233 " "
+    NAME_DEF@233..235
+      NAME@233..235 "ok"
+    PARAM_LIST@235..237
+      L_PAREN@235..236 "("
+      R_PAREN@236..237 ")"
+    WHITESPACE@237..238 " "
+    BLOCK@238..241
+      L_BRACE@238..239 "{"
+      WHITESPACE@239..240 " "
+      R_BRACE@240..241 "}"
+  NEWLINE@241..242 "\n"
+=== DIAGNOSTICS ===
+S007@27..28 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@72..73 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@121..122 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@165..166 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@203..204 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

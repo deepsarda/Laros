@@ -1,0 +1,249 @@
+//! Code read ahead of the cursor, or behind it, to tell what text that's already broken was meant
+//! to be. Nothing here writes an event or moves the cursor, and nothing reads code that is right:
+//! the grammar's own lookahead is [`Parser::nth`].
+
+use crate::SyntaxKind;
+use crate::lexer::{Lexed, Mode, closes_refused_string, lex, ts};
+use crate::parser::Parser;
+use crate::parser::closes::continues_value;
+
+/// A token read ahead, and its place.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Ahead {
+    pub(super) kind: SyntaxKind,
+    pub(super) start: usize,
+    pub(super) end: usize,
+    /// Whether a line break stands before it.
+    pub(super) break_before: bool,
+}
+
+impl Ahead {
+    /// Whether this token, after one of kind `before`, is on a new line that goes on with nothing
+    /// before it. No line starts with a `?` or a `:`, so those go on with what's there.
+    pub(super) fn starts_another(self, before: SyntaxKind) -> bool {
+        self.break_before
+            && before.can_end_statement()
+            && !continues_value(self.kind, true)
+            && !matches!(self.kind, SyntaxKind::COLON | SyntaxKind::QUESTION)
+    }
+}
+
+/// The first token at or after byte `at`, read in `mode`.
+pub(super) fn token_at(p: &Parser<'_>, mode: Mode, at: usize) -> Ahead {
+    place(&lex(p.file(), mode, p.text(), ts(at)), at)
+}
+
+/// The token of `lexed`, read at byte `at`. Every scan ends at `EOF` or goes on from the token's
+/// end, so one with no text is the end too, whatever its kind: a scan always moves on or stops.
+fn place(lexed: &Lexed, at: usize) -> Ahead {
+    let trivia: usize = lexed.trivia.iter().map(|t| usize::from(t.len)).sum();
+    let start = at + trivia;
+    let len = usize::from(lexed.token.len);
+    debug_assert!(
+        len > 0 || lexed.token.kind == SyntaxKind::EOF,
+        "only the end has no text"
+    );
+    Ahead {
+        kind: if len == 0 {
+            SyntaxKind::EOF
+        } else {
+            lexed.token.kind
+        },
+        start,
+        end: start + len,
+        break_before: lexed.token.break_before,
+    }
+}
+
+/// Code read token by token from a byte on, through the holes of its strings: the code in a hole
+/// comes too, from the `${` through its `}`, and a string's text doesn't.
+#[derive(Debug)]
+pub(super) struct CodeTokens {
+    /// The byte offset it's read up to.
+    pub(super) at: usize,
+    /// The strings and the holes open there, innermost last.
+    open: Vec<StringPart>,
+}
+
+/// What a reading of a string is inside.
+#[derive(Debug, Clone, Copy)]
+enum StringPart {
+    /// Its text, by its lexer mode.
+    Text(Mode),
+    /// A hole's code, that many braces deep.
+    Hole(usize),
+}
+
+impl CodeTokens {
+    /// The code from byte `at` on.
+    pub(super) const fn from(at: usize) -> Self {
+        Self {
+            at,
+            open: Vec::new(),
+        }
+    }
+
+    /// The next token of code: `EOF` once the text ends.
+    pub(super) fn next(&mut self, p: &Parser<'_>) -> Ahead {
+        loop {
+            let mode = match self.open.last() {
+                Some(StringPart::Text(mode)) => *mode,
+                Some(StringPart::Hole(_)) | None => Mode::Code,
+            };
+            let token = token_at(p, mode, self.at);
+            self.at = token.end;
+            match (self.open.last_mut(), token.kind) {
+                (Some(StringPart::Text(_)), SyntaxKind::DOLLAR_L_BRACE) => {
+                    self.open.push(StringPart::Hole(0));
+                }
+                (Some(StringPart::Text(_)), kind) => {
+                    // Its quote, or the end of its line for a string left open.
+                    if matches!(
+                        kind,
+                        SyntaxKind::STRING_CLOSE
+                            | SyntaxKind::MULTILINE_STRING_CLOSE
+                            | SyntaxKind::EOF
+                    ) {
+                        self.open.pop();
+                    }
+                    continue;
+                }
+                (_, SyntaxKind::STRING_OPEN) => {
+                    self.open.push(StringPart::Text(Mode::StringSingle));
+                }
+                (_, SyntaxKind::MULTILINE_STRING_OPEN) => {
+                    self.open.push(StringPart::Text(Mode::StringMulti));
+                }
+                (Some(StringPart::Hole(0)), SyntaxKind::R_BRACE) => {
+                    self.open.pop();
+                }
+                (Some(StringPart::Hole(braces)), SyntaxKind::R_BRACE) => *braces -= 1,
+                (Some(StringPart::Hole(braces)), SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE) => {
+                    *braces += 1
+                }
+                _ => {}
+            }
+            return token;
+        }
+    }
+
+    /// The kind of the last token there is once one of `kind` is read: a string is read whole.
+    pub(super) const fn last_kind(kind: SyntaxKind) -> SyntaxKind {
+        match kind {
+            SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN => SyntaxKind::STRING_CLOSE,
+            kind => kind,
+        }
+    }
+
+    /// Whether the token read last is directly followed by one of kind `next`.
+    pub(super) fn touches(&self, p: &Parser<'_>, next: SyntaxKind) -> bool {
+        let token = token_at(p, Mode::Code, self.at);
+        token.kind == next && token.start == self.at
+    }
+}
+
+/// Whether the `<` that ends at byte `at`, after a token of kind `before`, starts a tag: where a
+/// value can start, directly before what makes it a tag's (Language specification → Markup → Modes
+/// → Where a tag can start).
+pub(super) fn starts_tag(p: &Parser<'_>, before: SyntaxKind, at: usize) -> bool {
+    !before.can_end_statement() && is_tag_after_lt(p, at)
+}
+
+/// Whether what stands at byte `at`, straight after a `<`, makes that a tag's: a name, or the `>`
+/// of JSX's `<>`.
+pub(super) fn is_tag_after_lt(p: &Parser<'_>, at: usize) -> bool {
+    let is_tags = |b: &u8| b.is_ascii_alphabetic() || matches!(b, b'_' | b'>');
+    p.text().as_bytes().get(at).is_some_and(is_tags)
+}
+
+/// The first token of code at or after byte `at`. A string is one token, with its holes: a
+/// `STRING_CLOSE` when it's closed, and a `STRING_OPEN` when it's left open at its line.
+pub(super) fn code_at(p: &Parser<'_>, at: usize) -> Ahead {
+    let lexed = lex(p.file(), Mode::Code, p.text(), ts(at));
+    let token = place(&lexed, at);
+    let mode = match token.kind {
+        SyntaxKind::STRING_OPEN => Mode::StringSingle,
+        SyntaxKind::MULTILINE_STRING_OPEN => Mode::StringMulti,
+        // One in quotes that Laros doesn't use is a token already.
+        SyntaxKind::BAD_STRING => {
+            let closed = !is_left_open(&p.text()[token.start..token.end]);
+            return token.string(token.end, closed);
+        }
+        _ => return token,
+    };
+    let (end, closed) = rest_of_string(p, mode, token.end);
+    token.string(end, closed)
+}
+
+impl Ahead {
+    /// The string this token starts, which ends at `end`.
+    fn string(self, end: usize, closed: bool) -> Self {
+        let kind = if closed {
+            SyntaxKind::STRING_CLOSE
+        } else {
+            SyntaxKind::STRING_OPEN
+        };
+        Self { kind, end, ..self }
+    }
+}
+
+/// Whether `string`, the text of a `BAD_STRING`, has no quote at its end that closes the one it
+/// starts with.
+pub(crate) fn is_left_open(string: &str) -> bool {
+    let mut inside = string.chars();
+    let (Some(open), Some(last)) = (inside.next(), inside.next_back()) else {
+        return true;
+    };
+    let escapes = inside.rev().take_while(|&c| c == '\\').count();
+    let escapable = matches!(open, '\'' | '`');
+    !closes_refused_string(open, last) || (escapable && escapes % 2 == 1)
+}
+
+/// Where a string ends whose text goes on at byte `at`, read in `mode`, and whether its quote
+/// ends it. A one-line string ends at its line, and so does one a hole of which ends there.
+pub(super) fn rest_of_string(p: &Parser<'_>, mode: Mode, at: usize) -> (usize, bool) {
+    let mut parts = vec![StringPart::Text(mode)];
+    let mut at = at;
+    while let Some(part) = parts.last_mut() {
+        match part {
+            StringPart::Text(mode) => {
+                let token = token_at(p, *mode, at);
+                match token.kind {
+                    SyntaxKind::DOLLAR_L_BRACE => parts.push(StringPart::Hole(0)),
+                    SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
+                        parts.pop();
+                    }
+                    SyntaxKind::EOF => return (at, false),
+                    _ => {}
+                }
+                at = token.end;
+            }
+            StringPart::Hole(depth) => {
+                let lexed = lex(p.file(), Mode::Code, p.text(), ts(at));
+                let token = place(&lexed, at);
+                if lexed.token.break_before || token.kind == SyntaxKind::EOF {
+                    // The hole ends at its line, and a `"""` string goes on after it.
+                    parts.pop();
+                    if matches!(parts.last(), Some(StringPart::Text(Mode::StringMulti))) {
+                        continue;
+                    }
+                    return (at, false);
+                }
+                match token.kind {
+                    SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => *depth += 1,
+                    SyntaxKind::R_BRACE if *depth > 0 => *depth -= 1,
+                    SyntaxKind::R_BRACE => {
+                        parts.pop();
+                    }
+                    SyntaxKind::STRING_OPEN => parts.push(StringPart::Text(Mode::StringSingle)),
+                    SyntaxKind::MULTILINE_STRING_OPEN => {
+                        parts.push(StringPart::Text(Mode::StringMulti));
+                    }
+                    _ => {}
+                }
+                at = token.end;
+            }
+        }
+    }
+    (at, true)
+}

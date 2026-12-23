@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (32 bytes, trailing-lf) ===
+f(“c d”, 2)
+x = ‘e’ + g
+=== OUTPUT ===
+SOURCE_FILE@0..32
+  EXPR_STMT@0..15
+    CALL_EXPR@0..15
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..15
+        L_PAREN@1..2 "("
+        ARG@2..11
+          STRING_EXPR@2..11
+            BAD_STRING@2..11 "“c d”"
+        COMMA@11..12 ","
+        WHITESPACE@12..13 " "
+        ARG@13..14
+          LITERAL_EXPR@13..14
+            NUMBER@13..14 "2"
+        R_PAREN@14..15 ")"
+  NEWLINE@15..16 "\n"
+  ASSIGN_STMT@16..31
+    PATH_EXPR@16..17
+      NAME@16..17 "x"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    BIN_EXPR@20..31
+      STRING_EXPR@20..27
+        BAD_STRING@20..27 "‘e’"
+      WHITESPACE@27..28 " "
+      PLUS@28..29 "+"
+      WHITESPACE@29..30 " "
+      PATH_EXPR@30..31
+        NAME@30..31 "g"
+  NEWLINE@31..32 "\n"
+=== DIAGNOSTICS ===
+S037@2..11 "“c d”": `“` can't stand in code: it's a typographic quote, and strings use `"`
+    fix: Write "…", with straight quotes.
+    safe: "\"c d\""
+S037@20..27 "‘e’": `‘` can't stand in code: it's a typographic quote, and strings use `"`
+    fix: Write "…", with straight quotes.
+    safe: "\"e\""

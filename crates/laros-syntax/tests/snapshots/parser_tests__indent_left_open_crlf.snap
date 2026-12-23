@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (31 bytes, trailing-lf) ===
+component C() {<CR>
+  <div>hi<CR>
+}<CR>
+=== OUTPUT ===
+SOURCE_FILE@0..31
+  COMPONENT_DECL@0..29
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..29
+      L_BRACE@14..15 "{"
+      NEWLINE@15..17 "\r\n"
+      WHITESPACE@17..19 "  "
+      EXPR_STMT@19..26
+        ELEMENT@19..26
+          START_TAG@19..24
+            LT@19..20 "<"
+            TAG_NAME@20..23 "div"
+            GT@23..24 ">"
+          CONTENT@24..26
+            MARKUP_TEXT@24..26 "hi"
+      NEWLINE@26..28 "\r\n"
+      R_BRACE@28..29 "}"
+  NEWLINE@29..31 "\r\n"
+=== DIAGNOSTICS ===
+S082@19..23 "<div": <div> is never closed
+    fix: Close it with `</div>`.

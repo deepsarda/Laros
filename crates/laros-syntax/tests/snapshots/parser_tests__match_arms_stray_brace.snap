@@ -1,0 +1,13 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (1 bytes, no-trailing-lf) ===
+}
+=== OUTPUT ===
+SOURCE_FILE@0..1
+  ERROR@0..1
+    R_BRACE@0..1 "}"
+=== DIAGNOSTICS ===
+S022@0..1 "}": this `}` closes nothing: no `{` is open here
+    fix: Remove it, or add the `{` it was meant to close.

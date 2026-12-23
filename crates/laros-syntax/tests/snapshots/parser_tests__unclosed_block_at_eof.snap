@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (29 bytes, trailing-lf) ===
+function void f() {
+  return
+=== OUTPUT ===
+SOURCE_FILE@0..29
+  FUNCTION_DECL@0..28
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..28
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      RETURN_STMT@22..28
+        KW_RETURN@22..28 "return"
+  NEWLINE@28..29 "\n"
+=== DIAGNOSTICS ===
+S021@18..19 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.

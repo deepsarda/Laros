@@ -1,0 +1,43 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (64 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  /* hi
+}
+component D() { <p>1</p> }
+=== OUTPUT ===
+SOURCE_FILE@0..64
+  COMPONENT_DECL@0..26
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..26
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+  NEWLINE@26..27 "\n"
+  WHITESPACE@27..29 "  "
+  COMMENT@29..64 "/* hi\n}\ncomponent D() { <p>1</p> }\n"
+=== DIAGNOSTICS ===
+S041@29..64 "/* hi\n}\ncomponent D() { <p>1</p> }\n": `/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
+    fix: Put the text between <!-- and -->, and close it with --> where the comment ends.

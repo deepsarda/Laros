@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (17 bytes, trailing-lf) ===
+x = "${a {b} c}"
+=== OUTPUT ===
+SOURCE_FILE@0..17
+  ASSIGN_STMT@0..16
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..16
+      STRING_OPEN@4..5 "\""
+      STRING_INTERP@5..15
+        DOLLAR_L_BRACE@5..7 "${"
+        PATH_EXPR@7..8
+          NAME@7..8 "a"
+        WHITESPACE@8..9 " "
+        ERROR@9..14
+          L_BRACE@9..10 "{"
+          NAME@10..11 "b"
+          R_BRACE@11..12 "}"
+          WHITESPACE@12..13 " "
+          NAME@13..14 "c"
+        R_BRACE@14..15 "}"
+      STRING_CLOSE@15..16 "\""
+  NEWLINE@16..17 "\n"
+=== DIAGNOSTICS ===
+S020@9..10 "{": expected `}`, found `{`
+    fix: Add `}` here.

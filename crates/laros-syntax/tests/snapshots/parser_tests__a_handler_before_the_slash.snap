@@ -1,0 +1,23 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (28 bytes, trailing-lf) ===
+<Card on:save=()=>save()/>x
+=== OUTPUT ===
+SOURCE_FILE@0..28
+  ELEMENT@0..26
+    START_TAG@0..26
+      LT@0..1 "<"
+      TAG_NAME@1..5 "Card"
+      WHITESPACE@5..6 " "
+      TAG_ATTRIBUTE@6..24
+        ATTR_NAME@6..13 "on:save"
+        EQ@13..14 "="
+        ERROR@14..24
+          ATTR_TEXT@14..24 "()=>save()"
+      SLASH_GT@24..26 "/>"
+  MARKUP_TEXT@26..28 "x\n"
+=== DIAGNOSTICS ===
+S120@14..24 "()=>save()": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `on:save=@{()=>save()}`.

@@ -1,27 +1,177 @@
 //! Expression, string literal, lambda, `match`, and pattern parsers.
 //!
-//! Uses precedence climbing (`docs/design.md:9481-9510, 28421-28439`) with
-//! iterative prefix/postfix loops and `stacker::maybe_grow` for deep nesting.
+//! Uses precedence climbing (Language specification → Expressions → Precedence; Compiler → 10. The
+//! front end → The parser → Its method) with iterative prefix/postfix loops and
+//! `stacker::maybe_grow` for deep nesting.
 
+mod args;
+mod arms;
 mod atoms;
+mod brace_scan;
+mod foreign_ops;
+mod if_expr;
+mod lambda;
 mod patterns;
+mod postfix;
 mod pratt;
 mod record_map;
+mod strings;
+mod ternary;
+mod timer;
 
-use crate::parser::{CompletedMarker, Parser};
+use laros_base::TextRange;
+use laros_diagnostics::{Arg, Code};
 
-pub(crate) use self::atoms::{
-    parse_arg_list, parse_arg_list_inner, parse_path_expr, parse_string_expr,
+use crate::SyntaxKind;
+use crate::parser::stmt::starts_statement_only;
+use crate::parser::{CompletedMarker, Nest, Parser, decls};
+
+pub(crate) use self::args::{parse_arg_list, parse_arg_list_inner};
+pub(crate) use self::arms::{
+    parse_match_arm_block, parse_match_arm_list, parse_match_expr, parse_match_header,
+    parse_match_stmt,
 };
-pub(crate) use self::patterns::{parse_match_arm, parse_match_expr};
+pub(crate) use self::atoms::parse_path_expr;
+pub(super) use self::brace_scan::BraceScans;
+pub(crate) use self::foreign_ops::{at_assign_op, at_foreign_word, bump_assign_op};
+pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
+pub(crate) use self::strings::{parse_string, parse_string_expr};
+pub(super) use self::ternary::QuestionScans;
+
+/// Whether an expression starts at the cursor: a prefix operator, or a primary
+/// expression, a lambda's `(` included.
+pub(crate) fn at_expr_start(p: &mut Parser<'_>) -> bool {
+    pratt::is_prefix_op(p.current()) || atoms::at_primary_start(p)
+}
 
 /// Parses any expression.
 pub(crate) fn parse_expr(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     laros_base::maybe_grow(|| {
-        if p.is_lambda_start() {
-            Some(atoms::parse_lambda(p))
+        lambda::skip_async(p);
+        if let Some(head) = lambda::head_at(p) {
+            Some(lambda::parse_lambda(p, head))
         } else {
             pratt::parse_expr_bp(p, 0).map(|(m, _)| m)
         }
     })
+}
+
+/// Parses the value the grammar requires after `after` (an operator, `=`, `:`, `=>`, a
+/// keyword): when there's none, reports one error, "a value is missing after …", at the
+/// first token that can't start one, and writes no node for it
+/// (Language specification → How to read this specification → Grammar notation; Compiler → 10. The
+/// front end → The parser → Where a statement ends).
+pub(crate) fn expect_expr_after(p: &mut Parser<'_>, after: &str) -> Option<CompletedMarker> {
+    if missing_value_at_line_end(p, after) {
+        return None;
+    }
+    let (parsed, reported) = parse_expr_past_closing_tags(p);
+    if parsed.is_none() && !reported {
+        missing_value_after(p, after);
+    }
+    parsed
+}
+
+/// The value at the cursor, past the closing tags that stand in its place and close nothing, as in
+/// `(</p> a)`. Returns whether there were any: a value missing after one is the same mistake, and
+/// the next line's is none of its.
+fn parse_expr_past_closing_tags(p: &mut Parser<'_>) -> (Option<CompletedMarker>, bool) {
+    let any = p.take_closing_tags();
+    if any && p.current_break_before() {
+        return (None, any);
+    }
+    (parse_expr(p), any)
+}
+
+/// [`expect_expr_after`] for the value of a statement, after its `=` or `+=`: where it's
+/// missing, the statement is broken, and the rest of its line is part of that one error
+/// rather than the start of another statement (Compiler → The front end → The parser →
+/// Recovery, rule 3): `x = function() {}` is one error. A `)` or `]` that closes nothing
+/// is its own error, and ends the statement as a `;` would.
+pub(crate) fn expect_stmt_value_after(p: &mut Parser<'_>, after: &str) {
+    if expect_expr_after(p, after).is_none() && p.at_stray_close().is_none() {
+        p.recover_rest_of_statement();
+    }
+}
+
+/// Parses a value the grammar requires where no single token comes before it (like an
+/// `if`'s condition): when there's none, reports one error, `code` with `args` ("a value is
+/// missing: …"), at the first token that can't start one.
+pub(crate) fn expect_expr_in(
+    p: &mut Parser<'_>,
+    code: Code,
+    args: impl Into<Box<[Arg]>>,
+) -> Option<CompletedMarker> {
+    let (parsed, reported) = parse_expr_past_closing_tags(p);
+    if parsed.is_none() && !reported {
+        missing_value_in(p, code, args);
+    }
+    parsed
+}
+
+/// Reports `code` with `args` ("a value is missing: …") at the current token.
+pub(crate) fn missing_value_in(p: &mut Parser<'_>, code: Code, args: impl Into<Box<[Arg]>>) {
+    if !p.report_stray_close() {
+        p.error_here(code, args);
+    }
+}
+
+/// Reports "a value is missing after `after`" at the end of `after`'s line, and returns whether it
+/// did: when the next line starts something that no value starts like, a declaration, a statement or
+/// the next arm of a `match`, that line isn't the value (Compiler → 10. The front end → The parser →
+/// Recovery, rule 3). In parentheses, a list or a map none of them starts, so there the line is read
+/// on.
+pub(crate) fn missing_value_at_line_end(p: &mut Parser<'_>, after: &str) -> bool {
+    let around = p.innermost_bracket();
+    if !p.current_break_before() || !matches!(around, None | Some(Nest::Block)) {
+        return false;
+    }
+    let is_its_own = (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
+        || at_statement_only(p)
+        // In a body, `page cleanup {` is a mounted value with what cleans it up.
+        || (decls::at_declaration(p) && !(around.is_some() && at_cleanup(p, 1)));
+    let Some(written) = p.last_token_range().filter(|_| is_its_own) else {
+        return false;
+    };
+    let end = TextRange::empty(written.end());
+    p.error_at(Code::S065, end, [Arg::Text(after.into())]);
+    true
+}
+
+/// Whether a declaration or a statement starts at the cursor that no value starts like. A test's own
+/// words, such as `mock`, are names there unless a value's first token follows them on their line.
+fn at_statement_only(p: &mut Parser<'_>) -> bool {
+    if !is_test_word(p, 0) {
+        return starts_statement_only(p);
+    }
+    let after = p.nth(1);
+    !p.nth_break_before(1)
+        && !matches!(after, SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET)
+        && (after == SyntaxKind::BANG || atoms::is_primary_start(after))
+}
+
+/// Whether the `cleanup { … }` after a mounted value stands at lookahead token `n`.
+fn at_cleanup(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth_is_contextual_kw(n, "cleanup") && p.nth(n + 1) == SyntaxKind::L_BRACE
+}
+
+/// Whether the word at lookahead token `n` starts a statement in a test's body, where the cursor is
+/// (Language specification → Statements → Statements in a test).
+fn is_test_word(p: &mut Parser<'_>, n: usize) -> bool {
+    p.test_stmts()
+        && ["assert", "mock", "provide"]
+            .into_iter()
+            .any(|word| p.nth_is_contextual_kw(n, word))
+}
+
+/// Reports "a value is missing after `after`" at the current token. A binary operator
+/// standing there on the same line takes its right side with it into one error node, so
+/// `price +* 2` has one error and no second reading (Compiler → 10. The front end → The parser →
+/// Recovery).
+pub(crate) fn missing_value_after(p: &mut Parser<'_>, after: &str) {
+    if p.report_stray_close() || p.take_closing_tags() {
+        return;
+    }
+    p.error_here(Code::S065, [Arg::Text(after.into())]);
+    pratt::wrap_stray_infix_operand(p);
 }

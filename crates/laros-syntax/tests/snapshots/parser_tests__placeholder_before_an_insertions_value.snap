@@ -1,0 +1,75 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (66 bytes, trailing-lf) ===
+component C() {
+  <p title=@{ ...; x }>@{
+    ...
+    x
+  }</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..66
+  COMPONENT_DECL@0..65
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..65
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..63
+        ELEMENT@18..63
+          START_TAG@18..39
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            WHITESPACE@20..21 " "
+            TAG_ATTRIBUTE@21..38
+              ATTR_NAME@21..26 "title"
+              EQ@26..27 "="
+              ATTR_VALUE_HOLE@27..38
+                INSERTION_EXPR@27..38
+                  AT_BRACE@27..29 "@{"
+                  WHITESPACE@29..30 " "
+                  EXPR_STMT@30..33
+                    LITERAL_EXPR@30..33
+                      PLACEHOLDER@30..33 "..."
+                  SEMI@33..34 ";"
+                  WHITESPACE@34..35 " "
+                  EXPR_STMT@35..36
+                    PATH_EXPR@35..36
+                      NAME@35..36 "x"
+                  WHITESPACE@36..37 " "
+                  R_BRACE@37..38 "}"
+            GT@38..39 ">"
+          CONTENT@39..59
+            INSERTION_EXPR@39..59
+              AT_BRACE@39..41 "@{"
+              NEWLINE@41..42 "\n"
+              WHITESPACE@42..46 "    "
+              EXPR_STMT@46..49
+                LITERAL_EXPR@46..49
+                  PLACEHOLDER@46..49 "..."
+              NEWLINE@49..50 "\n"
+              WHITESPACE@50..54 "    "
+              EXPR_STMT@54..55
+                PATH_EXPR@54..55
+                  NAME@54..55 "x"
+              NEWLINE@55..56 "\n"
+              WHITESPACE@56..58 "  "
+              R_BRACE@58..59 "}"
+          END_TAG@59..63
+            LT_SLASH@59..61 "</"
+            TAG_NAME@61..62 "p"
+            GT@62..63 ">"
+      NEWLINE@63..64 "\n"
+      R_BRACE@64..65 "}"
+  NEWLINE@65..66 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,132 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (150 bytes, trailing-lf) ===
+number Limit = 3
+string API_KEY = "a"
+List<string> URLBase = []
+function void f() { number Count = 1 }
+number limit = 3
+number _x = 3
+number x_Y1 = 3
+=== OUTPUT ===
+SOURCE_FILE@0..150
+  VALUE_DECL@0..16
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..12
+      NAME@7..12 "Limit"
+    WHITESPACE@12..13 " "
+    EQ@13..14 "="
+    WHITESPACE@14..15 " "
+    LITERAL_EXPR@15..16
+      NUMBER@15..16 "3"
+  NEWLINE@16..17 "\n"
+  VALUE_DECL@17..37
+    NAME_TYPE@17..23
+      KW_STRING@17..23 "string"
+    WHITESPACE@23..24 " "
+    NAME_DEF@24..31
+      NAME@24..31 "API_KEY"
+    WHITESPACE@31..32 " "
+    EQ@32..33 "="
+    WHITESPACE@33..34 " "
+    STRING_EXPR@34..37
+      STRING_OPEN@34..35 "\""
+      STRING_TEXT@35..36 "a"
+      STRING_CLOSE@36..37 "\""
+  NEWLINE@37..38 "\n"
+  VALUE_DECL@38..63
+    NAME_TYPE@38..50
+      NAME@38..42 "List"
+      TYPE_ARG_LIST@42..50
+        LT@42..43 "<"
+        NAME_TYPE@43..49
+          KW_STRING@43..49 "string"
+        GT@49..50 ">"
+    WHITESPACE@50..51 " "
+    NAME_DEF@51..58
+      NAME@51..58 "URLBase"
+    WHITESPACE@58..59 " "
+    EQ@59..60 "="
+    WHITESPACE@60..61 " "
+    LIST_EXPR@61..63
+      L_BRACKET@61..62 "["
+      R_BRACKET@62..63 "]"
+  NEWLINE@63..64 "\n"
+  FUNCTION_DECL@64..102
+    KW_FUNCTION@64..72 "function"
+    WHITESPACE@72..73 " "
+    NAME_TYPE@73..77
+      KW_VOID@73..77 "void"
+    WHITESPACE@77..78 " "
+    NAME_DEF@78..79
+      NAME@78..79 "f"
+    PARAM_LIST@79..81
+      L_PAREN@79..80 "("
+      R_PAREN@80..81 ")"
+    WHITESPACE@81..82 " "
+    BLOCK@82..102
+      L_BRACE@82..83 "{"
+      WHITESPACE@83..84 " "
+      VALUE_DECL@84..100
+        NAME_TYPE@84..90
+          KW_NUMBER@84..90 "number"
+        WHITESPACE@90..91 " "
+        NAME_DEF@91..96
+          NAME@91..96 "Count"
+        WHITESPACE@96..97 " "
+        EQ@97..98 "="
+        WHITESPACE@98..99 " "
+        LITERAL_EXPR@99..100
+          NUMBER@99..100 "1"
+      WHITESPACE@100..101 " "
+      R_BRACE@101..102 "}"
+  NEWLINE@102..103 "\n"
+  VALUE_DECL@103..119
+    NAME_TYPE@103..109
+      KW_NUMBER@103..109 "number"
+    WHITESPACE@109..110 " "
+    NAME_DEF@110..115
+      NAME@110..115 "limit"
+    WHITESPACE@115..116 " "
+    EQ@116..117 "="
+    WHITESPACE@117..118 " "
+    LITERAL_EXPR@118..119
+      NUMBER@118..119 "3"
+  NEWLINE@119..120 "\n"
+  VALUE_DECL@120..133
+    NAME_TYPE@120..126
+      KW_NUMBER@120..126 "number"
+    WHITESPACE@126..127 " "
+    NAME_DEF@127..129
+      NAME@127..129 "_x"
+    WHITESPACE@129..130 " "
+    EQ@130..131 "="
+    WHITESPACE@131..132 " "
+    LITERAL_EXPR@132..133
+      NUMBER@132..133 "3"
+  NEWLINE@133..134 "\n"
+  VALUE_DECL@134..149
+    NAME_TYPE@134..140
+      KW_NUMBER@134..140 "number"
+    WHITESPACE@140..141 " "
+    NAME_DEF@141..145
+      NAME@141..145 "x_Y1"
+    WHITESPACE@145..146 " "
+    EQ@146..147 "="
+    WHITESPACE@147..148 " "
+    LITERAL_EXPR@148..149
+      NUMBER@148..149 "3"
+  NEWLINE@149..150 "\n"
+=== DIAGNOSTICS ===
+S106@7..12 "Limit": constant names start with a lowercase letter
+    fix: Rename `Limit` to `limit`.
+S106@24..31 "API_KEY": constant names start with a lowercase letter
+    fix: Rename `API_KEY` to `apiKey`.
+S106@51..58 "URLBase": constant names start with a lowercase letter
+    fix: Rename `URLBase` to `urlBase`.
+S106@91..96 "Count": constant names start with a lowercase letter
+    fix: Rename `Count` to `count`.

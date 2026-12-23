@@ -10,6 +10,9 @@ description = "Shared test harness utilities enforcing full-tree assertions and 
 [lints]
 workspace = true
 
+[dependencies]
+laros-docs.workspace = true
+
 [dev-dependencies]
 datatest-stable.workspace = true
 insta.workspace = true

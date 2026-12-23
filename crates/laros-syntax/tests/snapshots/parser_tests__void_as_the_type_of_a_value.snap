@@ -1,0 +1,218 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (200 bytes, trailing-lf) ===
+void h = 1
+store S {
+  void i = 1
+  mut void j = 2
+  number n = 3
+}
+component C() {
+  derived void k = 1
+  <p>a</p>
+}
+function void f() {
+  void l = g()
+  mut void m = 1
+  l()
+}
+function void g() { }
+=== OUTPUT ===
+SOURCE_FILE@0..200
+  VALUE_DECL@0..10
+    ERROR@0..4
+      KW_VOID@0..4 "void"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "h"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    LITERAL_EXPR@9..10
+      NUMBER@9..10 "1"
+  NEWLINE@10..11 "\n"
+  STORE_DECL@11..67
+    NAME@11..16 "store"
+    WHITESPACE@16..17 " "
+    NAME_DEF@17..18
+      NAME@17..18 "S"
+    WHITESPACE@18..19 " "
+    BLOCK@19..67
+      L_BRACE@19..20 "{"
+      NEWLINE@20..21 "\n"
+      WHITESPACE@21..23 "  "
+      VALUE_DECL@23..33
+        ERROR@23..27
+          KW_VOID@23..27 "void"
+        WHITESPACE@27..28 " "
+        NAME_DEF@28..29
+          NAME@28..29 "i"
+        WHITESPACE@29..30 " "
+        EQ@30..31 "="
+        WHITESPACE@31..32 " "
+        LITERAL_EXPR@32..33
+          NUMBER@32..33 "1"
+      NEWLINE@33..34 "\n"
+      WHITESPACE@34..36 "  "
+      VALUE_DECL@36..50
+        KW_MUT@36..39 "mut"
+        WHITESPACE@39..40 " "
+        ERROR@40..44
+          KW_VOID@40..44 "void"
+        WHITESPACE@44..45 " "
+        NAME_DEF@45..46
+          NAME@45..46 "j"
+        WHITESPACE@46..47 " "
+        EQ@47..48 "="
+        WHITESPACE@48..49 " "
+        LITERAL_EXPR@49..50
+          NUMBER@49..50 "2"
+      NEWLINE@50..51 "\n"
+      WHITESPACE@51..53 "  "
+      VALUE_DECL@53..65
+        NAME_TYPE@53..59
+          KW_NUMBER@53..59 "number"
+        WHITESPACE@59..60 " "
+        NAME_DEF@60..61
+          NAME@60..61 "n"
+        WHITESPACE@61..62 " "
+        EQ@62..63 "="
+        WHITESPACE@63..64 " "
+        LITERAL_EXPR@64..65
+          NUMBER@64..65 "3"
+      NEWLINE@65..66 "\n"
+      R_BRACE@66..67 "}"
+  NEWLINE@67..68 "\n"
+  COMPONENT_DECL@68..117
+    NAME@68..77 "component"
+    WHITESPACE@77..78 " "
+    NAME_DEF@78..79
+      NAME@78..79 "C"
+    PARAM_LIST@79..81
+      L_PAREN@79..80 "("
+      R_PAREN@80..81 ")"
+    WHITESPACE@81..82 " "
+    BLOCK@82..117
+      L_BRACE@82..83 "{"
+      NEWLINE@83..84 "\n"
+      WHITESPACE@84..86 "  "
+      VALUE_DECL@86..104
+        DERIVED_KW@86..93 "derived"
+        WHITESPACE@93..94 " "
+        ERROR@94..98
+          KW_VOID@94..98 "void"
+        WHITESPACE@98..99 " "
+        NAME_DEF@99..100
+          NAME@99..100 "k"
+        WHITESPACE@100..101 " "
+        EQ@101..102 "="
+        WHITESPACE@102..103 " "
+        LITERAL_EXPR@103..104
+          NUMBER@103..104 "1"
+      NEWLINE@104..105 "\n"
+      WHITESPACE@105..107 "  "
+      EXPR_STMT@107..115
+        ELEMENT@107..115
+          START_TAG@107..110
+            LT@107..108 "<"
+            TAG_NAME@108..109 "p"
+            GT@109..110 ">"
+          CONTENT@110..111
+            MARKUP_TEXT@110..111 "a"
+          END_TAG@111..115
+            LT_SLASH@111..113 "</"
+            TAG_NAME@113..114 "p"
+            GT@114..115 ">"
+      NEWLINE@115..116 "\n"
+      R_BRACE@116..117 "}"
+  NEWLINE@117..118 "\n"
+  FUNCTION_DECL@118..177
+    KW_FUNCTION@118..126 "function"
+    WHITESPACE@126..127 " "
+    NAME_TYPE@127..131
+      KW_VOID@127..131 "void"
+    WHITESPACE@131..132 " "
+    NAME_DEF@132..133
+      NAME@132..133 "f"
+    PARAM_LIST@133..135
+      L_PAREN@133..134 "("
+      R_PAREN@134..135 ")"
+    WHITESPACE@135..136 " "
+    BLOCK@136..177
+      L_BRACE@136..137 "{"
+      NEWLINE@137..138 "\n"
+      WHITESPACE@138..140 "  "
+      VALUE_DECL@140..152
+        ERROR@140..144
+          KW_VOID@140..144 "void"
+        WHITESPACE@144..145 " "
+        NAME_DEF@145..146
+          NAME@145..146 "l"
+        WHITESPACE@146..147 " "
+        EQ@147..148 "="
+        WHITESPACE@148..149 " "
+        CALL_EXPR@149..152
+          PATH_EXPR@149..150
+            NAME@149..150 "g"
+          ARG_LIST@150..152
+            L_PAREN@150..151 "("
+            R_PAREN@151..152 ")"
+      NEWLINE@152..153 "\n"
+      WHITESPACE@153..155 "  "
+      VALUE_DECL@155..169
+        KW_MUT@155..158 "mut"
+        WHITESPACE@158..159 " "
+        ERROR@159..163
+          KW_VOID@159..163 "void"
+        WHITESPACE@163..164 " "
+        NAME_DEF@164..165
+          NAME@164..165 "m"
+        WHITESPACE@165..166 " "
+        EQ@166..167 "="
+        WHITESPACE@167..168 " "
+        LITERAL_EXPR@168..169
+          NUMBER@168..169 "1"
+      NEWLINE@169..170 "\n"
+      WHITESPACE@170..172 "  "
+      EXPR_STMT@172..175
+        CALL_EXPR@172..175
+          PATH_EXPR@172..173
+            NAME@172..173 "l"
+          ARG_LIST@173..175
+            L_PAREN@173..174 "("
+            R_PAREN@174..175 ")"
+      NEWLINE@175..176 "\n"
+      R_BRACE@176..177 "}"
+  NEWLINE@177..178 "\n"
+  FUNCTION_DECL@178..199
+    KW_FUNCTION@178..186 "function"
+    WHITESPACE@186..187 " "
+    NAME_TYPE@187..191
+      KW_VOID@187..191 "void"
+    WHITESPACE@191..192 " "
+    NAME_DEF@192..193
+      NAME@192..193 "g"
+    PARAM_LIST@193..195
+      L_PAREN@193..194 "("
+      R_PAREN@194..195 ")"
+    WHITESPACE@195..196 " "
+    BLOCK@196..199
+      L_BRACE@196..197 "{"
+      WHITESPACE@197..198 " "
+      R_BRACE@198..199 "}"
+  NEWLINE@199..200 "\n"
+=== DIAGNOSTICS ===
+S102@0..4 "void": `h` can't have the type `void`: there would be nothing to put in it
+    fix: Write the type of the value it holds, or remove `h`.
+S102@23..27 "void": `i` can't have the type `void`: there would be nothing to put in it
+    fix: Write the type of the value it holds, or remove `i`.
+S102@40..44 "void": `j` can't have the type `void`: there would be nothing to put in it
+    fix: Write the type of the value it holds, or remove `j`.
+S102@94..98 "void": `k` can't have the type `void`: there would be nothing to put in it
+    fix: Write the type of the value it holds, or remove `k`.
+S102@140..144 "void": `l` can't have the type `void`: there would be nothing to put in it
+    fix: Write the type of the value it holds, or remove `l`.
+S102@159..163 "void": `m` can't have the type `void`: there would be nothing to put in it
+    fix: Write the type of the value it holds, or remove `m`.

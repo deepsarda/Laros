@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (31 bytes, trailing-lf) ===
+fn1 = () => { "${g("a")}": 1 }
+=== OUTPUT ===
+SOURCE_FILE@0..31
+  ASSIGN_STMT@0..30
+    PATH_EXPR@0..3
+      NAME@0..3 "fn1"
+    WHITESPACE@3..4 " "
+    EQ@4..5 "="
+    WHITESPACE@5..6 " "
+    LAMBDA_EXPR@6..30
+      PARAM_LIST@6..8
+        L_PAREN@6..7 "("
+        R_PAREN@7..8 ")"
+      WHITESPACE@8..9 " "
+      FAT_ARROW@9..11 "=>"
+      WHITESPACE@11..12 " "
+      MAP_EXPR@12..30
+        L_BRACE@12..13 "{"
+        WHITESPACE@13..14 " "
+        MAP_ENTRY@14..28
+          STRING_EXPR@14..25
+            STRING_OPEN@14..15 "\""
+            STRING_INTERP@15..24
+              DOLLAR_L_BRACE@15..17 "${"
+              CALL_EXPR@17..23
+                PATH_EXPR@17..18
+                  NAME@17..18 "g"
+                ARG_LIST@18..23
+                  L_PAREN@18..19 "("
+                  ARG@19..22
+                    STRING_EXPR@19..22
+                      STRING_OPEN@19..20 "\""
+                      STRING_TEXT@20..21 "a"
+                      STRING_CLOSE@21..22 "\""
+                  R_PAREN@22..23 ")"
+              R_BRACE@23..24 "}"
+            STRING_CLOSE@24..25 "\""
+          COLON@25..26 ":"
+          WHITESPACE@26..27 " "
+          LITERAL_EXPR@27..28
+            NUMBER@27..28 "1"
+        WHITESPACE@28..29 " "
+        R_BRACE@29..30 "}"
+  NEWLINE@30..31 "\n"
+=== DIAGNOSTICS ===
+(none)

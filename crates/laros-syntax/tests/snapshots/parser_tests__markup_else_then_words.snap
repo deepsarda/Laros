@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (40 bytes, no-trailing-lf) ===
+<p>@if (a) { <b>1</b> } else you can</p>
+=== OUTPUT ===
+SOURCE_FILE@0..40
+  ELEMENT@0..40
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..36
+      MARKUP_IF@3..28
+        AT_IF@3..6 "@if"
+        WHITESPACE@6..7 " "
+        CONDITION@7..10
+          L_PAREN@7..8 "("
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          R_PAREN@9..10 ")"
+        WHITESPACE@10..11 " "
+        BLOCK@11..23
+          L_BRACE@11..12 "{"
+          WHITESPACE@12..13 " "
+          EXPR_STMT@13..21
+            ELEMENT@13..21
+              START_TAG@13..16
+                LT@13..14 "<"
+                TAG_NAME@14..15 "b"
+                GT@15..16 ">"
+              CONTENT@16..17
+                MARKUP_TEXT@16..17 "1"
+              END_TAG@17..21
+                LT_SLASH@17..19 "</"
+                TAG_NAME@19..20 "b"
+                GT@20..21 ">"
+          WHITESPACE@21..22 " "
+          R_BRACE@22..23 "}"
+        WHITESPACE@23..24 " "
+        ELSE_BRANCH@24..28
+          KW_ELSE@24..28 "else"
+      MARKUP_TEXT@28..36 " you can"
+    END_TAG@36..40
+      LT_SLASH@36..38 "</"
+      TAG_NAME@38..39 "p"
+      GT@39..40 ">"
+=== DIAGNOSTICS ===
+S025@24..28 "else": `else you can` looks like an else without its braces
+    fix: Write `else { … }`. To show the text "else", write `@{"else"}`.

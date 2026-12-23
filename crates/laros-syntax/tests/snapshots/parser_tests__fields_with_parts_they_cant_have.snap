@@ -1,0 +1,316 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (371 bytes, trailing-lf) ===
+union U = Circle(number radius = 1) | Rect(number width)
+tag T(string id = "a")
+record R { void changed(number v); string b }
+union V = One(void named(number v))
+tag W(void done(number v))
+collection P from "x/*.md" { string a = "x"; void saved(number v) }
+record Ok { (number) => void changed; number n = 1 }
+function void fine(void changed(number v), number n = 1) { }
+=== OUTPUT ===
+SOURCE_FILE@0..371
+  UNION_DECL@0..56
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "U"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    UNION_MEMBER@10..35
+      NAME_DEF@10..16
+        NAME@10..16 "Circle"
+      PARAM_LIST@16..35
+        L_PAREN@16..17 "("
+        PARAM@17..34
+          NAME_TYPE@17..23
+            KW_NUMBER@17..23 "number"
+          WHITESPACE@23..24 " "
+          NAME_DEF@24..30
+            NAME@24..30 "radius"
+          WHITESPACE@30..31 " "
+          ERROR@31..34
+            EQ@31..32 "="
+            WHITESPACE@32..33 " "
+            LITERAL_EXPR@33..34
+              NUMBER@33..34 "1"
+        R_PAREN@34..35 ")"
+    WHITESPACE@35..36 " "
+    PIPE@36..37 "|"
+    WHITESPACE@37..38 " "
+    UNION_MEMBER@38..56
+      NAME_DEF@38..42
+        NAME@38..42 "Rect"
+      PARAM_LIST@42..56
+        L_PAREN@42..43 "("
+        PARAM@43..55
+          NAME_TYPE@43..49
+            KW_NUMBER@43..49 "number"
+          WHITESPACE@49..50 " "
+          NAME_DEF@50..55
+            NAME@50..55 "width"
+        R_PAREN@55..56 ")"
+  NEWLINE@56..57 "\n"
+  TAG_DECL@57..79
+    NAME@57..60 "tag"
+    WHITESPACE@60..61 " "
+    NAME_DEF@61..62
+      NAME@61..62 "T"
+    PARAM_LIST@62..79
+      L_PAREN@62..63 "("
+      PARAM@63..78
+        NAME_TYPE@63..69
+          KW_STRING@63..69 "string"
+        WHITESPACE@69..70 " "
+        NAME_DEF@70..72
+          NAME@70..72 "id"
+        WHITESPACE@72..73 " "
+        ERROR@73..78
+          EQ@73..74 "="
+          WHITESPACE@74..75 " "
+          STRING_EXPR@75..78
+            STRING_OPEN@75..76 "\""
+            STRING_TEXT@76..77 "a"
+            STRING_CLOSE@77..78 "\""
+      R_PAREN@78..79 ")"
+  NEWLINE@79..80 "\n"
+  RECORD_DECL@80..125
+    NAME@80..86 "record"
+    WHITESPACE@86..87 " "
+    NAME_DEF@87..88
+      NAME@87..88 "R"
+    WHITESPACE@88..89 " "
+    L_BRACE@89..90 "{"
+    WHITESPACE@90..91 " "
+    FIELD_DECL@91..113
+      NAME_TYPE@91..95
+        KW_VOID@91..95 "void"
+      WHITESPACE@95..96 " "
+      NAME_DEF@96..103
+        NAME@96..103 "changed"
+      ERROR@103..113
+        PARAM_LIST@103..113
+          L_PAREN@103..104 "("
+          PARAM@104..112
+            NAME_TYPE@104..110
+              KW_NUMBER@104..110 "number"
+            WHITESPACE@110..111 " "
+            NAME_DEF@111..112
+              NAME@111..112 "v"
+          R_PAREN@112..113 ")"
+    SEMI@113..114 ";"
+    WHITESPACE@114..115 " "
+    FIELD_DECL@115..123
+      NAME_TYPE@115..121
+        KW_STRING@115..121 "string"
+      WHITESPACE@121..122 " "
+      NAME_DEF@122..123
+        NAME@122..123 "b"
+    WHITESPACE@123..124 " "
+    R_BRACE@124..125 "}"
+  NEWLINE@125..126 "\n"
+  UNION_DECL@126..161
+    NAME@126..131 "union"
+    WHITESPACE@131..132 " "
+    NAME_DEF@132..133
+      NAME@132..133 "V"
+    WHITESPACE@133..134 " "
+    EQ@134..135 "="
+    WHITESPACE@135..136 " "
+    UNION_MEMBER@136..161
+      NAME_DEF@136..139
+        NAME@136..139 "One"
+      PARAM_LIST@139..161
+        L_PAREN@139..140 "("
+        PARAM@140..160
+          NAME_TYPE@140..144
+            KW_VOID@140..144 "void"
+          WHITESPACE@144..145 " "
+          NAME_DEF@145..150
+            NAME@145..150 "named"
+          ERROR@150..160
+            PARAM_LIST@150..160
+              L_PAREN@150..151 "("
+              PARAM@151..159
+                NAME_TYPE@151..157
+                  KW_NUMBER@151..157 "number"
+                WHITESPACE@157..158 " "
+                NAME_DEF@158..159
+                  NAME@158..159 "v"
+              R_PAREN@159..160 ")"
+        R_PAREN@160..161 ")"
+  NEWLINE@161..162 "\n"
+  TAG_DECL@162..188
+    NAME@162..165 "tag"
+    WHITESPACE@165..166 " "
+    NAME_DEF@166..167
+      NAME@166..167 "W"
+    PARAM_LIST@167..188
+      L_PAREN@167..168 "("
+      PARAM@168..187
+        NAME_TYPE@168..172
+          KW_VOID@168..172 "void"
+        WHITESPACE@172..173 " "
+        NAME_DEF@173..177
+          NAME@173..177 "done"
+        ERROR@177..187
+          PARAM_LIST@177..187
+            L_PAREN@177..178 "("
+            PARAM@178..186
+              NAME_TYPE@178..184
+                KW_NUMBER@178..184 "number"
+              WHITESPACE@184..185 " "
+              NAME_DEF@185..186
+                NAME@185..186 "v"
+            R_PAREN@186..187 ")"
+      R_PAREN@187..188 ")"
+  NEWLINE@188..189 "\n"
+  COLLECTION_DECL@189..256
+    NAME@189..199 "collection"
+    WHITESPACE@199..200 " "
+    NAME_DEF@200..201
+      NAME@200..201 "P"
+    WHITESPACE@201..202 " "
+    NAME@202..206 "from"
+    WHITESPACE@206..207 " "
+    STRING_EXPR@207..215
+      STRING_OPEN@207..208 "\""
+      STRING_TEXT@208..214 "x/*.md"
+      STRING_CLOSE@214..215 "\""
+    WHITESPACE@215..216 " "
+    L_BRACE@216..217 "{"
+    WHITESPACE@217..218 " "
+    FIELD_DECL@218..232
+      NAME_TYPE@218..224
+        KW_STRING@218..224 "string"
+      WHITESPACE@224..225 " "
+      NAME_DEF@225..226
+        NAME@225..226 "a"
+      WHITESPACE@226..227 " "
+      EQ@227..228 "="
+      WHITESPACE@228..229 " "
+      STRING_EXPR@229..232
+        STRING_OPEN@229..230 "\""
+        STRING_TEXT@230..231 "x"
+        STRING_CLOSE@231..232 "\""
+    SEMI@232..233 ";"
+    WHITESPACE@233..234 " "
+    FIELD_DECL@234..254
+      NAME_TYPE@234..238
+        KW_VOID@234..238 "void"
+      WHITESPACE@238..239 " "
+      NAME_DEF@239..244
+        NAME@239..244 "saved"
+      ERROR@244..254
+        PARAM_LIST@244..254
+          L_PAREN@244..245 "("
+          PARAM@245..253
+            NAME_TYPE@245..251
+              KW_NUMBER@245..251 "number"
+            WHITESPACE@251..252 " "
+            NAME_DEF@252..253
+              NAME@252..253 "v"
+          R_PAREN@253..254 ")"
+    WHITESPACE@254..255 " "
+    R_BRACE@255..256 "}"
+  NEWLINE@256..257 "\n"
+  RECORD_DECL@257..309
+    NAME@257..263 "record"
+    WHITESPACE@263..264 " "
+    NAME_DEF@264..266
+      NAME@264..266 "Ok"
+    WHITESPACE@266..267 " "
+    L_BRACE@267..268 "{"
+    WHITESPACE@268..269 " "
+    FIELD_DECL@269..293
+      FUNCTION_TYPE@269..285
+        L_PAREN@269..270 "("
+        NAME_TYPE@270..276
+          KW_NUMBER@270..276 "number"
+        R_PAREN@276..277 ")"
+        WHITESPACE@277..278 " "
+        FAT_ARROW@278..280 "=>"
+        WHITESPACE@280..281 " "
+        NAME_TYPE@281..285
+          KW_VOID@281..285 "void"
+      WHITESPACE@285..286 " "
+      NAME_DEF@286..293
+        NAME@286..293 "changed"
+    SEMI@293..294 ";"
+    WHITESPACE@294..295 " "
+    FIELD_DECL@295..307
+      NAME_TYPE@295..301
+        KW_NUMBER@295..301 "number"
+      WHITESPACE@301..302 " "
+      NAME_DEF@302..303
+        NAME@302..303 "n"
+      WHITESPACE@303..304 " "
+      EQ@304..305 "="
+      WHITESPACE@305..306 " "
+      LITERAL_EXPR@306..307
+        NUMBER@306..307 "1"
+    WHITESPACE@307..308 " "
+    R_BRACE@308..309 "}"
+  NEWLINE@309..310 "\n"
+  FUNCTION_DECL@310..370
+    KW_FUNCTION@310..318 "function"
+    WHITESPACE@318..319 " "
+    NAME_TYPE@319..323
+      KW_VOID@319..323 "void"
+    WHITESPACE@323..324 " "
+    NAME_DEF@324..328
+      NAME@324..328 "fine"
+    PARAM_LIST@328..366
+      L_PAREN@328..329 "("
+      PARAM@329..351
+        NAME_TYPE@329..333
+          KW_VOID@329..333 "void"
+        WHITESPACE@333..334 " "
+        NAME_DEF@334..341
+          NAME@334..341 "changed"
+        PARAM_LIST@341..351
+          L_PAREN@341..342 "("
+          PARAM@342..350
+            NAME_TYPE@342..348
+              KW_NUMBER@342..348 "number"
+            WHITESPACE@348..349 " "
+            NAME_DEF@349..350
+              NAME@349..350 "v"
+          R_PAREN@350..351 ")"
+      COMMA@351..352 ","
+      WHITESPACE@352..353 " "
+      PARAM@353..365
+        NAME_TYPE@353..359
+          KW_NUMBER@353..359 "number"
+        WHITESPACE@359..360 " "
+        NAME_DEF@360..361
+          NAME@360..361 "n"
+        WHITESPACE@361..362 " "
+        EQ@362..363 "="
+        WHITESPACE@363..364 " "
+        LITERAL_EXPR@364..365
+          NUMBER@364..365 "1"
+      R_PAREN@365..366 ")"
+    WHITESPACE@366..367 " "
+    BLOCK@367..370
+      L_BRACE@367..368 "{"
+      WHITESPACE@368..369 " "
+      R_BRACE@369..370 "}"
+  NEWLINE@370..371 "\n"
+=== DIAGNOSTICS ===
+S109@31..34 "= 1": a field of a union's case is a type and a name, so it can't have a default value
+    fix: Remove `= 1`.
+S109@73..78 "= \"a\"": a tag's parameter is a type and a name, so it can't have a default value
+    fix: Remove `= "a"`.
+S109@103..113 "(number v)": a field is a type and a name, so it can't have parameters of its own
+    fix: Give it a function type, like `(number) => void changed`.
+S109@150..160 "(number v)": a field of a union's case is a type and a name, so it can't have parameters of its own
+    fix: Give it a function type, like `(number) => void named`.
+S109@177..187 "(number v)": a tag's parameter is a type and a name, so it can't have parameters of its own
+    fix: Give it a function type, like `(number) => void done`.
+S109@244..254 "(number v)": a field is a type and a name, so it can't have parameters of its own
+    fix: Give it a function type, like `(number) => void saved`.

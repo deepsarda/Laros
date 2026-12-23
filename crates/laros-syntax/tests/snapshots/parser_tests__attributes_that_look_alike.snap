@@ -1,0 +1,155 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (169 bytes, trailing-lf) ===
+<p class="a" class:done=@{b} class:big=@{c} data-a="1" data-b="2">x</p>
+<input on:focus=@{d} on:blur=@{e} bind:value=@{f} value="g">
+<p class="a"><b class="a">x</b></p>
+=== OUTPUT ===
+SOURCE_FILE@0..169
+  ELEMENT@0..71
+    START_TAG@0..66
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..12
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..12
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..11 "a"
+          STRING_CLOSE@11..12 "\""
+      WHITESPACE@12..13 " "
+      TAG_ATTRIBUTE@13..28
+        ATTR_NAME@13..23 "class:done"
+        EQ@23..24 "="
+        ATTR_VALUE_HOLE@24..28
+          INSERTION_EXPR@24..28
+            AT_BRACE@24..26 "@{"
+            EXPR_STMT@26..27
+              PATH_EXPR@26..27
+                NAME@26..27 "b"
+            R_BRACE@27..28 "}"
+      WHITESPACE@28..29 " "
+      TAG_ATTRIBUTE@29..43
+        ATTR_NAME@29..38 "class:big"
+        EQ@38..39 "="
+        ATTR_VALUE_HOLE@39..43
+          INSERTION_EXPR@39..43
+            AT_BRACE@39..41 "@{"
+            EXPR_STMT@41..42
+              PATH_EXPR@41..42
+                NAME@41..42 "c"
+            R_BRACE@42..43 "}"
+      WHITESPACE@43..44 " "
+      TAG_ATTRIBUTE@44..54
+        ATTR_NAME@44..50 "data-a"
+        EQ@50..51 "="
+        ATTR_VALUE_STR@51..54
+          STRING_OPEN@51..52 "\""
+          ATTR_TEXT@52..53 "1"
+          STRING_CLOSE@53..54 "\""
+      WHITESPACE@54..55 " "
+      TAG_ATTRIBUTE@55..65
+        ATTR_NAME@55..61 "data-b"
+        EQ@61..62 "="
+        ATTR_VALUE_STR@62..65
+          STRING_OPEN@62..63 "\""
+          ATTR_TEXT@63..64 "2"
+          STRING_CLOSE@64..65 "\""
+      GT@65..66 ">"
+    CONTENT@66..67
+      MARKUP_TEXT@66..67 "x"
+    END_TAG@67..71
+      LT_SLASH@67..69 "</"
+      TAG_NAME@69..70 "p"
+      GT@70..71 ">"
+  MARKUP_TEXT@71..72 "\n"
+  ELEMENT@72..132
+    START_TAG@72..132
+      LT@72..73 "<"
+      TAG_NAME@73..78 "input"
+      WHITESPACE@78..79 " "
+      TAG_ATTRIBUTE@79..92
+        ATTR_NAME@79..87 "on:focus"
+        EQ@87..88 "="
+        ATTR_VALUE_HOLE@88..92
+          INSERTION_EXPR@88..92
+            AT_BRACE@88..90 "@{"
+            EXPR_STMT@90..91
+              PATH_EXPR@90..91
+                NAME@90..91 "d"
+            R_BRACE@91..92 "}"
+      WHITESPACE@92..93 " "
+      TAG_ATTRIBUTE@93..105
+        ATTR_NAME@93..100 "on:blur"
+        EQ@100..101 "="
+        ATTR_VALUE_HOLE@101..105
+          INSERTION_EXPR@101..105
+            AT_BRACE@101..103 "@{"
+            EXPR_STMT@103..104
+              PATH_EXPR@103..104
+                NAME@103..104 "e"
+            R_BRACE@104..105 "}"
+      WHITESPACE@105..106 " "
+      TAG_ATTRIBUTE@106..121
+        ATTR_NAME@106..116 "bind:value"
+        EQ@116..117 "="
+        ATTR_VALUE_HOLE@117..121
+          INSERTION_EXPR@117..121
+            AT_BRACE@117..119 "@{"
+            EXPR_STMT@119..120
+              PATH_EXPR@119..120
+                NAME@119..120 "f"
+            R_BRACE@120..121 "}"
+      WHITESPACE@121..122 " "
+      TAG_ATTRIBUTE@122..131
+        ATTR_NAME@122..127 "value"
+        EQ@127..128 "="
+        ATTR_VALUE_STR@128..131
+          STRING_OPEN@128..129 "\""
+          ATTR_TEXT@129..130 "g"
+          STRING_CLOSE@130..131 "\""
+      GT@131..132 ">"
+  MARKUP_TEXT@132..133 "\n"
+  ELEMENT@133..168
+    START_TAG@133..146
+      LT@133..134 "<"
+      TAG_NAME@134..135 "p"
+      WHITESPACE@135..136 " "
+      TAG_ATTRIBUTE@136..145
+        ATTR_NAME@136..141 "class"
+        EQ@141..142 "="
+        ATTR_VALUE_STR@142..145
+          STRING_OPEN@142..143 "\""
+          ATTR_TEXT@143..144 "a"
+          STRING_CLOSE@144..145 "\""
+      GT@145..146 ">"
+    CONTENT@146..164
+      ELEMENT@146..164
+        START_TAG@146..159
+          LT@146..147 "<"
+          TAG_NAME@147..148 "b"
+          WHITESPACE@148..149 " "
+          TAG_ATTRIBUTE@149..158
+            ATTR_NAME@149..154 "class"
+            EQ@154..155 "="
+            ATTR_VALUE_STR@155..158
+              STRING_OPEN@155..156 "\""
+              ATTR_TEXT@156..157 "a"
+              STRING_CLOSE@157..158 "\""
+          GT@158..159 ">"
+        CONTENT@159..160
+          MARKUP_TEXT@159..160 "x"
+        END_TAG@160..164
+          LT_SLASH@160..162 "</"
+          TAG_NAME@162..163 "b"
+          GT@163..164 ">"
+    END_TAG@164..168
+      LT_SLASH@164..166 "</"
+      TAG_NAME@166..167 "p"
+      GT@167..168 ">"
+  MARKUP_TEXT@168..169 "\n"
+=== DIAGNOSTICS ===
+(none)

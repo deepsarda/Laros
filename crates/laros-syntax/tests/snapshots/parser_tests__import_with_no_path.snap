@@ -1,0 +1,43 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (40 bytes, trailing-lf) ===
+import { a } from
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..40
+  IMPORT_DECL@0..17
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+  NEWLINE@17..18 "\n"
+  RECORD_DECL@18..39
+    NAME@18..24 "record"
+    WHITESPACE@24..25 " "
+    NAME_DEF@25..26
+      NAME@25..26 "R"
+    WHITESPACE@26..27 " "
+    L_BRACE@27..28 "{"
+    WHITESPACE@28..29 " "
+    FIELD_DECL@29..37
+      NAME_TYPE@29..35
+        KW_STRING@29..35 "string"
+      WHITESPACE@35..36 " "
+      NAME_DEF@36..37
+        NAME@36..37 "s"
+    WHITESPACE@37..38 " "
+    R_BRACE@38..39 "}"
+  NEWLINE@39..40 "\n"
+=== DIAGNOSTICS ===
+S020@18..24 "record": expected a module path string, found `record`
+    fix: Add a module path string here.

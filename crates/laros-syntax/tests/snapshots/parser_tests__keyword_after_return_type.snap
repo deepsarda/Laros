@@ -1,0 +1,23 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (25 bytes, trailing-lf) ===
+function number
+return 1
+=== OUTPUT ===
+SOURCE_FILE@0..25
+  FUNCTION_DECL@0..15
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_NUMBER@9..15 "number"
+  NEWLINE@15..16 "\n"
+  ERROR@16..24
+    KW_RETURN@16..22 "return"
+    WHITESPACE@22..23 " "
+    NUMBER@23..24 "1"
+  NEWLINE@24..25 "\n"
+=== DIAGNOSTICS ===
+S020@16..22 "return": expected a name, found `return`
+    fix: Add a name here.

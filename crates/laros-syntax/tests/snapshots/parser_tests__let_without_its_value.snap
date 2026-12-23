@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+let a =
+string? ok = null
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  VALUE_DECL@0..7
+    ERROR@0..3
+      NAME@0..3 "let"
+    WHITESPACE@3..4 " "
+    NAME_DEF@4..5
+      NAME@4..5 "a"
+    WHITESPACE@5..6 " "
+    EQ@6..7 "="
+  NEWLINE@7..8 "\n"
+  VALUE_DECL@8..25
+    NULLABLE_TYPE@8..15
+      NAME_TYPE@8..14
+        KW_STRING@8..14 "string"
+      QUESTION@14..15 "?"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..18
+      NAME@16..18 "ok"
+    WHITESPACE@18..19 " "
+    EQ@19..20 "="
+    WHITESPACE@20..21 " "
+    NULL_EXPR@21..25
+      KW_NULL@21..25 "null"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+S156@0..3 "let": Laros has no `let`
+    fix: Write a type, like string a.
+S065@7..7 "": a value is missing after `=`
+    fix: Write the value, or remove the `=`.

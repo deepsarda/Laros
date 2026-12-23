@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+<p class=big id="c">x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  ELEMENT@0..25
+    START_TAG@0..20
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..12
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ERROR@9..12
+          ATTR_TEXT@9..12 "big"
+      WHITESPACE@12..13 " "
+      TAG_ATTRIBUTE@13..19
+        ATTR_NAME@13..15 "id"
+        EQ@15..16 "="
+        ATTR_VALUE_STR@16..19
+          STRING_OPEN@16..17 "\""
+          ATTR_TEXT@17..18 "c"
+          STRING_CLOSE@18..19 "\""
+      GT@19..20 ">"
+    CONTENT@20..21
+      MARKUP_TEXT@20..21 "x"
+    END_TAG@21..25
+      LT_SLASH@21..23 "</"
+      TAG_NAME@23..24 "p"
+      GT@24..25 ">"
+  MARKUP_TEXT@25..26 "\n"
+=== DIAGNOSTICS ===
+S120@9..12 "big": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `class="big"`.

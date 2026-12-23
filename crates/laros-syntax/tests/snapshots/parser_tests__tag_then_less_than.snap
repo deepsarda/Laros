@@ -1,0 +1,28 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (13 bytes, trailing-lf) ===
+x = <a/> < b
+=== OUTPUT ===
+SOURCE_FILE@0..13
+  ASSIGN_STMT@0..12
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..12
+      ELEMENT@4..8
+        START_TAG@4..8
+          LT@4..5 "<"
+          TAG_NAME@5..6 "a"
+          SLASH_GT@6..8 "/>"
+      WHITESPACE@8..9 " "
+      LT@9..10 "<"
+      WHITESPACE@10..11 " "
+      PATH_EXPR@11..12
+        NAME@11..12 "b"
+  NEWLINE@12..13 "\n"
+=== DIAGNOSTICS ===
+(none)

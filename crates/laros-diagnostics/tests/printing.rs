@@ -1,0 +1,114 @@
+//! Printing a message's holes: quoted code and places come from a [`Source`], and print `…`
+//! with none (`NoSource`); text from the project never prints a character that is invisible or
+//! breaks the message's line, which is named by its code point instead (Language specification
+//! → Lexical structure: "An invisible one is named by its code point", like `U+00A0`).
+
+use laros_base::{FilePath, TextRange};
+use laros_diagnostics::{Anchor, Arg, Code, NoSource, Source};
+
+/// A source that quotes and places every anchor as the text it was built with.
+struct Fixed {
+    quote: Option<&'static str>,
+    place: Option<&'static str>,
+}
+
+impl Source for Fixed {
+    fn quote(&self, _anchor: &Anchor) -> Option<String> {
+        self.quote.map(str::to_owned)
+    }
+
+    fn place(&self, _anchor: &Anchor) -> Option<String> {
+        self.place.map(str::to_owned)
+    }
+}
+
+fn anchor() -> Anchor {
+    Anchor::Syntax {
+        file: FilePath::new("lib/a.lr").unwrap(),
+        range: TextRange::new(3.into(), 7.into()),
+    }
+}
+
+#[test]
+fn with_no_source_a_quote_and_a_place_print_an_ellipsis() {
+    assert_eq!(Arg::Quote(anchor()).print(&NoSource), "…");
+    assert_eq!(Arg::At(anchor()).print(&NoSource), "…");
+    assert_eq!(
+        Code::F006.message(&[Arg::Name("toggle".into()), Arg::At(anchor())]),
+        "`toggle` isn't declared yet: it's declared below, at …"
+    );
+}
+
+/// Scope's error example, printed through a source that places the declaration: "`toggle`
+/// isn't declared yet: it's declared below, at basket.component.lr:5."
+#[test]
+fn through_a_source_a_place_prints_as_the_source_places_it() {
+    let source = Fixed {
+        quote: None,
+        place: Some("basket.component.lr:5"),
+    };
+    assert_eq!(
+        Code::F006.message_in(&[Arg::Name("toggle".into()), Arg::At(anchor())], &source),
+        "`toggle` isn't declared yet: it's declared below, at basket.component.lr:5"
+    );
+    assert_eq!(
+        Code::F006.fix_in(&[Arg::Name("toggle".into()), Arg::At(anchor())], &source),
+        "Move its declaration above this line."
+    );
+    // A source with no place for the anchor (a node that's gone) prints the ellipsis too.
+    let gone = Fixed {
+        quote: None,
+        place: None,
+    };
+    assert_eq!(Arg::At(anchor()).print(&gone), "…");
+}
+
+/// A tab, a lone carriage return, a NUL, a zero-width space, a byte-order mark, a right-to-left
+/// override, a line separator, an em space, an ideographic space and a soft hyphen in quoted
+/// code each print as their code point; an ordinary space and letters past ASCII print as they
+/// are.
+#[test]
+fn invisible_characters_in_quoted_code_are_named_by_code_point() {
+    let cases = [
+        ("a\tb", "aU+0009b"),
+        ("a\rb", "aU+000Db"),
+        ("a\0b", "aU+0000b"),
+        ("a\u{200B}b", "aU+200Bb"),
+        ("\u{FEFF}ab", "U+FEFFab"),
+        ("a\u{202E}b", "aU+202Eb"),
+        ("a\u{2028}b", "aU+2028b"),
+        ("a\u{2003}b", "aU+2003b"),
+        ("a\u{3000}b", "aU+3000b"),
+        ("a\u{00AD}b", "aU+00ADb"),
+        ("a b", "a b"),
+        ("café “x”", "café “x”"),
+    ];
+    for (quoted, printed) in cases {
+        let source = Fixed {
+            quote: Some(quoted),
+            place: None,
+        };
+        assert_eq!(Arg::Quote(anchor()).print(&source), printed, "{quoted:?}");
+    }
+}
+
+/// The spec's own example of an invisible character is the non-breaking space, `U+00A0`: in a
+/// quote it reads as an ordinary space, so it's named too.
+#[test]
+fn a_non_breaking_space_in_quoted_code_is_named_by_code_point() {
+    let source = Fixed {
+        quote: Some("a\u{00A0}b"),
+        place: None,
+    };
+    assert_eq!(Arg::Quote(anchor()).print(&source), "aU+00A0b");
+}
+
+/// A place is text from the project too: a folder named with a tab prints it by code point.
+#[test]
+fn invisible_characters_in_a_place_are_named_by_code_point() {
+    let source = Fixed {
+        quote: None,
+        place: Some("lib/a\tb.lr:3"),
+    };
+    assert_eq!(Arg::At(anchor()).print(&source), "lib/aU+0009b.lr:3");
+}

@@ -1,0 +1,100 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (97 bytes, trailing-lf) ===
+union Z =
+record R { string s }
+union Y = A(number n) |
+impl number { }
+union X = |
+number n = 1
+=== OUTPUT ===
+SOURCE_FILE@0..97
+  UNION_DECL@0..9
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "Z"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+  NEWLINE@9..10 "\n"
+  RECORD_DECL@10..31
+    NAME@10..16 "record"
+    WHITESPACE@16..17 " "
+    NAME_DEF@17..18
+      NAME@17..18 "R"
+    WHITESPACE@18..19 " "
+    L_BRACE@19..20 "{"
+    WHITESPACE@20..21 " "
+    FIELD_DECL@21..29
+      NAME_TYPE@21..27
+        KW_STRING@21..27 "string"
+      WHITESPACE@27..28 " "
+      NAME_DEF@28..29
+        NAME@28..29 "s"
+    WHITESPACE@29..30 " "
+    R_BRACE@30..31 "}"
+  NEWLINE@31..32 "\n"
+  UNION_DECL@32..55
+    NAME@32..37 "union"
+    WHITESPACE@37..38 " "
+    NAME_DEF@38..39
+      NAME@38..39 "Y"
+    WHITESPACE@39..40 " "
+    EQ@40..41 "="
+    WHITESPACE@41..42 " "
+    UNION_MEMBER@42..53
+      NAME_DEF@42..43
+        NAME@42..43 "A"
+      PARAM_LIST@43..53
+        L_PAREN@43..44 "("
+        PARAM@44..52
+          NAME_TYPE@44..50
+            KW_NUMBER@44..50 "number"
+          WHITESPACE@50..51 " "
+          NAME_DEF@51..52
+            NAME@51..52 "n"
+        R_PAREN@52..53 ")"
+    WHITESPACE@53..54 " "
+    PIPE@54..55 "|"
+  NEWLINE@55..56 "\n"
+  IMPL_DECL@56..71
+    NAME@56..60 "impl"
+    WHITESPACE@60..61 " "
+    NAME_TYPE@61..67
+      KW_NUMBER@61..67 "number"
+    WHITESPACE@67..68 " "
+    L_BRACE@68..69 "{"
+    WHITESPACE@69..70 " "
+    R_BRACE@70..71 "}"
+  NEWLINE@71..72 "\n"
+  UNION_DECL@72..83
+    NAME@72..77 "union"
+    WHITESPACE@77..78 " "
+    NAME_DEF@78..79
+      NAME@78..79 "X"
+    WHITESPACE@79..80 " "
+    EQ@80..81 "="
+    WHITESPACE@81..82 " "
+    PIPE@82..83 "|"
+  NEWLINE@83..84 "\n"
+  VALUE_DECL@84..96
+    NAME_TYPE@84..90
+      KW_NUMBER@84..90 "number"
+    WHITESPACE@90..91 " "
+    NAME_DEF@91..92
+      NAME@91..92 "n"
+    WHITESPACE@92..93 " "
+    EQ@93..94 "="
+    WHITESPACE@94..95 " "
+    LITERAL_EXPR@95..96
+      NUMBER@95..96 "1"
+  NEWLINE@96..97 "\n"
+=== DIAGNOSTICS ===
+S020@10..16 "record": expected a union member, found `record`
+    fix: Add a union member here.
+S020@56..60 "impl": expected a union member, found `impl`
+    fix: Add a union member here.
+S020@84..90 "number": expected a union member, found `number`
+    fix: Add a union member here.

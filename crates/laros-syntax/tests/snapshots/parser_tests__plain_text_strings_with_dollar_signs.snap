@@ -1,0 +1,114 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (134 bytes, trailing-lf) ===
+import { a } from "./\${x}"
+import { "$b" as b, "c}" as c, "\${d}" as d } from "$pkg"
+test "costs \${n}, or $5 {a}" { assert 1 == 1 }
+=== OUTPUT ===
+SOURCE_FILE@0..134
+  IMPORT_DECL@0..27
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..27
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..21 "./"
+      STRING_ESCAPE@21..23 "\\$"
+      STRING_TEXT@23..26 "{x}"
+      STRING_CLOSE@26..27 "\""
+  NEWLINE@27..28 "\n"
+  IMPORT_DECL@28..85
+    KW_IMPORT@28..34 "import"
+    WHITESPACE@34..35 " "
+    IMPORT_LIST@35..73
+      L_BRACE@35..36 "{"
+      WHITESPACE@36..37 " "
+      IMPORT_SPEC@37..46
+        STRING_EXPR@37..41
+          STRING_OPEN@37..38 "\""
+          STRING_TEXT@38..40 "$b"
+          STRING_CLOSE@40..41 "\""
+        WHITESPACE@41..42 " "
+        IMPORT_ALIAS@42..46
+          NAME@42..44 "as"
+          WHITESPACE@44..45 " "
+          NAME_DEF@45..46
+            NAME@45..46 "b"
+      COMMA@46..47 ","
+      WHITESPACE@47..48 " "
+      IMPORT_SPEC@48..57
+        STRING_EXPR@48..52
+          STRING_OPEN@48..49 "\""
+          STRING_TEXT@49..51 "c}"
+          STRING_CLOSE@51..52 "\""
+        WHITESPACE@52..53 " "
+        IMPORT_ALIAS@53..57
+          NAME@53..55 "as"
+          WHITESPACE@55..56 " "
+          NAME_DEF@56..57
+            NAME@56..57 "c"
+      COMMA@57..58 ","
+      WHITESPACE@58..59 " "
+      IMPORT_SPEC@59..71
+        STRING_EXPR@59..66
+          STRING_OPEN@59..60 "\""
+          STRING_ESCAPE@60..62 "\\$"
+          STRING_TEXT@62..65 "{d}"
+          STRING_CLOSE@65..66 "\""
+        WHITESPACE@66..67 " "
+        IMPORT_ALIAS@67..71
+          NAME@67..69 "as"
+          WHITESPACE@69..70 " "
+          NAME_DEF@70..71
+            NAME@70..71 "d"
+      WHITESPACE@71..72 " "
+      R_BRACE@72..73 "}"
+    WHITESPACE@73..74 " "
+    NAME@74..78 "from"
+    WHITESPACE@78..79 " "
+    STRING_EXPR@79..85
+      STRING_OPEN@79..80 "\""
+      STRING_TEXT@80..84 "$pkg"
+      STRING_CLOSE@84..85 "\""
+  NEWLINE@85..86 "\n"
+  TEST_DECL@86..133
+    NAME@86..90 "test"
+    WHITESPACE@90..91 " "
+    STRING_EXPR@91..115
+      STRING_OPEN@91..92 "\""
+      STRING_TEXT@92..98 "costs "
+      STRING_ESCAPE@98..100 "\\$"
+      STRING_TEXT@100..114 "{n}, or $5 {a}"
+      STRING_CLOSE@114..115 "\""
+    WHITESPACE@115..116 " "
+    BLOCK@116..133
+      L_BRACE@116..117 "{"
+      WHITESPACE@117..118 " "
+      ASSERT_STMT@118..131
+        NAME@118..124 "assert"
+        WHITESPACE@124..125 " "
+        BIN_EXPR@125..131
+          LITERAL_EXPR@125..126
+            NUMBER@125..126 "1"
+          WHITESPACE@126..127 " "
+          EQ_EQ@127..129 "=="
+          WHITESPACE@129..130 " "
+          LITERAL_EXPR@130..131
+            NUMBER@130..131 "1"
+      WHITESPACE@131..132 " "
+      R_BRACE@132..133 "}"
+  NEWLINE@133..134 "\n"
+=== DIAGNOSTICS ===
+(none)

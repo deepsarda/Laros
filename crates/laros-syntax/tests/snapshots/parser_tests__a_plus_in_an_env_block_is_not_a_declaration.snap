@@ -1,0 +1,28 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (21 bytes, trailing-lf) ===
+config { env { + } }
+=== OUTPUT ===
+SOURCE_FILE@0..21
+  CONFIG_DECL@0..20
+    NAME@0..6 "config"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    WHITESPACE@8..9 " "
+    ENV_BLOCK@9..18
+      NAME@9..12 "env"
+      WHITESPACE@12..13 " "
+      L_BRACE@13..14 "{"
+      WHITESPACE@14..15 " "
+      ERROR@15..16
+        PLUS@15..16 "+"
+      WHITESPACE@16..17 " "
+      R_BRACE@17..18 "}"
+    WHITESPACE@18..19 " "
+    R_BRACE@19..20 "}"
+  NEWLINE@20..21 "\n"
+=== DIAGNOSTICS ===
+S020@15..16 "+": expected a type, found `+`
+    fix: Remove `+`, or write a type in its place.

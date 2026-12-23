@@ -1,0 +1,96 @@
+//! The header a fix writes for an `@for` without its parentheses, `Type name of list; key …`
+//! (Language specification → Markup → Control flow). In parentheses alone, `x of names` still
+//! lacks its item's type and its key, and a fix never writes what the compiler refuses.
+
+use crate::SyntaxKind;
+
+use super::at_keyword::{is_name, own_or};
+
+/// The header meant by `written`, with `…` for each part it lacks: `… x of names; key …` for
+/// `x of names`, and for `names as x`, as Svelte and PHP write it. One value alone is the list,
+/// but for a type's name. Empty when there's nothing, or no list to be told, as in `i = 0; i < 3`.
+pub(super) fn for_header(written: &str) -> String {
+    let (looped, key) = written.split_once(';').unwrap_or((written, ""));
+    let looped = looped.trim();
+    let parts = split_at_word(looped, "of").or_else(|| split_at_word(looped, "in"));
+    let (item, list) = if let Some((item, list)) = parts {
+        (item_of(item), list)
+    } else if let Some((list, item)) = split_at_word(looped, "as") {
+        // Svelte's key stands in parentheses after the item.
+        let item = item.split('(').next().unwrap_or(item);
+        (item_of(item.trim_end()), list)
+    } else if is_type(looped) {
+        (item_of(looped), "")
+    } else if looped.is_empty() || outside_brackets(looped).any(|(_, c)| is_blank(c)) {
+        return String::new();
+    } else {
+        ("…".to_owned(), looped)
+    };
+    let key = after_word(key.trim_start(), "key").unwrap_or("");
+    format!("{item} of {}; key {}", own_or(list, "…"), own_or(key, "…"))
+}
+
+/// The item's type and name in `written`, with `…` for the one it lacks, and for a type that
+/// isn't Laros's, like `int` or JavaScript's `const`. `…` alone when it's no one item, as in
+/// `a, b of pairs`.
+fn item_of(written: &str) -> String {
+    let (ty, name) = written.rsplit_once(is_blank).unwrap_or(("", written));
+    let ty = ty.trim_end();
+    if is_name(name) && is_type(ty) {
+        written.to_owned()
+    } else if ty.is_empty() && is_type(name) {
+        format!("{name} …")
+    } else if is_name(name) && (ty.is_empty() || is_name(ty)) {
+        format!("… {name}")
+    } else {
+        "…".to_owned()
+    }
+}
+
+/// Whether `text` is written as a type of Laros: a primitive one, or a name in upper case, a
+/// package's before it or not, then what its `<…>` holds.
+fn is_type(text: &str) -> bool {
+    let (name, args) = text.split_at(text.find('<').unwrap_or(text.len()));
+    let primitive = matches!(
+        SyntaxKind::from_keyword(name),
+        SyntaxKind::KW_BOOLEAN | SyntaxKind::KW_NUMBER | SyntaxKind::KW_STRING
+    );
+    let own_name = name.rsplit('.').next().unwrap_or(name);
+    let named = name.split('.').all(is_name) && own_name.starts_with(|c: char| c.is_uppercase());
+    (primitive || named) && (args.is_empty() || args.ends_with('>'))
+}
+
+/// `text` before and after the first `word` that stands on its own in it, outside its brackets.
+fn split_at_word<'a>(text: &'a str, word: &str) -> Option<(&'a str, &'a str)> {
+    outside_brackets(text).find_map(|(at, _)| {
+        let before = &text[..at];
+        let after = after_word(&text[at..], word)?;
+        before
+            .ends_with(is_blank)
+            .then(|| (before.trim_end(), after))
+    })
+}
+
+/// The characters of `text` that no `(…)` or `[…]` in it holds, each with where it stands.
+fn outside_brackets(text: &str) -> impl Iterator<Item = (usize, char)> {
+    let mut open = 0_usize;
+    text.char_indices().filter(move |&(_, c)| {
+        match c {
+            '(' | '[' => open += 1,
+            ')' | ']' => open = open.saturating_sub(1),
+            _ => {}
+        }
+        open == 0
+    })
+}
+
+/// What follows `word` in `text`, when `text` starts with it as a whole word.
+fn after_word<'a>(text: &'a str, word: &str) -> Option<&'a str> {
+    let after = text.strip_prefix(word)?;
+    let whole = after.is_empty() || after.starts_with(is_blank);
+    whole.then(|| after.trim_start())
+}
+
+const fn is_blank(c: char) -> bool {
+    matches!(c, ' ' | '\t')
+}

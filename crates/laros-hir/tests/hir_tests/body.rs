@@ -1,16 +1,37 @@
 //! Exhaustive tests for `Body` lowering: literals, percent decoding, negative patterns,
-//! invalid binary operators, string-keyed config entries, multi-line `"""` dedent (`S030`),
-//! markup escaping (`@@`), and `<pre>` whitespace preservation.
+//! invalid binary/unary operators, string-keyed config entries, and markup whitespace helpers.
 
 use laros_base::Name;
 use laros_diagnostics::Code;
 use laros_hir::{
-    Attr, AttrPrefix, AttrValue, BinaryOp, Expr, ItemKind, Literal, MarkupChild, NumberBits, Pat,
-    Path, Stmt, StrPart, decode_percent_token, lower_body, lower_item_tree, normalize_markup_text,
+    BodyOwner, ElseBranch, Expr, Literal, MarkupChild, NumberBits, Pat, Path, Stmt,
+    decode_percent_token, lower_body, lower_item_tree, normalize_markup_text,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_message};
+use crate::{fp, render_diag_message, syntax_range};
+
+/// Every syntax error of `parsed`: its code and the bytes it points at.
+fn errors_at(parsed: &laros_syntax::Parse) -> Vec<(Code, std::ops::Range<usize>)> {
+    parsed
+        .errors()
+        .iter()
+        .map(|e| {
+            let range = syntax_range(e);
+            (e.code, range.start().into()..range.end().into())
+        })
+        .collect()
+}
+
+/// The bytes of the one `needle` in `src`.
+fn at(src: &str, needle: &str) -> std::ops::Range<usize> {
+    let mut found = src.match_indices(needle);
+    let (start, _) = found
+        .next()
+        .unwrap_or_else(|| panic!("`{needle}` not in input"));
+    assert!(found.next().is_none(), "`{needle}` is in the input twice");
+    start..start + needle.len()
+}
 
 #[test]
 fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
@@ -29,7 +50,7 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         "  }\n",
         "}\n",
     );
-    let p = parse_file(src);
+    let p = parse_file(&fp("lib/strings.lr"), src);
     let (tree, smap) = lower_item_tree(&fp("lib/strings.lr"), &p.syntax());
 
     // `list` dedents to `"  - milk\n  - eggs"` with 0 diagnostics.
@@ -37,7 +58,7 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (list_body, _) = lower_body(ItemKind::Constant, &list_decl, false);
+    let (list_body, _) = lower_body(&BodyOwner::cast(list_decl.clone()).expect("a declaration"));
     assert_eq!(list_body.diagnostics, vec![]);
     assert_eq!(
         list_body.exprs.iter().map(|(_, e)| e).collect::<Vec<_>>(),
@@ -46,14 +67,14 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         )))]
     );
 
-    // `bad` mixes spaces and tab -> emits exact S030.
+    // `bad` indents one line with spaces and the next with a tab -> exactly `S064`.
     let bad_decl = smap
         .item_ptr(&tree.items[1].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (bad_body, _) = lower_body(ItemKind::Constant, &bad_decl, false);
+    let (bad_body, _) = lower_body(&BodyOwner::cast(bad_decl.clone()).expect("a declaration"));
     assert_eq!(bad_body.diagnostics.len(), 1);
-    assert_eq!(bad_body.diagnostics[0].code, Code::S030);
+    assert_eq!(bad_body.diagnostics[0].code, Code::S064);
     assert_eq!(
         render_diag_message(bad_body.diagnostics[0].code, &bad_body.diagnostics[0].args),
         "line 3 of this string is indented with a tab, and line 2 with spaces, so they share no indentation"
@@ -64,7 +85,7 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         .item_ptr(&tree.items[2].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (fn_body, _) = lower_body(ItemKind::Function, &fn_decl, true);
+    let (fn_body, _) = lower_body(&BodyOwner::cast(fn_decl.clone()).expect("a declaration"));
     let pats: Vec<&Pat> = fn_body.pats.iter().map(|(_, pat)| pat).collect();
     assert_eq!(
         pats,
@@ -77,7 +98,7 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         ]
     );
 
-    // Markup whitespace table (`docs/design.md:10968-10975`) + `<pre>` verbatim rule.
+    // Markup → Text → Whitespace in text, its table, and `<pre>`'s text kept as written.
     assert_eq!(
         normalize_markup_text("Total: ", true, true, false).as_deref(),
         Some("Total: ")
@@ -119,14 +140,14 @@ fn percent_literals_decode_to_exact_numeric_values() {
         "  Percent b = 12.5pct\n",
         "}\n",
     );
-    let p = parse_file(src);
+    let p = parse_file(&fp("lib/pct.lr"), src);
     assert_eq!(p.errors(), &[]);
     let (tree, smap) = lower_item_tree(&fp("lib/pct.lr"), &p.syntax());
     let decl = smap
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (body, _) = lower_body(ItemKind::Function, &decl, false);
+    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
     assert_eq!(
         body.exprs.iter().map(|(_, e)| e).collect::<Vec<_>>(),
@@ -150,34 +171,47 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
         "  }\n",
         "}\n",
     );
-    let p = parse_file(fn_src);
+    let p = parse_file(&fp("lib/ops.lr"), fn_src);
+    // `<<` is JavaScript's shift operator, which Laros doesn't have.
+    assert_eq!(errors_at(&p), vec![(Code::S057, at(fn_src, "<<"))]);
     let (tree, smap) = lower_item_tree(&fp("lib/ops.lr"), &p.syntax());
     let decl = smap
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (body, _) = lower_body(ItemKind::Function, &decl, !p.errors().is_empty());
-
-    let bin_ops: Vec<BinaryOp> = body
-        .exprs
-        .iter()
-        .filter_map(|(_, e)| {
-            if let Expr::Binary { op, .. } = e {
-                Some(*op)
-            } else {
-                None
-            }
-        })
-        .collect();
-    assert_eq!(bin_ops, vec![BinaryOp::Invalid]);
-
-    let pats: Vec<&Pat> = body.pats.iter().map(|(_, pat)| pat).collect();
+    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    assert_eq!(body.diagnostics, vec![]);
     assert_eq!(
-        pats,
-        vec![
-            &Pat::Lit(Literal::Number(NumberBits::from_f64(-5.0))),
-            &Pat::Wildcard,
-        ]
+        body.dump(),
+        concat!(
+            "root: b0\n",
+            "params:\n",
+            "  l0 (a)\n",
+            "  l1 (b)\n",
+            "locals:\n",
+            "  l0: Local { name: Name(\"a\"), origin: Param }\n",
+            "  l1: Local { name: Name(\"b\"), origin: Param }\n",
+            "  l2: Local { name: Name(\"shifted\"), origin: Value(Const) }\n",
+            "blocks:\n",
+            "  b0: Block { stmts: [Idx(0), Idx(1)], role: Value }\n",
+            "stmts:\n",
+            "  s0: Value { attr_args: [], kind: Const, ty: Idx(0), local: Idx(2), init: Some(Idx(2)) }\n",
+            "  s1: Return(Some(Idx(6)))\n",
+            "exprs:\n",
+            "  e0: Path(Path { segments: [Name(\"a\")] })\n",
+            "  e1: Path(Path { segments: [Name(\"b\")] })\n",
+            "  e2: Binary { op: Invalid, lhs: Idx(0), rhs: Idx(1) }\n",
+            "  e3: Path(Path { segments: [Name(\"a\")] })\n",
+            "  e4: Lit(Number(0))\n",
+            "  e5: Path(Path { segments: [Name(\"shifted\")] })\n",
+            "  e6: Match { value: Idx(3), arms: [MatchArm { pat: Idx(0), body: Expr(Idx(4)) }, MatchArm { pat: Idx(1), body: Expr(Idx(5)) }], role: Value }\n",
+            "pats:\n",
+            "  p0: Lit(Number(-5))\n",
+            "  p1: Wildcard\n",
+            // `shifted`'s type. The parameters' are the signature body's.
+            "types:\n",
+            "  t0: Named { path: Path { segments: [Name(\"number\")] }, args: [] }\n",
+        )
     );
 
     // 3. String-keyed config entries: `"app-name": myConst`.
@@ -187,200 +221,147 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
         "  \"app-name\": myConst\n",
         "}\n",
     );
-    let pc = parse_file(cfg_src);
+    let pc = parse_file(&fp("app.config.lr"), cfg_src);
     assert_eq!(pc.errors(), &[]);
     let (ct, csmap) = lower_item_tree(&fp("app.config.lr"), &pc.syntax());
     let cfg_decl = csmap
         .item_ptr(&ct.items[1].key)
         .unwrap()
         .to_node(&pc.syntax());
-    let (cfg_body, _) = lower_body(ItemKind::Config, &cfg_decl, false);
+    let (cfg_body, _) = lower_body(&BodyOwner::cast(cfg_decl.clone()).expect("a declaration"));
     assert_eq!(cfg_body.diagnostics, vec![]);
-    let root_stmts = &cfg_body.blocks[cfg_body.root].stmts;
-    assert_eq!(root_stmts.len(), 1);
-    let Stmt::Expr(eid) = &cfg_body.stmts[root_stmts[0]] else {
+    assert_eq!(
+        cfg_body.dump(),
+        concat!(
+            "root: b0\n",
+            "blocks:\n",
+            "  b0: Block { stmts: [Idx(0)], role: Unused }\n",
+            "stmts:\n",
+            "  s0: Expr(Idx(0))\n",
+            "exprs:\n",
+            "  e0: Path(Path { segments: [Name(\"myConst\")] })\n",
+        )
+    );
+}
+
+#[test]
+fn refused_unary_operators_lower_to_unary_op_invalid() {
+    let src = concat!(
+        "function number badUnary(number x) {\n",
+        "  number a = ~x\n",
+        "  number b = ++x\n",
+        "  return a + b\n",
+        "}\n",
+    );
+    let p = parse_file(&fp("lib/bad-unary.lr"), src);
+    // `~` is JavaScript's bitwise NOT, and a prefix `++` its increment.
+    assert_eq!(
+        errors_at(&p),
+        vec![(Code::S057, at(src, "~")), (Code::S055, at(src, "++"))]
+    );
+    let (tree, smap) = lower_item_tree(&fp("lib/bad-unary.lr"), &p.syntax());
+    let decl = smap
+        .item_ptr(&tree.items[0].key)
+        .unwrap()
+        .to_node(&p.syntax());
+    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    assert_eq!(body.diagnostics, vec![]);
+    assert_eq!(
+        body.dump(),
+        concat!(
+            "root: b0\n",
+            "params:\n",
+            "  l0 (x)\n",
+            "locals:\n",
+            "  l0: Local { name: Name(\"x\"), origin: Param }\n",
+            "  l1: Local { name: Name(\"a\"), origin: Value(Const) }\n",
+            "  l2: Local { name: Name(\"b\"), origin: Value(Const) }\n",
+            "blocks:\n",
+            "  b0: Block { stmts: [Idx(0), Idx(1), Idx(2)], role: Value }\n",
+            "stmts:\n",
+            "  s0: Value { attr_args: [], kind: Const, ty: Idx(0), local: Idx(1), init: Some(Idx(1)) }\n",
+            "  s1: Value { attr_args: [], kind: Const, ty: Idx(1), local: Idx(2), init: Some(Idx(3)) }\n",
+            "  s2: Return(Some(Idx(6)))\n",
+            "exprs:\n",
+            "  e0: Path(Path { segments: [Name(\"x\")] })\n",
+            "  e1: Unary { op: Invalid, operand: Idx(0) }\n",
+            "  e2: Path(Path { segments: [Name(\"x\")] })\n",
+            "  e3: Unary { op: Invalid, operand: Idx(2) }\n",
+            "  e4: Path(Path { segments: [Name(\"a\")] })\n",
+            "  e5: Path(Path { segments: [Name(\"b\")] })\n",
+            "  e6: Binary { op: Add, lhs: Idx(4), rhs: Idx(5) }\n",
+            // `a`'s type and `b`'s. The parameter's is the signature body's.
+            "types:\n",
+            "  t0: Named { path: Path { segments: [Name(\"number\")] }, args: [] }\n",
+            "  t1: Named { path: Path { segments: [Name(\"number\")] }, args: [] }\n",
+        )
+    );
+}
+
+#[test]
+fn markup_else_if_blocks_pair_into_one_if_chain() {
+    let path = fp("components/c.component.lr");
+    let src = concat!(
+        "component C(boolean a, boolean b) {\n",
+        "  <div>@if (a) { <b>1</b> } else if (b) { <i>2</i> } else { <u>3</u> }</div>\n",
+        "}\n",
+    );
+    let parsed = parse_file(&path, src);
+    assert_eq!(parsed.errors(), &[]);
+    let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
+    let item = &tree.items[0];
+    let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
+    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    assert_eq!(body.diagnostics, vec![]);
+
+    // The tag a markup block shows, by its block.
+    let shows = |block: laros_hir::BlockId| -> Vec<&str> {
+        body.blocks[block]
+            .stmts
+            .iter()
+            .map(|&s| {
+                let Stmt::Markup(el) = body.stmts[s] else {
+                    panic!("a block that shows no tag");
+                };
+                body.elements[el].tag.as_str()
+            })
+            .collect()
+    };
+    let path = |e: laros_hir::ExprId| body.exprs[e].clone();
+    let div = body
+        .elements
+        .iter()
+        .find(|(_, el)| el.tag == Name::new("div"))
+        .map(|(_, el)| el)
+        .unwrap();
+    let [MarkupChild::Stmt(outer)] = div.children[..] else {
+        panic!("the div holds one `@if`: {:?}", div.children);
+    };
+    let Stmt::If {
+        cond,
+        then_block,
+        else_branch: Some(ElseBranch::ElseIf(inner)),
+    } = body.stmts[outer]
+    else {
         panic!(
-            "expected config entry expr stmt, got {:?}",
-            cfg_body.stmts[root_stmts[0]]
+            "`@if (a)` continues with `else if`: {:?}",
+            body.stmts[outer]
         );
     };
-    assert_eq!(
-        cfg_body.exprs[*eid],
-        Expr::Path(Path::single(Name::new("myConst")))
-    );
-}
-
-#[test]
-fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors() {
-    // Escapes (\n, \t, \r), whitespace-only blank line, trailing spaces preserved, CRLF, interpolation.
-    let valid_src = concat!(
-        "function void f(string name) {\n",
-        "  string escapes = \"\"\"\n",
-        "    a\\nb\\tc\\rd\n",
-        "  \"\"\"\n",
-        "  string blanks = \"\"\"\n",
-        "    first  \n",
-        "      \n",
-        "    second\n",
-        "  \"\"\"\n",
-        "  string interp = \"\"\"\n",
-        "    hello ${name}!\n",
-        "  \"\"\"\n",
-        "}\n",
-    );
-    let p = parse_file(valid_src);
-    assert_eq!(p.errors(), &[]);
-    let (tree, smap) = lower_item_tree(&fp("lib/ml.lr"), &p.syntax());
-    let decl = smap
-        .item_ptr(&tree.items[0].key)
-        .unwrap()
-        .to_node(&p.syntax());
-    let (body, _) = lower_body(ItemKind::Function, &decl, false);
-    assert_eq!(body.diagnostics, vec![]);
-
-    let stmts = &body.blocks[body.root].stmts;
-    assert_eq!(stmts.len(), 3);
-    let init_expr = |idx: usize| -> &Expr {
-        let Stmt::Value {
-            init: Some(eid), ..
-        } = &body.stmts[stmts[idx]]
-        else {
-            panic!(
-                "expected Value stmt at {idx}, got {:?}",
-                body.stmts[stmts[idx]]
-            );
-        };
-        &body.exprs[*eid]
+    assert_eq!(path(cond), Expr::Path(Path::single(Name::new("a"))));
+    assert_eq!(shows(then_block), ["b"]);
+    let Stmt::If {
+        cond,
+        then_block,
+        else_branch: Some(ElseBranch::Block(last)),
+    } = body.stmts[inner]
+    else {
+        panic!("`else if (b)` ends with `else`: {:?}", body.stmts[inner]);
     };
-    assert_eq!(
-        init_expr(0),
-        &Expr::Lit(Literal::String(String::from("  a\nb\tc\rd")))
-    );
-    assert_eq!(
-        init_expr(1),
-        &Expr::Lit(Literal::String(String::from("  first  \n\n  second")))
-    );
-    let Expr::Str { parts, tag } = init_expr(2) else {
-        panic!("expected Expr::Str, got {:?}", init_expr(2));
-    };
-    assert_eq!(tag, &None);
-    assert_eq!(parts.len(), 3);
-    assert_eq!(parts[0], StrPart::Text(String::from("  hello ")));
-    let StrPart::Interp(eid) = parts[1] else {
-        panic!("expected Interp part, got {:?}", parts[1]);
-    };
-    assert_eq!(body.exprs[eid], Expr::Path(Path::single(Name::new("name"))));
-    assert_eq!(parts[2], StrPart::Text(String::from("!")));
-
-    // CRLF multi-line string produces the exact same decoded LF string.
-    let crlf_src = valid_src.replace('\n', "\r\n");
-    let p_crlf = parse_file(&crlf_src);
-    assert_eq!(p_crlf.errors(), &[]);
-    let (t_crlf, sm_crlf) = lower_item_tree(&fp("lib/ml.lr"), &p_crlf.syntax());
-    let d_crlf = sm_crlf
-        .item_ptr(&t_crlf.items[0].key)
-        .unwrap()
-        .to_node(&p_crlf.syntax());
-    let (body_crlf, _) = lower_body(ItemKind::Function, &d_crlf, false);
-    assert_eq!(body, body_crlf);
-
-    // Error cases: text on opening line (S030), text on closing line (S030), unclosed at EOF (NO cascading S030).
-    let open_err = "string a = \"\"\"hello\n  world\n  \"\"\"\n";
-    let p_open = parse_file(open_err);
-    let (t_open, sm_open) = lower_item_tree(&fp("lib/open.lr"), &p_open.syntax());
-    let (b_open, _) = lower_body(
-        ItemKind::Constant,
-        &sm_open
-            .item_ptr(&t_open.items[0].key)
-            .unwrap()
-            .to_node(&p_open.syntax()),
-        false,
-    );
-    assert_eq!(b_open.diagnostics.len(), 1);
-    assert_eq!(b_open.diagnostics[0].code, Code::S030);
-
-    let close_err = "string b = \"\"\"\n  hello\n  world\"\"\"\n";
-    let p_close = parse_file(close_err);
-    let (t_close, sm_close) = lower_item_tree(&fp("lib/close.lr"), &p_close.syntax());
-    let (b_close, _) = lower_body(
-        ItemKind::Constant,
-        &sm_close
-            .item_ptr(&t_close.items[0].key)
-            .unwrap()
-            .to_node(&p_close.syntax()),
-        false,
-    );
-    assert_eq!(b_close.diagnostics.len(), 1);
-    assert_eq!(b_close.diagnostics[0].code, Code::S030);
-
-    let unclosed_eof = "string c = \"\"\"\n  unterminated";
-    let p_eof = parse_file(unclosed_eof);
-    assert!(
-        !p_eof.errors().is_empty(),
-        "lexer should report unclosed string"
-    );
-    let (t_eof, sm_eof) = lower_item_tree(&fp("lib/eof.lr"), &p_eof.syntax());
-    let (b_eof, _) = lower_body(
-        ItemKind::Constant,
-        &sm_eof
-            .item_ptr(&t_eof.items[0].key)
-            .unwrap()
-            .to_node(&p_eof.syntax()),
-        true,
-    );
-    assert_eq!(
-        b_eof.diagnostics,
-        vec![],
-        "unclosed triple-quoted string at EOF must not cascade S030"
-    );
-}
-
-#[test]
-fn markup_double_at_unescaping_and_nested_pre_code_whitespace() {
-    let src = concat!(
-        "component Snippet() {\n",
-        "  <div>\n",
-        "    <p title=\"@@{x}\">@@if</p>\n",
-        "    <pre><code>\n",
-        "  indented\n",
-        "</code></pre>\n",
-        "  </div>\n",
-        "}\n",
-    );
-    let p = parse_file(src);
-    assert_eq!(p.errors(), &[]);
-    let (tree, smap) = lower_item_tree(&fp("components/snippet.component.lr"), &p.syntax());
-    let decl = smap
-        .item_ptr(&tree.items[0].key)
-        .unwrap()
-        .to_node(&p.syntax());
-    let (body, _) = lower_body(ItemKind::Component, &decl, false);
-    assert_eq!(body.diagnostics, vec![]);
-
-    let p_el = body
-        .elements
-        .iter()
-        .find(|(_, el)| el.tag == Name::new("p"))
-        .map(|(_, el)| el)
-        .expect("<p> element");
-    assert_eq!(
-        p_el.attrs,
-        vec![Attr {
-            prefix: AttrPrefix::Plain,
-            name: Name::new("title"),
-            value: AttrValue::Text(String::from("@{x}")),
-        }]
-    );
-    assert_eq!(p_el.children, vec![MarkupChild::Text(String::from("@if"))]);
-
-    let code_el = body
-        .elements
-        .iter()
-        .find(|(_, el)| el.tag == Name::new("code"))
-        .map(|(_, el)| el)
-        .expect("<code> element");
-    assert_eq!(
-        code_el.children,
-        vec![MarkupChild::Text(String::from("\n  indented\n"))]
-    );
+    assert_eq!(path(cond), Expr::Path(Path::single(Name::new("b"))));
+    assert_eq!(shows(then_block), ["i"]);
+    assert_eq!(shows(last), ["u"]);
+    // Nothing else stands in the body: the chain is one statement, inside the div.
+    assert_eq!(body.stmts.len(), 6);
+    assert_eq!(body.elements.len(), 4);
 }

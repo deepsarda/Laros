@@ -1,0 +1,46 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+import { a } "./a"
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  IMPORT_DECL@0..18
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    STRING_EXPR@13..18
+      STRING_OPEN@13..14 "\""
+      STRING_TEXT@14..17 "./a"
+      STRING_CLOSE@17..18 "\""
+  NEWLINE@18..19 "\n"
+  RECORD_DECL@19..40
+    NAME@19..25 "record"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..27
+      NAME@26..27 "R"
+    WHITESPACE@27..28 " "
+    L_BRACE@28..29 "{"
+    WHITESPACE@29..30 " "
+    FIELD_DECL@30..38
+      NAME_TYPE@30..36
+        KW_STRING@30..36 "string"
+      WHITESPACE@36..37 " "
+      NAME_DEF@37..38
+        NAME@37..38 "s"
+    WHITESPACE@38..39 " "
+    R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+S020@13..14 "\"": expected `from`, found `"`
+    fix: Add `from` here.

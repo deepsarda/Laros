@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (16 bytes, trailing-lf) ===
+<p class=>x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..16
+  ELEMENT@0..15
+    START_TAG@0..10
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..9
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+      GT@9..10 ">"
+    CONTENT@10..11
+      MARKUP_TEXT@10..11 "x"
+    END_TAG@11..15
+      LT_SLASH@11..13 "</"
+      TAG_NAME@13..14 "p"
+      GT@14..15 ">"
+  MARKUP_TEXT@15..16 "\n"
+=== DIAGNOSTICS ===
+S065@9..10 ">": a value is missing after `=`
+    fix: Write the value, or remove the `=`.

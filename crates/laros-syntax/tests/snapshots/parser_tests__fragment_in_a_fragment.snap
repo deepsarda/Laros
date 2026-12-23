@@ -1,0 +1,28 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (14 bytes, trailing-lf) ===
+<><>a</> b</>
+=== OUTPUT ===
+SOURCE_FILE@0..14
+  ERROR@0..2
+    LT@0..1 "<"
+    GT@1..2 ">"
+  ERROR@2..4
+    LT@2..3 "<"
+    GT@3..4 ">"
+  MARKUP_TEXT@4..5 "a"
+  ERROR@5..8
+    LT_SLASH@5..7 "</"
+    GT@7..8 ">"
+  MARKUP_TEXT@8..10 " b"
+  ERROR@10..13
+    LT_SLASH@10..12 "</"
+    GT@12..13 ">"
+  MARKUP_TEXT@13..14 "\n"
+=== DIAGNOSTICS ===
+S124@0..2 "<>": a tag needs a name, and `<>` has none
+    fix: Remove it and its `</>`: markup holds any number of children side by side.
+S124@2..4 "<>": a tag needs a name, and `<>` has none
+    fix: Remove it and its `</>`: markup holds any number of children side by side.

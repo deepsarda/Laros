@@ -1,0 +1,145 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (161 bytes, trailing-lf) ===
+export string a = "x"
+b.c()
+export string d = "x"
+(e)
+export string f = g
+[h]
+union Size = Small
+requires.load()
+tag Todos
+(string id)
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..161
+  VALUE_DECL@0..21
+    KW_EXPORT@0..6 "export"
+    WHITESPACE@6..7 " "
+    NAME_TYPE@7..13
+      KW_STRING@7..13 "string"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "a"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..21
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..20 "x"
+      STRING_CLOSE@20..21 "\""
+  NEWLINE@21..22 "\n"
+  SETUP_STMT@22..27
+    CALL_EXPR@22..27
+      FIELD_EXPR@22..25
+        PATH_EXPR@22..23
+          NAME@22..23 "b"
+        DOT@23..24 "."
+        NAME@24..25 "c"
+      ARG_LIST@25..27
+        L_PAREN@25..26 "("
+        R_PAREN@26..27 ")"
+  NEWLINE@27..28 "\n"
+  VALUE_DECL@28..49
+    KW_EXPORT@28..34 "export"
+    WHITESPACE@34..35 " "
+    NAME_TYPE@35..41
+      KW_STRING@35..41 "string"
+    WHITESPACE@41..42 " "
+    NAME_DEF@42..43
+      NAME@42..43 "d"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    STRING_EXPR@46..49
+      STRING_OPEN@46..47 "\""
+      STRING_TEXT@47..48 "x"
+      STRING_CLOSE@48..49 "\""
+  NEWLINE@49..50 "\n"
+  ERROR@50..53
+    L_PAREN@50..51 "("
+    NAME@51..52 "e"
+    R_PAREN@52..53 ")"
+  NEWLINE@53..54 "\n"
+  VALUE_DECL@54..73
+    KW_EXPORT@54..60 "export"
+    WHITESPACE@60..61 " "
+    NAME_TYPE@61..67
+      KW_STRING@61..67 "string"
+    WHITESPACE@67..68 " "
+    NAME_DEF@68..69
+      NAME@68..69 "f"
+    WHITESPACE@69..70 " "
+    EQ@70..71 "="
+    WHITESPACE@71..72 " "
+    PATH_EXPR@72..73
+      NAME@72..73 "g"
+  NEWLINE@73..74 "\n"
+  ERROR@74..77
+    L_BRACKET@74..75 "["
+    NAME@75..76 "h"
+    R_BRACKET@76..77 "]"
+  NEWLINE@77..78 "\n"
+  UNION_DECL@78..96
+    NAME@78..83 "union"
+    WHITESPACE@83..84 " "
+    NAME_DEF@84..88
+      NAME@84..88 "Size"
+    WHITESPACE@88..89 " "
+    EQ@89..90 "="
+    WHITESPACE@90..91 " "
+    UNION_MEMBER@91..96
+      NAME_DEF@91..96
+        NAME@91..96 "Small"
+  NEWLINE@96..97 "\n"
+  SETUP_STMT@97..112
+    CALL_EXPR@97..112
+      FIELD_EXPR@97..110
+        PATH_EXPR@97..105
+          NAME@97..105 "requires"
+        DOT@105..106 "."
+        NAME@106..110 "load"
+      ARG_LIST@110..112
+        L_PAREN@110..111 "("
+        R_PAREN@111..112 ")"
+  NEWLINE@112..113 "\n"
+  TAG_DECL@113..122
+    NAME@113..116 "tag"
+    WHITESPACE@116..117 " "
+    NAME_DEF@117..122
+      NAME@117..122 "Todos"
+  NEWLINE@122..123 "\n"
+  ERROR@123..134
+    L_PAREN@123..124 "("
+    KW_STRING@124..130 "string"
+    WHITESPACE@130..131 " "
+    NAME@131..133 "id"
+    R_PAREN@133..134 ")"
+  NEWLINE@134..135 "\n"
+  RECORD_DECL@135..160
+    NAME@135..141 "record"
+    WHITESPACE@141..142 " "
+    NAME_DEF@142..147
+      NAME@142..147 "Below"
+    WHITESPACE@147..148 " "
+    L_BRACE@148..149 "{"
+    WHITESPACE@149..150 " "
+    FIELD_DECL@150..158
+      NAME_TYPE@150..156
+        KW_STRING@150..156 "string"
+      WHITESPACE@156..157 " "
+      NAME_DEF@157..158
+        NAME@157..158 "s"
+    WHITESPACE@158..159 " "
+    R_BRACE@159..160 "}"
+  NEWLINE@160..161 "\n"
+=== DIAGNOSTICS ===
+S072@50..51 "(": a file's top level holds declarations and setup statements, so `(` can't stand here
+    fix: Move it into the component or function that uses it.
+S072@74..75 "[": a file's top level holds declarations and setup statements, so `[` can't stand here
+    fix: Move it into the component or function that uses it.
+S072@123..124 "(": a file's top level holds declarations and setup statements, so `(` can't stand here
+    fix: Move it into the component or function that uses it.

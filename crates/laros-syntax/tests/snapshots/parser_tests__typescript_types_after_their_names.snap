@@ -1,0 +1,119 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (115 bytes, trailing-lf) ===
+function void a(b: string[], c: string | null, d?: number) { }
+record R { e: User[]; g: number | null; string ok }
+=== OUTPUT ===
+SOURCE_FILE@0..115
+  FUNCTION_DECL@0..62
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "a"
+    PARAM_LIST@15..58
+      L_PAREN@15..16 "("
+      PARAM@16..27
+        NAME_DEF@16..17
+          NAME@16..17 "b"
+        ERROR@17..18
+          COLON@17..18 ":"
+        WHITESPACE@18..19 " "
+        ERROR@19..27
+          NAME_TYPE@19..25
+            KW_STRING@19..25 "string"
+          L_BRACKET@25..26 "["
+          R_BRACKET@26..27 "]"
+      COMMA@27..28 ","
+      WHITESPACE@28..29 " "
+      PARAM@29..45
+        NAME_DEF@29..30
+          NAME@29..30 "c"
+        ERROR@30..31
+          COLON@30..31 ":"
+        WHITESPACE@31..32 " "
+        ERROR@32..45
+          NAME_TYPE@32..38
+            KW_STRING@32..38 "string"
+          WHITESPACE@38..39 " "
+          PIPE@39..40 "|"
+          WHITESPACE@40..41 " "
+          KW_NULL@41..45 "null"
+      COMMA@45..46 ","
+      WHITESPACE@46..47 " "
+      PARAM@47..57
+        NAME_DEF@47..48
+          NAME@47..48 "d"
+        ERROR@48..50
+          QUESTION@48..49 "?"
+          COLON@49..50 ":"
+        WHITESPACE@50..51 " "
+        NAME_TYPE@51..57
+          KW_NUMBER@51..57 "number"
+      R_PAREN@57..58 ")"
+    WHITESPACE@58..59 " "
+    BLOCK@59..62
+      L_BRACE@59..60 "{"
+      WHITESPACE@60..61 " "
+      R_BRACE@61..62 "}"
+  NEWLINE@62..63 "\n"
+  RECORD_DECL@63..114
+    NAME@63..69 "record"
+    WHITESPACE@69..70 " "
+    NAME_DEF@70..71
+      NAME@70..71 "R"
+    WHITESPACE@71..72 " "
+    L_BRACE@72..73 "{"
+    WHITESPACE@73..74 " "
+    FIELD_DECL@74..83
+      NAME_DEF@74..75
+        NAME@74..75 "e"
+      ERROR@75..76
+        COLON@75..76 ":"
+      WHITESPACE@76..77 " "
+      ERROR@77..83
+        NAME_TYPE@77..81
+          NAME@77..81 "User"
+        L_BRACKET@81..82 "["
+        R_BRACKET@82..83 "]"
+    SEMI@83..84 ";"
+    WHITESPACE@84..85 " "
+    FIELD_DECL@85..101
+      NAME_DEF@85..86
+        NAME@85..86 "g"
+      ERROR@86..87
+        COLON@86..87 ":"
+      WHITESPACE@87..88 " "
+      ERROR@88..101
+        NAME_TYPE@88..94
+          KW_NUMBER@88..94 "number"
+        WHITESPACE@94..95 " "
+        PIPE@95..96 "|"
+        WHITESPACE@96..97 " "
+        KW_NULL@97..101 "null"
+    SEMI@101..102 ";"
+    WHITESPACE@102..103 " "
+    FIELD_DECL@103..112
+      NAME_TYPE@103..109
+        KW_STRING@103..109 "string"
+      WHITESPACE@109..110 " "
+      NAME_DEF@110..112
+        NAME@110..112 "ok"
+    WHITESPACE@112..113 " "
+    R_BRACE@113..114 "}"
+  NEWLINE@114..115 "\n"
+=== DIAGNOSTICS ===
+S104@16..27 "b: string[]": `b: string[]` is in TypeScript's order: in Laros the type comes first
+    fix: Write `List<string> b`.
+S104@29..45 "c: string | null": `c: string | null` is in TypeScript's order: in Laros the type comes first
+    fix: Write `string? c`.
+S104@47..57 "d?: number": `d?: number` is in TypeScript's order: in Laros the type comes first
+    fix: Write `number? d`.
+S104@74..83 "e: User[]": `e: User[]` is in TypeScript's order: in Laros the type comes first
+    fix: Write `List<User> e`.
+S104@85..101 "g: number | null": `g: number | null` is in TypeScript's order: in Laros the type comes first
+    fix: Write `number? g`.

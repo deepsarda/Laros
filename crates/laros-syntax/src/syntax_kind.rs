@@ -19,28 +19,29 @@ macro_rules! define_syntax_kind {
         }
 
         impl SyntaxKind {
-            /// All composite CST node kinds (used by `xtask` / parity tests against `laros.ungram`).
+            /// All composite CST node kinds (used by `xtask` / parity tests against
+            /// `laros.ungram`).
             pub const ALL_NODE_KINDS: &'static [Self] = &[
                 $(Self::$node,)*
             ];
 
-            /// Converts a raw `u16` back into [`SyntaxKind`].
+            /// Every kind, in declaration order: a kind's discriminant is its index.
+            const ALL: &'static [Self] = &[
+                $(Self::$tok,)*
+                $(Self::$node,)*
+            ];
+
+            /// Converts a raw `u16` back into [`SyntaxKind`]: one table lookup.
             ///
             /// # Panics
             /// Panics if `raw` is not a valid `SyntaxKind` discriminant.
             #[must_use]
             pub const fn from_u16(raw: u16) -> Self {
-                $(
-                    if raw == Self::$tok as u16 {
-                        return Self::$tok;
-                    }
-                )*
-                $(
-                    if raw == Self::$node as u16 {
-                        return Self::$node;
-                    }
-                )*
-                panic!("invalid SyntaxKind raw discriminant")
+                assert!(
+                    (raw as usize) < Self::ALL.len(),
+                    "invalid SyntaxKind raw discriminant"
+                );
+                Self::ALL[raw as usize]
             }
 
             /// Returns `true` if this kind represents a composite CST node (not a leaf token).
@@ -49,6 +50,15 @@ macro_rules! define_syntax_kind {
                 matches!(self, $(Self::$node)|*)
             }
         }
+
+        // `from_u16` indexes `ALL` by discriminant, so each kind must sit at its own.
+        const _: () = {
+            let mut i = 0;
+            while i < SyntaxKind::ALL.len() {
+                assert!(SyntaxKind::ALL[i] as usize == i, "SyntaxKind::ALL is out of order");
+                i += 1;
+            }
+        };
     };
 }
 
@@ -61,7 +71,8 @@ define_syntax_kind! {
         BOM,
         ERROR_CHAR,
 
-        // --- Reserved keywords (exact 28 from docs/design.md:7452-7456) ---
+        // --- Reserved keywords (exact 28 from Language specification → Lexical structure →
+        // Keywords → Reserved keywords) ---
         KW_AWAIT,
         KW_BOOLEAN,
         KW_BREAK,
@@ -120,6 +131,9 @@ define_syntax_kind! {
         LT,
         LT_EQ,
         GT,
+        // `>=`: lexed as `>` and `=`, since a `>` may close type arguments, and joined into
+        // one token by the parser where an expression uses it.
+        GT_EQ,
         AMP_AMP,
         PIPE_PIPE,
         BANG,
@@ -146,6 +160,14 @@ define_syntax_kind! {
         AT,
         PIPE,
 
+        // --- Contextual keywords where they act as keywords (lexed as NAME, remapped by the
+        // parser) ---
+        URL_KW,
+        LOCAL_KW,
+        DERIVED_KW,
+        SOURCE_KW,
+        PUBLIC_KW,
+
         // --- Refused JavaScript operators (lexed as single error tokens) ---
         REFUSED_EQ_EQ_EQ,
         REFUSED_BANG_EQ_EQ,
@@ -155,6 +177,14 @@ define_syntax_kind! {
         REFUSED_BIT_AND,
         REFUSED_BIT_XOR,
         REFUSED_BIT_NOT,
+        // Lexed as `<` `<` or `>` `>` (`>`), joined into one token by the parser in an
+        // expression, like `>=`.
+        REFUSED_SHL,
+        REFUSED_SHR,
+        REFUSED_USHR,
+        // An assignment with an operator Laros has none of: `^=`, `??=`. `<<=`, `>>=` and `>>>=`
+        // are joined by the parser, which reports each where it assigns.
+        REFUSED_ASSIGN,
 
         // --- Markup & tag tokens ---
         LT_SLASH,
@@ -163,7 +193,6 @@ define_syntax_kind! {
         ATTR_NAME,
         AT_BRACE,
         AT_IF,
-        AT_ELSE,
         AT_FOR,
         AT_MATCH,
         AT_CATCH,
@@ -174,6 +203,10 @@ define_syntax_kind! {
         CSS_TEXT,
         CSS_STRING,
         CSS_URL,
+        // A closed unquoted `url(…)` holding a space, a quote or a `(` (`S016`).
+        CSS_BAD_URL,
+        // An unquoted `url(` with no `)` before its line's end, where it ends (`S016`).
+        CSS_UNCLOSED_URL,
         CSS_L_BRACE,
         CSS_R_BRACE,
         DESIGN_TOKEN_VALUE,
@@ -190,6 +223,7 @@ define_syntax_kind! {
         IMPORT_DECL,
         IMPORT_LIST,
         IMPORT_SPEC,
+        IMPORT_ALIAS,
         SETUP_STMT,
         ATTRIBUTE,
         ATTR_ARG_LIST,
@@ -217,6 +251,7 @@ define_syntax_kind! {
         METRIC_DECL,
         CONFIG_DECL,
         CONFIG_ENTRY,
+        CONFIG_KEY,
         ENV_BLOCK,
         ENV_DECL,
         TOKENS_DECL,
@@ -224,7 +259,6 @@ define_syntax_kind! {
         TOKEN_GROUP,
         TOKEN_ENTRY,
         TEST_DECL,
-        CONST_DECL,
 
         // Names
         NAME_DEF,
@@ -247,7 +281,10 @@ define_syntax_kind! {
         ASSIGN_STMT,
         EXPR_STMT,
         IF_STMT,
+        CONDITION,
+        ELSE_BRANCH,
         FOR_STMT,
+        FOR_KEY,
         WHILE_STMT,
         RETURN_STMT,
         BREAK_STMT,
@@ -294,7 +331,6 @@ define_syntax_kind! {
         NOTHING_EXPR,
         NULL_EXPR,
         SELF_EXPR,
-        BLOCK_EXPR,
         INSERTION_EXPR,
 
         // Patterns
@@ -404,7 +440,7 @@ impl SyntaxKind {
     }
 
     /// Returns `true` if a token of this kind can end a statement at a line break
-    /// (`docs/design.md:7294-7300`).
+    /// (Language specification → Lexical structure → Statements and line breaks).
     ///
     /// Note: `>` counts only when it closed type arguments or a tag (tracked by the parser),
     /// and a reserved keyword directly after `.` or `?.` counts as a member name.
@@ -446,9 +482,9 @@ impl SyntaxKind {
     }
 }
 
-/// `rowan` language marker type for Laros.
+/// `rowan` language marker type for Laros: rowan stays inside this crate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum LarosLanguage {}
+pub(crate) enum LarosLanguage {}
 
 impl Language for LarosLanguage {
     type Kind = SyntaxKind;
@@ -461,11 +497,6 @@ impl Language for LarosLanguage {
         rowan::SyntaxKind(kind as u16)
     }
 }
-
-pub type SyntaxNode = rowan::SyntaxNode<LarosLanguage>;
-pub type SyntaxToken = rowan::SyntaxToken<LarosLanguage>;
-pub type SyntaxElement = rowan::SyntaxElement<LarosLanguage>;
-pub type SyntaxNodePtr = rowan::ast::SyntaxNodePtr<LarosLanguage>;
 
 #[cfg(test)]
 mod tests {

@@ -1,0 +1,489 @@
+//! `match (value) { arms }` and its arms (Language specification → Patterns → Arms).
+//!
+//! **An arm without braces is a value, or one statement**: an `if` or a `for`. Anything more on its
+//! line is one mistake, whatever it's made of, and so is another statement after the `=>`: those go
+//! in braces. The next arm starts on the next line, or after an `=>` further on in this one.
+
+use laros_base::TextRange;
+use laros_diagnostics::{Arg, Code, NoteId};
+
+use crate::SyntaxKind;
+use crate::lexer::range_usize;
+use crate::parser::ahead::code_at;
+use crate::parser::expr::if_expr::parse_arm_if;
+use crate::parser::expr::patterns::parse_pattern;
+use crate::parser::expr::pratt::parse_rest_of_expr;
+use crate::parser::expr::record_map::parse_value_or_block;
+use crate::parser::expr::{
+    at_assign_op, at_statement_only, expect_expr_after, expect_expr_in, is_test_word,
+    missing_value_at_line_end,
+};
+use crate::parser::lines::{LineItems, first_line_of};
+use crate::parser::stmt::{StmtList, eat_stray_at, stray_at_keyword};
+use crate::parser::{Checkpoint, CompletedMarker, HeaderEnd, Nest, Parser, note, stmt, token};
+
+/// `match (value) { arms }` as a value, its refused `@match` form in code included.
+pub(crate) fn parse_match_expr(p: &mut Parser<'_>) -> CompletedMarker {
+    parse_match(p, StmtList::Code)
+}
+
+/// `match (value) { arms }` that starts a statement of a `list`. In code it's a value like any
+/// other, so more of one may follow, as in `match (a) { … }.run()` (Language specification →
+/// Statements → Grammar).
+pub(crate) fn parse_match_stmt(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
+    let whole = parse_match(p, list);
+    match list {
+        StmtList::UiBody => whole,
+        StmtList::Code | StmtList::Insertion => parse_rest_of_expr(p, whole),
+    }
+}
+
+/// `match (value) { arms }`, whose arms hold what a block of a `list` does.
+fn parse_match(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
+    let m = p.start();
+    eat_stray_at(p);
+    p.bump(); // `match`
+    let header = parse_match_header(p, "match");
+    let arms = match list {
+        StmtList::UiBody => parse_showing_arms,
+        StmtList::Code | StmtList::Insertion => parse_code_arms,
+    };
+    stmt::parse_body_after(p, header, arms);
+    m.complete(p, SyntaxKind::MATCH_EXPR)
+}
+
+/// `(value)` of a `match` or an `@match`; `keyword` is which.
+pub(crate) fn parse_match_header(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
+    p.keyword_paren_header(keyword, |p| {
+        if !stmt::at_unclosed_header_end(p) {
+            expect_expr_in(p, Code::S087, [Arg::Text("match".into())]);
+        }
+    })
+}
+
+/// `{ arms }` of an `@match`, whose arms produce markup.
+pub(crate) fn parse_match_arm_block(p: &mut Parser<'_>) {
+    parse_arm_block(p, StmtList::UiBody, false);
+}
+
+/// `{ arms }` of a `match` in a block that produces markup.
+fn parse_showing_arms(p: &mut Parser<'_>) {
+    parse_arm_block(p, StmtList::UiBody, true);
+}
+
+/// `{ arms }` of a `match` that is a value, or a statement of plain code.
+fn parse_code_arms(p: &mut Parser<'_>) {
+    parse_arm_block(p, StmtList::Code, true);
+}
+
+/// `{ arms }`, whose blocks hold statements of `list`. After an `@match`, which isn't `in_code`,
+/// goes text.
+fn parse_arm_block(p: &mut Parser<'_>, list: StmtList, in_code: bool) {
+    if !p.at(SyntaxKind::L_BRACE) {
+        p.error_expected(token("{"));
+        return;
+    }
+    let _ = p.nested(Nest::Block, |p| {
+        p.bump(); // `{`
+        parse_arms(p, SyntaxKind::R_BRACE, list, in_code);
+        p.expect_close();
+    });
+}
+
+/// Arms, one per line, up to `end` (`Lines(MatchArm)`, Language specification → How to read this
+/// specification → Grammar notation).
+pub(crate) fn parse_match_arm_list(p: &mut Parser<'_>, end: SyntaxKind) {
+    parse_arms(p, end, StmtList::Code, true);
+}
+
+fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList, in_code: bool) {
+    p.arm_lists.push(p.nest.len());
+    let mut lines = LineItems::default();
+    let mut prev_arm_failed = false;
+    while !p.at(SyntaxKind::EOF) {
+        if p.at(end) {
+            if !(in_code && skip_extra_braces(p)) {
+                break;
+            }
+            lines.separated();
+            prev_arm_failed = false;
+            continue;
+        }
+        // An arm takes the `;` after it, so one here follows another, or no arm.
+        if p.at(SyntaxKind::SEMI) {
+            lines.skip_extra_semis(p, NoteId::AMatchArm);
+            prev_arm_failed = false;
+            continue;
+        }
+        if lines.eat_end_or_placeholder(p, NoteId::AnotherArm) {
+            prev_arm_failed = false;
+            continue;
+        }
+        if p.at(SyntaxKind::COMMA) {
+            stray_arm_comma(p, !prev_arm_failed, lines.after_clean_item());
+            p.eat(SyntaxKind::SEMI);
+            lines.separated();
+            prev_arm_failed = false;
+            continue;
+        }
+        if p.take_closing_tags() {
+            lines.separated();
+            prev_arm_failed = false;
+            continue;
+        }
+        if p.at_stray_close().is_some() {
+            p.skip_extra_closes(|_, _| true);
+            lines.separated();
+            prev_arm_failed = false;
+            continue;
+        }
+        let before = p.checkpoint();
+        let item = lines.start(p);
+        parse_match_arm(p, list);
+        prev_arm_failed = p.found_mistake_since(before);
+        lines.finish(p, item, NoteId::AnotherArm);
+        p.ensure_progress(before, note(NoteId::AMatchArm));
+    }
+    p.arm_lists.pop();
+}
+
+/// Skips the `}`s at the cursor that are one too many, as in `1 => { save() }}`, as one error node
+/// with one error, and returns whether they are. **The arm that follows tells**: no statement starts
+/// with a pattern and a `=>`, but a test's, as in `mock name => value` and `assert (n) => n`. Inside
+/// an arm of another `match` it may be that one's, so there a `}` always closes. So it does where
+/// the file's `{`s need every `}` there is.
+fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
+    if p.arm_lists.len() > 1 {
+        return false;
+    }
+    let mut run = 1;
+    while p.nth(run) == SyntaxKind::R_BRACE {
+        run += 1;
+    }
+    let at_test_stmt = is_test_word(p, run) && p.nth(run + 1) != SyntaxKind::FAT_ARROW;
+    if at_test_stmt || !arm_starts_at(p, run) || !take_spare_braces(p, run) {
+        return false;
+    }
+    let first = p.current_range();
+    let err = p.start();
+    for _ in 0..run {
+        p.bump();
+    }
+    err.complete(p, SyntaxKind::ERROR);
+    p.error_at(Code::S148, first, [p.quote(first)]);
+    true
+}
+
+/// Whether the file still has `count` more `}`s than it has `{`s for, which are then counted as
+/// skipped. The file is read once for all of them.
+fn take_spare_braces(p: &mut Parser<'_>, count: usize) -> bool {
+    let spare = p.spare_braces.unwrap_or_else(|| {
+        let (mut open, mut spare, mut at) = (0_usize, 0, 0);
+        loop {
+            let token = code_at(p, at);
+            match token.kind {
+                SyntaxKind::EOF => return spare,
+                SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => open += 1,
+                SyntaxKind::R_BRACE if open == 0 => spare += 1,
+                SyntaxKind::R_BRACE => open -= 1,
+                _ => {}
+            }
+            at = token.end;
+        }
+    });
+    let left = spare.checked_sub(count);
+    p.spare_braces = Some(left.unwrap_or(spare));
+    left.is_some()
+}
+
+/// A comma between two arms, or after the last one, is a syntax error: arms are items on
+/// lines (Language specification → How to read this specification → Grammar notation). It's one
+/// error node, reported unless the arm before it reported an error of its own. Straight after a
+/// clean arm the fix is certain: drop the comma before a line break or the `}`, and write `;` in
+/// its place before an arm on the same line. A `;` after it ends the arm already, and two would be
+/// a mistake of their own, so there the comma can only go.
+fn stray_arm_comma(p: &mut Parser<'_>, report: bool, after_clean_arm: bool) {
+    let comma = p.current_range();
+    let before_semi = p.nth(1) == SyntaxKind::SEMI;
+    let ends_line = before_semi
+        || p.nth_break_before(1)
+        || matches!(p.nth(1), SyntaxKind::R_BRACE | SyntaxKind::EOF);
+    let m = p.start();
+    p.bump(); // `,`
+    m.complete(p, SyntaxKind::ERROR);
+    if !report {
+        return;
+    }
+    let fix = if before_semi {
+        note(NoteId::EndTheArmAtItsSemicolon)
+    } else {
+        note(NoteId::EndTheArmWithoutComma)
+    };
+    if after_clean_arm {
+        let replacement = if ends_line { "" } else { ";" };
+        p.error_with_fix(Code::S071, comma, [fix], replacement);
+    } else {
+        p.error_at(Code::S071, comma, [fix]);
+    }
+}
+
+/// `Pattern => value`. What stands between the pattern and the `=>` on the arm's line is
+/// one error node: a token no pattern can start (`+ => 1`) is the pattern's one error, and
+/// the arm keeps its value with no pattern. A line with no `=>` and no pattern is no arm:
+/// its text is one error node of the list (Compiler → 12. Diagnostics → What stops a flood of
+/// follow-on errors, rule 1).
+fn parse_match_arm(p: &mut Parser<'_>, list: StmtList) {
+    let m = p.start();
+    let before = p.checkpoint();
+    let has_pattern = parse_pattern(p);
+    if p.eat_swallowed_block() {
+        m.complete(p, SyntaxKind::MATCH_ARM);
+        return;
+    }
+    if !p.eat(SyntaxKind::FAT_ARROW) {
+        // A pattern that broke, its bracket left open included, is the arm's one mistake:
+        // the `=>` missing after it is part of it.
+        if has_pattern && !p.found_mistake_since(before) {
+            p.error_expected(token("=>"));
+        }
+        // The token where the pattern should be starts the arm's line itself.
+        let junk = p.start();
+        let junk_start = p.checkpoint();
+        while !p.at(SyntaxKind::EOF)
+            && !p.at(SyntaxKind::R_BRACE)
+            && !p.at(SyntaxKind::FAT_ARROW)
+            && !(p.current_break_before() && (has_pattern || p.consumed_since(junk_start)))
+            && !p.at_enclosing_close_bracket()
+        {
+            p.skip_construct();
+        }
+        junk.complete_unless_empty(p, SyntaxKind::ERROR);
+        if !p.eat(SyntaxKind::FAT_ARROW) {
+            if has_pattern {
+                m.complete(p, SyntaxKind::MATCH_ARM);
+            } else {
+                m.abandon(p);
+            }
+            return;
+        }
+    }
+    let head = m.span(p);
+    parse_after_arrow(p, head, before, list);
+    m.complete(p, SyntaxKind::MATCH_ARM);
+}
+
+/// What an arm holds after its `=>`: a block, an `if` or a `for`, or a value. `head` is the arm up
+/// to there, and `arm` is where it starts.
+fn parse_after_arrow(p: &mut Parser<'_>, head: Option<TextRange>, arm: Checkpoint, list: StmtList) {
+    if missing_value_at_line_end(p, "=>") {
+        return;
+    }
+    let from = p.checkpoint();
+    let at = usize::from(stray_at_keyword(p).is_some());
+    let value = match p.nth(at) {
+        SyntaxKind::L_BRACE => Some(parse_value_or_block(p, list)),
+        SyntaxKind::KW_FOR if list == StmtList::UiBody => p.node_of(|p| stmt::parse_stmt(p, list)),
+        SyntaxKind::KW_FOR => p.node_of(stmt::parse_for_stmt),
+        SyntaxKind::KW_IF => Some(parse_arm_if(p, list)),
+        SyntaxKind::KW_MATCH if list == StmtList::UiBody => {
+            let inner = parse_match(p, list);
+            Some(parse_rest_of_expr(p, inner))
+        }
+        _ if at_statement(p) => {
+            parse_statement_without_braces(p, list);
+            return;
+        }
+        _ if list == StmtList::UiBody && at_text(p) => {
+            stmt::parse_text_line(p);
+            return;
+        }
+        _ => parse_arm_value(p, head),
+    };
+    let Some(value) = value.filter(|_| !at_arm_end(p)) else {
+        return;
+    };
+    if p.found_mistake_since(arm) {
+        p.recover_rest_of_statement();
+        return;
+    }
+    if at_assign_op(p, 0) {
+        let whole = value.precede(p);
+        p.skip_rest_of_line();
+        whole.complete(p, SyntaxKind::ERROR);
+        report_statement(p, from);
+    } else {
+        let from = p.checkpoint();
+        p.recover_rest_of_statement();
+        if let Some(rest) = p.span_since(from) {
+            let first_line = first_line_of(p.text(), rest);
+            let quoted = p.quote(first_line);
+            p.error_over(Code::S147, rest, [quoted]);
+        }
+    }
+}
+
+/// Whether the arm before the cursor ends there: at its line's end, at a bracket that closes around
+/// it, or where another arm follows on its line, with a `,` or a `;` before it or nothing.
+fn at_arm_end(p: &mut Parser<'_>) -> bool {
+    if p.at_line_item_end()
+        || p.at(SyntaxKind::PLACEHOLDER)
+        || p.at_stray_close().is_some()
+        || p.at_any_closing_tag()
+    {
+        return true;
+    }
+    let start = p.current_token_start();
+    (p.at(SyntaxKind::COMMA) && ends_after_comma(p, 0)) || arrow_ahead(p, start, |_| true)
+}
+
+/// Whether nothing of the arm stands after the `,` at lookahead token `n`.
+fn ends_after_comma(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth_break_before(n + 1)
+        || matches!(
+            p.nth(n + 1),
+            SyntaxKind::R_BRACE | SyntaxKind::SEMI | SyntaxKind::EOF
+        )
+}
+
+/// Whether a statement that no arm holds without braces starts at the cursor, on the line of the
+/// arm's `=>`. A type and a name with no `=` after them are two words, not a declaration.
+fn at_statement(p: &mut Parser<'_>) -> bool {
+    if p.current_break_before() {
+        return false;
+    }
+    if p.is_type_then_value_ident() {
+        let name = p.scan_type_lookahead(0).unwrap_or_default();
+        return p.nth(name + 1) == SyntaxKind::EQ;
+    }
+    at_statement_only(p)
+}
+
+/// The statement at the cursor as an error node with one error. It's read as a statement, so what's
+/// wrong in it is reported as it would be in braces, and then that's the one error.
+fn parse_statement_without_braces(p: &mut Parser<'_>, list: StmtList) {
+    let from = p.checkpoint();
+    let err = p.start();
+    stmt::parse_stmt(p, list);
+    err.complete(p, SyntaxKind::ERROR);
+    if !p.found_mistake_since(from) {
+        report_statement(p, from);
+    }
+}
+
+/// Reports the statement read since `from` as one that needs braces.
+fn report_statement(p: &mut Parser<'_>, from: Checkpoint) {
+    if let Some(statement) = p.span_since(from) {
+        let first_line = first_line_of(p.text(), statement);
+        let quoted = p.quote(first_line);
+        p.error_over(Code::S146, first_line, [quoted]);
+    }
+}
+
+/// Whether the arm holds text where its value would be, as in `Loading => Loading more`. A `,` that
+/// ends the arm isn't text, nor is what stands before another arm on the line.
+fn at_text(p: &mut Parser<'_>) -> bool {
+    let start = p.current_token_start();
+    stmt::at_text_line(p)
+        && !(p.nth(1) == SyntaxKind::COMMA && ends_after_comma(p, 1))
+        && !arrow_ahead(p, start, |_| true)
+}
+
+/// An arm's value after its `=>`; `head` is the arm up to it. A value that is one `@{ }`
+/// gets the arm's own `S023`, whose fix is the arm written without it (Language
+/// specification → Markup → Modes → Back to code with @).
+fn parse_arm_value(p: &mut Parser<'_>, head: Option<TextRange>) -> Option<CompletedMarker> {
+    let at_brace = p.at(SyntaxKind::AT_BRACE);
+    let before = p.checkpoint();
+    let value = expect_expr_after(p, "=>");
+    let (Some(head), Some(whole), true) = (head, value, at_brace) else {
+        return value;
+    };
+    let Some(span) = p.span_since(before) else {
+        return value;
+    };
+    if whole.kind(p) != SyntaxKind::INSERTION_EXPR || !p.text()[span].ends_with('}') {
+        return value;
+    }
+    // The code between the value's `@{` and `}`.
+    let (start, end) = (usize::from(span.start()), usize::from(span.end()));
+    let inner = range_usize(start + "@{".len(), end - "}".len());
+    let inner = if p.text()[inner].trim().is_empty() {
+        Arg::Text("…".into())
+    } else {
+        p.quote(inner)
+    };
+    let head = p.quote(head);
+    p.amend_first_error_since(before, Code::S062, Code::S023, [head, inner]);
+    value
+}
+
+/// Whether the cursor stands directly among the arms of a `match`, in no bracket of an arm's: there
+/// a line may start the next arm.
+pub(super) fn directly_in_arms(p: &Parser<'_>) -> bool {
+    p.arm_lists.last() == Some(&p.nest.len())
+}
+
+/// Whether an arm starts at lookahead token `n`: a pattern, with its `=>` on the same line. A lambda
+/// starts with a `(`, which no pattern does. A `=>` alone tells nothing.
+pub(super) fn arm_starts_at(p: &mut Parser<'_>, n: usize) -> bool {
+    !matches!(p.nth(n), SyntaxKind::L_PAREN | SyntaxKind::FAT_ARROW) && {
+        let start = usize::from(p.nth_range(n).start());
+        arrow_ahead(p, start, is_in_pattern)
+    }
+}
+
+/// Whether a `=>` stands on the line of the token at byte `start`, in no bracket and before the next
+/// `;`, with only tokens before it that are `allowed`, or stand in brackets.
+fn arrow_ahead(p: &Parser<'_>, start: usize, allowed: fn(SyntaxKind) -> bool) -> bool {
+    let mut at = start;
+    let mut depth = 0_usize;
+    loop {
+        let token = code_at(p, at);
+        if token.break_before && at != start {
+            return false;
+        }
+        match token.kind {
+            SyntaxKind::EOF | SyntaxKind::STRING_OPEN => return false,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
+                let Some(outer) = depth.checked_sub(1) else {
+                    return false;
+                };
+                depth = outer;
+            }
+            SyntaxKind::FAT_ARROW if depth == 0 => return true,
+            SyntaxKind::SEMI if depth == 0 => return false,
+            kind if depth == 0 && !allowed(kind) => return false,
+            SyntaxKind::L_PAREN
+            | SyntaxKind::L_BRACKET
+            | SyntaxKind::L_BRACE
+            | SyntaxKind::AT_BRACE => depth += 1,
+            _ => {}
+        }
+        at = token.end;
+    }
+}
+
+/// Whether a token of `kind` may stand in a pattern, outside its parentheses. The `<` of a type is
+/// left out: a function type in it has a `=>` of its own.
+const fn is_in_pattern(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::NAME
+            | SyntaxKind::UNDERSCORE
+            | SyntaxKind::DOT
+            | SyntaxKind::PIPE
+            | SyntaxKind::MINUS
+            | SyntaxKind::NUMBER
+            | SyntaxKind::DURATION_LIT
+            | SyntaxKind::SIZE_LIT
+            | SyntaxKind::PERCENT_LIT
+            | SyntaxKind::STRING_CLOSE
+            | SyntaxKind::KW_NULL
+            | SyntaxKind::KW_TRUE
+            | SyntaxKind::KW_FALSE
+            | SyntaxKind::KW_STRING
+            | SyntaxKind::KW_NUMBER
+            | SyntaxKind::KW_BOOLEAN
+            | SyntaxKind::L_PAREN
+    )
+}

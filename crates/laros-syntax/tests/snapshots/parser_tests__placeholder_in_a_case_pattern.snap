@@ -1,0 +1,69 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (78 bytes, trailing-lf) ===
+function number f(Result r) {
+  return match (r) {
+    Failed(...) => 1
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..78
+  FUNCTION_DECL@0..77
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_NUMBER@9..15 "number"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "f"
+    PARAM_LIST@17..27
+      L_PAREN@17..18 "("
+      PARAM@18..26
+        NAME_TYPE@18..24
+          NAME@18..24 "Result"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..26
+          NAME@25..26 "r"
+      R_PAREN@26..27 ")"
+    WHITESPACE@27..28 " "
+    BLOCK@28..77
+      L_BRACE@28..29 "{"
+      NEWLINE@29..30 "\n"
+      WHITESPACE@30..32 "  "
+      RETURN_STMT@32..75
+        KW_RETURN@32..38 "return"
+        WHITESPACE@38..39 " "
+        MATCH_EXPR@39..75
+          KW_MATCH@39..44 "match"
+          WHITESPACE@44..45 " "
+          L_PAREN@45..46 "("
+          PATH_EXPR@46..47
+            NAME@46..47 "r"
+          R_PAREN@47..48 ")"
+          WHITESPACE@48..49 " "
+          L_BRACE@49..50 "{"
+          NEWLINE@50..51 "\n"
+          WHITESPACE@51..55 "    "
+          MATCH_ARM@55..71
+            CASE_PAT@55..66
+              NAME@55..61 "Failed"
+              L_PAREN@61..62 "("
+              ERROR@62..65
+                PLACEHOLDER@62..65 "..."
+              R_PAREN@65..66 ")"
+            WHITESPACE@66..67 " "
+            FAT_ARROW@67..69 "=>"
+            WHITESPACE@69..70 " "
+            LITERAL_EXPR@70..71
+              NUMBER@70..71 "1"
+          NEWLINE@71..72 "\n"
+          WHITESPACE@72..74 "  "
+          R_BRACE@74..75 "}"
+      NEWLINE@75..76 "\n"
+      R_BRACE@76..77 "}"
+  NEWLINE@77..78 "\n"
+=== DIAGNOSTICS ===
+S020@62..65 "...": expected a pattern, found `...`
+    fix: Add a pattern here.

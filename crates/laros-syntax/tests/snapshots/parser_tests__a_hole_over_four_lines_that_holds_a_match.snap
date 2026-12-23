@@ -1,0 +1,67 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+s = "${match (a) {
+  1 => "x"
+  _ => "y"
+}}"
+t = 2
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  ASSIGN_STMT@0..44
+    PATH_EXPR@0..1
+      NAME@0..1 "s"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..44
+      STRING_OPEN@4..5 "\""
+      STRING_INTERP@5..43
+        DOLLAR_L_BRACE@5..7 "${"
+        MATCH_EXPR@7..18
+          KW_MATCH@7..12 "match"
+          WHITESPACE@12..13 " "
+          L_PAREN@13..14 "("
+          PATH_EXPR@14..15
+            NAME@14..15 "a"
+          R_PAREN@15..16 ")"
+          WHITESPACE@16..17 " "
+          L_BRACE@17..18 "{"
+        NEWLINE@18..19 "\n"
+        WHITESPACE@19..21 "  "
+        ERROR@21..42
+          NUMBER@21..22 "1"
+          WHITESPACE@22..23 " "
+          FAT_ARROW@23..25 "=>"
+          WHITESPACE@25..26 " "
+          STRING_OPEN@26..27 "\""
+          STRING_TEXT@27..28 "x"
+          STRING_CLOSE@28..29 "\""
+          NEWLINE@29..30 "\n"
+          WHITESPACE@30..32 "  "
+          UNDERSCORE@32..33 "_"
+          WHITESPACE@33..34 " "
+          FAT_ARROW@34..36 "=>"
+          WHITESPACE@36..37 " "
+          STRING_OPEN@37..38 "\""
+          STRING_TEXT@38..39 "y"
+          STRING_CLOSE@39..40 "\""
+          NEWLINE@40..41 "\n"
+          R_BRACE@41..42 "}"
+        R_BRACE@42..43 "}"
+      STRING_CLOSE@43..44 "\""
+  NEWLINE@44..45 "\n"
+  ASSIGN_STMT@45..50
+    PATH_EXPR@45..46
+      NAME@45..46 "t"
+    WHITESPACE@46..47 " "
+    EQ@47..48 "="
+    WHITESPACE@48..49 " "
+    LITERAL_EXPR@49..50
+      NUMBER@49..50 "2"
+  NEWLINE@50..51 "\n"
+=== DIAGNOSTICS ===
+S046@5..7 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

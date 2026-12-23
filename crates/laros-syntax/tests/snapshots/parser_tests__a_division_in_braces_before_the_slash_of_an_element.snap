@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (17 bytes, trailing-lf) ===
+<a href={y/2}/>x
+=== OUTPUT ===
+SOURCE_FILE@0..17
+  ELEMENT@0..15
+    START_TAG@0..15
+      LT@0..1 "<"
+      TAG_NAME@1..2 "a"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..13
+        ATTR_NAME@3..7 "href"
+        EQ@7..8 "="
+        ERROR@8..13
+          L_BRACE@8..9 "{"
+          NAME@9..10 "y"
+          SLASH@10..11 "/"
+          NUMBER@11..12 "2"
+          R_BRACE@12..13 "}"
+      SLASH_GT@13..15 "/>"
+  MARKUP_TEXT@15..17 "x\n"
+=== DIAGNOSTICS ===
+S120@8..13 "{y/2}": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `href=@{y/2}`.

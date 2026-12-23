@@ -1,0 +1,36 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (17 bytes, trailing-lf) ===
+<p>@{ x
+ y }</p>
+=== OUTPUT ===
+SOURCE_FILE@0..17
+  ELEMENT@0..16
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..12
+      INSERTION_EXPR@3..12
+        AT_BRACE@3..5 "@{"
+        WHITESPACE@5..6 " "
+        EXPR_STMT@6..7
+          PATH_EXPR@6..7
+            NAME@6..7 "x"
+        NEWLINE@7..8 "\n"
+        WHITESPACE@8..9 " "
+        EXPR_STMT@9..10
+          PATH_EXPR@9..10
+            NAME@9..10 "y"
+        WHITESPACE@10..11 " "
+        R_BRACE@11..12 "}"
+    END_TAG@12..16
+      LT_SLASH@12..14 "</"
+      TAG_NAME@14..15 "p"
+      GT@15..16 ">"
+  MARKUP_TEXT@16..17 "\n"
+=== DIAGNOSTICS ===
+S092@6..7 "x": a @{ } block holds constants and then its value, so `x` can't stand here
+    fix: Leave only constants in the block, then the value it inserts.

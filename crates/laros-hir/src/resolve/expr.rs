@@ -1,11 +1,43 @@
-//! Expression, markup element, pattern, and type-reference name resolution.
+//! Expression, markup element and type-reference name resolution.
+
+use std::collections::BTreeMap;
+
+use laros_base::Name;
+use laros_diagnostics::{Arg, Code};
 
 use crate::body::{
-    AttrPart, AttrValue, ElementId, Expr, ExprId, MarkupChild, MatchArmBody, Pat, PatId, StrPart,
-    TypeRef, TypeRefId,
+    AttrPart, AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId,
+    InnerBodyOrigin, LocalId, MarkupChild, MatchArmBody, StrPart, TypeRef, TypeRefId,
 };
 
-use super::{Resolution, ResolveAnchor, ResolveCtx};
+use super::ctx::{Enclosing, ResolveCtx};
+use super::init_order::{DeclKind, PathUse, Use};
+use super::lookup::Namespace;
+use super::member::MemberAt;
+use super::{BodyResolution, Resolution, ResolveAnchor};
+use crate::literal::Literal;
+use crate::std_lib::{CurrencyId, StdId};
+
+/// The task lambda a call hands to `action(...)` or `formFor(...)` as its first argument: it
+/// runs later, on submit, as a waited call.
+pub(crate) fn task_lambda(
+    body: &Body,
+    resolution: &BodyResolution,
+    callee: ExprId,
+    args: &[CallArg],
+) -> Option<InnerBodyId> {
+    let Some(Resolution::Std(id)) = resolution.expr_resolutions.get(callee) else {
+        return None;
+    };
+    if !id.takes_task_lambda() {
+        return None;
+    }
+    if let Expr::Lambda(ib_id) = body.exprs[args.first()?.value] {
+        Some(ib_id)
+    } else {
+        None
+    }
+}
 
 impl ResolveCtx<'_> {
     pub(super) fn resolve_expr(&mut self, expr_id: ExprId) {
@@ -14,36 +46,20 @@ impl ResolveCtx<'_> {
 
     fn resolve_expr_inner(&mut self, expr_id: ExprId) {
         match &self.body.exprs[expr_id] {
-            Expr::Path(path) => {
-                if let Some(first) = path.segments.first() {
-                    let res = self.lookup_value_name(first, ResolveAnchor::Expr(expr_id));
-                    if let Resolution::Local(loc) = res
-                        && let Some(rec_fn) = self.current_recording_reads
-                    {
-                        if self.body_value_decl_order.contains_key(&loc) {
-                            self.fn_value_reads.entry(rec_fn).or_default().push(loc);
-                        } else if self.body_function_locals.contains(&loc) {
-                            self.fn_calls.entry(rec_fn).or_default().push(loc);
-                        }
-                    }
-                    self.out.expr_resolutions.insert(expr_id, res);
-                }
-            }
+            Expr::Path(_) => self.resolve_path(expr_id, None, PathUse::Refer),
             Expr::Call {
                 callee,
                 type_args,
                 args,
             } => {
-                self.resolve_expr(*callee);
+                self.resolve_called(*callee, self.enclosing);
                 for &ta in type_args {
                     self.resolve_type_ref(ta);
                 }
-                for arg in args {
-                    self.resolve_expr(arg.value);
-                }
+                self.resolve_call_args(*callee, args);
             }
-            Expr::Field { base, .. } => {
-                self.resolve_expr(*base);
+            Expr::Field { .. } => {
+                self.resolve_field(expr_id, None);
             }
             Expr::Index { base, index } => {
                 self.resolve_expr(*base);
@@ -58,7 +74,7 @@ impl ResolveCtx<'_> {
             }
             Expr::Is { value, target } => {
                 self.resolve_expr(*value);
-                self.resolve_type_ref(*target);
+                self.resolve_is_target(*target);
             }
             Expr::If {
                 cond,
@@ -72,48 +88,32 @@ impl ResolveCtx<'_> {
             Expr::Match { value, arms, .. } => {
                 self.resolve_expr(*value);
                 for arm in arms {
-                    self.push_scope();
-                    self.resolve_pat(arm.pat);
-                    match arm.body {
-                        MatchArmBody::Expr(e) => self.resolve_expr(e),
-                        MatchArmBody::Block(b) => self.resolve_block(b, false),
-                    }
-                    self.pop_scope();
+                    self.in_scope(|ctx| {
+                        ctx.resolve_pat(arm.pat);
+                        match arm.body {
+                            MatchArmBody::Expr(e) => ctx.resolve_expr(e),
+                            MatchArmBody::Block(b) => ctx.resolve_nested_block(b),
+                        }
+                    });
                 }
             }
             Expr::Lambda(ib_id) => {
-                // Note: a lambda is NOT a named body function, so it does NOT inherit `in_body_function`!
-                // (`docs/design.md:28745`: "The lambda in on:click isn't a function of the body, so it doesn't see toggle below it.")
-                let prev = self.in_body_function;
-                self.in_body_function = false;
-                self.resolve_inner_body(*ib_id);
-                self.in_body_function = prev;
+                // A lambda that isn't handed straight to a call is kept, and runs when it's
+                // called, later than the code around it (Lambdas, rule 4).
+                self.resolve_lambda(*ib_id, self.enclosing.runs_later());
             }
-            Expr::Block(blk) => {
-                self.resolve_block(*blk, false);
-            }
+            Expr::Block(blk) => self.resolve_nested_block(*blk),
             Expr::List(items) => {
                 for &e in items {
                     self.resolve_expr(e);
                 }
             }
-            Expr::Map(entries) => {
-                for &(k, v) in entries {
-                    self.resolve_expr(k);
-                    self.resolve_expr(v);
-                }
-            }
+            Expr::Map(entries) => self.resolve_map(entries),
             Expr::Record { ty, fields } => {
                 self.resolve_type_ref(*ty);
-                for &(_, v) in fields {
-                    self.resolve_expr(v);
-                }
+                self.resolve_record_fields(expr_id, fields);
             }
-            Expr::Braces(fields) => {
-                for &(_, v) in fields {
-                    self.resolve_expr(v);
-                }
-            }
+            Expr::Braces(fields) => self.resolve_record_fields(expr_id, fields),
             Expr::Str { parts, tag } => {
                 if let Some(t) = tag {
                     self.resolve_expr(*t);
@@ -124,28 +124,32 @@ impl ResolveCtx<'_> {
                     }
                 }
             }
-            Expr::Element(el) => {
-                self.resolve_element(*el);
-            }
+            Expr::Element(el) => self.resolve_element(*el),
             Expr::Timer {
                 arg, param, block, ..
             } => {
                 if let Some(a) = arg {
                     self.resolve_expr(*a);
                 }
-                if let Some((param_local, param_ty)) = param {
-                    self.resolve_type_ref(*param_ty);
-                    self.push_scope();
-                    self.declare_local(*param_local);
-                    self.resolve_block(*block, false);
-                    self.pop_scope();
-                } else {
-                    self.resolve_block(*block, false);
-                }
+                // A timer's block runs later, when the timer fires.
+                self.with_enclosing(self.enclosing.runs_later(), |ctx| {
+                    ctx.in_scope(|ctx| {
+                        if let Some((param_local, param_ty)) = param {
+                            ctx.resolve_type_ref(*param_ty);
+                            ctx.declare_local(*param_local);
+                        }
+                        ctx.resolve_nested_block(*block);
+                    });
+                });
             }
             Expr::Raise(val) => {
                 if let Some(v) = val {
                     self.resolve_expr(*v);
+                }
+            }
+            Expr::SelfValue => {
+                if !self.in_impl() {
+                    self.report(Code::F039, ResolveAnchor::Expr(expr_id), Vec::new());
                 }
             }
             Expr::Missing
@@ -153,9 +157,139 @@ impl ResolveCtx<'_> {
             | Expr::EmptyBraces
             | Expr::NotFound
             | Expr::Nothing
-            | Expr::Null
-            | Expr::SelfValue => {}
+            | Expr::Null => {}
         }
+    }
+
+    /// A map, or an npm package's object with a field written as a string, like
+    /// `{ mode: 1, "function": tool }`: a reserved word, or a name like `Content-Type`. Only the
+    /// type expected tells which, so beside a string key a bare one may be a field, which nothing
+    /// need declare (Language specification → Expressions → Literals). A string with a hole in it
+    /// is no field's name.
+    fn resolve_map(&mut self, entries: &[(ExprId, ExprId)]) {
+        let may_be_an_object = entries
+            .iter()
+            .any(|&(key, _)| matches!(self.body.exprs[key], Expr::Lit(Literal::String(_))));
+        for &(key, value) in entries {
+            if may_be_an_object && matches!(self.body.exprs[key], Expr::Path(_)) {
+                self.resolve_key_or_field(key);
+            } else {
+                self.resolve_expr(key);
+            }
+            self.resolve_expr(value);
+        }
+    }
+
+    /// Resolves the bare key `key`, which may be a field's name instead: what's wrong with it as
+    /// a value waits for type checking ([`BodyResolution::key_errors`]).
+    fn resolve_key_or_field(&mut self, key: ExprId) {
+        let reported = self.out.diagnostics.len();
+        self.resolve_path(key, None, PathUse::KeyOrField);
+        let errors = self.out.diagnostics.drain(reported..);
+        self.out.key_errors.extend(errors.map(|error| (key, error)));
+    }
+
+    /// The fields the record literal `record` sets, each once (Declarations → Scope, rule 3).
+    /// What a field's name means is for type checking: it's found through the record's type.
+    fn resolve_record_fields(&mut self, record: ExprId, fields: &[(Name, ExprId)]) {
+        let mut first: BTreeMap<&Name, u32> = BTreeMap::new();
+        for (n, (name, value)) in (0..).zip(fields) {
+            let at = |name| ResolveAnchor::ExprName { expr: record, name };
+            if let Some(&first) = first.get(name) {
+                let place = Arg::At(self.anchor(at(first)));
+                self.report(Code::F048, at(n), vec![Arg::Name(name.clone()), place]);
+            } else if !name.is_missing() {
+                first.insert(name, n);
+            }
+            self.resolve_expr(*value);
+        }
+    }
+
+    /// Resolves the path expression `expr_id`: its head is a value name, and `member` the name
+    /// written after it, like `max` in `Math.max`.
+    pub(super) fn resolve_path(
+        &mut self,
+        expr_id: ExprId,
+        member: Option<&Name>,
+        path_use: PathUse,
+    ) {
+        let Expr::Path(path) = &self.body.exprs[expr_id] else {
+            return;
+        };
+        let Some(first) = path.segments.first() else {
+            return;
+        };
+        let found = self.lookup_value(first, member, ResolveAnchor::Expr(expr_id));
+        if !found.used_before_declaration
+            && let Resolution::Local(local) = found.resolution
+        {
+            self.record_use(local, expr_id, path_use);
+        }
+        self.out.expr_resolutions.insert(expr_id, found.resolution);
+    }
+
+    /// A task lambda handed to `action(...)` or `formFor(...)` runs later, on submit; every
+    /// other argument is evaluated by the call, and a lambda or function handed straight to it
+    /// may run then.
+    fn resolve_call_args(&mut self, callee: ExprId, args: &[CallArg]) {
+        let task = task_lambda(self.body, &self.out, callee, args);
+        for (index, arg) in args.iter().enumerate() {
+            let enclosing = if index == 0 && task.is_some() {
+                self.enclosing.runs_later()
+            } else {
+                self.enclosing
+            };
+            self.resolve_called(arg.value, enclosing);
+        }
+    }
+
+    /// Resolves an expression a call is handed (its callee or an argument): a lambda written
+    /// there, or a function named there, runs as `enclosing` says, since the call may run it
+    /// straight away.
+    fn resolve_called(&mut self, expr_id: ExprId, enclosing: Enclosing) {
+        if let Expr::Lambda(ib_id) = &self.body.exprs[expr_id] {
+            self.resolve_lambda(*ib_id, enclosing);
+        } else if let Expr::Path(_) = &self.body.exprs[expr_id] {
+            self.with_enclosing(enclosing, |ctx| {
+                ctx.resolve_path(expr_id, None, PathUse::Run);
+            });
+        } else {
+            self.with_enclosing(enclosing, |ctx| ctx.resolve_expr(expr_id));
+        }
+    }
+
+    /// A lambda is resolved where it's written: inside a function of the body it sees that
+    /// body's functions like the code around it (Scope, rule 2). An event handler runs on its
+    /// event, later than the code around it, whatever it's handed to.
+    fn resolve_lambda(&mut self, ib_id: InnerBodyId, enclosing: Enclosing) {
+        let enclosing = match self.body.inner[ib_id].origin {
+            InnerBodyOrigin::EventHandlerLambda => enclosing.runs_later(),
+            InnerBodyOrigin::Lambda | InnerBodyOrigin::NestedFunction { .. } => enclosing,
+        };
+        self.with_enclosing(enclosing, |ctx| ctx.resolve_inner_body(ib_id));
+    }
+
+    /// Records a use of one of the body's root declarations, or of a function nested in
+    /// recorded code, for the initializer-order check, when the code being resolved runs with
+    /// an initializer or a function. A value is read where it's named; a function runs only
+    /// where it's called or handed straight to a call.
+    fn record_use(&mut self, local: LocalId, at: ExprId, path_use: PathUse) {
+        let Some(site) = self.enclosing.record else {
+            return;
+        };
+        let Some(kind) = self.decl_kind(local) else {
+            return;
+        };
+        if kind == DeclKind::Function && path_use != PathUse::Run {
+            return;
+        }
+        let may_be_a_field = path_use == PathUse::KeyOrField;
+        let used = Use {
+            local,
+            at,
+            may_be_a_field,
+        };
+        self.uses.record(site, used);
     }
 
     pub(super) fn resolve_element(&mut self, el_id: ElementId) {
@@ -164,79 +298,98 @@ impl ResolveCtx<'_> {
             // Component tags (`<TodoItem />`, `<Image />`) resolve in file scope / std components;
             // lowercase HTML/SVG tags are validated later against HTML/SVG tag lists.
             if el.is_component && !el.tag.is_missing() {
-                let res = self.lookup_component_name(&el.tag, el_id);
+                let res = self.resolve_global(
+                    &el.tag,
+                    Namespace::Component,
+                    ResolveAnchor::Element(el_id),
+                );
                 self.out.element_resolutions.insert(el_id, res);
             }
             for attr in &el.attrs {
-                match &attr.value {
-                    AttrValue::Value(e) => self.resolve_expr(*e),
+                // An `on:` attribute's value is a handler: it runs on its event.
+                let enclosing = match attr.prefix {
+                    AttrPrefix::On => self.enclosing.runs_later(),
+                    AttrPrefix::Plain | AttrPrefix::Class | AttrPrefix::Style => self.enclosing,
+                };
+                self.with_enclosing(enclosing, |ctx| match &attr.value {
+                    AttrValue::Value(e) => ctx.resolve_expr(*e),
                     AttrValue::TextWithHoles(parts) => {
                         for p in parts {
                             if let AttrPart::Hole(e) = p {
-                                self.resolve_expr(*e);
+                                ctx.resolve_expr(*e);
                             }
                         }
                     }
                     AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
-                }
+                });
             }
             for child in &el.children {
                 match child {
                     MarkupChild::Element(child_el) => self.resolve_element(*child_el),
                     MarkupChild::Insertion(e) => self.resolve_expr(*e),
-                    MarkupChild::Stmt(s) => self.resolve_stmt(*s, false),
+                    MarkupChild::Stmt(s) => self.resolve_stmt(*s),
                     MarkupChild::Text(_) => {}
                 }
             }
         });
     }
 
-    pub(super) fn resolve_pat(&mut self, pat_id: PatId) {
-        laros_base::maybe_grow(|| self.resolve_pat_inner(pat_id));
+    /// The currency `ty_id` names, when it's one bare name, like `Inr`. Only where a currency
+    /// is expected is it read as one, and then before any name of the file's: `Money`'s type
+    /// argument (Types → Money and Currency, rule 2).
+    fn bare_currency(&self, ty_id: TypeRefId) -> Option<CurrencyId> {
+        CurrencyId::of(bare_name(self.body, ty_id)?.as_str())
     }
 
-    fn resolve_pat_inner(&mut self, pat_id: PatId) {
-        match &self.body.pats[pat_id] {
-            Pat::Bind(local) => {
-                self.declare_local(*local);
-                self.out
-                    .pat_resolutions
-                    .insert(pat_id, Resolution::Local(*local));
-            }
-            Pat::Typed { ty, local } => {
-                self.resolve_type_ref(*ty);
-                self.declare_local(*local);
-                self.out
-                    .pat_resolutions
-                    .insert(pat_id, Resolution::Local(*local));
-            }
-            Pat::Case { path, args } => {
-                if let Some(first) = path.segments.first() {
-                    let res = self.lookup_case_or_type(first);
-                    self.out.pat_resolutions.insert(pat_id, res);
-                }
-                for &a in args {
-                    self.resolve_pat(a);
-                }
-            }
-            Pat::Or(pats) => {
-                for &p in pats {
-                    self.resolve_pat(p);
-                }
-            }
-            Pat::Missing | Pat::Wildcard | Pat::Lit(_) | Pat::Null => {}
-        }
+    /// The right side of `is`, a type or a union case written without its fields (Expressions →
+    /// is, rule 1). A case has no type arguments, no `?` and no dot, so only a bare name can be
+    /// one.
+    fn resolve_is_target(&mut self, ty_id: TypeRefId) {
+        let Some(name) = bare_name(self.body, ty_id) else {
+            self.resolve_type_ref(ty_id);
+            return;
+        };
+        let res = self.resolve_global(name, Namespace::IsTarget, ResolveAnchor::TypeRef(ty_id));
+        self.out.type_resolutions.insert(ty_id, res);
     }
 
     pub(super) fn resolve_type_ref(&mut self, ty_id: TypeRefId) {
-        match &self.body.types[ty_id] {
+        if self.in_valueless_type || !self.body.valueless_types.contains(&ty_id) {
+            self.resolve_type_parts(ty_id);
+            return;
+        }
+        self.in_valueless_type = true;
+        self.resolve_type_parts(ty_id);
+        self.in_valueless_type = false;
+    }
+
+    fn resolve_type_parts(&mut self, ty_id: TypeRefId) {
+        laros_base::maybe_grow(|| match &self.body.types[ty_id] {
             TypeRef::Named { path, args } => {
+                let mut head = None;
                 if let Some(first) = path.segments.first() {
-                    let res = self.lookup_type_name(first, ty_id);
+                    let res =
+                        self.resolve_global(first, Namespace::Type, ResolveAnchor::TypeRef(ty_id));
+                    self.check_path_members(&res, &path.segments, |segment| MemberAt {
+                        name: ResolveAnchor::TypeSegment { ty: ty_id, segment },
+                        dotted: ResolveAnchor::TypePath {
+                            ty: ty_id,
+                            last: segment,
+                        },
+                    });
+                    head = Some(res.clone());
                     self.out.type_resolutions.insert(ty_id, res);
                 }
+                let expects_currency =
+                    path.segments.len() == 1 && head == Some(Resolution::Std(StdId::MONEY));
                 for &a in args {
-                    self.resolve_type_ref(a);
+                    match self.bare_currency(a).filter(|_| expects_currency) {
+                        Some(currency) => {
+                            let res = Resolution::Currency(currency);
+                            self.out.type_resolutions.insert(a, res);
+                        }
+                        None => self.resolve_type_ref(a),
+                    }
                 }
             }
             TypeRef::Nullable(inner) => self.resolve_type_ref(*inner),
@@ -247,6 +400,17 @@ impl ResolveCtx<'_> {
                 self.resolve_type_ref(*ret);
             }
             TypeRef::Missing => {}
-        }
+        });
+    }
+}
+
+/// The name `ty_id` is, when it's one name and nothing more: no dot, no type arguments, no `?`.
+fn bare_name(body: &Body, ty_id: TypeRefId) -> Option<&Name> {
+    match &body.types[ty_id] {
+        TypeRef::Named { path, args } => match path.segments.as_slice() {
+            [name] if args.is_empty() => Some(name),
+            _ => None,
+        },
+        TypeRef::Nullable(_) | TypeRef::Function { .. } | TypeRef::Missing => None,
     }
 }

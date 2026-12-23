@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (39 bytes, trailing-lf) ===
+component C() {
+  h1>A</h1> <p>B</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..39
+  COMPONENT_DECL@0..38
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..38
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..22
+        BIN_EXPR@18..22
+          PATH_EXPR@18..20
+            NAME@18..20 "h1"
+          GT@20..21 ">"
+          PATH_EXPR@21..22
+            NAME@21..22 "A"
+      ERROR@22..27
+        LT_SLASH@22..24 "</"
+        TAG_NAME@24..26 "h1"
+        GT@26..27 ">"
+      WHITESPACE@27..28 " "
+      EXPR_STMT@28..36
+        ELEMENT@28..36
+          START_TAG@28..31
+            LT@28..29 "<"
+            TAG_NAME@29..30 "p"
+            GT@30..31 ">"
+          CONTENT@31..32
+            MARKUP_TEXT@31..32 "B"
+          END_TAG@32..36
+            LT_SLASH@32..34 "</"
+            TAG_NAME@34..35 "p"
+            GT@35..36 ">"
+      NEWLINE@36..37 "\n"
+      R_BRACE@37..38 "}"
+  NEWLINE@38..39 "\n"
+=== DIAGNOSTICS ===
+S061@22..27 "</h1>": </h1> closes nothing: no <h1> is open here
+    fix: Remove it, or add the <h1> it was meant to close.

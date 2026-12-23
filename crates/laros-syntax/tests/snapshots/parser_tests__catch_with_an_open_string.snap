@@ -1,0 +1,120 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (103 bytes, trailing-lf) ===
+function void f() {
+  a()
+  try { g() } catch ("x) {
+    b()
+    c()
+  }
+  d()
+}
+function void h() { }
+=== OUTPUT ===
+SOURCE_FILE@0..103
+  FUNCTION_DECL@0..80
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..80
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      EXPR_STMT@22..25
+        CALL_EXPR@22..25
+          PATH_EXPR@22..23
+            NAME@22..23 "a"
+          ARG_LIST@23..25
+            L_PAREN@23..24 "("
+            R_PAREN@24..25 ")"
+      NEWLINE@25..26 "\n"
+      WHITESPACE@26..28 "  "
+      ERROR@28..72
+        ERROR@28..31
+          NAME@28..31 "try"
+        WHITESPACE@31..32 " "
+        BLOCK@32..39
+          L_BRACE@32..33 "{"
+          WHITESPACE@33..34 " "
+          EXPR_STMT@34..37
+            CALL_EXPR@34..37
+              PATH_EXPR@34..35
+                NAME@34..35 "g"
+              ARG_LIST@35..37
+                L_PAREN@35..36 "("
+                R_PAREN@36..37 ")"
+          WHITESPACE@37..38 " "
+          R_BRACE@38..39 "}"
+        WHITESPACE@39..40 " "
+        NAME@40..45 "catch"
+        WHITESPACE@45..46 " "
+        BLOCK@46..72
+          L_PAREN@46..47 "("
+          VALUE_DECL@47..52
+            ERROR@47..52
+              STRING_OPEN@47..48 "\""
+              STRING_TEXT@48..52 "x) {"
+          NEWLINE@52..53 "\n"
+          WHITESPACE@53..57 "    "
+          BLOCK@57..72
+            EXPR_STMT@57..60
+              CALL_EXPR@57..60
+                PATH_EXPR@57..58
+                  NAME@57..58 "b"
+                ARG_LIST@58..60
+                  L_PAREN@58..59 "("
+                  R_PAREN@59..60 ")"
+            NEWLINE@60..61 "\n"
+            WHITESPACE@61..65 "    "
+            EXPR_STMT@65..68
+              CALL_EXPR@65..68
+                PATH_EXPR@65..66
+                  NAME@65..66 "c"
+                ARG_LIST@66..68
+                  L_PAREN@66..67 "("
+                  R_PAREN@67..68 ")"
+            NEWLINE@68..69 "\n"
+            WHITESPACE@69..71 "  "
+            R_BRACE@71..72 "}"
+      NEWLINE@72..73 "\n"
+      WHITESPACE@73..75 "  "
+      EXPR_STMT@75..78
+        CALL_EXPR@75..78
+          PATH_EXPR@75..76
+            NAME@75..76 "d"
+          ARG_LIST@76..78
+            L_PAREN@76..77 "("
+            R_PAREN@77..78 ")"
+      NEWLINE@78..79 "\n"
+      R_BRACE@79..80 "}"
+  NEWLINE@80..81 "\n"
+  FUNCTION_DECL@81..102
+    KW_FUNCTION@81..89 "function"
+    WHITESPACE@89..90 " "
+    NAME_TYPE@90..94
+      KW_VOID@90..94 "void"
+    WHITESPACE@94..95 " "
+    NAME_DEF@95..96
+      NAME@95..96 "h"
+    PARAM_LIST@96..98
+      L_PAREN@96..97 "("
+      R_PAREN@97..98 ")"
+    WHITESPACE@98..99 " "
+    BLOCK@99..102
+      L_BRACE@99..100 "{"
+      WHITESPACE@100..101 " "
+      R_BRACE@101..102 "}"
+  NEWLINE@102..103 "\n"
+=== DIAGNOSTICS ===
+S159@28..31 "try": Laros has no `try`
+    fix: Write `match (…) { Ok(value) => …; Err(error) => … }` instead.

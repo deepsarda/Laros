@@ -1,0 +1,161 @@
+//! Every front-end stage over one project in a database, each stage's output checked as it
+//! comes: the trees, the diagnostics' places, and their printing. What it all gives is an
+//! [`Observation`], to compare with another database's.
+
+use laros_base::FilePath;
+use laros_db::{LarosDb, LarosFile, front_end_diagnostics, parse, placed_diagnostics, validate};
+use laros_diagnostics::{CommandKind, Diagnostic, PlacedDiagnostic, render_json, render_terminal};
+use laros_syntax::SyntaxKind;
+use laros_test_support::fuzz::Failure;
+
+use crate::answers::{Answers, Comparing, Difference};
+use crate::places::{check_anchors, check_placed};
+use crate::syntax_errors::{check_in_file_list, check_in_placed_list};
+
+/// Everything a project's front end gives: what it works out, and what a person or a tool sees.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Observation {
+    pub(crate) answers: Answers,
+    /// Each Laros file's diagnostics, unplaced, in path order.
+    pub(crate) diagnostics: Vec<(FilePath, Vec<Diagnostic>)>,
+    pub(crate) placed_check: Vec<PlacedDiagnostic>,
+    pub(crate) placed_build: Vec<PlacedDiagnostic>,
+    pub(crate) terminal: String,
+    pub(crate) json: String,
+}
+
+impl Observation {
+    /// The first part that differs between two observations of the same text.
+    pub(crate) fn difference(&self, other: &Self) -> Option<Difference> {
+        let answers = self
+            .answers
+            .difference(&other.answers, Comparing::Everything);
+        answers.or_else(|| self.report_difference(other))
+    }
+
+    /// The first part of what's reported that differs.
+    pub(crate) fn report_difference(&self, other: &Self) -> Option<Difference> {
+        let what = if self.diagnostics != other.diagnostics {
+            "the diagnostics (code, anchor or arguments)"
+        } else if self.placed_check != other.placed_check || self.placed_build != other.placed_build
+        {
+            "the placed diagnostics"
+        } else if self.terminal != other.terminal {
+            "the terminal output"
+        } else if self.json != other.json {
+            "the --json output"
+        } else {
+            return None;
+        };
+        let detail = format!("\none:\n{}\nother:\n{}", self.terminal, other.terminal);
+        Some(Difference { what, detail })
+    }
+}
+
+/// One file of a project: its path, its text as the database reads it, and the bytes it's
+/// set from, when they aren't UTF-8.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ProjectFile {
+    pub(crate) path: FilePath,
+    pub(crate) text: String,
+    pub(crate) bytes: Option<Vec<u8>>,
+}
+
+/// The project of `files` in a fresh database, set in `order`.
+pub(crate) fn database(files: &[ProjectFile], order: Order) -> LarosDb {
+    let mut db = LarosDb::new();
+    let mut set = |file: &ProjectFile| match &file.bytes {
+        Some(bytes) => {
+            db.set_file_bytes(file.path.clone(), bytes);
+        }
+        None => {
+            db.set_file(file.path.clone(), file.text.as_str());
+        }
+    };
+    match order {
+        Order::Forward => files.iter().for_each(&mut set),
+        Order::Backward => files.iter().rev().for_each(&mut set),
+    }
+    db
+}
+
+/// The order a project's files are set in a database.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Order {
+    Forward,
+    Backward,
+}
+
+/// Whether the file at `path` is Laros and has no syntax error, in its text or its structure.
+pub(crate) fn is_clean(db: &LarosDb, path: &FilePath) -> bool {
+    let file = db.laros_file(path);
+    file.is_some_and(|file| validate(db, file).is_empty())
+}
+
+/// Runs every stage over the project `db` holds, whose files are `files`, checking each
+/// stage's output, and returns what it gives.
+pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation, Failure> {
+    let mut laros: Vec<(FilePath, LarosFile)> = files
+        .iter()
+        .filter_map(|file| Some((file.path.clone(), db.laros_file(&file.path)?)))
+        .collect();
+    laros.sort_by(|(a, _), (b, _)| a.cmp(b));
+
+    let mut diagnostics = Vec::new();
+    for (path, file) in &laros {
+        let text = text_of(files, path);
+        check_tree(db, *file, text)?;
+        let list = front_end_diagnostics(db, *file).to_vec();
+        check_in_file_list(path, text, &list)?;
+        check_anchors(db, files, &list)?;
+        diagnostics.push((path.clone(), list));
+    }
+    let unplaced: Vec<Diagnostic> = diagnostics.iter().flat_map(|(_, d)| d.clone()).collect();
+    let placed_check = placed_diagnostics(db, CommandKind::Check);
+    let placed_build = placed_diagnostics(db, CommandKind::Build);
+    check_placed(db, files, &unplaced, &placed_check)?;
+    check_placed(db, files, &unplaced, &placed_build)?;
+    for (path, _) in &laros {
+        let text = text_of(files, path);
+        check_in_placed_list(path, text, "check", &placed_check)?;
+        check_in_placed_list(path, text, "build", &placed_build)?;
+    }
+    let terminal = render_terminal(&placed_check) + &render_terminal(&placed_build);
+    let json = render_json(&placed_check);
+    Ok(Observation {
+        answers: Answers::of(db, &laros),
+        diagnostics,
+        placed_check,
+        placed_build,
+        terminal,
+        json,
+    })
+}
+
+fn text_of<'f>(files: &'f [ProjectFile], path: &FilePath) -> &'f str {
+    let file = files.iter().find(|file| file.path == *path);
+    &file.expect("one of the project's files").text
+}
+
+/// The file's tree holds its text byte for byte, and no node but the root and an empty
+/// element's `CONTENT` is empty.
+fn check_tree(db: &LarosDb, file: LarosFile, text: &str) -> Result<(), Failure> {
+    let root = parse(db, file).syntax();
+    if root.text() != text {
+        return Err(Failure::new(
+            "lossless",
+            "the tree's text isn't the file's",
+            format!("tree text {:?}", root.text().to_string()),
+        ));
+    }
+    for node in root.descendants().skip(1) {
+        if node.text_range().is_empty() && node.kind() != SyntaxKind::CONTENT {
+            return Err(Failure::new(
+                "no empty node",
+                format!("an empty {:?} node", node.kind()),
+                format!("{:?} at {:?}", node.kind(), node.text_range()),
+            ));
+        }
+    }
+    Ok(())
+}

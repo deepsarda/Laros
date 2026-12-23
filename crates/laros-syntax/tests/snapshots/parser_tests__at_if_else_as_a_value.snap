@@ -1,0 +1,41 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (22 bytes, trailing-lf) ===
+x = @if (a) 1 @else 2
+=== OUTPUT ===
+SOURCE_FILE@0..22
+  ASSIGN_STMT@0..21
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..21
+      AT@4..5 "@"
+      KW_IF@5..7 "if"
+      WHITESPACE@7..8 " "
+      CONDITION@8..11
+        L_PAREN@8..9 "("
+        PATH_EXPR@9..10
+          NAME@9..10 "a"
+        R_PAREN@10..11 ")"
+      WHITESPACE@11..12 " "
+      LITERAL_EXPR@12..13
+        NUMBER@12..13 "1"
+      WHITESPACE@13..14 " "
+      ELSE_BRANCH@14..21
+        AT@14..15 "@"
+        KW_ELSE@15..19 "else"
+        WHITESPACE@19..20 " "
+        LITERAL_EXPR@20..21
+          NUMBER@20..21 "2"
+  NEWLINE@21..22 "\n"
+=== DIAGNOSTICS ===
+S034@4..5 "@": @ only switches to code inside markup, and here you're in code already
+    fix: Write `if` without the `@`.
+    safe: ""
+S034@14..15 "@": @ only switches to code inside markup, and here you're in code already
+    fix: Write `else` without the `@`.
+    safe: ""

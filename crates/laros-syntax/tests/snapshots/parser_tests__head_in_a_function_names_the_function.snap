@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+function void g() {
+  head { title: "No" }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  FUNCTION_DECL@0..44
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "g"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..44
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      HEAD_BLOCK@22..42
+        NAME@22..26 "head"
+        WHITESPACE@26..27 " "
+        L_BRACE@27..28 "{"
+        WHITESPACE@28..29 " "
+        HEAD_ENTRY@29..40
+          NAME_REF@29..34
+            NAME@29..34 "title"
+          COLON@34..35 ":"
+          WHITESPACE@35..36 " "
+          STRING_EXPR@36..40
+            STRING_OPEN@36..37 "\""
+            STRING_TEXT@37..39 "No"
+            STRING_CLOSE@39..40 "\""
+        WHITESPACE@40..41 " "
+        R_BRACE@41..42 "}"
+      NEWLINE@42..43 "\n"
+      R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+=== DIAGNOSTICS ===
+S033@22..26 "head": head can only stand at the top of a page's or a layout's body, and this one is inside a function
+    fix: Move head { … } to the top of a page's or a layout's body.

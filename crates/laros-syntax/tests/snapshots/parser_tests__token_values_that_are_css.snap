@@ -1,0 +1,195 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (260 bytes, trailing-lf) ===
+tokens {
+  color {
+    ink: #1a1a1a
+    paper: white
+    line: rgb(0, 0, 0)
+    pad: 4px 8px
+    neg: -4px
+  }
+  ok {
+    a: "#1a1a1a"
+    b: 4px
+    c: 1.5rem
+    d: 700
+    e: 50%
+    f: "0 1px 2px black"
+  }
+}
+theme Dark { color { ink: #fff; paper: "x" } }
+=== OUTPUT ===
+SOURCE_FILE@0..260
+  TOKENS_DECL@0..212
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    TOKEN_GROUP@11..110
+      NAME_DEF@11..16
+        NAME@11..16 "color"
+      WHITESPACE@16..17 " "
+      L_BRACE@17..18 "{"
+      NEWLINE@18..19 "\n"
+      WHITESPACE@19..23 "    "
+      TOKEN_ENTRY@23..35
+        NAME_DEF@23..26
+          NAME@23..26 "ink"
+        COLON@26..27 ":"
+        WHITESPACE@27..28 " "
+        DESIGN_TOKEN_VALUE@28..35 "#1a1a1a"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..40 "    "
+      TOKEN_ENTRY@40..52
+        NAME_DEF@40..45
+          NAME@40..45 "paper"
+        COLON@45..46 ":"
+        WHITESPACE@46..47 " "
+        DESIGN_TOKEN_VALUE@47..52 "white"
+      NEWLINE@52..53 "\n"
+      WHITESPACE@53..57 "    "
+      TOKEN_ENTRY@57..75
+        NAME_DEF@57..61
+          NAME@57..61 "line"
+        COLON@61..62 ":"
+        WHITESPACE@62..63 " "
+        DESIGN_TOKEN_VALUE@63..75 "rgb(0, 0, 0)"
+      NEWLINE@75..76 "\n"
+      WHITESPACE@76..80 "    "
+      TOKEN_ENTRY@80..92
+        NAME_DEF@80..83
+          NAME@80..83 "pad"
+        COLON@83..84 ":"
+        WHITESPACE@84..85 " "
+        DESIGN_TOKEN_VALUE@85..92 "4px 8px"
+      NEWLINE@92..93 "\n"
+      WHITESPACE@93..97 "    "
+      TOKEN_ENTRY@97..106
+        NAME_DEF@97..100
+          NAME@97..100 "neg"
+        COLON@100..101 ":"
+        WHITESPACE@101..102 " "
+        DESIGN_TOKEN_VALUE@102..106 "-4px"
+      NEWLINE@106..107 "\n"
+      WHITESPACE@107..109 "  "
+      R_BRACE@109..110 "}"
+    NEWLINE@110..111 "\n"
+    WHITESPACE@111..113 "  "
+    TOKEN_GROUP@113..210
+      NAME_DEF@113..115
+        NAME@113..115 "ok"
+      WHITESPACE@115..116 " "
+      L_BRACE@116..117 "{"
+      NEWLINE@117..118 "\n"
+      WHITESPACE@118..122 "    "
+      TOKEN_ENTRY@122..134
+        NAME_DEF@122..123
+          NAME@122..123 "a"
+        COLON@123..124 ":"
+        WHITESPACE@124..125 " "
+        STRING_EXPR@125..134
+          STRING_OPEN@125..126 "\""
+          STRING_TEXT@126..133 "#1a1a1a"
+          STRING_CLOSE@133..134 "\""
+      NEWLINE@134..135 "\n"
+      WHITESPACE@135..139 "    "
+      TOKEN_ENTRY@139..145
+        NAME_DEF@139..140
+          NAME@139..140 "b"
+        COLON@140..141 ":"
+        WHITESPACE@141..142 " "
+        DESIGN_TOKEN_VALUE@142..145 "4px"
+      NEWLINE@145..146 "\n"
+      WHITESPACE@146..150 "    "
+      TOKEN_ENTRY@150..159
+        NAME_DEF@150..151
+          NAME@150..151 "c"
+        COLON@151..152 ":"
+        WHITESPACE@152..153 " "
+        DESIGN_TOKEN_VALUE@153..159 "1.5rem"
+      NEWLINE@159..160 "\n"
+      WHITESPACE@160..164 "    "
+      TOKEN_ENTRY@164..170
+        NAME_DEF@164..165
+          NAME@164..165 "d"
+        COLON@165..166 ":"
+        WHITESPACE@166..167 " "
+        DESIGN_TOKEN_VALUE@167..170 "700"
+      NEWLINE@170..171 "\n"
+      WHITESPACE@171..175 "    "
+      TOKEN_ENTRY@175..181
+        NAME_DEF@175..176
+          NAME@175..176 "e"
+        COLON@176..177 ":"
+        WHITESPACE@177..178 " "
+        DESIGN_TOKEN_VALUE@178..181 "50%"
+      NEWLINE@181..182 "\n"
+      WHITESPACE@182..186 "    "
+      TOKEN_ENTRY@186..206
+        NAME_DEF@186..187
+          NAME@186..187 "f"
+        COLON@187..188 ":"
+        WHITESPACE@188..189 " "
+        STRING_EXPR@189..206
+          STRING_OPEN@189..190 "\""
+          STRING_TEXT@190..205 "0 1px 2px black"
+          STRING_CLOSE@205..206 "\""
+      NEWLINE@206..207 "\n"
+      WHITESPACE@207..209 "  "
+      R_BRACE@209..210 "}"
+    NEWLINE@210..211 "\n"
+    R_BRACE@211..212 "}"
+  NEWLINE@212..213 "\n"
+  THEME_DECL@213..259
+    NAME@213..218 "theme"
+    WHITESPACE@218..219 " "
+    NAME_DEF@219..223
+      NAME@219..223 "Dark"
+    WHITESPACE@223..224 " "
+    L_BRACE@224..225 "{"
+    WHITESPACE@225..226 " "
+    TOKEN_GROUP@226..257
+      NAME_DEF@226..231
+        NAME@226..231 "color"
+      WHITESPACE@231..232 " "
+      L_BRACE@232..233 "{"
+      WHITESPACE@233..234 " "
+      TOKEN_ENTRY@234..243
+        NAME_DEF@234..237
+          NAME@234..237 "ink"
+        COLON@237..238 ":"
+        WHITESPACE@238..239 " "
+        DESIGN_TOKEN_VALUE@239..243 "#fff"
+      SEMI@243..244 ";"
+      WHITESPACE@244..245 " "
+      TOKEN_ENTRY@245..255
+        NAME_DEF@245..250
+          NAME@245..250 "paper"
+        COLON@250..251 ":"
+        WHITESPACE@251..252 " "
+        STRING_EXPR@252..255
+          STRING_OPEN@252..253 "\""
+          STRING_TEXT@253..254 "x"
+          STRING_CLOSE@254..255 "\""
+      WHITESPACE@255..256 " "
+      R_BRACE@256..257 "}"
+    WHITESPACE@257..258 " "
+    R_BRACE@258..259 "}"
+  NEWLINE@259..260 "\n"
+=== DIAGNOSTICS ===
+S119@28..35 "#1a1a1a": `#1a1a1a` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"#1a1a1a"`.
+S119@47..52 "white": `white` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"white"`.
+S119@63..75 "rgb(0, 0, 0)": `rgb(0, 0, 0)` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"rgb(0, 0, 0)"`.
+S119@85..92 "4px 8px": `4px 8px` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"4px 8px"`.
+S119@102..106 "-4px": `-4px` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"-4px"`.
+S119@239..243 "#fff": `#fff` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"#fff"`.

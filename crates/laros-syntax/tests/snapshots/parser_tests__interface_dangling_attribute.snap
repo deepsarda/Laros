@@ -1,0 +1,54 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+interface Foo {
+  @public
+}
+function number bar() { return 1 }
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  INTERFACE_DECL@0..27
+    NAME@0..9 "interface"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..13
+      NAME@10..13 "Foo"
+    WHITESPACE@13..14 " "
+    L_BRACE@14..15 "{"
+    NEWLINE@15..16 "\n"
+    WHITESPACE@16..18 "  "
+    ERROR@18..25
+      ATTRIBUTE@18..25
+        AT@18..19 "@"
+        NAME_REF@19..25
+          NAME@19..25 "public"
+    NEWLINE@25..26 "\n"
+    R_BRACE@26..27 "}"
+  NEWLINE@27..28 "\n"
+  FUNCTION_DECL@28..62
+    KW_FUNCTION@28..36 "function"
+    WHITESPACE@36..37 " "
+    NAME_TYPE@37..43
+      KW_NUMBER@37..43 "number"
+    WHITESPACE@43..44 " "
+    NAME_DEF@44..47
+      NAME@44..47 "bar"
+    PARAM_LIST@47..49
+      L_PAREN@47..48 "("
+      R_PAREN@48..49 ")"
+    WHITESPACE@49..50 " "
+    BLOCK@50..62
+      L_BRACE@50..51 "{"
+      WHITESPACE@51..52 " "
+      RETURN_STMT@52..60
+        KW_RETURN@52..58 "return"
+        WHITESPACE@58..59 " "
+        LITERAL_EXPR@59..60
+          NUMBER@59..60 "1"
+      WHITESPACE@60..61 " "
+      R_BRACE@61..62 "}"
+  NEWLINE@62..63 "\n"
+=== DIAGNOSTICS ===
+S020@26..27 "}": expected a function signature, found `}`
+    fix: Add a function signature here.

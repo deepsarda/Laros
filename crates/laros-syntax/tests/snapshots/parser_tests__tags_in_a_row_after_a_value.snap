@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (21 bytes, trailing-lf) ===
+Markup m = <a/> <b/>
+=== OUTPUT ===
+SOURCE_FILE@0..21
+  VALUE_DECL@0..15
+    NAME_TYPE@0..6
+      NAME@0..6 "Markup"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "m"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    ELEMENT@11..15
+      START_TAG@11..15
+        LT@11..12 "<"
+        TAG_NAME@12..13 "a"
+        SLASH_GT@13..15 "/>"
+  WHITESPACE@15..16 " "
+  EXPR_STMT@16..20
+    ELEMENT@16..20
+      START_TAG@16..20
+        LT@16..17 "<"
+        TAG_NAME@17..18 "b"
+        SLASH_GT@18..20 "/>"
+  NEWLINE@20..21 "\n"
+=== DIAGNOSTICS ===
+S067@16..17 "<": `<b/>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+    fix: Put `<b/>` on a line of its own, or write `;` before it.

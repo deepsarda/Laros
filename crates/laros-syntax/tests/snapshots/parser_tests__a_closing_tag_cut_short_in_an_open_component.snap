@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (25 bytes, no-trailing-lf) ===
+component{<label></label.
+=== OUTPUT ===
+SOURCE_FILE@0..25
+  COMPONENT_DECL@0..25
+    NAME@0..9 "component"
+    BLOCK@9..25
+      L_BRACE@9..10 "{"
+      EXPR_STMT@10..25
+        ELEMENT@10..25
+          START_TAG@10..17
+            LT@10..11 "<"
+            TAG_NAME@11..16 "label"
+            GT@16..17 ">"
+          CONTENT@17..17
+          END_TAG@17..25
+            LT_SLASH@17..19 "</"
+            TAG_NAME@19..24 "label"
+            ERROR@24..25
+              DOT@24..25 "."
+=== DIAGNOSTICS ===
+S020@9..10 "{": expected a name, found `{`
+    fix: Add a name here.
+S021@9..10 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.
+S020@24..25 ".": expected `>`, found `.`
+    fix: Remove `.`, or write `>` in its place.

@@ -1,0 +1,29 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (18 bytes, trailing-lf) ===
+number x = @{ 1 }
+=== OUTPUT ===
+SOURCE_FILE@0..18
+  VALUE_DECL@0..17
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "x"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    INSERTION_EXPR@11..17
+      AT_BRACE@11..13 "@{"
+      WHITESPACE@13..14 " "
+      EXPR_STMT@14..15
+        LITERAL_EXPR@14..15
+          NUMBER@14..15 "1"
+      WHITESPACE@15..16 " "
+      R_BRACE@16..17 "}"
+  NEWLINE@17..18 "\n"
+=== DIAGNOSTICS ===
+S062@11..13 "@{": this place is code already, so @{ } isn't needed here
+    fix: Write the expression directly without `@{ }`.

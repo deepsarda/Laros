@@ -1,0 +1,38 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (34 bytes, trailing-lf) ===
+const Total
+function void f() { }
+=== OUTPUT ===
+SOURCE_FILE@0..34
+  VALUE_DECL@0..11
+    ERROR@0..5
+      NAME@0..5 "const"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..11
+      NAME@6..11 "Total"
+  NEWLINE@11..12 "\n"
+  FUNCTION_DECL@12..33
+    KW_FUNCTION@12..20 "function"
+    WHITESPACE@20..21 " "
+    NAME_TYPE@21..25
+      KW_VOID@21..25 "void"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..27
+      NAME@26..27 "f"
+    PARAM_LIST@27..29
+      L_PAREN@27..28 "("
+      R_PAREN@28..29 ")"
+    WHITESPACE@29..30 " "
+    BLOCK@30..33
+      L_BRACE@30..31 "{"
+      WHITESPACE@31..32 " "
+      R_BRACE@32..33 "}"
+  NEWLINE@33..34 "\n"
+=== DIAGNOSTICS ===
+S156@0..5 "const": Laros has no `const`
+    fix: Write a type, like string total = "".
+S106@6..11 "Total": constant names start with a lowercase letter
+    fix: Rename `Total` to `total`.

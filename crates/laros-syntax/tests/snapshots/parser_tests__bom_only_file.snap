@@ -1,0 +1,11 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (3 bytes, no-trailing-lf) ===
+<BOM>
+=== OUTPUT ===
+SOURCE_FILE@0..3
+  BOM@0..3 "\u{feff}"
+=== DIAGNOSTICS ===
+(none)

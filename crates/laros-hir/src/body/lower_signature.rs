@@ -1,216 +1,341 @@
-//! Lowering of signature code (attribute arguments, parameter/field defaults) and type references.
+//! Lowering of a declaration's signature (its attribute arguments, defaults and written types)
+//! and of type references.
 
 use laros_base::Name;
-use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
+use laros_syntax::SyntaxNode;
+use laros_syntax::ast::{self, AstNode};
 
-use crate::item_tree::{ItemKind, first_identifier_text, is_type_node};
-
+use super::lower_shared::{lacks_its_value, name_of, names_refused_in, type_param_names};
 use super::model::{
-    Block, BlockRole, Body, BodySourceMap, CallArg, Local, LocalId, LocalOrigin, Path, Stmt,
-    TypeRef, TypeRefId,
+    AttrArgs, BlockRole, Body, BodySourceMap, ClauseTypes, EnvAttrArgs, ExprId, Local, LocalId,
+    LocalOrigin, MemberAttrArgs, MemberTypes, Path, TypeRef, TypeRefId, UnionAttrArgs,
 };
-use super::{LowerCtx, is_expr_node};
+use super::{BodyOwner, LowerCtx};
+use crate::item_tree::{ClauseKeyword, env_decls};
 
-/// Lowers code standing outside a declaration's block into a position-free signature [`Body`]
-/// (`docs/design.md:28908-28920`): attribute arguments, parameter/prop defaults, and record/collection
-/// field defaults + field check arguments.
+/// Lowers what stands outside a declaration's block into its position-free signature [`Body`]
+/// (Compiler → 10. The front end → Bodies), in written order: its attribute arguments; its
+/// return type; its parameters, each a local with its type and its default, then, for a
+/// `tag`'s, their attributes' arguments; its clauses' types; a record's or a collection's
+/// fields, each a local with its type, its attributes' arguments and its default; a union's
+/// members' types and their fields', each with its attributes' arguments; the interface and
+/// the type an `impl`'s head names; a newtype's, a constant's, a cookie's or a metric's type,
+/// or the record a `session` names; and a config's `env` entries' types, likewise.
+///
+/// An attribute where none can stand is a syntax error, and nothing written in one is lowered,
+/// so its names are no second error: on a function in an `interface`, which is a signature
+/// (Types → Interfaces, rule 7), and on any parameter but a `tag`'s.
+///
+/// The code is held in [`Body::signature_entries`] and the types in
+/// [`Body::signature_types`]: each type the signature writes is lowered here once, and the
+/// block body's parameters refer to theirs. The root block is empty; a walk of the body
+/// reaches both through `visit::walk_body`.
 #[must_use]
-pub fn lower_signature_body(kind: ItemKind, decl_node: &SyntaxNode) -> (Body, BodySourceMap) {
+pub fn lower_signature_body(owner: &BodyOwner) -> (Body, BodySourceMap) {
+    lower_signature_body_in(owner, &[])
+}
+
+/// [`lower_signature_body`], with `refused_around` as in [`lower_body_in`](super::lower_body_in).
+#[must_use]
+pub fn lower_signature_body_in(
+    owner: &BodyOwner,
+    refused_around: &[Name],
+) -> (Body, BodySourceMap) {
+    let decl_node = owner.syntax();
     let mut ctx = LowerCtx::new();
-    let mut stmts = Vec::new();
 
-    // Register type parameters so attribute args / defaults can mention `<T>`.
-    if let Some(tp_list) = decl_node
-        .children()
-        .find(|c| c.kind() == SyntaxKind::TYPE_PARAM_LIST)
-    {
-        for tp in tp_list
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::TYPE_PARAM)
-        {
-            let name = first_identifier_text(&tp);
-            if !name.is_empty() {
-                ctx.type_params.push(Name::from(name));
-            }
-        }
+    // Type parameters, so attribute arguments and defaults can name `T`.
+    ctx.type_params = type_param_names(decl_node);
+    ctx.refused_names = [refused_around, &names_refused_in(decl_node)].concat();
+
+    // The declaration's own attributes (`@reads(...)`, `@maxAge(...)`, …), written first.
+    if !in_interface(decl_node) {
+        let attributes = decl_node.children().filter_map(ast::Attribute::cast);
+        ctx.signature_entries.attr_args = ctx.lower_attributes(attributes);
     }
 
-    // Register parameters as locals so attribute args (`@reads(Todos(owner: owner))`) and
-    // parameter defaults can resolve to them.
-    if let Some(param_list) = decl_node
-        .children()
-        .find(|c| c.kind() == SyntaxKind::PARAM_LIST)
-    {
-        for p in param_list
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::PARAM)
-        {
-            let (local_id, ty_id) = ctx.lower_param(&p);
-            ctx.params.push((local_id, ty_id));
-            if let Some(default_expr_node) = p.children().find(|c| is_expr_node(c.kind())) {
-                let expr_id = ctx.lower_expr(&default_expr_node, BlockRole::Value);
-                ctx.signature_entries
-                    .param_defaults
-                    .push((local_id, expr_id));
-                let s = ctx.alloc_stmt(Stmt::Expr(expr_id), Some(&default_expr_node));
-                stmts.push(s);
-            }
-        }
+    let written = WrittenTypes::of(owner);
+
+    // A function's return type, written before its parameters.
+    ctx.signature_types.returns = written.returns.map(|ty| ctx.lower_type(ty.syntax()));
+
+    // Parameters are locals, so attribute arguments (`@reads(Todos(owner: owner))`) and
+    // defaults can name them.
+    let list = decl_node.children().find_map(ast::ParamList::cast);
+    let params = ctx.lower_written_params(list);
+    (ctx.params, ctx.signature_types.params) = params.locals.into_iter().unzip();
+    ctx.signature_entries.param_defaults = params.defaults;
+    if let BodyOwner::Declaration(ast::Item::TagDecl(tag)) = owner {
+        ctx.signature_entries.param_attr_args = ctx.lower_tag_param_attributes(tag);
     }
 
-    // Declaration-level attributes (`@reads(...)`, `@maxAge(...)`, etc.).
-    for attr in decl_node
-        .children()
-        .filter(|c| c.kind() == SyntaxKind::ATTRIBUTE)
-    {
-        let attr_name = attr
-            .children()
-            .find(|c| c.kind() == SyntaxKind::NAME_REF)
-            .map(|n| Name::from(first_identifier_text(&n)))
-            .unwrap_or_else(|| Name::new("<missing>"));
-        let args = ctx.lower_attr_arg_list(&attr);
-        if !args.is_empty() {
-            for a in &args {
-                let s = ctx.alloc_stmt(Stmt::Expr(a.value), None);
-                stmts.push(s);
-            }
-            ctx.signature_entries.attr_args.push((attr_name, args));
-        }
-    }
+    ctx.signature_types.clauses = ctx.lower_clauses(written.clauses);
 
-    // Record / Collection field defaults and field check attribute arguments.
-    if matches!(kind, ItemKind::Record | ItemKind::Collection) {
-        for field in decl_node
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::FIELD_DECL)
-        {
-            let field_name = field
-                .children()
-                .find(|c| c.kind() == SyntaxKind::NAME_DEF)
-                .map(|n| Name::from(first_identifier_text(&n)))
-                .unwrap_or_else(|| Name::new("<missing>"));
-            let ty = field
-                .children()
-                .find(|c| is_type_node(c.kind()))
-                .map(|t| ctx.lower_type(&t))
-                .unwrap_or_else(|| ctx.alloc_type(TypeRef::Missing, None));
-            let local_id = ctx.alloc_local(
+    // A record's or a collection's fields: each a local, with its checks' arguments and
+    // its default.
+    if owner.has_fields() {
+        for field in decl_node.children().filter_map(ast::FieldDecl::cast) {
+            let name_node = field.name_def();
+            let ty = ctx.lower_child_type(field.ty());
+            let local = ctx.alloc_local(
                 Local {
-                    name: field_name.clone(),
-                    origin: LocalOrigin::Param,
+                    name: name_of(name_node.as_ref().map(AstNode::syntax)),
+                    origin: LocalOrigin::Field,
                 },
-                field
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::NAME_DEF)
-                    .as_ref(),
+                name_node.as_ref().map(AstNode::syntax),
             );
-            ctx.params.push((local_id, ty));
-
-            for attr in field
-                .children()
-                .filter(|c| c.kind() == SyntaxKind::ATTRIBUTE)
-            {
-                let attr_name = attr
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::NAME_REF)
-                    .map(|n| Name::from(first_identifier_text(&n)))
-                    .unwrap_or_else(|| Name::new("<missing>"));
-                let args = ctx.lower_attr_arg_list(&attr);
-                if !args.is_empty() {
-                    for a in &args {
-                        let s = ctx.alloc_stmt(Stmt::Expr(a.value), None);
-                        stmts.push(s);
-                    }
-                    ctx.signature_entries.field_attr_args.push((
-                        field_name.clone(),
-                        attr_name,
-                        args,
-                    ));
-                }
-            }
-
-            if let Some(def_node) = field.children().find(|c| is_expr_node(c.kind())) {
-                let expr_id = ctx.lower_expr(&def_node, BlockRole::Value);
-                ctx.signature_entries
-                    .field_defaults
-                    .push((local_id, expr_id));
-                let s = ctx.alloc_stmt(Stmt::Expr(expr_id), Some(&def_node));
-                stmts.push(s);
+            ctx.fields.push(local);
+            ctx.signature_types.fields.push(ty);
+            let attr_args = ctx.lower_member_attributes(field.attributes(), local);
+            ctx.signature_entries.field_attr_args.extend(attr_args);
+            if let Some(default) = field.expr() {
+                let expr = ctx.lower_expr(default.syntax(), BlockRole::Value);
+                ctx.signature_entries.field_defaults.push((local, expr));
             }
         }
     }
 
-    let root = ctx.blocks.alloc(Block {
-        stmts,
-        role: BlockRole::Value,
-    });
+    for (n, member) in written.members.iter().enumerate() {
+        ctx.lower_union_attributes(member.attributes(), n, None);
+        let ty = member.ty().map(|ty| ctx.lower_type(ty.syntax()));
+        let mut fields = Vec::new();
+        for field in member
+            .param_list()
+            .into_iter()
+            .flat_map(|list| list.params())
+        {
+            ctx.lower_union_attributes(field.attributes(), n, Some(fields.len()));
+            let ty = ctx.lower_param_type(&field);
+            let name = name_of(field.name_def().as_ref().map(AstNode::syntax));
+            fields.push((name, ty));
+        }
+        ctx.signature_types.members.push(MemberTypes { ty, fields });
+    }
+
+    ctx.signature_types.interface = written.interface.map(|ty| ctx.lower_type(ty.syntax()));
+    ctx.signature_types.declared = written.declared.map(|ty| ctx.lower_type(ty.syntax()));
+    if let BodyOwner::Constant(decl) = owner
+        && lacks_its_value(decl)
+    {
+        ctx.valueless_types.extend(ctx.signature_types.declared);
+    }
+
+    for (n, entry) in written.env.iter().enumerate() {
+        for AttrArgs { attr, args } in ctx.lower_attributes(entry.attributes()) {
+            let entry = EnvAttrArgs {
+                entry: n,
+                attr,
+                args,
+            };
+            ctx.signature_entries.env_attr_args.push(entry);
+        }
+        let ty = ctx.lower_child_type(entry.ty());
+        ctx.signature_types.env.push(ty);
+    }
+
+    let root = ctx.alloc_empty_block(BlockRole::Unused);
     ctx.finish(root)
 }
 
+/// Whether the function `decl` is one an `interface` lists.
+fn in_interface(decl: &SyntaxNode) -> bool {
+    decl.parent()
+        .is_some_and(|parent| ast::InterfaceDecl::can_cast(parent.kind()))
+}
+
+/// The parameters a signature writes, a declaration's or a nested function's, with the code
+/// standing in them.
+pub(super) struct WrittenParams {
+    /// Each parameter's local, with its type.
+    pub(super) locals: Vec<(LocalId, TypeRefId)>,
+    /// Each default, with its parameter's local.
+    pub(super) defaults: Vec<(LocalId, ExprId)>,
+}
+
+/// The types a declaration writes beside its parameters and fields, by its kind.
+#[derive(Default)]
+struct WrittenTypes {
+    returns: Option<ast::Type>,
+    clauses: Vec<ast::Clause>,
+    members: Vec<ast::UnionMember>,
+    /// The interface an `impl` is of.
+    interface: Option<ast::Type>,
+    /// The type an `impl` is for, a newtype's base, a constant's, a cookie's or a metric's
+    /// type, or the record a `session` names.
+    declared: Option<ast::Type>,
+    /// A config's `env` entries.
+    env: Vec<ast::EnvDecl>,
+}
+
+impl WrittenTypes {
+    fn of(owner: &BodyOwner) -> Self {
+        match owner {
+            BodyOwner::Function(decl) => Self {
+                returns: decl.return_type(),
+                clauses: decl.clauses().collect(),
+                ..Self::default()
+            },
+            BodyOwner::Component(decl) => Self {
+                clauses: decl.clauses().collect(),
+                ..Self::default()
+            },
+            BodyOwner::Page(decl) => Self {
+                clauses: decl.clauses().collect(),
+                ..Self::default()
+            },
+            BodyOwner::Layout(decl) => Self {
+                clauses: decl.clauses().collect(),
+                ..Self::default()
+            },
+            BodyOwner::Constant(decl) => Self {
+                declared: decl.ty(),
+                ..Self::default()
+            },
+            BodyOwner::Config(decl) => Self {
+                env: env_decls(decl),
+                ..Self::default()
+            },
+            BodyOwner::Declaration(ast::Item::UnionDecl(decl)) => Self {
+                members: decl.union_members().collect(),
+                ..Self::default()
+            },
+            // Its functions are items of their own, and each lowers the types it writes.
+            BodyOwner::Declaration(ast::Item::ImplDecl(decl)) => Self {
+                interface: decl.interface(),
+                declared: decl.target(),
+                ..Self::default()
+            },
+            BodyOwner::Declaration(ast::Item::SessionDecl(decl)) => Self {
+                declared: decl.ty(),
+                ..Self::default()
+            },
+            BodyOwner::Declaration(ast::Item::NewtypeDecl(decl)) => Self {
+                declared: decl.ty(),
+                ..Self::default()
+            },
+            BodyOwner::Declaration(ast::Item::CookieDecl(decl)) => Self {
+                declared: decl.ty(),
+                ..Self::default()
+            },
+            BodyOwner::Declaration(ast::Item::MetricDecl(decl)) => Self {
+                declared: decl.ty(),
+                ..Self::default()
+            },
+            // A tag's parameters and a record's or a collection's fields are read as such, an
+            // interface's functions are items of their own, and the rest write no type.
+            BodyOwner::Store(_)
+            | BodyOwner::Test(_)
+            | BodyOwner::Setup(_)
+            | BodyOwner::Declaration(
+                ast::Item::FunctionDecl(_)
+                | ast::Item::ComponentDecl(_)
+                | ast::Item::PageDecl(_)
+                | ast::Item::LayoutDecl(_)
+                | ast::Item::StoreDecl(_)
+                | ast::Item::RecordDecl(_)
+                | ast::Item::InterfaceDecl(_)
+                | ast::Item::CollectionDecl(_)
+                | ast::Item::TagDecl(_)
+                | ast::Item::ConfigDecl(_)
+                | ast::Item::TokensDecl(_)
+                | ast::Item::ThemeDecl(_)
+                | ast::Item::TestDecl(_)
+                | ast::Item::ValueDecl(_)
+                | ast::Item::SetupStmt(_),
+            ) => Self::default(),
+        }
+    }
+}
+
 impl LowerCtx {
-    pub(super) fn lower_attr_arg_list(&mut self, attr_node: &SyntaxNode) -> Vec<CallArg> {
-        let Some(arg_list) = attr_node
-            .children()
-            .find(|c| c.kind() == SyntaxKind::ATTR_ARG_LIST)
-        else {
-            return Vec::new();
+    /// The parameters of a declaration, or of a function declared inside a body, in written
+    /// order.
+    pub(super) fn lower_written_params(&mut self, list: Option<ast::ParamList>) -> WrittenParams {
+        let mut written = WrittenParams {
+            locals: Vec::new(),
+            defaults: Vec::new(),
         };
-        arg_list
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::ARG)
-            .map(|a| self.lower_call_arg(&a))
+        for param in list.into_iter().flat_map(|list| list.params()) {
+            let (local, ty) = self.lower_param(&param);
+            written.locals.push((local, ty));
+            if let Some(default) = param.expr() {
+                let expr = self.lower_expr(default.syntax(), BlockRole::Value);
+                written.defaults.push((local, expr));
+            }
+        }
+        written
+    }
+
+    /// The types of a function's clauses, in written order: a declaration's, or those of a
+    /// function declared inside a body.
+    pub(super) fn lower_clauses(
+        &mut self,
+        clauses: impl IntoIterator<Item = ast::Clause>,
+    ) -> Vec<ClauseTypes> {
+        clauses
+            .into_iter()
+            .filter_map(|clause| {
+                // The item tree leaves out a clause with no word, and so does a body.
+                let keyword = ClauseKeyword::of(&clause)?;
+                let (mut names, mut types) = (Vec::new(), Vec::new());
+                for part in clause.syntax().children() {
+                    if ast::NameRef::can_cast(part.kind()) {
+                        let named = TypeRef::Named {
+                            path: Path::single(name_of(Some(&part))),
+                            args: Vec::new(),
+                        };
+                        names.push(self.alloc_type(named, Some(&part)));
+                    } else if ast::Type::can_cast(part.kind()) {
+                        types.push(self.lower_type(&part));
+                    }
+                }
+                Some(ClauseTypes {
+                    keyword,
+                    names,
+                    types,
+                })
+            })
             .collect()
     }
 
-    pub(super) fn lower_param(&mut self, param_node: &SyntaxNode) -> (LocalId, TypeRefId) {
-        let name_node = param_node
-            .children()
-            .find(|c| c.kind() == SyntaxKind::NAME_DEF);
-        let name = name_node
-            .as_ref()
-            .map(|n| Name::from(first_identifier_text(n)))
-            .unwrap_or_else(|| Name::new("<missing>"));
+    /// The attributes of a `tag`'s parameters that have arguments. Its parameters are lowered.
+    fn lower_tag_param_attributes(&mut self, tag: &ast::TagDecl) -> Vec<MemberAttrArgs> {
+        let params = tag.param_list().into_iter().flat_map(|list| list.params());
+        let locals = self.params.clone();
+        params
+            .zip(locals)
+            .flat_map(|(param, local)| self.lower_member_attributes(param.attributes(), local))
+            .collect()
+    }
 
-        let base_ty = param_node
-            .children()
-            .find(|c| is_type_node(c.kind()))
-            .map(|t| self.lower_type(&t))
-            .unwrap_or_else(|| self.alloc_type(TypeRef::Missing, None));
+    /// The attributes on a parameter or a field that have arguments.
+    fn lower_member_attributes(
+        &mut self,
+        attributes: impl Iterator<Item = ast::Attribute>,
+        member: LocalId,
+    ) -> Vec<MemberAttrArgs> {
+        self.lower_attributes(attributes)
+            .into_iter()
+            .map(|AttrArgs { attr, args }| MemberAttrArgs { member, attr, args })
+            .collect()
+    }
 
-        // Function parameter signature shorthand: `void mark(boolean done)` has a child `PARAM_LIST`.
-        let ty = if let Some(fn_params) = param_node
-            .children()
-            .find(|c| c.kind() == SyntaxKind::PARAM_LIST)
-        {
-            let param_tys: Vec<TypeRefId> = fn_params
-                .children()
-                .filter(|c| c.kind() == SyntaxKind::PARAM)
-                .map(|p| {
-                    p.children()
-                        .find(|c| is_type_node(c.kind()))
-                        .map(|t| self.lower_type(&t))
-                        .unwrap_or_else(|| self.alloc_type(TypeRef::Missing, None))
-                })
-                .collect();
-            self.alloc_type(
-                TypeRef::Function {
-                    params: param_tys,
-                    ret: base_ty,
-                },
-                Some(param_node),
-            )
-        } else {
-            base_ty
-        };
-
-        let local = self.alloc_local(
-            Local {
-                name,
-                origin: LocalOrigin::Param,
-            },
-            name_node.as_ref(),
-        );
-        (local, ty)
+    /// The attributes that have arguments on the union's `member`th member, or on that case's
+    /// `field`th field.
+    fn lower_union_attributes(
+        &mut self,
+        attributes: impl Iterator<Item = ast::Attribute>,
+        member: usize,
+        field: Option<usize>,
+    ) {
+        for AttrArgs { attr, args } in self.lower_attributes(attributes) {
+            self.signature_entries.union_attr_args.push(UnionAttrArgs {
+                member,
+                field,
+                attr,
+                args,
+            });
+        }
     }
 
     pub(super) fn lower_type(&mut self, node: &SyntaxNode) -> TypeRefId {
@@ -218,68 +343,38 @@ impl LowerCtx {
     }
 
     fn lower_type_inner(&mut self, node: &SyntaxNode) -> TypeRefId {
-        match node.kind() {
-            SyntaxKind::NAME_TYPE => {
-                let mut segments = Vec::new();
-                for tok in node
-                    .children_with_tokens()
-                    .filter_map(SyntaxElement::into_token)
-                {
-                    if !tok.kind().is_trivia() && tok.kind() != SyntaxKind::DOT {
-                        segments.push(Name::new(tok.text()));
-                    }
-                }
-                let args = node
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::TYPE_ARG_LIST)
-                    .map(|list| {
-                        list.children()
-                            .filter(|c| is_type_node(c.kind()))
-                            .map(|t| self.lower_type(&t))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                self.alloc_type(
-                    TypeRef::Named {
-                        path: Path { segments },
-                        args,
-                    },
-                    Some(node),
-                )
-            }
-            SyntaxKind::NULLABLE_TYPE => {
-                let inner = node
-                    .children()
-                    .find(|c| is_type_node(c.kind()))
-                    .map(|t| self.lower_type(&t))
-                    .unwrap_or_else(|| self.alloc_type(TypeRef::Missing, None));
-                self.alloc_type(TypeRef::Nullable(inner), Some(node))
-            }
-            SyntaxKind::FUNCTION_TYPE => {
-                let mut all_tys: Vec<TypeRefId> = node
-                    .children()
-                    .filter(|c| is_type_node(c.kind()))
-                    .map(|t| self.lower_type(&t))
+        let Some(ty) = ast::Type::cast(node.clone()) else {
+            return self.alloc_type(TypeRef::Missing, Some(node));
+        };
+        let lowered = match ty {
+            ast::Type::NameType(name_type) => {
+                let segments = name_type
+                    .segments()
+                    .map(|token| Name::new(token.text()))
                     .collect();
-                let ret = all_tys
-                    .pop()
-                    .unwrap_or_else(|| self.alloc_type(TypeRef::Missing, None));
-                self.alloc_type(
-                    TypeRef::Function {
-                        params: all_tys,
-                        ret,
-                    },
-                    Some(node),
-                )
-            }
-            SyntaxKind::PAREN_TYPE => {
-                if let Some(inner) = node.children().find(|c| is_type_node(c.kind())) {
-                    self.lower_type(&inner)
-                } else {
-                    self.alloc_type(TypeRef::Missing, Some(node))
+                let args = self.lower_type_args(name_type.type_arg_list());
+                TypeRef::Named {
+                    path: Path { segments },
+                    args,
                 }
             }
-            _ => self.alloc_type(TypeRef::Missing, Some(node)),
-        }
+            ast::Type::NullableType(nullable) => {
+                TypeRef::Nullable(self.lower_child_type(nullable.ty()))
+            }
+            ast::Type::FunctionType(function) => {
+                let params: Vec<TypeRefId> = function
+                    .params()
+                    .iter()
+                    .map(|t| self.lower_type(t.syntax()))
+                    .collect();
+                let ret = self.lower_child_type(function.return_type());
+                TypeRef::Function { params, ret }
+            }
+            ast::Type::ParenType(paren) => match paren.ty() {
+                Some(inner) => return self.lower_type(inner.syntax()),
+                None => TypeRef::Missing,
+            },
+        };
+        self.alloc_type(lowered, Some(node))
     }
 }

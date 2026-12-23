@@ -1,0 +1,127 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (156 bytes, trailing-lf) ===
+import type { A, B as Bee } from "./b"
+import type Chart from "chart.js"
+import type * as d3 from "d3"
+import typeof Maps from "maps"
+record R { string a }
+=== OUTPUT ===
+SOURCE_FILE@0..156
+  IMPORT_DECL@0..38
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    ERROR@7..11
+      NAME@7..11 "type"
+    WHITESPACE@11..12 " "
+    IMPORT_LIST@12..27
+      L_BRACE@12..13 "{"
+      WHITESPACE@13..14 " "
+      IMPORT_SPEC@14..15
+        NAME_DEF@14..15
+          NAME@14..15 "A"
+      COMMA@15..16 ","
+      WHITESPACE@16..17 " "
+      IMPORT_SPEC@17..25
+        NAME_DEF@17..18
+          NAME@17..18 "B"
+        WHITESPACE@18..19 " "
+        IMPORT_ALIAS@19..25
+          NAME@19..21 "as"
+          WHITESPACE@21..22 " "
+          NAME_DEF@22..25
+            NAME@22..25 "Bee"
+      WHITESPACE@25..26 " "
+      R_BRACE@26..27 "}"
+    WHITESPACE@27..28 " "
+    NAME@28..32 "from"
+    WHITESPACE@32..33 " "
+    STRING_EXPR@33..38
+      STRING_OPEN@33..34 "\""
+      STRING_TEXT@34..37 "./b"
+      STRING_CLOSE@37..38 "\""
+  NEWLINE@38..39 "\n"
+  IMPORT_DECL@39..72
+    KW_IMPORT@39..45 "import"
+    WHITESPACE@45..46 " "
+    ERROR@46..50
+      NAME@46..50 "type"
+    WHITESPACE@50..51 " "
+    IMPORT_SPEC@51..56
+      NAME_DEF@51..56
+        NAME@51..56 "Chart"
+    WHITESPACE@56..57 " "
+    NAME@57..61 "from"
+    WHITESPACE@61..62 " "
+    STRING_EXPR@62..72
+      STRING_OPEN@62..63 "\""
+      STRING_TEXT@63..71 "chart.js"
+      STRING_CLOSE@71..72 "\""
+  NEWLINE@72..73 "\n"
+  IMPORT_DECL@73..102
+    KW_IMPORT@73..79 "import"
+    WHITESPACE@79..80 " "
+    ERROR@80..84
+      NAME@80..84 "type"
+    WHITESPACE@84..85 " "
+    IMPORT_SPEC@85..92
+      STAR@85..86 "*"
+      WHITESPACE@86..87 " "
+      IMPORT_ALIAS@87..92
+        NAME@87..89 "as"
+        WHITESPACE@89..90 " "
+        NAME_DEF@90..92
+          NAME@90..92 "d3"
+    WHITESPACE@92..93 " "
+    NAME@93..97 "from"
+    WHITESPACE@97..98 " "
+    STRING_EXPR@98..102
+      STRING_OPEN@98..99 "\""
+      STRING_TEXT@99..101 "d3"
+      STRING_CLOSE@101..102 "\""
+  NEWLINE@102..103 "\n"
+  IMPORT_DECL@103..133
+    KW_IMPORT@103..109 "import"
+    WHITESPACE@109..110 " "
+    ERROR@110..116
+      NAME@110..116 "typeof"
+    WHITESPACE@116..117 " "
+    IMPORT_SPEC@117..121
+      NAME_DEF@117..121
+        NAME@117..121 "Maps"
+    WHITESPACE@121..122 " "
+    NAME@122..126 "from"
+    WHITESPACE@126..127 " "
+    STRING_EXPR@127..133
+      STRING_OPEN@127..128 "\""
+      STRING_TEXT@128..132 "maps"
+      STRING_CLOSE@132..133 "\""
+  NEWLINE@133..134 "\n"
+  RECORD_DECL@134..155
+    NAME@134..140 "record"
+    WHITESPACE@140..141 " "
+    NAME_DEF@141..142
+      NAME@141..142 "R"
+    WHITESPACE@142..143 " "
+    L_BRACE@143..144 "{"
+    WHITESPACE@144..145 " "
+    FIELD_DECL@145..153
+      NAME_TYPE@145..151
+        KW_STRING@145..151 "string"
+      WHITESPACE@151..152 " "
+      NAME_DEF@152..153
+        NAME@152..153 "a"
+    WHITESPACE@153..154 " "
+    R_BRACE@154..155 "}"
+  NEWLINE@155..156 "\n"
+=== DIAGNOSTICS ===
+S156@0..11 "import type": Laros has no `import type`
+    fix: Write `import` alone, like import { A, B as Bee } from "…".
+S156@39..50 "import type": Laros has no `import type`
+    fix: Write `import` alone, like import Chart from "…".
+S156@73..84 "import type": Laros has no `import type`
+    fix: Write `import` alone, like import * as d3 from "…".
+S156@103..116 "import typeof": Laros has no `import typeof`
+    fix: Write `import` alone, like import Maps from "…".

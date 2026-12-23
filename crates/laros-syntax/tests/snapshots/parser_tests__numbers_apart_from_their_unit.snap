@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+after(5 s) { b() }
+x = [50 pct, 2]
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  EXPR_STMT@0..18
+    TIMER_EXPR@0..18
+      NAME@0..5 "after"
+      L_PAREN@5..6 "("
+      ERROR@6..9
+        NUMBER@6..7 "5"
+        WHITESPACE@7..8 " "
+        NAME@8..9 "s"
+      R_PAREN@9..10 ")"
+      WHITESPACE@10..11 " "
+      BLOCK@11..18
+        L_BRACE@11..12 "{"
+        WHITESPACE@12..13 " "
+        EXPR_STMT@13..16
+          CALL_EXPR@13..16
+            PATH_EXPR@13..14
+              NAME@13..14 "b"
+            ARG_LIST@14..16
+              L_PAREN@14..15 "("
+              R_PAREN@15..16 ")"
+        WHITESPACE@16..17 " "
+        R_BRACE@17..18 "}"
+  NEWLINE@18..19 "\n"
+  ASSIGN_STMT@19..34
+    PATH_EXPR@19..20
+      NAME@19..20 "x"
+    WHITESPACE@20..21 " "
+    EQ@21..22 "="
+    WHITESPACE@22..23 " "
+    LIST_EXPR@23..34
+      L_BRACKET@23..24 "["
+      ERROR@24..30
+        NUMBER@24..26 "50"
+        WHITESPACE@26..27 " "
+        NAME@27..30 "pct"
+      COMMA@30..31 ","
+      WHITESPACE@31..32 " "
+      LITERAL_EXPR@32..33
+        NUMBER@32..33 "2"
+      R_BRACKET@33..34 "]"
+  NEWLINE@34..35 "\n"
+=== DIAGNOSTICS ===
+S171@6..9 "5 s": a unit touches its number, and `5 s` has a blank between them
+    fix: Write `5s`.
+    safe: "5s"
+S171@24..30 "50 pct": a unit touches its number, and `50 pct` has a blank between them
+    fix: Write `50pct`.
+    safe: "50pct"

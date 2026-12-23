@@ -1,0 +1,384 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (587 bytes, trailing-lf) ===
+union Account = type User | type Guest | Closed
+union Shape =
+  | Circle(number radius)
+  | Rect(
+      number width,
+      number height,
+    )
+  | Empty
+  | type Picture
+  | type List<Point>
+  | stripe.Event
+  | List<string>
+  | number
+union Plan =
+  @status(402) OverQuota |
+  @named("free")
+  Free(string code) |
+  @named("team") type Team
+union State =   <!-- of a job -->
+  <!-- not started -->
+  | Waiting
+
+  | Running(number percent)   <!-- 0 to 100 -->
+
+  <!-- over -->
+
+  | @named("done")
+    type Result
+union Pair<
+  A,
+  B,
+>
+  = type A
+  | type B
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..587
+  UNION_DECL@0..47
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..13
+      NAME@6..13 "Account"
+    WHITESPACE@13..14 " "
+    EQ@14..15 "="
+    WHITESPACE@15..16 " "
+    UNION_MEMBER@16..25
+      NAME@16..20 "type"
+      WHITESPACE@20..21 " "
+      NAME_TYPE@21..25
+        NAME@21..25 "User"
+    WHITESPACE@25..26 " "
+    PIPE@26..27 "|"
+    WHITESPACE@27..28 " "
+    UNION_MEMBER@28..38
+      NAME@28..32 "type"
+      WHITESPACE@32..33 " "
+      NAME_TYPE@33..38
+        NAME@33..38 "Guest"
+    WHITESPACE@38..39 " "
+    PIPE@39..40 "|"
+    WHITESPACE@40..41 " "
+    UNION_MEMBER@41..47
+      NAME_DEF@41..47
+        NAME@41..47 "Closed"
+  NEWLINE@47..48 "\n"
+  UNION_DECL@48..237
+    NAME@48..53 "union"
+    WHITESPACE@53..54 " "
+    NAME_DEF@54..59
+      NAME@54..59 "Shape"
+    WHITESPACE@59..60 " "
+    EQ@60..61 "="
+    NEWLINE@61..62 "\n"
+    WHITESPACE@62..64 "  "
+    PIPE@64..65 "|"
+    WHITESPACE@65..66 " "
+    UNION_MEMBER@66..87
+      NAME_DEF@66..72
+        NAME@66..72 "Circle"
+      PARAM_LIST@72..87
+        L_PAREN@72..73 "("
+        PARAM@73..86
+          NAME_TYPE@73..79
+            KW_NUMBER@73..79 "number"
+          WHITESPACE@79..80 " "
+          NAME_DEF@80..86
+            NAME@80..86 "radius"
+        R_PAREN@86..87 ")"
+    NEWLINE@87..88 "\n"
+    WHITESPACE@88..90 "  "
+    PIPE@90..91 "|"
+    WHITESPACE@91..92 " "
+    UNION_MEMBER@92..144
+      NAME_DEF@92..96
+        NAME@92..96 "Rect"
+      PARAM_LIST@96..144
+        L_PAREN@96..97 "("
+        NEWLINE@97..98 "\n"
+        WHITESPACE@98..104 "      "
+        PARAM@104..116
+          NAME_TYPE@104..110
+            KW_NUMBER@104..110 "number"
+          WHITESPACE@110..111 " "
+          NAME_DEF@111..116
+            NAME@111..116 "width"
+        COMMA@116..117 ","
+        NEWLINE@117..118 "\n"
+        WHITESPACE@118..124 "      "
+        PARAM@124..137
+          NAME_TYPE@124..130
+            KW_NUMBER@124..130 "number"
+          WHITESPACE@130..131 " "
+          NAME_DEF@131..137
+            NAME@131..137 "height"
+        COMMA@137..138 ","
+        NEWLINE@138..139 "\n"
+        WHITESPACE@139..143 "    "
+        R_PAREN@143..144 ")"
+    NEWLINE@144..145 "\n"
+    WHITESPACE@145..147 "  "
+    PIPE@147..148 "|"
+    WHITESPACE@148..149 " "
+    UNION_MEMBER@149..154
+      NAME_DEF@149..154
+        NAME@149..154 "Empty"
+    NEWLINE@154..155 "\n"
+    WHITESPACE@155..157 "  "
+    PIPE@157..158 "|"
+    WHITESPACE@158..159 " "
+    UNION_MEMBER@159..171
+      NAME@159..163 "type"
+      WHITESPACE@163..164 " "
+      NAME_TYPE@164..171
+        NAME@164..171 "Picture"
+    NEWLINE@171..172 "\n"
+    WHITESPACE@172..174 "  "
+    PIPE@174..175 "|"
+    WHITESPACE@175..176 " "
+    UNION_MEMBER@176..192
+      NAME@176..180 "type"
+      WHITESPACE@180..181 " "
+      NAME_TYPE@181..192
+        NAME@181..185 "List"
+        TYPE_ARG_LIST@185..192
+          LT@185..186 "<"
+          NAME_TYPE@186..191
+            NAME@186..191 "Point"
+          GT@191..192 ">"
+    NEWLINE@192..193 "\n"
+    WHITESPACE@193..195 "  "
+    PIPE@195..196 "|"
+    WHITESPACE@196..197 " "
+    UNION_MEMBER@197..209
+      NAME_TYPE@197..209
+        NAME@197..203 "stripe"
+        DOT@203..204 "."
+        NAME@204..209 "Event"
+    NEWLINE@209..210 "\n"
+    WHITESPACE@210..212 "  "
+    PIPE@212..213 "|"
+    WHITESPACE@213..214 " "
+    UNION_MEMBER@214..226
+      NAME_TYPE@214..226
+        NAME@214..218 "List"
+        TYPE_ARG_LIST@218..226
+          LT@218..219 "<"
+          NAME_TYPE@219..225
+            KW_STRING@219..225 "string"
+          GT@225..226 ">"
+    NEWLINE@226..227 "\n"
+    WHITESPACE@227..229 "  "
+    PIPE@229..230 "|"
+    WHITESPACE@230..231 " "
+    UNION_MEMBER@231..237
+      NAME_TYPE@231..237
+        KW_NUMBER@231..237 "number"
+  NEWLINE@237..238 "\n"
+  UNION_DECL@238..343
+    NAME@238..243 "union"
+    WHITESPACE@243..244 " "
+    NAME_DEF@244..248
+      NAME@244..248 "Plan"
+    WHITESPACE@248..249 " "
+    EQ@249..250 "="
+    NEWLINE@250..251 "\n"
+    WHITESPACE@251..253 "  "
+    UNION_MEMBER@253..275
+      ATTRIBUTE@253..265
+        AT@253..254 "@"
+        NAME_REF@254..260
+          NAME@254..260 "status"
+        ATTR_ARG_LIST@260..265
+          L_PAREN@260..261 "("
+          ARG@261..264
+            LITERAL_EXPR@261..264
+              NUMBER@261..264 "402"
+          R_PAREN@264..265 ")"
+      WHITESPACE@265..266 " "
+      NAME_DEF@266..275
+        NAME@266..275 "OverQuota"
+    WHITESPACE@275..276 " "
+    PIPE@276..277 "|"
+    NEWLINE@277..278 "\n"
+    WHITESPACE@278..280 "  "
+    UNION_MEMBER@280..314
+      ATTRIBUTE@280..294
+        AT@280..281 "@"
+        NAME_REF@281..286
+          NAME@281..286 "named"
+        ATTR_ARG_LIST@286..294
+          L_PAREN@286..287 "("
+          ARG@287..293
+            STRING_EXPR@287..293
+              STRING_OPEN@287..288 "\""
+              STRING_TEXT@288..292 "free"
+              STRING_CLOSE@292..293 "\""
+          R_PAREN@293..294 ")"
+      NEWLINE@294..295 "\n"
+      WHITESPACE@295..297 "  "
+      NAME_DEF@297..301
+        NAME@297..301 "Free"
+      PARAM_LIST@301..314
+        L_PAREN@301..302 "("
+        PARAM@302..313
+          NAME_TYPE@302..308
+            KW_STRING@302..308 "string"
+          WHITESPACE@308..309 " "
+          NAME_DEF@309..313
+            NAME@309..313 "code"
+        R_PAREN@313..314 ")"
+    WHITESPACE@314..315 " "
+    PIPE@315..316 "|"
+    NEWLINE@316..317 "\n"
+    WHITESPACE@317..319 "  "
+    UNION_MEMBER@319..343
+      ATTRIBUTE@319..333
+        AT@319..320 "@"
+        NAME_REF@320..325
+          NAME@320..325 "named"
+        ATTR_ARG_LIST@325..333
+          L_PAREN@325..326 "("
+          ARG@326..332
+            STRING_EXPR@326..332
+              STRING_OPEN@326..327 "\""
+              STRING_TEXT@327..331 "team"
+              STRING_CLOSE@331..332 "\""
+          R_PAREN@332..333 ")"
+      WHITESPACE@333..334 " "
+      NAME@334..338 "type"
+      WHITESPACE@338..339 " "
+      NAME_TYPE@339..343
+        NAME@339..343 "Team"
+  NEWLINE@343..344 "\n"
+  UNION_DECL@344..514
+    NAME@344..349 "union"
+    WHITESPACE@349..350 " "
+    NAME_DEF@350..355
+      NAME@350..355 "State"
+    WHITESPACE@355..356 " "
+    EQ@356..357 "="
+    WHITESPACE@357..360 "   "
+    COMMENT@360..377 "<!-- of a job -->"
+    NEWLINE@377..378 "\n"
+    WHITESPACE@378..380 "  "
+    COMMENT@380..400 "<!-- not started -->"
+    NEWLINE@400..401 "\n"
+    WHITESPACE@401..403 "  "
+    PIPE@403..404 "|"
+    WHITESPACE@404..405 " "
+    UNION_MEMBER@405..412
+      NAME_DEF@405..412
+        NAME@405..412 "Waiting"
+    NEWLINE@412..413 "\n"
+    NEWLINE@413..414 "\n"
+    WHITESPACE@414..416 "  "
+    PIPE@416..417 "|"
+    WHITESPACE@417..418 " "
+    UNION_MEMBER@418..441
+      NAME_DEF@418..425
+        NAME@418..425 "Running"
+      PARAM_LIST@425..441
+        L_PAREN@425..426 "("
+        PARAM@426..440
+          NAME_TYPE@426..432
+            KW_NUMBER@426..432 "number"
+          WHITESPACE@432..433 " "
+          NAME_DEF@433..440
+            NAME@433..440 "percent"
+        R_PAREN@440..441 ")"
+    WHITESPACE@441..444 "   "
+    COMMENT@444..461 "<!-- 0 to 100 -->"
+    NEWLINE@461..462 "\n"
+    NEWLINE@462..463 "\n"
+    WHITESPACE@463..465 "  "
+    COMMENT@465..478 "<!-- over -->"
+    NEWLINE@478..479 "\n"
+    NEWLINE@479..480 "\n"
+    WHITESPACE@480..482 "  "
+    PIPE@482..483 "|"
+    WHITESPACE@483..484 " "
+    UNION_MEMBER@484..514
+      ATTRIBUTE@484..498
+        AT@484..485 "@"
+        NAME_REF@485..490
+          NAME@485..490 "named"
+        ATTR_ARG_LIST@490..498
+          L_PAREN@490..491 "("
+          ARG@491..497
+            STRING_EXPR@491..497
+              STRING_OPEN@491..492 "\""
+              STRING_TEXT@492..496 "done"
+              STRING_CLOSE@496..497 "\""
+          R_PAREN@497..498 ")"
+      NEWLINE@498..499 "\n"
+      WHITESPACE@499..503 "    "
+      NAME@503..507 "type"
+      WHITESPACE@507..508 " "
+      NAME_TYPE@508..514
+        NAME@508..514 "Result"
+  NEWLINE@514..515 "\n"
+  UNION_DECL@515..560
+    NAME@515..520 "union"
+    WHITESPACE@520..521 " "
+    NAME_DEF@521..525
+      NAME@521..525 "Pair"
+    TYPE_PARAM_LIST@525..538
+      LT@525..526 "<"
+      NEWLINE@526..527 "\n"
+      WHITESPACE@527..529 "  "
+      TYPE_PARAM@529..530
+        NAME_DEF@529..530
+          NAME@529..530 "A"
+      COMMA@530..531 ","
+      NEWLINE@531..532 "\n"
+      WHITESPACE@532..534 "  "
+      TYPE_PARAM@534..535
+        NAME_DEF@534..535
+          NAME@534..535 "B"
+      COMMA@535..536 ","
+      NEWLINE@536..537 "\n"
+      GT@537..538 ">"
+    NEWLINE@538..539 "\n"
+    WHITESPACE@539..541 "  "
+    EQ@541..542 "="
+    WHITESPACE@542..543 " "
+    UNION_MEMBER@543..549
+      NAME@543..547 "type"
+      WHITESPACE@547..548 " "
+      NAME_TYPE@548..549
+        NAME@548..549 "A"
+    NEWLINE@549..550 "\n"
+    WHITESPACE@550..552 "  "
+    PIPE@552..553 "|"
+    WHITESPACE@553..554 " "
+    UNION_MEMBER@554..560
+      NAME@554..558 "type"
+      WHITESPACE@558..559 " "
+      NAME_TYPE@559..560
+        NAME@559..560 "B"
+  NEWLINE@560..561 "\n"
+  RECORD_DECL@561..586
+    NAME@561..567 "record"
+    WHITESPACE@567..568 " "
+    NAME_DEF@568..573
+      NAME@568..573 "Below"
+    WHITESPACE@573..574 " "
+    L_BRACE@574..575 "{"
+    WHITESPACE@575..576 " "
+    FIELD_DECL@576..584
+      NAME_TYPE@576..582
+        KW_STRING@576..582 "string"
+      WHITESPACE@582..583 " "
+      NAME_DEF@583..584
+        NAME@583..584 "s"
+    WHITESPACE@584..585 " "
+    R_BRACE@585..586 "}"
+  NEWLINE@586..587 "\n"
+=== DIAGNOSTICS ===
+(none)

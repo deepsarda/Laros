@@ -1,0 +1,244 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (261 bytes, trailing-lf) ===
+import { component, page, store, tag, union, record, theme } from "pkg"
+component(x)
+component(title: "a")
+component((number a) => a)
+page()
+page(1)
+store("a", key: 1)
+tag(string)
+union = Circle
+record({ "a": 1 })
+theme.dark = true
+page()
+function void f() { }
+=== OUTPUT ===
+SOURCE_FILE@0..261
+  IMPORT_DECL@0..71
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..60
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..18
+        NAME_DEF@9..18
+          NAME@9..18 "component"
+      COMMA@18..19 ","
+      WHITESPACE@19..20 " "
+      IMPORT_SPEC@20..24
+        NAME_DEF@20..24
+          NAME@20..24 "page"
+      COMMA@24..25 ","
+      WHITESPACE@25..26 " "
+      IMPORT_SPEC@26..31
+        NAME_DEF@26..31
+          NAME@26..31 "store"
+      COMMA@31..32 ","
+      WHITESPACE@32..33 " "
+      IMPORT_SPEC@33..36
+        NAME_DEF@33..36
+          NAME@33..36 "tag"
+      COMMA@36..37 ","
+      WHITESPACE@37..38 " "
+      IMPORT_SPEC@38..43
+        NAME_DEF@38..43
+          NAME@38..43 "union"
+      COMMA@43..44 ","
+      WHITESPACE@44..45 " "
+      IMPORT_SPEC@45..51
+        NAME_DEF@45..51
+          NAME@45..51 "record"
+      COMMA@51..52 ","
+      WHITESPACE@52..53 " "
+      IMPORT_SPEC@53..58
+        NAME_DEF@53..58
+          NAME@53..58 "theme"
+      WHITESPACE@58..59 " "
+      R_BRACE@59..60 "}"
+    WHITESPACE@60..61 " "
+    NAME@61..65 "from"
+    WHITESPACE@65..66 " "
+    STRING_EXPR@66..71
+      STRING_OPEN@66..67 "\""
+      STRING_TEXT@67..70 "pkg"
+      STRING_CLOSE@70..71 "\""
+  NEWLINE@71..72 "\n"
+  SETUP_STMT@72..84
+    CALL_EXPR@72..84
+      PATH_EXPR@72..81
+        NAME@72..81 "component"
+      ARG_LIST@81..84
+        L_PAREN@81..82 "("
+        ARG@82..83
+          PATH_EXPR@82..83
+            NAME@82..83 "x"
+        R_PAREN@83..84 ")"
+  NEWLINE@84..85 "\n"
+  SETUP_STMT@85..106
+    CALL_EXPR@85..106
+      PATH_EXPR@85..94
+        NAME@85..94 "component"
+      ARG_LIST@94..106
+        L_PAREN@94..95 "("
+        ARG@95..105
+          NAME_REF@95..100
+            NAME@95..100 "title"
+          COLON@100..101 ":"
+          WHITESPACE@101..102 " "
+          STRING_EXPR@102..105
+            STRING_OPEN@102..103 "\""
+            STRING_TEXT@103..104 "a"
+            STRING_CLOSE@104..105 "\""
+        R_PAREN@105..106 ")"
+  NEWLINE@106..107 "\n"
+  SETUP_STMT@107..133
+    CALL_EXPR@107..133
+      PATH_EXPR@107..116
+        NAME@107..116 "component"
+      ARG_LIST@116..133
+        L_PAREN@116..117 "("
+        ARG@117..132
+          LAMBDA_EXPR@117..132
+            PARAM_LIST@117..127
+              L_PAREN@117..118 "("
+              PARAM@118..126
+                NAME_TYPE@118..124
+                  KW_NUMBER@118..124 "number"
+                WHITESPACE@124..125 " "
+                NAME_DEF@125..126
+                  NAME@125..126 "a"
+              R_PAREN@126..127 ")"
+            WHITESPACE@127..128 " "
+            FAT_ARROW@128..130 "=>"
+            WHITESPACE@130..131 " "
+            PATH_EXPR@131..132
+              NAME@131..132 "a"
+        R_PAREN@132..133 ")"
+  NEWLINE@133..134 "\n"
+  SETUP_STMT@134..140
+    CALL_EXPR@134..140
+      PATH_EXPR@134..138
+        NAME@134..138 "page"
+      ARG_LIST@138..140
+        L_PAREN@138..139 "("
+        R_PAREN@139..140 ")"
+  NEWLINE@140..141 "\n"
+  SETUP_STMT@141..148
+    CALL_EXPR@141..148
+      PATH_EXPR@141..145
+        NAME@141..145 "page"
+      ARG_LIST@145..148
+        L_PAREN@145..146 "("
+        ARG@146..147
+          LITERAL_EXPR@146..147
+            NUMBER@146..147 "1"
+        R_PAREN@147..148 ")"
+  NEWLINE@148..149 "\n"
+  SETUP_STMT@149..167
+    CALL_EXPR@149..167
+      PATH_EXPR@149..154
+        NAME@149..154 "store"
+      ARG_LIST@154..167
+        L_PAREN@154..155 "("
+        ARG@155..158
+          STRING_EXPR@155..158
+            STRING_OPEN@155..156 "\""
+            STRING_TEXT@156..157 "a"
+            STRING_CLOSE@157..158 "\""
+        COMMA@158..159 ","
+        WHITESPACE@159..160 " "
+        ARG@160..166
+          NAME_REF@160..163
+            NAME@160..163 "key"
+          COLON@163..164 ":"
+          WHITESPACE@164..165 " "
+          LITERAL_EXPR@165..166
+            NUMBER@165..166 "1"
+        R_PAREN@166..167 ")"
+  NEWLINE@167..168 "\n"
+  SETUP_STMT@168..179
+    CALL_EXPR@168..179
+      PATH_EXPR@168..171
+        NAME@168..171 "tag"
+      ARG_LIST@171..179
+        L_PAREN@171..172 "("
+        ARG@172..178
+          PATH_EXPR@172..178
+            KW_STRING@172..178 "string"
+        R_PAREN@178..179 ")"
+  NEWLINE@179..180 "\n"
+  SETUP_STMT@180..194
+    PATH_EXPR@180..185
+      NAME@180..185 "union"
+    WHITESPACE@185..186 " "
+    EQ@186..187 "="
+    WHITESPACE@187..188 " "
+    PATH_EXPR@188..194
+      NAME@188..194 "Circle"
+  NEWLINE@194..195 "\n"
+  SETUP_STMT@195..213
+    CALL_EXPR@195..213
+      PATH_EXPR@195..201
+        NAME@195..201 "record"
+      ARG_LIST@201..213
+        L_PAREN@201..202 "("
+        ARG@202..212
+          MAP_EXPR@202..212
+            L_BRACE@202..203 "{"
+            WHITESPACE@203..204 " "
+            MAP_ENTRY@204..210
+              STRING_EXPR@204..207
+                STRING_OPEN@204..205 "\""
+                STRING_TEXT@205..206 "a"
+                STRING_CLOSE@206..207 "\""
+              COLON@207..208 ":"
+              WHITESPACE@208..209 " "
+              LITERAL_EXPR@209..210
+                NUMBER@209..210 "1"
+            WHITESPACE@210..211 " "
+            R_BRACE@211..212 "}"
+        R_PAREN@212..213 ")"
+  NEWLINE@213..214 "\n"
+  SETUP_STMT@214..231
+    FIELD_EXPR@214..224
+      PATH_EXPR@214..219
+        NAME@214..219 "theme"
+      DOT@219..220 "."
+      NAME@220..224 "dark"
+    WHITESPACE@224..225 " "
+    EQ@225..226 "="
+    WHITESPACE@226..227 " "
+    LITERAL_EXPR@227..231
+      KW_TRUE@227..231 "true"
+  NEWLINE@231..232 "\n"
+  SETUP_STMT@232..238
+    CALL_EXPR@232..238
+      PATH_EXPR@232..236
+        NAME@232..236 "page"
+      ARG_LIST@236..238
+        L_PAREN@236..237 "("
+        R_PAREN@237..238 ")"
+  NEWLINE@238..239 "\n"
+  FUNCTION_DECL@239..260
+    KW_FUNCTION@239..247 "function"
+    WHITESPACE@247..248 " "
+    NAME_TYPE@248..252
+      KW_VOID@248..252 "void"
+    WHITESPACE@252..253 " "
+    NAME_DEF@253..254
+      NAME@253..254 "f"
+    PARAM_LIST@254..256
+      L_PAREN@254..255 "("
+      R_PAREN@255..256 ")"
+    WHITESPACE@256..257 " "
+    BLOCK@257..260
+      L_BRACE@257..258 "{"
+      WHITESPACE@258..259 " "
+      R_BRACE@259..260 "}"
+  NEWLINE@260..261 "\n"
+=== DIAGNOSTICS ===
+(none)

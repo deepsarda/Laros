@@ -1,0 +1,36 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (22 bytes, trailing-lf) ===
+ref Pro
+x = 1
+ref Pro
+=== OUTPUT ===
+SOURCE_FILE@0..22
+  REF_DECL@0..7
+    NAME@0..3 "ref"
+    WHITESPACE@3..4 " "
+    NAME_TYPE@4..7
+      NAME@4..7 "Pro"
+  NEWLINE@7..8 "\n"
+  ASSIGN_STMT@8..13
+    PATH_EXPR@8..9
+      NAME@8..9 "x"
+    WHITESPACE@9..10 " "
+    EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    LITERAL_EXPR@12..13
+      NUMBER@12..13 "1"
+  NEWLINE@13..14 "\n"
+  REF_DECL@14..21
+    NAME@14..17 "ref"
+    WHITESPACE@17..18 " "
+    NAME_TYPE@18..21
+      NAME@18..21 "Pro"
+  NEWLINE@21..22 "\n"
+=== DIAGNOSTICS ===
+S020@7..7 "": expected a name, found a line break
+    fix: Add a name here.
+S020@21..21 "": expected a name, found a line break
+    fix: Add a name here.

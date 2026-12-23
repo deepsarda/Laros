@@ -48,6 +48,6 @@ jobs:
       - name: Run xtask repository checks
         shell: bash
         run: |
-          cargo xtask doc-examples --check
           cargo xtask codegen --check
           cargo xtask toc --check
+          cargo xtask citations --check

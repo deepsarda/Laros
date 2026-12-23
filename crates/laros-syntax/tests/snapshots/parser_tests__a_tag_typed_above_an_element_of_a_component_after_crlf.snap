@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (39 bytes, trailing-lf) ===
+component C() {<CR>
+  <sp<CR>
+  <p>x</p><CR>
+}<CR>
+=== OUTPUT ===
+SOURCE_FILE@0..39
+  COMPONENT_DECL@0..37
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..37
+      L_BRACE@14..15 "{"
+      NEWLINE@15..17 "\r\n"
+      WHITESPACE@17..19 "  "
+      EXPR_STMT@19..22
+        ELEMENT@19..22
+          START_TAG@19..22
+            LT@19..20 "<"
+            TAG_NAME@20..22 "sp"
+      NEWLINE@22..24 "\r\n"
+      WHITESPACE@24..26 "  "
+      EXPR_STMT@26..34
+        ELEMENT@26..34
+          START_TAG@26..29
+            LT@26..27 "<"
+            TAG_NAME@27..28 "p"
+            GT@28..29 ">"
+          CONTENT@29..30
+            MARKUP_TEXT@29..30 "x"
+          END_TAG@30..34
+            LT_SLASH@30..32 "</"
+            TAG_NAME@32..33 "p"
+            GT@33..34 ">"
+      NEWLINE@34..36 "\r\n"
+      R_BRACE@36..37 "}"
+  NEWLINE@37..39 "\r\n"
+=== DIAGNOSTICS ===
+S021@19..20 "<": this `<sp` is never closed
+    fix: Close it with `>` or `/>`.

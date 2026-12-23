@@ -1,0 +1,39 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (18 bytes, trailing-lf) ===
+s = "${<b>x
+t = 2
+=== OUTPUT ===
+SOURCE_FILE@0..18
+  ASSIGN_STMT@0..11
+    PATH_EXPR@0..1
+      NAME@0..1 "s"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..11
+      STRING_OPEN@4..5 "\""
+      STRING_INTERP@5..11
+        DOLLAR_L_BRACE@5..7 "${"
+        ELEMENT@7..11
+          START_TAG@7..10
+            LT@7..8 "<"
+            TAG_NAME@8..9 "b"
+            GT@9..10 ">"
+          CONTENT@10..11
+            MARKUP_TEXT@10..11 "x"
+  NEWLINE@11..12 "\n"
+  ASSIGN_STMT@12..17
+    PATH_EXPR@12..13
+      NAME@12..13 "t"
+    WHITESPACE@13..14 " "
+    EQ@14..15 "="
+    WHITESPACE@15..16 " "
+    LITERAL_EXPR@16..17
+      NUMBER@16..17 "2"
+  NEWLINE@17..18 "\n"
+=== DIAGNOSTICS ===
+S046@5..7 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

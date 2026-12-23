@@ -1,0 +1,133 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (130 bytes, trailing-lf) ===
+@public
+import { a } from "x"
+export import { b } from "y"
+@fresh(10m)
+a.b = 1
+expose a.c()
+@public
+expose function void ok() { }
+=== OUTPUT ===
+SOURCE_FILE@0..130
+  ERROR@0..7
+    ATTRIBUTE@0..7
+      AT@0..1 "@"
+      NAME_REF@1..7
+        NAME@1..7 "public"
+  NEWLINE@7..8 "\n"
+  IMPORT_DECL@8..29
+    KW_IMPORT@8..14 "import"
+    WHITESPACE@14..15 " "
+    IMPORT_LIST@15..20
+      L_BRACE@15..16 "{"
+      WHITESPACE@16..17 " "
+      IMPORT_SPEC@17..18
+        NAME_DEF@17..18
+          NAME@17..18 "a"
+      WHITESPACE@18..19 " "
+      R_BRACE@19..20 "}"
+    WHITESPACE@20..21 " "
+    NAME@21..25 "from"
+    WHITESPACE@25..26 " "
+    STRING_EXPR@26..29
+      STRING_OPEN@26..27 "\""
+      STRING_TEXT@27..28 "x"
+      STRING_CLOSE@28..29 "\""
+  NEWLINE@29..30 "\n"
+  ERROR@30..36
+    KW_EXPORT@30..36 "export"
+  WHITESPACE@36..37 " "
+  IMPORT_DECL@37..58
+    KW_IMPORT@37..43 "import"
+    WHITESPACE@43..44 " "
+    IMPORT_LIST@44..49
+      L_BRACE@44..45 "{"
+      WHITESPACE@45..46 " "
+      IMPORT_SPEC@46..47
+        NAME_DEF@46..47
+          NAME@46..47 "b"
+      WHITESPACE@47..48 " "
+      R_BRACE@48..49 "}"
+    WHITESPACE@49..50 " "
+    NAME@50..54 "from"
+    WHITESPACE@54..55 " "
+    STRING_EXPR@55..58
+      STRING_OPEN@55..56 "\""
+      STRING_TEXT@56..57 "y"
+      STRING_CLOSE@57..58 "\""
+  NEWLINE@58..59 "\n"
+  ERROR@59..70
+    ATTRIBUTE@59..70
+      AT@59..60 "@"
+      NAME_REF@60..65
+        NAME@60..65 "fresh"
+      ATTR_ARG_LIST@65..70
+        L_PAREN@65..66 "("
+        ARG@66..69
+          LITERAL_EXPR@66..69
+            DURATION_LIT@66..69 "10m"
+        R_PAREN@69..70 ")"
+  NEWLINE@70..71 "\n"
+  SETUP_STMT@71..78
+    FIELD_EXPR@71..74
+      PATH_EXPR@71..72
+        NAME@71..72 "a"
+      DOT@72..73 "."
+      NAME@73..74 "b"
+    WHITESPACE@74..75 " "
+    EQ@75..76 "="
+    WHITESPACE@76..77 " "
+    LITERAL_EXPR@77..78
+      NUMBER@77..78 "1"
+  NEWLINE@78..79 "\n"
+  ERROR@79..85
+    KW_EXPOSE@79..85 "expose"
+  WHITESPACE@85..86 " "
+  SETUP_STMT@86..91
+    CALL_EXPR@86..91
+      FIELD_EXPR@86..89
+        PATH_EXPR@86..87
+          NAME@86..87 "a"
+        DOT@87..88 "."
+        NAME@88..89 "c"
+      ARG_LIST@89..91
+        L_PAREN@89..90 "("
+        R_PAREN@90..91 ")"
+  NEWLINE@91..92 "\n"
+  FUNCTION_DECL@92..129
+    ATTRIBUTE@92..99
+      AT@92..93 "@"
+      NAME_REF@93..99
+        NAME@93..99 "public"
+    NEWLINE@99..100 "\n"
+    KW_EXPOSE@100..106 "expose"
+    WHITESPACE@106..107 " "
+    KW_FUNCTION@107..115 "function"
+    WHITESPACE@115..116 " "
+    NAME_TYPE@116..120
+      KW_VOID@116..120 "void"
+    WHITESPACE@120..121 " "
+    NAME_DEF@121..123
+      NAME@121..123 "ok"
+    PARAM_LIST@123..125
+      L_PAREN@123..124 "("
+      R_PAREN@124..125 ")"
+    WHITESPACE@125..126 " "
+    BLOCK@126..129
+      L_BRACE@126..127 "{"
+      WHITESPACE@127..128 " "
+      R_BRACE@128..129 "}"
+  NEWLINE@129..130 "\n"
+=== DIAGNOSTICS ===
+S115@0..7 "@public": `@public` has no declaration after it
+    fix: Remove it, or write the declaration it belongs to after it.
+S115@30..36 "export": `export` has no declaration after it
+    fix: Remove it, or write the declaration it belongs to after it.
+S115@59..70 "@fresh(10m)": `@fresh(10m)` has no declaration after it
+    fix: Remove it, or write the declaration it belongs to after it.
+S115@79..85 "expose": `expose` has no declaration after it
+    fix: Remove it, or write the declaration it belongs to after it.

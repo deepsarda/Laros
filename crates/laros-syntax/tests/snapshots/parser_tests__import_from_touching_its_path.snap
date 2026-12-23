@@ -1,0 +1,65 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (65 bytes, trailing-lf) ===
+import { a } from"./a"
+import if from"./b"
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..65
+  IMPORT_DECL@0..22
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+    STRING_EXPR@17..22
+      STRING_OPEN@17..18 "\""
+      STRING_TEXT@18..21 "./a"
+      STRING_CLOSE@21..22 "\""
+  NEWLINE@22..23 "\n"
+  IMPORT_DECL@23..42
+    KW_IMPORT@23..29 "import"
+    WHITESPACE@29..30 " "
+    IMPORT_SPEC@30..32
+      ERROR@30..32
+        KW_IF@30..32 "if"
+    WHITESPACE@32..33 " "
+    NAME@33..37 "from"
+    STRING_EXPR@37..42
+      STRING_OPEN@37..38 "\""
+      STRING_TEXT@38..41 "./b"
+      STRING_CLOSE@41..42 "\""
+  NEWLINE@42..43 "\n"
+  RECORD_DECL@43..64
+    NAME@43..49 "record"
+    WHITESPACE@49..50 " "
+    NAME_DEF@50..51
+      NAME@50..51 "R"
+    WHITESPACE@51..52 " "
+    L_BRACE@52..53 "{"
+    WHITESPACE@53..54 " "
+    FIELD_DECL@54..62
+      NAME_TYPE@54..60
+        KW_STRING@54..60 "string"
+      WHITESPACE@60..61 " "
+      NAME_DEF@61..62
+        NAME@61..62 "s"
+    WHITESPACE@62..63 " "
+    R_BRACE@63..64 "}"
+  NEWLINE@64..65 "\n"
+=== DIAGNOSTICS ===
+S020@13..22 "from\"./a\"": expected `from`, found `from"./a"`
+    fix: Put a space after `from`: a name that touches a string tags it.
+S095@30..32 "if": `if` is a keyword of the language, so it can't be a name
+    fix: Choose another name.
+S020@33..42 "from\"./b\"": expected `from`, found `from"./b"`
+    fix: Put a space after `from`: a name that touches a string tags it.

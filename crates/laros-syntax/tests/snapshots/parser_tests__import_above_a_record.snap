@@ -1,0 +1,32 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (29 bytes, trailing-lf) ===
+import
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..29
+  IMPORT_DECL@0..6
+    KW_IMPORT@0..6 "import"
+  NEWLINE@6..7 "\n"
+  RECORD_DECL@7..28
+    NAME@7..13 "record"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "R"
+    WHITESPACE@15..16 " "
+    L_BRACE@16..17 "{"
+    WHITESPACE@17..18 " "
+    FIELD_DECL@18..26
+      NAME_TYPE@18..24
+        KW_STRING@18..24 "string"
+      WHITESPACE@24..25 " "
+      NAME_DEF@25..26
+        NAME@25..26 "s"
+    WHITESPACE@26..27 " "
+    R_BRACE@27..28 "}"
+  NEWLINE@28..29 "\n"
+=== DIAGNOSTICS ===
+S020@7..13 "record": expected an imported name, found `record`
+    fix: Add an imported name here.

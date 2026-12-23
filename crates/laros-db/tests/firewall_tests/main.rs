@@ -1,45 +1,182 @@
-//! Salsa incremental firewall tests (`docs/design.md:28980-29005`).
+//! Salsa incremental firewall tests (Compiler → 10. The front end → Queries, and what an edit
+//! rebuilds).
 //!
 //! Every test records real `salsa::EventKind::WillExecute` events via
-//! [`LarosDb::with_event_logging`] and asserts the exact executed query counts —
-//! proving which queries ran and which downstream queries were **backdated and did NOT execute**.
+//! [`LarosDb::with_event_logging`] and asserts exactly which queries ran, each with the file or
+//! item it ran for ([`executed_queries`]): which ran, and which downstream queries were
+//! **backdated and did NOT execute**.
 
+mod broken_edits;
+mod bytes_from_disk;
+mod collections;
+mod config_env_types;
 mod diagnostics;
+mod dirty_paths;
 mod edits;
+mod export_order;
+mod impl_methods;
 mod isolation;
+mod laros_source_only;
+mod lines_and_quotes;
+mod placement;
+mod project_names;
+mod signature_types;
 
 use std::collections::BTreeMap;
+use std::fmt::Debug;
+use std::ops::Range;
 
 use laros_base::FilePath;
-use laros_db::LarosDb;
+use laros_db::{DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, file_items};
+use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Edit, Locate, Place};
 
 pub fn fp(s: &str) -> FilePath {
     FilePath::new(s).expect("valid test path")
 }
 
-/// Drains all executed Salsa query events and aggregates counts by bare query name
-/// (stripping Salsa's `(Id(...))` suffix).
-pub fn executed_query_counts(db: &LarosDb) -> BTreeMap<String, usize> {
-    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-    for ev in db.take_executed_queries() {
-        let name = ev
-            .query
-            .split('(')
-            .next()
-            .unwrap_or(ev.query.as_str())
-            .to_owned();
-        *counts.entry(name).or_insert(0) += 1;
-    }
-    counts
+/// Forgets the queries run so far, so the next [`executed_queries`] holds only a step's own.
+pub fn forget_executed_queries(db: &LarosDb) {
+    let _ = db.take_executed_queries();
 }
 
-/// Builds an expected query-count map from `(&str, usize)` pairs.
-pub fn query_counts(entries: &[(&str, usize)]) -> BTreeMap<String, usize> {
-    entries
-        .iter()
-        .map(|&(name, count)| (String::from(name), count))
-        .collect()
+/// What a test calls the keys of the queries it expects to run: each file it holds, and each
+/// path a file is looked up by, by the path; each folder whose files are listed, by its path and
+/// a `/`; each item it holds by a name of the test's own.
+/// A query's key is logged only as Salsa's id for it, so this is how a test says which file or
+/// item a query ran for, not only which query ran.
+#[derive(Debug, Default)]
+pub struct Keys(BTreeMap<String, String>);
+
+impl Keys {
+    /// Names each of `paths`, as the database holds them now: the file there (for the queries
+    /// over a file), and the path itself (for [`laros_db::file_at`], which looks a file up by
+    /// its path).
+    pub fn files(db: &LarosDb, paths: &[&str]) -> Self {
+        let mut keys = Self::default();
+        for &path in paths {
+            keys = keys.path(db, path);
+            if let Some(file) = db.source_file(&fp(path)) {
+                keys.name(&file, path);
+            }
+        }
+        keys
+    }
+
+    /// Names `path`, as [`laros_db::file_at`] looks a file up by it, whether or not a file is
+    /// there.
+    pub fn path(mut self, db: &LarosDb, path: &str) -> Self {
+        let id = FilePathId::new(db, fp(path));
+        self.name(&id, path);
+        self
+    }
+
+    /// Names `folder`, as [`laros_db::files_in`] lists its files, `folder/`.
+    pub fn folder(mut self, db: &LarosDb, folder: &str) -> Self {
+        let id = FolderPathId::new(db, fp(folder));
+        self.name(&id, &format!("{folder}/"));
+        self
+    }
+
+    /// Names `item`, for the queries over an item, `label`: a name no other item of the test has.
+    pub fn item(mut self, item: ItemId<'_>, label: &str) -> Self {
+        assert!(
+            !self.0.values().any(|name| name == label),
+            "two items are named `{label}`"
+        );
+        self.name(&item, label);
+        self
+    }
+
+    /// Names every declaration of the file at `path` by its own name, and the second one of a
+    /// name `name#1`. Reads the file's items, so a test names them before it starts recording.
+    pub fn items(mut self, db: &LarosDb, path: &str) -> Self {
+        let file = db.laros_file(&fp(path)).expect("a Laros file");
+        for item in file_items(db, file).all_items() {
+            let name = item.key.name.ident().expect("a declaration with a name");
+            let label = match item.key.nth {
+                0 => name.to_string(),
+                nth => format!("{name}#{nth}"),
+            };
+            self = self.item(ItemId::new(db, item.key.clone()), &label);
+        }
+        self
+    }
+
+    fn name(&mut self, handle: &impl Debug, label: &str) {
+        let id = salsa_id(handle);
+        if let Some(earlier) = self.0.insert(id.clone(), String::from(label)) {
+            assert_eq!(earlier, label, "{id} is named twice");
+        }
+    }
 }
+
+/// The Salsa id in `handle`'s debug form: `SourceFile { [salsa id]: Id(0) }` and `ItemId(Id(5))`
+/// both print it as `Id(…)` with a hex number inside.
+fn salsa_id(handle: &impl Debug) -> String {
+    let debug = format!("{handle:?}");
+    let start = debug
+        .match_indices("Id(")
+        .map(|(at, _)| at)
+        .find(|&at| debug[at + 3..].starts_with(|c: char| c.is_ascii_hexdigit()))
+        .unwrap_or_else(|| panic!("no Salsa id in {debug}"));
+    let end = start + debug[start..].find(')').expect("an id ends with `)`") + 1;
+    String::from(&debug[start..end])
+}
+
+/// The queries that take the database alone, so have no key of their own to name.
+const KEYLESS: &[&str] = &["project_modules", "content_files", "env_names"];
+
+/// Drains the executed Salsa queries, each as its name and its key as `keys` names it (empty
+/// for a query that takes no key), sorted: the multiset of what ran, and for what. A key the
+/// test didn't name reads as `unnamed Id(…)`, so it fails any expectation.
+pub fn executed_queries(db: &LarosDb, keys: &Keys) -> Vec<(String, String)> {
+    let mut ran: Vec<(String, String)> = db
+        .take_executed_queries()
+        .into_iter()
+        .map(|event| {
+            let key = if KEYLESS.contains(&event.name) {
+                String::new()
+            } else {
+                let id = event
+                    .query
+                    .strip_prefix(event.name)
+                    .and_then(|rest| rest.strip_prefix('('))
+                    .and_then(|rest| rest.strip_suffix(')'))
+                    .unwrap_or_else(|| panic!("{} isn't `{}(key)`", event.query, event.name));
+                keys.0
+                    .get(id)
+                    .cloned()
+                    .unwrap_or_else(|| format!("unnamed {id}"))
+            };
+            (String::from(event.name), key)
+        })
+        .collect();
+    ran.sort();
+    ran
+}
+
+/// The queries a step is expected to run, sorted as [`executed_queries`] gives them: each key
+/// with the names of the queries that run for it, once each (a name twice runs twice).
+pub fn queries(by_key: &[(&str, &[&str])]) -> Vec<(String, String)> {
+    let mut expected: Vec<(String, String)> = by_key
+        .iter()
+        .flat_map(|&(key, names)| {
+            names
+                .iter()
+                .map(move |&name| (String::from(name), String::from(key)))
+        })
+        .collect();
+    expected.sort();
+    expected
+}
+
+/// The queries that run, for one file, when its text changes and its items are read again:
+/// parsed, and its item tree built.
+pub const REPARSE: &[&str] = &["parse", "file_items_with_map", "file_items"];
+
+/// The project's config file, which the project's modules look up, whether or not it's there, for
+/// its `env` names.
+pub const CONFIG: &str = "app.config.lr";
 
 pub const DB_TODOS_SRC: &str = concat!(
     "record Todo { string id; string title; boolean done }\n",
@@ -74,3 +211,96 @@ pub const PAGE_SRC: &str = concat!(
     "  <h1>Todos</h1>\n",
     "}\n",
 );
+
+/// A diagnostic as a reader of the project sees it, its anchors placed against the database's
+/// current text through [`DbLocate`]: its code, the bytes it points at and the text written
+/// there, its message and fix printed with their places and quotes, and its edit's changes,
+/// placed too.
+/// Name-resolution and syntax errors have no chain (API reference → 20.3 Diagnostics, One
+/// message shape), so a chain fails [`shown`] outright.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shown {
+    pub code: Code,
+    /// The anchor's file and bytes, or the file alone for a whole file.
+    pub at: (String, Option<Range<u32>>),
+    /// The text written at those bytes, as it stands in the file.
+    pub text: Option<String>,
+    pub message: String,
+    pub fix: String,
+    /// Each change of the edit, as `replace <bytes> with <text>` or `rename <from> to <to>`,
+    /// and whether the edit is safe.
+    pub edit: Option<(Vec<String>, bool)>,
+}
+
+/// The bytes `anchor` names in the database's text, as a range of byte offsets.
+pub fn bytes(db: &LarosDb, anchor: &Anchor) -> Option<Range<u32>> {
+    DbLocate::new(db)
+        .range(anchor)
+        .map(|r| u32::from(r.start())..u32::from(r.end()))
+}
+
+/// [`Shown`] for each of `diagnostics`.
+pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
+    let locate = DbLocate::new(db);
+    diagnostics
+        .iter()
+        .map(|d| {
+            assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code);
+            let file = d
+                .anchor
+                .file()
+                .map(|f| f.as_str().to_owned())
+                .unwrap_or_default();
+            let range = bytes(db, &d.anchor);
+            if !matches!(d.anchor, Anchor::File(_) | Anchor::Project) {
+                assert!(
+                    range.is_some(),
+                    "{:?}'s anchor {:?} places nowhere",
+                    d.code,
+                    d.anchor
+                );
+            }
+            let edit = d.edit.as_ref().map(|Edit { changes, safe }| {
+                let changes = changes
+                    .iter()
+                    .map(|change| match change {
+                        Change::Text { at, place, text } => {
+                            let at = bytes(db, at).expect("a change's anchor places");
+                            let place = match place {
+                                Place::Before => "before",
+                                Place::After => "after",
+                                Place::Replace => "replace",
+                            };
+                            format!("{place} {at:?} with {text}")
+                        }
+                        Change::Rename { file, to } => format!("rename {file} to {to}"),
+                    })
+                    .collect();
+                (changes, *safe)
+            });
+            let text = range.clone().map(|bytes| {
+                let source = db
+                    .source_file(d.anchor.file().expect("a placed anchor has a file"))
+                    .expect("the anchor's file is in the project");
+                source.text(db)[bytes.start as usize..bytes.end as usize].to_owned()
+            });
+            Shown {
+                code: d.code,
+                at: (file, range),
+                text,
+                message: d.code.message_in(&d.args, &locate),
+                fix: d.code.fix_in(&d.args, &locate),
+                edit,
+            }
+        })
+        .collect()
+}
+
+/// The bytes of the `nth` `needle` in `src`.
+pub fn nth_range(src: &str, needle: &str, nth: usize) -> Range<u32> {
+    let (start, _) = src
+        .match_indices(needle)
+        .nth(nth)
+        .unwrap_or_else(|| panic!("`{needle}` #{nth} isn't in the source"));
+    start as u32..(start + needle.len()) as u32
+}

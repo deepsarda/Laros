@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (36 bytes, trailing-lf) ===
+function void f() {
+  while () {}
+}
+=== OUTPUT ===
+SOURCE_FILE@0..36
+  FUNCTION_DECL@0..35
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..35
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      WHILE_STMT@22..33
+        KW_WHILE@22..27 "while"
+        WHITESPACE@27..28 " "
+        CONDITION@28..30
+          L_PAREN@28..29 "("
+          R_PAREN@29..30 ")"
+        WHITESPACE@30..31 " "
+        BLOCK@31..33
+          L_BRACE@31..32 "{"
+          R_BRACE@32..33 "}"
+      NEWLINE@33..34 "\n"
+      R_BRACE@34..35 "}"
+  NEWLINE@35..36 "\n"
+=== DIAGNOSTICS ===
+S066@29..30 ")": a value is missing: `while` tests a condition, and there's none here
+    fix: Write the condition between the parentheses, like `while (done)`.

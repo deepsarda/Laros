@@ -1,0 +1,146 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (170 bytes, trailing-lf) ===
+record A {
+  List
+  <string> a
+  number b
+}
+function void f(List
+  <string> a, number b) { }
+function List
+<string> g() { }
+List
+<string> h = b
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..170
+  RECORD_DECL@0..43
+    NAME@0..6 "record"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "A"
+    WHITESPACE@8..9 " "
+    L_BRACE@9..10 "{"
+    NEWLINE@10..11 "\n"
+    WHITESPACE@11..13 "  "
+    FIELD_DECL@13..17
+      NAME_TYPE@13..17
+        NAME@13..17 "List"
+    NEWLINE@17..18 "\n"
+    WHITESPACE@18..20 "  "
+    ERROR@20..30
+      LT@20..21 "<"
+      KW_STRING@21..27 "string"
+      GT@27..28 ">"
+      WHITESPACE@28..29 " "
+      NAME@29..30 "a"
+    NEWLINE@30..31 "\n"
+    WHITESPACE@31..33 "  "
+    FIELD_DECL@33..41
+      NAME_TYPE@33..39
+        KW_NUMBER@33..39 "number"
+      WHITESPACE@39..40 " "
+      NAME_DEF@40..41
+        NAME@40..41 "b"
+    NEWLINE@41..42 "\n"
+    R_BRACE@42..43 "}"
+  NEWLINE@43..44 "\n"
+  FUNCTION_DECL@44..92
+    KW_FUNCTION@44..52 "function"
+    WHITESPACE@52..53 " "
+    NAME_TYPE@53..57
+      KW_VOID@53..57 "void"
+    WHITESPACE@57..58 " "
+    NAME_DEF@58..59
+      NAME@58..59 "f"
+    PARAM_LIST@59..88
+      L_PAREN@59..60 "("
+      PARAM@60..64
+        NAME_TYPE@60..64
+          NAME@60..64 "List"
+      NEWLINE@64..65 "\n"
+      WHITESPACE@65..67 "  "
+      ERROR@67..77
+        LT@67..68 "<"
+        KW_STRING@68..74 "string"
+        GT@74..75 ">"
+        WHITESPACE@75..76 " "
+        NAME@76..77 "a"
+      COMMA@77..78 ","
+      WHITESPACE@78..79 " "
+      PARAM@79..87
+        NAME_TYPE@79..85
+          KW_NUMBER@79..85 "number"
+        WHITESPACE@85..86 " "
+        NAME_DEF@86..87
+          NAME@86..87 "b"
+      R_PAREN@87..88 ")"
+    WHITESPACE@88..89 " "
+    BLOCK@89..92
+      L_BRACE@89..90 "{"
+      WHITESPACE@90..91 " "
+      R_BRACE@91..92 "}"
+  NEWLINE@92..93 "\n"
+  FUNCTION_DECL@93..106
+    KW_FUNCTION@93..101 "function"
+    WHITESPACE@101..102 " "
+    NAME_TYPE@102..106
+      NAME@102..106 "List"
+  NEWLINE@106..107 "\n"
+  ERROR@107..123
+    LT@107..108 "<"
+    KW_STRING@108..114 "string"
+    GT@114..115 ">"
+    WHITESPACE@115..116 " "
+    NAME@116..117 "g"
+    L_PAREN@117..118 "("
+    R_PAREN@118..119 ")"
+    WHITESPACE@119..120 " "
+    L_BRACE@120..121 "{"
+    WHITESPACE@121..122 " "
+    R_BRACE@122..123 "}"
+  NEWLINE@123..124 "\n"
+  VALUE_DECL@124..128
+    NAME_TYPE@124..128
+      NAME@124..128 "List"
+  NEWLINE@128..129 "\n"
+  ERROR@129..143
+    LT@129..130 "<"
+    KW_STRING@130..136 "string"
+    GT@136..137 ">"
+    WHITESPACE@137..138 " "
+    NAME@138..139 "h"
+    WHITESPACE@139..140 " "
+    EQ@140..141 "="
+    WHITESPACE@141..142 " "
+    NAME@142..143 "b"
+  NEWLINE@143..144 "\n"
+  RECORD_DECL@144..169
+    NAME@144..150 "record"
+    WHITESPACE@150..151 " "
+    NAME_DEF@151..156
+      NAME@151..156 "Below"
+    WHITESPACE@156..157 " "
+    L_BRACE@157..158 "{"
+    WHITESPACE@158..159 " "
+    FIELD_DECL@159..167
+      NAME_TYPE@159..165
+        KW_STRING@159..165 "string"
+      WHITESPACE@165..166 " "
+      NAME_DEF@166..167
+        NAME@166..167 "s"
+    WHITESPACE@167..168 " "
+    R_BRACE@168..169 "}"
+  NEWLINE@169..170 "\n"
+=== DIAGNOSTICS ===
+S020@20..21 "<": expected a name, found `<`
+    fix: Add a name here.
+S020@67..68 "<": expected a name, found `<`
+    fix: Add a name here.
+S020@107..108 "<": expected a name, found `<`
+    fix: Add a name here.
+S020@129..130 "<": expected a name, found `<`
+    fix: Add a name here.

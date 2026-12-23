@@ -1,0 +1,181 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (204 bytes, trailing-lf) ===
+test "t" {
+  List<number> xs = [1].map((number x) => { assert x > 0; return x })
+  function void h() { mock db.todos.list => [] }
+  after(1s) { provide viewer }
+  <div>@if (ready) { assert done }</div>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..204
+  TEST_DECL@0..203
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..203
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      VALUE_DECL@13..80
+        NAME_TYPE@13..25
+          NAME@13..17 "List"
+          TYPE_ARG_LIST@17..25
+            LT@17..18 "<"
+            NAME_TYPE@18..24
+              KW_NUMBER@18..24 "number"
+            GT@24..25 ">"
+        WHITESPACE@25..26 " "
+        NAME_DEF@26..28
+          NAME@26..28 "xs"
+        WHITESPACE@28..29 " "
+        EQ@29..30 "="
+        WHITESPACE@30..31 " "
+        CALL_EXPR@31..80
+          FIELD_EXPR@31..38
+            LIST_EXPR@31..34
+              L_BRACKET@31..32 "["
+              LITERAL_EXPR@32..33
+                NUMBER@32..33 "1"
+              R_BRACKET@33..34 "]"
+            DOT@34..35 "."
+            NAME@35..38 "map"
+          ARG_LIST@38..80
+            L_PAREN@38..39 "("
+            ARG@39..79
+              LAMBDA_EXPR@39..79
+                PARAM_LIST@39..49
+                  L_PAREN@39..40 "("
+                  PARAM@40..48
+                    NAME_TYPE@40..46
+                      KW_NUMBER@40..46 "number"
+                    WHITESPACE@46..47 " "
+                    NAME_DEF@47..48
+                      NAME@47..48 "x"
+                  R_PAREN@48..49 ")"
+                WHITESPACE@49..50 " "
+                FAT_ARROW@50..52 "=>"
+                WHITESPACE@52..53 " "
+                BLOCK@53..79
+                  L_BRACE@53..54 "{"
+                  WHITESPACE@54..55 " "
+                  ASSERT_STMT@55..67
+                    NAME@55..61 "assert"
+                    WHITESPACE@61..62 " "
+                    BIN_EXPR@62..67
+                      PATH_EXPR@62..63
+                        NAME@62..63 "x"
+                      WHITESPACE@63..64 " "
+                      GT@64..65 ">"
+                      WHITESPACE@65..66 " "
+                      LITERAL_EXPR@66..67
+                        NUMBER@66..67 "0"
+                  SEMI@67..68 ";"
+                  WHITESPACE@68..69 " "
+                  RETURN_STMT@69..77
+                    KW_RETURN@69..75 "return"
+                    WHITESPACE@75..76 " "
+                    PATH_EXPR@76..77
+                      NAME@76..77 "x"
+                  WHITESPACE@77..78 " "
+                  R_BRACE@78..79 "}"
+            R_PAREN@79..80 ")"
+      NEWLINE@80..81 "\n"
+      WHITESPACE@81..83 "  "
+      FUNCTION_DECL@83..129
+        KW_FUNCTION@83..91 "function"
+        WHITESPACE@91..92 " "
+        NAME_TYPE@92..96
+          KW_VOID@92..96 "void"
+        WHITESPACE@96..97 " "
+        NAME_DEF@97..98
+          NAME@97..98 "h"
+        PARAM_LIST@98..100
+          L_PAREN@98..99 "("
+          R_PAREN@99..100 ")"
+        WHITESPACE@100..101 " "
+        BLOCK@101..129
+          L_BRACE@101..102 "{"
+          WHITESPACE@102..103 " "
+          MOCK_STMT@103..127
+            NAME@103..107 "mock"
+            WHITESPACE@107..108 " "
+            FIELD_EXPR@108..121
+              FIELD_EXPR@108..116
+                PATH_EXPR@108..110
+                  NAME@108..110 "db"
+                DOT@110..111 "."
+                NAME@111..116 "todos"
+              DOT@116..117 "."
+              NAME@117..121 "list"
+            WHITESPACE@121..122 " "
+            FAT_ARROW@122..124 "=>"
+            WHITESPACE@124..125 " "
+            LIST_EXPR@125..127
+              L_BRACKET@125..126 "["
+              R_BRACKET@126..127 "]"
+          WHITESPACE@127..128 " "
+          R_BRACE@128..129 "}"
+      NEWLINE@129..130 "\n"
+      WHITESPACE@130..132 "  "
+      EXPR_STMT@132..160
+        TIMER_EXPR@132..160
+          NAME@132..137 "after"
+          L_PAREN@137..138 "("
+          LITERAL_EXPR@138..140
+            DURATION_LIT@138..140 "1s"
+          R_PAREN@140..141 ")"
+          WHITESPACE@141..142 " "
+          BLOCK@142..160
+            L_BRACE@142..143 "{"
+            WHITESPACE@143..144 " "
+            PROVIDE_STMT@144..158
+              NAME@144..151 "provide"
+              WHITESPACE@151..152 " "
+              PATH_EXPR@152..158
+                NAME@152..158 "viewer"
+            WHITESPACE@158..159 " "
+            R_BRACE@159..160 "}"
+      NEWLINE@160..161 "\n"
+      WHITESPACE@161..163 "  "
+      EXPR_STMT@163..201
+        ELEMENT@163..201
+          START_TAG@163..168
+            LT@163..164 "<"
+            TAG_NAME@164..167 "div"
+            GT@167..168 ">"
+          CONTENT@168..195
+            MARKUP_IF@168..195
+              AT_IF@168..171 "@if"
+              WHITESPACE@171..172 " "
+              CONDITION@172..179
+                L_PAREN@172..173 "("
+                PATH_EXPR@173..178
+                  NAME@173..178 "ready"
+                R_PAREN@178..179 ")"
+              WHITESPACE@179..180 " "
+              BLOCK@180..195
+                L_BRACE@180..181 "{"
+                WHITESPACE@181..182 " "
+                ASSERT_STMT@182..193
+                  NAME@182..188 "assert"
+                  WHITESPACE@188..189 " "
+                  PATH_EXPR@189..193
+                    NAME@189..193 "done"
+                WHITESPACE@193..194 " "
+                R_BRACE@194..195 "}"
+          END_TAG@195..201
+            LT_SLASH@195..197 "</"
+            TAG_NAME@197..200 "div"
+            GT@200..201 ">"
+      NEWLINE@201..202 "\n"
+      R_BRACE@202..203 "}"
+  NEWLINE@203..204 "\n"
+=== DIAGNOSTICS ===
+(none)

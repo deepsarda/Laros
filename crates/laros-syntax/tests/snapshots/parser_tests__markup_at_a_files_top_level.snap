@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (30 bytes, trailing-lf) ===
+<p>It's here</p>
+number b = 2
+=== OUTPUT ===
+SOURCE_FILE@0..30
+  ERROR@0..16
+    LT@0..1 "<"
+    ATTR_NAME@1..2 "p"
+    GT@2..3 ">"
+    MARKUP_TEXT@3..12 "It's here"
+    LT_SLASH@12..14 "</"
+    ATTR_NAME@14..15 "p"
+    GT@15..16 ">"
+  NEWLINE@16..17 "\n"
+  VALUE_DECL@17..29
+    NAME_TYPE@17..23
+      KW_NUMBER@17..23 "number"
+    WHITESPACE@23..24 " "
+    NAME_DEF@24..25
+      NAME@24..25 "b"
+    WHITESPACE@25..26 " "
+    EQ@26..27 "="
+    WHITESPACE@27..28 " "
+    LITERAL_EXPR@28..29
+      NUMBER@28..29 "2"
+  NEWLINE@29..30 "\n"
+=== DIAGNOSTICS ===
+S072@0..1 "<": a file's top level holds declarations and setup statements, so `<` can't stand here
+    fix: Move it into the component or function that uses it.

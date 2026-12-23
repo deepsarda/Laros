@@ -1,0 +1,32 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (28 bytes, trailing-lf) ===
+<img src=a.png alt='A cat'>
+=== OUTPUT ===
+SOURCE_FILE@0..28
+  ELEMENT@0..27
+    START_TAG@0..27
+      LT@0..1 "<"
+      TAG_NAME@1..4 "img"
+      WHITESPACE@4..5 " "
+      TAG_ATTRIBUTE@5..14
+        ATTR_NAME@5..8 "src"
+        EQ@8..9 "="
+        ERROR@9..14
+          ATTR_TEXT@9..14 "a.png"
+      WHITESPACE@14..15 " "
+      TAG_ATTRIBUTE@15..26
+        ATTR_NAME@15..18 "alt"
+        EQ@18..19 "="
+        ERROR@19..26
+          ATTR_TEXT@19..26 "'A cat'"
+      GT@26..27 ">"
+  MARKUP_TEXT@27..28 "\n"
+=== DIAGNOSTICS ===
+S120@9..14 "a.png": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `src="a.png"`.
+S120@19..26 "'A cat'": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `alt="A cat"`.
+    safe: "\"A cat\""

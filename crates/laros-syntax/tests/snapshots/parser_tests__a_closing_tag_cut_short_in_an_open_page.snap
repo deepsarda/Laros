@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (12 bytes, no-trailing-lf) ===
+page{<p></p.
+=== OUTPUT ===
+SOURCE_FILE@0..12
+  PAGE_DECL@0..12
+    NAME@0..4 "page"
+    BLOCK@4..12
+      L_BRACE@4..5 "{"
+      EXPR_STMT@5..12
+        ELEMENT@5..12
+          START_TAG@5..8
+            LT@5..6 "<"
+            TAG_NAME@6..7 "p"
+            GT@7..8 ">"
+          CONTENT@8..8
+          END_TAG@8..12
+            LT_SLASH@8..10 "</"
+            TAG_NAME@10..11 "p"
+            ERROR@11..12
+              DOT@11..12 "."
+=== DIAGNOSTICS ===
+S020@4..5 "{": expected a name, found `{`
+    fix: Add a name here.
+S021@4..5 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.
+S020@11..12 ".": expected `>`, found `.`
+    fix: Remove `.`, or write `>` in its place.

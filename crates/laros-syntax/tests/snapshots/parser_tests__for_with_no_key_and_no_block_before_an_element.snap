@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+<ul>@for (Todo t of todos) <li>a</li></ul>
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  ELEMENT@0..42
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..37
+      MARKUP_FOR@4..26
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..14
+          NAME@10..14 "Todo"
+        WHITESPACE@14..15 " "
+        NAME_DEF@15..16
+          NAME@15..16 "t"
+        WHITESPACE@16..17 " "
+        NAME@17..19 "of"
+        WHITESPACE@19..20 " "
+        PATH_EXPR@20..25
+          NAME@20..25 "todos"
+        R_PAREN@25..26 ")"
+      MARKUP_TEXT@26..27 " "
+      ELEMENT@27..37
+        START_TAG@27..31
+          LT@27..28 "<"
+          TAG_NAME@28..30 "li"
+          GT@30..31 ">"
+        CONTENT@31..32
+          MARKUP_TEXT@31..32 "a"
+        END_TAG@32..37
+          LT_SLASH@32..34 "</"
+          TAG_NAME@34..36 "li"
+          GT@36..37 ">"
+    END_TAG@37..42
+      LT_SLASH@37..39 "</"
+      TAG_NAME@39..41 "ul"
+      GT@41..42 ">"
+  MARKUP_TEXT@42..43 "\n"
+=== DIAGNOSTICS ===
+S020@27..28 "<": expected `{`, found `<`
+    fix: Add `{` here.

@@ -1,0 +1,43 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (33 bytes, trailing-lf) ===
+component C(){<p>@{List</b}</p>}
+=== OUTPUT ===
+SOURCE_FILE@0..33
+  COMPONENT_DECL@0..32
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    BLOCK@13..32
+      L_BRACE@13..14 "{"
+      EXPR_STMT@14..31
+        ELEMENT@14..31
+          START_TAG@14..17
+            LT@14..15 "<"
+            TAG_NAME@15..16 "p"
+            GT@16..17 ">"
+          CONTENT@17..27
+            INSERTION_EXPR@17..27
+              AT_BRACE@17..19 "@{"
+              EXPR_STMT@19..23
+                PATH_EXPR@19..23
+                  NAME@19..23 "List"
+              ERROR@23..26
+                LT_SLASH@23..25 "</"
+                TAG_NAME@25..26 "b"
+              R_BRACE@26..27 "}"
+          END_TAG@27..31
+            LT_SLASH@27..29 "</"
+            TAG_NAME@29..30 "p"
+            GT@30..31 ">"
+      R_BRACE@31..32 "}"
+  NEWLINE@32..33 "\n"
+=== DIAGNOSTICS ===
+S061@23..26 "</b": </b> closes nothing: no <b> is open here
+    fix: Remove it, or add the <b> it was meant to close.

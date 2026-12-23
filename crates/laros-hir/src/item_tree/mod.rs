@@ -1,21 +1,30 @@
 //! Position-free `ItemTree`, separate `ItemSourceMap`, and `docs` extraction
-//! (`docs/design.md:28645-28675, 28961, 28967`).
+//! (Compiler → 10. The front end → Name resolution → A file's items, exports and kind).
 
-#![allow(clippy::wildcard_enum_match_arm)]
-
+mod config;
+mod decl;
 mod docs;
 mod lower;
 mod model;
 mod signature;
+mod source_map;
 
+use laros_base::Name;
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, ast::AstNode};
 
+pub(crate) use config::{ConfigPart, config_parts, env_decls};
 pub use docs::docs_for_item;
 pub use lower::lower_item_tree;
 pub use model::{
-    EnvDeclSummary, ImplKey, Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind,
-    ItemSourceMap, ItemTree, Shared, SignatureText,
+    Container, ImplKey, Import, ImportKind, ImportSpec, Item, ItemKey, ItemKind, ItemName,
+    ItemTree, Shared,
 };
+pub use signature::{
+    CallableSig, Clause, ClauseKeyword, CollectionSig, ConfigItem, EnvEntry, Field, FunctionSig,
+    Member, Param, RecordSig, Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
+    WrittenType,
+};
+pub use source_map::{ImportSource, ItemSourceMap, SpecSource};
 
 pub(crate) fn is_type_node(kind: SyntaxKind) -> bool {
     laros_syntax::ast::Type::can_cast(kind)
@@ -33,28 +42,21 @@ pub(crate) fn first_identifier_text(node: &SyntaxNode) -> String {
     String::new()
 }
 
+/// The names the error node `error` holds of its own: what the declarations in it would have
+/// declared, where the node stands, had the grammar a place for them. `Color` in
+/// `enum Color { … }`, or `R` in a `record R { … }` inside a function.
+pub(crate) fn refused_names(error: &SyntaxNode) -> impl Iterator<Item = Name> {
+    error
+        .children()
+        .filter(|child| child.kind() == SyntaxKind::NAME_DEF)
+        .filter_map(|name| decl::spelled(&name))
+}
+
 pub(crate) fn extract_plain_string_text(node: &SyntaxNode) -> String {
-    let mut out = String::new();
-    for tok in node
-        .descendants_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-    {
-        match tok.kind() {
-            SyntaxKind::STRING_TEXT => out.push_str(tok.text()),
-            SyntaxKind::STRING_ESCAPE => out.push_str(&crate::literal::decode_escape(tok.text())),
-            SyntaxKind::BAD_STRING => {
-                let text = tok.text();
-                let inner = text
-                    .strip_prefix('\'')
-                    .and_then(|s| s.strip_suffix('\''))
-                    .or_else(|| text.strip_prefix('`').and_then(|s| s.strip_suffix('`')))
-                    .unwrap_or(text);
-                out.push_str(inner);
-            }
-            _ => {}
-        }
-    }
-    out
+    node.descendants()
+        .find_map(laros_syntax::ast::StringExpr::cast)
+        .map(|string| string.value().plain_text())
+        .unwrap_or_default()
 }
 
 pub(crate) fn canonical_tokens(node: &SyntaxNode) -> String {

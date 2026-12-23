@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (17 bytes, trailing-lf) ===
+number n
+(b).c()
+=== OUTPUT ===
+SOURCE_FILE@0..17
+  VALUE_DECL@0..8
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "n"
+  NEWLINE@8..9 "\n"
+  EXPR_STMT@9..16
+    CALL_EXPR@9..16
+      FIELD_EXPR@9..14
+        PAREN_EXPR@9..12
+          L_PAREN@9..10 "("
+          PATH_EXPR@10..11
+            NAME@10..11 "b"
+          R_PAREN@11..12 ")"
+        DOT@12..13 "."
+        NAME@13..14 "c"
+      ARG_LIST@14..16
+        L_PAREN@14..15 "("
+        R_PAREN@15..16 ")"
+  NEWLINE@16..17 "\n"
+=== DIAGNOSTICS ===
+S032@7..8 "n": `n` has no starting value
+    fix: Give it one, like number n = 0.

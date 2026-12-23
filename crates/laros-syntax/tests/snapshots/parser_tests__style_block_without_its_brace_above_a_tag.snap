@@ -1,0 +1,68 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+component C() {
+  style {
+  <p>x</p>
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  COMPONENT_DECL@0..38
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..38
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      STYLE_BLOCK@18..25
+        NAME@18..23 "style"
+        WHITESPACE@23..24 " "
+        L_BRACE@24..25 "{"
+      NEWLINE@25..26 "\n"
+      WHITESPACE@26..28 "  "
+      EXPR_STMT@28..36
+        ELEMENT@28..36
+          START_TAG@28..31
+            LT@28..29 "<"
+            TAG_NAME@29..30 "p"
+            GT@30..31 ">"
+          CONTENT@31..32
+            MARKUP_TEXT@31..32 "x"
+          END_TAG@32..36
+            LT_SLASH@32..34 "</"
+            TAG_NAME@34..35 "p"
+            GT@35..36 ">"
+      NEWLINE@36..37 "\n"
+      R_BRACE@37..38 "}"
+  NEWLINE@38..39 "\n"
+  RECORD_DECL@39..60
+    NAME@39..45 "record"
+    WHITESPACE@45..46 " "
+    NAME_DEF@46..47
+      NAME@46..47 "R"
+    WHITESPACE@47..48 " "
+    L_BRACE@48..49 "{"
+    WHITESPACE@49..50 " "
+    FIELD_DECL@50..58
+      NAME_TYPE@50..56
+        KW_STRING@50..56 "string"
+      WHITESPACE@56..57 " "
+      NAME_DEF@57..58
+        NAME@57..58 "s"
+    WHITESPACE@58..59 " "
+    R_BRACE@59..60 "}"
+  NEWLINE@60..61 "\n"
+=== DIAGNOSTICS ===
+S021@24..25 "{": this `{` is never closed
+    fix: Close it with `}` where its CSS ends.
+S028@18..23 "style": style must come last in a body, and here something stands below it
+    fix: Move style { … } to the end of the body, and keep one style block per body.

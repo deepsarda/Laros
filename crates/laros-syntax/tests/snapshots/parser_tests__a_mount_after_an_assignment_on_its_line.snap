@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (33 bytes, trailing-lf) ===
+x = 1 mount Chart c = make()
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..33
+  ASSIGN_STMT@0..5
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LITERAL_EXPR@4..5
+      NUMBER@4..5 "1"
+  WHITESPACE@5..6 " "
+  MOUNT_DECL@6..28
+    NAME@6..11 "mount"
+    WHITESPACE@11..12 " "
+    NAME_TYPE@12..17
+      NAME@12..17 "Chart"
+    WHITESPACE@17..18 " "
+    NAME_DEF@18..19
+      NAME@18..19 "c"
+    WHITESPACE@19..20 " "
+    EQ@20..21 "="
+    WHITESPACE@21..22 " "
+    CALL_EXPR@22..28
+      PATH_EXPR@22..26
+        NAME@22..26 "make"
+      ARG_LIST@26..28
+        L_PAREN@26..27 "("
+        R_PAREN@27..28 ")"
+  NEWLINE@28..29 "\n"
+  EXPR_STMT@29..32
+    CALL_EXPR@29..32
+      PATH_EXPR@29..30
+        NAME@29..30 "b"
+      ARG_LIST@30..32
+        L_PAREN@30..31 "("
+        R_PAREN@31..32 ")"
+  NEWLINE@32..33 "\n"
+=== DIAGNOSTICS ===
+S067@6..11 "mount": `mount Chart c = make()` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+    fix: Put `mount Chart c = make()` on a line of its own, or write `;` before it.

@@ -1,32 +1,44 @@
-//! Stateless 7-mode lexer driven by the parser (`docs/design.md:28187-28367`).
+//! The stateless lexer the parser drives, one mode at a time (Compiler → 10. The front end →
+//! The lexers).
 //!
-//! Each call `lex(mode, text, offset)` lexes all preceding trivia for `mode` and
+//! Each call `lex(file, mode, text, offset)` lexes all preceding trivia for `mode` and
 //! the next single non-trivia token (or `EOF`), returning exact byte lengths,
-//! `break_before`, and any lexer diagnostics.
+//! `break_before`, and any lexer diagnostics, anchored in `file`.
 
 mod code;
 mod css;
 mod markup;
+mod name;
 mod number;
 mod string;
+mod units;
 
-use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code};
+use laros_base::{FilePath, TextRange, TextSize, is_invisible_char};
+use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, NoteId};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
 
-/// The 7 lexer modes driven by the parser (with string split into single-line
-/// and multi-line submodes for stateless simplicity).
+pub(crate) use code::closes_refused_string;
+pub(crate) use markup::{
+    bare_header, ends_at_keyword, own_or, quoted_word_end, starts_at_keyword, starts_tag,
+    tag_name_len,
+};
+pub use units::{DurationUnit, SizeUnit, Unit};
+
+/// The lexer modes the parser drives. A string has two, single-line and multi-line, so lexing one
+/// needs no state (The lexers → Eight modes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Mode {
     /// Default code mode: names, 28 keywords, literals, operators, `@`.
     Code,
-    /// Inside `<tag ...>` or `</tag>`: tag names, attribute names (`class:done`), `=`, `"`, `@{`, `>`, `/>`.
+    /// Inside `<tag ...>` or `</tag>`: tag names, attribute names (`class:done`), `=`, `"`, `@{`,
+    /// `>`, `/>`.
     Tag,
     /// Inside a quoted attribute value `"..."`: plain text and `@{`.
     AttrText,
-    /// Inside element content `>...</`: markup text (preserving spaces/newlines), `@{`, `@` keywords, `@@`, comments.
+    /// Inside element content `>...</`: markup text (preserving spaces/newlines), `@{`, `@`
+    /// keywords, `@@`, comments.
     Content,
     /// Inside a single-line `"..."` string: text, escapes, `${`, closing `"`, EOL error.
     StringSingle,
@@ -38,7 +50,8 @@ pub enum Mode {
     DesignToken,
 }
 
-/// One piece of trivia preceding a token (`WHITESPACE`, `NEWLINE`, `COMMENT`, `BOM`, or `ERROR_CHAR`).
+/// One piece of trivia preceding a token (`WHITESPACE`, `NEWLINE`, `COMMENT`, `BOM`, or
+/// `ERROR_CHAR`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Piece {
     pub kind: SyntaxKind,
@@ -54,22 +67,76 @@ pub struct Token {
     pub break_before: bool,
 }
 
-/// One error reported while lexing trivia or the token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct LexError {
-    pub code: Code,
-    pub range: TextRange,
-    pub args: Box<[Arg]>,
-    /// Optional safe replacement text for `laros fix` (e.g. `// note` -> `<!-- note -->`).
-    pub safe_replacement: Option<String>,
-}
-
-/// Result of a single stateless `lex(mode, text, offset)` call.
+/// Result of a single stateless `lex(file, mode, text, offset)` call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lexed {
     pub trivia: SmallVec<[Piece; 2]>,
     pub token: Token,
-    pub errors: SmallVec<[LexError; 1]>,
+    /// What the trivia and the token break, each anchored in the lexed file.
+    pub errors: SmallVec<[Diagnostic; 1]>,
+}
+
+/// The file being lexed: where each of its errors, and the code they quote, are anchored.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Src<'a> {
+    pub(crate) file: &'a FilePath,
+    pub(crate) text: &'a str,
+}
+
+impl Src<'_> {
+    /// The text from byte `start` to byte `end`, as an anchor.
+    pub(crate) fn at(self, start: usize, end: usize) -> Anchor {
+        syntax_anchor(self.file, range_usize(start, end))
+    }
+
+    /// The code from byte `start` to byte `end`, quoted.
+    pub(crate) fn quote(self, start: usize, end: usize) -> Arg {
+        Arg::Quote(self.at(start, end))
+    }
+
+    /// An error at the text from byte `start` to byte `end`.
+    pub(crate) fn error(
+        self,
+        code: Code,
+        start: usize,
+        end: usize,
+        args: impl Into<Box<[Arg]>>,
+    ) -> Diagnostic {
+        Diagnostic::new(code, self.at(start, end), args)
+    }
+
+    /// An error at the text from byte `start` to byte `end`, which `laros fix` safely
+    /// replaces with `replacement`.
+    pub(crate) fn fixable_error(
+        self,
+        code: Code,
+        (start, end): (usize, usize),
+        args: impl Into<Box<[Arg]>>,
+        replacement: impl Into<String>,
+    ) -> Diagnostic {
+        self.error(code, start, end, args)
+            .with_edit(Edit::safe_replace(self.at(start, end), replacement))
+    }
+}
+
+/// Whether a line break starts at byte `i` of `bytes`: a line feed, or a carriage return
+/// and a line feed (Language specification → Lexical structure → Source text). A carriage
+/// return with no line feed after it is no line break: in a string, a comment or markup text
+/// it's a character, and anywhere else an error.
+pub(crate) fn line_break_at(bytes: &[u8], i: usize) -> bool {
+    match bytes.get(i) {
+        Some(b'\n') => true,
+        Some(b'\r') => bytes.get(i + 1) == Some(&b'\n'),
+        _ => false,
+    }
+}
+
+/// `range` of `file`, as the anchor of a syntax error or of the code it quotes.
+pub(crate) fn syntax_anchor(file: &FilePath, range: TextRange) -> Anchor {
+    Anchor::Syntax {
+        file: file.clone(),
+        range,
+    }
 }
 
 impl Lexed {
@@ -81,32 +148,13 @@ impl Lexed {
     }
 }
 
-/// Decodes raw file bytes as UTF-8 per `docs/design.md:28332`:
-/// - If valid UTF-8, returns `(String, None)`.
-/// - If invalid UTF-8, replaces each invalid byte sequence with U+FFFD and returns
-///   one file-level error describing the first offending byte and its 1-based line number.
-#[must_use]
-pub fn decode_utf8_source(bytes: &[u8]) -> (String, Option<(u8, u32)>) {
-    match std::str::from_utf8(bytes) {
-        Ok(valid) => (valid.to_owned(), None),
-        Err(err) => {
-            let valid_up_to = err.valid_up_to();
-            let bad_byte = bytes[valid_up_to];
-            let line = bytes[..valid_up_to].iter().filter(|&&b| b == b'\n').count() + 1;
-            let text = String::from_utf8_lossy(bytes).into_owned();
-            #[allow(clippy::cast_possible_truncation)]
-            (text, Some((bad_byte, line as u32)))
-        }
-    }
-}
-
 /// Lexes the next token (with all leading trivia) starting at byte `offset` in `text`
-/// using the given lexer [`Mode`].
+/// using the given lexer [`Mode`]. `file` is the file `text` is: its errors are anchored there.
 ///
 /// # Panics
 /// Panics if `offset` exceeds `text.len()` or does not lie on a UTF-8 char boundary.
 #[must_use]
-pub fn lex(mode: Mode, text: &str, offset: TextSize) -> Lexed {
+pub fn lex(file: &FilePath, mode: Mode, text: &str, offset: TextSize) -> Lexed {
     let start = usize::from(offset);
     assert!(
         start <= text.len() && text.is_char_boundary(start),
@@ -114,23 +162,40 @@ pub fn lex(mode: Mode, text: &str, offset: TextSize) -> Lexed {
         text.len()
     );
 
+    let src = Src { file, text };
     match mode {
-        Mode::Code => code::lex_code(text, start),
-        Mode::Tag => markup::lex_tag(text, start),
-        Mode::AttrText => markup::lex_attr_text(text, start),
-        Mode::Content => markup::lex_content(text, start),
-        Mode::StringSingle => string::lex_string_single(text, start),
-        Mode::StringMulti => string::lex_string_multi(text, start),
-        Mode::Css => css::lex_css(text, start),
-        Mode::DesignToken => css::lex_design_token(text, start),
+        Mode::Code => code::lex_code(src, start),
+        Mode::Tag => markup::lex_tag(src, start),
+        Mode::AttrText => markup::lex_attr_text(src, start),
+        Mode::Content => markup::lex_content(src, start),
+        Mode::StringSingle => string::lex_string_single(src, start),
+        Mode::StringMulti => string::lex_string_multi(src, start),
+        Mode::Css => css::lex_css(src, start),
+        Mode::DesignToken => css::lex_design_token(src, start),
+    }
+}
+
+/// Where the spaces, line breaks and comments that start at byte `start` end. No other lexer
+/// runs, so text that isn't code, like a `/*`, costs nothing to look at.
+pub(crate) fn blanks_end(src: Src<'_>, start: usize) -> usize {
+    let bytes = src.text.as_bytes();
+    let mut i = start;
+    loop {
+        if matches!(bytes.get(i), Some(b' ' | b'\t')) || line_break_at(bytes, i) {
+            i += 1;
+        } else if bytes[i..].starts_with(b"<!--") {
+            i += scan_nested_comment(src, i).0;
+        } else {
+            return i;
+        }
     }
 }
 
 /// Scans a nested `<!-- ... -->` comment starting at `start` (which must begin with `<!--`).
 ///
 /// Returns `(byte_len, contains_newline, unclosed_error)`.
-pub(crate) fn scan_nested_comment(text: &str, start: usize) -> (usize, bool, Option<LexError>) {
-    let bytes = text.as_bytes();
+pub(crate) fn scan_nested_comment(src: Src<'_>, start: usize) -> (usize, bool, Option<Diagnostic>) {
+    let bytes = src.text.as_bytes();
     debug_assert!(bytes[start..].starts_with(b"<!--"));
 
     let mut i = start + 4;
@@ -152,46 +217,25 @@ pub(crate) fn scan_nested_comment(text: &str, start: usize) -> (usize, bool, Opt
         }
     }
 
-    let err = if depth > 0 {
-        Some(LexError {
-            code: Code::S004,
-            range: range_usize(start, start + 4),
-            args: Box::new([]),
-            safe_replacement: None,
-        })
-    } else {
-        None
-    };
-
+    let err = (depth > 0).then(|| src.error(Code::S004, start, start + 4, []));
     (i - start, has_newline, err)
 }
 
 /// Scans a refused `// ...` single-line comment starting at `start` up to (not including) EOL.
-pub(crate) fn scan_refused_line_comment(text: &str, start: usize) -> (usize, LexError) {
-    let bytes = text.as_bytes();
+pub(crate) fn scan_refused_line_comment(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
+    let bytes = src.text.as_bytes();
     debug_assert!(bytes[start..].starts_with(b"//"));
     let mut i = start + 2;
-    while i < bytes.len() && bytes[i] != b'\n' && bytes[i] != b'\r' {
+    while i < bytes.len() && !line_break_at(bytes, i) {
         i += 1;
     }
-    let body = text[start + 2..i].trim();
-    let replacement = if body.is_empty() {
-        String::from("<!---->")
-    } else {
-        format!("<!-- {body} -->")
-    };
-    let err = LexError {
-        code: Code::S003,
-        range: range_usize(start, i),
-        args: Box::new([Arg::Text("//".into())]),
-        safe_replacement: Some(replacement),
-    };
+    let err = refused_comment_error(src, (start, i), &src.text[start + 2..i], true);
     (i - start, err)
 }
 
 /// Scans a refused `/* ... */` block comment starting at `start`.
-pub(crate) fn scan_refused_block_comment(text: &str, start: usize) -> (usize, bool, LexError) {
-    let bytes = text.as_bytes();
+pub(crate) fn scan_refused_block_comment(src: Src<'_>, start: usize) -> (usize, bool, Diagnostic) {
+    let bytes = src.text.as_bytes();
     debug_assert!(bytes[start..].starts_with(b"/*"));
     let mut i = start + 2;
     let mut has_newline = false;
@@ -208,66 +252,61 @@ pub(crate) fn scan_refused_block_comment(text: &str, start: usize) -> (usize, bo
             i += 1;
         }
     }
-    let inner_end = if closed { i - 2 } else { i };
-    let body = text[start + 2..inner_end].trim();
-    let replacement = if body.is_empty() {
-        String::from("<!---->")
-    } else {
-        format!("<!-- {body} -->")
-    };
-    let err = LexError {
-        code: Code::S003,
-        range: range_usize(start, i),
-        args: Box::new([Arg::Text("/* */".into())]),
-        safe_replacement: Some(replacement),
-    };
+    let body_end = if closed { i - 2 } else { i };
+    let err = refused_comment_error(src, (start, i), &src.text[start + 2..body_end], closed);
     (i - start, has_newline, err)
 }
 
-/// Builds an `S002` error for an unexpected character skipped as `ERROR_CHAR` trivia.
-pub(crate) fn unexpected_char_error(ch: char, start: usize, end: usize) -> LexError {
-    let (subject, detail, fix): (String, String, String) = match ch {
-        '“' | '”' | '‘' | '’' => (
-            format!("`{ch}`"),
-            String::from(": it's a typographic quote, and strings use `\"`"),
-            String::from("Write \"…\", with straight quotes."),
-        ),
-        '\u{00A0}' => (
-            String::from("U+00A0, a non-breaking space,"),
-            String::new(),
-            String::from("Replace it with an ordinary space."),
-        ),
-        '\r' => (
-            String::from("U+000D, a lone carriage return,"),
-            String::new(),
-            String::from("Use LF (`\\n`) or CRLF (`\\r\\n`) line endings."),
-        ),
-        '\0' => (
-            String::from("U+0000, a NUL character,"),
-            String::new(),
-            String::from("Remove the NUL byte from the source file."),
-        ),
-        c if c.is_control() || c.is_whitespace() => (
-            format!("U+{:04X}", c as u32),
-            String::new(),
-            String::from("Remove this invisible character or replace it with an ordinary space."),
-        ),
-        c => (
-            format!("`{c}`"),
-            String::new(),
-            String::from("Remove this character."),
-        ),
-    };
+/// The error for a `//` or `/* */` comment spanning `start..end`, whose text is `body`. `laros
+/// fix` rewrites it as a `<!-- -->` comment only when that's safe: `S003`. Otherwise the
+/// fix line says what to write by hand: a `/*` never closed runs to the end of the file, so
+/// where it was meant to end is a guess (`S041`), and inside a comment a `<!--` opens
+/// another one and a `-->` ends it early (`S042`).
+fn refused_comment_error(
+    src: Src<'_>,
+    (start, end): (usize, usize),
+    body: &str,
+    closed: bool,
+) -> Diagnostic {
+    let body = body.trim();
+    let opener = [src.quote(start, start + 2)];
+    if !closed {
+        src.error(Code::S041, start, end, opener)
+    } else if body.contains("<!--") || body.contains("-->") {
+        src.error(Code::S042, start, end, opener)
+    } else if body.is_empty() {
+        src.fixable_error(Code::S003, (start, end), opener, "<!---->")
+    } else {
+        src.fixable_error(Code::S003, (start, end), opener, format!("<!-- {body} -->"))
+    }
+}
 
-    LexError {
-        code: Code::S002,
-        range: range_usize(start, end),
-        args: Box::new([
-            Arg::Text(subject.into()),
-            Arg::Text(detail.into()),
-            Arg::Text(fix.into()),
-        ]),
-        safe_replacement: None,
+/// The error for a character no token of the mode takes, skipped as `ERROR_CHAR` trivia
+/// (Language specification → Lexical structure → Source text). A visible one is quoted; an
+/// invisible one ([`is_invisible_char`], which diagnostics print the same way) is named by its
+/// code point, with what kind of character it is.
+pub(crate) fn unexpected_char_error(
+    src: Src<'_>,
+    ch: char,
+    start: usize,
+    end: usize,
+) -> Diagnostic {
+    let code_point = || Arg::Text(format!("{:04X}", ch as u32).into());
+    let named =
+        |code, note| src.error(code, start, end, [code_point(), Arg::Note(note, [].into())]);
+    match ch {
+        '“' | '”' | '‘' | '’' => src.error(Code::S037, start, end, [src.quote(start, end)]),
+        '\r' => src.error(Code::S040, start, end, []),
+        c if !is_invisible_char(c) => src.error(Code::S002, start, end, [src.quote(start, end)]),
+        '\u{00A0}' => named(Code::S039, NoteId::NonBreakingSpace),
+        '\0' => named(Code::S038, NoteId::NulCharacter),
+        // Only a file's first character is a byte-order mark (Compiler → 10. The front end → The
+        // lexers → Errors the lexer finds).
+        '\u{FEFF}' => named(Code::S038, NoteId::MisplacedByteOrderMark),
+        c if c.is_control() => named(Code::S038, NoteId::ControlCharacter),
+        c if c.is_whitespace() => named(Code::S039, NoteId::SpaceCharacter),
+        // The rest print as nothing: quoting one would show an empty pair of quotes.
+        _ => named(Code::S038, NoteId::InvisibleCharacter),
     }
 }
 

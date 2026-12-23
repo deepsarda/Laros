@@ -1,0 +1,34 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (27 bytes, trailing-lf) ===
+= load()
+  .first()
+save()
+=== OUTPUT ===
+SOURCE_FILE@0..27
+  ERROR@0..19
+    EQ@0..1 "="
+    WHITESPACE@1..2 " "
+    NAME@2..6 "load"
+    L_PAREN@6..7 "("
+    R_PAREN@7..8 ")"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    DOT@11..12 "."
+    NAME@12..17 "first"
+    L_PAREN@17..18 "("
+    R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+  EXPR_STMT@20..26
+    CALL_EXPR@20..26
+      PATH_EXPR@20..24
+        NAME@20..24 "save"
+      ARG_LIST@24..26
+        L_PAREN@24..25 "("
+        R_PAREN@25..26 ")"
+  NEWLINE@26..27 "\n"
+=== DIAGNOSTICS ===
+S077@0..19 "= load()\n  .first()": `= load()` can't start a statement
+    fix: Remove it, or complete the statement it belongs to.

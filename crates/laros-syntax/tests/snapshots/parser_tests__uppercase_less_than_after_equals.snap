@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+function void f() {
+  boolean urgent = High < task.priority
+}
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  FUNCTION_DECL@0..61
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..61
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      VALUE_DECL@22..59
+        NAME_TYPE@22..29
+          KW_BOOLEAN@22..29 "boolean"
+        WHITESPACE@29..30 " "
+        NAME_DEF@30..36
+          NAME@30..36 "urgent"
+        WHITESPACE@36..37 " "
+        EQ@37..38 "="
+        WHITESPACE@38..39 " "
+        BIN_EXPR@39..59
+          PATH_EXPR@39..43
+            NAME@39..43 "High"
+          WHITESPACE@43..44 " "
+          LT@44..45 "<"
+          WHITESPACE@45..46 " "
+          FIELD_EXPR@46..59
+            PATH_EXPR@46..50
+              NAME@46..50 "task"
+            DOT@50..51 "."
+            NAME@51..59 "priority"
+      NEWLINE@59..60 "\n"
+      R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+=== DIAGNOSTICS ===
+(none)

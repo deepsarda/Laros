@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+<div>
+  <sp
+  @match (a) { _ => x }
+</div>
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  ELEMENT@0..42
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..36
+      MARKUP_TEXT@5..8 "\n  "
+      ELEMENT@8..11
+        START_TAG@8..11
+          LT@8..9 "<"
+          TAG_NAME@9..11 "sp"
+      MARKUP_TEXT@11..14 "\n  "
+      MARKUP_MATCH@14..35
+        AT_MATCH@14..20 "@match"
+        WHITESPACE@20..21 " "
+        L_PAREN@21..22 "("
+        PATH_EXPR@22..23
+          NAME@22..23 "a"
+        R_PAREN@23..24 ")"
+        WHITESPACE@24..25 " "
+        L_BRACE@25..26 "{"
+        WHITESPACE@26..27 " "
+        MATCH_ARM@27..33
+          WILDCARD_PAT@27..28
+            UNDERSCORE@27..28 "_"
+          WHITESPACE@28..29 " "
+          FAT_ARROW@29..31 "=>"
+          WHITESPACE@31..32 " "
+          PATH_EXPR@32..33
+            NAME@32..33 "x"
+        WHITESPACE@33..34 " "
+        R_BRACE@34..35 "}"
+      MARKUP_TEXT@35..36 "\n"
+    END_TAG@36..42
+      LT_SLASH@36..38 "</"
+      TAG_NAME@38..41 "div"
+      GT@41..42 ">"
+  MARKUP_TEXT@42..43 "\n"
+=== DIAGNOSTICS ===
+S021@8..9 "<": this `<sp` is never closed
+    fix: Close it with `>` or `/>`.

@@ -6,6 +6,8 @@
 //! Source mappings live strictly in `ItemSourceMap`, `BodySourceMap`, and `StyleCss`.
 
 mod body;
+mod body_kinds;
+mod declared;
 mod exports;
 mod file_kind;
 mod item_tree;
@@ -15,36 +17,45 @@ mod scope;
 mod std_lib;
 mod style_css;
 
+/// An exhaustive, stack-safe visitor over a [`Body`]: override the hooks you need and call the
+/// matching `walk_*` function for the default recursion.
+pub mod visit {
+    pub use crate::body::visit::{
+        BodyVisitor, walk_block, walk_body, walk_element, walk_expr, walk_inner_body, walk_pat,
+        walk_signature_entries, walk_stmt, walk_type_ref,
+    };
+}
+
 pub use body::{
-    AssignOp, Attr, AttrPart, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole, Body,
-    BodyDiagnostic, BodySourceMap, CallArg, Element, ElementId, ElseBranch, Expr, ExprId,
-    HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin, Local, LocalId, LocalOrigin, MarkupChild,
-    MatchArm, MatchArmBody, Pat, PatId, Path, SignatureEntries, Stmt, StmtId, StrPart, StyleId,
-    StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp, ValueKind, lower_body, lower_signature_body,
+    AssignOp, Attr, AttrArgs, AttrPart, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole,
+    Body, BodyDiagnostic, BodyOwner, BodySourceMap, CallArg, ClauseTypes, Element, ElementId,
+    ElseBranch, EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin,
+    Local, LocalId, LocalOrigin, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs, MemberTypes,
+    Pat, PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart, StyleId, StyleRef,
+    TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind, lower_body, lower_body_in,
+    lower_signature_body, lower_signature_body_in,
 };
-pub use exports::{
-    ExportEntry, ExportVisibility, FileExports, compute_file_exports, is_visible_to,
-};
+pub use body_kinds::{BodyKind, BodyKinds, compute_body_kinds};
+pub use exports::{ExportEntry, ExportVisibility, FileExports, compute_file_exports};
 pub use file_kind::{FileKind, FileKindResult, classify_file_kind};
 pub use item_tree::{
-    EnvDeclSummary, ImplKey, Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind,
-    ItemSourceMap, ItemTree, Shared, SignatureText, docs_for_item, lower_item_tree,
+    CallableSig, Clause, ClauseKeyword, CollectionSig, ConfigItem, Container, EnvEntry, Field,
+    FunctionSig, ImplKey, Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind,
+    ItemName, ItemSourceMap, ItemTree, Member, Param, RecordSig, Setting, SettingKey, Shared,
+    Signature, SpecSource, TokenEntry, TokenGroup, UnionSig, WrittenType, docs_for_item,
+    lower_item_tree,
 };
 pub use literal::{
-    DurationUnit, Literal, MultilineStringError, NumberBits, RawStrPart, SizeUnit,
-    decode_duration_token, decode_escape, decode_number_token, decode_percent_token,
-    decode_size_token, dedent_multiline_parts, normalize_markup_text,
+    DurationUnit, Literal, NumberBits, SizeUnit, decode_percent_token, normalize_markup_text,
 };
 pub use resolve::{
-    BodyKind, BodyKinds, BodyResolution, Resolution, ResolveAnchor, ResolveDiagnostic,
-    compute_body_kinds, resolve_body, resolve_signature_body,
+    BodyResolution, ProjectMember, Resolution, ResolveAnchor, resolve_body,
+    resolve_body_in_project, resolve_signature_body, resolve_signature_body_in_project,
 };
 pub use scope::{
-    AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget,
-    ProjectModules, ScopeDiagAnchor, ScopeDiagnostic, resolve_file_scope,
-    resolve_file_scope_with_lookup,
+    AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget, LostNames,
+    ProjectModules, ProjectNames, ProjectView, collections_named_elsewhere, resolve_file_scope,
+    resolve_file_scope_in,
 };
-pub use std_lib::{
-    StdId, StdKind, all_std_names, is_std_module_name, lookup_replaced_js_builtin, lookup_std,
-};
-pub use style_css::{OffsetSegment, StyleCss};
+pub use std_lib::{CurrencyId, StdId, StdKind, StdSource, StdStatus, StdVisibility};
+pub use style_css::{PatchedStyleCss, Segment, SegmentMap, StyleCss};

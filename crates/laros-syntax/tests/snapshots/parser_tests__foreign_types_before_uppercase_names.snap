@@ -1,0 +1,175 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (173 bytes, trailing-lf) ===
+First: number = 3
+int Second = 3
+string[] Third = []
+export int Fourth = 3
+function void f() {
+  Fifth: number = 3
+  int Sixth = 3
+  string[] Seventh = []
+  number ok = 1
+}
+=== OUTPUT ===
+SOURCE_FILE@0..173
+  VALUE_DECL@0..17
+    NAME_DEF@0..5
+      NAME@0..5 "First"
+    ERROR@5..6
+      COLON@5..6 ":"
+    WHITESPACE@6..7 " "
+    NAME_TYPE@7..13
+      KW_NUMBER@7..13 "number"
+    WHITESPACE@13..14 " "
+    EQ@14..15 "="
+    WHITESPACE@15..16 " "
+    LITERAL_EXPR@16..17
+      NUMBER@16..17 "3"
+  NEWLINE@17..18 "\n"
+  VALUE_DECL@18..32
+    ERROR@18..21
+      NAME@18..21 "int"
+    WHITESPACE@21..22 " "
+    NAME_DEF@22..28
+      NAME@22..28 "Second"
+    WHITESPACE@28..29 " "
+    EQ@29..30 "="
+    WHITESPACE@30..31 " "
+    LITERAL_EXPR@31..32
+      NUMBER@31..32 "3"
+  NEWLINE@32..33 "\n"
+  VALUE_DECL@33..52
+    ERROR@33..41
+      KW_STRING@33..39 "string"
+      L_BRACKET@39..40 "["
+      R_BRACKET@40..41 "]"
+    WHITESPACE@41..42 " "
+    NAME_DEF@42..47
+      NAME@42..47 "Third"
+    WHITESPACE@47..48 " "
+    EQ@48..49 "="
+    WHITESPACE@49..50 " "
+    LIST_EXPR@50..52
+      L_BRACKET@50..51 "["
+      R_BRACKET@51..52 "]"
+  NEWLINE@52..53 "\n"
+  VALUE_DECL@53..74
+    KW_EXPORT@53..59 "export"
+    WHITESPACE@59..60 " "
+    ERROR@60..63
+      NAME@60..63 "int"
+    WHITESPACE@63..64 " "
+    NAME_DEF@64..70
+      NAME@64..70 "Fourth"
+    WHITESPACE@70..71 " "
+    EQ@71..72 "="
+    WHITESPACE@72..73 " "
+    LITERAL_EXPR@73..74
+      NUMBER@73..74 "3"
+  NEWLINE@74..75 "\n"
+  FUNCTION_DECL@75..172
+    KW_FUNCTION@75..83 "function"
+    WHITESPACE@83..84 " "
+    NAME_TYPE@84..88
+      KW_VOID@84..88 "void"
+    WHITESPACE@88..89 " "
+    NAME_DEF@89..90
+      NAME@89..90 "f"
+    PARAM_LIST@90..92
+      L_PAREN@90..91 "("
+      R_PAREN@91..92 ")"
+    WHITESPACE@92..93 " "
+    BLOCK@93..172
+      L_BRACE@93..94 "{"
+      NEWLINE@94..95 "\n"
+      WHITESPACE@95..97 "  "
+      VALUE_DECL@97..114
+        NAME_DEF@97..102
+          NAME@97..102 "Fifth"
+        ERROR@102..103
+          COLON@102..103 ":"
+        WHITESPACE@103..104 " "
+        NAME_TYPE@104..110
+          KW_NUMBER@104..110 "number"
+        WHITESPACE@110..111 " "
+        EQ@111..112 "="
+        WHITESPACE@112..113 " "
+        LITERAL_EXPR@113..114
+          NUMBER@113..114 "3"
+      NEWLINE@114..115 "\n"
+      WHITESPACE@115..117 "  "
+      VALUE_DECL@117..130
+        ERROR@117..120
+          NAME@117..120 "int"
+        WHITESPACE@120..121 " "
+        NAME_DEF@121..126
+          NAME@121..126 "Sixth"
+        WHITESPACE@126..127 " "
+        EQ@127..128 "="
+        WHITESPACE@128..129 " "
+        LITERAL_EXPR@129..130
+          NUMBER@129..130 "3"
+      NEWLINE@130..131 "\n"
+      WHITESPACE@131..133 "  "
+      VALUE_DECL@133..154
+        ERROR@133..141
+          KW_STRING@133..139 "string"
+          L_BRACKET@139..140 "["
+          R_BRACKET@140..141 "]"
+        WHITESPACE@141..142 " "
+        NAME_DEF@142..149
+          NAME@142..149 "Seventh"
+        WHITESPACE@149..150 " "
+        EQ@150..151 "="
+        WHITESPACE@151..152 " "
+        LIST_EXPR@152..154
+          L_BRACKET@152..153 "["
+          R_BRACKET@153..154 "]"
+      NEWLINE@154..155 "\n"
+      WHITESPACE@155..157 "  "
+      VALUE_DECL@157..170
+        NAME_TYPE@157..163
+          KW_NUMBER@157..163 "number"
+        WHITESPACE@163..164 " "
+        NAME_DEF@164..166
+          NAME@164..166 "ok"
+        WHITESPACE@166..167 " "
+        EQ@167..168 "="
+        WHITESPACE@168..169 " "
+        LITERAL_EXPR@169..170
+          NUMBER@169..170 "1"
+      NEWLINE@170..171 "\n"
+      R_BRACE@171..172 "}"
+  NEWLINE@172..173 "\n"
+=== DIAGNOSTICS ===
+S106@0..5 "First": constant names start with a lowercase letter
+    fix: Rename `First` to `first`.
+S104@0..13 "First: number": `First: number` is in TypeScript's order: in Laros the type comes first
+    fix: Write `number first`.
+S150@18..21 "int": `int` isn't a type, and a declaration starts with its type
+    fix: Write it like `number second`.
+S106@22..28 "Second": constant names start with a lowercase letter
+    fix: Rename `Second` to `second`.
+S152@33..41 "string[]": `string[]` is how TypeScript writes this type
+    fix: Write `List<string>`.
+S106@42..47 "Third": constant names start with a lowercase letter
+    fix: Rename `Third` to `third`.
+S150@60..63 "int": `int` isn't a type, and a declaration starts with its type
+    fix: Write it like `number fourth`.
+S106@64..70 "Fourth": constant names start with a lowercase letter
+    fix: Rename `Fourth` to `fourth`.
+S106@97..102 "Fifth": constant names start with a lowercase letter
+    fix: Rename `Fifth` to `fifth`.
+S104@97..110 "Fifth: number": `Fifth: number` is in TypeScript's order: in Laros the type comes first
+    fix: Write `number fifth`.
+S150@117..120 "int": `int` isn't a type, and a declaration starts with its type
+    fix: Write it like `number sixth`.
+S106@121..126 "Sixth": constant names start with a lowercase letter
+    fix: Rename `Sixth` to `sixth`.
+S152@133..141 "string[]": `string[]` is how TypeScript writes this type
+    fix: Write `List<string>`.
+S106@142..149 "Seventh": constant names start with a lowercase letter
+    fix: Rename `Seventh` to `seventh`.

@@ -1,0 +1,190 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (173 bytes, trailing-lf) ===
+tokens { color { a: "x";; b: "y"; };; space { c: 4px }; }
+theme Dark { color { a: "x";; b: "y" } }
+config { server { port: 1;; host: "a"; };; env { string A;; string B; } }
+=== OUTPUT ===
+SOURCE_FILE@0..173
+  TOKENS_DECL@0..57
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    WHITESPACE@8..9 " "
+    TOKEN_GROUP@9..35
+      NAME_DEF@9..14
+        NAME@9..14 "color"
+      WHITESPACE@14..15 " "
+      L_BRACE@15..16 "{"
+      WHITESPACE@16..17 " "
+      TOKEN_ENTRY@17..23
+        NAME_DEF@17..18
+          NAME@17..18 "a"
+        COLON@18..19 ":"
+        WHITESPACE@19..20 " "
+        STRING_EXPR@20..23
+          STRING_OPEN@20..21 "\""
+          STRING_TEXT@21..22 "x"
+          STRING_CLOSE@22..23 "\""
+      SEMI@23..24 ";"
+      ERROR@24..25
+        SEMI@24..25 ";"
+      WHITESPACE@25..26 " "
+      TOKEN_ENTRY@26..32
+        NAME_DEF@26..27
+          NAME@26..27 "b"
+        COLON@27..28 ":"
+        WHITESPACE@28..29 " "
+        STRING_EXPR@29..32
+          STRING_OPEN@29..30 "\""
+          STRING_TEXT@30..31 "y"
+          STRING_CLOSE@31..32 "\""
+      SEMI@32..33 ";"
+      WHITESPACE@33..34 " "
+      R_BRACE@34..35 "}"
+    SEMI@35..36 ";"
+    ERROR@36..37
+      SEMI@36..37 ";"
+    WHITESPACE@37..38 " "
+    TOKEN_GROUP@38..54
+      NAME_DEF@38..43
+        NAME@38..43 "space"
+      WHITESPACE@43..44 " "
+      L_BRACE@44..45 "{"
+      WHITESPACE@45..46 " "
+      TOKEN_ENTRY@46..52
+        NAME_DEF@46..47
+          NAME@46..47 "c"
+        COLON@47..48 ":"
+        WHITESPACE@48..49 " "
+        DESIGN_TOKEN_VALUE@49..52 "4px"
+      WHITESPACE@52..53 " "
+      R_BRACE@53..54 "}"
+    SEMI@54..55 ";"
+    WHITESPACE@55..56 " "
+    R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+  THEME_DECL@58..98
+    NAME@58..63 "theme"
+    WHITESPACE@63..64 " "
+    NAME_DEF@64..68
+      NAME@64..68 "Dark"
+    WHITESPACE@68..69 " "
+    L_BRACE@69..70 "{"
+    WHITESPACE@70..71 " "
+    TOKEN_GROUP@71..96
+      NAME_DEF@71..76
+        NAME@71..76 "color"
+      WHITESPACE@76..77 " "
+      L_BRACE@77..78 "{"
+      WHITESPACE@78..79 " "
+      TOKEN_ENTRY@79..85
+        NAME_DEF@79..80
+          NAME@79..80 "a"
+        COLON@80..81 ":"
+        WHITESPACE@81..82 " "
+        STRING_EXPR@82..85
+          STRING_OPEN@82..83 "\""
+          STRING_TEXT@83..84 "x"
+          STRING_CLOSE@84..85 "\""
+      SEMI@85..86 ";"
+      ERROR@86..87
+        SEMI@86..87 ";"
+      WHITESPACE@87..88 " "
+      TOKEN_ENTRY@88..94
+        NAME_DEF@88..89
+          NAME@88..89 "b"
+        COLON@89..90 ":"
+        WHITESPACE@90..91 " "
+        STRING_EXPR@91..94
+          STRING_OPEN@91..92 "\""
+          STRING_TEXT@92..93 "y"
+          STRING_CLOSE@93..94 "\""
+      WHITESPACE@94..95 " "
+      R_BRACE@95..96 "}"
+    WHITESPACE@96..97 " "
+    R_BRACE@97..98 "}"
+  NEWLINE@98..99 "\n"
+  CONFIG_DECL@99..172
+    NAME@99..105 "config"
+    WHITESPACE@105..106 " "
+    L_BRACE@106..107 "{"
+    WHITESPACE@107..108 " "
+    CONFIG_ENTRY@108..139
+      CONFIG_KEY@108..114
+        NAME_REF@108..114
+          NAME@108..114 "server"
+      WHITESPACE@114..115 " "
+      L_BRACE@115..116 "{"
+      WHITESPACE@116..117 " "
+      CONFIG_ENTRY@117..124
+        CONFIG_KEY@117..121
+          NAME_REF@117..121
+            NAME@117..121 "port"
+        COLON@121..122 ":"
+        WHITESPACE@122..123 " "
+        LITERAL_EXPR@123..124
+          NUMBER@123..124 "1"
+      SEMI@124..125 ";"
+      ERROR@125..126
+        SEMI@125..126 ";"
+      WHITESPACE@126..127 " "
+      CONFIG_ENTRY@127..136
+        CONFIG_KEY@127..131
+          NAME_REF@127..131
+            NAME@127..131 "host"
+        COLON@131..132 ":"
+        WHITESPACE@132..133 " "
+        STRING_EXPR@133..136
+          STRING_OPEN@133..134 "\""
+          STRING_TEXT@134..135 "a"
+          STRING_CLOSE@135..136 "\""
+      SEMI@136..137 ";"
+      WHITESPACE@137..138 " "
+      R_BRACE@138..139 "}"
+    SEMI@139..140 ";"
+    ERROR@140..141
+      SEMI@140..141 ";"
+    WHITESPACE@141..142 " "
+    ENV_BLOCK@142..170
+      NAME@142..145 "env"
+      WHITESPACE@145..146 " "
+      L_BRACE@146..147 "{"
+      WHITESPACE@147..148 " "
+      ENV_DECL@148..156
+        NAME_TYPE@148..154
+          KW_STRING@148..154 "string"
+        WHITESPACE@154..155 " "
+        NAME_DEF@155..156
+          NAME@155..156 "A"
+      SEMI@156..157 ";"
+      ERROR@157..158
+        SEMI@157..158 ";"
+      WHITESPACE@158..159 " "
+      ENV_DECL@159..167
+        NAME_TYPE@159..165
+          KW_STRING@159..165 "string"
+        WHITESPACE@165..166 " "
+        NAME_DEF@166..167
+          NAME@166..167 "B"
+      SEMI@167..168 ";"
+      WHITESPACE@168..169 " "
+      R_BRACE@169..170 "}"
+    WHITESPACE@170..171 " "
+    R_BRACE@171..172 "}"
+  NEWLINE@172..173 "\n"
+=== DIAGNOSTICS ===
+S020@24..25 ";": expected a token entry, found `;`
+    fix: Remove `;`, or write a token entry in its place.
+S020@36..37 ";": expected a token group, found `;`
+    fix: Remove `;`, or write a token group in its place.
+S020@86..87 ";": expected a token entry, found `;`
+    fix: Remove `;`, or write a token entry in its place.
+S020@125..126 ";": expected a config setting, found `;`
+    fix: Remove `;`, or write a config setting in its place.
+S020@140..141 ";": expected a config setting, found `;`
+    fix: Remove `;`, or write a config setting in its place.
+S020@157..158 ";": expected an environment declaration, found `;`
+    fix: Remove `;`, or write an environment declaration in its place.

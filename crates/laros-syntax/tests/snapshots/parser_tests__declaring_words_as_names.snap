@@ -1,0 +1,185 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (199 bytes, trailing-lf) ===
+component C() {
+  function void f() {
+    after = Todo { a: 1 }
+    every = Todo { a: 1 }
+    everyFrame = Todo { a: 1 }
+    mount(Pro)
+    ref(Pro)
+    derived(Pro)
+    source(Pro)
+  }
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..199
+  COMPONENT_DECL@0..198
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..198
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      FUNCTION_DECL@18..185
+        KW_FUNCTION@18..26 "function"
+        WHITESPACE@26..27 " "
+        NAME_TYPE@27..31
+          KW_VOID@27..31 "void"
+        WHITESPACE@31..32 " "
+        NAME_DEF@32..33
+          NAME@32..33 "f"
+        PARAM_LIST@33..35
+          L_PAREN@33..34 "("
+          R_PAREN@34..35 ")"
+        WHITESPACE@35..36 " "
+        BLOCK@36..185
+          L_BRACE@36..37 "{"
+          NEWLINE@37..38 "\n"
+          WHITESPACE@38..42 "    "
+          ASSIGN_STMT@42..63
+            PATH_EXPR@42..47
+              NAME@42..47 "after"
+            WHITESPACE@47..48 " "
+            EQ@48..49 "="
+            WHITESPACE@49..50 " "
+            RECORD_EXPR@50..63
+              NAME_TYPE@50..54
+                NAME@50..54 "Todo"
+              WHITESPACE@54..55 " "
+              L_BRACE@55..56 "{"
+              WHITESPACE@56..57 " "
+              RECORD_FIELD@57..61
+                NAME_REF@57..58
+                  NAME@57..58 "a"
+                COLON@58..59 ":"
+                WHITESPACE@59..60 " "
+                LITERAL_EXPR@60..61
+                  NUMBER@60..61 "1"
+              WHITESPACE@61..62 " "
+              R_BRACE@62..63 "}"
+          NEWLINE@63..64 "\n"
+          WHITESPACE@64..68 "    "
+          ASSIGN_STMT@68..89
+            PATH_EXPR@68..73
+              NAME@68..73 "every"
+            WHITESPACE@73..74 " "
+            EQ@74..75 "="
+            WHITESPACE@75..76 " "
+            RECORD_EXPR@76..89
+              NAME_TYPE@76..80
+                NAME@76..80 "Todo"
+              WHITESPACE@80..81 " "
+              L_BRACE@81..82 "{"
+              WHITESPACE@82..83 " "
+              RECORD_FIELD@83..87
+                NAME_REF@83..84
+                  NAME@83..84 "a"
+                COLON@84..85 ":"
+                WHITESPACE@85..86 " "
+                LITERAL_EXPR@86..87
+                  NUMBER@86..87 "1"
+              WHITESPACE@87..88 " "
+              R_BRACE@88..89 "}"
+          NEWLINE@89..90 "\n"
+          WHITESPACE@90..94 "    "
+          ASSIGN_STMT@94..120
+            PATH_EXPR@94..104
+              NAME@94..104 "everyFrame"
+            WHITESPACE@104..105 " "
+            EQ@105..106 "="
+            WHITESPACE@106..107 " "
+            RECORD_EXPR@107..120
+              NAME_TYPE@107..111
+                NAME@107..111 "Todo"
+              WHITESPACE@111..112 " "
+              L_BRACE@112..113 "{"
+              WHITESPACE@113..114 " "
+              RECORD_FIELD@114..118
+                NAME_REF@114..115
+                  NAME@114..115 "a"
+                COLON@115..116 ":"
+                WHITESPACE@116..117 " "
+                LITERAL_EXPR@117..118
+                  NUMBER@117..118 "1"
+              WHITESPACE@118..119 " "
+              R_BRACE@119..120 "}"
+          NEWLINE@120..121 "\n"
+          WHITESPACE@121..125 "    "
+          EXPR_STMT@125..135
+            CALL_EXPR@125..135
+              PATH_EXPR@125..130
+                NAME@125..130 "mount"
+              ARG_LIST@130..135
+                L_PAREN@130..131 "("
+                ARG@131..134
+                  PATH_EXPR@131..134
+                    NAME@131..134 "Pro"
+                R_PAREN@134..135 ")"
+          NEWLINE@135..136 "\n"
+          WHITESPACE@136..140 "    "
+          EXPR_STMT@140..148
+            CALL_EXPR@140..148
+              PATH_EXPR@140..143
+                NAME@140..143 "ref"
+              ARG_LIST@143..148
+                L_PAREN@143..144 "("
+                ARG@144..147
+                  PATH_EXPR@144..147
+                    NAME@144..147 "Pro"
+                R_PAREN@147..148 ")"
+          NEWLINE@148..149 "\n"
+          WHITESPACE@149..153 "    "
+          EXPR_STMT@153..165
+            CALL_EXPR@153..165
+              PATH_EXPR@153..160
+                NAME@153..160 "derived"
+              ARG_LIST@160..165
+                L_PAREN@160..161 "("
+                ARG@161..164
+                  PATH_EXPR@161..164
+                    NAME@161..164 "Pro"
+                R_PAREN@164..165 ")"
+          NEWLINE@165..166 "\n"
+          WHITESPACE@166..170 "    "
+          EXPR_STMT@170..181
+            CALL_EXPR@170..181
+              PATH_EXPR@170..176
+                NAME@170..176 "source"
+              ARG_LIST@176..181
+                L_PAREN@176..177 "("
+                ARG@177..180
+                  PATH_EXPR@177..180
+                    NAME@177..180 "Pro"
+                R_PAREN@180..181 ")"
+          NEWLINE@181..182 "\n"
+          WHITESPACE@182..184 "  "
+          R_BRACE@184..185 "}"
+      NEWLINE@185..186 "\n"
+      WHITESPACE@186..188 "  "
+      EXPR_STMT@188..196
+        ELEMENT@188..196
+          START_TAG@188..191
+            LT@188..189 "<"
+            TAG_NAME@189..190 "p"
+            GT@190..191 ">"
+          CONTENT@191..192
+            MARKUP_TEXT@191..192 "a"
+          END_TAG@192..196
+            LT_SLASH@192..194 "</"
+            TAG_NAME@194..195 "p"
+            GT@195..196 ">"
+      NEWLINE@196..197 "\n"
+      R_BRACE@197..198 "}"
+  NEWLINE@198..199 "\n"
+=== DIAGNOSTICS ===
+(none)

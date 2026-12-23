@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (18 bytes, trailing-lf) ===
+url string? q
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..18
+  VALUE_DECL@0..13
+    URL_KW@0..3 "url"
+    WHITESPACE@3..4 " "
+    NULLABLE_TYPE@4..11
+      NAME_TYPE@4..10
+        KW_STRING@4..10 "string"
+      QUESTION@10..11 "?"
+    WHITESPACE@11..12 " "
+    NAME_DEF@12..13
+      NAME@12..13 "q"
+  NEWLINE@13..14 "\n"
+  EXPR_STMT@14..17
+    CALL_EXPR@14..17
+      PATH_EXPR@14..15
+        NAME@14..15 "b"
+      ARG_LIST@15..17
+        L_PAREN@15..16 "("
+        R_PAREN@16..17 ")"
+  NEWLINE@17..18 "\n"
+=== DIAGNOSTICS ===
+S151@0..3 "url": a value can't be declared with `url`
+    fix: Write `url mut string? q = null`.

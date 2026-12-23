@@ -1,0 +1,89 @@
+//! What a stretch of parsing consumed and found, measured from a [`Checkpoint`].
+//!
+//! A production decides by these facts, never by the error list: the list drops an error
+//! said twice (at one token, or at the end of a file that ended inside an opening), so
+//! its length says nothing of what the stretch took or found wrong. Every range a message
+//! quotes for a stretch is built here, from the tokens the stretch consumed, never from
+//! the cursor's lookahead, which stands past the trivia after them.
+
+use laros_base::{TextRange, TextSize};
+
+use crate::lexer::range_usize;
+use crate::parser::Parser;
+
+/// The parser's progress at one point.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Checkpoint {
+    /// How many tokens it had consumed.
+    tokens: usize,
+    /// How many mistakes it had found, recorded or not.
+    mistakes: usize,
+    /// How many errors it had recorded: where the next one recorded stands in the list.
+    errors: usize,
+}
+
+impl Checkpoint {
+    pub(super) const fn errors(self) -> usize {
+        self.errors
+    }
+}
+
+/// Where each consumed token starts, and where the last one ends.
+#[derive(Debug, Default)]
+pub(super) struct Consumed {
+    starts: Vec<TextSize>,
+    last_end: usize,
+}
+
+impl Consumed {
+    /// Records a token consumed at `start..end`.
+    pub(super) fn push(&mut self, start: usize, end: usize) {
+        self.starts.push(crate::lexer::ts(start));
+        self.last_end = end;
+    }
+
+    /// How many tokens were consumed.
+    pub(super) fn count(&self) -> usize {
+        self.starts.len()
+    }
+}
+
+impl Parser<'_> {
+    /// The parser's progress now.
+    pub(crate) fn checkpoint(&self) -> Checkpoint {
+        Checkpoint {
+            tokens: self.consumed.count(),
+            mistakes: self.mistakes_found(),
+            errors: self.recorded_errors(),
+        }
+    }
+
+    /// Whether a token was consumed since `cp`.
+    pub(crate) fn consumed_since(&self, cp: Checkpoint) -> bool {
+        self.consumed.count() > cp.tokens
+    }
+
+    /// The text of the tokens consumed since `cp`: from the first one's start to the last
+    /// one's end, without the trivia before or after them. `None` when none was.
+    pub(crate) fn span_since(&self, cp: Checkpoint) -> Option<TextRange> {
+        let first = self.consumed.starts.get(cp.tokens)?;
+        Some(range_usize(usize::from(*first), self.consumed.last_end))
+    }
+
+    /// The token consumed last: `None` when none was.
+    pub(crate) fn last_token_range(&self) -> Option<TextRange> {
+        let start = self.consumed.starts.last()?;
+        Some(range_usize(usize::from(*start), self.consumed.last_end))
+    }
+
+    /// Whether a mistake was found since `cp`, recorded or not: an error dropped as one
+    /// already said is still a mistake in the text that found it.
+    pub(crate) fn found_mistake_since(&self, cp: Checkpoint) -> bool {
+        self.mistakes_found() > cp.mistakes
+    }
+
+    /// Whether the stretch since `cp` consumed a token and found no mistake.
+    pub(crate) fn clean_since(&self, cp: Checkpoint) -> bool {
+        self.consumed_since(cp) && !self.found_mistake_since(cp)
+    }
+}

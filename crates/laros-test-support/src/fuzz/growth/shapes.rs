@@ -1,0 +1,269 @@
+//! The shapes whose growth is measured: what nests, closed and unclosed, and what repeats, in
+//! code, types, markup, strings, CSS and comments, well formed and refused.
+
+use super::Shape;
+
+/// A construct that nests: before, open n times, middle, close n times, after, each
+/// repetition opening `levels` of the language's nesting levels.
+const fn nest(name: &'static str, levels: usize, parts: [&'static str; 5]) -> Shape {
+    let [before, open, middle, close, after] = parts;
+    Shape {
+        name,
+        levels,
+        before,
+        open,
+        middle,
+        close,
+        after,
+    }
+}
+
+/// A construct written in a row: before, the item n times, after.
+const fn row(name: &'static str, [before, item, after]: [&'static str; 3]) -> Shape {
+    nest(name, 0, [before, item, "", "", after])
+}
+
+/// What opens a body to write statements in, or markup.
+const BODY: &str = "function void f(boolean a) {\n";
+const UI: &str = "component C(boolean a) {\n";
+const TEXT: &str = "component C(boolean a) {\n<p>";
+const CSS: &str = "component C() {\nstyle {\n";
+
+/// Every shape.
+#[must_use]
+pub fn shapes() -> Vec<Shape> {
+    [
+        NESTED,
+        NESTED_MARKUP,
+        UNCLOSED,
+        CHAINS,
+        DECLARATIONS,
+        LISTS,
+        MARKUP,
+        REFUSED,
+    ]
+    .concat()
+}
+
+/// Code that nests, whole.
+#[rustfmt::skip]
+const NESTED: &[Shape] = &[
+    nest("parentheses", 1, ["number a = ", "(", "1", ")", "\n"]),
+    nest("lists", 1, ["List<T> a = ", "[", "1", "]", "\n"]),
+    nest("maps", 1, ["T a = ", "{ \"a\": ", "1", " }", "\n"]),
+    nest("record literals", 1, ["T a = ", "T { a: ", "1", " }", "\n"]),
+    nest("calls", 1, ["number a = ", "f(1, ", "1", ")", "\n"]),
+    nest("indexes", 1, ["number a = ", "b[", "1", "]", "\n"]),
+    nest("type arguments", 1, ["", "List<", "T", ">", " a = 1\n"]),
+    nest("type arguments of a call", 1, ["number a = f<", "List<", "T", ">", ">(1)\n"]),
+    nest("calls with type arguments", 1, ["number a = ", "f<T>(", "1", ")", "\n"]),
+    nest("function types", 1, ["function void f(", "(", "T", ") => void", " a) {}\n"]),
+    nest("comparisons in parentheses", 1, ["number a = ", "(A < ", "1", ")", "\n"]),
+    nest("blocks", 1, [BODY, "if (a) {\n", "g()\n", "}\n", "}\n"]),
+    nest("blocks of an else", 1, [BODY, "if (a) {} else {\n", "g()\n", "}\n", "}\n"]),
+    nest("functions in functions", 1, ["", "function void f() {\n", "g()\n", "}\n", ""]),
+    nest("lambdas with a block", 1, ["T a = ", "() => { return ", "1", " }", "\n"]),
+    nest("lambdas as arguments", 1, ["T a = ", "f((T x) => ", "x", ")", "\n"]),
+    nest("matches", 1, ["T a = ", "match (b) { _ => ", "1", " }", "\n"]),
+    nest("patterns", 1, ["T a = match (b) {\n", "A(", "_", ")", " => 1\n}\n"]),
+    nest("string holes", 1, ["string a = ", "\"${", "1", "}\"", "\n"]),
+    nest("comments", 0, ["", "<!-- a ", "", " -->", "\n"]),
+];
+
+/// Markup and CSS that nest, whole.
+#[rustfmt::skip]
+const NESTED_MARKUP: &[Shape] = &[
+    nest("elements", 1, [UI, "<p>", "text", "</p>", "\n}\n"]),
+    nest("components", 1, [UI, "<Card>\n", "text", "</Card>", "\n}\n"]),
+    nest("markup holes", 2, [UI, "<p>@{", "1", "}</p>", "\n}\n"]),
+    nest("attribute holes", 2, [UI, "<Card a=@{", "1", "}></Card>", "\n}\n"]),
+    nest("markup ifs", 2, [UI, "<p>@if (a) {\n", "1", "\n}</p>", "\n}\n"]),
+    nest("markup fors", 2, [UI, "<p>@for (T b of c; key b.id) {\n", "1", "\n}</p>", "\n}\n"]),
+    nest("CSS blocks", 1, [CSS, ".a {\n", "color: red;\n", "}\n", "}\n}\n"]),
+    nest("CSS functions", 1, [CSS, ".a { b: calc(", "1px", "); }", "\n}\n}\n"]),
+];
+
+/// What nests, never closed.
+#[rustfmt::skip]
+const UNCLOSED: &[Shape] = &[
+    nest("unclosed parentheses", 1, ["number a = ", "(", "", "", ""]),
+    nest("unclosed parentheses on lines", 1, ["number a = ", "(\n", "1", "", "\n"]),
+    nest("unclosed lists", 1, ["List<T> a = ", "[", "", "", ""]),
+    nest("unclosed maps", 1, ["T a = ", "{ \"a\": ", "", "", ""]),
+    nest("unclosed braces", 1, ["T a = ", "{", "", "", ""]),
+    nest("unclosed record literals", 1, ["T a = ", "T { a: ", "", "", ""]),
+    nest("unclosed calls", 1, ["number a = ", "f(", "", "", ""]),
+    nest("unclosed arguments", 1, ["number a = ", "f(1, ", "", "", ""]),
+    nest("unclosed indexes", 1, ["number a = ", "b[", "", "", ""]),
+    nest("unclosed type arguments", 1, ["", "List<", "", "", ""]),
+    nest("unclosed type arguments of a call", 1, ["number a = f<", "List<", "", "", ""]),
+    nest("unclosed type arguments in a value", 1, ["number a = ", "A<", "", "", ""]),
+    nest("unclosed lambdas", 1, ["T a = ", "() => { ", "", "", ""]),
+    nest("unclosed parameter lists", 1, ["T a = ", "(T x, ", "", "", ""]),
+    nest("unclosed blocks", 1, [BODY, "if (a) {\n", "", "", ""]),
+    nest("unclosed conditions", 1, [BODY, "if (", "", "", ""]),
+    nest("unclosed functions", 1, ["", "function void f() {\n", "", "", ""]),
+    nest("unclosed matches", 1, ["T a = ", "match (b) { _ => ", "", "", ""]),
+    nest("unclosed string holes", 1, ["string a = ", "\"${", "", "", ""]),
+    nest("unclosed comments", 0, ["", "<!-- ", "", "", ""]),
+    nest("unclosed elements", 1, [UI, "<p>", "", "", ""]),
+    nest("unclosed tags", 1, [UI, "<p ", "", "", ""]),
+    nest("unclosed markup holes", 2, [UI, "<p>@{", "", "", ""]),
+    nest("unclosed attribute holes", 2, [UI, "<Card a=@{", "", "", ""]),
+    nest("unclosed quoted attribute holes", 2, [UI, "<Card a=\"@{", "", "", ""]),
+    nest("unclosed markup ifs", 2, [UI, "<p>@if (a) {\n", "", "", ""]),
+    nest("unclosed CSS blocks", 1, [CSS, ".a {\n", "", "", ""]),
+    nest("closers of other brackets", 1, [BODY, "g(", "1", " ] }", "\n"]),
+];
+
+/// Values and statements one after another, with no counted nesting.
+#[rustfmt::skip]
+const CHAINS: &[Shape] = &[
+    row("a sum", ["number a = 1", " + 1", "\n"]),
+    row("a chain of ??", ["number a = b", " ?? b", "\n"]),
+    row("comparisons", ["boolean a = b", " == b", "\n"]),
+    row("type tests", ["boolean a = b", " is T && b", "\n"]),
+    row("negations", ["boolean a = ", "!", "b\n"]),
+    row("minuses", ["number a = ", "- ", "b\n"]),
+    row("awaits", ["number a = ", "await ", "b\n"]),
+    row("raises", ["number a = ", "raise ", "b\n"]),
+    row("method calls", ["number a = b", ".f()", "\n"]),
+    row("field reads", ["number a = b", "?.c", "\n"]),
+    row("calls of calls", ["number a = f", "()", "\n"]),
+    row("question marks", ["number a = f()", "?", "\n"]),
+    row("lambdas", ["T a = ", "(T x) => ", "1\n"]),
+    nest("if values in then-branches", 0, ["T a = ", "if (b) ", "1", " else 2", "\n"]),
+    row("else if values", ["T a = if (b) 1", " else if (b) 1", " else 2\n"]),
+    row("if values with no else", ["T a = ", "if (b) ", "1\n"]),
+    row("else ifs", [BODY, "if (a) {} else ", "{}\n}\n"]),
+    row("else ifs in markup", [TEXT, "@if (a) {} else ", "if (a) {}</p>\n}\n"]),
+    row("an else if chain in markup", ["component C(boolean a) {\n<p>@if (a) {}", " else if (a) {}", "</p>\n}\n"]),
+    row("statements", [BODY, "g()\n", "}\n"]),
+    row("statements on one line", [BODY, "g(); ", "}\n"]),
+    row("statement ifs", [BODY, "if (a) {}\n", "}\n"]),
+    row("locals", [BODY, "number b# = 1\n", "}\n"]),
+    row("locals of one name", [BODY, "number b = 1\n", "}\n"]),
+    row("locals that read a local", [BODY, "number b# = b0\n", "}\n"]),
+    row("undeclared names", [BODY, "b#\n", "}\n"]),
+    row("one undeclared name", [BODY, "b\n", "}\n"]),
+    row("comparisons with a type's name", [BODY, "if (A < b) {}\n", "}\n"]),
+    row("statements that compare a type's name", [BODY, "A < b\n", "}\n"]),
+    row("comparisons that read as calls", [BODY, "g(A < B, C > (d))\n", "}\n"]),
+];
+
+/// Declarations and imports.
+#[rustfmt::skip]
+const DECLARATIONS: &[Shape] = &[
+    row("functions", ["", "function void f#() {}\n", ""]),
+    row("functions of one name", ["", "function void f() {}\n", ""]),
+    row("values", ["", "number a# = 1\n", ""]),
+    row("exports", ["", "export number a# = 1\n", ""]),
+    row("imports", ["", "import { a# } from \"./b\"\n", ""]),
+    row("component declarations", ["", "component C#() { <C# /> }\n", ""]),
+    row("records", ["", "record R# { number a }\n", ""]),
+    row("state", [UI, "mut number b# = 1\n", "}\n"]),
+    row("derived values that read a state", [UI, "derived number b# = b0\n", "}\n"]),
+    row("functions of a component", [UI, "function void f#() { f0() }\n", "}\n"]),
+];
+
+/// Items with commas or lines between them.
+#[rustfmt::skip]
+const LISTS: &[Shape] = &[
+    row("list items", ["List<number> a = [", "1, ", "]\n"]),
+    row("arguments", ["number a = f(", "1, ", "1)\n"]),
+    row("named arguments", ["number a = f(", "b#: 1, ", "c: 1)\n"]),
+    row("compared arguments", ["number a = f(", "A < B, ", "1)\n"]),
+    row("map entries", ["T a = { ", "\"b#\": 1, ", "\"c\": 1 }\n"]),
+    row("fields of a literal", ["T a = T { ", "b#: 1, ", "c: 1 }\n"]),
+    row("parameters", ["function void f(", "T a#, ", "T b) {}\n"]),
+    row("parameters of one name", ["function void f(", "T a, ", "T a) {}\n"]),
+    row("parameters of a lambda", ["T b = (", "T a#, ", "T b) => 1\n"]),
+    row("values in parentheses", ["T b = (", "a#, ", "b)\n"]),
+    row("type arguments in a row", ["Map<", "T, ", "T> a = 1\n"]),
+    row("type parameters", ["function void f<", "T#, ", "U>() {}\n"]),
+    row("types in a clause", ["function void f() uses ", "T#, ", "U {}\n"]),
+    row("clauses", ["function void f()", " uses T#", " {}\n"]),
+    row("fields", ["record R {\n", "number a#\n", "}\n"]),
+    row("fields of one name", ["record R {\n", "number a\n", "}\n"]),
+    row("cases", ["union U = A", " | A#", "\n"]),
+    row("case fields", ["union U = A(", "number a#, ", "number b)\n"]),
+    row("methods", ["impl R {\n", "function void f#() {}\n", "}\n"]),
+    row("imported names", ["import { ", "a#, ", "b } from \"./c\"\n"]),
+    row("match arms", ["T a = match (b) {\n", "A# => 1\n", "}\n"]),
+    row("alternatives", ["T a = match (b) {\nA", " | A#", " => 1\n}\n"]),
+    row("attributes", ["", "@public ", "function void f() {}\n"]),
+    row("arguments of an attribute", ["@reads(", "T#, ", "T) function void f() {}\n"]),
+    row("design tokens", ["tokens {\n", "a# { b: 1px }\n", "}\n"]),
+    row("config entries", ["config {\n", "a#: 1\n", "}\n"]),
+];
+
+/// Markup, strings, CSS and comments in a row.
+#[rustfmt::skip]
+const MARKUP: &[Shape] = &[
+    row("sibling elements", [UI, "<p>x</p>\n", "}\n"]),
+    row("void elements", [UI, "<br>", "\n}\n"]),
+    row("child elements", [TEXT, "<b>x</b>", "</p>\n}\n"]),
+    row("child ifs", [TEXT, "@if (a) {}\n", "</p>\n}\n"]),
+    row("child holes", [TEXT, "@{a} ", "</p>\n}\n"]),
+    row("words", [TEXT, "word ", "</p>\n}\n"]),
+    row("escaped at signs", [TEXT, "@@", "</p>\n}\n"]),
+    row("entities", [TEXT, "&amp; ", "</p>\n}\n"]),
+    row("tag attributes", ["component C() {\n<p", " a#=\"1\"", "></p>\n}\n"]),
+    row("tag attributes of one name", ["component C() {\n<p", " a", "></p>\n}\n"]),
+    row("holes of an attribute", ["component C(T a) {\n<p id=\"", "@{a}", "\"></p>\n}\n"]),
+    row("escapes", ["string a = \"", "\\n", "\"\n"]),
+    row("holes of a string", ["string a = \"", "${b}", "\"\n"]),
+    row("lines of a string", ["string a = \"\"\"\n", "text\n", "\"\"\"\n"]),
+    row("CSS rules", [CSS, ".a#, b > c { color: red }\n", "}\n}\n"]),
+    row("CSS declarations", ["component C() {\nstyle {\n.a {\n", "color: red;\n", "}\n}\n}\n"]),
+    row("CSS urls", ["component C() {\nstyle {\n.a {\n", "b: url(c.png);\n", "}\n}\n}\n"]),
+    row("comments in a row", ["", "<!-- a -->\n", ""]),
+    row("comments above a declaration", ["", "<!-- a -->\n", "number a = 1\n"]),
+    row("comments in code", ["number a = ", "<!-- a --> ", "1\n"]),
+    row("blank lines", ["number a = 1\n", "\n", "number b = 1\n"]),
+    row("spaces", ["number a =", " ", "1\n"]),
+    row("one long name", ["number a = ", "b", "\n"]),
+    row("wide characters and undeclared names on a line", [BODY, "\"éééééééé\" + b; ", "\n}\n"]),
+];
+
+/// What the language refuses, over and over: each is an error to find, place and print.
+#[rustfmt::skip]
+const REFUSED: &[Shape] = &[
+    row("stray parentheses", [BODY, ") ", "\n}\n"]),
+    row("stray braces", ["", "} ", "\n"]),
+    row("stray braces on lines", ["", "}\n", ""]),
+    row("stray closing tags", [UI, "</p>\n", "}\n"]),
+    row("stray elses", [BODY, "else ", "\n}\n"]),
+    row("stray ats", [BODY, "@if ", "\n}\n"]),
+    row("commas", ["number a = f(", ",", ")\n"]),
+    row("dots with no name", ["number a = b", ". ", "\n"]),
+    row("less-thans", ["number a = b", " <", "\n"]),
+    row("less-thans in markup", [TEXT, "< ", "</p>\n}\n"]),
+    row("names in a row", ["number a = ", "b ", "\n"]),
+    row("types in a row", [BODY, "T ", "\n}\n"]),
+    row("types in a row at the top", ["", "T ", "\n"]),
+    row("strings with no end", [BODY, "\"a\n", "}\n"]),
+    row("strings of several lines with no end", ["string a = ", "\"\"\"a ", ""]),
+    row("backquotes", [BODY, "`a` ", "\n}\n"]),
+    row("letters no name may hold", [BODY, "é ", "\n}\n"]),
+    row("null characters", [BODY, "\0", "\n}\n"]),
+    row("strict equalities", ["boolean a = b", " === b", "\n"]),
+    row("conditionals", ["number a = b", " ? 1 : b", "\n"]),
+    row("nested conditionals", ["number a = ", "b ? ", "1\n"]),
+    row("increments", [BODY, "a++\n", "}\n"]),
+    row("shifts", ["number a = b", " >> b", "\n"]),
+    row("spreads", ["T a = [", "...b, ", "]\n"]),
+    row("line comments", ["", "// a\n", ""]),
+    row("block comments", ["number a = ", "/* a */ ", "1\n"]),
+    row("function words", ["", "function ", "\n"]),
+    row("import words", ["", "import ", "\n"]),
+    row("export words", ["", "export ", "\n"]),
+    row("component words", ["", "component ", "\n"]),
+    row("union words", ["", "union ", "\n"]),
+    row("assignments", [BODY, "a = ", "\n}\n"]),
+    row("colons", ["T a = { ", "b: ", "1 }\n"]),
+    row("numbers with a letter", [BODY, "1x ", "\n}\n"]),
+    row("ats of CSS", [CSS, "@media ", "\n}\n}\n"]),
+    row("CSS closers", [CSS, ") ", "}\n}\n"]),
+    row("CSS quotes", [CSS, "\"c\n", "}\n}\n"]),
+];

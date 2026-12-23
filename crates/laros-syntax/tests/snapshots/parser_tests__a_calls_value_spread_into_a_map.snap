@@ -1,0 +1,79 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+function void f() {
+  x = { ...a.b(c), "b": 1 }
+  y = 2
+}
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  FUNCTION_DECL@0..57
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..57
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ASSIGN_STMT@22..47
+        PATH_EXPR@22..23
+          NAME@22..23 "x"
+        WHITESPACE@23..24 " "
+        EQ@24..25 "="
+        WHITESPACE@25..26 " "
+        MAP_EXPR@26..47
+          L_BRACE@26..27 "{"
+          WHITESPACE@27..28 " "
+          ERROR@28..37
+            PLACEHOLDER@28..31 "..."
+            CALL_EXPR@31..37
+              FIELD_EXPR@31..34
+                PATH_EXPR@31..32
+                  NAME@31..32 "a"
+                DOT@32..33 "."
+                NAME@33..34 "b"
+              ARG_LIST@34..37
+                L_PAREN@34..35 "("
+                ARG@35..36
+                  PATH_EXPR@35..36
+                    NAME@35..36 "c"
+                R_PAREN@36..37 ")"
+          COMMA@37..38 ","
+          WHITESPACE@38..39 " "
+          MAP_ENTRY@39..45
+            STRING_EXPR@39..42
+              STRING_OPEN@39..40 "\""
+              STRING_TEXT@40..41 "b"
+              STRING_CLOSE@41..42 "\""
+            COLON@42..43 ":"
+            WHITESPACE@43..44 " "
+            LITERAL_EXPR@44..45
+              NUMBER@44..45 "1"
+          WHITESPACE@45..46 " "
+          R_BRACE@46..47 "}"
+      NEWLINE@47..48 "\n"
+      WHITESPACE@48..50 "  "
+      ASSIGN_STMT@50..55
+        PATH_EXPR@50..51
+          NAME@50..51 "y"
+        WHITESPACE@51..52 " "
+        EQ@52..53 "="
+        WHITESPACE@53..54 " "
+        LITERAL_EXPR@54..55
+          NUMBER@54..55 "2"
+      NEWLINE@55..56 "\n"
+      R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+=== DIAGNOSTICS ===
+S068@28..37 "...a.b(c)": `...` isn't valid Laros code
+    fix: To copy a.b(c) with a change, use its `with`: a.b(c).with(name: value) for a record, a.b(c).with(key, value) for a map.

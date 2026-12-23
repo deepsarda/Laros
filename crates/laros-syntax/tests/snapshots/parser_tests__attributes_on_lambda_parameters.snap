@@ -1,0 +1,250 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (203 bytes, trailing-lf) ===
+xs.map((@check(nope) number x) => x)
+xs.map((number y, @min(1) number x) => x)
+xs.map((@check @b(1, "a)") number x, number y) => { c() })
+(@trim string x) => x
+f((@one number x, @two number y) => x)
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..203
+  EXPR_STMT@0..36
+    CALL_EXPR@0..36
+      FIELD_EXPR@0..6
+        PATH_EXPR@0..2
+          NAME@0..2 "xs"
+        DOT@2..3 "."
+        NAME@3..6 "map"
+      ARG_LIST@6..36
+        L_PAREN@6..7 "("
+        ARG@7..35
+          LAMBDA_EXPR@7..35
+            PARAM_LIST@7..30
+              L_PAREN@7..8 "("
+              PARAM@8..29
+                ATTRIBUTE@8..20
+                  AT@8..9 "@"
+                  NAME_REF@9..14
+                    NAME@9..14 "check"
+                  ATTR_ARG_LIST@14..20
+                    L_PAREN@14..15 "("
+                    ARG@15..19
+                      PATH_EXPR@15..19
+                        NAME@15..19 "nope"
+                    R_PAREN@19..20 ")"
+                WHITESPACE@20..21 " "
+                NAME_TYPE@21..27
+                  KW_NUMBER@21..27 "number"
+                WHITESPACE@27..28 " "
+                NAME_DEF@28..29
+                  NAME@28..29 "x"
+              R_PAREN@29..30 ")"
+            WHITESPACE@30..31 " "
+            FAT_ARROW@31..33 "=>"
+            WHITESPACE@33..34 " "
+            PATH_EXPR@34..35
+              NAME@34..35 "x"
+        R_PAREN@35..36 ")"
+  NEWLINE@36..37 "\n"
+  EXPR_STMT@37..78
+    CALL_EXPR@37..78
+      FIELD_EXPR@37..43
+        PATH_EXPR@37..39
+          NAME@37..39 "xs"
+        DOT@39..40 "."
+        NAME@40..43 "map"
+      ARG_LIST@43..78
+        L_PAREN@43..44 "("
+        ARG@44..77
+          LAMBDA_EXPR@44..77
+            PARAM_LIST@44..72
+              L_PAREN@44..45 "("
+              PARAM@45..53
+                NAME_TYPE@45..51
+                  KW_NUMBER@45..51 "number"
+                WHITESPACE@51..52 " "
+                NAME_DEF@52..53
+                  NAME@52..53 "y"
+              COMMA@53..54 ","
+              WHITESPACE@54..55 " "
+              PARAM@55..71
+                ATTRIBUTE@55..62
+                  AT@55..56 "@"
+                  NAME_REF@56..59
+                    NAME@56..59 "min"
+                  ATTR_ARG_LIST@59..62
+                    L_PAREN@59..60 "("
+                    ARG@60..61
+                      LITERAL_EXPR@60..61
+                        NUMBER@60..61 "1"
+                    R_PAREN@61..62 ")"
+                WHITESPACE@62..63 " "
+                NAME_TYPE@63..69
+                  KW_NUMBER@63..69 "number"
+                WHITESPACE@69..70 " "
+                NAME_DEF@70..71
+                  NAME@70..71 "x"
+              R_PAREN@71..72 ")"
+            WHITESPACE@72..73 " "
+            FAT_ARROW@73..75 "=>"
+            WHITESPACE@75..76 " "
+            PATH_EXPR@76..77
+              NAME@76..77 "x"
+        R_PAREN@77..78 ")"
+  NEWLINE@78..79 "\n"
+  EXPR_STMT@79..137
+    CALL_EXPR@79..137
+      FIELD_EXPR@79..85
+        PATH_EXPR@79..81
+          NAME@79..81 "xs"
+        DOT@81..82 "."
+        NAME@82..85 "map"
+      ARG_LIST@85..137
+        L_PAREN@85..86 "("
+        ARG@86..136
+          LAMBDA_EXPR@86..136
+            PARAM_LIST@86..125
+              L_PAREN@86..87 "("
+              PARAM@87..114
+                ATTRIBUTE@87..93
+                  AT@87..88 "@"
+                  NAME_REF@88..93
+                    NAME@88..93 "check"
+                WHITESPACE@93..94 " "
+                ATTRIBUTE@94..105
+                  AT@94..95 "@"
+                  NAME_REF@95..96
+                    NAME@95..96 "b"
+                  ATTR_ARG_LIST@96..105
+                    L_PAREN@96..97 "("
+                    ARG@97..98
+                      LITERAL_EXPR@97..98
+                        NUMBER@97..98 "1"
+                    COMMA@98..99 ","
+                    WHITESPACE@99..100 " "
+                    ARG@100..104
+                      STRING_EXPR@100..104
+                        STRING_OPEN@100..101 "\""
+                        STRING_TEXT@101..103 "a)"
+                        STRING_CLOSE@103..104 "\""
+                    R_PAREN@104..105 ")"
+                WHITESPACE@105..106 " "
+                NAME_TYPE@106..112
+                  KW_NUMBER@106..112 "number"
+                WHITESPACE@112..113 " "
+                NAME_DEF@113..114
+                  NAME@113..114 "x"
+              COMMA@114..115 ","
+              WHITESPACE@115..116 " "
+              PARAM@116..124
+                NAME_TYPE@116..122
+                  KW_NUMBER@116..122 "number"
+                WHITESPACE@122..123 " "
+                NAME_DEF@123..124
+                  NAME@123..124 "y"
+              R_PAREN@124..125 ")"
+            WHITESPACE@125..126 " "
+            FAT_ARROW@126..128 "=>"
+            WHITESPACE@128..129 " "
+            BLOCK@129..136
+              L_BRACE@129..130 "{"
+              WHITESPACE@130..131 " "
+              EXPR_STMT@131..134
+                CALL_EXPR@131..134
+                  PATH_EXPR@131..132
+                    NAME@131..132 "c"
+                  ARG_LIST@132..134
+                    L_PAREN@132..133 "("
+                    R_PAREN@133..134 ")"
+              WHITESPACE@134..135 " "
+              R_BRACE@135..136 "}"
+        R_PAREN@136..137 ")"
+  NEWLINE@137..138 "\n"
+  EXPR_STMT@138..159
+    LAMBDA_EXPR@138..159
+      PARAM_LIST@138..154
+        L_PAREN@138..139 "("
+        PARAM@139..153
+          ATTRIBUTE@139..144
+            AT@139..140 "@"
+            NAME_REF@140..144
+              NAME@140..144 "trim"
+          WHITESPACE@144..145 " "
+          NAME_TYPE@145..151
+            KW_STRING@145..151 "string"
+          WHITESPACE@151..152 " "
+          NAME_DEF@152..153
+            NAME@152..153 "x"
+        R_PAREN@153..154 ")"
+      WHITESPACE@154..155 " "
+      FAT_ARROW@155..157 "=>"
+      WHITESPACE@157..158 " "
+      PATH_EXPR@158..159
+        NAME@158..159 "x"
+  NEWLINE@159..160 "\n"
+  EXPR_STMT@160..198
+    CALL_EXPR@160..198
+      PATH_EXPR@160..161
+        NAME@160..161 "f"
+      ARG_LIST@161..198
+        L_PAREN@161..162 "("
+        ARG@162..197
+          LAMBDA_EXPR@162..197
+            PARAM_LIST@162..192
+              L_PAREN@162..163 "("
+              PARAM@163..176
+                ATTRIBUTE@163..167
+                  AT@163..164 "@"
+                  NAME_REF@164..167
+                    NAME@164..167 "one"
+                WHITESPACE@167..168 " "
+                NAME_TYPE@168..174
+                  KW_NUMBER@168..174 "number"
+                WHITESPACE@174..175 " "
+                NAME_DEF@175..176
+                  NAME@175..176 "x"
+              COMMA@176..177 ","
+              WHITESPACE@177..178 " "
+              PARAM@178..191
+                ATTRIBUTE@178..182
+                  AT@178..179 "@"
+                  NAME_REF@179..182
+                    NAME@179..182 "two"
+                WHITESPACE@182..183 " "
+                NAME_TYPE@183..189
+                  KW_NUMBER@183..189 "number"
+                WHITESPACE@189..190 " "
+                NAME_DEF@190..191
+                  NAME@190..191 "y"
+              R_PAREN@191..192 ")"
+            WHITESPACE@192..193 " "
+            FAT_ARROW@193..195 "=>"
+            WHITESPACE@195..196 " "
+            PATH_EXPR@196..197
+              NAME@196..197 "x"
+        R_PAREN@197..198 ")"
+  NEWLINE@198..199 "\n"
+  EXPR_STMT@199..202
+    CALL_EXPR@199..202
+      PATH_EXPR@199..200
+        NAME@199..200 "g"
+      ARG_LIST@200..202
+        L_PAREN@200..201 "("
+        R_PAREN@201..202 ")"
+  NEWLINE@202..203 "\n"
+=== DIAGNOSTICS ===
+S110@8..20 "@check(nope)": a parameter of a lambda takes no attributes
+    fix: Remove `@check(nope)`. A record's fields take attributes, so a record can hold a value that needs one.
+S110@55..62 "@min(1)": a parameter of a lambda takes no attributes
+    fix: Remove `@min(1)`. A record's fields take attributes, so a record can hold a value that needs one.
+S110@87..105 "@check @b(1, \"a)\")": a parameter of a lambda takes no attributes
+    fix: Remove `@check @b(1, "a)")`. A record's fields take attributes, so a record can hold a value that needs one.
+S110@139..144 "@trim": a parameter of a lambda takes no attributes
+    fix: Remove `@trim`. A record's fields take attributes, so a record can hold a value that needs one.
+S110@163..167 "@one": a parameter of a lambda takes no attributes
+    fix: Remove `@one`. A record's fields take attributes, so a record can hold a value that needs one.
+S110@178..182 "@two": a parameter of a lambda takes no attributes
+    fix: Remove `@two`. A record's fields take attributes, so a record can hold a value that needs one.

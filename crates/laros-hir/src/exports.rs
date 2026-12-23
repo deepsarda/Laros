@@ -1,4 +1,4 @@
-//! Module export tables (`file_exports`, `docs/design.md:12106-12149, 28651`).
+//! Module export tables (`file_exports`; Language specification → Modules → What a module shares).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,15 +7,18 @@ use laros_base::Name;
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind, ItemTree, Shared};
 
-/// Who may import an exported declaration from a file.
+/// Who may import a shared declaration from a file.
+///
+/// Where the importing file runs never decides this (Language specification → Modules →
+/// Imports, rule 13): a server file's `export`ed function imports into any file, and the call
+/// from code that runs where the function can't is the error, at the call. That check reads the
+/// declaring file's kind and the declaration's `export` or `expose`, not this table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ExportVisibility {
     /// Any file in the project may import this declaration.
     AnyFile,
-    /// Only server files (`*.server.lr`, `route.server.lr`, `db/*.lr`) may import it
-    /// (plus a page's `@shared(paths: ...)` build-time exception checked later).
-    ServerFilesOnly,
-    /// Only `.test.lr` files may import it (`page.lr`, `layout.lr`, `not-found.lr`, `forbidden.lr`).
+    /// Only `.test.lr` files may import it: a route's page or layout, which only the router uses
+    /// otherwise.
     TestFilesOnly,
 }
 
@@ -28,24 +31,38 @@ pub struct ExportEntry {
     pub visibility: ExportVisibility,
 }
 
-/// What a file shares with other modules (`docs/design.md:12117-12127`).
+/// What a file shares with other modules (Language specification → Modules → What a module shares).
 ///
 /// Contains NO signatures or bodies, so editing a body or even a parameter type
 /// leaves `FileExports` equal and backdates importing files' `file_scope`!
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct FileExports {
-    pub entries: BTreeMap<Name, ExportEntry>,
-    /// Declarations that exist in the file but are NOT shared by this file's kind
-    /// (used so `F004` distinguishes "private to file" from "does not exist").
-    pub private_names: BTreeSet<Name>,
+    /// What the file shares, one entry per name, in the order the file declares them: the
+    /// order an import's error lists them in ("It shares Todo and NewTodo."). The item tree's
+    /// order is written order, so this holds no position.
+    pub entries: Vec<ExportEntry>,
+    /// Declarations that exist in the file but are NOT shared by this file's kind, each with
+    /// its kind: an import tells "private to its file", `F029`, from "not declared", `F028`,
+    /// and says how a declaration of that kind reaches other files.
+    pub private_names: BTreeMap<Name, ItemKind>,
+    /// The names of the declarations the file's syntax errors refuse
+    /// ([`ItemTree::refused_names`]). The error is in that file, so a name of theirs that
+    /// another file looks for here is no second one.
+    pub refused_names: BTreeSet<Name>,
 }
 
 impl FileExports {
-    /// Returns the sorted list of names visible to `importer_kind`.
+    /// The entry the file shares as `name`.
+    #[must_use]
+    pub fn get(&self, name: &Name) -> Option<&ExportEntry> {
+        self.entries.iter().find(|entry| entry.name == *name)
+    }
+
+    /// The names a file of kind `importer_kind` may import, in written order.
     #[must_use]
     pub fn visible_names_for(&self, importer_kind: FileKind) -> Vec<&Name> {
         self.entries
-            .values()
+            .iter()
             .filter(|e| is_visible_to(e.visibility, importer_kind))
             .map(|e| &e.name)
             .collect()
@@ -54,36 +71,31 @@ impl FileExports {
 
 /// Checks whether an export with `visibility` may be imported by a file of `importer_kind`.
 #[must_use]
-pub const fn is_visible_to(visibility: ExportVisibility, importer_kind: FileKind) -> bool {
+pub(crate) const fn is_visible_to(visibility: ExportVisibility, importer_kind: FileKind) -> bool {
     match visibility {
         ExportVisibility::AnyFile => true,
-        ExportVisibility::ServerFilesOnly => {
-            importer_kind.is_server_file()
-                || matches!(importer_kind, FileKind::Test | FileKind::Page)
-        }
         ExportVisibility::TestFilesOnly => matches!(importer_kind, FileKind::Test),
     }
 }
 
 /// Computes the exact [`FileExports`] for a file from its [`FileKind`] and [`ItemTree`]
-/// (`docs/design.md:12117-12127`).
+/// (Language specification → Modules → What a module shares).
 ///
-/// There are no re-exports in Laros (`docs/design.md:28703`), so `compute_file_exports`
+/// There are no re-exports in Laros (Compiler → 10. The front end → Name resolution → Imports, item 2), so `compute_file_exports`
 /// never reads any other file.
 #[must_use]
 pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports {
-    let mut entries: BTreeMap<Name, ExportEntry> = BTreeMap::new();
-    let mut private_names: BTreeSet<Name> = BTreeSet::new();
+    let mut entries: Vec<ExportEntry> = Vec::new();
+    let mut shared: BTreeSet<&Name> = BTreeSet::new();
+    let mut private_names: BTreeMap<Name, ItemKind> = BTreeMap::new();
 
     for item in &tree.items {
-        if !item.kind.has_file_scope_name() {
+        if !item.key.kind.has_file_scope_name() || item.name.is_missing() {
             continue;
         }
         // Only the first declaration of a duplicate name determines the export slot
         // (even across different `ItemKind`s like `record Foo` + `function Foo`).
-        if item.key.nth > 0
-            || entries.contains_key(&item.name)
-            || private_names.contains(&item.name)
+        if item.key.nth > 0 || shared.contains(&item.name) || private_names.contains_key(&item.name)
         {
             continue;
         }
@@ -93,19 +105,15 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
             FileKind::Ordinary | FileKind::Component | FileKind::Store => {
                 Some(ExportVisibility::AnyFile)
             }
-            // `.server.lr` and `route.server.lr`:
-            // - types, tags, and `@provides` functions/types: AnyFile
-            // - `expose` functions: AnyFile
-            // - `export` functions: ServerFilesOnly
-            // - everything else: private
+            // `.server.lr` and `route.server.lr`: its types and tags, and its `expose`d and
+            // `export`ed functions; everything else is private. An `export`ed function is
+            // callable only from other server files, which is checked at each call.
             FileKind::Server | FileKind::RouteServer => {
-                if item.kind.is_type()
-                    || item.kind == ItemKind::Tag
-                    || item.shared == Shared::Expose
+                if item.key.kind.is_type()
+                    || item.key.kind == ItemKind::Tag
+                    || matches!(item.shared, Shared::Expose | Shared::Export)
                 {
                     Some(ExportVisibility::AnyFile)
-                } else if item.shared == Shared::Export {
-                    Some(ExportVisibility::ServerFilesOnly)
                 } else {
                     None
                 }
@@ -113,7 +121,7 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
             // `db/*.lr`: shares its types and tags with any file; its functions are reached
             // through `db.<file>.<function>`, NOT direct import.
             FileKind::Database => {
-                if item.kind.is_type() || item.kind == ItemKind::Tag {
+                if item.key.kind.is_type() || item.key.kind == ItemKind::Tag {
                     Some(ExportVisibility::AnyFile)
                 } else {
                     None
@@ -121,7 +129,7 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
             }
             // `.client.lr` and `.worker.lr`: shares its types and `export`ed functions.
             FileKind::Client | FileKind::Worker => {
-                if item.kind.is_type() || item.shared == Shared::Export {
+                if item.key.kind.is_type() || item.shared == Shared::Export {
                     Some(ExportVisibility::AnyFile)
                 } else {
                     None
@@ -129,7 +137,7 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
             }
             // Route pages/layouts: nothing to app code; `.test.lr` may import them to render.
             FileKind::Page | FileKind::Layout | FileKind::NotFound | FileKind::Forbidden => {
-                if matches!(item.kind, ItemKind::Page | ItemKind::Layout) {
+                if matches!(item.key.kind, ItemKind::Page | ItemKind::Layout) {
                     Some(ExportVisibility::TestFilesOnly)
                 } else {
                     None
@@ -137,7 +145,7 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
             }
             // `.content.lr`: shares its collection's type.
             FileKind::Content => {
-                if item.kind == ItemKind::Collection {
+                if item.key.kind == ItemKind::Collection {
                     Some(ExportVisibility::AnyFile)
                 } else {
                     None
@@ -148,22 +156,21 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
         };
 
         if let Some(visibility) = vis {
-            entries.insert(
-                item.name.clone(),
-                ExportEntry {
-                    name: item.name.clone(),
-                    kind: item.kind,
-                    item: item.key.clone(),
-                    visibility,
-                },
-            );
+            shared.insert(&item.name);
+            entries.push(ExportEntry {
+                name: item.name.clone(),
+                kind: item.key.kind,
+                item: item.key.clone(),
+                visibility,
+            });
         } else {
-            private_names.insert(item.name.clone());
+            private_names.insert(item.name.clone(), item.key.kind);
         }
     }
 
     FileExports {
         entries,
         private_names,
+        refused_names: tree.refused_names.clone(),
     }
 }

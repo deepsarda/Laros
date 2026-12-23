@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (30 bytes, trailing-lf) ===
+<svg:rect id="a">x</svg:rect>
+=== OUTPUT ===
+SOURCE_FILE@0..30
+  ELEMENT@0..29
+    START_TAG@0..17
+      LT@0..1 "<"
+      ERROR@1..9
+        TAG_NAME@1..9 "svg:rect"
+      WHITESPACE@9..10 " "
+      TAG_ATTRIBUTE@10..16
+        ATTR_NAME@10..12 "id"
+        EQ@12..13 "="
+        ATTR_VALUE_STR@13..16
+          STRING_OPEN@13..14 "\""
+          ATTR_TEXT@14..15 "a"
+          STRING_CLOSE@15..16 "\""
+      GT@16..17 ">"
+    CONTENT@17..18
+      MARKUP_TEXT@17..18 "x"
+    END_TAG@18..29
+      LT_SLASH@18..20 "</"
+      ERROR@20..28
+        TAG_NAME@20..28 "svg:rect"
+      GT@28..29 ">"
+  MARKUP_TEXT@29..30 "\n"
+=== DIAGNOSTICS ===
+S121@1..9 "svg:rect": `svg:rect` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
+    fix: Write one name, like <rect>.

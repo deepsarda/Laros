@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (16 bytes, trailing-lf) ===
+<p>@{ x y }</p>
+=== OUTPUT ===
+SOURCE_FILE@0..16
+  ELEMENT@0..15
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..11
+      INSERTION_EXPR@3..11
+        AT_BRACE@3..5 "@{"
+        WHITESPACE@5..6 " "
+        EXPR_STMT@6..7
+          PATH_EXPR@6..7
+            NAME@6..7 "x"
+        WHITESPACE@7..8 " "
+        ERROR@8..9
+          NAME@8..9 "y"
+        WHITESPACE@9..10 " "
+        R_BRACE@10..11 "}"
+    END_TAG@11..15
+      LT_SLASH@11..13 "</"
+      TAG_NAME@13..14 "p"
+      GT@14..15 ">"
+  MARKUP_TEXT@15..16 "\n"
+=== DIAGNOSTICS ===
+S067@8..9 "y": `y` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+    fix: Put `y` on a line of its own, or write `;` before it.

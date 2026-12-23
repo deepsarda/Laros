@@ -1,0 +1,38 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (48 bytes, trailing-lf) ===
+<svg viewBox="0 0 1 1" viewbox="0 0 2 2"></svg>
+=== OUTPUT ===
+SOURCE_FILE@0..48
+  ELEMENT@0..47
+    START_TAG@0..41
+      LT@0..1 "<"
+      TAG_NAME@1..4 "svg"
+      WHITESPACE@4..5 " "
+      TAG_ATTRIBUTE@5..22
+        ATTR_NAME@5..12 "viewBox"
+        EQ@12..13 "="
+        ATTR_VALUE_STR@13..22
+          STRING_OPEN@13..14 "\""
+          ATTR_TEXT@14..21 "0 0 1 1"
+          STRING_CLOSE@21..22 "\""
+      WHITESPACE@22..23 " "
+      TAG_ATTRIBUTE@23..40
+        ATTR_NAME@23..30 "viewbox"
+        EQ@30..31 "="
+        ATTR_VALUE_STR@31..40
+          STRING_OPEN@31..32 "\""
+          ATTR_TEXT@32..39 "0 0 2 2"
+          STRING_CLOSE@39..40 "\""
+      GT@40..41 ">"
+    CONTENT@41..41
+    END_TAG@41..47
+      LT_SLASH@41..43 "</"
+      TAG_NAME@43..46 "svg"
+      GT@46..47 ">"
+  MARKUP_TEXT@47..48 "\n"
+=== DIAGNOSTICS ===
+S129@23..30 "viewbox": `viewbox` is on this tag already
+    fix: Keep one of them.

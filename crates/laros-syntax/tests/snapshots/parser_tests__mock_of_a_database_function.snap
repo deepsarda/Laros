@@ -1,0 +1,43 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (46 bytes, trailing-lf) ===
+test "t" {
+  mock db.users.isAdmin => false
+}
+=== OUTPUT ===
+SOURCE_FILE@0..46
+  TEST_DECL@0..45
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..45
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      MOCK_STMT@13..43
+        NAME@13..17 "mock"
+        WHITESPACE@17..18 " "
+        FIELD_EXPR@18..34
+          FIELD_EXPR@18..26
+            PATH_EXPR@18..20
+              NAME@18..20 "db"
+            DOT@20..21 "."
+            NAME@21..26 "users"
+          DOT@26..27 "."
+          NAME@27..34 "isAdmin"
+        WHITESPACE@34..35 " "
+        FAT_ARROW@35..37 "=>"
+        WHITESPACE@37..38 " "
+        LITERAL_EXPR@38..43
+          KW_FALSE@38..43 "false"
+      NEWLINE@43..44 "\n"
+      R_BRACE@44..45 "}"
+  NEWLINE@45..46 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (65 bytes, trailing-lf) ===
+<p class="a {} @{b}" id=@{c}>@{""} @@{} {} @{ <!-- d --> e }</p>
+=== OUTPUT ===
+SOURCE_FILE@0..65
+  ELEMENT@0..64
+    START_TAG@0..29
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..20
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..20
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..15 "a {} "
+          INSERTION_EXPR@15..19
+            AT_BRACE@15..17 "@{"
+            EXPR_STMT@17..18
+              PATH_EXPR@17..18
+                NAME@17..18 "b"
+            R_BRACE@18..19 "}"
+          STRING_CLOSE@19..20 "\""
+      WHITESPACE@20..21 " "
+      TAG_ATTRIBUTE@21..28
+        ATTR_NAME@21..23 "id"
+        EQ@23..24 "="
+        ATTR_VALUE_HOLE@24..28
+          INSERTION_EXPR@24..28
+            AT_BRACE@24..26 "@{"
+            EXPR_STMT@26..27
+              PATH_EXPR@26..27
+                NAME@26..27 "c"
+            R_BRACE@27..28 "}"
+      GT@28..29 ">"
+    CONTENT@29..60
+      INSERTION_EXPR@29..34
+        AT_BRACE@29..31 "@{"
+        EXPR_STMT@31..33
+          STRING_EXPR@31..33
+            STRING_OPEN@31..32 "\""
+            STRING_CLOSE@32..33 "\""
+        R_BRACE@33..34 "}"
+      MARKUP_TEXT@34..35 " "
+      MARKUP_TEXT@35..37 "@@"
+      MARKUP_TEXT@37..43 "{} {} "
+      INSERTION_EXPR@43..60
+        AT_BRACE@43..45 "@{"
+        WHITESPACE@45..46 " "
+        COMMENT@46..56 "<!-- d -->"
+        WHITESPACE@56..57 " "
+        EXPR_STMT@57..58
+          PATH_EXPR@57..58
+            NAME@57..58 "e"
+        WHITESPACE@58..59 " "
+        R_BRACE@59..60 "}"
+    END_TAG@60..64
+      LT_SLASH@60..62 "</"
+      TAG_NAME@62..63 "p"
+      GT@63..64 ">"
+  MARKUP_TEXT@64..65 "\n"
+=== DIAGNOSTICS ===
+(none)

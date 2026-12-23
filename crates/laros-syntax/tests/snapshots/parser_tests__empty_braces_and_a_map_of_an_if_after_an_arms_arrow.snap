@@ -1,0 +1,193 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (162 bytes, trailing-lf) ===
+x = match (k) { _ => if (j) {} else { "a": 1 } }
+x = match (k) { _ => if (j) { "a": 1 } else {} }
+x = match (k) { _ => if (j) {} else if (h) {} else { "a": 1 } }
+=== OUTPUT ===
+SOURCE_FILE@0..162
+  ASSIGN_STMT@0..48
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..48
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "k"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      WHITESPACE@15..16 " "
+      MATCH_ARM@16..46
+        WILDCARD_PAT@16..17
+          UNDERSCORE@16..17 "_"
+        WHITESPACE@17..18 " "
+        FAT_ARROW@18..20 "=>"
+        WHITESPACE@20..21 " "
+        IF_EXPR@21..46
+          KW_IF@21..23 "if"
+          WHITESPACE@23..24 " "
+          CONDITION@24..27
+            L_PAREN@24..25 "("
+            PATH_EXPR@25..26
+              NAME@25..26 "j"
+            R_PAREN@26..27 ")"
+          WHITESPACE@27..28 " "
+          EMPTY_BRACES_EXPR@28..30
+            L_BRACE@28..29 "{"
+            R_BRACE@29..30 "}"
+          WHITESPACE@30..31 " "
+          ELSE_BRANCH@31..46
+            KW_ELSE@31..35 "else"
+            WHITESPACE@35..36 " "
+            MAP_EXPR@36..46
+              L_BRACE@36..37 "{"
+              WHITESPACE@37..38 " "
+              MAP_ENTRY@38..44
+                STRING_EXPR@38..41
+                  STRING_OPEN@38..39 "\""
+                  STRING_TEXT@39..40 "a"
+                  STRING_CLOSE@40..41 "\""
+                COLON@41..42 ":"
+                WHITESPACE@42..43 " "
+                LITERAL_EXPR@43..44
+                  NUMBER@43..44 "1"
+              WHITESPACE@44..45 " "
+              R_BRACE@45..46 "}"
+      WHITESPACE@46..47 " "
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  ASSIGN_STMT@49..97
+    PATH_EXPR@49..50
+      NAME@49..50 "x"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    MATCH_EXPR@53..97
+      KW_MATCH@53..58 "match"
+      WHITESPACE@58..59 " "
+      L_PAREN@59..60 "("
+      PATH_EXPR@60..61
+        NAME@60..61 "k"
+      R_PAREN@61..62 ")"
+      WHITESPACE@62..63 " "
+      L_BRACE@63..64 "{"
+      WHITESPACE@64..65 " "
+      MATCH_ARM@65..95
+        WILDCARD_PAT@65..66
+          UNDERSCORE@65..66 "_"
+        WHITESPACE@66..67 " "
+        FAT_ARROW@67..69 "=>"
+        WHITESPACE@69..70 " "
+        IF_EXPR@70..95
+          KW_IF@70..72 "if"
+          WHITESPACE@72..73 " "
+          CONDITION@73..76
+            L_PAREN@73..74 "("
+            PATH_EXPR@74..75
+              NAME@74..75 "j"
+            R_PAREN@75..76 ")"
+          WHITESPACE@76..77 " "
+          MAP_EXPR@77..87
+            L_BRACE@77..78 "{"
+            WHITESPACE@78..79 " "
+            MAP_ENTRY@79..85
+              STRING_EXPR@79..82
+                STRING_OPEN@79..80 "\""
+                STRING_TEXT@80..81 "a"
+                STRING_CLOSE@81..82 "\""
+              COLON@82..83 ":"
+              WHITESPACE@83..84 " "
+              LITERAL_EXPR@84..85
+                NUMBER@84..85 "1"
+            WHITESPACE@85..86 " "
+            R_BRACE@86..87 "}"
+          WHITESPACE@87..88 " "
+          ELSE_BRANCH@88..95
+            KW_ELSE@88..92 "else"
+            WHITESPACE@92..93 " "
+            EMPTY_BRACES_EXPR@93..95
+              L_BRACE@93..94 "{"
+              R_BRACE@94..95 "}"
+      WHITESPACE@95..96 " "
+      R_BRACE@96..97 "}"
+  NEWLINE@97..98 "\n"
+  ASSIGN_STMT@98..161
+    PATH_EXPR@98..99
+      NAME@98..99 "x"
+    WHITESPACE@99..100 " "
+    EQ@100..101 "="
+    WHITESPACE@101..102 " "
+    MATCH_EXPR@102..161
+      KW_MATCH@102..107 "match"
+      WHITESPACE@107..108 " "
+      L_PAREN@108..109 "("
+      PATH_EXPR@109..110
+        NAME@109..110 "k"
+      R_PAREN@110..111 ")"
+      WHITESPACE@111..112 " "
+      L_BRACE@112..113 "{"
+      WHITESPACE@113..114 " "
+      MATCH_ARM@114..159
+        WILDCARD_PAT@114..115
+          UNDERSCORE@114..115 "_"
+        WHITESPACE@115..116 " "
+        FAT_ARROW@116..118 "=>"
+        WHITESPACE@118..119 " "
+        IF_EXPR@119..159
+          KW_IF@119..121 "if"
+          WHITESPACE@121..122 " "
+          CONDITION@122..125
+            L_PAREN@122..123 "("
+            PATH_EXPR@123..124
+              NAME@123..124 "j"
+            R_PAREN@124..125 ")"
+          WHITESPACE@125..126 " "
+          EMPTY_BRACES_EXPR@126..128
+            L_BRACE@126..127 "{"
+            R_BRACE@127..128 "}"
+          WHITESPACE@128..129 " "
+          ELSE_BRANCH@129..159
+            KW_ELSE@129..133 "else"
+            WHITESPACE@133..134 " "
+            IF_EXPR@134..159
+              KW_IF@134..136 "if"
+              WHITESPACE@136..137 " "
+              CONDITION@137..140
+                L_PAREN@137..138 "("
+                PATH_EXPR@138..139
+                  NAME@138..139 "h"
+                R_PAREN@139..140 ")"
+              WHITESPACE@140..141 " "
+              EMPTY_BRACES_EXPR@141..143
+                L_BRACE@141..142 "{"
+                R_BRACE@142..143 "}"
+              WHITESPACE@143..144 " "
+              ELSE_BRANCH@144..159
+                KW_ELSE@144..148 "else"
+                WHITESPACE@148..149 " "
+                MAP_EXPR@149..159
+                  L_BRACE@149..150 "{"
+                  WHITESPACE@150..151 " "
+                  MAP_ENTRY@151..157
+                    STRING_EXPR@151..154
+                      STRING_OPEN@151..152 "\""
+                      STRING_TEXT@152..153 "a"
+                      STRING_CLOSE@153..154 "\""
+                    COLON@154..155 ":"
+                    WHITESPACE@155..156 " "
+                    LITERAL_EXPR@156..157
+                      NUMBER@156..157 "1"
+                  WHITESPACE@157..158 " "
+                  R_BRACE@158..159 "}"
+      WHITESPACE@159..160 " "
+      R_BRACE@160..161 "}"
+  NEWLINE@161..162 "\n"
+=== DIAGNOSTICS ===
+(none)

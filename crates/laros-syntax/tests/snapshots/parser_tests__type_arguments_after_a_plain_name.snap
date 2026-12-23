@@ -1,0 +1,152 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (179 bytes, trailing-lf) ===
+session Data<string>
+function void f() requires Viewer<string> uses Theme<A, B> { }
+page P() uses Mode<A> { <p>a</p> }
+session Ok
+function void g() requires Viewer uses Theme { }
+=== OUTPUT ===
+SOURCE_FILE@0..179
+  SESSION_DECL@0..20
+    NAME@0..7 "session"
+    WHITESPACE@7..8 " "
+    NAME_TYPE@8..12
+      NAME@8..12 "Data"
+    ERROR@12..20
+      TYPE_ARG_LIST@12..20
+        LT@12..13 "<"
+        NAME_TYPE@13..19
+          KW_STRING@13..19 "string"
+        GT@19..20 ">"
+  NEWLINE@20..21 "\n"
+  FUNCTION_DECL@21..83
+    KW_FUNCTION@21..29 "function"
+    WHITESPACE@29..30 " "
+    NAME_TYPE@30..34
+      KW_VOID@30..34 "void"
+    WHITESPACE@34..35 " "
+    NAME_DEF@35..36
+      NAME@35..36 "f"
+    PARAM_LIST@36..38
+      L_PAREN@36..37 "("
+      R_PAREN@37..38 ")"
+    WHITESPACE@38..39 " "
+    CLAUSE@39..62
+      NAME@39..47 "requires"
+      WHITESPACE@47..48 " "
+      NAME_TYPE@48..54
+        NAME@48..54 "Viewer"
+      ERROR@54..62
+        TYPE_ARG_LIST@54..62
+          LT@54..55 "<"
+          NAME_TYPE@55..61
+            KW_STRING@55..61 "string"
+          GT@61..62 ">"
+    WHITESPACE@62..63 " "
+    CLAUSE@63..79
+      NAME@63..67 "uses"
+      WHITESPACE@67..68 " "
+      NAME_TYPE@68..73
+        NAME@68..73 "Theme"
+      ERROR@73..79
+        TYPE_ARG_LIST@73..79
+          LT@73..74 "<"
+          NAME_TYPE@74..75
+            NAME@74..75 "A"
+          COMMA@75..76 ","
+          WHITESPACE@76..77 " "
+          NAME_TYPE@77..78
+            NAME@77..78 "B"
+          GT@78..79 ">"
+    WHITESPACE@79..80 " "
+    BLOCK@80..83
+      L_BRACE@80..81 "{"
+      WHITESPACE@81..82 " "
+      R_BRACE@82..83 "}"
+  NEWLINE@83..84 "\n"
+  PAGE_DECL@84..118
+    NAME@84..88 "page"
+    WHITESPACE@88..89 " "
+    NAME_DEF@89..90
+      NAME@89..90 "P"
+    PARAM_LIST@90..92
+      L_PAREN@90..91 "("
+      R_PAREN@91..92 ")"
+    WHITESPACE@92..93 " "
+    CLAUSE@93..105
+      NAME@93..97 "uses"
+      WHITESPACE@97..98 " "
+      NAME_TYPE@98..102
+        NAME@98..102 "Mode"
+      ERROR@102..105
+        TYPE_ARG_LIST@102..105
+          LT@102..103 "<"
+          NAME_TYPE@103..104
+            NAME@103..104 "A"
+          GT@104..105 ">"
+    WHITESPACE@105..106 " "
+    BLOCK@106..118
+      L_BRACE@106..107 "{"
+      WHITESPACE@107..108 " "
+      EXPR_STMT@108..116
+        ELEMENT@108..116
+          START_TAG@108..111
+            LT@108..109 "<"
+            TAG_NAME@109..110 "p"
+            GT@110..111 ">"
+          CONTENT@111..112
+            MARKUP_TEXT@111..112 "a"
+          END_TAG@112..116
+            LT_SLASH@112..114 "</"
+            TAG_NAME@114..115 "p"
+            GT@115..116 ">"
+      WHITESPACE@116..117 " "
+      R_BRACE@117..118 "}"
+  NEWLINE@118..119 "\n"
+  SESSION_DECL@119..129
+    NAME@119..126 "session"
+    WHITESPACE@126..127 " "
+    NAME_TYPE@127..129
+      NAME@127..129 "Ok"
+  NEWLINE@129..130 "\n"
+  FUNCTION_DECL@130..178
+    KW_FUNCTION@130..138 "function"
+    WHITESPACE@138..139 " "
+    NAME_TYPE@139..143
+      KW_VOID@139..143 "void"
+    WHITESPACE@143..144 " "
+    NAME_DEF@144..145
+      NAME@144..145 "g"
+    PARAM_LIST@145..147
+      L_PAREN@145..146 "("
+      R_PAREN@146..147 ")"
+    WHITESPACE@147..148 " "
+    CLAUSE@148..163
+      NAME@148..156 "requires"
+      WHITESPACE@156..157 " "
+      NAME_TYPE@157..163
+        NAME@157..163 "Viewer"
+    WHITESPACE@163..164 " "
+    CLAUSE@164..174
+      NAME@164..168 "uses"
+      WHITESPACE@168..169 " "
+      NAME_TYPE@169..174
+        NAME@169..174 "Theme"
+    WHITESPACE@174..175 " "
+    BLOCK@175..178
+      L_BRACE@175..176 "{"
+      WHITESPACE@176..177 " "
+      R_BRACE@177..178 "}"
+  NEWLINE@178..179 "\n"
+=== DIAGNOSTICS ===
+S112@12..20 "<string>": only a type's name goes here, so `<string>` can't follow it
+    fix: Write `Data` alone.
+S112@54..62 "<string>": only a type's name goes here, so `<string>` can't follow it
+    fix: Write `Viewer` alone.
+S112@73..79 "<A, B>": only a type's name goes here, so `<A, B>` can't follow it
+    fix: Write `Theme` alone.
+S112@102..105 "<A>": only a type's name goes here, so `<A>` can't follow it
+    fix: Write `Mode` alone.

@@ -41,24 +41,19 @@ pub(crate) fn run(workspace_root: &Path, args: &[String]) -> Result<(), String> 
     let grammar_path = syntax_dir.join("laros.ungram");
     let out_path = syntax_dir.join("src/ast/generated.rs");
 
-    if !grammar_path.exists() {
-        if syntax_dir.exists() {
-            return Err(format!(
-                "`{}` exists, but required grammar file `{}` is missing",
-                syntax_dir.display(),
-                grammar_path.display()
-            ));
-        }
-        println!(
-            "codegen: `{}` does not exist yet; skipping.",
-            grammar_path.display()
-        );
-        return Ok(());
-    }
-
+    // A missing grammar is an error, whatever else is missing with it: a check with nothing to
+    // check never passes.
     let raw = fs::read_to_string(&grammar_path)
         .map_err(|e| format!("failed to read `{}`: {e}", grammar_path.display()))?;
     let grammar = parse_grammar(&raw)?;
+    let unused = unused_hand_written(&grammar, &HAND_WRITTEN);
+    if !unused.is_empty() {
+        return Err(format!(
+            "`HAND_WRITTEN` in `crates/xtask/src/codegen.rs` lists {}, which `laros.ungram` gives \
+             no accessor: remove it",
+            unused.join(", ")
+        ));
+    }
     let generated = generate_ast_rs(&grammar);
 
     match action {
@@ -224,6 +219,34 @@ struct ChildField {
     use_last: bool,
 }
 
+/// Children a token tells apart, not their place among children of their type, so no
+/// position-based accessor finds them: `impl A for B` and `impl B` both start with a type,
+/// and a function type's return type is the one after `=>`. Their accessors are
+/// hand-written in `laros-syntax/src/ast/ext`.
+const HAND_WRITTEN: [(&str, &str); 3] = [
+    ("ImplDecl", "interface"),
+    ("ImplDecl", "target"),
+    ("FunctionType", "return_type"),
+];
+
+/// The entries of `hand_written`, as `Node.accessor`, that name no accessor `grammar` would
+/// give: a renamed node or label leaves its entry behind, and the accessor it kept out comes
+/// back.
+fn unused_hand_written(grammar: &Grammar, hand_written: &[(&str, &str)]) -> Vec<String> {
+    hand_written
+        .iter()
+        .filter(|&&(node_name, accessor)| {
+            !grammar.iter().any(|node| {
+                grammar[node].name == node_name
+                    && collect_child_fields(grammar, &grammar[node].rule)
+                        .iter()
+                        .any(|field| field.method_name == accessor)
+            })
+        })
+        .map(|(node_name, accessor)| format!("`{node_name}.{accessor}`"))
+        .collect()
+}
+
 fn emit_struct(out: &mut String, grammar: &Grammar, name: &str, kind_ident: &str, node: Node) {
     let _ = writeln!(out, "#[derive(Debug, Clone, PartialEq, Eq, Hash)]");
     let _ = writeln!(out, "pub struct {name} {{");
@@ -246,7 +269,10 @@ fn emit_struct(out: &mut String, grammar: &Grammar, name: &str, kind_ident: &str
     let _ = writeln!(out, "    }}");
     let _ = writeln!(out, "}}\n");
 
-    let fields = collect_child_fields(grammar, &grammar[node].rule);
+    let fields: Vec<ChildField> = collect_child_fields(grammar, &grammar[node].rule)
+        .into_iter()
+        .filter(|field| !HAND_WRITTEN.contains(&(name, field.method_name.as_str())))
+        .collect();
     if !fields.is_empty() {
         let _ = writeln!(out, "impl {name} {{");
         for (idx, field) in fields.iter().enumerate() {
@@ -283,37 +309,41 @@ fn emit_struct(out: &mut String, grammar: &Grammar, name: &str, kind_ident: &str
     }
 }
 
+/// Child accessors of one node, in grammar order.
+///
+/// A positional accessor counts every earlier child whose type can cast to the same
+/// node, enum members included: in a rule like `target:PathExpr? value:Expr?` the target is
+/// an `Expr` too, so `value` is the second `Expr`, not the first.
 fn collect_child_fields(grammar: &Grammar, rule: &Rule) -> Vec<ChildField> {
     let mut raw: Vec<(Option<String>, String, bool)> = Vec::new();
     collect_rule(grammar, rule, false, &mut raw);
 
     let mut fields: Vec<ChildField> = Vec::new();
     let mut used_methods: BTreeSet<String> = BTreeSet::new();
-    let mut type_counts: std::collections::BTreeMap<String, usize> =
-        std::collections::BTreeMap::new();
-    let mut type_had_many: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
 
-    for (label, target_ty, is_many) in raw {
-        let nth = *type_counts.get(&target_ty).unwrap_or(&0);
-        *type_counts.entry(target_ty.clone()).or_insert(0) += 1;
-        let use_last = !is_many && type_had_many.contains(&target_ty);
-        if is_many {
-            type_had_many.insert(target_ty.clone());
-        }
+    for (idx, (label, target_ty, is_many)) in raw.iter().enumerate() {
+        let earlier = &raw[..idx];
+        let overlapping = |many: bool| {
+            earlier
+                .iter()
+                .filter(move |(_, ty, m)| *m == many && types_overlap(grammar, ty, target_ty))
+        };
+        let nth = overlapping(false).count();
+        let use_last = !is_many && overlapping(true).next().is_some();
 
         let base_method = if let Some(lbl) = label {
-            escape_ident(&lbl)
-        } else if is_many {
-            pluralize(&to_snake(&target_ty))
+            escape_ident(lbl)
+        } else if *is_many {
+            pluralize(&to_snake(target_ty))
         } else {
-            escape_ident(&to_snake(&target_ty))
+            escape_ident(&to_snake(target_ty))
         };
 
         if used_methods.insert(base_method.clone()) {
             fields.push(ChildField {
                 method_name: base_method,
-                target_ty,
-                is_many,
+                target_ty: target_ty.clone(),
+                is_many: *is_many,
                 nth_of_type: nth,
                 use_last,
             });
@@ -321,6 +351,34 @@ fn collect_child_fields(grammar: &Grammar, rule: &Rule) -> Vec<ChildField> {
     }
 
     fields
+}
+
+/// Returns `true` if some node kind casts to both `a` and `b`.
+fn types_overlap(grammar: &Grammar, a: &str, b: &str) -> bool {
+    let a_kinds = concrete_kinds(grammar, a);
+    concrete_kinds(grammar, b)
+        .iter()
+        .any(|kind| a_kinds.contains(kind))
+}
+
+/// The concrete node kinds that cast to the type named `name`: itself, or every member
+/// of an enum, recursively.
+fn concrete_kinds(grammar: &Grammar, name: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut pending = vec![name.to_owned()];
+    while let Some(current) = pending.pop() {
+        let rule = grammar
+            .iter()
+            .find(|&node| grammar[node].name == current)
+            .map(|node| &grammar[node].rule);
+        match rule.and_then(|rule| extract_enum_variants(grammar, rule)) {
+            Some(variants) => pending.extend(variants),
+            None => {
+                out.insert(current);
+            }
+        }
+    }
+    out
 }
 
 fn collect_rule(
@@ -405,136 +463,4 @@ fn escape_ident(ident: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use ungrammar::Rule;
-
-    use super::*;
-
-    #[test]
-    fn parses_design_doc_ungrammar_nodes_tokens_labels_and_rules() {
-        let sample = concat!(
-            "// Component and match arm sample\n",
-            "ComponentDecl =\n",
-            "  Attribute* 'component' Name TypeParamList? ParamList Clause* body:BlockExpr\n\n",
-            "MatchArm =\n",
-            "  Pat '=>' value:ArmValue\n\n",
-            "Attribute = '@' Name\n",
-            "Name = 'ident'\n",
-            "TypeParamList = '<' Name* '>'\n",
-            "ParamList = '(' Name* ')'\n",
-            "Clause = 'requires' Name\n",
-            "BlockExpr = '{' '}'\n",
-            "Pat = Name | '_'\n",
-            "ArmValue = BlockExpr\n",
-        );
-
-        let grammar = parse_grammar(sample).expect("valid ungrammar");
-
-        let node_names: Vec<&str> = grammar
-            .iter()
-            .map(|node| grammar[node].name.as_str())
-            .collect();
-        assert_eq!(
-            node_names,
-            vec![
-                "ComponentDecl",
-                "Attribute",
-                "Name",
-                "TypeParamList",
-                "ParamList",
-                "Clause",
-                "BlockExpr",
-                "MatchArm",
-                "Pat",
-                "ArmValue",
-            ]
-        );
-
-        let token_names: Vec<&str> = grammar
-            .tokens()
-            .map(|tok| grammar[tok].name.as_str())
-            .collect();
-        assert_eq!(
-            token_names,
-            vec![
-                "component",
-                "=>",
-                "@",
-                "ident",
-                "<",
-                ">",
-                "(",
-                ")",
-                "requires",
-                "{",
-                "}",
-                "_",
-            ]
-        );
-
-        let comp_node = grammar
-            .iter()
-            .find(|&n| grammar[n].name == "ComponentDecl")
-            .unwrap();
-        let Rule::Seq(parts) = &grammar[comp_node].rule else {
-            panic!("expected Seq");
-        };
-        assert_eq!(parts.len(), 7);
-        assert!(matches!(parts[0], Rule::Rep(_)));
-        assert!(matches!(parts[1], Rule::Token(_)));
-        assert!(matches!(parts[2], Rule::Node(_)));
-        assert!(matches!(parts[3], Rule::Opt(_)));
-        assert!(matches!(parts[4], Rule::Node(_)));
-        assert!(matches!(parts[5], Rule::Rep(_)));
-        let Rule::Labeled { label, rule } = &parts[6] else {
-            panic!("expected labeled `body`");
-        };
-        assert_eq!(label, "body");
-        assert!(matches!(**rule, Rule::Node(_)));
-
-        // Verify generated Rust contains expected struct, accessors, and enum.
-        let code = generate_ast_rs(&grammar);
-        assert!(code.contains("pub struct ComponentDecl {"));
-        assert!(code.contains("pub fn attributes(&self) -> AstChildren<Attribute>"));
-        assert!(code.contains("pub fn body(&self) -> Option<BlockExpr>"));
-        assert!(code.contains("SyntaxKind::COMPONENT_DECL,"));
-    }
-
-    #[test]
-    fn rejects_invalid_and_incomplete_ungrammars() {
-        for (case, src) in [
-            ("malformed syntax", "Broken = = ="),
-            ("undefined node", "A = Missing"),
-            ("duplicate definition", "A = 'x'\nA = 'y'"),
-            ("unclosed token", "A = 'x"),
-            ("empty grammar", ""),
-            ("crlf rejected by ungrammar", "A = 'x'\r\n"),
-        ] {
-            let err = parse_grammar(src).expect_err(&format!("expected `{case}` to fail parsing"));
-            assert!(
-                err.starts_with("invalid ungrammar specification:"),
-                "unexpected error for `{case}`: {err}"
-            );
-        }
-    }
-
-    #[test]
-    fn rejects_extra_or_unknown_cli_arguments() {
-        assert_eq!(parse_args(&[]), Ok(CodegenAction::Generate));
-        assert_eq!(
-            parse_args(&[String::from("--check")]),
-            Ok(CodegenAction::Check)
-        );
-        assert_eq!(
-            parse_args(&[String::from("--help")]),
-            Ok(CodegenAction::Help)
-        );
-
-        let extra = parse_args(&[String::from("--check"), String::from("--extra")])
-            .expect_err("must reject extra flags");
-        assert!(
-            extra.contains("invalid arguments `--check --extra`"),
-            "{extra}"
-        );
-    }
-}
+mod tests;

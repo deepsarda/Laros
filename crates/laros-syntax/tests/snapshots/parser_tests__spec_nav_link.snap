@@ -1,0 +1,116 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (157 bytes, trailing-lf) ===
+component NavLink(Link href, string label) uses Location {
+  <a href=@{href} aria-current=@{if (Location.path == href.text) "page" else null}>@{label}</a>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..157
+  COMPONENT_DECL@0..156
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..17
+      NAME@10..17 "NavLink"
+    PARAM_LIST@17..42
+      L_PAREN@17..18 "("
+      PARAM@18..27
+        NAME_TYPE@18..22
+          NAME@18..22 "Link"
+        WHITESPACE@22..23 " "
+        NAME_DEF@23..27
+          NAME@23..27 "href"
+      COMMA@27..28 ","
+      WHITESPACE@28..29 " "
+      PARAM@29..41
+        NAME_TYPE@29..35
+          KW_STRING@29..35 "string"
+        WHITESPACE@35..36 " "
+        NAME_DEF@36..41
+          NAME@36..41 "label"
+      R_PAREN@41..42 ")"
+    WHITESPACE@42..43 " "
+    CLAUSE@43..56
+      NAME@43..47 "uses"
+      WHITESPACE@47..48 " "
+      NAME_TYPE@48..56
+        NAME@48..56 "Location"
+    WHITESPACE@56..57 " "
+    BLOCK@57..156
+      L_BRACE@57..58 "{"
+      NEWLINE@58..59 "\n"
+      WHITESPACE@59..61 "  "
+      EXPR_STMT@61..154
+        ELEMENT@61..154
+          START_TAG@61..142
+            LT@61..62 "<"
+            TAG_NAME@62..63 "a"
+            WHITESPACE@63..64 " "
+            TAG_ATTRIBUTE@64..76
+              ATTR_NAME@64..68 "href"
+              EQ@68..69 "="
+              ATTR_VALUE_HOLE@69..76
+                INSERTION_EXPR@69..76
+                  AT_BRACE@69..71 "@{"
+                  EXPR_STMT@71..75
+                    PATH_EXPR@71..75
+                      NAME@71..75 "href"
+                  R_BRACE@75..76 "}"
+            WHITESPACE@76..77 " "
+            TAG_ATTRIBUTE@77..141
+              ATTR_NAME@77..89 "aria-current"
+              EQ@89..90 "="
+              ATTR_VALUE_HOLE@90..141
+                INSERTION_EXPR@90..141
+                  AT_BRACE@90..92 "@{"
+                  EXPR_STMT@92..140
+                    IF_EXPR@92..140
+                      KW_IF@92..94 "if"
+                      WHITESPACE@94..95 " "
+                      CONDITION@95..123
+                        L_PAREN@95..96 "("
+                        BIN_EXPR@96..122
+                          FIELD_EXPR@96..109
+                            PATH_EXPR@96..104
+                              NAME@96..104 "Location"
+                            DOT@104..105 "."
+                            NAME@105..109 "path"
+                          WHITESPACE@109..110 " "
+                          EQ_EQ@110..112 "=="
+                          WHITESPACE@112..113 " "
+                          FIELD_EXPR@113..122
+                            PATH_EXPR@113..117
+                              NAME@113..117 "href"
+                            DOT@117..118 "."
+                            NAME@118..122 "text"
+                        R_PAREN@122..123 ")"
+                      WHITESPACE@123..124 " "
+                      STRING_EXPR@124..130
+                        STRING_OPEN@124..125 "\""
+                        STRING_TEXT@125..129 "page"
+                        STRING_CLOSE@129..130 "\""
+                      WHITESPACE@130..131 " "
+                      ELSE_BRANCH@131..140
+                        KW_ELSE@131..135 "else"
+                        WHITESPACE@135..136 " "
+                        NULL_EXPR@136..140
+                          KW_NULL@136..140 "null"
+                  R_BRACE@140..141 "}"
+            GT@141..142 ">"
+          CONTENT@142..150
+            INSERTION_EXPR@142..150
+              AT_BRACE@142..144 "@{"
+              EXPR_STMT@144..149
+                PATH_EXPR@144..149
+                  NAME@144..149 "label"
+              R_BRACE@149..150 "}"
+          END_TAG@150..154
+            LT_SLASH@150..152 "</"
+            TAG_NAME@152..153 "a"
+            GT@153..154 ">"
+      NEWLINE@154..155 "\n"
+      R_BRACE@155..156 "}"
+  NEWLINE@156..157 "\n"
+=== DIAGNOSTICS ===
+(none)

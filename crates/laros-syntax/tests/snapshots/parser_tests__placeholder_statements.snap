@@ -1,0 +1,101 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (85 bytes, trailing-lf) ===
+function void f() {
+  ...
+  g(); ...; h()
+  ...
+}
+component C() {
+  ...
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..85
+  FUNCTION_DECL@0..49
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..49
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      EXPR_STMT@22..25
+        LITERAL_EXPR@22..25
+          PLACEHOLDER@22..25 "..."
+      NEWLINE@25..26 "\n"
+      WHITESPACE@26..28 "  "
+      EXPR_STMT@28..31
+        CALL_EXPR@28..31
+          PATH_EXPR@28..29
+            NAME@28..29 "g"
+          ARG_LIST@29..31
+            L_PAREN@29..30 "("
+            R_PAREN@30..31 ")"
+      SEMI@31..32 ";"
+      WHITESPACE@32..33 " "
+      EXPR_STMT@33..36
+        LITERAL_EXPR@33..36
+          PLACEHOLDER@33..36 "..."
+      SEMI@36..37 ";"
+      WHITESPACE@37..38 " "
+      EXPR_STMT@38..41
+        CALL_EXPR@38..41
+          PATH_EXPR@38..39
+            NAME@38..39 "h"
+          ARG_LIST@39..41
+            L_PAREN@39..40 "("
+            R_PAREN@40..41 ")"
+      NEWLINE@41..42 "\n"
+      WHITESPACE@42..44 "  "
+      EXPR_STMT@44..47
+        LITERAL_EXPR@44..47
+          PLACEHOLDER@44..47 "..."
+      NEWLINE@47..48 "\n"
+      R_BRACE@48..49 "}"
+  NEWLINE@49..50 "\n"
+  COMPONENT_DECL@50..84
+    NAME@50..59 "component"
+    WHITESPACE@59..60 " "
+    NAME_DEF@60..61
+      NAME@60..61 "C"
+    PARAM_LIST@61..63
+      L_PAREN@61..62 "("
+      R_PAREN@62..63 ")"
+    WHITESPACE@63..64 " "
+    BLOCK@64..84
+      L_BRACE@64..65 "{"
+      NEWLINE@65..66 "\n"
+      WHITESPACE@66..68 "  "
+      EXPR_STMT@68..71
+        LITERAL_EXPR@68..71
+          PLACEHOLDER@68..71 "..."
+      NEWLINE@71..72 "\n"
+      WHITESPACE@72..74 "  "
+      EXPR_STMT@74..82
+        ELEMENT@74..82
+          START_TAG@74..77
+            LT@74..75 "<"
+            TAG_NAME@75..76 "p"
+            GT@76..77 ">"
+          CONTENT@77..78
+            MARKUP_TEXT@77..78 "a"
+          END_TAG@78..82
+            LT_SLASH@78..80 "</"
+            TAG_NAME@80..81 "p"
+            GT@81..82 ">"
+      NEWLINE@82..83 "\n"
+      R_BRACE@83..84 "}"
+  NEWLINE@84..85 "\n"
+=== DIAGNOSTICS ===
+(none)

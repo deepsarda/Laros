@@ -1,0 +1,122 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (114 bytes, trailing-lf) ===
+component ({ title, size = 1 }) { <p>a</p> }
+component (label: string) { <p>a</p> }
+component (name) { <p>a</p> }
+=== OUTPUT ===
+SOURCE_FILE@0..114
+  COMPONENT_DECL@0..44
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    PARAM_LIST@10..31
+      L_PAREN@10..11 "("
+      ERROR@11..30
+        L_BRACE@11..12 "{"
+        WHITESPACE@12..13 " "
+        NAME@13..18 "title"
+        COMMA@18..19 ","
+        WHITESPACE@19..20 " "
+        NAME@20..24 "size"
+        WHITESPACE@24..25 " "
+        EQ@25..26 "="
+        WHITESPACE@26..27 " "
+        NUMBER@27..28 "1"
+        WHITESPACE@28..29 " "
+        R_BRACE@29..30 "}"
+      R_PAREN@30..31 ")"
+    WHITESPACE@31..32 " "
+    BLOCK@32..44
+      L_BRACE@32..33 "{"
+      WHITESPACE@33..34 " "
+      EXPR_STMT@34..42
+        ELEMENT@34..42
+          START_TAG@34..37
+            LT@34..35 "<"
+            TAG_NAME@35..36 "p"
+            GT@36..37 ">"
+          CONTENT@37..38
+            MARKUP_TEXT@37..38 "a"
+          END_TAG@38..42
+            LT_SLASH@38..40 "</"
+            TAG_NAME@40..41 "p"
+            GT@41..42 ">"
+      WHITESPACE@42..43 " "
+      R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+  COMPONENT_DECL@45..83
+    NAME@45..54 "component"
+    WHITESPACE@54..55 " "
+    PARAM_LIST@55..70
+      L_PAREN@55..56 "("
+      PARAM@56..69
+        NAME_DEF@56..61
+          NAME@56..61 "label"
+        ERROR@61..62
+          COLON@61..62 ":"
+        WHITESPACE@62..63 " "
+        NAME_TYPE@63..69
+          KW_STRING@63..69 "string"
+      R_PAREN@69..70 ")"
+    WHITESPACE@70..71 " "
+    BLOCK@71..83
+      L_BRACE@71..72 "{"
+      WHITESPACE@72..73 " "
+      EXPR_STMT@73..81
+        ELEMENT@73..81
+          START_TAG@73..76
+            LT@73..74 "<"
+            TAG_NAME@74..75 "p"
+            GT@75..76 ">"
+          CONTENT@76..77
+            MARKUP_TEXT@76..77 "a"
+          END_TAG@77..81
+            LT_SLASH@77..79 "</"
+            TAG_NAME@79..80 "p"
+            GT@80..81 ">"
+      WHITESPACE@81..82 " "
+      R_BRACE@82..83 "}"
+  NEWLINE@83..84 "\n"
+  COMPONENT_DECL@84..113
+    NAME@84..93 "component"
+    WHITESPACE@93..94 " "
+    PARAM_LIST@94..100
+      L_PAREN@94..95 "("
+      PARAM@95..99
+        NAME_DEF@95..99
+          NAME@95..99 "name"
+      R_PAREN@99..100 ")"
+    WHITESPACE@100..101 " "
+    BLOCK@101..113
+      L_BRACE@101..102 "{"
+      WHITESPACE@102..103 " "
+      EXPR_STMT@103..111
+        ELEMENT@103..111
+          START_TAG@103..106
+            LT@103..104 "<"
+            TAG_NAME@104..105 "p"
+            GT@105..106 ">"
+          CONTENT@106..107
+            MARKUP_TEXT@106..107 "a"
+          END_TAG@107..111
+            LT_SLASH@107..109 "</"
+            TAG_NAME@109..110 "p"
+            GT@110..111 ">"
+      WHITESPACE@111..112 " "
+      R_BRACE@112..113 "}"
+  NEWLINE@113..114 "\n"
+=== DIAGNOSTICS ===
+S020@10..11 "(": expected a name, found `(`
+    fix: Add a name here.
+S108@11..30 "{ title, size = 1 }": `{ title, size = 1 }` can't stand in for a parameter, which is a type and a name
+    fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
+S020@55..56 "(": expected a name, found `(`
+    fix: Add a name here.
+S104@56..69 "label: string": `label: string` is in TypeScript's order: in Laros the type comes first
+    fix: Write `string label`.
+S020@94..95 "(": expected a name, found `(`
+    fix: Add a name here.
+S103@95..99 "name": `name` has no type
+    fix: Write it before the name, like `string name`.

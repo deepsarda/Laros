@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+for (const Item of items) { save(Item) }
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  FOR_STMT@0..40
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    L_PAREN@4..5 "("
+    ERROR@5..10
+      NAME@5..10 "const"
+    WHITESPACE@10..11 " "
+    NAME_DEF@11..15
+      NAME@11..15 "Item"
+    WHITESPACE@15..16 " "
+    NAME@16..18 "of"
+    WHITESPACE@18..19 " "
+    PATH_EXPR@19..24
+      NAME@19..24 "items"
+    R_PAREN@24..25 ")"
+    WHITESPACE@25..26 " "
+    BLOCK@26..40
+      L_BRACE@26..27 "{"
+      WHITESPACE@27..28 " "
+      EXPR_STMT@28..38
+        CALL_EXPR@28..38
+          PATH_EXPR@28..32
+            NAME@28..32 "save"
+          ARG_LIST@32..38
+            L_PAREN@32..33 "("
+            ARG@33..37
+              PATH_EXPR@33..37
+                NAME@33..37 "Item"
+            R_PAREN@37..38 ")"
+      WHITESPACE@38..39 " "
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+S156@5..10 "const": Laros has no `const`
+    fix: Write a type, like string item.
+S106@11..15 "Item": constant names start with a lowercase letter
+    fix: Rename `Item` to `item`.

@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+<p class:done=@{a} class:done=@{b}>x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  ELEMENT@0..40
+    START_TAG@0..35
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..18
+        ATTR_NAME@3..13 "class:done"
+        EQ@13..14 "="
+        ATTR_VALUE_HOLE@14..18
+          INSERTION_EXPR@14..18
+            AT_BRACE@14..16 "@{"
+            EXPR_STMT@16..17
+              PATH_EXPR@16..17
+                NAME@16..17 "a"
+            R_BRACE@17..18 "}"
+      WHITESPACE@18..19 " "
+      TAG_ATTRIBUTE@19..34
+        ATTR_NAME@19..29 "class:done"
+        EQ@29..30 "="
+        ATTR_VALUE_HOLE@30..34
+          INSERTION_EXPR@30..34
+            AT_BRACE@30..32 "@{"
+            EXPR_STMT@32..33
+              PATH_EXPR@32..33
+                NAME@32..33 "b"
+            R_BRACE@33..34 "}"
+      GT@34..35 ">"
+    CONTENT@35..36
+      MARKUP_TEXT@35..36 "x"
+    END_TAG@36..40
+      LT_SLASH@36..38 "</"
+      TAG_NAME@38..39 "p"
+      GT@39..40 ">"
+  MARKUP_TEXT@40..41 "\n"
+=== DIAGNOSTICS ===
+S129@19..29 "class:done": `class:done` is on this tag already
+    fix: Keep one of them.

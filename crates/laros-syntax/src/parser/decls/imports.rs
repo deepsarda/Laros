@@ -1,0 +1,285 @@
+//! Imports (Language specification → Modules → Imports):
+//!
+//! ```text
+//! ImportDecl  = "import" ( ImportNames "from" string_lit | string_lit ) .
+//! ImportNames = identifier | "*" "as" identifier | "{" List1(ImportName) "}" .
+//! ImportName  = ( identifier | string_lit ) [ "as" identifier ] .
+//! ```
+
+use laros_diagnostics::{Arg, Code, NoteId};
+
+use crate::SyntaxKind;
+use crate::parser::decls::dispatch;
+use crate::parser::decls::file::skip_rest_of_item;
+use crate::parser::decls::foreign_words::{refuse_type_after_import, refuse_type_before_name};
+use crate::parser::decls::lists::skip_extra_commas;
+use crate::parser::decls::names::bump_keyword_as_name;
+use crate::parser::decls::parse_name_def;
+use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_left_open};
+use crate::parser::{Nest, Parser, either, expected_found, expr, note, quoted, token};
+
+/// Parses an import, at its `import`. A broken one ends with its line, whose names are still
+/// read: what uses them finds them.
+pub(super) fn parse_import_decl(p: &mut Parser<'_>) {
+    let from = p.checkpoint();
+    let m = p.start();
+    let import = p.current_range();
+    p.bump(); // `import`
+    refuse_type_after_import(p, import);
+    if at_string(p, 0) {
+        // A side effect or a stylesheet: `import "pkg/file.css"`
+        parse_path(p);
+    } else {
+        parse_names_and_path(p);
+    }
+    if p.found_mistake_since(from) {
+        skip_rest_of_item(p);
+    }
+    m.complete(p, SyntaxKind::IMPORT_DECL);
+}
+
+/// The names an import lists, its `from` and its path: the first one missing is the one error.
+fn parse_names_and_path(p: &mut Parser<'_>) {
+    let from = p.checkpoint();
+    let left_open = parse_import_names(p);
+    if !take_word_touching_string(p, "from")
+        && !p.eat_contextual_kw("from")
+        && !p.found_mistake_since(from)
+    {
+        p.error_expected_here(token("from"));
+    }
+    if at_string(p, 0) {
+        parse_path(p);
+        // `{ a from "./a" }`: the `}` that stands after the path is the one missing before it.
+        if left_open && p.at(SyntaxKind::R_BRACE) {
+            let err = p.start();
+            p.bump();
+            err.complete(p, SyntaxKind::ERROR);
+        }
+    } else if !p.found_mistake_since(from) {
+        p.error_expected_here(note(NoteId::AModulePath));
+    }
+}
+
+/// Reads what JavaScript lists after an `export`, at its `{` or `*`: names, and the file they come
+/// from, as an import has them. It has its one error, so nothing in it is another.
+pub(super) fn parse_refused_exports(p: &mut Parser<'_>) {
+    let ((), swallowed) = p.quietly(parse_names_and_path);
+    p.report_unless_said(swallowed, true);
+}
+
+fn parse_path(p: &mut Parser<'_>) {
+    parse_plain_string(p, NoteId::AnImportsPath, NoteId::ThePath);
+}
+
+/// What an import names, up to its `from`. Returns whether that ended a list left open.
+fn parse_import_names(p: &mut Parser<'_>) -> bool {
+    if at_list_with_no_brace(p) {
+        parse_list_with_no_brace(p);
+        return false;
+    }
+    if at_from_and_path(p) || at_next_item(p) {
+        p.error_expected_here(note(NoteId::AnImportedName));
+        return false;
+    }
+    match p.current() {
+        SyntaxKind::L_BRACE => return parse_import_list(p),
+        SyntaxKind::STAR => parse_whole_module(p),
+        SyntaxKind::NAME => {
+            parse_default_import(p);
+            // JavaScript's `import React, { useState } from "react"` is one mistake, at its `,`.
+            if p.at(SyntaxKind::COMMA) {
+                p.error_expected_here(token("from"));
+                let err = p.start();
+                p.bump();
+                err.complete(p, SyntaxKind::ERROR);
+                if p.at(SyntaxKind::L_BRACE) {
+                    return parse_import_list(p);
+                }
+            }
+        }
+        _ if p.at_keyword_as_name() => parse_default_import(p),
+        _ => p.error_expected(note(NoteId::AnImportedName)),
+    }
+    false
+}
+
+/// Whether the `from` before an import's path stands at the cursor.
+fn at_from_and_path(p: &mut Parser<'_>) -> bool {
+    p.at_contextual_kw("from") && at_string(p, 1)
+}
+
+/// Whether the name at the cursor starts the item below the import, rather than being its own.
+fn at_next_item(p: &mut Parser<'_>) -> bool {
+    dispatch::at_item_below(p, &[SyntaxKind::COMMA, SyntaxKind::SEMI])
+        && !p.nth_is_contextual_kw(1, "from")
+        && (!at_string(p, 1) || dispatch::decl_word_at(p, 0).is_some())
+}
+
+fn parse_default_import(p: &mut Parser<'_>) {
+    let spec = p.start();
+    parse_name_def(p);
+    spec.complete(p, SyntaxKind::IMPORT_SPEC);
+}
+
+/// `* as name`, at its `*`.
+fn parse_whole_module(p: &mut Parser<'_>) {
+    let spec = p.start();
+    p.bump(); // `*`
+    parse_import_alias(p);
+    spec.complete(p, SyntaxKind::IMPORT_SPEC);
+}
+
+/// `{ a, b as c }`: at least one name, each after a `,`. The import's `from` ends one that isn't
+/// closed: its `{` is the one error, and its names are the import's all the same. Returns whether
+/// it did.
+fn parse_import_list(p: &mut Parser<'_>) -> bool {
+    let left_open = p.nested(Nest::Map, |p| {
+        let list = p.start();
+        let brace = p.current_range();
+        p.bump(); // `{`
+        if p.at(SyntaxKind::R_BRACE) {
+            p.error_expected_here(note(NoteId::AnImportedName));
+        }
+        parse_import_specs(p);
+        let left_open = at_from_and_path(p);
+        if left_open {
+            let opener = p.quote(brace);
+            p.report_unclosed(brace, Code::S021, [opener, token("}")]);
+        } else {
+            p.expect_close();
+        }
+        list.complete(p, SyntaxKind::IMPORT_LIST);
+        left_open
+    });
+    left_open.unwrap_or(false)
+}
+
+/// The names of a list, up to its `}`.
+fn parse_import_specs(p: &mut Parser<'_>) {
+    while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) && !at_from_and_path(p) {
+        if p.at(SyntaxKind::COMMA) {
+            skip_extra_commas(p, NoteId::AnImportedName);
+            continue;
+        }
+        let from = p.checkpoint();
+        parse_import_spec(p);
+        if p.eat(SyntaxKind::COMMA) {
+            continue;
+        }
+        // With only the `,` missing, the next name is read as one.
+        if !at_import_spec(p) {
+            break;
+        }
+        if !p.found_mistake_since(from) {
+            p.error_expected_here(either(",", "}"));
+        }
+    }
+}
+
+/// Whether a list with no `{` stands at the cursor: names, then `} from "./a"`.
+fn at_list_with_no_brace(p: &mut Parser<'_>) -> bool {
+    let mut n = 0;
+    while matches!(p.nth(n), SyntaxKind::NAME | SyntaxKind::COMMA) {
+        n += 1;
+    }
+    n > 0
+        && p.nth(n) == SyntaxKind::R_BRACE
+        && p.nth_is_contextual_kw(n + 1, "from")
+        && at_string(p, n + 2)
+}
+
+/// `a, b } from "./a"`: its one error is the `{`, and its names are the import's.
+fn parse_list_with_no_brace(p: &mut Parser<'_>) {
+    p.error_expected_here(token("{"));
+    let list = p.start();
+    parse_import_specs(p);
+    p.eat(SyntaxKind::R_BRACE);
+    list.complete(p, SyntaxKind::IMPORT_LIST);
+}
+
+/// Whether an imported name can start at the cursor.
+fn at_import_spec(p: &mut Parser<'_>) -> bool {
+    (p.at(SyntaxKind::NAME) && !at_from_and_path(p)) || at_string(p, 0)
+}
+
+/// One name of an import list: a name or a string, then `as` and a name. A keyword where the
+/// imported name goes is the name its writer meant, as in a declaration: one error at it. Inside
+/// the list's braces that holds on a line of its own too, since every entry starts one.
+fn parse_import_spec(p: &mut Parser<'_>) {
+    let m = p.start();
+    refuse_type_before_name(p);
+    let is_string = at_string(p, 0);
+    if is_string {
+        parse_plain_string(p, NoteId::AnExportedName, NoteId::TheName);
+    } else if p.at(SyntaxKind::NAME) {
+        parse_name_def(p);
+    } else if p.current().is_reserved_keyword() {
+        bump_keyword_as_name(p);
+    } else {
+        // What names nothing, like JavaScript's `...a`, is one error up to the end of the entry.
+        p.error_expected_here(note(NoteId::AnImportedName));
+        p.skip_construct();
+        p.skip_rest_of_field_item();
+        m.complete_unless_empty(p, SyntaxKind::ERROR);
+        return;
+    }
+
+    // A string names what Laros can't spell, so the import gives it a name.
+    if is_string || p.at_contextual_kw("as") {
+        parse_import_alias(p);
+    }
+    m.complete(p, SyntaxKind::IMPORT_SPEC);
+}
+
+/// `as name`: the name an import binds, an `IMPORT_ALIAS` of its own so the imported name and the
+/// bound one never depend on their order among the specifier's names. A name with no `as` before
+/// it is still that name.
+fn parse_import_alias(p: &mut Parser<'_>) {
+    let alias = p.start();
+    if !p.eat_contextual_kw("as") {
+        p.error_expected_here(token("as"));
+        if !p.at(SyntaxKind::NAME) || at_from_and_path(p) {
+            alias.abandon(p);
+            return;
+        }
+    } else if at_from_and_path(p) {
+        p.error_expected_here(note(NoteId::AName));
+        alias.complete(p, SyntaxKind::IMPORT_ALIAS);
+        return;
+    }
+    if at_string(p, 0) {
+        // `a as "b"`: a string names what's exported, never what the import binds.
+        if skip_string_left_open(p) {
+            alias.complete(p, SyntaxKind::IMPORT_ALIAS);
+            return;
+        }
+        p.error_expected(note(NoteId::AName));
+        let err = p.start();
+        expr::parse_string_expr(p);
+        err.complete(p, SyntaxKind::ERROR);
+    } else {
+        parse_name_def(p);
+    }
+    alias.complete(p, SyntaxKind::IMPORT_ALIAS);
+}
+
+/// Takes `word` when it touches the string after it, as in `from"./a"`, with an error: the lexer
+/// reads the two as a tagged string (Language specification → Lexical structure → Tagged
+/// strings). Returns whether it stood there.
+pub(super) fn take_word_touching_string(p: &mut Parser<'_>, word: &str) -> bool {
+    if !p.at(SyntaxKind::TAGGED_STRING_NAME) || p.current_text() != word {
+        return false;
+    }
+    let range = p.current_range();
+    let at = p.checkpoint();
+    p.bump_remap(Some(SyntaxKind::NAME));
+    if at_string(p, 0) {
+        expr::parse_string_expr(p);
+    }
+    let whole = p.span_since(at).unwrap_or(range);
+    let [expected, found, _] = expected_found(token(word), quoted(p.quote(whole)), false);
+    let fix = Arg::Note(NoteId::SpaceBeforeString, [p.quote(range)].into());
+    p.error_at(Code::S020, whole, [expected, found, fix]);
+    true
+}

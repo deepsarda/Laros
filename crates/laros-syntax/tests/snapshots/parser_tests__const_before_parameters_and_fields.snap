@@ -1,0 +1,188 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (200 bytes, trailing-lf) ===
+function void f(const string[] a) { }
+record Q { const string[] a; string ok }
+component C(const string[] a) { <p>b</p> }
+tag T(const string[] a)
+union U = One(const string[] a)
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..200
+  FUNCTION_DECL@0..37
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..33
+      L_PAREN@15..16 "("
+      PARAM@16..32
+        ERROR@16..21
+          NAME@16..21 "const"
+        WHITESPACE@21..22 " "
+        ERROR@22..30
+          NAME_TYPE@22..28
+            KW_STRING@22..28 "string"
+          L_BRACKET@28..29 "["
+          R_BRACKET@29..30 "]"
+        WHITESPACE@30..31 " "
+        NAME_DEF@31..32
+          NAME@31..32 "a"
+      R_PAREN@32..33 ")"
+    WHITESPACE@33..34 " "
+    BLOCK@34..37
+      L_BRACE@34..35 "{"
+      WHITESPACE@35..36 " "
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+  RECORD_DECL@38..78
+    NAME@38..44 "record"
+    WHITESPACE@44..45 " "
+    NAME_DEF@45..46
+      NAME@45..46 "Q"
+    WHITESPACE@46..47 " "
+    L_BRACE@47..48 "{"
+    WHITESPACE@48..49 " "
+    FIELD_DECL@49..65
+      ERROR@49..54
+        NAME@49..54 "const"
+      WHITESPACE@54..55 " "
+      ERROR@55..63
+        NAME_TYPE@55..61
+          KW_STRING@55..61 "string"
+        L_BRACKET@61..62 "["
+        R_BRACKET@62..63 "]"
+      WHITESPACE@63..64 " "
+      NAME_DEF@64..65
+        NAME@64..65 "a"
+    SEMI@65..66 ";"
+    WHITESPACE@66..67 " "
+    FIELD_DECL@67..76
+      NAME_TYPE@67..73
+        KW_STRING@67..73 "string"
+      WHITESPACE@73..74 " "
+      NAME_DEF@74..76
+        NAME@74..76 "ok"
+    WHITESPACE@76..77 " "
+    R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+  COMPONENT_DECL@79..121
+    NAME@79..88 "component"
+    WHITESPACE@88..89 " "
+    NAME_DEF@89..90
+      NAME@89..90 "C"
+    PARAM_LIST@90..108
+      L_PAREN@90..91 "("
+      PARAM@91..107
+        ERROR@91..96
+          NAME@91..96 "const"
+        WHITESPACE@96..97 " "
+        ERROR@97..105
+          NAME_TYPE@97..103
+            KW_STRING@97..103 "string"
+          L_BRACKET@103..104 "["
+          R_BRACKET@104..105 "]"
+        WHITESPACE@105..106 " "
+        NAME_DEF@106..107
+          NAME@106..107 "a"
+      R_PAREN@107..108 ")"
+    WHITESPACE@108..109 " "
+    BLOCK@109..121
+      L_BRACE@109..110 "{"
+      WHITESPACE@110..111 " "
+      EXPR_STMT@111..119
+        ELEMENT@111..119
+          START_TAG@111..114
+            LT@111..112 "<"
+            TAG_NAME@112..113 "p"
+            GT@113..114 ">"
+          CONTENT@114..115
+            MARKUP_TEXT@114..115 "b"
+          END_TAG@115..119
+            LT_SLASH@115..117 "</"
+            TAG_NAME@117..118 "p"
+            GT@118..119 ">"
+      WHITESPACE@119..120 " "
+      R_BRACE@120..121 "}"
+  NEWLINE@121..122 "\n"
+  TAG_DECL@122..145
+    NAME@122..125 "tag"
+    WHITESPACE@125..126 " "
+    NAME_DEF@126..127
+      NAME@126..127 "T"
+    PARAM_LIST@127..145
+      L_PAREN@127..128 "("
+      PARAM@128..144
+        ERROR@128..133
+          NAME@128..133 "const"
+        WHITESPACE@133..134 " "
+        ERROR@134..142
+          NAME_TYPE@134..140
+            KW_STRING@134..140 "string"
+          L_BRACKET@140..141 "["
+          R_BRACKET@141..142 "]"
+        WHITESPACE@142..143 " "
+        NAME_DEF@143..144
+          NAME@143..144 "a"
+      R_PAREN@144..145 ")"
+  NEWLINE@145..146 "\n"
+  UNION_DECL@146..177
+    NAME@146..151 "union"
+    WHITESPACE@151..152 " "
+    NAME_DEF@152..153
+      NAME@152..153 "U"
+    WHITESPACE@153..154 " "
+    EQ@154..155 "="
+    WHITESPACE@155..156 " "
+    UNION_MEMBER@156..177
+      NAME_DEF@156..159
+        NAME@156..159 "One"
+      PARAM_LIST@159..177
+        L_PAREN@159..160 "("
+        PARAM@160..176
+          ERROR@160..165
+            NAME@160..165 "const"
+          WHITESPACE@165..166 " "
+          ERROR@166..174
+            NAME_TYPE@166..172
+              KW_STRING@166..172 "string"
+            L_BRACKET@172..173 "["
+            R_BRACKET@173..174 "]"
+          WHITESPACE@174..175 " "
+          NAME_DEF@175..176
+            NAME@175..176 "a"
+        R_PAREN@176..177 ")"
+  NEWLINE@177..178 "\n"
+  RECORD_DECL@178..199
+    NAME@178..184 "record"
+    WHITESPACE@184..185 " "
+    NAME_DEF@185..186
+      NAME@185..186 "R"
+    WHITESPACE@186..187 " "
+    L_BRACE@187..188 "{"
+    WHITESPACE@188..189 " "
+    FIELD_DECL@189..197
+      NAME_TYPE@189..195
+        KW_STRING@189..195 "string"
+      WHITESPACE@195..196 " "
+      NAME_DEF@196..197
+        NAME@196..197 "s"
+    WHITESPACE@197..198 " "
+    R_BRACE@198..199 "}"
+  NEWLINE@199..200 "\n"
+=== DIAGNOSTICS ===
+S156@16..21 "const": Laros has no `const`
+    fix: Write a type, like List<string> a.
+S156@49..54 "const": Laros has no `const`
+    fix: Write a type, like List<string> a.
+S156@91..96 "const": Laros has no `const`
+    fix: Write a type, like List<string> a.
+S156@128..133 "const": Laros has no `const`
+    fix: Write a type, like List<string> a.
+S156@160..165 "const": Laros has no `const`
+    fix: Write a type, like List<string> a.

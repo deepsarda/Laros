@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, no-trailing-lf) ===
+test "t" {
+  mock db
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  TEST_DECL@0..20
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..20
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      MOCK_STMT@13..20
+        NAME@13..17 "mock"
+        WHITESPACE@17..18 " "
+        PATH_EXPR@18..20
+          NAME@18..20 "db"
+=== DIAGNOSTICS ===
+S021@9..10 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.
+S020@20..20 "": expected `=>`, found end of file
+    fix: Add `=>` here.

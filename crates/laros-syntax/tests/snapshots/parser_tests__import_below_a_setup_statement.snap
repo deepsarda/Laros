@@ -1,0 +1,95 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (80 bytes, trailing-lf) ===
+import { a } from "x"
+import { c } from "z"
+a.b = 1
+import { b } from "y"
+b.c()
+=== OUTPUT ===
+SOURCE_FILE@0..80
+  IMPORT_DECL@0..21
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..21
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..20 "x"
+      STRING_CLOSE@20..21 "\""
+  NEWLINE@21..22 "\n"
+  IMPORT_DECL@22..43
+    KW_IMPORT@22..28 "import"
+    WHITESPACE@28..29 " "
+    IMPORT_LIST@29..34
+      L_BRACE@29..30 "{"
+      WHITESPACE@30..31 " "
+      IMPORT_SPEC@31..32
+        NAME_DEF@31..32
+          NAME@31..32 "c"
+      WHITESPACE@32..33 " "
+      R_BRACE@33..34 "}"
+    WHITESPACE@34..35 " "
+    NAME@35..39 "from"
+    WHITESPACE@39..40 " "
+    STRING_EXPR@40..43
+      STRING_OPEN@40..41 "\""
+      STRING_TEXT@41..42 "z"
+      STRING_CLOSE@42..43 "\""
+  NEWLINE@43..44 "\n"
+  SETUP_STMT@44..51
+    FIELD_EXPR@44..47
+      PATH_EXPR@44..45
+        NAME@44..45 "a"
+      DOT@45..46 "."
+      NAME@46..47 "b"
+    WHITESPACE@47..48 " "
+    EQ@48..49 "="
+    WHITESPACE@49..50 " "
+    LITERAL_EXPR@50..51
+      NUMBER@50..51 "1"
+  NEWLINE@51..52 "\n"
+  IMPORT_DECL@52..73
+    KW_IMPORT@52..58 "import"
+    WHITESPACE@58..59 " "
+    IMPORT_LIST@59..64
+      L_BRACE@59..60 "{"
+      WHITESPACE@60..61 " "
+      IMPORT_SPEC@61..62
+        NAME_DEF@61..62
+          NAME@61..62 "b"
+      WHITESPACE@62..63 " "
+      R_BRACE@63..64 "}"
+    WHITESPACE@64..65 " "
+    NAME@65..69 "from"
+    WHITESPACE@69..70 " "
+    STRING_EXPR@70..73
+      STRING_OPEN@70..71 "\""
+      STRING_TEXT@71..72 "y"
+      STRING_CLOSE@72..73 "\""
+  NEWLINE@73..74 "\n"
+  SETUP_STMT@74..79
+    CALL_EXPR@74..79
+      FIELD_EXPR@74..77
+        PATH_EXPR@74..75
+          NAME@74..75 "b"
+        DOT@75..76 "."
+        NAME@76..77 "c"
+      ARG_LIST@77..79
+        L_PAREN@77..78 "("
+        R_PAREN@78..79 ")"
+  NEWLINE@79..80 "\n"
+=== DIAGNOSTICS ===
+S117@52..58 "import": an import can't stand below a declaration: imports come first
+    fix: Move it to the top of the file, above every declaration.

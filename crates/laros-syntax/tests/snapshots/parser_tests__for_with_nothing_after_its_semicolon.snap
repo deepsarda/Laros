@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (46 bytes, trailing-lf) ===
+<ul>@for (Row r of rows;) { <li>a</li> }</ul>
+=== OUTPUT ===
+SOURCE_FILE@0..46
+  ELEMENT@0..45
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..40
+      MARKUP_FOR@4..40
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..13
+          NAME@10..13 "Row"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "r"
+        WHITESPACE@15..16 " "
+        NAME@16..18 "of"
+        WHITESPACE@18..19 " "
+        PATH_EXPR@19..23
+          NAME@19..23 "rows"
+        FOR_KEY@23..24
+          SEMI@23..24 ";"
+        R_PAREN@24..25 ")"
+        WHITESPACE@25..26 " "
+        BLOCK@26..40
+          L_BRACE@26..27 "{"
+          WHITESPACE@27..28 " "
+          EXPR_STMT@28..38
+            ELEMENT@28..38
+              START_TAG@28..32
+                LT@28..29 "<"
+                TAG_NAME@29..31 "li"
+                GT@31..32 ">"
+              CONTENT@32..33
+                MARKUP_TEXT@32..33 "a"
+              END_TAG@33..38
+                LT_SLASH@33..35 "</"
+                TAG_NAME@35..37 "li"
+                GT@37..38 ">"
+          WHITESPACE@38..39 " "
+          R_BRACE@39..40 "}"
+    END_TAG@40..45
+      LT_SLASH@40..42 "</"
+      TAG_NAME@42..44 "ul"
+      GT@44..45 ">"
+  MARKUP_TEXT@45..46 "\n"
+=== DIAGNOSTICS ===
+S020@24..25 ")": expected `key`, found `)`
+    fix: Add `key` here.

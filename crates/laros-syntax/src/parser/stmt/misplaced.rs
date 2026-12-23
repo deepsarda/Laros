@@ -1,0 +1,328 @@
+//! What a body can't hold though Laros has it: a declaration of a file's top level, a statement of
+//! a test outside one, and a block with its header missing or wrong.
+
+use laros_diagnostics::Code;
+
+use crate::SyntaxKind;
+use crate::parser::stmt::bodies::Bodies;
+use crate::parser::stmt::junk::ends_line;
+use crate::parser::stmt::{
+    StmtList, borrowed, decl, foreign_decl, parse_block, parse_keyword_value_stmt,
+};
+use crate::parser::{Nest, Parser, decls, expected_found, expr, quoted, token};
+
+/// Parses what a body can't hold at the cursor, in a list of kind `list`, if it starts there: a
+/// statement of a test, or a block with no header of its own.
+pub(super) fn parse_misplaced(p: &mut Parser<'_>, list: StmtList) -> bool {
+    parse_test_stmt_outside(p, list) || parse_block_with_wrong_header(p)
+}
+
+/// Whether an item only a file's top level holds starts at the cursor: `import`, `export`,
+/// `expose`, or a declaration that a word like `record` starts. In a body that produces markup, a
+/// line of nothing but words is text, whatever its first word is.
+pub(super) fn at_top_level_item(p: &mut Parser<'_>, list: StmtList) -> bool {
+    if matches!(
+        p.current(),
+        SyntaxKind::KW_IMPORT | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE
+    ) {
+        return true;
+    }
+    if (p.at_contextual_kw("cookie") || p.at_contextual_kw("metric")) && !p.nth_break_before(1) {
+        return p
+            .scan_type_lookahead(1)
+            .is_some_and(|name| p.nth(name) == SyntaxKind::NAME && !p.nth_break_before(name));
+    }
+    decls::at_declaration(p)
+        && !(list == StmtList::UiBody && p.nth(1) == SyntaxKind::NAME && ends_words(p, 2))
+}
+
+/// Whether what stands at lookahead token `n`, after two words, makes them two words of a text: the
+/// line's end, another word or a `,`.
+fn ends_words(p: &mut Parser<'_>, n: usize) -> bool {
+    ends_line(p, n)
+        || (p.nth(n) == SyntaxKind::NAME && !p.nth_is_contextual_kw(n, "from"))
+        || matches!(
+            p.nth(n),
+            SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::BANG | SyntaxKind::DOT
+        )
+}
+
+/// A file's item in a body: one error at its first word (Language specification → Statements), and
+/// one error node through its end. After an `export` or an `expose`, a value or a function is a
+/// body's own, and is read as one.
+pub(super) fn parse_top_level_item(p: &mut Parser<'_>) {
+    let err = p.start();
+    let word = p.current_range();
+    let prefixed = matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE);
+    let foreign =
+        prefixed && (foreign_decl::is_foreign_word(p, 1) || decls::is_async_before_function(p, 1));
+    if !foreign {
+        p.error_at(Code::S157, word, [p.quote(word)]);
+    }
+    if prefixed {
+        p.bump();
+    } else {
+        bump_through_name(p);
+    }
+    if prefixed
+        && !p.current_break_before()
+        && (foreign // its own word has the error
+            || p.at(SyntaxKind::KW_FUNCTION)
+            || p.is_type_then_value_ident()
+            || super::is_upper_type_args_stmt_start(p))
+    {
+        // The list reads the declaration as its next item.
+        p.last_token_can_end_stmt = false;
+    } else {
+        if prefixed && decls::at_declaration(p) {
+            bump_through_name(p);
+        }
+        skip_declaration(p);
+    }
+    err.complete(p, SyntaxKind::ERROR);
+}
+
+/// Takes the word at the cursor, which starts a declaration that can't stand there, through the
+/// name it declares, or an `import`'s names. Each is a `NAME_DEF` straight in the error node
+/// around, so what uses it is known to use a name whose declaration is broken.
+pub(super) fn bump_through_name(p: &mut Parser<'_>) {
+    if p.at(SyntaxKind::KW_IMPORT) {
+        decls::bump_through_names(p);
+        return;
+    }
+    let name = match p.current_text() {
+        "impl" => None, // its type is declared elsewhere
+        "cookie" | "metric" => p.scan_type_lookahead(1),
+        _ => Some(1),
+    };
+    let name = name.filter(|&n| p.nth(n) == SyntaxKind::NAME && !p.nth_break_before(n));
+    p.bump();
+    if let Some(name) = name {
+        for _ in 1..name {
+            p.bump();
+        }
+        decls::parse_name_def(p);
+    }
+}
+
+/// Skips the rest of a declaration that can't stand there, after its word, with its braces, through
+/// the line it ends on. One that breaks off never takes the next declaration's line.
+pub(super) fn skip_declaration(p: &mut Parser<'_>) {
+    while !at_declaration_end(p) {
+        p.skip_construct();
+    }
+}
+
+/// Whether a declaration that can't stand there ends at the cursor, whatever it lacks.
+pub(super) fn at_declaration_end(p: &mut Parser<'_>) -> bool {
+    matches!(
+        p.current(),
+        SyntaxKind::EOF | SyntaxKind::SEMI | SyntaxKind::R_BRACE
+    ) || p.at_enclosing_close_bracket()
+        || p.statement_ends_at_line_break(false)
+        || (p.current_break_before() && at_next_declaration(p))
+}
+
+/// Whether the line at the cursor starts another declaration, whatever the one before it lacks.
+fn at_next_declaration(p: &mut Parser<'_>) -> bool {
+    matches!(p.current(), SyntaxKind::KW_FUNCTION | SyntaxKind::KW_MUT)
+        || at_top_level_item(p, StmtList::Code)
+        || p.is_type_then_value_ident()
+}
+
+/// `assert`, `mock` or `provide` outside every `test`, where it's an ordinary name (Language
+/// specification → Statements → Statements in a test, rule 1), with a value after it as no name
+/// has: one error at the word. The statement is read as in a test, so its names still resolve.
+fn parse_test_stmt_outside(p: &mut Parser<'_>, list: StmtList) -> bool {
+    if p.test_stmts()
+        || !(p.at_contextual_kw("assert")
+            || p.at_contextual_kw("mock")
+            || p.at_contextual_kw("provide"))
+        || p.nth_break_before(1)
+        || !starts_value(p.nth(1))
+        || (list == StmtList::UiBody && p.nth(1) == SyntaxKind::NAME && ends_words(p, 2))
+    {
+        return false;
+    }
+    let err = p.start();
+    let word = p.current_range();
+    p.error_at(Code::S158, word, [p.quote(word)]);
+    // Its place is the one mistake, said above: the rest shows once it stands in a test.
+    let ctx = p.ctx().quiet();
+    p.with_ctx(ctx, |p| match p.current_text() {
+        "assert" => parse_keyword_value_stmt(p, SyntaxKind::ASSERT_STMT),
+        "provide" => parse_keyword_value_stmt(p, SyntaxKind::PROVIDE_STMT),
+        _ => decl::parse_mock_stmt(p),
+    });
+    err.complete(p, SyntaxKind::ERROR);
+    true
+}
+
+/// Whether a token of `kind`, on a name's line, starts another value: nothing goes on with a name
+/// like that.
+pub(super) const fn starts_value(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::NAME
+            | SyntaxKind::NUMBER
+            | SyntaxKind::DURATION_LIT
+            | SyntaxKind::SIZE_LIT
+            | SyntaxKind::PERCENT_LIT
+            | SyntaxKind::STRING_OPEN
+            | SyntaxKind::MULTILINE_STRING_OPEN
+            | SyntaxKind::BAD_STRING
+            | SyntaxKind::KW_TRUE
+            | SyntaxKind::KW_FALSE
+            | SyntaxKind::KW_NULL
+            | SyntaxKind::KW_NOTHING
+            | SyntaxKind::KW_NOT_FOUND
+            | SyntaxKind::KW_SELF
+            | SyntaxKind::BANG
+    )
+}
+
+/// A block whose header is missing or isn't its own: one error at what stands in its place, and
+/// the block is read.
+fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::NAME) {
+        return false;
+    }
+    match p.current_text() {
+        "after" | "every" | "everyFrame" if at_broken_timer(p) => parse_broken_timer(p),
+        "after" if p.nth_is_contextual_kw(1, "response") && !p.nth_break_before(1) => {
+            if !(ends_line(p, 2) || at_parens_then_brace(p, 2)) {
+                return false;
+            }
+            let m = p.start();
+            p.bump(); // `after`
+            p.bump(); // `response`
+            refuse_parens(p, "{");
+            parse_block(p);
+            m.complete(p, SyntaxKind::AFTER_RESPONSE_STMT);
+        }
+        "effect" if at_parens_then_brace(p, 1) => decl::parse_effect_decl(p),
+        "mount" if p.nth(1) == SyntaxKind::L_BRACE => {
+            // Code that runs once and keeps nothing is an `effect`.
+            let m = p.start();
+            borrowed::report_word(p, "mount { … }", "effect { … }");
+            p.bump();
+            parse_block(p);
+            m.complete(p, SyntaxKind::ERROR);
+        }
+        // What it cleans up after stands before it, and takes it with it.
+        "cleanup" if p.nth(1) == SyntaxKind::L_BRACE => {
+            let m = p.start();
+            let word = p.current_range();
+            p.error_at(Code::S077, word, [p.quote(word)]);
+            p.bump();
+            parse_block(p);
+            m.complete(p, SyntaxKind::ERROR);
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// How many tokens a timer's value has at most when it stands without its parentheses.
+const LONGEST_BARE_VALUE: usize = 6;
+
+/// Whether `after`, `every` or `everyFrame` has its block on its line and no `(` before it, or its
+/// parentheses and then a statement where its `{` goes.
+fn at_broken_timer(p: &mut Parser<'_>) -> bool {
+    if p.nth(1) == SyntaxKind::L_PAREN {
+        return borrowed::after_parens(p, 1).is_some_and(|n| starts_value(p.nth(n)));
+    }
+    if p.nth_is_contextual_kw(1, "response") {
+        return false;
+    }
+    // Any other token goes on with a value of that name: `after = Todo { … }`, `after.x(…)`.
+    let next = p.nth(1);
+    if next != SyntaxKind::L_BRACE && !starts_value(next) {
+        return false;
+    }
+    let mut n = 1;
+    while n <= LONGEST_BARE_VALUE && !ends_line(p, n) {
+        if p.nth(n) == SyntaxKind::L_BRACE {
+            return true;
+        }
+        n += 1;
+    }
+    false
+}
+
+/// A timer that lacks its parentheses or its braces.
+fn parse_broken_timer(p: &mut Parser<'_>) {
+    let stmt = p.start();
+    let timer = p.start();
+    let mut bodies = Bodies::of_statement_here(p, StmtList::Code);
+    let every_frame = p.current_text() == "everyFrame";
+    p.bump();
+    let header = p.paren_header(|p| {
+        if every_frame {
+            decls::parse_type(p);
+            decls::parse_name_def(p);
+        } else {
+            expr::parse_expr(p);
+        }
+    });
+    bodies.parse_after(p, header);
+    timer.complete(p, SyntaxKind::TIMER_EXPR);
+    stmt.complete(p, SyntaxKind::EXPR_STMT);
+}
+
+/// Whether `( … ) {` stands at lookahead token `n`, on the line of the one before.
+fn at_parens_then_brace(p: &mut Parser<'_>, n: usize) -> bool {
+    !p.nth_break_before(n) && borrowed::parens_then_brace(p, n)
+}
+
+/// Takes the parentheses at the cursor, if any, as one error node with one error, where `expected`
+/// follows.
+pub(super) fn refuse_parens(p: &mut Parser<'_>, expected: &str) {
+    if !p.at(SyntaxKind::L_PAREN) || p.current_break_before() {
+        return;
+    }
+    let err = p.start();
+    let from = p.checkpoint();
+    skip_brackets(p);
+    if let Some(parens) = p.span_since(from) {
+        let found = quoted(p.quote(parens));
+        p.error_at(
+            Code::S020,
+            parens,
+            expected_found(token(expected), found, true),
+        );
+    }
+    err.complete(p, SyntaxKind::ERROR);
+}
+
+/// Takes the parentheses or the braces at the cursor with all that's in them, which is part of an
+/// error that the caller always reports. When a string left open in the parentheses swallowed the
+/// `{` after them, as in `switch ("x) {`, it's the token at the cursor from then on.
+///
+/// They're counted as open while they're read, so ones never closed end where the indentation does
+/// (Compiler → 10. The front end → The parser → Recovery, rule 4), and not with the file.
+pub(super) fn skip_brackets(p: &mut Parser<'_>) {
+    let (nest, close) = if p.at(SyntaxKind::L_BRACE) {
+        (Nest::Block, SyntaxKind::R_BRACE)
+    } else {
+        (Nest::Paren, SyntaxKind::R_PAREN)
+    };
+    let from = p.checkpoint();
+    let ctx = p.ctx().quiet();
+    p.with_ctx(ctx, |p| {
+        let _ = p.nested(nest, |p| {
+            p.bump();
+            while !(p.at(close) || p.at(SyntaxKind::EOF) || p.at_enclosing_close_bracket()) {
+                if nest == Nest::Paren && p.at(SyntaxKind::L_BRACE) && p.last_token_can_end_stmt {
+                    break; // the body after a `(` left open: `fn g(number a {`
+                }
+                p.skip_construct();
+            }
+            p.expect_close();
+        });
+    });
+    if let Some(brackets) = p.span_since(from) {
+        p.cover(brackets);
+    }
+    let _ = p.at_swallowed_brace();
+}

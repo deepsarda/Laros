@@ -1,0 +1,46 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+<div>
+  <sp
+  <!-- c -->
+  <p>x</p>
+</div>
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  ELEMENT@0..42
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..36
+      MARKUP_TEXT@5..8 "\n  "
+      ELEMENT@8..11
+        START_TAG@8..11
+          LT@8..9 "<"
+          TAG_NAME@9..11 "sp"
+      MARKUP_TEXT@11..14 "\n  "
+      COMMENT@14..24 "<!-- c -->"
+      MARKUP_TEXT@24..27 "\n  "
+      ELEMENT@27..35
+        START_TAG@27..30
+          LT@27..28 "<"
+          TAG_NAME@28..29 "p"
+          GT@29..30 ">"
+        CONTENT@30..31
+          MARKUP_TEXT@30..31 "x"
+        END_TAG@31..35
+          LT_SLASH@31..33 "</"
+          TAG_NAME@33..34 "p"
+          GT@34..35 ">"
+      MARKUP_TEXT@35..36 "\n"
+    END_TAG@36..42
+      LT_SLASH@36..38 "</"
+      TAG_NAME@38..41 "div"
+      GT@41..42 ">"
+  MARKUP_TEXT@42..43 "\n"
+=== DIAGNOSTICS ===
+S021@8..9 "<": this `<sp` is never closed
+    fix: Close it with `>` or `/>`.

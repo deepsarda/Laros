@@ -1,13 +1,23 @@
-//! Tracked front-end Salsa queries (`docs/design.md:28957-28974`).
+//! Tracked front-end Salsa queries (Compiler → 10. The front end → Queries, and what an edit rebuilds).
 
 mod diagnostics;
+mod files;
 mod hir;
+mod project;
 mod syntax;
 
-pub use diagnostics::front_end_diagnostics;
+// The queries that read a file as Laros are keyed by its `SourceFile`, as salsa needs, and are
+// reached from outside the crate only through `crate::laros_file`, whose functions take a
+// `LarosFile`.
+pub(crate) use diagnostics::front_end_diagnostics;
+pub use diagnostics::placed_diagnostics;
+pub(crate) use files::line_map;
+pub use files::{content_files, file_at, files_in};
 pub use hir::{
-    body, body_kinds, body_resolution, body_source_map, docs, file_exports, file_item_source_map,
-    file_items, file_scope, project_modules, signature_body, signature_body_source_map,
-    signature_resolution, style_css,
+    body, body_kinds, body_resolution, body_source_map, docs, signature_body,
+    signature_body_source_map, signature_resolution, style_css,
 };
-pub use syntax::{file_at, file_kind, parse, validate};
+pub(crate) use hir::{file_exports, file_item_source_map, file_items, file_scope};
+pub use project::{env_names, project_modules};
+pub use syntax::file_kind;
+pub(crate) use syntax::{parse, token_list, validate};

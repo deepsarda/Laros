@@ -1,5 +1,5 @@
 ---
-source: crates/laros-syntax/tests/parser_tests.rs
+source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (379 bytes, trailing-lf) ===
@@ -170,8 +170,9 @@ SOURCE_FILE@0..379
     NEWLINE@210..211 "\n"
     WHITESPACE@211..213 "  "
     CONFIG_ENTRY@213..227
-      NAME_REF@213..219
-        NAME@213..219 "target"
+      CONFIG_KEY@213..219
+        NAME_REF@213..219
+          NAME@213..219 "target"
       COLON@219..220 ":"
       WHITESPACE@220..221 " "
       CALL_EXPR@221..227
@@ -189,7 +190,7 @@ SOURCE_FILE@0..379
       NEWLINE@235..236 "\n"
       WHITESPACE@236..240 "    "
       ENV_DECL@240..286
-        NAME@240..246 "public"
+        PUBLIC_KW@240..246 "public"
         WHITESPACE@246..247 " "
         NAME_TYPE@247..253
           KW_STRING@247..253 "string"
@@ -225,13 +226,13 @@ SOURCE_FILE@0..379
       MOCK_STMT@315..339
         NAME@315..319 "mock"
         WHITESPACE@319..320 " "
-        PATH_EXPR@320..322
-          NAME@320..322 "db"
-        DOT@322..323 "."
-        NAME_REF@323..328
-          NAME@323..328 "todos"
-        DOT@328..329 "."
-        NAME_REF@329..333
+        FIELD_EXPR@320..333
+          FIELD_EXPR@320..328
+            PATH_EXPR@320..322
+              NAME@320..322 "db"
+            DOT@322..323 "."
+            NAME@323..328 "todos"
+          DOT@328..329 "."
           NAME@329..333 "list"
         WHITESPACE@333..334 " "
         FAT_ARROW@334..336 "=>"

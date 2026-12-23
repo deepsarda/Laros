@@ -1,0 +1,131 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (129 bytes, trailing-lf) ===
+<ul>
+  @for ({ id } of todos; key id) {
+    <li>@{id}</li>
+  }
+  a
+  @for (Todo t of todos; key t.id) { <li>@{t.id}</li> }
+</ul>
+=== OUTPUT ===
+SOURCE_FILE@0..129
+  ELEMENT@0..128
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..123
+      MARKUP_TEXT@4..7 "\n  "
+      ERROR@7..62
+        AT_FOR@7..11 "@for"
+        WHITESPACE@11..12 " "
+        BLOCK@12..62
+          L_PAREN@12..13 "("
+          L_BRACE@13..14 "{"
+          WHITESPACE@14..15 " "
+          VALUE_DECL@15..17
+            NAME_DEF@15..17
+              NAME@15..17 "id"
+          WHITESPACE@17..18 " "
+          R_BRACE@18..19 "}"
+          WHITESPACE@19..20 " "
+          NAME@20..22 "of"
+          WHITESPACE@22..23 " "
+          PATH_EXPR@23..28
+            NAME@23..28 "todos"
+          ERROR@28..36
+            SEMI@28..29 ";"
+            WHITESPACE@29..30 " "
+            NAME@30..33 "key"
+            WHITESPACE@33..34 " "
+            NAME@34..36 "id"
+          R_PAREN@36..37 ")"
+          WHITESPACE@37..38 " "
+          BLOCK@38..62
+            L_BRACE@38..39 "{"
+            NEWLINE@39..40 "\n"
+            WHITESPACE@40..44 "    "
+            EXPR_STMT@44..58
+              ELEMENT@44..58
+                START_TAG@44..48
+                  LT@44..45 "<"
+                  TAG_NAME@45..47 "li"
+                  GT@47..48 ">"
+                CONTENT@48..53
+                  INSERTION_EXPR@48..53
+                    AT_BRACE@48..50 "@{"
+                    EXPR_STMT@50..52
+                      PATH_EXPR@50..52
+                        NAME@50..52 "id"
+                    R_BRACE@52..53 "}"
+                END_TAG@53..58
+                  LT_SLASH@53..55 "</"
+                  TAG_NAME@55..57 "li"
+                  GT@57..58 ">"
+            NEWLINE@58..59 "\n"
+            WHITESPACE@59..61 "  "
+            R_BRACE@61..62 "}"
+      MARKUP_TEXT@62..69 "\n  a\n  "
+      MARKUP_FOR@69..122
+        AT_FOR@69..73 "@for"
+        WHITESPACE@73..74 " "
+        L_PAREN@74..75 "("
+        NAME_TYPE@75..79
+          NAME@75..79 "Todo"
+        WHITESPACE@79..80 " "
+        NAME_DEF@80..81
+          NAME@80..81 "t"
+        WHITESPACE@81..82 " "
+        NAME@82..84 "of"
+        WHITESPACE@84..85 " "
+        PATH_EXPR@85..90
+          NAME@85..90 "todos"
+        FOR_KEY@90..100
+          SEMI@90..91 ";"
+          WHITESPACE@91..92 " "
+          NAME@92..95 "key"
+          WHITESPACE@95..96 " "
+          FIELD_EXPR@96..100
+            PATH_EXPR@96..97
+              NAME@96..97 "t"
+            DOT@97..98 "."
+            NAME@98..100 "id"
+        R_PAREN@100..101 ")"
+        WHITESPACE@101..102 " "
+        BLOCK@102..122
+          L_BRACE@102..103 "{"
+          WHITESPACE@103..104 " "
+          EXPR_STMT@104..120
+            ELEMENT@104..120
+              START_TAG@104..108
+                LT@104..105 "<"
+                TAG_NAME@105..107 "li"
+                GT@107..108 ">"
+              CONTENT@108..115
+                INSERTION_EXPR@108..115
+                  AT_BRACE@108..110 "@{"
+                  EXPR_STMT@110..114
+                    FIELD_EXPR@110..114
+                      PATH_EXPR@110..111
+                        NAME@110..111 "t"
+                      DOT@111..112 "."
+                      NAME@112..114 "id"
+                  R_BRACE@114..115 "}"
+              END_TAG@115..120
+                LT_SLASH@115..117 "</"
+                TAG_NAME@117..119 "li"
+                GT@119..120 ">"
+          WHITESPACE@120..121 " "
+          R_BRACE@121..122 "}"
+      MARKUP_TEXT@122..123 "\n"
+    END_TAG@123..128
+      LT_SLASH@123..125 "</"
+      TAG_NAME@125..127 "ul"
+      GT@127..128 ">"
+  MARKUP_TEXT@128..129 "\n"
+=== DIAGNOSTICS ===
+S159@13..19 "{ id }": Laros has no `@for ({ id } of …)`
+    fix: Write `@for (MapEntry<string, number> e of ages.entries; key e.key) { … }` instead.

@@ -1,13 +1,16 @@
 //! Workspace maintenance tasks (`cargo xtask <command>`).
 //!
 //! Subcommands:
-//! - `doc-examples [--stats | --check]` — Extract and validate Laros examples from `docs/design.md`.
+//! - `doc-examples [--stats]` — Count the Laros examples of `docs/design.md` (their parse check is the
+//!   `doc_examples` test of `laros-syntax`).
 //! - `codegen [--check]` — Validate/generate typed AST views from `crates/laros-syntax/laros.ungram`.
 //! - `toc [--check | --write]` — Verify or regenerate `.agents/skills/laros-spec-lookup/references/toc.md`.
+//! - `citations [--check]` — Reject citations of `docs/design.md` by line number, or of a section
+//!   it doesn't hold, under `crates/` and in `AGENTS.md` and `README.md`.
 
+mod citations;
 mod codegen;
 mod doc_examples;
-mod markdown;
 mod toc;
 
 use std::env;
@@ -32,6 +35,7 @@ fn run() -> Result<(), String> {
         Some("doc-examples") => doc_examples::run(&root, &args[1..]),
         Some("codegen") => codegen::run(&root, &args[1..]),
         Some("toc") => toc::run(&root, &args[1..]),
+        Some("citations") => citations::run(&root, &args[1..]),
         Some("--help" | "-h") | None => {
             print_help();
             Ok(())
@@ -52,9 +56,11 @@ USAGE:
   cargo xtask <SUBCOMMAND> [OPTIONS]
 
 SUBCOMMANDS:
-  doc-examples [--stats | --check]   Extract and validate Laros examples from docs/design.md
+  doc-examples [--stats]             Count the Laros examples of docs/design.md
   codegen [--check]                  Parse laros.ungram and generate/verify typed AST views
-  toc [--check | --write]            Check or regenerate the indexed design-doc TOC"
+  toc [--check | --write]            Check or regenerate the indexed design-doc TOC
+  citations [--check]                Reject citations of docs/design.md by line number, or of a
+                                     section it doesn't hold"
     );
 }
 

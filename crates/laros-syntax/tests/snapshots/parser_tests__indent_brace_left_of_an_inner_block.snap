@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+function void f() {
+  if (a) {
+    g()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  FUNCTION_DECL@0..40
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..40
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      IF_STMT@22..38
+        KW_IF@22..24 "if"
+        WHITESPACE@24..25 " "
+        CONDITION@25..28
+          L_PAREN@25..26 "("
+          PATH_EXPR@26..27
+            NAME@26..27 "a"
+          R_PAREN@27..28 ")"
+        WHITESPACE@28..29 " "
+        BLOCK@29..38
+          L_BRACE@29..30 "{"
+          NEWLINE@30..31 "\n"
+          WHITESPACE@31..35 "    "
+          EXPR_STMT@35..38
+            CALL_EXPR@35..38
+              PATH_EXPR@35..36
+                NAME@35..36 "g"
+              ARG_LIST@36..38
+                L_PAREN@36..37 "("
+                R_PAREN@37..38 ")"
+      NEWLINE@38..39 "\n"
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+S021@29..30 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.

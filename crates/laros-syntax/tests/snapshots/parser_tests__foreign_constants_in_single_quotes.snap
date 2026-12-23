@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (33 bytes, trailing-lf) ===
+const a = 'x'
+let b = 'y'
+save()
+=== OUTPUT ===
+SOURCE_FILE@0..33
+  VALUE_DECL@0..13
+    ERROR@0..5
+      NAME@0..5 "const"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "a"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    STRING_EXPR@10..13
+      BAD_STRING@10..13 "'x'"
+  NEWLINE@13..14 "\n"
+  VALUE_DECL@14..25
+    ERROR@14..17
+      NAME@14..17 "let"
+    WHITESPACE@17..18 " "
+    NAME_DEF@18..19
+      NAME@18..19 "b"
+    WHITESPACE@19..20 " "
+    EQ@20..21 "="
+    WHITESPACE@21..22 " "
+    STRING_EXPR@22..25
+      BAD_STRING@22..25 "'y'"
+  NEWLINE@25..26 "\n"
+  EXPR_STMT@26..32
+    CALL_EXPR@26..32
+      PATH_EXPR@26..30
+        NAME@26..30 "save"
+      ARG_LIST@30..32
+        L_PAREN@30..31 "("
+        R_PAREN@31..32 ")"
+  NEWLINE@32..33 "\n"
+=== DIAGNOSTICS ===
+S156@0..5 "const": Laros has no `const`
+    fix: Write a type, like string a = "x".
+S006@10..13 "'x'": strings use double quotes, and 'x' uses single ones
+    fix: Write "x". laros fix writes it.
+    safe: "\"x\""
+S156@14..17 "let": Laros has no `let`
+    fix: Write a type, like mut string b = "y".
+S006@22..25 "'y'": strings use double quotes, and 'y' uses single ones
+    fix: Write "y". laros fix writes it.
+    safe: "\"y\""

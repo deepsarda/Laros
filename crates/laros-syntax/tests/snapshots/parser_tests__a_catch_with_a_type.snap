@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (47 bytes, trailing-lf) ===
+<Boundary>@catch (AppError e) { x }</Boundary>
+=== OUTPUT ===
+SOURCE_FILE@0..47
+  ELEMENT@0..46
+    START_TAG@0..10
+      LT@0..1 "<"
+      TAG_NAME@1..9 "Boundary"
+      GT@9..10 ">"
+    CONTENT@10..35
+      MARKUP_CATCH@10..35
+        AT_CATCH@10..16 "@catch"
+        WHITESPACE@16..17 " "
+        L_PAREN@17..18 "("
+        ERROR@18..26
+          NAME_TYPE@18..26
+            NAME@18..26 "AppError"
+        WHITESPACE@26..27 " "
+        NAME_DEF@27..28
+          NAME@27..28 "e"
+        R_PAREN@28..29 ")"
+        WHITESPACE@29..30 " "
+        BLOCK@30..35
+          L_BRACE@30..31 "{"
+          WHITESPACE@31..32 " "
+          EXPR_STMT@32..33
+            PATH_EXPR@32..33
+              NAME@32..33 "x"
+          WHITESPACE@33..34 " "
+          R_BRACE@34..35 "}"
+    END_TAG@35..46
+      LT_SLASH@35..37 "</"
+      TAG_NAME@37..45 "Boundary"
+      GT@45..46 ">"
+  MARKUP_TEXT@46..47 "\n"
+=== DIAGNOSTICS ===
+S127@17..29 "(AppError e)": a @catch takes two names, for the failure and its context, and no types
+    fix: Write `@catch (e, ctx) { … }`.

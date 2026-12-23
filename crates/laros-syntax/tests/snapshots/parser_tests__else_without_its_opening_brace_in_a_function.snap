@@ -1,0 +1,86 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (65 bytes, trailing-lf) ===
+function void f(boolean a) {
+  if (a) { g() } else h() }
+  b()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..65
+  FUNCTION_DECL@0..56
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..26
+      L_PAREN@15..16 "("
+      PARAM@16..25
+        NAME_TYPE@16..23
+          KW_BOOLEAN@16..23 "boolean"
+        WHITESPACE@23..24 " "
+        NAME_DEF@24..25
+          NAME@24..25 "a"
+      R_PAREN@25..26 ")"
+    WHITESPACE@26..27 " "
+    BLOCK@27..56
+      L_BRACE@27..28 "{"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      IF_STMT@31..54
+        KW_IF@31..33 "if"
+        WHITESPACE@33..34 " "
+        CONDITION@34..37
+          L_PAREN@34..35 "("
+          PATH_EXPR@35..36
+            NAME@35..36 "a"
+          R_PAREN@36..37 ")"
+        WHITESPACE@37..38 " "
+        BLOCK@38..45
+          L_BRACE@38..39 "{"
+          WHITESPACE@39..40 " "
+          EXPR_STMT@40..43
+            CALL_EXPR@40..43
+              PATH_EXPR@40..41
+                NAME@40..41 "g"
+              ARG_LIST@41..43
+                L_PAREN@41..42 "("
+                R_PAREN@42..43 ")"
+          WHITESPACE@43..44 " "
+          R_BRACE@44..45 "}"
+        WHITESPACE@45..46 " "
+        ELSE_BRANCH@46..54
+          KW_ELSE@46..50 "else"
+          WHITESPACE@50..51 " "
+          BLOCK@51..54
+            EXPR_STMT@51..54
+              CALL_EXPR@51..54
+                PATH_EXPR@51..52
+                  NAME@51..52 "h"
+                ARG_LIST@52..54
+                  L_PAREN@52..53 "("
+                  R_PAREN@53..54 ")"
+      WHITESPACE@54..55 " "
+      R_BRACE@55..56 "}"
+  NEWLINE@56..57 "\n"
+  WHITESPACE@57..59 "  "
+  SETUP_STMT@59..62
+    CALL_EXPR@59..62
+      PATH_EXPR@59..60
+        NAME@59..60 "b"
+      ARG_LIST@60..62
+        L_PAREN@60..61 "("
+        R_PAREN@61..62 ")"
+  NEWLINE@62..63 "\n"
+  ERROR@63..64
+    R_BRACE@63..64 "}"
+  NEWLINE@64..65 "\n"
+=== DIAGNOSTICS ===
+S020@51..52 "h": expected `{`, found `h`
+    fix: Add `{` here.
+S022@63..64 "}": this `}` closes nothing: no `{` is open here
+    fix: Remove it, or add the `{` it was meant to close.

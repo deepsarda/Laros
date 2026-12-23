@@ -1,0 +1,46 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+1 => <>a</>
+_ => <b>c</b>
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  MATCH_ARM@0..11
+    LITERAL_PAT@0..1
+      NUMBER@0..1 "1"
+    WHITESPACE@1..2 " "
+    FAT_ARROW@2..4 "=>"
+    WHITESPACE@4..5 " "
+    ELEMENT@5..11
+      START_TAG@5..7
+        LT@5..6 "<"
+        GT@6..7 ">"
+      CONTENT@7..8
+        MARKUP_TEXT@7..8 "a"
+      END_TAG@8..11
+        LT_SLASH@8..10 "</"
+        GT@10..11 ">"
+  NEWLINE@11..12 "\n"
+  MATCH_ARM@12..25
+    WILDCARD_PAT@12..13
+      UNDERSCORE@12..13 "_"
+    WHITESPACE@13..14 " "
+    FAT_ARROW@14..16 "=>"
+    WHITESPACE@16..17 " "
+    ELEMENT@17..25
+      START_TAG@17..20
+        LT@17..18 "<"
+        TAG_NAME@18..19 "b"
+        GT@19..20 ">"
+      CONTENT@20..21
+        MARKUP_TEXT@20..21 "c"
+      END_TAG@21..25
+        LT_SLASH@21..23 "</"
+        TAG_NAME@23..24 "b"
+        GT@24..25 ">"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+S124@5..7 "<>": a tag needs a name, and `<>` has none
+    fix: Remove it and its `</>`: markup holds any number of children side by side.

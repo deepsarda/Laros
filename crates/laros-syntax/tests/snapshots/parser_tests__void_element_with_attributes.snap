@@ -1,0 +1,38 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (39 bytes, trailing-lf) ===
+<input type="text" disabled name=@{n}>
+=== OUTPUT ===
+SOURCE_FILE@0..39
+  ELEMENT@0..38
+    START_TAG@0..38
+      LT@0..1 "<"
+      TAG_NAME@1..6 "input"
+      WHITESPACE@6..7 " "
+      TAG_ATTRIBUTE@7..18
+        ATTR_NAME@7..11 "type"
+        EQ@11..12 "="
+        ATTR_VALUE_STR@12..18
+          STRING_OPEN@12..13 "\""
+          ATTR_TEXT@13..17 "text"
+          STRING_CLOSE@17..18 "\""
+      WHITESPACE@18..19 " "
+      TAG_ATTRIBUTE@19..27
+        ATTR_NAME@19..27 "disabled"
+      WHITESPACE@27..28 " "
+      TAG_ATTRIBUTE@28..37
+        ATTR_NAME@28..32 "name"
+        EQ@32..33 "="
+        ATTR_VALUE_HOLE@33..37
+          INSERTION_EXPR@33..37
+            AT_BRACE@33..35 "@{"
+            EXPR_STMT@35..36
+              PATH_EXPR@35..36
+                NAME@35..36 "n"
+            R_BRACE@36..37 "}"
+      GT@37..38 ">"
+  MARKUP_TEXT@38..39 "\n"
+=== DIAGNOSTICS ===
+(none)

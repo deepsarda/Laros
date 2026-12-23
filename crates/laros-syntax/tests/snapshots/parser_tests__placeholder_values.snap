@@ -1,0 +1,80 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (87 bytes, trailing-lf) ===
+number total = ...
+function number f() {
+  number a = ...
+  a = 1 + ...
+  return ...
+}
+=== OUTPUT ===
+SOURCE_FILE@0..87
+  VALUE_DECL@0..18
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..12
+      NAME@7..12 "total"
+    WHITESPACE@12..13 " "
+    EQ@13..14 "="
+    WHITESPACE@14..15 " "
+    LITERAL_EXPR@15..18
+      PLACEHOLDER@15..18 "..."
+  NEWLINE@18..19 "\n"
+  FUNCTION_DECL@19..86
+    KW_FUNCTION@19..27 "function"
+    WHITESPACE@27..28 " "
+    NAME_TYPE@28..34
+      KW_NUMBER@28..34 "number"
+    WHITESPACE@34..35 " "
+    NAME_DEF@35..36
+      NAME@35..36 "f"
+    PARAM_LIST@36..38
+      L_PAREN@36..37 "("
+      R_PAREN@37..38 ")"
+    WHITESPACE@38..39 " "
+    BLOCK@39..86
+      L_BRACE@39..40 "{"
+      NEWLINE@40..41 "\n"
+      WHITESPACE@41..43 "  "
+      VALUE_DECL@43..57
+        NAME_TYPE@43..49
+          KW_NUMBER@43..49 "number"
+        WHITESPACE@49..50 " "
+        NAME_DEF@50..51
+          NAME@50..51 "a"
+        WHITESPACE@51..52 " "
+        EQ@52..53 "="
+        WHITESPACE@53..54 " "
+        LITERAL_EXPR@54..57
+          PLACEHOLDER@54..57 "..."
+      NEWLINE@57..58 "\n"
+      WHITESPACE@58..60 "  "
+      ASSIGN_STMT@60..71
+        PATH_EXPR@60..61
+          NAME@60..61 "a"
+        WHITESPACE@61..62 " "
+        EQ@62..63 "="
+        WHITESPACE@63..64 " "
+        BIN_EXPR@64..71
+          LITERAL_EXPR@64..65
+            NUMBER@64..65 "1"
+          WHITESPACE@65..66 " "
+          PLUS@66..67 "+"
+          WHITESPACE@67..68 " "
+          LITERAL_EXPR@68..71
+            PLACEHOLDER@68..71 "..."
+      NEWLINE@71..72 "\n"
+      WHITESPACE@72..74 "  "
+      RETURN_STMT@74..84
+        KW_RETURN@74..80 "return"
+        WHITESPACE@80..81 " "
+        LITERAL_EXPR@81..84
+          PLACEHOLDER@81..84 "..."
+      NEWLINE@84..85 "\n"
+      R_BRACE@85..86 "}"
+  NEWLINE@86..87 "\n"
+=== DIAGNOSTICS ===
+(none)

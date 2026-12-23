@@ -1,284 +1,276 @@
-//! Full-tree CST parser tests enforcing Laros's strict testing standards:
-//! - Every test asserts the COMPLETE lossless CST (every node, token, trivia,
-//!   error node, and exact byte range) and COMPLETE diagnostic list.
-//! - Every test verifies `root.text() == input` (lossless round-trip), valid
-//!   UTF-8 diagnostic spans, and the trivia-hoisting invariant (no non-root
-//!   node starts or ends with trivia).
+//! Full-tree CST parser tests.
+//!
+//! Every test goes through [`check`], which asserts the structural invariants on the whole
+//! tree (lossless round-trip, tokens covering the input end to end, no non-root node starting
+//! or ending with trivia, no non-root node of zero width but an empty element's `CONTENT`,
+//! every diagnostic span in bounds) and returns the complete diagnostic
+//! list with each error's rendered message, fix line and safe replacement. Trees are asserted
+//! whole, through a snapshot of the complete CST, or, for inputs too large to print, through
+//! exact node counts.
 
-mod edge_cases;
+mod declarations;
+mod design_doc_snapshots;
 mod expressions;
+mod import_names;
+mod markup;
+mod nesting;
+mod placeholders;
+mod reads_as;
 mod recovery;
+mod reserved_keywords;
+mod source_files;
+mod statements;
 
-use laros_base::TextRange;
-use laros_diagnostics::{Code, render_text};
+use std::ops::Range;
+
+use laros_base::FilePath;
+use laros_diagnostics::{Change, Code, Diagnostic};
 use laros_syntax::{
-    Parse, SyntaxError, SyntaxNode, ast, ast::AstNode, parse_body_snippet, parse_file, validate,
+    Parse, SyntaxKind, SyntaxNode, parse_body_snippet, parse_config_snippet, parse_content_snippet,
+    parse_example_file, parse_file, parse_match_arms_snippet, validate,
 };
 use laros_test_support::{
     assert_lossless_round_trip, assert_span_in_bounds, format_compiler_snapshot,
 };
 
-/// Parses `input`, checks every structural invariant (lossless round-trip,
-/// valid UTF-8 diagnostic spans, non-root trivia hoisting), and returns all
-/// parser + validation diagnostics with rendered messages.
-pub(crate) fn check_snippet_parse(parse: Parse, input: &str) -> Vec<(Code, TextRange, String)> {
-    let root = parse.syntax();
-    assert_lossless_round_trip(input, &root.text().to_string());
-    assert_no_inner_edge_trivia(&root);
-
-    let mut all_errors: Vec<SyntaxError> = parse.errors().to_vec();
-    all_errors.extend(validate(&root));
-    all_errors
-        .iter()
-        .map(|e| {
-            let start = usize::from(e.range.start());
-            let end = usize::from(e.range.end());
-            assert_span_in_bounds(input, start, end);
-            let msg = render_text(e.code.row().text, &e.args);
-            let _ = render_text(e.code.row().fix, &e.args);
-            (e.code, e.range, msg)
-        })
-        .collect()
+/// Which parser entry point a test input goes through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Entry {
+    File,
+    /// A whole file of the design document, where `...` and `…` stand for code left out.
+    Example,
+    Body,
+    Content,
+    Config,
+    MatchArms,
 }
 
-pub(crate) fn check_file_parse(input: &str) -> (Parse, String) {
-    let parse = parse_file(input);
-    let root = parse.syntax();
-    let reconstructed = root.text().to_string();
-    assert_lossless_round_trip(input, &reconstructed);
-    assert_no_inner_edge_trivia(&root);
-
-    let mut all_errors: Vec<SyntaxError> = parse.errors().to_vec();
-    all_errors.extend(validate(&root));
-
-    let diags = format_errors(input, &all_errors);
-    let snap = format_compiler_snapshot(input, &parse.dump_tree(), &diags);
-    (parse, snap)
-}
-
-pub(crate) fn check_body_parse(input: &str) -> (Parse, String) {
-    let parse = parse_body_snippet(input);
-    let root = parse.syntax();
-    assert_lossless_round_trip(input, &root.text().to_string());
-    assert_no_inner_edge_trivia(&root);
-
-    let mut all_errors: Vec<SyntaxError> = parse.errors().to_vec();
-    all_errors.extend(validate(&root));
-
-    let diags = format_errors(input, &all_errors);
-    let snap = format_compiler_snapshot(input, &parse.dump_tree(), &diags);
-    (parse, snap)
-}
-
-fn format_errors(input: &str, errors: &[SyntaxError]) -> Vec<String> {
-    errors
-        .iter()
-        .map(|e| {
-            let start = usize::from(e.range.start());
-            let end = usize::from(e.range.end());
-            assert_span_in_bounds(input, start, end);
-            let msg = render_text(e.code.row().text, &e.args);
-            format!("{}@{}..{}: {msg}", e.code.as_str(), start, end)
-        })
-        .collect()
-}
-
-/// Asserts `docs/design.md:28387`: no non-root CST node starts or ends with trivia.
-pub(crate) fn assert_no_inner_edge_trivia(node: &SyntaxNode) {
-    for child in node.children() {
-        if let Some(first) = child.first_token() {
-            assert!(
-                !first.kind().is_trivia(),
-                "inner CST node {:?}@{:?} starts with trivia token {:?} {:?}",
-                child.kind(),
-                child.text_range(),
-                first.kind(),
-                first.text()
-            );
+impl Entry {
+    fn parse(self, file: &FilePath, input: &str) -> Parse {
+        match self {
+            Self::File => parse_file(file, input),
+            Self::Example => parse_example_file(file, input),
+            Self::Body => parse_body_snippet(file, input),
+            Self::Content => parse_content_snippet(file, input),
+            Self::Config => parse_config_snippet(file, input),
+            Self::MatchArms => parse_match_arms_snippet(file, input),
         }
-        if let Some(last) = child.last_token() {
-            assert!(
-                !last.kind().is_trivia(),
-                "inner CST node {:?}@{:?} ends with trivia token {:?} {:?}",
-                child.kind(),
-                child.text_range(),
-                last.kind(),
-                last.text()
-            );
-        }
-        assert_no_inner_edge_trivia(&child);
     }
 }
 
-fn assert_parser_snapshot(name: &str, snap: String) {
+/// The file every parser test's text is, where its errors are anchored.
+pub(crate) fn test_file() -> FilePath {
+    FilePath::new("test.lr").expect("a valid path")
+}
+
+/// One syntax error, as tests assert it: its code, its anchor and the source text under it,
+/// the rendered message and fix line, and the safe replacement `laros fix` writes there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Diag {
+    pub(crate) code: Code,
+    pub(crate) at: Range<usize>,
+    pub(crate) text: String,
+    pub(crate) message: String,
+    pub(crate) fix: String,
+    pub(crate) safe: Option<String>,
+}
+
+/// An expected diagnostic with no safe replacement.
+pub(crate) fn diag(code: Code, at: Range<usize>, text: &str, message: &str, fix: &str) -> Diag {
+    Diag {
+        code,
+        at,
+        text: text.to_owned(),
+        message: message.to_owned(),
+        fix: fix.to_owned(),
+        safe: None,
+    }
+}
+
+impl Diag {
+    /// The same diagnostic, with the safe replacement `laros fix` writes over its anchor.
+    pub(crate) fn safe(mut self, replacement: &str) -> Self {
+        self.safe = Some(replacement.to_owned());
+        self
+    }
+}
+
+/// The byte range of the `nth` (from 0) occurrence of `needle` in `input`.
+pub(crate) fn at(input: &str, needle: &str, nth: usize) -> Range<usize> {
+    let start = input
+        .match_indices(needle)
+        .nth(nth)
+        .unwrap_or_else(|| panic!("occurrence {nth} of {needle:?} not found"))
+        .0;
+    start..start + needle.len()
+}
+
+/// A parse with every invariant checked, and its complete diagnostic list: the parser's
+/// errors, then the structural validator's.
+pub(crate) struct Checked {
+    pub(crate) parse: Parse,
+    pub(crate) diags: Vec<Diag>,
+}
+
+impl Checked {
+    pub(crate) fn root(&self) -> SyntaxNode {
+        self.parse.syntax()
+    }
+
+    /// The number of nodes of `kind` in the tree.
+    pub(crate) fn count(&self, kind: SyntaxKind) -> usize {
+        self.root()
+            .descendants()
+            .filter(|node| node.kind() == kind)
+            .count()
+    }
+}
+
+/// Parses `input` through `entry`, asserts every structural invariant, and returns the
+/// complete diagnostic list.
+pub(crate) fn check(entry: Entry, input: &str) -> Checked {
+    let file = test_file();
+    let parse = entry.parse(&file, input);
+    assert_eq!(parse.file(), &file);
+    let root = parse.syntax();
+    assert_eq!(usize::from(root.text_range().start()), 0);
+    assert_eq!(usize::from(root.text_range().end()), input.len());
+    assert_lossless_round_trip(input, &root.text().to_string());
+    assert_tokens_cover_input(&root, input);
+    assert_no_zero_width_nodes(&root);
+
+    let mut errors: Vec<Diagnostic> = parse.errors().to_vec();
+    errors.extend(validate(&file, &root));
+    let diags = errors.iter().map(|e| to_diag(&parse, input, e)).collect();
+    Checked { parse, diags }
+}
+
+/// An error as tests assert it, its quotes printed from the tree `parse`, as every printer does.
+fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
+    assert_eq!(error.anchor.file(), Some(parse.file()));
+    let range = error
+        .anchor
+        .direct_range()
+        .expect("a syntax error is anchored at its text");
+    let (start, end) = (usize::from(range.start()), usize::from(range.end()));
+    assert_span_in_bounds(input, start, end);
+    error.code.debug_assert_arg_count(error.args.len());
+    Diag {
+        code: error.code,
+        at: start..end,
+        text: input[start..end].to_owned(),
+        message: error.code.message_in(&error.args, parse),
+        fix: error.code.fix_in(&error.args, parse),
+        safe: safe_replacement(error),
+    }
+}
+
+/// The text `laros fix` writes in place of an error's own text, when its edit is one safe
+/// replacement there.
+fn safe_replacement(error: &Diagnostic) -> Option<String> {
+    let edit = error.edit.as_ref().filter(|edit| edit.safe)?;
+    match &edit.changes[..] {
+        [Change::Text { at, text, .. }] if *at == error.anchor => Some(text.clone()),
+        _ => panic!("{:?}'s edit is not one replacement of its text", error.code),
+    }
+}
+
+/// Asserts, in one pass with no recursion (so it runs on trees of any depth), that the tokens
+/// cover the input end to end, and that no node but the root starts or ends with trivia
+/// (Compiler → 10. The front end → The parser → Its method: trivia is written just before the
+/// token it came with).
+fn assert_tokens_cover_input(root: &SyntaxNode, input: &str) {
+    let mut next = 0usize;
+    for element in root.descendants_with_tokens() {
+        let Some(token) = element.as_token() else {
+            continue;
+        };
+        let range = token.text_range();
+        assert_eq!(
+            usize::from(range.start()),
+            next,
+            "token {:?}@{range:?} leaves a gap or overlaps the token before it",
+            token.kind()
+        );
+        next = usize::from(range.end());
+        assert_span_in_bounds(input, usize::from(range.start()), next);
+        if !token.kind().is_trivia() {
+            continue;
+        }
+        for (edge, is_edge) in [
+            ("starts", token.prev_sibling_or_token().is_none()),
+            ("ends", token.next_sibling_or_token().is_none()),
+        ] {
+            if let Some(parent) = token.parent()
+                && is_edge
+                && parent.parent().is_some()
+            {
+                panic!(
+                    "inner node {:?}@{:?} {edge} with trivia {:?} {:?}",
+                    parent.kind(),
+                    parent.text_range(),
+                    token.kind(),
+                    token.text()
+                );
+            }
+        }
+    }
+    assert_eq!(next, input.len(), "the tokens stop before the input's end");
+}
+
+/// Asserts, with no recursion, that no node but the root is empty, except the `CONTENT` of an
+/// element with nothing between its tags. A piece that isn't written gets no node at all, as
+/// the parser "writes no node for the right side" of `a +` (Compiler → 10. The front end →
+/// The parser → Its method, its second failing case), so an empty node can only be a parser bug.
+fn assert_no_zero_width_nodes(root: &SyntaxNode) {
+    for node in root.descendants().skip(1) {
+        assert!(
+            !node.text_range().is_empty() || node.kind() == SyntaxKind::CONTENT,
+            "node {:?}@{:?} is empty",
+            node.kind(),
+            node.text_range()
+        );
+    }
+}
+
+/// One line per diagnostic, with its fix and its safe replacement on the lines below.
+pub(crate) fn format_diags(diags: &[Diag]) -> Vec<String> {
+    diags
+        .iter()
+        .map(|d| {
+            let mut line = format!(
+                "{}@{}..{} {:?}: {}\n    fix: {}",
+                d.code.as_str(),
+                d.at.start,
+                d.at.end,
+                d.text,
+                d.message,
+                d.fix
+            );
+            if let Some(safe) = &d.safe {
+                line.push_str(&format!("\n    safe: {safe:?}"));
+            }
+            line
+        })
+        .collect()
+}
+
+/// Snapshots the source, the complete CST and the complete diagnostic list of `checked`.
+pub(crate) fn assert_snapshot(name: &str, input: &str, checked: &Checked) {
+    let snap = format_compiler_snapshot(
+        input,
+        &checked.parse.dump_tree(),
+        &format_diags(&checked.diags),
+    );
     insta::with_settings!({ snapshot_path => "../snapshots" }, {
         insta::assert_snapshot!(name, snap);
     });
 }
 
-#[test]
-fn snapshot_design_doc_shop_page() {
-    let input = concat!(
-        "<!-- routes/shop/page.lr -->\n",
-        "import { listProducts, Product } from \"./products.server\"\n\n",
-        "page Shop() {\n",
-        "  Async<List<Product>> products = listProducts()\n",
-        "  <h1>Shop</h1>\n",
-        "  match (products) {\n",
-        "    Pending    => <p>Loading products…</p>\n",
-        "    Failed(e)  => raise e\n",
-        "    Done(list) => <ul>\n",
-        "      @for (Product p of list; key p.id) {\n",
-        "        <li>@{p.name}</li>\n",
-        "      }\n",
-        "    </ul>\n",
-        "  }\n",
-        "}\n",
-    );
-    let (parse, snap) = check_file_parse(input);
-    assert_eq!(parse.errors(), &[]);
-    // Also verify typed AST view over the lossless CST.
-    let file = ast::SourceFile::cast(parse.syntax()).expect("root is SourceFile");
-    assert_eq!(file.import_decls().count(), 1);
-    assert_eq!(file.items().count(), 1);
-    assert_parser_snapshot("shop_page", snap);
-}
-
-#[test]
-fn snapshot_design_doc_todo_item_component() {
-    let input = concat!(
-        "import { Todo } from \"~/db/todos\"\n\n",
-        "component TodoItem(Todo todo, Async<void>? status, void mark(boolean done), void retry()) {\n",
-        "  <li class:done=@{todo.done}>\n",
-        "    <label>\n",
-        "      <input type=\"checkbox\" checked=@{todo.done} on:change=@{() => mark(!todo.done)} /> @{todo.title}\n",
-        "    </label>\n",
-        "    @match (status) {\n",
-        "      null | Pending | Done => nothing\n",
-        "      Failed(GaveUp(_))     => <button class=\"note\" on:click=@{() => retry()}>Not saved. Try again</button>\n",
-        "      Failed                => raise\n",
-        "    }\n",
-        "  </li>\n",
-        "}\n",
-    );
-    let (parse, snap) = check_file_parse(input);
-    assert_eq!(parse.errors(), &[]);
-    assert_parser_snapshot("todo_item_component", snap);
-}
-
-#[test]
-fn snapshot_precedence_and_nullish_guard() {
-    let input = concat!(
-        "boolean ok = a + b * c == d && e\n",
-        "boolean mix = a ?? b || c\n",
-        "number ge = x >= 10\n",
-        "boolean check = v is List<Task>\n",
-    );
-    let (_parse, snap) = check_body_parse(input);
-    assert_parser_snapshot("precedence_and_nullish", snap);
-}
-
-#[test]
-fn snapshot_line_breaks_and_leading_minus() {
-    let input = concat!(
-        "total = price\n",
-        "  * count\n",
-        "List<Todo> open = todos.filter(keep)\n",
-        "(a)\n",
-        "if (ready)\n",
-        "{ save() }\n",
-        "number change = paid\n",
-        "  - discount\n",
-    );
-    let (_parse, snap) = check_body_parse(input);
-    assert_parser_snapshot("line_breaks_and_minus", snap);
-}
-
-#[test]
-fn snapshot_disambiguations_generics_lambdas_maps_timers() {
-    let input = concat!(
-        "Markup m = <p>Hi</p>\n",
-        "Rate r = http.get<Rate>(url)\n",
-        "boolean lt = a < b\n",
-        "((number) => void)? cb = null\n",
-        "fn1 = () => save()\n",
-        "fn2 = (Task t) => { \"id\": t.id }\n",
-        "fn3 = () => {}\n",
-        "after(5s) { shown = false }\n",
-        "after(5s)\n",
-    );
-    let (_parse, snap) = check_body_parse(input);
-    assert_parser_snapshot("disambiguations", snap);
-}
-
-#[test]
-fn snapshot_recovery_brackets_tags_and_indentation_second_pass() {
-    let input = concat!(
-        "function void f() {\n",
-        "  save()) ; log.info(\"x\")\n",
-        "  if (a === b) { x++ }\n",
-        "}\n\n",
-        "component Broken() {\n",
-        "  <input type= />\n",
-        "  <li><b>x</li>\n",
-        "  <li>x</ul></li>\n",
-        "}\n\n",
-        "component Price(Product p) {\n",
-        "  if (open) {\n",
-        "    <p>@{p.price}</p>\n",
-        "  <button>Buy</button>\n",
-        "}\n",
-    );
-    let (_parse, snap) = check_file_parse(input);
-    assert_parser_snapshot("recovery_and_indent", snap);
-}
-
-#[test]
-fn snapshot_validate_head_style_and_insertion_rules() {
-    let input = concat!(
-        "page About() {\n",
-        "  style {\n",
-        "    <!-- keep comment for fmt -->\n",
-        "    h1 { margin: 0 }\n",
-        "  }\n",
-        "  head { title: \"About\" }\n",
-        "  <h1>About @{count += 1}</h1>\n",
-        "}\n",
-    );
-    let (_parse, snap) = check_file_parse(input);
-    assert_parser_snapshot("validate_head_style_insertion", snap);
-}
-
-#[test]
-fn snapshot_declarations_records_unions_tokens_config_tests() {
-    let input = concat!(
-        "record Product {\n",
-        "  string id\n",
-        "  string name = \"Unnamed\"\n",
-        "}\n\n",
-        "union Shape =\n",
-        "  | Circle(number radius)\n",
-        "  | Rect(number w, number h)\n\n",
-        "newtype UserId(string)\n\n",
-        "tokens {\n",
-        "  space {\n",
-        "    sm: 4px\n",
-        "    md: 8px\n",
-        "  }\n",
-        "}\n\n",
-        "config {\n",
-        "  target: Node()\n",
-        "  env {\n",
-        "    public string appUrl = \"http://localhost:3000\"\n",
-        "  }\n",
-        "}\n\n",
-        "test \"adds todo\" {\n",
-        "  mock db.todos.list => []\n",
-        "  provide viewer\n",
-        "  assert 1 + 1 == 2\n",
-        "}\n",
-    );
-    let (parse, snap) = check_file_parse(input);
-    assert_eq!(parse.errors(), &[]);
-    assert_parser_snapshot("declarations_showcase", snap);
+/// Checks `input`, asserts its diagnostics are exactly `expected`, and snapshots its tree.
+pub(crate) fn assert_parse(name: &str, entry: Entry, input: &str, expected: &[Diag]) -> Checked {
+    let checked = check(entry, input);
+    assert_eq!(checked.diags, expected, "diagnostics for {input:?}");
+    assert_snapshot(name, input, &checked);
+    checked
 }

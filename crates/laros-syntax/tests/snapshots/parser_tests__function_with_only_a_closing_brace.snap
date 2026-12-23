@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (42 bytes, trailing-lf) ===
+function void f()
+}
+function void g() { }
+=== OUTPUT ===
+SOURCE_FILE@0..42
+  FUNCTION_DECL@0..19
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    NEWLINE@17..18 "\n"
+    ERROR@18..19
+      R_BRACE@18..19 "}"
+  NEWLINE@19..20 "\n"
+  FUNCTION_DECL@20..41
+    KW_FUNCTION@20..28 "function"
+    WHITESPACE@28..29 " "
+    NAME_TYPE@29..33
+      KW_VOID@29..33 "void"
+    WHITESPACE@33..34 " "
+    NAME_DEF@34..35
+      NAME@34..35 "g"
+    PARAM_LIST@35..37
+      L_PAREN@35..36 "("
+      R_PAREN@36..37 ")"
+    WHITESPACE@37..38 " "
+    BLOCK@38..41
+      L_BRACE@38..39 "{"
+      WHITESPACE@39..40 " "
+      R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+=== DIAGNOSTICS ===
+S100@14..15 "f": `f` has no body
+    fix: Write its body after its header, between `{` and `}`.

@@ -1,0 +1,373 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (515 bytes, trailing-lf) ===
+page Todos()
+  requires Viewer
+{
+  <h1>Todos</h1>
+}
+export function List<T> largest<
+  T,
+  U,
+>(
+  List<T> items,
+  number count = 10,
+)
+  where T is Comparable,
+    U is Comparable
+  requires Viewer,
+    Admin?
+  uses Db
+  reports NotFound
+{
+  return items
+}
+layout Main(
+  Markup children
+) {
+  <p>x</p>
+}
+component Table<T>(
+  List<T> rows,
+
+  <!-- which of two rows is first -->
+  number compare(T a, T b),
+)   <!-- no clause -->
+
+{
+  <p>x</p>
+}
+store Cart
+{
+  mut number count = 0
+}
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..515
+  PAGE_DECL@0..51
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..10
+      NAME@5..10 "Todos"
+    PARAM_LIST@10..12
+      L_PAREN@10..11 "("
+      R_PAREN@11..12 ")"
+    NEWLINE@12..13 "\n"
+    WHITESPACE@13..15 "  "
+    CLAUSE@15..30
+      NAME@15..23 "requires"
+      WHITESPACE@23..24 " "
+      NAME_TYPE@24..30
+        NAME@24..30 "Viewer"
+    NEWLINE@30..31 "\n"
+    BLOCK@31..51
+      L_BRACE@31..32 "{"
+      NEWLINE@32..33 "\n"
+      WHITESPACE@33..35 "  "
+      EXPR_STMT@35..49
+        ELEMENT@35..49
+          START_TAG@35..39
+            LT@35..36 "<"
+            TAG_NAME@36..38 "h1"
+            GT@38..39 ">"
+          CONTENT@39..44
+            MARKUP_TEXT@39..44 "Todos"
+          END_TAG@44..49
+            LT_SLASH@44..46 "</"
+            TAG_NAME@46..48 "h1"
+            GT@48..49 ">"
+      NEWLINE@49..50 "\n"
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+  FUNCTION_DECL@52..260
+    KW_EXPORT@52..58 "export"
+    WHITESPACE@58..59 " "
+    KW_FUNCTION@59..67 "function"
+    WHITESPACE@67..68 " "
+    NAME_TYPE@68..75
+      NAME@68..72 "List"
+      TYPE_ARG_LIST@72..75
+        LT@72..73 "<"
+        NAME_TYPE@73..74
+          NAME@73..74 "T"
+        GT@74..75 ">"
+    WHITESPACE@75..76 " "
+    NAME_DEF@76..83
+      NAME@76..83 "largest"
+    TYPE_PARAM_LIST@83..96
+      LT@83..84 "<"
+      NEWLINE@84..85 "\n"
+      WHITESPACE@85..87 "  "
+      TYPE_PARAM@87..88
+        NAME_DEF@87..88
+          NAME@87..88 "T"
+      COMMA@88..89 ","
+      NEWLINE@89..90 "\n"
+      WHITESPACE@90..92 "  "
+      TYPE_PARAM@92..93
+        NAME_DEF@92..93
+          NAME@92..93 "U"
+      COMMA@93..94 ","
+      NEWLINE@94..95 "\n"
+      GT@95..96 ">"
+    PARAM_LIST@96..137
+      L_PAREN@96..97 "("
+      NEWLINE@97..98 "\n"
+      WHITESPACE@98..100 "  "
+      PARAM@100..113
+        NAME_TYPE@100..107
+          NAME@100..104 "List"
+          TYPE_ARG_LIST@104..107
+            LT@104..105 "<"
+            NAME_TYPE@105..106
+              NAME@105..106 "T"
+            GT@106..107 ">"
+        WHITESPACE@107..108 " "
+        NAME_DEF@108..113
+          NAME@108..113 "items"
+      COMMA@113..114 ","
+      NEWLINE@114..115 "\n"
+      WHITESPACE@115..117 "  "
+      PARAM@117..134
+        NAME_TYPE@117..123
+          KW_NUMBER@117..123 "number"
+        WHITESPACE@123..124 " "
+        NAME_DEF@124..129
+          NAME@124..129 "count"
+        WHITESPACE@129..130 " "
+        EQ@130..131 "="
+        WHITESPACE@131..132 " "
+        LITERAL_EXPR@132..134
+          NUMBER@132..134 "10"
+      COMMA@134..135 ","
+      NEWLINE@135..136 "\n"
+      R_PAREN@136..137 ")"
+    NEWLINE@137..138 "\n"
+    WHITESPACE@138..140 "  "
+    CLAUSE@140..182
+      NAME@140..145 "where"
+      WHITESPACE@145..146 " "
+      NAME_REF@146..147
+        NAME@146..147 "T"
+      WHITESPACE@147..148 " "
+      KW_IS@148..150 "is"
+      WHITESPACE@150..151 " "
+      NAME_TYPE@151..161
+        NAME@151..161 "Comparable"
+      COMMA@161..162 ","
+      NEWLINE@162..163 "\n"
+      WHITESPACE@163..167 "    "
+      NAME_REF@167..168
+        NAME@167..168 "U"
+      WHITESPACE@168..169 " "
+      KW_IS@169..171 "is"
+      WHITESPACE@171..172 " "
+      NAME_TYPE@172..182
+        NAME@172..182 "Comparable"
+    NEWLINE@182..183 "\n"
+    WHITESPACE@183..185 "  "
+    CLAUSE@185..212
+      NAME@185..193 "requires"
+      WHITESPACE@193..194 " "
+      NAME_TYPE@194..200
+        NAME@194..200 "Viewer"
+      COMMA@200..201 ","
+      NEWLINE@201..202 "\n"
+      WHITESPACE@202..206 "    "
+      NULLABLE_TYPE@206..212
+        NAME_TYPE@206..211
+          NAME@206..211 "Admin"
+        QUESTION@211..212 "?"
+    NEWLINE@212..213 "\n"
+    WHITESPACE@213..215 "  "
+    CLAUSE@215..222
+      NAME@215..219 "uses"
+      WHITESPACE@219..220 " "
+      NAME_TYPE@220..222
+        NAME@220..222 "Db"
+    NEWLINE@222..223 "\n"
+    WHITESPACE@223..225 "  "
+    CLAUSE@225..241
+      NAME@225..232 "reports"
+      WHITESPACE@232..233 " "
+      NAME_TYPE@233..241
+        NAME@233..241 "NotFound"
+    NEWLINE@241..242 "\n"
+    BLOCK@242..260
+      L_BRACE@242..243 "{"
+      NEWLINE@243..244 "\n"
+      WHITESPACE@244..246 "  "
+      RETURN_STMT@246..258
+        KW_RETURN@246..252 "return"
+        WHITESPACE@252..253 " "
+        PATH_EXPR@253..258
+          NAME@253..258 "items"
+      NEWLINE@258..259 "\n"
+      R_BRACE@259..260 "}"
+  NEWLINE@260..261 "\n"
+  LAYOUT_DECL@261..308
+    NAME@261..267 "layout"
+    WHITESPACE@267..268 " "
+    NAME_DEF@268..272
+      NAME@268..272 "Main"
+    PARAM_LIST@272..293
+      L_PAREN@272..273 "("
+      NEWLINE@273..274 "\n"
+      WHITESPACE@274..276 "  "
+      PARAM@276..291
+        NAME_TYPE@276..282
+          NAME@276..282 "Markup"
+        WHITESPACE@282..283 " "
+        NAME_DEF@283..291
+          NAME@283..291 "children"
+      NEWLINE@291..292 "\n"
+      R_PAREN@292..293 ")"
+    WHITESPACE@293..294 " "
+    BLOCK@294..308
+      L_BRACE@294..295 "{"
+      NEWLINE@295..296 "\n"
+      WHITESPACE@296..298 "  "
+      EXPR_STMT@298..306
+        ELEMENT@298..306
+          START_TAG@298..301
+            LT@298..299 "<"
+            TAG_NAME@299..300 "p"
+            GT@300..301 ">"
+          CONTENT@301..302
+            MARKUP_TEXT@301..302 "x"
+          END_TAG@302..306
+            LT_SLASH@302..304 "</"
+            TAG_NAME@304..305 "p"
+            GT@305..306 ">"
+      NEWLINE@306..307 "\n"
+      R_BRACE@307..308 "}"
+  NEWLINE@308..309 "\n"
+  COMPONENT_DECL@309..450
+    NAME@309..318 "component"
+    WHITESPACE@318..319 " "
+    NAME_DEF@319..324
+      NAME@319..324 "Table"
+    TYPE_PARAM_LIST@324..327
+      LT@324..325 "<"
+      TYPE_PARAM@325..326
+        NAME_DEF@325..326
+          NAME@325..326 "T"
+      GT@326..327 ">"
+    PARAM_LIST@327..413
+      L_PAREN@327..328 "("
+      NEWLINE@328..329 "\n"
+      WHITESPACE@329..331 "  "
+      PARAM@331..343
+        NAME_TYPE@331..338
+          NAME@331..335 "List"
+          TYPE_ARG_LIST@335..338
+            LT@335..336 "<"
+            NAME_TYPE@336..337
+              NAME@336..337 "T"
+            GT@337..338 ">"
+        WHITESPACE@338..339 " "
+        NAME_DEF@339..343
+          NAME@339..343 "rows"
+      COMMA@343..344 ","
+      NEWLINE@344..345 "\n"
+      NEWLINE@345..346 "\n"
+      WHITESPACE@346..348 "  "
+      COMMENT@348..383 "<!-- which of two rows is first -->"
+      NEWLINE@383..384 "\n"
+      WHITESPACE@384..386 "  "
+      PARAM@386..410
+        NAME_TYPE@386..392
+          KW_NUMBER@386..392 "number"
+        WHITESPACE@392..393 " "
+        NAME_DEF@393..400
+          NAME@393..400 "compare"
+        PARAM_LIST@400..410
+          L_PAREN@400..401 "("
+          PARAM@401..404
+            NAME_TYPE@401..402
+              NAME@401..402 "T"
+            WHITESPACE@402..403 " "
+            NAME_DEF@403..404
+              NAME@403..404 "a"
+          COMMA@404..405 ","
+          WHITESPACE@405..406 " "
+          PARAM@406..409
+            NAME_TYPE@406..407
+              NAME@406..407 "T"
+            WHITESPACE@407..408 " "
+            NAME_DEF@408..409
+              NAME@408..409 "b"
+          R_PAREN@409..410 ")"
+      COMMA@410..411 ","
+      NEWLINE@411..412 "\n"
+      R_PAREN@412..413 ")"
+    WHITESPACE@413..416 "   "
+    COMMENT@416..434 "<!-- no clause -->"
+    NEWLINE@434..435 "\n"
+    NEWLINE@435..436 "\n"
+    BLOCK@436..450
+      L_BRACE@436..437 "{"
+      NEWLINE@437..438 "\n"
+      WHITESPACE@438..440 "  "
+      EXPR_STMT@440..448
+        ELEMENT@440..448
+          START_TAG@440..443
+            LT@440..441 "<"
+            TAG_NAME@441..442 "p"
+            GT@442..443 ">"
+          CONTENT@443..444
+            MARKUP_TEXT@443..444 "x"
+          END_TAG@444..448
+            LT_SLASH@444..446 "</"
+            TAG_NAME@446..447 "p"
+            GT@447..448 ">"
+      NEWLINE@448..449 "\n"
+      R_BRACE@449..450 "}"
+  NEWLINE@450..451 "\n"
+  STORE_DECL@451..488
+    NAME@451..456 "store"
+    WHITESPACE@456..457 " "
+    NAME_DEF@457..461
+      NAME@457..461 "Cart"
+    NEWLINE@461..462 "\n"
+    BLOCK@462..488
+      L_BRACE@462..463 "{"
+      NEWLINE@463..464 "\n"
+      WHITESPACE@464..466 "  "
+      VALUE_DECL@466..486
+        KW_MUT@466..469 "mut"
+        WHITESPACE@469..470 " "
+        NAME_TYPE@470..476
+          KW_NUMBER@470..476 "number"
+        WHITESPACE@476..477 " "
+        NAME_DEF@477..482
+          NAME@477..482 "count"
+        WHITESPACE@482..483 " "
+        EQ@483..484 "="
+        WHITESPACE@484..485 " "
+        LITERAL_EXPR@485..486
+          NUMBER@485..486 "0"
+      NEWLINE@486..487 "\n"
+      R_BRACE@487..488 "}"
+  NEWLINE@488..489 "\n"
+  RECORD_DECL@489..514
+    NAME@489..495 "record"
+    WHITESPACE@495..496 " "
+    NAME_DEF@496..501
+      NAME@496..501 "Below"
+    WHITESPACE@501..502 " "
+    L_BRACE@502..503 "{"
+    WHITESPACE@503..504 " "
+    FIELD_DECL@504..512
+      NAME_TYPE@504..510
+        KW_STRING@504..510 "string"
+      WHITESPACE@510..511 " "
+      NAME_DEF@511..512
+        NAME@511..512 "s"
+    WHITESPACE@512..513 " "
+    R_BRACE@513..514 "}"
+  NEWLINE@514..515 "\n"
+=== DIAGNOSTICS ===
+(none)

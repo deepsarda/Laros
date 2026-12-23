@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (30 bytes, trailing-lf) ===
+<p id="a" id="b" id="c">x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..30
+  ELEMENT@0..29
+    START_TAG@0..24
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..9
+        ATTR_NAME@3..5 "id"
+        EQ@5..6 "="
+        ATTR_VALUE_STR@6..9
+          STRING_OPEN@6..7 "\""
+          ATTR_TEXT@7..8 "a"
+          STRING_CLOSE@8..9 "\""
+      WHITESPACE@9..10 " "
+      TAG_ATTRIBUTE@10..16
+        ATTR_NAME@10..12 "id"
+        EQ@12..13 "="
+        ATTR_VALUE_STR@13..16
+          STRING_OPEN@13..14 "\""
+          ATTR_TEXT@14..15 "b"
+          STRING_CLOSE@15..16 "\""
+      WHITESPACE@16..17 " "
+      TAG_ATTRIBUTE@17..23
+        ATTR_NAME@17..19 "id"
+        EQ@19..20 "="
+        ATTR_VALUE_STR@20..23
+          STRING_OPEN@20..21 "\""
+          ATTR_TEXT@21..22 "c"
+          STRING_CLOSE@22..23 "\""
+      GT@23..24 ">"
+    CONTENT@24..25
+      MARKUP_TEXT@24..25 "x"
+    END_TAG@25..29
+      LT_SLASH@25..27 "</"
+      TAG_NAME@27..28 "p"
+      GT@28..29 ">"
+  MARKUP_TEXT@29..30 "\n"
+=== DIAGNOSTICS ===
+S129@10..12 "id": `id` is on this tag already
+    fix: Keep one of them.
+S129@17..19 "id": `id` is on this tag already
+    fix: Keep one of them.

@@ -3,7 +3,8 @@
 use laros_base::FilePath;
 use laros_diagnostics::nearest_name;
 
-use super::AssetKind;
+use super::{AssetKind, ProjectView};
+use crate::file_kind::{classify_file_kind, is_kind_ending};
 
 pub(super) fn is_local_path(raw: &str) -> bool {
     raw.starts_with("./") || raw.starts_with("../") || raw.starts_with("~/")
@@ -12,14 +13,8 @@ pub(super) fn is_local_path(raw: &str) -> bool {
 pub(super) fn extension_of(raw: &str) -> Option<&str> {
     let last = raw.rsplit('/').next()?;
     let (_, ext) = last.rsplit_once('.')?;
-    // Ignore Laros kind endings like `.server`, `.component`, `.store`, `.client`, `.worker`, `.content`, `.test`.
-    if matches!(
-        ext.to_ascii_lowercase().as_str(),
-        "server" | "client" | "worker" | "component" | "store" | "content" | "test"
-    ) {
-        return None;
-    }
-    Some(ext)
+    // A kind's ending, like the `.server` of `./todos.server`, names a Laros file.
+    (!is_kind_ending(ext)).then_some(ext)
 }
 
 pub(super) fn classify_asset_extension(ext: &str) -> Option<AssetKind> {
@@ -31,17 +26,55 @@ pub(super) fn classify_asset_extension(ext: &str) -> Option<AssetKind> {
     }
 }
 
+/// The files a local import can name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum LocalTarget {
+    /// A Laros file, named without its `.lr`: only a file that is Laros source. A `.lr` file
+    /// inside `node_modules/` or a dot-folder outside `routes/` and `static/` isn't, so the
+    /// compiler never finds it (Modules → File kinds: such a file "gets no kind and no error").
+    LarosFile,
+    /// A binding file, named with its `.ts`.
+    BindingFile,
+    /// An asset, named with its extension, which says what kind of asset it is.
+    Asset,
+}
+
+impl LocalTarget {
+    fn can_name(self, file: &FilePath) -> bool {
+        match self {
+            Self::LarosFile => classify_file_kind(file).kind.is_laros_source(),
+            Self::BindingFile | Self::Asset => true,
+        }
+    }
+
+    /// The ending every file it can name has, which so says nothing about which one is meant.
+    /// None for an asset, which can have any of several.
+    const fn shared_ending(self) -> &'static str {
+        match self {
+            Self::LarosFile => ".lr",
+            Self::BindingFile => ".ts",
+            Self::Asset => "",
+        }
+    }
+}
+
+/// What a local import's path names.
 pub(super) enum LocalLookup {
+    /// A file of exactly this path.
     Exact(FilePath),
+    /// The one file whose path is this one in another letter case.
     WrongCase(FilePath),
-    Missing(Option<FilePath>, Vec<FilePath>),
+    /// No file: the path it would name, and every file of the project it could name.
+    Missing(FilePath, Vec<FilePath>),
+    /// A path that climbs above the project's root.
+    OutsideProject,
 }
 
 pub(super) fn resolve_local_candidate(
     importer: &FilePath,
     candidate_raw: &str,
-    exists_exact: &mut impl FnMut(&FilePath) -> bool,
-    all_paths: &mut impl FnMut() -> Vec<FilePath>,
+    target_kind: LocalTarget,
+    project: &dyn ProjectView,
 ) -> LocalLookup {
     let target = if let Some(rest) = candidate_raw.strip_prefix("~/") {
         FilePath::new(rest).ok()
@@ -50,40 +83,38 @@ pub(super) fn resolve_local_candidate(
     };
 
     let Some(expected) = target else {
-        return LocalLookup::Missing(None, Vec::new());
+        return LocalLookup::OutsideProject;
     };
 
-    // Pass 1: exact-case match on every OS (`docs/design.md:28688`).
-    if exists_exact(&expected) {
+    // Exact letter case first, on every OS (Language specification → Modules → Imports).
+    if project.has_file(&expected) && target_kind.can_name(&expected) {
         return LocalLookup::Exact(expected);
     }
 
-    // Pass 2: case-insensitive fallback -> emit F003 with the real spelling.
-    let paths = all_paths();
-    let ci_matches: Vec<&FilePath> = paths
-        .iter()
-        .filter(|p| p.eq_ignore_case(&expected))
-        .collect();
-    if ci_matches.len() == 1 {
-        return LocalLookup::WrongCase(ci_matches[0].clone());
+    // Then the one file in another letter case, for `F003` with the real spelling.
+    let mut files = project.all_files();
+    files.retain(|file| target_kind.can_name(file));
+    let mut in_other_case = files.iter().filter(|p| p.eq_ignore_case(&expected));
+    if let (Some(only), None) = (in_other_case.next(), in_other_case.next()) {
+        return LocalLookup::WrongCase(only.clone());
     }
 
-    LocalLookup::Missing(Some(expected), paths)
+    LocalLookup::Missing(expected, files)
 }
 
 pub(super) fn rewrite_import_path_with_real_case(
     importer: &FilePath,
     raw_path: &str,
     real_file: &FilePath,
-    strip_lr: bool,
+    target_kind: LocalTarget,
 ) -> String {
-    let real_str = if strip_lr {
-        real_file
+    // A Laros file is named without its `.lr`; any other file with its extension.
+    let real_str = match target_kind {
+        LocalTarget::LarosFile => real_file
             .as_str()
             .strip_suffix(".lr")
-            .unwrap_or(real_file.as_str())
-    } else {
-        real_file.as_str()
+            .unwrap_or(real_file.as_str()),
+        LocalTarget::BindingFile | LocalTarget::Asset => real_file.as_str(),
     };
 
     if raw_path.starts_with("~/") {
@@ -117,25 +148,27 @@ pub(super) fn rewrite_import_path_with_real_case(
     parts.join("/")
 }
 
-pub(super) fn suggest_missing_file_fix(
-    expected: Option<&FilePath>,
-    file_list: &[FilePath],
-) -> String {
-    if let Some(exp) = expected {
-        let exp_dir = exp.parent();
-        let exp_name = exp.file_name();
-        let siblings: Vec<&str> = file_list
-            .iter()
-            .filter(|p| p.parent() == exp_dir)
-            .map(FilePath::file_name)
-            .collect();
-        if let Some(nearest) = nearest_name(exp_name, siblings.iter().copied()) {
-            return format!(
-                "Check the path: there is no `{}`. Did you mean `{nearest}`?",
-                exp.as_str()
-            );
-        }
-        return format!("Check the path: there is no `{}`.", exp.as_str());
-    }
-    String::from("Check the import path.")
+/// The nearest name, by the nearest-name rule, among the files in the folder `expected` would
+/// be in: the file its path most likely meant. Never `importer`, since no file imports itself.
+///
+/// Names are compared without the ending every file `target_kind` can name shares, so a
+/// one-letter `./b` is one letter to the rule, and isn't offered `d.lr`.
+pub(super) fn nearest_sibling(
+    expected: &FilePath,
+    target_kind: LocalTarget,
+    importer: &FilePath,
+    files: &[FilePath],
+) -> Option<String> {
+    let folder = expected.parent();
+    let ending = target_kind.shared_ending();
+    let siblings = files
+        .iter()
+        .filter(|&p| p.parent() == folder && p != importer)
+        .filter_map(|p| p.file_name().strip_suffix(ending));
+    // The path may spell its ending in other letters, like the `.TS` of `./todos.TS`.
+    let written = expected.file_name();
+    let written = written
+        .get(..written.len().saturating_sub(ending.len()))
+        .unwrap_or(written);
+    nearest_name(written, siblings).map(|near| format!("{near}{ending}"))
 }

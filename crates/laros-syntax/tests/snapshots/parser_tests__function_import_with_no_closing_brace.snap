@@ -1,0 +1,73 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (72 bytes, trailing-lf) ===
+function void f() {
+  import { b from "y"
+  g()
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..72
+  FUNCTION_DECL@0..49
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..49
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..41
+        KW_IMPORT@22..28 "import"
+        WHITESPACE@28..29 " "
+        L_BRACE@29..30 "{"
+        WHITESPACE@30..31 " "
+        NAME_DEF@31..32
+          NAME@31..32 "b"
+        WHITESPACE@32..33 " "
+        NAME@33..37 "from"
+        WHITESPACE@37..38 " "
+        STRING_OPEN@38..39 "\""
+        STRING_TEXT@39..40 "y"
+        STRING_CLOSE@40..41 "\""
+      NEWLINE@41..42 "\n"
+      WHITESPACE@42..44 "  "
+      EXPR_STMT@44..47
+        CALL_EXPR@44..47
+          PATH_EXPR@44..45
+            NAME@44..45 "g"
+          ARG_LIST@45..47
+            L_PAREN@45..46 "("
+            R_PAREN@46..47 ")"
+      NEWLINE@47..48 "\n"
+      R_BRACE@48..49 "}"
+  NEWLINE@49..50 "\n"
+  RECORD_DECL@50..71
+    NAME@50..56 "record"
+    WHITESPACE@56..57 " "
+    NAME_DEF@57..58
+      NAME@57..58 "R"
+    WHITESPACE@58..59 " "
+    L_BRACE@59..60 "{"
+    WHITESPACE@60..61 " "
+    FIELD_DECL@61..69
+      NAME_TYPE@61..67
+        KW_STRING@61..67 "string"
+      WHITESPACE@67..68 " "
+      NAME_DEF@68..69
+        NAME@68..69 "s"
+    WHITESPACE@69..70 " "
+    R_BRACE@70..71 "}"
+  NEWLINE@71..72 "\n"
+=== DIAGNOSTICS ===
+S157@22..28 "import": `import` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.

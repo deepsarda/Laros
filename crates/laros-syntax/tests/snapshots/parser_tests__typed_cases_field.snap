@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (23 bytes, no-trailing-lf) ===
+Open => 1
+Done(string s
+=== OUTPUT ===
+SOURCE_FILE@0..23
+  MATCH_ARM@0..9
+    CASE_PAT@0..4
+      NAME@0..4 "Open"
+    WHITESPACE@4..5 " "
+    FAT_ARROW@5..7 "=>"
+    WHITESPACE@7..8 " "
+    LITERAL_EXPR@8..9
+      NUMBER@8..9 "1"
+  NEWLINE@9..10 "\n"
+  MATCH_ARM@10..23
+    CASE_PAT@10..23
+      NAME@10..14 "Done"
+      L_PAREN@14..15 "("
+      TYPED_PAT@15..23
+        NAME_TYPE@15..21
+          KW_STRING@15..21 "string"
+        WHITESPACE@21..22 " "
+        NAME_DEF@22..23
+          NAME@22..23 "s"
+=== DIAGNOSTICS ===
+S021@14..15 "(": this `(` is never closed
+    fix: Close it with `)` after the case's fields.

@@ -1,0 +1,56 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (49 bytes, trailing-lf) ===
+function void f() {
+  number x = 30 名s
+  g()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..49
+  FUNCTION_DECL@0..48
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..48
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      VALUE_DECL@22..35
+        NAME_TYPE@22..28
+          KW_NUMBER@22..28 "number"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..30
+          NAME@29..30 "x"
+        WHITESPACE@30..31 " "
+        EQ@31..32 "="
+        WHITESPACE@32..33 " "
+        LITERAL_EXPR@33..35
+          NUMBER@33..35 "30"
+      WHITESPACE@35..36 " "
+      ERROR@36..40
+        NAME@36..40 "名s"
+      NEWLINE@40..41 "\n"
+      WHITESPACE@41..43 "  "
+      EXPR_STMT@43..46
+        CALL_EXPR@43..46
+          PATH_EXPR@43..44
+            NAME@43..44 "g"
+          ARG_LIST@44..46
+            L_PAREN@44..45 "("
+            R_PAREN@45..46 ")"
+      NEWLINE@46..47 "\n"
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+=== DIAGNOSTICS ===
+S067@36..40 "名s": `名s` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+    fix: Put `名s` on a line of its own, or write `;` before it.

@@ -1,0 +1,46 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (27 bytes, trailing-lf) ===
+x = a &&
+while (b) { c() }
+=== OUTPUT ===
+SOURCE_FILE@0..27
+  ASSIGN_STMT@0..8
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..8
+      PATH_EXPR@4..5
+        NAME@4..5 "a"
+      WHITESPACE@5..6 " "
+      AMP_AMP@6..8 "&&"
+  NEWLINE@8..9 "\n"
+  WHILE_STMT@9..26
+    KW_WHILE@9..14 "while"
+    WHITESPACE@14..15 " "
+    CONDITION@15..18
+      L_PAREN@15..16 "("
+      PATH_EXPR@16..17
+        NAME@16..17 "b"
+      R_PAREN@17..18 ")"
+    WHITESPACE@18..19 " "
+    BLOCK@19..26
+      L_BRACE@19..20 "{"
+      WHITESPACE@20..21 " "
+      EXPR_STMT@21..24
+        CALL_EXPR@21..24
+          PATH_EXPR@21..22
+            NAME@21..22 "c"
+          ARG_LIST@22..24
+            L_PAREN@22..23 "("
+            R_PAREN@23..24 ")"
+      WHITESPACE@24..25 " "
+      R_BRACE@25..26 "}"
+  NEWLINE@26..27 "\n"
+=== DIAGNOSTICS ===
+S065@8..8 "": a value is missing after `&&`
+    fix: Write the value, or remove the `&&`.

@@ -1,0 +1,30 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (13 bytes, trailing-lf) ===
+after(5s
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..13
+  EXPR_STMT@0..8
+    CALL_EXPR@0..8
+      PATH_EXPR@0..5
+        NAME@0..5 "after"
+      ARG_LIST@5..8
+        L_PAREN@5..6 "("
+        ARG@6..8
+          LITERAL_EXPR@6..8
+            DURATION_LIT@6..8 "5s"
+  NEWLINE@8..9 "\n"
+  EXPR_STMT@9..12
+    CALL_EXPR@9..12
+      PATH_EXPR@9..10
+        NAME@9..10 "b"
+      ARG_LIST@10..12
+        L_PAREN@10..11 "("
+        R_PAREN@11..12 ")"
+  NEWLINE@12..13 "\n"
+=== DIAGNOSTICS ===
+S021@5..6 "(": this `(` is never closed
+    fix: Close it with `)`.

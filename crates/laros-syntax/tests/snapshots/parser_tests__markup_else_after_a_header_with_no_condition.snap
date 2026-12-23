@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (48 bytes, no-trailing-lf) ===
+<div>@if () { <b>1</b> } else { <b>2</b> }</div>
+=== OUTPUT ===
+SOURCE_FILE@0..48
+  ELEMENT@0..48
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..42
+      MARKUP_IF@5..42
+        AT_IF@5..8 "@if"
+        WHITESPACE@8..9 " "
+        CONDITION@9..11
+          L_PAREN@9..10 "("
+          R_PAREN@10..11 ")"
+        WHITESPACE@11..12 " "
+        BLOCK@12..24
+          L_BRACE@12..13 "{"
+          WHITESPACE@13..14 " "
+          EXPR_STMT@14..22
+            ELEMENT@14..22
+              START_TAG@14..17
+                LT@14..15 "<"
+                TAG_NAME@15..16 "b"
+                GT@16..17 ">"
+              CONTENT@17..18
+                MARKUP_TEXT@17..18 "1"
+              END_TAG@18..22
+                LT_SLASH@18..20 "</"
+                TAG_NAME@20..21 "b"
+                GT@21..22 ">"
+          WHITESPACE@22..23 " "
+          R_BRACE@23..24 "}"
+        WHITESPACE@24..25 " "
+        ELSE_BRANCH@25..42
+          KW_ELSE@25..29 "else"
+          WHITESPACE@29..30 " "
+          BLOCK@30..42
+            L_BRACE@30..31 "{"
+            WHITESPACE@31..32 " "
+            EXPR_STMT@32..40
+              ELEMENT@32..40
+                START_TAG@32..35
+                  LT@32..33 "<"
+                  TAG_NAME@33..34 "b"
+                  GT@34..35 ">"
+                CONTENT@35..36
+                  MARKUP_TEXT@35..36 "2"
+                END_TAG@36..40
+                  LT_SLASH@36..38 "</"
+                  TAG_NAME@38..39 "b"
+                  GT@39..40 ">"
+            WHITESPACE@40..41 " "
+            R_BRACE@41..42 "}"
+    END_TAG@42..48
+      LT_SLASH@42..44 "</"
+      TAG_NAME@44..47 "div"
+      GT@47..48 ">"
+=== DIAGNOSTICS ===
+S066@10..11 ")": a value is missing: `@if` tests a condition, and there's none here
+    fix: Write the condition between the parentheses, like `@if (done)`.

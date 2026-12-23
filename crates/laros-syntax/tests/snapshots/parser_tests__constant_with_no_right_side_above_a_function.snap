@@ -1,0 +1,44 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, trailing-lf) ===
+number x = 1 +
+function void f() { }
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  VALUE_DECL@0..14
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "x"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    BIN_EXPR@11..14
+      LITERAL_EXPR@11..12
+        NUMBER@11..12 "1"
+      WHITESPACE@12..13 " "
+      PLUS@13..14 "+"
+  NEWLINE@14..15 "\n"
+  FUNCTION_DECL@15..36
+    KW_FUNCTION@15..23 "function"
+    WHITESPACE@23..24 " "
+    NAME_TYPE@24..28
+      KW_VOID@24..28 "void"
+    WHITESPACE@28..29 " "
+    NAME_DEF@29..30
+      NAME@29..30 "f"
+    PARAM_LIST@30..32
+      L_PAREN@30..31 "("
+      R_PAREN@31..32 ")"
+    WHITESPACE@32..33 " "
+    BLOCK@33..36
+      L_BRACE@33..34 "{"
+      WHITESPACE@34..35 " "
+      R_BRACE@35..36 "}"
+  NEWLINE@36..37 "\n"
+=== DIAGNOSTICS ===
+S065@14..14 "": a value is missing after `+`
+    fix: Write the value, or remove the `+`.

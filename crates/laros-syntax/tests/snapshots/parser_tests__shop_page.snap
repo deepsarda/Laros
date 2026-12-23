@@ -1,5 +1,5 @@
 ---
-source: crates/laros-syntax/tests/parser_tests.rs
+source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (376 bytes, trailing-lf) ===
@@ -181,15 +181,16 @@ SOURCE_FILE@0..376
                   WHITESPACE@306..307 " "
                   PATH_EXPR@307..311
                     NAME@307..311 "list"
-                  SEMI@311..312 ";"
-                  WHITESPACE@312..313 " "
-                  NAME@313..316 "key"
-                  WHITESPACE@316..317 " "
-                  FIELD_EXPR@317..321
-                    PATH_EXPR@317..318
-                      NAME@317..318 "p"
-                    DOT@318..319 "."
-                    NAME@319..321 "id"
+                  FOR_KEY@311..321
+                    SEMI@311..312 ";"
+                    WHITESPACE@312..313 " "
+                    NAME@313..316 "key"
+                    WHITESPACE@316..317 " "
+                    FIELD_EXPR@317..321
+                      PATH_EXPR@317..318
+                        NAME@317..318 "p"
+                      DOT@318..319 "."
+                      NAME@319..321 "id"
                   R_PAREN@321..322 ")"
                   WHITESPACE@322..323 " "
                   BLOCK@323..359

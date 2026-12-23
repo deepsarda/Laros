@@ -28,7 +28,7 @@ Item =
   | TokensDecl
   | ThemeDecl
   | TestDecl
-  | ConstDecl
+  | ValueDecl
   | SetupStmt
 
 ImportDecl =
@@ -37,8 +37,13 @@ ImportDecl =
 ImportList =
   '{' ImportSpec* '}'
 
+// One imported name: `* as name`, a name or a string, then `as` and a name.
 ImportSpec =
-  StringExpr? NameDef*
+  '*'? StringExpr? NameDef? ImportAlias?
+
+// The name an import binds in place of the one it imports.
+ImportAlias =
+  'as' NameDef?
 
 SetupStmt =
   Expr*
@@ -97,8 +102,9 @@ NewtypeDecl =
 InterfaceDecl =
   Attribute* 'export'? 'expose'? 'interface' NameDef? FunctionDecl*
 
+// `interface` and `target` are hand-written in `ast/ext`: `impl B` has only a target.
 ImplDecl =
-  Attribute* 'impl' Type* FunctionDecl*
+  Attribute* 'impl' (interface:Type 'for')? target:Type? FunctionDecl*
 
 CollectionDecl =
   Attribute* 'export'? 'expose'? 'collection' NameDef? StringExpr? FieldDecl*
@@ -119,13 +125,17 @@ ConfigDecl =
   Attribute* 'config' ConfigEntry* EnvBlock*
 
 ConfigEntry =
-  StringExpr? NameRef? Expr? ConfigEntry* EnvBlock*
+  ConfigKey? ':'? value:Expr? ConfigEntry* EnvBlock*
+
+// A setting's name, or a map key written as a string.
+ConfigKey =
+  NameRef? StringExpr?
 
 EnvBlock =
   'env' EnvDecl*
 
 EnvDecl =
-  Attribute* Type? NameDef? Expr?
+  Attribute* 'public'? Type? NameDef? Expr?
 
 TokensDecl =
   Attribute* 'tokens' TokenGroup*
@@ -141,9 +151,6 @@ TokenEntry =
 
 TestDecl =
   Attribute* 'test' StringExpr? body:Block?
-
-ConstDecl =
-  Attribute* 'export'? 'expose'? Type? NameDef? Expr?
 
 NameDef =
   'ident'
@@ -165,6 +172,8 @@ NameType =
 NullableType =
   Type '?'
 
+// A function type's `types` are all of its types; `params` (the ones before `=>`) and
+// `return_type` (the one after) are hand-written in `ast/ext`.
 FunctionType =
   Type* '=>' return_type:Type?
 
@@ -200,8 +209,10 @@ Stmt =
   | MockStmt
   | ProvideStmt
 
+// A value declaration. In a body it may take a modifier; at a file's top level it's a
+// constant, with no modifier, and may be `export`ed or `expose`d, as every declaration there.
 ValueDecl =
-  Attribute* Type? NameDef? Expr?
+  Attribute* 'export'? 'expose'? ('url' 'mut' | 'local' 'mut' | 'mut' | 'derived' | 'source')? Type? NameDef? Expr?
 
 RefDecl =
   'ref' Type? NameDef?
@@ -222,13 +233,24 @@ ExprStmt =
   Expr?
 
 IfStmt =
-  'if' cond:Expr? Block* IfStmt?
+  '@'? 'if' Condition? then_branch:Block? ElseBranch?
+
+// The parenthesised condition of `if`, `while`, an `if` value and `@if`.
+Condition =
+  '(' Expr? ')'
+
+// `else` and what follows it: an `if` (`IfStmt`, or `MarkupIf` in markup), a block, or a value.
+ElseBranch =
+  '@'? 'else' IfStmt? MarkupIf? Block? Expr?
 
 ForStmt =
-  'for' Type? NameDef? Expr* Block?
+  '@'? 'for' '(' Type? NameDef? 'of' iterable:Expr? ForKey? ')' body:Block?
+
+ForKey =
+  ';' 'key' Expr?
 
 WhileStmt =
-  'while' cond:Expr? Block?
+  'while' Condition? body:Block?
 
 ReturnStmt =
   'return' Expr?
@@ -254,8 +276,10 @@ StyleBlock =
 AssertStmt =
   'assert' Expr?
 
+// A mock's target (`MockTarget = identifier { "." identifier }`) is a path, and a field for each
+// `.`: the value it names, as anywhere else.
 MockStmt =
-  'mock' PathExpr? NameRef* Expr?
+  'mock' target:Expr? '=>' value:Expr?
 
 ProvideStmt =
   'provide' Expr?
@@ -290,7 +314,6 @@ Expr =
   | NothingExpr
   | NullExpr
   | SelfExpr
-  | BlockExpr
   | InsertionExpr
   | Element
 
@@ -343,7 +366,7 @@ TryExpr =
   operand:Expr? '?'
 
 IfExpr =
-  'if' Expr* Block*
+  '@'? 'if' Condition? then_block:Block? then_value:Expr? ElseBranch?
 
 MatchExpr =
   'match' scrutinee:Expr? MatchArm*
@@ -392,9 +415,6 @@ NullExpr =
 
 SelfExpr =
   'self'
-
-BlockExpr =
-  Block
 
 InsertionExpr =
   '@{' Stmt* '}'
@@ -454,11 +474,12 @@ AttrValueHole =
 Content =
   Element* InsertionExpr* MarkupIf* MarkupFor* MarkupMatch* MarkupCatch*
 
+// An `else if` holds a `MarkupIf` that starts at its `if`, or at the `@` refused before it.
 MarkupIf =
-  '@if' Expr* Block*
+  ('@if' | '@'? 'if') Condition? then_branch:Block? ElseBranch?
 
 MarkupFor =
-  '@for' Type? NameDef? Expr* Block?
+  '@for' '(' Type? NameDef? 'of' iterable:Expr? ForKey? ')' body:Block?
 
 MarkupMatch =
   '@match' scrutinee:Expr? MatchArm*

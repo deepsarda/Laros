@@ -1,0 +1,168 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (135 bytes, trailing-lf) ===
+boolean a = (b) < c
+boolean a = (b) < Max
+boolean a = l[0] < Max && Min > (d)
+g((a) < b, c > (d))
+boolean a = f(b) < Low && High > (d)
+=== OUTPUT ===
+SOURCE_FILE@0..135
+  VALUE_DECL@0..19
+    NAME_TYPE@0..7
+      KW_BOOLEAN@0..7 "boolean"
+    WHITESPACE@7..8 " "
+    NAME_DEF@8..9
+      NAME@8..9 "a"
+    WHITESPACE@9..10 " "
+    EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    BIN_EXPR@12..19
+      PAREN_EXPR@12..15
+        L_PAREN@12..13 "("
+        PATH_EXPR@13..14
+          NAME@13..14 "b"
+        R_PAREN@14..15 ")"
+      WHITESPACE@15..16 " "
+      LT@16..17 "<"
+      WHITESPACE@17..18 " "
+      PATH_EXPR@18..19
+        NAME@18..19 "c"
+  NEWLINE@19..20 "\n"
+  VALUE_DECL@20..41
+    NAME_TYPE@20..27
+      KW_BOOLEAN@20..27 "boolean"
+    WHITESPACE@27..28 " "
+    NAME_DEF@28..29
+      NAME@28..29 "a"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    BIN_EXPR@32..41
+      PAREN_EXPR@32..35
+        L_PAREN@32..33 "("
+        PATH_EXPR@33..34
+          NAME@33..34 "b"
+        R_PAREN@34..35 ")"
+      WHITESPACE@35..36 " "
+      LT@36..37 "<"
+      WHITESPACE@37..38 " "
+      PATH_EXPR@38..41
+        NAME@38..41 "Max"
+  NEWLINE@41..42 "\n"
+  VALUE_DECL@42..77
+    NAME_TYPE@42..49
+      KW_BOOLEAN@42..49 "boolean"
+    WHITESPACE@49..50 " "
+    NAME_DEF@50..51
+      NAME@50..51 "a"
+    WHITESPACE@51..52 " "
+    EQ@52..53 "="
+    WHITESPACE@53..54 " "
+    BIN_EXPR@54..77
+      BIN_EXPR@54..64
+        INDEX_EXPR@54..58
+          PATH_EXPR@54..55
+            NAME@54..55 "l"
+          L_BRACKET@55..56 "["
+          LITERAL_EXPR@56..57
+            NUMBER@56..57 "0"
+          R_BRACKET@57..58 "]"
+        WHITESPACE@58..59 " "
+        LT@59..60 "<"
+        WHITESPACE@60..61 " "
+        PATH_EXPR@61..64
+          NAME@61..64 "Max"
+      WHITESPACE@64..65 " "
+      AMP_AMP@65..67 "&&"
+      WHITESPACE@67..68 " "
+      BIN_EXPR@68..77
+        PATH_EXPR@68..71
+          NAME@68..71 "Min"
+        WHITESPACE@71..72 " "
+        GT@72..73 ">"
+        WHITESPACE@73..74 " "
+        PAREN_EXPR@74..77
+          L_PAREN@74..75 "("
+          PATH_EXPR@75..76
+            NAME@75..76 "d"
+          R_PAREN@76..77 ")"
+  NEWLINE@77..78 "\n"
+  EXPR_STMT@78..97
+    CALL_EXPR@78..97
+      PATH_EXPR@78..79
+        NAME@78..79 "g"
+      ARG_LIST@79..97
+        L_PAREN@79..80 "("
+        ARG@80..87
+          BIN_EXPR@80..87
+            PAREN_EXPR@80..83
+              L_PAREN@80..81 "("
+              PATH_EXPR@81..82
+                NAME@81..82 "a"
+              R_PAREN@82..83 ")"
+            WHITESPACE@83..84 " "
+            LT@84..85 "<"
+            WHITESPACE@85..86 " "
+            PATH_EXPR@86..87
+              NAME@86..87 "b"
+        COMMA@87..88 ","
+        WHITESPACE@88..89 " "
+        ARG@89..96
+          BIN_EXPR@89..96
+            PATH_EXPR@89..90
+              NAME@89..90 "c"
+            WHITESPACE@90..91 " "
+            GT@91..92 ">"
+            WHITESPACE@92..93 " "
+            PAREN_EXPR@93..96
+              L_PAREN@93..94 "("
+              PATH_EXPR@94..95
+                NAME@94..95 "d"
+              R_PAREN@95..96 ")"
+        R_PAREN@96..97 ")"
+  NEWLINE@97..98 "\n"
+  VALUE_DECL@98..134
+    NAME_TYPE@98..105
+      KW_BOOLEAN@98..105 "boolean"
+    WHITESPACE@105..106 " "
+    NAME_DEF@106..107
+      NAME@106..107 "a"
+    WHITESPACE@107..108 " "
+    EQ@108..109 "="
+    WHITESPACE@109..110 " "
+    BIN_EXPR@110..134
+      BIN_EXPR@110..120
+        CALL_EXPR@110..114
+          PATH_EXPR@110..111
+            NAME@110..111 "f"
+          ARG_LIST@111..114
+            L_PAREN@111..112 "("
+            ARG@112..113
+              PATH_EXPR@112..113
+                NAME@112..113 "b"
+            R_PAREN@113..114 ")"
+        WHITESPACE@114..115 " "
+        LT@115..116 "<"
+        WHITESPACE@116..117 " "
+        PATH_EXPR@117..120
+          NAME@117..120 "Low"
+      WHITESPACE@120..121 " "
+      AMP_AMP@121..123 "&&"
+      WHITESPACE@123..124 " "
+      BIN_EXPR@124..134
+        PATH_EXPR@124..128
+          NAME@124..128 "High"
+        WHITESPACE@128..129 " "
+        GT@129..130 ">"
+        WHITESPACE@130..131 " "
+        PAREN_EXPR@131..134
+          L_PAREN@131..132 "("
+          PATH_EXPR@132..133
+            NAME@132..133 "d"
+          R_PAREN@133..134 ")"
+  NEWLINE@134..135 "\n"
+=== DIAGNOSTICS ===
+(none)

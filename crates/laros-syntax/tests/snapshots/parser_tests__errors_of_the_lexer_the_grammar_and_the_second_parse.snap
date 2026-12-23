@@ -1,0 +1,131 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (124 bytes, trailing-lf) ===
+component Price(Product p) {
+  string a = 'x'
+  if (open) {
+    g(a b)
+    string c = `y`
+  <button>Buy</button>
+  k(1 2)
+}
+=== OUTPUT ===
+SOURCE_FILE@0..124
+  COMPONENT_DECL@0..123
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..15
+      NAME@10..15 "Price"
+    PARAM_LIST@15..26
+      L_PAREN@15..16 "("
+      PARAM@16..25
+        NAME_TYPE@16..23
+          NAME@16..23 "Product"
+        WHITESPACE@23..24 " "
+        NAME_DEF@24..25
+          NAME@24..25 "p"
+      R_PAREN@25..26 ")"
+    WHITESPACE@26..27 " "
+    BLOCK@27..123
+      L_BRACE@27..28 "{"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      VALUE_DECL@31..45
+        NAME_TYPE@31..37
+          KW_STRING@31..37 "string"
+        WHITESPACE@37..38 " "
+        NAME_DEF@38..39
+          NAME@38..39 "a"
+        WHITESPACE@39..40 " "
+        EQ@40..41 "="
+        WHITESPACE@41..42 " "
+        STRING_EXPR@42..45
+          BAD_STRING@42..45 "'x'"
+      NEWLINE@45..46 "\n"
+      WHITESPACE@46..48 "  "
+      IF_STMT@48..89
+        KW_IF@48..50 "if"
+        WHITESPACE@50..51 " "
+        CONDITION@51..57
+          L_PAREN@51..52 "("
+          PATH_EXPR@52..56
+            NAME@52..56 "open"
+          R_PAREN@56..57 ")"
+        WHITESPACE@57..58 " "
+        BLOCK@58..89
+          L_BRACE@58..59 "{"
+          NEWLINE@59..60 "\n"
+          WHITESPACE@60..64 "    "
+          EXPR_STMT@64..70
+            CALL_EXPR@64..70
+              PATH_EXPR@64..65
+                NAME@64..65 "g"
+              ARG_LIST@65..70
+                L_PAREN@65..66 "("
+                ARG@66..67
+                  PATH_EXPR@66..67
+                    NAME@66..67 "a"
+                WHITESPACE@67..68 " "
+                ERROR@68..69
+                  NAME@68..69 "b"
+                R_PAREN@69..70 ")"
+          NEWLINE@70..71 "\n"
+          WHITESPACE@71..75 "    "
+          VALUE_DECL@75..89
+            NAME_TYPE@75..81
+              KW_STRING@75..81 "string"
+            WHITESPACE@81..82 " "
+            NAME_DEF@82..83
+              NAME@82..83 "c"
+            WHITESPACE@83..84 " "
+            EQ@84..85 "="
+            WHITESPACE@85..86 " "
+            STRING_EXPR@86..89
+              BAD_STRING@86..89 "`y`"
+      NEWLINE@89..90 "\n"
+      WHITESPACE@90..92 "  "
+      EXPR_STMT@92..112
+        ELEMENT@92..112
+          START_TAG@92..100
+            LT@92..93 "<"
+            TAG_NAME@93..99 "button"
+            GT@99..100 ">"
+          CONTENT@100..103
+            MARKUP_TEXT@100..103 "Buy"
+          END_TAG@103..112
+            LT_SLASH@103..105 "</"
+            TAG_NAME@105..111 "button"
+            GT@111..112 ">"
+      NEWLINE@112..113 "\n"
+      WHITESPACE@113..115 "  "
+      EXPR_STMT@115..121
+        CALL_EXPR@115..121
+          PATH_EXPR@115..116
+            NAME@115..116 "k"
+          ARG_LIST@116..121
+            L_PAREN@116..117 "("
+            ARG@117..118
+              LITERAL_EXPR@117..118
+                NUMBER@117..118 "1"
+            WHITESPACE@118..119 " "
+            ERROR@119..120
+              NUMBER@119..120 "2"
+            R_PAREN@120..121 ")"
+      NEWLINE@121..122 "\n"
+      R_BRACE@122..123 "}"
+  NEWLINE@123..124 "\n"
+=== DIAGNOSTICS ===
+S006@42..45 "'x'": strings use double quotes, and 'x' uses single ones
+    fix: Write "x". laros fix writes it.
+    safe: "\"x\""
+S021@58..59 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.
+S020@68..69 "b": expected `,` or `)`, found `b`
+    fix: Add `,` or `)` here.
+S006@86..89 "`y`": strings use double quotes, and `y` uses backticks
+    fix: Write "y". laros fix writes it.
+    safe: "\"y\""
+S020@119..120 "2": expected `,` or `)`, found `2`
+    fix: Add `,` or `)` here.

@@ -1,0 +1,214 @@
+//! Running a property over many generated inputs: each case on a fresh thread with a 1 MiB
+//! stack, named after its seed and index, so even a stack overflow (which aborts the process
+//! with no panic) names the case that caused it. A panic is caught and reported as a failure; a
+//! case that runs too long is reported as one; the distinct failures are minimized and
+//! printed with the seed, the case index and the exact input, ready to paste into a regression
+//! test.
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use super::rng::Rng;
+use super::{Exercised, Failure, Input};
+
+mod report;
+#[cfg(test)]
+mod reproducing;
+mod settings;
+mod slow;
+#[cfg(test)]
+mod tests;
+mod thread_of_case;
+
+pub use settings::is_long_run;
+pub(crate) use thread_of_case::on_case_thread;
+pub use thread_of_case::{CASE_STACK, assert_passes};
+
+type Generate = dyn Fn(&mut Rng) -> Input + Send + Sync;
+type Check = dyn Fn(&Input) -> Result<Exercised, Failure> + Send + Sync;
+
+/// A property test over generated inputs: its name, its seed and its case count.
+///
+/// The environment changes what runs:
+///
+/// | Variable | Does |
+/// | --- | --- |
+/// | `LAROS_FUZZ_SEED=0x2a` | Other inputs. The seed is a hash of the test's name otherwise, so every run makes the same ones |
+/// | `LAROS_FUZZ_CASES=50000` | That many cases, in every test |
+/// | `LAROS_FUZZ_CASES=20x` | 20 times each test's own number of cases: a longer run |
+/// | `LAROS_FUZZ_CASE=17` | Case 17 alone, to reproduce a failure |
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fuzz {
+    name: &'static str,
+    seed: u64,
+    cases: usize,
+    only: Option<usize>,
+    hang_limit: Duration,
+    slow_floor: Duration,
+    /// Whether a failing input is minimized for the report.
+    shrinks: bool,
+}
+
+/// What a clean run did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Summary {
+    pub cases: usize,
+    /// How many cases exercised each named part of the properties.
+    pub exercised: BTreeMap<&'static str, usize>,
+    pub elapsed: Duration,
+}
+
+impl Summary {
+    /// How many cases exercised `what`.
+    #[must_use]
+    pub fn count(&self, what: &str) -> usize {
+        self.exercised.get(what).copied().unwrap_or(0)
+    }
+
+    /// Asserts that at least one case in `one_in` exercised `what`, so a property wasn't
+    /// checked on too few inputs to mean anything. A run of under 100 cases, like one case
+    /// reproduced with `LAROS_FUZZ_CASE`, asserts nothing.
+    ///
+    /// # Panics
+    /// Panics if too few cases exercised `what`.
+    pub fn assert_share(&self, what: &str, one_in: usize) {
+        if self.cases < 100 {
+            return;
+        }
+        assert!(
+            self.count(what) * one_in >= self.cases,
+            "only {} of {} cases exercised `{what}`, fewer than one in {one_in}",
+            self.count(what),
+            self.cases
+        );
+    }
+}
+
+/// One case's result.
+struct Outcome {
+    index: usize,
+    len: usize,
+    elapsed: Duration,
+    result: Result<Exercised, Failure>,
+}
+
+impl Fuzz {
+    /// Runs `check` on the input `generate` makes for each case, and panics with a report of
+    /// every distinct failure, minimized, when any case fails. Otherwise returns what the run
+    /// exercised, so the test can assert its properties weren't checked on too few inputs.
+    pub fn run(
+        &self,
+        generate: impl Fn(&mut Rng) -> Input + Send + Sync + 'static,
+        check: impl Fn(&Input) -> Result<Exercised, Failure> + Send + Sync + 'static,
+    ) -> Summary {
+        let generate: Arc<Generate> = Arc::new(generate);
+        let check: Arc<Check> = Arc::new(check);
+        let start = Instant::now();
+        let indices: Vec<usize> = match self.only {
+            Some(index) => vec![index],
+            None => (0..self.cases).collect(),
+        };
+        let outcomes = self.run_all(&indices, &generate, &check);
+
+        let mut failures: Vec<(usize, Failure)> = Vec::new();
+        let mut exercised = BTreeMap::new();
+        for outcome in &outcomes {
+            match &outcome.result {
+                Ok(parts) => {
+                    for part in parts {
+                        *exercised.entry(*part).or_insert(0) += 1;
+                    }
+                }
+                Err(failure) => failures.push((outcome.index, failure.clone())),
+            }
+        }
+        failures.extend(self.slow_cases(&outcomes, &generate, &check));
+        if !failures.is_empty() {
+            panic!("{}", self.report(&failures, &generate, &check));
+        }
+        let summary = Summary {
+            cases: outcomes.len(),
+            exercised,
+            elapsed: start.elapsed(),
+        };
+        let slowest = outcomes.iter().max_by_key(|o| o.elapsed);
+        println!(
+            "property test `{}`: {} cases in {:.2?} (seed {:#x}), slowest case {:?} at {:.2?}; \
+             {:?}",
+            self.name,
+            summary.cases,
+            summary.elapsed,
+            self.seed,
+            slowest.map(|o| o.index),
+            slowest.map(|o| o.elapsed),
+            summary.exercised
+        );
+        summary
+    }
+
+    /// The outcome of each case of `indices`, in their order, run on up to 8 cores.
+    fn run_all(
+        &self,
+        indices: &[usize],
+        generate: &Arc<Generate>,
+        check: &Arc<Check>,
+    ) -> Vec<Outcome> {
+        let next = Arc::new(AtomicUsize::new(0));
+        let outcomes = Arc::new(Mutex::new(Vec::with_capacity(indices.len())));
+        let indices: Arc<[usize]> = indices.into();
+        let workers = thread::available_parallelism()
+            .map_or(4, usize::from)
+            .min(8);
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                let (next, outcomes, indices) = (next.clone(), outcomes.clone(), indices.clone());
+                let (generate, check, this) = (generate.clone(), check.clone(), self.clone());
+                thread::spawn(move || {
+                    loop {
+                        let at = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(&index) = indices.get(at) else { break };
+                        let outcome = this.run_case(index, &generate, &check);
+                        outcomes.lock().expect("outcomes lock").push(outcome);
+                    }
+                })
+            })
+            .collect();
+        for handle in handles {
+            handle.join().expect("a fuzz worker panicked");
+        }
+        let mut outcomes = std::mem::take(&mut *outcomes.lock().expect("outcomes lock"));
+        outcomes.sort_by_key(|o: &Outcome| o.index);
+        outcomes
+    }
+
+    /// Runs case `index` on its own 1 MiB thread, waiting for it at most the hang limit.
+    fn run_case(&self, index: usize, generate: &Arc<Generate>, check: &Arc<Check>) -> Outcome {
+        let input = self.input(index, generate);
+        let len = input.len();
+        let check = check.clone();
+        let name = format!("{} seed={:#x} case={index}", self.name, self.seed);
+        let ran = on_case_thread(&name, CASE_STACK, self.hang_limit, move || check(&input));
+        let (elapsed, result) = ran.unwrap_or_else(|| {
+            let detail = format!(
+                "still running after {:?}; its thread is left running",
+                self.hang_limit
+            );
+            let hung = Failure::new("terminates", "ran past the time limit", detail);
+            (self.hang_limit, Err(hung))
+        });
+        Outcome {
+            index,
+            len,
+            elapsed,
+            result: result.and_then(|checked| checked),
+        }
+    }
+
+    /// The input of case `index`: a pure function of the seed and the index.
+    fn input(&self, index: usize, generate: &Arc<Generate>) -> Input {
+        generate(&mut Rng::for_case(self.seed, index))
+    }
+}

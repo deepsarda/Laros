@@ -1,0 +1,14 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (7 bytes, no-trailing-lf) ===
+import 
+=== OUTPUT ===
+SOURCE_FILE@0..7
+  IMPORT_DECL@0..6
+    KW_IMPORT@0..6 "import"
+  WHITESPACE@6..7 " "
+=== DIAGNOSTICS ===
+S020@7..7 "": expected an imported name, found end of file
+    fix: Add an imported name here.

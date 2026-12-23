@@ -1,286 +1,376 @@
 //! CST-to-[`ItemTree`] lowering for top-level declarations and imports.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
-use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr};
+use laros_syntax::{
+    SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr,
+    ast::{self, AstNode},
+};
 
+use crate::body::names_refused_in;
+
+use super::decl::{attr_names, extract_decl_name, extract_impl_key, extract_shared, spelled};
 use super::model::{
-    ImplKey, Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind, ItemSourceMap,
-    ItemTree, Shared, SignatureText,
+    Container, Import, ImportKind, ImportSpec, Item, ItemKey, ItemKind, ItemName, ItemTree, Shared,
 };
-use super::signature::{
-    extract_attr_names, extract_decl_name, extract_impl_key, extract_shared, extract_signature,
-};
-use super::{extract_plain_string_text, first_identifier_text};
+use super::refused_names;
+use super::signature::{Signature, lower_signature};
+use super::source_map::{ImportSource, ItemSourceMap, SpecSource};
 
 /// Lowers a parsed `SOURCE_FILE` CST into a position-free [`ItemTree`] and its [`ItemSourceMap`].
 #[must_use]
 pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSourceMap) {
     let mut imports = Vec::new();
     let mut items = Vec::new();
+    let mut refused = BTreeSet::new();
     let mut setup_count = 0u32;
 
-    let mut item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr> = BTreeMap::new();
     let mut import_sources: Vec<ImportSource> = Vec::new();
-    let mut seen_counts: BTreeMap<(ItemKind, Name, Option<ImplKey>), u32> = BTreeMap::new();
+    let mut decls = DeclLowering::new(file);
 
     // Walk direct children (and descend transparently through top-level ERROR nodes).
     let mut stack: Vec<SyntaxNode> = root.children().collect();
     stack.reverse();
 
     while let Some(node) = stack.pop() {
-        match node.kind() {
-            SyntaxKind::ERROR => {
-                let mut inner_children: Vec<SyntaxNode> = node.children().collect();
-                inner_children.reverse();
-                stack.extend(inner_children);
-            }
-            SyntaxKind::IMPORT_DECL => {
-                let (import, src) = lower_import(&node);
-                imports.push(import);
-                import_sources.push(src);
-            }
-            SyntaxKind::SETUP_STMT => {
-                let name = Name::from(format!("<setup#{setup_count}>"));
-                let key = ItemKey {
-                    file: file.clone(),
-                    kind: ItemKind::Setup,
-                    name: name.clone(),
-                    nth: 0,
-                    container: None,
-                };
-                item_ptrs.insert(key.clone(), SyntaxNodePtr::new(&node));
-                items.push(Item {
-                    key,
-                    kind: ItemKind::Setup,
-                    name,
-                    shared: Shared::None,
-                    attrs: Vec::new(),
-                    signature: SignatureText {
-                        canonical: String::new(),
-                        is_void_return: false,
-                        param_names: Vec::new(),
-                        field_names: Vec::new(),
-                        env_decls: Vec::new(),
-                    },
-                    inner: Vec::new(),
-                });
-                setup_count += 1;
-            }
-            other => {
-                if let Some(kind) = syntax_kind_to_item_kind(other) {
-                    let item =
-                        lower_decl_item(file, &node, kind, None, &mut seen_counts, &mut item_ptrs);
-                    items.push(item);
-                }
-            }
+        if node.kind() == SyntaxKind::ERROR {
+            refused.extend(refused_names(&node));
+            let mut inner_children: Vec<SyntaxNode> = node.children().collect();
+            inner_children.reverse();
+            stack.extend(inner_children);
+            continue;
         }
-    }
-
-    (
-        ItemTree {
-            imports,
-            items,
-            setup_count,
-        },
-        ItemSourceMap {
-            item_ptrs,
-            import_sources,
-        },
-    )
-}
-
-fn syntax_kind_to_item_kind(kind: SyntaxKind) -> Option<ItemKind> {
-    match kind {
-        SyntaxKind::FUNCTION_DECL => Some(ItemKind::Function),
-        SyntaxKind::COMPONENT_DECL => Some(ItemKind::Component),
-        SyntaxKind::PAGE_DECL => Some(ItemKind::Page),
-        SyntaxKind::LAYOUT_DECL => Some(ItemKind::Layout),
-        SyntaxKind::STORE_DECL => Some(ItemKind::Store),
-        SyntaxKind::RECORD_DECL => Some(ItemKind::Record),
-        SyntaxKind::UNION_DECL => Some(ItemKind::Union),
-        SyntaxKind::NEWTYPE_DECL => Some(ItemKind::Newtype),
-        SyntaxKind::INTERFACE_DECL => Some(ItemKind::Interface),
-        SyntaxKind::IMPL_DECL => Some(ItemKind::Impl),
-        SyntaxKind::COLLECTION_DECL => Some(ItemKind::Collection),
-        SyntaxKind::TAG_DECL => Some(ItemKind::Tag),
-        SyntaxKind::SESSION_DECL => Some(ItemKind::Session),
-        SyntaxKind::COOKIE_DECL => Some(ItemKind::Cookie),
-        SyntaxKind::METRIC_DECL => Some(ItemKind::Metric),
-        SyntaxKind::CONFIG_DECL => Some(ItemKind::Config),
-        SyntaxKind::TOKENS_DECL => Some(ItemKind::Tokens),
-        SyntaxKind::THEME_DECL => Some(ItemKind::Theme),
-        SyntaxKind::TEST_DECL => Some(ItemKind::Test),
-        SyntaxKind::CONST_DECL => Some(ItemKind::Constant),
-        _ => None,
-    }
-}
-
-fn lower_import(node: &SyntaxNode) -> (Import, ImportSource) {
-    let decl_ptr = SyntaxNodePtr::new(node);
-    let path_node = node
-        .children()
-        .find(|c| c.kind() == SyntaxKind::STRING_EXPR);
-    let path_range = path_node.as_ref().map(SyntaxNode::text_range);
-    let path = path_node
-        .as_ref()
-        .map(extract_plain_string_text)
-        .unwrap_or_default();
-
-    let mut spec_ptrs = Vec::new();
-    let kind = if let Some(list) = node
-        .children()
-        .find(|c| c.kind() == SyntaxKind::IMPORT_LIST)
-    {
-        let mut specs = Vec::new();
-        for spec_node in list
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::IMPORT_SPEC)
-        {
-            spec_ptrs.push(SyntaxNodePtr::new(&spec_node));
-            specs.push(lower_import_spec(&spec_node));
+        if let Some(decl) = ast::ImportDecl::cast(node.clone()) {
+            let items_before = u32::try_from(items.len()).unwrap_or(u32::MAX);
+            let (import, src) = lower_import(&decl, items_before);
+            imports.push(import);
+            import_sources.push(src);
+            continue;
         }
-        ImportKind::Named(specs)
-    } else if let Some(spec_node) = node
-        .children()
-        .find(|c| c.kind() == SyntaxKind::IMPORT_SPEC)
-    {
-        spec_ptrs.push(SyntaxNodePtr::new(&spec_node));
-        let has_star = node
-            .children_with_tokens()
-            .filter_map(SyntaxElement::into_token)
-            .any(|t| t.kind() == SyntaxKind::STAR);
-        let spec = lower_import_spec(&spec_node);
-        if has_star {
-            ImportKind::Namespace(spec.local)
+        let Some(ast_item) = ast::Item::cast(node.clone()) else {
+            continue;
+        };
+        if matches!(ast_item, ast::Item::SetupStmt(_)) {
+            let key = ItemKey {
+                file: file.clone(),
+                kind: ItemKind::Setup,
+                name: ItemName::Setup(setup_count),
+                nth: 0,
+                container: None,
+            };
+            decls
+                .item_ptrs
+                .insert(key.clone(), SyntaxNodePtr::new(&node));
+            items.push(Item {
+                key,
+                name: Name::missing(),
+                shared: Shared::None,
+                attrs: Vec::new(),
+                signature: Signature::Setup,
+                inner: Vec::new(),
+            });
+            setup_count += 1;
         } else {
-            ImportKind::Default(spec.local)
+            items.push(decls.lower(&ast_item, None));
         }
-    } else {
-        ImportKind::SideEffect
-    };
+    }
 
+    let tree = ItemTree {
+        imports,
+        items,
+        refused_names: refused,
+        setup_count,
+    };
+    let map = ItemSourceMap {
+        item_ptrs: decls.item_ptrs,
+        refused_around: decls.refused_around,
+        import_sources: tree.import_keys(file).zip(import_sources).collect(),
+    };
+    (tree, map)
+}
+
+fn ast_item_to_kind(item: &ast::Item) -> ItemKind {
+    match item {
+        ast::Item::FunctionDecl(_) => ItemKind::Function,
+        ast::Item::ComponentDecl(_) => ItemKind::Component,
+        ast::Item::PageDecl(_) => ItemKind::Page,
+        ast::Item::LayoutDecl(_) => ItemKind::Layout,
+        ast::Item::StoreDecl(_) => ItemKind::Store,
+        ast::Item::RecordDecl(_) => ItemKind::Record,
+        ast::Item::UnionDecl(_) => ItemKind::Union,
+        ast::Item::NewtypeDecl(_) => ItemKind::Newtype,
+        ast::Item::InterfaceDecl(_) => ItemKind::Interface,
+        ast::Item::ImplDecl(_) => ItemKind::Impl,
+        ast::Item::CollectionDecl(_) => ItemKind::Collection,
+        ast::Item::TagDecl(_) => ItemKind::Tag,
+        ast::Item::SessionDecl(_) => ItemKind::Session,
+        ast::Item::CookieDecl(_) => ItemKind::Cookie,
+        ast::Item::MetricDecl(_) => ItemKind::Metric,
+        ast::Item::ConfigDecl(_) => ItemKind::Config,
+        ast::Item::TokensDecl(_) => ItemKind::Tokens,
+        ast::Item::ThemeDecl(_) => ItemKind::Theme,
+        ast::Item::TestDecl(_) => ItemKind::Test,
+        ast::Item::ValueDecl(_) => ItemKind::Constant,
+        ast::Item::SetupStmt(_) => ItemKind::Setup,
+    }
+}
+
+fn lower_import(decl: &ast::ImportDecl, items_before: u32) -> (Import, ImportSource) {
+    let decl_ptr = SyntaxNodePtr::new(decl.syntax());
+    let path_node = decl.string_expr();
+    let path_ptr = path_node
+        .as_ref()
+        .map(|path| SyntaxNodePtr::new(path.syntax()));
+    let path = path_node.as_ref().and_then(plain_text);
+
+    let (kind, specs) = lower_import_names(decl);
     (
-        Import { kind, path },
+        Import {
+            kind,
+            path,
+            items_before,
+        },
         ImportSource {
             decl_ptr,
-            path_range,
-            spec_ptrs,
+            path_ptr,
+            specs,
         },
     )
 }
 
-fn lower_import_spec(spec_node: &SyntaxNode) -> ImportSpec {
-    let str_node = spec_node
-        .children()
-        .find(|c| c.kind() == SyntaxKind::STRING_EXPR);
-    let name_defs: Vec<Name> = spec_node
-        .children()
-        .filter(|c| c.kind() == SyntaxKind::NAME_DEF)
-        .map(|n| Name::from(first_identifier_text(&n)))
-        .collect();
+/// The text `string` spells where an import takes plain text: its path, or a name written as a
+/// string. `None` for one with a syntax error that leaves nothing to import by: a `${…}`, which
+/// has no value before the code runs, or a string that breaks off at its opening quote.
+fn plain_text(string: &ast::StringExpr) -> Option<String> {
+    let last = string.syntax().last_token()?;
+    let value = string.value();
+    let is_broken = last.kind() == SyntaxKind::STRING_OPEN || value.has_holes();
+    (!is_broken).then(|| value.plain_text())
+}
 
-    if let Some(s) = str_node {
-        let imported = Name::from(extract_plain_string_text(&s));
-        let (local, has_alias) = match name_defs.first() {
-            Some(alias) => (alias.clone(), true),
-            None => (imported.clone(), false),
-        };
-        ImportSpec {
-            imported,
-            local,
-            is_string_name: true,
-            has_alias,
+/// What an import names, and where each name is, in written order.
+fn lower_import_names(decl: &ast::ImportDecl) -> (ImportKind, Vec<SpecSource>) {
+    let spec = decl.import_spec();
+    if let Some(list) = decl.import_list() {
+        let (mut specs, mut sources): (Vec<_>, Vec<_>) =
+            lower_import_list(&list).into_iter().unzip();
+        // JavaScript's `import Chart, { Line } from "chart.js"`, an error at its `,`: the name
+        // before it binds like a failed import, so its uses are no second error.
+        if let Some(before) = spec {
+            let bound = ImportSpec {
+                local: lower_import_spec(&before).local,
+                ..ImportSpec::missing()
+            };
+            specs.insert(0, bound);
+            sources.insert(0, SpecSource::of(&before));
         }
+        return (ImportKind::Named(specs), sources);
+    }
+    if let Some(spec) = spec {
+        let local = one_name(decl, &spec);
+        let kind = if spec.star_token().is_some() {
+            ImportKind::Namespace(local)
+        } else {
+            ImportKind::Default(local)
+        };
+        return (kind, vec![SpecSource::of(&spec)]);
+    }
+    // With no name, only `import "pkg/file.css"` is whole. In `import from "./card"` or a lone
+    // `import`, the import brings in something, and nothing says what.
+    let kind = if decl.string_expr().is_some() && !has_from(decl) {
+        ImportKind::SideEffect
     } else {
-        let imported = name_defs
-            .first()
-            .cloned()
-            .unwrap_or_else(|| Name::new("<missing>"));
-        let (local, has_alias) = match name_defs.get(1) {
-            Some(alias) => (alias.clone(), true),
-            None => (imported.clone(), false),
-        };
-        ImportSpec {
-            imported,
-            local,
-            is_string_name: false,
-            has_alias,
+        ImportKind::Default(Name::missing())
+    };
+    (kind, Vec::new())
+}
+
+/// The names in an import's braces, in written order, each with where it is. A place where one
+/// should stand and none does, as in `{ }`, `{ , User }` or `{ 5 }`, holds a missing one: the
+/// syntax error there is the only one.
+fn lower_import_list(list: &ast::ImportList) -> Vec<(ImportSpec, SpecSource)> {
+    let lost = || {
+        let at = SpecSource::missing(SyntaxNodePtr::new(list.syntax()));
+        (ImportSpec::missing(), at)
+    };
+    let mut specs: Vec<(ImportSpec, SpecSource)> = Vec::new();
+    // Whether something stands here with no `,` after it yet.
+    let mut misses_comma = false;
+    for element in list.syntax().children_with_tokens() {
+        match element {
+            SyntaxElement::Node(node) => {
+                let at = SpecSource::missing(SyntaxNodePtr::new(&node));
+                let (mut spec, at) = ast::ImportSpec::cast(node).map_or_else(
+                    || (ImportSpec::missing(), at),
+                    |spec| (lower_import_spec(&spec), SpecSource::of(&spec)),
+                );
+                if let Some((before, _)) = specs.last_mut().filter(|_| misses_comma) {
+                    before.misses_comma = true;
+                    spec.misses_comma = true;
+                }
+                specs.push((spec, at));
+                misses_comma = true;
+            }
+            SyntaxElement::Token(token) if token.kind() == SyntaxKind::COMMA => {
+                if !misses_comma {
+                    specs.push(lost());
+                }
+                misses_comma = false;
+            }
+            SyntaxElement::Token(_) => {}
         }
+    }
+    if specs.is_empty() {
+        specs.push(lost());
+    }
+    specs
+}
+
+/// The name an import with one name binds, missing where what the parser read isn't the name
+/// that was meant. With no `from` after it, that's the word `from` itself, in
+/// `import * as from "./card"`, and the word before the import broke off, in
+/// `import type { User } from "./user"`.
+fn one_name(decl: &ast::ImportDecl, spec: &ast::ImportSpec) -> Name {
+    let local = lower_import_spec(spec).local;
+    let broke_off = decl.string_expr().is_none() && spec.star_token().is_none();
+    if !has_from(decl) && (broke_off || local.as_str() == "from") {
+        Name::missing()
+    } else {
+        local
     }
 }
 
-fn lower_decl_item(
-    file: &FilePath,
-    node: &SyntaxNode,
-    kind: ItemKind,
-    container: Option<ImplKey>,
-    seen_counts: &mut BTreeMap<(ItemKind, Name, Option<ImplKey>), u32>,
-    item_ptrs: &mut BTreeMap<ItemKey, SyntaxNodePtr>,
-) -> Item {
-    let shared = extract_shared(node);
-    let attrs = extract_attr_names(node);
-    let name = extract_decl_name(node, kind);
+/// Whether the import has its `from`.
+fn has_from(decl: &ast::ImportDecl) -> bool {
+    decl.syntax()
+        .children_with_tokens()
+        .filter_map(SyntaxElement::into_token)
+        .any(|token| token.kind() == SyntaxKind::NAME && token.text() == "from")
+}
 
-    let count_key = (kind, name.clone(), container.clone());
-    let nth = *seen_counts.get(&count_key).unwrap_or(&0);
-    seen_counts.insert(count_key, nth + 1);
-
-    let key = ItemKey {
-        file: file.clone(),
-        kind,
-        name: name.clone(),
-        nth,
-        container,
+/// One name of an import, read by its parts (Modules → Imports: `( identifier | string_lit )
+/// [ "as" identifier ]`). The name it imports is the string or the name before `as`, missing
+/// where a keyword stands, which the parser already reported. The name it binds is the alias's,
+/// missing where `as` has none (or a keyword), and with no alias it's the imported name itself,
+/// which a string can't be.
+fn lower_import_spec(spec: &ast::ImportSpec) -> ImportSpec {
+    let spelled_or_missing =
+        |def: ast::NameDef| spelled(def.syntax()).unwrap_or_else(Name::missing);
+    let string = spec.string_expr();
+    let string_name = string.as_ref().and_then(plain_text);
+    let is_string_name = string_name.is_some();
+    let imported = match (string_name, &string) {
+        (Some(text), _) => Name::from(text),
+        (None, Some(_)) => Name::missing(),
+        (None, None) => spec
+            .name_def()
+            .map_or_else(Name::missing, spelled_or_missing),
     };
-    item_ptrs.insert(key.clone(), SyntaxNodePtr::new(node));
+    let alias = spec.import_alias();
+    let local = match &alias {
+        Some(alias) => alias
+            .name_def()
+            .map_or_else(Name::missing, spelled_or_missing),
+        None if string.is_some() => Name::missing(),
+        None => imported.clone(),
+    };
+    ImportSpec {
+        imported,
+        local,
+        is_string_name,
+        has_alias: alias.is_some(),
+        misses_comma: false,
+    }
+}
 
-    let signature = extract_signature(node, kind);
+/// What the declarations of a file lowered so far add up to, beside their items.
+struct DeclLowering<'a> {
+    file: &'a FilePath,
+    /// How many of each kind, name and container came before: the next one's `nth`.
+    seen_counts: BTreeMap<(ItemKind, ItemName, Option<Container>), u32>,
+    item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr>,
+    refused_around: BTreeMap<ItemKey, Arc<[Name]>>,
+}
 
-    let mut inner = Vec::new();
-    if kind == ItemKind::Impl {
-        let impl_key = extract_impl_key(node);
-        for fn_node in node
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::FUNCTION_DECL)
-        {
-            inner.push(lower_decl_item(
-                file,
-                &fn_node,
-                ItemKind::Function,
-                Some(impl_key.clone()),
-                seen_counts,
-                item_ptrs,
-            ));
-        }
-    } else if kind == ItemKind::Interface {
-        let iface_container = ImplKey {
-            target_type: name.clone(),
-            interface_name: Some(name.clone()),
-        };
-        for fn_node in node
-            .children()
-            .filter(|c| c.kind() == SyntaxKind::FUNCTION_DECL)
-        {
-            inner.push(lower_decl_item(
-                file,
-                &fn_node,
-                ItemKind::Function,
-                Some(iface_container.clone()),
-                seen_counts,
-                item_ptrs,
-            ));
+impl<'a> DeclLowering<'a> {
+    const fn new(file: &'a FilePath) -> Self {
+        Self {
+            file,
+            seen_counts: BTreeMap::new(),
+            item_ptrs: BTreeMap::new(),
+            refused_around: BTreeMap::new(),
         }
     }
 
-    Item {
-        key,
-        kind,
-        name,
-        shared,
-        attrs,
-        signature,
-        inner,
+    fn lower(&mut self, item: &ast::Item, container: Option<Container>) -> Item {
+        let node = item.syntax();
+        let kind = ast_item_to_kind(item);
+        let shared = extract_shared(node);
+        let attrs = attr_names(node.children().filter_map(ast::Attribute::cast));
+        let item_name = extract_decl_name(item);
+        let ident = item_name.ident().cloned().unwrap_or_else(Name::missing);
+        let name = if kind.has_file_scope_name() {
+            ident.clone()
+        } else {
+            Name::missing()
+        };
+
+        let count_key = (kind, item_name.clone(), container.clone());
+        let seen = self.seen_counts.entry(count_key).or_default();
+        let nth = *seen;
+        *seen += 1;
+
+        let key = ItemKey {
+            file: self.file.clone(),
+            kind,
+            name: item_name,
+            nth,
+            container,
+        };
+        self.item_ptrs.insert(key.clone(), SyntaxNodePtr::new(node));
+
+        let signature = lower_signature(item);
+        debug_assert_eq!(signature.kind(), kind, "a signature is of its item's kind");
+
+        // An impl's functions belong to its key; an interface's signatures, to the interface.
+        let inner = if let ast::Item::ImplDecl(decl) = item {
+            let container = Container::Impl(extract_impl_key(decl));
+            self.lower_functions(node, decl.function_decls(), &container)
+        } else if let ast::Item::InterfaceDecl(decl) = item {
+            self.lower_functions(node, decl.function_decls(), &Container::Interface(ident))
+        } else {
+            Vec::new()
+        };
+
+        Item {
+            key,
+            name,
+            shared,
+            attrs,
+            signature,
+            inner,
+        }
+    }
+
+    /// The functions of the `impl` or the `interface` at `node`.
+    fn lower_functions(
+        &mut self,
+        node: &SyntaxNode,
+        functions: impl Iterator<Item = ast::FunctionDecl>,
+        container: &Container,
+    ) -> Vec<Item> {
+        let refused: Arc<[Name]> = names_refused_in(node).into();
+        functions
+            .map(|function| {
+                let item = self.lower(&ast::Item::FunctionDecl(function), Some(container.clone()));
+                if !refused.is_empty() {
+                    self.refused_around
+                        .insert(item.key.clone(), Arc::clone(&refused));
+                }
+                item
+            })
+            .collect()
     }
 }

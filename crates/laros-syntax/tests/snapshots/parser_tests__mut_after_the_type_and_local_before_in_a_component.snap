@@ -1,0 +1,60 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (55 bytes, trailing-lf) ===
+component C() {
+  local string mut q = ""
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..55
+  COMPONENT_DECL@0..54
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..54
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      VALUE_DECL@18..41
+        LOCAL_KW@18..23 "local"
+        WHITESPACE@23..24 " "
+        NAME_TYPE@24..30
+          KW_STRING@24..30 "string"
+        WHITESPACE@30..31 " "
+        KW_MUT@31..34 "mut"
+        WHITESPACE@34..35 " "
+        NAME_DEF@35..36
+          NAME@35..36 "q"
+        WHITESPACE@36..37 " "
+        EQ@37..38 "="
+        WHITESPACE@38..39 " "
+        STRING_EXPR@39..41
+          STRING_OPEN@39..40 "\""
+          STRING_CLOSE@40..41 "\""
+      NEWLINE@41..42 "\n"
+      WHITESPACE@42..44 "  "
+      EXPR_STMT@44..52
+        ELEMENT@44..52
+          START_TAG@44..47
+            LT@44..45 "<"
+            TAG_NAME@45..46 "p"
+            GT@46..47 ">"
+          CONTENT@47..48
+            MARKUP_TEXT@47..48 "a"
+          END_TAG@48..52
+            LT_SLASH@48..50 "</"
+            TAG_NAME@50..51 "p"
+            GT@51..52 ">"
+      NEWLINE@52..53 "\n"
+      R_BRACE@53..54 "}"
+  NEWLINE@54..55 "\n"
+=== DIAGNOSTICS ===
+S151@18..34 "local string mut": a value can't be declared with `local string mut`
+    fix: Write `local mut string q`.

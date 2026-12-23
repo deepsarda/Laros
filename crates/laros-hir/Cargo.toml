@@ -14,7 +14,6 @@ laros-syntax.workspace = true
 
 [dev-dependencies]
 insta.workspace = true
-laros-test-support.workspace = true
 
 [lints]
 workspace = true

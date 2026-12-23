@@ -1,19 +1,23 @@
 ---
-source: crates/laros-hir/tests/hir_tests.rs
+source: crates/laros-hir/tests/hir_tests/main.rs
 expression: full_dump
 ---
 === BODY ===
-root: block 2
-params: l0(todo: t0) l1(status: t3) l2(mark: t6) l3(retry: t8)
+root: b2
+params:
+  l0 (todo)
+  l1 (status)
+  l2 (mark)
+  l3 (retry)
 locals:
-  l0: todo (Param)
-  l1: status (Param)
-  l2: mark (Param)
-  l3: retry (Param)
+  l0: Local { name: Name("todo"), origin: Param }
+  l1: Local { name: Name("status"), origin: Param }
+  l2: Local { name: Name("mark"), origin: Param }
+  l3: Local { name: Name("retry"), origin: Param }
 blocks:
-  b0 (Value): [s0]
-  b1 (Value): [s1]
-  b2 (Markup): [s3]
+  b0: Block { stmts: [Idx(0)], role: Lambda }
+  b1: Block { stmts: [Idx(1)], role: Lambda }
+  b2: Block { stmts: [Idx(3)], role: Markup }
 stmts:
   s0: Expr(Idx(8))
   s1: Expr(Idx(15))
@@ -54,6 +58,40 @@ elements:
   el1: Element { tag: Name("label"), is_component: false, self_closing: false, attrs: [], children: [Element(Idx(0)), Text(" "), Insertion(Idx(11))] }
   el2: Element { tag: Name("button"), is_component: false, self_closing: false, attrs: [Attr { prefix: Plain, name: Name("class"), value: Text("note") }, Attr { prefix: On, name: Name("click"), value: Value(Idx(16)) }], children: [Text("Not saved. Try again")] }
   el3: Element { tag: Name("li"), is_component: false, self_closing: false, attrs: [Attr { prefix: Class, name: Name("done"), value: Value(Idx(1)) }], children: [Element(Idx(1)), Text(" "), Stmt(Idx(2))] }
+inner:
+  in0: InnerBody { name: None, local: None, origin: EventHandlerLambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
+  in1: InnerBody { name: None, local: None, origin: EventHandlerLambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(1) }
+=== RESOLUTION ===
+expr_resolutions:
+  e0: Local(Idx(0))
+  e2: Local(Idx(0))
+  e4: Local(Idx(2))
+  e5: Local(Idx(0))
+  e10: Local(Idx(0))
+  e12: Local(Idx(1))
+  e14: Local(Idx(3))
+pat_resolutions:
+  p1: CaseWaiting
+  p2: CaseWaiting
+  p5: CaseWaiting
+  p6: CaseWaiting
+  p7: CaseWaiting
+=== BODY KINDS ===
+BodyKinds { root: Lifetime, inner: {Idx(0): Lifetime, Idx(1): Lifetime} }
+=== SIGNATURE BODY ===
+root: b0
+params:
+  l0 (todo): t0
+  l1 (status): t3
+  l2 (mark): t6
+  l3 (retry): t8
+locals:
+  l0: Local { name: Name("todo"), origin: Param }
+  l1: Local { name: Name("status"), origin: Param }
+  l2: Local { name: Name("mark"), origin: Param }
+  l3: Local { name: Name("retry"), origin: Param }
+blocks:
+  b0: Block { stmts: [], role: Unused }
 types:
   t0: Named { path: Path { segments: [Name("Todo")] }, args: [] }
   t1: Named { path: Path { segments: [Name("void")] }, args: [] }
@@ -64,30 +102,11 @@ types:
   t6: Function { params: [Idx(5)], ret: Idx(4) }
   t7: Named { path: Path { segments: [Name("void")] }, args: [] }
   t8: Function { params: [], ret: Idx(7) }
-inner:
-  in0: InnerBody { name: None, local: None, origin: EventHandlerLambda, params: [], return_type: None, block: Idx(0) }
-  in1: InnerBody { name: None, local: None, origin: EventHandlerLambda, params: [], return_type: None, block: Idx(1) }
-=== RESOLUTION ===
-expr_resolutions:
-  e0: Local(Idx(0))
-  e2: Local(Idx(0))
-  e4: Local(Idx(2))
-  e5: Local(Idx(0))
-  e10: Local(Idx(0))
-  e12: Local(Idx(1))
-  e14: Local(Idx(3))
+=== SIGNATURE RESOLUTION ===
 type_resolutions:
-  t0: Item(ItemKey { file: FilePath("db/todos.lr"), kind: Record, name: Name("Todo"), nth: 0, container: None })
+  t0: Item(ItemKey { file: FilePath("db/todos.lr"), kind: Record, name: Ident(Name("Todo")), nth: 0, container: None })
   t1: Std(StdId { name: "void", kind: Type })
   t2: Std(StdId { name: "Async", kind: Type })
   t4: Std(StdId { name: "void", kind: Type })
   t5: Std(StdId { name: "boolean", kind: Type })
   t7: Std(StdId { name: "void", kind: Type })
-pat_resolutions:
-  p1: CaseWaiting
-  p2: CaseWaiting
-  p5: CaseWaiting
-  p6: CaseWaiting
-  p7: CaseWaiting
-=== BODY KINDS ===
-BodyKinds { root: Lifetime, inner: {Idx(0): Lifetime, Idx(1): Lifetime} }

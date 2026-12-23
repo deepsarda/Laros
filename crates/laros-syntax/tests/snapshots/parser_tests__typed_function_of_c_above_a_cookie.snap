@@ -1,0 +1,28 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (30 bytes, trailing-lf) ===
+number x(
+cookie string theme
+=== OUTPUT ===
+SOURCE_FILE@0..30
+  ERROR@0..9
+    KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "x"
+    L_PAREN@8..9 "("
+  NEWLINE@9..10 "\n"
+  COOKIE_DECL@10..29
+    NAME@10..16 "cookie"
+    WHITESPACE@16..17 " "
+    NAME_TYPE@17..23
+      KW_STRING@17..23 "string"
+    WHITESPACE@23..24 " "
+    NAME_DEF@24..29
+      NAME@24..29 "theme"
+  NEWLINE@29..30 "\n"
+=== DIAGNOSTICS ===
+S156@0..8 "number x": Laros has no `number x(…)`
+    fix: Write a function, like function number x() { … }.

@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+function void f() {
+  number count
+  Hello there
+}
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  FUNCTION_DECL@0..50
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..50
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      VALUE_DECL@22..34
+        NAME_TYPE@22..28
+          KW_NUMBER@22..28 "number"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..34
+          NAME@29..34 "count"
+      NEWLINE@34..35 "\n"
+      WHITESPACE@35..37 "  "
+      VALUE_DECL@37..48
+        NAME_TYPE@37..42
+          NAME@37..42 "Hello"
+        WHITESPACE@42..43 " "
+        NAME_DEF@43..48
+          NAME@43..48 "there"
+      NEWLINE@48..49 "\n"
+      R_BRACE@49..50 "}"
+  NEWLINE@50..51 "\n"
+=== DIAGNOSTICS ===
+S032@29..34 "count": `count` has no starting value
+    fix: Give it one, like number count = 0.
+S085@43..48 "there": `there` has no starting value
+    fix: Give it one: write `= value` after `there`.

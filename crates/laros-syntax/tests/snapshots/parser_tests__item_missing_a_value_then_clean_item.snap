@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (11 bytes, trailing-lf) ===
+f(1 +) g()
+=== OUTPUT ===
+SOURCE_FILE@0..11
+  EXPR_STMT@0..6
+    CALL_EXPR@0..6
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..6
+        L_PAREN@1..2 "("
+        ARG@2..5
+          BIN_EXPR@2..5
+            LITERAL_EXPR@2..3
+              NUMBER@2..3 "1"
+            WHITESPACE@3..4 " "
+            PLUS@4..5 "+"
+        R_PAREN@5..6 ")"
+  WHITESPACE@6..7 " "
+  EXPR_STMT@7..10
+    CALL_EXPR@7..10
+      PATH_EXPR@7..8
+        NAME@7..8 "g"
+      ARG_LIST@8..10
+        L_PAREN@8..9 "("
+        R_PAREN@9..10 ")"
+  NEWLINE@10..11 "\n"
+=== DIAGNOSTICS ===
+S065@5..6 ")": a value is missing after `+`
+    fix: Write the value, or remove the `+`.

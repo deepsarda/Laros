@@ -1,0 +1,344 @@
+//! Only Laros source is read as Laros. A project holds other files too, a binding's `.ts`, a
+//! stylesheet, a script, an SVG, and `.lr` files in folders that hold no code (Language
+//! specification → Modules → File kinds: "the compiler doesn't look for `.lr` files inside a
+//! folder named `node_modules`, or inside one whose name starts with a dot … A `.lr` file there
+//! gets no kind and no error"): none is parsed or reported on, and an import of a Laros file
+//! never finds or suggests one. A file whose name is miscased is still Laros source, checked
+//! as what its name meant ("Until the rename, the compiler checks the file as what its name
+//! was meant to say, so the rename is the file's one error").
+
+use laros_db::{LarosDb, file_items, file_kind, front_end_diagnostics, placed_diagnostics};
+use laros_diagnostics::{CommandKind, JsonRange, PlacedDiagnostic};
+use laros_hir::{FileKind, ItemKind};
+
+use crate::{CONFIG, Keys, REPARSE, executed_queries, fp, queries};
+
+/// A placed diagnostic as the terminal prints it: code, file, line, column, end line and end
+/// column, message and fix.
+type Printed = (
+    &'static str,
+    Option<String>,
+    Option<(u32, u32, u32, u32)>,
+    String,
+    String,
+);
+
+fn printed(placed: &[PlacedDiagnostic]) -> Vec<Printed> {
+    placed
+        .iter()
+        .map(|d| {
+            assert_eq!(d.chain, vec![], "{:?} has a chain", d.code);
+            assert_eq!(d.more, 0, "{:?}", d.code);
+            (
+                d.code.as_str(),
+                d.file.as_ref().map(|f| f.as_str().to_owned()),
+                d.range.map(
+                    |JsonRange {
+                         line,
+                         column,
+                         end_line,
+                         end_column,
+                     }| (line, column, end_line, end_column),
+                ),
+                d.message.clone(),
+                d.fix.clone(),
+            )
+        })
+        .collect()
+}
+
+const APP_SRC: &str = concat!(
+    "import { z } from \"~/bindings/b.ts\"\n",
+    "import { k } from \"~/.cache/gen\"\n",
+    "import logo from \"~/assets/logo.svg\"\n",
+    "function number total() { return z + k() }\n",
+);
+
+/// The project of every kind of file: Laros source, other files, and `.lr` files where no code
+/// is looked for.
+fn mixed_project() -> LarosDb {
+    let mut db = LarosDb::new();
+    for (path, text) in [
+        ("lib/app.lr", APP_SRC),
+        ("bindings/b.ts", "export const z: number = 1\n"),
+        (".cache/gen.lr", "export function number k() { return 1 }\n"),
+        ("node_modules/pkg/broken.lr", "function (\n"),
+        ("scripts/tool.js", "console.log('hi')\n"),
+        ("styles/site.css", "body { color: red; }\n"),
+        (
+            "assets/logo.svg",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n",
+        ),
+        (
+            "lib/jobs.server.lr",
+            "expose function number count() { return 0 }\n",
+        ),
+        (
+            "lib/sum.test.lr",
+            "test \"sums\" {\n  assert 1 + 1 == 2\n}\n",
+        ),
+        (
+            "lib/Shout.LR",
+            "function string shout(string s) { return s }\n",
+        ),
+    ] {
+        db.set_file(fp(path), text);
+    }
+    db
+}
+
+/// The binding file, the SVG, the script and the stylesheet aren't Laros, and the `.lr` files
+/// under `.cache/` and `node_modules/` are in folders that hold no code: none of them gives an
+/// error, and the import of `~/.cache/gen` finds no file. What's left is the miscased
+/// extension and that import, and nothing follows from either.
+#[test]
+fn a_project_reports_only_its_laros_sources_mistakes() {
+    let db = mixed_project();
+    assert_eq!(
+        printed(&placed_diagnostics(&db, CommandKind::Check)),
+        [
+            (
+                "F020",
+                Some(String::from("lib/Shout.LR")),
+                None,
+                String::from(
+                    "lib/Shout.LR is named like Shout.lr in another letter case, so it isn't a Laros file",
+                ),
+                String::from("Rename it to Shout.lr. laros fix renames it."),
+            ),
+            (
+                "F002",
+                Some(String::from("lib/app.lr")),
+                Some((2, 19, 2, 33)),
+                String::from("~/.cache/gen names no file: there's no .cache/gen.lr"),
+                String::from("Check the path."),
+            ),
+        ]
+    );
+    for path in [
+        "bindings/b.ts",
+        ".cache/gen.lr",
+        "node_modules/pkg/broken.lr",
+        "scripts/tool.js",
+        "styles/site.css",
+        "assets/logo.svg",
+    ] {
+        assert_eq!(db.laros_file(&fp(path)), None, "{path}");
+    }
+}
+
+/// "The folder holds …" names the nearest Laros file of the folder: a `.ts` or a `.css` beside
+/// the missing file is never offered, however close its name. Nor does a `.lr` file in a
+/// folder that holds no code match an import in another letter case.
+#[test]
+fn a_missing_files_suggestion_names_only_laros_files() {
+    let page_src = concat!(
+        "import { TodoItem } from \"./todo-itme.component\"\n",
+        "import { k } from \"~/.Cache/gen\"\n",
+        "page Todos() { <h1>Todos</h1> }\n",
+    );
+    let mut db = LarosDb::new();
+    db.set_file(fp("routes/todos/page.lr"), page_src);
+    db.set_file(
+        fp("routes/todos/todo-itme.component.ts"),
+        "export const a = 1\n",
+    );
+    db.set_file(
+        fp("routes/todos/todo-itme.component.css"),
+        "p { color: red; }\n",
+    );
+    db.set_file(fp(".cache/gen.lr"), "function number k() { return 1 }\n");
+    let missing = |fix: &str| {
+        vec![
+            (
+                "F002",
+                Some(String::from("routes/todos/page.lr")),
+                Some((1, 26, 1, 49)),
+                String::from(
+                    "./todo-itme.component names no file: there's no routes/todos/todo-itme.component.lr",
+                ),
+                String::from(fix),
+            ),
+            (
+                "F002",
+                Some(String::from("routes/todos/page.lr")),
+                Some((2, 19, 2, 33)),
+                String::from("~/.Cache/gen names no file: there's no .Cache/gen.lr"),
+                String::from("Check the path."),
+            ),
+        ]
+    };
+    assert_eq!(
+        printed(&placed_diagnostics(&db, CommandKind::Check)),
+        missing("Check the path.")
+    );
+
+    // With a Laros file beside them, that one is offered.
+    db.set_file(
+        fp("routes/todos/todo-item.component.lr"),
+        "component TodoItem() { <li /> }\n",
+    );
+    assert_eq!(
+        printed(&placed_diagnostics(&db, CommandKind::Check)),
+        missing("Check the path. The folder holds todo-item.component.lr.")
+    );
+}
+
+/// `routes/about/Page.lr` is a page in another letter case: the rename is its one error, and
+/// it's checked as the page it was meant to be.
+#[test]
+fn a_miscased_page_is_checked_as_a_page_and_its_name_is_its_one_error() {
+    let mut db = LarosDb::new();
+    let sf = db.set_file(
+        fp("routes/about/Page.lr"),
+        "page About() {\n  <h1>About</h1>\n}\n",
+    );
+    let file = sf.laros(&db).expect("a miscased page is Laros source");
+    assert_eq!(file_kind(&db, sf).kind, FileKind::Page);
+    assert_eq!(
+        file_items(&db, file)
+            .items
+            .iter()
+            .map(|item| item.kind())
+            .collect::<Vec<_>>(),
+        [ItemKind::Page]
+    );
+    assert_eq!(
+        front_end_diagnostics(&db, file)
+            .iter()
+            .map(|d| d.code.as_str())
+            .collect::<Vec<_>>(),
+        ["F020"]
+    );
+    assert_eq!(
+        printed(&placed_diagnostics(&db, CommandKind::Check)),
+        [(
+            "F020",
+            Some(String::from("routes/about/Page.lr")),
+            None,
+            String::from(
+                "routes/about/Page.lr is named like page.lr in another letter case, so it isn't the page of /about"
+            ),
+            String::from("Rename it to page.lr. laros fix renames it."),
+        )]
+    );
+}
+
+/// A syntax error inside a miscased file is a second, separate mistake: both are reported.
+#[test]
+fn a_miscased_file_with_a_syntax_error_reports_both() {
+    let src = "function string shout(string s) { return s +\n}\n";
+    let mut db = LarosDb::new();
+    let sf = db.set_file(fp("lib/Shout.LR"), src);
+    assert_eq!(file_kind(&db, sf).kind, FileKind::Ordinary);
+    assert_eq!(
+        printed(&placed_diagnostics(&db, CommandKind::Check)),
+        [
+            (
+                "F020",
+                Some(String::from("lib/Shout.LR")),
+                None,
+                String::from(
+                    "lib/Shout.LR is named like Shout.lr in another letter case, so it isn't a Laros file",
+                ),
+                String::from("Rename it to Shout.lr. laros fix renames it."),
+            ),
+            (
+                "S065",
+                Some(String::from("lib/Shout.LR")),
+                Some((2, 1, 2, 2)),
+                String::from("a value is missing after `+`"),
+                String::from("Write the value, or remove the `+`."),
+            ),
+        ]
+    );
+}
+
+/// Adding or removing a file that isn't Laros changes the project's file list, so what reads
+/// the list runs again: each file's lookup, the files of `db/`, the content files, and the `env`
+/// names, which look for a config file in another letter case, since this project has none. Each
+/// comes out the same, so no Laros file is parsed again, and nothing past them runs, the
+/// project's modules included.
+#[test]
+fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
+    let mut db = LarosDb::with_event_logging();
+    db.set_file(
+        fp("db/todos.lr"),
+        "record Todo { string id }\n@reads\nfunction List<Todo> list() { return [] }\n",
+    );
+    db.set_file(
+        fp("lib/a.server.lr"),
+        "export function void touch() {\n  log.info(db.todos.list())\n}\n",
+    );
+    db.set_file(
+        fp("routes/page.lr"),
+        "import { Todo } from \"~/db/todos\"\npage Home() { <p>a</p> }\n",
+    );
+    assert_eq!(printed(&placed_diagnostics(&db, CommandKind::Check)), []);
+    let files = ["db/todos.lr", "lib/a.server.lr", "routes/page.lr"];
+    let keys = files
+        .iter()
+        .fold(Keys::files(&db, &files), |keys, path| keys.items(&db, path))
+        .path(&db, CONFIG)
+        .folder(&db, "db");
+    // Priming reads each of the three files once, lowers and resolves each of their four
+    // declarations once, block and signature, reads the exports of the one file imported, and
+    // builds the project's modules once, for `db.todos`, from the files of `db/`, the content
+    // files and the config file's `env` names.
+    let file: &[&str] = &[
+        "file_at",
+        "file_kind",
+        "validate",
+        "file_item_source_map",
+        "file_scope",
+        "front_end_diagnostics",
+    ];
+    let item: &[&str] = &[
+        "lowered_body_pair",
+        "body",
+        "body_resolution",
+        "lowered_signature_body_pair",
+        "signature_body",
+        "signature_resolution",
+    ];
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            ("db/todos.lr", REPARSE),
+            ("db/todos.lr", file),
+            ("db/todos.lr", &["file_exports"]),
+            ("Todo", item),
+            ("list", item),
+            ("lib/a.server.lr", REPARSE),
+            ("lib/a.server.lr", file),
+            ("touch", item),
+            ("routes/page.lr", REPARSE),
+            ("routes/page.lr", file),
+            ("Home", item),
+            ("db/", &["files_in"]),
+            (CONFIG, &["file_at"]),
+            ("", &["project_modules", "content_files", "env_names"]),
+        ])
+    );
+
+    for edit in ["add", "remove"] {
+        if edit == "add" {
+            db.set_file(fp("styles/site.css"), "body { color: red; }\n");
+        } else {
+            assert!(db.remove_file(&fp("styles/site.css")));
+        }
+        assert_eq!(printed(&placed_diagnostics(&db, CommandKind::Check)), []);
+        assert_eq!(
+            executed_queries(&db, &keys),
+            queries(&[
+                ("db/todos.lr", &["file_at"]),
+                ("lib/a.server.lr", &["file_at"]),
+                ("routes/page.lr", &["file_at"]),
+                (CONFIG, &["file_at"]),
+                ("db/", &["files_in"]),
+                ("", &["content_files", "env_names"]),
+            ]),
+            "{edit}"
+        );
+    }
+}

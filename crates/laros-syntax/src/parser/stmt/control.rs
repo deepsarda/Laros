@@ -1,0 +1,219 @@
+//! Control-flow statements: `if`, `while`, `return`, and `@` written before a keyword in code
+//! (Language specification → Markup → Modes → Back to code with @; Compiler → 10. The front end →
+//! The parser → Where the grammar alone can't choose).
+
+use laros_base::TextRange;
+use laros_diagnostics::{Arg, Code};
+
+use crate::SyntaxKind;
+use crate::parser::ahead::code_at;
+use crate::parser::cursor::{Ctx, SwallowedElse};
+use crate::parser::stmt::bodies::Bodies;
+use crate::parser::stmt::{StmtList, borrowed, parse_block_inner};
+use crate::parser::{HeaderEnd, Parser, expr};
+
+/// The keyword after an `@` at the cursor, when that `@` is the one rule 6 of **Back to
+/// code with @** refuses in code: `@if`, `@else`, `@for` or `@match`.
+pub(crate) fn stray_at_keyword(p: &mut Parser<'_>) -> Option<SyntaxKind> {
+    if !p.at(SyntaxKind::AT) || !p.nth_is_contiguous_with_prev(1) {
+        return None;
+    }
+    let keyword = p.nth(1);
+    matches!(
+        keyword,
+        SyntaxKind::KW_IF | SyntaxKind::KW_ELSE | SyntaxKind::KW_FOR | SyntaxKind::KW_MATCH
+    )
+    .then_some(keyword)
+}
+
+/// Reports and consumes an `@` before `if`, `else`, `for` or `match` in code: one error
+/// at the `@`, whose safe fix deletes it, so the keyword reads as if written without it.
+pub(crate) fn eat_stray_at(p: &mut Parser<'_>) -> bool {
+    if stray_at_keyword(p).is_none() {
+        return false;
+    }
+    let (at, keyword) = (p.current_range(), p.nth_range(1));
+    report_stray_at(p, at, keyword);
+    p.bump(); // `@`
+    true
+}
+
+/// `S034` at the `@` at `at`, written before `keyword` in code.
+pub(crate) fn report_stray_at(p: &mut Parser<'_>, at: TextRange, keyword: TextRange) {
+    p.error_with_fix(Code::S034, at, [p.quote(keyword)], "");
+}
+
+/// Parses `if (cond) { ... } else if (cond2) { ... } else { ... }` iteratively, so long
+/// `else if` chains never grow the Rust call stack (Compiler → 10. The front end → The parser →
+/// Recovery). Each `else` is an `ELSE_BRANCH` holding the next `IF_STMT` or the last block. Its
+/// branches hold statements of `list`.
+///
+/// The word at the cursor, or after the `@` code refuses, is `if`, or another language's for it
+/// (`elif`, `unless`), which is one error.
+pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
+    let mut bodies = Bodies::of_statement_here(p, list);
+    let mut open_markers = Vec::new();
+    // The word and the header of an `else if` are in the text of the string left open before it.
+    let mut header_swallowed = false;
+    loop {
+        let if_m = p.start();
+        if std::mem::take(&mut header_swallowed) {
+            bodies.parse(p);
+        } else {
+            let ctx = eat_stray_at_before_header(p);
+            if !p.eat(SyntaxKind::KW_IF) {
+                borrowed::refuse_word(p);
+            }
+            let header = p.with_ctx(ctx, |p| parse_condition(p, "if"));
+            bodies.parse_after(p, header);
+        }
+        open_markers.push((if_m, SyntaxKind::IF_STMT));
+
+        if let Some(next) = p.at_swallowed_else() {
+            open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
+            if next == SwallowedElse::Block {
+                bodies.parse(p);
+                break;
+            }
+            header_swallowed = true;
+            continue;
+        }
+        if borrowed::at_else_if(p) {
+            open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
+            continue;
+        }
+        if !at_else(p) {
+            break;
+        }
+        let else_m = p.start();
+        eat_stray_at(p);
+        p.bump(); // `else`
+        open_markers.push((else_m, SyntaxKind::ELSE_BRANCH));
+        if !p.at(SyntaxKind::KW_IF) && stray_at_keyword(p) != Some(SyntaxKind::KW_IF) {
+            bodies.parse(p);
+            break;
+        }
+    }
+
+    for (m, kind) in open_markers.into_iter().rev() {
+        m.complete(p, kind);
+    }
+}
+
+/// Eats the `@` that code refuses before a keyword, and gives the context the keyword's header is
+/// read in. With `@if (` or `@if (done` and nothing after it, a header just begun, the `@` is the
+/// one mistake: whoever writes it takes the place for markup, and hasn't got to the `)`.
+pub(super) fn eat_stray_at_before_header(p: &mut Parser<'_>) -> Ctx {
+    let ctx = p.ctx();
+    if eat_stray_at(p) && p.nth(1) == SyntaxKind::L_PAREN && is_header_just_begun(p, 1) {
+        ctx.quiet()
+    } else {
+        ctx
+    }
+}
+
+/// Whether the text ends inside the header whose `(` is lookahead token `open`, or a bracket around
+/// the header does, with no `)`. A `{` or a string left open says that the header was written whole,
+/// so what it lacks is a mistake of its own. So does a header too long to tell.
+fn is_header_just_begun(p: &mut Parser<'_>, open: usize) -> bool {
+    const LONGEST: usize = 64;
+    let mut at = usize::from(p.nth_range(open).start());
+    let mut waiting = Vec::new();
+    for _ in 0..LONGEST {
+        let token = code_at(p, at);
+        at = token.end;
+        match token.kind {
+            SyntaxKind::L_PAREN => waiting.push(SyntaxKind::R_PAREN),
+            SyntaxKind::L_BRACKET => waiting.push(SyntaxKind::R_BRACKET),
+            SyntaxKind::L_BRACE | SyntaxKind::STRING_OPEN => return false,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
+                if waiting.pop() != Some(token.kind) {
+                    return true;
+                }
+                if waiting.is_empty() {
+                    return false;
+                }
+            }
+            SyntaxKind::EOF => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// An `else` that follows no `if` block, an `@else` in code included (its `@` gets `S034`
+/// first): one error at the `else`, in the words an `@else` in markup gets (Language
+/// specification → Markup → Modes → Back to code with @), and the `if` or block it holds still
+/// parses, inside its error node, so the names in it resolve.
+pub(super) fn parse_orphan_else(p: &mut Parser<'_>, list: StmtList) {
+    let m = p.start();
+    eat_stray_at(p);
+    p.error_here(Code::S075, []);
+    p.bump(); // `else`
+    if p.at(SyntaxKind::KW_IF) || stray_at_keyword(p) == Some(SyntaxKind::KW_IF) {
+        parse_if_stmt(p, list);
+    } else if p.at(SyntaxKind::L_BRACE) {
+        parse_block_inner(p, list);
+    }
+    m.complete(p, SyntaxKind::ERROR);
+}
+
+/// `else`, or `@else` (refused in code, read as `else`), continuing an `if`.
+fn at_else(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::KW_ELSE) || stray_at_keyword(p) == Some(SyntaxKind::KW_ELSE)
+}
+
+/// `( value )` of an `if`, a `while`, an `if` value or an `@if`, as a `CONDITION` node;
+/// `keyword` names its owner in the error for a missing value.
+pub(crate) fn parse_condition(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
+    let m = p.start();
+    let header = p.keyword_paren_header(keyword, |p| {
+        if !at_unclosed_header_end(p) {
+            expr::expect_expr_in(p, Code::S066, [Arg::Text(keyword.into())]);
+        }
+    });
+    // A header that took no token is no condition: its error stands at the token.
+    m.complete_unless_empty(p, SyntaxKind::CONDITION);
+    header
+}
+
+/// The `body` after a header, which starts at its `{`. After a header that broke, a `{`
+/// missing is part of the header's one mistake ([`HeaderEnd::Broken`]), so nothing more of
+/// the statement is read.
+pub(crate) fn parse_body_after(p: &mut Parser<'_>, header: HeaderEnd, body: fn(&mut Parser<'_>)) {
+    if header == HeaderEnd::Closed || p.at(SyntaxKind::L_BRACE) {
+        body(p);
+    }
+}
+
+/// Whether a header's `(` ends at the cursor with no `)`: where the text ends, or at a bracket
+/// that closes around it. That `(` is the one mistake, so nothing the header lacks is another.
+pub(crate) fn at_unclosed_header_end(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::EOF) || (!p.at(SyntaxKind::R_PAREN) && p.at_enclosing_close_bracket())
+}
+
+/// `while (cond) { … }`, whose word may be another language's for it (`until`).
+pub(super) fn parse_while_stmt(p: &mut Parser<'_>) {
+    let m = p.start();
+    let mut bodies = Bodies::of_statement_here(p, StmtList::Code);
+    if !p.eat(SyntaxKind::KW_WHILE) {
+        borrowed::refuse_word(p);
+    }
+    let header = parse_condition(p, "while");
+    bodies.parse_after(p, header);
+    m.complete(p, SyntaxKind::WHILE_STMT);
+}
+
+pub(super) fn parse_return_stmt(p: &mut Parser<'_>) {
+    let m = p.start();
+    p.bump(); // `return`
+    if !p.at(SyntaxKind::EOF)
+        && !p.at(SyntaxKind::R_BRACE)
+        && !p.at(SyntaxKind::SEMI)
+        && !p.at(SyntaxKind::KW_ELSE)
+        && !p.current_break_before()
+    {
+        expr::expect_expr_after(p, "return");
+    }
+    m.complete(p, SyntaxKind::RETURN_STMT);
+}

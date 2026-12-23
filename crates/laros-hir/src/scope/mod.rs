@@ -1,21 +1,27 @@
 //! `file_scope` and `project_modules`: import resolution, exact-case file matching,
-//! duplicate top-level declaration detection, and `db`/`content`/`env` module maps
-//! (`docs/design.md:11973-12140, 28676-28708`).
+//! names declared twice, and `db`/`content`/`env` module maps
+//! (Language specification → Modules → Imports; The front end → Imports and file scope).
 
 mod imports;
-mod kinds;
 mod path;
 mod project;
+mod repeated;
+mod resolver;
+mod shared_name;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{Arg, Diagnostic};
 
-use crate::item_tree::ItemKey;
+use crate::exports::FileExports;
+use crate::item_tree::{ItemKey, ItemKind};
 
-pub use imports::{resolve_file_scope, resolve_file_scope_with_lookup};
+pub use imports::{resolve_file_scope, resolve_file_scope_in};
 pub use project::{DbLookup, DbModuleInfo, EnvVarInfo, ProjectModules};
+pub use repeated::collections_named_elsewhere;
+pub(crate) use shared_name::{FoundName, SharedName};
 
 /// The resolved target of a binding in [`FileScope`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -36,21 +42,26 @@ pub enum FileBinding {
     /// An imported static asset (image, SVG, video, audio, PDF, or WASM).
     Asset { file: FilePath, kind: AssetKind },
     /// An import that failed to resolve still declares its name as `Unknown`
-    /// so downstream uses emit zero cascading errors (`docs/design.md:28702`).
+    /// so downstream uses emit zero cascading errors (The front end → Imports and file scope).
     ImportError,
 }
 
 /// Resolved target of an import path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ImportTarget {
-    LarosFile(FilePath),
+    /// A `.lr` file, and the path that names it as the import writes it, `./lib`: what an
+    /// import of one of the file's types by name says too.
+    LarosFile {
+        file: FilePath,
+        path: String,
+    },
     BindingFile(FilePath),
     Package(String),
     Asset(FilePath, AssetKind),
     PackageStylesheet(String),
 }
 
-/// Allowed static asset kinds (`docs/design.md:12045-12055`).
+/// Allowed static asset kinds (Language specification → Modules → Imports, rule 11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AssetKind {
     Image,
@@ -58,31 +69,98 @@ pub enum AssetKind {
     MediaOrBinary,
 }
 
-/// Position-free anchor for a [`ScopeDiagnostic`], resolved to a source span via [`crate::ItemSourceMap`].
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum ScopeDiagAnchor {
-    /// Points at an import declaration's path string literal.
-    ImportPath { import_idx: usize },
-    /// Points at a specific specifier inside an import declaration.
-    ImportSpec { import_idx: usize, spec_idx: usize },
-    /// Points at a top-level item declaration (e.g., duplicate declaration `F005`).
-    Item(ItemKey),
-}
-
-/// Position-free diagnostic emitted during `file_scope` construction.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ScopeDiagnostic {
-    pub code: Code,
-    pub anchor: ScopeDiagAnchor,
-    pub args: Vec<Arg>,
-    /// Optional safe text replacement for `laros fix` (e.g., corrected import path casing for `F003`).
-    pub safe_replacement: Option<String>,
-}
-
 /// Resolved top-level scope of a single `.lr` file (completely position-free).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct FileScope {
     pub bindings: BTreeMap<Name, FileBinding>,
+    /// What each name of [`FileScope::bindings`] is, as the redeclaration error names it: a
+    /// declaration of the file, with its place, or an import, with its path.
+    pub declared_as: BTreeMap<Name, Arg>,
+    /// What stands at the file's top level without its name.
+    pub lost: LostNames,
     pub stylesheets: Vec<String>,
-    pub diagnostics: Vec<ScopeDiagnostic>,
+    /// Import errors and names declared twice, at their imports and declarations.
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+impl FileScope {
+    /// The unions the file declares or imports by name, in the order of the names it gives them.
+    pub fn unions(&self) -> impl Iterator<Item = &ItemKey> {
+        self.bindings.values().filter_map(|binding| match binding {
+            FileBinding::LocalItem(item) | FileBinding::ImportedItem(item) => {
+                (item.kind == ItemKind::Union).then_some(item)
+            }
+            FileBinding::ImportedNamespace { .. }
+            | FileBinding::BindingFileExport { .. }
+            | FileBinding::PackageImport { .. }
+            | FileBinding::Asset { .. }
+            | FileBinding::ImportError => None,
+        })
+    }
+}
+
+/// The declarations and imports of a file's top level that an error keeps from declaring their
+/// names: most lost their own to it, like `record { string id }`. A name found nowhere may be
+/// one of these, so while one it could mean is there it gets no error of its own: the lost
+/// name's error is the one (Compiler → 10. The front end → Scopes inside a body, item 4).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub struct LostNames {
+    /// The kinds of the declarations with no name.
+    pub declarations: BTreeSet<ItemKind>,
+    /// Whether an import has a name that broke. It could be a name of any kind.
+    pub imports: bool,
+    /// The names an error refuses to declare though it's plain what they are, so only a use of
+    /// that very name may mean one: those of a declaration the grammar refuses
+    /// ([`ItemTree::refused_names`]), of an import beside a missing `,` that's not found, and of
+    /// a declaration or an import whose name is already another's (`F005`).
+    ///
+    /// [`ItemTree::refused_names`]: crate::item_tree::ItemTree::refused_names
+    pub refused: BTreeSet<Name>,
+}
+
+/// What resolving a file's imports reads of the rest of the project: implemented once over the
+/// query database, and once over a list of files for tests.
+pub trait ProjectView {
+    /// Whether the project has a file of exactly this path, letter case included.
+    fn has_file(&self, path: &FilePath) -> bool;
+
+    /// Every file of the project, sorted by path. Read only when an exact lookup misses, to find
+    /// the path in another letter case and a near name in its folder.
+    fn all_files(&self) -> Vec<FilePath>;
+
+    /// What the `.lr` file at `path` shares, or `None` when it isn't one of the project's.
+    fn exports_of(&self, path: &FilePath) -> Option<Arc<FileExports>>;
+}
+
+/// What resolving a body reads of the rest of the project, beyond its file's scope. Each is
+/// asked for only when the code names something it settles, so a body that names nothing of the
+/// kind reads none of it, and no edit elsewhere resolves it again.
+pub trait ProjectNames {
+    /// The modules made from the project, for a member of `db`, `content` or `env`.
+    fn modules(&self) -> Arc<ProjectModules>;
+
+    /// What the `.lr` file at `path` shares, for a name read through `import * as` or
+    /// `db.<file>`. `None` when it isn't one of the project's.
+    fn shared_by(&self, path: &FilePath) -> Option<Arc<FileExports>>;
+
+    /// The names of the cases of the unions the file declares or imports ([`FileScope::unions`]):
+    /// asked for only at a name that would otherwise be an error for a JavaScript global Laros
+    /// replaces, or for one a setup statement starts with.
+    fn own_cases(&self) -> Arc<BTreeSet<Name>>;
+}
+
+/// A project known by its modules alone: no file's own names, so a member read through
+/// `import * as` is left unchecked.
+impl ProjectNames for ProjectModules {
+    fn modules(&self) -> Arc<ProjectModules> {
+        Arc::new(self.clone())
+    }
+
+    fn shared_by(&self, _path: &FilePath) -> Option<Arc<FileExports>> {
+        None
+    }
+
+    fn own_cases(&self) -> Arc<BTreeSet<Name>> {
+        Arc::default()
+    }
 }

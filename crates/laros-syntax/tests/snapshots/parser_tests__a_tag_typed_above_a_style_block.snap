@@ -1,0 +1,70 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  <sp
+  style { p { margin: 0 } }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  COMPONENT_DECL@0..62
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..62
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      EXPR_STMT@29..60
+        ELEMENT@29..60
+          START_TAG@29..60
+            LT@29..30 "<"
+            TAG_NAME@30..32 "sp"
+            NEWLINE@32..33 "\n"
+            WHITESPACE@33..35 "  "
+            TAG_ATTRIBUTE@35..40
+              ATTR_NAME@35..40 "style"
+            WHITESPACE@40..41 " "
+            ERROR@41..60
+              L_BRACE@41..42 "{"
+              WHITESPACE@42..43 " "
+              NAME@43..44 "p"
+              WHITESPACE@44..45 " "
+              L_BRACE@45..46 "{"
+              WHITESPACE@46..47 " "
+              NAME@47..53 "margin"
+              COLON@53..54 ":"
+              WHITESPACE@54..55 " "
+              NUMBER@55..56 "0"
+              WHITESPACE@56..57 " "
+              R_BRACE@57..58 "}"
+              WHITESPACE@58..59 " "
+              R_BRACE@59..60 "}"
+      NEWLINE@60..61 "\n"
+      R_BRACE@61..62 "}"
+  NEWLINE@62..63 "\n"
+=== DIAGNOSTICS ===
+S021@29..30 "<": this `<sp` is never closed
+    fix: Close it with `>` or `/>`.

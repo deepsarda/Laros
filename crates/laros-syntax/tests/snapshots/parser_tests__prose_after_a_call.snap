@@ -1,0 +1,39 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (31 bytes, trailing-lf) ===
+a.b() the row that's there
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..31
+  EXPR_STMT@0..5
+    CALL_EXPR@0..5
+      FIELD_EXPR@0..3
+        PATH_EXPR@0..1
+          NAME@0..1 "a"
+        DOT@1..2 "."
+        NAME@2..3 "b"
+      ARG_LIST@3..5
+        L_PAREN@3..4 "("
+        R_PAREN@4..5 ")"
+  WHITESPACE@5..6 " "
+  ERROR@6..26
+    NAME@6..9 "the"
+    WHITESPACE@9..10 " "
+    NAME@10..13 "row"
+    WHITESPACE@13..14 " "
+    NAME@14..18 "that"
+    BAD_STRING@18..26 "'s there"
+  NEWLINE@26..27 "\n"
+  EXPR_STMT@27..30
+    CALL_EXPR@27..30
+      PATH_EXPR@27..28
+        NAME@27..28 "g"
+      ARG_LIST@28..30
+        L_PAREN@28..29 "("
+        R_PAREN@29..30 ")"
+  NEWLINE@30..31 "\n"
+=== DIAGNOSTICS ===
+S067@6..9 "the": `the row that's there` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+    fix: Put `the row that's there` on a line of its own, or write `;` before it.

@@ -1,0 +1,120 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (126 bytes, trailing-lf) ===
+function void f() { ... }
+function void g(List<Todo> todos) {
+  if (...) { ... } else { ... }
+  for (Todo t of ...) { ... }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..126
+  FUNCTION_DECL@0..25
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..25
+      L_BRACE@18..19 "{"
+      WHITESPACE@19..20 " "
+      EXPR_STMT@20..23
+        LITERAL_EXPR@20..23
+          PLACEHOLDER@20..23 "..."
+      WHITESPACE@23..24 " "
+      R_BRACE@24..25 "}"
+  NEWLINE@25..26 "\n"
+  FUNCTION_DECL@26..125
+    KW_FUNCTION@26..34 "function"
+    WHITESPACE@34..35 " "
+    NAME_TYPE@35..39
+      KW_VOID@35..39 "void"
+    WHITESPACE@39..40 " "
+    NAME_DEF@40..41
+      NAME@40..41 "g"
+    PARAM_LIST@41..59
+      L_PAREN@41..42 "("
+      PARAM@42..58
+        NAME_TYPE@42..52
+          NAME@42..46 "List"
+          TYPE_ARG_LIST@46..52
+            LT@46..47 "<"
+            NAME_TYPE@47..51
+              NAME@47..51 "Todo"
+            GT@51..52 ">"
+        WHITESPACE@52..53 " "
+        NAME_DEF@53..58
+          NAME@53..58 "todos"
+      R_PAREN@58..59 ")"
+    WHITESPACE@59..60 " "
+    BLOCK@60..125
+      L_BRACE@60..61 "{"
+      NEWLINE@61..62 "\n"
+      WHITESPACE@62..64 "  "
+      IF_STMT@64..93
+        KW_IF@64..66 "if"
+        WHITESPACE@66..67 " "
+        CONDITION@67..72
+          L_PAREN@67..68 "("
+          LITERAL_EXPR@68..71
+            PLACEHOLDER@68..71 "..."
+          R_PAREN@71..72 ")"
+        WHITESPACE@72..73 " "
+        BLOCK@73..80
+          L_BRACE@73..74 "{"
+          WHITESPACE@74..75 " "
+          EXPR_STMT@75..78
+            LITERAL_EXPR@75..78
+              PLACEHOLDER@75..78 "..."
+          WHITESPACE@78..79 " "
+          R_BRACE@79..80 "}"
+        WHITESPACE@80..81 " "
+        ELSE_BRANCH@81..93
+          KW_ELSE@81..85 "else"
+          WHITESPACE@85..86 " "
+          BLOCK@86..93
+            L_BRACE@86..87 "{"
+            WHITESPACE@87..88 " "
+            EXPR_STMT@88..91
+              LITERAL_EXPR@88..91
+                PLACEHOLDER@88..91 "..."
+            WHITESPACE@91..92 " "
+            R_BRACE@92..93 "}"
+      NEWLINE@93..94 "\n"
+      WHITESPACE@94..96 "  "
+      FOR_STMT@96..123
+        KW_FOR@96..99 "for"
+        WHITESPACE@99..100 " "
+        L_PAREN@100..101 "("
+        NAME_TYPE@101..105
+          NAME@101..105 "Todo"
+        WHITESPACE@105..106 " "
+        NAME_DEF@106..107
+          NAME@106..107 "t"
+        WHITESPACE@107..108 " "
+        NAME@108..110 "of"
+        WHITESPACE@110..111 " "
+        LITERAL_EXPR@111..114
+          PLACEHOLDER@111..114 "..."
+        R_PAREN@114..115 ")"
+        WHITESPACE@115..116 " "
+        BLOCK@116..123
+          L_BRACE@116..117 "{"
+          WHITESPACE@117..118 " "
+          EXPR_STMT@118..121
+            LITERAL_EXPR@118..121
+              PLACEHOLDER@118..121 "..."
+          WHITESPACE@121..122 " "
+          R_BRACE@122..123 "}"
+      NEWLINE@123..124 "\n"
+      R_BRACE@124..125 "}"
+  NEWLINE@125..126 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (18 bytes, trailing-lf) ===
+1 => @{}
+_ => "b"
+=== OUTPUT ===
+SOURCE_FILE@0..18
+  MATCH_ARM@0..8
+    LITERAL_PAT@0..1
+      NUMBER@0..1 "1"
+    WHITESPACE@1..2 " "
+    FAT_ARROW@2..4 "=>"
+    WHITESPACE@4..5 " "
+    INSERTION_EXPR@5..8
+      AT_BRACE@5..7 "@{"
+      R_BRACE@7..8 "}"
+  NEWLINE@8..9 "\n"
+  MATCH_ARM@9..17
+    WILDCARD_PAT@9..10
+      UNDERSCORE@9..10 "_"
+    WHITESPACE@10..11 " "
+    FAT_ARROW@11..13 "=>"
+    WHITESPACE@13..14 " "
+    STRING_EXPR@14..17
+      STRING_OPEN@14..15 "\""
+      STRING_TEXT@15..16 "b"
+      STRING_CLOSE@16..17 "\""
+  NEWLINE@17..18 "\n"
+=== DIAGNOSTICS ===
+S023@5..7 "@{": an arm's value is code already, so @{ } isn't needed here
+    fix: Write the value itself: 1 => ….

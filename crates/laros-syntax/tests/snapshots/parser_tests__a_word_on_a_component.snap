@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+<Field label=Name open />
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  ELEMENT@0..25
+    START_TAG@0..25
+      LT@0..1 "<"
+      TAG_NAME@1..6 "Field"
+      WHITESPACE@6..7 " "
+      TAG_ATTRIBUTE@7..17
+        ATTR_NAME@7..12 "label"
+        EQ@12..13 "="
+        ERROR@13..17
+          ATTR_TEXT@13..17 "Name"
+      WHITESPACE@17..18 " "
+      TAG_ATTRIBUTE@18..22
+        ATTR_NAME@18..22 "open"
+      WHITESPACE@22..23 " "
+      SLASH_GT@23..25 "/>"
+  MARKUP_TEXT@25..26 "\n"
+=== DIAGNOSTICS ===
+S120@13..17 "Name": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `label="Name"`.

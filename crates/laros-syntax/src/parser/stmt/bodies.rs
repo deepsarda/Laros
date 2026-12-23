@@ -1,0 +1,153 @@
+//! The body of an `if`, an `else`, a `for` or a `while`, with its braces or without them.
+//!
+//! Every body stands in braces (Language specification → Statements → Grammar). One written
+//! without its `{`, as other languages allow or by a slip, is one mistake however long it is, so
+//! what stands there is still read as the body: an `else` after it goes on with its `if`, and the
+//! names of a `for` are known in it.
+
+use laros_base::TextRange;
+use laros_diagnostics::{Code, NoteId};
+
+use crate::SyntaxKind;
+use crate::parser::lines::LineItems;
+use crate::parser::stmt::{StmtList, at_stmt_start, parse_block_inner, parse_stmt};
+use crate::parser::{HeaderEnd, Nest, Parser, expected_found, quoted, token};
+
+/// A statement whose bodies follow headers: `if … else if … else …`, a `for` or a `while`.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Bodies {
+    /// The statement's first word: its line's indentation is what a body's is measured against.
+    word: TextRange,
+    /// What each body holds.
+    list: StmtList,
+    /// A body lacked its braces, which its error said: the others' lack is the same mistake.
+    said: bool,
+}
+
+impl Bodies {
+    /// The bodies of the statement whose first word is at the cursor.
+    pub(super) fn of_statement_here(p: &mut Parser<'_>, list: StmtList) -> Self {
+        Self {
+            word: p.current_range(),
+            list,
+            said: false,
+        }
+    }
+
+    /// Reads the body after a header. After one that broke, a `{` missing is part of its one
+    /// mistake ([`HeaderEnd::Broken`]), so nothing more of the statement is read.
+    pub(super) fn parse_after(&mut self, p: &mut Parser<'_>, header: HeaderEnd) {
+        if header == HeaderEnd::Closed || p.at(SyntaxKind::L_BRACE) {
+            self.parse(p);
+        }
+    }
+
+    /// Reads the body at the cursor.
+    pub(super) fn parse(&mut self, p: &mut Parser<'_>) {
+        if p.at(SyntaxKind::L_BRACE) {
+            parse_block_inner(p, self.list);
+            return;
+        }
+        if p.at(SyntaxKind::SEMI) && p.nth(1) == SyntaxKind::L_BRACE {
+            Self::skip_semi(p);
+            parse_block_inner(p, self.list);
+            return;
+        }
+        if !self.said {
+            p.error_expected(token("{"));
+            self.said = true;
+        }
+        if self.starts_here(p) {
+            let _ = p.nested(Nest::Block, |p| self.parse_without_braces(p));
+        }
+    }
+
+    /// Skips the `;` between the header and its `{`, with one error.
+    fn skip_semi(p: &mut Parser<'_>) {
+        let err = p.start();
+        let semi = p.current_range();
+        let found = quoted(p.quote(semi));
+        p.error_at(Code::S020, semi, expected_found(token("{"), found, true));
+        p.bump();
+        err.complete(p, SyntaxKind::ERROR);
+    }
+
+    /// Whether a body starts at the cursor with no `{`: on the header's line, or on a line below
+    /// that's indented further.
+    fn starts_here(&self, p: &mut Parser<'_>) -> bool {
+        at_stmt_start(p) && (!p.current_break_before() || self.on_deeper_line(p))
+    }
+
+    /// Reads the statements at the cursor as the body, and the `}` it was written with, if one
+    /// stands there.
+    fn parse_without_braces(&self, p: &mut Parser<'_>) {
+        has_no_opening(p);
+        let block = p.start();
+        let mut lines = LineItems::default();
+        loop {
+            let before = p.checkpoint();
+            let item = lines.start(p);
+            parse_stmt(p, self.list);
+            lines.finish(p, item, NoteId::AnotherStatement);
+            if !(p.consumed_since(before) && self.on_deeper_line(p) && at_stmt_start(p)) {
+                break;
+            }
+        }
+        if self.at_own_close(p) {
+            p.bump();
+        }
+        block.complete_unless_empty(p, SyntaxKind::BLOCK);
+    }
+
+    /// Whether the cursor starts a line indented further than the statement's.
+    fn on_deeper_line(&self, p: &mut Parser<'_>) -> bool {
+        if !p.current_break_before() || p.at(SyntaxKind::EOF) {
+            return false;
+        }
+        let here = p.current_range();
+        indent_of(p, here) > indent_of(p, self.word)
+    }
+
+    /// Whether the `}` at the cursor closes the body, whose `{` is missing, and not the braces
+    /// around the statement: it starts a line indented further than theirs.
+    fn at_own_close(&self, p: &mut Parser<'_>) -> bool {
+        if !p.at(SyntaxKind::R_BRACE) || !p.current_break_before() {
+            return false;
+        }
+        // The innermost entry is the body's own.
+        let depth = p.nest.len().saturating_sub(1);
+        let around = p.nest[..depth]
+            .iter()
+            .rev()
+            .find(|open| matches!(open.nest, Nest::Block | Nest::Map | Nest::Fields))
+            .map(|open| open.at);
+        let here = p.current_range();
+        around.is_some_and(|around| indent_of(p, here) > indent_of(p, around))
+    }
+}
+
+/// Makes the innermost level one that no indentation ends: it was counted at its first token, which
+/// isn't its opening but may be one of its own, like a tag's `<`.
+fn has_no_opening(p: &mut Parser<'_>) {
+    let around = p.nest.iter().rev().nth(1);
+    let deepest = around.and_then(|open| open.deepest_suspect);
+    if let Some(level) = p.nest.last_mut() {
+        level.deepest_suspect = deepest;
+        if level.suspect_indent.take().is_some() {
+            p.open_suspects -= 1;
+        }
+    }
+}
+
+/// The width of the indentation of the line `at` starts on: each space and each tab counts one
+/// (Compiler → 10. The front end → The parser → Recovery, rule 4).
+fn indent_of(p: &mut Parser<'_>, at: TextRange) -> usize {
+    p.end_of_line(); // so the lines' starts are known
+    let at = usize::from(at.start());
+    let next = p.line_starts.partition_point(|&start| start <= at);
+    let line = p.line_starts[next.saturating_sub(1)];
+    p.text().as_bytes()[line..at]
+        .iter()
+        .take_while(|&&b| b == b' ' || b == b'\t')
+        .count()
+}

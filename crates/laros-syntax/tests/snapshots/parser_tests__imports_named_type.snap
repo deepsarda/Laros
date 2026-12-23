@@ -1,0 +1,101 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (135 bytes, trailing-lf) ===
+import type from "some-package"
+import { type } from "./b"
+import { type as kind, kind as type } from "./c"
+import * as type from "d3"
+=== OUTPUT ===
+SOURCE_FILE@0..135
+  IMPORT_DECL@0..31
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_SPEC@7..11
+      NAME_DEF@7..11
+        NAME@7..11 "type"
+    WHITESPACE@11..12 " "
+    NAME@12..16 "from"
+    WHITESPACE@16..17 " "
+    STRING_EXPR@17..31
+      STRING_OPEN@17..18 "\""
+      STRING_TEXT@18..30 "some-package"
+      STRING_CLOSE@30..31 "\""
+  NEWLINE@31..32 "\n"
+  IMPORT_DECL@32..58
+    KW_IMPORT@32..38 "import"
+    WHITESPACE@38..39 " "
+    IMPORT_LIST@39..47
+      L_BRACE@39..40 "{"
+      WHITESPACE@40..41 " "
+      IMPORT_SPEC@41..45
+        NAME_DEF@41..45
+          NAME@41..45 "type"
+      WHITESPACE@45..46 " "
+      R_BRACE@46..47 "}"
+    WHITESPACE@47..48 " "
+    NAME@48..52 "from"
+    WHITESPACE@52..53 " "
+    STRING_EXPR@53..58
+      STRING_OPEN@53..54 "\""
+      STRING_TEXT@54..57 "./b"
+      STRING_CLOSE@57..58 "\""
+  NEWLINE@58..59 "\n"
+  IMPORT_DECL@59..107
+    KW_IMPORT@59..65 "import"
+    WHITESPACE@65..66 " "
+    IMPORT_LIST@66..96
+      L_BRACE@66..67 "{"
+      WHITESPACE@67..68 " "
+      IMPORT_SPEC@68..80
+        NAME_DEF@68..72
+          NAME@68..72 "type"
+        WHITESPACE@72..73 " "
+        IMPORT_ALIAS@73..80
+          NAME@73..75 "as"
+          WHITESPACE@75..76 " "
+          NAME_DEF@76..80
+            NAME@76..80 "kind"
+      COMMA@80..81 ","
+      WHITESPACE@81..82 " "
+      IMPORT_SPEC@82..94
+        NAME_DEF@82..86
+          NAME@82..86 "kind"
+        WHITESPACE@86..87 " "
+        IMPORT_ALIAS@87..94
+          NAME@87..89 "as"
+          WHITESPACE@89..90 " "
+          NAME_DEF@90..94
+            NAME@90..94 "type"
+      WHITESPACE@94..95 " "
+      R_BRACE@95..96 "}"
+    WHITESPACE@96..97 " "
+    NAME@97..101 "from"
+    WHITESPACE@101..102 " "
+    STRING_EXPR@102..107
+      STRING_OPEN@102..103 "\""
+      STRING_TEXT@103..106 "./c"
+      STRING_CLOSE@106..107 "\""
+  NEWLINE@107..108 "\n"
+  IMPORT_DECL@108..134
+    KW_IMPORT@108..114 "import"
+    WHITESPACE@114..115 " "
+    IMPORT_SPEC@115..124
+      STAR@115..116 "*"
+      WHITESPACE@116..117 " "
+      IMPORT_ALIAS@117..124
+        NAME@117..119 "as"
+        WHITESPACE@119..120 " "
+        NAME_DEF@120..124
+          NAME@120..124 "type"
+    WHITESPACE@124..125 " "
+    NAME@125..129 "from"
+    WHITESPACE@129..130 " "
+    STRING_EXPR@130..134
+      STRING_OPEN@130..131 "\""
+      STRING_TEXT@131..133 "d3"
+      STRING_CLOSE@133..134 "\""
+  NEWLINE@134..135 "\n"
+=== DIAGNOSTICS ===
+(none)

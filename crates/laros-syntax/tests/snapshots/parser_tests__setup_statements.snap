@@ -1,0 +1,107 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (96 bytes, trailing-lf) ===
+Chart.register(a, b)
+x.y = false
+env["x"].y = 1
+Chart.register(
+  a,
+  b
+)
+Chart
+  .register(a)
+=== OUTPUT ===
+SOURCE_FILE@0..96
+  SETUP_STMT@0..20
+    CALL_EXPR@0..20
+      FIELD_EXPR@0..14
+        PATH_EXPR@0..5
+          NAME@0..5 "Chart"
+        DOT@5..6 "."
+        NAME@6..14 "register"
+      ARG_LIST@14..20
+        L_PAREN@14..15 "("
+        ARG@15..16
+          PATH_EXPR@15..16
+            NAME@15..16 "a"
+        COMMA@16..17 ","
+        WHITESPACE@17..18 " "
+        ARG@18..19
+          PATH_EXPR@18..19
+            NAME@18..19 "b"
+        R_PAREN@19..20 ")"
+  NEWLINE@20..21 "\n"
+  SETUP_STMT@21..32
+    FIELD_EXPR@21..24
+      PATH_EXPR@21..22
+        NAME@21..22 "x"
+      DOT@22..23 "."
+      NAME@23..24 "y"
+    WHITESPACE@24..25 " "
+    EQ@25..26 "="
+    WHITESPACE@26..27 " "
+    LITERAL_EXPR@27..32
+      KW_FALSE@27..32 "false"
+  NEWLINE@32..33 "\n"
+  SETUP_STMT@33..47
+    FIELD_EXPR@33..43
+      INDEX_EXPR@33..41
+        PATH_EXPR@33..36
+          NAME@33..36 "env"
+        L_BRACKET@36..37 "["
+        STRING_EXPR@37..40
+          STRING_OPEN@37..38 "\""
+          STRING_TEXT@38..39 "x"
+          STRING_CLOSE@39..40 "\""
+        R_BRACKET@40..41 "]"
+      DOT@41..42 "."
+      NAME@42..43 "y"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    LITERAL_EXPR@46..47
+      NUMBER@46..47 "1"
+  NEWLINE@47..48 "\n"
+  SETUP_STMT@48..74
+    CALL_EXPR@48..74
+      FIELD_EXPR@48..62
+        PATH_EXPR@48..53
+          NAME@48..53 "Chart"
+        DOT@53..54 "."
+        NAME@54..62 "register"
+      ARG_LIST@62..74
+        L_PAREN@62..63 "("
+        NEWLINE@63..64 "\n"
+        WHITESPACE@64..66 "  "
+        ARG@66..67
+          PATH_EXPR@66..67
+            NAME@66..67 "a"
+        COMMA@67..68 ","
+        NEWLINE@68..69 "\n"
+        WHITESPACE@69..71 "  "
+        ARG@71..72
+          PATH_EXPR@71..72
+            NAME@71..72 "b"
+        NEWLINE@72..73 "\n"
+        R_PAREN@73..74 ")"
+  NEWLINE@74..75 "\n"
+  SETUP_STMT@75..95
+    CALL_EXPR@75..95
+      FIELD_EXPR@75..92
+        PATH_EXPR@75..80
+          NAME@75..80 "Chart"
+        NEWLINE@80..81 "\n"
+        WHITESPACE@81..83 "  "
+        DOT@83..84 "."
+        NAME@84..92 "register"
+      ARG_LIST@92..95
+        L_PAREN@92..93 "("
+        ARG@93..94
+          PATH_EXPR@93..94
+            NAME@93..94 "a"
+        R_PAREN@94..95 ")"
+  NEWLINE@95..96 "\n"
+=== DIAGNOSTICS ===
+(none)

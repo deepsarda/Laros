@@ -1,368 +1,303 @@
-//! Top-level file scope resolution (`resolve_file_scope`, `resolve_file_scope_with_lookup`).
+//! Top-level file scope resolution: a file's declarations, then its imports in written order
+//! (Language specification → Modules → Imports; Compiler → 10. The front end → Name
+//! resolution → Imports).
 
-use std::collections::BTreeMap;
+use std::sync::Arc;
 
-use laros_base::{FilePath, Name};
-use laros_diagnostics::{Arg, Code, nearest_name};
+use laros_base::FilePath;
+use laros_diagnostics::{Arg, Code, Diagnostic, Edit, ImportPart, NoteId};
 
-use crate::exports::{FileExports, is_visible_to};
+use crate::exports::FileExports;
 use crate::file_kind::FileKind;
-use crate::item_tree::{ImportKind, ItemTree};
+use crate::item_tree::{Import, ImportKind, ItemTree};
 
-use super::kinds::{
-    bind_import_error, bind_package_import, insert_import_binding, resolve_asset_import,
-    resolve_binding_file_import,
-};
-use super::path::{
-    LocalLookup, classify_asset_extension, extension_of, is_local_path, resolve_local_candidate,
-    rewrite_import_path_with_real_case, suggest_missing_file_fix,
-};
-use super::{FileBinding, FileScope, ImportTarget, ScopeDiagAnchor, ScopeDiagnostic};
+use super::path::{LocalTarget, classify_asset_extension, extension_of, is_local_path};
+use super::repeated::repeated_names;
+use super::resolver::ScopeResolver;
+use super::shared_name::{FoundName, SharedName};
+use super::{FileBinding, FileScope, ImportTarget, ProjectView};
 
-/// Resolves a file's imports and top-level declarations into a position-free [`FileScope`].
+/// Resolves a file's imports and top-level declarations into a position-free [`FileScope`],
+/// against a project of the files in `file_list` whose exports `exports_of` gives.
 pub fn resolve_file_scope<'a>(
     file: &FilePath,
     file_kind: FileKind,
     tree: &ItemTree,
     file_list: &[FilePath],
-    exports_of: impl FnMut(&FilePath) -> Option<&'a FileExports>,
+    exports_of: impl Fn(&FilePath) -> Option<&'a FileExports>,
 ) -> FileScope {
-    resolve_file_scope_with_lookup(
-        file,
-        file_kind,
-        tree,
-        |target| file_list.iter().any(|p| p == target),
-        || file_list.to_vec(),
+    let project = ListedProject {
+        files: file_list,
         exports_of,
-    )
+    };
+    resolve_file_scope_in(file, file_kind, tree, &project)
 }
 
-/// Resolves a file's imports and top-level declarations using lazy file-existence lookup.
-///
-/// `exists_exact` is queried first for each local import path; `all_paths` is invoked ONLY
-/// when an exact-case lookup misses (for `F003` case-insensitive matching and `F002` sibling
-/// suggestions). `exports_of` accepts any smart pointer or reference implementing
-/// `Deref<Target = FileExports>` (e.g. `&FileExports` or `Arc<FileExports>`), so Salsa
-/// callers query `file_exports` directly without pre-scanning or duplicating path rules
-/// (`docs/design.md:28978`).
-pub fn resolve_file_scope_with_lookup<D: std::ops::Deref<Target = FileExports>>(
+/// A project of listed files, for [`resolve_file_scope`].
+struct ListedProject<'f, F> {
+    files: &'f [FilePath],
+    exports_of: F,
+}
+
+impl<'a, F> ProjectView for ListedProject<'_, F>
+where
+    F: Fn(&FilePath) -> Option<&'a FileExports>,
+{
+    fn has_file(&self, path: &FilePath) -> bool {
+        self.files.contains(path)
+    }
+
+    fn all_files(&self) -> Vec<FilePath> {
+        let mut files = self.files.to_vec();
+        files.sort();
+        files
+    }
+
+    fn exports_of(&self, path: &FilePath) -> Option<Arc<FileExports>> {
+        (self.exports_of)(path).map(|exports| Arc::new(exports.clone()))
+    }
+}
+
+/// Resolves a file's imports and top-level declarations into a position-free [`FileScope`],
+/// reading the rest of the project through `project`. Its errors are also those of a name
+/// written twice in a list of one of its declarations.
+pub fn resolve_file_scope_in(
     file: &FilePath,
     file_kind: FileKind,
     tree: &ItemTree,
-    mut exists_exact: impl FnMut(&FilePath) -> bool,
-    mut all_paths: impl FnMut() -> Vec<FilePath>,
-    mut exports_of: impl FnMut(&FilePath) -> Option<D>,
+    project: &dyn ProjectView,
 ) -> FileScope {
-    let mut bindings: BTreeMap<Name, FileBinding> = BTreeMap::new();
-    let mut stylesheets: Vec<String> = Vec::new();
-    let mut diagnostics: Vec<ScopeDiagnostic> = Vec::new();
+    let mut resolver = ScopeResolver::new(file, tree, project);
 
-    // 1. Register top-level declarations first (top-level names are visible throughout the file).
-    for item in &tree.items {
-        if !item.kind.has_file_scope_name() {
-            continue;
+    // Declarations and imports bind in written order, so of two of one name the later is the
+    // one redeclared (Scope, rule 3). Every name is visible throughout the file all the same
+    // (rule 1): binding only settles which of two is first.
+    let mut imports = tree.imports.iter().enumerate().peekable();
+    for (position, item) in tree.items.iter().enumerate() {
+        while let Some((index, import)) = imports.next_if(|(_, import)| {
+            usize::try_from(import.items_before).unwrap_or(usize::MAX) <= position
+        }) {
+            resolve_import(&mut resolver, project, file_kind, index, import);
         }
-        if item.name.as_str() == "<missing>" {
-            continue;
+        if item.key.kind.has_file_scope_name() {
+            resolver.bind_item(item);
         }
-        if bindings.contains_key(&item.name) {
-            diagnostics.push(ScopeDiagnostic {
-                code: Code::F005,
-                anchor: ScopeDiagAnchor::Item(item.key.clone()),
-                args: vec![Arg::Text(item.name.as_str().into())],
-                safe_replacement: None,
-            });
+    }
+    for (index, import) in imports {
+        resolve_import(&mut resolver, project, file_kind, index, import);
+    }
+
+    for repeated in repeated_names(tree) {
+        resolver.report(repeated);
+    }
+    resolver.finish()
+}
+
+/// Resolves `import`, the file's `index`th.
+fn resolve_import(
+    resolver: &mut ScopeResolver<'_>,
+    project: &dyn ProjectView,
+    file_kind: FileKind,
+    index: usize,
+    import: &Import,
+) {
+    let kind = &import.kind;
+    if !import
+        .path
+        .as_deref()
+        .is_some_and(names_a_file_with_no_exports)
+    {
+        resolver.report_empty_names(index, kind);
+    }
+    let Some(raw_path) = import.path.as_deref() else {
+        resolver.bind_import_error(kind, index);
+        return;
+    };
+    if raw_path.is_empty() {
+        let write = match kind {
+            ImportKind::SideEffect => NoteId::WriteStylesheetPath,
+            ImportKind::Named(_) | ImportKind::Default(_) | ImportKind::Namespace(_) => {
+                NoteId::WriteImportPath
+            }
+        };
+        let write = Arg::Note(write, Box::new([]));
+        resolver.report_at_path(index, Code::F050, vec![write]);
+        resolver.bind_import_error(kind, index);
+        return;
+    }
+
+    // An import with no names brings in a package's stylesheet, and nothing else (rule 12).
+    if matches!(kind, ImportKind::SideEffect) {
+        if raw_path.ends_with(".css") && !is_local_path(raw_path) {
+            resolver.add_stylesheet(raw_path);
         } else {
-            bindings.insert(item.name.clone(), FileBinding::LocalItem(item.key.clone()));
+            resolver.report_at_path(index, Code::F023, vec![Arg::Text(raw_path.into())]);
+        }
+        return;
+    }
+
+    if !is_local_path(raw_path) {
+        resolver.bind_package_import(index, raw_path, kind);
+        return;
+    }
+
+    if raw_path
+        .len()
+        .checked_sub(3)
+        .is_some_and(|i| raw_path.as_bytes()[i..].eq_ignore_ascii_case(b".ts"))
+    {
+        resolver.resolve_binding_file_import(index, raw_path, kind);
+        return;
+    }
+
+    if let Some(ext) = extension_of(raw_path) {
+        if let Some(asset_kind) = classify_asset_extension(ext) {
+            resolver.resolve_asset_import(index, raw_path, asset_kind, kind);
+            return;
+        }
+        if let Some(refused) = Refused::of(ext) {
+            let diagnostic = refused.diagnostic(resolver, index, raw_path);
+            resolver.report(diagnostic);
+            resolver.bind_import_error(kind, index);
+            return;
         }
     }
 
-    // 2. Resolve each import declaration in written order.
-    for (import_idx, imp) in tree.imports.iter().enumerate() {
-        let raw_path = imp.path.as_str();
-
-        // Side-effect import: `import "package/file.css"` (rule 12).
-        if matches!(imp.kind, ImportKind::SideEffect) {
-            if raw_path.ends_with(".css") && !is_local_path(raw_path) {
-                stylesheets.push(raw_path.to_owned());
-            } else {
-                diagnostics.push(ScopeDiagnostic {
-                    code: Code::F002,
-                    anchor: ScopeDiagAnchor::ImportPath { import_idx },
-                    args: vec![
-                        Arg::Text(raw_path.into()),
-                        Arg::Text(
-                            "Only npm package stylesheets (`import \"pkg/file.css\"`) can be imported without names; use a `style` block or `app.css` for local styles."
-                                .into(),
-                        ),
-                    ],
-                    safe_replacement: None,
-                });
-            }
-            continue;
-        }
-
-        // Bare npm package import (no `./`, `../`, or `~/` prefix).
-        if !is_local_path(raw_path) {
-            bind_package_import(
-                import_idx,
-                raw_path,
-                &imp.kind,
-                &mut bindings,
-                &mut diagnostics,
-            );
-            continue;
-        }
-
-        // Local path (`./...`, `../...`, `~/...`): classify by extension (case-insensitive for rejection/binding).
-        if raw_path
-            .len()
-            .checked_sub(3)
-            .is_some_and(|i| raw_path.as_bytes()[i..].eq_ignore_ascii_case(b".ts"))
-        {
-            resolve_binding_file_import(
-                file,
-                import_idx,
-                raw_path,
-                &imp.kind,
-                &mut exists_exact,
-                &mut all_paths,
-                &mut bindings,
-                &mut diagnostics,
-            );
-            continue;
-        }
-
-        if let Some(ext) = extension_of(raw_path) {
-            if let Some(asset_kind) = classify_asset_extension(ext) {
-                resolve_asset_import(
-                    file,
-                    import_idx,
-                    raw_path,
-                    asset_kind,
-                    &imp.kind,
-                    &mut exists_exact,
-                    &mut all_paths,
-                    &mut bindings,
-                    &mut diagnostics,
-                );
-                continue;
-            }
-            let ext_lower = ext.to_ascii_lowercase();
-            if matches!(
-                ext_lower.as_str(),
-                "json" | "woff" | "woff2" | "ttf" | "otf" | "css" | "lr"
-            ) {
-                let fix_msg = match ext_lower.as_str() {
-                    "json" => {
-                        "JSON files can't be imported directly. Use a content collection or `json.parse<T>`."
-                    }
-                    "woff" | "woff2" | "ttf" | "otf" => {
-                        "Fonts aren't imported: write `@font-face` in `app.css` with files in `static/`."
-                    }
-                    "css" => "Local CSS files can't be imported: use a `style` block or `app.css`.",
-                    "lr" => "Leave off the `.lr` extension in Laros imports.",
-                    _ => "Unsupported file extension in import.",
+    // A Laros file: its path with `.lr`, in exact letter case first.
+    let candidate = format!("{raw_path}.lr");
+    let Some(target) =
+        resolver.resolve_local_file(index, raw_path, &candidate, LocalTarget::LarosFile, kind)
+    else {
+        return;
+    };
+    let exports = project.exports_of(&target);
+    match kind {
+        ImportKind::Named(specs) => {
+            resolver.bind_named_specs(specs, index, |resolver, spec_idx, spec| {
+                let Some(exports) = exports.as_deref() else {
+                    return FileBinding::ImportError;
                 };
-                diagnostics.push(ScopeDiagnostic {
-                    code: Code::F002,
-                    anchor: ScopeDiagAnchor::ImportPath { import_idx },
-                    args: vec![Arg::Text(raw_path.into()), Arg::Text(fix_msg.into())],
-                    safe_replacement: None,
-                });
-                bind_import_error(&imp.kind, import_idx, &mut bindings, &mut diagnostics);
-                continue;
-            }
+                let name = SharedName {
+                    name: &spec.imported,
+                    file: &target,
+                    exports,
+                    importer: file_kind,
+                };
+                bind_shared_name(resolver, index, spec_idx, &name, spec.misses_comma)
+            });
         }
-
-        // Standard `.lr` module import: append `.lr` and resolve via exact-case lookup first.
-        let candidate_raw = format!("{raw_path}.lr");
-        let resolved = match resolve_local_candidate(
-            file,
-            &candidate_raw,
-            &mut exists_exact,
-            &mut all_paths,
-        ) {
-            LocalLookup::Exact(p) => Some(p),
-            LocalLookup::WrongCase(real_path) => {
-                let suggested_import =
-                    rewrite_import_path_with_real_case(file, raw_path, &real_path, true);
-                diagnostics.push(ScopeDiagnostic {
-                    code: Code::F003,
-                    anchor: ScopeDiagAnchor::ImportPath { import_idx },
-                    args: vec![
+        ImportKind::Namespace(local) => {
+            resolver.insert_import_binding(
+                local,
+                FileBinding::ImportedNamespace {
+                    target: ImportTarget::LarosFile {
+                        file: target,
+                        path: raw_path.to_owned(),
+                    },
+                },
+                index,
+                0,
+            );
+        }
+        ImportKind::Default(local) => {
+            // A name error recovery lost has its error already, and nothing says it was one
+            // name rather than some in braces.
+            if !local.is_missing() {
+                resolver.report_at_specifier(
+                    index,
+                    0,
+                    Code::F032,
+                    vec![
+                        Arg::Name(local.clone()),
+                        Arg::Text(target.as_str().into()),
                         Arg::Text(raw_path.into()),
-                        Arg::Text(real_path.as_str().into()),
-                        Arg::Text(suggested_import.clone().into()),
                     ],
-                    safe_replacement: Some(format!("\"{suggested_import}\"")),
-                });
-                // Still bind as ImportError so uses don't cascade (`docs/design.md:28700`).
-                bind_import_error(&imp.kind, import_idx, &mut bindings, &mut diagnostics);
-                None
-            }
-            LocalLookup::Missing(expected, all_snapshot) => {
-                let fix = suggest_missing_file_fix(expected.as_ref(), &all_snapshot);
-                diagnostics.push(ScopeDiagnostic {
-                    code: Code::F002,
-                    anchor: ScopeDiagAnchor::ImportPath { import_idx },
-                    args: vec![Arg::Text(raw_path.into()), Arg::Text(fix.into())],
-                    safe_replacement: None,
-                });
-                bind_import_error(&imp.kind, import_idx, &mut bindings, &mut diagnostics);
-                None
-            }
-        };
-
-        let Some(target_path) = resolved else {
-            continue;
-        };
-
-        let target_exports = exports_of(&target_path);
-        match &imp.kind {
-            ImportKind::Named(specs) => {
-                for (spec_idx, spec) in specs.iter().enumerate() {
-                    let binding = if let Some(exports) = target_exports.as_deref() {
-                        if let Some(entry) = exports.entries.get(&spec.imported) {
-                            if is_visible_to(entry.visibility, file_kind) {
-                                FileBinding::ImportedItem(entry.item.clone())
-                            } else {
-                                let shared_list = format_shared_names(exports, file_kind);
-                                diagnostics.push(ScopeDiagnostic {
-                                    code: Code::F004,
-                                    anchor: ScopeDiagAnchor::ImportSpec {
-                                        import_idx,
-                                        spec_idx,
-                                    },
-                                    args: vec![
-                                        Arg::Text(spec.imported.as_str().into()),
-                                        Arg::Text(target_path.as_str().into()),
-                                        Arg::Text(
-                                            format!(
-                                                "`{}` is not shared with this file kind.{shared_list}",
-                                                spec.imported
-                                            )
-                                            .into(),
-                                        ),
-                                    ],
-                                    safe_replacement: None,
-                                });
-                                FileBinding::ImportError
-                            }
-                        } else {
-                            let visible: Vec<&str> = exports
-                                .visible_names_for(file_kind)
-                                .into_iter()
-                                .map(Name::as_str)
-                                .collect();
-                            let suggestion =
-                                nearest_name(spec.imported.as_str(), visible.iter().copied());
-                            let fix = if exports.private_names.contains(&spec.imported) {
-                                let shared_list = format_shared_names(exports, file_kind);
-                                format!(
-                                    "`{}` is private to `{}`.{shared_list}",
-                                    spec.imported,
-                                    target_path.as_str()
-                                )
-                            } else if let Some(s) = suggestion {
-                                format!(
-                                    "Did you mean `{s}`?{}",
-                                    format_shared_names(exports, file_kind)
-                                )
-                            } else {
-                                let shared_list = format_shared_names(exports, file_kind);
-                                format!(
-                                    "Check the exported names of `{}`.{shared_list}",
-                                    target_path.as_str()
-                                )
-                            };
-                            diagnostics.push(ScopeDiagnostic {
-                                code: Code::F004,
-                                anchor: ScopeDiagAnchor::ImportSpec {
-                                    import_idx,
-                                    spec_idx,
-                                },
-                                args: vec![
-                                    Arg::Text(spec.imported.as_str().into()),
-                                    Arg::Text(target_path.as_str().into()),
-                                    Arg::Text(fix.into()),
-                                ],
-                                safe_replacement: None,
-                            });
-                            FileBinding::ImportError
-                        }
-                    } else {
-                        FileBinding::ImportError
-                    };
-
-                    insert_import_binding(
-                        &spec.local,
-                        binding,
-                        import_idx,
-                        spec_idx,
-                        &mut bindings,
-                        &mut diagnostics,
-                    );
-                }
-            }
-            ImportKind::Namespace(local) => {
-                insert_import_binding(
-                    local,
-                    FileBinding::ImportedNamespace {
-                        target: ImportTarget::LarosFile(target_path),
-                    },
-                    import_idx,
-                    0,
-                    &mut bindings,
-                    &mut diagnostics,
                 );
             }
-            ImportKind::Default(local) => {
-                diagnostics.push(ScopeDiagnostic {
-                    code: Code::F004,
-                    anchor: ScopeDiagAnchor::ImportSpec {
-                        import_idx,
-                        spec_idx: 0,
-                    },
-                    args: vec![
-                        Arg::Text(local.as_str().into()),
-                        Arg::Text(target_path.as_str().into()),
-                        Arg::Text(
-                            "Laros modules have no default export; use `import { Name } from \"...\"`."
-                                .into(),
-                        ),
-                    ],
-                    safe_replacement: None,
-                });
-                insert_import_binding(
-                    local,
-                    FileBinding::ImportError,
-                    import_idx,
-                    0,
-                    &mut bindings,
-                    &mut diagnostics,
-                );
-            }
-            ImportKind::SideEffect => {}
+            resolver.insert_import_binding(local, FileBinding::ImportError, index, 0);
         }
-    }
-
-    FileScope {
-        bindings,
-        stylesheets,
-        diagnostics,
+        ImportKind::SideEffect => {}
     }
 }
 
-fn format_shared_names(exports: &FileExports, importer_kind: FileKind) -> String {
-    let names: Vec<&str> = exports
-        .visible_names_for(importer_kind)
-        .into_iter()
-        .map(Name::as_str)
-        .collect();
-    if names.is_empty() {
-        String::new()
-    } else {
-        format!(" It shares: {}.", names.join(", "))
+/// Whether `raw_path` names an asset, or a file Laros never imports. Its own error says what to
+/// write instead, which has no braces, so nothing is said of the names in them.
+fn names_a_file_with_no_exports(raw_path: &str) -> bool {
+    let ext = extension_of(raw_path).filter(|_| is_local_path(raw_path));
+    ext.is_some_and(|ext| {
+        classify_asset_extension(ext).is_some()
+            || Refused::of(ext).is_some_and(|refused| refused != Refused::WithLrExtension)
+    })
+}
+
+/// A local file of an extension Laros never imports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Refused {
+    Json,
+    Font,
+    LocalCss,
+    /// A Laros file, written with its `.lr`.
+    WithLrExtension,
+}
+
+impl Refused {
+    fn of(ext: &str) -> Option<Self> {
+        match ext.to_ascii_lowercase().as_str() {
+            "json" => Some(Self::Json),
+            "woff" | "woff2" | "ttf" | "otf" => Some(Self::Font),
+            "css" => Some(Self::LocalCss),
+            "lr" => Some(Self::WithLrExtension),
+            _ => None,
+        }
     }
+
+    /// The error at the import's path: `F024` to `F027`.
+    fn diagnostic(self, resolver: &ScopeResolver<'_>, index: usize, raw_path: &str) -> Diagnostic {
+        let at = resolver.import_anchor(index, ImportPart::Path);
+        let code = match self {
+            Self::Json => Code::F024,
+            Self::Font => Code::F025,
+            Self::LocalCss => Code::F026,
+            Self::WithLrExtension => {
+                let without = &raw_path[..raw_path.len() - ".lr".len()];
+                return Diagnostic::new(
+                    Code::F027,
+                    at.clone(),
+                    [Arg::Text(raw_path.into()), Arg::Text(without.into())],
+                )
+                .with_edit(Edit::safe_replace(at, format!("\"{without}\"")));
+            }
+        };
+        Diagnostic::new(code, at, [Arg::Text(raw_path.into())])
+    }
+}
+
+/// The binding of `name`, the `spec`th name of the file's `index`th import: the declaration the
+/// target shares, or an `ImportError` after the one error that says why it can't be imported
+/// (`F028`, `F029` or `F031`). When the name `may_be_a_part` of another, one the target doesn't
+/// declare is no error, since the syntax error beside it is.
+fn bind_shared_name(
+    resolver: &mut ScopeResolver<'_>,
+    index: usize,
+    spec: usize,
+    name: &SharedName<'_>,
+    may_be_a_part: bool,
+) -> FileBinding {
+    let (code, args) = match name.find() {
+        FoundName::Shared(entry) => return FileBinding::ImportedItem(entry.item.clone()),
+        FoundName::NotShared(code, args) => (code, args),
+        FoundName::Refused => return FileBinding::ImportError,
+        FoundName::NotDeclared if may_be_a_part => return FileBinding::ImportError,
+        FoundName::NotDeclared => {
+            let mut args = vec![
+                Arg::Name(name.name.clone()),
+                Arg::Text(name.file.as_str().into()),
+                name.shared(NoteId::BareNames),
+            ];
+            args.extend(name.nearest().map(Arg::Name));
+            (Code::F028, args)
+        }
+    };
+    resolver.report_at_specifier(index, spec, code, args);
+    FileBinding::ImportError
 }

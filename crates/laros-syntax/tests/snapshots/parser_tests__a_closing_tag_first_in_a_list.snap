@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (40 bytes, trailing-lf) ===
+List<number> a = [</p>, 1]
+number b = 2
+=== OUTPUT ===
+SOURCE_FILE@0..40
+  VALUE_DECL@0..26
+    NAME_TYPE@0..12
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..12
+        LT@4..5 "<"
+        NAME_TYPE@5..11
+          KW_NUMBER@5..11 "number"
+        GT@11..12 ">"
+    WHITESPACE@12..13 " "
+    NAME_DEF@13..14
+      NAME@13..14 "a"
+    WHITESPACE@14..15 " "
+    EQ@15..16 "="
+    WHITESPACE@16..17 " "
+    LIST_EXPR@17..26
+      L_BRACKET@17..18 "["
+      ERROR@18..22
+        LT_SLASH@18..20 "</"
+        TAG_NAME@20..21 "p"
+        GT@21..22 ">"
+      COMMA@22..23 ","
+      WHITESPACE@23..24 " "
+      LITERAL_EXPR@24..25
+        NUMBER@24..25 "1"
+      R_BRACKET@25..26 "]"
+  NEWLINE@26..27 "\n"
+  VALUE_DECL@27..39
+    NAME_TYPE@27..33
+      KW_NUMBER@27..33 "number"
+    WHITESPACE@33..34 " "
+    NAME_DEF@34..35
+      NAME@34..35 "b"
+    WHITESPACE@35..36 " "
+    EQ@36..37 "="
+    WHITESPACE@37..38 " "
+    LITERAL_EXPR@38..39
+      NUMBER@38..39 "2"
+  NEWLINE@39..40 "\n"
+=== DIAGNOSTICS ===
+S061@18..22 "</p>": </p> closes nothing: no <p> is open here
+    fix: Remove it, or add the <p> it was meant to close.

@@ -4,9 +4,8 @@
 use std::fs;
 use std::path::Path;
 
-use crate::markdown::{BlockEvent, scan_blocks};
+use laros_docs::{BlockEvent, DESIGN_DOC_PATH, read_design_doc, scan_blocks};
 
-const DOC_REL_PATH: &str = "docs/design.md";
 const TOC_REL_PATH: &str = ".agents/skills/laros-spec-lookup/references/toc.md";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,12 +35,9 @@ pub(crate) fn run(workspace_root: &Path, args: &[String]) -> Result<(), String> 
         return Ok(());
     }
 
-    let doc_path = workspace_root.join(DOC_REL_PATH);
     let toc_path = workspace_root.join(TOC_REL_PATH);
 
-    let doc_text = fs::read_to_string(&doc_path)
-        .map_err(|e| format!("failed to read `{}`: {e}", doc_path.display()))?;
-    let expected = render_toc(&doc_text)?;
+    let expected = render_toc(&read_design_doc(workspace_root)?)?;
 
     if action == TocAction::Write {
         if let Some(parent) = toc_path.parent() {
@@ -60,11 +56,11 @@ pub(crate) fn run(workspace_root: &Path, args: &[String]) -> Result<(), String> 
 
     if actual != expected {
         return Err(format!(
-            "`{TOC_REL_PATH}` is out of sync with `{DOC_REL_PATH}` (or has CRLF line endings); run `cargo xtask toc --write`"
+            "`{TOC_REL_PATH}` is out of sync with `{DESIGN_DOC_PATH}` (or has CRLF line endings); run `cargo xtask toc --write`"
         ));
     }
 
-    println!("toc --check passed: `{TOC_REL_PATH}` is in sync with `{DOC_REL_PATH}`.");
+    println!("toc --check passed: `{TOC_REL_PATH}` is in sync with `{DESIGN_DOC_PATH}`.");
     Ok(())
 }
 
@@ -77,7 +73,7 @@ pub(crate) fn render_toc(doc_text: &str) -> Result<String, String> {
     let mut out = String::new();
     out.push_str("# Laros Design Document — Indexed Table of Contents\n\n");
     out.push_str(&format!(
-        "Generated from `{DOC_REL_PATH}` ({line_count} lines). Use exact line numbers with `read_file`.\n"
+        "Generated from `{DESIGN_DOC_PATH}` ({line_count} lines). Use exact line numbers with `read_file`.\n"
     ));
 
     for event in events {

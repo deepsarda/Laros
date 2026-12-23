@@ -1,0 +1,81 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (79 bytes, trailing-lf) ===
+function void f(List<number> xs) {
+  @for (number x of xs) { log.info("x") }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..79
+  FUNCTION_DECL@0..78
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..32
+      L_PAREN@15..16 "("
+      PARAM@16..31
+        NAME_TYPE@16..28
+          NAME@16..20 "List"
+          TYPE_ARG_LIST@20..28
+            LT@20..21 "<"
+            NAME_TYPE@21..27
+              KW_NUMBER@21..27 "number"
+            GT@27..28 ">"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..31
+          NAME@29..31 "xs"
+      R_PAREN@31..32 ")"
+    WHITESPACE@32..33 " "
+    BLOCK@33..78
+      L_BRACE@33..34 "{"
+      NEWLINE@34..35 "\n"
+      WHITESPACE@35..37 "  "
+      FOR_STMT@37..76
+        AT@37..38 "@"
+        KW_FOR@38..41 "for"
+        WHITESPACE@41..42 " "
+        L_PAREN@42..43 "("
+        NAME_TYPE@43..49
+          KW_NUMBER@43..49 "number"
+        WHITESPACE@49..50 " "
+        NAME_DEF@50..51
+          NAME@50..51 "x"
+        WHITESPACE@51..52 " "
+        NAME@52..54 "of"
+        WHITESPACE@54..55 " "
+        PATH_EXPR@55..57
+          NAME@55..57 "xs"
+        R_PAREN@57..58 ")"
+        WHITESPACE@58..59 " "
+        BLOCK@59..76
+          L_BRACE@59..60 "{"
+          WHITESPACE@60..61 " "
+          EXPR_STMT@61..74
+            CALL_EXPR@61..74
+              FIELD_EXPR@61..69
+                PATH_EXPR@61..64
+                  NAME@61..64 "log"
+                DOT@64..65 "."
+                NAME@65..69 "info"
+              ARG_LIST@69..74
+                L_PAREN@69..70 "("
+                ARG@70..73
+                  STRING_EXPR@70..73
+                    STRING_OPEN@70..71 "\""
+                    STRING_TEXT@71..72 "x"
+                    STRING_CLOSE@72..73 "\""
+                R_PAREN@73..74 ")"
+          WHITESPACE@74..75 " "
+          R_BRACE@75..76 "}"
+      NEWLINE@76..77 "\n"
+      R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+=== DIAGNOSTICS ===
+S034@37..38 "@": @ only switches to code inside markup, and here you're in code already
+    fix: Write `for` without the `@`.
+    safe: ""

@@ -1,0 +1,133 @@
+//! A string's `${` hole ends at its own `}` (Compiler → 10. The front end → The
+//! parser → Recovery, rule 2): what
+//! breaks inside it is one error there, and the string around it still closes.
+
+use laros_diagnostics::Code;
+
+use crate::{Diag, Entry, assert_parse, at, diag};
+
+/// The hole's one error: `found`, at `start`, where its `}` should be.
+fn expected_close(start: usize, found: &str) -> Diag {
+    diag(
+        Code::S020,
+        start..start + found.len(),
+        found,
+        &format!("expected `}}`, found `{found}`"),
+        "Add `}` here.",
+    )
+}
+
+fn closes_nothing(input: &str) -> Diag {
+    diag(
+        Code::S022,
+        at(input, ")", 0),
+        ")",
+        "this `)` closes nothing: no `(` is open here",
+        "Remove it, or add the `(` it was meant to close.",
+    )
+}
+
+#[test]
+fn a_stray_paren_in_a_hole_closes_nothing() {
+    let input = "x = \"${)}\"\n";
+    assert_parse(
+        "hole_with_stray_paren",
+        Entry::Body,
+        input,
+        &[closes_nothing(input)],
+    );
+}
+
+#[test]
+fn a_stray_paren_after_a_holes_value_closes_nothing() {
+    let input = "x = \"${a )}\"\n";
+    assert_parse(
+        "hole_value_then_stray_paren",
+        Entry::Body,
+        input,
+        &[closes_nothing(input)],
+    );
+}
+
+#[test]
+fn a_second_value_in_a_hole_is_one_error_at_it() {
+    let input = "x = \"${a b}\"\n";
+    assert_parse(
+        "hole_two_values",
+        Entry::Body,
+        input,
+        &[expected_close(9, "b")],
+    );
+}
+
+#[test]
+fn a_brace_after_a_holes_value_is_one_error_and_the_hole_ends_at_its_own_brace() {
+    let input = "x = \"${a {b} c}\"\n";
+    assert_parse(
+        "hole_value_then_braces",
+        Entry::Body,
+        input,
+        &[expected_close(9, "{")],
+    );
+}
+
+#[test]
+fn a_string_after_a_holes_value_is_one_error() {
+    let input = "x = \"${a \"q\" }\"\n";
+    assert_parse(
+        "hole_value_then_string",
+        Entry::Body,
+        input,
+        &[expected_close(9, "\"")],
+    );
+}
+
+#[test]
+fn a_second_value_in_a_multi_line_strings_hole_is_one_error() {
+    let input = "x = \"\"\"\n  a ${b c}\n  \"\"\"\n";
+    assert_parse(
+        "multiline_hole_two_values",
+        Entry::Body,
+        input,
+        &[expected_close(16, "c")],
+    );
+}
+
+#[test]
+fn a_hole_whose_value_opens_a_string_is_only_that_strings_error() {
+    let input = "x = \"${a\"\n";
+    assert_parse(
+        "hole_opening_a_string",
+        Entry::Body,
+        input,
+        &[diag(
+            Code::S007,
+            8..9,
+            "\"",
+            "this string isn't closed before the end of its line",
+            "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
+        )],
+    );
+}
+
+#[test]
+fn an_empty_hole_inside_a_call_is_a_missing_value() {
+    let input = "f(\"${)}\")\n";
+    assert_parse(
+        "empty_hole_in_a_call",
+        Entry::Body,
+        input,
+        &[diag(
+            Code::S065,
+            at(input, ")", 0),
+            ")",
+            "a value is missing after `${`",
+            "Write the value, or remove the `${`.",
+        )],
+    );
+}
+
+#[test]
+fn a_hole_between_text_is_clean() {
+    assert_parse("hole_between_text", Entry::Body, "x = \"a${b}c\"\n", &[]);
+}

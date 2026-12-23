@@ -1,5 +1,5 @@
 ---
-source: crates/laros-syntax/tests/parser_tests.rs
+source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (143 bytes, trailing-lf) ===
@@ -94,6 +94,9 @@ SOURCE_FILE@0..143
       R_BRACE@141..142 "}"
   NEWLINE@142..143 "\n"
 === DIAGNOSTICS ===
-S028@17..22: `style` must come last in a component, page, or layout body
-S027@86..90: head must come first in a page's or a layout's body, and here something stands above it
-S031@124..134: a @{ } block holds constants and then its value, so `count += 1` can't stand here. Code inside markup can't change variables
+S028@17..22 "style": style must come last in a body, and here something stands below it
+    fix: Move style { … } to the end of the body, and keep one style block per body.
+S027@86..90 "head": head must come first in a page's or a layout's body, and here something stands above it
+    fix: Move head { … } to the top of the body.
+S031@124..134 "count += 1": a @{ } block holds constants and then its value, so `count += 1` can't stand here. Code inside markup can't change variables
+    fix: Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.

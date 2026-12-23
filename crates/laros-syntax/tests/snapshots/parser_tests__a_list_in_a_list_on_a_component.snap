@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (32 bytes, trailing-lf) ===
+<Card items=[a, [b, c]] open />
+=== OUTPUT ===
+SOURCE_FILE@0..32
+  ELEMENT@0..31
+    START_TAG@0..31
+      LT@0..1 "<"
+      TAG_NAME@1..5 "Card"
+      WHITESPACE@5..6 " "
+      TAG_ATTRIBUTE@6..23
+        ATTR_NAME@6..11 "items"
+        EQ@11..12 "="
+        ERROR@12..23
+          ATTR_TEXT@12..23 "[a, [b, c]]"
+      WHITESPACE@23..24 " "
+      TAG_ATTRIBUTE@24..28
+        ATTR_NAME@24..28 "open"
+      WHITESPACE@28..29 " "
+      SLASH_GT@29..31 "/>"
+  MARKUP_TEXT@31..32 "\n"
+=== DIAGNOSTICS ===
+S120@12..23 "[a, [b, c]]": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `items=@{…}`.

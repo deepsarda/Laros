@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+<p>@{ match (x) { A => 1
+ B => 2 } }</p>
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  ELEMENT@0..40
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..36
+      INSERTION_EXPR@3..36
+        AT_BRACE@3..5 "@{"
+        WHITESPACE@5..6 " "
+        EXPR_STMT@6..34
+          MATCH_EXPR@6..34
+            KW_MATCH@6..11 "match"
+            WHITESPACE@11..12 " "
+            L_PAREN@12..13 "("
+            PATH_EXPR@13..14
+              NAME@13..14 "x"
+            R_PAREN@14..15 ")"
+            WHITESPACE@15..16 " "
+            L_BRACE@16..17 "{"
+            WHITESPACE@17..18 " "
+            MATCH_ARM@18..24
+              CASE_PAT@18..19
+                NAME@18..19 "A"
+              WHITESPACE@19..20 " "
+              FAT_ARROW@20..22 "=>"
+              WHITESPACE@22..23 " "
+              LITERAL_EXPR@23..24
+                NUMBER@23..24 "1"
+            NEWLINE@24..25 "\n"
+            WHITESPACE@25..26 " "
+            MATCH_ARM@26..32
+              CASE_PAT@26..27
+                NAME@26..27 "B"
+              WHITESPACE@27..28 " "
+              FAT_ARROW@28..30 "=>"
+              WHITESPACE@30..31 " "
+              LITERAL_EXPR@31..32
+                NUMBER@31..32 "2"
+            WHITESPACE@32..33 " "
+            R_BRACE@33..34 "}"
+        WHITESPACE@34..35 " "
+        R_BRACE@35..36 "}"
+    END_TAG@36..40
+      LT_SLASH@36..38 "</"
+      TAG_NAME@38..39 "p"
+      GT@39..40 ">"
+  MARKUP_TEXT@40..41 "\n"
+=== DIAGNOSTICS ===
+(none)

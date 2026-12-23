@@ -1,0 +1,121 @@
+//! Looking a name up in what a Laros file shares (Language specification → Modules → What a
+//! module shares): a name in the braces of an import, and one read through a whole file's
+//! import, `lib.parse` after `import * as lib from "./lib"`. Both have the same names to find,
+//! and the same errors for one that's there and isn't shared.
+
+use laros_base::{FilePath, Name};
+use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
+
+use crate::exports::{ExportEntry, FileExports, is_visible_to};
+use crate::file_kind::{FileKind, classify_file_kind, database_name};
+use crate::item_tree::ItemKind;
+
+/// A name looked up in what `file` shares with a file of the kind `importer`.
+pub(crate) struct SharedName<'a> {
+    pub(crate) name: &'a Name,
+    pub(crate) file: &'a FilePath,
+    pub(crate) exports: &'a FileExports,
+    pub(crate) importer: FileKind,
+}
+
+/// What the lookup of a [`SharedName`] finds.
+pub(crate) enum FoundName<'a> {
+    /// The declaration the file shares by that name.
+    Shared(&'a ExportEntry),
+    /// A declaration of the file it doesn't share: the error that says so, `F029` or `F031`,
+    /// with its arguments.
+    NotShared(Code, Vec<Arg>),
+    /// One a syntax error in the file refuses to declare: that error is the one.
+    Refused,
+    /// The file declares nothing of that name.
+    NotDeclared,
+}
+
+impl<'a> SharedName<'a> {
+    /// Looks the name up.
+    ///
+    /// Where the importing file runs never hides a name (Modules → Imports, rule 13): a server
+    /// file's `export`ed function is found from any file, and a call to it from code that runs
+    /// where it can't is the error, at the call.
+    pub(crate) fn find(&self) -> FoundName<'a> {
+        let file = || Arg::Text(self.file.as_str().into());
+        if let Some(entry) = self.exports.get(self.name) {
+            // Only a route's page or layout is kept from some files: from all but test files.
+            return if is_visible_to(entry.visibility, self.importer) {
+                FoundName::Shared(entry)
+            } else {
+                FoundName::NotShared(Code::F031, vec![Arg::Name(self.name.clone()), file()])
+            };
+        }
+        match self.exports.private_names.get(self.name) {
+            Some(&kind) => {
+                let fix = self.or_import_shared(self.how_to_share(kind));
+                FoundName::NotShared(Code::F029, vec![Arg::Name(self.name.clone()), file(), fix])
+            }
+            None if self.exports.refused_names.contains(self.name) => FoundName::Refused,
+            None => FoundName::NotDeclared,
+        }
+    }
+
+    /// The nearest name the file shares with the importing one.
+    pub(crate) fn nearest(&self) -> Option<Name> {
+        nearest_name(self.name.as_str(), self.visible().map(Name::as_str)).map(Name::new)
+    }
+
+    /// The names the file shares with the importing one, in the order it declares them, as the
+    /// list `list`.
+    pub(crate) fn shared(&self, list: NoteId) -> Arg {
+        Arg::Note(
+            list,
+            self.visible().map(|name| Arg::Name(name.clone())).collect(),
+        )
+    }
+
+    fn visible(&self) -> impl Iterator<Item = &'a Name> {
+        self.exports.visible_names_for(self.importer).into_iter()
+    }
+
+    /// The fix `how`, then, when the file shares something with the importing one, what: "Mark
+    /// it export to share it with other server files, or import what the file shares: Todo,
+    /// listTodos".
+    fn or_import_shared(&self, how: Arg) -> Arg {
+        if self.visible().next().is_none() {
+            return how;
+        }
+        Arg::Note(
+            NoteId::OrImportShared,
+            Box::new([how, self.shared(NoteId::NamesAfterColon)]),
+        )
+    }
+
+    /// How the file's private declaration, of the kind `kind`, could reach other files, by the
+    /// file's own kind (Modules → What a module shares).
+    fn how_to_share(&self, kind: ItemKind) -> Arg {
+        let note = |id| Arg::Note(id, Box::new([]));
+        match classify_file_kind(self.file).kind {
+            FileKind::Server | FileKind::RouteServer => note(NoteId::MarkExportForServerFiles),
+            FileKind::Client | FileKind::Worker => note(NoteId::MarkExport),
+            // Only a function is reached as `db.<file>.<name>`.
+            FileKind::Database if kind == ItemKind::Function => {
+                let file = database_name(self.file).unwrap_or_default();
+                Arg::Note(
+                    NoteId::CallThroughDb,
+                    Box::new([Arg::Text(file.into()), Arg::Name(self.name.clone())]),
+                )
+            }
+            FileKind::Database
+            | FileKind::Page
+            | FileKind::Layout
+            | FileKind::NotFound
+            | FileKind::Forbidden
+            | FileKind::Component
+            | FileKind::Store
+            | FileKind::Content
+            | FileKind::Test
+            | FileKind::Tokens
+            | FileKind::Config
+            | FileKind::Ordinary
+            | FileKind::Ignored => note(NoteId::MoveToSharedFile),
+        }
+    }
+}

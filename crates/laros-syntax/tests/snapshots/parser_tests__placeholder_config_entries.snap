@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+config {
+  ...
+  env {
+    string a
+    ...
+  }
+  db { ... }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  CONFIG_DECL@0..62
+    NAME@0..6 "config"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    PLACEHOLDER@11..14 "..."
+    NEWLINE@14..15 "\n"
+    WHITESPACE@15..17 "  "
+    ENV_BLOCK@17..47
+      NAME@17..20 "env"
+      WHITESPACE@20..21 " "
+      L_BRACE@21..22 "{"
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..27 "    "
+      ENV_DECL@27..35
+        NAME_TYPE@27..33
+          KW_STRING@27..33 "string"
+        WHITESPACE@33..34 " "
+        NAME_DEF@34..35
+          NAME@34..35 "a"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..40 "    "
+      PLACEHOLDER@40..43 "..."
+      NEWLINE@43..44 "\n"
+      WHITESPACE@44..46 "  "
+      R_BRACE@46..47 "}"
+    NEWLINE@47..48 "\n"
+    WHITESPACE@48..50 "  "
+    CONFIG_ENTRY@50..60
+      CONFIG_KEY@50..52
+        NAME_REF@50..52
+          NAME@50..52 "db"
+      WHITESPACE@52..53 " "
+      L_BRACE@53..54 "{"
+      WHITESPACE@54..55 " "
+      PLACEHOLDER@55..58 "..."
+      WHITESPACE@58..59 " "
+      R_BRACE@59..60 "}"
+    NEWLINE@60..61 "\n"
+    R_BRACE@61..62 "}"
+  NEWLINE@62..63 "\n"
+=== DIAGNOSTICS ===
+(none)

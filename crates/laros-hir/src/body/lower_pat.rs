@@ -1,14 +1,35 @@
 //! Pattern CST-to-HIR lowering (`Pat`).
 
-use laros_base::Name;
-use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
+use laros_base::{Name, TextRange};
+use laros_diagnostics::BodyNode;
+use laros_syntax::{
+    SyntaxElement, SyntaxKind, SyntaxNode,
+    ast::{self, AstNode},
+};
 
 use crate::item_tree::{first_identifier_text, is_type_node};
 use crate::literal::Literal;
 
 use super::model::{Local, LocalOrigin, Pat, PatId, Path, TypeRef};
-use super::ops::lower_literal_expr;
+use super::ops::lower_literal;
 use super::{LowerCtx, is_pat_node};
+
+/// The parts of the path the case pattern `pat` writes, each with its place: `Shape` and
+/// `Circle` in `Shape.Circle(r)`.
+pub(super) fn case_segments(pat: &SyntaxNode) -> impl Iterator<Item = (Name, TextRange)> + use<> {
+    pat.children_with_tokens().filter_map(|element| {
+        let name = match &element {
+            SyntaxElement::Token(token) if token.kind() == SyntaxKind::NAME => {
+                Name::new(token.text())
+            }
+            SyntaxElement::Node(node) if node.kind() == SyntaxKind::NAME_REF => {
+                Name::from(first_identifier_text(node))
+            }
+            SyntaxElement::Token(_) | SyntaxElement::Node(_) => return None,
+        };
+        Some((name, element.text_range()))
+    })
+}
 
 impl LowerCtx {
     pub(super) fn lower_pat(&mut self, node: &SyntaxNode) -> PatId {
@@ -16,11 +37,16 @@ impl LowerCtx {
     }
 
     fn lower_pat_inner(&mut self, node: &SyntaxNode) -> PatId {
-        match node.kind() {
-            SyntaxKind::ERROR => self.alloc_pat(Pat::Missing, Some(node)),
-            SyntaxKind::WILDCARD_PAT => self.alloc_pat(Pat::Wildcard, Some(node)),
-            SyntaxKind::NULL_PAT => self.alloc_pat(Pat::Null, Some(node)),
-            SyntaxKind::BIND_PAT => {
+        if node.kind() == SyntaxKind::ERROR {
+            return self.alloc_pat(Pat::Missing, Some(node));
+        }
+        let Some(pat) = ast::Pat::cast(node.clone()) else {
+            return self.alloc_pat(Pat::Missing, Some(node));
+        };
+        match pat {
+            ast::Pat::WildcardPat(_) => self.alloc_pat(Pat::Wildcard, Some(node)),
+            ast::Pat::NullPat(_) => self.alloc_pat(Pat::Null, Some(node)),
+            ast::Pat::BindPat(_) => {
                 let name = Name::from(first_identifier_text(node));
                 let local = self.alloc_local(
                     Local {
@@ -31,7 +57,7 @@ impl LowerCtx {
                 );
                 self.alloc_pat(Pat::Bind(local), Some(node))
             }
-            SyntaxKind::TYPED_PAT => {
+            ast::Pat::TypedPat(_) => {
                 let ty = node
                     .children()
                     .find(|c| is_type_node(c.kind()))
@@ -41,7 +67,7 @@ impl LowerCtx {
                 let name = name_node
                     .as_ref()
                     .map(|n| Name::from(first_identifier_text(n)))
-                    .unwrap_or_else(|| Name::new("<missing>"));
+                    .unwrap_or_else(Name::missing);
                 let local = self.alloc_local(
                     Local {
                         name,
@@ -51,26 +77,16 @@ impl LowerCtx {
                 );
                 self.alloc_pat(Pat::Typed { ty, local }, Some(node))
             }
-            SyntaxKind::CASE_PAT => {
-                let mut segments = Vec::new();
-                for el in node.children_with_tokens() {
-                    match el {
-                        SyntaxElement::Token(tok) if tok.kind() == SyntaxKind::NAME => {
-                            segments.push(Name::new(tok.text()));
-                        }
-                        SyntaxElement::Node(n) if n.kind() == SyntaxKind::NAME_REF => {
-                            segments.push(Name::from(first_identifier_text(&n)));
-                        }
-                        _ => {}
-                    }
-                }
+            ast::Pat::CasePat(_) => {
+                let segments = case_segments(node).map(|(name, _)| name).collect();
                 let mut args: Vec<PatId> = node
                     .children()
                     .filter(|c| is_pat_node(c.kind()) || c.kind() == SyntaxKind::ERROR)
                     .map(|p| self.lower_pat(&p))
                     .collect();
-                // Design doc (`docs/design.md:28906`): `Failed( => raise` has `L_PAREN` with no
-                // parsed arg pattern -> synthesize `Pat::Missing` so match coverage knows an arg broke off!
+                // Design doc (Compiler → 10. The front end → Bodies): `Failed( => raise` has
+                // `L_PAREN` with no parsed arg pattern -> synthesize `Pat::Missing` so match
+                // coverage knows an arg broke off!
                 let has_open_paren = node
                     .children_with_tokens()
                     .filter_map(SyntaxElement::into_token)
@@ -90,19 +106,20 @@ impl LowerCtx {
                     Some(node),
                 )
             }
-            SyntaxKind::LITERAL_PAT => {
-                if let Some(str_node) = node
-                    .children()
-                    .find(|c| c.kind() == SyntaxKind::STRING_EXPR)
-                {
-                    let decoded = self.decode_plain_string_node(&str_node);
-                    self.alloc_pat(Pat::Lit(Literal::String(decoded)), Some(node))
-                } else {
-                    let lit = lower_literal_expr(node);
-                    self.alloc_pat(Pat::Lit(lit), Some(node))
+            ast::Pat::LiteralPat(literal_pat) => {
+                if let Some(string) = literal_pat.string_expr() {
+                    let value = string.value();
+                    let text = Literal::String(value.plain_text());
+                    let pat = self.alloc_pat(Pat::Lit(text), Some(node));
+                    self.report_layout(value.errors, BodyNode::Pat(pat.into_raw()));
+                    return pat;
                 }
+                let literal = literal_pat
+                    .literal()
+                    .map(|token| lower_literal(&token, literal_pat.is_negative()));
+                self.alloc_pat(literal.map_or(Pat::Missing, Pat::Lit), Some(node))
             }
-            SyntaxKind::OR_PAT => {
+            ast::Pat::OrPat(_) => {
                 let pats = node
                     .children()
                     .filter(|c| is_pat_node(c.kind()) || c.kind() == SyntaxKind::ERROR)
@@ -110,7 +127,6 @@ impl LowerCtx {
                     .collect();
                 self.alloc_pat(Pat::Or(pats), Some(node))
             }
-            _ => self.alloc_pat(Pat::Missing, Some(node)),
         }
     }
 }

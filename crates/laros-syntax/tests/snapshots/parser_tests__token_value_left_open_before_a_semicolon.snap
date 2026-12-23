@@ -1,0 +1,60 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+tokens { color { a: rgb(0, 0, 0; b: "y" }; space { c: 4px } }
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  TOKENS_DECL@0..61
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    WHITESPACE@8..9 " "
+    TOKEN_GROUP@9..41
+      NAME_DEF@9..14
+        NAME@9..14 "color"
+      WHITESPACE@14..15 " "
+      L_BRACE@15..16 "{"
+      WHITESPACE@16..17 " "
+      TOKEN_ENTRY@17..31
+        NAME_DEF@17..18
+          NAME@17..18 "a"
+        COLON@18..19 ":"
+        WHITESPACE@19..20 " "
+        DESIGN_TOKEN_VALUE@20..31 "rgb(0, 0, 0"
+      SEMI@31..32 ";"
+      WHITESPACE@32..33 " "
+      TOKEN_ENTRY@33..39
+        NAME_DEF@33..34
+          NAME@33..34 "b"
+        COLON@34..35 ":"
+        WHITESPACE@35..36 " "
+        STRING_EXPR@36..39
+          STRING_OPEN@36..37 "\""
+          STRING_TEXT@37..38 "y"
+          STRING_CLOSE@38..39 "\""
+      WHITESPACE@39..40 " "
+      R_BRACE@40..41 "}"
+    SEMI@41..42 ";"
+    WHITESPACE@42..43 " "
+    TOKEN_GROUP@43..59
+      NAME_DEF@43..48
+        NAME@43..48 "space"
+      WHITESPACE@48..49 " "
+      L_BRACE@49..50 "{"
+      WHITESPACE@50..51 " "
+      TOKEN_ENTRY@51..57
+        NAME_DEF@51..52
+          NAME@51..52 "c"
+        COLON@52..53 ":"
+        WHITESPACE@53..54 " "
+        DESIGN_TOKEN_VALUE@54..57 "4px"
+      WHITESPACE@57..58 " "
+      R_BRACE@58..59 "}"
+    WHITESPACE@59..60 " "
+    R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+=== DIAGNOSTICS ===
+S119@20..31 "rgb(0, 0, 0": `rgb(0, 0, 0` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"rgb(0, 0, 0)"`.

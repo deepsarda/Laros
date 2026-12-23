@@ -1,154 +1,83 @@
-//! Token-to-HIR operator and literal extraction helpers for body lowering.
+//! The HIR operators, modifiers and literals of the syntax tree's typed views: each
+//! syntax enum maps here by an exhaustive match, so nothing re-reads tokens.
 
-use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
+use laros_syntax::ast;
+use laros_syntax::lexer::Unit;
 
-use crate::literal::{
-    Literal, NumberBits, decode_duration_token, decode_number_token, decode_percent_token,
-    decode_size_token,
-};
+use crate::literal::{Literal, decode_number_token};
 
 use super::model::{AssignOp, BinaryOp, UnaryOp, ValueKind};
 
-pub(super) fn lower_literal_expr(node: &SyntaxNode) -> Literal {
-    let mut negated = false;
-    for tok in node
-        .children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-    {
-        match tok.kind() {
-            SyntaxKind::MINUS => negated = true,
-            SyntaxKind::NUMBER => {
-                let n = decode_number_token(tok.text());
-                let val = if negated {
-                    NumberBits::from_f64(-n.to_f64())
-                } else {
-                    n
-                };
-                return Literal::Number(val);
-            }
-            SyntaxKind::KW_TRUE => return Literal::Bool(true),
-            SyntaxKind::KW_FALSE => return Literal::Bool(false),
-            SyntaxKind::DURATION_LIT => {
-                let (value, unit) = decode_duration_token(tok.text());
-                return Literal::Duration { value, unit };
-            }
-            SyntaxKind::SIZE_LIT => {
-                let (value, unit) = decode_size_token(tok.text());
-                return Literal::Size { value, unit };
-            }
-            SyntaxKind::PERCENT_LIT => {
-                return Literal::Percent(decode_percent_token(tok.text()));
-            }
-            _ => {}
-        }
-    }
-    Literal::Number(decode_number_token("0"))
-}
-
-pub(super) fn extract_value_kind(node: &SyntaxNode) -> ValueKind {
-    let mut has_mut = false;
-    let mut has_url = false;
-    let mut has_local = false;
-    for tok in node
-        .children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-    {
-        match tok.kind() {
-            SyntaxKind::KW_MUT => has_mut = true,
-            SyntaxKind::NAME if tok.text() == "derived" => return ValueKind::Derived,
-            SyntaxKind::NAME if tok.text() == "source" => return ValueKind::Source,
-            SyntaxKind::NAME if tok.text() == "url" => has_url = true,
-            SyntaxKind::NAME if tok.text() == "local" => has_local = true,
-            _ => {}
-        }
-    }
-    if has_url {
-        ValueKind::UrlMut
-    } else if has_local {
-        ValueKind::LocalMut
-    } else if has_mut {
-        ValueKind::Mut
-    } else {
-        ValueKind::Const
+/// A literal's value; `-` before it, in a pattern like `case -1`, negates it.
+pub(super) fn lower_literal(literal: &ast::LiteralToken, negative: bool) -> Literal {
+    let number = |digits: Option<&str>| {
+        let value = decode_number_token(digits.unwrap_or_default());
+        if negative { value.negated() } else { value }
+    };
+    match literal.kind() {
+        ast::LiteralKind::Bool(value) => Literal::Bool(value),
+        ast::LiteralKind::Number(None) => Literal::Number(number(literal.digits())),
+        ast::LiteralKind::Number(Some(Unit::Duration(unit))) => Literal::Duration {
+            value: number(literal.digits()),
+            unit,
+        },
+        ast::LiteralKind::Number(Some(Unit::Size(unit))) => Literal::Size {
+            value: number(literal.digits()),
+            unit,
+        },
+        ast::LiteralKind::Number(Some(Unit::Percent)) => Literal::Percent(number(literal.digits())),
     }
 }
 
-pub(super) fn extract_assign_op_opt(node: &SyntaxNode) -> Option<AssignOp> {
-    for tok in node
-        .children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-    {
-        match tok.kind() {
-            SyntaxKind::EQ => return Some(AssignOp::Assign),
-            SyntaxKind::PLUS_EQ => return Some(AssignOp::AddAssign),
-            SyntaxKind::MINUS_EQ => return Some(AssignOp::SubAssign),
-            SyntaxKind::STAR_EQ => return Some(AssignOp::MulAssign),
-            SyntaxKind::SLASH_EQ => return Some(AssignOp::DivAssign),
-            SyntaxKind::PERCENT_EQ => return Some(AssignOp::RemAssign),
-            _ => {}
-        }
+pub(super) fn value_kind(modifier: Option<ast::ValueModifier>) -> ValueKind {
+    match modifier {
+        None => ValueKind::Const,
+        Some(ast::ValueModifier::Mut) => ValueKind::Mut,
+        Some(ast::ValueModifier::UrlMut) => ValueKind::UrlMut,
+        Some(ast::ValueModifier::LocalMut) => ValueKind::LocalMut,
+        Some(ast::ValueModifier::Derived) => ValueKind::Derived,
+        Some(ast::ValueModifier::Source) => ValueKind::Source,
     }
-    None
 }
 
-pub(super) fn extract_assign_op(node: &SyntaxNode) -> AssignOp {
-    extract_assign_op_opt(node).unwrap_or(AssignOp::Assign)
+pub(super) fn assign_op(op: ast::AssignOp) -> AssignOp {
+    match op {
+        ast::AssignOp::Assign => AssignOp::Assign,
+        ast::AssignOp::Add => AssignOp::AddAssign,
+        ast::AssignOp::Sub => AssignOp::SubAssign,
+        ast::AssignOp::Mul => AssignOp::MulAssign,
+        ast::AssignOp::Div => AssignOp::DivAssign,
+        ast::AssignOp::Rem => AssignOp::RemAssign,
+    }
 }
 
-pub(super) fn extract_unary_op(node: &SyntaxNode) -> UnaryOp {
-    for tok in node
-        .children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-    {
-        match tok.kind() {
-            SyntaxKind::BANG => return UnaryOp::Not,
-            SyntaxKind::MINUS => return UnaryOp::Neg,
-            SyntaxKind::KW_AWAIT => return UnaryOp::Await,
-            _ => {}
-        }
+/// A prefix operator; one a broken tree left out is `Invalid`, like a refused one.
+pub(super) fn unary_op(op: Option<ast::PrefixOp>) -> UnaryOp {
+    match op {
+        Some(ast::PrefixOp::Not) => UnaryOp::Not,
+        Some(ast::PrefixOp::Neg) => UnaryOp::Neg,
+        Some(ast::PrefixOp::Await) => UnaryOp::Await,
+        Some(ast::PrefixOp::Refused) | None => UnaryOp::Invalid,
     }
-    UnaryOp::Not
 }
 
-pub(super) fn extract_binary_op(node: &SyntaxNode) -> BinaryOp {
-    let mut saw_lt = 0usize;
-    let mut saw_gt = 0usize;
-    let mut saw_eq = false;
-    for tok in node
-        .children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-    {
-        match tok.kind() {
-            SyntaxKind::STAR => return BinaryOp::Mul,
-            SyntaxKind::SLASH => return BinaryOp::Div,
-            SyntaxKind::PERCENT => return BinaryOp::Rem,
-            SyntaxKind::PLUS => return BinaryOp::Add,
-            SyntaxKind::MINUS => return BinaryOp::Sub,
-            SyntaxKind::LT => saw_lt += 1,
-            SyntaxKind::LT_EQ => return BinaryOp::Le,
-            SyntaxKind::GT => saw_gt += 1,
-            SyntaxKind::EQ => saw_eq = true,
-            SyntaxKind::EQ_EQ => return BinaryOp::Eq,
-            SyntaxKind::BANG_EQ => return BinaryOp::Ne,
-            SyntaxKind::AMP_AMP => return BinaryOp::And,
-            SyntaxKind::PIPE_PIPE => return BinaryOp::Or,
-            SyntaxKind::QUESTION_QUESTION => return BinaryOp::Nullish,
-            SyntaxKind::REFUSED_STAR_STAR
-            | SyntaxKind::REFUSED_EQ_EQ_EQ
-            | SyntaxKind::REFUSED_BANG_EQ_EQ
-            | SyntaxKind::REFUSED_PLUS_PLUS
-            | SyntaxKind::REFUSED_MINUS_MINUS
-            | SyntaxKind::PIPE => return BinaryOp::Invalid,
-            _ => {}
-        }
-    }
-    if saw_lt == 1 && saw_gt == 0 {
-        BinaryOp::Lt
-    } else if saw_gt == 1 && saw_lt == 0 && saw_eq {
-        BinaryOp::Ge
-    } else if saw_gt == 1 && saw_lt == 0 {
-        BinaryOp::Gt
-    } else {
-        BinaryOp::Invalid
+/// A binary operator; one a broken tree left out is `Invalid`, like a refused one.
+pub(super) fn binary_op(op: Option<ast::BinOp>) -> BinaryOp {
+    match op {
+        Some(ast::BinOp::Mul) => BinaryOp::Mul,
+        Some(ast::BinOp::Div) => BinaryOp::Div,
+        Some(ast::BinOp::Rem) => BinaryOp::Rem,
+        Some(ast::BinOp::Add) => BinaryOp::Add,
+        Some(ast::BinOp::Sub) => BinaryOp::Sub,
+        Some(ast::BinOp::Lt) => BinaryOp::Lt,
+        Some(ast::BinOp::Le) => BinaryOp::Le,
+        Some(ast::BinOp::Gt) => BinaryOp::Gt,
+        Some(ast::BinOp::Ge) => BinaryOp::Ge,
+        Some(ast::BinOp::Eq) => BinaryOp::Eq,
+        Some(ast::BinOp::Ne) => BinaryOp::Ne,
+        Some(ast::BinOp::And) => BinaryOp::And,
+        Some(ast::BinOp::Or) => BinaryOp::Or,
+        Some(ast::BinOp::Nullish) => BinaryOp::Nullish,
+        Some(ast::BinOp::Refused) | None => BinaryOp::Invalid,
     }
 }

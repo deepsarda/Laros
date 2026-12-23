@@ -1,0 +1,35 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+local mut theme = "a"
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  VALUE_DECL@0..21
+    LOCAL_KW@0..5 "local"
+    WHITESPACE@5..6 " "
+    KW_MUT@6..9 "mut"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..15
+      NAME@10..15 "theme"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..21
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..20 "a"
+      STRING_CLOSE@20..21 "\""
+  NEWLINE@21..22 "\n"
+  EXPR_STMT@22..25
+    CALL_EXPR@22..25
+      PATH_EXPR@22..23
+        NAME@22..23 "b"
+      ARG_LIST@23..25
+        L_PAREN@23..24 "("
+        R_PAREN@24..25 ")"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+S103@10..15 "theme": `theme` has no type
+    fix: Write it before the name, like `local mut string theme`.

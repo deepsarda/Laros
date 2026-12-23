@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (44 bytes, trailing-lf) ===
+source(Pro)
+x = 1
+source(Pro) 
+number y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..44
+  EXPR_STMT@0..11
+    CALL_EXPR@0..11
+      PATH_EXPR@0..6
+        NAME@0..6 "source"
+      ARG_LIST@6..11
+        L_PAREN@6..7 "("
+        ARG@7..10
+          PATH_EXPR@7..10
+            NAME@7..10 "Pro"
+        R_PAREN@10..11 ")"
+  NEWLINE@11..12 "\n"
+  ASSIGN_STMT@12..17
+    PATH_EXPR@12..13
+      NAME@12..13 "x"
+    WHITESPACE@13..14 " "
+    EQ@14..15 "="
+    WHITESPACE@15..16 " "
+    LITERAL_EXPR@16..17
+      NUMBER@16..17 "1"
+  NEWLINE@17..18 "\n"
+  EXPR_STMT@18..29
+    CALL_EXPR@18..29
+      PATH_EXPR@18..24
+        NAME@18..24 "source"
+      ARG_LIST@24..29
+        L_PAREN@24..25 "("
+        ARG@25..28
+          PATH_EXPR@25..28
+            NAME@25..28 "Pro"
+        R_PAREN@28..29 ")"
+  WHITESPACE@29..30 " "
+  NEWLINE@30..31 "\n"
+  VALUE_DECL@31..43
+    NAME_TYPE@31..37
+      KW_NUMBER@31..37 "number"
+    WHITESPACE@37..38 " "
+    NAME_DEF@38..39
+      NAME@38..39 "y"
+    WHITESPACE@39..40 " "
+    EQ@40..41 "="
+    WHITESPACE@41..42 " "
+    LITERAL_EXPR@42..43
+      NUMBER@42..43 "2"
+  NEWLINE@43..44 "\n"
+=== DIAGNOSTICS ===
+(none)

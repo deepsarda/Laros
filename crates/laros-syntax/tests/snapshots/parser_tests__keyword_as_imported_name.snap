@@ -1,0 +1,30 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (25 bytes, trailing-lf) ===
+import { if } from "./a"
+=== OUTPUT ===
+SOURCE_FILE@0..25
+  IMPORT_DECL@0..24
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..13
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..11
+        ERROR@9..11
+          KW_IF@9..11 "if"
+      WHITESPACE@11..12 " "
+      R_BRACE@12..13 "}"
+    WHITESPACE@13..14 " "
+    NAME@14..18 "from"
+    WHITESPACE@18..19 " "
+    STRING_EXPR@19..24
+      STRING_OPEN@19..20 "\""
+      STRING_TEXT@20..23 "./a"
+      STRING_CLOSE@23..24 "\""
+  NEWLINE@24..25 "\n"
+=== DIAGNOSTICS ===
+S095@9..11 "if": `if` is a keyword of the language, so it can't be a name
+    fix: Choose another name.

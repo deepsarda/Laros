@@ -1,0 +1,90 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (81 bytes, trailing-lf) ===
+number n = match (s) {
+  Shape.if => 1
+  Shape. => 2
+  Shape.(r) => r
+  _ => 3
+}
+=== OUTPUT ===
+SOURCE_FILE@0..81
+  VALUE_DECL@0..80
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "n"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    MATCH_EXPR@11..80
+      KW_MATCH@11..16 "match"
+      WHITESPACE@16..17 " "
+      L_PAREN@17..18 "("
+      PATH_EXPR@18..19
+        NAME@18..19 "s"
+      R_PAREN@19..20 ")"
+      WHITESPACE@20..21 " "
+      L_BRACE@21..22 "{"
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..25 "  "
+      MATCH_ARM@25..38
+        CASE_PAT@25..33
+          NAME@25..30 "Shape"
+          DOT@30..31 "."
+          ERROR@31..33
+            KW_IF@31..33 "if"
+        WHITESPACE@33..34 " "
+        FAT_ARROW@34..36 "=>"
+        WHITESPACE@36..37 " "
+        LITERAL_EXPR@37..38
+          NUMBER@37..38 "1"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      MATCH_ARM@41..52
+        CASE_PAT@41..47
+          NAME@41..46 "Shape"
+          DOT@46..47 "."
+        WHITESPACE@47..48 " "
+        FAT_ARROW@48..50 "=>"
+        WHITESPACE@50..51 " "
+        LITERAL_EXPR@51..52
+          NUMBER@51..52 "2"
+      NEWLINE@52..53 "\n"
+      WHITESPACE@53..55 "  "
+      MATCH_ARM@55..69
+        CASE_PAT@55..64
+          NAME@55..60 "Shape"
+          DOT@60..61 "."
+          L_PAREN@61..62 "("
+          BIND_PAT@62..63
+            NAME@62..63 "r"
+          R_PAREN@63..64 ")"
+        WHITESPACE@64..65 " "
+        FAT_ARROW@65..67 "=>"
+        WHITESPACE@67..68 " "
+        PATH_EXPR@68..69
+          NAME@68..69 "r"
+      NEWLINE@69..70 "\n"
+      WHITESPACE@70..72 "  "
+      MATCH_ARM@72..78
+        WILDCARD_PAT@72..73
+          UNDERSCORE@72..73 "_"
+        WHITESPACE@73..74 " "
+        FAT_ARROW@74..76 "=>"
+        WHITESPACE@76..77 " "
+        LITERAL_EXPR@77..78
+          NUMBER@77..78 "3"
+      NEWLINE@78..79 "\n"
+      R_BRACE@79..80 "}"
+  NEWLINE@80..81 "\n"
+=== DIAGNOSTICS ===
+S095@31..33 "if": `if` is a keyword of the language, so it can't be a name
+    fix: Choose another name.
+S020@48..50 "=>": expected a name, found `=>`
+    fix: Add a name here.
+S020@61..62 "(": expected a name, found `(`
+    fix: Add a name here.

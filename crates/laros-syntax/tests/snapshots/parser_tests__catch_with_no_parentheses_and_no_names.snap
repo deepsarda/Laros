@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (34 bytes, trailing-lf) ===
+<Boundary>@catch { x }</Boundary>
+=== OUTPUT ===
+SOURCE_FILE@0..34
+  ELEMENT@0..33
+    START_TAG@0..10
+      LT@0..1 "<"
+      TAG_NAME@1..9 "Boundary"
+      GT@9..10 ">"
+    CONTENT@10..22
+      MARKUP_CATCH@10..22
+        AT_CATCH@10..16 "@catch"
+        WHITESPACE@16..17 " "
+        BLOCK@17..22
+          L_BRACE@17..18 "{"
+          WHITESPACE@18..19 " "
+          EXPR_STMT@19..20
+            PATH_EXPR@19..20
+              NAME@19..20 "x"
+          WHITESPACE@20..21 " "
+          R_BRACE@21..22 "}"
+    END_TAG@22..33
+      LT_SLASH@22..24 "</"
+      TAG_NAME@24..32 "Boundary"
+      GT@32..33 ">"
+  MARKUP_TEXT@33..34 "\n"
+=== DIAGNOSTICS ===
+S025@10..16 "@catch": `@catch {` looks like a @catch without the parentheses around its parameters
+    fix: Write `@catch (err, ctx) {`. To show the text "@catch", write `@@catch`.

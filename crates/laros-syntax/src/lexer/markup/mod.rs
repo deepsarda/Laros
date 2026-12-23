@@ -1,0 +1,299 @@
+//! Markup lexers: `Mode::Tag` (in [`tag`]), `Mode::AttrText`, and `Mode::Content`.
+
+mod at_keyword;
+mod for_header;
+mod tag;
+
+use laros_diagnostics::{Arg, Code, Diagnostic};
+use smallvec::SmallVec;
+
+use crate::SyntaxKind;
+use crate::lexer::{Lexed, Piece, Src, Token, line_break_at, scan_nested_comment, ts};
+
+use self::at_keyword::check_at_keyword;
+pub(crate) use self::at_keyword::{bare_header, ends_at_keyword, own_or, starts_at_keyword};
+pub(crate) use self::tag::{lex_tag, quoted_word_end, tag_name_len};
+
+/// Lexes one token in `Mode::AttrText` (inside `"..."` of a tag attribute).
+///
+/// Only `"` (closing quote) and `@{` switch out; everything else up to EOL is `ATTR_TEXT`.
+pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
+    let text = src.text;
+    let trivia: SmallVec<[Piece; 2]> = SmallVec::new();
+    let errors: SmallVec<[Diagnostic; 1]> = SmallVec::new();
+
+    if offset >= text.len() {
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::EOF,
+                len: ts(0),
+                break_before: false,
+            },
+            errors,
+        };
+    }
+
+    let bytes = text.as_bytes();
+    if bytes[offset] == b'"' {
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::STRING_CLOSE,
+                len: ts(1),
+                break_before: false,
+            },
+            errors,
+        };
+    }
+    if bytes[offset..].starts_with(b"@@") {
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::ATTR_TEXT,
+                len: ts(2),
+                break_before: false,
+            },
+            errors,
+        };
+    }
+    if bytes[offset..].starts_with(b"@{") {
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::AT_BRACE,
+                len: ts(2),
+                break_before: false,
+            },
+            errors,
+        };
+    }
+    if line_break_at(bytes, offset) {
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::EOF,
+                len: ts(0),
+                break_before: false,
+            },
+            errors,
+        };
+    }
+
+    let mut i = offset;
+    while i < bytes.len() {
+        if bytes[i] == b'"'
+            || line_break_at(bytes, i)
+            || bytes[i..].starts_with(b"@@")
+            || bytes[i..].starts_with(b"@{")
+        {
+            break;
+        }
+        i += 1;
+    }
+
+    Lexed {
+        trivia,
+        token: Token {
+            kind: SyntaxKind::ATTR_TEXT,
+            len: ts(i - offset),
+            break_before: false,
+        },
+        errors,
+    }
+}
+
+/// Lexes one token in `Mode::Content` (element children).
+///
+/// Rules (Language specification → Markup → Modes → Back to code with @; Compiler → 10. The front
+/// end → The lexers → Eight modes):
+/// - Only `<!-- ... -->` comments are trivia; spaces and newlines are `MARKUP_TEXT`.
+/// - At `<` starting a tag (`<name`, `</`, or the refused `<>`), returns `EOF` (len 0) so the
+///   parser switches to `Mode::Tag`.
+/// - At a stray `<` (neither tag nor comment, e.g. `a < b`), emits `MARKUP_TEXT` with `S015`.
+/// - At `@{`, emits `AT_BRACE`.
+/// - At `@@`, emits `MARKUP_TEXT` (2 bytes).
+/// - At `@if`, `@for`, `@match`, `@catch`, emits the control-flow token when
+///   followed by its construct, or, with `S025`, by white space and a `{` further on its line
+///   (`@if x {`). With `S025` and no `{`, it's a word of a sentence, and stays `MARKUP_TEXT`.
+///   Otherwise treats `@` as ordinary `MARKUP_TEXT` (e.g. `bob@match.com`).
+/// - At an `@else`, emits its `@` alone, as `AT`: it's an error wherever it stands, and the
+///   parser reads the rest of it as code. An `else` that continues an `@if` never gets here:
+///   the parser reads it before it leaves the block's code.
+pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
+    let text = src.text;
+    let mut trivia: SmallVec<[Piece; 2]> = SmallVec::new();
+    let mut errors: SmallVec<[Diagnostic; 1]> = SmallVec::new();
+    let mut break_before = false;
+
+    let bytes = text.as_bytes();
+
+    // Only comments are trivia in Content mode.
+    while offset < bytes.len() && bytes[offset..].starts_with(b"<!--") {
+        let (len, has_nl, err) = scan_nested_comment(src, offset);
+        trivia.push(Piece {
+            kind: SyntaxKind::COMMENT,
+            len: ts(len),
+        });
+        if has_nl {
+            break_before = true;
+        }
+        if let Some(e) = err {
+            errors.push(e);
+        }
+        offset += len;
+    }
+
+    if offset >= bytes.len() {
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::EOF,
+                len: ts(0),
+                break_before,
+            },
+            errors,
+        };
+    }
+
+    // Stop at `<` starting an opening or closing tag so the parser switches to `Mode::Tag`.
+    if bytes[offset] == b'<' {
+        if starts_tag(text, offset) {
+            return Lexed {
+                trivia,
+                token: Token {
+                    kind: SyntaxKind::EOF,
+                    len: ts(0),
+                    break_before,
+                },
+                errors,
+            };
+        }
+        // Stray `<` in text (rule 1 of Markup -> Text).
+        let example = Arg::Text(escaped_example(text, offset).into());
+        errors.push(src.fixable_error(Code::S015, (offset, offset + 1), [example], "&lt;"));
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::MARKUP_TEXT,
+                len: ts(1),
+                break_before,
+            },
+            errors,
+        };
+    }
+
+    if bytes[offset] == b'@' {
+        if bytes[offset..].starts_with(b"@{") {
+            return Lexed {
+                trivia,
+                token: Token {
+                    kind: SyntaxKind::AT_BRACE,
+                    len: ts(2),
+                    break_before,
+                },
+                errors,
+            };
+        }
+        if bytes[offset..].starts_with(b"@@") {
+            return Lexed {
+                trivia,
+                token: Token {
+                    kind: SyntaxKind::MARKUP_TEXT,
+                    len: ts(2),
+                    break_before,
+                },
+                errors,
+            };
+        }
+        if let Some((kind, kw_len, err)) = check_at_keyword(src, offset) {
+            if let Some(e) = err {
+                errors.push(e);
+            }
+            return Lexed {
+                trivia,
+                token: Token {
+                    kind,
+                    len: ts(kw_len),
+                    break_before,
+                },
+                errors,
+            };
+        }
+    }
+
+    // Consume plain markup text up to the next `<` or special `@`.
+    let start = offset;
+    // Always consume at least 1 character if we started on a plain `@` (like `@example.com`).
+    if bytes[offset] == b'@' {
+        offset += 1;
+    }
+    while offset < bytes.len() {
+        match bytes[offset] {
+            b'<' => break,
+            b'@' => {
+                if bytes[offset..].starts_with(b"@{")
+                    || bytes[offset..].starts_with(b"@@")
+                    || check_at_keyword(src, offset).is_some()
+                {
+                    break;
+                }
+                offset += 1;
+            }
+            _ => offset += 1,
+        }
+    }
+
+    Lexed {
+        trivia,
+        token: Token {
+            kind: SyntaxKind::MARKUP_TEXT,
+            len: ts(offset - start),
+            break_before,
+        },
+        errors,
+    }
+}
+
+/// Whether the `<` at `offset` starts a tag: a `/` or a name follows it directly. A name
+/// starting with a letter outside `a` to `z` and `A` to `Z` is a name still, with its own
+/// error (Language specification → Lexical structure → Names, rule 1). So does a `>`: `<>` is
+/// JSX's tag with no name, which the parser refuses as one.
+pub(crate) fn starts_tag(text: &str, offset: usize) -> bool {
+    text[offset + 1..]
+        .chars()
+        .next()
+        .is_some_and(|c| matches!(c, '/' | '>' | '_') || c.is_alphabetic())
+}
+
+/// How the fix line of a stray `<` at `offset` ends: a colon and the person's own text around
+/// it, with the `<` escaped (`: a &lt; b`), or nothing when it stands alone (Language
+/// specification → Markup → Text, rule 1). At most a few words on each side, all of them text:
+/// a tag, a hole or the line's end bounds them.
+fn escaped_example(text: &str, offset: usize) -> String {
+    const MAX_SIDE_CHARS: usize = 20;
+    let bounds = |c: char| matches!(c, '<' | '>' | '@' | '{' | '}' | '\n' | '\r');
+    let before: String = {
+        let kept = text[..offset].chars().rev().take(MAX_SIDE_CHARS);
+        let mut reversed: Vec<char> = kept.take_while(|&c| !bounds(c)).collect();
+        if reversed.len() == MAX_SIDE_CHARS {
+            // Cut at a word.
+            let word = reversed.iter().rposition(|c| c.is_whitespace());
+            reversed.truncate(word.unwrap_or(0));
+        }
+        reversed.into_iter().rev().collect()
+    };
+    let after: String = {
+        let kept = text[offset + 1..].chars().take(MAX_SIDE_CHARS);
+        let mut kept: String = kept.take_while(|&c| !bounds(c)).collect();
+        if kept.chars().count() == MAX_SIDE_CHARS {
+            kept.truncate(kept.rfind(char::is_whitespace).unwrap_or(0));
+        }
+        kept
+    };
+    let example = format!("{before}&lt;{after}");
+    match example.trim() {
+        "&lt;" => String::new(),
+        example => format!(": {example}"),
+    }
+}

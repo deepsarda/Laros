@@ -1,0 +1,26 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (34 bytes, trailing-lf) ===
+string s = "a<BOM>b" <!-- c<BOM>d -->
+=== OUTPUT ===
+SOURCE_FILE@0..34
+  VALUE_DECL@0..18
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "s"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    STRING_EXPR@11..18
+      STRING_OPEN@11..12 "\""
+      STRING_TEXT@12..17 "a\u{feff}b"
+      STRING_CLOSE@17..18 "\""
+  WHITESPACE@18..19 " "
+  COMMENT@19..33 "<!-- c\u{feff}d -->"
+  NEWLINE@33..34 "\n"
+=== DIAGNOSTICS ===
+(none)

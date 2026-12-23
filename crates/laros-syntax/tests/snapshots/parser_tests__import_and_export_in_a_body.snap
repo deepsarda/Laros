@@ -1,0 +1,112 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (124 bytes, trailing-lf) ===
+function void f() {
+  import { a, b as c } from "./b"
+  export function void g() { }
+  export number d = 1
+  number e = 1
+}
+=== OUTPUT ===
+SOURCE_FILE@0..124
+  FUNCTION_DECL@0..123
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..123
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..53
+        KW_IMPORT@22..28 "import"
+        WHITESPACE@28..29 " "
+        L_BRACE@29..30 "{"
+        WHITESPACE@30..31 " "
+        NAME_DEF@31..32
+          NAME@31..32 "a"
+        COMMA@32..33 ","
+        WHITESPACE@33..34 " "
+        NAME@34..35 "b"
+        WHITESPACE@35..36 " "
+        NAME@36..38 "as"
+        WHITESPACE@38..39 " "
+        NAME_DEF@39..40
+          NAME@39..40 "c"
+        WHITESPACE@40..41 " "
+        R_BRACE@41..42 "}"
+        WHITESPACE@42..43 " "
+        NAME@43..47 "from"
+        WHITESPACE@47..48 " "
+        STRING_OPEN@48..49 "\""
+        STRING_TEXT@49..52 "./b"
+        STRING_CLOSE@52..53 "\""
+      NEWLINE@53..54 "\n"
+      WHITESPACE@54..56 "  "
+      ERROR@56..62
+        KW_EXPORT@56..62 "export"
+      WHITESPACE@62..63 " "
+      FUNCTION_DECL@63..84
+        KW_FUNCTION@63..71 "function"
+        WHITESPACE@71..72 " "
+        NAME_TYPE@72..76
+          KW_VOID@72..76 "void"
+        WHITESPACE@76..77 " "
+        NAME_DEF@77..78
+          NAME@77..78 "g"
+        PARAM_LIST@78..80
+          L_PAREN@78..79 "("
+          R_PAREN@79..80 ")"
+        WHITESPACE@80..81 " "
+        BLOCK@81..84
+          L_BRACE@81..82 "{"
+          WHITESPACE@82..83 " "
+          R_BRACE@83..84 "}"
+      NEWLINE@84..85 "\n"
+      WHITESPACE@85..87 "  "
+      ERROR@87..93
+        KW_EXPORT@87..93 "export"
+      WHITESPACE@93..94 " "
+      VALUE_DECL@94..106
+        NAME_TYPE@94..100
+          KW_NUMBER@94..100 "number"
+        WHITESPACE@100..101 " "
+        NAME_DEF@101..102
+          NAME@101..102 "d"
+        WHITESPACE@102..103 " "
+        EQ@103..104 "="
+        WHITESPACE@104..105 " "
+        LITERAL_EXPR@105..106
+          NUMBER@105..106 "1"
+      NEWLINE@106..107 "\n"
+      WHITESPACE@107..109 "  "
+      VALUE_DECL@109..121
+        NAME_TYPE@109..115
+          KW_NUMBER@109..115 "number"
+        WHITESPACE@115..116 " "
+        NAME_DEF@116..117
+          NAME@116..117 "e"
+        WHITESPACE@117..118 " "
+        EQ@118..119 "="
+        WHITESPACE@119..120 " "
+        LITERAL_EXPR@120..121
+          NUMBER@120..121 "1"
+      NEWLINE@121..122 "\n"
+      R_BRACE@122..123 "}"
+  NEWLINE@123..124 "\n"
+=== DIAGNOSTICS ===
+S157@22..28 "import": `import` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.
+S157@56..62 "export": `export` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.
+S157@87..93 "export": `export` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.

@@ -1,0 +1,78 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (77 bytes, trailing-lf) ===
+page P() {
+  <button on:click=@{() => { head { title: "No" } }}>x</button>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..77
+  PAGE_DECL@0..76
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..76
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      EXPR_STMT@13..74
+        ELEMENT@13..74
+          START_TAG@13..64
+            LT@13..14 "<"
+            TAG_NAME@14..20 "button"
+            WHITESPACE@20..21 " "
+            TAG_ATTRIBUTE@21..63
+              ATTR_NAME@21..29 "on:click"
+              EQ@29..30 "="
+              ATTR_VALUE_HOLE@30..63
+                INSERTION_EXPR@30..63
+                  AT_BRACE@30..32 "@{"
+                  EXPR_STMT@32..62
+                    LAMBDA_EXPR@32..62
+                      PARAM_LIST@32..34
+                        L_PAREN@32..33 "("
+                        R_PAREN@33..34 ")"
+                      WHITESPACE@34..35 " "
+                      FAT_ARROW@35..37 "=>"
+                      WHITESPACE@37..38 " "
+                      BLOCK@38..62
+                        L_BRACE@38..39 "{"
+                        WHITESPACE@39..40 " "
+                        HEAD_BLOCK@40..60
+                          NAME@40..44 "head"
+                          WHITESPACE@44..45 " "
+                          L_BRACE@45..46 "{"
+                          WHITESPACE@46..47 " "
+                          HEAD_ENTRY@47..58
+                            NAME_REF@47..52
+                              NAME@47..52 "title"
+                            COLON@52..53 ":"
+                            WHITESPACE@53..54 " "
+                            STRING_EXPR@54..58
+                              STRING_OPEN@54..55 "\""
+                              STRING_TEXT@55..57 "No"
+                              STRING_CLOSE@57..58 "\""
+                          WHITESPACE@58..59 " "
+                          R_BRACE@59..60 "}"
+                        WHITESPACE@60..61 " "
+                        R_BRACE@61..62 "}"
+                  R_BRACE@62..63 "}"
+            GT@63..64 ">"
+          CONTENT@64..65
+            MARKUP_TEXT@64..65 "x"
+          END_TAG@65..74
+            LT_SLASH@65..67 "</"
+            TAG_NAME@67..73 "button"
+            GT@73..74 ">"
+      NEWLINE@74..75 "\n"
+      R_BRACE@75..76 "}"
+  NEWLINE@76..77 "\n"
+=== DIAGNOSTICS ===
+S033@40..44 "head": head can only stand at the top of a page's or a layout's body, and this one is inside a function
+    fix: Move head { … } to the top of a page's or a layout's body.

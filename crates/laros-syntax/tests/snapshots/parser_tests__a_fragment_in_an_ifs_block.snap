@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, trailing-lf) ===
+<p>@if (a) { <>b</> } else { c }</p>
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  ELEMENT@0..36
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..32
+      MARKUP_IF@3..32
+        AT_IF@3..6 "@if"
+        WHITESPACE@6..7 " "
+        CONDITION@7..10
+          L_PAREN@7..8 "("
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          R_PAREN@9..10 ")"
+        WHITESPACE@10..11 " "
+        BLOCK@11..21
+          L_BRACE@11..12 "{"
+          WHITESPACE@12..13 " "
+          EXPR_STMT@13..19
+            ELEMENT@13..19
+              START_TAG@13..15
+                LT@13..14 "<"
+                GT@14..15 ">"
+              CONTENT@15..16
+                MARKUP_TEXT@15..16 "b"
+              END_TAG@16..19
+                LT_SLASH@16..18 "</"
+                GT@18..19 ">"
+          WHITESPACE@19..20 " "
+          R_BRACE@20..21 "}"
+        WHITESPACE@21..22 " "
+        ELSE_BRANCH@22..32
+          KW_ELSE@22..26 "else"
+          WHITESPACE@26..27 " "
+          BLOCK@27..32
+            L_BRACE@27..28 "{"
+            WHITESPACE@28..29 " "
+            EXPR_STMT@29..30
+              PATH_EXPR@29..30
+                NAME@29..30 "c"
+            WHITESPACE@30..31 " "
+            R_BRACE@31..32 "}"
+    END_TAG@32..36
+      LT_SLASH@32..34 "</"
+      TAG_NAME@34..35 "p"
+      GT@35..36 ">"
+  MARKUP_TEXT@36..37 "\n"
+=== DIAGNOSTICS ===
+S124@13..15 "<>": a tag needs a name, and `<>` has none
+    fix: Remove it and its `</>`: markup holds any number of children side by side.

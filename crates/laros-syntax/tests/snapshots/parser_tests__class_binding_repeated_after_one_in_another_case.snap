@@ -1,0 +1,56 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+<p class:done=@{a} class:Done=@{b} class:done=@{c}>x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  ELEMENT@0..56
+    START_TAG@0..51
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..18
+        ATTR_NAME@3..13 "class:done"
+        EQ@13..14 "="
+        ATTR_VALUE_HOLE@14..18
+          INSERTION_EXPR@14..18
+            AT_BRACE@14..16 "@{"
+            EXPR_STMT@16..17
+              PATH_EXPR@16..17
+                NAME@16..17 "a"
+            R_BRACE@17..18 "}"
+      WHITESPACE@18..19 " "
+      TAG_ATTRIBUTE@19..34
+        ATTR_NAME@19..29 "class:Done"
+        EQ@29..30 "="
+        ATTR_VALUE_HOLE@30..34
+          INSERTION_EXPR@30..34
+            AT_BRACE@30..32 "@{"
+            EXPR_STMT@32..33
+              PATH_EXPR@32..33
+                NAME@32..33 "b"
+            R_BRACE@33..34 "}"
+      WHITESPACE@34..35 " "
+      TAG_ATTRIBUTE@35..50
+        ATTR_NAME@35..45 "class:done"
+        EQ@45..46 "="
+        ATTR_VALUE_HOLE@46..50
+          INSERTION_EXPR@46..50
+            AT_BRACE@46..48 "@{"
+            EXPR_STMT@48..49
+              PATH_EXPR@48..49
+                NAME@48..49 "c"
+            R_BRACE@49..50 "}"
+      GT@50..51 ">"
+    CONTENT@51..52
+      MARKUP_TEXT@51..52 "x"
+    END_TAG@52..56
+      LT_SLASH@52..54 "</"
+      TAG_NAME@54..55 "p"
+      GT@55..56 ">"
+  MARKUP_TEXT@56..57 "\n"
+=== DIAGNOSTICS ===
+S129@35..45 "class:done": `class:done` is on this tag already
+    fix: Keep one of them.

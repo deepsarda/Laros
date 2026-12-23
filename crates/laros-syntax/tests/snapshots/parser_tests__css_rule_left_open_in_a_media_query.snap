@@ -1,0 +1,90 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (117 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  style {
+    @media (width > 1px) {
+      p { color: red
+    }
+    b { margin: 0 }
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..117
+  COMPONENT_DECL@0..116
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..116
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      STYLE_BLOCK@29..114
+        NAME@29..34 "style"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        NEWLINE@36..37 "\n"
+        WHITESPACE@37..41 "    "
+        CSS_TEXT@41..47 "@media"
+        WHITESPACE@47..48 " "
+        CSS_TEXT@48..54 "(width"
+        WHITESPACE@54..55 " "
+        CSS_TEXT@55..56 ">"
+        WHITESPACE@56..57 " "
+        CSS_TEXT@57..61 "1px)"
+        WHITESPACE@61..62 " "
+        CSS_L_BRACE@62..63 "{"
+        NEWLINE@63..64 "\n"
+        WHITESPACE@64..70 "      "
+        CSS_TEXT@70..71 "p"
+        WHITESPACE@71..72 " "
+        CSS_L_BRACE@72..73 "{"
+        WHITESPACE@73..74 " "
+        CSS_TEXT@74..80 "color:"
+        WHITESPACE@80..81 " "
+        CSS_TEXT@81..84 "red"
+        NEWLINE@84..85 "\n"
+        WHITESPACE@85..89 "    "
+        CSS_R_BRACE@89..90 "}"
+        NEWLINE@90..91 "\n"
+        WHITESPACE@91..95 "    "
+        CSS_TEXT@95..96 "b"
+        WHITESPACE@96..97 " "
+        CSS_L_BRACE@97..98 "{"
+        WHITESPACE@98..99 " "
+        CSS_TEXT@99..106 "margin:"
+        WHITESPACE@106..107 " "
+        CSS_TEXT@107..108 "0"
+        WHITESPACE@108..109 " "
+        CSS_R_BRACE@109..110 "}"
+        NEWLINE@110..111 "\n"
+        WHITESPACE@111..113 "  "
+        R_BRACE@113..114 "}"
+      NEWLINE@114..115 "\n"
+      R_BRACE@115..116 "}"
+  NEWLINE@116..117 "\n"
+=== DIAGNOSTICS ===
+S021@62..63 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.

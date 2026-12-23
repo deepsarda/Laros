@@ -1,297 +1,293 @@
 //! HIR lowering, exports, scopes, docs, name resolution, body kinds, and style CSS queries.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use laros_base::FilePath;
+use laros_base::{FilePath, Name};
 use laros_hir::{
-    Body, BodyKinds, BodyResolution, BodySourceMap, FileExports, FileKind, FileScope,
-    ItemSourceMap, ItemTree, ProjectModules, StyleCss, compute_body_kinds, compute_file_exports,
-    docs_for_item, lower_body, lower_item_tree, lower_signature_body, resolve_body,
-    resolve_file_scope_with_lookup, resolve_signature_body,
+    Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileScope, ItemKey,
+    ItemSourceMap, ItemTree, ProjectModules, ProjectNames, ProjectView, Signature, StyleCss,
+    classify_file_kind, compute_body_kinds, compute_file_exports, docs_for_item, lower_body_in,
+    lower_item_tree, lower_signature_body_in, resolve_body_in_project, resolve_file_scope_in,
+    resolve_signature_body_in_project,
 };
-use laros_syntax::SyntaxKind;
-use salsa::Database as SalsaDatabase;
 
-use crate::inputs::{FileList, FilePathId, ItemId, SourceFile};
+use crate::Db;
+use crate::inputs::{FilePathId, ItemId, SourceFile};
+use crate::laros_file::{self as laros, LarosFile};
 
-use super::syntax::{file_at, file_kind, parse};
+use super::files::file_at;
+use super::project::project_modules;
+use super::syntax::{file_kind, parse};
+
+/// The Laros file an item's key names, if it's still in the project (a stale [`ItemId`]
+/// outlives the file it named when that file is removed).
+fn source_of(db: &dyn Db, key: &ItemKey) -> Option<LarosFile> {
+    laros_file_at(db, &key.file)
+}
+
+/// The file at `path`, when it's in the project and is Laros source.
+pub(super) fn laros_file_at(db: &dyn Db, path: &FilePath) -> Option<LarosFile> {
+    file_at(db, FilePathId::new(db, path.clone()))?.laros(db)
+}
+
+/// The answer for an item whose file or declaration is gone: an empty body and source map.
+fn empty_body_pair() -> (Arc<Body>, Arc<BodySourceMap>) {
+    let (body, map) = Body::empty_pair();
+    (Arc::new(body), Arc::new(map))
+}
 
 #[salsa::tracked(returns(clone))]
-fn file_items_with_map(
-    db: &dyn SalsaDatabase,
-    file: SourceFile,
-) -> (Arc<ItemTree>, Arc<ItemSourceMap>) {
+fn file_items_with_map(db: &dyn Db, file: SourceFile) -> (Arc<ItemTree>, Arc<ItemSourceMap>) {
     let parsed = parse(db, file);
     let path = file.path(db);
     let (tree, smap) = lower_item_tree(path, &parsed.syntax());
     (Arc::new(tree), Arc::new(smap))
 }
 
-/// Position-free [`ItemTree`] for `file` (`docs/design.md:28650, 28961`).
+/// Position-free [`ItemTree`] for `file` (Compiler → 10. The front end → Name resolution → A file's items, exports and kind).
 ///
 /// Backdates across comment, whitespace, doc-comment, and body-only edits!
 #[salsa::tracked(returns(clone))]
-pub fn file_items(db: &dyn SalsaDatabase, file: SourceFile) -> Arc<ItemTree> {
+pub(crate) fn file_items(db: &dyn Db, file: SourceFile) -> Arc<ItemTree> {
     file_items_with_map(db, file).0
 }
 
 /// Source pointer map corresponding to [`file_items`] (kept separate so positions never
 /// invalidate downstream queries).
 #[salsa::tracked(returns(clone))]
-pub fn file_item_source_map(db: &dyn SalsaDatabase, file: SourceFile) -> Arc<ItemSourceMap> {
+pub(crate) fn file_item_source_map(db: &dyn Db, file: SourceFile) -> Arc<ItemSourceMap> {
     file_items_with_map(db, file).1
 }
 
-/// Module export table for `file` (`docs/design.md:28651, 28962`).
+/// Module export table for `file` (Compiler → 10. The front end → Name resolution → A file's items, exports and kind; Language specification → Modules → What a module shares).
 ///
 /// Backdates across body edits AND signature edits that keep the same exported names & kinds!
 #[salsa::tracked(returns(clone))]
-pub fn file_exports(db: &dyn SalsaDatabase, file: SourceFile) -> Arc<FileExports> {
+pub(crate) fn file_exports(db: &dyn Db, file: SourceFile) -> Arc<FileExports> {
     let fk = file_kind(db, file);
     let items = file_items(db, file);
     Arc::new(compute_file_exports(fk.kind, &items))
 }
 
-/// Resolved top-level scope of `file` (`docs/design.md:28678-28708, 28965`).
+/// Resolved top-level scope of `file` (Compiler → 10. The front end → Name resolution →
+/// Imports).
 ///
-/// Uses [`file_at`] for exact-case import lookups so adding/removing unrelated files
-/// backdates cleanly without re-running `file_scope`!
+/// Looks files up by exact path through [`file_at`], so adding or removing an unrelated file
+/// backdates without re-running `file_scope`. The whole file list is read only when an import
+/// names no file, to find the path in another letter case and a near name.
 #[salsa::tracked(returns(clone))]
-pub fn file_scope(db: &dyn SalsaDatabase, file_list: FileList, file: SourceFile) -> Arc<FileScope> {
+pub(crate) fn file_scope(db: &dyn Db, file: SourceFile) -> Arc<FileScope> {
     let path = file.path(db);
     let fk = file_kind(db, file);
     let tree = file_items(db, file);
-
-    let scope = resolve_file_scope_with_lookup(
+    Arc::new(resolve_file_scope_in(
         path,
         fk.kind,
         &tree,
-        |target| {
-            let pid = FilePathId::new(db, target.clone());
-            file_at(db, file_list, pid).is_some()
-        },
-        || {
-            file_list
-                .files(db)
-                .iter()
-                .map(|sf| sf.path(db).clone())
-                .collect()
-        },
-        |target| {
-            let pid = FilePathId::new(db, target.clone());
-            file_at(db, file_list, pid).map(|sf| file_exports(db, sf))
-        },
-    );
-    Arc::new(scope)
+        &DbProject { db },
+    ))
 }
 
-/// Project-generated standard modules (`db`, `content`, `env`) (`docs/design.md:28704, 28966`).
+/// The names of the cases of the union `union`, in written order. Apart from its file's items, so
+/// an edit to another declaration there resolves no body that asks for them again.
 #[salsa::tracked(returns(clone))]
-pub fn project_modules(db: &dyn SalsaDatabase, file_list: FileList) -> Arc<ProjectModules> {
-    let files = file_list.files(db);
-    let paths: Vec<FilePath> = files.iter().map(|sf| sf.path(db).clone()).collect();
-    let mut relevant_trees: BTreeMap<FilePath, Arc<ItemTree>> = BTreeMap::new();
+fn union_cases<'db>(db: &'db dyn Db, union: ItemId<'db>) -> Arc<[Name]> {
+    let key = union.key(db);
+    let Some(file) = source_of(db, key) else {
+        return Arc::default();
+    };
+    let items = laros::file_items(db, file);
+    let Some(Signature::Union(sig)) = items.find_item(key).map(|item| &item.signature) else {
+        return Arc::default();
+    };
+    sig.cases().cloned().collect()
+}
 
-    for &sf in files.iter() {
-        let fk = file_kind(db, sf);
-        if matches!(
-            fk.kind,
-            FileKind::Database | FileKind::Content | FileKind::Config
-        ) {
-            relevant_trees.insert(sf.path(db).clone(), file_items(db, sf));
-        }
+/// The names of the cases of the unions `file` declares or imports.
+#[salsa::tracked(returns(clone))]
+fn own_cases(db: &dyn Db, file: SourceFile) -> Arc<BTreeSet<Name>> {
+    let mut cases = BTreeSet::new();
+    for union in file_scope(db, file).unions() {
+        let names = union_cases(db, ItemId::new(db, union.clone()));
+        cases.extend(names.iter().cloned());
+    }
+    Arc::new(cases)
+}
+
+/// The project as [`file_scope`] reads it, through queries.
+struct DbProject<'db> {
+    db: &'db dyn Db,
+}
+
+impl ProjectView for DbProject<'_> {
+    fn has_file(&self, path: &FilePath) -> bool {
+        file_at(self.db, FilePathId::new(self.db, path.clone())).is_some()
     }
 
-    let modules = ProjectModules::build(&paths, |p| relevant_trees.get(p).map(Arc::as_ref));
-    Arc::new(modules)
+    fn all_files(&self) -> Vec<FilePath> {
+        let files = self.db.file_list().files(self.db);
+        files.iter().map(|sf| sf.path(self.db).clone()).collect()
+    }
+
+    fn exports_of(&self, path: &FilePath) -> Option<Arc<FileExports>> {
+        let file = laros_file_at(self.db, path)?;
+        Some(laros::file_exports(self.db, file))
+    }
 }
 
-/// Documentation comment immediately above `item`, kept separate from [`file_items`] so
-/// editing a comment rebuilds only hover (`docs/design.md:28652, 28967`).
+/// The project as the resolution of a body of `file` reads it. Each answer is a query of its own,
+/// read only when the code names something it settles: a new `db/` file resolves again just the
+/// bodies that name `db`, `content` or `env`.
+struct ProjectOf<'db> {
+    db: &'db dyn Db,
+    file: LarosFile,
+}
+
+impl ProjectNames for ProjectOf<'_> {
+    fn modules(&self) -> Arc<ProjectModules> {
+        project_modules(self.db)
+    }
+
+    fn shared_by(&self, path: &FilePath) -> Option<Arc<FileExports>> {
+        DbProject { db: self.db }.exports_of(path)
+    }
+
+    fn own_cases(&self) -> Arc<BTreeSet<Name>> {
+        own_cases(self.db, self.file.source())
+    }
+}
+
+/// Documentation comment directly above `item`, on lines of its own, kept separate from [`file_items`] so
+/// editing a comment rebuilds only hover (Compiler → 10. The front end → Name resolution → A file's items, exports and kind: `docs(item)`).
 #[salsa::tracked(returns(clone))]
-pub fn docs<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
-) -> Option<Arc<str>> {
+pub fn docs<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<str>> {
     let key = item.key(db);
-    let pid = FilePathId::new(db, key.file.clone());
-    let sf = file_at(db, file_list, pid)?;
-    let parsed = parse(db, sf);
-    let smap = file_item_source_map(db, sf);
-    let ptr = smap.item_ptr(key)?;
+    let file = source_of(db, key)?;
+    let parsed = laros::parse(db, file);
+    let ptr = laros::file_item_source_map(db, file).item_ptr(key)?;
     docs_for_item(&parsed.syntax(), &ptr).map(Arc::from)
 }
 
-#[salsa::tracked(returns(clone))]
-fn lowered_body_pair<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
+/// Lowers one of `key`'s two bodies with `lower`, from its declaration's node in the current
+/// tree. A declaration that's gone, or whose node owns no body, has an empty pair.
+fn lower_item_body(
+    db: &dyn Db,
+    key: &ItemKey,
+    lower: fn(&BodyOwner, &[Name]) -> (Body, BodySourceMap),
 ) -> (Arc<Body>, Arc<BodySourceMap>) {
-    let key = item.key(db);
-    let pid = FilePathId::new(db, key.file.clone());
-    let Some(sf) = file_at(db, file_list, pid) else {
-        let (b, m) = Body::empty_pair();
-        return (Arc::new(b), Arc::new(m));
-    };
-    let parsed = parse(db, sf);
-    let tree = file_items(db, sf);
-    let smap = file_item_source_map(db, sf);
-    let Some(item_data) = tree.find_item(key) else {
-        let (b, m) = Body::empty_pair();
-        return (Arc::new(b), Arc::new(m));
-    };
-    let Some(ptr) = smap.item_ptr(key) else {
-        let (b, m) = Body::empty_pair();
-        return (Arc::new(b), Arc::new(m));
-    };
-    let decl_node = ptr.to_node(&parsed.syntax());
-    let (b, m) = lower_body(
-        item_data.kind,
-        &decl_node,
-        item_data.signature.is_void_return,
-    );
-    (Arc::new(b), Arc::new(m))
+    let lowered = source_of(db, key).and_then(|file| {
+        let items = laros::file_item_source_map(db, file);
+        let node = items
+            .item_ptr(key)?
+            .to_node(&laros::parse(db, file).syntax());
+        Some(lower(&BodyOwner::cast(node)?, items.refused_around(key)))
+    });
+    lowered.map_or_else(empty_body_pair, |(body, map)| {
+        (Arc::new(body), Arc::new(map))
+    })
 }
 
-/// Position-free HIR [`Body`] for `item` (`docs/design.md:28925, 28968`).
+#[salsa::tracked(returns(clone))]
+fn lowered_body_pair<'db>(db: &'db dyn Db, item: ItemId<'db>) -> (Arc<Body>, Arc<BodySourceMap>) {
+    lower_item_body(db, item.key(db), lower_body_in)
+}
+
+/// Position-free HIR [`Body`] for `item` (Compiler → 10. The front end → Bodies).
 ///
 /// Backdates across comments, blank lines, and edits to other declarations!
 #[salsa::tracked(returns(clone))]
-pub fn body<'db>(db: &'db dyn SalsaDatabase, file_list: FileList, item: ItemId<'db>) -> Arc<Body> {
-    lowered_body_pair(db, file_list, item).0
+pub fn body<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Body> {
+    lowered_body_pair(db, item).0
 }
 
 /// Source pointer map for [`body`], read only by diagnostics and editor hover/goto
-/// (`docs/design.md:28925, 28970`).
+/// (Compiler → 10. The front end → Bodies).
 #[salsa::tracked(returns(clone))]
-pub fn body_source_map<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
-) -> Arc<BodySourceMap> {
-    lowered_body_pair(db, file_list, item).1
+pub fn body_source_map<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BodySourceMap> {
+    lowered_body_pair(db, item).1
 }
 
 #[salsa::tracked(returns(clone))]
 fn lowered_signature_body_pair<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
+    db: &'db dyn Db,
     item: ItemId<'db>,
 ) -> (Arc<Body>, Arc<BodySourceMap>) {
-    let key = item.key(db);
-    let pid = FilePathId::new(db, key.file.clone());
-    let Some(sf) = file_at(db, file_list, pid) else {
-        let (b, m) = Body::empty_pair();
-        return (Arc::new(b), Arc::new(m));
-    };
-    let parsed = parse(db, sf);
-    let smap = file_item_source_map(db, sf);
-    let Some(ptr) = smap.item_ptr(key) else {
-        let (b, m) = Body::empty_pair();
-        return (Arc::new(b), Arc::new(m));
-    };
-    let decl_node = ptr.to_node(&parsed.syntax());
-    let (b, m) = lower_signature_body(key.kind, &decl_node);
-    (Arc::new(b), Arc::new(m))
+    lower_item_body(db, item.key(db), lower_signature_body_in)
 }
 
-/// Position-free signature [`Body`] (attribute arguments, parameter/field defaults)
-/// (`docs/design.md:28908-28920, 28969`).
+/// Position-free signature [`Body`]: attribute arguments, parameters' and fields' defaults, and
+/// the types the signature writes (Compiler → 10. The front end → Bodies).
 #[salsa::tracked(returns(clone))]
-pub fn signature_body<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
-) -> Arc<Body> {
-    lowered_signature_body_pair(db, file_list, item).0
+pub fn signature_body<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Body> {
+    lowered_signature_body_pair(db, item).0
 }
 
 /// Source pointer map for [`signature_body`].
 #[salsa::tracked(returns(clone))]
-pub fn signature_body_source_map<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
-) -> Arc<BodySourceMap> {
-    lowered_signature_body_pair(db, file_list, item).1
+pub fn signature_body_source_map<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BodySourceMap> {
+    lowered_signature_body_pair(db, item).1
 }
 
-/// Position-free name resolution for `item`'s body (`docs/design.md:28771, 28971`).
+/// Position-free name resolution for `item`'s body (Compiler → 10. The front end → Name resolution → Scopes inside a body).
 ///
-/// Reads ONLY position-free inputs (`body`, `file_kind`, `file_scope`), so comment and
+/// Reads ONLY position-free inputs (`body`, `file_kind`, `file_scope`, and what [`ProjectOf`]
+/// answers for the names in the body that need the rest of the project), so comment and
 /// whitespace edits NEVER re-execute `body_resolution`!
 #[salsa::tracked(returns(clone))]
-pub fn body_resolution<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
-) -> Arc<BodyResolution> {
+pub fn body_resolution<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BodyResolution> {
     let key = item.key(db);
-    let pid = FilePathId::new(db, key.file.clone());
-    let Some(sf) = file_at(db, file_list, pid) else {
+    let Some(file) = source_of(db, key) else {
         return Arc::new(BodyResolution::default());
     };
-    let fk = file_kind(db, sf);
-    let scope = file_scope(db, file_list, sf);
-    let b = body(db, file_list, item);
-    Arc::new(resolve_body(key.kind, fk.kind, &b, &scope))
+    let fk = file_kind(db, file.source());
+    let scope = laros::file_scope(db, file);
+    let b = body(db, item);
+    let project = ProjectOf { db, file };
+    Arc::new(resolve_body_in_project(key, fk.kind, &b, &scope, &project))
 }
 
-/// Position-free name resolution for `item`'s signature body (attribute arguments & defaults).
+/// Position-free name resolution for `item`'s signature body: its attribute arguments, defaults
+/// and written types. It reads the same inputs as [`body_resolution`].
 #[salsa::tracked(returns(clone))]
-pub fn signature_resolution<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
-) -> Arc<BodyResolution> {
+pub fn signature_resolution<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BodyResolution> {
     let key = item.key(db);
-    let pid = FilePathId::new(db, key.file.clone());
-    let Some(sf) = file_at(db, file_list, pid) else {
+    let Some(file) = source_of(db, key) else {
         return Arc::new(BodyResolution::default());
     };
-    let fk = file_kind(db, sf);
-    let scope = file_scope(db, file_list, sf);
-    let sb = signature_body(db, file_list, item);
-    Arc::new(resolve_signature_body(key.kind, fk.kind, &sb, &scope))
+    let fk = file_kind(db, file.source());
+    let scope = laros::file_scope(db, file);
+    let sb = signature_body(db, item);
+    let project = ProjectOf { db, file };
+    Arc::new(resolve_signature_body_in_project(
+        key, fk.kind, &sb, &scope, &project,
+    ))
 }
 
 /// Execution kind (`WaitedCalls`, `Lifetime`, `Test`) for `item`'s root and inner bodies
-/// (`docs/design.md:28923, 28972`).
+/// (Compiler → 10. The front end → Queries, and what an edit rebuilds).
 #[salsa::tracked(returns(clone))]
-pub fn body_kinds<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
-) -> Arc<BodyKinds> {
+pub fn body_kinds<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BodyKinds> {
     let key = item.key(db);
-    let pid = FilePathId::new(db, key.file.clone());
-    let fk = file_at(db, file_list, pid)
-        .map(|sf| file_kind(db, sf).kind)
-        .unwrap_or(FileKind::Ordinary);
-    let b = body(db, file_list, item);
-    let res = body_resolution(db, file_list, item);
+    // A file's kind comes from its path alone, so a stale item's kind is still its file's.
+    let fk = source_of(db, key).map_or_else(
+        || classify_file_kind(&key.file).kind,
+        |file| file_kind(db, file.source()).kind,
+    );
+    let b = body(db, item);
+    let res = body_resolution(db, item);
+
     Arc::new(compute_body_kinds(key.kind, fk, &b, &res))
 }
 
-/// Extracted CSS and file-offset map for `item`'s `style { ... }` block (`docs/design.md:28973`).
+/// Extracted CSS and file-offset map for `item`'s `style { ... }` block (Compiler → 10. The front end → Queries, and what an edit rebuilds).
 #[salsa::tracked(returns(clone))]
-pub fn style_css<'db>(
-    db: &'db dyn SalsaDatabase,
-    file_list: FileList,
-    item: ItemId<'db>,
-) -> Option<Arc<StyleCss>> {
+pub fn style_css<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<StyleCss>> {
     let key = item.key(db);
-    let pid = FilePathId::new(db, key.file.clone());
-    let sf = file_at(db, file_list, pid)?;
-    let parsed = parse(db, sf);
-    let smap = body_source_map(db, file_list, item);
+    let file = source_of(db, key)?;
+    let parsed = laros::parse(db, file);
+    let smap = body_source_map(db, item);
     let (_, style_ptr) = smap.style_map.iter().next()?;
     let style_node = style_ptr.to_node(&parsed.syntax());
-    if style_node.kind() != SyntaxKind::STYLE_BLOCK {
-        return None;
-    }
-    Some(Arc::new(StyleCss::from_style_block(&style_node)))
+    StyleCss::try_from_node(&style_node).map(Arc::new)
 }

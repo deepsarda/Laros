@@ -1,0 +1,111 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (109 bytes, trailing-lf) ===
+import { a } from "./${b}
+import { c } from "./${d
+test "adds ${n} {
+  assert 1 == 1
+}
+function void f() { }
+=== OUTPUT ===
+SOURCE_FILE@0..109
+  IMPORT_DECL@0..25
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..25
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..21 "./"
+      STRING_INTERP@21..25
+        DOLLAR_L_BRACE@21..23 "${"
+        PATH_EXPR@23..24
+          NAME@23..24 "b"
+        R_BRACE@24..25 "}"
+  NEWLINE@25..26 "\n"
+  IMPORT_DECL@26..50
+    KW_IMPORT@26..32 "import"
+    WHITESPACE@32..33 " "
+    IMPORT_LIST@33..38
+      L_BRACE@33..34 "{"
+      WHITESPACE@34..35 " "
+      IMPORT_SPEC@35..36
+        NAME_DEF@35..36
+          NAME@35..36 "c"
+      WHITESPACE@36..37 " "
+      R_BRACE@37..38 "}"
+    WHITESPACE@38..39 " "
+    NAME@39..43 "from"
+    WHITESPACE@43..44 " "
+    STRING_EXPR@44..50
+      STRING_OPEN@44..45 "\""
+      STRING_TEXT@45..47 "./"
+      STRING_INTERP@47..50
+        DOLLAR_L_BRACE@47..49 "${"
+        PATH_EXPR@49..50
+          NAME@49..50 "d"
+  NEWLINE@50..51 "\n"
+  TEST_DECL@51..86
+    NAME@51..55 "test"
+    WHITESPACE@55..56 " "
+    STRING_EXPR@56..68
+      STRING_OPEN@56..57 "\""
+      STRING_TEXT@57..62 "adds "
+      STRING_INTERP@62..66
+        DOLLAR_L_BRACE@62..64 "${"
+        PATH_EXPR@64..65
+          NAME@64..65 "n"
+        R_BRACE@65..66 "}"
+      STRING_TEXT@66..68 " {"
+    NEWLINE@68..69 "\n"
+    WHITESPACE@69..71 "  "
+    BLOCK@71..86
+      ASSERT_STMT@71..84
+        NAME@71..77 "assert"
+        WHITESPACE@77..78 " "
+        BIN_EXPR@78..84
+          LITERAL_EXPR@78..79
+            NUMBER@78..79 "1"
+          WHITESPACE@79..80 " "
+          EQ_EQ@80..82 "=="
+          WHITESPACE@82..83 " "
+          LITERAL_EXPR@83..84
+            NUMBER@83..84 "1"
+      NEWLINE@84..85 "\n"
+      R_BRACE@85..86 "}"
+  NEWLINE@86..87 "\n"
+  FUNCTION_DECL@87..108
+    KW_FUNCTION@87..95 "function"
+    WHITESPACE@95..96 " "
+    NAME_TYPE@96..100
+      KW_VOID@96..100 "void"
+    WHITESPACE@100..101 " "
+    NAME_DEF@101..102
+      NAME@101..102 "f"
+    PARAM_LIST@102..104
+      L_PAREN@102..103 "("
+      R_PAREN@103..104 ")"
+    WHITESPACE@104..105 " "
+    BLOCK@105..108
+      L_BRACE@105..106 "{"
+      WHITESPACE@106..107 " "
+      R_BRACE@107..108 "}"
+  NEWLINE@108..109 "\n"
+=== DIAGNOSTICS ===
+S007@18..19 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S046@47..49 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S007@56..57 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+...
+
+record A { string id }
+...
+function void f() {}; ...
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  PLACEHOLDER@0..3 "..."
+  NEWLINE@3..4 "\n"
+  NEWLINE@4..5 "\n"
+  RECORD_DECL@5..27
+    NAME@5..11 "record"
+    WHITESPACE@11..12 " "
+    NAME_DEF@12..13
+      NAME@12..13 "A"
+    WHITESPACE@13..14 " "
+    L_BRACE@14..15 "{"
+    WHITESPACE@15..16 " "
+    FIELD_DECL@16..25
+      NAME_TYPE@16..22
+        KW_STRING@16..22 "string"
+      WHITESPACE@22..23 " "
+      NAME_DEF@23..25
+        NAME@23..25 "id"
+    WHITESPACE@25..26 " "
+    R_BRACE@26..27 "}"
+  NEWLINE@27..28 "\n"
+  PLACEHOLDER@28..31 "..."
+  NEWLINE@31..32 "\n"
+  FUNCTION_DECL@32..52
+    KW_FUNCTION@32..40 "function"
+    WHITESPACE@40..41 " "
+    NAME_TYPE@41..45
+      KW_VOID@41..45 "void"
+    WHITESPACE@45..46 " "
+    NAME_DEF@46..47
+      NAME@46..47 "f"
+    PARAM_LIST@47..49
+      L_PAREN@47..48 "("
+      R_PAREN@48..49 ")"
+    WHITESPACE@49..50 " "
+    BLOCK@50..52
+      L_BRACE@50..51 "{"
+      R_BRACE@51..52 "}"
+  SEMI@52..53 ";"
+  WHITESPACE@53..54 " "
+  PLACEHOLDER@54..57 "..."
+  NEWLINE@57..58 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,29 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (39 bytes, trailing-lf) ===
+<button on:click=()=>save()>x</button>
+=== OUTPUT ===
+SOURCE_FILE@0..39
+  ELEMENT@0..38
+    START_TAG@0..28
+      LT@0..1 "<"
+      TAG_NAME@1..7 "button"
+      WHITESPACE@7..8 " "
+      TAG_ATTRIBUTE@8..27
+        ATTR_NAME@8..16 "on:click"
+        EQ@16..17 "="
+        ERROR@17..27
+          ATTR_TEXT@17..27 "()=>save()"
+      GT@27..28 ">"
+    CONTENT@28..29
+      MARKUP_TEXT@28..29 "x"
+    END_TAG@29..38
+      LT_SLASH@29..31 "</"
+      TAG_NAME@31..37 "button"
+      GT@37..38 ">"
+  MARKUP_TEXT@38..39 "\n"
+=== DIAGNOSTICS ===
+S120@17..27 "()=>save()": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `on:click=@{()=>save()}`.

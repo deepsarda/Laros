@@ -1,5 +1,5 @@
 ---
-source: crates/laros-syntax/tests/parser_tests.rs
+source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (238 bytes, trailing-lf) ===
@@ -69,16 +69,17 @@ SOURCE_FILE@0..238
       IF_STMT@48..68
         KW_IF@48..50 "if"
         WHITESPACE@50..51 " "
-        L_PAREN@51..52 "("
-        BIN_EXPR@52..59
-          PATH_EXPR@52..53
-            NAME@52..53 "a"
-          WHITESPACE@53..54 " "
-          REFUSED_EQ_EQ_EQ@54..57 "==="
-          WHITESPACE@57..58 " "
-          PATH_EXPR@58..59
-            NAME@58..59 "b"
-        R_PAREN@59..60 ")"
+        CONDITION@51..60
+          L_PAREN@51..52 "("
+          BIN_EXPR@52..59
+            PATH_EXPR@52..53
+              NAME@52..53 "a"
+            WHITESPACE@53..54 " "
+            EQ_EQ@54..57 "==="
+            WHITESPACE@57..58 " "
+            PATH_EXPR@58..59
+              NAME@58..59 "b"
+          R_PAREN@59..60 ")"
         WHITESPACE@60..61 " "
         BLOCK@61..68
           L_BRACE@61..62 "{"
@@ -87,7 +88,7 @@ SOURCE_FILE@0..238
             BIN_EXPR@63..66
               PATH_EXPR@63..64
                 NAME@63..64 "x"
-              REFUSED_PLUS_PLUS@64..66 "++"
+              PLUS@64..66 "++"
           WHITESPACE@66..67 " "
           R_BRACE@67..68 "}"
       NEWLINE@68..69 "\n"
@@ -182,10 +183,11 @@ SOURCE_FILE@0..238
       IF_STMT@179..212
         KW_IF@179..181 "if"
         WHITESPACE@181..182 " "
-        L_PAREN@182..183 "("
-        PATH_EXPR@183..187
-          NAME@183..187 "open"
-        R_PAREN@187..188 ")"
+        CONDITION@182..188
+          L_PAREN@182..183 "("
+          PATH_EXPR@183..187
+            NAME@183..187 "open"
+          R_PAREN@187..188 ")"
         WHITESPACE@188..189 " "
         BLOCK@189..212
           L_BRACE@189..190 "{"
@@ -229,10 +231,18 @@ SOURCE_FILE@0..238
       R_BRACE@236..237 "}"
   NEWLINE@237..238 "\n"
 === DIAGNOSTICS ===
-S022@28..29: `)` closes nothing
-S014@54..57: `===` is JavaScript's. Laros's `==` always compares values
-S014@64..66: `++` is JavaScript's, and Laros has no increment
-S020@108..110: a value is missing after `=`
-S021@117..119: <b> is never closed
-S022@134..139: </ul> closes nothing: no <ul> is open here
-S021@189..190: this `{` is never closed
+S022@28..29 ")": this `)` closes nothing: no `(` is open here
+    fix: Remove it, or add the `(` it was meant to close.
+S014@54..57 "===": `===` is JavaScript's. Laros's `==` always compares values
+    fix: Write a == b.
+    safe: "=="
+S055@64..66 "++": `++` is JavaScript's, and Laros has no increment
+    fix: Write x += 1.
+S065@108..110 "/>": a value is missing after `=`
+    fix: Write the value, or remove the `=`.
+S083@117..119 "<b": <b> is never closed: </li> closes the <li> around it first
+    fix: Close it before the </li>: <li><b>x</b></li>.
+S061@134..139 "</ul>": </ul> closes nothing: no <ul> is open here
+    fix: Remove it, or add the <ul> it was meant to close.
+S021@189..190 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.

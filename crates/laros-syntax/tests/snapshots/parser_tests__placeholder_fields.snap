@@ -1,0 +1,117 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (158 bytes, trailing-lf) ===
+record A {
+  string id
+  ...
+  number n
+}
+record B { string id; ...; number n }
+record C { ... }
+collection Post from "content/*.md" {
+  string title
+  ...
+}
+=== OUTPUT ===
+SOURCE_FILE@0..158
+  RECORD_DECL@0..41
+    NAME@0..6 "record"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "A"
+    WHITESPACE@8..9 " "
+    L_BRACE@9..10 "{"
+    NEWLINE@10..11 "\n"
+    WHITESPACE@11..13 "  "
+    FIELD_DECL@13..22
+      NAME_TYPE@13..19
+        KW_STRING@13..19 "string"
+      WHITESPACE@19..20 " "
+      NAME_DEF@20..22
+        NAME@20..22 "id"
+    NEWLINE@22..23 "\n"
+    WHITESPACE@23..25 "  "
+    PLACEHOLDER@25..28 "..."
+    NEWLINE@28..29 "\n"
+    WHITESPACE@29..31 "  "
+    FIELD_DECL@31..39
+      NAME_TYPE@31..37
+        KW_NUMBER@31..37 "number"
+      WHITESPACE@37..38 " "
+      NAME_DEF@38..39
+        NAME@38..39 "n"
+    NEWLINE@39..40 "\n"
+    R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+  RECORD_DECL@42..79
+    NAME@42..48 "record"
+    WHITESPACE@48..49 " "
+    NAME_DEF@49..50
+      NAME@49..50 "B"
+    WHITESPACE@50..51 " "
+    L_BRACE@51..52 "{"
+    WHITESPACE@52..53 " "
+    FIELD_DECL@53..62
+      NAME_TYPE@53..59
+        KW_STRING@53..59 "string"
+      WHITESPACE@59..60 " "
+      NAME_DEF@60..62
+        NAME@60..62 "id"
+    SEMI@62..63 ";"
+    WHITESPACE@63..64 " "
+    PLACEHOLDER@64..67 "..."
+    SEMI@67..68 ";"
+    WHITESPACE@68..69 " "
+    FIELD_DECL@69..77
+      NAME_TYPE@69..75
+        KW_NUMBER@69..75 "number"
+      WHITESPACE@75..76 " "
+      NAME_DEF@76..77
+        NAME@76..77 "n"
+    WHITESPACE@77..78 " "
+    R_BRACE@78..79 "}"
+  NEWLINE@79..80 "\n"
+  RECORD_DECL@80..96
+    NAME@80..86 "record"
+    WHITESPACE@86..87 " "
+    NAME_DEF@87..88
+      NAME@87..88 "C"
+    WHITESPACE@88..89 " "
+    L_BRACE@89..90 "{"
+    WHITESPACE@90..91 " "
+    PLACEHOLDER@91..94 "..."
+    WHITESPACE@94..95 " "
+    R_BRACE@95..96 "}"
+  NEWLINE@96..97 "\n"
+  COLLECTION_DECL@97..157
+    NAME@97..107 "collection"
+    WHITESPACE@107..108 " "
+    NAME_DEF@108..112
+      NAME@108..112 "Post"
+    WHITESPACE@112..113 " "
+    NAME@113..117 "from"
+    WHITESPACE@117..118 " "
+    STRING_EXPR@118..132
+      STRING_OPEN@118..119 "\""
+      STRING_TEXT@119..131 "content/*.md"
+      STRING_CLOSE@131..132 "\""
+    WHITESPACE@132..133 " "
+    L_BRACE@133..134 "{"
+    NEWLINE@134..135 "\n"
+    WHITESPACE@135..137 "  "
+    FIELD_DECL@137..149
+      NAME_TYPE@137..143
+        KW_STRING@137..143 "string"
+      WHITESPACE@143..144 " "
+      NAME_DEF@144..149
+        NAME@144..149 "title"
+    NEWLINE@149..150 "\n"
+    WHITESPACE@150..152 "  "
+    PLACEHOLDER@152..155 "..."
+    NEWLINE@155..156 "\n"
+    R_BRACE@156..157 "}"
+  NEWLINE@157..158 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (49 bytes, trailing-lf) ===
+component A() {
+  <p>@{f("abc)}</p>
+  <p>x</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..49
+  COMPONENT_DECL@0..48
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..48
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..35
+        ELEMENT@18..35
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..35
+            INSERTION_EXPR@21..35
+              AT_BRACE@21..23 "@{"
+              EXPR_STMT@23..35
+                CALL_EXPR@23..35
+                  PATH_EXPR@23..24
+                    NAME@23..24 "f"
+                  ARG_LIST@24..35
+                    L_PAREN@24..25 "("
+                    ARG@25..35
+                      STRING_EXPR@25..35
+                        STRING_OPEN@25..26 "\""
+                        STRING_TEXT@26..35 "abc)}</p>"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      EXPR_STMT@38..46
+        ELEMENT@38..46
+          START_TAG@38..41
+            LT@38..39 "<"
+            TAG_NAME@39..40 "p"
+            GT@40..41 ">"
+          CONTENT@41..42
+            MARKUP_TEXT@41..42 "x"
+          END_TAG@42..46
+            LT_SLASH@42..44 "</"
+            TAG_NAME@44..45 "p"
+            GT@45..46 ">"
+      NEWLINE@46..47 "\n"
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+=== DIAGNOSTICS ===
+S007@25..26 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

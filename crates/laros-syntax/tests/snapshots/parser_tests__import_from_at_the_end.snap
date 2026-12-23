@@ -1,0 +1,25 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (18 bytes, no-trailing-lf) ===
+import { a } from 
+=== OUTPUT ===
+SOURCE_FILE@0..18
+  IMPORT_DECL@0..17
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+  WHITESPACE@17..18 " "
+=== DIAGNOSTICS ===
+S020@18..18 "": expected a module path string, found end of file
+    fix: Add a module path string here.

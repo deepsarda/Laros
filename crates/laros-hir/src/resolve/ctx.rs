@@ -1,0 +1,524 @@
+//! Resolver state: the scopes around the code being resolved, what encloses that code
+//! ([`Enclosing`]), and local declaration (`F005`).
+//!
+//! Every piece of state that changes while descending into a construct is scoped by a closure
+//! ([`ResolveCtx::in_scope`], [`ResolveCtx::with_enclosing`], [`ResolveCtx::with_type_params`]),
+//! so it is restored on the way out by construction rather than by each caller.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use laros_base::{Container, Name};
+use laros_diagnostics::{Anchor, Arg, BodyRef, Code, Diagnostic, NoteId};
+
+use crate::body::{Body, LocalId, TypeRefId};
+use crate::declared::local_declared;
+use crate::file_kind::FileKind;
+use crate::scope::{FileScope, ProjectNames};
+use crate::std_lib::is_std_module_name;
+
+use super::init_order::{InitUses, RootDecls, UseSite};
+use super::{BodyContext, BodyResolution, ResolveAnchor};
+
+/// The lexical scopes around the code being resolved: blocks, a lambda's or function's
+/// parameters, `match` arms, loop bodies.
+///
+/// They're kept as one stack of declarations per name rather than one map per scope, so a
+/// lookup reads one entry however deeply the code is nested, and closing a scope undoes only
+/// what that scope declared. A scope declares a name at most once, so each stack holds at most
+/// one declaration per depth, innermost last.
+#[derive(Default)]
+pub(super) struct Scopes {
+    /// Every name declared and visible, with the scopes that declare it.
+    declared: BTreeMap<Name, Vec<Binding>>,
+    /// Every name declared *later* in a scope around: in a block, for `F006` ("isn't declared
+    /// yet"), or among the parameters or fields a default stands in, for `F009` and `F012`.
+    upcoming: BTreeMap<Name, Vec<Binding>>,
+    /// Every name an error refuses to declare in a scope around, with how many times: a
+    /// [`Stmt::Refused`]'s, and one that was already declared (`F005`).
+    ///
+    /// [`Stmt::Refused`]: crate::body::Stmt::Refused
+    refused: BTreeMap<Name, usize>,
+    frames: Vec<Frame>,
+    /// How many of [`Self::frames`] hold a declaration that lost its name.
+    frames_that_lost: usize,
+}
+
+/// What a scope declared, once it closes.
+pub(super) struct Declared {
+    pub(super) names: BTreeMap<Name, LocalId>,
+    /// The names an error refused to declare in it.
+    pub(super) refused: Vec<Name>,
+    /// Whether it held a declaration that lost its name to an error.
+    pub(super) lost_a_name: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Binding {
+    depth: usize,
+    local: LocalId,
+}
+
+#[derive(Default)]
+struct Frame {
+    /// The names this scope declared, to undo when it closes.
+    declared: Vec<Name>,
+    /// The names this scope marked as declared later, to undo when it closes.
+    upcoming: Vec<Name>,
+    /// The names refused in this scope, to undo when it closes.
+    refused: Vec<Name>,
+    /// When this scope resolves one alternative of an or-pattern: the names earlier
+    /// alternatives bind. Binding one again is the same variable, not a redeclaration, so a
+    /// shadowing mistake is reported once, at the first alternative.
+    or_siblings: BTreeSet<Name>,
+    /// When this scope is one of parameters or fields and resolves a default: the one whose
+    /// default it is. Its upcoming names are that one and those written after it.
+    default_of: Option<LocalId>,
+    /// Whether this scope holds a declaration that lost its name to an error.
+    lost_a_name: bool,
+}
+
+/// A name declared later than the code that uses it.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Upcoming {
+    pub(super) local: LocalId,
+    /// The parameter or field the use is in the default of, when `local` is declared among the
+    /// same ones; `None` when it's declared in a block around the use.
+    pub(super) default_of: Option<LocalId>,
+}
+
+impl Scopes {
+    fn depth(&self) -> usize {
+        self.frames.len()
+    }
+
+    fn push(&mut self, or_siblings: BTreeSet<Name>) {
+        self.frames.push(Frame {
+            or_siblings,
+            ..Frame::default()
+        });
+    }
+
+    /// Closes the innermost scope, giving back what it declared.
+    fn pop(&mut self) -> Declared {
+        let depth = self.depth();
+        let frame = self.frames.pop().expect("a scope is open");
+        if frame.lost_a_name {
+            self.frames_that_lost -= 1;
+        }
+        let mut names = BTreeMap::new();
+        for name in frame.declared {
+            if let Some(binding) = pop_at(&mut self.declared, &name, depth) {
+                names.insert(name, binding.local);
+            }
+        }
+        for name in frame.upcoming {
+            pop_at(&mut self.upcoming, &name, depth);
+        }
+        for name in &frame.refused {
+            if let Some(times) = self.refused.get_mut(name) {
+                *times -= 1;
+                if *times == 0 {
+                    self.refused.remove(name);
+                }
+            }
+        }
+        Declared {
+            names,
+            refused: frame.refused,
+            lost_a_name: frame.lost_a_name,
+        }
+    }
+
+    /// The innermost scope holds a declaration that lost its name to an error.
+    pub(super) fn lose_a_name(&mut self) {
+        let frame = self.frames.last_mut().expect("a scope is open");
+        if !frame.lost_a_name {
+            frame.lost_a_name = true;
+            self.frames_that_lost += 1;
+        }
+    }
+
+    /// Whether a declaration in a scope around the code, above it, lost its name to an error.
+    pub(super) const fn lost_a_name(&self) -> bool {
+        self.frames_that_lost > 0
+    }
+
+    /// The innermost scope holds a declaration of `names` that an error refuses.
+    pub(super) fn refuse(&mut self, names: &[Name]) {
+        let frame = self.frames.last_mut().expect("a scope is open");
+        frame.refused.extend_from_slice(names);
+        for name in names {
+            *self.refused.entry(name.clone()).or_default() += 1;
+        }
+    }
+
+    /// Whether a declaration of `name` in a scope around the code is one an error refuses.
+    pub(super) fn refuses(&self, name: &Name) -> bool {
+        self.refused.contains_key(name)
+    }
+
+    /// Every name of a refused declaration in a scope around the code.
+    pub(super) fn refused_names(&self) -> impl Iterator<Item = &Name> {
+        self.refused.keys()
+    }
+
+    /// The innermost declaration of `name` in scope.
+    pub(super) fn declared(&self, name: &Name) -> Option<LocalId> {
+        innermost(&self.declared, name)
+    }
+
+    /// The innermost declaration of `name` below the code, in a scope around it.
+    pub(super) fn upcoming(&self, name: &Name) -> Option<Upcoming> {
+        let binding = self.upcoming.get(name)?.last()?;
+        Some(Upcoming {
+            local: binding.local,
+            default_of: self.frames[binding.depth - 1].default_of,
+        })
+    }
+
+    /// The code resolved now, straight in the innermost scope, is the default of `member`.
+    pub(super) fn enter_default_of(&mut self, member: LocalId) {
+        self.frames.last_mut().expect("a scope is open").default_of = Some(member);
+    }
+
+    /// The declaration of `name` in the innermost scope itself.
+    fn in_current(&self, name: &Name) -> Option<LocalId> {
+        let depth = self.depth();
+        self.declared
+            .get(name)?
+            .last()
+            .filter(|binding| binding.depth == depth)
+            .map(|binding| binding.local)
+    }
+
+    /// The innermost declaration of `name` in a scope around the innermost one.
+    fn around(&self, name: &Name) -> Option<LocalId> {
+        let depth = self.depth();
+        self.declared
+            .get(name)?
+            .iter()
+            .rev()
+            .find(|binding| binding.depth < depth)
+            .map(|binding| binding.local)
+    }
+
+    fn declare(&mut self, name: Name, local: LocalId) {
+        let depth = self.depth();
+        let frame = self.frames.last_mut().expect("a scope is open");
+        frame.declared.push(name.clone());
+        self.declared
+            .entry(name)
+            .or_default()
+            .push(Binding { depth, local });
+    }
+
+    /// Marks `name` as declared later in the innermost scope; the first mark wins.
+    fn declare_upcoming(&mut self, name: Name, local: LocalId) {
+        let depth = self.depth();
+        let stack = self.upcoming.entry(name.clone()).or_default();
+        if stack.last().is_some_and(|binding| binding.depth == depth) {
+            return;
+        }
+        stack.push(Binding { depth, local });
+        let frame = self.frames.last_mut().expect("a scope is open");
+        frame.upcoming.push(name);
+    }
+
+    /// `name` is declared now, so it's no longer below the code in the innermost scope.
+    fn reached(&mut self, name: &Name) {
+        let depth = self.depth();
+        pop_at(&mut self.upcoming, name, depth);
+    }
+
+    fn is_or_sibling(&self, name: &Name) -> bool {
+        self.frames
+            .last()
+            .is_some_and(|frame| frame.or_siblings.contains(name))
+    }
+
+    /// Every name a scope around the code declares, for a nearest-name suggestion.
+    pub(super) fn visible_names(&self) -> impl Iterator<Item = &Name> {
+        self.declared.keys()
+    }
+}
+
+fn innermost(stacks: &BTreeMap<Name, Vec<Binding>>, name: &Name) -> Option<LocalId> {
+    stacks.get(name)?.last().map(|binding| binding.local)
+}
+
+/// Removes the declaration of `name` at `depth`, if it's the innermost one, dropping the
+/// name's entry once nothing declares it.
+fn pop_at(stacks: &mut BTreeMap<Name, Vec<Binding>>, name: &Name, depth: usize) -> Option<Binding> {
+    let stack = stacks.get_mut(name)?;
+    if stack.last()?.depth != depth {
+        return None;
+    }
+    let binding = stack.pop();
+    if stack.is_empty() {
+        stacks.remove(name);
+    }
+    binding
+}
+
+/// What encloses the code being resolved, as far as lookups and the initializer-order check go.
+/// `Copy`, and only ever changed through [`ResolveCtx::with_enclosing`].
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Enclosing {
+    /// Inside a function of a component, page, layout or store body (or anything nested in
+    /// one, lambdas included): every function of that body is visible, in any order
+    /// (Scope, rule 2).
+    pub(super) sees_body_functions: bool,
+    /// Inside `head { ... }`: every declaration of the body is visible (Scope, rule 2).
+    pub(super) sees_all_body_decls: bool,
+    /// Code that runs when `site` runs: reads of the body's values and calls of its functions
+    /// are recorded there for the initializer-order check. `None` for code that runs later
+    /// (handlers, timers, effects, ...) or that no initializer can run.
+    pub(super) record: Option<UseSite>,
+}
+
+impl Enclosing {
+    /// The same lookups, for code that runs later than the code around it: nothing it reads is
+    /// read by the initializer that is running now.
+    pub(super) const fn runs_later(self) -> Self {
+        Self {
+            record: None,
+            ..self
+        }
+    }
+}
+
+pub(super) struct ResolveCtx<'a> {
+    pub(super) body: &'a Body,
+    pub(super) file_scope: &'a FileScope,
+    pub(super) file_kind: FileKind,
+    pub(super) in_test: bool,
+    /// The body this is, which every diagnostic's anchor names.
+    at: BodyRef,
+    pub(super) enclosing: Enclosing,
+    pub(super) scopes: Scopes,
+    /// The function each parameter of a named one around the code belongs to: the body lists a
+    /// function's parameters, and nothing in it leads from a parameter back.
+    pub(super) function_of_param: BTreeMap<LocalId, &'a Name>,
+    /// The type parameters in scope, one non-empty list per generic declaration around.
+    type_params: Vec<&'a [Name]>,
+    /// The root declarations of a component-like body (empty for any other body).
+    pub(super) root: RootDecls,
+    /// What each initializer and body function reads, for the initializer-order check.
+    pub(super) uses: InitUses,
+    /// Whether the type being resolved is one of [`Body::valueless_types`].
+    pub(super) in_valueless_type: bool,
+    /// The types inside another one whose error says how to write them as well.
+    pub(super) written_out: BTreeSet<TypeRefId>,
+    /// The rest of the project, when the caller has one.
+    pub(super) project: Option<&'a dyn ProjectNames>,
+    pub(super) out: BodyResolution,
+}
+
+impl<'a> ResolveCtx<'a> {
+    pub(super) fn new(
+        at: BodyRef,
+        body: &'a Body,
+        file_scope: &'a FileScope,
+        file_kind: FileKind,
+        project: Option<&'a dyn ProjectNames>,
+    ) -> Self {
+        Self {
+            body,
+            file_scope,
+            file_kind,
+            in_test: BodyContext::new(at.item.kind, file_kind).in_test,
+            at,
+            enclosing: Enclosing::default(),
+            scopes: Scopes::default(),
+            function_of_param: BTreeMap::new(),
+            type_params: Vec::new(),
+            root: RootDecls::default(),
+            uses: InitUses::default(),
+            in_valueless_type: false,
+            written_out: BTreeSet::new(),
+            project,
+            out: BodyResolution::default(),
+        }
+    }
+
+    /// The diagnostic anchor naming `node` of this body.
+    pub(super) fn anchor(&self, node: ResolveAnchor) -> Anchor {
+        node.in_body(&self.at)
+    }
+
+    /// The name of the declaration this body belongs to, when it has one.
+    pub(super) fn item_name(&self) -> Option<&Name> {
+        self.at.item.name.ident().filter(|name| !name.is_missing())
+    }
+
+    /// Whether this body is one of the functions an `interface` lists, the one place `Self`
+    /// is written (Types → Interfaces, rule 1).
+    pub(super) fn in_interface(&self) -> bool {
+        matches!(self.at.item.container, Some(Container::Interface(_)))
+    }
+
+    /// Whether this body is a function of an `impl`, the one place `self` is written (Types →
+    /// Interfaces, rule 2).
+    pub(super) fn in_impl(&self) -> bool {
+        matches!(self.at.item.container, Some(Container::Impl(_)))
+    }
+
+    /// What `local`, a declaration of this body, is, as a redeclaration of its name says.
+    pub(super) fn local_declared(&self, local: LocalId) -> Arg {
+        let function = self.function_of_param.get(&local).copied();
+        local_declared(self.body, &self.at, local, function)
+    }
+
+    /// Reports `code` at `node`.
+    pub(super) fn report(&mut self, code: Code, node: ResolveAnchor, args: Vec<Arg>) {
+        let diagnostic = Diagnostic::new(code, self.anchor(node), args);
+        self.out.diagnostics.push(diagnostic);
+    }
+
+    /// Runs `f` inside a fresh lexical scope.
+    pub(super) fn in_scope<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
+        self.in_declaring_scope(f).0
+    }
+
+    /// Runs `f` inside a fresh lexical scope, giving back `f`'s result and what the scope
+    /// declared.
+    pub(super) fn in_declaring_scope<R>(
+        &mut self,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> (R, Declared) {
+        self.in_or_alternative(BTreeSet::new(), f)
+    }
+
+    /// Runs `f` inside a fresh scope for one alternative of an or-pattern, whose earlier
+    /// alternatives bind `or_siblings`, giving back `f`'s result and what the scope declared.
+    pub(super) fn in_or_alternative<R>(
+        &mut self,
+        or_siblings: BTreeSet<Name>,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> (R, Declared) {
+        self.scopes.push(or_siblings);
+        let result = f(self);
+        let declared = self.scopes.pop();
+        (result, declared)
+    }
+
+    /// Runs `f` with `enclosing` in place of what encloses the code now.
+    pub(super) fn with_enclosing<R>(
+        &mut self,
+        enclosing: Enclosing,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        let outer = std::mem::replace(&mut self.enclosing, enclosing);
+        let result = f(self);
+        self.enclosing = outer;
+        result
+    }
+
+    /// Runs `f` with `params` visible as type parameters (on top of any around them).
+    pub(super) fn with_type_params<R>(
+        &mut self,
+        params: &'a [Name],
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        if params.is_empty() {
+            return f(self);
+        }
+        self.type_params.push(params);
+        let result = f(self);
+        self.type_params.pop();
+        result
+    }
+
+    pub(super) fn is_type_param(&self, name: &Name) -> bool {
+        self.type_params.iter().any(|params| params.contains(name))
+    }
+
+    /// The type parameters in scope, innermost declaration's last, those that lost their names
+    /// included.
+    pub(super) fn type_params_in_scope(&self) -> impl Iterator<Item = &Name> {
+        self.type_params.iter().flat_map(|params| params.iter())
+    }
+
+    /// Makes `local` visible in the current scope without the redeclaration check, for names
+    /// already checked where they were declared (a signature's parameters seen by its attribute
+    /// arguments and defaults; an or-pattern's bindings seen by its arm). When the scope already
+    /// holds the name, the first declaration keeps it, as it does after an `F005`.
+    pub(super) fn bring_into_scope(&mut self, local: LocalId) {
+        let body = self.body;
+        let name = &body.locals[local].name;
+        if name.is_missing() {
+            self.scopes.lose_a_name();
+            return;
+        }
+        self.scopes.reached(name);
+        if self.scopes.in_current(name).is_none() {
+            self.scopes.declare(name.clone(), local);
+        }
+    }
+
+    /// Marks `local` as declared later in the current scope: a use before it is `F006` in a
+    /// block, and `F009` or `F012` in a default.
+    pub(super) fn declare_upcoming(&mut self, local: LocalId) {
+        let body = self.body;
+        let name = &body.locals[local].name;
+        if !name.is_missing() {
+            self.scopes.declare_upcoming(name.clone(), local);
+        }
+    }
+
+    /// Declares `local` in the current scope, reporting `F005` when its name is already
+    /// declared in this scope, any scope around it, or the file's scope (Scope, rule 3).
+    pub(super) fn declare_local(&mut self, local_id: LocalId) {
+        let body = self.body;
+        let name = &body.locals[local_id].name;
+        if name.is_missing() {
+            self.scopes.lose_a_name();
+            return;
+        }
+        if name.as_str() == "_" {
+            return;
+        }
+        self.scopes.reached(name);
+
+        let previous = match self.scopes.in_current(name) {
+            Some(prev) => Some(self.local_declared(prev)),
+            // An earlier alternative of the same or-pattern bound it: one variable, and any
+            // shadowing of an outer name was reported there.
+            None if self.scopes.is_or_sibling(name) => None,
+            None => self.declared_around(name),
+        };
+
+        match previous {
+            Some(first) => {
+                let args = vec![Arg::Name(name.clone()), first];
+                self.report(Code::F005, ResolveAnchor::Local(local_id), args);
+                self.scopes.refuse(std::slice::from_ref(name));
+            }
+            None => {
+                // Standard library module names CAN be shadowed; record it for type checking.
+                if is_std_module_name(name.as_str()) {
+                    self.out.shadowed_std_modules.insert(local_id, name.clone());
+                }
+                self.scopes.declare(name.clone(), local_id);
+            }
+        }
+    }
+
+    /// What `name` is already declared as around the current scope: in a scope around it, or
+    /// in the file's scope.
+    fn declared_around(&self, name: &Name) -> Option<Arg> {
+        if let Some(local) = self.scopes.around(name) {
+            return Some(self.local_declared(local));
+        }
+        if !self.file_scope.bindings.contains_key(name) {
+            return None;
+        }
+        Some(
+            self.file_scope
+                .declared_as
+                .get(name)
+                .cloned()
+                .unwrap_or_else(|| Arg::Note(NoteId::ADeclaration, Box::new([]))),
+        )
+    }
+}

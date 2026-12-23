@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+import * as from "./b"
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  IMPORT_DECL@0..22
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_SPEC@7..11
+      STAR@7..8 "*"
+      WHITESPACE@8..9 " "
+      IMPORT_ALIAS@9..11
+        NAME@9..11 "as"
+    WHITESPACE@11..12 " "
+    NAME@12..16 "from"
+    WHITESPACE@16..17 " "
+    STRING_EXPR@17..22
+      STRING_OPEN@17..18 "\""
+      STRING_TEXT@18..21 "./b"
+      STRING_CLOSE@21..22 "\""
+  NEWLINE@22..23 "\n"
+  RECORD_DECL@23..44
+    NAME@23..29 "record"
+    WHITESPACE@29..30 " "
+    NAME_DEF@30..31
+      NAME@30..31 "R"
+    WHITESPACE@31..32 " "
+    L_BRACE@32..33 "{"
+    WHITESPACE@33..34 " "
+    FIELD_DECL@34..42
+      NAME_TYPE@34..40
+        KW_STRING@34..40 "string"
+      WHITESPACE@40..41 " "
+      NAME_DEF@41..42
+        NAME@41..42 "s"
+    WHITESPACE@42..43 " "
+    R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+=== DIAGNOSTICS ===
+S020@12..16 "from": expected a name, found `from`
+    fix: Add a name here.

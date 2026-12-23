@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (54 bytes, trailing-lf) ===
+<Card count=@{5}/><Card label="a"/><Card open/><br/>x
+=== OUTPUT ===
+SOURCE_FILE@0..54
+  ELEMENT@0..18
+    START_TAG@0..18
+      LT@0..1 "<"
+      TAG_NAME@1..5 "Card"
+      WHITESPACE@5..6 " "
+      TAG_ATTRIBUTE@6..16
+        ATTR_NAME@6..11 "count"
+        EQ@11..12 "="
+        ATTR_VALUE_HOLE@12..16
+          INSERTION_EXPR@12..16
+            AT_BRACE@12..14 "@{"
+            EXPR_STMT@14..15
+              LITERAL_EXPR@14..15
+                NUMBER@14..15 "5"
+            R_BRACE@15..16 "}"
+      SLASH_GT@16..18 "/>"
+  ELEMENT@18..35
+    START_TAG@18..35
+      LT@18..19 "<"
+      TAG_NAME@19..23 "Card"
+      WHITESPACE@23..24 " "
+      TAG_ATTRIBUTE@24..33
+        ATTR_NAME@24..29 "label"
+        EQ@29..30 "="
+        ATTR_VALUE_STR@30..33
+          STRING_OPEN@30..31 "\""
+          ATTR_TEXT@31..32 "a"
+          STRING_CLOSE@32..33 "\""
+      SLASH_GT@33..35 "/>"
+  ELEMENT@35..47
+    START_TAG@35..47
+      LT@35..36 "<"
+      TAG_NAME@36..40 "Card"
+      WHITESPACE@40..41 " "
+      TAG_ATTRIBUTE@41..45
+        ATTR_NAME@41..45 "open"
+      SLASH_GT@45..47 "/>"
+  ELEMENT@47..52
+    START_TAG@47..52
+      LT@47..48 "<"
+      TAG_NAME@48..50 "br"
+      SLASH_GT@50..52 "/>"
+  MARKUP_TEXT@52..54 "x\n"
+=== DIAGNOSTICS ===
+(none)

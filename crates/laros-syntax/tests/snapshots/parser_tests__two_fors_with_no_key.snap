@@ -1,0 +1,102 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (94 bytes, trailing-lf) ===
+<ul>@for (Row r of rows) { <li>a</li> }</ul>
+<ol>@for (string s of names) { <li>b</li> }</ol>
+=== OUTPUT ===
+SOURCE_FILE@0..94
+  ELEMENT@0..44
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..39
+      MARKUP_FOR@4..39
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..13
+          NAME@10..13 "Row"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "r"
+        WHITESPACE@15..16 " "
+        NAME@16..18 "of"
+        WHITESPACE@18..19 " "
+        PATH_EXPR@19..23
+          NAME@19..23 "rows"
+        R_PAREN@23..24 ")"
+        WHITESPACE@24..25 " "
+        BLOCK@25..39
+          L_BRACE@25..26 "{"
+          WHITESPACE@26..27 " "
+          EXPR_STMT@27..37
+            ELEMENT@27..37
+              START_TAG@27..31
+                LT@27..28 "<"
+                TAG_NAME@28..30 "li"
+                GT@30..31 ">"
+              CONTENT@31..32
+                MARKUP_TEXT@31..32 "a"
+              END_TAG@32..37
+                LT_SLASH@32..34 "</"
+                TAG_NAME@34..36 "li"
+                GT@36..37 ">"
+          WHITESPACE@37..38 " "
+          R_BRACE@38..39 "}"
+    END_TAG@39..44
+      LT_SLASH@39..41 "</"
+      TAG_NAME@41..43 "ul"
+      GT@43..44 ">"
+  MARKUP_TEXT@44..45 "\n"
+  ELEMENT@45..93
+    START_TAG@45..49
+      LT@45..46 "<"
+      TAG_NAME@46..48 "ol"
+      GT@48..49 ">"
+    CONTENT@49..88
+      MARKUP_FOR@49..88
+        AT_FOR@49..53 "@for"
+        WHITESPACE@53..54 " "
+        L_PAREN@54..55 "("
+        NAME_TYPE@55..61
+          KW_STRING@55..61 "string"
+        WHITESPACE@61..62 " "
+        NAME_DEF@62..63
+          NAME@62..63 "s"
+        WHITESPACE@63..64 " "
+        NAME@64..66 "of"
+        WHITESPACE@66..67 " "
+        PATH_EXPR@67..72
+          NAME@67..72 "names"
+        R_PAREN@72..73 ")"
+        WHITESPACE@73..74 " "
+        BLOCK@74..88
+          L_BRACE@74..75 "{"
+          WHITESPACE@75..76 " "
+          EXPR_STMT@76..86
+            ELEMENT@76..86
+              START_TAG@76..80
+                LT@76..77 "<"
+                TAG_NAME@77..79 "li"
+                GT@79..80 ">"
+              CONTENT@80..81
+                MARKUP_TEXT@80..81 "b"
+              END_TAG@81..86
+                LT_SLASH@81..83 "</"
+                TAG_NAME@83..85 "li"
+                GT@85..86 ">"
+          WHITESPACE@86..87 " "
+          R_BRACE@87..88 "}"
+    END_TAG@88..93
+      LT_SLASH@88..90 "</"
+      TAG_NAME@90..92 "ol"
+      GT@92..93 ">"
+  MARKUP_TEXT@93..94 "\n"
+=== DIAGNOSTICS ===
+S126@4..8 "@for": this @for shows a row per item, and it has no key
+    fix: Add one, like: @for (Row r of rows; key r.id) { … }.
+S126@49..53 "@for": this @for shows a row per item, and it has no key
+    fix: Add one, like: @for (string s of names; key s) { … }.

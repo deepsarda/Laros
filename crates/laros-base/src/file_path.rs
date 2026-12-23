@@ -62,6 +62,8 @@ impl FilePath {
         }
 
         let ends_with_sep = raw.ends_with('/') || raw.ends_with('\\');
+
+        // Normalize separators and remove `.` segments, rejecting `..` segments.
         let mut normalized = String::with_capacity(raw.len());
         for segment in raw.split(['/', '\\']) {
             match segment {

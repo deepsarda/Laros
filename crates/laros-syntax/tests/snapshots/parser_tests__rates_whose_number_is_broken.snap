@@ -1,0 +1,46 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (40 bytes, trailing-lf) ===
+Rate r = 0x per 1m
+Rate r = 0b12 per 1m
+=== OUTPUT ===
+SOURCE_FILE@0..40
+  VALUE_DECL@0..18
+    NAME_TYPE@0..4
+      NAME@0..4 "Rate"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "r"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    RATE_EXPR@9..18
+      NUMBER@9..11 "0x"
+      WHITESPACE@11..12 " "
+      NAME@12..15 "per"
+      WHITESPACE@15..16 " "
+      DURATION_LIT@16..18 "1m"
+  NEWLINE@18..19 "\n"
+  VALUE_DECL@19..39
+    NAME_TYPE@19..23
+      NAME@19..23 "Rate"
+    WHITESPACE@23..24 " "
+    NAME_DEF@24..25
+      NAME@24..25 "r"
+    WHITESPACE@25..26 " "
+    EQ@26..27 "="
+    WHITESPACE@27..28 " "
+    RATE_EXPR@28..39
+      NUMBER@28..32 "0b12"
+      WHITESPACE@32..33 " "
+      NAME@33..36 "per"
+      WHITESPACE@36..37 " "
+      DURATION_LIT@37..39 "1m"
+  NEWLINE@39..40 "\n"
+=== DIAGNOSTICS ===
+S052@9..11 "0x": `0x` isn't a number: no digit follows its prefix
+    fix: Write the digits after it, like `0xFF`.
+S053@28..32 "0b12": `0b12` isn't a number: `2` isn't a binary digit
+    fix: A binary number uses only 0 and 1, and takes no unit.
