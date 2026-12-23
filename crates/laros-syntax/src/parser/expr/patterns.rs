@@ -123,8 +123,9 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
         return false;
     };
     *read_to = p.nth_offset(ty.end);
+    // In a case's parentheses no line break ends anything, so the name may stand on the line below.
     p.nth(ty.end) == SyntaxKind::NAME
-        && !p.nth_break_before(ty.end)
+        && (!p.nth_break_before(ty.end) || p.in_list_or_parens())
         && matches!(
             p.nth(ty.end + 1),
             SyntaxKind::FAT_ARROW | SyntaxKind::COMMA | SyntaxKind::R_PAREN

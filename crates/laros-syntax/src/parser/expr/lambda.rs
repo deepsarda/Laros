@@ -10,6 +10,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::ahead::code_at;
 use crate::parser::expr::arms::directly_in_arms;
 use crate::parser::expr::atoms::is_primary_start;
 use crate::parser::expr::{
@@ -17,7 +18,8 @@ use crate::parser::expr::{
     parse_expr, parse_expr_or_target, record_map,
 };
 use crate::parser::foreign::{
-    Form, Pair, Place, pair_at, refuse_colon_of_assignment, report_no_type, type_at,
+    After, Form, Pair, Place, close_of_type_args, pair_at, refuse_colon_of_assignment,
+    report_no_type, type_at,
 };
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{StmtList, at_assignment};
@@ -127,7 +129,11 @@ fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
         if parts::opens_at(p, n) || p.nth(n) == SyntaxKind::PLACEHOLDER {
             return parts::arrow_follows(p, first - 1) || parts::type_follows(p, n);
         }
-        if let Some(end) = pair_at(p, n, Place::Alone).and_then(Pair::end) {
+        let pair = pair_at(p, n, Place::Alone);
+        if pair.is_some_and(|pair| pair.after == After::BrokenType) || at_broken_type_args(p, n) {
+            return parts::arrow_follows(p, first - 1); // the type's own reading says what's wrong
+        }
+        if let Some(end) = pair.and_then(Pair::end) {
             n = end;
         } else {
             // One of the two alone, or a type by a name that nothing has.
@@ -150,6 +156,28 @@ fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
         }
     }
     arrow_at(p, n + 1).is_some()
+}
+
+/// Whether a type and a name stand from lookahead token `n` on one line, and what's between the
+/// type's `<` and its `>` are no type arguments as any language writes them: `Map<string number> a`.
+fn at_broken_type_args(p: &mut Parser<'_>, n: usize) -> bool {
+    let is_type = p.nth(n) == SyntaxKind::NAME
+        && p.nth_text(n).starts_with(|c: char| c.is_ascii_uppercase())
+        && p.nth(n + 1) == SyntaxKind::LT
+        && type_at(p, n, TypeNames::Any).is_none();
+    if !is_type {
+        return false;
+    }
+    let open = p.nth_offset(n + 1);
+    let open = code_at(p, open);
+    let Some(close) = close_of_type_args(p, open) else {
+        return false;
+    };
+    let mut name = code_at(p, close.end);
+    if name.kind == SyntaxKind::QUESTION {
+        name = code_at(p, name.end);
+    }
+    name.kind == SyntaxKind::NAME && !p.text()[open.start..name.start].contains('\n')
 }
 
 /// Whether lookahead token `n` is a name, or what's written for one.

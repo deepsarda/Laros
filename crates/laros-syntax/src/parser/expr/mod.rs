@@ -20,6 +20,7 @@ mod patterns;
 mod postfix;
 mod pratt;
 mod record_map;
+mod spare_braces;
 mod strings;
 mod ternary;
 mod timer;
@@ -43,9 +44,11 @@ pub(crate) use self::arms::{
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
 pub(super) use self::brace_scan::BraceScans;
+pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::{at_assign_op, at_foreign_word, bump_assign_op};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
+pub(super) use self::spare_braces::SpareBraces;
 pub(crate) use self::strings::{parse_string, parse_string_expr};
 pub(super) use self::ternary::QuestionScans;
 pub(crate) use self::ternary::at_ternary_after_type;
@@ -234,9 +237,7 @@ fn at_line_of_its_own(p: &mut Parser<'_>) -> bool {
         return false;
     }
     let is_own = (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
-        || at_statement_only(p)
-        // `page cleanup {` is a mounted value with what cleans it up.
-        || (decls::at_declaration(p) && !at_cleanup(p, 1));
+        || ((at_statement_only(p) || decls::at_declaration(p)) && !at_value_that_goes_on(p));
     if is_own {
         p.note_own_line();
     }
@@ -311,6 +312,17 @@ fn at_statement_only(p: &mut Parser<'_>) -> bool {
     !p.nth_break_before(1)
         && !matches!(after, SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET)
         && (after == SyntaxKind::BANG || atoms::is_primary_start(after))
+}
+
+/// Whether a value that reads like a type, or like a declaration's word, stands at the cursor with a
+/// [word that goes on with it](at_word_after_value): `Plan.Pro cleanup {` and `page cleanup {` are
+/// mounted values with what cleans them up, and declare no `cleanup`.
+fn at_value_that_goes_on(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::NAME) {
+        return false;
+    }
+    let after = p.scan_type_lookahead(0).unwrap_or(1);
+    at_word_after_value(p, after)
 }
 
 /// Whether the `cleanup { … }` after a mounted value stands at lookahead token `n`.

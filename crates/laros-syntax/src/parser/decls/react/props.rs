@@ -152,10 +152,13 @@ fn props_read(
 }
 
 /// The text of the body that starts with `first`: up to the line that's indented no further than the
-/// one it starts on.
-fn body_text<'a>(p: &Parser<'a>, first: Ahead) -> &'a str {
-    let indent = p.line_indent_width(first.start);
+/// one it starts on, or, where another component starts on its own line, up to that one.
+fn body_text<'a>(p: &mut Parser<'a>, first: Ahead) -> &'a str {
     let body = &p.text()[first.start..];
+    if let Some(end) = end_on_its_line(p, first) {
+        return &body[..end];
+    }
+    let indent = p.line_indent_width(first.start);
     let mut end = 0;
     for (n, line) in body.split_inclusive('\n').enumerate() {
         let blank = line.len() - line.trim_start_matches([' ', '\t']).len();
@@ -167,18 +170,56 @@ fn body_text<'a>(p: &Parser<'a>, first: Ahead) -> &'a str {
     &body[..end]
 }
 
+/// How long the text is of the body that starts with `first`, if it ends on that line before the
+/// line does: at its `}`, or, without one, where the next declaration starts. Many components may
+/// stand on one line, and the text of each is read once.
+fn end_on_its_line(p: &mut Parser<'_>, first: Ahead) -> Option<usize> {
+    let line = p.end_of_line_at(first.start);
+    if first.kind == SyntaxKind::L_BRACE
+        && let Some(end) = end_of_brackets(p, first.start)
+    {
+        return (end <= line).then(|| end - first.start);
+    }
+    next_declaration(&p.text()[first.start..line])
+}
+
+/// Where the first declaration in `line` starts whose name is written as a component's:
+/// `const Card = …` or `function Card(…`. The words alone may be a page's text.
+fn next_declaration(line: &str) -> Option<usize> {
+    line.match_indices(|c: char| c.is_ascii_uppercase())
+        .find_map(|(name, _)| {
+            let before = line[..name].trim_end_matches([' ', '\t']);
+            if before.len() == name {
+                return None;
+            }
+            let (word, follows) = ["const", "let", "var"]
+                .map(|word| (word, ['=', ':']))
+                .into_iter()
+                .chain([("function", ['(', '<'])])
+                .find(|(word, _)| before.ends_with(word))?;
+            let start = before.len() - word.len();
+            let after = line[name..].trim_start_matches(is_in_name);
+            let declares = !line[..start].ends_with(is_in_name)
+                && after.trim_start_matches([' ', '\t']).starts_with(follows);
+            declares.then_some(start)
+        })
+}
+
+const fn is_in_name(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
 /// The fields of the value called `name` that `code` reads, each once: `title` in `name.title`.
 fn fields_read<'a>(code: &'a str, name: &str) -> Vec<&'a str> {
     /// How many are looked for: a message writes out fewer.
     const MOST: usize = 16;
-    let in_name = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let mut fields = Vec::new();
     for (at, _) in code.match_indices(name) {
-        let is_part = code[..at].ends_with(|c: char| in_name(c) || c == '.');
+        let is_part = code[..at].ends_with(|c: char| is_in_name(c) || c == '.');
         let Some(rest) = code[at + name.len()..].strip_prefix('.') else {
             continue;
         };
-        let field = &rest[..rest.find(|c| !in_name(c)).unwrap_or(rest.len())];
+        let field = &rest[..rest.find(|c| !is_in_name(c)).unwrap_or(rest.len())];
         if !is_part
             && field.starts_with(|c: char| c.is_ascii_lowercase())
             && !fields.contains(&field)

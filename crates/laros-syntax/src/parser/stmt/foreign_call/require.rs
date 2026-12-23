@@ -71,7 +71,8 @@ fn path_in_laros(written: &str) -> Option<(String, Module)> {
 }
 
 /// Whether Node has a module of its own called `name`, which Laros imports as `node:name`: a name
-/// alone is a package's.
+/// alone is a package's. These are Node's `builtinModules`, by their first part, but for its private
+/// ones, which start with a `_`. Some more, like `node:test`, are only ever called with the `node:`.
 fn is_of_node(name: &str) -> bool {
     matches!(
         name,
@@ -80,31 +81,41 @@ fn is_of_node(name: &str) -> bool {
             | "buffer"
             | "child_process"
             | "cluster"
+            | "console"
+            | "constants"
             | "crypto"
             | "dgram"
+            | "diagnostics_channel"
             | "dns"
+            | "domain"
             | "events"
             | "fs"
             | "http"
             | "http2"
             | "https"
+            | "inspector"
             | "module"
             | "net"
             | "os"
             | "path"
             | "perf_hooks"
             | "process"
+            | "punycode"
             | "querystring"
             | "readline"
+            | "repl"
             | "stream"
             | "string_decoder"
+            | "sys"
             | "timers"
             | "tls"
+            | "trace_events"
             | "tty"
             | "url"
             | "util"
             | "v8"
             | "vm"
+            | "wasi"
             | "worker_threads"
             | "zlib"
     )

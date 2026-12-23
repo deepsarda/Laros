@@ -379,3 +379,8 @@ fn a_body_with_an_early_return_shows_both_markups_without_the_word() {
     assert_eq!(shown(&[]), ["Loading"]);
     assert_eq!(shown(&[0, 1]), ["Loading", "Done"]);
 }
+
+#[test]
+fn a_return_in_a_for_has_no_fix_since_it_stops_at_the_first_item() {
+    assert_every_return_has_its_advice(&all_bodies(true));
+}

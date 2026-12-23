@@ -14,6 +14,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::cursor::Call;
 use crate::parser::decls::skip_with_lines_that_go_on;
 use crate::parser::stmt::{StmtList, parse_block_inner};
+use crate::parser::tag_starts::TagStarts;
 
 /// The longest piece of the code that the advice writes out, in bytes.
 const LONGEST_PIECE: usize = 48;
@@ -88,7 +89,7 @@ fn callee_of(p: &Parser<'_>, call: Call) -> String {
 
 /// The call of `callee` that `call` is meant to be, with its `block` as a lambda. That one is passed
 /// by its position, so it stands after the arguments that are too, and before the named ones.
-fn with_lambda(p: &Parser<'_>, call: Call, callee: &str, block: Option<TextRange>) -> String {
+fn with_lambda(p: &mut Parser<'_>, call: Call, callee: &str, block: Option<TextRange>) -> String {
     let block = block
         .map(|block| &p.text()[block])
         .filter(|block| is_short(block))
@@ -113,12 +114,21 @@ fn with_lambda(p: &Parser<'_>, call: Call, callee: &str, block: Option<TextRange
 
 /// Where the first argument passed by name starts in `args`, the bytes between a call's
 /// parentheses: their end when none is.
-fn first_named(p: &Parser<'_>, args: Range<usize>) -> usize {
+fn first_named(p: &mut Parser<'_>, args: Range<usize>) -> usize {
     let mut open = 0usize;
-    let mut starts_argument = true;
+    let mut before = SyntaxKind::COMMA;
+    let mut tags = TagStarts::after(before);
     let mut token = code_at(p, args.start);
     while token.start < args.end && token.kind != SyntaxKind::EOF {
+        // An element's text names no argument: `<p>Hi, name: Ada</p>`.
+        if let Some(end) = p.end_of_element_in_code(token, &tags) {
+            token = code_at(p, end);
+            before = SyntaxKind::SEMI;
+            tags.pass(before);
+            continue;
+        }
         let next = code_at(p, token.end);
+        let starts_argument = open == 0 && before == SyntaxKind::COMMA;
         if starts_argument && token.kind == SyntaxKind::NAME && next.kind == SyntaxKind::COLON {
             return token.start;
         }
@@ -129,7 +139,8 @@ fn first_named(p: &Parser<'_>, args: Range<usize>) -> usize {
             }
             _ => {}
         }
-        starts_argument = open == 0 && token.kind == SyntaxKind::COMMA;
+        before = token.kind;
+        tags.pass(before);
         token = next;
     }
     args.end

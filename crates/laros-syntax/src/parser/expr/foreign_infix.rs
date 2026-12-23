@@ -114,9 +114,9 @@ fn word_at(p: &mut Parser<'_>, n: usize, may_be_last: bool) -> Option<ForeignInf
     let right = n + if is_not_in { 2 } else { 1 };
     let next = p.nth(right);
     // `for names as n {` is a loop of Svelte's or PHP's, whose name is `n`, and `for n in names {` one
-    // of Python's.
-    let names_a_loops_item = matches!(word, ForeignInfix::Cast | ForeignInfix::Membership { .. });
-    if names_a_loops_item && p.in_bare_header() {
+    // of Python's. In `if n in names {` it's the operator.
+    let may_name_item = matches!(word, ForeignInfix::Cast | ForeignInfix::Membership { .. });
+    if may_name_item && p.in_bare_header() && !p.in_condition() {
         return None;
     }
     let line_ends = p.nth_break_before(right);
@@ -287,15 +287,33 @@ fn parse_membership(p: &mut Parser<'_>, left: ReadExpr, negated: bool) -> ReadEx
     if let (Some(value), Some(op)) = (value, op) {
         let value = p.quote(value);
         let list = right.and_then(|right| quote_receiver(p, right));
-        let fix = match (list, negated) {
-            (Some(list), false) => Arg::Note(NoteId::TestWhatHasIt, [list, value].into()),
-            (Some(list), true) => Arg::Note(NoteId::TestThatNoneHas, [list, value].into()),
-            (None, false) => Arg::Note(NoteId::TestWhatListHasIt, [value].into()),
-            (None, true) => Arg::Note(NoteId::TestThatNoListHas, [value].into()),
+        let method = right.and_then(|right| method_of_literal(right.whole.kind(p)));
+        let method = method.map(|method| Arg::Text(method.into()));
+        let fix = match (list, method, negated) {
+            (Some(list), Some(method), false) => {
+                Arg::Note(NoteId::TestTheLiteral, [list, method, value].into())
+            }
+            (Some(list), Some(method), true) => {
+                Arg::Note(NoteId::TestTheLiteralForNone, [list, method, value].into())
+            }
+            (Some(list), None, false) => Arg::Note(NoteId::TestWhatHasIt, [list, value].into()),
+            (Some(list), None, true) => Arg::Note(NoteId::TestThatNoneHas, [list, value].into()),
+            (None, _, false) => Arg::Note(NoteId::TestWhatListHasIt, [value].into()),
+            (None, _, true) => Arg::Note(NoteId::TestThatNoListHas, [value].into()),
         };
         p.error_at(Code::S149, op, [p.quote(op), fix]);
     }
     binary(test.complete(p, SyntaxKind::BIN_EXPR), right, None)
+}
+
+/// The method that searches a value of `kind`, when that's a literal: of a list or of a text. Any other
+/// value may be either.
+const fn method_of_literal(kind: SyntaxKind) -> Option<&'static str> {
+    match kind {
+        SyntaxKind::LIST_EXPR => Some("has"),
+        SyntaxKind::STRING_EXPR => Some("includes"),
+        _ => None,
+    }
 }
 
 /// `value` as a call on it is written: in parentheses, unless it's a single operand.

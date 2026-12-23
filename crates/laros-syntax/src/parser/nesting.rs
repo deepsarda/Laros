@@ -12,7 +12,6 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::closes::{is_close, opener_text};
 use crate::parser::cursor::Swallowed;
-use crate::parser::expr::write_instead;
 use crate::parser::indent::OpenEnd;
 use crate::parser::stmt::past_parens::read_past_parens;
 use crate::parser::{CompletedMarker, MAX_NESTING_DEPTH, Parser, stmt, token};
@@ -79,14 +78,24 @@ impl Nest {
 /// What the error of a header without its parentheses says to write.
 #[derive(Debug)]
 pub(crate) enum WithoutParens<'a> {
-    /// Nothing: its keyword's own error has said it.
-    IsSaid,
+    /// Nothing: the own error of this keyword has said it.
+    IsSaid(&'a str),
     /// The `(` alone.
     Add,
     /// The whole line, which starts with this keyword and has the header's own text.
     Around(&'a str),
     /// What this advice says.
     Write(Arg),
+}
+
+impl<'a> WithoutParens<'a> {
+    /// The keyword of the header, where what it holds is shown as it's written.
+    const fn keyword(&self) -> Option<&'a str> {
+        match *self {
+            Self::IsSaid(keyword) | Self::Around(keyword) => Some(keyword),
+            Self::Add | Self::Write(_) => None,
+        }
+    }
 }
 
 /// How a parenthesised header ended.
@@ -308,7 +317,7 @@ impl Parser<'_> {
             };
         }
         let without = if keyword.starts_with('@') {
-            WithoutParens::IsSaid
+            WithoutParens::IsSaid(keyword)
         } else {
             WithoutParens::Around(keyword)
         };
@@ -327,7 +336,7 @@ impl Parser<'_> {
         let (at, found) = (self.current_range(), self.found());
         let before = self.recorded_errors();
         let own = self.header_on_line();
-        let is_said = matches!(without, WithoutParens::IsSaid);
+        let is_said = matches!(without, WithoutParens::IsSaid(_));
         if !is_said {
             self.error_expected(token("("));
         }
@@ -338,9 +347,10 @@ impl Parser<'_> {
         let swallowed = self.bare_header(inner);
         let is_right = swallowed.is_empty() && self.recorded_errors() == before + 1;
         let own = self.header_before_word(at).or(own);
+        let keyword = without.keyword().unwrap_or_default();
         let shown = own.clone().map(|own| {
             let own = &self.text()[own];
-            self.condition_to_show(own, is_right)
+            self.header_to_show(keyword, own, is_right)
         });
         let is_rewritten = shown.as_ref().is_some_and(|shown| shown.is_rewritten);
         if let Some(own) = own.filter(|_| is_rewritten && (is_recorded || is_said)) {
@@ -348,11 +358,9 @@ impl Parser<'_> {
             self.make_part_of_error([range_usize(from, own.end)]);
         }
         let advice = match without {
-            WithoutParens::Around(keyword) => {
-                shown.map(|shown| write_instead(&format!("{keyword} ({}) {{ … }}", shown.text)))
-            }
+            WithoutParens::Around(keyword) => shown.map(|shown| shown.laros.write_instead(keyword)),
             WithoutParens::Write(advice) => Some(advice),
-            WithoutParens::Add | WithoutParens::IsSaid => None,
+            WithoutParens::Add | WithoutParens::IsSaid(_) => None,
         };
         if let Some(advice) = advice.filter(|_| is_recorded) {
             self.widen_error(before, at, [token("("), found, advice]);

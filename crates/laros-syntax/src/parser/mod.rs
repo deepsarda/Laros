@@ -27,6 +27,7 @@ mod read_back;
 mod recovery;
 mod skip;
 mod stmt;
+mod tag_starts;
 mod type_scan;
 
 use std::sync::Arc;

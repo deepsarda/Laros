@@ -13,48 +13,54 @@ SOURCE_FILE@0..75
       TAG_NAME@1..3 "ul"
       GT@3..4 ">"
     CONTENT@4..60
-      MARKUP_FOR@4..60
+      ERROR@4..60
         AT_FOR@4..8 "@for"
         WHITESPACE@8..9 " "
-        ERROR@9..14
-          NAME@9..14 "const"
-        WHITESPACE@14..15 " "
-        ERROR@15..44
+        BLOCK@9..60
+          ERROR@9..14
+            NAME@9..14 "const"
+          WHITESPACE@14..15 " "
           L_BRACKET@15..16 "["
-          NAME@16..20 "name"
+          VALUE_DECL@16..20
+            NAME_DEF@16..20
+              NAME@16..20 "name"
           COMMA@20..21 ","
           WHITESPACE@21..22 " "
-          NAME@22..25 "age"
+          VALUE_DECL@22..25
+            NAME_DEF@22..25
+              NAME@22..25 "age"
           R_BRACKET@25..26 "]"
           WHITESPACE@26..27 " "
           NAME@27..29 "of"
           WHITESPACE@29..30 " "
-          NAME@30..34 "ages"
-          SEMI@34..35 ";"
-          WHITESPACE@35..36 " "
-          NAME@36..39 "key"
-          WHITESPACE@39..40 " "
-          NAME@40..44 "name"
-        ERROR@44..45
-          R_PAREN@44..45 ")"
-        WHITESPACE@45..46 " "
-        BLOCK@46..60
-          L_BRACE@46..47 "{"
-          WHITESPACE@47..48 " "
-          EXPR_STMT@48..58
-            ELEMENT@48..58
-              START_TAG@48..52
-                LT@48..49 "<"
-                TAG_NAME@49..51 "li"
-                GT@51..52 ">"
-              CONTENT@52..53
-                MARKUP_TEXT@52..53 "a"
-              END_TAG@53..58
-                LT_SLASH@53..55 "</"
-                TAG_NAME@55..57 "li"
-                GT@57..58 ">"
-          WHITESPACE@58..59 " "
-          R_BRACE@59..60 "}"
+          PATH_EXPR@30..34
+            NAME@30..34 "ages"
+          ERROR@34..44
+            SEMI@34..35 ";"
+            WHITESPACE@35..36 " "
+            NAME@36..39 "key"
+            WHITESPACE@39..40 " "
+            NAME@40..44 "name"
+          ERROR@44..45
+            R_PAREN@44..45 ")"
+          WHITESPACE@45..46 " "
+          BLOCK@46..60
+            L_BRACE@46..47 "{"
+            WHITESPACE@47..48 " "
+            EXPR_STMT@48..58
+              ELEMENT@48..58
+                START_TAG@48..52
+                  LT@48..49 "<"
+                  TAG_NAME@49..51 "li"
+                  GT@51..52 ">"
+                CONTENT@52..53
+                  MARKUP_TEXT@52..53 "a"
+                END_TAG@53..58
+                  LT_SLASH@53..55 "</"
+                  TAG_NAME@55..57 "li"
+                  GT@57..58 ">"
+            WHITESPACE@58..59 " "
+            R_BRACE@59..60 "}"
     END_TAG@60..65
       LT_SLASH@60..62 "</"
       TAG_NAME@62..64 "ul"

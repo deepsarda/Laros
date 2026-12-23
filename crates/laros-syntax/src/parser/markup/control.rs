@@ -44,7 +44,7 @@ pub(super) fn parse_markup_match(p: &mut Parser<'_>) {
     let from = p.checkpoint();
     let header = expr::parse_match_header(p, "@match");
     if is_switch {
-        p.leave_operators_to_advice(from);
+        p.leave_operators_to_advice(from, "@match");
     }
     if is_switch && p.at(SyntaxKind::L_BRACE) {
         // Its block holds the cases of another language, which the word's error stands for.

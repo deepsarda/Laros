@@ -5,6 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::several_names_after_one_type::{WITH_A_TYPE, one_name_only};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -48,7 +49,7 @@ const SEVERAL: [(&str, &[&str]); 13] = [
 
 /// Where a value is declared, and whether one that changes is a `mut` there: a file's own values
 /// never change.
-const PLACES: [(Entry, &str, bool); 9] = [
+pub(super) const PLACES: [(Entry, &str, bool); 9] = [
     (
         Entry::File,
         "number n = 1\n§\nrecord R { string s }\n",
@@ -130,26 +131,29 @@ fn several_names_after_one_word_are_one_error_that_writes_a_declaration_for_each
     assert_none(&wrong, all().count());
 }
 
+/// The names that `written` declares in the `§` of `text`, in the order they're written.
+pub(super) fn names_declared((entry, text): (Entry, &str), written: &str) -> Vec<String> {
+    let start = text.find('§').expect("a place for the names");
+    check(entry, &text.replace('§', written))
+        .root()
+        .descendants()
+        .filter(|node| node.kind() == SyntaxKind::NAME_DEF)
+        .filter(|name| {
+            let at = usize::from(name.text_range().start());
+            (start..start + written.len()).contains(&at)
+        })
+        .map(|name| name.text().to_string())
+        .collect()
+}
+
 /// "Every name counts as declared": each is a name of a declaration, in the order they're written.
 #[test]
 fn every_name_is_declared() {
     let mut wrong = Vec::new();
-    for ((entry, text), _, written, declarations) in all() {
-        let start = text.find('§').expect("a place for the names");
-        let checked = check(entry, &text.replace('§', &written));
-        let declared: Vec<String> = checked
-            .root()
-            .descendants()
-            .filter(|node| node.kind() == SyntaxKind::NAME_DEF)
-            .filter(|name| {
-                let at = usize::from(name.text_range().start());
-                (start..start + written.len()).contains(&at)
-            })
-            .map(|name| name.text().to_string())
-            .collect();
-        let names = &["a", "b", "c"][..declarations.len()];
-        if declared != names {
-            wrong.push(format!("{written:?} in {text:?}\n  {declared:?}"));
+    for (place, _, written, declarations) in all() {
+        let declared = names_declared(place, &written);
+        if declared != ["a", "b", "c"][..declarations.len()] {
+            wrong.push(format!("{written:?} in {:?}\n  {declared:?}", place.1));
         }
     }
     assert_none(&wrong, all().count());
@@ -258,6 +262,75 @@ fn a_value_that_the_advice_leaves_as_it_was_keeps_its_own_error() {
             .safe("\"x\""),
         ]
     );
+}
+
+/// A word of JavaScript's in front is the mistake that's named, and the advice has the type.
+#[test]
+fn several_names_after_a_word_and_a_type_are_the_words_one_error() {
+    let mut wrong = Vec::new();
+    for (entry, text, may_change) in PLACES {
+        for word in WORDS {
+            for (ty, names, declarations) in WITH_A_TYPE {
+                let written = format!("{word} {ty} {names}");
+                let declarations = kept_by(word, may_change, declarations);
+                wrong.extend(differs((entry, text), &written, "number a = 1", |start| {
+                    one_for_each(start, &written, word, &declarations)
+                }));
+            }
+        }
+    }
+    assert_none(&wrong, PLACES.len() * WORDS.len() * WITH_A_TYPE.len());
+}
+
+/// JavaScript's `export` is for every name behind it: "the same, with `export` on each line".
+#[test]
+fn an_export_in_front_is_on_each_line_of_the_advice() {
+    let mut wrong = Vec::new();
+    let mut all = 0;
+    let places = [
+        (Entry::File, "number n = 1\n§\nrecord R { string s }\n"),
+        (Entry::File, "§;\nrecord R { string s }\n"),
+    ];
+    for place in places {
+        for (names, declarations) in SEVERAL {
+            let exported: Vec<String> =
+                declarations.iter().map(|d| format!("export {d}")).collect();
+            for word in WORDS {
+                all += 1;
+                let behind = format!("{word} {names}");
+                let written = format!("export {behind}");
+                wrong.extend(differs(place, &written, "export number a = 1", |start| {
+                    one_for_each(start + "export ".len(), &behind, word, &exported)
+                }));
+            }
+        }
+        for (ty, names, declarations) in WITH_A_TYPE {
+            all += 1;
+            let exported: Vec<String> =
+                declarations.iter().map(|d| format!("export {d}")).collect();
+            let behind = format!("{ty} {names}");
+            let written = format!("export {behind}");
+            wrong.extend(differs(place, &written, "export number a = 1", |start| {
+                one_name_only(start + "export ".len(), &behind, &exported)
+            }));
+        }
+    }
+    assert_none(&wrong, all);
+}
+
+/// A comma inside one value, or between two parameters, stands between no two names.
+#[test]
+fn a_comma_that_stands_between_no_two_names_is_no_error() {
+    for input in [
+        "number a = f(1, 2)\n",
+        "List<number> a = [1, 2]\n",
+        "Map<string, number> a = { \"b\": 1, \"c\": 2 }\n",
+        "(number, number) => number a = (number b, number c) => b + c\n",
+        "function void f(number a, number b) { g(a, b) }\n",
+        "record R { number a = 1, number b = 2 }\n",
+    ] {
+        assert_eq!(check(Entry::File, input).diags, [], "{input}");
+    }
 }
 
 #[test]

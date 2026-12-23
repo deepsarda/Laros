@@ -188,6 +188,61 @@ fn a_type_that_breaks_off_is_an_error_at_the_bracket_and_one_over_the_parameter(
     assert_none(&wrong, HEADERS.len() * BROKEN_OFF.len() * BELOW.len());
 }
 
+/// Types that break off in any other place.
+const BROKEN_OFF_ELSEWHERE: [&str; 30] = [
+    "Map<string, { a: string",
+    "Map<string, List<{ a: string",
+    "() => { a: string",
+    "() =>",
+    "(a: string, b",
+    "Props<() => {",
+    "new () => {",
+    "new",
+    "<T>(a: T) =>",
+    "<T",
+    "React.ComponentProps<typeof Button",
+    "React.ComponentProps<typeof",
+    "React.",
+    "typeof",
+    "keyof",
+    "readonly",
+    "Props<{ a: string },",
+    "Props<",
+    "Map<string,",
+    "A |",
+    "A &",
+    "Props<{ a: string }> &",
+    "A extends",
+    "A extends B ?",
+    "A extends B ? { a: string } :",
+    "Props[",
+    "[A,",
+    "(A |",
+    "{",
+    "import(\"react\")",
+];
+
+#[test]
+fn a_type_that_breaks_off_anywhere_ends_above_the_next_declaration() {
+    let mut wrong = Vec::new();
+    let headers = ["function number f", "export function void f"];
+    let below = BELOW.into_iter().chain([""]);
+    for header in headers {
+        for ty in BROKEN_OFF_ELSEWHERE {
+            for below in below.clone() {
+                let written = format!("{{ title }}: {ty}");
+                let input = format!("{header}({written}\n{below}");
+                let parameter = title_apart(header.len() + 1, header, &written);
+                let expected = [never_closed(header.len()), parameter.clone()];
+                let meant = format!("union A = B\n{below}");
+                wrong.extend(wrong_in(&input, &meant, &parameter, &expected));
+            }
+        }
+    }
+    let all = headers.len() * BROKEN_OFF_ELSEWHERE.len() * below.count();
+    assert_none(&wrong, all);
+}
+
 #[test]
 fn the_tree_of_a_component_with_no_close_after_its_props_type() {
     let input = concat!(
@@ -227,4 +282,40 @@ fn the_tree_of_a_component_whose_props_type_breaks_off_above_another() {
             title_apart(at(input, written, 0).start, "component Card", written),
         ],
     );
+}
+
+/// A `<` that's first on its line starts markup, and never what a type above it takes.
+#[test]
+fn markup_below_a_type_in_a_list_not_closed_stays() {
+    let mut wrong = Vec::new();
+    let types = ["Props", "a.Props", "A | Props", "typeof card", "Props[]"];
+    let markup = [
+        "<p>a</p>\n",
+        "<Card a=\"b\" />\n",
+        "<div>\n  <p>a</p>\n</div>\n",
+    ];
+    for ty in types {
+        for below in markup {
+            let alone = check(Entry::Body, below);
+            assert_eq!(alone.diags, [], "{below:?}");
+            let written = format!("{{ title }}: {ty}");
+            let input = format!("f(({written}\n{below}");
+            let checked = check(Entry::Body, &input);
+            let open = |at: usize| {
+                diag(
+                    Code::S021,
+                    at..at + 1,
+                    "(",
+                    "this `(` is never closed",
+                    "Close it with `)`.",
+                )
+            };
+            let expected = [open(1), open(2), apart(3, &written)];
+            let last = |root: &SyntaxNode| root.last_child().map(|node| without_trivia(&node));
+            if checked.diags != expected || last(&checked.root()) != last(&alone.root()) {
+                wrong.push(format!("{input:?}\n  {:?}", checked.diags));
+            }
+        }
+    }
+    assert_none(&wrong, types.len() * markup.len());
 }

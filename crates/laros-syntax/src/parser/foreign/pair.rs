@@ -6,12 +6,10 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::{holds_anything, is_foreign_null};
-use crate::parser::foreign::type_at::{
-    Form, TypeAt, type_at, type_in_code_at, type_in_statement_at,
-};
+use crate::parser::foreign::type_at::{Form, TypeAt, type_at, type_in_code_at, whole_type_at};
 use crate::parser::foreign::value_type::told_by_value;
 use crate::parser::stmt::{ValueSite, ends_line};
-use crate::parser::type_scan::TypeNames;
+use crate::parser::type_scan::{LtBelow, TypeNames};
 
 /// How many words before a type or a name are read with them.
 const MOST_WORDS: usize = 4;
@@ -375,7 +373,7 @@ fn is_word_before_list(p: &mut Parser<'_>, n: usize) -> bool {
 /// place. All but `mut` are names too, as in `number derived = 1`, so the name stands after it on
 /// its line: `number derived g = 1`.
 fn is_late_word(p: &mut Parser<'_>, n: usize, place: Place) -> bool {
-    if p.nth_break_before(n) {
+    if p.nth_break_before(n) && !p.in_list_or_parens() {
         return false; // it starts the next statement
     }
     match word_at(p, n, place) {
@@ -415,15 +413,17 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
         Place::Alone | Place::Item => TypeNames::Any,
         Place::Value(_) | Place::AfterWord => TypeNames::Foreign,
     };
-    let ty_after = if is_value {
-        type_in_statement_at(p, ty, names)
+    let lt_below = if is_value {
+        LtBelow::Element
     } else {
-        type_at(p, ty, names)
+        LtBelow::TypeArgs
     };
-    match ty_after {
+    match whole_type_at(p, ty, names, lt_below) {
         // With no `of` after it, what stands after the `:` is the list: `for (task : tasks)`.
         Some(ty) if place == Place::Item && !is_word_before_list(p, ty.end) => After::Other,
-        Some(ty) if is_value && !ty.is_in_one_statement(p) => After::Other,
+        Some(ty) if is_value && ty.form != Form::Untold && !ty.is_in_one_statement(p) => {
+            After::Other
+        }
         Some(ty) => After::Type(ty),
         None if place == Place::Alone && starts_type(p.nth(ty)) => After::BrokenType,
         None => After::Other,

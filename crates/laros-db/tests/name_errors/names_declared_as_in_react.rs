@@ -306,3 +306,72 @@ fn each_name_of_several_declarations_in_one_is_declared() {
         &table,
     );
 }
+
+/// Several names behind one type are one error over the whole declaration, `int` adds none, and what's exported
+/// under each name is there for the other file.
+#[test]
+fn each_name_behind_one_type_is_declared() {
+    let one_for_each = |fix: &str| {
+        error(
+            Code::S182,
+            "a declaration declares one name, and this one declares several",
+            fix,
+        )
+    };
+    for (written, fix) in [
+        (
+            "«int a = 1, b = 2»",
+            "Write a declaration for each: `number a = 1` and `number b = 2`.",
+        ),
+        (
+            "«mut number a = 1, b = 2»",
+            "Write a declaration for each: `mut number a = 1` and `mut number b = 2`.",
+        ),
+        (
+            "«String a, b = \"x\"»",
+            "Write a declaration for each: `string a = \"\"` and `string b = \"x\"`.",
+        ),
+    ] {
+        let file = format!("function void f() {{\n  {written}\n  log.info(a, b, «wrong1»)\n}}\n");
+        assert_errors(
+            &[("lib/a.lr", &file)],
+            &[one_for_each(fix), unknown("wrong1", None)],
+        );
+    }
+    assert_errors(
+        &[
+            ("lib/a.lr", "export «int a = 1, b = 2»\n"),
+            (
+                "lib/b.lr",
+                "import { a, b } from \"./a\"\nfunction void f() { log.info(a, b, «wrong1») }\n",
+            ),
+        ],
+        &[
+            one_for_each(
+                "Write a declaration for each: `export number a = 1` and `export number b = 2`.",
+            ),
+            unknown("wrong1", None),
+        ],
+    );
+}
+
+/// JavaScript exports every name behind the word.
+#[test]
+fn each_name_of_several_exported_in_one_can_be_imported() {
+    assert_errors(
+        &[
+            ("lib/a.lr", "export «const a = 1, b = 2»\n"),
+            (
+                "lib/b.lr",
+                "import { a, b } from \"./a\"\nfunction void f() { log.info(a, b, «wrong1») }\n",
+            ),
+        ],
+        &[
+            no_word(
+                "const",
+                "Write a declaration for each: `export number a = 1` and `export number b = 2`.",
+            ),
+            unknown("wrong1", None),
+        ],
+    );
+}

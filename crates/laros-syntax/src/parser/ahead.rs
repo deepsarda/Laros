@@ -165,13 +165,6 @@ impl CodeTokens {
     }
 }
 
-/// Whether the `<` that ends at byte `at`, after a token of kind `before`, starts a tag: where a
-/// value can start, directly before what makes it a tag's (Language specification → Markup → Modes
-/// → Where a tag can start).
-pub(super) fn starts_tag(p: &Parser<'_>, before: SyntaxKind, at: usize) -> bool {
-    !before.can_end_statement() && is_tag_after_lt(p, at)
-}
-
 /// Whether what stands at byte `at`, straight after a `<`, makes that a tag's: a name, or the `>`
 /// of JSX's `<>`.
 pub(super) fn is_tag_after_lt(p: &Parser<'_>, at: usize) -> bool {

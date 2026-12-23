@@ -31,6 +31,11 @@ pub(super) enum Slip {
     Record(&'static str, &'static str),
     /// A word that starts a declaration elsewhere, and nothing here.
     Word(&'static str),
+    /// A type made out of others: joined with `&`, or with names of fields in it, which are no
+    /// types.
+    Fields(&'static str),
+    /// A type of TypeScript's that makes another out of the one in its `< >`.
+    Made(&'static str),
     /// A word that names no type in any language.
     NoType(&'static str),
     /// Another language's name for a type, and Laros's.
@@ -71,7 +76,9 @@ const fn form(written: &'static str, slip: Slip, right: &'static str) -> Form {
     }
 }
 
-use Slip::{Joined, Marks, Named, Nameless, NoType, Order, Record, Twice, Type, Void, Word};
+use Slip::{
+    Fields, Joined, Made, Marks, Named, Nameless, NoType, Order, Record, Twice, Type, Void, Word,
+};
 
 const NAMED: Slip = Record("{ name: string }", "record Value { string name }");
 const PAIR: Slip = Record(
@@ -79,6 +86,8 @@ const PAIR: Slip = Record(
     "record Value { string first; number second }",
 );
 const TWO_RECORDS: &str = "record User { string s }\nrecord Admin { string s }\n";
+const THREE_RECORDS: &str =
+    "record User { string s }\nrecord Admin { string s }\nrecord Team { string s }\n";
 
 /// The forms that write the type before the name, as Laros does.
 #[rustfmt::skip]
@@ -110,6 +119,24 @@ pub(super) const TYPE_FIRST: &[Form] = &[
     form("String a", Named("String", "string"), "string a"),
     form("Array<string> a", Named("Array<string>", "List<string>"), "List<string> a"),
     form("Array<int> a", Named("Array<int>", "List<number>"), "List<number> a"),
+    form("Vec<string> a", Named("Vec<string>", "List<string>"), "List<string> a"),
+    form("ArrayList<string> a", Named("ArrayList<string>", "List<string>"), "List<string> a"),
+    form("Record<string, number> a", Named("Record<string, number>", "Map<string, number>"), "Map<string, number> a"),
+    form("Dict<string, number> a", Named("Dict<string, number>", "Map<string, number>"), "Map<string, number> a"),
+    form("Dictionary<string, number> a", Named("Dictionary<string, number>", "Map<string, number>"), "Map<string, number> a"),
+    form("HashMap<string, number> a", Named("HashMap<string, number>", "Map<string, number>"), "Map<string, number> a"),
+    form("HashMap<string, int> a", Named("HashMap<string, int>", "Map<string, number>"), "Map<string, number> a"),
+    form("HashSet<string> a", Named("HashSet<string>", "Set<string>"), "Set<string> a"),
+    form("Readonly<string> a", Named("Readonly<string>", "string"), "string a"),
+    form("List<Vec<string>> a", Named("Vec<string>", "List<string>"), "List<List<string>> a"),
+    form("Pick<User, \"s\"> a", Fields("Pick<User, \"s\">"), "string a").beside(TWO_RECORDS),
+    form("Omit<User, \"s\"> a", Fields("Omit<User, \"s\">"), "string a").beside(TWO_RECORDS),
+    form("Omit<User, \"s\" | \"t\"> a", Fields("Omit<User, \"s\" | \"t\">"), "string a").beside(TWO_RECORDS),
+    form("List<Pick<User, \"s\">> a", Fields("Pick<User, \"s\">"), "List<string> a").beside(TWO_RECORDS),
+    form("User & Admin a", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
+    form("User & Admin & Team a", Fields("User & Admin & Team"), "string a").beside(THREE_RECORDS),
+    form("List<User & Admin> a", Fields("User & Admin"), "List<string> a").beside(TWO_RECORDS),
+    form("Partial<User> a", Made("Partial<User>"), "string a").beside(TWO_RECORDS),
     form("List<int> a", Named("int", "number"), "List<number> a"),
     form("Map<string, int> a", Named("int", "number"), "Map<string, number> a"),
     form("any a", Nameless("any"), "string a"),
@@ -132,6 +159,19 @@ pub(super) const OTHERS: &[Form] = &[
     form("a: string | null", Order, "string? a"),
     form("a: string | undefined", Order, "string? a"),
     form("a: Array<string>", Order, "List<string> a"),
+    form("a: Vec<string>", Order, "List<string> a"),
+    form("a: Record<string, number>", Order, "Map<string, number> a"),
+    form("a: Record<string, any>", Order, "Map<string, string> a").of_anything(),
+    form("a: Pick<User, \"s\">", Fields("Pick<User, \"s\">"), "string a").beside(TWO_RECORDS),
+    form("a: User & Admin", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
+    form("const a: User & Admin", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
+    form("let User & Admin a", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
+    form("a: Partial<User>", Fields("Partial<User>"), "string a").beside(TWO_RECORDS),
+    form("const a: Omit<User, \"s\" | \"t\">", Fields("Omit<User, \"s\" | \"t\">"), "string a").beside(TWO_RECORDS),
+    form("let a: Pick<User, \"s\">", Fields("Pick<User, \"s\">"), "string a").beside(TWO_RECORDS),
+    form("a: Readonly<string>", Order, "string a"),
+    form("const a: Record<string, number>", Word("const"), "Map<string, number> a"),
+    form("let a: Record<string, any>", Word("let"), "Map<string, string> a").of_anything(),
     form("a: int", Order, "number a"),
     form("a: String", Order, "string a"),
     form("a: () => string", Order, "() => string a"),

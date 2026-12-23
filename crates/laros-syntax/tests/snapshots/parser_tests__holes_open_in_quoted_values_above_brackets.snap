@@ -201,7 +201,7 @@ SOURCE_FILE@0..213
   NEWLINE@212..213 "\n"
 === DIAGNOSTICS ===
 S156@23..26 "let": Laros has no `let`
-    fix: Write it above the markup with its type, like `mut string a = …`, and use `a` here.
+    fix: Write it above the markup with its type, like `mut … a = …`, and use `a` here.
 S156@73..91 "const a = 1, b = 2": Laros has no `const`
     fix: Write a declaration for each: `number a = 1` and `… b = …`.
 S007@91..92 "\"": this string isn't closed before the end of its line

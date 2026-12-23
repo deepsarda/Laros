@@ -9,7 +9,9 @@ use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::Src;
-use crate::loop_text::{LoopStart, advice_for, is_path, operators_in_laros};
+use crate::loop_text::{
+    InLaros, LoopStart, advice_for, is_path, operators_in_laros, opposite_search,
+};
 
 use super::at_keyword::{ends_at_keyword, header_before_block, own_or, test_or};
 
@@ -31,11 +33,7 @@ pub(super) fn check_borrowed(
 ) -> Option<(SyntaxKind, usize, Option<Diagnostic>)> {
     let rest = &src.text[offset + 1..];
     let (word, kind, instead) = if let Some(else_if) = one_word_else_if(rest) {
-        (
-            else_if.word,
-            SyntaxKind::AT_IF,
-            write_instead(else_if.instead()),
-        )
+        (else_if.word, SyntaxKind::AT_IF, else_if.instead())
     } else {
         let whole_word =
             |&(word, _): &(&str, SyntaxKind)| rest.strip_prefix(word).is_some_and(ends_at_keyword);
@@ -55,25 +53,27 @@ fn instead_of(word: &str, own: &str) -> Arg {
     {
         return advice;
     }
-    write_instead(match word {
+    match word {
         // Markup repeats what it shows for the items of a list alone.
-        "foreach" | "while" => LoopStart::MARKUP.example(),
-        "switch" => format!("@match ({}) {{ … }}", test_or(own, "x")),
-        _ => format!("@if ({}) {{ … }}", negated(own)),
-    })
-}
-
-fn write_instead(code: String) -> Arg {
-    Arg::Note(NoteId::WriteInstead, [Arg::Text(code.into())].into())
+        "foreach" | "while" => {
+            let example = Arg::Text(LoopStart::MARKUP.example().into());
+            Arg::Note(NoteId::WriteInstead, [example].into())
+        }
+        "switch" => test_or("@match", own, "x").write_instead("@match"),
+        _ => negated(own).write_instead("@if"),
+    }
 }
 
 /// The test that's true where `own` isn't.
-fn negated(own: &str) -> String {
+fn negated(own: &str) -> InLaros {
+    if let Some(opposite) = opposite_search(own) {
+        return opposite;
+    }
     let Some(own) = operators_in_laros(own) else {
-        return "…".to_owned();
+        return InLaros::unknown();
     };
     let own = own.as_str();
-    if own.is_empty() {
+    let opposite = if own.is_empty() {
         "!a".to_owned()
     } else if is_path(own) {
         format!("!{own}")
@@ -81,7 +81,8 @@ fn negated(own: &str) -> String {
         own.to_owned()
     } else {
         format!("!({})", own_or(own, "a"))
-    }
+    };
+    opposite.into()
 }
 
 /// An `elseif (b) {`, with an `@` before it or, after an `@if`'s block, without.
@@ -93,9 +94,9 @@ pub(crate) struct ElseIf<'a> {
 }
 
 impl ElseIf<'_> {
-    /// What Laros has instead.
-    pub(crate) fn instead(self) -> String {
-        format!("else if ({}) {{ … }}", test_or(self.own, "b"))
+    /// The advice to write what Laros has instead.
+    pub(crate) fn instead(self) -> Arg {
+        test_or("if", self.own, "b").write_instead("else if")
     }
 }
 

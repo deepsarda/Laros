@@ -1,0 +1,27 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (13 bytes, trailing-lf) ===
+x "${
+"\q"}"
+=== OUTPUT ===
+SOURCE_FILE@0..13
+  ERROR@0..12
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    ERROR@2..12
+      STRING_OPEN@2..3 "\""
+      DOLLAR_L_BRACE@3..5 "${"
+      NEWLINE@5..6 "\n"
+      ERROR@6..10
+        STRING_OPEN@6..7 "\""
+        STRING_ESCAPE@7..9 "\\q"
+        STRING_CLOSE@9..10 "\""
+      R_BRACE@10..11 "}"
+      STRING_CLOSE@11..12 "\""
+  NEWLINE@12..13 "\n"
+=== DIAGNOSTICS ===
+S072@0..12 "x \"${\n\"\\q\"}\"": a file's top level holds declarations and setup statements, so `x "${ "\q"}"` can't stand here
+    fix: Move it into the component or function that uses it.

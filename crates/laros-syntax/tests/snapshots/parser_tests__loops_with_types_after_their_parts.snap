@@ -1,0 +1,189 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (175 bytes, trailing-lf) ===
+for (const { x, y: z }: Todo of todos) { g(x, z) }
+for (let [x, z]: [string, { a: string }] of todos) { g(z) }
+for ({ x }: ReturnType<typeof load>["a"] in todos) { g(x) }
+h()
+=== OUTPUT ===
+SOURCE_FILE@0..175
+  ERROR@0..50
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    BLOCK@4..50
+      L_PAREN@4..5 "("
+      ERROR@5..10
+        NAME@5..10 "const"
+      WHITESPACE@10..11 " "
+      L_BRACE@11..12 "{"
+      WHITESPACE@12..13 " "
+      VALUE_DECL@13..14
+        NAME_DEF@13..14
+          NAME@13..14 "x"
+      COMMA@14..15 ","
+      WHITESPACE@15..16 " "
+      VALUE_DECL@16..20
+        ERROR@16..18
+          NAME@16..17 "y"
+          COLON@17..18 ":"
+        WHITESPACE@18..19 " "
+        NAME_DEF@19..20
+          NAME@19..20 "z"
+      WHITESPACE@20..21 " "
+      R_BRACE@21..22 "}"
+      ERROR@22..28
+        COLON@22..23 ":"
+        WHITESPACE@23..24 " "
+        NAME@24..28 "Todo"
+      WHITESPACE@28..29 " "
+      NAME@29..31 "of"
+      WHITESPACE@31..32 " "
+      PATH_EXPR@32..37
+        NAME@32..37 "todos"
+      R_PAREN@37..38 ")"
+      WHITESPACE@38..39 " "
+      BLOCK@39..50
+        L_BRACE@39..40 "{"
+        WHITESPACE@40..41 " "
+        EXPR_STMT@41..48
+          CALL_EXPR@41..48
+            PATH_EXPR@41..42
+              NAME@41..42 "g"
+            ARG_LIST@42..48
+              L_PAREN@42..43 "("
+              ARG@43..44
+                PATH_EXPR@43..44
+                  NAME@43..44 "x"
+              COMMA@44..45 ","
+              WHITESPACE@45..46 " "
+              ARG@46..47
+                PATH_EXPR@46..47
+                  NAME@46..47 "z"
+              R_PAREN@47..48 ")"
+        WHITESPACE@48..49 " "
+        R_BRACE@49..50 "}"
+  NEWLINE@50..51 "\n"
+  ERROR@51..110
+    KW_FOR@51..54 "for"
+    WHITESPACE@54..55 " "
+    BLOCK@55..110
+      L_PAREN@55..56 "("
+      ERROR@56..59
+        NAME@56..59 "let"
+      WHITESPACE@59..60 " "
+      L_BRACKET@60..61 "["
+      VALUE_DECL@61..62
+        NAME_DEF@61..62
+          NAME@61..62 "x"
+      COMMA@62..63 ","
+      WHITESPACE@63..64 " "
+      VALUE_DECL@64..65
+        NAME_DEF@64..65
+          NAME@64..65 "z"
+      R_BRACKET@65..66 "]"
+      ERROR@66..91
+        COLON@66..67 ":"
+        WHITESPACE@67..68 " "
+        L_BRACKET@68..69 "["
+        KW_STRING@69..75 "string"
+        COMMA@75..76 ","
+        WHITESPACE@76..77 " "
+        L_BRACE@77..78 "{"
+        WHITESPACE@78..79 " "
+        NAME@79..80 "a"
+        COLON@80..81 ":"
+        WHITESPACE@81..82 " "
+        KW_STRING@82..88 "string"
+        WHITESPACE@88..89 " "
+        R_BRACE@89..90 "}"
+        R_BRACKET@90..91 "]"
+      WHITESPACE@91..92 " "
+      NAME@92..94 "of"
+      WHITESPACE@94..95 " "
+      PATH_EXPR@95..100
+        NAME@95..100 "todos"
+      R_PAREN@100..101 ")"
+      WHITESPACE@101..102 " "
+      BLOCK@102..110
+        L_BRACE@102..103 "{"
+        WHITESPACE@103..104 " "
+        EXPR_STMT@104..108
+          CALL_EXPR@104..108
+            PATH_EXPR@104..105
+              NAME@104..105 "g"
+            ARG_LIST@105..108
+              L_PAREN@105..106 "("
+              ARG@106..107
+                PATH_EXPR@106..107
+                  NAME@106..107 "z"
+              R_PAREN@107..108 ")"
+        WHITESPACE@108..109 " "
+        R_BRACE@109..110 "}"
+  NEWLINE@110..111 "\n"
+  ERROR@111..170
+    KW_FOR@111..114 "for"
+    WHITESPACE@114..115 " "
+    BLOCK@115..170
+      L_PAREN@115..116 "("
+      L_BRACE@116..117 "{"
+      WHITESPACE@117..118 " "
+      VALUE_DECL@118..119
+        NAME_DEF@118..119
+          NAME@118..119 "x"
+      WHITESPACE@119..120 " "
+      R_BRACE@120..121 "}"
+      ERROR@121..151
+        COLON@121..122 ":"
+        WHITESPACE@122..123 " "
+        NAME@123..133 "ReturnType"
+        LT@133..134 "<"
+        NAME@134..140 "typeof"
+        WHITESPACE@140..141 " "
+        NAME@141..145 "load"
+        GT@145..146 ">"
+        L_BRACKET@146..147 "["
+        STRING_OPEN@147..148 "\""
+        STRING_TEXT@148..149 "a"
+        STRING_CLOSE@149..150 "\""
+        R_BRACKET@150..151 "]"
+      WHITESPACE@151..152 " "
+      ERROR@152..154
+        NAME@152..154 "in"
+      WHITESPACE@154..155 " "
+      PATH_EXPR@155..160
+        NAME@155..160 "todos"
+      R_PAREN@160..161 ")"
+      WHITESPACE@161..162 " "
+      BLOCK@162..170
+        L_BRACE@162..163 "{"
+        WHITESPACE@163..164 " "
+        EXPR_STMT@164..168
+          CALL_EXPR@164..168
+            PATH_EXPR@164..165
+              NAME@164..165 "g"
+            ARG_LIST@165..168
+              L_PAREN@165..166 "("
+              ARG@166..167
+                PATH_EXPR@166..167
+                  NAME@166..167 "x"
+              R_PAREN@167..168 ")"
+        WHITESPACE@168..169 " "
+        R_BRACE@169..170 "}"
+  NEWLINE@170..171 "\n"
+  EXPR_STMT@171..174
+    CALL_EXPR@171..174
+      PATH_EXPR@171..172
+        NAME@171..172 "h"
+      ARG_LIST@172..174
+        L_PAREN@172..173 "("
+        R_PAREN@173..174 ")"
+  NEWLINE@174..175 "\n"
+=== DIAGNOSTICS ===
+S159@5..22 "const { x, y: z }": Laros has no `for (const { x, y: z } of …)`
+    fix: Write `for (Todo todo of todos) { … }`, and read its fields in the block, like `todo.x`.
+S159@56..66 "let [x, z]": Laros has no `for (let [x, z] of …)`
+    fix: Write `for (MapEntry<string, number> e of todos.entries) { … }`, and read `e.key` and `e.value` in the block.
+S159@116..121 "{ x }": Laros has no `for ({ x } of …)`
+    fix: Write `for (Todo todo of todos) { … }`, and read its fields in the block, like `todo.x`.

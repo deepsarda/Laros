@@ -8977,7 +8977,7 @@ expose function List<Post> listPosts() { ... }
 | `number total() { … }`, with no `function` | `function number total() { … }` |
 | `async function void save()` | The function without `async`: one that waits needs no word for it |
 | `let a = 1, b = 2`, `let a, b`, and with `const` or `var` | A declaration for each, on a line of its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as declared |
-| `int a = 1, b = 2`, `mut number a = 1, b = 2`, as in Java, C# and C | The same, with the type on each line. Again it's one error, over the whole line, and every name counts as declared: "a declaration declares one name, and this one declares several", with "Write a declaration for each: `number a = 1` and `number b = 2`." |
+| `int a = 1, b = 2`, `mut number a = 1, b = 2`, as in Java, C# and C | The same, with the type on each line. Again it's one error, over the whole line, and every name counts as declared: "a declaration declares one name, and this one declares several", with "Write a declaration for each: `number a = 1` and `number b = 2`." `int a, b` with no values is the same error, in a component's or a page's body too. What the advice already puts right, like the quotes of `'x'`, isn't an error beside it |
 | `export const a = 1, b = 2` | The same, with `export` on each line |
 | `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async` | `function number add(number a, number b) { return a + b }`: one error over the header, with the whole header in Laros. A return type that isn't written, and that the value doesn't tell, is `…` |
 | `const [count, setCount] = useState(0)` | `mut number count = 0`, and `count = …` where the program calls `setCount(…)`. Both names count as declared |
@@ -9554,7 +9554,7 @@ error: the default of `start` reads `end`, a field of Slot written after it.
        Move `end` before `start`, or work the value out in a function.
 ```
 
-**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Declare a record with the fields it has." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
+**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Declare a record with the fields it has." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types, and for `User & Address`, wherever a type can stand and with the name before it or after it. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
 
 ```
 error: no type named int is declared or imported.
@@ -10255,6 +10255,7 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `do { … } while (a)`, `loop { … }` | `while (true) { … }`, left with `break` |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
 | `if a { … }`, `while a { … }`, `if (a || b) && c { … }` | `if (a) { … }`, `while (a) { … }`, `if ((a || b) && c) { … }`: the parentheses go around the whole condition |
+| `if a in xs { … }`, `if a not in xs { … }`, as in Python | `if (xs.has(a)) { … }`, `if (!xs.has(a)) { … }`. In a text it's `includes`, and the advice names both, unless `xs` is written out: a list's literal gets `has` alone, and a text's gets `includes` alone |
 | `elif (a)` | `else if (a)` |
 | `if (a) then b else c` | `if (a) b else c`, for a value; `if (a) { … }` for a statement |
 | `delete a.b` | `a.b = null` for a field that can be `null`, and `prices.remove(key)` for a map's entry |

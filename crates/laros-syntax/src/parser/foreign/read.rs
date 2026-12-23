@@ -11,10 +11,10 @@ use crate::parser::foreign::names::laros_name_in_type;
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word, is_uppercase};
 use crate::parser::foreign::report::{report_pair, report_type, report_void, report_word};
 use crate::parser::foreign::stands::Stands;
-use crate::parser::foreign::type_at::{Form, TypeAt, type_at};
+use crate::parser::foreign::type_at::{Form, TypeAt, type_at, whole_type_at};
 use crate::parser::foreign::value_type::{told_by_body, told_by_value};
 use crate::parser::stmt::ValueSite;
-use crate::parser::type_scan::TypeNames;
+use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{CompletedMarker, Parser, decls};
 
 /// A pair that was read, for a message about what follows it.
@@ -168,7 +168,7 @@ fn parse_type_of_pair(p: &mut Parser<'_>, ty: TypeAt) {
 /// Reads the type at the cursor, which is part of a mistake whose error writes it out as it's
 /// meant, and returns it as Laros writes it. One with a mistake of its own has that one's error.
 pub(crate) fn parse_type_in_a_mistake(p: &mut Parser<'_>) -> Option<LarosType> {
-    let Some(ty) = type_at(p, 0, TypeNames::Any) else {
+    let Some(ty) = whole_type_at(p, 0, TypeNames::Any, LtBelow::TypeArgs) else {
         let _ = decls::parse_type_node(p);
         return None;
     };
@@ -248,7 +248,12 @@ fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
         ) {
             p.skip_construct();
         } else {
+            let may_be_refused = ty.form == Form::Untold || p.at(SyntaxKind::REFUSED_BIT_AND);
+            let token = p.checkpoint();
             p.bump();
+            if may_be_refused && p.found_mistake_since(token) {
+                p.cover_since(token); // the `&` of `Foo & Bar`
+            }
         }
     }
     p.reads_closes_as_written = as_written;

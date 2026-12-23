@@ -98,7 +98,8 @@ fn each_parenthesis_open_at_the_files_end_is_an_error() {
 }
 
 /// The first is a value and its type, the second only the type: neither loses what comes after
-/// the `>` that isn't there.
+/// the `>` that isn't there. After a type argument comes the next one's `,` or the `>` (Types →
+/// Writing types).
 #[test]
 fn type_arguments_with_no_end_are_one_error_and_what_follows_them_stays() {
     let input = concat!(
@@ -106,7 +107,10 @@ fn type_arguments_with_no_end_are_one_error_and_what_follows_them_stays() {
         "Foo<Bar(x)\n",
         "record R { string s }\n",
     );
-    let expected = [missing(input, "`>`", "b", 0), missing(input, "`>`", "(", 0)];
+    let expected = [
+        missing(input, "`,` or `>`", "b", 0),
+        missing(input, "`,` or `>`", "(", 0),
+    ];
     assert_parse("type_arguments_with_no_end", Entry::File, input, &expected);
 }
 

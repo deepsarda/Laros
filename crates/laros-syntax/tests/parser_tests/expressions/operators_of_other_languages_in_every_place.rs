@@ -199,7 +199,7 @@ fn a_membership_test_an_inequality_and_an_elvis_operator_of_another_language_rea
             "in_before_a_list",
             "while (c in [1, 2]) { e() }",
             "in",
-            "Write [1, 2].has(c). In a text, write [1, 2].includes(c).",
+            "Write [1, 2].has(c).",
             None,
         ),
         (

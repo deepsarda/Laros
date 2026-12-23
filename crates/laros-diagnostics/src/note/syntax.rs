@@ -355,6 +355,12 @@ macro_rules! syntax_notes {
             NoCast => "Remove `{0}` where the value has that type. To test whether it does, use `is` or `match`.",
             /// `not`, `and`, `or`, `instanceof`, `<>` and `?:`, where one of Laros's has the same meaning.
             WriteInstead => "Write `{0}` instead.",
+            /// The same, where `{0}` holds a call for another language's `in`: `{1}` is that call for
+            /// a text.
+            WriteInsteadOrInAText => "Write `{0}` instead. In a text, write {1}.",
+            /// Code to write, in backquotes, that holds a call for another language's `in`: `{1}` is
+            /// that call for a text.
+            QuotedOrInAText => "`{0}`. In a text, write {1}",
             /// A declaration in an arm without braces, written as in another language: `{0}` is
             /// what it is in Laros.
             PutInBraces => "Put it in braces, like: => {{ {0} }}",
@@ -443,6 +449,11 @@ macro_rules! syntax_notes {
             CompareInstead => "Write `{0} {1} {2}`.",
             /// `is not`, between the tested value `{0}` and the type `{1}`.
             NegateTheTest => "Write `!({0} is {1})`.",
+            /// `in`, before the literal `{0}`, whose method that searches it is `{1}`, and after the
+            /// value `{2}`.
+            TestTheLiteral => "Write {0}.{1}({2}).",
+            /// `not in`, between the same.
+            TestTheLiteralForNone => "Write !{0}.{1}({2}).",
             /// `in`, before the list `{0}` and after the value `{1}`.
             TestWhatHasIt => "Write {0}.has({1}). In a text, write {0}.includes({1}).",
             /// `not in`, before the list `{0}` and after the value `{1}`.

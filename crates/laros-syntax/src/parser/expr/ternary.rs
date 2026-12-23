@@ -22,11 +22,11 @@ use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
-use crate::parser::ahead::{CodeTokens, is_tag_after_lt, starts_tag, token_at};
-use crate::parser::expr::element_ahead::ElementEnds;
+use crate::parser::ahead::{CodeTokens, is_tag_after_lt, token_at};
 use crate::parser::expr::pratt::{self, ReadExpr};
 use crate::parser::expr::{at_cleanup, atoms, parse_expr};
 use crate::parser::foreign::at_colon_eq;
+use crate::parser::tag_starts::{TagStarts, opens_element};
 use crate::parser::{Checkpoint, CodeFrom, CompletedMarker, Nest, Parser, note};
 
 /// What was read ahead for the `?`s of the text.
@@ -34,8 +34,6 @@ use crate::parser::{Checkpoint, CodeFrom, CompletedMarker, Nest, Parser, note};
 pub(in crate::parser) struct QuestionScans {
     /// What stands after each `?` that a scan read.
     found: BTreeMap<CodeFrom, Found>,
-    /// Where the elements after a `?` end.
-    elements: ElementEnds,
 }
 
 /// What a scan found after a `?`.
@@ -103,10 +101,7 @@ fn at_element_and_colon(p: &mut Parser<'_>) -> bool {
     if token.kind != SyntaxKind::LT || !is_tag_after_lt(p, token.end) {
         return false;
     }
-    let mut elements = std::mem::take(&mut p.question_scans.elements);
-    let end = elements.end_of(p, token.start);
-    p.question_scans.elements = elements;
-    let Some(end) = end else {
+    let Some(end) = p.end_of_element(token.start) else {
         return false;
     };
     let mut after = token_at(p, Mode::Code, end);
@@ -116,36 +111,6 @@ fn at_element_and_colon(p: &mut Parser<'_>) -> bool {
     }
     let is_colon_eq = p.text()[after.end..].starts_with('=');
     parens == 0 && after.kind == SyntaxKind::COLON && !is_colon_eq
-}
-
-/// Whether the `<` that ends at byte `at`, after a value, opens an element all the same: a name is
-/// straight after it, then attributes or the end of a tag, on one line. No value goes on like that,
-/// since a value can't be compared twice in a row. But `load()?<Todo>(id)` is a call.
-fn opens_element(p: &Parser<'_>, at: usize) -> bool {
-    if !is_tag_after_lt(p, at) {
-        return false;
-    }
-    let is_in_name = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ':');
-    let blanks = [' ', '\t'];
-    let mut rest = p.text()[at..].trim_start_matches(is_in_name);
-    loop {
-        let from = rest.trim_start_matches(blanks);
-        let after = from.trim_start_matches(is_in_name);
-        let word = &from[..from.len() - after.len()];
-        if word.is_empty() {
-            return from.starts_with("/>")
-                || from.strip_prefix('>').is_some_and(|content| {
-                    !content.trim_start_matches(blanks).starts_with(['(', '='])
-                });
-        }
-        if let Some(value) = after.strip_prefix('=') {
-            return !value.starts_with(['=', '>']);
-        }
-        if SyntaxKind::from_keyword(word) != SyntaxKind::NAME {
-            return false; // `if (a) load()? <b else c`
-        }
-        rest = after;
-    }
 }
 
 /// [`at_ternary`] for a `?` straight after the type that a value is tested for. No call goes on with
@@ -281,6 +246,7 @@ fn scan(
         waiting: vec![question],
         lines_end,
     }];
+    let mut tags = TagStarts::after(before);
     let found = loop {
         let token = code.next(p);
         let depth = levels.len();
@@ -320,11 +286,12 @@ fn scan(
             }
             SyntaxKind::LT if code.touches(p, SyntaxKind::SLASH) => break Found::TagEnd,
             SyntaxKind::SLASH if code.touches(p, SyntaxKind::GT) => break Found::TagEnd,
-            SyntaxKind::LT if starts_tag(p, before, code.at) => break Found::Tag,
+            SyntaxKind::LT if tags.starts_tag(p, code.at) => break Found::Tag,
             SyntaxKind::EOF => break Found::Nothing,
             _ => {}
         }
         before = CodeTokens::last_kind(token.kind);
+        tags.pass(before);
     };
     for mut level in levels {
         keep(p, &mut level.waiting, found);

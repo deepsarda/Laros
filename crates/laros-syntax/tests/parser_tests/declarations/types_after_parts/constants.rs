@@ -5,7 +5,7 @@ use laros_diagnostics::Code;
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-use super::{misread, types};
+use super::{TYPE_AS_A_PARAMETER, misread, types};
 
 /// Where a value is declared, with `§` for the declaration.
 const PLACES: [(Entry, &str); 6] = [
@@ -68,7 +68,7 @@ fn a_type_after_the_parts_of_a_constant_is_part_of_the_one_error_at_its_word() {
     for place in PLACES {
         // Each type has each value, and the words take turns.
         let mut words = ["const", "let", "var"].into_iter().cycle();
-        for ty in types() {
+        for ty in types().chain([TYPE_AS_A_PARAMETER]) {
             for (parts, value, right, fix) in VALUES {
                 let word = words.next().expect("words without end");
                 let written = format!("{word} {parts}: {ty} = {value}");
@@ -80,6 +80,36 @@ fn a_type_after_the_parts_of_a_constant_is_part_of_the_one_error_at_its_word() {
         }
     }
     assert_none(&wrong, all);
+}
+
+/// The `=` after the type is the declaration's, though the type lacks a `>` or a part.
+#[test]
+fn an_unfinished_type_ends_at_the_equals_sign_of_the_constant() {
+    let unfinished = [
+        "Props<{ a: string }",
+        "Props<Map<string, A>",
+        "Props<() => { a: string }",
+        "Props<",
+        "A |",
+        "A extends B ?",
+        "A extends B ? C",
+        "() =>",
+        "typeof",
+        "keyof",
+        "new",
+    ];
+    let mut wrong = Vec::new();
+    for place in PLACES {
+        for ty in unfinished {
+            for (parts, value, right, fix) in VALUES {
+                let written = format!("const {parts}: {ty} = {value}");
+                wrong.extend(misread(place, &written, right, &["x", "z"], |start| {
+                    has_no(start, "const", fix)
+                }));
+            }
+        }
+    }
+    assert_none(&wrong, PLACES.len() * unfinished.len() * VALUES.len());
 }
 
 #[test]

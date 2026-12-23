@@ -43,7 +43,7 @@ use crate::parser::lines::LineItems;
 use crate::parser::{Nest, Parser, decls, expr, markup, note, token};
 
 pub(crate) use borrowed::close_of_parens;
-pub(super) use contextual::{ContextualStmt, contextual_stmt_at};
+pub(super) use contextual::{ContextualStmt, at_word_before_type, contextual_stmt_at};
 pub(crate) use control::{
     at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, report_stray_at,
     stray_at_keyword,
@@ -328,7 +328,7 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     {
         return;
     }
-    if list == StmtList::UiBody && junk::at_text_line(p) {
+    if list == StmtList::UiBody && junk::at_text_line(p) && !several::at_type_of_file(p) {
         junk::parse_text_line(p);
         return;
     }

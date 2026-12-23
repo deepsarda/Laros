@@ -19,10 +19,15 @@ pub(super) fn without_words(mut item: &str) -> &str {
 /// The type of an item, if it has one, and its name, if it has one that's no `_`. `None` for what's
 /// no one item.
 pub(super) fn type_and_name(item: &str) -> Option<(Option<String>, Option<String>)> {
-    let (written, name) = match item.rsplit_once(char::is_whitespace) {
-        Some((written, name)) => (written.trim_end(), name),
-        None => ("", item),
-    };
+    // TypeScript's `todo: Todo`, and not the `::` of C++.
+    let name_first = item
+        .split_once(':')
+        .filter(|(_, ty)| !ty.starts_with(':'))
+        .map(|(name, ty)| (ty.trim(), name.trim_end()));
+    let type_first = item
+        .rsplit_once(char::is_whitespace)
+        .map(|(ty, name)| (ty.trim_end(), name));
+    let (written, name) = name_first.or(type_first).unwrap_or(("", item));
     let ty = type_of_item(written);
     // One word before the name may be a type that no language has. More of them are no type.
     if ty.is_none() && written.contains([',', ' ', '\t']) {

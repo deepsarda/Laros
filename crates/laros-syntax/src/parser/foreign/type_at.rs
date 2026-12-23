@@ -4,8 +4,12 @@ use laros_base::TextRange;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
+use crate::parser::ahead::code_at;
 use crate::parser::foreign::laros_name_of;
-use crate::parser::foreign::laros_type::{LarosType, in_laros, in_laros_leaving_any_out};
+use crate::parser::foreign::laros_type::{
+    LarosType, in_laros, in_laros_by_its_end, in_laros_leaving_any_out,
+};
+use crate::parser::parts::{end_of_brackets, end_of_type};
 use crate::parser::type_scan::{LtBelow, TypeNames};
 
 /// How a type is written.
@@ -18,6 +22,8 @@ pub(crate) enum Form {
     Inside,
     /// As TypeScript writes one: `string[]`, `string | null`, `{ id: string }`.
     TypeScript,
+    /// As only TypeScript writes one, `keyof User`, and nothing is known of it but where it ends.
+    Untold,
     /// With more `?`s than the one a type takes: `string??`.
     Marked,
     /// `void`, which no value has.
@@ -35,7 +41,15 @@ pub(crate) struct TypeAt {
 impl TypeAt {
     /// Whether the type itself is no value's in Laros, whatever stands inside it.
     pub(crate) const fn is_refused(self) -> bool {
-        matches!(self.form, Form::TypeScript | Form::Marked | Form::Void)
+        matches!(
+            self.form,
+            Form::TypeScript | Form::Untold | Form::Marked | Form::Void
+        )
+    }
+
+    /// Whether a `&` joins it out of others: `User & Address`.
+    pub(crate) fn is_joined(self, p: &mut Parser<'_>) -> bool {
+        (self.start..self.end).any(|n| p.nth(n) == SyntaxKind::REFUSED_BIT_AND)
     }
 
     /// Whether it's one word that another language has for a number, a text or a `boolean`: `int`.
@@ -81,7 +95,10 @@ impl TypeAt {
                 let goes_on = [p.nth(n - 1), kind].iter().any(|kind| {
                     matches!(
                         kind,
-                        SyntaxKind::DOT | SyntaxKind::FAT_ARROW | SyntaxKind::PIPE
+                        SyntaxKind::DOT
+                            | SyntaxKind::FAT_ARROW
+                            | SyntaxKind::PIPE
+                            | SyntaxKind::REFUSED_BIT_AND
                     )
                 });
                 if !goes_on {
@@ -110,12 +127,18 @@ impl TypeAt {
     /// The type as Laros writes it.
     pub(crate) fn in_laros(self, p: &mut Parser<'_>) -> LarosType {
         let written = self.range(p);
+        if self.form == Form::Untold {
+            return in_laros_by_its_end(p, written);
+        }
         in_laros(p, written)
     }
 
     /// [`Self::in_laros`], with a `…` for a type of any value in it.
     pub(crate) fn in_laros_leaving_any_out(self, p: &mut Parser<'_>) -> LarosType {
         let written = self.range(p);
+        if self.form == Form::Untold {
+            return in_laros_by_its_end(p, written);
+        }
         in_laros_leaving_any_out(p, written)
     }
 }
@@ -126,13 +149,112 @@ pub(crate) fn type_at(p: &mut Parser<'_>, n: usize, names: TypeNames) -> Option<
     read_type_at(p, n, names, LtBelow::TypeArgs)
 }
 
-/// [`type_at`] for a type that a statement may end with, so the line below it may be an element.
-pub(super) fn type_in_statement_at(
+/// The type at lookahead token `n` where nothing else can stand, as after TypeScript's `:`, with
+/// `names` for types. There one that [`type_at`] doesn't know, or not all of, is a type too:
+/// `keyof User`, `Foo & Bar`.
+pub(crate) fn whole_type_at(
     p: &mut Parser<'_>,
     n: usize,
     names: TypeNames,
+    lt_below: LtBelow,
 ) -> Option<TypeAt> {
-    read_type_at(p, n, names, LtBelow::Element)
+    let is_readonly = p.nth_is_contextual_kw(n, "readonly") && type_starts_at(p, n + 1);
+    let joins = matches!(p.nth(n), SyntaxKind::PIPE | SyntaxKind::REFUSED_BIT_AND);
+    if is_readonly || joins {
+        // Neither says more of the type after it: `readonly string[]`, and a `|` before the first.
+        if let Some(ty) = read_type_at(p, n + 1, names, lt_below) {
+            return Some(TypeAt {
+                start: n,
+                form: Form::TypeScript,
+                ..ty
+            });
+        }
+    }
+    let known = read_type_at(p, n, names, lt_below);
+    let named = match known {
+        None if names != TypeNames::Any => read_type_at(p, n, TypeNames::Any, lt_below),
+        _ => known,
+    };
+    // `name: "x"` may well be a field and its value.
+    let starts_like_one = p.nth(n) == SyntaxKind::NAME
+        || p.nth(n).is_reserved_keyword()
+        || matches!(
+            p.nth(n),
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET
+        );
+    // A name that no type has may well be a value's, unless the type follows it: `mask: a & b`, and
+    // `keyof User`.
+    let may_be_a_value = known.is_none()
+        && names != TypeNames::Any
+        && p.nth(n) == SyntaxKind::NAME
+        && p.nth_text(n).starts_with(|c: char| c.is_ascii_lowercase())
+        && !type_starts_at(p, n + 1);
+    if !starts_like_one || may_be_a_value {
+        return known;
+    }
+    let start = p.nth_offset(n);
+    let last = end_of_type(p, start).last;
+    if !is_whole_type(p, start, last) {
+        return known;
+    }
+    let end = p.nth_at_offset(last);
+    // `Foo & bar` is read to its end, by names that no type has.
+    let is_joined = known.is_none() && named.is_some_and(|ty| ty.is_joined(p));
+    if end <= named.map_or(n, |ty| ty.end) && !is_joined {
+        return known;
+    }
+    Some(TypeAt {
+        start: n,
+        end,
+        form: Form::Untold,
+    })
+}
+
+/// Whether lookahead token `n` starts a type, on the line of the one before it.
+fn type_starts_at(p: &mut Parser<'_>, n: usize) -> bool {
+    let starts_one = matches!(
+        p.nth(n),
+        SyntaxKind::NAME
+            | SyntaxKind::KW_STRING
+            | SyntaxKind::KW_NUMBER
+            | SyntaxKind::KW_BOOLEAN
+            | SyntaxKind::L_PAREN
+            | SyntaxKind::L_BRACKET
+            | SyntaxKind::L_BRACE
+    );
+    starts_one && !p.nth_break_before(n)
+}
+
+/// Whether each bracket and each `<` in what may be a type, from byte `at` up to byte `end`, closes
+/// there, and no lambda does: `a => b` and `() => { … }` are no function types.
+fn is_whole_type(p: &mut Parser<'_>, mut at: usize, end: usize) -> bool {
+    let mut args = 0usize;
+    let mut before = SyntaxKind::COLON;
+    while at < end {
+        let token = code_at(p, at);
+        if token.kind == SyntaxKind::FAT_ARROW && before != SyntaxKind::L_PAREN
+            || token.kind == SyntaxKind::L_BRACE && before == SyntaxKind::FAT_ARROW
+        {
+            return false;
+        }
+        before = token.kind; // a `(` stands for all of its brackets
+        at = match token.kind {
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET => {
+                let Some(after) = end_of_brackets(p, token.start) else {
+                    return false;
+                };
+                after
+            }
+            SyntaxKind::EOF => break,
+            _ => token.end,
+        };
+        match token.kind {
+            SyntaxKind::LT => args += 1,
+            SyntaxKind::GT => args = args.saturating_sub(1),
+            _ => {}
+        }
+    }
+    args == 0
 }
 
 /// The type at lookahead token `n`, with `names` for types, where a `<` on the line below a name

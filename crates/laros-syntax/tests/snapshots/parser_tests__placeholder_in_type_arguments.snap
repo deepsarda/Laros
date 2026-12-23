@@ -18,16 +18,17 @@ SOURCE_FILE@0..60
       NAME@14..15 "f"
     PARAM_LIST@15..29
       L_PAREN@15..16 "("
-      PARAM@16..21
-        NAME_TYPE@16..21
+      PARAM@16..28
+        NAME_TYPE@16..25
           NAME@16..20 "List"
-          TYPE_ARG_LIST@20..21
+          TYPE_ARG_LIST@20..25
             LT@20..21 "<"
-      ERROR@21..28
-        PLACEHOLDER@21..24 "..."
-        GT@24..25 ">"
+            ERROR@21..24
+              PLACEHOLDER@21..24 "..."
+            GT@24..25 ">"
         WHITESPACE@25..26 " "
-        NAME@26..28 "xs"
+        NAME_DEF@26..28
+          NAME@26..28 "xs"
       R_PAREN@28..29 ")"
     WHITESPACE@29..30 " "
     BLOCK@30..59

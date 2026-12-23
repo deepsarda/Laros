@@ -11,8 +11,9 @@
 use crate::SyntaxKind;
 use crate::lexer::{Mode, tag_name_len};
 use crate::parser::Parser;
-use crate::parser::ahead::{Ahead, is_left_open, is_tag_after_lt, starts_tag, token_before};
+use crate::parser::ahead::{Ahead, is_left_open, is_tag_after_lt, token_before};
 use crate::parser::markup::{is_void_element, starts_else_branch};
+use crate::parser::tag_starts::TagStarts;
 
 /// What the reading is inside.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,8 +53,8 @@ struct Reading {
     at: usize,
     /// What it's inside, innermost last. The insertion's own code is the first.
     parts: Vec<Part>,
-    /// The kind of the token before it in the code there.
-    before: SyntaxKind,
+    /// What the code read tells of a `<` that comes next.
+    tags: TagStarts,
     /// Where the last element ended. A `<` right there starts another (Language specification →
     /// Markup → Modes → Where a tag can start, rule 1).
     element_end: usize,
@@ -70,7 +71,7 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
         with_elements,
         at: code,
         parts: vec![Part::Code],
-        before: SyntaxKind::AT_BRACE,
+        tags: TagStarts::after(SyntaxKind::AT_BRACE),
         element_end: code,
     };
     while let Some(&part) = reading.parts.last() {
@@ -128,13 +129,13 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
 impl Reading {
     fn open_code(&mut self) {
         self.parts.push(Part::Code);
-        self.before = SyntaxKind::L_BRACE;
+        self.tags.pass(SyntaxKind::L_BRACE);
     }
 
     /// Leaves the innermost part. In the code around it, it's a value that ends with a `last`.
     fn close(&mut self, last: SyntaxKind) {
         self.parts.pop();
-        self.before = last;
+        self.tags.pass(last);
     }
 
     fn close_element(&mut self) {
@@ -144,21 +145,19 @@ impl Reading {
 
     /// Goes on past `token`, of code.
     fn read_code(&mut self, p: &Parser<'_>, token: Ahead) {
-        let before = std::mem::replace(&mut self.before, token.kind);
+        let starts_tag = token.kind == SyntaxKind::LT
+            && self.with_elements
+            && (self.tags.starts_tag(p, token.end)
+                || (token.start == self.element_end && is_tag_after_lt(p, token.end)));
+        self.tags.pass(token.kind);
         match token.kind {
+            _ if starts_tag => self.open_tag(p),
             SyntaxKind::STRING_OPEN => self.parts.push(Part::Text(Mode::StringSingle)),
             SyntaxKind::MULTILINE_STRING_OPEN => self.parts.push(Part::Text(Mode::StringMulti)),
             // The rest of the line is no string's, which has its error.
             SyntaxKind::BAD_STRING if is_left_open(&p.text()[token.start..token.end]) => {
                 let quote = p.text()[token.start..].chars().next();
                 self.at = token.start + quote.map_or(1, char::len_utf8);
-            }
-            SyntaxKind::LT
-                if self.with_elements
-                    && (starts_tag(p, before, token.end)
-                        || (token.start == self.element_end && is_tag_after_lt(p, token.end))) =>
-            {
-                self.open_tag(p);
             }
             SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => {
                 // The block of a control statement in content is its last part.

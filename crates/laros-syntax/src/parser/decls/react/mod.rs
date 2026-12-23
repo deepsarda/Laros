@@ -17,14 +17,16 @@ use std::cell::OnceCell;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::ahead::{Ahead, code_at, is_tag_after_lt};
+use crate::lexer::range_usize;
+use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::script_function::{
-    ScriptFunction, constant_function_at, declared_at, end_of_function, parse_names_alone, skip_to,
-    type_params_of,
+    ScriptFunction, constant_function_at, declared_at, end_of_function, kept_function_at,
+    parse_names_alone, skip_to, type_params_of,
 };
 use crate::parser::stmt::{self, StmtList};
+use crate::parser::tag_starts::TagStarts;
 use crate::parser::{Parser, note};
 
 /// A component written as in React, read ahead of the cursor.
@@ -120,27 +122,32 @@ fn gives_markup(p: &mut Parser<'_>, first: Ahead) -> bool {
     let in_braces = first.kind == SyntaxKind::L_BRACE;
     let indent = p.line_indent_width(first.start);
     let (mut token, mut before) = (first, SyntaxKind::FAT_ARROW);
-    let mut depth = 0usize;
+    let mut tags = TagStarts::after(before);
+    // The brackets open there.
+    let mut open = Vec::new();
     loop {
         match token.kind {
             SyntaxKind::EOF => return false,
-            // A `<` compares only after a value on its line.
-            SyntaxKind::LT
-                if (token.break_before
-                    || before == SyntaxKind::KW_RETURN
-                    || !before.can_end_statement())
-                    && is_tag_after_lt(p, token.end) =>
-            {
-                return true;
+            SyntaxKind::LT if tags.starts_with(p, token) => return true,
+            SyntaxKind::L_BRACE | SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => {
+                open.push(token.kind);
             }
-            SyntaxKind::L_BRACE | SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => depth += 1,
             SyntaxKind::R_BRACE | SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET => {
-                if depth == 0 || (depth == 1 && in_braces) {
+                if open.pop().is_none() || (open.is_empty() && in_braces) {
                     return false;
                 }
-                depth -= 1;
             }
-            _ if depth == 0 && (token.kind == SyntaxKind::SEMI || token.starts_another(before)) => {
+            _ if open.is_empty()
+                && (token.kind == SyntaxKind::SEMI || token.starts_another(before)) =>
+            {
+                return false;
+            }
+            // Only braces hold a declaration, so the body on the line before this one is broken.
+            _ if !token.break_before
+                && open.last() != Some(&SyntaxKind::L_BRACE)
+                && declares_component(p, token)
+                && keeps_function(p, token) =>
+            {
                 return false;
             }
             _ if token.break_before
@@ -154,11 +161,13 @@ fn gives_markup(p: &mut Parser<'_>, first: Ahead) -> bool {
                     return false;
                 };
                 (token, before) = (code_at(p, end), SyntaxKind::R_BRACE);
+                tags.pass(before);
                 continue;
             }
             _ => {}
         }
         before = token.kind;
+        tags.pass(before);
         token = code_at(p, token.end);
     }
 }
@@ -169,17 +178,27 @@ fn starts_another_item(p: &Parser<'_>, token: Ahead) -> bool {
     match token.kind {
         SyntaxKind::KW_IMPORT | SyntaxKind::KW_EXPORT | SyntaxKind::KW_FUNCTION => true,
         SyntaxKind::NAME => {
-            matches!(
-                &p.text()[token.start..token.end],
-                "const" | "let" | "var" | "async"
-            ) && {
-                let next = code_at(p, token.end);
-                next.kind == SyntaxKind::KW_FUNCTION
-                    || p.text()[next.start..].starts_with(|c: char| c.is_ascii_uppercase())
-            }
+            declares_component(p, token)
+                || (&p.text()[token.start..token.end] == "async"
+                    && code_at(p, token.end).kind == SyntaxKind::KW_FUNCTION)
         }
         _ => false,
     }
+}
+
+/// Whether `token` is the word of a constant called as a component is, `const Card`.
+fn declares_component(p: &Parser<'_>, token: Ahead) -> bool {
+    matches!(&p.text()[token.start..token.end], "const" | "let" | "var") && {
+        let next = code_at(p, token.end);
+        p.text()[next.start..].starts_with(|c: char| c.is_ascii_uppercase())
+    }
+}
+
+/// Whether the constant whose word is `token` keeps a function: `const Card = ({ title }) => …`.
+fn keeps_function(p: &mut Parser<'_>, token: Ahead) -> bool {
+    let name = code_at(p, token.end);
+    name.kind == SyntaxKind::NAME
+        && kept_function_at(p, range_usize(name.start, name.end)).is_some()
 }
 
 /// Reads the `component` at the cursor into the node open around it, and returns that node's kind.

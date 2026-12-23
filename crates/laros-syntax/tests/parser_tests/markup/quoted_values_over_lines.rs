@@ -11,7 +11,7 @@ use crate::reads_as::without_trivia;
 use crate::{Entry, assert_parse, at, check, diag};
 
 /// What a value holds, with `¶` for each line break.
-const VALUES: [&str; 27] = [
+const VALUES: [&str; 42] = [
     "M12 2¶      L2 7¶      l10 5",
     "¶    flex items-center¶    gap-2¶  ",
     "a.png 1x,¶    b.png 2x",
@@ -38,6 +38,23 @@ const VALUES: [&str; 27] = [
     "a¶@{if (b) { <i>c // d</i> } else { <b>5\"</b> }} d",
     "a¶@{<i>@if (b) { <b>c }</b> } else { <u>5\"</u> } } d</i>} e",
     "@{<i>c // b</i>}¶@{<i>5\" b</i>}",
+    // So is that of one after a header's `)`, an `else` or a `=>`, and in an argument.
+    "a¶@{if (b) <i>c // d\"</i> else <b>5\"</b>} d",
+    "a¶@{if (b) <i>} c // d\"</i> else \"e\"} f",
+    "a¶@{if (b) \"c\" else <i>} d // e\"</i>} f",
+    "a¶@{if (b) <i>c // \"</i> else if (d) <i>} e // \"</i> else <b>} \"</b>} f",
+    "a¶@{if (f(b)) <i>} c // d\"</i> else \"e\"} f",
+    "a¶@{f(() => <i>} c // d\"</i>)} e",
+    "a¶@{f((T b) => <i>} c // d\"</i>, \"g\")} e",
+    "a¶@{match (b) { 1 => <i>} c // d\"</i>; _ => \"e\" }} f",
+    "a¶@{f(<i>} c // d\"</i>, \"b\")} e",
+    "a¶@{f(\"b\", <i>} c // d\"</i>)} e",
+    "a¶@{f(b: <i>} c // d\"</i>)} e",
+    "a¶@{[<i>} c // d\"</i>, \"b\"]} e",
+    "a¶@{b ?? <i>} c // d\"</i>} e",
+    // After a value's `)`, a `<` compares.
+    "a¶@{if ((b) <c) \"d\" else \"e\"} f",
+    "a¶@{f((b) <c, \"d\")} e",
     // What would end a tag or open a comment in code is text here.
     "a > b¶ </p> <i> /> c // d",
     "a@@{b¶} c¶{ d }",

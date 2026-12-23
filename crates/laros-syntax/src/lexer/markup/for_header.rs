@@ -5,7 +5,47 @@
 use crate::SyntaxKind;
 use crate::loop_text::{list_in_laros, numbers_in_laros};
 
-use super::at_keyword::{is_name, own_or};
+use super::at_keyword::{BareHeader, bare_header, is_name, own_or};
+
+/// The [bare header](bare_header) of an `@for`. Its item may be taken apart in braces of its own, as
+/// in `const { id } of todos {`, and then its block opens after the list.
+pub(super) fn bare_for_header(after: &str) -> BareHeader<'_> {
+    let header = bare_header(after);
+    past_own_braces(after, &header).unwrap_or(header)
+}
+
+/// The whole header in `after`, when the `{` that `header` ends with opens the item's own braces.
+fn past_own_braces<'a>(after: &'a str, header: &BareHeader<'_>) -> Option<BareHeader<'a>> {
+    /// How far an item is read for its `}`, in bytes: a line can hold many of these.
+    const LONGEST_ITEM: usize = 256;
+    if !header.has_block || !matches!(header.own, "" | "const" | "let" | "var") {
+        return None;
+    }
+    let open = header.quoted_len - "{".len();
+    let mut depth = 0usize;
+    let mut bytes = after[open..].bytes().take(LONGEST_ITEM);
+    let len = bytes.position(|byte| {
+        match byte {
+            b'{' => depth += 1,
+            b'}' => depth -= 1,
+            _ => {}
+        }
+        depth == 0 || byte == b'\n'
+    })?;
+    let rest = after[open + len..].strip_prefix('}')?;
+    let list = bare_header(rest);
+    let follows = ["of", "in"].iter().any(|word| {
+        after_word(list.own, word).is_some()
+            || (list.own.starts_with(':') && split_at_word(list.own, word).is_some())
+    });
+    let blanks = |text: &str| text.len() - text.trim_start_matches(is_blank).len();
+    let list_start = after.len() - rest.len() + blanks(rest);
+    (list.has_block && follows).then(|| BareHeader {
+        quoted_len: after.len() - rest.len() + list.quoted_len,
+        own: &after[blanks(after)..list_start + list.own.len()],
+        has_block: true,
+    })
+}
 
 /// The header meant by `written`, with `…` for each part it lacks: `… x of names; key …` for
 /// `x of names`, and for `names as x`, as Svelte and PHP write it. One value alone is the list,

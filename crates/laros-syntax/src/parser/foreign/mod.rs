@@ -27,7 +27,7 @@ mod stands;
 mod type_at;
 mod value_type;
 
-pub(crate) use self::call::{NamedCall, call_at};
+pub(crate) use self::call::{NamedCall, call_at, close_of_type_args};
 pub(crate) use self::colon_eq::{
     at_colon_eq, refuse_colon_of_assignment, refuse_colon_of_statement, report_colon_eq,
 };
@@ -47,6 +47,8 @@ pub(crate) use self::report::{
     value_in_laros, words_before, written_in,
 };
 pub(crate) use self::stands::Stands;
-pub(crate) use self::type_at::{Form, TypeAt, tokens_range, type_at, type_in_code_at};
+pub(crate) use self::type_at::{
+    Form, TypeAt, tokens_range, type_at, type_in_code_at, whole_type_at,
+};
 pub(crate) use self::value_type::{guess_type, told_by_body, type_of_value_at};
 pub(crate) use crate::name_case::in_upper_camel_case;

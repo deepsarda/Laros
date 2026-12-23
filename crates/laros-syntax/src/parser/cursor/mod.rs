@@ -30,7 +30,7 @@ use crate::SyntaxKind;
 use crate::lexer::{Lexed, Mode, Src, blanks_end, range_usize};
 use crate::parser::closes::{OddCloses, is_close};
 use crate::parser::event::Event;
-use crate::parser::expr::{BraceScans, QuestionScans};
+use crate::parser::expr::{BraceScans, ElementEnds, QuestionScans, SpareBraces};
 use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
@@ -148,8 +148,10 @@ pub(crate) struct Parser<'a> {
     pub(super) bracket_scans: BracketScans,
     /// How many constructs were open at each list of a `match`'s arms around the cursor.
     pub(super) arm_lists: Vec<usize>,
-    /// How many `}`s of the file close nothing and weren't skipped, once a `match` asked.
-    pub(super) spare_braces: Option<usize>,
+    /// How many `}`s close nothing and weren't skipped, in the code whose `match`es asked.
+    pub(super) spare_braces: SpareBraces,
+    /// Where the elements read ahead so far end.
+    pub(super) element_ends: ElementEnds,
     /// The scans after a type's name and `<` in an `@{ }` made so far.
     pub(super) constant_scans: ConstantScans,
     /// The scans after a `?` made so far.
@@ -218,7 +220,8 @@ impl<'a> Parser<'a> {
             brace_scans: BraceScans::default(),
             bracket_scans: BracketScans::default(),
             arm_lists: Vec::new(),
-            spare_braces: None,
+            spare_braces: SpareBraces::default(),
+            element_ends: ElementEnds::default(),
             constant_scans: ConstantScans::default(),
             question_scans: QuestionScans::default(),
             quote_below: QuoteBelow::default(),

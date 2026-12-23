@@ -47,6 +47,8 @@ pub(super) enum Bracket {
     Result,
     /// `{ }` or `[ ]`.
     Record,
+    /// The `{ }` of `{ [key: string]: number }`, written as the `< >` of a map.
+    Keys,
 }
 
 /// What's open, and what's written in it since it opened or since its last `,`.

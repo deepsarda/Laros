@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::parser::ahead::{CodeTokens, starts_tag};
+use crate::parser::ahead::CodeTokens;
+use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CodeFrom, Parser};
 
 /// `Upper<` at a statement's start opens type arguments (Compiler → 10. The front end → The
@@ -61,6 +62,7 @@ pub(super) fn declares_with_type_args(p: &mut Parser<'_>) -> bool {
 fn scan(p: &mut Parser<'_>, name: usize) {
     let mut code = CodeTokens::from(name);
     let mut last = code.next(p);
+    let mut tags = TagStarts::after(last.kind);
     // The names nothing has told of yet: those outside the brackets read, then those in each.
     let mut waiting = vec![vec![name]];
     while let Some(names) = waiting.last_mut() {
@@ -86,7 +88,7 @@ fn scan(p: &mut Parser<'_>, name: usize) {
                 keep(p, names, false);
                 waiting.pop();
             }
-            SyntaxKind::LT if !starts_tag(p, before, token.end) => {
+            SyntaxKind::LT if !tags.starts_tag(p, token.end) => {
                 if last.kind == SyntaxKind::NAME {
                     names.push(last.start);
                 }
@@ -103,6 +105,7 @@ fn scan(p: &mut Parser<'_>, name: usize) {
         if p.constant_scans.0.contains_key(&p.code_from(name)) {
             return;
         }
+        tags.pass(CodeTokens::last_kind(token.kind));
         last = token;
     }
 }

@@ -6,7 +6,8 @@
 use laros_diagnostics::Code;
 
 use super::{left_open, quoted_value_left_open};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::reads_as::without_trivia;
+use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
 const BELOW: &str = "<i>below</i>\n";
 
@@ -44,6 +45,61 @@ fn a_brace_after_the_closing_tag_in_a_component_is_part_of_the_holes_error() {
         input,
         &[hole_left_open(input)],
     );
+}
+
+/// So it is when the closing tag stands on the line below the hole's, whatever the code lacks.
+#[test]
+fn a_brace_after_the_closing_tag_on_the_line_below_is_part_of_the_holes_error() {
+    let input = "x = <p>@{a\n</p>}\ny = 1\n";
+    assert_parse(
+        "a_holes_brace_after_the_closing_tag_on_the_line_below",
+        Entry::Body,
+        input,
+        &[hole_left_open(input)],
+    );
+    let codes = [
+        "",
+        "a",
+        "a +",
+        "a.",
+        "a ? ",
+        "g(a",
+        "g(a, ",
+        "g(\"a",
+        "[a",
+        "{",
+        "() => ",
+        "if (a",
+        "if (a) ",
+        "if (a) {",
+        "match (a) {",
+        "string s = ",
+        "T t",
+    ];
+    for code in codes {
+        for (entry, before, after) in [
+            (Entry::Body, "x = ", "y = 1\n"),
+            (Entry::Body, "x = ", "<b>c</b>\n"),
+            (
+                Entry::File,
+                "component C() {\n  ",
+                "}\nrecord R { string s }\n",
+            ),
+        ] {
+            for blank in ["", "  ", "\n"] {
+                let input = format!("{before}<p>@{{{code}\n{blank}</p>}}\n{after}");
+                let checked = check(entry, &input);
+                assert_eq!(checked.diags, [hole_left_open(&input)], "{input:?}");
+                let whole = check(entry, &format!("{before}<p>a</p>\n{after}"));
+                assert_eq!(whole.diags, [], "{after:?}");
+                let below = |checked: &Checked| {
+                    let last = checked.root().last_child();
+                    last.map(|node| without_trivia(&node))
+                };
+                assert_eq!(below(&checked), below(&whole), "below {input:?}");
+            }
+        }
+    }
 }
 
 /// The one brace after the closing tag is the component's: the hole has none.

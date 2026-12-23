@@ -5,7 +5,10 @@
 //! ones after it. And it declares nothing, so only the parts' names count as declared.
 
 mod constants;
+mod constants_with_no_value_yet;
 mod left_open;
+mod loops;
+mod loops_over_a_written_type;
 mod number_keys;
 mod parameters;
 mod props;
@@ -87,6 +90,46 @@ const OVER_LINES: [&str; 9] = [
     "(\n    a: string,\n    b: { c: string },\n  ) => void",
 ];
 
+/// Types that start with a word of TypeScript's, or hold one, and a conditional type.
+const WITH_WORDS: [&str; 19] = [
+    "React.ComponentProps<typeof Button>",
+    "React.ComponentProps<\"button\"> & VariantProps<typeof buttonVariants> & { a?: boolean }",
+    "typeof defaults",
+    "typeof a.b",
+    "ReturnType<typeof load>[\"a\"]",
+    "keyof Props",
+    "keyof typeof sizes",
+    "(typeof sizes)[number]",
+    "Props<keyof T>",
+    "readonly string[]",
+    "readonly { a: string }[]",
+    "A extends B ? { a: string } : C",
+    "A extends { b: infer T } ? T : () => { a: string }",
+    "unique symbol",
+    "(a: A) => a is { b: string }",
+    "(a: A) => asserts a",
+    "import(\"react\").FC<{ a: string }>",
+    "-1 | 1",
+    "Props?",
+];
+
+/// Functions among a type's arguments, and those that start with a word or with type parameters.
+const FUNCTIONS_INSIDE: [&str; 9] = [
+    "Props<() => void>",
+    "Props<(a: { b: string }) => { c: string }>",
+    "Map<string, () => { a: string }>",
+    "Props<A, () => B, { c: string }>",
+    "A | (() => { b: string })",
+    "new () => { a: string }",
+    "abstract new (a: A) => { b: string }",
+    "<T>(a: T) => T",
+    "<T extends { a: string }, U = {}>(a: T) => { b: U }",
+];
+
+/// A function whose parameter has a type's name. Where a lambda's `=>` may stand, its own reads as
+/// that one, so it's in none of the tables.
+const TYPE_AS_A_PARAMETER: &str = "(Todo) => { a: string }";
+
 /// Every type above.
 fn types() -> impl Iterator<Item = &'static str> {
     GENERIC
@@ -94,6 +137,8 @@ fn types() -> impl Iterator<Item = &'static str> {
         .chain(JOINED)
         .chain(LISTS)
         .chain(FUNCTIONS)
+        .chain(WITH_WORDS)
+        .chain(FUNCTIONS_INSIDE)
         .chain(OVER_LINES)
 }
 

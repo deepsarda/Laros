@@ -69,6 +69,9 @@ struct Recorded {
     /// Found by a token on its own (the lexer's errors, and a placeholder in a file), not
     /// by a production of the grammar.
     from_token: bool,
+    /// It's one of a skipped token, and no mistake [found](Errors::found) any more. Its text may be
+    /// skipped again, as part of what's around it, and it's taken out of their number only once.
+    skipped: bool,
 }
 
 impl Recorded {
@@ -81,6 +84,7 @@ impl Recorded {
             error,
             range,
             from_token,
+            skipped: false,
         }
     }
 }
@@ -404,10 +408,12 @@ impl Parser<'_> {
             return;
         };
         self.cover(skipped);
-        let own = self.errors.list[cp.errors()..]
-            .iter()
-            .filter(|rec| rec.from_token && skipped.contains_range(rec.range));
-        self.errors.found -= own.count();
+        for rec in &mut self.errors.list[cp.errors()..] {
+            if rec.from_token && !rec.skipped && skipped.contains_range(rec.range) {
+                rec.skipped = true;
+                self.errors.found -= 1;
+            }
+        }
     }
 
     /// How many mistakes the parse has found so far, recorded or not.

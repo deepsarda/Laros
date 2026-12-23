@@ -23,17 +23,20 @@ mod type_end;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::ahead::Ahead;
+use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::foreign::at_colon_eq;
+use crate::parser::parts::type_end::end_of_type_without_value;
 use crate::parser::{Marker, Nest, Parser, decls, note};
 
 pub(super) use self::advice::{on_one_line, read_each_on_its_own};
 pub(super) use self::ahead::{
-    BracketScans, PartEnd, arrow_follows, at_param, end_of_brackets, end_of_part, end_of_unit,
-    opens_at, type_follows, value_after,
+    BracketScans, PartEnd, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
+    end_of_unit, end_of_value, list_follows, opens_at, type_follows, value_after,
 };
 pub(super) use self::loop_advice::loop_instead;
-pub(super) use self::prop_types::{PropTypes, type_of_field, type_with_any_left_out};
+pub(super) use self::prop_types::{
+    PropTypes, is_type_of_file, type_of_field, type_with_any_left_out,
+};
 pub(super) use self::props::{Params, Prop, default_in, params_for_props, props_at, types_after};
 pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
 
@@ -202,10 +205,21 @@ pub(super) fn parse_param(p: &mut Parser<'_>, instead: Option<Arg>) {
 /// as in `{ id }: Todo of todos`. Before the list alone, as Java has it, it's the word for `of`.
 pub(super) fn at_type_of_item(p: &mut Parser<'_>) -> bool {
     p.at(SyntaxKind::COLON) && {
-        let at = p.nth_offset(1);
-        let next = end_of_type(p, at).next;
-        is_word_before_list(p, next)
+        let at = p.nth_offset(0);
+        let colon = code_at(p, at);
+        word_before_list(p, colon).is_some()
     }
+}
+
+/// The `of` or the `in` before the list of a loop, when `after`, what stands after the item, is that
+/// word or the `:` before the item's type and then the word.
+pub(super) fn word_before_list(p: &mut Parser<'_>, after: Ahead) -> Option<Ahead> {
+    let word = if after.kind == SyntaxKind::COLON {
+        end_of_type(p, after.end).next
+    } else {
+        after
+    };
+    is_word_before_list(p, word).then_some(word)
 }
 
 /// Whether `token` is the `of` or the `in` before the list of a loop.
@@ -216,11 +230,22 @@ fn is_word_before_list(p: &Parser<'_>, token: Ahead) -> bool {
 /// The type that TypeScript writes after the parts, `: Props`, if one stands at the cursor. A `>`
 /// too many after it is part of it.
 pub(super) fn skip_type(p: &mut Parser<'_>) {
+    skip_type_through(p, |p, at| end_of_type(p, at).last);
+}
+
+/// [`skip_type`] in a declaration that has no value yet.
+pub(super) fn skip_type_without_value(p: &mut Parser<'_>) {
+    skip_type_through(p, end_of_type_without_value);
+}
+
+/// Skips the `:` at the cursor, if one is there, and the type after it, which starts at a byte and
+/// ends where `end_of` says.
+fn skip_type_through(p: &mut Parser<'_>, end_of: impl FnOnce(&mut Parser<'_>, usize) -> usize) {
     if !p.at(SyntaxKind::COLON) {
         return;
     }
-    let at = p.nth_offset(1);
-    let end = end_of_type(p, at).last;
+    let at = p.current_range().end().into();
+    let end = end_of(p, at);
     read_unsaid(p, |p| {
         p.bump(); // `:`
         skip_type_up_to(p, end);

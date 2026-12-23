@@ -10,9 +10,9 @@ use crate::SyntaxKind;
 use crate::parser::decls::params::parse_param_end;
 use crate::parser::decls::parse_name_def;
 use crate::parser::foreign::{
-    Form, LarosType, parse_type_in_a_mistake, report_undeclared, type_at, written_in,
+    Form, LarosType, parse_type_in_a_mistake, report_undeclared, type_at, whole_type_at, written_in,
 };
-use crate::parser::type_scan::TypeNames;
+use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{Parser, parts};
 
 /// The name a message gives a list that has none, as in `...[a, b]`.
@@ -81,7 +81,7 @@ fn parse_gathered<'a>(p: &mut Parser<'a>) -> (Option<LarosType>, Option<&'a str>
         parse_name_def(p);
         &p.text()[name]
     });
-    if p.at(SyntaxKind::COLON) && type_at(p, 1, TypeNames::Any).is_some() {
+    if p.at(SyntaxKind::COLON) && whole_type_at(p, 1, TypeNames::Any, LtBelow::TypeArgs).is_some() {
         p.bump();
         ty = parse_type(p);
     }
@@ -100,7 +100,7 @@ fn at_type_before_name(p: &mut Parser<'_>) -> bool {
 /// Reads the type at the cursor, and returns it if a value can have it. No value is there to tell the
 /// one meant by a type of any value, so a `…` stands for that.
 fn parse_type(p: &mut Parser<'_>) -> Option<LarosType> {
-    let laros = type_at(p, 0, TypeNames::Any)
+    let laros = whole_type_at(p, 0, TypeNames::Any, LtBelow::TypeArgs)
         .filter(|ty| ty.form != Form::Void)
         .map(|ty| ty.in_laros_leaving_any_out(p));
     let _ = parse_type_in_a_mistake(p);

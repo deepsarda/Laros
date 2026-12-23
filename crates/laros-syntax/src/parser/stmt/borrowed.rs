@@ -9,7 +9,7 @@
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::loop_text::{LoopStart, advice_for};
+use crate::loop_text::{InLaros, LoopStart, advice_for};
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::expr::write_instead;
@@ -53,10 +53,13 @@ type Word = (&'static str, &'static str, ReadAs);
 /// What Laros has in place of a `try` and its `catch`.
 const MATCH_ON_RESULT: &str = "match (…) { Ok(value) => …; Err(error) => … }";
 
+/// What Laros has in place of an `else if` in one word.
+const ELSE_IF: &str = "else if (…) { … }";
+
 const WORDS: [Word; 12] = [
-    ("elif", "else if (…) { … }", ReadAs::If),
-    ("elsif", "else if (…) { … }", ReadAs::If),
-    ("elseif", "else if (…) { … }", ReadAs::If),
+    ("elif", ELSE_IF, ReadAs::If),
+    ("elsif", ELSE_IF, ReadAs::If),
+    ("elseif", ELSE_IF, ReadAs::If),
     ("unless", "if (!(…)) { … }", ReadAs::If),
     ("until", "while (!(…)) { … }", ReadAs::While),
     ("foreach", "for (Task task of tasks) { … }", ReadAs::For),
@@ -216,11 +219,30 @@ pub(super) fn refuse_word(p: &mut Parser<'_>) {
     let Some((_, instead, _)) = word_at(p) else {
         return;
     };
+    // Without its parentheses, an `elif a in xs {` has no other error to write its condition.
+    let own = (instead == ELSE_IF).then(|| bare_condition(p)).flatten();
+    let advice = own.map_or_else(
+        || write_instead(instead),
+        |own| own.write_instead("else if"),
+    );
     let err = p.start();
-    let word = p.current_text();
-    report_word(p, word, instead);
+    let word = Arg::Text(p.current_text().into());
+    p.error_here(Code::S159, [word, advice]);
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
+}
+
+/// The condition after the word at the cursor, as Laros writes it, when it has no parentheses and
+/// its block after it.
+fn bare_condition(p: &mut Parser<'_>) -> Option<InLaros> {
+    if p.nth(1) == SyntaxKind::L_PAREN {
+        return None;
+    }
+    at_bare_header(p)?;
+    let start = usize::from(p.nth_range(1).start());
+    let written = &p.text()[start..end_on_line(p, start)];
+    let is_right = p.kind_of_inserted(written).is_some();
+    Some(p.header_to_show("if", written, is_right).laros)
 }
 
 /// [`refuse_word`] for one that starts a loop as `start` does: what to write has the names in the

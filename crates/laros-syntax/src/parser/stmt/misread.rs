@@ -14,7 +14,7 @@ use crate::parser::foreign::{
 };
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
-    ContextualStmt, StmtList, ValueSite, borrowed, contextual_stmt_at, decl, misplaced,
+    ContextualStmt, StmtList, ValueSite, borrowed, contextual_stmt_at, decl, misplaced, several,
 };
 use crate::parser::{Parser, expr};
 
@@ -66,7 +66,8 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
     if list == StmtList::UiBody {
         // `let me know` is text, as `local news` and `short story` are.
         let of_language = pair.ty.is_some_and(|ty| {
-            matches!(ty.form, Form::TypeScript | Form::Void)
+            // `Tom & Jerry run` is text too.
+            (matches!(ty.form, Form::TypeScript | Form::Void) && !ty.is_joined(p))
                 || matches!(
                     p.nth(ty.start),
                     SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
@@ -74,7 +75,10 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
         });
         // `string[] a, b`: more names follow.
         let goes_on = pair.ty.is_some() && p.nth(pair.name + 1) == SyntaxKind::COMMA;
-        return (ends || goes_on) && (of_language || is_told_by_words(p, pair));
+        // `int a` may be text, and with names alone after it, `int a, b` isn't.
+        let is_word = pair.words == 0 && pair.ty.is_some_and(|ty| ty.is_foreign_word(p));
+        let has_others = goes_on && is_word && several::has_names_alone(p, pair.name);
+        return has_others || ((ends || goes_on) && (of_language || is_told_by_words(p, pair)));
     }
     if list == StmtList::Insertion && is_two_words(p, pair) {
         return false; // a value, and a word left over

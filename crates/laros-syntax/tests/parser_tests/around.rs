@@ -9,7 +9,7 @@ use laros_syntax::{SyntaxElement, SyntaxNode};
 use crate::{Diag, Entry, check};
 
 /// Every node and token of the tree that isn't inside `hole`, one line each.
-fn around(root: &SyntaxNode, hole: &Range<usize>) -> Vec<String> {
+pub(crate) fn around(root: &SyntaxNode, hole: &Range<usize>) -> Vec<String> {
     root.descendants_with_tokens()
         .filter_map(|element| {
             let range = element.text_range();

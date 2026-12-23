@@ -4,6 +4,8 @@
 //! The type may be as long and as deep as its writer likes, so this is a loop over its tokens with
 //! a stack of what's open, and each is written once.
 
+mod joined;
+mod names;
 mod pieces;
 mod refused;
 mod union;
@@ -15,8 +17,10 @@ use laros_diagnostics::Code;
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
+use crate::parser::foreign::laros_type::joined::join;
 use crate::parser::foreign::laros_type::refused::RefusedType;
 use crate::parser::foreign::laros_type::writer::Writer;
+use crate::parser::parts::end_of_brackets;
 
 pub(crate) use self::refused::{RefusedTypes, refused_in_laros};
 
@@ -63,10 +67,10 @@ impl LarosType {
         self.declares.is_some() || self.made_of_another.is_some()
     }
 
-    /// Whether only the value of a declaration tells its type: a type of any value is in it, and
-    /// nothing has to be declared.
-    pub(crate) const fn is_told_by_value(&self) -> bool {
-        self.holds_anything && self.declares.is_none()
+    /// Whether only the value of a declaration tells its type: a type of any value is in it, or it's
+    /// one that's not known, and nothing has to be declared.
+    pub(crate) fn is_told_by_value(&self) -> bool {
+        (self.holds_anything || self.bare == UNTOLD) && !self.needs_declaration()
     }
 
     /// The type `shown` by the value, which is the one meant by a type of any value in it. It
@@ -109,6 +113,8 @@ pub(crate) struct Declared {
     pub(crate) written: TextRange,
     /// `union Value = string | number`.
     pub(crate) example: String,
+    /// The type that each value has, where each member is one value: `string` for `"a" | "b"`.
+    pub(crate) values: Option<&'static str>,
 }
 
 impl Declared {
@@ -117,6 +123,9 @@ impl Declared {
         self.example.replacen(NAME, name, 1)
     }
 }
+
+/// What an advice writes for a type that only the reader knows.
+const UNTOLD: &str = "…";
 
 /// The name a message gives a type that has none.
 const NAME: &str = "Value";
@@ -144,6 +153,45 @@ pub(crate) fn in_laros_leaving_any_out(p: &Parser<'_>, written: TextRange) -> La
     write(p, written, AnyValue::LeftOut, &[])
 }
 
+/// The type in `written`, of which only its end is known: a `…`, but for the few that say what they
+/// are. `a is User` is whether it's one, and `A & B` has the fields of both.
+pub(super) fn in_laros_by_its_end(p: &mut Parser<'_>, written: TextRange) -> LarosType {
+    let end = usize::from(written.end());
+    let mut token = code_at(p, written.start().into());
+    let (mut is_test, mut joins, mut is_plain) = (false, false, false);
+    let mut args = 0usize;
+    while token.start < end && token.kind != SyntaxKind::EOF {
+        let mut next = token.end;
+        match token.kind {
+            SyntaxKind::LT => args += 1,
+            SyntaxKind::GT => args = args.saturating_sub(1),
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET => {
+                next = end_of_brackets(p, token.start).unwrap_or(next);
+            }
+            _ if args > 0 => {}
+            SyntaxKind::KW_IS => is_test = true,
+            SyntaxKind::REFUSED_BIT_AND => joins = true,
+            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
+                is_plain = true;
+            }
+            _ => {}
+        }
+        token = code_at(p, next);
+    }
+    let bare = if is_test { "boolean" } else { UNTOLD };
+    LarosType {
+        text: bare.to_owned(),
+        declares: None,
+        made_of_another: (joins && !is_plain).then_some(written),
+        holds_anything: false,
+        is_untold: !is_test,
+        changed: true,
+        bare: bare.to_owned(),
+        is_function: false,
+        is_nullable: false,
+    }
+}
+
 /// Writes the type in `written`, without reading what's inside those of `refused` that stand in it.
 fn write(p: &Parser<'_>, written: TextRange, any: AnyValue, refused: &[RefusedType]) -> LarosType {
     let end = usize::from(written.end());
@@ -160,7 +208,9 @@ fn write(p: &Parser<'_>, written: TextRange, any: AnyValue, refused: &[RefusedTy
         tokens.push(token);
         at = token.end;
     }
+    let joined = join(&mut tokens);
     let mut writer = Writer::new(p.text(), tokens, any, refused);
+    writer.made_of_another = joined;
     writer.write();
     writer.finish(&p.text()[written])
 }

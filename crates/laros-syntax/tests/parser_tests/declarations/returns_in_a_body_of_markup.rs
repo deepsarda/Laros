@@ -254,3 +254,35 @@ fn the_trees_of_returns_in_a_body_of_markup() {
     );
     assert_eq!(checked.root().children().count(), 3);
 }
+
+/// "`return done ? <p>…</p> : <b>…</b>` is one error too, with the `if` that says the same."
+/// "Anywhere in a `for`" the word stopped the loop at its first item, so it's that advice there
+/// (Declarations → Components, pages and layouts → The body, rule 8).
+#[test]
+fn a_return_of_a_choice_between_two_markups_is_one_error_that_writes_the_if() {
+    let mut wrong = Vec::new();
+    let returns = [
+        "return done ? <p>a</p> : <b>b</b>",
+        "return (done ? <p>a</p> : <b>b</b>)",
+        "return done ? (\n    <p>a</p>\n  ) : (\n    <b>b</b>\n  );",
+        "return done\n    ? <p>a</p>\n    : <b>b</b>",
+        "return done ?\n    <p>a</p> :\n    <b>b</b>",
+    ];
+    for (whose, file) in BODIES {
+        let fix = if file.contains("for (") {
+            "Remove `return`: without it, every item shows. To show only one, find it first, like \
+             l.find(…)."
+        } else {
+            "Write if (done) { <p>a</p> } else { <b>b</b> }."
+        };
+        for written in returns {
+            wrong.extend(differs(
+                (Entry::File, file),
+                written,
+                "if (done) { <p>a</p> } else { <b>b</b> }",
+                |start| no_return(start, whose, fix),
+            ));
+        }
+    }
+    assert_none(&wrong, BODIES.len() * returns.len());
+}

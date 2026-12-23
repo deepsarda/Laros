@@ -67,7 +67,7 @@ const MOST_TYPE_TOKENS: usize = 64;
 
 /// The `>` that closes the type arguments which start with `open`. They may be of any type that
 /// TypeScript has, `ReturnType<typeof setTimeout>` too.
-fn close_of_type_args(p: &mut Parser<'_>, open: Ahead) -> Option<Ahead> {
+pub(crate) fn close_of_type_args(p: &mut Parser<'_>, open: Ahead) -> Option<Ahead> {
     let mut depth = 0usize;
     let mut token = open;
     for _ in 0..MOST_TYPE_TOKENS {

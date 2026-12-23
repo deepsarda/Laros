@@ -8,8 +8,9 @@ use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::loop_text::{InLaros, holds_condition};
 use crate::parser::ahead::{Ahead, code_at, end_on_line};
-use crate::parser::expr::{self, write_instead};
+use crate::parser::expr;
 use crate::parser::stmt::for_loop::skip_rest_of_header;
 use crate::parser::{Checkpoint, HeaderEnd, Parser, decls, quoted, token};
 
@@ -48,6 +49,22 @@ pub(super) fn goes_on_with(p: &Parser<'_>, next: Ahead) -> bool {
     }
 }
 
+/// Whether `next`, the token after a condition's `)`, is Python's `in` or its `not in`, with which it
+/// goes on: `if (a) in xs {`.
+fn goes_on_with_in(p: &Parser<'_>, next: Ahead) -> bool {
+    let is_word = |token: Ahead, word: &str| {
+        token.kind == SyntaxKind::NAME
+            && !token.break_before
+            && &p.text()[token.start..token.end] == word
+    };
+    let word = if is_word(next, "not") {
+        code_at(p, next.end)
+    } else {
+        next
+    };
+    is_word(word, "in") && is_before_body(p, word)
+}
+
 /// Whether the operator that `next` may be has a space after it, and then a value with the `{` of a
 /// body after that on its line.
 fn is_before_body(p: &Parser<'_>, next: Ahead) -> bool {
@@ -72,25 +89,28 @@ pub(in crate::parser) fn read_past_parens(
 ) -> HeaderEnd {
     let at = p.current_token_start();
     let next = code_at(p, at);
-    if !goes_on_with(p, next) {
+    let is_condition = holds_condition(keyword);
+    if !goes_on_with(p, next) && !(is_condition && goes_on_with_in(p, next)) {
         return HeaderEnd::Closed;
     }
     let has_mistake_inside = p.found_mistake_since(open);
     let mut operator = p.current_range();
-    if at_not_equal(p) {
+    if at_two_tokens(p) {
         operator = operator.cover(p.nth_range(1));
     }
     let before = p.recorded_errors();
     let found = quoted(p.quote(operator));
-    let args = |header: &str| {
-        let line = format!("{keyword} ({header}) {{ … }}");
-        [token("{"), found.clone(), write_instead(&line)]
-    };
+    let args = |header: &InLaros| [token("{"), found.clone(), header.write_instead(keyword)];
     let rest = p.start();
-    p.error_at(Code::S020, operator, args("…"));
+    p.error_at(Code::S020, operator, args(&InLaros::unknown()));
     let is_recorded = p.recorded_errors() == before + 1;
     let mut is_whole = true;
-    let swallowed = p.bare_header(|p| is_whole = read_operands(p));
+    let ctx = if is_condition {
+        p.ctx().condition(p.nest.len())
+    } else {
+        p.ctx()
+    };
+    let swallowed = p.with_ctx(ctx, |p| p.bare_header(|p| is_whole = read_operands(p)));
     skip_lines_of_condition(p);
     let is_right = is_whole && swallowed.is_empty() && p.recorded_errors() == before + 1;
     let own = p.span_since(open).unwrap_or(operator);
@@ -101,9 +121,9 @@ pub(in crate::parser) fn read_past_parens(
         let lines: Vec<_> = p.text()[own.clone()].split_whitespace().collect();
         let line = lines.join(" ");
         let has_comment = line.contains("//") || line.contains("/*");
-        let shown = p.condition_to_show(&line, is_right && !has_mistake_inside);
+        let shown = p.header_to_show(keyword, &line, is_right && !has_mistake_inside);
         if !has_comment {
-            p.widen_error(before, operator, args(&shown.text));
+            p.widen_error(before, operator, args(&shown.laros));
         }
         if !has_comment && shown.is_rewritten {
             p.make_part_of_error([
@@ -117,9 +137,11 @@ pub(in crate::parser) fn read_past_parens(
     HeaderEnd::Broken
 }
 
-/// Whether the cursor is at a `<>`, two tokens.
-fn at_not_equal(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::LT) && p.nth(1) == SyntaxKind::GT && p.nth_is_contiguous_with_prev(1)
+/// Whether the operator at the cursor is one of two tokens: a `<>`, or Python's `not in`.
+fn at_two_tokens(p: &mut Parser<'_>) -> bool {
+    let is_not_equal =
+        p.at(SyntaxKind::LT) && p.nth(1) == SyntaxKind::GT && p.nth_is_contiguous_with_prev(1);
+    is_not_equal || (p.at_contextual_kw("not") && p.nth_is_contextual_kw(1, "in"))
 }
 
 /// Reads the operator at the cursor and the value after it, and so on to the end of the line. Gives
@@ -127,8 +149,8 @@ fn at_not_equal(p: &mut Parser<'_>) -> bool {
 fn read_operands(p: &mut Parser<'_>) -> bool {
     loop {
         let is_type_test = p.at(SyntaxKind::KW_IS);
-        if at_not_equal(p) {
-            p.bump(); // its `<`
+        if at_two_tokens(p) {
+            p.bump(); // the first of them
         }
         p.bump();
         if is_type_test {

@@ -11,10 +11,11 @@
 //!   the rest. A long scan is kept, with the types inside it, by where each starts, and asking
 //!   again there gives the answer.
 
+mod labels;
+
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::parser::ahead::code_at;
 use crate::parser::foreign::{TypeInLaros, laros_name_in_type, type_in_laros};
 use crate::parser::{CodeFrom, Parser};
 
@@ -111,6 +112,10 @@ enum PartKind {
     Result,
     /// TypeScript's `{ id: string; name: string }`.
     Fields,
+    /// TypeScript's `{ [key: string]: number }`, inside its `[ ]`.
+    Key,
+    /// That one, after the `]:`.
+    ValueOfKey,
     /// TypeScript's `[string, number]`.
     Tuple,
 }
@@ -240,7 +245,11 @@ impl Parser<'_> {
             | SyntaxKind::KW_SELF_TYPE => Some((i + 1, Step::Suffixes)),
             // `void` is no type of a value: only a function's result and a type argument.
             SyntaxKind::KW_VOID => match reading.parts.last()?.kind {
-                PartKind::Parens { .. } | PartKind::Fields | PartKind::Tuple => None,
+                PartKind::Parens { .. }
+                | PartKind::Fields
+                | PartKind::Key
+                | PartKind::ValueOfKey
+                | PartKind::Tuple => None,
                 PartKind::TypeArgs
                 | PartKind::FieldNames
                 | PartKind::CallTypeArgs
@@ -286,6 +295,9 @@ impl Parser<'_> {
                 self.enter(reading, start, inside, kind, named)
             }
             SyntaxKind::L_BRACE if names.with_typescript() => {
+                if let Some(key) = self.past_name_of_key(i + 1) {
+                    return self.enter(reading, start, key, PartKind::Key, true);
+                }
                 let inside = self.past_field_name(i + 1)?;
                 self.enter(reading, start, inside, PartKind::Fields, true)
             }
@@ -295,57 +307,6 @@ impl Parser<'_> {
             }
             _ => None,
         }
-    }
-
-    /// The index after the value at `i` that TypeScript joins with a type as if it were one:
-    /// `null`, `undefined`, `"draft"` or `1`, with a `|` before it or after it, or `alone`.
-    fn past_joined_value(&mut self, i: usize, alone: bool) -> Option<usize> {
-        let after = match self.nth(i) {
-            SyntaxKind::KW_NULL | SyntaxKind::NUMBER => i + 1,
-            SyntaxKind::NAME if self.nth_text(i) == "undefined" => i + 1,
-            SyntaxKind::STRING_OPEN | SyntaxKind::BAD_STRING => {
-                let start = self.nth_offset(i);
-                let string = code_at(self, start);
-                let is_closed = string.kind == SyntaxKind::STRING_CLOSE;
-                if !is_closed || self.text()[string.start..string.end].contains("${") {
-                    return None;
-                }
-                // Read as code, its text may take more than the string.
-                let after = self.nth_at_offset(string.end);
-                let last_end = usize::from(self.nth_range(after - 1).end());
-                if last_end > string.end {
-                    return None;
-                }
-                after
-            }
-            _ => return None,
-        };
-        let is_joined = alone
-            || self.nth(after) == SyntaxKind::PIPE
-            || (i > 0 && self.nth(i - 1) == SyntaxKind::PIPE);
-        is_joined.then_some(after)
-    }
-
-    /// The index after the `name:` or `name?:` that TypeScript writes at `i` before the type of a
-    /// function's parameter, and whether one stands there.
-    fn past_label(&mut self, i: usize, names: TypeNames) -> (usize, bool) {
-        if !names.with_typescript() || self.nth(i) != SyntaxKind::NAME {
-            return (i, false);
-        }
-        let colon = i + 1 + usize::from(self.nth(i + 1) == SyntaxKind::QUESTION);
-        if self.nth(colon) == SyntaxKind::COLON {
-            (colon + 1, true)
-        } else {
-            (i, false)
-        }
-    }
-
-    /// The index after the `name:` of a field of TypeScript's `{ name: Type }`, at `i`.
-    fn past_field_name(&mut self, i: usize) -> Option<usize> {
-        let is_readonly =
-            self.nth_is_contextual_kw(i, "readonly") && self.nth(i + 1) == SyntaxKind::NAME;
-        let (ty, named) = self.past_label(i + usize::from(is_readonly), TypeNames::Foreign);
-        named.then_some(ty)
     }
 
     /// Goes on at `inside`, the first type inside the one at `start`, unless a scan that was kept
@@ -430,6 +391,21 @@ impl Parser<'_> {
                 }
                 next + 1
             }
+            PartKind::Key => {
+                if self.nth(i) != SyntaxKind::R_BRACKET || self.nth(i + 1) != SyntaxKind::COLON {
+                    return None;
+                }
+                part.kind = PartKind::ValueOfKey;
+                return Some((i + 2, Step::Type));
+            }
+            PartKind::ValueOfKey => {
+                let has_end = matches!(self.nth(i), SyntaxKind::SEMI | SyntaxKind::COMMA);
+                let close = i + usize::from(has_end);
+                if self.nth(close) != SyntaxKind::R_BRACE {
+                    return None;
+                }
+                close + 1
+            }
             PartKind::Tuple => match self.nth(i) {
                 SyntaxKind::R_BRACKET => i + 1,
                 SyntaxKind::COMMA if self.nth(i + 1) == SyntaxKind::R_BRACKET => i + 2,
@@ -452,8 +428,8 @@ impl Parser<'_> {
     }
 
     /// The index after the `?` that may stand at `i`, and, where TypeScript's types are read too,
-    /// after what it writes there, on the type's line: `[]`, or a `|`, which goes on with another
-    /// type.
+    /// after what it writes there: `[]` on the type's line, or a `|` or a `&`, which goes on with
+    /// another type and may start a line, since nothing else starts with one.
     fn scan_suffixes(&mut self, i: usize, reading: &mut Reading) -> (usize, Step) {
         // A type's own `?` may stand on the next line.
         let question = self.nth(i) == SyntaxKind::QUESTION;
@@ -462,7 +438,8 @@ impl Parser<'_> {
             return (end, Step::Ended);
         }
         let (mut takes_question, mut after_list) = (!question, false);
-        while !self.nth_break_before(end) {
+        let joins = |kind| matches!(kind, SyntaxKind::PIPE | SyntaxKind::REFUSED_BIT_AND);
+        while !self.nth_break_before(end) || joins(self.nth(end)) {
             match self.nth(end) {
                 SyntaxKind::QUESTION if takes_question => {
                     takes_question = false;
@@ -478,7 +455,7 @@ impl Parser<'_> {
                     (takes_question, after_list) = (true, true);
                     end += 2;
                 }
-                SyntaxKind::PIPE if !self.nth_break_before(end + 1) => {
+                kind if joins(kind) && !self.nth_break_before(end + 1) => {
                     reading.note_typescript();
                     return (end + 1, Step::Type);
                 }

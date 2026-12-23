@@ -22,11 +22,15 @@ pub(in crate::parser) fn on_one_line(text: &str) -> String {
 }
 
 /// The advice for `const { id, title } = t` or `const [a, b] = t`, whose brackets open at byte
-/// `open`, and whose value starts at byte `value`. A value that runs code gets a name of its own
-/// first: read part by part, it would run once for each.
-pub(in crate::parser) fn read_each_on_its_own(p: &Parser<'_>, open: usize, value: usize) -> Arg {
+/// `open`, and whose value starts at byte `value`, if there's one yet. A value that runs code gets a
+/// name of its own first: read part by part, it would run once for each.
+pub(in crate::parser) fn read_each_on_its_own(
+    p: &Parser<'_>,
+    open: usize,
+    value: Option<usize>,
+) -> Arg {
     let is_list = is_list_at(p, open);
-    let Some(from) = path_at(p, value) else {
+    let Some(from) = value.and_then(|value| path_at(p, value)) else {
         return note(if is_list {
             NoteId::NameTheListFirst
         } else {

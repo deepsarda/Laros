@@ -14,6 +14,7 @@ use crate::parser::expr::if_expr::parse_arm_if;
 use crate::parser::expr::patterns::parse_pattern;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::record_map::parse_value_or_block;
+use crate::parser::expr::spare_braces::take_spare_braces;
 use crate::parser::expr::{
     at_assign_op, at_statement_only, expect_expr_after, expect_expr_in, is_test_word,
     missing_value_at_line_end,
@@ -151,7 +152,8 @@ fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList, in_code: bool
 /// with one error, and returns whether they are. **The arm that follows tells**: no statement starts
 /// with a pattern and a `=>`, but a test's, as in `mock name => value` and `assert (n) => n`. Inside
 /// an arm of another `match` it may be that one's, so there a `}` always closes. So it does where
-/// the file's `{`s need every `}` there is.
+/// the `{`s of the code around it need [every `}` there is](super::spare_braces). And up to the `=>`
+/// of its type, `mount () => void leave = f` only looks like an arm.
 fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
     if p.arm_lists.len() > 1 {
         return false;
@@ -161,7 +163,11 @@ fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
         run += 1;
     }
     let at_test_stmt = is_test_word(p, run) && p.nth(run + 1) != SyntaxKind::FAT_ARROW;
-    if at_test_stmt || !arm_starts_at(p, run) || !take_spare_braces(p, run) {
+    if at_test_stmt
+        || !arm_starts_at(p, run)
+        || stmt::at_word_before_type(p, run)
+        || !take_spare_braces(p, run)
+    {
         return false;
     }
     let first = p.current_range();
@@ -172,34 +178,6 @@ fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
     err.complete(p, SyntaxKind::ERROR);
     p.error_at(Code::S148, first, [p.quote(first)]);
     true
-}
-
-/// Whether the file still has `count` more `}`s than it has `{`s for, which are then counted as
-/// skipped. The file is read once for all of them.
-fn take_spare_braces(p: &mut Parser<'_>, count: usize) -> bool {
-    let spare = match p.spare_braces {
-        Some(spare) => spare,
-        None => p.with_whole_text(|p| spare_braces(p)),
-    };
-    let left = spare.checked_sub(count);
-    p.spare_braces = Some(left.unwrap_or(spare));
-    left.is_some()
-}
-
-/// How many `}`s of the file no `{` was opened for.
-fn spare_braces(p: &Parser<'_>) -> usize {
-    let (mut open, mut spare, mut at) = (0_usize, 0, 0);
-    loop {
-        let token = code_at(p, at);
-        match token.kind {
-            SyntaxKind::EOF => return spare,
-            SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => open += 1,
-            SyntaxKind::R_BRACE if open == 0 => spare += 1,
-            SyntaxKind::R_BRACE => open -= 1,
-            _ => {}
-        }
-        at = token.end;
-    }
 }
 
 /// A comma between two arms, or after the last one, is a syntax error: arms are items on

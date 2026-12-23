@@ -366,3 +366,44 @@ fn the_trees_of_loops_of_other_languages() {
     );
     assert_eq!(checked.root().children().count(), 6);
 }
+
+/// `for (const todo of todos)` is JavaScript's, and only its word is wrong: the advice has the type
+/// that the names tell, `for (Todo todo of todos)`, as for the loops above.
+#[test]
+fn a_loop_with_const_or_let_is_one_error_that_writes_the_items_type() {
+    let mut wrong = Vec::new();
+    let words = ["const", "let", "var"];
+    let rows = [
+        ("todo of todos", "Todo todo"),
+        ("todo of user.todos", "Todo todo"),
+        ("todo of todos.filter((Todo t) => t.done)", "Todo todo"),
+        ("todo of load(1)", "Todo todo"),
+        // One letter tells no type, and its list's name does.
+        ("t of todos", "Todo t"),
+        ("name of names", "string name"),
+    ];
+    for place in LOOPS {
+        for word in words {
+            for (rest, item) in rows {
+                let (name, list) = rest.split_once(" of ").expect("an item and its list");
+                let right = format!("({item} of {list})");
+                assert!(item.ends_with(&format!(" {name}")));
+                wrong.extend(differs(
+                    place,
+                    &format!("({word} {rest})"),
+                    &right,
+                    |start| {
+                        diag(
+                            Code::S156,
+                            start + 1..start + 1 + word.len(),
+                            word,
+                            &format!("Laros has no `{word}`"),
+                            &format!("Write a type, like {item}."),
+                        )
+                    },
+                ));
+            }
+        }
+    }
+    assert_none(&wrong, LOOPS.len() * words.len() * rows.len());
+}

@@ -2,7 +2,6 @@
 
 use std::collections::BTreeSet;
 
-use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::lexer::range_usize;
@@ -76,9 +75,13 @@ impl Writer<'_> {
         } else {
             self.members_of_union(&distinct)
         };
-        let example = union_example(NAME, &cases.unwrap_or_default());
         let end = self.tokens[self.read - 1].end;
-        self.declare(Code::S153, range_usize(start, end), example);
+        self.declare(Declared {
+            code: Code::S153,
+            written: range_usize(start, end),
+            example: union_example(NAME, &cases.unwrap_or_default()),
+            values: type_of_values(&distinct),
+        });
         Written {
             first: self.push(NAME),
             kind: Kind::Name,
@@ -109,15 +112,19 @@ impl Writer<'_> {
             .is_some_and(|declared| usize::from(declared.written.start()) >= start)
     }
 
-    /// Notes that the type in `written` needs a declaration, as `example` writes it. The first of
-    /// several is the one a message is about.
-    pub(super) fn declare(&mut self, code: Code, written: TextRange, example: String) {
-        if self.declares.is_none() || self.declares_since(written.start().into()) {
-            self.declares = Some(Declared {
-                code,
-                written,
-                example,
-            });
+    /// Notes that a type needs to be `declared`. The first of several is the one a message is about.
+    pub(super) fn declare(&mut self, declared: Declared) {
+        if self.declares.is_none() || self.declares_since(declared.written.start().into()) {
+            self.declares = Some(declared);
         }
     }
+}
+
+/// The type that the values have which `types` are, where each is one value.
+fn type_of_values(types: &[(Kind, String)]) -> Option<&'static str> {
+    let is_all = |name: &str| {
+        let mut types = types.iter();
+        types.all(|(kind, text)| matches!(kind, Kind::OneValue(_)) && text == name)
+    };
+    ["string", "number"].into_iter().find(|name| is_all(name))
 }

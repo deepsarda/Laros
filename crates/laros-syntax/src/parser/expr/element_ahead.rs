@@ -1,6 +1,7 @@
-//! Where an element ends that's read ahead of the cursor: in `c ?`, with `<p>a</p> :` on the line
-//! below, only the `:` after the element tells that the `?` is JavaScript's
-//! ([`ternary`](super::ternary)).
+//! Where an element ends that's read ahead of the cursor. What stands in its text is no code, and a
+//! `}` or a `)` there closes nothing, so a look ahead over code passes it whole
+//! ([`Parser::end_of_element_in_code`]). And in `c ?`, with `<p>a</p> :` on the line below, only the
+//! `:` after the element tells that the `?` is JavaScript's ([`ternary`](super::ternary)).
 //!
 //! Each part of the element is read in the mode the lexer needs there, with a loop and a stack, never
 //! by recursing. One whose tags don't match, or that's left open, has no end: what it was meant to
@@ -10,18 +11,19 @@ use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, tag_name_len};
-use crate::parser::ahead::{code_at, is_tag_after_lt, token_at};
+use crate::parser::ahead::{Ahead, code_at, token_at};
 use crate::parser::markup::is_void_element;
+use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CodeFrom, Parser};
 
 /// Where each element that was read ahead ends, by the code from its `<` on: `None` for one that
-/// has no end there. An element inside another is kept too, so none is read again for a `?` inside it,
-/// however deep they nest.
+/// has no end there. An element inside another is kept too, and passed when the one around it is read,
+/// so none is read again however deep they nest.
 #[derive(Debug, Default)]
-pub(super) struct ElementEnds(BTreeMap<CodeFrom, Option<usize>>);
+pub(in crate::parser) struct ElementEnds(BTreeMap<CodeFrom, Option<usize>>);
 
 /// What a reading is inside.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
 enum Part<'a> {
     /// The start tag of the element `name`, whose `<` is at byte `start`.
     StartTag { start: usize, name: &'a str },
@@ -29,28 +31,52 @@ enum Part<'a> {
     QuotedValue,
     /// The content of the element `name`, whose `<` is at byte `start`.
     Content { start: usize, name: &'a str },
-    /// Code, `brackets` deep, after a token of kind `before`. It ends at the `}` that closes the
-    /// last of its brackets: that of an `@{ }`, or of the block after an `@if (…)`.
-    Code { brackets: usize, before: SyntaxKind },
+    /// Code, `brackets` deep, where `tags` tells whether a tag can start. It ends at the `}` that
+    /// closes the last of its brackets: that of an `@{ }`, or of the block after an `@if (…)`.
+    Code { brackets: usize, tags: TagStarts },
 }
 
 impl Part<'_> {
     /// The code after an `@{`, or after JSX's `{`.
     const IN_BRACES: Self = Self::Code {
         brackets: 1,
-        before: SyntaxKind::L_BRACE,
+        tags: TagStarts::after(SyntaxKind::L_BRACE),
     };
     /// The code after an `@if`, an `@for`, an `@match` or an `@catch`, through its block. An `else`
     /// after that is read as text, and the elements in its block as any others.
     const AFTER_KEYWORD: Self = Self::Code {
         brackets: 0,
-        before: SyntaxKind::AT_IF,
+        tags: TagStarts::after(SyntaxKind::AT_IF),
     };
 }
 
+impl Parser<'_> {
+    /// Where the element ends whose `<`, which starts a tag, is at byte `start`.
+    /// `None` for one whose tags don't match, or that's left open.
+    pub(in crate::parser) fn end_of_element(&mut self, start: usize) -> Option<usize> {
+        let mut ends = std::mem::take(&mut self.element_ends);
+        let end = ends.end_of(self, start);
+        self.element_ends = ends;
+        end
+    }
+
+    /// [`Self::end_of_element`] of the one that starts with `token`, the next token of the code that
+    /// `tags` has read, if one does.
+    pub(in crate::parser) fn end_of_element_in_code(
+        &mut self,
+        token: Ahead,
+        tags: &TagStarts,
+    ) -> Option<usize> {
+        let starts_one = tags.starts_with(self, token);
+        starts_one
+            .then(|| self.end_of_element(token.start))
+            .flatten()
+    }
+}
+
 impl ElementEnds {
-    /// Where the element ends whose `<`, which [starts a tag](is_tag_after_lt), is at byte `start`.
-    pub(super) fn end_of(&mut self, p: &Parser<'_>, start: usize) -> Option<usize> {
+    /// [`Parser::end_of_element`].
+    fn end_of(&mut self, p: &Parser<'_>, start: usize) -> Option<usize> {
         if let Some(&end) = self.0.get(&p.code_from(start)) {
             return end;
         }
@@ -75,8 +101,8 @@ impl ElementEnds {
         open: &mut Vec<Part<'a>>,
         at: usize,
     ) -> Option<usize> {
-        match *open.last()? {
-            Part::StartTag { start, name } => {
+        match open.last_mut()? {
+            &mut Part::StartTag { start, name } => {
                 let token = token_at(p, Mode::Tag, at);
                 match token.kind {
                     SyntaxKind::EOF | SyntaxKind::LT | SyntaxKind::LT_SLASH => return None,
@@ -107,7 +133,7 @@ impl ElementEnds {
                 }
                 Some(token.end)
             }
-            Part::Content { start, name } => {
+            &mut Part::Content { start, name } => {
                 let token = token_at(p, Mode::Content, at);
                 match token.kind {
                     // Content stops before a tag, and where the text ends.
@@ -121,31 +147,27 @@ impl ElementEnds {
                 }
                 Some(token.end)
             }
-            Part::Code { brackets, before } => {
+            Part::Code { brackets, tags } => {
                 let token = code_at(p, at);
-                // On a new line one may start a statement, whatever stands above it.
-                let can_be_tag = token.break_before || !before.can_end_statement();
-                let mut left = brackets;
                 match token.kind {
                     SyntaxKind::EOF => return None,
-                    SyntaxKind::LT if can_be_tag && is_tag_after_lt(p, token.end) => {
+                    SyntaxKind::LT if tags.starts_with(p, token) => {
                         // Another element may stand straight after this one, as after a `;`.
-                        set_code(open, brackets, SyntaxKind::SEMI);
-                        return Some(open_tag(p, open, token.start));
+                        tags.pass(SyntaxKind::SEMI);
+                        return self.read_inner(p, open, token.start);
                     }
                     SyntaxKind::L_PAREN
                     | SyntaxKind::L_BRACKET
                     | SyntaxKind::L_BRACE
-                    | SyntaxKind::AT_BRACE => left += 1,
+                    | SyntaxKind::AT_BRACE => *brackets += 1,
                     SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
-                        left = left.checked_sub(1)?;
+                        *brackets = brackets.checked_sub(1)?;
                     }
                     _ => {}
                 }
-                if left == 0 && token.kind == SyntaxKind::R_BRACE {
+                tags.pass(token.kind);
+                if *brackets == 0 && token.kind == SyntaxKind::R_BRACE {
                     open.pop();
-                } else {
-                    set_code(open, left, token.kind);
                 }
                 Some(token.end)
             }
@@ -163,7 +185,10 @@ impl ElementEnds {
     ) -> Option<usize> {
         let rest = &p.text_in_reach()[at..];
         let Some(close) = rest.strip_prefix("</") else {
-            return rest.starts_with('<').then(|| open_tag(p, open, at));
+            if !rest.starts_with('<') {
+                return None;
+            }
+            return self.read_inner(p, open, at);
         };
         let (start, name) = element;
         let written = &close[..tag_name_len(close, 0)];
@@ -173,6 +198,21 @@ impl ElementEnds {
         }
         self.close(p, open, start, gt.end);
         Some(gt.end)
+    }
+
+    /// Goes past the element at byte `start`, inside the last of the `open` parts, when it was read
+    /// before, and into its start tag otherwise. `None` for one known to have no end: what's around it
+    /// has none either.
+    fn read_inner<'a>(
+        &self,
+        p: &Parser<'a>,
+        open: &mut Vec<Part<'a>>,
+        start: usize,
+    ) -> Option<usize> {
+        match self.0.get(&p.code_from(start)) {
+            Some(&known) => known,
+            None => Some(open_tag(p, open, start)),
+        }
     }
 
     /// Closes the last of the `open` parts, the element that starts at byte `start`, at byte `end`.
@@ -190,11 +230,4 @@ fn open_tag<'a>(p: &Parser<'a>, open: &mut Vec<Part<'a>>, start: usize) -> usize
     let name = &p.text_in_reach()[from..end];
     open.push(Part::StartTag { start, name });
     end
-}
-
-/// Has the code that's read, the last of the `open` parts, go on `brackets` deep after a token of
-/// kind `before`.
-fn set_code(open: &mut Vec<Part<'_>>, brackets: usize, before: SyntaxKind) {
-    open.pop();
-    open.push(Part::Code { brackets, before });
 }

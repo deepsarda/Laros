@@ -30,9 +30,9 @@ pub(crate) enum PartsIn {
 }
 
 /// Whether the item in the header at the cursor is taken apart, and where it stands. Without the
-/// header's parentheses, only two names, or parentheses with an `in` after them, are for certain:
-/// `[a, b]` may be the list. And the header is only what stands on its line then, so the line below
-/// holds no item of it.
+/// header's parentheses, only two names, brackets after a `const` or before an `of`, or parentheses
+/// with an `in` after them, are for certain: `[a, b]` may be the list. And the header is only what
+/// stands on its line then, so the line below holds no item of it.
 pub(crate) fn item_taken_apart(p: &mut Parser<'_>) -> Option<PartsIn> {
     let in_parens = p.at(SyntaxKind::L_PAREN);
     if !in_parens && p.current_break_before() {
@@ -41,7 +41,9 @@ pub(crate) fn item_taken_apart(p: &mut Parser<'_>) -> Option<PartsIn> {
     let start = usize::from(in_parens);
     let first = start + usize::from(is_declaring_word(p, start));
     let is_apart = match p.nth(first) {
-        SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => in_parens,
+        SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => {
+            in_parens || first > start || parts::list_follows(p, first)
+        }
         SyntaxKind::L_PAREN => in_parens && type_in_code_at(p, first).is_none(),
         _ => {
             let name = type_before_name_at(p, first).map_or(first, |ty| ty.end);

@@ -5,13 +5,15 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::parser::ahead::code_at;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::lists::skip_extra_commas;
+use crate::parser::decls::script_function::skip_to;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::expr::at_ternary_after_type;
 use crate::parser::foreign::{self, Form, parse_refused_type, refused_in_laros, type_at};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, note, token};
+use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, either, note, token};
 
 /// A function's return type, or a type argument: `void`, or a type that's declared.
 pub(crate) fn parse_return_type(p: &mut Parser<'_>) {
@@ -337,9 +339,23 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>, type_start: Option<Checkpo
                 skip_extra_commas(p, NoteId::AType);
                 continue;
             }
+            let arg = p.checkpoint();
             parse_return_type(p);
-            if !p.eat(SyntaxKind::COMMA) {
+            if p.eat(SyntaxKind::COMMA) {
+                continue;
+            }
+            // What's no type, or has no `,` before it, is one error, and the rest is still read.
+            let Some(next) = end_of_wrong_arg(p) else {
                 break;
+            };
+            if !p.found_mistake_since(arg) {
+                p.error_expected(either(",", ">"));
+            }
+            if !(at_type_start(p) && p.consumed_since(arg)) {
+                skip_to(p, next);
+                if !p.eat(SyntaxKind::COMMA) {
+                    break;
+                }
             }
         }
         if p.eat(SyntaxKind::GT) {
@@ -359,11 +375,42 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>, type_start: Option<Checkpo
                 let closer = note(NoteId::CloseTypeArguments);
                 p.report_unclosed(open, Code::S021, [opener, closer]);
             }
-        } else if !skip_string_left_open(p) {
-            p.error_expected(token(">"));
+        } else if !skip_string_left_open(p) && !p.found_mistake_since(before) {
+            p.error_expected(either(",", ">"));
         }
         m.complete(p, SyntaxKind::TYPE_ARG_LIST);
     });
+}
+
+/// How many tokens are read ahead for the `>` of type arguments with a mistake in them.
+const MOST_WRONG_ARGS: usize = 64;
+
+/// The byte where the next type argument's `,` stands, or the list's `>`, when what's at the cursor
+/// is neither, and that `>` follows on its line.
+fn end_of_wrong_arg(p: &mut Parser<'_>) -> Option<usize> {
+    let mut at = p.nth_offset(0);
+    let (mut args, mut parens) = (0usize, 0usize);
+    let mut end = None;
+    for n in 0..MOST_WRONG_ARGS {
+        let token = code_at(p, at);
+        let is_outside = args == 0 && parens == 0;
+        match token.kind {
+            _ if token.break_before => return None,
+            SyntaxKind::GT if is_outside => {
+                return (n > 0).then(|| end.unwrap_or(token.start));
+            }
+            SyntaxKind::COMMA if is_outside => end = end.or(Some(token.start)),
+            SyntaxKind::LT => args += 1,
+            SyntaxKind::GT => args = args.checked_sub(1)?,
+            SyntaxKind::L_PAREN => parens += 1,
+            SyntaxKind::R_PAREN => parens = parens.checked_sub(1)?,
+            SyntaxKind::EQ | SyntaxKind::SEMI | SyntaxKind::EOF => return None,
+            SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
+            _ => {}
+        }
+        at = token.end;
+    }
+    None
 }
 
 /// The `<` of type arguments whose line ended before their `>`: never closed, as at the end of

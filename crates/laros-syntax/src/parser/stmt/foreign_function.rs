@@ -190,8 +190,13 @@ pub(crate) fn parse_foreign_function(p: &mut Parser<'_>, function: ForeignFuncti
         let written = Arg::Text(format!("{}(…)", &p.text()[head]).into());
         report_word_as(p, head, written, NoteId::AFunction, example);
     }
+    let is_joined = returns.is_some_and(|ty| ty.is_joined(p));
+    let from = p.checkpoint();
     for _ in start..name {
         p.bump();
+    }
+    if is_joined {
+        p.cover_since(from); // the `&` of `Foo & Bar`
     }
     decls::parse_name_def(p);
     skip_rest(p);

@@ -207,7 +207,13 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
     };
     if p.at(SyntaxKind::EQ) && has_name {
         p.bump();
+        let value = p.start();
         parse_stmt_value(p, "=");
+        if first.is_some_and(|first| first.has_foreign_value(p)) {
+            value.complete_unless_empty(p, SyntaxKind::ERROR); // nothing is looked up in it
+        } else {
+            value.abandon(p);
+        }
         return first;
     }
     let Some(name) = name else {

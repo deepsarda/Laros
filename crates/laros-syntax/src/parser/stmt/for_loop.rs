@@ -13,6 +13,7 @@ use crate::parser::foreign::{
     Place, TypeAt, has_value, is_declaring_word, name_to_write, pair_at, parse_pair,
     parse_type_in_a_mistake, refuse_declaring_word, report_no_type, type_in_code_at,
 };
+use crate::parser::parts::word_before_list;
 use crate::parser::stmt::bare_for;
 use crate::parser::stmt::bodies::Bodies;
 use crate::parser::stmt::control::{at_unclosed_header_end, eat_stray_at_before_header};
@@ -188,7 +189,7 @@ pub(super) fn parens_with_one_mistake(
 ) -> HeaderEnd {
     if !p.at(SyntaxKind::L_PAREN) {
         let without = if start.has_said_parens() {
-            WithoutParens::IsSaid
+            WithoutParens::IsSaid(start.word())
         } else {
             write_header(p, start)
         };
@@ -293,9 +294,17 @@ fn parse_test(p: &mut Parser<'_>, start: LoopStart) -> Option<HeaderEnd> {
 /// there, and otherwise the loop that it tells.
 fn write_header(p: &mut Parser<'_>, start: LoopStart) -> WithoutParens<'static> {
     let from = p.current_token_start();
-    let end = end_on_line(p, from);
-    if end > from && code_at(p, end).kind == SyntaxKind::R_PAREN {
+    let mut end = end_on_line(p, from);
+    let next = code_at(p, end);
+    if end > from && next.kind == SyntaxKind::R_PAREN {
         return WithoutParens::Add;
+    }
+    // The `:` of `todo: Todo of todos` stands before a type, and Python's ends the header.
+    if next.kind == SyntaxKind::COLON
+        && let Some(word) = word_before_list(p, next)
+        && !word.break_before
+    {
+        end = end_on_line(p, word.end);
     }
     let header = &p.text()[from..end];
     let advice = advice_for(start, header).unwrap_or_else(|| {

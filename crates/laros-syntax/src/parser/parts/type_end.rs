@@ -16,7 +16,7 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::foreign::laros_name_in_type;
-use crate::parser::parts::ahead::{PartEnd, end_of_brackets, end_or_stop};
+use crate::parser::parts::ahead::{PartEnd, end_of_brackets, end_of_unit, end_or_stop};
 use crate::parser::parts::declaring_lines::{next_declaring_line, starts_declaration};
 
 /// The words that stand before a type and are part of it.
@@ -34,6 +34,40 @@ pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, mut at: usize) -> PartE
         }
         at = end.next.end;
     }
+}
+
+/// Where the type at byte `at` ends in a declaration that has no value yet, as while it's being typed.
+/// The line below is another statement, so one that's cut off at its line's end, like `lib.`, `A |`
+/// or `Props<`, ends there.
+pub(super) fn end_of_type_without_value(p: &mut Parser<'_>, at: usize) -> usize {
+    let end = end_of_type(p, at).last;
+    let mut last = at;
+    let mut angles = 0usize;
+    // The end of the first line that a `<` is open at.
+    let mut cut = None;
+    while last < end {
+        let token = code_at(p, last);
+        if token.start >= end {
+            break;
+        }
+        let goes_on = matches!(
+            token.kind,
+            SyntaxKind::PIPE | SyntaxKind::DOT | SyntaxKind::FAT_ARROW | SyntaxKind::QUESTION
+        ) || &p.text()[token.start..token.end] == "&";
+        if token.break_before && !goes_on {
+            if angles == 0 {
+                return last;
+            }
+            cut = cut.or(Some(last));
+        }
+        match token.kind {
+            SyntaxKind::LT => angles += 1,
+            SyntaxKind::GT => angles = angles.saturating_sub(1),
+            _ => {}
+        }
+        last = end_of_unit(p, token);
+    }
+    cut.filter(|_| angles > 0).unwrap_or(end)
 }
 
 /// The first token after the type at byte `at` that a lambda or a function returns. The `=>` after

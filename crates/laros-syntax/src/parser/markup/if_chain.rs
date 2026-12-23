@@ -12,9 +12,8 @@ use crate::lexer::{
 };
 use crate::parser::ahead::CodeTokens;
 use crate::parser::cursor::SwallowedElse;
-use crate::parser::expr::write_instead;
 use crate::parser::stmt::{self, Branch, eat_then, parse_condition};
-use crate::parser::{Parser, note};
+use crate::parser::{Parser, note, token};
 
 use super::control::{parse_markup_body, skip_comment_for_block};
 
@@ -100,7 +99,7 @@ fn parse_if_chain(p: &mut Parser<'_>, mut head: IfHead) -> bool {
             let from = p.checkpoint();
             let header = parse_condition(p, keyword);
             if is_written {
-                p.leave_operators_to_advice(from);
+                p.leave_operators_to_advice(from, keyword);
             }
             if let Some(then) = eat_then(p, Branch::Markup) {
                 then.report(p, Branch::Markup);
@@ -256,7 +255,7 @@ fn eat_else(p: &mut Parser<'_>, word: ElseWord<'_>) -> AfterElse {
     if let ElseWord::ElseIf(else_if) = word {
         let name = p.nth_range(usize::from(stray_at.is_some()));
         let written = stray_at.map_or(name, |at| at.cover(name));
-        let args = [p.quote(written), write_instead(&else_if.instead())];
+        let args = [p.quote(written), else_if.instead()];
         p.error_at(Code::S159, written, args);
         let err = p.start();
         if stray_at.is_some() {
@@ -298,7 +297,7 @@ fn eat_else(p: &mut Parser<'_>, word: ElseWord<'_>) -> AfterElse {
 /// `if` after it.
 fn report_missing_braces(p: &mut Parser<'_>, written: TextRange) {
     let quoted_end = written.end() + ts(quoted_after_else(&p.text()[written.end().into()..]));
-    let fix = "else { … }".to_owned();
+    let fix = token("else { … }");
     report_no_construct(p, written, quoted_end, "", NoteId::ItsBraces, fix);
 }
 
@@ -309,20 +308,21 @@ fn report_missing_parens(p: &mut Parser<'_>, written: TextRange, if_at: usize) {
     let header = bare_header(after);
     let quoted = after[..header.quoted_len].trim_end();
     let quoted_end = p.nth_range(if_at).end() + ts(quoted.len());
-    let fix = format!("else if ({}) {{", test_or(header.own, "x"));
+    let test = test_or("if", header.own, "x");
+    let fix = test.quoted(&format!("else if ({}) {{", test.code));
     let needs = NoteId::ParensAroundCondition;
     report_no_construct(p, written, quoted_end, " if", needs, fix);
 }
 
 /// `S025` at the `else` or `@else` at `written`: it's quoted up to `quoted_end`, called an
-/// `else` with `and_if` after the word, and lacks what `needs` says.
+/// `else` with `and_if` after the word, and lacks what `needs` says. `fix` is the code to write, quoted.
 fn report_no_construct(
     p: &mut Parser<'_>,
     written: TextRange,
     quoted_end: TextSize,
     and_if: &str,
     needs: NoteId,
-    fix: String,
+    fix: Arg,
 ) {
     let word = &p.text()[written];
     // What shows the word as text: `@@` writes an `@`, and an insertion shows a string.
@@ -335,7 +335,7 @@ fn report_no_construct(
         p.quote(TextRange::new(written.start(), quoted_end)),
         Arg::Text(format!("an {word}{and_if}").into()),
         note(needs),
-        Arg::Text(fix.into()),
+        fix,
         p.quote(written),
         Arg::Text(escape.into()),
     ];

@@ -11,8 +11,8 @@ use laros_diagnostics::{Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::foreign::{
-    MOST_PARTS, Stands, TypeInLaros, in_upper_camel_case, is_declaring_word, report_word, type_at,
-    type_in_laros, union_example,
+    MOST_PARTS, Stands, TypeInLaros, in_upper_camel_case, is_declaring_word, report_word,
+    type_in_laros, union_example, whole_type_at,
 };
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::decl::ValueSite;
@@ -21,7 +21,7 @@ use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
     StmtList, decl, foreign_function, misplaced, misread, parse_foreign_function, several,
 };
-use crate::parser::type_scan::TypeNames;
+use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{Parser, decls};
 
 /// Reads the declaration at the cursor that's written as in another language, if one stands there,
@@ -163,16 +163,26 @@ fn type_instead(p: &mut Parser<'_>) -> (NoteId, String) {
     value += 1;
     let made_of_another = p.nth(value) == SyntaxKind::NAME
         && type_in_laros(p.nth_text(value)) == Some(TypeInLaros::MadeOfAnother);
-    if made_of_another || p.nth(value) == SyntaxKind::L_BRACE {
-        return (NoteId::ARecord, format!("record {name} {{ … }}"));
+    let a_record = (NoteId::ARecord, format!("record {name} {{ … }}"));
+    let holds_fields =
+        p.nth(value) == SyntaxKind::L_BRACE && p.nth(value + 1) != SyntaxKind::L_BRACKET;
+    if made_of_another || holds_fields {
+        return a_record;
     }
     let start = usize::from(p.nth_range(value).start());
     if let Some(cases) = cases_joined_by_pipes(p, start) {
         return (NoteId::AUnion, union_example(&name, &cases));
     }
-    let whole = type_at(p, value, TypeNames::Foreign).filter(|ty| ends_line(p, ty.end));
+    let whole = whole_type_at(p, value, TypeNames::Foreign, LtBelow::TypeArgs)
+        .filter(|ty| ends_line(p, ty.end));
+    let whole = whole.map(|ty| ty.in_laros_leaving_any_out(p));
+    if whole
+        .as_ref()
+        .is_some_and(|ty| ty.made_of_another.is_some())
+    {
+        return a_record; // `A & B`
+    }
     let inside = whole
-        .map(|ty| ty.in_laros_leaving_any_out(p))
         .filter(|ty| ty.declares.is_none() && ty.text != "void")
         .map_or_else(|| "string".to_owned(), |ty| ty.text);
     (NoteId::ANewtype, format!("newtype {name}({inside})"))
@@ -279,23 +289,36 @@ pub(super) fn name_or<'a>(p: &mut Parser<'a>, n: usize, other: &'static str) -> 
     }
 }
 
-/// Where the value starts of the one taken apart at the cursor, if one is: after the `=` of
-/// `const { a, b } = c` or `let [a, b]: string[] = c`.
-fn parts_value_at(p: &mut Parser<'_>) -> Option<usize> {
-    let declares =
-        is_declaring_word(p, 0) && !p.nth_is_contiguous_with_prev(1) && parts::opens_at(p, 1);
-    declares.then(|| parts::value_after(p, 1)).flatten()
+/// The declaration of a value taken apart.
+#[derive(Debug, Clone, Copy)]
+struct ValueInParts {
+    /// Where the value starts. There's none yet in `const { a }: Props`, as while it's being typed.
+    value: Option<usize>,
 }
 
-/// The declaration of a value taken apart, which starts at byte `value`, with its one error at the
-/// word: each name is one to declare.
-fn parse_value_in_parts(p: &mut Parser<'_>, value: usize) {
+/// The value taken apart at the cursor, if one is: `const { a, b } = c` or
+/// `let [a, b]: string[] = c`.
+fn parts_value_at(p: &mut Parser<'_>) -> Option<ValueInParts> {
+    if !is_declaring_word(p, 0) || p.nth_is_contiguous_with_prev(1) || !parts::opens_at(p, 1) {
+        return None;
+    }
+    let value = parts::value_after(p, 1);
+    (value.is_some() || parts::awaits_value(p, 1)).then_some(ValueInParts { value })
+}
+
+/// The declaration of a value taken apart, with its one error at the word: each name is one to
+/// declare.
+fn parse_value_in_parts(p: &mut Parser<'_>, ValueInParts { value }: ValueInParts) {
     let word = p.current_range();
     let open = p.nth_range(1).start().into();
     let advice = parts::read_each_on_its_own(p, open, value);
     p.error_at(Code::S156, word, [p.quote(word), advice]);
     p.bump();
     parts::parse_parts(p, Names::Values);
+    if value.is_none() {
+        parts::skip_type_without_value(p);
+        return;
+    }
     parts::skip_type(p);
     // A string left open in the parts holds the `=` too.
     if p.eat(SyntaxKind::EQ) {

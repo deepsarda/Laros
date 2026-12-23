@@ -97,9 +97,9 @@ const CLOSES_BELOW: &[&str] = &["} below", "] below", ") below"];
 
 /// What stands in some lines of a text: every node and token, and every error that starts there, all
 /// with their places counted from the start of those lines.
-type Lines = (Vec<String>, Vec<Diag>);
+pub(super) type Lines = (Vec<String>, Vec<Diag>);
 
-fn read_in(checked: &Checked, lines: &Range<usize>) -> Lines {
+pub(super) fn read_in(checked: &Checked, lines: &Range<usize>) -> Lines {
     let from_there = |at: &Range<usize>| at.start - lines.start..at.end - lines.start;
     let elements = checked
         .root()
@@ -349,6 +349,7 @@ string e = <p title=@{a ? b : >text</p>
     );
 }
 
+/// The quote cuts the type of `let a: T` off, so its advice has `…` in the type's place.
 #[test]
 fn holes_open_in_quoted_values_cost_no_line_below() {
     let input = "\
@@ -371,7 +372,7 @@ string e = <p title=\"@{a ? b : \">text</p>
             at(input, "let", 0),
             "let",
             "Laros has no `let`",
-            "Write it above the markup with its type, like `mut string a = …`, and use `a` here.",
+            "Write it above the markup with its type, like `mut … a = …`, and use `a` here.",
         ),
         diag(
             Code::S156,

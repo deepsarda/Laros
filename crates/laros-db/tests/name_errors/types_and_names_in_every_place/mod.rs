@@ -85,7 +85,11 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
     // A value that's written holds a type, which `string` would be a guess at. `v()` doesn't tell
     // which, so it's `…`.
     let like = if place.has_a_value() {
-        right.replace("string", "…")
+        // The last one is the type of the value, as in `Map<string, any>`.
+        match right.rsplit_once("string") {
+            Some((before, after)) => format!("{before}…{after}"),
+            None => right.clone(),
+        }
     } else {
         right.clone()
     };
@@ -186,6 +190,19 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
                 name,
                 "Laros has no type for any value, so write the type it holds.",
             ),
+        ),
+        // After a name, what's wrong is the whole of both, as for a union.
+        Slip::Fields(ty) => (
+            if is_first { ty } else { whole.as_str() },
+            error(
+                Code::S153,
+                &format!("`{ty}` isn't a type: Laros doesn't make one type out of another"),
+                "Declare a record with the fields it has.",
+            ),
+        ),
+        Slip::Made(ty) => (
+            ty,
+            no_type_named(ty, "Declare a record with the fields it has."),
         ),
         Slip::Marks(ty, marks) => (
             marks,
@@ -292,6 +309,8 @@ fn what_the_advice_writes_has_no_error_in_any_place() {
             | Slip::NoType(_)
             | Slip::Named(..)
             | Slip::Nameless(_)
+            | Slip::Fields(_)
+            | Slip::Made(_)
             | Slip::Marks(..)
             | Slip::Void => {}
         }

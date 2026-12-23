@@ -24,9 +24,12 @@ use crate::parser::decls::{
     parse_type_node,
 };
 use crate::parser::foreign::{
-    in_laros, parse_type_in_a_mistake, quote_line, report_type_after, type_at, written_in,
+    Form, in_laros, parse_type_in_a_mistake, quote_line, report_type_after, type_at, whole_type_at,
+    written_in,
 };
-use crate::parser::type_scan::TypeNames;
+use crate::parser::parts::end_of_type;
+use crate::parser::stmt::ends_line;
+use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{Parser, note, stmt};
 
 /// A function from its `function`, read into the node open around it.
@@ -159,10 +162,11 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
         if parse_promise_after_params(p, name) {
             return;
         }
+        let is_written_out = at_type_written_out(p);
         let err = p.start();
         p.bump(); // `:`
         err.complete(p, SyntaxKind::ERROR);
-        if at_type_start(p) || p.at(SyntaxKind::KW_VOID) {
+        if is_written_out || at_type_start(p) || p.at(SyntaxKind::KW_VOID) {
             let ty = if p.at(SyntaxKind::KW_VOID) {
                 let void = p.current_range();
                 parse_return_type(p);
@@ -193,6 +197,18 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
             Arg::Text(example.into()),
         ],
     );
+}
+
+/// Whether a type that starts like none of Laros's stands after the `:` at the cursor, and no body:
+/// `: { id: string } {`, `: "a" | "b" {`.
+fn at_type_written_out(p: &mut Parser<'_>) -> bool {
+    let start = p.nth_offset(1);
+    if end_of_type(p, start).next.kind == SyntaxKind::L_BRACE {
+        return whole_type_at(p, 1, TypeNames::Any, LtBelow::TypeArgs)
+            .is_some_and(|ty| p.nth(ty.end) == SyntaxKind::L_BRACE);
+    }
+    type_at(p, 1, TypeNames::Any)
+        .is_some_and(|ty| ty.form == Form::TypeScript && ends_line(p, ty.end))
 }
 
 /// Reads the `: Promise<T>` at the cursor, if one stands there, as an error node, and returns whether

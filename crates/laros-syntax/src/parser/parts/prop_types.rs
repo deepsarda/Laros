@@ -8,11 +8,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
+use crate::parser::decls::UNTOLD;
 use crate::parser::foreign::{Form, LarosType, TypeAt, in_upper_camel_case, type_at};
 use crate::parser::parts::ahead::{end_of_brackets, end_of_field, end_of_unit};
 use crate::parser::parts::type_end::end_of_type;
@@ -138,7 +140,7 @@ fn end_of_path(p: &Parser<'_>, first: Ahead) -> usize {
 }
 
 /// The types that the file declares at the start of a line, `interface Props { … }`,
-/// `type Props = { … }` or `record Props { … }`, by name.
+/// `type Props = { … }` or `record Props { … }`, by name, and the ones with no fields here.
 #[derive(Debug, Default)]
 pub(super) struct DeclaredTypes(Option<BTreeMap<Box<str>, DeclaredType>>);
 
@@ -147,25 +149,65 @@ enum DeclaredType {
     /// One not read yet, by where its name ends.
     At(usize),
     Read(Rc<[Field]>),
+    /// One that has no fields, `union Color = …`, or one that's imported.
+    WithoutFields,
 }
 
 impl DeclaredTypes {
     /// The type called `name` in the file `text`, which is looked through once.
     fn get(&mut self, text: &str, name: &str) -> Option<&mut DeclaredType> {
-        let types = self.0.get_or_insert_with(|| {
-            let mut types = BTreeMap::new();
-            let mut start = 0;
-            for line in text.split_inclusive('\n') {
-                if let Some((name, end)) = declared_in(line) {
-                    let declared = DeclaredType::At(start + end);
-                    types.entry(name.into()).or_insert(declared);
-                }
-                start += line.len();
-            }
-            types
-        });
+        let types = self.0.get_or_insert_with(|| declared_in_file(text));
         types.get_mut(name)
     }
+}
+
+const fn is_in_name(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+/// The types that the file `text` declares or imports, by name.
+fn declared_in_file(text: &str) -> BTreeMap<Box<str>, DeclaredType> {
+    let mut types = BTreeMap::new();
+    let mut start = 0;
+    let mut in_import = false;
+    for line in text.split_inclusive('\n') {
+        let imports = line.starts_with("import ");
+        if let Some((name, end)) = declared_in(line) {
+            let declared = DeclaredType::At(start + end);
+            types.entry(name.into()).or_insert(declared);
+            in_import = false;
+        } else if let Some(name) = declared_without_fields(line) {
+            types
+                .entry(name.into())
+                .or_insert(DeclaredType::WithoutFields);
+            in_import = false;
+        } else if imports || in_import {
+            let names = line.split(|c| !is_in_name(c));
+            for name in names.filter(|name| name.starts_with(|c: char| c.is_ascii_uppercase())) {
+                types
+                    .entry(name.into())
+                    .or_insert(DeclaredType::WithoutFields);
+            }
+            // Its names may go on below, up to the `}`.
+            in_import = (in_import || line.contains('{')) && !line.contains('}');
+        }
+        start += line.len();
+    }
+    types
+}
+
+/// The name of the type with no fields that `line` starts to declare.
+fn declared_without_fields(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix("export ").unwrap_or(line);
+    let words = ["union ", "newtype ", "enum ", "class "];
+    let named = words.iter().find_map(|word| rest.strip_prefix(word))?;
+    named.split(|c| !is_in_name(c)).next()
+}
+
+/// Whether the name in `range` is a type's that the file declares or imports.
+pub(in crate::parser) fn is_type_of_file(p: &mut Parser<'_>, range: TextRange) -> bool {
+    let text = p.text();
+    p.bracket_scans.types.get(text, &text[range]).is_some()
 }
 
 /// The name of the type that `line` starts to declare, and where the name ends.
@@ -176,9 +218,7 @@ fn declared_in(line: &str) -> Option<(&str, usize)> {
     }
     let words = ["interface ", "type ", "record "];
     let named = words.iter().find_map(|word| rest.strip_prefix(word))?;
-    let end = named
-        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-        .unwrap_or(named.len());
+    let end = named.find(|c| !is_in_name(c)).unwrap_or(named.len());
     (end > 0).then(|| (&named[..end], line.len() - named.len() + end))
 }
 
@@ -188,6 +228,7 @@ fn declared_fields(p: &mut Parser<'_>, name: &str) -> Option<Rc<[Field]>> {
     let text = p.text();
     let after_name = match p.bracket_scans.types.get(text, name)? {
         DeclaredType::Read(fields) => return Some(Rc::clone(fields)),
+        DeclaredType::WithoutFields => return None,
         DeclaredType::At(end) => *end,
     };
     let fields: Rc<[Field]> = p
@@ -357,10 +398,12 @@ pub(in crate::parser) fn type_of_field<'a>(
 ) -> FieldType {
     let laros = type_alone(p, written, TypeAt::in_laros)
         .filter(|ty| !ty.holds_anything && !ty.is_untold)?;
-    // A record gets a name, and one value of several is a text.
+    // A record gets a name. A union has the type of its values, if that's one, and is left out
+    // otherwise.
     let called = match &laros.declares {
         Some(declared) if declared.code == Code::S172 => in_upper_camel_case(name)?,
-        _ => "string".to_owned(),
+        Some(declared) => declared.values.unwrap_or(UNTOLD).to_owned(),
+        None => String::new(), // nothing to name
     };
     let or_null = laros.clone().allowing_null();
     Some((laros.text_naming(&called), or_null.text_naming(&called)))
@@ -377,7 +420,7 @@ pub(in crate::parser) fn type_with_any_left_out<'a>(p: &Parser<'a>, written: &'a
 
 /// The type that all of `written` is, as `in_laros` writes it. It's read on its own, since it may
 /// stand anywhere in the file, before the cursor too.
-fn type_alone<'a>(
+pub(super) fn type_alone<'a>(
     p: &Parser<'a>,
     written: &'a str,
     in_laros: fn(TypeAt, &mut Parser<'_>) -> LarosType,

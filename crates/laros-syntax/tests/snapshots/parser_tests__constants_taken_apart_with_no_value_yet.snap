@@ -1,0 +1,96 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (103 bytes, trailing-lf) ===
+const { id, title: heading }: Todo
+let [a, b]: Map<string, { c: string
+record R { string s }
+var { d }
+=== OUTPUT ===
+SOURCE_FILE@0..103
+  ERROR@0..34
+    NAME@0..5 "const"
+    WHITESPACE@5..6 " "
+    L_BRACE@6..7 "{"
+    WHITESPACE@7..8 " "
+    VALUE_DECL@8..10
+      NAME_DEF@8..10
+        NAME@8..10 "id"
+    COMMA@10..11 ","
+    WHITESPACE@11..12 " "
+    VALUE_DECL@12..26
+      ERROR@12..18
+        NAME@12..17 "title"
+        COLON@17..18 ":"
+      WHITESPACE@18..19 " "
+      NAME_DEF@19..26
+        NAME@19..26 "heading"
+    WHITESPACE@26..27 " "
+    R_BRACE@27..28 "}"
+    COLON@28..29 ":"
+    WHITESPACE@29..30 " "
+    NAME@30..34 "Todo"
+  NEWLINE@34..35 "\n"
+  ERROR@35..70
+    NAME@35..38 "let"
+    WHITESPACE@38..39 " "
+    L_BRACKET@39..40 "["
+    VALUE_DECL@40..41
+      NAME_DEF@40..41
+        NAME@40..41 "a"
+    COMMA@41..42 ","
+    WHITESPACE@42..43 " "
+    VALUE_DECL@43..44
+      NAME_DEF@43..44
+        NAME@43..44 "b"
+    R_BRACKET@44..45 "]"
+    COLON@45..46 ":"
+    WHITESPACE@46..47 " "
+    NAME@47..50 "Map"
+    LT@50..51 "<"
+    KW_STRING@51..57 "string"
+    COMMA@57..58 ","
+    WHITESPACE@58..59 " "
+    L_BRACE@59..60 "{"
+    WHITESPACE@60..61 " "
+    NAME@61..62 "c"
+    COLON@62..63 ":"
+    WHITESPACE@63..64 " "
+    KW_STRING@64..70 "string"
+  NEWLINE@70..71 "\n"
+  RECORD_DECL@71..92
+    NAME@71..77 "record"
+    WHITESPACE@77..78 " "
+    NAME_DEF@78..79
+      NAME@78..79 "R"
+    WHITESPACE@79..80 " "
+    L_BRACE@80..81 "{"
+    WHITESPACE@81..82 " "
+    FIELD_DECL@82..90
+      NAME_TYPE@82..88
+        KW_STRING@82..88 "string"
+      WHITESPACE@88..89 " "
+      NAME_DEF@89..90
+        NAME@89..90 "s"
+    WHITESPACE@90..91 " "
+    R_BRACE@91..92 "}"
+  NEWLINE@92..93 "\n"
+  ERROR@93..102
+    NAME@93..96 "var"
+    WHITESPACE@96..97 " "
+    L_BRACE@97..98 "{"
+    WHITESPACE@98..99 " "
+    VALUE_DECL@99..100
+      NAME_DEF@99..100
+        NAME@99..100 "d"
+    WHITESPACE@100..101 " "
+    R_BRACE@101..102 "}"
+  NEWLINE@102..103 "\n"
+=== DIAGNOSTICS ===
+S156@0..5 "const": Laros has no `const`
+    fix: Give the value a type and a name first, and read its fields from it, like `todo.id`.
+S156@35..38 "let": Laros has no `let`
+    fix: Give the value a type and a name first, and read its items from it, like `items[0]`.
+S156@93..96 "var": Laros has no `var`
+    fix: Give the value a type and a name first, and read its fields from it, like `todo.id`.

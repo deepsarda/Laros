@@ -9,13 +9,14 @@ mod condition;
 mod counter;
 mod item;
 mod list;
+mod membership;
 mod numbers;
 mod operators;
 
 use laros_diagnostics::MessageLine;
 
 use crate::SyntaxKind;
-use crate::name_case::in_upper_camel_case;
+use crate::name_case::{in_upper_camel_case, right_name};
 
 pub(crate) use self::advice::{advice_for, loop_over_pairs};
 pub(crate) use self::condition::{test_in_laros, while_instead};
@@ -23,6 +24,7 @@ pub(crate) use self::counter::count_instead;
 use self::item::{type_and_name, without_words};
 use self::list::named_in;
 pub(crate) use self::list::{list_in_laros, list_to_search};
+pub(crate) use self::membership::{InLaros, header_in_laros, holds_condition, opposite_search};
 pub(crate) use self::numbers::numbers_in_laros;
 use self::numbers::positions_of;
 pub(crate) use self::operators::operators_in_laros;
@@ -96,8 +98,12 @@ impl LoopStart {
     /// The loop over the items of `list`, a value by its name: `for (Row row of rows)`.
     pub(crate) fn line_over(self, list: &str) -> String {
         let item = one_of(list);
-        let ty = type_of(item);
-        self.line(&format!("{ty} {item}"), list, &key_of(&ty, item))
+        self.line_over_each(&type_of(item), item, list)
+    }
+
+    /// The loop over the items of `list`, each a `ty` called `item`.
+    pub(crate) fn line_over_each(self, ty: &str, item: &str, list: &str) -> String {
+        self.line(&format!("{ty} {item}"), list, &key_of(ty, item))
     }
 
     /// The loop to write in place of one with `header`, if that tells its list. One that's a name
@@ -293,6 +299,15 @@ fn key_of(ty: &str, name: &str) -> String {
     } else {
         format!("{name}.id")
     }
+}
+
+/// What to call an item of type `ty` in the list called `list`: `task` for a `Task`, or as the
+/// [list](one_of) has it, where the type is no name alone, or its name is taken by the list.
+pub(crate) fn one_of_type(ty: &str, list: &str) -> String {
+    let name = ty.rsplit('.').next().unwrap_or(ty);
+    right_name(name, false)
+        .filter(|name| name != list && is_value_name(name))
+        .unwrap_or_else(|| one_of(list).to_owned())
 }
 
 /// What a list of items called `name` may be called. `as` and `is` are the language's own words.

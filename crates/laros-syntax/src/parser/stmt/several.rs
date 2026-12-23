@@ -17,16 +17,16 @@ use crate::name_case::name_of_value;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::expect_expr_after;
 use crate::parser::foreign::{
-    After, Form, Pair, TypeAt, Word, at_foreign_null, is_declaring_word, parse_type_as_error,
-    words_before,
+    After, Form, Pair, TypeAt, Word, at_foreign_null, is_declaring_word, is_foreign_null,
+    parse_type_as_error, words_before,
 };
 use crate::parser::parts::{
-    after_type, end_of_unit, skip_type, type_of_field, type_with_any_left_out,
+    after_type, end_of_value, is_type_of_file, skip_type, type_of_field, type_with_any_left_out,
 };
 use crate::parser::stmt::foreign_call::{
     StartingValue, foreign_call_of, form_of, parse_call_of, value_in_laros_at,
 };
-use crate::parser::stmt::{ValueSite, starting_value_example};
+use crate::parser::stmt::{ValueSite, ends_line, starting_value_example};
 use crate::parser::{Checkpoint, CompletedMarker, Parser, decls};
 
 /// A name that's declared, with what TypeScript writes after it, read ahead.
@@ -97,29 +97,39 @@ fn is_in_insertion(p: &Parser<'_>) -> bool {
 /// The value of a statement that starts with `first`, and the token after it: the statement goes on
 /// there with a `,`, or ends.
 fn value_from(p: &mut Parser<'_>, first: Ahead) -> (TextRange, Ahead) {
-    let (mut token, mut before) = (first, SyntaxKind::EQ);
-    let mut last = first.start;
-    loop {
-        let ends = matches!(
-            token.kind,
-            SyntaxKind::COMMA
-                | SyntaxKind::SEMI
-                | SyntaxKind::R_BRACE
-                | SyntaxKind::R_PAREN
-                | SyntaxKind::R_BRACKET
-                | SyntaxKind::EOF
-        );
-        if ends || token.starts_another(before) {
-            return (range_usize(first.start, last), token);
-        }
-        last = end_of_unit(p, token);
-        before = if last == token.end {
-            token.kind
-        } else {
-            SyntaxKind::R_PAREN // of the brackets it opens
-        };
-        token = code_at(p, last);
+    let end = end_of_value(p, first);
+    (range_usize(first.start, end.last), end.next)
+}
+
+/// Whether the names from lookahead token `name` on, with a `,` between them, are all that the
+/// statement at the cursor holds, up to one with a value: `a, b` and `a, b = 1`. A line of text goes
+/// on with words.
+pub(super) fn has_names_alone(p: &mut Parser<'_>, mut name: usize) -> bool {
+    let before = p.last_token_range();
+    if is_arrow(p, before) {
+        return false;
     }
+    loop {
+        let is_value = p.nth(name) == SyntaxKind::NAME
+            && p.nth_text(name)
+                .starts_with(|c: char| c.is_ascii_lowercase());
+        match p.nth(name + 1) {
+            _ if !is_value => return false,
+            SyntaxKind::EQ => return true,
+            SyntaxKind::COMMA => name += 2,
+            _ => return ends_line(p, name + 1),
+        }
+    }
+}
+
+/// Whether `Todo a, b` stands at the cursor, with a type that the file declares or imports. With any
+/// other name it's a line of text, as `Hello there, you` is.
+pub(super) fn at_type_of_file(p: &mut Parser<'_>) -> bool {
+    let name = p.current_range();
+    p.at(SyntaxKind::NAME)
+        && p.nth(2) == SyntaxKind::COMMA
+        && has_names_alone(p, 1)
+        && is_type_of_file(p, name)
 }
 
 /// What each of the names has before it in Laros.
@@ -266,6 +276,34 @@ impl First {
         item_after_comma(p, comma.end().into()).is_some()
     }
 
+    /// The name, with its type and its value.
+    fn item<'a>(self, p: &mut Parser<'a>) -> Option<Item<'a>> {
+        let ty = &p.text()[self.written_ty];
+        let item = item_at(p, self.name.start().into())?;
+        Some(Item {
+            ty: Some(ty),
+            ..item
+        })
+    }
+
+    /// Whether its value, read up to the cursor, is one of another language's that the error over
+    /// [all the names](Self::has_others) writes in Laros: `undefined`, or `useRef(0)`.
+    pub(super) fn has_foreign_value(self, p: &mut Parser<'_>) -> bool {
+        if !self.has_others(p) {
+            return false;
+        }
+        let Some(item) = self.item(p) else {
+            return false;
+        };
+        if let Some(call) = foreign_call_of(p, item) {
+            return form_of(p, &call).is_some();
+        }
+        item.value.is_some_and(|value| {
+            is_foreign_null(&p.text()[value.start..value.end])
+                && code_at(p, value.end).kind == SyntaxKind::COMMA
+        })
+    }
+
     /// Reads [the names after it](Self::has_others) into the error node open around it, with one
     /// error over them all, from `from` on. Its own type is part of that.
     pub(super) fn parse_others(self, p: &mut Parser<'_>, from: Checkpoint) {
@@ -276,11 +314,14 @@ impl First {
             ty: Some(&p.text()[self.written_ty]),
         };
         let comma = p.current_range();
-        let first = item_at(p, self.name.start().into());
+        let first = self.item(p);
         let second = item_after_comma(p, comma.end().into());
         let advice = first
             .zip(second)
             .map(|(first, second)| shared.write_each(p, first, second));
+        if let Some(changed) = first.and_then(|first| value_written_anew(p, first)) {
+            p.cover(changed);
+        }
         shared.parse_others(p);
         if let (Some(whole), Some(advice)) = (p.span_since(from), advice) {
             p.error_at(Code::S182, whole, [advice]);
@@ -398,6 +439,17 @@ impl<'a> Shared<'a> {
         }
         value.complete(p, SyntaxKind::VALUE_DECL);
     }
+}
+
+/// The value of `item`, where the advice writes it another way than it's written: `"x"` for `'x'`.
+fn value_written_anew<'a>(p: &mut Parser<'a>, item: Item<'a>) -> Option<TextRange> {
+    if let Some(call) = foreign_call_of(p, item) {
+        return form_of(p, &call)?.copied;
+    }
+    let value = starting_value(p, item, item.value?);
+    value
+        .copied
+        .filter(|&copied| p.text()[copied] != value.text)
 }
 
 /// The value of `item` that starts with `first`.

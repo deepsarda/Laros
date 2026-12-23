@@ -20,7 +20,8 @@ use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
-use crate::parser::ahead::{CodeTokens, starts_tag, token_at};
+use crate::parser::ahead::{CodeTokens, token_at};
+use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CodeFrom, Parser};
 
 /// What braces hold, by where each `{` stands that a scan read.
@@ -132,10 +133,13 @@ fn scan(p: &mut Parser<'_>, open: usize) {
     let mut parts = vec![first_item(open)];
     let mut code = CodeTokens::from(open + 1);
     let mut before = SyntaxKind::L_BRACE;
+    let mut tags = TagStarts::after(before);
     while let Some(part) = parts.last_mut() {
         let token = code.next(p);
         let kind = token.kind;
         let after = std::mem::replace(&mut before, CodeTokens::last_kind(kind));
+        let starts_tag = kind == SyntaxKind::LT && tags.starts_tag(p, code.at);
+        tags.pass(before);
 
         if let Part::FirstItem {
             open,
@@ -174,9 +178,7 @@ fn scan(p: &mut Parser<'_>, open: usize) {
             SyntaxKind::L_BRACKET => parts.push(Part::Code(SyntaxKind::R_BRACKET)),
             SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => parts.push(first_item(token.start)),
             // An element's content isn't code, so nothing after its tag tells.
-            SyntaxKind::LT if starts_tag(p, after, code.at) => {
-                return keep(p, &parts, Held::Entries);
-            }
+            _ if starts_tag => return keep(p, &parts, Held::Entries),
             // The braces aren't whole: the text ends, or something around them closes first.
             SyntaxKind::EOF => return keep(p, &parts, Held::Statements),
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {

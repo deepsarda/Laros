@@ -35,6 +35,22 @@ const LEFT_OPEN: &[(&str, &str)] = &[
     ("a ", "<!-- /* b"),
 ];
 
+/// Comments in a tag that's cut short in the hole, and in the element's text.
+const IN_AN_ELEMENT: &[&str] = &[
+    "<p /* b",
+    "<p a /* b",
+    "<p a=/* b",
+    "<p a= /* b",
+    "<p a=\"b\" /* c",
+    "<p <!-- b",
+    "<p a=\"b\" <!-- c",
+    "<p>a <!-- b",
+    "<p>@{a /* b",
+    "<p>@if (a /* b",
+    "<p>a</p /* b",
+    "a </p /* b",
+];
+
 /// JavaScript's comment for the rest of a line, which needs no close.
 const TO_THE_LINES_END: &[&str] = &["//", "a //", "a // b", "f(a, // b", "a // /*"];
 
@@ -125,6 +141,17 @@ fn closed_comment(start: usize) -> Diag {
     .safe("<!-- a -->")
 }
 
+/// The error at the `nth` `${` of `input`, which its line cuts off.
+fn hole_cut(input: &str, nth: usize) -> Diag {
+    diag(
+        Code::S046,
+        at(input, "${", nth),
+        "${",
+        "this `${` isn't closed on its line",
+        "Put the expression on one line, or compute it into a constant first.",
+    )
+}
+
 /// The error over the comment that starts at `start` and runs to the end of `input`.
 fn comment_to_the_end(input: &str, start: usize) -> Diag {
     if input[start..].starts_with("<!--") {
@@ -148,6 +175,75 @@ fn comment_to_the_end(input: &str, start: usize) -> Diag {
 #[test]
 fn a_comment_open_in_a_one_line_hole_ends_with_the_line() {
     ONE_LINE.iter().for_each(|line| assert_comments_apart(line));
+}
+
+/// Wherever the code breaks off before the comment, the comment isn't what it lacks.
+#[test]
+fn a_comment_open_after_any_code_in_a_one_line_hole_ends_with_the_line() {
+    let commented = CODE
+        .iter()
+        .flat_map(|code| ["/* b", "<!-- b"].map(|comment| format!("{code} {comment}")));
+    let commented: Vec<String> = commented.collect();
+    let commented: Vec<&str> = commented.iter().map(String::as_str).collect();
+    let codes = [&commented, IN_AN_ELEMENT].concat();
+    for line in ONE_LINE {
+        println!("{line}");
+        assert_each_apart(
+            line,
+            &codes,
+            &["below(1)", "{ below: 1 }", "c */ below(1)"],
+            &[],
+        );
+    }
+}
+
+/// A tag or an element's text takes a comment too, and one left open there ends with the hole's line
+/// all the same. The one error is the hole's, and the string's own quote closes the string.
+#[test]
+fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_own() {
+    let in_a_tag = [
+        "<p /* b",
+        "<p a /* b",
+        "<p a= /* b",
+        "<p a=\"b\" /* c",
+        "<p>a</p /* b",
+        "<p <!-- b",
+        "<p a=\"b\" <!-- c",
+        "<p>a</p <!-- b",
+        "<p>a <!-- b",
+        "<p>@{a <!-- b",
+        "<p>@if (a <!-- b",
+    ];
+    // In a `"""` string, these cost it its close as well.
+    let in_its_code = ["<p>@{a /* b", "<p>@if (a /* b"];
+    for quote in ["\"", "\"\"\""] {
+        let in_its_code = in_its_code.iter().filter(|_| quote == "\"");
+        for code in in_a_tag.iter().chain(in_its_code) {
+            let input = format!("x = {quote}a ${{{code}{quote}\ny = 1\n");
+            let checked = check(Entry::Body, &input);
+            assert_eq!(checked.diags, [hole_cut(&input, 0)], "{input:?}");
+            let statements: Vec<String> = checked
+                .root()
+                .children()
+                .map(|statement| statement.text().to_string())
+                .collect();
+            let line = input.lines().next().unwrap_or_default();
+            assert_eq!(statements, [line, "y = 1"], "{input:?}");
+        }
+    }
+    let input = concat!(
+        "x = \"${<p /* b\"\n",
+        "x = \"${<p a=\"b\" <!-- c\"\n",
+        "x = \"${<p>a <!-- b\"\n",
+        "x = \"\"\"a ${<p>a</p /* b\"\"\"\n",
+        "y = 1\n",
+    );
+    assert_parse(
+        "comments_open_in_elements_cut_short_in_holes",
+        Entry::Body,
+        input,
+        &[0, 1, 2, 3].map(|nth| hole_cut(input, nth)),
+    );
 }
 
 #[test]
@@ -259,13 +355,7 @@ fn a_comment_open_in_the_first_of_two_strings_in_an_insertion_leaves_the_second_
     ] {
         let input = format!("@{{f(\"${{{comment}\",\"${{{{\"\")");
         let expected = [
-            diag(
-                Code::S046,
-                at(&input, "${", 0),
-                "${",
-                "this `${` isn't closed on its line",
-                "Put the expression on one line, or compute it into a constant first.",
-            ),
+            hole_cut(&input, 0),
             diag(
                 Code::S021,
                 at(&input, "{", 3),

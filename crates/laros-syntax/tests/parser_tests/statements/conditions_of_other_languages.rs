@@ -85,9 +85,30 @@ fn a_header_without_its_parentheses_is_one_error_that_writes_it_in_them() {
     assert_none(&wrong, HEADERS.len() * CONDITIONS.len());
 }
 
+/// "What the advice already writes is no error of its own": `&&`, `||` and `!` for the words.
+#[test]
+fn a_condition_with_the_words_for_operators_is_one_error_that_writes_the_operators() {
+    let mut wrong = Vec::new();
+    let rows = [
+        ("a and b", "a && b", "a"),
+        ("not a", "!a", "not"),
+        ("a or not b", "a || !b", "a"),
+        ("a and b == 1", "a && b == 1", "a"),
+    ];
+    for (word, entry, text) in HEADERS {
+        for (written, condition, first) in rows {
+            let right = format!("({condition})");
+            wrong.extend(differs((entry, text), written, &right, |start| {
+                no_paren(start, word, condition, first)
+            }));
+        }
+    }
+    assert_none(&wrong, HEADERS.len() * rows.len());
+}
+
 /// A condition that starts with parentheses around a part of it, that condition on one line, and
 /// what stands after the part.
-const PARTS_IN_PARENTHESES: [(&str, &str, &str); 12] = [
+const PARTS_IN_PARENTHESES: [(&str, &str, &str); 17] = [
     ("(a || b) && c", "(a || b) && c", "&&"),
     ("(a) && b", "(a) && b", "&&"),
     ("(n < 3) || ready", "(n < 3) || ready", "||"),
@@ -98,6 +119,12 @@ const PARTS_IN_PARENTHESES: [(&str, &str, &str); 12] = [
     ("(a) == b", "(a) == b", "=="),
     ("(a).b", "(a).b", "."),
     ("(a) is Admin", "(a) is Admin", "is"),
+    // The advice writes the operators of Laros, so the words are no errors of their own.
+    ("(a) and b", "(a) && b", "and"),
+    ("(a) or b", "(a) || b", "or"),
+    ("(a) and (b)", "(a) && (b)", "and"),
+    ("(a || b) and not c", "(a || b) && !c", "and"),
+    ("(a and b) or c", "(a && b) || c", "or"),
     // An advice is one line, however many the condition is on.
     ("(a\n    || b) && c", "(a || b) && c", "&&"),
     ("(a)\n    && b", "(a) && b", "&&"),

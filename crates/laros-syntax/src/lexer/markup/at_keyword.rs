@@ -6,10 +6,10 @@ use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, enough_to_show, nearest_n
 
 use crate::SyntaxKind;
 use crate::lexer::{Src, line_break_at};
-use crate::loop_text::operators_in_laros;
+use crate::loop_text::{InLaros, header_in_laros};
 
 use super::borrowed::check_borrowed;
-use super::for_header::for_header;
+use super::for_header::{bare_for_header, for_header};
 use super::starts_tag;
 
 /// One `@` keyword: its word, what a message calls one, its token kind, what its construct needs,
@@ -100,26 +100,33 @@ pub(super) fn check_at_keyword(
         return Some((kw.kind, token_len, None));
     }
     starts_something_after_blanks(after).then(|| {
-        let header = bare_header(after);
+        let header = match kw.word {
+            "for" => bare_for_header(after),
+            _ => bare_header(after),
+        };
         let kind = if header.has_block {
             kw.kind
         } else {
             SyntaxKind::MARKUP_TEXT
         };
         let own = match kw.word {
-            _ if !header.has_block => String::new(),
-            "catch" => catch_names(header.own),
-            "for" => for_header(header.own),
-            _ => test_or(header.own, ""),
+            _ if !header.has_block => InLaros::default(),
+            "catch" => catch_names(header.own).into(),
+            "for" => for_header(header.own).into(),
+            keyword => test_or(keyword, header.own, ""),
         };
-        let own = if own.is_empty() { kw.placeholder } else { &own };
-        let fix = kw.construct.replace("{}", own);
+        let written_out = if own.code.is_empty() {
+            kw.placeholder
+        } else {
+            &own.code
+        };
+        let fix = kw.construct.replace("{}", written_out);
         let written = || src.quote(offset, offset + token_len);
         let args = [
             src.quote(offset, offset + token_len + header.quoted_len),
             Arg::Text(kw.called.into()),
             Arg::Note(kw.needs, [].into()),
-            Arg::Text(fix.into()),
+            own.quoted(&fix),
             written(),
             Arg::Text(format!("@@{}", kw.word).into()),
         ];
@@ -327,11 +334,12 @@ fn without_extra_closes(text: &str) -> &str {
     kept
 }
 
-/// [`own_or`] for the person's own test, with Laros's operators in it. `…` for one with an operator that
-/// Laros writes some other way.
-pub(crate) fn test_or(own: &str, placeholder: &str) -> String {
-    let test = operators_in_laros(own);
-    own_or(test.as_deref().unwrap_or("…"), placeholder).to_owned()
+/// [`own_or`] for the person's own test in the header of `keyword`, as Laros writes it. `…` for one
+/// that Laros may write some other way.
+pub(crate) fn test_or(keyword: &str, own: &str, placeholder: &str) -> InLaros {
+    let mut test = header_in_laros(keyword, own).unwrap_or_else(InLaros::unknown);
+    test.code = own_or(&test.code, placeholder).to_owned();
+    test
 }
 
 /// The person's own text as a fix line writes it, or `placeholder` when there's none.

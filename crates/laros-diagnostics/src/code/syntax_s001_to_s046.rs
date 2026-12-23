@@ -231,7 +231,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` looks like {1} without {2}",
-                fix: "Write `{3}`. To show the text \"{4}\", write `{5}`.",
+                fix: "Write {3}. To show the text \"{4}\", write `{5}`.",
                 explain: "In a tag's content, `@if`, `@for`, `@match` and `@catch` are followed by their parentheses and block, and the `else` after an `@if`'s block by its own block, or by an `if` with its condition in parentheses. To show the word as text, write `@@if`, or `@{\"else\"}` right after an `@if`'s block.",
             }
             S026 {

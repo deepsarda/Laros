@@ -1,0 +1,143 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (91 bytes, trailing-lf) ===
+if a in xs:
+  g()
+elif b not in "yz" and c:
+  h()
+else:
+  k()
+while a in [1, 2]:
+  g()
+k()
+=== OUTPUT ===
+SOURCE_FILE@0..91
+  IF_STMT@0..61
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..10
+      BIN_EXPR@3..10
+        PATH_EXPR@3..4
+          NAME@3..4 "a"
+        WHITESPACE@4..5 " "
+        ERROR@5..7
+          NAME@5..7 "in"
+        WHITESPACE@7..8 " "
+        PATH_EXPR@8..10
+          NAME@8..10 "xs"
+    ERROR@10..11
+      COLON@10..11 ":"
+    NEWLINE@11..12 "\n"
+    WHITESPACE@12..14 "  "
+    BLOCK@14..17
+      EXPR_STMT@14..17
+        CALL_EXPR@14..17
+          PATH_EXPR@14..15
+            NAME@14..15 "g"
+          ARG_LIST@15..17
+            L_PAREN@15..16 "("
+            R_PAREN@16..17 ")"
+    NEWLINE@17..18 "\n"
+    ELSE_BRANCH@18..61
+      IF_STMT@18..61
+        ERROR@18..22
+          NAME@18..22 "elif"
+        WHITESPACE@22..23 " "
+        CONDITION@23..42
+          BIN_EXPR@23..42
+            BIN_EXPR@23..36
+              PATH_EXPR@23..24
+                NAME@23..24 "b"
+              WHITESPACE@24..25 " "
+              ERROR@25..31
+                NAME@25..28 "not"
+                WHITESPACE@28..29 " "
+                NAME@29..31 "in"
+              WHITESPACE@31..32 " "
+              STRING_EXPR@32..36
+                STRING_OPEN@32..33 "\""
+                STRING_TEXT@33..35 "yz"
+                STRING_CLOSE@35..36 "\""
+            WHITESPACE@36..37 " "
+            AMP_AMP@37..40 "and"
+            WHITESPACE@40..41 " "
+            PATH_EXPR@41..42
+              NAME@41..42 "c"
+        ERROR@42..43
+          COLON@42..43 ":"
+        NEWLINE@43..44 "\n"
+        WHITESPACE@44..46 "  "
+        BLOCK@46..49
+          EXPR_STMT@46..49
+            CALL_EXPR@46..49
+              PATH_EXPR@46..47
+                NAME@46..47 "h"
+              ARG_LIST@47..49
+                L_PAREN@47..48 "("
+                R_PAREN@48..49 ")"
+        NEWLINE@49..50 "\n"
+        ELSE_BRANCH@50..61
+          KW_ELSE@50..54 "else"
+          ERROR@54..55
+            COLON@54..55 ":"
+          NEWLINE@55..56 "\n"
+          WHITESPACE@56..58 "  "
+          BLOCK@58..61
+            EXPR_STMT@58..61
+              CALL_EXPR@58..61
+                PATH_EXPR@58..59
+                  NAME@58..59 "k"
+                ARG_LIST@59..61
+                  L_PAREN@59..60 "("
+                  R_PAREN@60..61 ")"
+  NEWLINE@61..62 "\n"
+  WHILE_STMT@62..86
+    KW_WHILE@62..67 "while"
+    WHITESPACE@67..68 " "
+    CONDITION@68..79
+      BIN_EXPR@68..79
+        PATH_EXPR@68..69
+          NAME@68..69 "a"
+        WHITESPACE@69..70 " "
+        ERROR@70..72
+          NAME@70..72 "in"
+        WHITESPACE@72..73 " "
+        LIST_EXPR@73..79
+          L_BRACKET@73..74 "["
+          LITERAL_EXPR@74..75
+            NUMBER@74..75 "1"
+          COMMA@75..76 ","
+          WHITESPACE@76..77 " "
+          LITERAL_EXPR@77..78
+            NUMBER@77..78 "2"
+          R_BRACKET@78..79 "]"
+    ERROR@79..80
+      COLON@79..80 ":"
+    NEWLINE@80..81 "\n"
+    WHITESPACE@81..83 "  "
+    BLOCK@83..86
+      EXPR_STMT@83..86
+        CALL_EXPR@83..86
+          PATH_EXPR@83..84
+            NAME@83..84 "g"
+          ARG_LIST@84..86
+            L_PAREN@84..85 "("
+            R_PAREN@85..86 ")"
+  NEWLINE@86..87 "\n"
+  EXPR_STMT@87..90
+    CALL_EXPR@87..90
+      PATH_EXPR@87..88
+        NAME@87..88 "k"
+      ARG_LIST@88..90
+        L_PAREN@88..89 "("
+        R_PAREN@89..90 ")"
+  NEWLINE@90..91 "\n"
+=== DIAGNOSTICS ===
+S020@3..4 "a": expected `(`, found `a`
+    fix: Write `if (xs.has(a)) { … }` instead. In a text, write xs.includes(a).
+S159@18..22 "elif": Laros has no `elif`
+    fix: Write `else if (!"yz".includes(b) && c) { … }` instead.
+S020@68..69 "a": expected `(`, found `a`
+    fix: Write `while ([1, 2].has(a)) { … }` instead.

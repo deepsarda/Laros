@@ -2,7 +2,7 @@
 //! them, and what to write instead. What it says to write is never refused in turn.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -48,7 +48,7 @@ pub(crate) fn report_undeclared(
     write: String,
 ) -> bool {
     if let Some(declared) = &ty.declares {
-        let written = quote_line(p, declared.written);
+        let written = quote_type(p, declared.written);
         let example = Arg::Text(declared.example.as_str().into());
         let write = Arg::Text(write.into());
         if declared.code == Code::S153 {
@@ -62,7 +62,7 @@ pub(crate) fn report_undeclared(
     }
     if let Some(made) = ty.made_of_another {
         let args = [
-            quote_line(p, made),
+            quote_type(p, made),
             note(NoteId::NoTypeOutOfAnother),
             note(NoteId::DeclareRecordWithItsFields),
         ];
@@ -90,6 +90,23 @@ pub(crate) fn report_type_after(
 /// The first line of the text in `range`.
 pub(crate) fn quote_line(p: &Parser<'_>, range: TextRange) -> Arg {
     p.quote(first_line_of(p.text(), range))
+}
+
+/// The type in `range`, with its lines joined where each starts with a `|` or a `&`, as a long
+/// union's do.
+fn quote_type(p: &Parser<'_>, range: TextRange) -> Arg {
+    let written = &p.text()[range];
+    let mut lines = written.lines().map(str::trim);
+    let joined = lines
+        .clone()
+        .skip(1)
+        .all(|line| line.starts_with(['|', '&']));
+    if !joined || lines.clone().count() == 1 {
+        return quote_line(p, range);
+    }
+    let first = lines.next().unwrap_or_default().to_owned();
+    let text = lines.fold(first, |text, line| text + " " + line);
+    Arg::Text(enough_to_show(&text).into())
 }
 
 /// `advice` with `right`, the code it says to write.
@@ -373,6 +390,9 @@ pub(crate) fn value_in_laros(written: &str) -> Option<String> {
     if is_foreign_null(written) {
         return Some("null".to_owned());
     }
+    if written.starts_with('.') {
+        return Some(format!("0{written}"));
+    }
     let Some(inside) = written.strip_prefix(['\'', '`']) else {
         return Some(written.to_owned());
     };
@@ -397,6 +417,8 @@ fn meant_type(p: &mut Parser<'_>, pair: Pair) -> String {
             let item = p.nth_range(pair.start).start().into();
             return type_of_loop_item(p, item);
         }
+        // What's no type stands there.
+        After::Other if p.nth(pair.name + 1) == SyntaxKind::COLON => return UNTOLD.to_owned(),
         _ => return "string".to_owned(),
     };
     guess_type(p, value).to_owned()

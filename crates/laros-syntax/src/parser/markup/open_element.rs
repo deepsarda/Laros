@@ -90,6 +90,14 @@ impl LateCloses {
 }
 
 impl Parser<'_> {
+    /// Whether the content of the innermost element, whose `<` stands at byte `start`, is being read,
+    /// and not its start tag.
+    pub(in crate::parser) fn is_in_content_of(&self, start: usize) -> bool {
+        self.open_elements
+            .last()
+            .is_some_and(|open| open.at == start)
+    }
+
     /// Whether a closing tag with this `name` is that of an element open around the cursor.
     pub(in crate::parser) fn has_open_element(&self, name: &str) -> bool {
         self.open_elements

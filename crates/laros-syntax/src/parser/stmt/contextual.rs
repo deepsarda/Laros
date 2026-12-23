@@ -68,8 +68,17 @@ pub(super) fn at_declared_type(p: &mut Parser<'_>, n: usize) -> bool {
     match ty.form {
         Form::Laros => true,
         Form::Inside => !ty.starts_lowercase(p),
-        Form::TypeScript | Form::Marked | Form::Void => false,
+        Form::TypeScript | Form::Untold | Form::Marked | Form::Void => false,
     }
+}
+
+/// Whether a declaration starts at lookahead token `n` with a word before its type, as in
+/// `mount () => void leave = f`.
+pub(in crate::parser) fn at_word_before_type(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth(n) == SyntaxKind::NAME
+        && p.nth_text(n).starts_with(|c: char| c.is_ascii_lowercase())
+        && !p.nth_break_before(n + 1)
+        && at_declared_type(p, n + 1)
 }
 
 /// What the `ref` before lookahead token `n` declares, when it's written as in another language.

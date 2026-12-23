@@ -3,7 +3,7 @@
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, at};
 
-use super::{PARTS, apart, misread, types};
+use super::{PARTS, TYPE_AS_A_PARAMETER, apart, misread, types};
 
 /// Texts with `§` for one of the parameters.
 const PLACES: [(Entry, &str); 14] = [
@@ -61,7 +61,7 @@ fn a_type_after_the_parts_of_a_parameter_is_part_of_the_one_error_over_them() {
     let mut wrong = Vec::new();
     let mut all = 0;
     for place in PLACES {
-        for ty in types() {
+        for ty in types().chain([TYPE_AS_A_PARAMETER]) {
             for (parts, names) in PARTS {
                 let written = format!("{parts}: {ty}");
                 wrong.extend(misread(place, &written, "Point p", &names, |start| {
@@ -87,6 +87,74 @@ fn a_default_value_after_the_type_is_part_of_the_one_error() {
                 apart(start, &written)
             }));
             all += 1;
+        }
+    }
+    assert_none(&wrong, all);
+}
+
+/// TypeScript's type of what a lambda returns stands before its `=>`, and may have some of its own.
+#[test]
+fn a_return_type_after_the_list_is_no_second_error_and_the_arrow_after_it_is_the_lambdas() {
+    let places = [
+        (Entry::Body, "b(l.map(§ => g(1)))\ny = 2\n"),
+        (Entry::Body, "l.forEach(§ => {\n  g(1)\n}, 2)\ny = 2\n"),
+        (Entry::Body, "x = § => ({ a: 1 })\ny = 2\n"),
+    ];
+    let mut wrong = Vec::new();
+    let mut all = 0;
+    for place in places {
+        for ty in types() {
+            for (parts, names) in PARTS {
+                for parameter in [parts.to_owned(), format!("{parts}: Todo")] {
+                    let written = format!("({parameter}): {ty}");
+                    wrong.extend(misread(place, &written, "(Point p)", &names, |start| {
+                        apart(start + 1, &parameter)
+                    }));
+                    all += 1;
+                }
+            }
+        }
+    }
+    assert_none(&wrong, all);
+}
+
+/// Types with a part or a close missing.
+const UNFINISHED: [&str; 16] = [
+    "Props<{ a: string }",
+    "Props<Map<string, A>",
+    "Props<{ a: string",
+    "Props<() => { a: string }",
+    "Props<",
+    "{ a: string",
+    "{ a: string }[",
+    "[A, B",
+    "A |",
+    "A extends B ?",
+    "A extends B ? C",
+    "() =>",
+    "typeof",
+    "keyof",
+    "new",
+    "<T",
+];
+
+/// The `)` after the type is the list's, whatever the type still lacks.
+#[test]
+fn an_unfinished_type_ends_at_the_lists_close() {
+    let mut wrong = Vec::new();
+    let mut all = 0;
+    for place in PLACES {
+        if !place.1.contains("§)") {
+            continue;
+        }
+        for ty in UNFINISHED {
+            for (parts, names) in PARTS {
+                let written = format!("{parts}: {ty}");
+                wrong.extend(misread(place, &written, "Point p", &names, |start| {
+                    apart(start, &written)
+                }));
+                all += 1;
+            }
         }
     }
     assert_none(&wrong, all);
