@@ -147,6 +147,35 @@ fn what_breaks_after_the_first_entry_is_an_error_of_the_map() {
     assert_eq!(checked.count(SyntaxKind::BLOCK), 0);
 }
 
+/// "The postfix `?` passes a failure up" (Expressions → Operators), and a key may end with one, so in
+/// a map the `:` after it is the entry's.
+#[test]
+fn a_question_mark_before_an_entrys_colon_belongs_to_its_key() {
+    let checked = assert_parse(
+        "maps_with_keys_that_pass_a_failure_up",
+        Entry::Body,
+        "x = { \"c\": 1, a? : 2, b ?: 3 }\nx = {\n  a?: 1\n}\n",
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (2, 4, 0));
+
+    let input = "x = { \"c\": 1, a?: }\nz = 1\n";
+    let expected = diag(
+        Code::S065,
+        at(input, "}", 0),
+        "}",
+        "a value is missing after `:`",
+        "Write the value, or remove the `:`.",
+    );
+    let checked = assert_parse(
+        "key_that_passes_a_failure_up_with_no_value",
+        Entry::Body,
+        input,
+        &[expected],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (1, 2, 0));
+}
+
 /// The braces of an argument are a map's, never a block's, so an item that isn't an entry lacks
 /// its `:`.
 #[test]

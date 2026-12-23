@@ -196,21 +196,32 @@ fn a_name_the_header_of_a_loop_without_its_parentheses_does_not_give_is_unknown(
     );
 }
 
-/// Go's, Python's and Rust's loops and conditions have no parentheses. The missing `(` is the one
-/// error of each header here.
+/// Go's, Python's and Rust's loops and conditions have no parentheses, which is the one error of
+/// each header here.
 #[test]
 fn the_names_of_a_header_without_its_parentheses_are_declared_in_its_block() {
-    let no_paren = |found: &str| expected_found("`(`", found);
+    let add = |found: &str| expected_found("`(`", found);
+    let write = |found: &str, line: &str| {
+        error(
+            Code::S020,
+            &format!("expected `(`, found `{found}`"),
+            &format!("Write `{line} {{ … }}` instead."),
+        )
+    };
+    let no_loop =
+        |header: &str, fix: &str| error(Code::S159, &format!("Laros has no `for {header}`"), fix);
+    let over_names = "Write `for (string n of names) { … }` instead.";
+    let pairs = "For a list, write `for (number i of List.range(0, ages.length)) { … }`, and read each item in the block, like `ages[i]`. For a map, write `for (MapEntry<string, number> e of ages.entries) { … }`, and read `e.key` and `e.value` in the block.";
     assert_errors(
         &[(
             "lib/a.lr",
             concat!(
                 "function void g(string s) { }\n",
                 "function void f(List<string> names, Map<string, number> ages, boolean ok) {\n",
-                "  for «a», b of ages { g(a); log.info(b); g(«c») }\n",
+                "  for «a, b of ages» { g(a); log.info(b); g(«c») }\n",
                 "  for «names» as n { g(n); g(«as») }\n",
-                "  for «n» in names { g(n); g(«in») }\n",
-                "  for «n» of names { g(n); g(«m») }\n",
+                "  for «n in names» { g(n); g(«in») }\n",
+                "  for «n of names» { g(n); g(«m») }\n",
                 "  for «string» n of names) { g(n) }\n",
                 "  for «names» { g(\"a\") }\n",
                 "  if «ok») { g(\"a\"); g(«wrong») }\n",
@@ -219,17 +230,17 @@ fn the_names_of_a_header_without_its_parentheses_are_declared_in_its_block() {
             ),
         )],
         &[
-            no_paren("a"),
+            no_loop("a, b of ages", pairs),
             unknown("c", None),
-            no_paren("names"),
+            write("names", "for (string n of names)"),
             unknown("as", None),
-            no_paren("n"),
+            no_loop("n in names", over_names),
             unknown("in", Some("n")),
-            no_paren("n"),
+            no_loop("n of names", over_names),
             unknown("m", None),
-            no_paren("string"),
-            no_paren("names"),
-            no_paren("ok"),
+            add("string"),
+            write("names", "for (string name of names)"),
+            add("ok"),
             unknown("wrong", None),
             unknown("n", None),
         ],

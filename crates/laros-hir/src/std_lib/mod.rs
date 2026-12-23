@@ -1,15 +1,18 @@
 //! The standard library's names, as code writes them bare (`math`, `List`, `redirect`,
-//! `<Boundary>`), and the JavaScript globals Laros replaces (API reference → The names table;
-//! 19.1 and 19.2 for the test helpers; 3.10 JavaScript globals and what replaces them).
+//! `<Boundary>`), and the names from JavaScript, React and other languages that it has something
+//! else for (API reference → The names table; 19.1 and 19.2 for the test helpers; 3.10 JavaScript
+//! globals and what replaces them).
 
 mod currency;
-mod js;
+mod foreign_names;
 mod table;
 
 use std::fmt;
 
 pub use currency::CurrencyId;
-pub(crate) use js::{JsReplacement, is_laros_case, replaced_js_global};
+pub(crate) use foreign_names::{
+    InLaros, Replacement, WrittenAs, is_laros_case, name_from_elsewhere, replaced_js_global,
+};
 
 use table::STD_TABLE;
 

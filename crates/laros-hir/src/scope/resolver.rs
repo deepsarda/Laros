@@ -6,8 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::{FilePath, ImportKey, Name};
 use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, ImportPart, ItemPart};
 
-use crate::declared::{imported_from, item_declared};
-
+use crate::declared::{imported_from, item_declared, right_name};
 use crate::item_tree::{ImportKind, ImportSpec, Item, ItemTree};
 
 use super::path::{
@@ -94,8 +93,12 @@ impl<'a> ScopeResolver<'a> {
 
     /// Binds `name`, declared at `at` as `what`, or reports `F005` there, naming what the file
     /// first declared it as, unless [one of the two starts with the wrong
-    /// letter](FileBinding::is_misnamed_beside), which has its error.
+    /// letter](FileBinding::is_misnamed_beside), which has its error. The name that one is to
+    /// have is noted, for the uses that have it already.
     fn bind(&mut self, name: &Name, binding: FileBinding, at: Anchor, what: Arg) {
+        if let Some(capitalized) = binding.is_named_capitalized(name) {
+            self.lost.to_be.extend(right_name(name, capitalized));
+        }
         if let Some(first) = self.declared_as.get(name) {
             let one_is_misnamed = binding.is_named_capitalized(name).is_some_and(|this| {
                 self.bindings

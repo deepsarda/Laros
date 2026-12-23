@@ -5,7 +5,7 @@
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::laros_type::LarosType;
-use crate::parser::foreign::names::holds_anything;
+use crate::parser::foreign::names::{holds_anything, is_foreign_null};
 use crate::parser::foreign::type_at::{Form, TypeAt, type_at, type_in_code_at};
 use crate::parser::stmt::{ValueSite, ends_line};
 use crate::parser::type_scan::TypeNames;
@@ -119,6 +119,19 @@ impl Pair {
     /// Its type as Laros writes it, if it has one that a value can have. Of two, it's the first,
     /// unless only the second says which: `any a: string`.
     pub(crate) fn type_in_laros(self, p: &mut Parser<'_>) -> Option<LarosType> {
+        self.type_written_by(p, TypeAt::in_laros)
+    }
+
+    /// [`Self::type_in_laros`], with a `…` for a type of any value in it.
+    pub(crate) fn type_leaving_any_out(self, p: &mut Parser<'_>) -> Option<LarosType> {
+        self.type_written_by(p, TypeAt::in_laros_leaving_any_out)
+    }
+
+    fn type_written_by(
+        self,
+        p: &mut Parser<'_>,
+        in_laros: fn(TypeAt, &mut Parser<'_>) -> LarosType,
+    ) -> Option<LarosType> {
         let after = match self.after {
             After::Type(ty) => Some(ty),
             _ => None,
@@ -127,11 +140,11 @@ impl Pair {
             .into_iter()
             .flatten()
             .filter(|ty| ty.form != Form::Void);
-        let mut laros = types.next()?.in_laros(p);
+        let mut laros = in_laros(types.next()?, p);
         if laros.holds_anything
             && let Some(second) = types.next()
         {
-            laros = second.in_laros(p);
+            laros = in_laros(second, p);
         }
         Some(if self.is_optional(p) {
             laros.allowing_null()
@@ -140,10 +153,26 @@ impl Pair {
         })
     }
 
-    /// Whether a `?` follows the name, as in `name?: Type`.
+    /// Whether its value may be `null`, whatever its type says: a `?` follows the name, as in
+    /// `name?: Type`, or it starts as `null`, as in `name: Type = undefined`.
     pub(super) fn is_optional(self, p: &mut Parser<'_>) -> bool {
-        matches!(self.after, After::Type(_) | After::BrokenType)
-            && p.nth(self.name + 1) == SyntaxKind::QUESTION
+        let has_question = matches!(self.after, After::Type(_) | After::BrokenType)
+            && p.nth(self.name + 1) == SyntaxKind::QUESTION;
+        has_question
+            || self.value(p).is_some_and(|value| {
+                (p.nth(value) == SyntaxKind::KW_NULL || at_foreign_null(p, value))
+                    && ends_line(p, value + 1)
+            })
+    }
+
+    /// The lookahead token that its value starts with.
+    fn value(self, p: &mut Parser<'_>) -> Option<usize> {
+        match self.after {
+            After::Value => Some(self.name + 2),
+            After::ColonValue => Some(self.name + 3),
+            After::Type(ty) if p.nth(ty.end) == SyntaxKind::EQ => Some(ty.end + 1),
+            _ => None,
+        }
     }
 }
 
@@ -422,6 +451,11 @@ pub(crate) fn is_declaring_word(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth(n) == SyntaxKind::NAME
         && matches!(p.nth_text(n), "let" | "const" | "var")
         && !ends_line(p, n + 1)
+}
+
+/// Whether lookahead token `n` is [another language's `null`](is_foreign_null).
+pub(crate) fn at_foreign_null(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth(n) == SyntaxKind::NAME && is_foreign_null(p.nth_text(n))
 }
 
 /// Whether the name at lookahead token `n` has a value, with a type after the name or without:

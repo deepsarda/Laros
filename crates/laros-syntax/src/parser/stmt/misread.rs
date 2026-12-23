@@ -9,7 +9,8 @@ use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{
-    After, Form, Pair, Place, Word, laros_name_of, name_to_write, pair_at, parse_pair,
+    After, Form, Pair, Place, Stands, Word, laros_name_of, name_to_write, pair_at,
+    parse_pair_of_statement,
 };
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
@@ -92,8 +93,9 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
     }
 }
 
-/// Reads the declaration at the cursor into the node open around it, with its one error.
-pub(super) fn parse_misread(p: &mut Parser<'_>, pair: Pair, site: ValueSite) {
+/// Reads the declaration at the cursor, which `stands` there, into the node open around it, with its
+/// one error.
+pub(super) fn parse_misread(p: &mut Parser<'_>, pair: Pair, site: ValueSite, stands: Stands) {
     if is_two_words(p, pair) {
         parse_two_words(p);
         return;
@@ -104,7 +106,7 @@ pub(super) fn parse_misread(p: &mut Parser<'_>, pair: Pair, site: ValueSite) {
         decl::parse_value_decl_inner(p, site);
         return;
     }
-    parse_pair(p, pair);
+    parse_pair_of_statement(p, pair, stands);
     if p.eat(SyntaxKind::EQ) {
         decl::parse_stmt_value(p, "=");
     } else {

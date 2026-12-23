@@ -1,6 +1,7 @@
 //! Markup lexers: `Mode::Tag` (in [`tag`]), `Mode::AttrText`, and `Mode::Content`.
 
 mod at_keyword;
+mod borrowed;
 mod for_header;
 mod tag;
 
@@ -12,6 +13,7 @@ use crate::lexer::{Lexed, Piece, Src, Token, line_break_at, scan_nested_comment,
 
 use self::at_keyword::check_at_keyword;
 pub(crate) use self::at_keyword::{bare_header, ends_at_keyword, own_or, starts_at_keyword};
+pub(crate) use self::borrowed::one_word_else_if;
 pub(crate) use self::tag::{lex_tag, quoted_word_end, tag_name_len};
 
 /// Lexes one token in `Mode::AttrText` (inside `"..."` of a tag attribute).
@@ -118,6 +120,8 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
 /// - At `@if`, `@for`, `@match`, `@catch`, emits the control-flow token when
 ///   followed by its construct, or, with `S025`, by white space and a `{` further on its line
 ///   (`@if x {`). With `S025` and no `{`, it's a word of a sentence, and stays `MARKUP_TEXT`.
+///   A misspelled keyword, or a word of another template language, is read as the one that's
+///   meant, with `S159`, where parentheses and a `{` follow it on its line (`@foreach (…) {`).
 ///   Otherwise treats `@` as ordinary `MARKUP_TEXT` (e.g. `bob@match.com`).
 /// - At an `@else`, emits its `@` alone, as `AT`: it's an error wherever it stands, and the
 ///   parser reads the rest of it as code. An `else` that continues an `@if` never gets here:

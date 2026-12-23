@@ -5,7 +5,7 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::laros_name_of;
-use crate::parser::foreign::laros_type::{LarosType, in_laros};
+use crate::parser::foreign::laros_type::{LarosType, in_laros, in_laros_leaving_any_out};
 use crate::parser::type_scan::TypeNames;
 
 /// How a type is written.
@@ -101,6 +101,12 @@ impl TypeAt {
     pub(crate) fn in_laros(self, p: &mut Parser<'_>) -> LarosType {
         let written = self.range(p);
         in_laros(p, written)
+    }
+
+    /// [`Self::in_laros`], with a `…` for a type of any value in it.
+    pub(crate) fn in_laros_leaving_any_out(self, p: &mut Parser<'_>) -> LarosType {
+        let written = self.range(p);
+        in_laros_leaving_any_out(p, written)
     }
 }
 

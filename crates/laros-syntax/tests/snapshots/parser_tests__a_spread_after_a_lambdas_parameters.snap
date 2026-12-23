@@ -44,7 +44,7 @@ SOURCE_FILE@0..58
             WHITESPACE@36..37 " "
             ERROR@37..41
               PLACEHOLDER@37..40 "..."
-              PATH_EXPR@40..41
+              NAME_DEF@40..41
                 NAME@40..41 "b"
             R_PAREN@41..42 ")"
           WHITESPACE@42..43 " "

@@ -10,8 +10,12 @@ use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::imports::parse_refused_exports;
+use crate::parser::decls::params::ParamSite;
+use crate::parser::decls::react;
+use crate::parser::decls::script_function::header_after_name;
 use crate::parser::decls::strings::at_string;
 use crate::parser::foreign::{Form, report_word, report_word_as, type_at};
+use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::TypeNames;
 
 /// Takes a `default` at the cursor, after the `export` at `export` on its line, and returns
@@ -20,9 +24,20 @@ pub(super) fn refuse_default(p: &mut Parser<'_>, export: TextRange) -> bool {
     if !p.at_contextual_kw("default") || p.current_break_before() || p.nth(1) == SyntaxKind::DOT {
         return false;
     }
-    let example = format!("export {}", declaration_at(p, 1));
     let written = export.cover(p.current_range());
-    refuse_word(p, written, NoteId::ExportAlone, example);
+    // `export default Card`, below its declaration.
+    let named = p.nth(1) == SyntaxKind::NAME
+        && p.nth_text(1).starts_with(|c: char| c.is_ascii_uppercase())
+        && ends_line(p, 2);
+    let of_markup = react::site_of_file(p).and_then(ParamSite::of_markup);
+    if named {
+        let word = of_markup.map_or("component", |(word, _)| word);
+        let example = format!("export {word} {}()", p.nth_text(1));
+        refuse_word(p, written, NoteId::ExportWhereDeclared, example);
+    } else {
+        let example = format!("export {}", declaration_at(p, 1));
+        refuse_word(p, written, NoteId::ExportAlone, example);
+    }
     true
 }
 
@@ -72,9 +87,26 @@ pub(crate) fn refuse_async_before_function(p: &mut Parser<'_>) {
     }
 }
 
+/// Whether the error for a word before the function at the cursor writes out how the function
+/// starts: an `async`, or an `export default`.
+pub(super) fn is_start_written(p: &mut Parser<'_>) -> bool {
+    let Some(word) = p.last_token_range() else {
+        return false;
+    };
+    match &p.text()[word] {
+        "async" => !p.current_break_before(),
+        "default" => {
+            let before = &p.text()[..usize::from(word.start())];
+            before.trim_end().ends_with("export")
+        }
+        _ => false,
+    }
+}
+
 /// Takes an `async` at the cursor straight after a `function`, where a return type or the name
-/// goes. One that's the function's own name has its parameters after it.
-pub(super) fn refuse_async_after_function(p: &mut Parser<'_>) {
+/// goes, and returns whether one stood there. One that's the function's own name has its parameters
+/// after it.
+pub(super) fn refuse_async_after_function(p: &mut Parser<'_>) -> bool {
     let goes_on = matches!(
         p.nth(1),
         SyntaxKind::NAME
@@ -85,9 +117,11 @@ pub(super) fn refuse_async_after_function(p: &mut Parser<'_>) {
             | SyntaxKind::KW_NEVER
             | SyntaxKind::KW_SELF_TYPE
     );
-    if p.at_contextual_kw("async") && goes_on && !p.nth_break_before(1) {
+    let refused = p.at_contextual_kw("async") && goes_on && !p.nth_break_before(1);
+    if refused {
         refuse_async(p, 1);
     }
+    refused
 }
 
 /// Takes the `async` at the cursor, whose function's return type goes at lookahead token `head`.
@@ -144,10 +178,16 @@ fn imported_at(p: &mut Parser<'_>, n: usize) -> String {
 }
 
 /// The type and the name after it at lookahead token `n`, on one line, as Laros writes them.
-fn type_and_name_at(p: &mut Parser<'_>, n: usize) -> Option<String> {
+pub(super) fn type_and_name_at(p: &mut Parser<'_>, n: usize) -> Option<String> {
     let ty = type_at(p, n, TypeNames::Foreign).filter(|ty| ty.form != Form::Void)?;
     let named = p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end);
-    named.then(|| format!("{} {}", ty.in_laros(p).text, p.nth_text(ty.end)))
+    named.then(|| {
+        format!(
+            "{} {}",
+            ty.in_laros_leaving_any_out(p).text,
+            p.nth_text(ty.end)
+        )
+    })
 }
 
 /// Takes the word at the cursor, the last of what's `written`, with its error: what to write
@@ -172,7 +212,8 @@ fn declaration_at(p: &mut Parser<'_>, n: usize) -> String {
 }
 
 /// `function void load()` for the function whose return type goes at lookahead token `n`, with its
-/// own type and name where they stand there.
+/// own type and name where they stand there. With no type before its name, it's written as in
+/// TypeScript, and what stands after the name says the rest.
 fn function_at(p: &mut Parser<'_>, n: usize) -> String {
     let n = n + usize::from(p.nth_is_contextual_kw(n, "async"));
     if p.nth_break_before(n) && dispatch::decl_word_at(p, n).is_some() {
@@ -183,7 +224,10 @@ fn function_at(p: &mut Parser<'_>, n: usize) -> String {
     }
     match type_and_name_at(p, n) {
         Some(head) => format!("function {head}()"),
-        None if p.nth(n) == SyntaxKind::NAME => format!("function void {}()", p.nth_text(n)),
+        None if p.nth(n) == SyntaxKind::NAME => {
+            let name = p.nth_range(n);
+            header_after_name(p, name)
+        }
         None => "function void load()".to_owned(),
     }
 }

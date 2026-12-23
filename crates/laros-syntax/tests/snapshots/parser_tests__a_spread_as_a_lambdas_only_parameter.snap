@@ -36,7 +36,7 @@ SOURCE_FILE@0..54
             L_PAREN@26..27 "("
             ERROR@27..34
               PLACEHOLDER@27..30 "..."
-              PATH_EXPR@30..34
+              NAME_DEF@30..34
                 NAME@30..34 "args"
             R_PAREN@34..35 ")"
           WHITESPACE@35..36 " "

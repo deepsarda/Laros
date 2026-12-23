@@ -1,0 +1,219 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (194 bytes, trailing-lf) ===
+<ul>@foreach (todo in todos) { <li>@{todo}</li> }</ul>
+@unless (a) { <p>a</p> } else { <p>b</p> }
+@if (a) { <p>a</p> } @elseif (b) { <p>b</p> }
+@while (a) { b }
+@switch (a) { case 1: <p>a</p> }
+=== OUTPUT ===
+SOURCE_FILE@0..194
+  ELEMENT@0..54
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..49
+      MARKUP_FOR@4..49
+        AT_FOR@4..12 "@foreach"
+        WHITESPACE@12..13 " "
+        L_PAREN@13..14 "("
+        NAME_DEF@14..18
+          NAME@14..18 "todo"
+        WHITESPACE@18..19 " "
+        ERROR@19..21
+          NAME@19..21 "in"
+        WHITESPACE@21..22 " "
+        PATH_EXPR@22..27
+          NAME@22..27 "todos"
+        R_PAREN@27..28 ")"
+        WHITESPACE@28..29 " "
+        BLOCK@29..49
+          L_BRACE@29..30 "{"
+          WHITESPACE@30..31 " "
+          EXPR_STMT@31..47
+            ELEMENT@31..47
+              START_TAG@31..35
+                LT@31..32 "<"
+                TAG_NAME@32..34 "li"
+                GT@34..35 ">"
+              CONTENT@35..42
+                INSERTION_EXPR@35..42
+                  AT_BRACE@35..37 "@{"
+                  EXPR_STMT@37..41
+                    PATH_EXPR@37..41
+                      NAME@37..41 "todo"
+                  R_BRACE@41..42 "}"
+              END_TAG@42..47
+                LT_SLASH@42..44 "</"
+                TAG_NAME@44..46 "li"
+                GT@46..47 ">"
+          WHITESPACE@47..48 " "
+          R_BRACE@48..49 "}"
+    END_TAG@49..54
+      LT_SLASH@49..51 "</"
+      TAG_NAME@51..53 "ul"
+      GT@53..54 ">"
+  MARKUP_TEXT@54..55 "\n"
+  MARKUP_IF@55..97
+    AT_IF@55..62 "@unless"
+    WHITESPACE@62..63 " "
+    CONDITION@63..66
+      L_PAREN@63..64 "("
+      PATH_EXPR@64..65
+        NAME@64..65 "a"
+      R_PAREN@65..66 ")"
+    WHITESPACE@66..67 " "
+    BLOCK@67..79
+      L_BRACE@67..68 "{"
+      WHITESPACE@68..69 " "
+      EXPR_STMT@69..77
+        ELEMENT@69..77
+          START_TAG@69..72
+            LT@69..70 "<"
+            TAG_NAME@70..71 "p"
+            GT@71..72 ">"
+          CONTENT@72..73
+            MARKUP_TEXT@72..73 "a"
+          END_TAG@73..77
+            LT_SLASH@73..75 "</"
+            TAG_NAME@75..76 "p"
+            GT@76..77 ">"
+      WHITESPACE@77..78 " "
+      R_BRACE@78..79 "}"
+    WHITESPACE@79..80 " "
+    ELSE_BRANCH@80..97
+      KW_ELSE@80..84 "else"
+      WHITESPACE@84..85 " "
+      BLOCK@85..97
+        L_BRACE@85..86 "{"
+        WHITESPACE@86..87 " "
+        EXPR_STMT@87..95
+          ELEMENT@87..95
+            START_TAG@87..90
+              LT@87..88 "<"
+              TAG_NAME@88..89 "p"
+              GT@89..90 ">"
+            CONTENT@90..91
+              MARKUP_TEXT@90..91 "b"
+            END_TAG@91..95
+              LT_SLASH@91..93 "</"
+              TAG_NAME@93..94 "p"
+              GT@94..95 ">"
+        WHITESPACE@95..96 " "
+        R_BRACE@96..97 "}"
+  MARKUP_TEXT@97..98 "\n"
+  MARKUP_IF@98..143
+    AT_IF@98..101 "@if"
+    WHITESPACE@101..102 " "
+    CONDITION@102..105
+      L_PAREN@102..103 "("
+      PATH_EXPR@103..104
+        NAME@103..104 "a"
+      R_PAREN@104..105 ")"
+    WHITESPACE@105..106 " "
+    BLOCK@106..118
+      L_BRACE@106..107 "{"
+      WHITESPACE@107..108 " "
+      EXPR_STMT@108..116
+        ELEMENT@108..116
+          START_TAG@108..111
+            LT@108..109 "<"
+            TAG_NAME@109..110 "p"
+            GT@110..111 ">"
+          CONTENT@111..112
+            MARKUP_TEXT@111..112 "a"
+          END_TAG@112..116
+            LT_SLASH@112..114 "</"
+            TAG_NAME@114..115 "p"
+            GT@115..116 ">"
+      WHITESPACE@116..117 " "
+      R_BRACE@117..118 "}"
+    WHITESPACE@118..119 " "
+    ELSE_BRANCH@119..143
+      ERROR@119..126
+        AT@119..120 "@"
+        NAME@120..126 "elseif"
+      WHITESPACE@126..127 " "
+      MARKUP_IF@127..143
+        CONDITION@127..130
+          L_PAREN@127..128 "("
+          PATH_EXPR@128..129
+            NAME@128..129 "b"
+          R_PAREN@129..130 ")"
+        WHITESPACE@130..131 " "
+        BLOCK@131..143
+          L_BRACE@131..132 "{"
+          WHITESPACE@132..133 " "
+          EXPR_STMT@133..141
+            ELEMENT@133..141
+              START_TAG@133..136
+                LT@133..134 "<"
+                TAG_NAME@134..135 "p"
+                GT@135..136 ">"
+              CONTENT@136..137
+                MARKUP_TEXT@136..137 "b"
+              END_TAG@137..141
+                LT_SLASH@137..139 "</"
+                TAG_NAME@139..140 "p"
+                GT@140..141 ">"
+          WHITESPACE@141..142 " "
+          R_BRACE@142..143 "}"
+  MARKUP_TEXT@143..144 "\n"
+  MARKUP_IF@144..160
+    AT_IF@144..150 "@while"
+    WHITESPACE@150..151 " "
+    CONDITION@151..154
+      L_PAREN@151..152 "("
+      PATH_EXPR@152..153
+        NAME@152..153 "a"
+      R_PAREN@153..154 ")"
+    WHITESPACE@154..155 " "
+    BLOCK@155..160
+      L_BRACE@155..156 "{"
+      WHITESPACE@156..157 " "
+      EXPR_STMT@157..158
+        PATH_EXPR@157..158
+          NAME@157..158 "b"
+      WHITESPACE@158..159 " "
+      R_BRACE@159..160 "}"
+  MARKUP_TEXT@160..161 "\n"
+  MARKUP_MATCH@161..193
+    AT_MATCH@161..168 "@switch"
+    WHITESPACE@168..169 " "
+    L_PAREN@169..170 "("
+    PATH_EXPR@170..171
+      NAME@170..171 "a"
+    R_PAREN@171..172 ")"
+    WHITESPACE@172..173 " "
+    ERROR@173..193
+      L_BRACE@173..174 "{"
+      WHITESPACE@174..175 " "
+      NAME@175..179 "case"
+      WHITESPACE@179..180 " "
+      NUMBER@180..181 "1"
+      COLON@181..182 ":"
+      WHITESPACE@182..183 " "
+      LT@183..184 "<"
+      ATTR_NAME@184..185 "p"
+      GT@185..186 ">"
+      MARKUP_TEXT@186..187 "a"
+      LT_SLASH@187..189 "</"
+      ATTR_NAME@189..190 "p"
+      GT@190..191 ">"
+      WHITESPACE@191..192 " "
+      R_BRACE@192..193 "}"
+  MARKUP_TEXT@193..194 "\n"
+=== DIAGNOSTICS ===
+S159@4..12 "@foreach": Laros has no `@foreach`
+    fix: Write `@for (Todo todo of todos; key todo.id) { … }` instead.
+S159@55..62 "@unless": Laros has no `@unless`
+    fix: Write `@if (!a) { … }` instead.
+S159@119..126 "@elseif": Laros has no `@elseif`
+    fix: Write `else if (b) { … }` instead.
+S159@144..150 "@while": Laros has no `@while`
+    fix: Write `@for (Todo todo of todos; key todo.id) { … }` instead.
+S159@161..168 "@switch": Laros has no `@switch`
+    fix: Write `@match (a) { … }` instead.

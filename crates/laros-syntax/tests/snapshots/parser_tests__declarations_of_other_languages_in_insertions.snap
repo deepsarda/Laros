@@ -1,0 +1,96 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (64 bytes, trailing-lf) ===
+<p>@{a := 1}</p>
+<p>@{const b = 1}</p>
+<p>@{const c = 1; c}</p>
+=== OUTPUT ===
+SOURCE_FILE@0..64
+  ELEMENT@0..16
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..12
+      INSERTION_EXPR@3..12
+        AT_BRACE@3..5 "@{"
+        VALUE_DECL@5..11
+          NAME_DEF@5..6
+            NAME@5..6 "a"
+          WHITESPACE@6..7 " "
+          ERROR@7..8
+            COLON@7..8 ":"
+          EQ@8..9 "="
+          WHITESPACE@9..10 " "
+          LITERAL_EXPR@10..11
+            NUMBER@10..11 "1"
+        R_BRACE@11..12 "}"
+    END_TAG@12..16
+      LT_SLASH@12..14 "</"
+      TAG_NAME@14..15 "p"
+      GT@15..16 ">"
+  MARKUP_TEXT@16..17 "\n"
+  ELEMENT@17..38
+    START_TAG@17..20
+      LT@17..18 "<"
+      TAG_NAME@18..19 "p"
+      GT@19..20 ">"
+    CONTENT@20..34
+      INSERTION_EXPR@20..34
+        AT_BRACE@20..22 "@{"
+        VALUE_DECL@22..33
+          ERROR@22..27
+            NAME@22..27 "const"
+          WHITESPACE@27..28 " "
+          NAME_DEF@28..29
+            NAME@28..29 "b"
+          WHITESPACE@29..30 " "
+          EQ@30..31 "="
+          WHITESPACE@31..32 " "
+          LITERAL_EXPR@32..33
+            NUMBER@32..33 "1"
+        R_BRACE@33..34 "}"
+    END_TAG@34..38
+      LT_SLASH@34..36 "</"
+      TAG_NAME@36..37 "p"
+      GT@37..38 ">"
+  MARKUP_TEXT@38..39 "\n"
+  ELEMENT@39..63
+    START_TAG@39..42
+      LT@39..40 "<"
+      TAG_NAME@40..41 "p"
+      GT@41..42 ">"
+    CONTENT@42..59
+      INSERTION_EXPR@42..59
+        AT_BRACE@42..44 "@{"
+        VALUE_DECL@44..55
+          ERROR@44..49
+            NAME@44..49 "const"
+          WHITESPACE@49..50 " "
+          NAME_DEF@50..51
+            NAME@50..51 "c"
+          WHITESPACE@51..52 " "
+          EQ@52..53 "="
+          WHITESPACE@53..54 " "
+          LITERAL_EXPR@54..55
+            NUMBER@54..55 "1"
+        SEMI@55..56 ";"
+        WHITESPACE@56..57 " "
+        EXPR_STMT@57..58
+          PATH_EXPR@57..58
+            NAME@57..58 "c"
+        R_BRACE@58..59 "}"
+    END_TAG@59..63
+      LT_SLASH@59..61 "</"
+      TAG_NAME@61..62 "p"
+      GT@62..63 ">"
+  MARKUP_TEXT@63..64 "\n"
+=== DIAGNOSTICS ===
+S149@7..9 ":=": Laros has no `:=`
+    fix: Write `number a = 1` above the markup, and use `a` here.
+S156@22..27 "const": Laros has no `const`
+    fix: Write `number b = 1` above the markup, and use `b` here.
+S156@44..49 "const": Laros has no `const`
+    fix: Write a type, like number c = 1.

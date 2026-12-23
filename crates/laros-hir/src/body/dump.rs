@@ -8,11 +8,12 @@ use std::fmt::{Debug, Write as _};
 use laros_base::{Arena, Name};
 use laros_diagnostics::BodyNode;
 
-use super::model::{Body, LocalId, SignatureEntries, TypeRefId};
+use super::model::{Body, LocalId, ParamsOf, SignatureEntries, TypeRefId};
 
 impl Body {
     /// Produces a complete, deterministic textual dump of the entire body: its root, type
-    /// parameters, refused names, types without a value, parameters, every arena, its signature entries and its diagnostics.
+    /// parameters, refused names, lost parameters, types without a value, corrected values,
+    /// parameters, every arena, its signature entries and its diagnostics.
     #[must_use]
     pub fn dump(&self) -> String {
         let mut out = String::new();
@@ -34,9 +35,26 @@ impl Body {
                 refused.join(", ")
             );
         }
+        for (of, places) in &self.lost_params {
+            // The declaration's own, `lost_params: 0`; a function's or a lambda's inside it,
+            // `lost_params: in0 (0, 2)`; a union member's, `lost_params: member 1 (0)`.
+            let places: Vec<String> = places.iter().map(usize::to_string).collect();
+            let places = places.join(", ");
+            let line = match of {
+                ParamsOf::Declaration => places,
+                ParamsOf::Member(n) => format!("member {n} ({places})"),
+                ParamsOf::Inner(inner) => format!("in{} ({places})", inner.into_raw()),
+            };
+            let _ = writeln!(out, "lost_params: {line}");
+        }
         if !self.valueless_types.is_empty() {
             let valueless: Vec<TypeRefId> = self.valueless_types.iter().copied().collect();
             let _ = writeln!(out, "valueless_types: {}", type_list(&valueless));
+        }
+        if !self.corrected_values.is_empty() {
+            let corrected = self.corrected_values.iter();
+            let corrected: Vec<String> = corrected.map(|e| format!("e{}", e.into_raw())).collect();
+            let _ = writeln!(out, "corrected_values: {}", corrected.join(", "));
         }
         let types = &self.signature_types;
         dump_members(&mut out, "params", self, &self.params, &types.params);

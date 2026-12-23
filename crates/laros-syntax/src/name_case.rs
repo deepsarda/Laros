@@ -1,15 +1,37 @@
-//! A declared name with the first letter of its kind, for the error at one with the other (Language
-//! specification → Lexical structure → Names, rule 7).
+//! A declared name with the first letter of its kind, for the error at one with the other, and for
+//! whoever looks such a name up (Language specification → Lexical structure → Names, rule 7).
 
 use laros_diagnostics::{Arg, NoteId};
 
 use crate::SyntaxKind;
 
+/// The name that a declaration called `name` is to have when it starts with the wrong letter: the
+/// one its error writes. Its kind's names start with an uppercase letter, or, when they don't
+/// (`uppercase`), with a lowercase one or a `_`.
+///
+/// `None` for a name that starts as it should, and for one whose error gives no other: `_1` has no
+/// letter to change, `Match` would be a keyword, and `Größe` isn't a name in either case.
+#[must_use]
+pub fn right_name(name: &str, uppercase: bool) -> Option<String> {
+    let starts_uppercase = name.starts_with(|c: char| c.is_ascii_uppercase());
+    if starts_uppercase == uppercase || !name.is_ascii() {
+        None
+    } else if uppercase {
+        starting_uppercase(name)
+    } else {
+        Some(in_lower_camel_case(name)).filter(|right| !is_keyword(right))
+    }
+}
+
+fn is_keyword(name: &str) -> bool {
+    SyntaxKind::from_keyword(name).is_reserved_keyword()
+}
+
 /// The fix at `name`, which has to start with a lowercase letter and starts with an uppercase one.
 /// `written` quotes it.
 pub(crate) fn lowercase_fix(written: Arg, name: &str) -> Arg {
     let right = in_lower_camel_case(name);
-    let (note, args) = if SyntaxKind::from_keyword(&right).is_reserved_keyword() {
+    let (note, args) = if is_keyword(&right) {
         (NoteId::LowercaseIsAKeyword, vec![Arg::Text(right.into())])
     } else {
         (NoteId::RenameTo, vec![written, Arg::Text(right.into())])
@@ -61,4 +83,18 @@ pub(crate) fn in_lower_camel_case(name: &str) -> String {
     };
     let (first, rest) = name.split_at(first_word);
     format!("{}{rest}", first.to_ascii_lowercase())
+}
+
+/// `text`'s words as a type is named: `UserRole` for `user_role`. `None` when it starts with no
+/// letter.
+pub(crate) fn in_upper_camel_case(text: &str) -> Option<String> {
+    let words = text.split(|c: char| !c.is_ascii_alphanumeric());
+    let name: String = words
+        .filter_map(|word| {
+            let first = word.chars().next()?;
+            Some(first.to_ascii_uppercase().to_string() + &word[first.len_utf8()..])
+        })
+        .collect();
+    name.starts_with(|c: char| c.is_ascii_uppercase())
+        .then_some(name)
 }

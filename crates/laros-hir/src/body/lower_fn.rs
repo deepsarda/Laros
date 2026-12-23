@@ -6,10 +6,10 @@ use laros_syntax::{
 };
 
 use super::LowerCtx;
-use super::lower_shared::{name_of, names_taken_apart, type_param_names};
+use super::lower_shared::{name_of, names_taken_apart, param_places, type_param_names};
 use super::model::{
     Block, BlockId, BlockRole, Expr, ExprId, InnerBody, InnerBodyId, InnerBodyOrigin, Local,
-    LocalId, LocalOrigin, Stmt, TypeRef, TypeRefId,
+    LocalId, LocalOrigin, ParamsOf, Stmt, TypeRef, TypeRefId,
 };
 
 impl LowerCtx {
@@ -68,7 +68,23 @@ impl LowerCtx {
         if !taken_apart.is_empty() {
             self.refused_params.insert(id, taken_apart);
         }
+        let list = function.children().find_map(ast::ParamList::cast);
+        self.record_lost_params(ParamsOf::Inner(id), list.as_ref());
         id
+    }
+
+    /// Records which parameters of `list` are lost to an error ([`Body::lost_params`]).
+    ///
+    /// [`Body::lost_params`]: super::Body::lost_params
+    pub(super) fn record_lost_params(&mut self, of: ParamsOf, list: Option<&ast::ParamList>) {
+        let places = list.map(param_places).unwrap_or_default();
+        let lost = places.iter().enumerate();
+        let lost: Vec<usize> = lost
+            .filter_map(|(place, param)| param.is_none().then_some(place))
+            .collect();
+        if !lost.is_empty() {
+            self.lost_params.insert(of, lost);
+        }
     }
 
     pub(super) fn lower_lambda_expr(
@@ -143,16 +159,20 @@ impl LowerCtx {
     /// A parameter's type: its written type, or for one written as a function,
     /// `void mark(boolean done)`, the function type it spells. That one's own parameters may
     /// be written as functions too (Language specification → Declarations → Functions): the
-    /// type of `void each(void visit(Todo todo))` is `((Todo) => void) => void`.
+    /// type of `void each(void visit(Todo todo))` is `((Todo) => void) => void`. One of them lost
+    /// to an error is a missing type at its place.
     pub(super) fn lower_param_type(&mut self, param: &ast::Param) -> TypeRefId {
         laros_base::maybe_grow(|| {
             let written = self.lower_child_type(param.ty());
             let Some(list) = param.param_list() else {
                 return written;
             };
-            let params: Vec<TypeRefId> = list
-                .params()
-                .map(|inner| self.lower_param_type(&inner))
+            let params: Vec<TypeRefId> = param_places(&list)
+                .into_iter()
+                .map(|inner| match inner {
+                    Some(inner) => self.lower_param_type(&inner),
+                    None => self.alloc_type(TypeRef::Missing, None),
+                })
                 .collect();
             let function = TypeRef::Function {
                 params,

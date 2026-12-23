@@ -190,6 +190,8 @@ fn scan(p: &mut Parser<'_>, open: usize) {
 fn decided_by(p: &Parser<'_>, kind: SyntaxKind, before: SyntaxKind, at: usize) -> Option<Held> {
     let first = before == SyntaxKind::L_BRACE;
     match kind {
+        // `{ x := 1 }` assigns, in Go and Python, as `{ x = 1 }` does.
+        SyntaxKind::COLON if before == SyntaxKind::NAME && p.text()[at..].starts_with('=') => None,
         SyntaxKind::COLON => Some(Held::Key),
         // JavaScript's `{ a, b }`: no statement is followed by a `,`.
         SyntaxKind::COMMA => Some(Held::Entries),

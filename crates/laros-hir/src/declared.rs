@@ -2,6 +2,12 @@
 //! it's a parameter of `add`." (Language specification → Declarations → Scope, rule 3, and the
 //! error under it). The clause after "it's" is a note naming the first declaration's kind and,
 //! where the spec's message names one, its place.
+//!
+//! And what a declaration whose name starts with the wrong letter is to be called. **It's declared
+//! by the name it has, and whatever declares it notes the other**, as one an error refuses: a use
+//! that has it already is no second error ([`FileScope`](crate::scope::FileScope),
+//! [`FileExports`](crate::exports::FileExports) and a body's scopes). A message that offers a
+//! declaration's name offers that one (Lexical structure → Names, rule 7).
 
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{Anchor, Arg, BodyRef, ItemPart, NoteId};
@@ -62,6 +68,30 @@ pub(crate) const fn is_named_capitalized(kind: ItemKind) -> bool {
         | ItemKind::Test
         | ItemKind::Setup => false,
     }
+}
+
+/// The name that a declaration called `name` is to have when it starts with the wrong letter for
+/// its kind, whose names start with a capital letter or don't (`capitalized`): the one its error
+/// gives it. `None` for one that starts as it should, or whose error gives no name.
+pub(crate) fn right_name(name: &Name, capitalized: bool) -> Option<Name> {
+    laros_syntax::right_name(name.as_str(), capitalized).map(|right| Name::new(&right))
+}
+
+/// What a declaration called `name` is called once its first letter is right: its
+/// [`right_name`], or `name` itself.
+pub(crate) fn as_renamed(name: &Name, capitalized: bool) -> Name {
+    right_name(name, capitalized).unwrap_or_else(|| name.clone())
+}
+
+/// Whether one of the declarations called `names`, of a kind whose names start with a capital
+/// letter or don't (`capitalized`), is to be called `name`.
+pub(crate) fn is_to_be_called<'n>(
+    name: &Name,
+    names: impl IntoIterator<Item = &'n Name>,
+    capitalized: bool,
+) -> bool {
+    let mut others = names.into_iter();
+    others.any(|other| right_name(other, capitalized).as_ref() == Some(name))
 }
 
 /// What the declaration `key` is: "a record declared at users.lr:3".

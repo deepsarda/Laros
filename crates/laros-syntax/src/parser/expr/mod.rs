@@ -27,9 +27,10 @@ use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::parser::expr::foreign_infix::{foreign_infix_at, infix_word_at};
-use crate::parser::expr::misplaced_assign::refuse_assignments;
+use crate::parser::expr::misplaced_assign::{at_declared, parse_declared, refuse_assignments};
 use crate::parser::expr::pratt::ReadExpr;
 use crate::parser::stmt::starts_statement_only;
+use crate::parser::type_scan::TypeNames;
 use crate::parser::{CompletedMarker, Nest, Parser, decls};
 
 pub(crate) use self::args::{parse_arg_list, parse_arg_list_inner};
@@ -55,13 +56,23 @@ pub(crate) fn at_expr_start(p: &mut Parser<'_>) -> bool {
 /// Parses any expression. An assignment is none, so a `=` or a `+=` after the expression is one
 /// error, with its right side (Language specification → Expressions → Precedence, rule 2).
 pub(crate) fn parse_expr(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    let read = read_expr(p)?;
+    let read = read_value(p)?;
     Some(refuse_assignments(p, read))
 }
 
 /// Parses an expression where an assignment may stand, so that a `=` after it is the caller's.
 pub(crate) fn parse_expr_or_target(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     read_expr(p).map(|read| read.whole)
+}
+
+/// [`read_expr`] where no assignment can stand, so that a `name :=` is a mistake of its own. In a
+/// condition it has [another error](condition_decl).
+fn read_value(p: &mut Parser<'_>) -> Option<ReadExpr> {
+    if !p.in_condition() && at_declared(p) {
+        Some(parse_declared(p))
+    } else {
+        read_expr(p)
+    }
 }
 
 fn read_expr(p: &mut Parser<'_>) -> Option<ReadExpr> {
@@ -95,10 +106,10 @@ pub(crate) fn expect_expr_or_target_after(
 }
 
 /// What reads a value.
-type ReadValue = fn(&mut Parser<'_>) -> Option<CompletedMarker>;
+type ReadValue<T = CompletedMarker> = fn(&mut Parser<'_>) -> Option<T>;
 
 /// [`expect_expr_after`] for the value that `read` reads.
-fn expect_after(p: &mut Parser<'_>, after: &str, read: ReadValue) -> Option<CompletedMarker> {
+fn expect_after<T>(p: &mut Parser<'_>, after: &str, read: ReadValue<T>) -> Option<T> {
     if missing_value_at_line_end(p, after) {
         return None;
     }
@@ -112,7 +123,7 @@ fn expect_after(p: &mut Parser<'_>, after: &str, read: ReadValue) -> Option<Comp
 /// The value at the cursor, past the closing tags that stand in its place and close nothing, as in
 /// `(</p> a)`. Returns whether there were any: a value missing after one is the same mistake, and
 /// the next line's is none of its.
-fn parse_past_closing_tags(p: &mut Parser<'_>, read: ReadValue) -> (Option<CompletedMarker>, bool) {
+fn parse_past_closing_tags<T>(p: &mut Parser<'_>, read: ReadValue<T>) -> (Option<T>, bool) {
     let any = p.take_closing_tags();
     if any && p.current_break_before() {
         return (None, any);
@@ -175,26 +186,100 @@ pub(crate) fn missing_value_at_line_end(p: &mut Parser<'_>, after: &str) -> bool
 
 /// The end of the line above the cursor, when a [line of its own](at_line_of_its_own) follows it.
 fn line_end_before_another(p: &mut Parser<'_>) -> Option<TextRange> {
-    if !at_line_of_its_own(p) {
-        return None;
-    }
-    let written = p.last_token_range()?;
-    Some(TextRange::empty(written.end()))
+    let another = at_line_of_its_own(p);
+    last_token_end(p).filter(|_| another)
+}
+
+/// The end of the line above the cursor, when it needs a type and the line here [has
+/// none](at_line_without_type).
+fn line_end_before_no_type(p: &mut Parser<'_>) -> Option<TextRange> {
+    let no_type = at_line_without_type(p);
+    last_token_end(p).filter(|_| no_type)
+}
+
+/// The place straight after the token consumed last.
+fn last_token_end(p: &Parser<'_>) -> Option<TextRange> {
+    Some(TextRange::empty(p.last_token_range()?.end()))
 }
 
 /// Whether the cursor starts a line with something that no value or type of the line above starts
 /// like: a declaration, a statement or the next arm of a `match` (Compiler → 10. The front end → The
-/// parser → Recovery, rule 3). In parentheses, a list or a map none of them starts, so there a line
-/// always goes on with the one above.
+/// parser → Recovery, rule 3). In parentheses, a map or a record literal none of them starts, but the
+/// next argument, entry or field does. In a list a line always goes on with the one above.
 fn at_line_of_its_own(p: &mut Parser<'_>) -> bool {
+    if p.at_named_item_below() {
+        return true;
+    }
     let around = p.innermost_bracket();
     if !p.current_break_before() || !matches!(around, None | Some(Nest::Block)) {
         return false;
     }
-    (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
+    let is_own = (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
         || at_statement_only(p)
         // `page cleanup {` is a mounted value with what cleans it up.
-        || (decls::at_declaration(p) && !at_cleanup(p, 1))
+        || (decls::at_declaration(p) && !at_cleanup(p, 1));
+    if is_own {
+        p.note_own_line();
+    }
+    is_own
+}
+
+/// Whether the cursor starts a line with something that isn't the type which the line above lacks: a
+/// line [of its own](at_line_of_its_own), or, where a statement can start, what no type starts like,
+/// or a value like `log.info("x")`. A type there, `Todo` or `lib.Todo`, is the one above's.
+fn at_line_without_type(p: &mut Parser<'_>) -> bool {
+    if at_line_of_its_own(p) {
+        return true;
+    }
+    if !p.current_break_before()
+        || !matches!(p.innermost_bracket(), None | Some(Nest::Block))
+        || p.in_value_before_else()
+    {
+        return false;
+    }
+    let next = p.current();
+    let is_own = if decls::at_type_start(p) {
+        at_value_by_its_name(p)
+    } else {
+        !foreign_infix::ends_value(next)
+            && !p.continues_value_at(0)
+            && !matches!(next, SyntaxKind::COLON | SyntaxKind::QUESTION)
+    };
+    if is_own {
+        p.note_own_line();
+    }
+    is_own
+}
+
+/// Whether a name stands at the cursor, or the path to one, with what only a value has after it, as
+/// in `log.info(…)`, `todos[0]` and `user?.name`. A type's name starts uppercase, so `Circle(r)`
+/// is none: it's a pattern.
+fn at_value_by_its_name(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::NAME) {
+        return false;
+    }
+    let mut last = 0;
+    while p.nth(last + 1) == SyntaxKind::DOT && p.nth(last + 2) == SyntaxKind::NAME {
+        last += 2;
+    }
+    if p.nth_text(last).starts_with(char::is_uppercase) {
+        return false;
+    }
+    // Past the type arguments of a call, as in `todos.map<Card>(…)`.
+    let after = p
+        .scan_type_args_lookahead(last + 1, TypeNames::Laros)
+        .unwrap_or(last + 1);
+    match p.nth(after) {
+        SyntaxKind::QUESTION_DOT
+        | SyntaxKind::REFUSED_PLUS_PLUS
+        | SyntaxKind::REFUSED_MINUS_MINUS => true,
+        SyntaxKind::L_PAREN => !p.nth_break_before(after),
+        // `int[]` is another language's type.
+        SyntaxKind::L_BRACKET => {
+            !p.nth_break_before(after) && p.nth(after + 1) != SyntaxKind::R_BRACKET
+        }
+        _ => false,
+    }
 }
 
 /// Whether a declaration or a statement starts at the cursor that no value starts like. A test's own
@@ -240,10 +325,20 @@ fn is_test_word(p: &mut Parser<'_>, n: usize) -> bool {
 /// `price +* 2` has one error and no second reading (Compiler → 10. The front end → The parser →
 /// Recovery).
 pub(crate) fn missing_value_after(p: &mut Parser<'_>, after: &str) {
+    missing_here(p, |p, here| p.error_missing_value(here, after));
+}
+
+/// [`missing_value_after`] for a type.
+fn missing_type_after(p: &mut Parser<'_>, after: &str) {
+    missing_here(p, |p, here| p.error_missing_type(here, after));
+}
+
+/// Reports with `report` what's missing at the current token.
+fn missing_here(p: &mut Parser<'_>, report: impl FnOnce(&mut Parser<'_>, TextRange)) {
     if p.report_stray_close() || p.take_closing_tags() {
         return;
     }
     let here = p.current_range();
-    p.error_missing_value(here, after);
+    report(p, here);
     pratt::wrap_stray_infix_operand(p);
 }

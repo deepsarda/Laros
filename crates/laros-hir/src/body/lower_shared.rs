@@ -133,6 +133,39 @@ pub(super) fn names_taken_apart(function: &SyntaxNode) -> Vec<Name> {
         .collect()
 }
 
+/// What stands at each place of `list`, in written order: a parameter, or `None` for one lost to
+/// an error, like the `{ id }` of `({ id }, number n)`. A `,` too many, as in `(, number n)`, has
+/// its error and no place, and what's left over after a parameter is part of its place.
+pub(super) fn param_places(list: &ast::ParamList) -> Vec<Option<ast::Param>> {
+    let mut places = Vec::new();
+    // Whether a parameter stands since the last `,`, and whether anything else does.
+    let (mut has_param, mut has_error) = (false, false);
+    for element in list.syntax().children_with_tokens() {
+        if element.kind() == SyntaxKind::COMMA {
+            if has_error && !has_param {
+                places.push(None);
+            }
+            (has_param, has_error) = (false, false);
+        } else if let Some(node) = element.into_node() {
+            if node.kind() == SyntaxKind::ERROR {
+                has_error |= !holds_only_commas(&node);
+            } else if let Some(param) = ast::Param::cast(node) {
+                places.push(Some(param));
+                has_param = true;
+            }
+        }
+    }
+    if has_error && !has_param {
+        places.push(None);
+    }
+    places
+}
+
+fn holds_only_commas(error: &SyntaxNode) -> bool {
+    let mut elements = error.children_with_tokens();
+    elements.all(|element| element.kind() == SyntaxKind::COMMA || element.kind().is_trivia())
+}
+
 /// The name of each type written in `node` with no dot, the only ones a type parameter can be.
 fn plain_type_names(node: &SyntaxNode) -> impl Iterator<Item = Name> {
     let types = node.descendants().filter_map(ast::NameType::cast);

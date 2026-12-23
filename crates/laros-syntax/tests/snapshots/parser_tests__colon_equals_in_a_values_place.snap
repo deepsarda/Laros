@@ -90,8 +90,9 @@ SOURCE_FILE@0..156
     PAREN_EXPR@51..59
       L_PAREN@51..52 "("
       BIN_EXPR@52..58
-        PATH_EXPR@52..53
-          NAME@52..53 "h"
+        ERROR@52..53
+          NAME_DEF@52..53
+            NAME@52..53 "h"
         WHITESPACE@53..54 " "
         REFUSED_ASSIGN@54..56 ":="
         WHITESPACE@56..57 " "
@@ -108,8 +109,9 @@ SOURCE_FILE@0..156
     LIST_EXPR@64..72
       L_BRACKET@64..65 "["
       BIN_EXPR@65..71
-        PATH_EXPR@65..66
-          NAME@65..66 "i"
+        ERROR@65..66
+          NAME_DEF@65..66
+            NAME@65..66 "i"
         WHITESPACE@66..67 " "
         REFUSED_ASSIGN@67..69 ":="
         WHITESPACE@69..70 " "
@@ -124,8 +126,9 @@ SOURCE_FILE@0..156
     EQ@75..76 "="
     WHITESPACE@76..77 " "
     BIN_EXPR@77..83
-      PATH_EXPR@77..78
-        NAME@77..78 "j"
+      ERROR@77..78
+        NAME_DEF@77..78
+          NAME@77..78 "j"
       WHITESPACE@78..79 " "
       REFUSED_ASSIGN@79..81 ":="
       WHITESPACE@81..82 " "
@@ -141,8 +144,9 @@ SOURCE_FILE@0..156
         PAREN_EXPR@91..101
           L_PAREN@91..92 "("
           BIN_EXPR@92..100
-            PATH_EXPR@92..93
-              NAME@92..93 "k"
+            ERROR@92..93
+              NAME_DEF@92..93
+                NAME@92..93 "k"
             WHITESPACE@93..94 " "
             REFUSED_ASSIGN@94..96 ":="
             WHITESPACE@96..97 " "
@@ -214,8 +218,9 @@ SOURCE_FILE@0..156
     KW_RETURN@142..148 "return"
     WHITESPACE@148..149 " "
     BIN_EXPR@149..155
-      PATH_EXPR@149..150
-        NAME@149..150 "m"
+      ERROR@149..150
+        NAME_DEF@149..150
+          NAME@149..150 "m"
       WHITESPACE@150..151 " "
       REFUSED_ASSIGN@151..153 ":="
       WHITESPACE@153..154 " "
@@ -232,14 +237,14 @@ S173@40..42 ":=": a map's entry takes `:`, not `=`
     fix: Write "d": 1.
     safe: ":"
 S173@54..56 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write h = 1 on a line of its own, and use `h` here.
+    fix: Write `number h = 1` on a line of its own, and use `h` here.
 S173@67..69 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write i = 1 on a line of its own, and use `i` here.
+    fix: Write `number i = 1` on a line of its own, and use `i` here.
 S173@79..81 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write j = 1 on a line of its own, and use `j` here.
+    fix: Write `number j = 1` on a line of its own, and use `j` here.
 S173@94..96 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write k = f() on a line of its own, and use `k` here.
+    fix: Write it on a line of its own with its type, like `string k = …`, and use `k` here.
 S176@123..131 "l := f()": a condition can't declare a variable
     fix: Declare `l` on the line above, and test it here.
 S173@151..153 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write m = 1 on a line of its own, and use `m` here.
+    fix: Write `number m = 1` on a line of its own, and use `m` here.

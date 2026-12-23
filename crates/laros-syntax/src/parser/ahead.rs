@@ -4,7 +4,9 @@
 //! own lookahead is [`Parser::nth`].
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, Mode, closes_refused_string, lex, starts_tag_in_code, ts};
+use crate::lexer::{
+    Lexed, Mode, closes_refused_string, from_its_quote, lex, starts_tag_in_code, ts,
+};
 use crate::parser::Parser;
 use crate::parser::closes::continues_value;
 use crate::parser::cursor::Step;
@@ -199,6 +201,51 @@ pub(super) fn code_at(p: &Parser<'_>, at: usize) -> Ahead {
     token.string(end, closed)
 }
 
+/// Where the value that starts at byte `at` of a header ends: before a `)` or a `]` that closes
+/// around it, a brace, a `;`, a `:`, or its line's end. `at` itself for one with a bracket left open
+/// there, or longer than a message may need.
+pub(super) fn end_on_line(p: &Parser<'_>, at: usize) -> usize {
+    /// In bytes, since a string can be one token and hold any text.
+    const LONGEST: usize = 256;
+    let rest = &p.text()[at..];
+    let line = rest.bytes().take(LONGEST).position(|byte| byte == b'\n');
+    let is_whole = line.is_some() || rest.len() <= LONGEST;
+    let mut len = line.unwrap_or(rest.len().min(LONGEST));
+    while !rest.is_char_boundary(len) {
+        len -= 1;
+    }
+    let mut tokens = CodeTokens::within(at, at + len);
+    let mut open = 0usize;
+    let mut holes = 0usize;
+    loop {
+        let token = tokens.next(p);
+        match token.kind {
+            SyntaxKind::DOLLAR_L_BRACE => {
+                open += 1;
+                holes += 1;
+            }
+            SyntaxKind::R_BRACE if holes > 0 => {
+                open = open.saturating_sub(1);
+                holes -= 1;
+            }
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => open += 1,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET if open > 0 => open -= 1,
+            SyntaxKind::EOF if !is_whole => return at,
+            SyntaxKind::EOF
+            | SyntaxKind::R_PAREN
+            | SyntaxKind::R_BRACKET
+            | SyntaxKind::L_BRACE
+            | SyntaxKind::R_BRACE
+            | SyntaxKind::SEMI
+            | SyntaxKind::COLON => {
+                let value = p.text()[at..token.start].trim_end();
+                return if open == 0 { at + value.len() } else { at };
+            }
+            _ => {}
+        }
+    }
+}
+
 impl Ahead {
     /// The string this token starts, which ends at `end`.
     fn string(self, end: usize, closed: bool) -> Self {
@@ -214,7 +261,7 @@ impl Ahead {
 /// Whether `string`, the text of a `BAD_STRING`, has no quote at its end that closes the one it
 /// starts with.
 pub(crate) fn is_left_open(string: &str) -> bool {
-    let mut inside = string.chars();
+    let mut inside = from_its_quote(string).chars();
     let (Some(open), Some(last)) = (inside.next(), inside.next_back()) else {
         return true;
     };

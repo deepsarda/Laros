@@ -6,7 +6,8 @@ use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::lexer::range_usize;
-use crate::parser::foreign::examples::{in_upper_camel_case, union_example};
+use crate::name_case::in_upper_camel_case;
+use crate::parser::foreign::examples::union_example;
 use crate::parser::foreign::laros_type::pieces::{Kind, Written};
 use crate::parser::foreign::laros_type::writer::Writer;
 use crate::parser::foreign::laros_type::{Declared, NAME};

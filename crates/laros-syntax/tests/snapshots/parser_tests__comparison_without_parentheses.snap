@@ -52,4 +52,4 @@ SOURCE_FILE@0..26
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
 S020@7..8 "n": expected `(`, found `n`
-    fix: Add `(` here.
+    fix: Write `if (n == 1) { … }` instead.

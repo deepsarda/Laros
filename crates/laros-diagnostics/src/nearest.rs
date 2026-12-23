@@ -8,6 +8,13 @@
 //!    itself in the other letter case or a longer name.
 //! 3. Smallest distance within threshold wins; ties break deterministically by
 //!    lexicographic code-point order (never by candidate input order).
+//!
+//! Names that many searches look through, like all of a file's, are kept as [`SortedNames`], where
+//! a search reads only the few near the written one.
+
+use laros_base::Name;
+
+use crate::sorted_names::SortedNames;
 
 /// Computes the optimal string alignment (restricted Damerau-Levenshtein) edit
 /// distance between two strings over Unicode code points.
@@ -15,55 +22,91 @@
 pub fn osa_distance(a: &str, b: &str) -> usize {
     let a: Vec<char> = a.chars().collect();
     let b: Vec<char> = b.chars().collect();
-    Rows::default()
-        .distance_within(&a, &b, usize::MAX)
+    Table::default()
+        .distance_within(&a, &b, 0, usize::MAX)
         .expect("every distance is within `usize::MAX`")
 }
 
-/// The last three rows of the distance table, all that the next row reads. They're kept from
-/// one candidate to the next, so comparing a name with every name in scope allocates once.
-#[derive(Default)]
-struct Rows {
-    before_last: Vec<usize>,
-    last: Vec<usize>,
-    current: Vec<usize>,
+/// The distances between the start of the written name and the start of a candidate: a row for
+/// each letter of the candidate and one before them, with a column for each of the written name
+/// and one before them. The rows are kept from one candidate to the next, so a search allocates
+/// once, and candidates that start alike share the rows of that start.
+#[derive(Debug, Default)]
+struct Table {
+    rows: Vec<Vec<usize>>,
+    /// The least that a distance found through each row can be.
+    least: Vec<usize>,
 }
 
-impl Rows {
-    /// The distance between `a` and `b`, or `None` as soon as it's known to be over `limit`.
-    fn distance_within(&mut self, a: &[char], b: &[char], limit: usize) -> Option<usize> {
-        // An edit changes the length by one at most.
-        if a.len().abs_diff(b.len()) > limit {
-            return None;
+/// How many letters of a candidate are enough to know that it's too far from the written name.
+/// Every name of its length that starts with them is too far as well.
+#[derive(Debug)]
+struct TooFar {
+    letters: usize,
+}
+
+impl Table {
+    /// The distance between `written` and `candidate`, unless it's over `limit`, which often
+    /// shows long before the candidate's end. The first `shared` letters are those of the
+    /// candidate before this one, which was read at least that far and was as long.
+    fn distance_within(
+        &mut self,
+        written: &[char],
+        candidate: &[char],
+        shared: usize,
+        limit: usize,
+    ) -> Result<usize, TooFar> {
+        if self.rows.len() <= candidate.len() {
+            self.rows.resize_with(candidate.len() + 1, Vec::new);
+            self.least.resize(candidate.len() + 1, 0);
         }
-        self.last.clear();
-        self.last.extend(0..=b.len());
-        let mut last_lowest = 0;
-        for i in 1..=a.len() {
-            self.current.clear();
-            self.current.push(i);
-            let mut lowest = i;
-            for j in 1..=b.len() {
-                let cost = usize::from(a[i - 1] != b[j - 1]);
-                let mut best = (self.last[j] + 1)
-                    .min(self.current[j - 1] + 1)
-                    .min(self.last[j - 1] + cost);
-                if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                    best = best.min(self.before_last[j - 2] + 1);
-                }
-                self.current.push(best);
-                lowest = lowest.min(best);
+        if shared == 0 {
+            self.rows[0].clear();
+            self.rows[0].extend(0..=written.len());
+            // An edit changes the length by one at most.
+            self.least[0] = written.len().abs_diff(candidate.len());
+            if self.least[0] > limit {
+                return Err(TooFar { letters: 0 });
             }
-            // Every later row is built from the two before it, by steps that only add.
-            if lowest > limit && last_lowest > limit {
-                return None;
-            }
-            last_lowest = lowest;
-            // The rows move up by one; the oldest is written over next.
-            std::mem::swap(&mut self.before_last, &mut self.last);
-            std::mem::swap(&mut self.last, &mut self.current);
         }
-        Some(self.last[b.len()]).filter(|&distance| distance <= limit)
+        for row in shared + 1..=candidate.len() {
+            self.fill_row(written, candidate, row);
+            // Every way to the end goes through this row, or swaps two letters over it.
+            if self.least[row] > limit && self.least[row - 1] + 1 > limit {
+                return Err(TooFar { letters: row });
+            }
+        }
+        let distance = self.rows[candidate.len()][written.len()];
+        if distance > limit {
+            return Err(TooFar {
+                letters: candidate.len(),
+            });
+        }
+        Ok(distance)
+    }
+
+    /// Fills row `i`, for the letter `i - 1` of `candidate`, from the two rows before it.
+    fn fill_row(&mut self, written: &[char], candidate: &[char], i: usize) {
+        let (above, below) = self.rows.split_at_mut(i);
+        let (last, row) = (&above[i - 1], &mut below[0]);
+        row.clear();
+        row.push(i);
+        for j in 1..=written.len() {
+            let cost = usize::from(candidate[i - 1] != written[j - 1]);
+            let mut best = (last[j] + 1).min(row[j - 1] + 1).min(last[j - 1] + cost);
+            if i > 1
+                && j > 1
+                && candidate[i - 1] == written[j - 2]
+                && candidate[i - 2] == written[j - 1]
+            {
+                best = best.min(above[i - 2][j - 2] + 1);
+            }
+            row.push(best);
+        }
+        // What's left of the two names differs in length by at least this much.
+        let rest = candidate.len() - i;
+        let through = |(j, distance): (usize, &usize)| distance + rest.abs_diff(written.len() - j);
+        self.least[i] = row.iter().enumerate().map(through).min().unwrap_or(0);
     }
 }
 
@@ -86,32 +129,135 @@ pub fn nearest_name<'a>(
     written: &str,
     candidates: impl IntoIterator<Item = &'a str>,
 ) -> Option<&'a str> {
-    let written: Vec<char> = written.chars().collect();
-    if written.is_empty() {
-        return None;
-    }
-    let threshold = (written.len() / 3).max(1);
+    let mut search = NearestName::to(written);
+    search.look_at(candidates);
+    search.found()
+}
 
-    let mut rows = Rows::default();
-    let mut chars: Vec<char> = Vec::new();
-    let mut best: Option<(usize, &'a str)> = None;
-    for candidate in candidates {
-        chars.clear();
-        chars.extend(candidate.chars());
-        if !may_suggest(&written, &chars) {
-            continue;
-        }
-        // One farther than the best so far can't win; one as far still can, by its spelling.
-        let limit = best.map_or(threshold, |(distance, _)| distance);
-        let Some(distance) = rows.distance_within(&written, &chars, limit) else {
-            continue;
-        };
-        if distance > 0 && best.is_none_or(|nearest| (distance, candidate) < nearest) {
-            best = Some((distance, candidate));
+/// The search for the one name nearest to a written one, among names from several places. The
+/// order they're looked at in changes nothing.
+#[derive(Debug)]
+pub struct NearestName<'a> {
+    written: Vec<char>,
+    table: Table,
+    best: Option<(usize, &'a str)>,
+}
+
+impl<'a> NearestName<'a> {
+    #[must_use]
+    pub fn to(written: &str) -> Self {
+        Self {
+            written: written.chars().collect(),
+            table: Table::default(),
+            best: None,
         }
     }
 
-    best.map(|(_, name)| name)
+    /// The farthest a name can be and still win. One as far as the best so far can, by its
+    /// spelling.
+    fn limit(&self) -> usize {
+        self.best
+            .map_or((self.written.len() / 3).max(1), |(distance, _)| distance)
+    }
+
+    /// Looks at each of `names`.
+    pub fn look_at(&mut self, names: impl IntoIterator<Item = &'a str>) {
+        if self.written.is_empty() {
+            return;
+        }
+        let mut letters: Vec<char> = Vec::new();
+        for name in names {
+            letters.clear();
+            letters.extend(name.chars());
+            // One that's too far away is passed over.
+            let _ = self.compare(name, &letters, 0, self.limit());
+        }
+    }
+
+    /// Looks through `names`, reading only those that start near enough to the written name.
+    pub fn look_through(&mut self, names: &'a SortedNames) {
+        if self.written.is_empty() {
+            return;
+        }
+        let length = self.written.len();
+        // The nearest are most often as long, and the first one found narrows the rest.
+        let mut difference = 0;
+        while difference <= self.limit() {
+            if let Some(shorter) = length.checked_sub(difference) {
+                self.look_through_equally_long(names.of_length(shorter));
+            }
+            if difference > 0 {
+                self.look_through_equally_long(names.of_length(length + difference));
+            }
+            difference += 1;
+        }
+    }
+
+    /// Looks through `names`, sorted by their spelling and all of one length. Those that start
+    /// alike stand together, so one start that's too far passes over all of them.
+    fn look_through_equally_long(&mut self, mut names: &'a [(usize, Name)]) {
+        let mut limit = self.limit();
+        let mut before: Vec<char> = Vec::new();
+        let mut letters: Vec<char> = Vec::new();
+        while let Some(((_, name), rest)) = names.split_first() {
+            let name = name.as_str();
+            letters.clear();
+            letters.extend(name.chars());
+            let pairs = before.iter().zip(&letters);
+            let shared = pairs
+                .take_while(|(before, letter)| before == letter)
+                .count();
+            names = match self.compare(name, &letters, shared, limit) {
+                // Of two as far, the first by spelling wins, and none after this one is.
+                Ok(Some(distance)) => {
+                    limit = distance - 1;
+                    rest
+                }
+                Ok(None) => rest,
+                Err(TooFar { letters: enough }) => {
+                    let start = name
+                        .char_indices()
+                        .nth(enough)
+                        .map_or(name, |(end, _)| &name[..end]);
+                    let alike =
+                        rest.partition_point(|(_, other)| other.as_str().starts_with(start));
+                    &rest[alike..]
+                }
+            };
+            if limit == 0 {
+                return;
+            }
+            std::mem::swap(&mut before, &mut letters);
+        }
+    }
+
+    /// Compares `name`, spelled in `letters`, with the written one, and keeps it when it's the
+    /// nearest so far. The table holds the rows of its first `shared` letters. Gives back how far
+    /// it is, or `None` for one that can't be offered: the written name itself is no other name.
+    fn compare(
+        &mut self,
+        name: &'a str,
+        letters: &[char],
+        shared: usize,
+        limit: usize,
+    ) -> Result<Option<usize>, TooFar> {
+        let distance = self
+            .table
+            .distance_within(&self.written, letters, shared, limit)?;
+        if distance == 0 || !may_suggest(&self.written, letters) {
+            return Ok(None);
+        }
+        if self.best.is_none_or(|best| (distance, name) < best) {
+            self.best = Some((distance, name));
+        }
+        Ok(Some(distance))
+    }
+
+    /// The nearest name of all it looked at, when one was near enough.
+    #[must_use]
+    pub fn found(self) -> Option<&'a str> {
+        self.best.map(|(_, name)| name)
+    }
 }
 
 #[cfg(test)]

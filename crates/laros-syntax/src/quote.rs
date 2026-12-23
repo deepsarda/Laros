@@ -6,13 +6,55 @@
 //! tree, with trivia left out, the way every quote is printed; a [`TokenList`] prints the same,
 //! for the many quotes of one file; a [`TextSource`] prints it from the text alone, for what
 //! only the lexer has seen.
+//!
+//! Each of the three puts its quote together in a [`QuotedText`], which stops after
+//! [`MAX_CHARS`] characters. **So a quote is for a person to read, and never what an edit writes**:
+//! what a person wrote may go on after its end.
 
+use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use laros_base::{FilePath, TextRange, TextSize};
 use laros_diagnostics::{Anchor, Source};
 
 use crate::{Parse, SyntaxElement, SyntaxKind};
+
+/// The most characters of the code a quote shows. Code can nest as deep as you like, and an error
+/// at each level would otherwise repeat all of it.
+const MAX_CHARS: usize = 100;
+
+/// The text of a quote: the first [`MAX_CHARS`] characters of what's pushed, then a `…` in place
+/// of the rest if there's more.
+#[derive(Debug, Default)]
+struct QuotedText {
+    text: String,
+    /// How many characters `text` holds.
+    chars: usize,
+    is_cut: bool,
+}
+
+impl QuotedText {
+    /// Adds `text`, as far as there's room for it. Breaks once something had none: nothing pushed
+    /// after that shows, so the caller needn't read on.
+    fn push_str(&mut self, text: &str) -> ControlFlow<()> {
+        for ch in text.chars() {
+            if self.chars == MAX_CHARS {
+                self.is_cut = true;
+                return ControlFlow::Break(());
+            }
+            self.text.push(ch);
+            self.chars += 1;
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn finish(mut self) -> String {
+        if self.is_cut {
+            self.text.push('…');
+        }
+        self.text
+    }
+}
 
 /// A quote of the code in `range`, put together from the tokens there, pushed in text order.
 ///
@@ -22,37 +64,38 @@ use crate::{Parse, SyntaxElement, SyntaxKind};
 /// prints as its text, and one that cuts a character in two as nothing.
 struct Quote {
     range: TextRange,
-    code: String,
+    code: QuotedText,
     /// Whether space stands between the last token printed and the next.
     spaced: bool,
 }
 
 impl Quote {
-    const fn of(range: TextRange) -> Self {
+    fn of(range: TextRange) -> Self {
         Self {
             range,
-            code: String::new(),
+            code: QuotedText::default(),
             spaced: false,
         }
     }
 
-    /// Adds the token or piece of trivia of `kind` that spans `at` and reads `text`.
-    fn push(&mut self, kind: SyntaxKind, at: TextRange, text: &str) {
+    /// Adds the token or piece of trivia of `kind` that spans `at` and reads `text`. Breaks once
+    /// the quote is cut, when no more tokens are needed.
+    fn push(&mut self, kind: SyntaxKind, at: TextRange, text: &str) -> ControlFlow<()> {
         if kind.is_trivia() && !at.contains_range(self.range) {
             // Only the space between tokens prints, as one space: a comment, even one with
             // spaces in it, prints as nothing.
-            self.spaced |= !self.code.is_empty()
-                && matches!(kind, SyntaxKind::WHITESPACE | SyntaxKind::NEWLINE);
-            return;
+            self.spaced |=
+                self.code.chars > 0 && matches!(kind, SyntaxKind::WHITESPACE | SyntaxKind::NEWLINE);
+            return ControlFlow::Continue(());
         }
         let Some(inside) = at.intersect(self.range) else {
-            return;
+            return ControlFlow::Continue(());
         };
         if std::mem::take(&mut self.spaced) {
-            self.code.push(' ');
+            self.code.push_str(" ")?;
         }
         let inside = std::ops::Range::<usize>::from(inside - at.start());
-        self.code.push_str(text.get(inside).unwrap_or_default());
+        self.code.push_str(text.get(inside).unwrap_or_default())
     }
 }
 
@@ -100,14 +143,17 @@ impl TokenList {
                 break;
             }
             let at = TextRange::new(start, end);
-            quote.push(kind, at, &self.text[at]);
+            if quote.push(kind, at, &self.text[at]).is_break() {
+                break;
+            }
             start = end;
         }
-        Some(quote.code)
+        Some(quote.code.finish())
     }
 }
 
-/// A [`Source`] over one file's text: a syntax anchor in it quotes its text as written.
+/// A [`Source`] over one file's text: a syntax anchor in it quotes its text as written, spaces and
+/// comments too, and stops where every quote does.
 #[derive(Debug, Clone, Copy)]
 pub struct TextSource<'a> {
     file: &'a FilePath,
@@ -130,9 +176,10 @@ impl Source for TextSource<'_> {
         if file != self.file {
             return None;
         }
-        self.text
-            .get(std::ops::Range::<usize>::from(*range))
-            .map(str::to_owned)
+        let written = self.text.get(std::ops::Range::<usize>::from(*range))?;
+        let mut quote = QuotedText::default();
+        let _ = quote.push_str(written);
+        Some(quote.finish())
     }
 }
 
@@ -158,9 +205,12 @@ impl Source for Parse {
         while let Some(token) = next
             && token.text_range().start() < range.end()
         {
-            quote.push(token.kind(), token.text_range(), token.text());
+            let pushed = quote.push(token.kind(), token.text_range(), token.text());
+            if pushed.is_break() {
+                break;
+            }
             next = token.next_token();
         }
-        Some(quote.code)
+        Some(quote.code.finish())
     }
 }

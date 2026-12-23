@@ -57,5 +57,3 @@ SOURCE_FILE@0..61
 === DIAGNOSTICS ===
 S156@0..5 "async": Laros has no `async`
     fix: Write the function without it: one that waits needs no word for it, like function List<number> f().
-S152@15..20 "int[]": `int[]` is how TypeScript writes this type
-    fix: Write `List<number>`.

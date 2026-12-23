@@ -19,10 +19,10 @@ use smallvec::SmallVec;
 
 use crate::SyntaxKind;
 
-pub(crate) use code::closes_refused_string;
+pub(crate) use code::{closes_refused_string, from_its_quote};
 pub(crate) use markup::{
-    bare_header, ends_at_keyword, own_or, quoted_word_end, starts_at_keyword, starts_tag,
-    starts_tag_in_code, tag_name_len,
+    bare_header, ends_at_keyword, one_word_else_if, own_or, quoted_word_end, starts_at_keyword,
+    starts_tag, starts_tag_in_code, tag_name_len,
 };
 pub use units::{DurationUnit, SizeUnit, Unit};
 

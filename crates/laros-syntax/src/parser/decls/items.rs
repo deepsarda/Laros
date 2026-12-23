@@ -21,21 +21,20 @@ use crate::parser::{Parser, expr, note, stmt, token};
 
 /// `component`, `page` or `layout`.
 pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
-    let kind = match site {
-        ParamSite::Page => SyntaxKind::PAGE_DECL,
-        ParamSite::Layout => SyntaxKind::LAYOUT_DECL,
-        _ => SyntaxKind::COMPONENT_DECL,
+    let (kind, what) = match site {
+        ParamSite::Page => (SyntaxKind::PAGE_DECL, NoteId::APage),
+        ParamSite::Layout => (SyntaxKind::LAYOUT_DECL, NoteId::ALayout),
+        _ => (SyntaxKind::COMPONENT_DECL, NoteId::AComponent),
     };
     let mut header = Header::start(p);
     let name = match site {
-        ParamSite::Page => parse_name_alone(p, NoteId::APage),
-        ParamSite::Layout => parse_name_alone(p, NoteId::ALayout),
+        ParamSite::Page | ParamSite::Layout => parse_name_alone(p, what),
         _ => parse_name_and_type_params(p),
     };
     header.part(parse_param_list(p, site, name));
     skip_extra_closes(p);
     parse_clauses(p);
-    header.body(p, Body::Ui, Lacks::Brace);
+    header.body(p, Body::Ui(what), Lacks::Brace);
     kind
 }
 

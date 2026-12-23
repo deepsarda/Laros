@@ -1,5 +1,7 @@
 //! What the constructs open around the cursor make of the tokens it reads.
 
+use laros_diagnostics::NoteId;
+
 use crate::SyntaxKind;
 use crate::lexer::{Mode, starts_tag_in_code, tag_name_len};
 use crate::parser::Parser;
@@ -19,6 +21,16 @@ pub(crate) enum ClosingTags {
     NoneBefore(usize),
 }
 
+/// The body around the cursor whose statements show markup, which has no `return` among them
+/// (Language specification → Components, pages and layouts → The body, rule 8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MarkupBody {
+    /// That of this: a component, a page or a layout.
+    Of(NoteId),
+    /// That of a component written as in React, whose own error says to write no `return`.
+    AsInReact,
+}
+
 /// The context the constructs around the cursor set. It changes only for the extent of a
 /// construct, through [`Parser::with_ctx`], so leaving the construct, however it ends,
 /// gives back the context around it.
@@ -30,7 +42,8 @@ pub(crate) struct Ctx {
     /// The nesting depth of a header read without its parentheses (`if x {`, `@if x {`):
     /// at that depth, a `{` is its body, never a record, and a line break ends it.
     bare_header: Option<usize>,
-    /// The nesting depth of a map's key: at that depth, a `:` ends the key.
+    /// The nesting depth of a map's key, or of what JavaScript's `? :` has before its `:`: at that
+    /// depth, a `:` ends it.
     map_key: Option<usize>,
     /// The nesting depth of the value an `if` value has before its `else`: at that depth, no
     /// statement is complete.
@@ -39,6 +52,10 @@ pub(crate) struct Ctx {
     condition: Option<usize>,
     /// Which closing tags end the code around the cursor.
     closing_tags: ClosingTags,
+    /// The body of a component, a page or a layout around the cursor. The code of a function in it
+    /// is no statement of the body, and it has its `return`: only the
+    /// [list](crate::parser::stmt::StmtList) of the statements tells which they are.
+    markup_body: Option<MarkupBody>,
     /// The cursor is in text whose one error is already reported: what the grammar finds
     /// wrong in it is part of that one mistake, found and not reported again.
     quiet: bool,
@@ -61,7 +78,8 @@ impl Ctx {
         }
     }
 
-    /// In a map's key, or in what may be one, at nesting depth `depth`.
+    /// In a map's key, in what may be one, or in what stands between the `?` and the `:` of
+    /// JavaScript's conditional, at nesting depth `depth`.
     pub(crate) const fn map_key(self, depth: usize) -> Self {
         Self {
             map_key: Some(depth),
@@ -115,6 +133,19 @@ impl Ctx {
             ..self
         }
     }
+
+    /// In the `body` of a component, a page or a layout.
+    pub(crate) const fn in_markup_body(self, body: MarkupBody) -> Self {
+        Self {
+            markup_body: Some(body),
+            ..self
+        }
+    }
+
+    /// The body of a component, a page or a layout around the cursor.
+    pub(crate) const fn markup_body(self) -> Option<MarkupBody> {
+        self.markup_body
+    }
 }
 
 impl Parser<'_> {
@@ -142,8 +173,8 @@ impl Parser<'_> {
         self.ctx.bare_header == Some(self.nest.len())
     }
 
-    /// Whether the cursor stands in a map's key, or in what may be one, outside any bracket of its
-    /// own.
+    /// Whether the cursor stands in a [map's key](Ctx::map_key), or in what else a `:` ends, outside
+    /// any bracket of its own.
     pub(crate) fn in_map_key(&self) -> bool {
         self.ctx.map_key == Some(self.nest.len())
     }

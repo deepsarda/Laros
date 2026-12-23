@@ -46,7 +46,7 @@ fn field_at(p: &mut Parser<'_>, n: usize) -> Option<Field> {
         }
     }
     let pair = pair_at(p, start, Place::Alone)?;
-    let ty = pair.type_in_laros(p)?;
+    let ty = pair.type_leaving_any_out(p)?;
     let end = pair.end()?;
     if p.nth(end) != SyntaxKind::COMMA && !ends_line(p, end) {
         return None;

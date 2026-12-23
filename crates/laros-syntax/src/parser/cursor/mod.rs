@@ -9,6 +9,7 @@ mod broken_string;
 mod context;
 mod errors;
 mod hole;
+mod last_call;
 mod late_hole;
 mod marker;
 mod missing_value;
@@ -33,22 +34,24 @@ use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
 use crate::parser::parts::BracketScans;
-use crate::parser::stmt::ConstantScans;
+use crate::parser::stmt::{ConstantScans, EarlyReturn};
 use crate::parser::type_scan::TypeScans;
 
 pub(crate) use broken_string::SwallowedElse;
 use broken_string::{BrokenString, SwallowedBrackets};
-pub(crate) use context::{ClosingTags, Ctx};
+pub(crate) use context::{ClosingTags, Ctx, MarkupBody};
 use errors::Errors;
 pub(crate) use errors::{either, expected_found, is_junk, note, quoted, token};
 use hole::OpenHole;
 pub(crate) use hole::{HoleEnd, OuterEnd};
+pub(crate) use last_call::Call;
 use late_hole::LateHoles;
 pub(crate) use marker::{CompletedMarker, Marker};
 pub(crate) use missing_value::missing_after;
 use misspelled::MisspelledWord;
 pub(crate) use progress::Checkpoint;
 use progress::Consumed;
+pub(crate) use quiet::Swallowed;
 pub(super) use steps::Step;
 use steps::Steps;
 
@@ -113,6 +116,8 @@ pub(crate) struct Parser<'a> {
     /// starts another tag (Language specification → Markup → Modes → Where a tag can
     /// start, rule 1).
     tag_end: Option<usize>,
+    /// Where the cursor stood when its line was told to be [one of its own](Self::at_own_line).
+    own_line: Option<usize>,
     /// The elements open around the cursor, innermost last.
     pub(crate) open_elements: Vec<OpenElement>,
     /// The late closes of content that no element is open around.
@@ -159,6 +164,8 @@ pub(crate) struct Parser<'a> {
     swallowed: SwallowedBrackets,
     /// The word read last as the keyword it misspells.
     misspelled: Option<MisspelledWord>,
+    /// The refused `return`s that nothing stands below yet, as far as the statements are read.
+    pub(super) early_returns: Vec<EarlyReturn>,
     /// The tokens consumed so far (an error said at a token is said once while none is).
     consumed: Consumed,
     /// How long the parser has gone on without moving the cursor.
@@ -192,6 +199,7 @@ impl<'a> Parser<'a> {
             line_indents,
             ctx: Ctx::default(),
             tag_end: None,
+            own_line: None,
             open_elements: Vec::new(),
             late_closes: LateCloses::default(),
             cut_brackets: CutBrackets::default(),
@@ -214,6 +222,7 @@ impl<'a> Parser<'a> {
             broken_string: None,
             swallowed: SwallowedBrackets::default(),
             misspelled: None,
+            early_returns: Vec::new(),
             consumed: Consumed::default(),
             steps: Steps::for_text(text),
         }

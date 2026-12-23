@@ -2,12 +2,19 @@
 //! that line-break rule 3 and recovery rule 2 look at, and a bracket's close
 //! (Compiler → The front end → The parser → Where a statement ends, and → Recovery).
 
+use std::ops::Range;
+
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
+use crate::lexer::own_or;
+use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::closes::{is_close, opener_text};
+use crate::parser::cursor::Swallowed;
+use crate::parser::expr::write_instead;
 use crate::parser::indent::OpenEnd;
+use crate::parser::stmt::past_parens::read_past_parens;
 use crate::parser::{CompletedMarker, MAX_NESTING_DEPTH, Parser, stmt, token};
 
 /// One kind of counted opening.
@@ -67,6 +74,19 @@ impl Nest {
             _ => self.close(),
         }
     }
+}
+
+/// What the error of a header without its parentheses says to write.
+#[derive(Debug)]
+pub(crate) enum WithoutParens<'a> {
+    /// Nothing: its keyword's own error has said it.
+    IsSaid,
+    /// The `(` alone.
+    Add,
+    /// The whole line, which starts with this keyword and has the header's own text.
+    Around(&'a str),
+    /// What this advice says.
+    Write(Arg),
 }
 
 /// How a parenthesised header ended.
@@ -231,51 +251,8 @@ impl Parser<'_> {
     /// timers: `(`, `inner`, `)`, counted as one bracket. Without its `(`, one error, and
     /// `inner` still reads what stands there on the same line.
     pub(crate) fn paren_header(&mut self, inner: impl FnOnce(&mut Self)) -> HeaderEnd {
-        self.paren_header_with(true, inner)
-    }
-
-    /// [`Self::paren_header`] after `keyword`. After a markup keyword, written with its `@`
-    /// (`@if`, `@for`, `@match`, `@catch`), a missing `(` has been reported already (`S025`,
-    /// Language specification → Markup → Modes → Back to code with @, rules 2 and 3), so the
-    /// header is read without it and with no second error: the
-    /// `@if` is "parsed as an `@if` missing its parentheses" (Compiler → The front end →
-    /// The parser → Where the grammar alone can't choose).
-    pub(crate) fn keyword_paren_header(
-        &mut self,
-        keyword: &str,
-        inner: impl FnOnce(&mut Self),
-    ) -> HeaderEnd {
-        self.paren_header_with(!keyword.starts_with('@'), inner)
-    }
-
-    fn paren_header_with(
-        &mut self,
-        report_missing: bool,
-        inner: impl FnOnce(&mut Self),
-    ) -> HeaderEnd {
         if !self.at(SyntaxKind::L_PAREN) {
-            let header = self.checkpoint();
-            if report_missing {
-                self.error_expected(token("("));
-            }
-            if !self.at(SyntaxKind::L_BRACE)
-                && !self.at(SyntaxKind::EOF)
-                && !self.current_break_before()
-            {
-                // Where the parentheses would end is a guess, so what the header lacks is the
-                // same slip as the parentheses: their one error stands for it.
-                let ctx = self.ctx().bare_header(self.nest.len());
-                let ((), swallowed) = self.quietly(|p| {
-                    p.with_ctx(ctx.quiet(), |p| {
-                        inner(p);
-                        // The `)` whose `(` is the one missing.
-                        p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::L_BRACE);
-                    });
-                });
-                let said = !report_missing || self.found_mistake_since(header);
-                self.report_unless_said(swallowed, said);
-            }
-            return HeaderEnd::Broken;
+            return self.header_without_parens(WithoutParens::Add, inner);
         }
         let closed = self.nested(Nest::Header, |p| {
             p.bump(); // `(`
@@ -306,6 +283,124 @@ impl Parser<'_> {
                     || is_close(after))
         });
         HeaderEnd::Closed
+    }
+
+    /// [`Self::paren_header`] after `keyword`. After a markup keyword, written with its `@`
+    /// (`@if`, `@for`, `@match`, `@catch`), a missing `(` has been reported already (`S025`,
+    /// Language specification → Markup → Modes → Back to code with @, rules 2 and 3), so the
+    /// header is read without it and with no second error: the
+    /// `@if` is "parsed as an `@if` missing its parentheses" (Compiler → The front end →
+    /// The parser → Where the grammar alone can't choose).
+    pub(crate) fn keyword_paren_header(
+        &mut self,
+        keyword: &str,
+        inner: impl FnOnce(&mut Self),
+    ) -> HeaderEnd {
+        if self.at(SyntaxKind::L_PAREN) {
+            let open = self.checkpoint();
+            let end = self.paren_header(inner);
+            // The names in an `@catch`'s are no value, which no operator goes on with.
+            let is_value = end == HeaderEnd::Closed && keyword != "@catch";
+            return if is_value {
+                read_past_parens(self, open, keyword)
+            } else {
+                end
+            };
+        }
+        let without = if keyword.starts_with('@') {
+            WithoutParens::IsSaid
+        } else {
+            WithoutParens::Around(keyword)
+        };
+        self.header_without_parens(without, inner)
+    }
+
+    /// The header at the cursor, whose `(` is missing: one error, as `without` says, and `inner`
+    /// still reads what stands there on the same line. Where its parentheses would end is a guess,
+    /// so what the header lacks is the same slip as they are: their one error stands for it.
+    pub(crate) fn header_without_parens(
+        &mut self,
+        without: WithoutParens<'_>,
+        inner: impl FnOnce(&mut Self),
+    ) -> HeaderEnd {
+        let header = self.checkpoint();
+        let (at, found) = (self.current_range(), self.found());
+        let before = self.recorded_errors();
+        let own = self.header_on_line();
+        let is_said = matches!(without, WithoutParens::IsSaid);
+        if !is_said {
+            self.error_expected(token("("));
+        }
+        let is_recorded = !is_close(self.current()) && self.recorded_errors() == before + 1;
+        if self.at(SyntaxKind::L_BRACE) || self.at(SyntaxKind::EOF) || self.current_break_before() {
+            return HeaderEnd::Broken;
+        }
+        let swallowed = self.bare_header(inner);
+        let is_right = swallowed.is_empty() && self.recorded_errors() == before + 1;
+        let own = self.header_before_word(at).or(own);
+        let advice = match without {
+            WithoutParens::Around(keyword) => own.map(|own| {
+                let own = if is_right { &self.text()[own] } else { "…" };
+                write_instead(&format!("{keyword} ({}) {{ … }}", own_or(own, "…")))
+            }),
+            WithoutParens::Write(advice) => Some(advice),
+            WithoutParens::Add | WithoutParens::IsSaid => None,
+        };
+        if let Some(advice) = advice.filter(|_| is_recorded) {
+            self.widen_error(before, at, [token("("), found, advice]);
+        }
+        let said = is_said || self.found_mistake_since(header);
+        self.report_unless_said(swallowed, said);
+        HeaderEnd::Broken
+    }
+
+    /// The header read from `first` on, when the `then` or the `do` of another language stands after
+    /// it. Without the parentheses, that word is part of the same mistake, as Python's `:` is.
+    pub(crate) fn header_before_word(&mut self, first: TextRange) -> Option<Range<usize>> {
+        // Whoever reads an `if` reads its `then`.
+        let is_do = self.at_contextual_kw("do") && self.nth(1) == SyntaxKind::L_BRACE;
+        if !(is_do || self.at_contextual_kw("then")) || self.current_break_before() {
+            return None;
+        }
+        let header = first.start().into()..self.last_token_range()?.end().into();
+        let word = self.current_range();
+        (header.start < header.end).then(|| {
+            self.make_part_of_error([word]);
+            if is_do {
+                let err = self.start();
+                self.bump();
+                err.complete(self, SyntaxKind::ERROR);
+            }
+            header
+        })
+    }
+
+    /// Reads a header with no parentheses at the cursor, with `inner`, for a caller whose one error
+    /// stands for what's wrong in it.
+    pub(crate) fn bare_header(&mut self, inner: impl FnOnce(&mut Self)) -> Swallowed {
+        let ctx = self.ctx().bare_header(self.nest.len());
+        let ((), swallowed) = self.quietly(|p| {
+            p.with_ctx(ctx.quiet(), |p| {
+                inner(p);
+                // The `)` whose `(` is the one missing.
+                p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::L_BRACE);
+            });
+        });
+        swallowed
+    }
+
+    /// The header at the cursor that lacks its parentheses, when a value stands there with the `{`
+    /// of its block after it on its line, or the `:` that Python writes for one.
+    fn header_on_line(&mut self) -> Option<Range<usize>> {
+        let start = self.current_token_start();
+        let end = end_on_line(self, start);
+        let next = code_at(self, end);
+        let has_block = next.kind == SyntaxKind::L_BRACE
+            || (next.kind == SyntaxKind::COLON && !next.break_before);
+        // After an operator, the `{` is a value's.
+        let ends_value = |c: char| c.is_ascii_alphanumeric() || "_)]\"?".contains(c);
+        let is_whole = has_block && end > start && self.text()[start..end].ends_with(ends_value);
+        is_whole.then_some(start..end)
     }
 
     /// The innermost open bracket (elements and type arguments don't count).

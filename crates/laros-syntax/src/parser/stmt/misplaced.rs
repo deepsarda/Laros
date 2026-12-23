@@ -316,7 +316,7 @@ pub(super) fn refuse_parens(p: &mut Parser<'_>, expected: &str) {
 ///
 /// They're counted as open while they're read, so ones never closed end where the indentation does
 /// (Compiler → 10. The front end → The parser → Recovery, rule 4), and not with the file.
-pub(super) fn skip_brackets(p: &mut Parser<'_>) {
+pub(crate) fn skip_brackets(p: &mut Parser<'_>) {
     let (nest, close) = if p.at(SyntaxKind::L_BRACE) {
         (Nest::Block, SyntaxKind::R_BRACE)
     } else {

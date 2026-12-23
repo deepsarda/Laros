@@ -46,4 +46,4 @@ SOURCE_FILE@0..22
   NEWLINE@21..22 "\n"
 === DIAGNOSTICS ===
 S020@7..9 "ok": expected `(`, found `ok`
-    fix: Add `(` here.
+    fix: Write `if (ok) { … }` instead.

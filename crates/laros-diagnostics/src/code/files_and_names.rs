@@ -56,13 +56,13 @@ macro_rules! file_and_name_codes {
                 explain: "Every identifier must refer to a parameter, local, declaration, import, or standard library item in scope.",
             }
             F008 {
-                meaning: "replaced JavaScript built-in name used instead of Laros module",
+                meaning: "a name of JavaScript's, React's or another language's that Laros has something else for",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 text: "Laros has no `{0}`",
                 fix: "Use {1}.",
-                explain: "Laros replaces the JavaScript globals that are easy to misuse (such as `Math`, `Date`, `JSON`, `console`) with its own modules and types.",
+                explain: "Laros replaces the JavaScript globals that are easy to misuse (such as `Math`, `Date`, `JSON`, `console`) with its own modules and types, and has its own way to write what names like `useState`, `undefined` and `print` do elsewhere. One that the file declares or imports is the file's own.",
             }
             F009 {
                 meaning: "parameter or record field default references a later parameter or field",

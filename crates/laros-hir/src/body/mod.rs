@@ -34,9 +34,9 @@ pub use model::{
     AssignOp, Attr, AttrArgs, AttrPart, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole,
     Body, BodyDiagnostic, BodySourceMap, CallArg, ClauseTypes, Element, ElementId, ElseBranch,
     EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin, Local, LocalId,
-    LocalOrigin, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs, MemberTypes, Pat, PatId,
-    Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart, StyleId, StyleRef, TimerKind,
-    TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
+    LocalOrigin, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs, MemberTypes, ParamsOf, Pat,
+    PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart, StyleId, StyleRef,
+    TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
 };
 pub use owner::BodyOwner;
 
@@ -57,9 +57,9 @@ pub fn lower_body_in(owner: &BodyOwner, refused_around: &[Name]) -> (Body, BodyS
     let mut ctx = LowerCtx::new();
     ctx.type_params = lower_shared::type_param_names(decl_node);
     ctx.refused_names = [refused_around, &names_refused_in(decl_node)].concat();
-    ctx.params = decl_node
-        .children()
-        .find_map(ast::ParamList::cast)
+    let list = decl_node.children().find_map(ast::ParamList::cast);
+    ctx.record_lost_params(ParamsOf::Declaration, list.as_ref());
+    ctx.params = list
         .into_iter()
         .flat_map(|list| list.params())
         .map(|param| ctx.lower_param_local(&param))
@@ -116,7 +116,9 @@ pub(super) struct LowerCtx {
     pub(super) type_params: Vec<Name>,
     pub(super) refused_names: Vec<Name>,
     pub(super) refused_params: BTreeMap<InnerBodyId, Vec<Name>>,
+    pub(super) lost_params: BTreeMap<ParamsOf, Vec<usize>>,
     pub(super) valueless_types: BTreeSet<TypeRefId>,
+    pub(super) corrected_values: BTreeSet<ExprId>,
     pub(super) signature_entries: SignatureEntries,
     pub(super) signature_types: SignatureTypes,
     pub(super) diagnostics: Vec<BodyDiagnostic>,
@@ -140,7 +142,9 @@ impl LowerCtx {
             type_params: Vec::new(),
             refused_names: Vec::new(),
             refused_params: BTreeMap::new(),
+            lost_params: BTreeMap::new(),
             valueless_types: BTreeSet::new(),
+            corrected_values: BTreeSet::new(),
             signature_entries: SignatureEntries::default(),
             signature_types: SignatureTypes::default(),
             diagnostics: Vec::new(),
@@ -165,7 +169,9 @@ impl LowerCtx {
                 type_params: self.type_params,
                 refused_names: self.refused_names,
                 refused_params: self.refused_params,
+                lost_params: self.lost_params,
                 valueless_types: self.valueless_types,
+                corrected_values: self.corrected_values,
                 root,
                 signature_entries: self.signature_entries,
                 signature_types: self.signature_types,

@@ -2,13 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (38 bytes, trailing-lf) ===
+=== SOURCE (115 bytes, trailing-lf) ===
 x = a is
 Todo t = b
 x = c is
+log.info("y")
+x = d is && e
+if (f is = g) { h() }
+x = { i is: 1 }
+x = [j is]
 return x
 === OUTPUT ===
-SOURCE_FILE@0..38
+SOURCE_FILE@0..115
   ASSIGN_STMT@0..8
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -45,14 +50,124 @@ SOURCE_FILE@0..38
       WHITESPACE@25..26 " "
       KW_IS@26..28 "is"
   NEWLINE@28..29 "\n"
-  RETURN_STMT@29..37
-    KW_RETURN@29..35 "return"
-    WHITESPACE@35..36 " "
-    PATH_EXPR@36..37
-      NAME@36..37 "x"
-  NEWLINE@37..38 "\n"
+  EXPR_STMT@29..42
+    CALL_EXPR@29..42
+      FIELD_EXPR@29..37
+        PATH_EXPR@29..32
+          NAME@29..32 "log"
+        DOT@32..33 "."
+        NAME@33..37 "info"
+      ARG_LIST@37..42
+        L_PAREN@37..38 "("
+        ARG@38..41
+          STRING_EXPR@38..41
+            STRING_OPEN@38..39 "\""
+            STRING_TEXT@39..40 "y"
+            STRING_CLOSE@40..41 "\""
+        R_PAREN@41..42 ")"
+  NEWLINE@42..43 "\n"
+  ASSIGN_STMT@43..56
+    PATH_EXPR@43..44
+      NAME@43..44 "x"
+    WHITESPACE@44..45 " "
+    EQ@45..46 "="
+    WHITESPACE@46..47 " "
+    IS_EXPR@47..56
+      PATH_EXPR@47..48
+        NAME@47..48 "d"
+      WHITESPACE@48..49 " "
+      KW_IS@49..51 "is"
+      WHITESPACE@51..52 " "
+      ERROR@52..56
+        AMP_AMP@52..54 "&&"
+        WHITESPACE@54..55 " "
+        PATH_EXPR@55..56
+          NAME@55..56 "e"
+  NEWLINE@56..57 "\n"
+  IF_STMT@57..78
+    KW_IF@57..59 "if"
+    WHITESPACE@59..60 " "
+    CONDITION@60..70
+      L_PAREN@60..61 "("
+      BIN_EXPR@61..69
+        IS_EXPR@61..65
+          PATH_EXPR@61..62
+            NAME@61..62 "f"
+          WHITESPACE@62..63 " "
+          KW_IS@63..65 "is"
+        WHITESPACE@65..66 " "
+        EQ_EQ@66..67 "="
+        WHITESPACE@67..68 " "
+        PATH_EXPR@68..69
+          NAME@68..69 "g"
+      R_PAREN@69..70 ")"
+    WHITESPACE@70..71 " "
+    BLOCK@71..78
+      L_BRACE@71..72 "{"
+      WHITESPACE@72..73 " "
+      EXPR_STMT@73..76
+        CALL_EXPR@73..76
+          PATH_EXPR@73..74
+            NAME@73..74 "h"
+          ARG_LIST@74..76
+            L_PAREN@74..75 "("
+            R_PAREN@75..76 ")"
+      WHITESPACE@76..77 " "
+      R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+  ASSIGN_STMT@79..94
+    PATH_EXPR@79..80
+      NAME@79..80 "x"
+    WHITESPACE@80..81 " "
+    EQ@81..82 "="
+    WHITESPACE@82..83 " "
+    MAP_EXPR@83..94
+      L_BRACE@83..84 "{"
+      WHITESPACE@84..85 " "
+      MAP_ENTRY@85..92
+        IS_EXPR@85..89
+          PATH_EXPR@85..86
+            NAME@85..86 "i"
+          WHITESPACE@86..87 " "
+          KW_IS@87..89 "is"
+        COLON@89..90 ":"
+        WHITESPACE@90..91 " "
+        LITERAL_EXPR@91..92
+          NUMBER@91..92 "1"
+      WHITESPACE@92..93 " "
+      R_BRACE@93..94 "}"
+  NEWLINE@94..95 "\n"
+  ASSIGN_STMT@95..105
+    PATH_EXPR@95..96
+      NAME@95..96 "x"
+    WHITESPACE@96..97 " "
+    EQ@97..98 "="
+    WHITESPACE@98..99 " "
+    LIST_EXPR@99..105
+      L_BRACKET@99..100 "["
+      IS_EXPR@100..104
+        PATH_EXPR@100..101
+          NAME@100..101 "j"
+        WHITESPACE@101..102 " "
+        KW_IS@102..104 "is"
+      R_BRACKET@104..105 "]"
+  NEWLINE@105..106 "\n"
+  RETURN_STMT@106..114
+    KW_RETURN@106..112 "return"
+    WHITESPACE@112..113 " "
+    PATH_EXPR@113..114
+      NAME@113..114 "x"
+  NEWLINE@114..115 "\n"
 === DIAGNOSTICS ===
 S065@8..8 "": a type is missing after `is`
     fix: Write the type, or remove the `is`.
 S065@28..28 "": a type is missing after `is`
+    fix: Write the type, or remove the `is`.
+S065@52..54 "&&": a type is missing after `is`
+    fix: Write the type, or remove the `is`.
+S065@66..67 "=": a type is missing after `is`
+    fix: Write the type, or remove the `is`.
+S065@89..90 ":": a type is missing after `is`
+    fix: Write the type, or remove the `is`.
+S065@104..105 "]": a type is missing after `is`
     fix: Write the type, or remove the `is`.

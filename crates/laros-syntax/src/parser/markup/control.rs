@@ -8,19 +8,22 @@ use laros_diagnostics::Code;
 use super::tag::one_name;
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, starts_at_keyword};
+use crate::loop_text::LoopStart;
 use crate::parser::stmt::parse_body_after;
 use crate::parser::{HeaderEnd, Nest, Parser, decls, expected_found, expr, quoted, stmt, token};
 
 pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
     let m = p.start();
+    // The lexer has refused a `@foreach`, and shown the whole line in Laros.
+    let start = LoopStart::MARKUP.with_word_said(p.current_text() == "@foreach");
     p.bump(); // `@for`
     p.switch_mode(Mode::Code);
     let body = |p: &mut Parser<'_>, header| parse_markup_body(p, header, stmt::parse_ui_body);
-    let kind = if stmt::at_item_taken_apart(p) {
-        stmt::parse_for_with_parts(p, "@for", body);
+    let kind = if let Some(parts_in) = stmt::item_taken_apart(p) {
+        stmt::parse_for_with_parts(p, start, parts_in, body);
         SyntaxKind::ERROR
     } else {
-        let header = stmt::parse_for_header(p, "@for");
+        let header = stmt::parse_for_header(p, start);
         body(p, header);
         SyntaxKind::MARKUP_FOR
     };
@@ -30,10 +33,18 @@ pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
 
 pub(super) fn parse_markup_match(p: &mut Parser<'_>) {
     let m = p.start();
+    let is_switch = p.current_text() == "@switch";
     p.bump(); // `@match`
     p.switch_mode(Mode::Code);
     let header = expr::parse_match_header(p, "@match");
-    parse_markup_body(p, header, expr::parse_match_arm_block);
+    if is_switch && p.at(SyntaxKind::L_BRACE) {
+        // Its block holds the cases of another language, which the word's error stands for.
+        let cases = p.start();
+        stmt::skip_brackets(p);
+        cases.complete(p, SyntaxKind::ERROR);
+    } else {
+        parse_markup_body(p, header, expr::parse_match_arm_block);
+    }
     p.switch_mode(Mode::Content);
     m.complete(p, SyntaxKind::MARKUP_MATCH);
 }

@@ -13,13 +13,13 @@
 //! silent. So does an import beside a missing `,`, and a declaration whose name is already
 //! another's. A use of the last finds that other, and may mean either.
 //!
-//! A declaration whose name starts with the wrong letter is found by that name. A use that has the
-//! right one already, like `<Card />` beside `component card`, names it too, once it's renamed as
-//! its error says (Lexical structure → Names, rule 7).
+//! A declaration whose name starts with the wrong letter is found by that name, and refuses the one
+//! it's to have: a use that has the right one already, like `<Card />` beside `component card`,
+//! names it too, once it's renamed as its error says (Lexical structure → Names, rule 7).
 
 use laros_base::Name;
 
-use crate::declared::is_named_capitalized;
+use crate::declared::{is_named_capitalized, is_to_be_called};
 
 use super::ctx::ResolveCtx;
 use super::nearest::{Sort, Wanted, item_sort};
@@ -32,11 +32,7 @@ impl ResolveCtx<'_> {
     pub(super) fn may_be_lost(&self, name: &Name, wanted: Wanted) -> bool {
         let lost = &self.file_scope.lost;
         // An import brings in names of every kind and spelling.
-        if self.in_valueless_type
-            || lost.imports
-            || self.is_refused(name)
-            || self.is_new_name_of_another(name, wanted)
-        {
+        if self.in_valueless_type || lost.imports || self.is_refused(name) {
             return true;
         }
         let capitalized = name.is_capitalized();
@@ -46,7 +42,7 @@ impl ResolveCtx<'_> {
             && self
                 .type_params_in_scope()
                 .chain(&self.body.refused_names)
-                .any(Name::is_missing);
+                .any(|param| param.is_missing() || is_to_be_called(name, [param], true));
         is_local
             || is_type_param
             || lost.declarations.iter().any(|&kind| {
@@ -55,27 +51,15 @@ impl ResolveCtx<'_> {
             })
     }
 
-    /// Whether an error refused a declaration of `name` that would be in scope here.
+    /// Whether an error refused a declaration of `name` that would be in scope here, or gives
+    /// that name to one in scope, as `S106` and `S177` do. It's asked at every name before a
+    /// `.`, found or not, so it looks at no more than a few tables.
     pub(super) fn is_refused(&self, name: &Name) -> bool {
+        let of_file = &self.file_scope.lost;
         self.scopes.refuses(name)
             || self.body.refused_names.contains(name)
-            || self.file_scope.lost.refused.contains(name)
-    }
-
-    /// Whether a declaration in scope that starts with the wrong letter is `name` once it's
-    /// renamed.
-    fn is_new_name_of_another(&self, name: &Name, wanted: Wanted) -> bool {
-        let capitalized = name.is_capitalized();
-        let becomes = |other: &Name| {
-            other.is_capitalized() != capitalized && letters(other).eq(letters(name))
-        };
-        let is_local = !capitalized && wanted.takes(Sort::Value);
-        let is_type_param = capitalized && wanted.takes(Sort::Type);
-        (is_local && self.values_in_body().any(becomes))
-            || (is_type_param && self.type_params_in_scope().any(becomes))
-            || self.file_scope.misnamed().any(|(other, kind)| {
-                item_sort(kind).is_some_and(|sort| wanted.takes(sort)) && becomes(other)
-            })
+            || of_file.refused.contains(name)
+            || of_file.to_be.contains(name)
     }
 
     /// Whether a value or a function declared in the body, in scope here, has lost its name.
@@ -84,11 +68,4 @@ impl ResolveCtx<'_> {
             || (self.enclosing.sees_body_functions && self.root.lost_function)
             || (self.enclosing.sees_all_body_decls && self.root.lost_any)
     }
-}
-
-/// The letters and digits of `name`, which are the same in the name its error gives it: `MAX_SIZE`
-/// and `maxSize`.
-fn letters(name: &Name) -> impl Iterator<Item = u8> + '_ {
-    let written = name.as_str().bytes().filter(|&byte| byte != b'_');
-    written.map(|byte| byte.to_ascii_lowercase())
 }

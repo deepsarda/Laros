@@ -1,6 +1,6 @@
 //! What is measured: a construct written many times, or a pair of them, at any length.
 
-use super::{GROWTH, LEVELS, SMALL_BYTES};
+use super::{GROWTH, LEVELS, PAST_THE_LIMIT, SMALL_BYTES};
 
 /// One construct and where it stands: `before`, then `open` n times, `middle`, `close` n times,
 /// then `after`. A `#` in `open` is the repetition's number.
@@ -23,6 +23,8 @@ pub struct Text {
     pub(super) name: String,
     /// See [`Shape::levels`].
     pub(super) levels: usize,
+    /// The levels of the construct that opens the fewest, of those that nest.
+    pub(super) fewest_levels: usize,
     pub(super) parts: Vec<Part>,
 }
 
@@ -34,15 +36,25 @@ pub(super) enum Part {
 }
 
 impl Text {
-    /// The text of these parts, without the empty ones.
-    pub(super) fn new(name: String, levels: usize, parts: impl IntoIterator<Item = Part>) -> Self {
+    /// The text of these parts, without the empty ones, that hold constructs of these levels.
+    pub(super) fn new(
+        name: String,
+        levels: &[usize],
+        parts: impl IntoIterator<Item = Part>,
+    ) -> Self {
         let is_written = |part: &Part| match part {
             Part::Once(text) => !text.is_empty(),
             Part::Repeated(text) => !text.is_empty(),
         };
         Self {
             name,
-            levels,
+            levels: levels.iter().sum(),
+            fewest_levels: levels
+                .iter()
+                .copied()
+                .filter(|&of| of > 0)
+                .min()
+                .unwrap_or(0),
             parts: parts.into_iter().filter(is_written).collect(),
         }
     }
@@ -65,14 +77,20 @@ impl Text {
         out
     }
 
-    /// The counts of the smaller texts to time: for a shape that nests, one whose larger text
-    /// stays under the limit and one whose larger text is long past it; for one in a row, a
-    /// long one.
+    /// The counts of the smaller texts to time: for a shape in a row, a long one. For one that
+    /// nests, one whose larger text stays under the limit, and one that's past it, each of its
+    /// constructs alone, so that no level of the larger text is deeper. What's past the limit is
+    /// read in another way, at another cost, so both texts have to hold some.
     pub(super) fn counts(&self) -> Vec<usize> {
         let per_repetition = (self.text(200).len() - self.text(100).len()).div_ceil(100);
         let long = SMALL_BYTES.div_ceil(per_repetition.max(1));
-        let nested = (LEVELS / GROWTH).checked_div(self.levels);
-        nested.into_iter().chain([long]).collect()
+        match self.levels {
+            0 => vec![long],
+            levels => vec![
+                LEVELS / levels / GROWTH,
+                long.max(PAST_THE_LIMIT.div_ceil(self.fewest_levels)),
+            ],
+        }
     }
 
     /// Its name, how often its repeated parts stand in the larger text, and all its parts.
@@ -100,7 +118,7 @@ impl From<&Shape> for Text {
     fn from(shape: &Shape) -> Self {
         Self::new(
             shape.name.to_owned(),
-            shape.levels,
+            &[shape.levels],
             [
                 Part::Once(shape.before),
                 Part::Repeated(shape.open.to_owned()),

@@ -29,9 +29,14 @@ const UI: &str = "component C(boolean a) {\n";
 const TEXT: &str = "component C(boolean a) {\n<p>";
 const CSS: &str = "component C() {\nstyle {\n";
 
-/// Every shape.
+/// Every construct alone, and the pairs of two that were slow once.
 #[must_use]
 pub fn shapes() -> Vec<Shape> {
+    constructs().chain(COMBINED).copied().collect()
+}
+
+/// Every construct.
+pub(super) fn constructs() -> impl Iterator<Item = &'static Shape> {
     [
         NESTED,
         NESTED_MARKUP,
@@ -42,7 +47,8 @@ pub fn shapes() -> Vec<Shape> {
         MARKUP,
         REFUSED,
     ]
-    .concat()
+    .into_iter()
+    .flatten()
 }
 
 /// Code that nests, whole.
@@ -266,4 +272,26 @@ const REFUSED: &[Shape] = &[
     row("ats of CSS", [CSS, "@media ", "\n}\n}\n"]),
     row("CSS closers", [CSS, ") ", "}\n}\n"]),
     row("CSS quotes", [CSS, "\"c\n", "}\n}\n"]),
+];
+
+/// Two constructs, one after the other or in turns, that took time quadratic in the text while each
+/// alone didn't.
+///
+/// One text that's known to take more than linear time isn't here: calls around holes of strings,
+/// each closed in the right order, with a line below that's indented deeper, or
+/// `"number a = " + "g(" * n + "\"${" * n + "1" + " ) }" * n + "\n      x\n"`. Its time per level grows
+/// about threefold up to the nesting limit and no further, since what's past the limit isn't read
+/// as code. So the whole text stays at about 0.1 s in a debug build. Without the deeper line it's
+/// linear.
+#[rustfmt::skip]
+const COMBINED: &[Shape] = &[
+    nest("blank lines before a sum", 0, ["number a =\n", "\n", "1", " + 1", "\n"]),
+    nest("comments before a sum", 0, ["number a = ", "<!-- a -->", "1", " + 1", "\n"]),
+    nest("spaces before arguments", 0, ["number a =\n", " ", "f(", "(1),", ")\n"]),
+    nest("holes in a list before closing tags", 2, ["T a = [", "@{", "", "0x</p>", "]\n"]),
+    nest("lambdas before equals signs", 0, [BODY, "(a) => ", "", " = ", "\n}\n"]),
+    nest("type tests of unclosed calls", 1, [BODY, " is f(a: ", "", "", "\n}\n"]),
+    row("block comments that open in a string's hole", [BODY, "a(\"${/* }\")\n", "}\n"]),
+    row("backquotes before comparisons in a hole", ["component A() {\n  <p>@{ ", "`A< ", " }</p>\n}\n"]),
+    row("comparisons in a hole", ["component A() {\n  <p>@{ ", "A<b ", " }</p>\n}\n"]),
 ];

@@ -124,17 +124,36 @@ fn a_brace_too_many_after_an_arm_is_one_error_and_the_next_arm_stays() {
 fn a_statement_as_an_arms_value_in_markup_is_one_error_over_it() {
     let input = concat!(
         "component C(Status s) {\n",
-        "  <div>@match (s) { A => return 1; _ => <p>a</p> }</div>\n",
+        "  <div>@match (s) { A => while (a) { b() }; _ => <p>a</p> }</div>\n",
         "}\n",
     );
     let expected = [diag(
         Code::S146,
-        at(input, "return 1", 0),
-        "return 1",
-        "`return 1` is a statement, which an arm holds only in braces",
-        "Put it in braces, like: => { return 1 }",
+        at(input, "while (a) { b() }", 0),
+        "while (a) { b() }",
+        "`while (a) { b() }` is a statement, which an arm holds only in braces",
+        "Put it in braces, like: => { while (a) { b() } }",
     )];
     let name = "statement_as_an_arms_value_in_markup";
+    assert_arms(name, Entry::File, input, 2, &expected);
+}
+
+/// "A body has no `return`", in "a `match` arm there" too, so braces around it wouldn't help.
+#[test]
+fn a_return_as_an_arms_value_in_markup_is_the_error_of_one_in_a_body() {
+    let input = concat!(
+        "component C(Status s) {\n",
+        "  <div>@match (s) { A => return 1; _ => <p>a</p> }</div>\n",
+        "}\n",
+    );
+    let expected = [diag(
+        Code::S180,
+        at(input, "return", 0),
+        "return",
+        "a component's body has no `return`: its markup stands in it",
+        "Remove `return`.",
+    )];
+    let name = "return_as_an_arms_value_in_markup";
     assert_arms(name, Entry::File, input, 2, &expected);
 }
 

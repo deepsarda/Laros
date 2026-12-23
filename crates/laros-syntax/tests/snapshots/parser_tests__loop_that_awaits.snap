@@ -59,4 +59,4 @@ SOURCE_FILE@0..49
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
 S020@8..13 "await": expected `(`, found `await`
-    fix: Add `(` here.
+    fix: Write `for (Todo todo of todos) { … }` instead.

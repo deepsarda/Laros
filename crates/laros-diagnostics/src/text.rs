@@ -3,7 +3,7 @@
 
 use laros_base::is_invisible_char;
 
-use crate::note::List;
+use crate::note::{List, NoteId};
 use crate::{Anchor, Arg};
 
 /// What printing reads from the project's current text: the code an anchor quotes, and the
@@ -91,8 +91,13 @@ fn visible(text: &str) -> String {
     out
 }
 
-/// A list's items, joined as `list` says; an empty list prints "nothing".
+/// A list's items, joined as `list` says; an empty list prints "nothing", and one cut short ends
+/// with how many more there are.
 fn print_list(list: List, items: &[Arg], source: &dyn Source) -> String {
+    let (items, more) = match items {
+        [items @ .., more @ Arg::Note(NoteId::More, _)] => (items, Some(more)),
+        _ => (items, None),
+    };
     let printed: Vec<String> = items
         .iter()
         .map(|item| match list {
@@ -100,6 +105,9 @@ fn print_list(list: List, items: &[Arg], source: &dyn Source) -> String {
             List::Bare | List::Commas | List::Calls => item.print(source),
         })
         .collect();
+    if let Some(more) = more {
+        return format!("{} and {}", printed.join(", "), more.print(source));
+    }
     match (list, printed.as_slice()) {
         (_, []) => String::from("nothing"),
         (_, [only]) => only.clone(),

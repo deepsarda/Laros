@@ -3,6 +3,7 @@
 
 pub mod ast;
 pub mod lexer;
+mod loop_text;
 mod name_case;
 mod parser;
 mod quote;
@@ -11,6 +12,7 @@ mod tree;
 mod validate;
 
 pub use lexer::{Lexed, Mode, Piece, Token, lex};
+pub use name_case::right_name;
 pub use parser::{MAX_NESTING_DEPTH, Parse, laros_name_in_type, parse_file};
 pub use quote::{TextSource, TokenList};
 // Entry points for examples, a whole file or a fragment of one, with `...` placeholders: for

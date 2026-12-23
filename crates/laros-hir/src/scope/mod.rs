@@ -15,9 +15,10 @@ use std::sync::Arc;
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{Arg, Diagnostic, NoteId};
 
-use crate::declared::is_named_capitalized;
+use crate::declared::{as_renamed, is_named_capitalized};
 use crate::exports::FileExports;
 use crate::item_tree::{ItemKey, ItemKind};
+use crate::resolve::NamesToOffer;
 
 pub use imports::{resolve_file_scope, resolve_file_scope_in};
 pub use project::{DbLookup, DbModuleInfo, EnvVarInfo, ProjectModules};
@@ -58,6 +59,15 @@ impl FileBinding {
     fn is_misnamed_beside(&self, name: &Name, capitalized: bool) -> bool {
         self.is_named_capitalized(name)
             .is_some_and(|this| this != capitalized)
+    }
+
+    /// What this declaration of `name` is called once its first letter is right: `name` itself,
+    /// unless it's a declaration's of a Laros file and starts with the wrong one.
+    pub(crate) fn as_renamed(&self, name: &Name) -> Name {
+        match self.is_named_capitalized(name) {
+            Some(capitalized) => as_renamed(name, capitalized),
+            None => name.clone(),
+        }
     }
 
     /// Whether the kind of declaration that gave `name` has names that start with a capital
@@ -128,19 +138,6 @@ impl FileScope {
         Some(what.unwrap_or_else(|| Arg::Note(NoteId::ADeclaration, Box::new([]))))
     }
 
-    /// The names of the file's that start with the wrong letter for the kind of declaration they
-    /// are, with that kind.
-    pub(crate) fn misnamed(&self) -> impl Iterator<Item = (&Name, ItemKind)> {
-        self.bindings.iter().filter_map(|(name, binding)| {
-            let (FileBinding::LocalItem(item) | FileBinding::ImportedItem(item)) = binding else {
-                return None;
-            };
-            binding
-                .is_misnamed_beside(name, name.is_capitalized())
-                .then_some((name, item.kind))
-        })
-    }
-
     /// The unions the file declares or imports by name, in the order of the names it gives them.
     pub fn unions(&self) -> impl Iterator<Item = &ItemKey> {
         self.bindings.values().filter_map(|binding| match binding {
@@ -173,6 +170,11 @@ pub struct LostNames {
     ///
     /// [`ItemTree::refused_names`]: crate::item_tree::ItemTree::refused_names
     pub refused: BTreeSet<Name>,
+    /// The names that the file's declarations and imports starting with the wrong letter are to
+    /// have, like the `Card` of `component card`. They're declared by the names they have, so a
+    /// use of the right one finds nothing, and the wrong letter's error is the one (Lexical
+    /// structure → Names, rule 7).
+    pub to_be: BTreeSet<Name>,
 }
 
 /// What resolving a file's imports reads of the rest of the project: implemented once over the
@@ -200,10 +202,19 @@ pub trait ProjectNames {
     /// `db.<file>`. `None` when it isn't one of the project's.
     fn shared_by(&self, path: &FilePath) -> Option<Arc<FileExports>>;
 
-    /// The names of the cases of the unions the file declares or imports ([`FileScope::unions`]):
-    /// asked for only at a name that would otherwise be an error: one that's found nowhere, a
-    /// JavaScript global Laros replaces, or one a setup statement starts with.
+    /// The names a use of a case may have ([`UnionSig::names_of_cases`]), of the unions the file
+    /// declares or imports ([`FileScope::unions`]): asked for only at a name that would otherwise
+    /// be an error: one that's found nowhere, a JavaScript global Laros replaces, or one a setup
+    /// statement starts with.
+    ///
+    /// [`UnionSig::names_of_cases`]: crate::item_tree::UnionSig::names_of_cases
     fn own_cases(&self) -> Arc<BTreeSet<Name>>;
+
+    /// What the names of the file, whose scope is `scope`, offer one that's found nowhere. It's
+    /// the same for each body of the file, so a project that keeps its answers makes it once.
+    fn names_to_offer(&self, scope: &FileScope) -> Arc<NamesToOffer> {
+        Arc::new(NamesToOffer::of(scope))
+    }
 }
 
 /// A project known by its modules alone: no file's own names, so a member read through

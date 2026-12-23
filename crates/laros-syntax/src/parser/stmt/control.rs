@@ -27,13 +27,16 @@ pub(crate) fn stray_at_keyword(p: &mut Parser<'_>) -> Option<SyntaxKind> {
 }
 
 /// Reports and consumes an `@` before `if`, `else`, `for` or `match` in code: one error
-/// at the `@`, whose safe fix deletes it, so the keyword reads as if written without it.
+/// at the `@`, whose safe fix deletes it, so the keyword reads as if written without it. The error of
+/// a misspelled keyword writes it with no `@` already.
 pub(crate) fn eat_stray_at(p: &mut Parser<'_>) -> bool {
     if stray_at_keyword(p).is_none() {
         return false;
     }
     let (at, keyword) = (p.current_range(), p.nth_range(1));
-    report_stray_at(p, at, keyword);
+    if !p.is_misspelled(keyword) {
+        report_stray_at(p, at, keyword);
+    }
     p.bump(); // `@`
     true
 }
@@ -61,10 +64,12 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
             bodies.parse(p);
         } else {
             let ctx = eat_stray_at_before_header(p);
-            if !p.eat(SyntaxKind::KW_IF) {
+            let is_own = p.eat(SyntaxKind::KW_IF);
+            if !is_own {
                 borrowed::refuse_word(p);
             }
-            let header = p.with_ctx(ctx, |p| parse_condition(p, "if"));
+            let keyword = keyword_of_header(p, is_own, "if", "@if");
+            let header = p.with_ctx(ctx, |p| parse_condition(p, keyword));
             let header = bodies.eat_then(p, header);
             bodies.parse_after(p, header);
         }
@@ -99,6 +104,22 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
 
     for (m, kind) in open_markers.into_iter().rev() {
         m.complete(p, kind);
+    }
+}
+
+/// The keyword of the header at the cursor: `keyword`, or, where another language's word stands for
+/// it and the header has no parentheses, the one `with_at`. After that the parentheses are said
+/// already ([`Parser::keyword_paren_header`]), as the word's error has done here.
+fn keyword_of_header(
+    p: &mut Parser<'_>,
+    is_own: bool,
+    keyword: &'static str,
+    with_at: &'static str,
+) -> &'static str {
+    if is_own || p.at(SyntaxKind::L_PAREN) {
+        keyword
+    } else {
+        with_at
     }
 }
 
@@ -201,10 +222,12 @@ pub(crate) fn at_unclosed_header_end(p: &mut Parser<'_>) -> bool {
 pub(super) fn parse_while_stmt(p: &mut Parser<'_>) {
     let m = p.start();
     let mut bodies = Bodies::of_statement_here(p, StmtList::Code);
-    if !p.eat(SyntaxKind::KW_WHILE) {
+    let is_own = p.eat(SyntaxKind::KW_WHILE);
+    if !is_own {
         borrowed::refuse_word(p);
     }
-    let header = parse_condition(p, "while");
+    let keyword = keyword_of_header(p, is_own, "while", "@while");
+    let header = parse_condition(p, keyword);
     bodies.parse_after(p, header);
     m.complete(p, SyntaxKind::WHILE_STMT);
 }

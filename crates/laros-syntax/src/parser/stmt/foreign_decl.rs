@@ -1,6 +1,6 @@
 //! A declaration written as in another language, in a body or at a file's top level: `let x = 3`,
 //! `type User = { … }`, `enum Color { Red, Green }`, `class User { … }`, `int x = 3`,
-//! `int f() { … }` (Language specification → Declarations).
+//! `int f() { … }`, `const f = () => …` (Language specification → Declarations).
 //!
 //! Each is one error at its first word, which says what to write here. None of the words is a
 //! keyword, so one only starts a declaration with a name after it on its line, and with what the
@@ -9,22 +9,24 @@
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::foreign::{
-    MOST_PARTS, in_upper_camel_case, is_declaring_word, report_word, type_at, union_example,
+    MOST_PARTS, Stands, in_upper_camel_case, is_declaring_word, report_word, type_at, union_example,
 };
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::decl::ValueSite;
+use crate::parser::stmt::foreign_call::{foreign_call_at, parse_foreign_call};
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
     StmtList, decl, foreign_function, misplaced, misread, parse_foreign_function,
 };
 use crate::parser::type_scan::TypeNames;
+use crate::parser::{Parser, decls};
 
 /// Reads the declaration at the cursor that's written as in another language, if one stands there,
-/// into the node open around it, and returns that node's kind. A value is still a `VALUE_DECL`, so
-/// its name is declared; anything else is an error node through its end.
+/// into the node open around it, and returns that node's kind. A value is still a `VALUE_DECL`, and
+/// a function kept in a constant a `FUNCTION_DECL`, so its name is declared; anything else is an
+/// error node through its end.
 pub(crate) fn parse_foreign_declaration(p: &mut Parser<'_>, site: ValueSite) -> Option<SyntaxKind> {
     parse_in_list(p, site, StmtList::Code)
 }
@@ -40,6 +42,14 @@ pub(super) fn parse_in_list(
         parse_declaration(p, word);
         return Some(SyntaxKind::ERROR);
     }
+    if let Some(function) = decls::constant_function_at(p, 0) {
+        decls::parse_constant_function(p, function);
+        return Some(SyntaxKind::FUNCTION_DECL);
+    }
+    if let Some(declaration) = foreign_call_at(p) {
+        parse_foreign_call(p, declaration);
+        return Some(SyntaxKind::ERROR);
+    }
     if let Some(value) = parts_value_at(p) {
         parse_value_in_parts(p, value);
         return Some(SyntaxKind::ERROR);
@@ -47,12 +57,13 @@ pub(super) fn parse_in_list(
     if misread::is_another_statement(p, site) {
         return None;
     }
-    if let Some(function) = foreign_function::at_statement(p, 0) {
+    if let Some(function) = foreign_function::at_statement(p) {
         parse_foreign_function(p, function, "() { … }");
         return Some(SyntaxKind::ERROR);
     }
     let misread = misread::misread_at(p, site, list)?;
-    misread::parse_misread(p, misread, site);
+    let stands = Stands::here(p, list);
+    misread::parse_misread(p, misread, site, stands);
     Some(SyntaxKind::VALUE_DECL)
 }
 
@@ -61,8 +72,10 @@ pub(super) fn parse_in_list(
 pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
     word_at(p, 0).is_some()
         || parts_value_at(p).is_some()
+        || decls::constant_function_at(p, 0).is_some()
+        || foreign_call_at(p).is_some()
         || (!misread::is_another_statement(p, ValueSite::Body)
-            && (foreign_function::at_statement(p, 0).is_some()
+            && (foreign_function::at_statement(p).is_some()
                 || misread::misread_at(p, ValueSite::Body, StmtList::Code).is_some()))
 }
 
@@ -72,7 +85,7 @@ pub(super) fn at_foreign_word(p: &mut Parser<'_>) -> bool {
     at_foreign_declaration(p)
         && (word_at(p, 0).is_some()
             || is_declaring_word(p, 0)
-            || foreign_function::at_statement(p, 0).is_some())
+            || foreign_function::at_statement(p).is_some())
 }
 
 /// What a word of another language declares.
@@ -147,7 +160,7 @@ fn type_instead(p: &mut Parser<'_>) -> (NoteId, String) {
     }
     let whole = type_at(p, value, TypeNames::Foreign).filter(|ty| ends_line(p, ty.end));
     let inside = whole
-        .map(|ty| ty.in_laros(p))
+        .map(|ty| ty.in_laros_leaving_any_out(p))
         .filter(|ty| ty.declares.is_none() && ty.text != "void")
         .map_or_else(|| "string".to_owned(), |ty| ty.text);
     (NoteId::ANewtype, format!("newtype {name}({inside})"))

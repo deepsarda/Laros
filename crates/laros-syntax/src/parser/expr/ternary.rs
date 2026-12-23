@@ -108,7 +108,8 @@ pub(super) fn parse_ternary(p: &mut Parser<'_>, lhs: CompletedMarker) -> Complet
     let whole = lhs.precede(p);
     p.bump(); // `?`
     p.error_at(Code::S059, question, []);
-    let _ = parse_expr(p);
+    let before_colon = p.ctx().map_key(p.nest.len());
+    let _ = p.with_ctx(before_colon, parse_expr);
     if p.eat(SyntaxKind::COLON) {
         let _ = parse_expr(p);
     }

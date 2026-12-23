@@ -1,0 +1,202 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (256 bytes, trailing-lf) ===
+component Card({ title }: PropsWithChildren<{ title: string }>) { <p>@{title}</p> }
+page Home({ id }: Props & { id: string }) { <p>@{id}</p> }
+layout Frame({
+  children,
+}: PropsWithChildren<{
+  a: string
+}>) {
+  <p>@{children}</p>
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..256
+  COMPONENT_DECL@0..83
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..63
+      L_PAREN@14..15 "("
+      ERROR@15..62
+        L_BRACE@15..16 "{"
+        WHITESPACE@16..17 " "
+        NAME_DEF@17..22
+          NAME@17..22 "title"
+        WHITESPACE@22..23 " "
+        R_BRACE@23..24 "}"
+        COLON@24..25 ":"
+        WHITESPACE@25..26 " "
+        NAME@26..43 "PropsWithChildren"
+        LT@43..44 "<"
+        L_BRACE@44..45 "{"
+        WHITESPACE@45..46 " "
+        NAME@46..51 "title"
+        COLON@51..52 ":"
+        WHITESPACE@52..53 " "
+        KW_STRING@53..59 "string"
+        WHITESPACE@59..60 " "
+        R_BRACE@60..61 "}"
+        GT@61..62 ">"
+      R_PAREN@62..63 ")"
+    WHITESPACE@63..64 " "
+    BLOCK@64..83
+      L_BRACE@64..65 "{"
+      WHITESPACE@65..66 " "
+      EXPR_STMT@66..81
+        ELEMENT@66..81
+          START_TAG@66..69
+            LT@66..67 "<"
+            TAG_NAME@67..68 "p"
+            GT@68..69 ">"
+          CONTENT@69..77
+            INSERTION_EXPR@69..77
+              AT_BRACE@69..71 "@{"
+              EXPR_STMT@71..76
+                PATH_EXPR@71..76
+                  NAME@71..76 "title"
+              R_BRACE@76..77 "}"
+          END_TAG@77..81
+            LT_SLASH@77..79 "</"
+            TAG_NAME@79..80 "p"
+            GT@80..81 ">"
+      WHITESPACE@81..82 " "
+      R_BRACE@82..83 "}"
+  NEWLINE@83..84 "\n"
+  PAGE_DECL@84..142
+    NAME@84..88 "page"
+    WHITESPACE@88..89 " "
+    NAME_DEF@89..93
+      NAME@89..93 "Home"
+    PARAM_LIST@93..125
+      L_PAREN@93..94 "("
+      ERROR@94..124
+        L_BRACE@94..95 "{"
+        WHITESPACE@95..96 " "
+        NAME_DEF@96..98
+          NAME@96..98 "id"
+        WHITESPACE@98..99 " "
+        R_BRACE@99..100 "}"
+        COLON@100..101 ":"
+        WHITESPACE@101..102 " "
+        NAME@102..107 "Props"
+        WHITESPACE@107..108 " "
+        REFUSED_BIT_AND@108..109 "&"
+        WHITESPACE@109..110 " "
+        L_BRACE@110..111 "{"
+        WHITESPACE@111..112 " "
+        NAME@112..114 "id"
+        COLON@114..115 ":"
+        WHITESPACE@115..116 " "
+        KW_STRING@116..122 "string"
+        WHITESPACE@122..123 " "
+        R_BRACE@123..124 "}"
+      R_PAREN@124..125 ")"
+    WHITESPACE@125..126 " "
+    BLOCK@126..142
+      L_BRACE@126..127 "{"
+      WHITESPACE@127..128 " "
+      EXPR_STMT@128..140
+        ELEMENT@128..140
+          START_TAG@128..131
+            LT@128..129 "<"
+            TAG_NAME@129..130 "p"
+            GT@130..131 ">"
+          CONTENT@131..136
+            INSERTION_EXPR@131..136
+              AT_BRACE@131..133 "@{"
+              EXPR_STMT@133..135
+                PATH_EXPR@133..135
+                  NAME@133..135 "id"
+              R_BRACE@135..136 "}"
+          END_TAG@136..140
+            LT_SLASH@136..138 "</"
+            TAG_NAME@138..139 "p"
+            GT@139..140 ">"
+      WHITESPACE@140..141 " "
+      R_BRACE@141..142 "}"
+  NEWLINE@142..143 "\n"
+  LAYOUT_DECL@143..233
+    NAME@143..149 "layout"
+    WHITESPACE@149..150 " "
+    NAME_DEF@150..155
+      NAME@150..155 "Frame"
+    PARAM_LIST@155..208
+      L_PAREN@155..156 "("
+      ERROR@156..207
+        L_BRACE@156..157 "{"
+        NEWLINE@157..158 "\n"
+        WHITESPACE@158..160 "  "
+        NAME_DEF@160..168
+          NAME@160..168 "children"
+        COMMA@168..169 ","
+        NEWLINE@169..170 "\n"
+        R_BRACE@170..171 "}"
+        COLON@171..172 ":"
+        WHITESPACE@172..173 " "
+        NAME@173..190 "PropsWithChildren"
+        LT@190..191 "<"
+        L_BRACE@191..192 "{"
+        NEWLINE@192..193 "\n"
+        WHITESPACE@193..195 "  "
+        NAME@195..196 "a"
+        COLON@196..197 ":"
+        WHITESPACE@197..198 " "
+        KW_STRING@198..204 "string"
+        NEWLINE@204..205 "\n"
+        R_BRACE@205..206 "}"
+        GT@206..207 ">"
+      R_PAREN@207..208 ")"
+    WHITESPACE@208..209 " "
+    BLOCK@209..233
+      L_BRACE@209..210 "{"
+      NEWLINE@210..211 "\n"
+      WHITESPACE@211..213 "  "
+      EXPR_STMT@213..231
+        ELEMENT@213..231
+          START_TAG@213..216
+            LT@213..214 "<"
+            TAG_NAME@214..215 "p"
+            GT@215..216 ">"
+          CONTENT@216..227
+            INSERTION_EXPR@216..227
+              AT_BRACE@216..218 "@{"
+              EXPR_STMT@218..226
+                PATH_EXPR@218..226
+                  NAME@218..226 "children"
+              R_BRACE@226..227 "}"
+          END_TAG@227..231
+            LT_SLASH@227..229 "</"
+            TAG_NAME@229..230 "p"
+            GT@230..231 ">"
+      NEWLINE@231..232 "\n"
+      R_BRACE@232..233 "}"
+  NEWLINE@233..234 "\n"
+  RECORD_DECL@234..255
+    NAME@234..240 "record"
+    WHITESPACE@240..241 " "
+    NAME_DEF@241..242
+      NAME@241..242 "R"
+    WHITESPACE@242..243 " "
+    L_BRACE@243..244 "{"
+    WHITESPACE@244..245 " "
+    FIELD_DECL@245..253
+      NAME_TYPE@245..251
+        KW_STRING@245..251 "string"
+      WHITESPACE@251..252 " "
+      NAME_DEF@252..253
+        NAME@252..253 "s"
+    WHITESPACE@253..254 " "
+    R_BRACE@254..255 "}"
+  NEWLINE@255..256 "\n"
+=== DIAGNOSTICS ===
+S108@15..62 "{ title }: PropsWithChildren<{ title: string }>": `{ title }: PropsWithChildren<{ title: string }>` can't stand in for a parameter, which is a type and a name
+    fix: Write a parameter for each prop, like `component Card(string title)`.
+S108@94..124 "{ id }: Props & { id: string }": `{ id }: Props & { id: string }` can't stand in for a parameter, which is a type and a name
+    fix: Write a parameter for each prop, like `page Home(string id)`.
+S108@156..207 "{\n  children,\n}: PropsWithChildren<{\n  a: string\n}>": `{ … }` can't stand in for a parameter, which is a type and a name
+    fix: Write a parameter for each prop, like `layout Frame(Markup children)`.

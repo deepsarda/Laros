@@ -45,7 +45,7 @@ closes_nothing_in_code! {
         "li", 1;
     /// The call's own `)` still closes it.
     a_closing_tag_after_an_argument:
-        "component C(number a) {\n  return g(a </p>)\n}\nnumber b = 1\n", "p", 0;
+        "component C(number a) {\n  number c = g(a </p>)\n}\nnumber b = 1\n", "p", 0;
     /// The list and the call go on to the `1` and their own closing bracket.
     a_closing_tag_first_in_a_list: "List<number> a = [</p>, 1]\nnumber b = 2\n", "p", 0;
     a_closing_tag_as_a_first_argument: "number a = g(</p>, 1)\nnumber b = 2\n", "p", 0;

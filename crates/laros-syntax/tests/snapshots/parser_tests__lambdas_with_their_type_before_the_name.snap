@@ -1,0 +1,177 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (195 bytes, trailing-lf) ===
+(number, number) => number add = (number a, number b) => a + b
+() => void run = () => { g() }
+component A() {
+  () => void close = () => { open = false }
+  <button on:click=@{close}>a</button>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..195
+  VALUE_DECL@0..62
+    FUNCTION_TYPE@0..26
+      L_PAREN@0..1 "("
+      NAME_TYPE@1..7
+        KW_NUMBER@1..7 "number"
+      COMMA@7..8 ","
+      WHITESPACE@8..9 " "
+      NAME_TYPE@9..15
+        KW_NUMBER@9..15 "number"
+      R_PAREN@15..16 ")"
+      WHITESPACE@16..17 " "
+      FAT_ARROW@17..19 "=>"
+      WHITESPACE@19..20 " "
+      NAME_TYPE@20..26
+        KW_NUMBER@20..26 "number"
+    WHITESPACE@26..27 " "
+    NAME_DEF@27..30
+      NAME@27..30 "add"
+    WHITESPACE@30..31 " "
+    EQ@31..32 "="
+    WHITESPACE@32..33 " "
+    LAMBDA_EXPR@33..62
+      PARAM_LIST@33..53
+        L_PAREN@33..34 "("
+        PARAM@34..42
+          NAME_TYPE@34..40
+            KW_NUMBER@34..40 "number"
+          WHITESPACE@40..41 " "
+          NAME_DEF@41..42
+            NAME@41..42 "a"
+        COMMA@42..43 ","
+        WHITESPACE@43..44 " "
+        PARAM@44..52
+          NAME_TYPE@44..50
+            KW_NUMBER@44..50 "number"
+          WHITESPACE@50..51 " "
+          NAME_DEF@51..52
+            NAME@51..52 "b"
+        R_PAREN@52..53 ")"
+      WHITESPACE@53..54 " "
+      FAT_ARROW@54..56 "=>"
+      WHITESPACE@56..57 " "
+      BIN_EXPR@57..62
+        PATH_EXPR@57..58
+          NAME@57..58 "a"
+        WHITESPACE@58..59 " "
+        PLUS@59..60 "+"
+        WHITESPACE@60..61 " "
+        PATH_EXPR@61..62
+          NAME@61..62 "b"
+  NEWLINE@62..63 "\n"
+  VALUE_DECL@63..93
+    FUNCTION_TYPE@63..73
+      L_PAREN@63..64 "("
+      R_PAREN@64..65 ")"
+      WHITESPACE@65..66 " "
+      FAT_ARROW@66..68 "=>"
+      WHITESPACE@68..69 " "
+      NAME_TYPE@69..73
+        KW_VOID@69..73 "void"
+    WHITESPACE@73..74 " "
+    NAME_DEF@74..77
+      NAME@74..77 "run"
+    WHITESPACE@77..78 " "
+    EQ@78..79 "="
+    WHITESPACE@79..80 " "
+    LAMBDA_EXPR@80..93
+      PARAM_LIST@80..82
+        L_PAREN@80..81 "("
+        R_PAREN@81..82 ")"
+      WHITESPACE@82..83 " "
+      FAT_ARROW@83..85 "=>"
+      WHITESPACE@85..86 " "
+      BLOCK@86..93
+        L_BRACE@86..87 "{"
+        WHITESPACE@87..88 " "
+        EXPR_STMT@88..91
+          CALL_EXPR@88..91
+            PATH_EXPR@88..89
+              NAME@88..89 "g"
+            ARG_LIST@89..91
+              L_PAREN@89..90 "("
+              R_PAREN@90..91 ")"
+        WHITESPACE@91..92 " "
+        R_BRACE@92..93 "}"
+  NEWLINE@93..94 "\n"
+  COMPONENT_DECL@94..194
+    NAME@94..103 "component"
+    WHITESPACE@103..104 " "
+    NAME_DEF@104..105
+      NAME@104..105 "A"
+    PARAM_LIST@105..107
+      L_PAREN@105..106 "("
+      R_PAREN@106..107 ")"
+    WHITESPACE@107..108 " "
+    BLOCK@108..194
+      L_BRACE@108..109 "{"
+      NEWLINE@109..110 "\n"
+      WHITESPACE@110..112 "  "
+      VALUE_DECL@112..153
+        FUNCTION_TYPE@112..122
+          L_PAREN@112..113 "("
+          R_PAREN@113..114 ")"
+          WHITESPACE@114..115 " "
+          FAT_ARROW@115..117 "=>"
+          WHITESPACE@117..118 " "
+          NAME_TYPE@118..122
+            KW_VOID@118..122 "void"
+        WHITESPACE@122..123 " "
+        NAME_DEF@123..128
+          NAME@123..128 "close"
+        WHITESPACE@128..129 " "
+        EQ@129..130 "="
+        WHITESPACE@130..131 " "
+        LAMBDA_EXPR@131..153
+          PARAM_LIST@131..133
+            L_PAREN@131..132 "("
+            R_PAREN@132..133 ")"
+          WHITESPACE@133..134 " "
+          FAT_ARROW@134..136 "=>"
+          WHITESPACE@136..137 " "
+          BLOCK@137..153
+            L_BRACE@137..138 "{"
+            WHITESPACE@138..139 " "
+            ASSIGN_STMT@139..151
+              PATH_EXPR@139..143
+                NAME@139..143 "open"
+              WHITESPACE@143..144 " "
+              EQ@144..145 "="
+              WHITESPACE@145..146 " "
+              LITERAL_EXPR@146..151
+                KW_FALSE@146..151 "false"
+            WHITESPACE@151..152 " "
+            R_BRACE@152..153 "}"
+      NEWLINE@153..154 "\n"
+      WHITESPACE@154..156 "  "
+      EXPR_STMT@156..192
+        ELEMENT@156..192
+          START_TAG@156..182
+            LT@156..157 "<"
+            TAG_NAME@157..163 "button"
+            WHITESPACE@163..164 " "
+            TAG_ATTRIBUTE@164..181
+              ATTR_NAME@164..172 "on:click"
+              EQ@172..173 "="
+              ATTR_VALUE_HOLE@173..181
+                INSERTION_EXPR@173..181
+                  AT_BRACE@173..175 "@{"
+                  EXPR_STMT@175..180
+                    PATH_EXPR@175..180
+                      NAME@175..180 "close"
+                  R_BRACE@180..181 "}"
+            GT@181..182 ">"
+          CONTENT@182..183
+            MARKUP_TEXT@182..183 "a"
+          END_TAG@183..192
+            LT_SLASH@183..185 "</"
+            TAG_NAME@185..191 "button"
+            GT@191..192 ">"
+      NEWLINE@192..193 "\n"
+      R_BRACE@193..194 "}"
+  NEWLINE@194..195 "\n"
+=== DIAGNOSTICS ===
+(none)

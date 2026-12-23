@@ -381,25 +381,29 @@ fn a_parameter_taken_apart_in_braces_is_one_error_over_what_stands_for_it() {
         "component C({ title }) { <p>a</p> }\n",
         "component Ok(Props props) { <p>@{props.title}</p> }\n",
     );
-    let apart = |written: &str| {
+    let apart = |written: &str, fix: &str| {
         diag(
             Code::S108,
             at(input, written, 0),
             written,
             &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
-            "Write a type and a name, like `Point point`, and read its fields in the body, like \
-             `point.x`.",
+            fix,
         )
     };
+    let fields = "Write a type and a name, like `Point point`, and read its fields in the body, \
+                  like `point.x`.";
     assert_parse(
         "parameters_taken_apart",
         Entry::File,
         input,
         &[
-            apart("{ a, b }"),
-            apart("{ c }: Props"),
-            apart("{ d = 1 }"),
-            apart("{ title }"),
+            apart("{ a, b }", fields),
+            apart("{ c }: Props", fields),
+            apart("{ d = 1 }", fields),
+            apart(
+                "{ title }",
+                "Write a parameter for each prop, like `component C(string title)`.",
+            ),
         ],
     );
 }

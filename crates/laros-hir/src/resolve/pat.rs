@@ -146,8 +146,5 @@ fn collect_bound_names(body: &Body, pat_id: PatId, names: &mut BTreeSet<Name>) {
 
 /// `names` as the catalogue's list of names.
 fn names_list(names: &BTreeSet<Name>) -> Arg {
-    Arg::Note(
-        NoteId::Names,
-        names.iter().map(|name| Arg::Name(name.clone())).collect(),
-    )
+    Arg::names(NoteId::Names, names.iter().cloned())
 }

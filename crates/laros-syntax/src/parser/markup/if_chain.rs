@@ -6,8 +6,9 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, bare_header, ends_at_keyword, own_or, starts_tag, ts};
+use crate::lexer::{Mode, bare_header, ends_at_keyword, one_word_else_if, own_or, starts_tag, ts};
 use crate::parser::cursor::SwallowedElse;
+use crate::parser::expr::write_instead;
 use crate::parser::stmt::{self, Branch, eat_then, parse_condition};
 use crate::parser::{Parser, note};
 
@@ -22,6 +23,8 @@ enum IfHead {
     Code,
     /// The `if` of an `else if` without its parentheses, which [`eat_else`] has reported.
     Bare,
+    /// The `@elseif` of another language, which [`eat_else`] has taken whole and reported.
+    OneWord,
     /// In the text of a string left open in the block before it, with its header.
     Swallowed,
 }
@@ -68,10 +71,13 @@ fn parse_if_chain(p: &mut Parser<'_>, mut head: IfHead) -> bool {
                 p.eat(SyntaxKind::AT);
                 Some("@if")
             }
+            IfHead::OneWord => Some("if"),
             IfHead::Swallowed => None,
         };
         if let Some(keyword) = keyword {
-            p.bump(); // `@if`, or the `if` after an `else`
+            if head != IfHead::OneWord {
+                p.bump(); // `@if`, or the `if` after an `else`
+            }
             p.switch_mode(Mode::Code);
             let header = parse_condition(p, keyword);
             if let Some(then) = eat_then(p, Branch::Markup) {
@@ -156,9 +162,14 @@ fn parse_extra_else(p: &mut Parser<'_>) -> bool {
 ///
 /// The `else` is the `@if`'s however far left it stands, so the second parse finds it on a line
 /// that ends an element left open around them too ([`Parser::raw_token`]).
+///
+/// An `@elseif (b) {`, one word, goes on with it too.
 pub(in crate::parser) fn at_else_after_block(p: &mut Parser<'_>) -> bool {
     let after = &p.text()[p.blanks_end()..];
     let word = after.strip_prefix('@').unwrap_or(after);
+    if after.starts_with('@') && one_word_else_if(word).is_some() {
+        return p.raw_token(0).0 == SyntaxKind::AT && p.raw_token(1).0 == SyntaxKind::NAME;
+    }
     let Some(after_word) = word.strip_prefix("else") else {
         return false;
     };
@@ -174,7 +185,17 @@ pub(in crate::parser) fn at_else_after_block(p: &mut Parser<'_>) -> bool {
 /// or else its `@` (`S034`).
 fn eat_else(p: &mut Parser<'_>) -> AfterElse {
     let stray_at = (p.raw_token(0).0 == SyntaxKind::AT).then(|| p.current_range());
-    if stray_at.is_some() {
+    if let Some(at) = stray_at {
+        if let Some(else_if) = one_word_else_if(&p.text()[usize::from(at.end())..]) {
+            let written = at.cover(p.nth_range(1));
+            let args = [p.quote(written), write_instead(&else_if.instead())];
+            p.error_at(Code::S159, written, args);
+            let err = p.start();
+            p.bump(); // `@`
+            p.bump(); // `elseif`
+            err.complete(p, SyntaxKind::ERROR);
+            return AfterElse::If(IfHead::OneWord);
+        }
         p.bump(); // `@`
     }
     let keyword = p.current_range();

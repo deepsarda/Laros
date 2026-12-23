@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+x = { "c": 1, a?: }
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  ASSIGN_STMT@0..19
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MAP_EXPR@4..19
+      L_BRACE@4..5 "{"
+      WHITESPACE@5..6 " "
+      MAP_ENTRY@6..12
+        STRING_EXPR@6..9
+          STRING_OPEN@6..7 "\""
+          STRING_TEXT@7..8 "c"
+          STRING_CLOSE@8..9 "\""
+        COLON@9..10 ":"
+        WHITESPACE@10..11 " "
+        LITERAL_EXPR@11..12
+          NUMBER@11..12 "1"
+      COMMA@12..13 ","
+      WHITESPACE@13..14 " "
+      MAP_ENTRY@14..17
+        TRY_EXPR@14..16
+          PATH_EXPR@14..15
+            NAME@14..15 "a"
+          QUESTION@15..16 "?"
+        COLON@16..17 ":"
+      WHITESPACE@17..18 " "
+      R_BRACE@18..19 "}"
+  NEWLINE@19..20 "\n"
+  ASSIGN_STMT@20..25
+    PATH_EXPR@20..21
+      NAME@20..21 "z"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    LITERAL_EXPR@24..25
+      NUMBER@24..25 "1"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+S065@18..19 "}": a value is missing after `:`
+    fix: Write the value, or remove the `:`.

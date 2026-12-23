@@ -52,4 +52,4 @@ SOURCE_FILE@0..28
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
 S020@10..11 "n": expected `(`, found `n`
-    fix: Add `(` here.
+    fix: Write `while (n < 3) { … }` instead.

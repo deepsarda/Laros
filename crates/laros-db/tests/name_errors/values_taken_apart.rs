@@ -1,14 +1,14 @@
 //! A parameter or a constant taken apart, `({ id, title }) => …` or `const { id } = t`, is one
 //! error, and "the names in it count as declared, so their uses give no error of their own"
 //! (Language specification → Declarations → The order of parts). A name that isn't in it, or that
-//! names a field and not a value, is reported as ever.
+//! names a field and not a value, is reported as ever. A component's props are in
+//! `components_written_as_in_react.rs`.
 
 use laros_diagnostics::Code;
 
 use crate::{Expected, assert_errors, error, unknown};
 
 const LR: &str = "lib/a.lr";
-const COMPONENT: &str = "components/a.component.lr";
 
 /// The one error over `written`, which stands for a parameter. Its message is one line, so of several
 /// lines it shows the brackets alone.
@@ -32,7 +32,7 @@ fn apart(written: &str) -> Expected {
 }
 
 /// Each place of a parameter, with `§` for it and `¤` where its names are read.
-const PLACES: [(&str, &str); 8] = [
+const PLACES: [(&str, &str); 6] = [
     (LR, "function void f(«§») { log.info(¤) }\n"),
     (
         LR,
@@ -53,14 +53,6 @@ const PLACES: [(&str, &str); 8] = [
     (
         LR,
         "function void f(List<string> l) { l.forEach((«§», number n) => { log.info(n, ¤) }) }\n",
-    ),
-    (
-        COMPONENT,
-        "component A(«§») { <button on:click=@{() => log.info(¤)}>a</button> }\n",
-    ),
-    (
-        COMPONENT,
-        "component A(number n, «§») {\n  string all = \"${[¤]}\"\n  <p>@{all} @{n}</p>\n}\n",
     ),
 ];
 
@@ -142,10 +134,8 @@ fn a_name_in_a_parameters_parts_with_an_uppercase_letter_is_part_of_the_one_erro
     assert_errors(
         &[
             (
-                COMPONENT,
-                &format!(
-                    "component Card(«{card}») {{ <p>@{{title}} @{{Id}} @{{rest.x}} @{{«titel»}}</p> }}\n"
-                ),
+                "lib/c.lr",
+                &format!("function void f(«{card}») {{ log.info(title, Id, rest.x, «titel») }}\n"),
             ),
             (
                 LR,

@@ -7,6 +7,7 @@ use laros_base::{FilePath, Name};
 use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 
 use crate::database_name::reached_as;
+use crate::declared::{as_renamed, is_named_capitalized};
 use crate::exports::{ExportEntry, FileExports, is_visible_to};
 use crate::file_kind::{FileKind, classify_file_kind};
 use crate::item_tree::ItemKind;
@@ -26,7 +27,8 @@ pub(crate) enum FoundName<'a> {
     /// A declaration of the file it doesn't share: the error that says so, `F029` or `F031`,
     /// with its arguments.
     NotShared(Code, Vec<Arg>),
-    /// One a syntax error in the file refuses to declare: that error is the one.
+    /// One that an error in the file refuses to declare, or that a declaration there is to have
+    /// once its first letter is right: that error is the one.
     Refused,
     /// The file declares nothing of that name.
     NotDeclared,
@@ -60,27 +62,25 @@ impl<'a> SharedName<'a> {
 
     /// The nearest name the file shares with the importing one.
     pub(crate) fn nearest(&self) -> Option<Name> {
-        nearest_name(self.name.as_str(), self.visible().map(Name::as_str)).map(Name::new)
+        let offered: Vec<Name> = self.offered().collect();
+        nearest_name(self.name.as_str(), offered.iter().map(Name::as_str)).map(Name::new)
     }
 
     /// The names the file shares with the importing one, in the order it declares them, as the
     /// list `list`.
     pub(crate) fn shared(&self, list: NoteId) -> Arg {
-        Arg::Note(
-            list,
-            self.visible().map(|name| Arg::Name(name.clone())).collect(),
-        )
+        Arg::names(list, self.offered())
     }
 
-    fn visible(&self) -> impl Iterator<Item = &'a Name> {
-        self.exports.visible_names_for(self.importer).into_iter()
+    fn offered(&self) -> impl Iterator<Item = Name> {
+        self.exports.names_to_offer(self.importer)
     }
 
     /// The fix `how`, then, when the file shares something with the importing one, what: "Mark
     /// it export to share it with other server files, or import what the file shares: Todo,
     /// listTodos".
     fn or_import_shared(&self, how: Arg) -> Arg {
-        if self.visible().next().is_none() {
+        if self.offered().next().is_none() {
             return how;
         }
         Arg::Note(
@@ -107,7 +107,7 @@ impl<'a> SharedName<'a> {
                     NoteId::CallThroughDb,
                     Box::new([
                         Arg::Text(file.as_str().into()),
-                        Arg::Name(self.name.clone()),
+                        Arg::Name(as_renamed(self.name, is_named_capitalized(kind))),
                     ]),
                 )
             }

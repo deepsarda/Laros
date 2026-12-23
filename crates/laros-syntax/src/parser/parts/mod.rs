@@ -7,20 +7,30 @@
 //! - [`ahead`] tells the parts from a map, a list or a type, which start as they do.
 //! - [`parse_parts`] reads them. Each name in them counts as declared, so its uses are no second
 //!   error.
-//! - [`advice`] says what to write instead, with the names that the code has.
+//! - [`advice`] and [`loop_advice`] say what to write instead, with the names that the code has, and
+//!   [`props`] writes a component's as the parameters they are, with what [`prop_types`] finds of
+//!   their types.
 
 mod advice;
 mod ahead;
+mod loop_advice;
+mod prop_types;
+mod props;
 
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::foreign::at_colon_eq;
 use crate::parser::{Marker, Nest, Parser, decls, note};
 
-pub(super) use self::advice::{loop_instead, on_one_line, read_each_on_its_own};
+pub(super) use self::advice::{on_one_line, read_each_on_its_own};
 pub(super) use self::ahead::{
-    BracketScans, arrow_follows, at_param, end_of_brackets, opens_at, value_after,
+    BracketScans, PartEnd, after_type, arrow_follows, at_param, end_of_brackets, end_of_part,
+    end_of_type, end_of_unit, opens_at, value_after,
 };
+pub(super) use self::loop_advice::loop_instead;
+pub(super) use self::prop_types::{PropTypes, type_of_field};
+pub(super) use self::props::{Params, Prop, default_in, params_for_props, props_at, types_after};
 
 /// What each name in the parts is in the tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,6 +153,7 @@ fn skip_rest_of_part(p: &mut Parser<'_>, names: Names) {
     ) || p.at_enclosing_close_bracket()
         || p.at_contextual_kw("of")
         || p.at_contextual_kw("in")
+        || at_range(p, 0)
         || (p.in_bare_header() && (p.at(SyntaxKind::L_BRACE) || p.current_break_before())))
     {
         p.skip_construct();
@@ -150,61 +161,91 @@ fn skip_rest_of_part(p: &mut Parser<'_>, names: Names) {
     names.complete(p, rest, SyntaxKind::ERROR);
 }
 
+/// Whether Go's `:= range` stands at lookahead token `n`, after the names of a loop.
+pub(super) fn at_range(p: &mut Parser<'_>, n: usize) -> bool {
+    at_colon_eq(p, n) && p.nth_is_contextual_kw(n + 2, "range")
+}
+
 /// The parameter taken apart [at the cursor](at_param), into the error node open around it: one
-/// error over its parts, with the type and the default after them.
-pub(super) fn parse_param(p: &mut Parser<'_>) {
+/// error over its parts, with the type and the default after them. `instead` says what to write,
+/// where it's not one parameter whose fields or items the body reads.
+pub(super) fn parse_param(p: &mut Parser<'_>, instead: Option<Arg>) {
     let from = p.checkpoint();
-    let advice = if p.at(SyntaxKind::L_BRACKET) {
-        NoteId::ReadItemsInTheBody
-    } else {
-        NoteId::ReadFieldsInTheBody
-    };
+    let advice = instead.unwrap_or_else(|| {
+        note(if p.at(SyntaxKind::L_BRACKET) {
+            NoteId::ReadItemsInTheBody
+        } else {
+            NoteId::ReadFieldsInTheBody
+        })
+    });
     parse_parts(p, Names::Bare);
     skip_type(p);
     if p.at(SyntaxKind::EQ) {
-        read_unsaid(p, |p| skip_after(p, After::Default));
+        read_unsaid(p, skip_default);
     }
     if let Some(param) = p.span_since(from) {
         let written = on_one_line(&p.text()[param]);
-        let args = [Arg::Text(written.into()), note(advice)];
+        let args = [Arg::Text(written.into()), advice];
         p.error_at(Code::S108, param, args);
     }
 }
 
 /// The type that TypeScript writes after the parts, `: Props`, if one stands at the cursor.
 pub(super) fn skip_type(p: &mut Parser<'_>) {
-    if p.at(SyntaxKind::COLON) {
-        read_unsaid(p, |p| skip_after(p, After::Type));
+    if !p.at(SyntaxKind::COLON) {
+        return;
     }
-}
-
-/// What may stand after the parts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum After {
-    Type,
-    Default,
-}
-
-/// Skips the type or the default that starts with the token at the cursor, up to what follows it.
-/// A `{` is its own where it still needs one, as after the `:`, the `=` or the `&` of
-/// `: Props & { id: string }`. Any other is the body, after a `)` left out.
-fn skip_after(p: &mut Parser<'_>, after: After) {
-    let mut goes_on = true;
-    p.bump(); // `:` or `=`
-    loop {
-        match p.current() {
-            SyntaxKind::COMMA | SyntaxKind::FAT_ARROW | SyntaxKind::EOF => return,
-            SyntaxKind::EQ if after == After::Type => return,
-            SyntaxKind::L_BRACE if !goes_on => return,
-            _ if p.at_enclosing_close_bracket() => return,
-            SyntaxKind::LT if after == After::Type => {
-                p.skip_type_args();
-                goes_on = false;
-            }
-            _ => {
-                goes_on = matches!(p.current_text(), "|" | "&");
+    let at = p.nth_offset(1);
+    let end = end_of_type(p, at);
+    read_unsaid(p, |p| {
+        p.bump(); // `:`
+        let Some(end) = end else {
+            return skip_unfinished_type(p);
+        };
+        while p.nth_offset(0) < end.last && !p.at(SyntaxKind::EOF) {
+            if p.at(SyntaxKind::LT) {
+                p.bump(); // it opens type arguments, and no tag
+            } else {
                 p.skip_construct();
             }
         }
+    });
+}
+
+/// Skips a type that has no end, as a bracket in it is never closed, up to what may follow a type.
+/// A `{` is its own where it still needs one, as after the `:`, the `<` or the `&` of
+/// `: Props & { id: string`. Any other is the body, after a `)` left out.
+fn skip_unfinished_type(p: &mut Parser<'_>) {
+    let mut needs_more = true;
+    loop {
+        match p.current() {
+            SyntaxKind::COMMA | SyntaxKind::EQ | SyntaxKind::FAT_ARROW | SyntaxKind::EOF => return,
+            SyntaxKind::L_BRACE if !needs_more => return,
+            _ if p.at_enclosing_close_bracket() => return,
+            SyntaxKind::LT => {
+                needs_more = true;
+                p.bump(); // it opens type arguments, and no tag
+            }
+            _ => {
+                needs_more = matches!(p.current_text(), "|" | "&");
+                p.skip_construct();
+            }
+        }
+    }
+}
+
+/// Skips the default at the cursor's `=`, up to what follows it. A `{` is its own straight after
+/// the `=`. Any other is the body, after a `)` left out.
+fn skip_default(p: &mut Parser<'_>) {
+    p.bump(); // `=`
+    let mut is_empty = true;
+    while !matches!(
+        p.current(),
+        SyntaxKind::COMMA | SyntaxKind::FAT_ARROW | SyntaxKind::EOF
+    ) && !p.at_enclosing_close_bracket()
+        && (is_empty || !p.at(SyntaxKind::L_BRACE))
+    {
+        p.skip_construct();
+        is_empty = false;
     }
 }

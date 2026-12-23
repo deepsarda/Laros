@@ -293,6 +293,8 @@ macro_rules! syntax_notes {
             SpreadInBraces => "To copy {0} with a change, use its `with`: {0}.with(name: value) for a record, {0}.with(key, value) for a map.",
             /// `(...{0}) => {0}.length`.
             SpreadInParameters => "Take a list instead, like: List<string> {0}",
+            /// `(...rest)`, in a list of parameters: `{0}` is the list that takes its place.
+            TakeAList => "Take a list instead, like: {0}",
             /// Anywhere else.
             SpreadElsewhere => "Write out what it stands for.",
 
@@ -302,6 +304,17 @@ macro_rules! syntax_notes {
             WriteOneLike => "Write {0}, like {1}.",
             /// An `interface` that lists functions and fields: `{0}` is a record of the fields.
             MoveFieldsIntoARecord => "Move its fields into a record, like `{0}`.",
+
+            // What to do with a `return` in a body that shows its markup (`S180`).
+
+            /// Before `null`, or nothing at all.
+            PutTheMarkupInAnIf => "To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.",
+            /// Where the `return` is the body of an `if` or a `for` that lacks its braces.
+            RemoveReturnAndAddBraces => "Remove `return`, and put the markup in braces, like: { <p>…</p> }.",
+            /// In an `if` that has something below it, which would show too.
+            PutWhatsBelowInAnElse => "Remove `return`, and put the markup below in an else.",
+            /// The same in a `for` or in a `match` arm.
+            PutWhatsBelowInItsBranch => "Remove `return`, and put the markup below into the branch it belongs to.",
 
             // What stands in place of another language's statement, or of a word spelled wrong
             // (`S159`).
@@ -320,8 +333,12 @@ macro_rules! syntax_notes {
             RemoveTheEntry => "Write {0}.remove({1}).",
             /// `delete`, before the item of the list `{0}` at the position `{1}`.
             RemoveAtThePosition => "Write {0}.removeAt({1}).",
+            /// `delete`, before a field or an item of `{0}`, which may be `null`: `{1}` removes it.
+            TestForNullFirst => "Write if ({0} != null) {{ {1} }}.",
             /// `delete`, before a variable.
             NoDeleteOfAVariable => "Remove the line: a variable lasts as long as its block.",
+            /// `retry(3) { save() }`, a call with a block after it, which `{0}` passes to it.
+            PassTheBlockAsALambda => "Pass the block as a lambda: `{0}`.",
 
             // What stands in place of another language's word or operator (`S149`), and `{0}` in
             // place of its statement (`S159`).
@@ -334,17 +351,50 @@ macro_rules! syntax_notes {
             NoCast => "Remove `{0}` where the value has that type. To test whether it does, use `is` or `match`.",
             /// `not`, `and`, `or`, `instanceof`, `<>` and `?:`, where one of Laros's has the same meaning.
             WriteInstead => "Write `{0}` instead.",
+            /// A declaration in an arm without braces, written as in another language: `{0}` is
+            /// what it is in Laros.
+            PutInBraces => "Put it in braces, like: => {{ {0} }}",
+            /// The same, where it has no type.
+            PutInBracesWithType => "Put it in braces with its type, like: => {{ {0} }}",
+            /// `:=` in an arm without braces: `{0}` is its statement with a `=`.
+            PutInBracesWithEq => "Put it in braces with `=`, like: => {{ {0} }}",
+            /// The same, where only the reader knows the type of what it declares.
+            PutInBracesWithTypeAndEq => "Put it in braces with its type and `=`, like: => {{ {0} }}",
+            /// A declaration in an `@{ }` that can't stand there, written as in another language:
+            /// `{0}` is what it is in Laros, and `{1}` its name.
+            WriteAboveTheMarkup => "Write `{0}` above the markup, and use `{1}` here.",
+            /// The same, where only the reader knows the type.
+            WriteAboveTheMarkupWithType => "Write it above the markup with its type, like `{0}`, and use `{1}` here.",
 
             // What to write for a value taken apart where it's declared, as in JavaScript.
 
             /// For a parameter `{ x, y }` (`S108`).
             ReadFieldsInTheBody => "Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.",
+            /// For the props that a component takes apart (`S108`): `{0}` is its header.
+            WriteAParameterForEach => "Write a parameter for each prop, like `{0}`.",
+            /// The same, where the type `{1}` has the types that the header leaves out.
+            WriteAParameterForEachWithTypesFrom => "Write a parameter for each prop, like `{0}`, with its type from `{1}`.",
+            /// For a component written as in React, whose header leaves out the types that `{0}`
+            /// has (`S179`).
+            EachTypeFrom => "each prop's type from `{0}`, ",
+            /// For a component written as in React that reads `{1}.{0}` (`S179`), after its header.
+            AndThePropAlone => ", and `{0}` for `{1}.{0}`",
             /// For a parameter `[a, b]` (`S108`).
             ReadItemsInTheBody => "Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.",
             /// For `const { id, title } = t` (`S156`), with an example of one.
             ReadEachFieldOnItsOwn => "Read each field on its own, like `{0}`.",
             /// For `const [a, b] = t` (`S156`), with an example of one.
             ReadEachItemOnItsOwn => "Read each item on its own, like `{0}`.",
+            /// For `const [count, setCount] = useState(0)` (`S156`): the declaration in Laros, and
+            /// what stands there for a use of it as React writes one.
+            WriteItAndItsUses => "Write `{0}`, and `{1}` for `{2}`.",
+            /// For `const theme = useContext(ThemeContext)` (`S156`), with the store's name.
+            ReadItFromAStore => "Read it from a `store`, with `uses {0}` in the header.",
+            /// For `const fs = require("fs")` (`S156`), with the `import`.
+            WriteAtTheTop => "Write `{0}` at the top of the file.",
+            /// For a declaration whose form in Laros the code doesn't tell (`S156`): `{0}` is what
+            /// Laros has for the function that gives its value.
+            UseInstead => "Use {0}.",
             /// For `const { data, error } = load()` (`S156`), whose value is to run once.
             NameTheRecordFirst => "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
             /// For `const [a, b] = load()` (`S156`), whose value is to run once.
@@ -357,6 +407,21 @@ macro_rules! syntax_notes {
             /// For `for ((todo, i) of todos)` (`S159`): the loop to write, over the indexes, and an
             /// item.
             ReadItemsByIndex => "Write `{0}`, and read each item in the block, like `{1}`.",
+            /// For `for (const [i, todo] of todos.entries())` (`S159`): the two above, since a list
+            /// and a map may each have it. The loop over the indexes, an item, and the loop over the
+            /// entries.
+            ReadByIndexOrByEntry => "For a list, write `{0}`, and read each item in the block, like `{1}`. For a map, write `{2}`, and read `e.key` and `e.value` in the block.",
+            // For a loop that counts, `for (let i = 0; i < 9; i += 2)` (`S159`), and not by one:
+            // what declares the counter, the `while`, and what changes the counter. A `continue`
+            // skips that in a `while`, as it doesn't there.
+
+            /// One that changes no counter.
+            CountAbove => "Write `{0}` above, and `{1}` here.",
+            /// One that declares no counter.
+            StepInTheBlock => "Write `{0}` here, with `{1}` at the end of its block and before each `continue`.",
+            CountAboveAndStepInTheBlock => "Write `{0}` above, and `{1}` here, with `{2}` at the end of its block and before each `continue`.",
+            /// One that shows markup, which a `while` doesn't: the loop to write.
+            MakeAListOfNumbers => "Make a list of the numbers first, and write `{0}`.",
             /// `not`, before a test of more than one part, `{0}`.
             NotInParens => "Write !({0}).",
             /// `in`, before the list `{0}` and after the value `{1}`.
@@ -395,6 +460,11 @@ macro_rules! syntax_notes {
             WriteAColon => "Write {0}: {1}.",
             /// `{1}` is the operator, `=` or `+=`, and `{2}` the right side.
             AssignAbove => "Write {0} {1} {2} on a line of its own, and use `{0}` here.",
+            /// `:=`, which declares a name in other languages: `{0}` is its type, `{1}` the name and
+            /// `{2}` its value.
+            DeclareAbove => "Write `{0} {1} = {2}` on a line of its own, and use `{1}` here.",
+            /// The same, where only the reader knows the type of the name `{0}`.
+            DeclareAboveWithType => "Write it on a line of its own with its type, like `string {0} = …`, and use `{0}` here.",
         }
     };
 }

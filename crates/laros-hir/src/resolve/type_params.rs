@@ -8,7 +8,7 @@ use laros_base::Name;
 use laros_diagnostics::{Anchor, Arg, Code, ItemPart, NoteId, nearest_name};
 
 use crate::body::{InnerBodyId, TypeRef, TypeRefId};
-use crate::declared::declared_in;
+use crate::declared::{as_renamed, declared_in, is_to_be_called};
 
 use super::ctx::ResolveCtx;
 use super::{Resolution, ResolveAnchor};
@@ -127,8 +127,9 @@ impl<'a> ResolveCtx<'a> {
 
     /// The name before `is` in a `where` clause is one of the function's `own` type parameters
     /// (Types → Generics, rule 2): not a type in scope, nor a type parameter of a function
-    /// around it. While one of its own lost its name to an error, or the name is one refused
-    /// around it ([`Body::refused_names`]), that error is the one.
+    /// around it. While one of its own lost its name to an error, or is to have this one once its
+    /// first letter is right, or the name is one refused around it ([`Body::refused_names`]),
+    /// that error is the one.
     pub(super) fn resolve_constrained(&mut self, constrained: TypeRefId, own: &[Name]) {
         let TypeRef::Named { path, .. } = &self.body.types[constrained] else {
             return;
@@ -140,9 +141,11 @@ impl<'a> ResolveCtx<'a> {
             Resolution::TypeParam(name.clone())
         } else {
             let mut others = own.iter().chain(&self.body.refused_names);
-            let has_its_error = others.any(|other| other.is_missing() || other == name);
+            let has_its_error = others.any(|other| other.is_missing() || other == name)
+                || is_to_be_called(name, own, true);
             if !name.is_missing() && !has_its_error {
                 let mut args = vec![Arg::Name(name.clone())];
+                let own: Vec<Name> = own.iter().map(|param| as_renamed(param, true)).collect();
                 let near = nearest_name(name.as_str(), own.iter().map(Name::as_str));
                 args.extend(near.map(|near| Arg::Name(Name::new(near))));
                 self.report(Code::F038, ResolveAnchor::TypeRef(constrained), args);

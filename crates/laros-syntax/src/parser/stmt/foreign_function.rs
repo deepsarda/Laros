@@ -12,7 +12,7 @@ use crate::SyntaxKind;
 use crate::parser::foreign::{
     Form, TypeAt, report_word, report_word_as, tokens_range, type_at, type_in_code_at, written_in,
 };
-use crate::parser::stmt::{self, borrowed, foreign_decl, misplaced};
+use crate::parser::stmt::{self, borrowed, foreign_decl, misplaced, misspelled};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Parser, decls, note, quoted};
 
@@ -66,14 +66,36 @@ pub(crate) fn foreign_function_at(p: &mut Parser<'_>, n: usize) -> Option<Foreig
 /// [`foreign_function_at`] where statements stand. Nothing in Laros has a type and a name before a
 /// `(`, so one of the language's own types is enough to tell. After a word, `pick a number from (1
 /// to 9)` may be a line of text, so there the `(` is written right after the name. With any other
-/// type, the parentheses have a body after them.
-pub(super) fn at_statement(p: &mut Parser<'_>, n: usize) -> Option<ForeignFunction> {
-    let function = stmt::foreign_function_at(p, n)?;
+/// type, the parentheses have a body after them. So they have with neither a word nor a type, and
+/// they hold a parameter: `load(string id) { … }`.
+pub(super) fn at_statement(p: &mut Parser<'_>) -> Option<ForeignFunction> {
+    if at_name_and_parameter(p) {
+        return Some(ForeignFunction {
+            start: 0,
+            returns: None,
+            name: 0,
+            has_word: false,
+        });
+    }
+    let function = stmt::foreign_function_at(p, 0)?;
     let open = function.name + 1;
     let of_language = function.returns.is_some_and(|ty| {
-        is_of_language(p, ty) && (ty.start == n || p.nth_is_contiguous_with_prev(open))
+        is_of_language(p, ty) && (ty.start == 0 || p.nth_is_contiguous_with_prev(open))
     });
     (function.has_word || of_language || has_body(p, open)).then_some(function)
+}
+
+/// Whether a function with nothing before its name stands at the cursor: one parameter at least, with
+/// its type, and a block after the parentheses. A keyword or another language's may have both too.
+fn at_name_and_parameter(p: &mut Parser<'_>) -> bool {
+    if !is_word(p, 0) || !is_name_before_params(p, 0) {
+        return false;
+    }
+    let name = p.current_text();
+    !misspelled::is_keyword(name)
+        && !borrowed::is_borrowed_word(name)
+        && borrowed::parens_then_brace(p, 1)
+        && misspelled::holds_parameter(p)
 }
 
 /// The type at lookahead token `n`, written either way, when a name and a `(` follow it on its
@@ -143,12 +165,13 @@ pub(crate) fn parse_foreign_function(p: &mut Parser<'_>, function: ForeignFuncti
         start,
         returns,
         name,
-        ..
+        has_word,
     } = function;
     let returned = match returns {
-        None => "number".to_owned(),
+        None if has_word => "number".to_owned(),
+        None => "void".to_owned(),
         Some(ty) if ty.form == Form::Void => "void".to_owned(),
-        Some(ty) => ty.in_laros(p).text,
+        Some(ty) => ty.in_laros_leaving_any_out(p).text,
     };
     let named = foreign_decl::name_or(p, name, "name");
     let example = format!("function {returned} {named}{rest}");
@@ -180,7 +203,14 @@ pub(crate) fn parse_method(p: &mut Parser<'_>, expected: NoteId, body: &str) -> 
     let returns = borrowed::close_of_parens(p, 1)
         .filter(|&close| p.nth(close + 1) == SyntaxKind::COLON)
         .and_then(|close| type_at(p, close + 2, TypeNames::Any))
-        .map_or_else(|| "void".to_owned(), |ty| ty.in_laros(p).text);
+        .map_or_else(
+            || "void".to_owned(),
+            |ty| {
+                let written = ty.range(p);
+                decls::return_type_in_laros(p, &p.text()[written])
+                    .unwrap_or_else(|| decls::UNTOLD.to_owned())
+            },
+        );
     let params = if p.nth(2) == SyntaxKind::R_PAREN {
         "()"
     } else {

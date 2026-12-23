@@ -1,0 +1,126 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (134 bytes, trailing-lf) ===
+function void f({ id: string } user) { g(user) }
+function void h({ id: string }[] users, number n) { g(users) }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..134
+  FUNCTION_DECL@0..48
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..36
+      L_PAREN@15..16 "("
+      PARAM@16..35
+        ERROR@16..30
+          L_BRACE@16..17 "{"
+          WHITESPACE@17..18 " "
+          NAME@18..20 "id"
+          COLON@20..21 ":"
+          WHITESPACE@21..22 " "
+          NAME_TYPE@22..28
+            KW_STRING@22..28 "string"
+          WHITESPACE@28..29 " "
+          R_BRACE@29..30 "}"
+        WHITESPACE@30..31 " "
+        NAME_DEF@31..35
+          NAME@31..35 "user"
+      R_PAREN@35..36 ")"
+    WHITESPACE@36..37 " "
+    BLOCK@37..48
+      L_BRACE@37..38 "{"
+      WHITESPACE@38..39 " "
+      EXPR_STMT@39..46
+        CALL_EXPR@39..46
+          PATH_EXPR@39..40
+            NAME@39..40 "g"
+          ARG_LIST@40..46
+            L_PAREN@40..41 "("
+            ARG@41..45
+              PATH_EXPR@41..45
+                NAME@41..45 "user"
+            R_PAREN@45..46 ")"
+      WHITESPACE@46..47 " "
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  FUNCTION_DECL@49..111
+    KW_FUNCTION@49..57 "function"
+    WHITESPACE@57..58 " "
+    NAME_TYPE@58..62
+      KW_VOID@58..62 "void"
+    WHITESPACE@62..63 " "
+    NAME_DEF@63..64
+      NAME@63..64 "h"
+    PARAM_LIST@64..98
+      L_PAREN@64..65 "("
+      PARAM@65..87
+        ERROR@65..81
+          L_BRACE@65..66 "{"
+          WHITESPACE@66..67 " "
+          NAME@67..69 "id"
+          COLON@69..70 ":"
+          WHITESPACE@70..71 " "
+          NAME_TYPE@71..77
+            KW_STRING@71..77 "string"
+          WHITESPACE@77..78 " "
+          R_BRACE@78..79 "}"
+          L_BRACKET@79..80 "["
+          R_BRACKET@80..81 "]"
+        WHITESPACE@81..82 " "
+        NAME_DEF@82..87
+          NAME@82..87 "users"
+      COMMA@87..88 ","
+      WHITESPACE@88..89 " "
+      PARAM@89..97
+        NAME_TYPE@89..95
+          KW_NUMBER@89..95 "number"
+        WHITESPACE@95..96 " "
+        NAME_DEF@96..97
+          NAME@96..97 "n"
+      R_PAREN@97..98 ")"
+    WHITESPACE@98..99 " "
+    BLOCK@99..111
+      L_BRACE@99..100 "{"
+      WHITESPACE@100..101 " "
+      EXPR_STMT@101..109
+        CALL_EXPR@101..109
+          PATH_EXPR@101..102
+            NAME@101..102 "g"
+          ARG_LIST@102..109
+            L_PAREN@102..103 "("
+            ARG@103..108
+              PATH_EXPR@103..108
+                NAME@103..108 "users"
+            R_PAREN@108..109 ")"
+      WHITESPACE@109..110 " "
+      R_BRACE@110..111 "}"
+  NEWLINE@111..112 "\n"
+  RECORD_DECL@112..133
+    NAME@112..118 "record"
+    WHITESPACE@118..119 " "
+    NAME_DEF@119..120
+      NAME@119..120 "R"
+    WHITESPACE@120..121 " "
+    L_BRACE@121..122 "{"
+    WHITESPACE@122..123 " "
+    FIELD_DECL@123..131
+      NAME_TYPE@123..129
+        KW_STRING@123..129 "string"
+      WHITESPACE@129..130 " "
+      NAME_DEF@130..131
+        NAME@130..131 "s"
+    WHITESPACE@131..132 " "
+    R_BRACE@132..133 "}"
+  NEWLINE@133..134 "\n"
+=== DIAGNOSTICS ===
+S172@16..30 "{ id: string }": `{ id: string }` isn't a type: a record is declared, and has a name
+    fix: Declare it at the file's top level, like `record Value { string id }`, and write `Value` here.
+S172@65..81 "{ id: string }[]": `{ id: string }` isn't a type: a record is declared, and has a name
+    fix: Declare it at the file's top level, like `record Value { string id }`, and write `List<Value>` here.

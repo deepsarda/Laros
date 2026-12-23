@@ -8,7 +8,7 @@ use laros_syntax::ast::{self, AstNode};
 use super::lower_shared::{lacks_its_value, name_of, names_refused_in, type_param_names};
 use super::model::{
     AttrArgs, BlockRole, Body, BodySourceMap, ClauseTypes, EnvAttrArgs, ExprId, Local, LocalId,
-    LocalOrigin, MemberAttrArgs, MemberTypes, Path, TypeRef, TypeRefId, UnionAttrArgs,
+    LocalOrigin, MemberAttrArgs, MemberTypes, ParamsOf, Path, TypeRef, TypeRefId, UnionAttrArgs,
 };
 use super::{BodyOwner, LowerCtx};
 use crate::item_tree::{ClauseKeyword, env_decls};
@@ -62,6 +62,7 @@ pub fn lower_signature_body_in(
     // Parameters are locals, so attribute arguments (`@reads(Todos(owner: owner))`) and
     // defaults can name them.
     let list = decl_node.children().find_map(ast::ParamList::cast);
+    ctx.record_lost_params(ParamsOf::Declaration, list.as_ref());
     let params = ctx.lower_written_params(list);
     (ctx.params, ctx.signature_types.params) = params.locals.into_iter().unzip();
     ctx.signature_entries.param_defaults = params.defaults;
@@ -99,11 +100,9 @@ pub fn lower_signature_body_in(
         ctx.lower_union_attributes(member.attributes(), n, None);
         let ty = member.ty().map(|ty| ctx.lower_type(ty.syntax()));
         let mut fields = Vec::new();
-        for field in member
-            .param_list()
-            .into_iter()
-            .flat_map(|list| list.params())
-        {
+        let list = member.param_list();
+        ctx.record_lost_params(ParamsOf::Member(n), list.as_ref());
+        for field in list.into_iter().flat_map(|list| list.params()) {
             ctx.lower_union_attributes(field.attributes(), n, Some(fields.len()));
             let ty = ctx.lower_param_type(&field);
             let name = name_of(field.name_def().as_ref().map(AstNode::syntax));

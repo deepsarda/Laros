@@ -1,33 +1,17 @@
 //! "Nothing is taken apart where it's declared. A `{ title }` or `[a, b]` in a parameter's place, in
 //! a function, a component or a lambda, is one error over it, with its default values, its nested
-//! braces and the type after it" (Language specification → Declarations → The order of parts). The
-//! table there has `const { id, title } = t` and `const [a, b] = t`, "and with `let` or `var`", whose
-//! one error stands at the first word. What stands around either reads as it does around the right
-//! text.
+//! braces and the type after it" (Language specification → Declarations → The order of parts). A
+//! component's are props, and `props_taken_apart.rs` has the advice for them. The table there has
+//! `const { id, title } = t` and `const [a, b] = t`, "and with `let` or `var`", whose one error stands
+//! at the first word. What stands around either reads as it does around the right text.
 
 use laros_diagnostics::Code;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Texts with `§` for one of the parameters.
-const PARAMETERS: [(Entry, &str); 21] = [
-    (
-        Entry::File,
-        "component Card(§) {\n  <p>a</p>\n}\nrecord R { string s }\n",
-    ),
-    (
-        Entry::File,
-        "component Card(§, number n) { <p>@{n}</p> }\nnumber a = 1\n",
-    ),
-    (
-        Entry::File,
-        "component Card(number n, §) { <p>@{n}</p> }\nnumber a = 1\n",
-    ),
-    (
-        Entry::File,
-        "component Card(\n  §,\n  number n,\n) {\n  <p>@{n}</p>\n}\nnumber a = 1\n",
-    ),
+const PARAMETERS: [(Entry, &str); 17] = [
     (
         Entry::File,
         "function number f(§) { return 1 }\nrecord R { string s }\n",
@@ -162,8 +146,8 @@ fn a_parameter_taken_apart_is_one_error_over_it_wherever_a_parameter_goes() {
 #[test]
 fn two_parameters_taken_apart_are_an_error_each() {
     let input = concat!(
-        "component Card({ title = \"x\", user: { name } }: Props, [a, b], number n) {\n",
-        "  <ul>@{todos.map(({ id }) => <li>@{id}</li>)}</ul>\n",
+        "function void f({ title = \"x\", user: { name } }: Props, [a, b], number n) {\n",
+        "  todos.map(({ id }) => <li>@{id}</li>)\n",
         "}\n",
         "record R { string s }\n",
     );
@@ -178,6 +162,32 @@ fn two_parameters_taken_apart_are_an_error_each() {
             over("{ id }"),
         ],
     );
+}
+
+/// The brackets left open end where the list does, so they are the one mistake: "one mistake gives
+/// one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
+#[test]
+fn brackets_left_open_among_parameters_are_part_of_the_one_error() {
+    let places = [
+        (
+            Entry::File,
+            "function void f(§ ) { g() }\nrecord R { string s }\n",
+        ),
+        (
+            Entry::File,
+            "function void f(number n, §) {\n  g()\n}\nrecord R { string s }\n",
+        ),
+    ];
+    let left_open = ["{ title", "{ title, id", "{ title = \"x\"", "[a", "[a, b"];
+    let mut wrong = Vec::new();
+    for place in places {
+        for written in left_open {
+            wrong.extend(differs(place, written, "Point p", |start| {
+                apart(start, written)
+            }));
+        }
+    }
+    assert_none(&wrong, places.len() * left_open.len());
 }
 
 /// Braces and brackets that are a value: alone, in parentheses, and beside a lambda.
@@ -224,15 +234,50 @@ const CONSTANTS: [(&str, &str); 14] = [
 ];
 
 /// A value that runs something: it "gets a type and a name first, so it runs once".
-const LONGER_VALUES: [(&str, &str); 6] = [
+const LONGER_VALUES: [(&str, &str); 5] = [
     ("{ id } = load()", "Todo todo = load()"),
     ("{ data, error } = await load()", "Todo todo = await load()"),
     ("{ id: other, ...rest } = load(1)", "Todo todo = load(1)"),
     ("{ id }: Todo = todos[0]", "Todo? todo = todos[0]"),
     ("[a, b] = load()", "List<string> items = load()"),
+];
+
+/// React's state, whose two parts are one value of Laros that changes.
+const STATE: [(&str, &str, &str); 7] = [
     (
         "[count, setCount] = useState(0)",
-        "List<string> items = useState(0)",
+        "mut number count = 0",
+        "setCount",
+    ),
+    (
+        "[name, setName] = useState(\"\")",
+        "mut string name = \"\"",
+        "setName",
+    ),
+    (
+        "[open, setOpen] = useState(false)",
+        "mut boolean open = false",
+        "setOpen",
+    ),
+    (
+        "[count, setCount] = React.useState(0)",
+        "mut number count = 0",
+        "setCount",
+    ),
+    (
+        "[count, setCount] = useState<number>(0)",
+        "mut number count = 0",
+        "setCount",
+    ),
+    (
+        "[todos, setTodos] = useState<Todo[]>([])",
+        "mut List<Todo> todos = []",
+        "setTodos",
+    ),
+    (
+        "[user, setUser] = useState<User | null>(null)",
+        "mut User? user = null",
+        "setUser",
     ),
 ];
 
@@ -296,4 +341,22 @@ fn a_longer_value_taken_apart_gets_a_name_first() {
         };
         format!("Give the value a type and a name first, and read its {read}.")
     });
+}
+
+/// "`mut number count = 0`, and `count = …` where the program calls `setCount(…)`": the declaration
+/// is whole, and so is what the setter becomes. State stands in a component or a function, never at
+/// a file's top level, so the trees around are compared with a value that has no `mut`.
+#[test]
+fn the_state_of_react_is_one_error_whose_advice_has_no_setter() {
+    let table = STATE.map(|(parts, right, _)| (parts, right.trim_start_matches("mut ")));
+    assert_one_error_at_the_word(&table, |parts, right| {
+        let row = STATE.iter().find(|row| row.0 == parts);
+        let (_, _, setter) = row.expect("a row of the table");
+        let name = parts[1..].split(',').next().expect("a name");
+        format!("Write `mut {right}`, and `{name} = …` for `{setter}(…)`.")
+    });
+    for (_, right, _) in STATE {
+        let input = format!("component A() {{\n  {right}\n  <p>a</p>\n}}\n");
+        assert_eq!(check(Entry::File, &input).diags, [], "{input}");
+    }
 }

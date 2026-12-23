@@ -14,7 +14,8 @@
 //! 4. Parsing is deterministic: the same input parses to an equal tree with equal errors.
 //! 5. A file is never wrong in silence: when anything in its tree is wrong, by the tree alone
 //!    (`wrong_parts`), it has an error.
-//! 6. Parsing terminates, and no input takes many times what others of its length do (the
+//! 6. An attribute that an error says to write has no error (`attribute_advice`).
+//! 7. Parsing terminates, and no input takes many times what others of its length do (the
 //!    runner's check).
 //!
 //! Text the generator writes from the spec's grammar also parses with no error, in every kind of
@@ -30,6 +31,7 @@
 //! and its input, minimized and whole, and the command that runs it alone (see
 //! `laros_test_support::fuzz::Fuzz`, which also says how to run for longer).
 
+mod attribute_advice;
 mod broken_lines;
 mod generated;
 mod growth;

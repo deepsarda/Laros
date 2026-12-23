@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, BodyPart, BodyRef, Code, NoteId};
 
 use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin};
 use crate::file_kind::FileKind;
-use crate::item_tree::{ItemKey, ItemKind};
+use crate::item_tree::{ClauseKeyword, ItemKey, ItemKind};
 use crate::scope::{FileScope, ProjectNames};
 
 use super::ctx::ResolveCtx;
@@ -135,9 +135,11 @@ impl ResolveCtx<'_> {
                     self.resolve_constrained(constrained, own);
                 }
             }
+            self.in_uses_clause = clause.keyword == ClauseKeyword::Uses;
             for &ty in &clause.types {
                 self.resolve_type_ref(ty);
             }
+            self.in_uses_clause = false;
         }
     }
 

@@ -1,6 +1,6 @@
-//! Mutations of real text: tokens or characters deleted, inserted, duplicated or swapped, lines
-//! moved, line breaks changed, and the text cut short. Every mutation keeps the text valid
-//! UTF-8: it cuts only at character boundaries.
+//! Mutations of real text: tokens or characters deleted, inserted, duplicated or swapped, words
+//! misspelled, lines moved or cut short, line breaks changed, and the text cut short. Every
+//! mutation keeps the text valid UTF-8: it cuts only at character boundaries.
 
 use std::ops::Range;
 
@@ -37,11 +37,15 @@ enum Edit {
     /// A run of tokens written twice.
     DuplicateTokens,
     SwapTokens,
+    /// One character of a word changed, added or removed.
+    Misspell,
     /// A token in place of another.
     ReplaceToken,
     /// A copy of a token put after another.
     CopyToken,
     CutShort,
+    /// The rest of a line gone, or a `;` in its place.
+    CutLine,
     /// A line removed, written twice, or swapped with another.
     Lines,
     /// Every line break changed, or one.
@@ -49,7 +53,7 @@ enum Edit {
 }
 
 /// Every kind, as often as it's drawn.
-const EDITS: [Edit; 12] = [
+const EDITS: [Edit; 16] = [
     Edit::RemoveToken,
     Edit::RemoveToken,
     Edit::RemoveCharacters,
@@ -57,9 +61,13 @@ const EDITS: [Edit; 12] = [
     Edit::Insert,
     Edit::DuplicateTokens,
     Edit::SwapTokens,
+    Edit::Misspell,
+    Edit::Misspell,
     Edit::ReplaceToken,
     Edit::CopyToken,
     Edit::CutShort,
+    Edit::CutLine,
+    Edit::CutLine,
     Edit::Lines,
     Edit::LineBreaks,
 ];
@@ -117,6 +125,7 @@ fn apply(rng: &mut Rng, edit: Edit, text: &str) -> String {
             let (a, b) = (token(rng), token(rng));
             swap(text, a, b)
         }
+        Edit::Misspell => misspell(rng, text, &tokens),
         Edit::ReplaceToken => {
             let (at, from) = (token(rng), token(rng));
             let piece = text[from].to_owned();
@@ -133,8 +142,40 @@ fn apply(rng: &mut Rng, edit: Edit, text: &str) -> String {
             let end = rng.char_boundary(text);
             text[..end].to_owned()
         }
+        Edit::CutLine => {
+            let start = rng.char_boundary(text);
+            let rest = &text[start..];
+            let len = rest.find(['\r', '\n']).unwrap_or(rest.len());
+            let cut = remove(text, start..start + len);
+            insert(&cut, start, rng.pick(&["", ";"]))
+        }
         Edit::Lines => mutate_lines(rng, text),
         Edit::LineBreaks => mutate_line_breaks(rng, text),
+    }
+}
+
+/// `text` with one character of a word among its `tokens` changed, added or removed: often an `_`,
+/// which stands in names but in no keyword.
+fn misspell(rng: &mut Rng, text: &str, tokens: &[Range<usize>]) -> String {
+    const CHARACTERS: &[&str] = &["_", "_", "_", "a", "e", "n", "t", "A", "T", "0", "1"];
+    let is_word = |token: &&Range<usize>| {
+        text[(*token).clone()].starts_with(|c: char| c.is_alphanumeric() || c == '_')
+    };
+    let words: Vec<&Range<usize>> = tokens.iter().filter(is_word).collect();
+    if words.is_empty() {
+        return text.to_owned();
+    }
+    let word = *rng.pick(&words);
+    let letters: Vec<(usize, char)> = text[word.clone()].char_indices().collect();
+    let (at, letter) = *rng.pick(&letters);
+    let start = word.start + at;
+    let end = start + letter.len_utf8();
+    let character = rng.pick(CHARACTERS);
+    match rng.below(4) {
+        0 => remove(text, start..end),
+        1 => insert(&remove(text, start..end), start, character),
+        2 => insert(text, start, character),
+        _ => insert(text, end, character),
     }
 }
 
@@ -272,7 +313,7 @@ mod tests {
     #[test]
     fn each_kind_of_edit_does_what_its_name_says() {
         // "mut n = 1\n<p>é 😀</p>\nadd(n, 22)\n"
-        let expected: [(Edit, [&str; 3]); 10] = [
+        let expected: [(Edit, [&str; 3]); 12] = [
             (
                 Edit::RemoveToken,
                 [
@@ -329,7 +370,23 @@ mod tests {
                     "mut n = 1\n<p>(é 😀</p>\nadd(n, 22)\n",
                 ],
             ),
+            (
+                Edit::Misspell,
+                [
+                    "mut n = 1\n<p_>é 😀</p>\nadd(n, 22)\n",
+                    "mut n = 1\n<p>é 😀</p>\nadd(_n, 22)\n",
+                    "mut n = 1\n<p>é 😀</p>\nadd(n, 2)\n",
+                ],
+            ),
             (Edit::CutShort, ["mut n = 1\n<p>é 😀</p>\nadd", "", ""]),
+            (
+                Edit::CutLine,
+                [
+                    "mut n = 1\n<p>é 😀</p>\nadd\n",
+                    ";\n<p>é 😀</p>\nadd(n, 22)\n",
+                    "mut n =;\n<p>é 😀</p>\nadd(n, 22)\n",
+                ],
+            ),
             (
                 Edit::Lines,
                 [

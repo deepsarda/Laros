@@ -20,20 +20,20 @@ pub(super) enum Unconvertible {
     /// An escape Laros can't say the same way, or JavaScript reads more than one way: a
     /// legacy octal escape, a malformed `\x` or `\u`, or a surrogate left on its own.
     Escape,
-    /// A backtick string's `${…}` whose code holds a quote, a brace or a backslash, or
-    /// is never closed: its code needs rewriting by hand.
+    /// A backtick string's `${…}`, or the `{…}` of Python's `f'…'`, whose code holds a quote, a
+    /// brace or a backslash, or is never closed: its code needs rewriting by hand.
     Interpolation,
 }
 
-/// One part of a JavaScript string's value.
+/// One part of a string's value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Part<'a> {
+pub(super) enum Part<'a> {
     /// A character, written as itself or with an escape whose form Laros keeps (`\\`,
     /// `\"`, `\'`, `` \` ``, `\$`).
     Char(char),
     /// A character written as an escape that names it: `\n`, `\t`, `\x41`, `\u{1F600}`, ….
     Escaped(char),
-    /// A backtick string's `${…}`, its code as written.
+    /// A backtick string's `${…}`, or Python's `{…}`: its code as written.
     Interpolation(&'a str),
 }
 
@@ -52,7 +52,7 @@ pub(super) fn scan_js_string(bytes: &[u8], start: usize) -> (usize, bool) {
                 b'\\' if i + 1 < bytes.len() && !line_break_at(bytes, i + 1) => i += 2,
                 b if b == delim => return (i + 1, true),
                 b'$' if delim == b'`' && bytes.get(i + 1) == Some(&b'{') => {
-                    i = skip_interpolation(bytes, i);
+                    i = skip_code(bytes, i + 2);
                 }
                 _ => i += 1,
             }
@@ -61,10 +61,11 @@ pub(super) fn scan_js_string(bytes: &[u8], start: usize) -> (usize, bool) {
     })
 }
 
-/// Past the `${…}` whose `$` stands at `start`, or to its line's end.
-fn skip_interpolation(bytes: &[u8], start: usize) -> usize {
+/// Past the `}` that closes the code at `start`, which stands in a string's `${…}`, or to its line's
+/// end.
+pub(super) fn skip_code(bytes: &[u8], start: usize) -> usize {
     let mut depth = 0usize;
-    let mut i = start + 2;
+    let mut i = start;
     while i < bytes.len() && !line_break_at(bytes, i) {
         match bytes[i] {
             b'{' => {
@@ -103,7 +104,7 @@ pub(super) fn scan_typographic_string(text: &str, start: usize) -> Option<(usize
     let mut holds_text = false;
     while at < bytes.len() && !line_break_at(bytes, at) {
         if bytes[at..].starts_with(b"${") {
-            at = skip_interpolation(bytes, at);
+            at = skip_code(bytes, at + 2);
             holds_text = true;
             continue;
         }
@@ -115,6 +116,12 @@ pub(super) fn scan_typographic_string(text: &str, start: usize) -> Option<(usize
         }
     }
     (!may_close && holds_text).then_some((at, false))
+}
+
+/// `string`, a whole refused string, from its opening quote on: without the letter that Python has
+/// before one, as in `f'hi {name}'`.
+pub(crate) fn from_its_quote(string: &str) -> &str {
+    string.trim_start_matches(|c: char| c.is_ascii_alphabetic())
 }
 
 /// Whether `c` ends a string that starts with `open`, a quote Laros's strings don't use. A
@@ -217,18 +224,22 @@ fn decode_unicode_escape(chars: &mut Peekable<CharIndices<'_>>) -> Result<char, 
 }
 
 /// Exactly `count` hex digits, as a number.
-fn hex_digits(chars: &mut Peekable<CharIndices<'_>>, count: usize) -> Result<u32, Unconvertible> {
+pub(super) fn hex_digits(
+    chars: &mut Peekable<CharIndices<'_>>,
+    count: usize,
+) -> Result<u32, Unconvertible> {
     let mut value = 0u32;
     for _ in 0..count {
         let (_, c) = chars.next().ok_or(Unconvertible::Escape)?;
-        value = value * 16 + c.to_digit(16).ok_or(Unconvertible::Escape)?;
+        let digit = c.to_digit(16).ok_or(Unconvertible::Escape)?;
+        value = value.saturating_mul(16).saturating_add(digit);
     }
     Ok(value)
 }
 
-/// Writes the parts as a Laros string. A character that JavaScript wrote as an escape that
-/// names it stays an escape (`\x41` becomes `\u{41}`), so nothing invisible appears.
-fn encode(parts: &[Part<'_>]) -> String {
+/// Writes the parts as a Laros string. A character that was written as an escape that names it
+/// stays an escape (`\x41` becomes `\u{41}`), so nothing invisible appears.
+pub(super) fn encode(parts: &[Part<'_>]) -> String {
     let mut out = String::from("\"");
     for (index, part) in parts.iter().enumerate() {
         match *part {

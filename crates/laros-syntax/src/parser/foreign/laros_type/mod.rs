@@ -25,6 +25,8 @@ pub(crate) struct LarosType {
     /// Whether a type of any value was in it. Laros has none, so its text has one that could be
     /// meant.
     pub(crate) holds_anything: bool,
+    /// Whether a `…` stands in its text, for a type that only the reader knows.
+    pub(crate) is_untold: bool,
     /// Whether it was written another way.
     pub(crate) changed: bool,
     /// The type with no `?` and no parentheses around it that it doesn't need.
@@ -46,6 +48,15 @@ impl LarosType {
             (self.is_nullable, self.changed) = (true, true);
         }
         self
+    }
+
+    /// Its text, with `name` for the type that [has to be declared](Self::declares) first.
+    pub(crate) fn text_naming(&self, name: &str) -> String {
+        if self.declares.is_some() {
+            self.text.replacen(NAME, name, 1)
+        } else {
+            self.text.clone()
+        }
     }
 
     /// Whether the type is one to declare and nothing more, as `string | number` is.
@@ -75,8 +86,30 @@ impl Declared {
 /// The name a message gives a type that has none.
 const NAME: &str = "Value";
 
+/// What an advice writes for a type of any value, which Laros has none of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum AnyValue {
+    /// `string`, as an example, beside the words that say it's one. In a record that's to be
+    /// declared, no words do, so there it's left out.
+    AsExample,
+    /// `…`.
+    LeftOut,
+}
+
 /// The type written in `written`, which [reads as one](super::type_at), as Laros writes it.
+///
+/// Every advice that writes out a type gets it from here, so none has a type of another language's.
 pub(crate) fn in_laros(p: &Parser<'_>, written: TextRange) -> LarosType {
+    write(p, written, AnyValue::AsExample)
+}
+
+/// [`in_laros`] for an advice that writes out more than the type, and doesn't say that a type of
+/// any value was in it: a `…` stands for that one.
+pub(crate) fn in_laros_leaving_any_out(p: &Parser<'_>, written: TextRange) -> LarosType {
+    write(p, written, AnyValue::LeftOut)
+}
+
+fn write(p: &Parser<'_>, written: TextRange, any: AnyValue) -> LarosType {
     let end = usize::from(written.end());
     let mut tokens = Vec::new();
     let mut at = usize::from(written.start());
@@ -88,7 +121,7 @@ pub(crate) fn in_laros(p: &Parser<'_>, written: TextRange) -> LarosType {
         tokens.push(token);
         at = token.end;
     }
-    let mut writer = Writer::new(p.text(), tokens);
+    let mut writer = Writer::new(p.text(), tokens, any);
     writer.write();
     writer.finish(&p.text()[written])
 }

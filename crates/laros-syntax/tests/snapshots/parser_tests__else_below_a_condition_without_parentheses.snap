@@ -132,6 +132,6 @@ SOURCE_FILE@0..90
   NEWLINE@89..90 "\n"
 === DIAGNOSTICS ===
 S020@3..5 "ok": expected `(`, found `ok`
-    fix: Add `(` here.
+    fix: Write `if (ok) { … }` instead.
 S020@30..32 "ok": expected `(`, found `ok`
     fix: Add `(` here.

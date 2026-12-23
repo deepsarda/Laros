@@ -3,7 +3,7 @@
 
 use laros_base::FilePath;
 use laros_syntax::{parse_file, validate};
-use laros_test_support::fuzz::growth::{assert_linear, shapes};
+use laros_test_support::fuzz::growth::{assert_linear, pairs, shapes};
 
 /// Lexes, parses and checks the structure of `text`, and drops the tree.
 fn parse_and_validate(text: &str) {
@@ -15,4 +15,10 @@ fn parse_and_validate(text: &str) {
 #[test]
 fn parsing_takes_time_linear_in_every_shape_of_text() {
     assert_linear("parsing", &shapes(), parse_and_validate);
+}
+
+/// A text of one shape is read in one pass, and one of two may still not be.
+#[test]
+fn parsing_takes_time_linear_in_pairs_of_shapes() {
+    assert_linear("parsing", &pairs(200), parse_and_validate);
 }

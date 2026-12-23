@@ -221,7 +221,8 @@ fn an_edit_of_the_names_the_head_refuses_resolves_every_method_again() {
         ]
     );
     // The `impl` holds the head, so its own two bodies are resolved again too. Each method's
-    // errors are placed through its maps.
+    // errors are placed through its maps. `T` is the file's first unknown name, so what the file
+    // offers for one is made now, once.
     let resolved: &[&str] = &[
         "body",
         "body_resolution",
@@ -233,6 +234,7 @@ fn an_edit_of_the_names_the_head_refuses_resolves_every_method_again() {
         executed_queries(&db, &keys),
         queries(&[
             (PATH, MOVED),
+            (PATH, &["names_to_offer"]),
             LISTED,
             ("Paged", LOWERED),
             ("the impl", LOWERED),

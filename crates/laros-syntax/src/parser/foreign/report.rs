@@ -6,10 +6,13 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
+use crate::parser::foreign::colon_eq::report_colon_value;
 use crate::parser::foreign::laros_type::{Declared, LarosType};
-use crate::parser::foreign::names::laros_name_of;
+use crate::parser::foreign::names::{is_foreign_null, laros_name_of};
 use crate::parser::foreign::pair::{After, Pair, Place, Word, go_together};
+use crate::parser::foreign::stands::{Stands, advice_there};
 use crate::parser::foreign::type_at::{Form, tokens_range};
+use crate::parser::foreign::value_type::guess_type;
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{ValueSite, starting_value_example};
 use crate::parser::{Parser, note};
@@ -79,7 +82,7 @@ pub(crate) fn written_in(advice: NoteId, right: String) -> Arg {
 
 /// The advice to write `right`. Where the type written `holds_anything`, that has one that may be
 /// meant in its place.
-fn what_to_write(holds_anything: bool, right: String) -> Arg {
+pub(super) fn what_to_write(holds_anything: bool, right: String) -> Arg {
     let advice = if holds_anything {
         NoteId::NoTypeForAnyValueBefore
     } else {
@@ -132,8 +135,15 @@ pub(crate) fn report_no_type(p: &mut Parser<'_>, range: TextRange, example: Stri
 
 /// Reports what's wrong with `pair`, once: a type that has to be declared, then the first word
 /// that's none of a declaration's, then how its modifiers stand, then how its type is written, then
-/// that it has none. Each says to write it with `name` and `ty`, its type as Laros writes it.
-pub(super) fn report_pair(p: &mut Parser<'_>, pair: Pair, ty: Option<&LarosType>, name: &str) {
+/// that it has none. Each says to write it with `name` and `ty`, its type as Laros writes it, and
+/// most say where it goes, when it can't be declared where it `stands`.
+pub(super) fn report_pair(
+    p: &mut Parser<'_>,
+    pair: Pair,
+    ty: Option<&LarosType>,
+    name: &str,
+    stands: Stands,
+) {
     let example = written(p, pair, ty, name);
     if let (Some(LarosType { declares, .. }), Some(end)) = (ty, pair.end())
         && let Some(declared) = declares
@@ -142,6 +152,7 @@ pub(super) fn report_pair(p: &mut Parser<'_>, pair: Pair, ty: Option<&LarosType>
         report_undeclared(p, whole, declared, example);
         return;
     }
+    let elsewhere = advice_there(p, pair, ty, &example, name, stands);
     let wrong_word = (0..pair.words).find_map(|n| match pair.word(p, n) {
         Some(word @ (Word::Declares | Word::Unknown)) => Some((n, word)),
         _ => None,
@@ -154,6 +165,8 @@ pub(super) fn report_pair(p: &mut Parser<'_>, pair: Pair, ty: Option<&LarosType>
                 range,
                 [p.quote(range), Arg::Text(example.into())],
             );
+        } else if let Some(fix) = elsewhere {
+            p.error_at(Code::S156, range, [p.quote(range), fix]);
         } else if ty.is_some_and(|ty| ty.holds_anything) {
             let fix = what_to_write(true, example);
             p.error_at(Code::S156, range, [p.quote(range), fix]);
@@ -195,58 +208,42 @@ pub(super) fn report_pair(p: &mut Parser<'_>, pair: Pair, ty: Option<&LarosType>
         (Some(after), Some(ty)) => {
             let whole = tokens_range(p, pair.start, after.end);
             if pair.ty.is_some() {
-                report_type_twice(p, pair, whole, ty, &example);
+                report_type_twice(p, pair, whole, ty, &example, elsewhere);
+            } else if let Some(fix) = elsewhere {
+                let written = quote_line(p, whole);
+                p.error_at(Code::S104, whole, [written, fix]);
             } else {
                 report_type_after(p, whole, ty, example);
             }
         }
-        _ if pair.after == After::ColonValue => report_colon_value(p, pair, ty, &example),
+        _ if pair.after == After::ColonValue => {
+            report_colon_value(p, pair, ty, &example, elsewhere);
+        }
         _ => report_no_type(p, named, example),
     }
 }
 
 /// Reports `whole`, a `pair` with its type before the name and one after it too: `number a: number`.
-/// `example` writes it once.
+/// `example` writes it once. Where it can't stand, `elsewhere` is what to write instead.
 fn report_type_twice(
     p: &mut Parser<'_>,
     pair: Pair,
     whole: TextRange,
     ty: &LarosType,
     example: &str,
+    elsewhere: Option<Arg>,
 ) {
+    let goes_elsewhere = elsewhere.is_some();
     let value = short_value(p, pair);
-    let fix = what_to_write(ty.holds_anything, format!("{example}{value}"));
+    let fix =
+        elsewhere.unwrap_or_else(|| what_to_write(ty.holds_anything, format!("{example}{value}")));
     let name = p.nth_range(pair.name);
     let args = [p.quote(name), fix];
     // Only the same type can go with nothing else to decide.
-    if p.text()[whole] == format!("{example}: {}", ty.text) {
+    if !goes_elsewhere && p.text()[whole] == format!("{example}: {}", ty.text) {
         p.error_with_fix(Code::S174, whole, args, example);
     } else {
         p.error_at(Code::S174, whole, args);
-    }
-}
-
-/// Reports the `:=` of `pair`, which `example` writes up to its name.
-fn report_colon_value(p: &mut Parser<'_>, pair: Pair, ty: Option<&LarosType>, example: &str) {
-    let value = short_value(p, pair);
-    let fix = if ty.is_some() || tells_its_type(p, pair.name + 3) {
-        let holds_anything = ty.is_some_and(|ty| ty.holds_anything);
-        let value = if value.is_empty() {
-            " = …"
-        } else {
-            value.as_str()
-        };
-        what_to_write(holds_anything, format!("{example}{value}"))
-    } else {
-        let example = Arg::Text(format!("{example}{value}").into());
-        Arg::Note(NoteId::WriteOneLike, [note(NoteId::AType), example].into())
-    };
-    let operator = tokens_range(p, pair.name + 1, pair.name + 3);
-    let args = [Arg::Text(":=".into()), fix];
-    if ty.is_some_and(|ty| !ty.changed) {
-        p.error_with_fix(Code::S149, operator, args, "=");
-    } else {
-        p.error_at(Code::S149, operator, args);
     }
 }
 
@@ -274,7 +271,7 @@ pub(super) fn written(
 }
 
 /// The words that say how the value is kept, as they stand before its type.
-fn words_before(p: &mut Parser<'_>, pair: Pair) -> &'static str {
+pub(super) fn words_before(p: &mut Parser<'_>, pair: Pair) -> &'static str {
     if pair.place != Place::Value(ValueSite::Body) {
         return "";
     }
@@ -296,8 +293,8 @@ fn words_before(p: &mut Parser<'_>, pair: Pair) -> &'static str {
     }
 }
 
-/// The `= value` of `pair`, when it's one token that ends the line or the braces around it.
-fn short_value(p: &mut Parser<'_>, pair: Pair) -> String {
+/// The `= value` of `pair`, when it's one token that ends the statement.
+pub(super) fn short_value(p: &mut Parser<'_>, pair: Pair) -> String {
     let eq = match pair.after {
         After::Value => pair.name + 1,
         After::ColonValue => pair.name + 2,
@@ -307,7 +304,13 @@ fn short_value(p: &mut Parser<'_>, pair: Pair) -> String {
     if !matches!(pair.place, Place::Value(_)) {
         return String::new();
     }
-    let eq_end = usize::from(p.nth_range(eq).end());
+    let eq_end = p.nth_range(eq).end().into();
+    short_value_after(p, eq_end)
+}
+
+/// The ` = value` whose `=` ends at byte `eq_end`, when it's one token that ends the statement: a
+/// `;`, the line's end or a `}` follows it.
+pub(super) fn short_value_after(p: &Parser<'_>, eq_end: usize) -> String {
     let value = code_at(p, eq_end);
     let after = p.text()[value.end..].lines().next().unwrap_or_default();
     let written = &p.text()[value.start..value.end];
@@ -318,7 +321,7 @@ fn short_value(p: &mut Parser<'_>, pair: Pair) -> String {
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE
         );
     let after = after.trim();
-    let ends = matches!(after, "" | ";") || after.starts_with('}');
+    let ends = after.is_empty() || after.starts_with([';', '}']);
     if is_value && ends && !written.contains('\n') && written.len() <= LONGEST_VALUE {
         value_in_laros(written)
             .map(|value| format!(" = {value}"))
@@ -329,9 +332,9 @@ fn short_value(p: &mut Parser<'_>, pair: Pair) -> String {
 }
 
 /// The one-token value `written` as Laros writes it, so a message never writes what has an error of
-/// its own: `null` for `undefined`, and double quotes. `None` for quoted text that they'd change.
+/// its own: `null` for `undefined` or `nil`, and double quotes. `None` for quoted text that they'd change.
 pub(crate) fn value_in_laros(written: &str) -> Option<String> {
-    if written == "undefined" {
+    if is_foreign_null(written) {
         return Some("null".to_owned());
     }
     let Some(inside) = written.strip_prefix(['\'', '`']) else {
@@ -357,44 +360,4 @@ fn meant_type(p: &mut Parser<'_>, pair: Pair) -> String {
         _ => return "string".to_owned(),
     };
     guess_type(p, value).to_owned()
-}
-
-/// The type of the value that starts at lookahead token `n`, where its first token tells.
-fn guess_type(p: &mut Parser<'_>, n: usize) -> &'static str {
-    match p.nth(n) {
-        SyntaxKind::NUMBER | SyntaxKind::MINUS => "number",
-        SyntaxKind::KW_TRUE | SyntaxKind::KW_FALSE | SyntaxKind::BANG => "boolean",
-        SyntaxKind::KW_NULL => "string?",
-        SyntaxKind::NAME if p.nth_text(n) == "undefined" => "string?",
-        SyntaxKind::DURATION_LIT => "Duration",
-        SyntaxKind::L_BRACKET => match p.nth(n + 1) {
-            SyntaxKind::NUMBER => "List<number>",
-            _ => "List<string>",
-        },
-        _ => "string",
-    }
-}
-
-/// Whether the value that starts at lookahead token `n` has the type that [`guess_type`] gives it,
-/// and none that only its reader knows.
-fn tells_its_type(p: &mut Parser<'_>, n: usize) -> bool {
-    let first = match p.nth(n) {
-        SyntaxKind::L_BRACKET => n + 1,
-        _ => n,
-    };
-    matches!(
-        p.nth(first),
-        SyntaxKind::NUMBER
-            | SyntaxKind::STRING_OPEN
-            | SyntaxKind::MULTILINE_STRING_OPEN
-            | SyntaxKind::BAD_STRING
-    ) || (first == n
-        && matches!(
-            p.nth(n),
-            SyntaxKind::MINUS
-                | SyntaxKind::KW_TRUE
-                | SyntaxKind::KW_FALSE
-                | SyntaxKind::BANG
-                | SyntaxKind::DURATION_LIT
-        ))
 }

@@ -54,4 +54,4 @@ SOURCE_FILE@0..32
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
 S020@8..13 "names": expected `(`, found `names`
-    fix: Add `(` here.
+    fix: Write `for (string n of names) { … }` instead.

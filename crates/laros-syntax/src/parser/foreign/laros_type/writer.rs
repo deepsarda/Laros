@@ -10,8 +10,8 @@ use crate::parser::ahead::Ahead;
 use crate::parser::foreign::examples::record_example;
 use crate::parser::foreign::laros_name_in_type;
 use crate::parser::foreign::laros_type::pieces::{Bracket, Kind, Open, Piece, Written};
-use crate::parser::foreign::laros_type::{Declared, LarosType, NAME};
-use crate::parser::foreign::names::holds_anything;
+use crate::parser::foreign::laros_type::{AnyValue, Declared, LarosType, NAME};
+use crate::parser::foreign::names::{OfBrowser, holds_anything};
 
 #[derive(Debug)]
 pub(super) struct Writer<'a> {
@@ -28,12 +28,15 @@ pub(super) struct Writer<'a> {
     pub(super) now: Option<Written>,
     pub(super) declares: Option<Declared>,
     pub(super) holds_anything: bool,
+    pub(super) is_untold: bool,
     pub(super) changed: bool,
+    /// What's written for a type of any value.
+    pub(super) any: AnyValue,
 }
 
 impl<'a> Writer<'a> {
     /// A writer of the type that is all of `tokens`, of the file `text`.
-    pub(super) fn new(text: &'a str, tokens: Vec<Ahead>) -> Self {
+    pub(super) fn new(text: &'a str, tokens: Vec<Ahead>, any: AnyValue) -> Self {
         Self {
             text,
             tokens,
@@ -44,7 +47,9 @@ impl<'a> Writer<'a> {
             now: None,
             declares: None,
             holds_anything: false,
+            is_untold: false,
             changed: false,
+            any,
         }
     }
 
@@ -120,6 +125,7 @@ impl<'a> Writer<'a> {
             text,
             declares: self.declares,
             holds_anything: self.holds_anything,
+            is_untold: self.is_untold,
             changed: self.changed,
             bare,
             is_function,
@@ -210,8 +216,17 @@ impl<'a> Writer<'a> {
             self.write_type(token, written, Kind::NoMember);
             return;
         }
+        if let Some(ty) = OfBrowser::of(written) {
+            self.write_type_of_browser(token, ty);
+            return;
+        }
         let next = self.tokens.get(self.at);
         let takes_args = next.is_some_and(|next| next.kind == SyntaxKind::LT);
+        if holds_anything(written) && (self.any == AnyValue::LeftOut || self.is_inside_record()) {
+            (self.holds_anything, self.changed) = (true, true);
+            self.write_untold(token);
+            return;
+        }
         let laros = match written {
             "Array" | "ReadonlyArray" if !takes_args => Some("List<string>"),
             _ if token.kind == SyntaxKind::NAME => laros_name_in_type(written, takes_args),
@@ -226,6 +241,40 @@ impl<'a> Writer<'a> {
             _ => Kind::Name,
         };
         self.write_type(token, name, kind);
+    }
+
+    /// Writes what Laros has for the type of React's or the browser's that `token` starts, and passes its type
+    /// arguments.
+    fn write_type_of_browser(&mut self, token: Ahead, ty: OfBrowser) {
+        self.changed = true;
+        match ty {
+            OfBrowser::Named(name) => self.write_type(token, name, Kind::Other),
+            OfBrowser::Untold => self.write_untold(token),
+        }
+        let mut depth = 0usize;
+        while let Some(next) = self.tokens.get(self.at) {
+            match next.kind {
+                SyntaxKind::LT => depth += 1,
+                SyntaxKind::GT => depth = depth.saturating_sub(1),
+                _ if depth == 0 => return,
+                _ => {}
+            }
+            self.at += 1;
+            if depth == 0 {
+                return;
+            }
+        }
+    }
+
+    /// Writes a `…` for the type that `token` starts, which only the reader knows.
+    fn write_untold(&mut self, token: Ahead) {
+        self.is_untold = true;
+        self.write_type(token, "…", Kind::Other);
+    }
+
+    /// Whether the token being written stands anywhere in a record.
+    fn is_inside_record(&self) -> bool {
+        self.open.iter().any(|open| open.bracket == Bracket::Record)
     }
 
     /// Whether the next token is a name that TypeScript writes before a type, with its `:`.

@@ -297,7 +297,7 @@ impl Parser<'_> {
     pub(crate) fn error_at(&mut self, code: Code, range: TextRange, args: impl Into<Box<[Arg]>>) {
         self.errors.found += 1;
         // What else is wrong with a word that's misspelled shows once it's spelled right.
-        if self.misspelled.is_some_and(|word| word.is_at(range)) {
+        if self.is_misspelled(range) {
             return;
         }
         // Something missing where a hole's line ends is the hole's own error.
@@ -326,7 +326,7 @@ impl Parser<'_> {
 
     /// Finds a mistake at the token at `range` and records none, since an error before it stands for
     /// it: no other error is [said at that token](said_at_a_token) then.
-    pub(super) fn find_at_token(&mut self, range: TextRange) {
+    pub(crate) fn find_at_token(&mut self, range: TextRange) {
         self.errors.found += 1;
         if !self.ctx().is_quiet() {
             self.errors.last_token_error = Some((range, self.consumed.count()));
@@ -404,7 +404,7 @@ impl Parser<'_> {
 
     /// How many errors the parse has recorded so far. Errors are only ever added, so this
     /// is where the next one recorded stands in the list.
-    pub(super) fn recorded_errors(&self) -> usize {
+    pub(in crate::parser) fn recorded_errors(&self) -> usize {
         self.errors.list.len()
     }
 
@@ -426,7 +426,7 @@ impl Parser<'_> {
 
     /// Gives the error recorded at `index` the text in `range` to be about, and `args` to print: for
     /// one said at a token, whose mistake takes in what follows it.
-    pub(super) fn widen_error(
+    pub(in crate::parser) fn widen_error(
         &mut self,
         index: usize,
         range: TextRange,

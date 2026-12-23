@@ -62,5 +62,5 @@ SOURCE_FILE@0..35
         R_PAREN@33..34 ")"
   NEWLINE@34..35 "\n"
 === DIAGNOSTICS ===
-S020@8..9 "i": expected `(`, found `i`
-    fix: Add `(` here.
+S159@8..18 "i, v names": Laros has no `for i, v names`
+    fix: For a list, write `for (number i of List.range(0, todos.length)) { … }`, and read each item in the block, like `todos[i]`. For a map, write `for (MapEntry<string, number> e of ages.entries) { … }`, and read `e.key` and `e.value` in the block.

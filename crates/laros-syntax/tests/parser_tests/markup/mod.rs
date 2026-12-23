@@ -14,6 +14,7 @@ mod closing_tags;
 mod closing_tags_with_a_slip;
 mod code_around_markup;
 mod control_flow;
+mod declarations_of_other_languages_in_insertions;
 mod else_after_an_if;
 mod empty_insertions;
 mod for_keys;
@@ -39,6 +40,7 @@ mod tag_names;
 mod tags_in_a_row;
 mod tags_named_after_words;
 mod void_elements;
+mod words_of_other_template_languages;
 
 use laros_diagnostics::Code;
 

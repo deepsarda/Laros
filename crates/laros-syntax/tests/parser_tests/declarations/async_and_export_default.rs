@@ -32,17 +32,6 @@ fn no_default(input: &str, nth: usize, like: &str) -> Diag {
     )
 }
 
-fn no_return_type(input: &str, name: &str) -> Diag {
-    let start = at(input, &format!("{name}("), 0).start;
-    diag(
-        Code::S103,
-        start..start + name.len(),
-        name,
-        &format!("`{name}` has no return type"),
-        &format!("Write it before the name, like `function void {name}()`."),
-    )
-}
-
 #[test]
 fn async_beside_function_is_one_error_and_the_function_stays() {
     let input = concat!(
@@ -91,25 +80,16 @@ fn async_before_a_function_in_a_body_is_the_same_error() {
     );
 }
 
-/// The return type stays where it is when `async` goes, so its own mistake has its own error, and
-/// the first one's fix doesn't repeat it.
+/// "What the advice already writes is no error of its own", so a type of TypeScript's that the fix
+/// has in Laros's words is part of the one mistake.
 #[test]
-fn async_before_a_function_with_a_typescript_type_is_two_errors() {
+fn async_before_a_function_with_a_typescript_type_is_one_error_that_writes_the_type_of_laros() {
     let input = "async function int[] f() { return [] }\nrecord R { string s }\n";
     assert_parse(
         "async_before_a_function_with_a_typescript_type",
         Entry::File,
         input,
-        &[
-            no_async(input, 0, "function List<number> f()"),
-            diag(
-                Code::S152,
-                at(input, "int[]", 0),
-                "int[]",
-                "`int[]` is how TypeScript writes this type",
-                "Write `List<number>`.",
-            ),
-        ],
+        &[no_async(input, 0, "function List<number> f()")],
     );
 }
 
@@ -155,6 +135,7 @@ fn async_is_a_name_anywhere_else() {
     );
 }
 
+/// The return type that `b` lacks is in the advice already.
 #[test]
 fn export_default_is_one_error_and_what_it_exports_stays() {
     let input = concat!(
@@ -173,7 +154,6 @@ fn export_default_is_one_error_and_what_it_exports_stays() {
         &[
             no_default(input, 0, "export function void a()"),
             no_default(input, 1, "export function void b()"),
-            no_return_type(input, "b"),
             no_default(input, 2, value),
             no_default(input, 3, value),
             no_default(input, 4, value),

@@ -2,7 +2,9 @@
 //! a file in `db/`, or of a Laros file brought in whole with `import * as` (Modules → Imports,
 //! rules 7 and 14; Compiler → 10. The front end → Name resolution → Imports, item 3). Each part
 //! that isn't there is one error, at that part, and what follows it is unknown. So is a type
-//! of a Laros file brought in whole, which is imported by its own name.
+//! of a Laros file brought in whole, which is imported by its own name. One that's there under a
+//! name with the wrong first letter has its error where it's declared, so the right name is no
+//! second one, and a message offers that name (Lexical structure → Names, rule 7).
 //!
 //! `dom` is walked too, for the JavaScript names Laros replaces: its types leave them out, so
 //! `dom.window.fetch` gets the bare name's error (Modules → Replaced JavaScript built-ins, rule
@@ -13,7 +15,7 @@ use laros_diagnostics::{Arg, Code, Diagnostic, Edit, NoteId, nearest_name};
 
 use crate::body::{Expr, ExprId};
 use crate::database_name::database_name;
-use crate::declared::kind_note;
+use crate::declared::{as_renamed, is_named_capitalized, is_to_be_called, kind_note};
 use crate::exports::FileExports;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::scope::{
@@ -287,7 +289,7 @@ impl ResolveCtx<'_> {
                 let file = format!("{}/{name}.lr", ProjectModules::DATABASE_FOLDER);
                 let otherwise =
                     Arg::Note(NoteId::AddDatabaseFile, Box::new([Arg::Text(file.into())]));
-                let names = modules.db_files.values().map(|info| &info.stem);
+                let names = modules.db_files.values().map(|info| info.stem.clone());
                 let fix = did_you_mean(name, names, otherwise);
                 self.report(Code::F043, at, vec![Arg::Name(name.clone()), fix]);
                 return Member::UNKNOWN;
@@ -338,8 +340,12 @@ impl ResolveCtx<'_> {
         if let Some(collection) = modules.collections.get(name) {
             return Member::Project(ProjectMember::Collection(collection.clone()));
         }
-        let otherwise = note(NoteId::DeclareCollection);
-        let fix = did_you_mean(name, modules.collections.keys(), otherwise);
+        let declared = modules.collections.keys();
+        if is_to_be_called(name, declared.clone(), true) {
+            return Member::UNKNOWN;
+        }
+        let names = declared.map(|other| as_renamed(other, true));
+        let fix = did_you_mean(name, names, note(NoteId::DeclareCollection));
         self.report(Code::F047, at, vec![Arg::Name(name.clone()), fix]);
         Member::UNKNOWN
     }
@@ -354,8 +360,12 @@ impl ResolveCtx<'_> {
         if modules.env_vars.contains_key(name) {
             return Member::Project(ProjectMember::EnvVar(name.clone()));
         }
-        let otherwise = note(NoteId::DeclareEnvEntry);
-        let fix = did_you_mean(name, modules.env_vars.keys(), otherwise);
+        let declared = modules.env_vars.keys();
+        if is_to_be_called(name, declared.clone(), false) {
+            return Member::UNKNOWN;
+        }
+        let names = declared.map(|other| as_renamed(other, false));
+        let fix = did_you_mean(name, names, note(NoteId::DeclareEnvEntry));
         self.report(Code::F046, at, vec![Arg::Name(name.clone()), fix]);
         Member::UNKNOWN
     }
@@ -410,15 +420,17 @@ impl ResolveCtx<'_> {
         let imported_as = bindings.iter().find(
             |(_, binding)| matches!(binding, FileBinding::ImportedItem(bound) if bound == item),
         );
-        if let Some((own, _)) = imported_as {
-            return Arg::Note(NoteId::WriteOwnName, Box::new([Arg::Name(own.clone())]));
+        if let Some((own, binding)) = imported_as {
+            let own = Arg::Name(binding.as_renamed(own));
+            return Arg::Note(NoteId::WriteOwnName, Box::new([own]));
         }
-        let import = if bindings.contains_key(name) {
+        let name = as_renamed(name, is_named_capitalized(item.kind));
+        let import = if bindings.contains_key(&name) {
             NoteId::ImportItAs
         } else {
             NoteId::ImportItFrom
         };
-        let args = [Arg::Name(name.clone()), Arg::Text(path.into())];
+        let args = [Arg::Name(name), Arg::Text(path.into())];
         Arg::Note(import, Box::new(args))
     }
 }
@@ -436,7 +448,8 @@ fn is_a_type(kind: ItemKind) -> bool {
 fn not_a_function(exports: &FileExports, info: &DbModuleInfo, name: &Name) -> Option<Vec<Arg>> {
     let (kind, fix): (ItemKind, Arg) = if let Some(shared) = exports.get(name) {
         let path = format!("~/{}/{}", ProjectModules::DATABASE_FOLDER, info.stem);
-        let args = [Arg::Name(name.clone()), Arg::Text(path.into())];
+        let shared_name = as_renamed(name, is_named_capitalized(shared.kind));
+        let args = [Arg::Name(shared_name), Arg::Text(path.into())];
         (shared.kind, Arg::Note(NoteId::ImportItFrom, Box::new(args)))
     } else {
         let kind = *exports.private_names.get(name)?;
@@ -454,29 +467,24 @@ fn not_a_function(exports: &FileExports, info: &DbModuleInfo, name: &Name) -> Op
 /// The arguments of `F044` for `name`, which the database file `info` doesn't declare: the
 /// nearest of its functions, or all of them.
 fn not_in_db_file(info: &DbModuleInfo, name: &Name) -> Vec<Arg> {
-    let functions: Box<[Arg]> = info.functions.keys().cloned().map(Arg::Name).collect();
-    let all = match functions.len() {
+    let names = info.functions.keys().map(|other| as_renamed(other, false));
+    let listed = || Box::new([Arg::names(NoteId::BareNames, names.clone())]);
+    let all = match info.functions.len() {
         0 => note(NoteId::ItHasNoFunctions),
-        1 => Arg::Note(NoteId::ItsOnlyFunctionIs, functions),
-        _ => {
-            let names = Arg::Note(NoteId::BareNames, functions);
-            Arg::Note(NoteId::ItsFunctionsAre, Box::new([names]))
-        }
+        1 => Arg::Note(NoteId::ItsOnlyFunctionIs, listed()),
+        _ => Arg::Note(NoteId::ItsFunctionsAre, listed()),
     };
     vec![
         path_of(&info.file),
         Arg::Name(name.clone()),
-        did_you_mean(name, info.functions.keys(), all),
+        did_you_mean(name, names, all),
     ]
 }
 
 /// "Did you mean X?", the nearest of `names` to `written`, or `otherwise` when none is near.
-fn did_you_mean<'n>(
-    written: &Name,
-    names: impl IntoIterator<Item = &'n Name>,
-    otherwise: Arg,
-) -> Arg {
-    match nearest_name(written.as_str(), names.into_iter().map(Name::as_str)) {
+fn did_you_mean(written: &Name, names: impl Iterator<Item = Name>, otherwise: Arg) -> Arg {
+    let names: Vec<Name> = names.collect();
+    match nearest_name(written.as_str(), names.iter().map(Name::as_str)) {
         Some(near) => Arg::Note(NoteId::DidYouMean, Box::new([Arg::Name(Name::new(near))])),
         None => otherwise,
     }

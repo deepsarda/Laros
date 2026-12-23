@@ -47,7 +47,7 @@ pub(crate) use cursor::{
 };
 pub use foreign::laros_name_in_type;
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
-pub(crate) use nesting::{HeaderEnd, Nest};
+pub(crate) use nesting::{HeaderEnd, Nest, WithoutParens};
 pub(crate) use recovery::ListItemEnd;
 
 /// Maximum nesting depth of brackets, blocks, type arguments, elements, and holes

@@ -11,6 +11,7 @@ use laros_syntax::{
 };
 use laros_test_support::fuzz::{Exercised, Failure, Input, in_time};
 
+use crate::attribute_advice::check_attribute_advice;
 use crate::silent::check_not_silent;
 
 /// The parser entries a text's label names.
@@ -105,7 +106,8 @@ fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
     for error in &errors {
         check_anchors(error, &file, text)?;
         let _ = error.code.message_in(&error.args, &parsed);
-        let _ = error.code.fix_in(&error.args, &parsed);
+        let fix = error.code.fix_in(&error.args, &parsed);
+        check_attribute_advice(error, &fix)?;
     }
     check_not_silent(entry, &root, &errors)?;
 

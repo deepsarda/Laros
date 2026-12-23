@@ -10,14 +10,20 @@ mod control;
 mod decl;
 mod delete;
 mod for_loop;
+mod for_parts;
+mod foreign_call;
 mod foreign_decl;
 mod foreign_function;
+mod foreign_loop;
 mod junk;
 mod leading_minus;
 mod misplaced;
 mod misread;
 mod misspelled;
+pub(super) mod past_parens;
+mod returns;
 mod then;
+mod trailing_block;
 mod type_args_decl;
 mod type_args_start;
 
@@ -26,11 +32,13 @@ use laros_diagnostics::{Code, NoteId};
 
 use self::contextual::parse_contextual_stmt;
 use self::leading_minus::LeadingMinus;
+use self::returns::ReturnsAbove;
 use self::type_args_start::declares_with_type_args;
 use crate::SyntaxKind;
-use crate::parser::foreign::refuse_colon_of_assignment;
+use crate::parser::cursor::MarkupBody;
+use crate::parser::foreign::{Stands, refuse_colon_of_statement};
 use crate::parser::lines::LineItems;
-use crate::parser::{CompletedMarker, Nest, Parser, decls, expr, markup, note, token};
+use crate::parser::{Nest, Parser, decls, expr, markup, note, token};
 
 pub(crate) use borrowed::close_of_parens;
 pub(super) use contextual::{ContextualStmt, contextual_stmt_at};
@@ -43,16 +51,17 @@ pub(crate) use decl::{
     starts_statement_only,
 };
 
-pub(crate) use for_loop::{
-    at_item_taken_apart, parse_for_header, parse_for_stmt, parse_for_with_parts,
-};
+pub(crate) use for_loop::{parse_for_header, parse_for_stmt};
+pub(crate) use for_parts::{item_taken_apart, parse_for_with_parts};
 pub(crate) use foreign_decl::{enum_cases, parse_foreign_declaration};
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use leading_minus::refuse_minus_below;
+pub(crate) use misplaced::skip_brackets;
 pub(crate) use misspelled::{
     KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
 };
+pub(super) use returns::EarlyReturn;
 pub(crate) use then::{Branch, Then, eat_then};
 pub(crate) use type_args_decl::parse_upper_type_args_decl_inner;
 pub(super) use type_args_start::ConstantScans;
@@ -97,9 +106,30 @@ pub(crate) fn parse_test_body(p: &mut Parser<'_>) {
     p.with_ctx(ctx, |p| parse_block_inner(p, StmtList::Code));
 }
 
-/// Parses a component, page, or layout body `{ head? stmt* style? }`.
+/// Parses a block whose statements show markup: `{ stmt* }`.
 pub(crate) fn parse_ui_body(p: &mut Parser<'_>) {
     parse_block_inner(p, StmtList::UiBody);
+}
+
+/// Parses the body of `what`, a component, a page or a layout: `{ head? stmt* style? }`.
+pub(crate) fn parse_body_of(p: &mut Parser<'_>, what: NoteId) {
+    let ctx = p.ctx().in_markup_body(MarkupBody::Of(what));
+    p.with_ctx(ctx, parse_ui_body);
+}
+
+/// The statements of [`parse_body_of`] up to its `}`, where the `{` before them is missing.
+pub(crate) fn parse_stmts_of_body(p: &mut Parser<'_>, what: NoteId) {
+    let ctx = p.ctx().in_markup_body(MarkupBody::Of(what));
+    p.with_ctx(ctx, |p| {
+        parse_stmt_list(p, SyntaxKind::R_BRACE, StmtList::UiBody);
+    });
+}
+
+/// [`parse_body_of`] for a component written as in React, whose `return` before its markup is part
+/// of the error that its header has.
+pub(crate) fn parse_react_body(p: &mut Parser<'_>) {
+    let ctx = p.ctx().in_markup_body(MarkupBody::AsInReact);
+    p.with_ctx(ctx, parse_ui_body);
 }
 
 fn parse_block_inner(p: &mut Parser<'_>, list: StmtList) {
@@ -107,18 +137,16 @@ fn parse_block_inner(p: &mut Parser<'_>, list: StmtList) {
         p.error_expected(token("{"));
         return;
     }
-    p.nested_node(Nest::Block, |p| parse_block_contents(p, list));
-}
+    p.nested_node(Nest::Block, |p| {
+        let m = p.start();
+        let open = p.current_range();
+        p.bump(); // `{`
+        p.last_token_can_end_stmt = false;
 
-fn parse_block_contents(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
-    let m = p.start();
-    let open = p.current_range();
-    p.bump(); // `{`
-    p.last_token_can_end_stmt = false;
-
-    parse_stmt_list(p, SyntaxKind::R_BRACE, list);
-    close_block(p, open);
-    m.complete(p, SyntaxKind::BLOCK)
+        parse_stmt_list(p, SyntaxKind::R_BRACE, list);
+        close_block(p, open);
+        m.complete(p, SyntaxKind::BLOCK)
+    });
 }
 
 /// Eats the `}` of the block opened at `open`, or reports the block as never closed.
@@ -149,6 +177,7 @@ pub(crate) fn parse_stmts_after(
 ) {
     // A statement takes the `;` after it. After anything else, a `;` here ends that.
     let mut semi_ends_item = false;
+    let returns = ReturnsAbove::in_list(p, list);
     while !p.at(end_tok) && !p.at(SyntaxKind::EOF) {
         // A closing tag that belongs to the markup around the code ends the text here. Any other
         // closes nothing (Language specification → Markup → Tags, rule 5).
@@ -188,6 +217,12 @@ pub(crate) fn parse_stmts_after(
             continue;
         }
 
+        if trailing_block::parse_trailing_block(p, lines.after_clean_item()) {
+            lines.separated();
+            semi_ends_item = true;
+            continue;
+        }
+
         // It's still a statement of its own, so its names resolve.
         let leading_minus = LeadingMinus::at_cursor(p);
 
@@ -204,7 +239,7 @@ pub(crate) fn parse_stmts_after(
         if goes_on_line && junk::at_leftover_words(p) {
             junk::skip_leftover_words(p);
         } else {
-            parse_stmt(p, list);
+            returns.read_stmt(p);
         }
         if p.at_swallowed_brace() {
             // `save("x) {`: no statement took the block, so it's a part of the string's mistake.
@@ -267,9 +302,20 @@ pub(super) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
 /// What isn't Laros is told before what is, wherever it starts like a declaration or an
 /// expression: those would take its first word and leave the rest as another mistake.
 pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
-    read_misspelled_keyword(p, KeywordPlace::Statement(list));
+    read_first_word(p, list);
+    if returns::at_refused_return(p, list) {
+        if !returns::refuse_return(p) {
+            return;
+        }
+        let at = p.current_token_start();
+        if returns::is_if_with_a_value(p, at) {
+            parse_expr_or_assign_stmt(p, list);
+            return;
+        }
+        read_first_word(p, list);
+    }
     if list == StmtList::Insertion && is_if_start(p) {
-        parse_expr_or_assign_stmt(p);
+        parse_expr_or_assign_stmt(p, list);
         return;
     }
     if parse_keyword_stmt(p, list) {
@@ -293,7 +339,7 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     }
     // `new Foo(1)` and `a and b` look like a type or a word before a name.
     if expr::at_foreign_word(p) {
-        parse_expr_or_assign_stmt(p);
+        parse_expr_or_assign_stmt(p, list);
         return;
     }
     // Statement starting with `Type lowercase_name` -> ValueDecl. An uppercase name
@@ -313,8 +359,16 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     } else if junk::at_word_before_value(p, list) {
         junk::skip_word(p);
     } else {
-        parse_expr_or_assign_stmt(p);
+        parse_expr_or_assign_stmt(p, list);
     }
+}
+
+/// Reads the word that starts a statement of `list` as the keyword it's meant to be, and skips an `@`
+/// that stands before one of another language.
+fn read_first_word(p: &mut Parser<'_>, list: StmtList) {
+    read_misspelled_keyword(p, KeywordPlace::Statement(list));
+    misspelled::read_misspelled_at_keyword(p);
+    borrowed::skip_at_before_word(p);
 }
 
 /// A declaration written as in another language, if one stands at the cursor.
@@ -419,12 +473,15 @@ fn parse_keyword_value_stmt(p: &mut Parser<'_>, kind: SyntaxKind) {
     m.complete(p, kind);
 }
 
-/// An expression statement, or an assignment (`target op= value`).
-fn parse_expr_or_assign_stmt(p: &mut Parser<'_>) {
+/// An expression statement of a `list`, or an assignment (`target op= value`).
+fn parse_expr_or_assign_stmt(p: &mut Parser<'_>, list: StmtList) {
+    let stands = Stands::here(p, list);
+    let from = p.checkpoint();
     let m = p.start();
     let lhs = expr::parse_expr_or_target(p);
     if lhs.is_some() {
-        refuse_colon_of_assignment(p);
+        let target = p.span_since(from);
+        refuse_colon_of_statement(p, stands, target);
     }
     if lhs.is_some() && expr::at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
         let op_text = expr::bump_assign_op(p);

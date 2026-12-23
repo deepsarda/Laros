@@ -45,6 +45,9 @@ fn parse_names_and_path(p: &mut Parser<'_>) {
     let left_open = parse_import_names(p);
     if !p.at_contextual_kw("from") && at_string(p, 1) && !p.nth_break_before(1) {
         read_misspelled_word(p, "from");
+        if !p.found_mistake_since(from) {
+            refuse_word_for_from(p);
+        }
     }
     if !take_word_touching_string(p, "from")
         && !p.eat_contextual_kw("from")
@@ -62,6 +65,20 @@ fn parse_names_and_path(p: &mut Parser<'_>) {
         }
     } else if !p.found_mistake_since(from) {
         p.error_expected_here(note(NoteId::AModulePath));
+    }
+}
+
+/// Refuses another word where the `from` before an import's path goes, like the `of` in `import { a }
+/// of "b"`: one error, which writes `from` in its place. A word that starts a line starts the next
+/// item, as in `test "adds"`.
+fn refuse_word_for_from(p: &mut Parser<'_>) {
+    let stands_for_it = matches!(
+        p.current(),
+        SyntaxKind::NAME | SyntaxKind::EQ | SyntaxKind::COLON
+    ) || p.current().is_reserved_keyword();
+    if stands_for_it && !p.current_break_before() {
+        let [expected, found, _] = expected_found(token("from"), p.found(), true);
+        p.error_bump(Code::S020, [expected, found, expr::write_instead("from")]);
     }
 }
 

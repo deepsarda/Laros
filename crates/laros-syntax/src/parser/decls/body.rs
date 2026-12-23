@@ -13,8 +13,8 @@ use crate::parser::{Nest, Parser, note, stmt};
 pub(super) enum Body {
     /// A function's statements.
     Code,
-    /// The body of a component, a page or a layout.
-    Ui,
+    /// The body of this: a component, a page or a layout.
+    Ui(NoteId),
     /// A test's statements.
     Test,
     /// A `store`'s values and functions.
@@ -50,7 +50,7 @@ impl Body {
     pub(super) fn in_braces(self, p: &mut Parser<'_>) {
         match self {
             Self::Code => stmt::parse_block(p),
-            Self::Ui => stmt::parse_ui_body(p),
+            Self::Ui(what) => stmt::parse_body_of(p, what),
             Self::Test => stmt::parse_test_body(p),
             Self::Store => {
                 p.nested_node(Nest::Block, |p| {
@@ -85,7 +85,7 @@ impl Body {
         at_own_close: impl FnOnce(&mut Parser<'_>) -> bool,
     ) {
         let node = match self {
-            Self::Code | Self::Ui | Self::Test | Self::Store => Some(p.start()),
+            Self::Code | Self::Ui(_) | Self::Test | Self::Store => Some(p.start()),
             _ => None,
         };
         self.items(p);
@@ -102,7 +102,7 @@ impl Body {
         p.last_token_can_end_stmt = false;
         match self {
             Self::Code => stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, StmtList::Code),
-            Self::Ui => stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, StmtList::UiBody),
+            Self::Ui(what) => stmt::parse_stmts_of_body(p, what),
             Self::Test => {
                 let ctx = p.ctx().test_stmts();
                 p.with_ctx(ctx, |p| {
@@ -134,7 +134,7 @@ impl Body {
     /// that don't, like the `extends B` of a record, belong to neither.
     pub(super) fn starts_at_cursor(self, p: &mut Parser<'_>) -> bool {
         match self {
-            Self::Code | Self::Ui | Self::Test => at_statement(p),
+            Self::Code | Self::Ui(_) | Self::Test => at_statement(p),
             Self::Store => p.at(SyntaxKind::KW_MUT) || p.is_type_then_value_ident(),
             Self::Fields | Self::FieldsOfInterface => {
                 p.at(SyntaxKind::AT) || p.is_type_then_value_ident() || at_key(p)

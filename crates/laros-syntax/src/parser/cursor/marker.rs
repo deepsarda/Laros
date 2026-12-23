@@ -11,6 +11,8 @@ use crate::parser::{Checkpoint, Parser};
 #[derive(Debug)]
 pub(crate) struct Marker {
     pos: u32,
+    /// Where the innermost node [starts](Event::Start) that starts with the same token.
+    innermost: u32,
     opened: Checkpoint,
     completed: bool,
 }
@@ -19,6 +21,8 @@ pub(crate) struct Marker {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct CompletedMarker {
     pos: u32,
+    /// Where the innermost node [starts](Event::Start) that starts with the same token.
+    innermost: u32,
     /// Where its [`Event::Finish`] is.
     end: u32,
     opened: Checkpoint,
@@ -33,6 +37,7 @@ impl Parser<'_> {
         let end = self.event_pos();
         (end > pos).then(|| CompletedMarker {
             pos,
+            innermost: pos,
             end: end - 1,
             opened,
         })
@@ -41,8 +46,14 @@ impl Parser<'_> {
 
 impl Marker {
     pub(super) const fn new(pos: u32, opened: Checkpoint) -> Self {
+        Self::around(pos, pos, opened)
+    }
+
+    /// A node opened at `pos` around the one that starts at `innermost`.
+    const fn around(pos: u32, innermost: u32, opened: Checkpoint) -> Self {
         Self {
             pos,
+            innermost,
             opened,
             completed: false,
         }
@@ -63,8 +74,10 @@ impl Marker {
         }
         let end = p.event_pos();
         p.push_node_event(Event::Finish);
+        p.note_call(kind, self.opened);
         CompletedMarker {
             pos: self.pos,
+            innermost: self.innermost,
             end,
             opened: self.opened,
         }
@@ -114,6 +127,40 @@ impl CompletedMarker {
         }
     }
 
+    /// Whether each node that starts with this one's first token, from the innermost to this one,
+    /// is `allowed`, by its kind and its first token after the node in it: a `FIELD_EXPR` and its `.`
+    /// or `?.`.
+    pub(crate) fn is_chain_of(
+        self,
+        p: &Parser<'_>,
+        allowed: fn(SyntaxKind, SyntaxKind) -> bool,
+    ) -> bool {
+        let mut at = self.innermost as usize;
+        loop {
+            let Some(Event::Start {
+                kind,
+                forward_parent,
+            }) = p.events.get(at)
+            else {
+                return false;
+            };
+            let own_token = p.events[at + 1..].iter().find_map(|event| match event {
+                Event::Token { kind, .. } => Some(*kind),
+                _ => None,
+            });
+            if !own_token.is_some_and(|token| allowed(*kind, token)) {
+                return false;
+            }
+            if at == self.pos as usize {
+                return true;
+            }
+            let Some(delta) = forward_parent else {
+                return false;
+            };
+            at += *delta as usize;
+        }
+    }
+
     /// The text from the node's first token through the last one taken: the node's own, straight
     /// after it.
     pub(crate) fn span(self, p: &Parser<'_>) -> Option<TextRange> {
@@ -159,7 +206,7 @@ impl CompletedMarker {
     pub(crate) fn reopen(self, p: &mut Parser<'_>) -> Marker {
         debug_assert_eq!(self.end + 1, p.event_pos(), "written after the node");
         p.events.truncate(self.end as usize);
-        Marker::new(self.pos, self.opened)
+        Marker::around(self.pos, self.innermost, self.opened)
     }
 
     pub(crate) fn precede(self, p: &mut Parser<'_>) -> Marker {
@@ -171,6 +218,6 @@ impl CompletedMarker {
         if let Event::Start { forward_parent, .. } = &mut p.events[self.pos as usize] {
             *forward_parent = Some(new_pos - self.pos);
         }
-        Marker::new(new_pos, self.opened)
+        Marker::around(new_pos, self.innermost, self.opened)
     }
 }

@@ -90,6 +90,15 @@ macro_rules! syntax_codes_s170_to_s179 {
                 fix: "{1}",
                 explain: "A newtype is a type of its own with the same value as its base type, and it's written as the call that makes one: `newtype Email(string)`, and then `Email(\"ana@example.com\")`. It isn't another name for the base type, as `type Email = string` is in TypeScript.",
             }
+            S179 {
+                meaning: "component, page or layout written as in React, like `function Card({ title }) { return <p>…</p> }`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "`{0}` is {1}, written as in React",
+                fix: "Write `{2} {{ … }}`, with {3}its markup in the body and no `return`{4}.",
+                explain: "A component is no function: it starts with its own word, and each of its props is a parameter with a type and a name, as in `component Card(string title) { <p>@{title}</p> }`. Its body shows its markup where it stands, and shows it again when a value in it changes, so there's nothing to return. A page and a layout are written the same way, with `page` and `layout`.",
+            }
         }
     };
 }

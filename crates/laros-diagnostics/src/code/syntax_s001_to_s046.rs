@@ -403,16 +403,16 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 text: "strings use double quotes, and {0} uses {1}",
                 fix: "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{{…}} are escapes.",
-                explain: "Laros strings use double quotes, and this one holds an escape JavaScript reads one way and Laros another, so it can't be carried over for certain.",
+                explain: "Laros strings use double quotes, and this one holds an escape that another language reads one way and Laros another, so it can't be carried over for certain.",
             }
             S045 {
-                meaning: "string in backticks holding `${…}` code",
+                meaning: "string in backticks holding `${…}` code, or Python's `f'{…}'`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 text: "strings use double quotes, and {0} uses {1}",
                 fix: "Write it between double quotes, and the code in each ${{…}} as Laros code.",
-                explain: "Laros strings use double quotes, and the code in a template's `${…}` is JavaScript, which only you can write again as Laros.",
+                explain: "Laros strings use double quotes, and the code in a template's `${…}` is JavaScript, which only you can write again as Laros. So is the code in an `f'{…}'`, which is Python.",
             }
             S046 {
                 meaning: "`${` or `@{` hole not closed on its line",

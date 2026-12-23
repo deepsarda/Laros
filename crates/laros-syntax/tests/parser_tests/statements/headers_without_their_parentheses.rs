@@ -10,8 +10,13 @@ use laros_syntax::SyntaxKind;
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error at `found`, the first word of the header in `line`, after the statement's own word.
+/// The error at `found`, the first word of the header in `line`, which lacks its `(` alone.
 fn no_paren(input: &str, line: &str, found: &str) -> Diag {
+    no_paren_whose_fix(input, line, found, "Add `(` here.")
+}
+
+/// The error at `found`, the first word of the header in `line`, after the statement's own word.
+fn no_paren_whose_fix(input: &str, line: &str, found: &str, fix: &str) -> Diag {
     let header = at(input, line, 0).start;
     let start = header + line.find(' ').expect("a space after the first word") + 1;
     diag(
@@ -19,59 +24,143 @@ fn no_paren(input: &str, line: &str, found: &str) -> Diag {
         start..start + found.len(),
         found,
         &format!("expected `(`, found `{found}`"),
-        "Add `(` here.",
+        fix,
     )
+}
+
+/// What to write for a header without its parentheses: `line`, the whole of it in Laros.
+fn write(line: &str) -> String {
+    format!("Write `{line} {{ … }}` instead.")
+}
+
+/// A header with an item, a list and the word between them is another language's loop, so the error
+/// is over all of it, and says what that loop is in Laros (Statements → Statements of other
+/// languages).
+#[test]
+fn a_loop_of_another_language_is_one_error_over_its_header_and_keeps_its_block() {
+    let pairs = |list: &str, map: &str| {
+        format!(
+            "For a list, write `for (number i of List.range(0, {list}.length)) {{ … }}`, and read \
+             each item in the block, like `{list}[i]`. For a map, write `for (MapEntry<string, \
+             number> e of {map}.entries) {{ … }}`, and read `e.key` and `e.value` in the block."
+        )
+    };
+    let over_names = write("for (string n of names)");
+    for (name, line, header, fix) in [
+        (
+            "loop_with_two_names",
+            "for a, b of names { g(a, b) }",
+            "a, b of names",
+            &pairs("names", "names"),
+        ),
+        (
+            "loop_with_in",
+            "for n in names { g(n) }",
+            "n in names",
+            &over_names,
+        ),
+        (
+            "loop_with_its_type",
+            "for string n of names { g(n) }",
+            "string n of names",
+            &over_names,
+        ),
+        (
+            "loop_with_no_type",
+            "for n of names { g(n) }",
+            "n of names",
+            &over_names,
+        ),
+        (
+            "loop_over_lines",
+            "for n of names {\n  g(n)\n  h()\n}",
+            "n of names",
+            &over_names,
+        ),
+        // The names tell of no list, so the advice has the spec's.
+        (
+            "loop_with_two_names_and_no_of",
+            "for i, v names { g(i, v) }",
+            "i, v names",
+            &pairs("todos", "ages"),
+        ),
+        (
+            "loop_with_two_names_alone",
+            "for i, v",
+            "i, v",
+            &pairs("todos", "ages"),
+        ),
+    ] {
+        let input = format!("a()\n{line}\nb()\n");
+        let expected = [diag(
+            Code::S159,
+            at(&input, header, 0),
+            header,
+            &format!("Laros has no `for {header}`"),
+            fix,
+        )];
+        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        assert_eq!(checked.root().children().count(), 3, "{input}");
+    }
 }
 
 #[test]
 fn a_loop_without_its_parentheses_is_one_error_and_keeps_its_block() {
-    for (name, line, found) in [
-        ("loop_over_a_list_alone", "for names { g(names) }", "names"),
-        ("loop_with_two_names", "for a, b of names { g(a, b) }", "a"),
-        ("loop_with_as", "for names as n { g(n) }", "names"),
-        ("loop_with_in", "for n in names { g(n) }", "n"),
+    let add = "Add `(` here.".to_owned();
+    let example = write("for (Todo todo of todos)");
+    for (name, line, found, fix) in [
         (
-            "loop_with_its_type",
-            "for string n of names { g(n) }",
-            "string",
+            "loop_over_a_list_alone",
+            "for names { g(names) }",
+            "names",
+            &write("for (string name of names)"),
         ),
-        ("loop_with_no_type", "for n of names { g(n) }", "n"),
-        ("loop_over_lines", "for n of names {\n  g(n)\n  h()\n}", "n"),
+        (
+            "loop_with_as",
+            "for names as n { g(n) }",
+            "names",
+            &write("for (string n of names)"),
+        ),
         (
             "loop_without_its_opening_one",
             "for string n of names) { g(n) }",
             "string",
+            &add,
         ),
         (
             "loop_over_a_record_without_its_opening_one",
             "for Todo t of todos) { g(t) }",
             "Todo",
+            &add,
         ),
         (
-            "loop_with_two_names_and_no_of",
-            "for i, v names { g(i, v) }",
-            "i",
+            "loop_with_a_name_and_no_of",
+            "for n names { g(n) }",
+            "n",
+            &example,
         ),
-        ("loop_with_a_name_and_no_of", "for n names { g(n) }", "n"),
         (
             "loop_with_a_type_in_lowercase",
             "for todo t of todos { g(t) }",
             "todo",
+            &write("for (Todo t of todos)"),
         ),
-        ("loop_with_two_names_alone", "for i, v", "i"),
         (
             "loop_that_awaits",
             "for await number n of numbers() { g(n) }",
             "await",
+            &example,
         ),
         (
             "loop_that_awaits_without_its_opening_one",
             "for await number n of numbers()) { g(n) }",
             "await",
+            &add,
         ),
     ] {
         let input = format!("a()\n{line}\nb()\n");
-        let checked = assert_parse(name, Entry::Body, &input, &[no_paren(&input, line, found)]);
+        let expected = [no_paren_whose_fix(&input, line, found, fix)];
+        let checked = assert_parse(name, Entry::Body, &input, &expected);
         assert_eq!(checked.root().children().count(), 3, "{input}");
     }
 }
@@ -94,45 +183,73 @@ fn a_timer_without_its_parentheses_is_one_error_and_keeps_its_block() {
 
 #[test]
 fn a_condition_without_its_parentheses_is_one_error_and_keeps_its_block() {
-    for (name, line, found) in [
-        ("condition_without_its_opening_one", "if ok) { g() }", "ok"),
+    let add = "Add `(` here.".to_owned();
+    for (name, line, found, fix) in [
+        (
+            "condition_without_its_opening_one",
+            "if ok) { g() }",
+            "ok",
+            &add,
+        ),
         (
             "comparison_without_its_opening_one",
             "if n == 1) { g() }",
             "n",
+            &add,
         ),
-        ("condition_without_parentheses", "if ok { g() }", "ok"),
-        ("comparison_without_parentheses", "if n == 1 { g() }", "n"),
-        ("call_without_parentheses", "if f(1) { g() }", "f"),
+        (
+            "condition_without_parentheses",
+            "if ok { g() }",
+            "ok",
+            &write("if (ok)"),
+        ),
+        (
+            "comparison_without_parentheses",
+            "if n == 1 { g() }",
+            "n",
+            &write("if (n == 1)"),
+        ),
+        (
+            "call_without_parentheses",
+            "if f(1) { g() }",
+            "f",
+            &write("if (f(1))"),
+        ),
         (
             "condition_over_lines_without_its_opening_one",
             "if ok) {\n  g()\n  h()\n}",
             "ok",
+            &add,
         ),
         (
             "loops_condition_without_its_opening_one",
             "while ok) { g() }",
             "ok",
+            &add,
         ),
         (
             "loops_condition_without_parentheses",
             "while n < 3 { g() }",
             "n",
+            &write("while (n < 3)"),
         ),
         // The value after the operator isn't there yet, and the block is no map.
         (
             "condition_that_ends_with_its_operator",
             "if n == { g() }",
             "n",
+            &add,
         ),
         (
             "loops_condition_that_ends_with_its_operator",
             "while n < { g() }",
             "n",
+            &add,
         ),
     ] {
         let input = format!("a()\n{line}\nb()\n");
-        let checked = assert_parse(name, Entry::Body, &input, &[no_paren(&input, line, found)]);
+        let expected = [no_paren_whose_fix(&input, line, found, fix)];
+        let checked = assert_parse(name, Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::BLOCK), 1, "{input}");
         assert_eq!(checked.root().children().count(), 3, "{input}");
     }
@@ -151,7 +268,7 @@ fn an_else_below_a_condition_without_its_parentheses_is_still_its_own() {
         Entry::Body,
         input,
         &[
-            no_paren(input, "if ok { g() }", "ok"),
+            no_paren_whose_fix(input, "if ok { g() }", "ok", &write("if (ok)")),
             no_paren(input, "if ok) {", "ok"),
         ],
     );

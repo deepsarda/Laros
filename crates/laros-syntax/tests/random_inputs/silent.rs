@@ -23,7 +23,8 @@ const FEW_TOKENS_CASES: usize = 2_000;
 const TEXTS_IN_A_CASE: usize = 10;
 
 /// The places a few tokens are put: the text before them, and after.
-const PLACES: [(&str, &str); 25] = [
+#[rustfmt::skip]
+const PLACES: &[(&str, &str)] = &[
     ("", "\n"),
     ("number x = 1 ", "\nnumber y = 2\n"),
     ("function void f() {\n  ", "\n}\n"),
@@ -31,10 +32,7 @@ const PLACES: [(&str, &str); 25] = [
     ("function void f() {\n  g() ", "\n  h()\n}\n"),
     ("function void f() {\n  g(1 ", ")\n}\n"),
     ("function void f() {\n  if (a ", ") { g() }\n}\n"),
-    (
-        "function void f() {\n  match (a) {\n    A => 1 ",
-        "\n    _ => 2\n  }\n}\n",
-    ),
+    ("function void f() {\n  match (a) {\n    A => 1 ", "\n    _ => 2\n  }\n}\n"),
     ("function void f(number a ", ") {}\n"),
     ("function void f() ", " {}\n"),
     ("record R {\n  string a ", "\n  string b\n}\n"),
@@ -52,6 +50,33 @@ const PLACES: [(&str, &str); 25] = [
     ("component C() {\n  <p class=@{a ", "}>b</p>\n}\n"),
     ("component C() {\n  <p>@if (a) { <i>b</i> ", " }</p>\n}\n"),
     ("component C() {\n  style { p { color: red ", "; } }\n}\n"),
+    // Inside a declaration's head.
+    ("import ", "\n"),
+    ("import { a } ", "\n"),
+    ("export ", "\n"),
+    ("function ", "\n"),
+    ("function ", " g() {}\n"),
+    ("function void ", "\n"),
+    ("function void f", "\n"),
+    ("function void f() ", "\n"),
+    ("record ", "\n"),
+    ("record R ", "\n"),
+    ("union ", "\n"),
+    ("union U ", "\n"),
+    ("union U = ", "\n"),
+    ("type ", "\n"),
+    ("type T ", "\n"),
+    ("type T = ", "\n"),
+    ("interface I ", "\n"),
+    ("impl I ", "\n"),
+    ("component ", "\n"),
+    ("component C", "\n"),
+    ("component C() ", "\n"),
+    ("store S ", "\n"),
+    ("collection C ", "\n"),
+    ("mut ", "\n"),
+    ("number x ", "\n"),
+    ("number x = ", "\n"),
 ];
 
 /// `root`, the tree of a text read through `entry`, has nothing wrong in it unless there are
@@ -91,7 +116,7 @@ fn broken_once_or_twice(rng: &mut Rng) -> Input {
 /// [`TEXTS_IN_A_CASE`] texts, each with one to three tokens in one of [`PLACES`].
 fn few_tokens_somewhere(rng: &mut Rng) -> Input {
     let files = (0..TEXTS_IN_A_CASE).map(|_| {
-        let (before, after) = *rng.pick(&PLACES);
+        let (before, after) = *rng.pick(PLACES);
         let count = rng.between(1, 3);
         let tokens = few_tokens(rng, count);
         ("file".to_owned(), format!("{before}{tokens}{after}"))

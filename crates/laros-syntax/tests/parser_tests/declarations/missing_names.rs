@@ -216,8 +216,7 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
                 at(input, "{ title, size = 1 }", 0),
                 "{ title, size = 1 }",
                 "`{ title, size = 1 }` can't stand in for a parameter, which is a type and a name",
-                "Write a type and a name, like `Point point`, and read its fields in the body, \
-                 like `point.x`.",
+                "Write a parameter for each prop, like `component Card(string title, number size = 1)`.",
             ),
             no_name_after(input, "component ", 1),
             diag(

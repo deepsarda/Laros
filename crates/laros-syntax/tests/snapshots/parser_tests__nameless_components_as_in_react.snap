@@ -113,7 +113,7 @@ SOURCE_FILE@0..114
 S020@10..11 "(": expected a name, found `(`
     fix: Add a name here.
 S108@11..30 "{ title, size = 1 }": `{ title, size = 1 }` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
+    fix: Write a parameter for each prop, like `component Card(string title, number size = 1)`.
 S020@55..56 "(": expected a name, found `(`
     fix: Add a name here.
 S104@56..69 "label: string": `label: string` is in TypeScript's order: in Laros the type comes first

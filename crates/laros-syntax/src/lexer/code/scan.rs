@@ -6,6 +6,7 @@ use smallvec::SmallVec;
 
 use crate::SyntaxKind;
 use crate::lexer::code::js_string::{self, Unconvertible};
+use crate::lexer::code::python_string::{self, Prefix};
 use crate::lexer::code::{CodeToken, map_simple_code_token};
 use crate::lexer::name::{NameChars, scan_name};
 use crate::lexer::{
@@ -142,6 +143,22 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                         token: Token {
                             kind: SyntaxKind::UNDERSCORE,
                             len: ts(1),
+                            break_before,
+                        },
+                        errors,
+                    };
+                }
+
+                if text.as_bytes().get(offset + raw_len) == Some(&b'\'')
+                    && let Some(prefix) = Prefix::of(raw_str)
+                {
+                    let (len, err) = scan_prefixed_string(src, offset, prefix);
+                    errors.push(err);
+                    return Lexed {
+                        trivia,
+                        token: Token {
+                            kind: SyntaxKind::BAD_STRING,
+                            len: ts(len),
                             break_before,
                         },
                         errors,
@@ -307,31 +324,54 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
     }
 }
 
-/// A string in single quotes or backticks, of the kind `quotes` names: its one error, and its
-/// length. `laros fix` writes it in double quotes when it's closed and its text carries over
+/// A string in single quotes or backticks, of the kind `quotes` names: its length, and [its one
+/// error](refused_string).
+fn scan_bad_string(src: Src<'_>, start: usize, delim: u8, quotes: NoteId) -> (usize, Diagnostic) {
+    let (end, closed) = js_string::scan_js_string(src.text.as_bytes(), start);
+    let fixed =
+        closed.then(|| js_string::to_laros_string(&src.text[start + 1..end - 1], delim == b'`'));
+    (
+        end - start,
+        refused_string(src, (start, end), quotes, fixed),
+    )
+}
+
+/// Python's string in single quotes at `start`, with the `prefix` it starts with: its length, and
+/// [its one error](refused_string).
+fn scan_prefixed_string(src: Src<'_>, start: usize, prefix: Prefix) -> (usize, Diagnostic) {
+    let quote = start + 1;
+    let (end, closed) = python_string::scan_python_string(src.text.as_bytes(), quote, prefix);
+    let fixed =
+        closed.then(|| python_string::to_laros_string(&src.text[quote + 1..end - 1], prefix));
+    let error = refused_string(src, (start, end), NoteId::SingleQuotes, fixed);
+    (end - start, error)
+}
+
+/// The one error of the string at `range`, in the `quotes` of another language. `fixed` is the
+/// string in Laros, if it's closed. `laros fix` writes it in double quotes when its text carries over
 /// for certain (`S006`). Otherwise the fix line says what to write by hand: where a string
 /// that never closed was meant to end is a guess (`S043`), and some escapes (`S044`) and
 /// `${…}` code (`S045`) can't be carried over for certain (Language specification → Lexical
 /// structure → Literals → Strings).
-fn scan_bad_string(src: Src<'_>, start: usize, delim: u8, quotes: NoteId) -> (usize, Diagnostic) {
-    let (end, closed) = js_string::scan_js_string(src.text.as_bytes(), start);
+fn refused_string(
+    src: Src<'_>,
+    range: (usize, usize),
+    quotes: NoteId,
+    fixed: Option<Result<String, Unconvertible>>,
+) -> Diagnostic {
+    let (start, end) = range;
     let quote = src.quote(start, end);
     let quotes = Arg::Note(quotes, [].into());
-    let err = if closed {
-        match js_string::to_laros_string(&src.text[start + 1..end - 1], delim == b'`') {
-            Ok(fixed) => src.fixable_error(
-                Code::S006,
-                (start, end),
-                [quote, quotes, Arg::Text(fixed.as_str().into())],
-                fixed,
-            ),
-            Err(Unconvertible::Escape) => src.error(Code::S044, start, end, [quote, quotes]),
-            Err(Unconvertible::Interpolation) => src.error(Code::S045, start, end, [quote, quotes]),
+    let code = match fixed {
+        Some(Ok(fixed)) => {
+            let args = [quote, quotes, Arg::Text(fixed.as_str().into())];
+            return src.fixable_error(Code::S006, range, args, fixed);
         }
-    } else {
-        src.error(Code::S043, start, end, [quote, quotes])
+        Some(Err(Unconvertible::Escape)) => Code::S044,
+        Some(Err(Unconvertible::Interpolation)) => Code::S045,
+        None => Code::S043,
     };
-    (end - start, err)
+    src.error(code, start, end, [quote, quotes])
 }
 
 /// A string in typographic quotes, like `“c d”`: its length, and its one error. The text between

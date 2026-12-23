@@ -184,4 +184,4 @@ S108@46..58 "{ c }: Props": `{ c }: Props` can't stand in for a parameter, which
 S108@91..100 "{ d = 1 }": `{ d = 1 }` can't stand in for a parameter, which is a type and a name
     fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
 S108@118..127 "{ title }": `{ title }` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
+    fix: Write a parameter for each prop, like `component C(string title)`.

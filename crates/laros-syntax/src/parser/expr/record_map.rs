@@ -8,6 +8,7 @@ use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::{
     at_assign_op, at_expr_start, brace_scan, missing_value_in, parse_expr, parse_expr_or_target,
 };
+use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
 use crate::parser::{
@@ -55,13 +56,14 @@ fn at_empty_braces(p: &mut Parser<'_>) -> bool {
 
 /// Whether the braces at the cursor show at their first tokens that they hold entries: a field by
 /// its name, `name:`, or what JavaScript spreads into an object, or an entry left out and a `,`
-/// after it.
+/// after it. A `name :=` is an assignment, as `name =` is.
 fn at_entries(p: &mut Parser<'_>) -> bool {
     p.spread_at(1)
-        || matches!(
-            (p.nth(1), p.nth(2)),
-            (SyntaxKind::NAME, SyntaxKind::COLON) | (SyntaxKind::PLACEHOLDER, SyntaxKind::COMMA)
-        )
+        || match (p.nth(1), p.nth(2)) {
+            (SyntaxKind::NAME, SyntaxKind::COLON) => !at_colon_eq(p, 2),
+            (SyntaxKind::PLACEHOLDER, SyntaxKind::COMMA) => true,
+            _ => false,
+        }
 }
 
 /// Whether the `{` at lookahead token `n`, on the line below a type, holds a record literal's

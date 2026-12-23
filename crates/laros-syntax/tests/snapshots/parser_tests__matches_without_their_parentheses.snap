@@ -1,0 +1,93 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+match a {
+  1 => g()
+  _ => h()
+}
+x = match a.b { _ => 1 }
+k()
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  EXPR_STMT@0..33
+    MATCH_EXPR@0..33
+      KW_MATCH@0..5 "match"
+      WHITESPACE@5..6 " "
+      PATH_EXPR@6..7
+        NAME@6..7 "a"
+      WHITESPACE@7..8 " "
+      L_BRACE@8..9 "{"
+      NEWLINE@9..10 "\n"
+      WHITESPACE@10..12 "  "
+      MATCH_ARM@12..20
+        LITERAL_PAT@12..13
+          NUMBER@12..13 "1"
+        WHITESPACE@13..14 " "
+        FAT_ARROW@14..16 "=>"
+        WHITESPACE@16..17 " "
+        CALL_EXPR@17..20
+          PATH_EXPR@17..18
+            NAME@17..18 "g"
+          ARG_LIST@18..20
+            L_PAREN@18..19 "("
+            R_PAREN@19..20 ")"
+      NEWLINE@20..21 "\n"
+      WHITESPACE@21..23 "  "
+      MATCH_ARM@23..31
+        WILDCARD_PAT@23..24
+          UNDERSCORE@23..24 "_"
+        WHITESPACE@24..25 " "
+        FAT_ARROW@25..27 "=>"
+        WHITESPACE@27..28 " "
+        CALL_EXPR@28..31
+          PATH_EXPR@28..29
+            NAME@28..29 "h"
+          ARG_LIST@29..31
+            L_PAREN@29..30 "("
+            R_PAREN@30..31 ")"
+      NEWLINE@31..32 "\n"
+      R_BRACE@32..33 "}"
+  NEWLINE@33..34 "\n"
+  ASSIGN_STMT@34..58
+    PATH_EXPR@34..35
+      NAME@34..35 "x"
+    WHITESPACE@35..36 " "
+    EQ@36..37 "="
+    WHITESPACE@37..38 " "
+    MATCH_EXPR@38..58
+      KW_MATCH@38..43 "match"
+      WHITESPACE@43..44 " "
+      FIELD_EXPR@44..47
+        PATH_EXPR@44..45
+          NAME@44..45 "a"
+        DOT@45..46 "."
+        NAME@46..47 "b"
+      WHITESPACE@47..48 " "
+      L_BRACE@48..49 "{"
+      WHITESPACE@49..50 " "
+      MATCH_ARM@50..56
+        WILDCARD_PAT@50..51
+          UNDERSCORE@50..51 "_"
+        WHITESPACE@51..52 " "
+        FAT_ARROW@52..54 "=>"
+        WHITESPACE@54..55 " "
+        LITERAL_EXPR@55..56
+          NUMBER@55..56 "1"
+      WHITESPACE@56..57 " "
+      R_BRACE@57..58 "}"
+  NEWLINE@58..59 "\n"
+  EXPR_STMT@59..62
+    CALL_EXPR@59..62
+      PATH_EXPR@59..60
+        NAME@59..60 "k"
+      ARG_LIST@60..62
+        L_PAREN@60..61 "("
+        R_PAREN@61..62 ")"
+  NEWLINE@62..63 "\n"
+=== DIAGNOSTICS ===
+S020@6..7 "a": expected `(`, found `a`
+    fix: Write `match (a) { … }` instead.
+S020@44..45 "a": expected `(`, found `a`
+    fix: Write `match (a.b) { … }` instead.

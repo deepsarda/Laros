@@ -1,5 +1,6 @@
 //! JavaScript's `delete a.b` (Language specification → Statements → Statements of other
-//! languages): one error at its word, whose advice is by what it deletes.
+//! languages): one error at its word, whose advice is by what it deletes. Where a `?.` steps through
+//! a value that may be `null`, as in `delete a?.b`, the advice tests that value first.
 
 use std::ops::Range;
 
@@ -29,8 +30,18 @@ pub(super) fn parse_delete(p: &mut Parser<'_>, list: StmtList) -> bool {
     true
 }
 
-/// What to write for the `delete` at the cursor, if a variable, or a field or an item of one, is all
-/// that follows it on its line. In markup's own code, two words are a line of text.
+/// What stands last in what's deleted.
+enum Last {
+    /// A field.
+    Field,
+    /// An item of a list, at a position.
+    Item(Range<usize>),
+    /// An entry of a map, at a key.
+    Entry(Range<usize>),
+}
+
+/// What to write for the `delete` at the cursor, if a variable, or a field or an item
+/// of one, is all that follows it on its line. In markup's own code, two words are a line of text.
 fn advice_at(p: &mut Parser<'_>, list: StmtList) -> Option<Arg> {
     let first = p.nth(1);
     if !matches!(first, SyntaxKind::NAME | SyntaxKind::KW_SELF) {
@@ -38,11 +49,15 @@ fn advice_at(p: &mut Parser<'_>, list: StmtList) -> Option<Arg> {
     }
     if ends_line(p, 2) {
         let is_variable = first == SyntaxKind::NAME && list != StmtList::UiBody;
-        return is_variable.then(|| Arg::Note(NoteId::NoDeleteOfAVariable, [].into()));
+        let advice = Arg::Note(NoteId::NoDeleteOfAVariable, [].into());
+        return is_variable.then_some(advice);
     }
     let start = usize::from(p.nth_range(1).start());
     let mut end = usize::from(p.nth_range(1).end());
     let mut last = None;
+    // Where the values before a `?.` end.
+    let mut nullable = Vec::new();
+    let mut has_index = false;
     loop {
         let next = code_at(p, end);
         let ends = matches!(
@@ -53,31 +68,69 @@ fn advice_at(p: &mut Parser<'_>, list: StmtList) -> Option<Arg> {
             break;
         }
         match next.kind {
-            SyntaxKind::DOT => {
+            SyntaxKind::DOT | SyntaxKind::QUESTION_DOT => {
+                if next.kind == SyntaxKind::QUESTION_DOT {
+                    // A test says nothing of an item that's read again after it.
+                    if has_index {
+                        return None;
+                    }
+                    nullable.push(end);
+                }
                 let field = code_at(p, next.end);
                 if field.kind != SyntaxKind::NAME && !field.kind.is_reserved_keyword() {
                     return None;
                 }
                 end = field.end;
-                last = Some((NoteId::SetTheFieldToNull, end, None));
+                last = Some((Last::Field, end));
             }
             SyntaxKind::L_BRACKET => {
                 let index = index_at(p, next.end)?;
-                let call = if index.is_position {
-                    NoteId::RemoveAtThePosition
+                let removed = if index.is_position {
+                    Last::Item(index.text)
                 } else {
-                    NoteId::RemoveTheEntry
+                    Last::Entry(index.text)
                 };
-                last = Some((call, end, Some(index.text)));
+                last = Some((removed, end));
                 end = index.end;
+                has_index = true;
             }
             _ => return None,
         }
     }
-    let (advice, end, index) = last?;
+    let (last, end) = last?;
+    if !nullable.is_empty() {
+        return Some(test_for_null(p, start..end, &nullable, last));
+    }
+    let (advice, index) = match last {
+        Last::Field => (NoteId::SetTheFieldToNull, None),
+        Last::Item(index) => (NoteId::RemoveAtThePosition, Some(index)),
+        Last::Entry(index) => (NoteId::RemoveTheEntry, Some(index)),
+    };
     let text = |range: Range<usize>| Arg::Text(p.text()[range].trim().into());
     let args = [Some(start..end), index].into_iter().flatten().map(text);
     Some(Arg::Note(advice, args.collect()))
+}
+
+/// `if (a != null) { a.b = null }` for `a?.b`: `whole` is what's deleted or holds what is, which is
+/// `last` in it, and a `?.` stands where each of `nullable` ends.
+fn test_for_null(p: &Parser<'_>, whole: Range<usize>, nullable: &[usize], last: Last) -> Arg {
+    let text = |range: Range<usize>| p.text()[range].trim();
+    let first_end = nullable.first().copied().unwrap_or(whole.end);
+    let tested = text(whole.start..first_end);
+    // With more than one, each value on the way is to be tested in its turn.
+    let removes = if nullable.len() > 1 {
+        "…".to_owned()
+    } else {
+        let after = text(first_end..whole.end);
+        let target = format!("{tested}{}", after.replacen("?.", ".", 1));
+        match last {
+            Last::Field => format!("{target} = null"),
+            Last::Item(index) => format!("{target}.removeAt({})", text(index)),
+            Last::Entry(index) => format!("{target}.remove({})", text(index)),
+        }
+    };
+    let args = [tested, removes.as_str()].map(|code| Arg::Text(code.into()));
+    Arg::Note(NoteId::TestForNullFirst, args.into())
 }
 
 /// What stands between an item's `[` and `]`.

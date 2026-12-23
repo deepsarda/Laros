@@ -11,7 +11,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
-use crate::parser::expr::{at_line_of_its_own, atoms, pratt};
+use crate::parser::expr::{at_line_without_type, atoms, pratt};
 use crate::parser::foreign::laros_name_of;
 use crate::parser::{Parser, decls, note};
 
@@ -91,9 +91,9 @@ pub(crate) fn is_infix_word(p: &mut Parser<'_>, n: usize) -> bool {
 /// only where no name can stand.
 ///
 /// On the value's line that's before what starts another value, and, if the word `may_be_last`, where
-/// the line or what holds the value ends after it: the right side may stand below, or be missing. At
-/// a line's start it's only before what no name goes on with, since `in(a)` and `and - 1` are whole
-/// lines.
+/// the line or what holds the value ends after it, or another operator stands there: the right side
+/// may stand below, or be missing. At a line's start it's only before what no name goes on with, since
+/// `in(a)` and `and - 1` are whole lines.
 fn word_at(p: &mut Parser<'_>, n: usize, may_be_last: bool) -> Option<ForeignInfix> {
     if p.nth(n) != SyntaxKind::NAME || (n == 0 && p.after_tag()) {
         return None;
@@ -129,13 +129,13 @@ fn word_at(p: &mut Parser<'_>, n: usize, may_be_last: bool) -> Option<ForeignInf
     } else if line_ends {
         may_be_last
     } else {
-        has_right || (may_be_last && ends_value(next))
+        has_right || (may_be_last && (ends_value(next) || pratt::is_infix_op(next)))
     };
     told.then_some(word)
 }
 
 /// Whether a token of `kind` ends what holds a value, or parts the value from the next.
-const fn ends_value(kind: SyntaxKind) -> bool {
+pub(super) const fn ends_value(kind: SyntaxKind) -> bool {
     matches!(
         kind,
         SyntaxKind::R_PAREN
@@ -143,6 +143,7 @@ const fn ends_value(kind: SyntaxKind) -> bool {
             | SyntaxKind::R_BRACE
             | SyntaxKind::COMMA
             | SyntaxKind::SEMI
+            | SyntaxKind::KW_ELSE
             | SyntaxKind::EOF
     )
 }
@@ -161,9 +162,12 @@ pub(super) fn at_not_equal(p: &mut Parser<'_>) -> bool {
         && (p.blank_before_current() || p.nth(2) != SyntaxKind::L_PAREN || !right_touches)
 }
 
-/// Whether a `?:` stands at the cursor. In a map's key that is the `?` of the key and its `:`.
+/// Whether a `?:` stands at the cursor. In a map's key that is the `?` of the key and its `:`, unless
+/// no value follows and a blank stands before it, as no `?` of Laros's has: `{ a ?: }`.
 pub(super) fn at_elvis(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::QUESTION) && touches(p, 1, SyntaxKind::COLON) && !p.in_map_key()
+    p.at(SyntaxKind::QUESTION)
+        && touches(p, 1, SyntaxKind::COLON)
+        && (!p.in_map_key() || (p.blank_before_current() && ends_value(p.nth(2))))
 }
 
 /// Whether lookahead token `n` is of `kind`, and touches the one before it.
@@ -238,7 +242,7 @@ pub(super) fn parse_unlike(p: &mut Parser<'_>, left: ReadExpr, op: ForeignInfix)
 
 /// Whether the type after `instanceof` or `as` stands at the cursor.
 pub(super) fn at_type_after_word(p: &mut Parser<'_>) -> bool {
-    starts_type(p.current()) && !at_line_of_its_own(p)
+    !at_line_without_type(p) && starts_type(p.current())
 }
 
 /// `c as T`: what the value would be is unknown, so the whole is an error node.

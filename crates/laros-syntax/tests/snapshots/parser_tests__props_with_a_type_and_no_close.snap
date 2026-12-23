@@ -1,0 +1,82 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (89 bytes, trailing-lf) ===
+component Card({ title }: Array<{ a: string }> { <p>@{title}</p> }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..89
+  COMPONENT_DECL@0..66
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..46
+      L_PAREN@14..15 "("
+      ERROR@15..46
+        L_BRACE@15..16 "{"
+        WHITESPACE@16..17 " "
+        NAME_DEF@17..22
+          NAME@17..22 "title"
+        WHITESPACE@22..23 " "
+        R_BRACE@23..24 "}"
+        COLON@24..25 ":"
+        WHITESPACE@25..26 " "
+        NAME@26..31 "Array"
+        LT@31..32 "<"
+        L_BRACE@32..33 "{"
+        WHITESPACE@33..34 " "
+        NAME@34..35 "a"
+        COLON@35..36 ":"
+        WHITESPACE@36..37 " "
+        KW_STRING@37..43 "string"
+        WHITESPACE@43..44 " "
+        R_BRACE@44..45 "}"
+        GT@45..46 ">"
+    WHITESPACE@46..47 " "
+    BLOCK@47..66
+      L_BRACE@47..48 "{"
+      WHITESPACE@48..49 " "
+      EXPR_STMT@49..64
+        ELEMENT@49..64
+          START_TAG@49..52
+            LT@49..50 "<"
+            TAG_NAME@50..51 "p"
+            GT@51..52 ">"
+          CONTENT@52..60
+            INSERTION_EXPR@52..60
+              AT_BRACE@52..54 "@{"
+              EXPR_STMT@54..59
+                PATH_EXPR@54..59
+                  NAME@54..59 "title"
+              R_BRACE@59..60 "}"
+          END_TAG@60..64
+            LT_SLASH@60..62 "</"
+            TAG_NAME@62..63 "p"
+            GT@63..64 ">"
+      WHITESPACE@64..65 " "
+      R_BRACE@65..66 "}"
+  NEWLINE@66..67 "\n"
+  RECORD_DECL@67..88
+    NAME@67..73 "record"
+    WHITESPACE@73..74 " "
+    NAME_DEF@74..75
+      NAME@74..75 "R"
+    WHITESPACE@75..76 " "
+    L_BRACE@76..77 "{"
+    WHITESPACE@77..78 " "
+    FIELD_DECL@78..86
+      NAME_TYPE@78..84
+        KW_STRING@78..84 "string"
+      WHITESPACE@84..85 " "
+      NAME_DEF@85..86
+        NAME@85..86 "s"
+    WHITESPACE@86..87 " "
+    R_BRACE@87..88 "}"
+  NEWLINE@88..89 "\n"
+=== DIAGNOSTICS ===
+S108@15..46 "{ title }: Array<{ a: string }>": `{ title }: Array<{ a: string }>` can't stand in for a parameter, which is a type and a name
+    fix: Write a parameter for each prop, like `component Card(… title)`, with its type from `Array`.
+S020@47..48 "{": expected `)`, found `{`
+    fix: Add `)` here.

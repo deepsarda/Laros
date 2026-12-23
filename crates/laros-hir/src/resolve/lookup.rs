@@ -5,10 +5,9 @@
 use laros_base::Name;
 use laros_diagnostics::{Arg, Code, NoteId};
 
+use crate::body::{ExprId, StrPart};
 use crate::scope::FileBinding;
-use crate::std_lib::{
-    JsReplacement, is_laros_case, lookup_std, lookup_std_component, replaced_js_global,
-};
+use crate::std_lib::{is_laros_case, lookup_std, lookup_std_component, replaced_js_global};
 
 use super::ctx::{ResolveCtx, Upcoming};
 use super::nearest::Wanted;
@@ -29,8 +28,8 @@ pub(super) enum Namespace<'n> {
     /// A type reference's head.
     Type,
     /// The bare name on the right of `is`: a type, or a union case written without its fields
-    /// (Expressions → is, rule 1).
-    IsTarget,
+    /// (Expressions → is, rule 1). `tested` is the value on its left.
+    IsTarget { tested: ExprId },
 }
 
 /// What's written after a value's name.
@@ -41,6 +40,8 @@ pub(super) enum Next<'n> {
     /// The arguments of a call, or the name stands where only a function can: it's the target
     /// of a `mock`.
     Arguments,
+    /// The string that the name is the tag of, by its parts: `f"hi {name}"`.
+    Text(&'n [StrPart]),
     /// Anything else: the name is a value on its own.
     Other,
 }
@@ -49,7 +50,7 @@ impl<'n> Next<'n> {
     pub(super) const fn member(self) -> Option<&'n Name> {
         match self {
             Self::Member(name) => Some(name),
-            Self::Arguments | Self::Other => None,
+            Self::Arguments | Self::Text(_) | Self::Other => None,
         }
     }
 }
@@ -158,7 +159,7 @@ impl ResolveCtx<'_> {
             return Resolution::Unknown;
         }
         let found = match namespace {
-            Namespace::Type | Namespace::IsTarget if name.as_str() == "Self" => {
+            Namespace::Type | Namespace::IsTarget { .. } if name.as_str() == "Self" => {
                 if self.in_interface() {
                     Some(Resolution::SelfType)
                 } else {
@@ -166,7 +167,7 @@ impl ResolveCtx<'_> {
                     Some(Resolution::Unknown)
                 }
             }
-            Namespace::Type | Namespace::IsTarget => self.find_type(name),
+            Namespace::Type | Namespace::IsTarget { .. } => self.find_type(name),
             Namespace::Value { .. } | Namespace::CasePattern { .. } => self.find_in_file(name),
             Namespace::Component => self
                 .file_binding(name)
@@ -207,7 +208,9 @@ impl ResolveCtx<'_> {
     /// Laros's own ([`Self::report_foreign_type`]), and a JavaScript name Laros replaces gets that
     /// table's message ([`Self::report_replaced_js`]), unless a union the file declares or
     /// imports has a case of that name, or one of Laros's own does and the name stands alone, as
-    /// in `logLevel: Error` (Modules → Replaced JavaScript built-ins, rule 2).
+    /// in `logLevel: Error` (Modules → Replaced JavaScript built-ins, rule 2). A value's name from
+    /// React or from another language has its own as well ([`Self::report_name_from_elsewhere`]),
+    /// and so has `undefined` after `is`.
     /// Otherwise a capitalized value waits as a case does, and so does a lowercase name where a
     /// union the file declares or imports has such a case: its first letter is an error where
     /// it's declared (Lexical structure → Names, rule 7). An unknown type is `F034`, and an
@@ -223,7 +226,7 @@ impl ResolveCtx<'_> {
     ) -> Resolution {
         let takes_a_case = matches!(
             namespace,
-            Namespace::CasePattern { qualified: false } | Namespace::IsTarget
+            Namespace::CasePattern { qualified: false } | Namespace::IsTarget { .. }
         );
         if takes_a_case && name.is_capitalized() {
             return Resolution::CaseWaiting;
@@ -235,17 +238,29 @@ impl ResolveCtx<'_> {
         if self.is_known_case(name, namespace) {
             return Resolution::CaseWaiting;
         }
+        if let Namespace::IsTarget { tested } = namespace
+            && self.report_test_from_elsewhere(name, tested, anchor)
+        {
+            return Resolution::Unknown;
+        }
         let member = match namespace {
             Namespace::Value { next } => next.member(),
-            Namespace::Type | Namespace::IsTarget if self.report_foreign_type(name, anchor) => {
+            Namespace::Type | Namespace::IsTarget { .. }
+                if self.report_foreign_type(name, anchor) =>
+            {
                 return Resolution::Unknown;
             }
             Namespace::CasePattern { .. }
             | Namespace::Component
             | Namespace::Type
-            | Namespace::IsTarget => None,
+            | Namespace::IsTarget { .. } => None,
         };
         if self.report_replaced_js(name, member, anchor) {
+            return Resolution::Unknown;
+        }
+        if let Namespace::Value { next } = namespace
+            && self.report_name_from_elsewhere(name, next, anchor)
+        {
             return Resolution::Unknown;
         }
         let written = Arg::Name(name.clone());
@@ -257,7 +272,7 @@ impl ResolveCtx<'_> {
             Namespace::Type if wanted == Wanted::TypeHead => {
                 (Code::F036, vec![written], first_segment(anchor))
             }
-            Namespace::Type | Namespace::IsTarget => {
+            Namespace::Type | Namespace::IsTarget { .. } => {
                 let fix = Arg::Note(NoteId::ImportTheType, Box::new([written.clone()]));
                 (Code::F034, vec![written, fix], anchor)
             }
@@ -287,34 +302,6 @@ impl ResolveCtx<'_> {
         self.report(code, at, args);
     }
 
-    /// Reports `name` at `at` when it's a JavaScript global Laros replaces, and says whether it
-    /// is: `F008` with what to write instead, or `F035` where Laros needs nothing in its place.
-    /// `member` is the name written after it. The compiler knows those spellings only to name
-    /// the replacement where it would otherwise report an unknown name (Modules → Replaced
-    /// JavaScript built-ins, rule 1).
-    pub(super) fn report_replaced_js(
-        &mut self,
-        name: &Name,
-        member: Option<&Name>,
-        at: ResolveAnchor,
-    ) -> bool {
-        let written = Arg::Name(name.clone());
-        let use_instead = |note, holes: Vec<Arg>| Arg::Note(note, holes.into());
-        let (code, args) = match replaced_js_global(name.as_str(), member.map(Name::as_str)) {
-            Some(JsReplacement::Use(note)) => {
-                (Code::F008, vec![written, use_instead(note, Vec::new())])
-            }
-            Some(JsReplacement::UseMember(note)) => {
-                let member = Arg::Name(member.cloned().unwrap_or_else(Name::missing));
-                (Code::F008, vec![written, use_instead(note, vec![member])])
-            }
-            Some(JsReplacement::Nothing) => (Code::F035, vec![written]),
-            None => return false,
-        };
-        self.report(code, at, args);
-        true
-    }
-
     /// Whether `name`, found nowhere, is a case of a union this file knows, where that decides
     /// between the case and an error: a capitalized name that's no JavaScript global's waits for
     /// its type anyway.
@@ -326,7 +313,7 @@ impl ResolveCtx<'_> {
                     && ((next == Next::Other && is_laros_case(name.as_str()))
                         || self.names_own_case(name))
             }
-            Namespace::CasePattern { qualified: false } | Namespace::IsTarget => {
+            Namespace::CasePattern { qualified: false } | Namespace::IsTarget { .. } => {
                 !is_decided && self.names_own_case(name)
             }
             Namespace::CasePattern { qualified: true } | Namespace::Component | Namespace::Type => {
@@ -339,7 +326,7 @@ impl ResolveCtx<'_> {
     /// it's asked only where the answer decides between that case and an error, and there's a
     /// union to read.
     pub(super) fn names_own_case(&self, name: &Name) -> bool {
-        self.file_scope.unions().next().is_some()
+        self.knows_a_union()
             && self
                 .project
                 .is_some_and(|project| project.own_cases().contains(name))

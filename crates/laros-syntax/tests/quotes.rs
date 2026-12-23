@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use laros_base::{FilePath, TextRange, TextSize};
 use laros_diagnostics::{Anchor, Source};
-use laros_syntax::{Parse, TokenList, parse_file};
+use laros_syntax::{Parse, TextSource, TokenList, parse_file};
 
 fn file() -> FilePath {
     FilePath::new("lib/a.lr").expect("a valid path")
@@ -98,4 +98,110 @@ fn both_print_code_with_its_trivia_left_out() {
     assert_eq!(list.quote(range(end, end)), Some(String::new()));
     assert_eq!(list.quote(range(end, end + 1)), None);
     assert_eq!(list.quote(range(end + 1, end + 1)), None);
+}
+
+/// Characters of one to four bytes, spaces and line breaks of both kinds, comments, and escapes,
+/// so that a quote can stop at each.
+fn longer_than_a_quote() -> String {
+    let line = "x = f(名é😀 a, <!-- one\n two --> \"b\\u{1F600} c\",\r\n    1)\n";
+    line.repeat(4)
+}
+
+/// Both stop after 100 characters of what they print, wherever that is, and put a `…` there only
+/// when there's more of the code: "Any other quote stops after 100 characters and ends with `…`"
+/// (step 1).
+#[test]
+fn a_token_list_cuts_every_long_quote_as_the_parse_does() {
+    let text = longer_than_a_quote();
+    let (parse, list) = parse_and_list(&text);
+    let mut cut = 0;
+    for start in 0..text.len() {
+        for end in start..=text.len() {
+            let at = range(start, end);
+            let quote = list.quote(at).expect("in the text");
+            assert_eq!(Some(&quote), quoted_by_parse(&parse, at).as_ref(), "{at:?}");
+            match quote.strip_suffix('…') {
+                Some(shown) => {
+                    assert_eq!(shown.chars().count(), 100, "{at:?}: {quote:?}");
+                    cut += 1;
+                }
+                None => assert!(quote.chars().count() <= 100, "{at:?}: {quote:?}"),
+            }
+        }
+    }
+    // 896 of the ranges hold more than 100 characters of code.
+    assert!(cut > 500, "only {cut} quotes are cut");
+}
+
+/// A quote is the code as it's written, up to the end of its range or the 100th character. (The
+/// code here has no space between two tokens, so none is left out at a range's end.)
+#[test]
+fn a_cut_quote_is_the_start_of_the_whole_code() {
+    let code = format!("f({},\"{}\")", "名".repeat(60), "é b ".repeat(20));
+    let text = format!("x = {code}\n");
+    let (parse, list) = parse_and_list(&text);
+    let start = "x = ".len();
+    let ends = code.char_indices().map(|(at, ch)| at + ch.len_utf8());
+    for (chars, end) in (1..).zip(ends) {
+        let at = range(start, start + end);
+        let expected = match code.char_indices().nth(100) {
+            Some((cut, _)) if chars > 100 => format!("{}…", &code[..cut]),
+            _ => code[..end].to_owned(),
+        };
+        assert_eq!(list.quote(at).as_deref(), Some(&*expected), "{chars}");
+        assert_eq!(quoted_by_parse(&parse, at), Some(expected), "{chars}");
+    }
+}
+
+/// White space and comments after the 100th character are no code, so nothing is cut.
+#[test]
+fn only_code_is_left_out_of_a_quote_never_what_stands_after_it() {
+    let name = "a".repeat(100);
+    let text = format!("{name}   <!-- {name} -->\n  b\n");
+    let (parse, list) = parse_and_list(&text);
+    let code_end = text.find('b').expect("in the text");
+    for end in name.len()..=code_end {
+        // Inside the comment too, the range holds more than one token's text.
+        let at = range(0, end);
+        assert_eq!(list.quote(at).as_deref(), Some(&*name), "{at:?}");
+        assert_eq!(
+            quoted_by_parse(&parse, at).as_deref(),
+            Some(&*name),
+            "{at:?}"
+        );
+    }
+    let at = range(0, code_end + 1);
+    assert_eq!(list.quote(at), Some(format!("{name}…")));
+    assert_eq!(quoted_by_parse(&parse, at), Some(format!("{name}…")));
+}
+
+/// A text with no tree, like a content file's, is quoted as it's written, line breaks and all, and
+/// stops at the same place.
+#[test]
+fn a_text_with_no_tree_is_cut_after_100_characters_as_written() {
+    let file = file();
+    for piece in ["a", "名", "😀", "a \r\n\t<!-- b -->"] {
+        let text = piece.repeat(150);
+        let source = TextSource::new(&file, &text);
+        let ends = text.char_indices().map(|(at, ch)| at + ch.len_utf8());
+        for (chars, end) in (1..).zip(ends) {
+            let expected = match text.char_indices().nth(100) {
+                Some((cut, _)) if chars > 100 => format!("{}…", &text[..cut]),
+                _ => text[..end].to_owned(),
+            };
+            let range = range(0, end);
+            for anchor in [
+                Anchor::Text {
+                    file: file.clone(),
+                    range,
+                },
+                Anchor::Syntax {
+                    file: file.clone(),
+                    range,
+                },
+            ] {
+                assert_eq!(source.quote(&anchor).as_ref(), Some(&expected), "{chars}");
+            }
+        }
+    }
 }

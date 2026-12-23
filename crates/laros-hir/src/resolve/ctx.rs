@@ -5,13 +5,15 @@
 //! ([`ResolveCtx::in_scope`], [`ResolveCtx::with_enclosing`], `ResolveCtx::with_type_params`), so
 //! it is restored on the way out by construction rather than by each caller.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use laros_base::{Container, Name};
 use laros_diagnostics::{Anchor, Arg, BodyRef, Code, Diagnostic};
 
 use crate::body::{Body, ExprId, LocalId, TypeRefId};
-use crate::declared::local_declared;
+use crate::declared::{local_declared, right_name};
 use crate::file_kind::FileKind;
 use crate::scope::{FileScope, ProjectNames};
 use crate::std_lib::{StdScope, is_std_module_name};
@@ -19,6 +21,7 @@ use crate::std_lib::{StdScope, is_std_module_name};
 use super::init_order::{InitUses, RootDecls, UseSite};
 use super::misnamed_db_file::WrittenSoFar;
 use super::misspelled_keyword::{Alone, Leaves};
+use super::nearest::NamesToOffer;
 use super::type_params::TypeParams;
 use super::{BodyContext, BodyResolution, ResolveAnchor};
 
@@ -37,7 +40,8 @@ pub(super) struct Scopes {
     /// yet"), or among the parameters or fields a default stands in, for `F009` and `F012`.
     upcoming: BTreeMap<Name, Vec<Binding>>,
     /// Every name an error refuses to declare in a scope around, with how many times: a
-    /// [`Stmt::Refused`]'s, and one that was already declared (`F005`).
+    /// [`Stmt::Refused`]'s, one that was already declared (`F005`), and the one a declaration
+    /// there is to have once its first letter is right (`S106`).
     ///
     /// [`Stmt::Refused`]: crate::body::Stmt::Refused
     refused: BTreeMap<Name, usize>,
@@ -206,6 +210,7 @@ impl Scopes {
     }
 
     fn declare(&mut self, name: Name, local: LocalId) {
+        self.refuse_right_name(&name);
         let depth = self.depth();
         let frame = self.frames.last_mut().expect("a scope is open");
         frame.declared.push(name.clone());
@@ -223,8 +228,17 @@ impl Scopes {
             return;
         }
         stack.push(Binding { depth, local });
+        self.refuse_right_name(&name);
         let frame = self.frames.last_mut().expect("a scope is open");
         frame.upcoming.push(name);
+    }
+
+    /// Refuses the name that `name`, declared in the innermost scope, is to have when it starts
+    /// with an uppercase letter: no local's does (Lexical structure → Names, rules 5 and 7).
+    fn refuse_right_name(&mut self, name: &Name) {
+        if let Some(right) = right_name(name, false) {
+            self.refuse(&[right]);
+        }
     }
 
     /// `name` is declared now, so it's no longer below the code in the innermost scope.
@@ -315,6 +329,8 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) uses: InitUses,
     /// Whether the type being resolved is one of [`Body::valueless_types`].
     pub(super) in_valueless_type: bool,
+    /// Whether the type being resolved is one a `uses` clause names.
+    pub(super) in_uses_clause: bool,
     /// The types inside another one whose error says how to write them as well.
     pub(super) written_out: BTreeSet<TypeRefId>,
     /// The name of a misnamed database file, as far as the code resolved last writes it.
@@ -325,6 +341,10 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) in_first_value_of: BTreeSet<LocalId>,
     /// The value resolved last that stands on its own, and how it does.
     pub(super) standing_alone: Option<(ExprId, Alone)>,
+    /// What the file's names offer one found nowhere, once there's such a name.
+    pub(super) names_of_file: OnceCell<Arc<NamesToOffer>>,
+    /// How many of the body's own names were compared with such names so far.
+    pub(super) names_compared: usize,
     /// The rest of the project, when the caller has one.
     pub(super) project: Option<&'a dyn ProjectNames>,
     pub(super) out: BodyResolution,
@@ -351,11 +371,14 @@ impl<'a> ResolveCtx<'a> {
             root: RootDecls::default(),
             uses: InitUses::default(),
             in_valueless_type: false,
+            in_uses_clause: false,
             written_out: BTreeSet::new(),
             db_file_name: None,
             db_file_name_part: None,
             in_first_value_of: BTreeSet::new(),
             standing_alone: None,
+            names_of_file: OnceCell::new(),
+            names_compared: 0,
             project,
             out: BodyResolution::default(),
         }

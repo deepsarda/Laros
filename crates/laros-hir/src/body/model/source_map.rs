@@ -30,6 +30,9 @@ pub struct BodySourceMap {
     pub local_map: BTreeMap<LocalId, SyntaxNodePtr>,
     pub inner_map: BTreeMap<InnerBodyId, SyntaxNodePtr>,
     pub style_map: BTreeMap<StyleId, SyntaxNodePtr>,
+    /// Where an expression stands that's one token of its node and no node of its own, like the
+    /// `sql` of `sql"select"`, whose node in [`Self::expr_map`] is the whole tagged string.
+    expr_tokens: BTreeMap<ExprId, TextRange>,
     /// [`Self::expr_map`] read backwards; a node several expressions share names the first.
     expr_by_ptr: BTreeMap<SyntaxNodePtr, ExprId>,
     /// [`Self::element_map`] read backwards.
@@ -55,6 +58,12 @@ impl BodySourceMap {
         self.expr_by_ptr.entry(ptr).or_insert(id);
     }
 
+    /// Records that `id`, already [recorded](Self::record_expr) at its node, is only the token
+    /// there at `range`.
+    pub(in crate::body) fn record_expr_token(&mut self, id: ExprId, range: TextRange) {
+        self.expr_tokens.insert(id, range);
+    }
+
     /// Records that `id` was lowered from `ptr`'s node, both ways.
     pub(in crate::body) fn record_element(&mut self, id: ElementId, ptr: SyntaxNodePtr) {
         self.element_map.insert(id, ptr);
@@ -67,7 +76,13 @@ impl BodySourceMap {
     #[must_use]
     pub fn node_range(&self, root: &SyntaxNode, node: BodyNode) -> Option<TextRange> {
         let ptr = match node {
-            BodyNode::Expr(raw) => self.expr_map.get(&Idx::from_raw(raw)),
+            BodyNode::Expr(raw) => {
+                let id = Idx::from_raw(raw);
+                if let Some(&token) = self.expr_tokens.get(&id) {
+                    return Some(token);
+                }
+                self.expr_map.get(&id)
+            }
             BodyNode::Local(raw) => self.local_map.get(&Idx::from_raw(raw)),
             BodyNode::Type(raw) => self.type_map.get(&Idx::from_raw(raw)),
             BodyNode::TypeSegment { ty, segment } => {

@@ -1,0 +1,85 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (74 bytes, trailing-lf) ===
+app.title := "x"
+config {
+  name := "x"
+  port: 1
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..74
+  SETUP_STMT@0..16
+    FIELD_EXPR@0..9
+      PATH_EXPR@0..3
+        NAME@0..3 "app"
+      DOT@3..4 "."
+      NAME@4..9 "title"
+    WHITESPACE@9..10 " "
+    ERROR@10..11
+      COLON@10..11 ":"
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    STRING_EXPR@13..16
+      STRING_OPEN@13..14 "\""
+      STRING_TEXT@14..15 "x"
+      STRING_CLOSE@15..16 "\""
+  NEWLINE@16..17 "\n"
+  CONFIG_DECL@17..51
+    NAME@17..23 "config"
+    WHITESPACE@23..24 " "
+    L_BRACE@24..25 "{"
+    NEWLINE@25..26 "\n"
+    WHITESPACE@26..28 "  "
+    CONFIG_ENTRY@28..39
+      CONFIG_KEY@28..32
+        NAME_REF@28..32
+          NAME@28..32 "name"
+      WHITESPACE@32..33 " "
+      COLON@33..34 ":"
+      ERROR@34..35
+        EQ@34..35 "="
+      WHITESPACE@35..36 " "
+      STRING_EXPR@36..39
+        STRING_OPEN@36..37 "\""
+        STRING_TEXT@37..38 "x"
+        STRING_CLOSE@38..39 "\""
+    NEWLINE@39..40 "\n"
+    WHITESPACE@40..42 "  "
+    CONFIG_ENTRY@42..49
+      CONFIG_KEY@42..46
+        NAME_REF@42..46
+          NAME@42..46 "port"
+      COLON@46..47 ":"
+      WHITESPACE@47..48 " "
+      LITERAL_EXPR@48..49
+        NUMBER@48..49 "1"
+    NEWLINE@49..50 "\n"
+    R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+  RECORD_DECL@52..73
+    NAME@52..58 "record"
+    WHITESPACE@58..59 " "
+    NAME_DEF@59..60
+      NAME@59..60 "R"
+    WHITESPACE@60..61 " "
+    L_BRACE@61..62 "{"
+    WHITESPACE@62..63 " "
+    FIELD_DECL@63..71
+      NAME_TYPE@63..69
+        KW_STRING@63..69 "string"
+      WHITESPACE@69..70 " "
+      NAME_DEF@70..71
+        NAME@70..71 "s"
+    WHITESPACE@71..72 " "
+    R_BRACE@72..73 "}"
+  NEWLINE@73..74 "\n"
+=== DIAGNOSTICS ===
+S149@10..12 ":=": Laros has no `:=`
+    fix: Write `=` instead.
+    safe: "="
+S149@33..35 ":=": Laros has no `:=`
+    fix: Write `:` instead.
+    safe: ":"

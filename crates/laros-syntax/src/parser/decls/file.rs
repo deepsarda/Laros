@@ -11,6 +11,7 @@ use crate::parser::decls::foreign_words::{
 };
 use crate::parser::decls::imports::parse_import_decl;
 use crate::parser::decls::lists::Lines;
+use crate::parser::decls::react::{self, DefaultExport};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::{dispatch, parse_attribute, parse_attributes, setup};
 use crate::parser::lines::first_line_of;
@@ -24,6 +25,7 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
 
     let mut lines = Lines::of(NoteId::ADeclaration);
     let mut order = ImportOrder::Imports;
+    let exported = DefaultExport::default();
     // Whether the item before the cursor ends in a value, which a `-` below it may subtract from.
     let mut after_value = false;
     while !p.at(SyntaxKind::EOF) {
@@ -53,7 +55,7 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
             after_value = false;
             NoteId::AnotherImport
         } else {
-            let kind = parse_file_item(p);
+            let kind = parse_file_item(p, &exported);
             order.item(kind);
             after_value = matches!(kind, SyntaxKind::VALUE_DECL | SyntaxKind::SETUP_STMT);
             if kind == SyntaxKind::SETUP_STMT {
@@ -99,13 +101,18 @@ impl ImportOrder {
 
 /// Parses either a top-level declaration (with optional attributes + `export`/`expose`)
 /// or a top-level setup statement (`pkg.setting = value` / `pkg.init(...)`), and returns its
-/// kind.
-fn parse_file_item(p: &mut Parser<'_>) -> SyntaxKind {
+/// kind. `exported` is what the file's `export default` names.
+fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> SyntaxKind {
     let from = p.checkpoint();
     let m = p.start();
 
     parse_attributes(p);
     read_misspelled_keyword(p, KeywordPlace::Declaration);
+    if let Some(component) = react::component_at(p, exported) {
+        let kind = react::parse_component(p, component);
+        m.complete(p, kind);
+        return kind;
+    }
     let mut default = false;
     if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
         let word = p.current_range();

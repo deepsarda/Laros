@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (134 bytes, trailing-lf) ===
+=== SOURCE (210 bytes, trailing-lf) ===
 x = a is
   string
 x = a is
@@ -11,6 +11,12 @@ x = a is
   List<string>
 x = a is
   Todo?
+x = a is
+  lib.Todo
+x = a is
+  lib.Todo && f()
+x = a is Todo ||
+  Circle(r)
 x = match (c) {
   1 => a is
     Todo
@@ -18,7 +24,7 @@ x = match (c) {
 }
 y = 1
 === OUTPUT ===
-SOURCE_FILE@0..134
+SOURCE_FILE@0..210
   ASSIGN_STMT@0..17
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -96,59 +102,134 @@ SOURCE_FILE@0..134
           NAME@74..78 "Todo"
         QUESTION@78..79 "?"
   NEWLINE@79..80 "\n"
-  ASSIGN_STMT@80..127
+  ASSIGN_STMT@80..99
     PATH_EXPR@80..81
       NAME@80..81 "x"
     WHITESPACE@81..82 " "
     EQ@82..83 "="
     WHITESPACE@83..84 " "
-    MATCH_EXPR@84..127
-      KW_MATCH@84..89 "match"
-      WHITESPACE@89..90 " "
-      L_PAREN@90..91 "("
-      PATH_EXPR@91..92
-        NAME@91..92 "c"
-      R_PAREN@92..93 ")"
-      WHITESPACE@93..94 " "
-      L_BRACE@94..95 "{"
-      NEWLINE@95..96 "\n"
-      WHITESPACE@96..98 "  "
-      MATCH_ARM@98..116
-        LITERAL_PAT@98..99
-          NUMBER@98..99 "1"
-        WHITESPACE@99..100 " "
-        FAT_ARROW@100..102 "=>"
-        WHITESPACE@102..103 " "
-        IS_EXPR@103..116
-          PATH_EXPR@103..104
-            NAME@103..104 "a"
-          WHITESPACE@104..105 " "
-          KW_IS@105..107 "is"
-          NEWLINE@107..108 "\n"
-          WHITESPACE@108..112 "    "
-          NAME_TYPE@112..116
-            NAME@112..116 "Todo"
-      NEWLINE@116..117 "\n"
-      WHITESPACE@117..119 "  "
-      MATCH_ARM@119..125
-        WILDCARD_PAT@119..120
-          UNDERSCORE@119..120 "_"
-        WHITESPACE@120..121 " "
-        FAT_ARROW@121..123 "=>"
-        WHITESPACE@123..124 " "
-        PATH_EXPR@124..125
-          NAME@124..125 "d"
-      NEWLINE@125..126 "\n"
-      R_BRACE@126..127 "}"
-  NEWLINE@127..128 "\n"
-  ASSIGN_STMT@128..133
-    PATH_EXPR@128..129
-      NAME@128..129 "y"
-    WHITESPACE@129..130 " "
-    EQ@130..131 "="
-    WHITESPACE@131..132 " "
-    LITERAL_EXPR@132..133
-      NUMBER@132..133 "1"
-  NEWLINE@133..134 "\n"
+    IS_EXPR@84..99
+      PATH_EXPR@84..85
+        NAME@84..85 "a"
+      WHITESPACE@85..86 " "
+      KW_IS@86..88 "is"
+      NEWLINE@88..89 "\n"
+      WHITESPACE@89..91 "  "
+      NAME_TYPE@91..99
+        NAME@91..94 "lib"
+        DOT@94..95 "."
+        NAME@95..99 "Todo"
+  NEWLINE@99..100 "\n"
+  ASSIGN_STMT@100..126
+    PATH_EXPR@100..101
+      NAME@100..101 "x"
+    WHITESPACE@101..102 " "
+    EQ@102..103 "="
+    WHITESPACE@103..104 " "
+    BIN_EXPR@104..126
+      IS_EXPR@104..119
+        PATH_EXPR@104..105
+          NAME@104..105 "a"
+        WHITESPACE@105..106 " "
+        KW_IS@106..108 "is"
+        NEWLINE@108..109 "\n"
+        WHITESPACE@109..111 "  "
+        NAME_TYPE@111..119
+          NAME@111..114 "lib"
+          DOT@114..115 "."
+          NAME@115..119 "Todo"
+      WHITESPACE@119..120 " "
+      AMP_AMP@120..122 "&&"
+      WHITESPACE@122..123 " "
+      CALL_EXPR@123..126
+        PATH_EXPR@123..124
+          NAME@123..124 "f"
+        ARG_LIST@124..126
+          L_PAREN@124..125 "("
+          R_PAREN@125..126 ")"
+  NEWLINE@126..127 "\n"
+  ASSIGN_STMT@127..155
+    PATH_EXPR@127..128
+      NAME@127..128 "x"
+    WHITESPACE@128..129 " "
+    EQ@129..130 "="
+    WHITESPACE@130..131 " "
+    BIN_EXPR@131..155
+      IS_EXPR@131..140
+        PATH_EXPR@131..132
+          NAME@131..132 "a"
+        WHITESPACE@132..133 " "
+        KW_IS@133..135 "is"
+        WHITESPACE@135..136 " "
+        NAME_TYPE@136..140
+          NAME@136..140 "Todo"
+      WHITESPACE@140..141 " "
+      PIPE_PIPE@141..143 "||"
+      NEWLINE@143..144 "\n"
+      WHITESPACE@144..146 "  "
+      CALL_EXPR@146..155
+        PATH_EXPR@146..152
+          NAME@146..152 "Circle"
+        ARG_LIST@152..155
+          L_PAREN@152..153 "("
+          ARG@153..154
+            PATH_EXPR@153..154
+              NAME@153..154 "r"
+          R_PAREN@154..155 ")"
+  NEWLINE@155..156 "\n"
+  ASSIGN_STMT@156..203
+    PATH_EXPR@156..157
+      NAME@156..157 "x"
+    WHITESPACE@157..158 " "
+    EQ@158..159 "="
+    WHITESPACE@159..160 " "
+    MATCH_EXPR@160..203
+      KW_MATCH@160..165 "match"
+      WHITESPACE@165..166 " "
+      L_PAREN@166..167 "("
+      PATH_EXPR@167..168
+        NAME@167..168 "c"
+      R_PAREN@168..169 ")"
+      WHITESPACE@169..170 " "
+      L_BRACE@170..171 "{"
+      NEWLINE@171..172 "\n"
+      WHITESPACE@172..174 "  "
+      MATCH_ARM@174..192
+        LITERAL_PAT@174..175
+          NUMBER@174..175 "1"
+        WHITESPACE@175..176 " "
+        FAT_ARROW@176..178 "=>"
+        WHITESPACE@178..179 " "
+        IS_EXPR@179..192
+          PATH_EXPR@179..180
+            NAME@179..180 "a"
+          WHITESPACE@180..181 " "
+          KW_IS@181..183 "is"
+          NEWLINE@183..184 "\n"
+          WHITESPACE@184..188 "    "
+          NAME_TYPE@188..192
+            NAME@188..192 "Todo"
+      NEWLINE@192..193 "\n"
+      WHITESPACE@193..195 "  "
+      MATCH_ARM@195..201
+        WILDCARD_PAT@195..196
+          UNDERSCORE@195..196 "_"
+        WHITESPACE@196..197 " "
+        FAT_ARROW@197..199 "=>"
+        WHITESPACE@199..200 " "
+        PATH_EXPR@200..201
+          NAME@200..201 "d"
+      NEWLINE@201..202 "\n"
+      R_BRACE@202..203 "}"
+  NEWLINE@203..204 "\n"
+  ASSIGN_STMT@204..209
+    PATH_EXPR@204..205
+      NAME@204..205 "y"
+    WHITESPACE@205..206 " "
+    EQ@206..207 "="
+    WHITESPACE@207..208 " "
+    LITERAL_EXPR@208..209
+      NUMBER@208..209 "1"
+  NEWLINE@209..210 "\n"
 === DIAGNOSTICS ===
 (none)

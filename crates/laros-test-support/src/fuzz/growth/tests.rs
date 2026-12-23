@@ -1,10 +1,14 @@
 //! The tests of the measuring itself: slow work is reported, linear work never is.
 
+use std::collections::HashSet;
 use std::hint::black_box;
 use std::panic;
 
-use super::shapes::nest;
+use super::pairs::{drawn, every_pair};
+use super::shapes::{constructs, nest};
+use super::text::Part;
 use super::*;
+use crate::fuzz::Rng;
 use crate::fuzz::busy::beside_busy_threads;
 use crate::fuzz::processor_time::use_up;
 
@@ -20,9 +24,102 @@ fn a_shape_writes_its_construct_as_many_times_as_asked() {
     let (row, nest) = (names_in_a_row(), Text::from(&NEST));
     assert_eq!(row.text(3), "<x0 x1 x2 |>");
     assert_eq!(nest.text(3), "a(((1)))\n");
-    // Eight times 120 levels is under the limit of 1,000; eight times 1,000 is past it.
-    assert_eq!(nest.counts(), [120, 1_000]);
-    assert_eq!(row.counts().len(), 1);
+    // Eight times 120 levels is just under the limit of 1,000; the other starts past it.
+    assert_eq!(nest.counts(), [120, 1_040]);
+    assert_eq!(row.counts(), [400]);
+}
+
+/// Parentheses, and then as many again inside them.
+fn parentheses_twice() -> Text {
+    let mut pairs = every_pair(&[&NEST]).into_iter();
+    pairs
+        .find(|pair| pair.name == "parentheses, then parentheses")
+        .expect("a pair")
+}
+
+/// The nesting limit may stop one construct of a pair and not the other, and what's past it is read
+/// in another way. Here that costs twice as much, at any length.
+#[test]
+fn work_that_costs_more_past_the_nesting_limit_is_linear() {
+    fn dearer_past_the_limit(text: &str) {
+        let of_each = u64::try_from(text.matches('(').count() / 2).expect("a short text");
+        let cost = if of_each > 1_000 { 2 } else { 1 };
+        use_up(Duration::from_micros(of_each * cost));
+    }
+    let twice = parentheses_twice();
+    // Sixty of each, eight times over, stay under the limit together.
+    assert_eq!(twice.counts(), [60, 1_040]);
+    assert_linear("dearer past the limit", &[twice], dearer_past_the_limit);
+}
+
+#[test]
+fn a_pair_writes_one_construct_inside_the_other_or_both_in_turns() {
+    let every = every_pair(&[&ROW, &NEST]);
+    let texts: Vec<String> = every.iter().map(|pair| pair.text(2)).collect();
+    let written: Vec<(&str, &str)> = every
+        .iter()
+        .zip(&texts)
+        .map(|(pair, text)| (&*pair.name, &**text))
+        .collect();
+    let (row, nest) = ("names in a row", "parentheses");
+    assert_eq!(
+        written,
+        [
+            ("blank lines before names in a row", "<\n\nx0 x1 |>"),
+            ("spaces before names in a row", "<  x0 x1 |>"),
+            (
+                "spaces at a line's start before names in a row",
+                "<\n  x0 x1 |>"
+            ),
+            (
+                "comments before names in a row",
+                "<<!-- a --><!-- a -->x0 x1 |>"
+            ),
+            (
+                "comments on lines before names in a row",
+                "<<!-- a -->\n<!-- a -->\nx0 x1 |>"
+            ),
+            (&*format!("{row}, then {row}"), "<x0 x1 x0 x1 ||>"),
+            (&*format!("{row} and {row} in turns"), "<x0 x0 x1 x1 |>"),
+            (&*format!("{nest}, then {row}"), "a((x0 x1 |1))\n"),
+            (&*format!("{nest}, then {row}"), "<((x0 x1 |1))>"),
+            (&*format!("{nest} and {row} in turns"), "a(x0 (x1 |))\n"),
+            ("blank lines before parentheses", "a\n\n((1))\n"),
+            ("spaces before parentheses", "a  ((1))\n"),
+            (
+                "spaces at a line's start before parentheses",
+                "a\n  ((1))\n"
+            ),
+            (
+                "comments before parentheses",
+                "a<!-- a --><!-- a -->((1))\n"
+            ),
+            (
+                "comments on lines before parentheses",
+                "a<!-- a -->\n<!-- a -->\n((1))\n"
+            ),
+            (&*format!("{row}, then {nest}"), "<x0 x1 ((1))|>"),
+            (&*format!("{row}, then {nest}"), "ax0 x1 ((1))|\n"),
+            (&*format!("{row} and {nest} in turns"), "<x0 (x1 (1))>"),
+            (&*format!("{nest}, then {nest}"), "a((((1))1))\n"),
+            (&*format!("{nest} and {nest} in turns"), "a((((1))))\n"),
+        ]
+    );
+}
+
+#[test]
+fn pairs_are_drawn_from_the_seed_and_none_twice() {
+    let constructs: Vec<&Shape> = constructs().collect();
+    let draw = |seed| drawn(&constructs, 300, &mut Rng::new(seed));
+    let pairs = draw(1);
+    assert_eq!(pairs, draw(1));
+    assert_ne!(pairs, draw(2));
+    let parts = |pairs: Vec<Text>| -> HashSet<Vec<Part>> {
+        pairs.into_iter().map(|pair| pair.parts).collect()
+    };
+    let drawn = parts(pairs);
+    assert_eq!(drawn.len(), 300);
+    assert!(drawn.is_subset(&parts(every_pair(&constructs))));
 }
 
 #[test]

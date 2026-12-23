@@ -11,9 +11,8 @@ use laros_diagnostics::{Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::control::at_else;
-use crate::parser::stmt::{
-    Branch, StmtList, at_stmt_start, eat_then, parse_block_inner, parse_stmt,
-};
+use crate::parser::stmt::returns::{ReturnsAbove, at_refused_return};
+use crate::parser::stmt::{Branch, StmtList, at_stmt_start, eat_then, parse_block_inner};
 use crate::parser::{HeaderEnd, Nest, Parser, expected_found, quoted, token};
 
 /// A statement whose bodies follow headers: `if … else if … else …`, a `for` or a `while`.
@@ -50,9 +49,12 @@ impl Bodies {
     }
 
     /// Reads the body after a header. After one that broke, a `{` missing is part of its one
-    /// mistake ([`HeaderEnd::Broken`]), so nothing more of the statement is read.
+    /// mistake ([`HeaderEnd::Broken`]), so nothing more of the statement is read, unless a `:`
+    /// stands in its place, as in Python: the body follows it.
     pub(super) fn parse_after(&mut self, p: &mut Parser<'_>, header: HeaderEnd) {
-        if header == HeaderEnd::Closed || p.at(SyntaxKind::L_BRACE) {
+        let is_python = header == HeaderEnd::Broken && at_colon_for_brace(p);
+        self.said |= is_python;
+        if header == HeaderEnd::Closed || is_python || p.at(SyntaxKind::L_BRACE) {
             self.parse(p);
         }
     }
@@ -68,13 +70,26 @@ impl Bodies {
             parse_block_inner(p, self.list);
             return;
         }
-        if !self.said {
+        if at_colon_for_brace(p) {
+            self.skip_colon(p);
+        } else if !self.said && !self.is_refused_return(p) {
             p.error_expected(token("{"));
-            self.said = true;
         }
+        self.said = true;
         if self.starts_here(p) {
             let _ = p.nested(Nest::Block, |p| self.parse_without_braces(p));
         }
+    }
+
+    /// Skips the `:` that Python and PHP write in place of the `{`, with one error unless it's said.
+    fn skip_colon(&self, p: &mut Parser<'_>) {
+        let err = p.start();
+        if !self.said {
+            let found = p.found();
+            p.error_here(Code::S020, expected_found(token("{"), found, true));
+        }
+        p.bump();
+        err.complete(p, SyntaxKind::ERROR);
     }
 
     /// Skips the `;` between the header and its `{`, with one error.
@@ -93,16 +108,23 @@ impl Bodies {
         at_stmt_start(p) && (!p.current_break_before() || self.on_deeper_line(p))
     }
 
+    /// Whether the body at the cursor, which has no `{`, is a `return` where none can stand: that one's
+    /// error writes the braces too.
+    fn is_refused_return(&self, p: &mut Parser<'_>) -> bool {
+        at_refused_return(p, self.list) && self.starts_here(p)
+    }
+
     /// Reads the statements at the cursor as the body, and the `}` it was written with, if one
     /// stands there.
     fn parse_without_braces(&self, p: &mut Parser<'_>) {
         has_no_opening(p);
         let block = p.start();
         let mut lines = LineItems::default();
+        let returns = ReturnsAbove::in_list(p, self.list);
         loop {
             let before = p.checkpoint();
             let item = lines.start(p);
-            parse_stmt(p, self.list);
+            returns.read_stmt(p);
             lines.finish(p, item, NoteId::AnotherStatement);
             // An `else` that no statement here took goes on with the one around them.
             let goes_on = p.consumed_since(before) && self.on_deeper_line(p) && at_stmt_start(p);
@@ -141,6 +163,11 @@ impl Bodies {
         let here = p.current_range();
         around.is_some_and(|around| indent_of(p, here) > indent_of(p, around))
     }
+}
+
+/// Whether a `:` stands at the cursor where a body's `{` goes, on the line of what's before it.
+fn at_colon_for_brace(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::COLON) && !p.current_break_before()
 }
 
 /// Makes the innermost level one that no indentation ends: it was counted at its first token, which

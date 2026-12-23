@@ -4,7 +4,7 @@
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::ast::{AstNode, StringExpr, StringInterp};
-use crate::lexer::closes_refused_string;
+use crate::lexer::{closes_refused_string, from_its_quote};
 use crate::{SyntaxElement, SyntaxKind};
 
 /// One piece of a string's value, in order.
@@ -218,7 +218,7 @@ fn decode(pieces: Vec<Piece>) -> Vec<StringPart> {
 /// The text inside a refused string, in single, backtick or typographic quotes, which is read as a
 /// string.
 fn strip_refused_quotes(raw: &str) -> &str {
-    let mut inside = raw.chars();
+    let mut inside = from_its_quote(raw).chars();
     match (inside.next(), inside.next_back()) {
         (Some(open), Some(last)) if closes_refused_string(open, last) => inside.as_str(),
         _ => raw,

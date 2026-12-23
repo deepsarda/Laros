@@ -79,7 +79,7 @@ fn starts_with_capital(word: &str) -> bool {
 
 /// The list, then the item after an `as`. One taken apart there, as in `names as n, i` or `names
 /// as { a, b }`, isn't read, so it's missing, and what the body uses of it is no other mistake.
-fn parse_list_first(p: &mut Parser<'_>) {
+pub(super) fn parse_list_first(p: &mut Parser<'_>) {
     let _ = expr::parse_expr(p);
     if p.at_contextual_kw("as") && !p.current_break_before() {
         let word = p.start();

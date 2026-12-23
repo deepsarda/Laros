@@ -5,7 +5,9 @@ use laros_base::{Name, TextRange};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::foreign::{Place, in_laros, pair_at, parse_pair, type_in_code_at};
+use crate::parser::ahead::code_at;
+use crate::parser::foreign::{Place, at_colon_eq, in_laros, pair_at, parse_pair, type_in_code_at};
+use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::contextual::at_declared_type;
 use crate::parser::stmt::foreign_decl::at_foreign_declaration;
 use crate::parser::stmt::misplaced::refuse_parens;
@@ -262,18 +264,57 @@ pub(crate) fn starts_statement_only(p: &mut Parser<'_>) -> bool {
         || at_assignment(p)
 }
 
-/// How many fields a target is read ahead through.
-const MOST_FIELDS: usize = 8;
+/// How many fields and items a target is read ahead through.
+const MOST_PARTS: usize = 8;
 
-/// Whether an assignment to a name, or to a field of one, stands at the cursor.
+/// Whether an assignment to a name, or to a field or an item of one, stands at the cursor.
 pub(crate) fn at_assignment(p: &mut Parser<'_>) -> bool {
     let mut n = 0;
-    while p.nth(n) == SyntaxKind::NAME && n <= 2 * MOST_FIELDS {
+    while p.nth(n) == SyntaxKind::NAME && n <= 2 * MOST_PARTS {
         n += 1;
-        if p.nth(n) != SyntaxKind::DOT {
-            return expr::at_assign_op(p, n);
+        match p.nth(n) {
+            SyntaxKind::DOT => n += 1,
+            SyntaxKind::L_BRACKET if !p.nth_break_before(n) => {
+                let open = p.nth_offset(n);
+                return is_item_assigned(p, open);
+            }
+            _ => return expr::at_assign_op(p, n) || at_colon_eq(p, n),
         }
-        n += 1;
+    }
+    false
+}
+
+/// Whether the item whose `[` stands at byte `open`, or a field or an item of that, is assigned to.
+/// What the brackets hold is read once, however they nest.
+fn is_item_assigned(p: &mut Parser<'_>, open: usize) -> bool {
+    let mut part = code_at(p, open);
+    for _ in 0..MOST_PARTS {
+        let end = match part.kind {
+            SyntaxKind::L_BRACKET if !part.break_before || part.start == open => {
+                end_of_brackets(p, part.start)
+            }
+            SyntaxKind::DOT => {
+                let field = code_at(p, part.end);
+                (field.kind == SyntaxKind::NAME).then_some(field.end)
+            }
+            SyntaxKind::EQ
+            | SyntaxKind::PLUS_EQ
+            | SyntaxKind::MINUS_EQ
+            | SyntaxKind::STAR_EQ
+            | SyntaxKind::SLASH_EQ
+            | SyntaxKind::PERCENT_EQ
+            | SyntaxKind::REFUSED_ASSIGN => return true,
+            // The lexer gives these in parts.
+            _ => {
+                let after = &p.text()[part.start..];
+                let operators = [":=", "<<=", ">>=", ">>>="];
+                return operators.iter().any(|operator| after.starts_with(operator));
+            }
+        };
+        let Some(end) = end else {
+            return false;
+        };
+        part = code_at(p, end);
     }
     false
 }

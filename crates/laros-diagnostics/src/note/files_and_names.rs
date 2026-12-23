@@ -347,6 +347,42 @@ macro_rules! file_and_name_notes {
             UseTextGraphemes => "`text.graphemes(s)`",
             /// For `Intl.DateTimeFormat`, `Intl.NumberFormat` and the rest of `Intl`'s formats.
             UseFormatMember => "`format.…`",
+
+            // What Laros has for a name of React's or of another language's (the second table of
+            // the same chapter).
+
+            /// For `useState`.
+            UseMut => "`mut number count = 0` for a value that changes",
+            /// For `useEffect` and `useLayoutEffect`.
+            UseEffectOrMount => "`effect { … }`, or `mount` for what's made once",
+            /// For `useMemo`.
+            UseDerived => "a `derived` value",
+            /// For `useRef`.
+            UseRefOrMut => "`ref` for an element, or `mut` for a value",
+            /// For `useCallback`.
+            UseTheFunction => "the function by itself",
+            /// For `memo` and `forwardRef`.
+            UseTheComponent => "the component by itself",
+            /// For `useContext` and `createContext`.
+            UseAStore => "a `store`",
+            /// For `print`, `println` and `printf`.
+            UseLogInfo => "`log.info(\"…\")`",
+            /// For `len(x)`.
+            UseLength => "`x.length`",
+            /// For `range(n)`.
+            UseListRange => "`List.range(0, n)`",
+            /// For `str(x)`.
+            UseStringOfOneHole => "`\"${x}\"`",
+            /// For `f"hi {name}"`, whose text isn't written out.
+            UseStringWithHoles => "`\"hi ${name}\"`",
+            /// For `undefined` in `x is undefined`: `{0}` is the tested value, and `{1}` what the
+            /// name is in Laros.
+            UseComparison => "`{0} == {1}`",
+            /// The same, where the tested value stands in brackets that it needs here too:
+            /// `(x ?? 1) is undefined`.
+            UseComparisonOfBrackets => "`({0}) == {1}`",
+            /// For `require("x")`.
+            UseAnImport => "an `import` at the top of the file",
         }
     };
 }

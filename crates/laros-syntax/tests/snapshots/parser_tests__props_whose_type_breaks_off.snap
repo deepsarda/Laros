@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (75 bytes, trailing-lf) ===
+component Card({ title }: Props<{ title: string
+component B() { <p>a</p> }
+=== OUTPUT ===
+SOURCE_FILE@0..75
+  COMPONENT_DECL@0..47
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..47
+      L_PAREN@14..15 "("
+      ERROR@15..47
+        L_BRACE@15..16 "{"
+        WHITESPACE@16..17 " "
+        NAME_DEF@17..22
+          NAME@17..22 "title"
+        WHITESPACE@22..23 " "
+        R_BRACE@23..24 "}"
+        COLON@24..25 ":"
+        WHITESPACE@25..26 " "
+        NAME@26..31 "Props"
+        LT@31..32 "<"
+        L_BRACE@32..33 "{"
+        WHITESPACE@33..34 " "
+        NAME@34..39 "title"
+        COLON@39..40 ":"
+        WHITESPACE@40..41 " "
+        KW_STRING@41..47 "string"
+  NEWLINE@47..48 "\n"
+  COMPONENT_DECL@48..74
+    NAME@48..57 "component"
+    WHITESPACE@57..58 " "
+    NAME_DEF@58..59
+      NAME@58..59 "B"
+    PARAM_LIST@59..61
+      L_PAREN@59..60 "("
+      R_PAREN@60..61 ")"
+    WHITESPACE@61..62 " "
+    BLOCK@62..74
+      L_BRACE@62..63 "{"
+      WHITESPACE@63..64 " "
+      EXPR_STMT@64..72
+        ELEMENT@64..72
+          START_TAG@64..67
+            LT@64..65 "<"
+            TAG_NAME@65..66 "p"
+            GT@66..67 ">"
+          CONTENT@67..68
+            MARKUP_TEXT@67..68 "a"
+          END_TAG@68..72
+            LT_SLASH@68..70 "</"
+            TAG_NAME@70..71 "p"
+            GT@71..72 ">"
+      WHITESPACE@72..73 " "
+      R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+=== DIAGNOSTICS ===
+S021@14..15 "(": this `(` is never closed
+    fix: Close it with `)`.
+S108@15..47 "{ title }: Props<{ title: string": `{ title }: Props<{ title: string` can't stand in for a parameter, which is a type and a name
+    fix: Write a parameter for each prop, like `component Card(string title)`.

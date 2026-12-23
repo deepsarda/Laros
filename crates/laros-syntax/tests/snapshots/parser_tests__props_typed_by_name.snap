@@ -1,0 +1,140 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (167 bytes, trailing-lf) ===
+type Props = { title: string }
+function Card({ title }: Props) { return <p>@{title}</p> }
+component Row({ label }: RowProps) { <p>@{label}</p> }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..167
+  ERROR@0..30
+    NAME@0..4 "type"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..10
+      NAME@5..10 "Props"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    L_BRACE@13..14 "{"
+    WHITESPACE@14..15 " "
+    NAME@15..20 "title"
+    COLON@20..21 ":"
+    WHITESPACE@21..22 " "
+    KW_STRING@22..28 "string"
+    WHITESPACE@28..29 " "
+    R_BRACE@29..30 "}"
+  NEWLINE@30..31 "\n"
+  COMPONENT_DECL@31..89
+    ERROR@31..39
+      KW_FUNCTION@31..39 "function"
+    WHITESPACE@39..40 " "
+    NAME_DEF@40..44
+      NAME@40..44 "Card"
+    PARAM_LIST@44..62
+      L_PAREN@44..45 "("
+      ERROR@45..61
+        L_BRACE@45..46 "{"
+        WHITESPACE@46..47 " "
+        NAME_DEF@47..52
+          NAME@47..52 "title"
+        WHITESPACE@52..53 " "
+        R_BRACE@53..54 "}"
+        COLON@54..55 ":"
+        WHITESPACE@55..56 " "
+        NAME@56..61 "Props"
+      R_PAREN@61..62 ")"
+    WHITESPACE@62..63 " "
+    BLOCK@63..89
+      L_BRACE@63..64 "{"
+      WHITESPACE@64..65 " "
+      ERROR@65..71
+        KW_RETURN@65..71 "return"
+      WHITESPACE@71..72 " "
+      EXPR_STMT@72..87
+        ELEMENT@72..87
+          START_TAG@72..75
+            LT@72..73 "<"
+            TAG_NAME@73..74 "p"
+            GT@74..75 ">"
+          CONTENT@75..83
+            INSERTION_EXPR@75..83
+              AT_BRACE@75..77 "@{"
+              EXPR_STMT@77..82
+                PATH_EXPR@77..82
+                  NAME@77..82 "title"
+              R_BRACE@82..83 "}"
+          END_TAG@83..87
+            LT_SLASH@83..85 "</"
+            TAG_NAME@85..86 "p"
+            GT@86..87 ">"
+      WHITESPACE@87..88 " "
+      R_BRACE@88..89 "}"
+  NEWLINE@89..90 "\n"
+  COMPONENT_DECL@90..144
+    NAME@90..99 "component"
+    WHITESPACE@99..100 " "
+    NAME_DEF@100..103
+      NAME@100..103 "Row"
+    PARAM_LIST@103..124
+      L_PAREN@103..104 "("
+      ERROR@104..123
+        L_BRACE@104..105 "{"
+        WHITESPACE@105..106 " "
+        NAME_DEF@106..111
+          NAME@106..111 "label"
+        WHITESPACE@111..112 " "
+        R_BRACE@112..113 "}"
+        COLON@113..114 ":"
+        WHITESPACE@114..115 " "
+        NAME@115..123 "RowProps"
+      R_PAREN@123..124 ")"
+    WHITESPACE@124..125 " "
+    BLOCK@125..144
+      L_BRACE@125..126 "{"
+      WHITESPACE@126..127 " "
+      EXPR_STMT@127..142
+        ELEMENT@127..142
+          START_TAG@127..130
+            LT@127..128 "<"
+            TAG_NAME@128..129 "p"
+            GT@129..130 ">"
+          CONTENT@130..138
+            INSERTION_EXPR@130..138
+              AT_BRACE@130..132 "@{"
+              EXPR_STMT@132..137
+                PATH_EXPR@132..137
+                  NAME@132..137 "label"
+              R_BRACE@137..138 "}"
+          END_TAG@138..142
+            LT_SLASH@138..140 "</"
+            TAG_NAME@140..141 "p"
+            GT@141..142 ">"
+      WHITESPACE@142..143 " "
+      R_BRACE@143..144 "}"
+  NEWLINE@144..145 "\n"
+  RECORD_DECL@145..166
+    NAME@145..151 "record"
+    WHITESPACE@151..152 " "
+    NAME_DEF@152..153
+      NAME@152..153 "R"
+    WHITESPACE@153..154 " "
+    L_BRACE@154..155 "{"
+    WHITESPACE@155..156 " "
+    FIELD_DECL@156..164
+      NAME_TYPE@156..162
+        KW_STRING@156..162 "string"
+      WHITESPACE@162..163 " "
+      NAME_DEF@163..164
+        NAME@163..164 "s"
+    WHITESPACE@164..165 " "
+    R_BRACE@165..166 "}"
+  NEWLINE@166..167 "\n"
+=== DIAGNOSTICS ===
+S156@0..4 "type": Laros has no `type`
+    fix: Write a record, like record Props { … }.
+S179@31..62 "function Card({ title }: Props)": `Card` is a component, written as in React
+    fix: Write `component Card(string title) { … }`, with its markup in the body and no `return`.
+S108@104..123 "{ label }: RowProps": `{ label }: RowProps` can't stand in for a parameter, which is a type and a name
+    fix: Write a parameter for each prop, like `component Row(… label)`, with its type from `RowProps`.

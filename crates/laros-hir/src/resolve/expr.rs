@@ -72,7 +72,7 @@ impl ResolveCtx<'_> {
             Expr::Binary { op, lhs, rhs } => self.resolve_operands(expr_id, *op, *lhs, *rhs),
             Expr::Is { value, target } => {
                 self.resolve_expr(*value);
-                self.resolve_is_target(*target);
+                self.resolve_is_target(*value, *target);
             }
             Expr::If {
                 cond,
@@ -113,8 +113,8 @@ impl ResolveCtx<'_> {
             }
             Expr::Braces(fields) => self.resolve_record_fields(expr_id, None, fields),
             Expr::Str { parts, tag } => {
-                if let Some(t) = tag {
-                    self.resolve_expr(*t);
+                if let Some(tag) = tag {
+                    self.resolve_path(*tag, Next::Text(parts), PathUse::Refer);
                 }
                 for p in parts {
                     if let StrPart::Interp(e) = p {
@@ -357,13 +357,14 @@ impl ResolveCtx<'_> {
 
     /// The right side of `is`, a type or a union case written without its fields (Expressions →
     /// is, rule 1). A case has no type arguments, no `?` and no dot, so only a bare name can be
-    /// one.
-    fn resolve_is_target(&mut self, ty_id: TypeRefId) {
+    /// one. `tested` is the left side.
+    fn resolve_is_target(&mut self, tested: ExprId, ty_id: TypeRefId) {
         let Some(name) = bare_name(self.body, ty_id) else {
             self.resolve_type_ref(ty_id);
             return;
         };
-        let res = self.resolve_global(name, Namespace::IsTarget, ResolveAnchor::TypeRef(ty_id));
+        let target = Namespace::IsTarget { tested };
+        let res = self.resolve_global(name, target, ResolveAnchor::TypeRef(ty_id));
         self.out.type_resolutions.insert(ty_id, res);
     }
 

@@ -8,15 +8,17 @@ use laros_diagnostics::Code;
 use crate::SyntaxKind;
 use crate::parser::expr::condition_decl::{declaration_at, parse_declaration};
 use crate::parser::expr::foreign_infix::{
-    ForeignInfix, at_type_after_word, bump_as_counterpart, foreign_infix_at, parse_unlike,
+    ForeignInfix, at_type_after_word, bump_as_counterpart, ends_value, foreign_infix_at,
+    parse_unlike,
 };
 use crate::parser::expr::foreign_ops::{
     OpenPrefix, at_assign_op, bump_prefix_word, prefix_word_at,
 };
-use crate::parser::expr::misplaced_assign::parse_as_comparison;
+use crate::parser::expr::misplaced_assign::{at_declared, parse_as_comparison, parse_declared};
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
 use crate::parser::expr::{
-    line_end_before_another, missing_value_after, missing_value_at_line_end, parse_arg_list,
+    line_end_before_no_type, missing_type_after, missing_value_after, missing_value_at_line_end,
+    parse_arg_list,
 };
 use crate::parser::{CompletedMarker, Marker, Parser, decls};
 
@@ -46,6 +48,8 @@ pub(super) struct ReadExpr {
     /// The operand it ends with, `b.c` in `!a && !b.c`: what a `=` after it would give a value.
     /// `None` when that one is missing, which is reported.
     pub(super) last: Option<CompletedMarker>,
+    /// Whether it ends with a [`name := value`](parse_declared), which has its error.
+    pub(super) declares: bool,
     /// Its operator, for a binary node.
     op: Option<TopOp>,
 }
@@ -53,10 +57,34 @@ pub(super) struct ReadExpr {
 impl ReadExpr {
     /// `whole`, a single operand.
     pub(super) const fn operand(whole: CompletedMarker) -> Self {
+        Self::ending_with(whole, Some(whole))
+    }
+
+    /// `whole`, a node whose last operand is `last`, or lacks it.
+    pub(super) const fn ending_with(whole: CompletedMarker, last: Option<CompletedMarker>) -> Self {
         Self {
             whole,
-            last: Some(whole),
+            last,
+            declares: false,
             op: None,
+        }
+    }
+
+    /// `whole`, a [`name := value`](parse_declared), where `value` is what was read, if any was.
+    pub(super) fn declaration(whole: CompletedMarker, value: Option<Self>) -> Self {
+        Self {
+            declares: true,
+            ..Self::ending_with(whole, value.and_then(Self::before_assignment))
+        }
+    }
+
+    /// What a `=` after it has on its left, where it's the right side of another assignment: all of
+    /// it, or the value of the declaration it ends with.
+    pub(super) const fn before_assignment(self) -> Option<CompletedMarker> {
+        if self.declares {
+            self.last
+        } else {
+            Some(self.whole)
         }
     }
 }
@@ -113,17 +141,15 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
             // A type missing after `instanceof` is part of that word's mistake.
             let has_type = if p.after_refused_operator() {
                 at_type_after_word(p)
-            } else if let Some(end) = line_end_before_another(p) {
-                p.error_missing_type(end, "is");
-                false
             } else {
-                true
+                !refuse_missing_type(p, "is")
             };
             if has_type {
                 decls::parse_type(p);
                 refuse_pattern_after_is(p);
             }
-            lhs = ReadExpr::operand(wrap.complete(p, SyntaxKind::IS_EXPR));
+            let test = wrap.complete(p, SyntaxKind::IS_EXPR);
+            lhs = ReadExpr::ending_with(test, has_type.then_some(test));
             continue;
         }
 
@@ -173,8 +199,26 @@ pub(super) fn binary(whole: CompletedMarker, rhs: Option<ReadExpr>, op: Option<T
     ReadExpr {
         whole,
         last: rhs.and_then(|rhs| rhs.last),
+        declares: rhs.is_some_and(|rhs| rhs.declares),
         op,
     }
+}
+
+/// Reports the type that's missing after the `after` just taken, and returns whether it is: the line
+/// below has none, or what stands here ends the value or goes on with it. Anything else is there in
+/// the type's place.
+fn refuse_missing_type(p: &mut Parser<'_>, after: &str) -> bool {
+    if let Some(end) = line_end_before_no_type(p) {
+        p.error_missing_type(end, after);
+        return true;
+    }
+    let next = p.current();
+    let missing =
+        ends_value(next) || next == SyntaxKind::COLON || is_infix_op(next) || at_assign_op(p, 0);
+    if missing {
+        missing_type_after(p, after);
+    }
+    missing
 }
 
 /// `is Circle(r)`: the fields after a case, which only a pattern has, are one error node with one
@@ -267,34 +311,43 @@ fn peek_infix_op(p: &mut Parser<'_>) -> Option<(SyntaxKind, u8)> {
         Some(foreign) => foreign.counterpart()?,
         None => p.current(),
     };
-    match kind {
+    let kind = match kind {
+        SyntaxKind::LT if p.at_tag_after_tag() || p.at_any_closing_tag() => return None,
+        SyntaxKind::GT if p.nth(1) == SyntaxKind::EQ && p.nth_is_contiguous_with_prev(1) => {
+            SyntaxKind::GT_EQ
+        }
+        kind => kind,
+    };
+    Some((kind, binding_power(kind)?))
+}
+
+/// How tight the infix operator `kind` binds, or `None` for a token that is none.
+const fn binding_power(kind: SyntaxKind) -> Option<u8> {
+    Some(match kind {
         SyntaxKind::STAR
         | SyntaxKind::SLASH
         | SyntaxKind::PERCENT
-        | SyntaxKind::REFUSED_STAR_STAR => Some((kind, 13)),
-        SyntaxKind::PLUS | SyntaxKind::MINUS => Some((kind, 11)),
-        SyntaxKind::LT if p.at_tag_after_tag() || p.at_any_closing_tag() => None,
-        SyntaxKind::LT | SyntaxKind::LT_EQ | SyntaxKind::KW_IS => Some((kind, 9)),
-        SyntaxKind::GT => {
-            let is_ge = p.nth(1) == SyntaxKind::EQ && p.nth_is_contiguous_with_prev(1);
-            Some((
-                if is_ge {
-                    SyntaxKind::GT_EQ
-                } else {
-                    SyntaxKind::GT
-                },
-                9,
-            ))
-        }
+        | SyntaxKind::REFUSED_STAR_STAR => 13,
+        SyntaxKind::PLUS | SyntaxKind::MINUS => 11,
+        SyntaxKind::LT
+        | SyntaxKind::LT_EQ
+        | SyntaxKind::GT
+        | SyntaxKind::GT_EQ
+        | SyntaxKind::KW_IS => 9,
         SyntaxKind::EQ_EQ
         | SyntaxKind::BANG_EQ
         | SyntaxKind::REFUSED_EQ_EQ_EQ
-        | SyntaxKind::REFUSED_BANG_EQ_EQ => Some((kind, 7)),
-        SyntaxKind::AMP_AMP | SyntaxKind::REFUSED_BIT_AND => Some((kind, 5)),
-        SyntaxKind::PIPE_PIPE | SyntaxKind::REFUSED_BIT_XOR => Some((kind, 3)),
-        SyntaxKind::QUESTION_QUESTION => Some((SyntaxKind::QUESTION_QUESTION, 1)),
-        _ => None,
-    }
+        | SyntaxKind::REFUSED_BANG_EQ_EQ => 7,
+        SyntaxKind::AMP_AMP | SyntaxKind::REFUSED_BIT_AND => 5,
+        SyntaxKind::PIPE_PIPE | SyntaxKind::REFUSED_BIT_XOR => 3,
+        SyntaxKind::QUESTION_QUESTION => 1,
+        _ => return None,
+    })
+}
+
+/// Whether `kind` is an operator between two values.
+pub(super) const fn is_infix_op(kind: SyntaxKind) -> bool {
+    binding_power(kind).is_some()
 }
 
 /// The Laros operator a refused JavaScript one is read as in the tree, where there's one
@@ -379,7 +432,13 @@ pub(super) const fn is_prefix_op(kind: SyntaxKind) -> bool {
 fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
     let mut opened = Vec::new();
     let mut last_op = "";
+    let mut missing = false;
     loop {
+        // `"c": -` above `-1: 1`, whose `-` is the next entry's.
+        if !opened.is_empty() && missing_value_at_line_end(p, last_op) {
+            missing = true;
+            break;
+        }
         if is_prefix_op(p.current()) {
             let m = p.start();
             let kind = p.current();
@@ -398,6 +457,8 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     }
 
     let mut expr = None;
+    let mut last = None;
+    let mut declares = false;
     if opened.is_empty() {
         // A declaration's value goes on to the condition's end, so nothing binds tighter to it.
         if min_bp < COMPARISON
@@ -405,15 +466,22 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
         {
             return Some(ReadExpr::operand(parse_declaration(p, pair)));
         }
-        return parse_postfix(p).map(ReadExpr::operand);
-    } else if !missing_value_at_line_end(p, last_op) {
-        expr = parse_postfix(p);
-        if expr.is_none() {
+        // The first operand may be the target of an assignment, which only its reader knows.
+        return if min_bp > 0 {
+            parse_operand(p)
+        } else {
+            parse_postfix(p).map(ReadExpr::operand)
+        };
+    } else if !missing {
+        let read = parse_operand(p);
+        if read.is_none() {
             missing_value_after(p, last_op);
         }
+        expr = read.map(|read| read.whole);
+        last = read.and_then(|read| read.last);
+        declares = read.is_some_and(|read| read.declares);
     }
 
-    let mut last = expr;
     for prefix in opened.into_iter().rev() {
         expr = match prefix {
             Opened::Operator(m) => Some(m.complete(p, SyntaxKind::PREFIX_EXPR)),
@@ -421,11 +489,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
                 // `not a == b` is `!(a == b)`: Python's binds looser than a comparison.
                 if word.takes_comparison() {
                     let read = expr.map(|value| {
-                        let value = ReadExpr {
-                            last,
-                            ..ReadExpr::operand(value)
-                        };
-                        parse_infix_chain(p, value, min_bp.max(5))
+                        parse_infix_chain(p, ReadExpr::ending_with(value, last), min_bp.max(5))
                     });
                     expr = read.map(|read| read.whole);
                     last = read.and_then(|read| read.last);
@@ -435,9 +499,19 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
         };
     }
     expr.map(|whole| ReadExpr {
-        last,
-        ..ReadExpr::operand(whole)
+        declares,
+        ..ReadExpr::ending_with(whole, last)
     })
+}
+
+/// The operand after an operator, which no assignment has for its target. In a map's key the `:` is
+/// the key's.
+fn parse_operand(p: &mut Parser<'_>) -> Option<ReadExpr> {
+    if !p.in_map_key() && at_declared(p) {
+        Some(parse_declared(p))
+    } else {
+        parse_postfix(p).map(ReadExpr::operand)
+    }
 }
 
 /// What stands before a value, read and not yet in a node with it.

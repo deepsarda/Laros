@@ -56,6 +56,8 @@ fn a_body_keeps_the_names_each_function_and_lambda_in_it_takes_apart() {
     let body = r#"root: b3
 refused_params: in0 (id, size)
 refused_params: in1 (id)
+lost_params: in0 (0)
+lost_params: in1 (0)
 locals:
   l0: Local { name: Name("g"), origin: Function }
   l1: Local { name: Name("r"), origin: Param }
@@ -118,8 +120,20 @@ fn the_names_of_each_way_to_take_a_parameter_apart_are_declared_in_its_code() {
             assert_apart_and_unknown("lib/a.lr", &src);
         }
     }
-    let component = "component C(«{ title }») { <p>@{title}</p> }\n";
-    assert_apart_and_unknown("lib/c.component.lr", component);
+}
+
+/// A component's names are its props, so its advice is a parameter for each.
+#[test]
+fn the_props_a_component_takes_apart_are_declared_in_its_markup() {
+    let (src, places) = unmarked("component C(«{ title }») { <p>@{title}</p> }\n");
+    let message = "`{ title }` can't stand in for a parameter, which is a type and a name";
+    let fix = "Write a parameter for each prop, like `component C(string title)`.";
+    let expected: Vec<Shown> = places
+        .into_iter()
+        .map(|at| (Code::S108, at, message.to_owned(), fix.to_owned()))
+        .collect();
+    assert_eq!(expected.len(), 1);
+    assert_eq!(errors("lib/c.component.lr", &src), expected);
 }
 
 /// A lambda and a function further inside see the names too, and so does the default of a

@@ -1,0 +1,243 @@
+//! `:=` gives a value in Go and Python, where Laros writes `=`: `a := 1`, "Laros has no `:=`",
+//! `number a = 1` (Language specification → Declarations → Scope, the table of types and names
+//! written as in another language). Where nothing can be declared, as after `a.b` or `l[0]`, in a
+//! lambda's body with no braces and in a setup statement, only a `=` can be meant, and in `config`
+//! only a `:`. So `laros fix` writes it.
+
+use laros_diagnostics::Code;
+
+use crate::around::{assert_none, differs};
+use crate::{Diag, Entry, assert_parse, at, diag};
+
+/// The error at a `:=` that starts at `start`, where Laros writes `right`.
+fn no_colon_equals(start: usize, right: &str) -> Diag {
+    diag(
+        Code::S149,
+        start..start + 2,
+        ":=",
+        "Laros has no `:=`",
+        &format!("Write `{right}` instead."),
+    )
+    .safe(right)
+}
+
+/// Asserts that each of `forms`, a text with its `:=` and what's meant, has the one error at its
+/// `:=` in each of `places`, and that what's around it reads as it does around the right text.
+#[track_caller]
+fn assert_one_error_at_the_colon_equals(
+    places: &[(Entry, &str)],
+    forms: &[(&str, &str)],
+    right_sign: &str,
+) {
+    let mut wrong = Vec::new();
+    for &place in places {
+        for (written, meant) in forms {
+            wrong.extend(differs(place, written, meant, |start| {
+                no_colon_equals(start + at(written, ":=", 0).start, right_sign)
+            }));
+        }
+    }
+    assert_none(&wrong, places.len() * forms.len());
+}
+
+#[test]
+fn a_member_or_an_item_given_a_value_with_a_colon_equals_is_one_error() {
+    assert_one_error_at_the_colon_equals(
+        &[
+            (Entry::Body, "§\ny = 2\n"),
+            (Entry::Body, "if (a) { § }\ny = 2\n"),
+            (Entry::Body, "f(() => {\n  §\n  g()\n})\ny = 2\n"),
+            (
+                Entry::Body,
+                "match (s) {\n  1 => { § }\n  _ => { g() }\n}\ny = 2\n",
+            ),
+            (
+                Entry::File,
+                "function void f() {\n  §\n  g()\n}\nrecord R { string s }\n",
+            ),
+            (
+                Entry::File,
+                "store S {\n  function void f() { § }\n  number n = 1\n}\n",
+            ),
+            (
+                Entry::Content,
+                "<button on:click=@{() => { § }}>a</button>\n<p>b</p>\n",
+            ),
+        ],
+        &[
+            ("a.b := 1", "a.b = 1"),
+            ("a.b.c := f(1)", "a.b.c = f(1)"),
+            ("l[0] := 1", "l[0] = 1"),
+            ("l[i + 1].b := \"x\"", "l[i + 1].b = \"x\""),
+            ("a.b[0] := [1, 2]", "a.b[0] = [1, 2]"),
+            ("a.b :=\n    1", "a.b =\n    1"),
+        ],
+        "=",
+    );
+}
+
+/// A lambda's body with no braces is an expression or an assignment (Expressions → Lambdas), and
+/// never a declaration, so a variable is given a value there too.
+#[test]
+fn an_assignment_with_a_colon_equals_as_a_lambdas_body_is_one_error() {
+    assert_one_error_at_the_colon_equals(
+        &[
+            (Entry::Body, "f(§)\ny = 2\n"),
+            (Entry::Body, "f(1, §)\ny = 2\n"),
+            (Entry::Body, "() => void g = §\ny = 2\n"),
+            (
+                Entry::Content,
+                "<button on:click=@{§}>a</button>\n<p>b</p>\n",
+            ),
+            (
+                Entry::File,
+                "component A() {\n  <button on:click=@{§} class=\"a\">a</button>\n}\nnumber n = 1\n",
+            ),
+        ],
+        &[
+            ("() => a := 1", "() => a = 1"),
+            ("() => a.b := 1", "() => a.b = 1"),
+            ("() => l[0] := a + 1", "() => l[0] = a + 1"),
+            ("(Event e) => a := e.b", "(Event e) => a = e.b"),
+            ("() =>\n    a := 1", "() =>\n    a = 1"),
+        ],
+        "=",
+    );
+}
+
+/// "The setting of a field of a package's object, at a file's top level" (Declarations → The order
+/// of parts).
+#[test]
+fn a_setup_statement_with_a_colon_equals_is_one_error() {
+    assert_one_error_at_the_colon_equals(
+        &[
+            (Entry::File, "§\nrecord R { string s }\n"),
+            (
+                Entry::File,
+                "import { app } from \"p\"\n§\napp.run()\nnumber n = 1\n",
+            ),
+            (Entry::File, "component A() { <p>a</p> }\n§"),
+        ],
+        &[
+            ("app.title := \"x\"", "app.title = \"x\""),
+            ("app.a.b := f(1)", "app.a.b = f(1)"),
+            ("app[\"x\"] := 1", "app[\"x\"] = 1"),
+            ("app.l[0].b := [1, 2]", "app.l[0].b = [1, 2]"),
+        ],
+        "=",
+    );
+}
+
+/// A setting is a name, a `:` and its value (Declarations → Other declarations).
+#[test]
+fn a_setting_with_a_colon_equals_is_one_error_that_writes_a_colon() {
+    assert_one_error_at_the_colon_equals(
+        &[
+            (Entry::Config, "§\nport: 1\n"),
+            (Entry::Config, "port: 1\ndb { § }\n"),
+            (
+                Entry::File,
+                "config {\n  §\n  port: 1\n}\nrecord R { string s }\n",
+            ),
+            (
+                Entry::File,
+                "config {\n  port: 1\n  db { a: 1, § }\n  b: 2\n}\n",
+            ),
+        ],
+        &[
+            ("name := \"x\"", "name: \"x\""),
+            ("\"a-b\" := 1", "\"a-b\": 1"),
+            ("name := [1, 2]", "name: [1, 2]"),
+            ("name := Redis(env.url)", "name: Redis(env.url)"),
+        ],
+        ":",
+    );
+}
+
+#[test]
+fn the_trees_of_a_colon_equals_that_gives_a_value() {
+    let input = concat!(
+        "a.b := 1\n",
+        "l[0] := f(1)\n",
+        "g(() => c := 2)\n",
+        "d = 3\n",
+    );
+    let expected = [0, 1, 2].map(|nth| no_colon_equals(at(input, ":=", nth).start, "="));
+    assert_parse(
+        "assignments_with_a_colon_equals",
+        Entry::Body,
+        input,
+        &expected,
+    );
+
+    let input = concat!(
+        "app.title := \"x\"\n",
+        "config {\n",
+        "  name := \"x\"\n",
+        "  port: 1\n",
+        "}\n",
+        "record R { string s }\n",
+    );
+    assert_parse(
+        "setup_statement_and_setting_with_a_colon_equals",
+        Entry::File,
+        input,
+        &[
+            no_colon_equals(at(input, ":=", 0).start, "="),
+            no_colon_equals(at(input, ":=", 1).start, ":"),
+        ],
+    );
+}
+
+/// The error over `header`, which counts through `range` in the loop of `keyword`. An item in markup
+/// has a `key`.
+fn counts(input: &str, keyword: &str, header: &str, range: &str) -> Diag {
+    let key = if keyword == "@for" { "; key i" } else { "" };
+    diag(
+        Code::S159,
+        at(input, header, 0),
+        header,
+        &format!("Laros has no `{keyword} (…; …; …)`"),
+        &format!("Write `{keyword} (number i of List.range({range}){key}) {{ … }}` instead."),
+    )
+}
+
+/// Go's `for i := 0; …` is C's loop, and its `:=` is part of that one mistake.
+#[test]
+fn a_header_that_counts_from_a_colon_equals_is_the_error_of_one_that_counts() {
+    let input = concat!(
+        "for (i := 0; i < 3; i++) { g(i) }\n",
+        "for (number i := 1; i < l.length; i += 1) {\n  g(i)\n}\n",
+        "for (let i := 2; i > 0; i--) { g(i) }\n",
+        "h()\n",
+    );
+    assert_parse(
+        "for_headers_that_count_from_a_colon_equals",
+        Entry::Body,
+        input,
+        &[
+            counts(input, "for", "i := 0; i < 3; i++", "0, 3"),
+            counts(
+                input,
+                "for",
+                "number i := 1; i < l.length; i += 1",
+                "1, l.length",
+            ),
+            diag(
+                Code::S159,
+                at(input, "let i := 2; i > 0; i--", 0),
+                "let i := 2; i > 0; i--",
+                "Laros has no `for (…; …; …)`",
+                "Write `for (number i of List.range(1, 3).reversed()) { … }` instead.",
+            ),
+        ],
+    );
+
+    let input = "<ul>@for (i := 0; i < 3; i++) { <li>@{i}</li> }</ul>\n<p>b</p>\n";
+    assert_parse(
+        "for_block_that_counts_from_a_colon_equals",
+        Entry::Content,
+        input,
+        &[counts(input, "@for", "i := 0; i < 3; i++", "0, 3")],
+    );
+}

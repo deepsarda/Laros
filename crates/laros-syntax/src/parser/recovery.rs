@@ -102,6 +102,11 @@ impl Parser<'_> {
         if at_stop(self) {
             return ListItemEnd::End;
         }
+        if self.at_own_line() && self.consumed_since(item) {
+            // The item lacks a value at its line's end, with its error there, and the next one starts
+            // here. The `,` between them is missing with the value.
+            return ListItemEnd::Next;
+        }
         if self.at_broken_string_end() && self.consumed_since(item) {
             // The string left open swallowed the `,`. An item that read nothing isn't one it ended:
             // what stands there is skipped, so the list goes on.

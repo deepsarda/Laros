@@ -17,6 +17,7 @@ mod model;
 mod nearest;
 mod note;
 mod render;
+mod sorted_names;
 mod text;
 
 pub use anchor::{Anchor, BodyNode, BodyPart, BodyRef, ImportPart, ItemPart};
@@ -24,7 +25,8 @@ pub use code::{Code, CodeRow, CommandKind, SettledSeverity, Severity};
 pub use line_map::{JsonRange, LineMap, LspPosition, LspRange};
 pub use locate::{Locate, merge, place_all, place_text};
 pub use model::{Arg, Change, Diagnostic, Edit, Link, Place};
-pub use nearest::{nearest_name, osa_distance};
+pub use nearest::{NearestName, nearest_name, osa_distance};
 pub use note::NoteId;
 pub use render::{PlacedDiagnostic, PlacedLink, render_json, render_terminal, sort_placed};
+pub use sorted_names::SortedNames;
 pub use text::{NoSource, Source, render_text};

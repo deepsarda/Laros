@@ -23,7 +23,8 @@
 //! 7. A comment line appended to a file with no syntax errors, as an edit to the same database,
 //!    changes no answer, no diagnostic's code, anchor or arguments, and no line of the report.
 //! 8. After an edit, a database that had answered every query before it gives exactly the
-//!    answers and the report a fresh database of the edited project gives (`edits`).
+//!    answers and the report a fresh database of the edited project gives (`edits`), also when a
+//!    file or a declaration comes or goes that other files use (`linked`).
 //! 9. A comment line or a blank line added between a file's statements or declarations, where
 //!    it's neither documentation nor content, leaves every answer that holds no position as it
 //!    was, and every diagnostic before it's placed (`neutral_edits`).
@@ -40,6 +41,7 @@ mod edits;
 mod generated;
 mod growth;
 mod known_failures;
+mod linked;
 mod mutated;
 mod neutral_edits;
 mod pipeline;
@@ -48,5 +50,6 @@ mod projects;
 mod properties;
 mod raw_bytes;
 mod syntax_errors;
+mod unknown_names;
 
 pub(crate) use properties::check_project;

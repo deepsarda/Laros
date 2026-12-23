@@ -3,6 +3,7 @@
 //! The parser → Where a statement ends).
 
 use crate::SyntaxKind;
+use crate::parser::ahead::{code_at, is_tag_after_lt};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Nest, Parser, decls, expr, stmt};
 
@@ -44,6 +45,10 @@ impl Parser<'_> {
         // A header without its parentheses ends with its line: the lexer's or the parser's
         // one error quoted that line.
         if self.in_bare_header() {
+            return true;
+        }
+        // The line above lacks a value or a type, and this line isn't it.
+        if self.at_own_line() {
             return true;
         }
         // Condition 1: last consumed token can end a statement.
@@ -195,17 +200,76 @@ impl Parser<'_> {
     }
 
     /// Whether the cursor, after a `.` or `?.`, stands at the item on the line below rather than at a
-    /// member's name: `a.` above `number n = 1`. In brackets no item starts, but in a record literal
-    /// the next field does.
+    /// member's name: `a.` above `number n = 1`. In brackets no statement starts, but the next field,
+    /// entry or argument does.
     pub(crate) fn at_item_below_dot(&mut self) -> bool {
-        if self.in_list_or_parens() {
+        self.at_named_item_below() || (!self.in_list_or_parens() && self.at_item_on_line_below())
+    }
+
+    /// Whether the next field of a record literal, entry of a map or argument of a call starts at the
+    /// cursor and its line, by its name or its key and the `:` after it: `d: 1` below `c: a +`. No value
+    /// has a `:` after it, so the line above lacks its own (Compiler → 10. The front end → The parser →
+    /// Recovery, rule 3). In a key, the `:` is that key's.
+    pub(crate) fn at_named_item_below(&mut self) -> bool {
+        let takes_names = matches!(
+            self.innermost_bracket(),
+            Some(Nest::Fields | Nest::Map | Nest::Paren)
+        );
+        if !takes_names || !self.current_break_before() || self.in_map_key() {
             return false;
         }
-        let at_field = self.innermost_bracket() == Some(Nest::Fields)
-            && self.current_break_before()
-            && self.at(SyntaxKind::NAME)
-            && self.nth(1) == SyntaxKind::COLON;
-        at_field || self.at_item_on_line_below()
+        let found = self.at_own_line() || self.key_ends_on_line();
+        if found {
+            self.note_own_line();
+        }
+        found
+    }
+
+    /// Whether what stands at the cursor has a `:` after it on its line, in no bracket of its own and
+    /// before the next `,` or `;`. A key may be any value, so all of it is read, but no further than
+    /// its line: text is read once however many lines lack a value.
+    ///
+    /// The `:` of JavaScript's `c ? a : b` is its own, and so is the first of `Color::Red`.
+    fn key_ends_on_line(&mut self) -> bool {
+        let start = self.current_token_start();
+        let mut at = start;
+        let mut before = SyntaxKind::COMMA;
+        let mut closes = Vec::new();
+        let mut questions = 0_usize;
+        loop {
+            let token = code_at(self, at);
+            if token.break_before && at != start {
+                return false;
+            }
+            match token.kind {
+                SyntaxKind::EOF | SyntaxKind::STRING_OPEN => return false,
+                // Markup is no key, and what it holds isn't code.
+                SyntaxKind::LT
+                    if before != SyntaxKind::NAME && is_tag_after_lt(self, token.end) =>
+                {
+                    return false;
+                }
+                SyntaxKind::L_PAREN => closes.push(SyntaxKind::R_PAREN),
+                SyntaxKind::L_BRACKET => closes.push(SyntaxKind::R_BRACKET),
+                SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => closes.push(SyntaxKind::R_BRACE),
+                SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
+                    if closes.pop() != Some(token.kind) {
+                        return false;
+                    }
+                }
+                SyntaxKind::COMMA | SyntaxKind::SEMI if closes.is_empty() => return false,
+                SyntaxKind::QUESTION if closes.is_empty() => questions += 1,
+                SyntaxKind::COLON if closes.is_empty() => {
+                    let Some(waiting) = questions.checked_sub(1) else {
+                        return at != start && !self.text()[token.end..].starts_with(':');
+                    };
+                    questions = waiting;
+                }
+                _ => {}
+            }
+            before = token.kind;
+            at = token.end;
+        }
     }
 
     /// Whether a declaration, or a statement that starts with a word of its own, starts at the

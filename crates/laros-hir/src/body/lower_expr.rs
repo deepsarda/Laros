@@ -9,15 +9,17 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
+use crate::item_tree::refused_names;
 use crate::literal::{Literal, decode_number_token};
+use crate::std_lib::{InLaros, WrittenAs, name_from_elsewhere};
 
-use super::LowerCtx;
 use super::lower_shared::name_of;
 use super::model::{
     Block, BlockRole, BodyDiagnostic, ElseBranch, Expr, ExprId, InnerBodyOrigin, LocalOrigin,
     MatchArm, MatchArmBody, Pat, Path, Stmt, StmtId, TimerKind, TypeRefId,
 };
 use super::ops::{binary_op, lower_literal, unary_op};
+use super::{LowerCtx, is_expr_node};
 
 impl LowerCtx {
     pub(super) fn lower_expr(&mut self, node: &SyntaxNode, role: BlockRole) -> ExprId {
@@ -29,18 +31,32 @@ impl LowerCtx {
             return self.alloc_expr(Expr::Missing, Some(node));
         };
         let lowered = match &expr {
-            ast::Expr::PathExpr(_) => Expr::Path(Path::single(name_of(Some(node)))),
+            ast::Expr::PathExpr(_) => {
+                let name = name_of(Some(node));
+                let corrected = is_corrected(&name, node);
+                let path = self.alloc_expr(Expr::Path(Path::single(name)), Some(node));
+                if corrected {
+                    self.corrected_values.insert(path);
+                }
+                return path;
+            }
             ast::Expr::LiteralExpr(literal) => literal.literal().map_or(Expr::Missing, |token| {
                 Expr::Lit(lower_literal(&token, false))
             }),
             ast::Expr::RateExpr(rate) => lower_rate(rate),
             ast::Expr::StringExpr(_) => return self.lower_string_expr(node, None),
             ast::Expr::TaggedStringExpr(tagged) => {
-                let tag_name = node
+                let name = node
                     .children_with_tokens()
                     .filter_map(SyntaxElement::into_token)
-                    .find(|t| t.kind() == SyntaxKind::TAGGED_STRING_NAME)
+                    .find(|t| t.kind() == SyntaxKind::TAGGED_STRING_NAME);
+                let tag_name = name
+                    .as_ref()
                     .map_or_else(Name::missing, |t| Name::new(t.text()));
+                let tag = self.alloc_expr(Expr::Path(Path::single(tag_name)), Some(node));
+                if let Some(name) = name {
+                    self.source_map.record_expr_token(tag, name.text_range());
+                }
                 // A name and a one-line string that broke off at its line is almost always a
                 // hole missing its `}` (`b">Hi</p>` in `"a @{b">Hi</p>`): it's the name
                 // alone, so the parser's one error isn't followed by a tag's
@@ -49,9 +65,8 @@ impl LowerCtx {
                     .string_expr()
                     .is_some_and(|s| broke_off_at_line(s.syntax()))
                 {
-                    return self.alloc_expr(Expr::Path(Path::single(tag_name)), Some(node));
+                    return tag;
                 }
-                let tag = self.alloc_expr(Expr::Path(Path::single(tag_name)), Some(node));
                 match tagged.string_expr() {
                     Some(string) => return self.lower_string_expr(string.syntax(), Some(tag)),
                     None => Expr::Str {
@@ -98,6 +113,10 @@ impl LowerCtx {
                 Expr::Unary { op, operand }
             }
             ast::Expr::BinExpr(bin) => {
+                if let Some(names) = declared_before_op(node) {
+                    let value = self.lower_child_expr(bin.lhs(), BlockRole::Value);
+                    return self.alloc_expr(Expr::Refused { names, value }, Some(node));
+                }
                 let lhs = self.lower_child_expr(bin.lhs(), BlockRole::Value);
                 let rhs = self.lower_tested(bin.rhs(), node);
                 let op = binary_op(bin.op());
@@ -365,6 +384,28 @@ pub(super) fn field_name_token(field: &ast::FieldExpr) -> Option<SyntaxToken> {
         .filter(|token| !matches!(token.kind(), SyntaxKind::DOT | SyntaxKind::QUESTION_DOT))
 }
 
+/// Whether the error at the declaration whose whole value is `value`, the name `name`, already
+/// writes it as Laros does ([`Body::corrected_values`](super::model::Body::corrected_values)): in
+/// `let x = undefined` it's the word `let`'s (API reference → 3.10 JavaScript globals and what
+/// replaces them).
+fn is_corrected(name: &Name, value: &SyntaxNode) -> bool {
+    let in_laros = name_from_elsewhere(name.as_str(), WrittenAs::Value);
+    if !matches!(in_laros, Some(InLaros::Code(_))) {
+        return false;
+    }
+    let declaration = value
+        .parent()
+        .filter(|parent| parent.kind() == SyntaxKind::VALUE_DECL);
+    declaration.is_some_and(|declaration| {
+        declaration
+            .children()
+            .filter(|child| child.kind() == SyntaxKind::ERROR)
+            .flat_map(|error| error.children_with_tokens())
+            .filter_map(SyntaxElement::into_token)
+            .any(|word| matches!(word.text(), "let" | "const" | "var"))
+    })
+}
+
 /// `5 per 1m`: the count and the period. The parser builds a rate only from both.
 fn lower_rate(rate: &ast::RateExpr) -> Expr {
     let count = rate
@@ -392,6 +433,17 @@ fn broke_off_at_line(string: &SyntaxNode) -> bool {
         .next()
         .is_some_and(|open| open.kind() == SyntaxKind::STRING_OPEN)
         && !tokens.any(|t| t.kind() == SyntaxKind::STRING_CLOSE)
+}
+
+/// The names that the left side of the binary node `bin` would have declared, when it's one:
+/// `x` of `x := 1` where a value stands. The error node before the operator holds nothing else.
+fn declared_before_op(bin: &SyntaxNode) -> Option<Vec<Name>> {
+    let first = bin.children().next()?;
+    if first.kind() != SyntaxKind::ERROR || first.children().any(|c| is_expr_node(c.kind())) {
+        return None;
+    }
+    let names: Vec<Name> = refused_names(&first).collect();
+    (!names.is_empty()).then_some(names)
 }
 
 /// Whether the chain in the parentheses `parens` has a `?.` of its own. One in parentheses

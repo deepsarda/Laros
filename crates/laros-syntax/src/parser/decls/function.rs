@@ -8,11 +8,16 @@ use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::dispatch;
-use crate::parser::decls::foreign_words::refuse_async_after_function;
+use crate::parser::decls::foreign_words::{
+    is_start_written, refuse_async_after_function, type_and_name_at,
+};
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
+use crate::parser::decls::script_function::{
+    UNTOLD, declared_at, promised, return_type_in_laros, returned_type, skip_to,
+};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::parse_type_and_name;
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
@@ -20,13 +25,17 @@ use crate::parser::decls::{
     at_type_start, nameless, parse_name_ref, parse_return_type, parse_type_arg_list,
     parse_type_node,
 };
-use crate::parser::foreign::{in_laros, parse_type_in_a_mistake, report_type_after};
+use crate::parser::foreign::{
+    in_laros, parse_type_in_a_mistake, quote_line, report_type_after, type_at, written_in,
+};
+use crate::parser::type_scan::TypeNames;
 use crate::parser::{Parser, note, stmt};
 
 /// A function from its `function`, read into the node open around it.
 pub(crate) fn parse_function_decl_body(p: &mut Parser<'_>) {
+    let is_written = is_start_written(p);
     let mut header = Header::start(p);
-    let head = parse_head(p, &mut header);
+    let head = parse_head(p, &mut header, is_written);
     parse_clauses(p);
     let lacks = head.name.map_or(Lacks::Brace, Lacks::FunctionBody);
     header.body(p, Body::Code, lacks);
@@ -38,9 +47,67 @@ struct Head {
     type_params: Option<TextRange>,
 }
 
-/// The return type, the name, the type parameters and the parameters.
-fn parse_head(p: &mut Parser<'_>, header: &mut Header) -> Head {
-    refuse_async_after_function(p);
+/// What the error for a word before a function's return type and name, `async`, writes out of its
+/// header: whatever that is, it has no error of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Written {
+    Nothing,
+    /// The return type and the name.
+    Start,
+    /// All of it, which is written as in TypeScript.
+    Header,
+}
+
+impl Written {
+    /// What such an error writes of the header at the cursor.
+    fn at_cursor(p: &mut Parser<'_>) -> Self {
+        if at_name_with_no_return_type(p) {
+            let name = p.current_range();
+            match declared_at(p, name) {
+                Some(_) => Self::Header,
+                None => Self::Start,
+            }
+        } else if type_and_name_at(p, 0).is_some() {
+            Self::Start
+        } else {
+            Self::Nothing
+        }
+    }
+}
+
+/// Reads with `read`, which reports nothing where it's `said` already.
+fn read_unless_said<R>(
+    p: &mut Parser<'_>,
+    said: bool,
+    read: impl FnOnce(&mut Parser<'_>) -> R,
+) -> R {
+    let ctx = if said { p.ctx().quiet() } else { p.ctx() };
+    p.with_ctx(ctx, read)
+}
+
+/// The return type, the name, the type parameters and the parameters. `is_written` when the error
+/// for a word before the `function` writes how it starts.
+fn parse_head(p: &mut Parser<'_>, header: &mut Header, is_written: bool) -> Head {
+    let is_written = refuse_async_after_function(p) || is_written;
+    let written = if is_written {
+        Written::at_cursor(p)
+    } else {
+        Written::Nothing
+    };
+    let from = p.checkpoint();
+    let head = read_unless_said(p, written == Written::Header, |p| {
+        parse_parts_of_head(p, header, written)
+    });
+    if written == Written::Header
+        && let Some(range) = p.span_since(from)
+    {
+        p.cover(range);
+    }
+    head
+}
+
+fn parse_parts_of_head(p: &mut Parser<'_>, header: &mut Header, written: Written) -> Head {
+    let is_start_said = written != Written::Nothing;
     let returns_nothing_yet = at_name_with_no_return_type(p);
     // `function (number a) { … }`, as JavaScript writes one with no name: that's the one error.
     let no_name_either = nameless::params_at(p, 0);
@@ -49,7 +116,8 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header) -> Head {
     } else if returns_nothing_yet || no_name_either {
         parse_new_name(p)
     } else {
-        parse_type_and_name(p).map(|typed| typed.name)
+        let typed = read_unless_said(p, is_start_said, parse_type_and_name);
+        typed.map(|typed| typed.name)
     };
     let type_params = at_type_params(p).then(|| {
         let from = p.checkpoint();
@@ -59,7 +127,7 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header) -> Head {
     header.part(parse_param_list(p, ParamSite::Function, name));
     skip_extra_closes(p);
     if returns_nothing_yet && let Some(name) = name {
-        parse_type_after_params(p, name);
+        read_unless_said(p, is_start_said, |p| parse_type_after_params(p, name));
         // `-> string`, a return type as other languages write it, is the same mistake.
         header.part(!p.at(SyntaxKind::MINUS));
     }
@@ -90,6 +158,9 @@ fn at_name_with_no_return_type(p: &mut Parser<'_>) -> bool {
 fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
     let from = p.checkpoint();
     if p.at(SyntaxKind::COLON) && !p.current_break_before() {
+        if parse_promise_after_params(p, name) {
+            return;
+        }
         let err = p.start();
         p.bump(); // `:`
         err.complete(p, SyntaxKind::ERROR);
@@ -108,7 +179,8 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
             return;
         }
     }
-    let example = format!("function void {}()", &p.text()[name]);
+    let returned = returned_type(p, name);
+    let example = format!("function {returned} {}()", &p.text()[name]);
     p.error_at(
         Code::S103,
         name,
@@ -120,12 +192,33 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
     );
 }
 
+/// Reads the `: Promise<T>` at the cursor, if one stands there, as an error node, and returns whether
+/// one did. In Laros the function `name` returns the `T`, so that's what its error says to write.
+fn parse_promise_after_params(p: &mut Parser<'_>, name: TextRange) -> bool {
+    let Some(ty) = type_at(p, 1, TypeNames::Any) else {
+        return false;
+    };
+    let written = ty.range(p);
+    if promised(&p.text()[written]).is_none() {
+        return false;
+    }
+    let whole = p.current_range().cover(written);
+    let returned = return_type_in_laros(p, &p.text()[written]);
+    skip_to(p, written.end().into());
+    let returned = returned.as_deref().unwrap_or(UNTOLD);
+    let order = format!("function {returned} {}", &p.text()[name]);
+    let args = [quote_line(p, whole), written_in(NoteId::WriteType, order)];
+    p.error_at(Code::S104, whole, args);
+    true
+}
+
 /// A function an `interface` lists, from its `function`: a signature alone. `attributes` is where
 /// the ones before it stand. The first part a signature can't have is the one error: they're all
 /// the same mistake.
 pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>) {
+    let is_written = is_start_written(p);
     let mut header = Header::start(p);
-    let head = parse_head(p, &mut header);
+    let head = parse_head(p, &mut header, is_written);
     let mut refused = attributes.map(|range| (range, NoteId::AnAttribute));
     refused = refused.or(head
         .type_params

@@ -179,6 +179,8 @@ mod syntax_s160_to_s169;
 #[macro_use]
 mod syntax_s170_to_s179;
 #[macro_use]
+mod syntax_s180_to_s189;
+#[macro_use]
 mod files_and_names;
 #[macro_use]
 mod markup;
@@ -186,7 +188,8 @@ mod markup;
 syntax_codes_s001_to_s046! {
     syntax_codes_s047_to_s092, syntax_codes_s100_to_s119, syntax_codes_s120_to_s139,
     syntax_codes_s140_to_s149, syntax_codes_s150_to_s159, syntax_codes_s160_to_s169,
-    syntax_codes_s170_to_s179, file_and_name_codes, markup_codes, define_codes ;
+    syntax_codes_s170_to_s179, syntax_codes_s180_to_s189, file_and_name_codes, markup_codes,
+    define_codes ;
 }
 
 impl Code {

@@ -8,6 +8,7 @@
 
 use laros_base::{TextRange, TextSize};
 
+use super::last_call::Calls;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 
@@ -33,6 +34,8 @@ impl Checkpoint {
 pub(super) struct Consumed {
     starts: Vec<TextSize>,
     last_end: usize,
+    /// The call they hold that was read last.
+    pub(super) calls: Calls,
 }
 
 impl Consumed {

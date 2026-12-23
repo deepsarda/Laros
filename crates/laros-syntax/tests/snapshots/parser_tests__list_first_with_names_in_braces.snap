@@ -57,4 +57,4 @@ SOURCE_FILE@0..38
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
 S020@4..9 "names": expected `(`, found `names`
-    fix: Add `(` here.
+    fix: Write `for (Todo todo of todos) { … }` instead.

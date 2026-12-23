@@ -1,21 +1,31 @@
 //! `for`, its header (which `@for` in markup shares), and what other languages write in one:
-//! a counter, `in`, no type, or an item taken apart. Each is one error, and the names it declares
-//! are still known in the body.
+//! a counter, or no type. Each is one error, and the names it declares are still known in the body.
+//! Headers that are no Laros at all are in [`foreign_loop`](super::foreign_loop), and items taken
+//! apart in [`for_parts`](super::for_parts).
 
-use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::loop_text::{LoopStart, advice_for, count_instead, while_instead};
+use crate::parser::ahead::{code_at, end_on_line};
+use crate::parser::expr::write_instead;
 use crate::parser::foreign::{
     Place, TypeAt, has_value, is_declaring_word, name_to_write, pair_at, parse_pair,
     parse_type_in_a_mistake, refuse_declaring_word, report_no_type, type_in_code_at,
 };
-use crate::parser::parts::{self, Names};
 use crate::parser::stmt::bare_for;
 use crate::parser::stmt::bodies::Bodies;
 use crate::parser::stmt::control::{at_unclosed_header_end, eat_stray_at_before_header};
-use crate::parser::stmt::{StmtList, at_stmt_start, borrowed};
-use crate::parser::{HeaderEnd, Nest, Parser, decls, expected_found, expr, note, token};
+use crate::parser::stmt::for_parts::{item_taken_apart, parse_for_with_parts};
+use crate::parser::stmt::foreign_loop::{
+    cover_between, cover_dollars, foreign_loop_at, parse_foreign_loop, shown_header,
+};
+use crate::parser::stmt::misspelled::starts_value_after_word;
+use crate::parser::stmt::past_parens::{goes_on_with, read_past_parens};
+use crate::parser::stmt::{StmtList, at_stmt_start, borrowed, ends_line};
+use crate::parser::{
+    HeaderEnd, Nest, Parser, WithoutParens, decls, expected_found, expr, note, token,
+};
 
 /// `for (Type item of list; key item.id) { … }`, in code that produces no markup.
 pub(crate) fn parse_for_stmt(p: &mut Parser<'_>) {
@@ -28,33 +38,65 @@ pub(super) fn parse_for_stmt_in(p: &mut Parser<'_>, list: StmtList) {
     let m = p.start();
     let mut bodies = Bodies::of_statement_here(p, list);
     let ctx = eat_stray_at_before_header(p);
-    if !p.eat(SyntaxKind::KW_FOR) {
-        borrowed::refuse_word(p);
+    let start = LoopStart::code(list == StmtList::UiBody);
+    let is_own = p.eat(SyntaxKind::KW_FOR);
+    if !is_own {
+        borrowed::refuse_loop_word(p, start);
     }
+    let start = start.with_word_said(!is_own);
     if p.at(SyntaxKind::KW_AWAIT) && p.nth(1) == SyntaxKind::L_PAREN {
         // A `for` waits for what its list needs on its own.
         let found = p.found();
         p.error_bump(Code::S020, expected_found(token("("), found, true));
     }
-    if at_item_taken_apart(p) {
-        parse_for_with_parts(p, "for", |p, header| bodies.parse_after(p, header));
+    if let Some(parts_in) = item_taken_apart(p) {
+        parse_for_with_parts(p, start, parts_in, |p, header| {
+            bodies.parse_after(p, header)
+        });
         m.complete(p, SyntaxKind::ERROR);
         return;
     }
-    let header = p.with_ctx(ctx, |p| parse_for_header(p, "for"));
+    let header = p.with_ctx(ctx, |p| parse_for_header(p, start));
     bodies.parse_after(p, header);
     m.complete(p, SyntaxKind::FOR_STMT);
 }
 
-/// `(Type item of list; key item.id)` of a `for` or an `@for`.
-pub(crate) fn parse_for_header(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
+/// `(Type item of list; key item.id)` of the loop that `start` starts. Where that's a word of
+/// another language, nothing in the header is another mistake.
+pub(crate) fn parse_for_header(p: &mut Parser<'_>, start: LoopStart) -> HeaderEnd {
+    if !start.is_said() {
+        return parse_header(p, start);
+    }
+    let (from, word) = (p.checkpoint(), p.last_token_range());
+    let (end, swallowed) = p.quietly(|p| parse_header(p, start));
+    p.report_unless_said(swallowed, true);
+    if let Some(header) = p.span_since(from) {
+        p.cover(header);
+        cover_between(p, word, header);
+    }
+    end
+}
+
+fn parse_header(p: &mut Parser<'_>, start: LoopStart) -> HeaderEnd {
+    if let Some(found) = foreign_loop_at(p, 0) {
+        return parse_foreign_loop(p, start, found);
+    }
+    if !start.is_said()
+        && let Some(end) = parse_test(p, start)
+    {
+        return end;
+    }
     let is_bare = !p.at(SyntaxKind::L_PAREN);
-    parens_with_one_mistake(p, keyword, |p| {
+    if is_bare && !p.current_break_before() && at_counter(p) {
+        parse_counter(p, start, true);
+        return HeaderEnd::Broken;
+    }
+    parens_with_one_mistake(p, start, |p| {
         if at_unclosed_header_end(p) {
             return;
         }
         if at_counter(p) {
-            parse_counter(p, keyword);
+            parse_counter(p, start, false);
             return;
         }
         if is_bare && bare_for::parse_other_order(p) {
@@ -75,39 +117,88 @@ pub(crate) fn parse_for_header(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
     })
 }
 
-/// `; key item.id`, from its `;`.
+/// `; key item.id`, from its `;`. Another word in the place of `key`, like Angular's `track`, is an
+/// error that writes `key`, and so is a `=` or a `:` after it.
 pub(super) fn parse_key(p: &mut Parser<'_>) {
     let key = p.start();
     p.bump(); // `;`
-    if p.at_contextual_kw("key") {
+    let is_own = p.at_contextual_kw("key");
+    if is_own {
         p.bump();
-        expr::expect_expr_after(p, "key");
+    } else if at_other_word_for_key(p) {
+        let err = p.start();
+        let [expected, found, _] = expected_found(token("key"), p.found(), true);
+        p.error_here(Code::S020, [expected, found, write_instead("key")]);
+        p.bump();
+        if at_sign_before_key(p) {
+            p.bump();
+        }
+        err.complete(p, SyntaxKind::ERROR);
     } else {
         p.error_expected_here(token("key"));
+        key.complete(p, SyntaxKind::FOR_KEY);
+        return;
     }
+    if is_own && at_sign_before_key(p) {
+        let found = p.found();
+        p.error_bump(
+            Code::S020,
+            expected_found(note(NoteId::AValue), found, true),
+        );
+    }
+    expr::expect_expr_after(p, "key");
     key.complete(p, SyntaxKind::FOR_KEY);
 }
 
-/// The parentheses after `keyword`, with `inner` in them. What stands before the `)`, or that there
-/// is none, is no second mistake after one in them.
-fn parens_with_one_mistake(
+/// Whether another word than `key` stands at the cursor, before the value that's the key.
+fn at_other_word_for_key(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::NAME) || p.nth_break_before(1) {
+        return false;
+    }
+    // Angular's `track $index`, or a `:` as in Vue. The `track` of `track.id` is the item.
+    let is_track = p.current_text() == "track"
+        && (matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::EQ) || p.nth_text(1) == "$");
+    is_track || starts_value_after_word(p, 1)
+}
+
+/// Whether a `=` or a `:` stands at the cursor, as after the `key` of a tag, with a value after it.
+fn at_sign_before_key(p: &mut Parser<'_>) -> bool {
+    matches!(p.current(), SyntaxKind::EQ | SyntaxKind::COLON) && !ends_line(p, 1)
+}
+
+/// The parentheses of the loop that `start` starts, with `inner` in them. What stands before the
+/// `)`, or that there is none, is no second mistake after one in them.
+pub(super) fn parens_with_one_mistake(
     p: &mut Parser<'_>,
-    keyword: &str,
+    start: LoopStart,
     inner: impl FnOnce(&mut Parser<'_>),
 ) -> HeaderEnd {
     if !p.at(SyntaxKind::L_PAREN) {
-        return p.keyword_paren_header(keyword, |p| {
+        let without = if start.has_said_parens() {
+            WithoutParens::IsSaid
+        } else {
+            write_header(p, start)
+        };
+        let (from, word) = (p.checkpoint(), p.last_token_range());
+        let end = p.header_without_parens(without, |p| {
             let from = p.checkpoint();
             inner(p);
             if p.found_mistake_since(from) {
                 skip_rest_of_header(p);
             }
         });
+        if let Some(header) = p.span_since(from) {
+            cover_dollars(p, word, header);
+        }
+        return end;
     }
     let closed = p.nested(Nest::Header, |p| {
         let from = p.checkpoint();
         p.bump(); // `(`
         inner(p);
+        if start.is_said() {
+            skip_rest_of_header(p);
+        }
         let ctx = p.ctx();
         let ctx = if p.found_mistake_since(from) {
             ctx.quiet()
@@ -125,8 +216,66 @@ fn parens_with_one_mistake(
     HeaderEnd::Closed
 }
 
+/// Reads the header at the cursor when a test stands in it, as in Go's `for (n < 3) {`, or goes on
+/// after its `)`, as in `for (n < 3) || ready {`: one error, which has the `while`.
+fn parse_test(p: &mut Parser<'_>, start: LoopStart) -> Option<HeaderEnd> {
+    if !p.at(SyntaxKind::L_PAREN) {
+        return None;
+    }
+    let open = p.current_token_start();
+    let inside = open + 1..end_on_line(p, open + 1);
+    let close = code_at(p, inside.end);
+    let next = code_at(p, close.end);
+    if close.kind == SyntaxKind::R_PAREN && goes_on_with(p, next) {
+        while_instead(&p.text()[open..end_on_line(p, open)])?;
+        let open = p.checkpoint();
+        let end = p.paren_header(|p| {
+            let _ = expr::parse_expr(p);
+        });
+        return Some(match end {
+            HeaderEnd::Closed => read_past_parens(p, open, "while"),
+            HeaderEnd::Broken => end,
+        });
+    }
+    let instead = while_instead(&p.text()[inside])?;
+    Some(parens_with_one_mistake(p, start, |p| {
+        let from = p.checkpoint();
+        let ((), swallowed) = p.quietly(|p| {
+            let _ = expr::parse_expr(p);
+            skip_rest_of_header(p);
+        });
+        let header = p.span_since(from);
+        p.report_unless_said(swallowed, header.is_some());
+        let Some(header) = header else {
+            return;
+        };
+        let written = format!("{} ({})", start.word(), shown_header(&p.text()[header]));
+        p.error_over(
+            Code::S159,
+            header,
+            [Arg::Text(written.into()), write_instead(&instead)],
+        );
+    }))
+}
+
+/// What to write for the header at the cursor, which has no `(`: that alone where its `)` stands
+/// there, and otherwise the loop that it tells.
+fn write_header(p: &mut Parser<'_>, start: LoopStart) -> WithoutParens<'static> {
+    let from = p.current_token_start();
+    let end = end_on_line(p, from);
+    if end > from && code_at(p, end).kind == SyntaxKind::R_PAREN {
+        return WithoutParens::Add;
+    }
+    let header = &p.text()[from..end];
+    let advice = advice_for(start, header).unwrap_or_else(|| {
+        let test = while_instead(header);
+        write_instead(&test.unwrap_or_else(|| start.example()))
+    });
+    WithoutParens::Write(advice)
+}
+
 /// The item's type and name. A word before the type, or no type, is one error.
-fn parse_item(p: &mut Parser<'_>) {
+pub(super) fn parse_item(p: &mut Parser<'_>) {
     if p.at(SyntaxKind::KW_MUT) {
         // Each turn of the loop declares the item afresh, so it never changes.
         let found = p.found();
@@ -184,8 +333,9 @@ fn at_name_with_no_type(p: &mut Parser<'_>) -> bool {
 }
 
 /// `of` and the list. Another language's word for it, `in` or `:`, is an error, unless the header
-/// has one already (`said`). Returns whether a list follows.
-fn parse_of(p: &mut Parser<'_>, said: bool) -> bool {
+/// has one already (`said`), and a list missing after it is part of the same mistake. Returns
+/// whether a list follows.
+pub(super) fn parse_of(p: &mut Parser<'_>, said: bool) -> bool {
     if p.at_contextual_kw("in") || p.at(SyntaxKind::COLON) {
         let found = p.found();
         let err = p.start();
@@ -194,6 +344,7 @@ fn parse_of(p: &mut Parser<'_>, said: bool) -> bool {
         }
         p.bump();
         err.complete(p, SyntaxKind::ERROR);
+        p.note_refused_operator();
     } else if !p.eat_contextual_kw("of") {
         if !said {
             p.error_expected_here(token("of"));
@@ -219,7 +370,7 @@ pub(super) fn skip_rest_of_header(p: &mut Parser<'_>) {
 }
 
 /// Whether the header counts, as C's does: `number i = 0; i < 3; i += 1`, with or without what
-/// stands before the name, or `;;`.
+/// stands before the name, or `;;`. With no parentheses, one `;` alone ends the statement.
 fn at_counter(p: &mut Parser<'_>) -> bool {
     let mut name = 0;
     while name < 2 && is_word_of_counter(p, name) {
@@ -228,7 +379,9 @@ fn at_counter(p: &mut Parser<'_>) -> bool {
     if let Some(ty) = type_before_name_at(p, name) {
         name = ty.end;
     }
-    p.at(SyntaxKind::SEMI) || has_value(p, name)
+    let has_no_start = p.at(SyntaxKind::SEMI)
+        && (p.innermost_bracket() == Some(Nest::Header) || p.nth(1) == SyntaxKind::SEMI);
+    has_no_start || has_value(p, name)
 }
 
 /// Whether lookahead token `n` is a word before a counter's type or name: `mut` or `let`.
@@ -237,115 +390,51 @@ fn is_word_of_counter(p: &mut Parser<'_>, n: usize) -> bool {
 }
 
 /// The type at lookahead token `n`, however it's written, where a name follows it.
-fn type_before_name_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
+pub(super) fn type_before_name_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
     type_in_code_at(p, n).filter(|ty| p.nth(ty.end) == SyntaxKind::NAME)
 }
 
-/// A header that counts: one error over it, which stands for whatever is in it. Its variable is the
-/// loop's.
-fn parse_counter(p: &mut Parser<'_>, keyword: &str) {
-    let from = p.checkpoint();
-    let (name, swallowed) = p.quietly(|p| {
-        let words = p.start();
-        while is_word_of_counter(p, 0) {
-            p.bump();
-        }
-        words.complete_unless_empty(p, SyntaxKind::ERROR);
-        if type_before_name_at(p, 0).is_some() {
-            let _ = parse_type_in_a_mistake(p);
-        }
-        let name = p.at(SyntaxKind::NAME).then(|| p.current_text());
-        if name.is_some() {
-            decls::parse_name_def(p);
-        }
-        skip_rest_of_header(p);
-        name.unwrap_or("i")
-    });
+/// A header that counts: one error over it, which stands for whatever is in it, the parentheses it
+/// lacks when it `is_bare` included. Its variable is the loop's.
+fn parse_counter(p: &mut Parser<'_>, start: LoopStart, is_bare: bool) {
+    let (from, before) = (p.checkpoint(), p.last_token_range());
+    let swallowed = if is_bare {
+        p.bare_header(read_counter)
+    } else {
+        p.quietly(read_counter).1
+    };
     let header = p.span_since(from);
     p.report_unless_said(swallowed, header.is_some());
-    if let Some(header) = header {
-        let written = format!("{keyword} (…; …; …)");
-        // Markup's items have keys.
-        let key = if keyword.starts_with('@') {
-            format!("; key {name}")
-        } else {
-            String::new()
-        };
-        let instead = format!("{keyword} (number {name} of List.range(0, 10){key}) {{ … }}");
-        p.error_over(
-            Code::S159,
-            header,
-            [Arg::Text(written.into()), expr::write_instead(&instead)],
-        );
+    let Some(header) = header else {
+        return;
+    };
+    cover_between(p, before, header);
+    if is_bare && start.has_said_parens() {
+        p.cover(header);
+        return;
     }
+    let word = start.word();
+    let written = if is_bare {
+        format!("{word} …; …; …")
+    } else {
+        format!("{word} (…; …; …)")
+    };
+    let advice = count_instead(start, &p.text()[header]);
+    p.error_over(Code::S159, header, [Arg::Text(written.into()), advice]);
 }
 
-/// Whether the item in the header at the cursor is taken apart: `((string a, number b) of l)`,
-/// `([a, b] of l)`, or two of them with no brackets, `(string a, number b of l)`. Without the
-/// header's parentheses, only two with no brackets are for certain: `[a, b]` may be the list. And
-/// the header is only what stands on its line then, so the line below holds no item of it.
-pub(crate) fn at_item_taken_apart(p: &mut Parser<'_>) -> bool {
-    let in_parens = p.at(SyntaxKind::L_PAREN);
-    if !in_parens && p.current_break_before() {
-        return false;
+/// Reads a header that counts.
+fn read_counter(p: &mut Parser<'_>) {
+    let words = p.start();
+    while is_word_of_counter(p, 0) {
+        p.bump();
     }
-    let start = usize::from(in_parens);
-    let first = start + usize::from(is_declaring_word(p, start));
-    match p.nth(first) {
-        SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => in_parens,
-        SyntaxKind::L_PAREN => in_parens && type_in_code_at(p, first).is_none(),
-        _ => {
-            let name = type_before_name_at(p, first).map_or(first, |ty| ty.end);
-            p.nth(name) == SyntaxKind::NAME && p.nth(name + 1) == SyntaxKind::COMMA
-        }
+    words.complete_unless_empty(p, SyntaxKind::ERROR);
+    if type_before_name_at(p, 0).is_some() {
+        let _ = parse_type_in_a_mistake(p);
     }
-}
-
-/// A `for` or an `@for`, as its `keyword` says, whose item is taken apart, from its header on: one
-/// error over the parts. It has no one item, so its caller makes it an error node, where the block
-/// written here holds what the parts declare and the `body` that uses them.
-pub(crate) fn parse_for_with_parts(
-    p: &mut Parser<'_>,
-    keyword: &str,
-    body: impl FnOnce(&mut Parser<'_>, HeaderEnd),
-) {
-    let scope = p.start();
-    let header = parens_with_one_mistake(p, keyword, |p| {
-        let from = p.checkpoint();
-        if is_declaring_word(p, 0) {
-            let word = p.start();
-            p.bump();
-            word.complete(p, SyntaxKind::ERROR);
-        }
-        // The error over the parts stands for the rest of the header too.
-        let (parts, swallowed) = p.quietly(|p| {
-            if matches!(
-                p.current(),
-                SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE
-            ) {
-                parts::parse_parts(p, Names::Values);
-            } else {
-                parts::parse_part_list(p, Names::Values);
-            }
-            let parts = p.span_since(from);
-            if parse_of(p, true) {
-                skip_rest_of_header(p);
-            }
-            parts
-        });
-        p.report_unless_said(swallowed, parts.is_some());
-        if let Some(parts) = parts {
-            report_parts(p, keyword, parts);
-        }
-    });
-    body(p, header);
-    scope.complete(p, SyntaxKind::BLOCK);
-}
-
-/// Reports the `parts` that the `for` or `@for` of `keyword` takes its item apart into.
-fn report_parts(p: &mut Parser<'_>, keyword: &str, parts: TextRange) {
-    let written = parts::on_one_line(&p.text()[parts]);
-    let written = format!("{keyword} ({written} of …)");
-    let advice = parts::loop_instead(p, keyword, parts);
-    p.error_over(Code::S159, parts, [Arg::Text(written.into()), advice]);
+    if p.at(SyntaxKind::NAME) {
+        decls::parse_name_def(p);
+    }
+    skip_rest_of_header(p);
 }

@@ -1,12 +1,17 @@
 //! Declarations: what ships later, what a declaration's body may hold, what a page's `head` may
 //! hold, and each way a declaration is written wrong.
 
+mod arrow_functions_with_a_name;
 mod async_and_export_default;
 mod bodies_without_their_opening_brace;
+mod calls_brought_from_react;
 mod complete_declarations;
+mod components_written_as_in_react;
 mod config_settings_named_env;
 mod declarations_cut_off_by_a_semicolon;
 mod declarations_of_other_languages;
+mod default_values_where_none_goes;
+mod early_returns_in_a_body_of_markup;
 mod function_with_a_character_too_many;
 mod functions_without_their_word;
 mod head_entries;
@@ -22,18 +27,25 @@ mod member_recovery;
 mod members;
 mod misplaced_prefixes;
 mod missing_names;
+mod modules_brought_in_with_require;
 mod newtypes_with_an_equals_sign;
 mod open_strings_in_headers;
 mod parameters_with_a_slip;
 mod parts_left_out;
 mod plain_text_strings;
+mod props_taken_apart;
+mod props_typed_by_name;
+mod records_as_a_parameters_type;
 mod repeated_commas;
 mod repeated_separators;
+mod rest_parameters;
+mod returns_in_a_body_of_markup;
 mod setup_statements_over_lines;
 mod slips_before_a_body;
 mod token_values;
 mod type_brackets_over_lines;
 mod type_imports;
+mod types_after_parts;
 mod types_and_names;
 mod types_of_other_languages;
 mod types_written_twice;

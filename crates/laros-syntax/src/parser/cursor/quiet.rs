@@ -13,6 +13,13 @@ use super::Parser;
 #[must_use = "a mistake found in a quiet read has no error until another one stands for it"]
 pub(crate) struct Swallowed(Option<Diagnostic>);
 
+impl Swallowed {
+    /// Whether the read found nothing wrong.
+    pub(crate) const fn is_empty(&self) -> bool {
+        self.0.is_none()
+    }
+}
+
 impl Parser<'_> {
     /// Runs `f`, which reads text whose one error is another's to say, and gives back what it
     /// found wrong there, for [`Self::report_unless_said`].

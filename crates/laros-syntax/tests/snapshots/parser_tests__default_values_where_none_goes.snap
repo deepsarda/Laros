@@ -1,0 +1,155 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (147 bytes, trailing-lf) ===
+cookie string a = "x"
+cookie string b := 1
+metric Counter c := 2
+union U = One(number d := 3) | Two
+tag T(string e := 4)
+record R { number f = 5 }
+=== OUTPUT ===
+SOURCE_FILE@0..147
+  COOKIE_DECL@0..21
+    NAME@0..6 "cookie"
+    WHITESPACE@6..7 " "
+    NAME_TYPE@7..13
+      KW_STRING@7..13 "string"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "a"
+    WHITESPACE@15..16 " "
+    ERROR@16..21
+      EQ@16..17 "="
+      WHITESPACE@17..18 " "
+      STRING_EXPR@18..21
+        STRING_OPEN@18..19 "\""
+        STRING_TEXT@19..20 "x"
+        STRING_CLOSE@20..21 "\""
+  NEWLINE@21..22 "\n"
+  COOKIE_DECL@22..42
+    NAME@22..28 "cookie"
+    WHITESPACE@28..29 " "
+    NAME_TYPE@29..35
+      KW_STRING@29..35 "string"
+    WHITESPACE@35..36 " "
+    NAME_DEF@36..37
+      NAME@36..37 "b"
+    WHITESPACE@37..38 " "
+    ERROR@38..39
+      COLON@38..39 ":"
+    ERROR@39..42
+      EQ@39..40 "="
+      WHITESPACE@40..41 " "
+      LITERAL_EXPR@41..42
+        NUMBER@41..42 "1"
+  NEWLINE@42..43 "\n"
+  METRIC_DECL@43..64
+    NAME@43..49 "metric"
+    WHITESPACE@49..50 " "
+    NAME_TYPE@50..57
+      NAME@50..57 "Counter"
+    WHITESPACE@57..58 " "
+    NAME_DEF@58..59
+      NAME@58..59 "c"
+    WHITESPACE@59..60 " "
+    ERROR@60..61
+      COLON@60..61 ":"
+    ERROR@61..64
+      EQ@61..62 "="
+      WHITESPACE@62..63 " "
+      LITERAL_EXPR@63..64
+        NUMBER@63..64 "2"
+  NEWLINE@64..65 "\n"
+  UNION_DECL@65..99
+    NAME@65..70 "union"
+    WHITESPACE@70..71 " "
+    NAME_DEF@71..72
+      NAME@71..72 "U"
+    WHITESPACE@72..73 " "
+    EQ@73..74 "="
+    WHITESPACE@74..75 " "
+    UNION_MEMBER@75..93
+      NAME_DEF@75..78
+        NAME@75..78 "One"
+      PARAM_LIST@78..93
+        L_PAREN@78..79 "("
+        PARAM@79..92
+          NAME_TYPE@79..85
+            KW_NUMBER@79..85 "number"
+          WHITESPACE@85..86 " "
+          NAME_DEF@86..87
+            NAME@86..87 "d"
+          WHITESPACE@87..88 " "
+          ERROR@88..89
+            COLON@88..89 ":"
+          ERROR@89..92
+            EQ@89..90 "="
+            WHITESPACE@90..91 " "
+            LITERAL_EXPR@91..92
+              NUMBER@91..92 "3"
+        R_PAREN@92..93 ")"
+    WHITESPACE@93..94 " "
+    PIPE@94..95 "|"
+    WHITESPACE@95..96 " "
+    UNION_MEMBER@96..99
+      NAME_DEF@96..99
+        NAME@96..99 "Two"
+  NEWLINE@99..100 "\n"
+  TAG_DECL@100..120
+    NAME@100..103 "tag"
+    WHITESPACE@103..104 " "
+    NAME_DEF@104..105
+      NAME@104..105 "T"
+    PARAM_LIST@105..120
+      L_PAREN@105..106 "("
+      PARAM@106..119
+        NAME_TYPE@106..112
+          KW_STRING@106..112 "string"
+        WHITESPACE@112..113 " "
+        NAME_DEF@113..114
+          NAME@113..114 "e"
+        WHITESPACE@114..115 " "
+        ERROR@115..116
+          COLON@115..116 ":"
+        ERROR@116..119
+          EQ@116..117 "="
+          WHITESPACE@117..118 " "
+          LITERAL_EXPR@118..119
+            NUMBER@118..119 "4"
+      R_PAREN@119..120 ")"
+  NEWLINE@120..121 "\n"
+  RECORD_DECL@121..146
+    NAME@121..127 "record"
+    WHITESPACE@127..128 " "
+    NAME_DEF@128..129
+      NAME@128..129 "R"
+    WHITESPACE@129..130 " "
+    L_BRACE@130..131 "{"
+    WHITESPACE@131..132 " "
+    FIELD_DECL@132..144
+      NAME_TYPE@132..138
+        KW_NUMBER@132..138 "number"
+      WHITESPACE@138..139 " "
+      NAME_DEF@139..140
+        NAME@139..140 "f"
+      WHITESPACE@140..141 " "
+      EQ@141..142 "="
+      WHITESPACE@142..143 " "
+      LITERAL_EXPR@143..144
+        NUMBER@143..144 "5"
+    WHITESPACE@144..145 " "
+    R_BRACE@145..146 "}"
+  NEWLINE@146..147 "\n"
+=== DIAGNOSTICS ===
+S109@16..21 "= \"x\"": a cookie is a type and a name, so it can't have a default value
+    fix: Remove `= "x"`.
+S109@38..42 ":= 1": a cookie is a type and a name, so it can't have a default value
+    fix: Remove `:= 1`.
+S109@60..64 ":= 2": a metric is a type and a name, so it can't have a default value
+    fix: Remove `:= 2`.
+S109@88..92 ":= 3": a field of a union's case is a type and a name, so it can't have a default value
+    fix: Remove `:= 3`.
+S109@115..119 ":= 4": a tag's parameter is a type and a name, so it can't have a default value
+    fix: Remove `:= 4`.

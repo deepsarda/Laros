@@ -47,7 +47,7 @@ fn parse_config_entry(p: &mut Parser<'_>) {
     }
     key.complete(p, SyntaxKind::CONFIG_KEY);
 
-    let and_eq = at_colon_eq(p);
+    let and_eq = at_colon_eq(p, 0);
     if and_eq {
         report_colon_eq(p, ":");
     }

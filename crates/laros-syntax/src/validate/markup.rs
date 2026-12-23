@@ -92,7 +92,9 @@ fn validate_for_key(markup_for: &ast::MarkupFor, errors: &mut Errors<'_>) {
     ) else {
         return;
     };
-    if whole && markup_for.for_key().is_none() {
+    // The error of a `@foreach` has shown a `key`.
+    let is_said = keyword.text() == "@foreach";
+    if whole && !is_said && markup_for.for_key().is_none() {
         let fix = keyed_for(ty.syntax(), item.syntax(), list.syntax());
         errors.push(Code::S126, keyword.text_range(), [Arg::Text(fix.into())]);
     }

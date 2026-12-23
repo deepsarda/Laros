@@ -12,7 +12,7 @@ use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 use crate::SyntaxKind;
 use crate::parser::closes::continues_value;
 use crate::parser::foreign::{laros_name_of, type_in_code_at};
-use crate::parser::stmt::{StmtList, borrowed, ends_line, junk};
+use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, returns};
 use crate::parser::{Parser, expr};
 
 /// Where a misspelled keyword may stand, which says what keywords it can be.
@@ -168,7 +168,16 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
             possible.push(keyword);
         }
     }
-    if let Some(keyword) = nearest(written, possible) {
+    let Some(keyword) = nearest(written, possible) else {
+        return;
+    };
+    let is_refused = keyword == "return"
+        && matches!(place, KeywordPlace::Statement(list) if returns::refuses_return(p, list));
+    if is_refused {
+        // Spelled right, it would be the next error.
+        returns::report_return(p);
+        p.read_word_as(0, keyword);
+    } else {
         read_as(p, keyword);
     }
 }
@@ -201,28 +210,59 @@ pub(crate) fn read_misspelled_word(p: &mut Parser<'_>, keyword: &'static str) {
     }
 }
 
+/// Reads the `@iff (a) { … }` at the cursor, among statements, as the `if` it misspells, or a `@fro`
+/// or a `@mtach` as theirs. Code takes no `@` before the keyword, so its one error writes none.
+pub(super) fn read_misspelled_at_keyword(p: &mut Parser<'_>) {
+    if !p.at(SyntaxKind::AT)
+        || p.nth(1) != SyntaxKind::NAME
+        || !p.nth_is_contiguous_with_prev(1)
+        || !borrowed::parens_then_brace(p, 2)
+    {
+        return;
+    }
+    let written = p.nth_text(1);
+    // A `@catch` in code, or one misspelled, is no `match`.
+    let meant = nearest(written, ["if", "for", "match", "catch"]);
+    let is_other = written.len() == 1 || written == "catch" || meant == Some("catch");
+    let Some(keyword) = meant.filter(|_| !is_other) else {
+        return;
+    };
+    let whole = p.current_range().cover(p.nth_range(1));
+    let written = Arg::Text(p.text()[whole].into());
+    p.error_at(Code::S159, whole, [written, did_you_mean(keyword)]);
+    p.read_word_as(1, keyword);
+}
+
 fn read_as(p: &mut Parser<'_>, keyword: &'static str) {
     let written = Arg::Text(p.current_text().into());
-    let meant = Arg::Note(
+    p.error_here(Code::S159, [written, did_you_mean(keyword)]);
+    p.read_word_as(0, keyword);
+}
+
+fn did_you_mean(keyword: &str) -> Arg {
+    Arg::Note(
         NoteId::DidYouMeanTheKeyword,
         [Arg::Text(keyword.into())].into(),
-    );
-    p.error_here(Code::S159, [written, meant]);
-    p.read_word_as(keyword);
+    )
 }
 
 /// Whether `written` can be a misspelling at all: not a keyword itself, nor a word of another
 /// language that's no misspelling, though it's a letter away from one of Laros's.
 fn may_misspell(written: &str) -> bool {
     written.len() > 1
-        && !matches!(written, "catch" | "def")
+        && written != "def"
         && !borrowed::is_borrowed_word(written)
-        && KEYWORDS.iter().all(|&(keyword, _)| keyword != written)
+        && !is_keyword(written)
+}
+
+/// Whether `word` is a keyword that something follows.
+pub(super) fn is_keyword(word: &str) -> bool {
+    KEYWORDS.iter().any(|&(keyword, _)| keyword == word)
 }
 
 /// The one of `keywords` that `written` is a misspelling of. A name that starts uppercase is a
 /// type, unless only its case is wrong.
-fn nearest(
+pub(super) fn nearest(
     written: &str,
     keywords: impl IntoIterator<Item = &'static str>,
 ) -> Option<&'static str> {
@@ -347,7 +387,7 @@ fn is_before_block(p: &mut Parser<'_>) -> bool {
 }
 
 /// Whether the parentheses after the word at the cursor hold a function's parameter: `(string a)`.
-fn holds_parameter(p: &mut Parser<'_>) -> bool {
+pub(super) fn holds_parameter(p: &mut Parser<'_>) -> bool {
     type_in_code_at(p, 2).is_some_and(|ty| {
         p.nth(ty.end) == SyntaxKind::NAME
             && matches!(p.nth(ty.end + 1), SyntaxKind::COMMA | SyntaxKind::R_PAREN)
@@ -423,7 +463,7 @@ fn starts_declaration_after_word(p: &mut Parser<'_>) -> bool {
             let declares = matches!(
                 word,
                 "default" | "async" | "const" | "let" | "var" | "type" | "enum" | "class"
-            ) || KEYWORDS.iter().any(|&(keyword, _)| keyword == word);
+            ) || is_keyword(word);
             (declares && !p.nth_break_before(2) && !p.continues_value_at(2))
                 || name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::EQ)
         }

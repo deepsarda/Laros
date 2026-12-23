@@ -54,6 +54,8 @@ file_and_name_notes! {
     NamesAfterColon => "",
     /// The functions a call runs, in the order it calls them: "sum", "sum, which calls rate".
     CallPath => "",
+    /// The end of a list cut short, after "and": how many items it leaves out.
+    More => "{0} more",
 }
 
 /// How a list note joins its items.

@@ -24,17 +24,3 @@ fn first_of(parts: &[String], between: &str) -> String {
     }
     written
 }
-
-/// `text`'s words as a type is named: `UserRole` for `user_role`. `None` when it starts with no
-/// letter.
-pub(crate) fn in_upper_camel_case(text: &str) -> Option<String> {
-    let words = text.split(|c: char| !c.is_ascii_alphanumeric());
-    let name: String = words
-        .filter_map(|word| {
-            let first = word.chars().next()?;
-            Some(first.to_ascii_uppercase().to_string() + &word[first.len_utf8()..])
-        })
-        .collect();
-    name.starts_with(|c: char| c.is_ascii_uppercase())
-        .then_some(name)
-}

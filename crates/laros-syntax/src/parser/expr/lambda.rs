@@ -68,7 +68,7 @@ fn at_bare_param(p: &mut Parser<'_>, n: usize) -> bool {
 /// Whether the `(` at lookahead token `open` starts a lambda: `()` with a `=>` or, where that's missing, a body
 /// after it; or `( Type lowercase_name (, | ) | =)`;
 /// or, with its first parameters left out, `(...) =>` or `(...,`, or, as JavaScript gathers them,
-/// `(...name) =>`; or whatever may be meant for parameters, with a `=>` after its `)`. An attribute
+/// `(...rest) =>`; or whatever may be meant for parameters, with a `=>` after its `)`. An attribute
 /// after the `(` starts one too: no value starts with it, and it's the first parameter's, which
 /// can't have it.
 fn at_list(p: &mut Parser<'_>, open: usize) -> bool {
@@ -81,11 +81,7 @@ fn at_list(p: &mut Parser<'_>, open: usize) -> bool {
         // `@if`, `@for` and the like are code written as in markup (`S034`).
         SyntaxKind::AT => p.nth(first + 1) == SyntaxKind::NAME,
         SyntaxKind::PLACEHOLDER => {
-            let gathers = p.spread_at(first) && p.nth(first + 1) == SyntaxKind::NAME;
-            let close = first + 1 + usize::from(gathers);
-            p.nth(first + 1) == SyntaxKind::COMMA
-                || (p.nth(close) == SyntaxKind::R_PAREN
-                    && p.nth(close + 1) == SyntaxKind::FAT_ARROW)
+            p.nth(first + 1) == SyntaxKind::COMMA || parts::arrow_follows(p, open)
         }
         _ => at_typed_param(p, first) || at_other_params(p, first),
     }
@@ -128,8 +124,9 @@ fn at_typed_param(p: &mut Parser<'_>, n: usize) -> bool {
 fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
     let mut n = first;
     loop {
-        if parts::opens_at(p, n) {
-            return parts::arrow_follows(p, first - 1); // one taken apart may hold any value
+        // One taken apart may hold any value, and one that gathers the rest any type.
+        if parts::opens_at(p, n) || p.nth(n) == SyntaxKind::PLACEHOLDER {
+            return parts::arrow_follows(p, first - 1);
         }
         if let Some(end) = pair_at(p, n, Place::Alone).and_then(Pair::end) {
             n = end;

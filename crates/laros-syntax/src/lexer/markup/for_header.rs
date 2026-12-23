@@ -3,6 +3,7 @@
 //! lacks its item's type and its key, and a fix never writes what the compiler refuses.
 
 use crate::SyntaxKind;
+use crate::loop_text::{list_in_laros, numbers_in_laros};
 
 use super::at_keyword::{is_name, own_or};
 
@@ -26,8 +27,15 @@ pub(super) fn for_header(written: &str) -> String {
     } else {
         ("…".to_owned(), looped)
     };
+    // `i in 0..3` counts, in an order that tells its items apart.
+    if let Some(numbers) = numbers_in_laros(list) {
+        let name = item.rsplit(' ').next().filter(|name| is_name(name));
+        let name = name.unwrap_or("i");
+        return format!("number {name} of {numbers}; key {name}");
+    }
     let key = after_word(key.trim_start(), "key").unwrap_or("");
-    format!("{item} of {}; key {}", own_or(list, "…"), own_or(key, "…"))
+    let list = list_in_laros(list).unwrap_or_default();
+    format!("{item} of {}; key {}", own_or(&list, "…"), own_or(key, "…"))
 }
 
 /// The item's type and name in `written`, with `…` for the one it lacks, and for a type that

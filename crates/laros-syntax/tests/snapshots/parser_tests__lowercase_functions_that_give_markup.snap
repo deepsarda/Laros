@@ -1,0 +1,116 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (127 bytes, trailing-lf) ===
+function Markup row(string label) { return <li>@{label}</li> }
+() => Markup cell = () => <td>a</td>
+component A() { <p>a</p> }
+=== OUTPUT ===
+SOURCE_FILE@0..127
+  FUNCTION_DECL@0..62
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      NAME@9..15 "Markup"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..19
+      NAME@16..19 "row"
+    PARAM_LIST@19..33
+      L_PAREN@19..20 "("
+      PARAM@20..32
+        NAME_TYPE@20..26
+          KW_STRING@20..26 "string"
+        WHITESPACE@26..27 " "
+        NAME_DEF@27..32
+          NAME@27..32 "label"
+      R_PAREN@32..33 ")"
+    WHITESPACE@33..34 " "
+    BLOCK@34..62
+      L_BRACE@34..35 "{"
+      WHITESPACE@35..36 " "
+      RETURN_STMT@36..60
+        KW_RETURN@36..42 "return"
+        WHITESPACE@42..43 " "
+        ELEMENT@43..60
+          START_TAG@43..47
+            LT@43..44 "<"
+            TAG_NAME@44..46 "li"
+            GT@46..47 ">"
+          CONTENT@47..55
+            INSERTION_EXPR@47..55
+              AT_BRACE@47..49 "@{"
+              EXPR_STMT@49..54
+                PATH_EXPR@49..54
+                  NAME@49..54 "label"
+              R_BRACE@54..55 "}"
+          END_TAG@55..60
+            LT_SLASH@55..57 "</"
+            TAG_NAME@57..59 "li"
+            GT@59..60 ">"
+      WHITESPACE@60..61 " "
+      R_BRACE@61..62 "}"
+  NEWLINE@62..63 "\n"
+  VALUE_DECL@63..99
+    FUNCTION_TYPE@63..75
+      L_PAREN@63..64 "("
+      R_PAREN@64..65 ")"
+      WHITESPACE@65..66 " "
+      FAT_ARROW@66..68 "=>"
+      WHITESPACE@68..69 " "
+      NAME_TYPE@69..75
+        NAME@69..75 "Markup"
+    WHITESPACE@75..76 " "
+    NAME_DEF@76..80
+      NAME@76..80 "cell"
+    WHITESPACE@80..81 " "
+    EQ@81..82 "="
+    WHITESPACE@82..83 " "
+    LAMBDA_EXPR@83..99
+      PARAM_LIST@83..85
+        L_PAREN@83..84 "("
+        R_PAREN@84..85 ")"
+      WHITESPACE@85..86 " "
+      FAT_ARROW@86..88 "=>"
+      WHITESPACE@88..89 " "
+      ELEMENT@89..99
+        START_TAG@89..93
+          LT@89..90 "<"
+          TAG_NAME@90..92 "td"
+          GT@92..93 ">"
+        CONTENT@93..94
+          MARKUP_TEXT@93..94 "a"
+        END_TAG@94..99
+          LT_SLASH@94..96 "</"
+          TAG_NAME@96..98 "td"
+          GT@98..99 ">"
+  NEWLINE@99..100 "\n"
+  COMPONENT_DECL@100..126
+    NAME@100..109 "component"
+    WHITESPACE@109..110 " "
+    NAME_DEF@110..111
+      NAME@110..111 "A"
+    PARAM_LIST@111..113
+      L_PAREN@111..112 "("
+      R_PAREN@112..113 ")"
+    WHITESPACE@113..114 " "
+    BLOCK@114..126
+      L_BRACE@114..115 "{"
+      WHITESPACE@115..116 " "
+      EXPR_STMT@116..124
+        ELEMENT@116..124
+          START_TAG@116..119
+            LT@116..117 "<"
+            TAG_NAME@117..118 "p"
+            GT@118..119 ">"
+          CONTENT@119..120
+            MARKUP_TEXT@119..120 "a"
+          END_TAG@120..124
+            LT_SLASH@120..122 "</"
+            TAG_NAME@122..123 "p"
+            GT@123..124 ">"
+      WHITESPACE@124..125 " "
+      R_BRACE@125..126 "}"
+  NEWLINE@126..127 "\n"
+=== DIAGNOSTICS ===
+(none)

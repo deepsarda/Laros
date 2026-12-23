@@ -118,4 +118,4 @@ S159@0..6 "unless": Laros has no `unless`
 S159@32..37 "until": Laros has no `until`
     fix: Write `while (!(…)) { … }` instead.
 S159@50..57 "foreach": Laros has no `foreach`
-    fix: Write `for (Task task of tasks) { … }` instead.
+    fix: Write `for (Task t of l) { … }` instead.

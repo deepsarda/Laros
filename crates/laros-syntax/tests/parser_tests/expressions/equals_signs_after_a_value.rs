@@ -24,7 +24,7 @@ pub(super) enum Meant {
 use Meant::{Argument, Comparison, Field, MapEntry, Value};
 
 /// Texts with `§` where the `=` and its two sides stand.
-pub(super) const PLACES: [(Meant, Entry, &str); 60] = [
+pub(super) const PLACES: [(Meant, Entry, &str); 62] = [
     (Comparison, Entry::Body, "if (§) { d() }\nz = 1\n"),
     (
         Comparison,
@@ -139,9 +139,11 @@ pub(super) const PLACES: [(Meant, Entry, &str); 60] = [
     (Value, Entry::Body, "x = c + (§)\nz = 1\n"),
     (Value, Entry::Body, "f((§), 1)\nz = 1\n"),
     (Value, Entry::Body, "if ((§) != null) { d() }\nz = 1\n"),
+    (Value, Entry::Body, "while ((§) != null) { d() }\nz = 1\n"),
     (Value, Entry::Body, "x = [§]\nz = 1\n"),
     (Value, Entry::Body, "x = [c, §, d]\nz = 1\n"),
     (Value, Entry::Body, "x = l[§]\nz = 1\n"),
+    (Value, Entry::Body, "x = c + l[§] * 2\nz = 1\n"),
     (Value, Entry::Body, "x = match (§) { _ => 1 }\nz = 1\n"),
     (Value, Entry::Body, "x = if (c) § else 2\nz = 1\n"),
     (Value, Entry::Body, "for (Todo t of §) { d() }\nz = 1\n"),

@@ -2,14 +2,24 @@
 //! scope of the same kind (Compiler → 12. Diagnostics → A nearest name: every "Did you mean"
 //! line, "each caller hands the rule the name written and the names it could have meant, of
 //! the same kind"). A type is offered types, a tag in markup components and stores, and a name
-//! in code values, stores and modules.
+//! in code values, stores and modules. A declaration whose name starts with the wrong letter is
+//! offered by the name it's to have (Lexical structure → Names, rule 7).
+//!
+//! A file with a thousand unknown names among a thousand declared ones shouldn't compare each with
+//! each. So the file's own names are sorted once, for all its bodies ([`NamesToOffer`]). A body's
+//! change with every statement, so those are compared one by one, up to a number no body written
+//! by hand comes near ([`MOST_COMPARED`]).
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use laros_base::Name;
-use laros_diagnostics::nearest_name;
+use laros_diagnostics::{NearestName, SortedNames};
 
 use crate::body::TypeRef;
+use crate::declared::as_renamed;
 use crate::item_tree::ItemKind;
-use crate::scope::{AssetKind, FileBinding};
+use crate::scope::{AssetKind, FileBinding, FileScope};
 use crate::std_lib::{StdKind, std_names};
 
 use super::ResolveAnchor;
@@ -27,6 +37,9 @@ pub(super) enum Wanted {
     ValueHead,
     /// A type: offered types.
     Type,
+    /// A type that a `uses` clause names: offered types and stores, since a component names a
+    /// store it reads there (Declarations → Stores, rule 3: `uses Theme`).
+    Used,
     /// The head of a dotted type (`Strpe.Checkout.Session`): offered modules and imports.
     TypeHead,
     /// A tag in markup: offered components and stores.
@@ -34,7 +47,7 @@ pub(super) enum Wanted {
 }
 
 /// What a name in scope is, as far as which of those it can be offered for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Sort {
     Value,
     Type,
@@ -63,7 +76,8 @@ impl Wanted {
             // `Shape.Circle`: the head must be a type.
             Namespace::CasePattern { qualified: true } => Self::Type,
             Namespace::Type if is_dotted(ctx, anchor) => Self::TypeHead,
-            Namespace::Type | Namespace::IsTarget => Self::Type,
+            Namespace::Type if ctx.in_uses_clause => Self::Used,
+            Namespace::Type | Namespace::IsTarget { .. } => Self::Type,
             Namespace::Component => Self::Component,
         }
     }
@@ -79,6 +93,7 @@ impl Wanted {
                 Sort::Value | Sort::Store | Sort::Type | Sort::Module | Sort::Foreign
             ),
             Self::Type => matches!(sort, Sort::Type | Sort::Foreign),
+            Self::Used => matches!(sort, Sort::Type | Sort::Store | Sort::Foreign),
             Self::TypeHead => matches!(sort, Sort::Module | Sort::Foreign),
             Self::Component => matches!(sort, Sort::Component | Sort::Store),
         }
@@ -92,52 +107,108 @@ fn is_dotted(ctx: &ResolveCtx<'_>, anchor: ResolveAnchor) -> bool {
     matches!(&ctx.body.types[id], TypeRef::Named { path, .. } if path.segments.len() > 1)
 }
 
+/// What a file's declarations and imports offer a name found nowhere. Every body of the file asks
+/// the same, so it's made once for all of them, and only when one has such a name.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct NamesToOffer {
+    /// The names, by what they are. One that starts with the wrong letter is here by the name
+    /// it's to have.
+    by_sort: BTreeMap<Sort, SortedNames>,
+    /// Whether one of them is a union, whose cases such a name may be.
+    has_union: bool,
+}
+
+impl NamesToOffer {
+    /// What the names in `scope` offer.
+    #[must_use]
+    pub fn of(scope: &FileScope) -> Self {
+        let mut names: BTreeMap<Sort, Vec<Name>> = BTreeMap::new();
+        for (name, binding) in &scope.bindings {
+            if let Some(sort) = binding_sort(binding) {
+                let offered = binding.as_renamed(name);
+                names.entry(sort).or_default().push(offered);
+            }
+        }
+        for name in scope.lost.refused.iter().filter(|name| !name.is_missing()) {
+            let sort = refused_sort(name);
+            names.entry(sort).or_default().push(name.clone());
+        }
+        Self {
+            by_sort: names
+                .into_iter()
+                .map(|(sort, names)| (sort, SortedNames::from_iter(names)))
+                .collect(),
+            has_union: scope.unions().next().is_some(),
+        }
+    }
+}
+
+/// How many of its own names a body's errors are compared with before the rest offer nothing:
+/// enough for a thousand errors among a thousand names, which no body written by hand has.
+const MOST_COMPARED: usize = 1_000_000;
+
 impl ResolveCtx<'_> {
+    /// The file's names, sorted for a search. Its other bodies share them.
+    fn names_of_file(&self) -> &NamesToOffer {
+        self.names_of_file.get_or_init(|| match self.project {
+            Some(project) => project.names_to_offer(self.file_scope),
+            None => Arc::new(NamesToOffer::of(self.file_scope)),
+        })
+    }
+
+    /// Whether the file declares or imports a union.
+    pub(super) fn knows_a_union(&self) -> bool {
+        self.names_of_file().has_union
+    }
+
     /// The nearest name in scope to `name` of the kind `wanted` takes: the body's, the file's
     /// and the standard library's. Collected only when a name resolves to nothing.
-    pub(super) fn nearest_name_of_kind(&self, name: &Name, wanted: Wanted) -> Option<Name> {
-        let mut candidates: Vec<&str> = Vec::new();
+    ///
+    /// Past [`MOST_COMPARED`] it's none, rather than one of the file's when the body has a nearer
+    /// one.
+    pub(super) fn nearest_name_of_kind(&mut self, name: &Name, wanted: Wanted) -> Option<Name> {
+        if self.names_compared >= MOST_COMPARED {
+            return None;
+        }
+        let of_body = self.names_of_body(wanted);
+        let found = {
+            let mut search = NearestName::to(name.as_str());
+            let of_file = self.names_of_file().by_sort.iter();
+            for (_, names) in of_file.filter(|&(&sort, _)| wanted.takes(sort)) {
+                search.look_through(names);
+            }
+            search.look_at(of_body.iter().map(Name::as_str));
+            let std = std_names(self.std_scope).filter(|&(_, kind)| wanted.takes(std_sort(kind)));
+            search.look_at(std.map(|(name, _)| name));
+            search.found().map(Name::new)
+        };
+        self.names_compared += of_body.len();
+        found
+    }
+
+    /// The names of the kind `wanted` takes that are the body's own.
+    fn names_of_body(&self, wanted: Wanted) -> Vec<Name> {
+        let mut candidates: Vec<Name> = Vec::new();
         if wanted.takes(Sort::Value) {
-            candidates.extend(self.values_in_body().map(Name::as_str));
+            candidates.extend(self.values_in_body().map(|name| as_renamed(name, false)));
         }
         if wanted.takes(Sort::Type) {
             let named = self
                 .type_params_in_scope()
                 .filter(|name| !name.is_missing());
-            candidates.extend(named.map(Name::as_str));
+            candidates.extend(named.map(|name| as_renamed(name, true)));
         }
-        // What a declaration the grammar refuses would have declared, once it's written as its
-        // error says: a type or a value, by its spelling.
         let refused = self
             .scopes
             .refused_names()
             .chain(&self.body.refused_names)
-            .chain(&self.file_scope.lost.refused)
-            .filter(|name| !name.is_missing())
-            .filter(|name| {
-                wanted.takes(if name.is_capitalized() {
-                    Sort::Type
-                } else {
-                    Sort::Value
-                })
-            });
-        candidates.extend(refused.map(Name::as_str));
-        let file = self
-            .file_scope
-            .bindings
-            .iter()
-            .filter(|(_, binding)| binding_sort(binding).is_some_and(|sort| wanted.takes(sort)))
-            .map(|(name, _)| name.as_str());
-        candidates.extend(file);
-        let std = std_names(self.std_scope)
-            .filter(|&(_, kind)| wanted.takes(std_sort(kind)))
-            .map(|(std_name, _)| std_name);
-        candidates.extend(std);
-        nearest_name(name.as_str(), candidates).map(Name::new)
+            .filter(|name| !name.is_missing() && wanted.takes(refused_sort(name)));
+        candidates.extend(refused.cloned());
+        candidates
     }
 
     /// The names of the values and the functions that the body declares and that are in scope.
-    pub(super) fn values_in_body(&self) -> impl Iterator<Item = &Name> {
+    fn values_in_body(&self) -> impl Iterator<Item = &Name> {
         let functions = self
             .enclosing
             .sees_body_functions
@@ -151,6 +222,16 @@ impl ResolveCtx<'_> {
             .into_iter()
             .flatten();
         self.scopes.visible_names().chain(functions).chain(all)
+    }
+}
+
+/// What a declaration of `name` that the grammar refuses would have declared, once it's written as
+/// its error says: a type or a value, by its spelling.
+fn refused_sort(name: &Name) -> Sort {
+    if name.is_capitalized() {
+        Sort::Type
+    } else {
+        Sort::Value
     }
 }
 

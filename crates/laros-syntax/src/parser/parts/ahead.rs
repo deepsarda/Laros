@@ -13,11 +13,17 @@ use std::collections::BTreeMap;
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at};
+use crate::parser::parts::prop_types::DeclaredTypes;
 
-/// Where the brackets read ahead so far end, by the byte offset of each: after its close, or
-/// `None` for one that none closes.
+/// What's kept of the text read ahead here, so that none is read twice.
 #[derive(Debug, Default)]
-pub(in crate::parser) struct BracketScans(BTreeMap<usize, Option<usize>>);
+pub(in crate::parser) struct BracketScans {
+    /// Where the brackets read so far end, by the byte offset of each: after its close, or `None`
+    /// for one that none closes.
+    ends: BTreeMap<usize, Option<usize>>,
+    /// The types that the file declares, for the props that have one of them.
+    pub(super) types: DeclaredTypes,
+}
 
 /// Whether a `{` or a `[` stands at lookahead token `n`.
 pub(in crate::parser) fn opens_at(p: &mut Parser<'_>, n: usize) -> bool {
@@ -76,7 +82,7 @@ fn starts_with_field(p: &mut Parser<'_>) -> bool {
         | SyntaxKind::COMMA
         | SyntaxKind::PLACEHOLDER
         | SyntaxKind::L_BRACKET => true,
-        SyntaxKind::STRING_OPEN | SyntaxKind::BAD_STRING => {
+        SyntaxKind::STRING_OPEN | SyntaxKind::BAD_STRING | SyntaxKind::NUMBER => {
             let key = p.nth_offset(1);
             let key = code_at(p, key);
             code_at(p, key.end).kind == SyntaxKind::COLON
@@ -98,30 +104,46 @@ fn starts_with_field(p: &mut Parser<'_>) -> bool {
 /// Whether a `=>` follows the list that opens at lookahead token `open`, with the type that
 /// TypeScript writes before it or without: then it's a lambda's, whatever it holds.
 pub(in crate::parser) fn arrow_follows(p: &mut Parser<'_>, open: usize) -> bool {
-    follows(p, open, SyntaxKind::FAT_ARROW).is_some()
+    let after = match after_brackets(p, open) {
+        Some(after) if after.kind == SyntaxKind::COLON => after_type(p, after.end),
+        after => after,
+    };
+    after.is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW)
 }
 
 /// Where the value starts that the brackets at lookahead token `open` take apart, after the `=` of
 /// `{ id } = t` or `{ id }: Todo = t`.
 pub(in crate::parser) fn value_after(p: &mut Parser<'_>, open: usize) -> Option<usize> {
-    follows(p, open, SyntaxKind::EQ)
-}
-
-/// Where the token of `kind` ends that stands after the brackets at lookahead token `open`, with a
-/// `: Type` before it or without.
-fn follows(p: &mut Parser<'_>, open: usize, kind: SyntaxKind) -> Option<usize> {
     let mut after = after_brackets(p, open)?;
     if after.kind == SyntaxKind::COLON {
-        after = after_type(p, after.end)?;
+        after = end_of_type(p, after.end)?.next;
     }
-    (after.kind == kind).then_some(after.end)
+    (after.kind == SyntaxKind::EQ).then_some(after.end)
 }
 
-/// The first token that's no part of the type at byte `at`, as TypeScript writes one. It's for the
-/// `=` or the `=>` after it, so what isn't quite a type may pass for one.
-fn after_type(p: &mut Parser<'_>, mut at: usize) -> Option<Ahead> {
+/// The first token that's no part of the type at byte `at`, as TypeScript writes one, for the `=>`
+/// after it: that's a lambda's, and no function type's.
+pub(in crate::parser) fn after_type(p: &mut Parser<'_>, at: usize) -> Option<Ahead> {
+    end_of_one_type(p, at).map(|end| end.next)
+}
+
+/// Where the type at byte `at` ends, a function's with its result.
+pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, mut at: usize) -> Option<PartEnd> {
+    loop {
+        let end = end_of_one_type(p, at)?;
+        if end.next.kind != SyntaxKind::FAT_ARROW {
+            return Some(end);
+        }
+        at = end.next.end;
+    }
+}
+
+/// Where the type at byte `at` ends, or a function's parameters. What isn't quite a type may pass
+/// for one: what follows it tells.
+fn end_of_one_type(p: &mut Parser<'_>, mut at: usize) -> Option<PartEnd> {
     // How many `<` are open, and whether a type stands before the token, which no other follows.
     let (mut angles, mut is_whole) = (0usize, false);
+    let mut last = at;
     loop {
         let token = code_at(p, at);
         at = token.end;
@@ -148,7 +170,63 @@ fn after_type(p: &mut Parser<'_>, mut at: usize) -> Option<Ahead> {
             }
             SyntaxKind::NAME | SyntaxKind::NUMBER | SyntaxKind::STRING_CLOSE if !is_whole => true,
             kind if kind.is_reserved_keyword() && !is_whole => true,
-            _ => return Some(token),
+            _ => return Some(PartEnd { last, next: token }),
+        };
+        last = at;
+    }
+}
+
+/// Where a part of what some brackets hold ends.
+#[derive(Debug, Clone, Copy)]
+pub(in crate::parser) struct PartEnd {
+    /// The end of its last token.
+    pub(in crate::parser) last: usize,
+    /// What follows it: a `,`, a `;`, the close of the brackets around it, or what a type can't
+    /// have.
+    pub(in crate::parser) next: Ahead,
+}
+
+/// Where the part ends that's read from byte `at` on.
+pub(in crate::parser) fn end_of_part(p: &mut Parser<'_>, mut at: usize) -> PartEnd {
+    let mut last = at;
+    loop {
+        let next = code_at(p, at);
+        at = match next.kind {
+            SyntaxKind::COMMA
+            | SyntaxKind::SEMI
+            | SyntaxKind::R_BRACE
+            | SyntaxKind::R_PAREN
+            | SyntaxKind::R_BRACKET
+            | SyntaxKind::EOF => return PartEnd { last, next },
+            _ => end_of_unit(p, next),
+        };
+        last = at;
+    }
+}
+
+/// Where `token` ends, or the brackets that it opens.
+pub(in crate::parser) fn end_of_unit(p: &mut Parser<'_>, token: Ahead) -> usize {
+    if close_of(token.kind).is_some() {
+        end_of_brackets(p, token.start).unwrap_or(p.text().len())
+    } else {
+        token.end
+    }
+}
+
+/// The end of the field of a type that byte `at` stands in: at its `,` or its `;`, or where the
+/// next line starts.
+pub(super) fn end_of_field(p: &mut Parser<'_>, mut at: usize) -> usize {
+    loop {
+        let next = code_at(p, at);
+        at = match next.kind {
+            _ if next.break_before => return next.start,
+            SyntaxKind::COMMA
+            | SyntaxKind::SEMI
+            | SyntaxKind::R_BRACE
+            | SyntaxKind::R_PAREN
+            | SyntaxKind::R_BRACKET
+            | SyntaxKind::EOF => return next.start,
+            _ => end_of_unit(p, next),
         };
     }
 }
@@ -162,7 +240,7 @@ fn after_brackets(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
 /// Where the brackets that open at byte `open` end, if they close: before the end of the line in a
 /// hole that ends with it.
 pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Option<usize> {
-    if let Some(&end) = p.bracket_scans.0.get(&open) {
+    if let Some(&end) = p.bracket_scans.ends.get(&open) {
         return end;
     }
     let mut code = if p.in_one_line_hole() {
@@ -177,7 +255,7 @@ pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Opt
         if let Some(close) = close_of(token.kind) {
             around.push((token.start, close));
         } else if let Some((opened, _)) = around.pop_if(|(_, close)| *close == token.kind) {
-            p.bracket_scans.0.insert(opened, Some(token.end));
+            p.bracket_scans.ends.insert(opened, Some(token.end));
             if around.is_empty() {
                 return Some(token.end);
             }
@@ -187,7 +265,7 @@ pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Opt
         ) {
             // Another bracket's close, or the end: none of those open here has its own.
             let unclosed = around.into_iter().map(|(opened, _)| (opened, None));
-            p.bracket_scans.0.extend(unclosed);
+            p.bracket_scans.ends.extend(unclosed);
             return None;
         }
     }

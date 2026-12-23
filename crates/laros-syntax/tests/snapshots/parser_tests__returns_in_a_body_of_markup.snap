@@ -1,0 +1,178 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (210 bytes, trailing-lf) ===
+component Card(string title, boolean open) {
+  if (!open) { return null }
+  return (
+    <p>@{title}</p>
+  );
+}
+page Home() { return <p>a</p> }
+layout Frame(Markup children) { return <main>@{children}</main> }
+=== OUTPUT ===
+SOURCE_FILE@0..210
+  COMPONENT_DECL@0..111
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..42
+      L_PAREN@14..15 "("
+      PARAM@15..27
+        NAME_TYPE@15..21
+          KW_STRING@15..21 "string"
+        WHITESPACE@21..22 " "
+        NAME_DEF@22..27
+          NAME@22..27 "title"
+      COMMA@27..28 ","
+      WHITESPACE@28..29 " "
+      PARAM@29..41
+        NAME_TYPE@29..36
+          KW_BOOLEAN@29..36 "boolean"
+        WHITESPACE@36..37 " "
+        NAME_DEF@37..41
+          NAME@37..41 "open"
+      R_PAREN@41..42 ")"
+    WHITESPACE@42..43 " "
+    BLOCK@43..111
+      L_BRACE@43..44 "{"
+      NEWLINE@44..45 "\n"
+      WHITESPACE@45..47 "  "
+      IF_STMT@47..73
+        KW_IF@47..49 "if"
+        WHITESPACE@49..50 " "
+        CONDITION@50..57
+          L_PAREN@50..51 "("
+          PREFIX_EXPR@51..56
+            BANG@51..52 "!"
+            PATH_EXPR@52..56
+              NAME@52..56 "open"
+          R_PAREN@56..57 ")"
+        WHITESPACE@57..58 " "
+        BLOCK@58..73
+          L_BRACE@58..59 "{"
+          WHITESPACE@59..60 " "
+          ERROR@60..71
+            KW_RETURN@60..66 "return"
+            WHITESPACE@66..67 " "
+            KW_NULL@67..71 "null"
+          WHITESPACE@71..72 " "
+          R_BRACE@72..73 "}"
+      NEWLINE@73..74 "\n"
+      WHITESPACE@74..76 "  "
+      ERROR@76..82
+        KW_RETURN@76..82 "return"
+      WHITESPACE@82..83 " "
+      EXPR_STMT@83..108
+        PAREN_EXPR@83..108
+          L_PAREN@83..84 "("
+          NEWLINE@84..85 "\n"
+          WHITESPACE@85..89 "    "
+          ELEMENT@89..104
+            START_TAG@89..92
+              LT@89..90 "<"
+              TAG_NAME@90..91 "p"
+              GT@91..92 ">"
+            CONTENT@92..100
+              INSERTION_EXPR@92..100
+                AT_BRACE@92..94 "@{"
+                EXPR_STMT@94..99
+                  PATH_EXPR@94..99
+                    NAME@94..99 "title"
+                R_BRACE@99..100 "}"
+            END_TAG@100..104
+              LT_SLASH@100..102 "</"
+              TAG_NAME@102..103 "p"
+              GT@103..104 ">"
+          NEWLINE@104..105 "\n"
+          WHITESPACE@105..107 "  "
+          R_PAREN@107..108 ")"
+      SEMI@108..109 ";"
+      NEWLINE@109..110 "\n"
+      R_BRACE@110..111 "}"
+  NEWLINE@111..112 "\n"
+  PAGE_DECL@112..143
+    NAME@112..116 "page"
+    WHITESPACE@116..117 " "
+    NAME_DEF@117..121
+      NAME@117..121 "Home"
+    PARAM_LIST@121..123
+      L_PAREN@121..122 "("
+      R_PAREN@122..123 ")"
+    WHITESPACE@123..124 " "
+    BLOCK@124..143
+      L_BRACE@124..125 "{"
+      WHITESPACE@125..126 " "
+      ERROR@126..132
+        KW_RETURN@126..132 "return"
+      WHITESPACE@132..133 " "
+      EXPR_STMT@133..141
+        ELEMENT@133..141
+          START_TAG@133..136
+            LT@133..134 "<"
+            TAG_NAME@134..135 "p"
+            GT@135..136 ">"
+          CONTENT@136..137
+            MARKUP_TEXT@136..137 "a"
+          END_TAG@137..141
+            LT_SLASH@137..139 "</"
+            TAG_NAME@139..140 "p"
+            GT@140..141 ">"
+      WHITESPACE@141..142 " "
+      R_BRACE@142..143 "}"
+  NEWLINE@143..144 "\n"
+  LAYOUT_DECL@144..209
+    NAME@144..150 "layout"
+    WHITESPACE@150..151 " "
+    NAME_DEF@151..156
+      NAME@151..156 "Frame"
+    PARAM_LIST@156..173
+      L_PAREN@156..157 "("
+      PARAM@157..172
+        NAME_TYPE@157..163
+          NAME@157..163 "Markup"
+        WHITESPACE@163..164 " "
+        NAME_DEF@164..172
+          NAME@164..172 "children"
+      R_PAREN@172..173 ")"
+    WHITESPACE@173..174 " "
+    BLOCK@174..209
+      L_BRACE@174..175 "{"
+      WHITESPACE@175..176 " "
+      ERROR@176..182
+        KW_RETURN@176..182 "return"
+      WHITESPACE@182..183 " "
+      EXPR_STMT@183..207
+        ELEMENT@183..207
+          START_TAG@183..189
+            LT@183..184 "<"
+            TAG_NAME@184..188 "main"
+            GT@188..189 ">"
+          CONTENT@189..200
+            INSERTION_EXPR@189..200
+              AT_BRACE@189..191 "@{"
+              EXPR_STMT@191..199
+                PATH_EXPR@191..199
+                  NAME@191..199 "children"
+              R_BRACE@199..200 "}"
+          END_TAG@200..207
+            LT_SLASH@200..202 "</"
+            TAG_NAME@202..206 "main"
+            GT@206..207 ">"
+      WHITESPACE@207..208 " "
+      R_BRACE@208..209 "}"
+  NEWLINE@209..210 "\n"
+=== DIAGNOSTICS ===
+S180@60..66 "return": a component's body has no `return`: its markup stands in it
+    fix: To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
+S180@76..82 "return": a component's body has no `return`: its markup stands in it
+    fix: Remove `return`.
+    safe: ""
+S180@126..132 "return": a page's body has no `return`: its markup stands in it
+    fix: Remove `return`.
+    safe: ""
+S180@176..182 "return": a layout's body has no `return`: its markup stands in it
+    fix: Remove `return`.
+    safe: ""

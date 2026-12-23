@@ -57,7 +57,7 @@ fn another_languages_word_for_an_if_or_a_loop_reads_as_one() {
         &[
             has_no(input, "unless", 0, "if (!(…)) { … }"),
             has_no(input, "until", 0, "while (!(…)) { … }"),
-            has_no(input, "foreach", 0, "for (Task task of tasks) { … }"),
+            has_no(input, "foreach", 0, "for (Task t of l) { … }"),
         ],
     );
 }

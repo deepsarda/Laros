@@ -6,10 +6,12 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::decls::lists::skip_extra_commas;
+use crate::parser::decls::rest_param::{at_rest_param, parse_rest_param};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::{TypedName, parse_typed_name};
 use crate::parser::decls::{parse_attributes, parse_name_def};
 use crate::parser::foreign::type_at;
+use crate::parser::parts::Params;
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{ListItemEnd, Nest, Parser, expr, note, parts, token};
 
@@ -33,6 +35,16 @@ impl ParamSite {
             Self::Case => Some(NoteId::ACaseField),
             Self::Tag => Some(NoteId::ATagParameter),
             Self::Lambda => Some(NoteId::ALambdasParameter),
+            _ => None,
+        }
+    }
+
+    /// The word that declares it and what it's called, where its body is markup.
+    pub(super) const fn of_markup(self) -> Option<(&'static str, NoteId)> {
+        match self {
+            Self::Component => Some(("component", NoteId::AComponent)),
+            Self::Page => Some(("page", NoteId::APage)),
+            Self::Layout => Some(("layout", NoteId::ALayout)),
             _ => None,
         }
     }
@@ -124,7 +136,7 @@ pub(super) fn parse_param_list(
     }
     let from = p.checkpoint();
     let empty = p.nth(1) == SyntaxKind::R_PAREN;
-    let closed = parse_params(p, site.item(), |p| parse_param(p, site));
+    let closed = parse_params(p, site.item(), |p| parse_param(p, site, owner));
     if empty
         && site.holds_one()
         && let (Some(name), Some(parens)) = (owner, p.span_since(from))
@@ -135,17 +147,17 @@ pub(super) fn parse_param_list(
 }
 
 /// `( params )` of a lambda. Before it's known for one, its `(` could as well start a value, so a
-/// `...` in it, in a file, is reported as one where a value goes.
+/// `...` alone in it, in a file, is reported as one where a value goes.
 pub(crate) fn parse_lambda_param_list(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::L_PAREN) {
         p.error_expected(token("("));
         return;
     }
     parse_params(p, ParamSite::Lambda.item(), |p| {
-        if p.refused_placeholder_at(0) {
+        if p.refused_placeholder_at(0) && !at_rest_param(p) {
             p.refuse_placeholder();
         } else {
-            parse_param(p, ParamSite::Lambda);
+            parse_param(p, ParamSite::Lambda, None);
         }
     });
 }
@@ -186,12 +198,20 @@ fn at_type_in_braces(p: &mut Parser<'_>) -> bool {
         .is_some_and(|ty| p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end))
 }
 
-/// One parameter: its type and name, then its value or, for a function's, its own parameters
-/// (`void mark(boolean done)`).
-fn parse_param(p: &mut Parser<'_>, site: ParamSite) {
+/// One parameter of what's called `owner`: its type and name, then its value or, for a function's,
+/// its own parameters (`void mark(boolean done)`).
+fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
+    if at_rest_param(p) {
+        parse_rest_param(p);
+        skip_string_left_open(p);
+        return;
+    }
     let m = p.start();
     if parts::at_param(p) {
-        parts::parse_param(p);
+        let advice = site
+            .of_markup()
+            .and_then(|(word, _)| parameter_for_each(p, word, owner));
+        parts::parse_param(p, advice);
         m.complete(p, SyntaxKind::ERROR);
         return;
     }
@@ -217,8 +237,23 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite) {
     m.complete_unless_empty(p, SyntaxKind::PARAM);
 }
 
+/// What to write for the props taken apart at the cursor, in a `word` called `owner`. `None` where
+/// they're the items of a list, or have no names to tell.
+fn parameter_for_each(p: &mut Parser<'_>, word: &str, owner: Option<TextRange>) -> Option<Arg> {
+    let Params { text, types_in } = parts::params_for_props(p)?;
+    let name = owner.map_or("Card", |owner| &p.text()[owner]);
+    let header = Arg::Text(format!("{word} {name}({text})").into());
+    Some(match types_in {
+        Some(ty) => Arg::Note(
+            NoteId::WriteAParameterForEachWithTypesFrom,
+            [header, Arg::Text(ty.into())].into(),
+        ),
+        None => Arg::Note(NoteId::WriteAParameterForEach, [header].into()),
+    })
+}
+
 /// What may follow a parameter's name: its own parameters, or its value.
-fn parse_param_end(p: &mut Parser<'_>) {
+pub(super) fn parse_param_end(p: &mut Parser<'_>) {
     if p.at(SyntaxKind::L_PAREN) {
         parse_param_list(p, ParamSite::Function, None);
     } else if p.eat(SyntaxKind::EQ) {
@@ -286,7 +321,7 @@ fn param_types(p: &mut Parser<'_>) -> Option<String> {
     let mut n = 1;
     while p.nth(n) != SyntaxKind::R_PAREN {
         let ty = type_at(p, n, TypeNames::Foreign)?;
-        types.push(ty.in_laros(p).text);
+        types.push(ty.in_laros_leaving_any_out(p).text);
         n = ty.end + usize::from(p.nth(ty.end) == SyntaxKind::NAME);
         match p.nth(n) {
             SyntaxKind::COMMA if types.len() < MOST_TYPES => n += 1,

@@ -164,7 +164,23 @@ impl Diagnostic {
     }
 }
 
+/// The most names that a message lists (Compiler -> 12. Diagnostics -> A nearest name, rule 5).
+const MOST_LISTED: usize = 10;
+
 impl Arg {
+    /// The names there are, as the list `list`: the first ten, and then how many more.
+    #[must_use]
+    pub fn names(list: NoteId, names: impl IntoIterator<Item = Name>) -> Self {
+        let mut names = names.into_iter();
+        let mut items: Vec<Self> = names.by_ref().take(MOST_LISTED).map(Self::Name).collect();
+        let more = names.count();
+        if more > 0 {
+            let more = Self::Count(u32::try_from(more).unwrap_or(u32::MAX));
+            items.push(Self::Note(NoteId::More, Box::new([more])));
+        }
+        Self::Note(list, items.into())
+    }
+
     /// The anchors this argument quotes or names the place of, a note's arguments' included.
     fn anchors_mut(&mut self) -> Box<dyn Iterator<Item = &mut Anchor> + '_> {
         match self {

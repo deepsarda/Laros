@@ -53,4 +53,4 @@ SOURCE_FILE@0..34
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
 S020@4..9 "names": expected `(`, found `names`
-    fix: Add `(` here.
+    fix: Write `for (number i of List.range(0, names.length)) { … }`, and read each item in the block, like `names[i]`.

@@ -32,7 +32,7 @@ const PLACES: [&str; 4] = [
 #[test]
 fn an_interface_of_fields_is_one_error_whose_advice_is_the_record() {
     let mut wrong = Vec::new();
-    for (fields, first, record) in [
+    let all = [
         ("{ name: string }", "name: string", "{ string name }"),
         ("{ string name }", "string name", "{ string name }"),
         (
@@ -61,7 +61,19 @@ fn an_interface_of_fields_is_one_error_whose_advice_is_the_record() {
             "name: String",
             "{ string name; number age }",
         ),
-    ] {
+        // What React calls a node is `Markup`, as in a component's own parameters.
+        (
+            "{ title: string; children: React.ReactNode }",
+            "title: string",
+            "{ string title; Markup children }",
+        ),
+        (
+            "{ children?: ReactNode; icon: JSX.Element }",
+            "children?: ReactNode",
+            "{ Markup? children; Markup icon }",
+        ),
+    ];
+    for (fields, first, record) in all {
         let interface = format!("interface User {fields}");
         let right = format!("record User {record}");
         for place in PLACES {
@@ -70,7 +82,7 @@ fn an_interface_of_fields_is_one_error_whose_advice_is_the_record() {
             }));
         }
     }
-    assert_none(&wrong, 8 * PLACES.len());
+    assert_none(&wrong, all.len() * PLACES.len());
 }
 
 #[test]

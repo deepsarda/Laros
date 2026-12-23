@@ -3,17 +3,18 @@
 //! gives nothing more.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::laros_name_in_type;
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word, is_uppercase};
 use crate::parser::foreign::report::{report_pair, report_type, report_void, report_word};
-use crate::parser::foreign::type_at::{Form, TypeAt, tokens_range, type_at};
+use crate::parser::foreign::stands::Stands;
+use crate::parser::foreign::type_at::{Form, TypeAt, type_at};
 use crate::parser::stmt::ValueSite;
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{CompletedMarker, Parser, decls, expr};
+use crate::parser::{CompletedMarker, Parser, decls};
 
 /// A pair that was read, for a message about what follows it.
 #[derive(Debug)]
@@ -26,6 +27,11 @@ pub(crate) struct PairRead {
 /// Reads the `pair` at the cursor, which is out of Laros's order or has words of another
 /// language's, into the node open around it, with its one error.
 pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) -> PairRead {
+    parse_pair_of_statement(p, pair, Stands::Freely)
+}
+
+/// [`parse_pair`] in a statement that `stands` there.
+pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: Stands) -> PairRead {
     let in_laros = pair.type_in_laros(p);
     let name = p.nth_range(pair.name);
     // A type with a mistake of its own has that one alone, unless a word before is wrong too.
@@ -34,7 +40,7 @@ pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) -> PairRead {
             Place::Alone | Place::AfterWord => p.text()[name].to_owned(),
             Place::Value(_) | Place::Item => name_to_write(p, pair.name),
         };
-        report_pair(p, pair, in_laros.as_ref(), &to_write);
+        report_pair(p, pair, in_laros.as_ref(), &to_write, stands);
     }
 
     let mut words = WordReader::of(p, pair);
@@ -83,34 +89,6 @@ pub(crate) fn refuse_declaring_word(p: &mut Parser<'_>) -> bool {
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
     true
-}
-
-/// Whether a `:=` stands at the cursor, which Go and Python write for a `=`. No valid code has one
-/// after a value.
-pub(crate) fn at_colon_eq(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::COLON)
-        && !p.current_break_before()
-        && p.nth(1) == SyntaxKind::EQ
-        && p.nth_is_contiguous_with_prev(1)
-}
-
-/// Reports the `:=` [at the cursor](at_colon_eq), which stands for `laros`.
-pub(crate) fn report_colon_eq(p: &mut Parser<'_>, laros: &str) {
-    let operator = tokens_range(p, 0, 2);
-    let args = [Arg::Text(":=".into()), expr::write_instead(laros)];
-    p.error_with_fix(Code::S149, operator, args, laros);
-}
-
-/// Takes the `:` of a `:=` at the cursor, if one stands there after an assignment's target, with its
-/// error, and leaves the `=`. What it's to declare a new name has another: [`parse_pair`] reads it.
-pub(crate) fn refuse_colon_of_assignment(p: &mut Parser<'_>) {
-    if !at_colon_eq(p) {
-        return;
-    }
-    report_colon_eq(p, "=");
-    let colon = p.start();
-    p.bump();
-    colon.complete(p, SyntaxKind::ERROR);
 }
 
 /// The name at lookahead token `n` as the message about its declaration writes it. One with a
@@ -236,6 +214,8 @@ pub(crate) fn void_before_name_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt
 /// The type `ty` at the cursor as one error node, with a node for each plain type in it.
 fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
     let end = usize::from(ty.range(p).end());
+    // Its brackets are part of the mistake, and none of the ones around it.
+    let as_written = std::mem::replace(&mut p.reads_closes_as_written, true);
     let err = p.start();
     while p.offset() < end && !p.at(SyntaxKind::EOF) {
         let is_plain = p
@@ -257,5 +237,6 @@ fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
             p.bump();
         }
     }
+    p.reads_closes_as_written = as_written;
     err.complete(p, SyntaxKind::ERROR)
 }

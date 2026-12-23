@@ -8974,21 +8974,24 @@ expose function List<Post> listPosts() { ... }
 | `class User { … }` | `record User { … }` for its data, and `impl User { … }` for its methods |
 | `number total() { … }`, with no `function` | `function number total() { … }` |
 | `async function void save()` | The function without `async`: one that waits needs no word for it |
+| `let a = 1, b = 2`, `let a, b`, and with `const` or `var` | A declaration for each, on a line of its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as declared |
+| `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async` | `function number add(number a, number b) { return a + b }`: one error over the header, with the whole header in Laros. A return type that isn't written, and that the value doesn't tell, is `…` |
+| `const [count, setCount] = useState(0)` | `mut number count = 0`, and `count = …` where the program calls `setCount(…)`. Both names count as declared |
 | `export default page Home()` | `export` alone: `export page Home()` |
 | `export { a, b }`, `export * from "./x"` | `export` where each name is declared |
 | `import type { A } from "./x"` | `import` alone: `import { A } from "./x"` |
 | `const { id, title } = t`, `const [a, b] = t`, and with `let` or `var` | Each field or item on its own: `string id = t.id`, `string? a = t[0]`. A value that isn't a name or a field of one, like `load()`, gets a type and a name first, so it runs once |
 
-**Nothing is taken apart where it's declared.** A `{ title }` or `[a, b]` in a parameter's place, in a function, a component or a lambda, is one error over it, with its default values, its nested braces and the type after it: `component Card({ title = "x" }: Props)` and `todos.map(({ id }) => id)`. Its advice is a parameter with a type and a name, whose fields the body reads, like `point.x`, or its items, like `items[0]`. **In a component, each name in it is a prop, so its advice is a parameter for each**: `component Card(string title = "x")`. A type that isn't written comes from the default value, and is `string` where there's none. The names in it count as declared, so their uses give no error of their own.
+**Nothing is taken apart where it's declared.** A `{ title }` or `[a, b]` in a parameter's place, in a function, a component or a lambda, is one error over it, with its default values, its nested braces and the type after it: `component Card({ title = "x" }: Props)` and `todos.map(({ id }) => id)`. Its advice is a parameter with a type and a name, whose fields the body reads, like `point.x`, or its items, like `items[0]`. **In a component, each name in it is a prop, so its advice is a parameter for each**: `component Card(string title = "x")`. A type that isn't written comes from the default value. Where there's none, it's `Markup` for `children`, a function for a name like `onSave`, as `void onSave()`, and `string` for any other; but where the props have a type by name, like `Props`, nothing is guessed, and the advice says to take the types from there. A `...rest` is left out. The names in it count as declared, so their uses give no error of their own.
 
-**A component written as in React is one error over its header**, whose advice is the component's header in Laros, with a parameter for each prop: `export default function Card({ title }) { return <p>@{title}</p> }` and `const Card = ({ title }) => <p>@{title}</p>` both get `component Card(string title) { … }`, with `export` where it's written. That's a function, or a `const`, `let` or `var` with a lambda, whose name starts with an uppercase letter, and whose body gives markup or whose file is a component's, a page's or a layout's. Its name isn't to be renamed, it lacks no return type, and its `return` before the markup is part of the same error: a component's markup stands in its body, with no `return`.
+**A component written as in React is one error over its header**, whose advice is the component's header in Laros, with a parameter for each prop: `export default function Card({ title }) { return <p>@{title}</p> }` and `const Card = ({ title }) => <p>@{title}</p>` both get `component Card(string title) { … }`, with `export` where it's written. That's a function, or a `const`, `let` or `var` with a lambda, whose name starts with an uppercase letter, and whose body gives markup or whose file is a component's, a page's or a layout's. One with a type before its name, like `function number Total()`, is a function of Laros with a name that starts wrong. In a page's file the advice is `page Home() { … }`, and in a layout's `layout Frame(Markup children) { … }`. Its name isn't to be renamed, it lacks no return type, and its `return` before the markup is part of the same error: a component's markup stands in its body, with no `return`. Where the body reads `props.title`, the advice adds that it's `title` in Laros.
 
 ```
 error: Laros has no `enum`.
        Write a union, like union Color = Red | Green.
 ```
 
-The words other languages use, `struct`, `fn`, `func` and `def`, get the same error. The name in such a declaration counts as declared, so its uses add no errors.
+The words other languages use, `struct`, `fn`, `func` and `def`, get the same error. **What the advice already writes is no error of its own**, like the return type that `async function load()` lacks. The name in such a declaration counts as declared, so its uses add no errors.
 
 **A setup statement** is a call into a package, with more calls chained onto it or not, or the setting of a field of a package's object, at a file's top level:
 
@@ -9340,6 +9343,22 @@ page ProductPage(ProductId id) {
    - **The one exception is a `ref`'s element**, which may sit under an `if` or a `match` arm. The `ref` is still declared in the body, and its type is nullable. See **ref, mount and effect**.
    - **A layout puts `children` exactly once, outside every branch**: see **Markup**, under **Slots**.
    - Where a `<slot>` may stand follows the same idea: see **Markup**, under **Slots**.
+8. **A body has no `return`**: its markup stands in it. `return <p>…</p>`, `return (<p>…</p>)` and `return null`, directly in the body of a component, a page or a layout, or in an `if`, a `for` or a `match` arm there, are one compile error each, at the `return`. What stands after it is still read, so it adds none. A function, a lambda and a handler inside the body have their `return` as anywhere:
+
+   ```
+   error: a component's body has no `return`: its markup stands in it.
+          Remove `return`.
+
+   error: a component's body has no `return`: its markup stands in it.
+          To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
+   ```
+
+   **An early `return` needs more than its removal**, since a body shows all of its markup: without the word, `if (loading) { return <p>Loading</p> }` above `return <p>Done</p>` would show both. So a `return` of markup in an `if`, with something after that `if` in the body, gets this advice, and no fix from `laros fix`. In a `for` or a `match` arm with something after it, the advice says to put what's below into the branch it belongs to. **Anywhere in a `for`, `laros fix` leaves it to you**, since the word stopped the loop at its first item: "Remove `return`: without it, every item shows. To show only one, find it first, like l.find(…)." **A branch without braces needs them** once the word is gone, so `if (done) return <p>…</p>` gets "Remove `return`, and put the markup in braces, like: { <p>…</p> }." **`return done ? <p>…</p> : <b>…</b>`** is one error too, with the `if` that says the same: "Write if (done) { <p>…</p> } else { <b>…</b> }."
+
+   ```
+   error: a component's body has no `return`: its markup stands in it.
+          Remove `return`, and put the markup below in an else.
+   ```
 
 ```
 for (Todo todo of todos; key todo.id) {
@@ -9638,7 +9657,7 @@ Operators follow **JavaScript's precedence**. From the tightest binding to the l
    | `x = y = 1`, `return a = b`, `(a = b)`, `[a = 1]` | The assignment on a line of its own, and then its variable: `y = 1`, `x = y` |
    | `if (let user = find())`, `while (string line = next())` | The declaration on the line above, and a test of its variable: `if (user != null)` |
 
-   `+=` and its kin give the error of `x = y = 1` wherever they stand like this. `laros fix` writes the `:` of a field or a map's entry, since nothing else can be meant there, and leaves the others to you. An `=` in `@{ }` gives the error of **Markup** → **Inserting values** instead, since code in markup changes nothing. See **Statements**.
+   **A `:=` there gives the same error**, and after a plain name its advice is a declaration, as `:=` declares in other languages: for `return x := 1`, `number x = 1` on a line of its own, and then `x`. The name counts as declared, so neither it nor its uses add an error. `+=` and its kin give the error of `x = y = 1` wherever they stand like this. **After something that can't be assigned**, like `f()` or `a?.b`, that advice would only lead to the next error. So `=` and `:=` get the comparison there, `f() == 2`, and `+=` and its kin the value they would have worked out, `f() + 2`. Parentheses keep the right side together there: `f() *= b + 1` is `f() * (b + 1)`. `laros fix` writes the `:` of a field or a map's entry, since nothing else can be meant there, and leaves the others to you. An `=` in `@{ }` gives the error of **Markup** → **Inserting values** instead, since code in markup changes nothing. See **Statements**.
 3. The grammar's `Binary` rule is flat. This table decides how operators group.
 4. `is` sits at level 5. On its right goes a type or a union case, never a value. See **is**.
 5. An `if`, a `match`, a `raise` or a `notFound` is an operand like any other: `count + if (extra) 1 else 0`, and `found ?? notFound`. A branch extends as far as an expression can, so in `if (extra) 1 else 0 + 1` the `+ 1` belongs to the `else` branch. Parentheses change that.
@@ -9952,7 +9971,7 @@ if (p.why is Offline) { ... }
    | A union | One of its **member types**, like `Admin` for an `Account`, or one of its **new cases**, like `Free` for a `Plan` |
    | A handle of a package's class, or the `thrown` of a `JsError` | A class from the package. The test is JavaScript's `instanceof`, so a package's error classes can be told apart |
 
-   Anything else is a compile error.
+   Anything else is a compile error. **Two habits from other languages** are one error each, with the Laros form as advice: `x is null`, and `undefined` or `nil` there, is `x == null`; `x is not null`, and with `None`, `undefined` or `nil`, is `x != null`; and `x is not Admin` is `!(x is Admin)`.
 2. **A test reaches as far as a fit does.** With `union Account = type User | type Admin` and `union Actor = type Account | type Guest`, `a is User` is allowed on an `Actor`, and narrows `a` to `User`. No value may fit two members of a union, so there's only one way from `Actor` down to `User`. See **Types**, under **Unions**.
 3. **A test narrows the tested value wherever the compiler knows the test's outcome.** `nickname is string` and `nickname != null` narrow `nickname` to `string` where the test is true. The compiler knows the outcome in these places:
    - the branch the test guards, in an `if`, an `@if` or a `while`;
@@ -10219,12 +10238,15 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `for (const [name, age] of ages)` | `for (MapEntry<string, number> e of ages.entries)`, and `e.key` and `e.value` in the block |
 | `for ((todo, i) of todos)`, `for (Todo todo, number i of todos)` | `for (number i of List.range(0, todos.length))`, and `todos[i]` in the block |
 | `for (const [i, todo] of todos.entries())` | Both of the two above, since a list and a map may each have it: "For a list, …. For a map, …." |
-| `for todo in todos { … }`, `for (todo in todos)`, `for _, todo := range todos` | `for (Todo todo of todos)` |
+| `for todo in todos { … }`, `for (todo in todos)`, `for _, todo := range todos`, `for (String todo : todos)` | `for (Todo todo of todos)` |
 | `for i in 0..3 { … }`, `for i in range(3)` | `for (number i of List.range(0, 3))` |
-| `foreach (…)` | `for (Task task of tasks)` |
+| `for (let i = todos.length - 1; i >= 0; i--)`, `for (let i = 10; i > 0; i--)` | The same numbers, turned round: `for (number i of List.range(0, todos.length).reversed())`, `for (number i of List.range(1, 11).reversed())` |
+| `for (let i = 0; i < 10; i += 2)`, `for (;;)`: any other count | The counter above, and a `while` that changes it at the end of its block, and before each `continue`, which would skip that line: `mut number i = 0`, `while (i < 10) { … }` and `i += 2`. The advice always says both. With no condition it's `while (true) { … }`. **Where the loop shows markup**, which a `while` can't, make a list of the numbers first: `@for (number i of numbers; key i) { … }`. With no condition it gets the advice for `@while` there |
+| `for x in xs.filter(done)`, `for x in xs[0..3]` | What's looped over stays as it's written: `for (string x of xs.filter(done))`. A slice is `xs.take(3)`, or `xs.skip(1).take(2)` |
+| `foreach (…)`, `foreach (tasks as task)`, `foreach (tasks as i => task)` | `for (Task task of tasks)`; with an index or a key, as for `.entries()` |
 | `do { … } while (a)`, `loop { … }` | `while (true) { … }`, left with `break` |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
-| `if a { … }`, `while a { … }` | `if (a) { … }`, `while (a) { … }` |
+| `if a { … }`, `while a { … }`, `if (a || b) && c { … }` | `if (a) { … }`, `while (a) { … }`, `if ((a || b) && c) { … }`: the parentheses go around the whole condition |
 | `elif (a)` | `else if (a)` |
 | `if (a) then b else c` | `if (a) b else c`, for a value; `if (a) { … }` for a statement |
 | `delete a.b` | `a.b = null` for a field that can be `null`, and `prices.remove(key)` for a map's entry |
@@ -11008,7 +11030,7 @@ Inside markup, `@` switches to code **before these constructs only**:
 
 1. Their bodies are **code**, so a tag inside one switches to markup again.
 2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. The same goes for an `else` straight after the block of the chain's last `else`: it has nothing to continue, and is an error too. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
-3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces and line breaks allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`. **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {` and `@elif (…) {` get what Laros has instead: `@for (Todo todo of todos) { … }`, for `@while` too, `@match (x) { … }`, `@if (!a) { … }`, and `else if (b) { … }`. Without the `{` they're text, like `@watch (new)`.
+3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces and line breaks allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`. **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {` and `@elif (…) {` get what Laros has instead: `@for (Todo todo of todos; key todo.id) { … }`, for `@while` too, `@match (x) { … }`, `@if (!a) { … }`, and `else if (b) { … }`. Without the `{` they're text, like `@watch (new)`.
 4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
 5. Braces on their own are text in markup.
 6. **Outside a tag's content you're in code already**, so `if`, `else`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. **Writing `@if`, `@else`, `@for` or `@match` there is an error**, one at the `@`, with a safe fix that drops it (`laros fix`). The parser reads past it as `if`, `else`, `for` or `match`, so nothing after it breaks. **`@catch` is an error there too**, since it stands only inside a `<Boundary>`: see **@catch**, rule 1. **So is `@{ }`**: in code, after `=>` as anywhere else, it's a compile error that says what to write.
@@ -12256,6 +12278,7 @@ import "leaflet/dist/leaflet.css"                            <!-- a package's st
 **Where a file is found**
 
 2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases. **A path is plain text**: it's read before any code runs, so it holds no `${}`, and it's never empty. The same holds for a name written as a string, in rule 6.
+   **An import has one form, so two of JavaScript's at once are two imports**: `import React, { useState } from "react"` is one error over the names, "Write two imports: `import React from "react"` and `import { useState } from "react"`.", and `import React, * as All from "react"` is the same. Every name counts as declared, and `laros fix` writes the two.
 3. Leave off the `.lr` extension. A binding file is the one file imported with its extension, `.ts`: see **Binding files**.
 4. A bare name, like `"stripe"`, imports an npm package. A package's subpath works too: `"openai/resources/chat/completions"`.
 
@@ -14200,6 +14223,25 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `localStorage`, `sessionStorage` | `local mut` fields | no |
 | `window`, `document` and every browser global | `dom.window`, `dom.document`, `dom.…` (chapter 12) | yes |
 | `BigInt`, `Symbol`, `Proxy`, `Reflect`, `WeakMap`, `WeakRef`, `globalThis`, `queueMicrotask`, `eval`, `Function` | none | |
+
+**The names people bring along from React and from other languages** get the same error, "Laros has no `useState`", with what to write. As with the names above, one that your file declares or imports is yours. **Where a call of one is the value of a `const`, a `let` or a `var`, both together are one error**, whose advice is the Laros form: `const fs = require("fs")` gets the `import`, and `const box = useRef(null)` the `ref`. It goes by the name alone, even where the file has a function of its own called that, since such a line is an error in any case. The values `undefined` and `nil` there add none either, since the declaration's advice already writes `null`.
+
+| Name | Laros |
+| --- | --- |
+| `useState` | `mut number count = 0` |
+| `useEffect`, `useLayoutEffect` | `effect { … }`, or `mount` for what's made once (chapter 12) |
+| `useReducer` | `mut number state = 0`, and `state = reducer(state, …)` for `dispatch(…)` |
+| `useMemo` | `derived` |
+| `useRef` | `ref` for an element, `mut` for a value |
+| `useCallback`, `memo`, `forwardRef` | nothing: write the function or the component by itself |
+| `useContext`, `createContext` | a `store` |
+| `undefined`, `nil` | `null` |
+| `print`, `println`, `printf` | `log.info("…")` |
+| `len(x)` | `x.length` |
+| `range(n)` | `List.range(0, n)` |
+| `str(x)` | `"${x}"` |
+| `f"hi {name}"`, `f'hi {name}'` | `"hi ${name}"` |
+| `require("x")` | an `import` at the top of the file |
 
 ## 4. Sensitive data: `Pii`, `Password` and masked keys
 
@@ -28788,7 +28830,7 @@ These are the spots where the productions alone can't choose. For each, what the
 - **An extra one is skipped**, and the text after it is read as if it weren't there: `if (a)) { … }` keeps its body.
 - **One of the wrong kind closes the bracket it was typed for**, when no bracket of its own kind is open: `[1, 2)` is one error at the `)`, which closes the list. **A block is closed this way only when it's all on one line**, like `if (a) { b() )`. In a block over several lines, a `)` or `]` too many is the likelier slip, and closing the block there would leave its real `}` to close what's around it, so that closer is skipped as an extra one.
 
-**3. Lines.** A string or a hole ends at its line, and a broken statement resumes at the next line that can start one. **A `{` missing after a header whose `(` is missing or never closed is part of that one mistake**, with no error of its own: `if (a b` with no `)` gives one error, not two. **What a broken string swallowed ends at that line too**, with no error of its own, since the string's error is the one: a quoted attribute value, a start tag, its element when no closing tag for it stands on a later line, and each bracket opened on that line, as in `log.info("abc)`. **A bracket opened on an earlier line ends there too when the string's text closes it and opens a block after it**: `"x) {` below `function void f(` is one error, and the lines after it are the function's body. **A list goes on when the line after plainly continues it**, as after a trailing `,`: `f("abc,` above `b)` is the string's one error, and the `)` closes the call. **A `${` closed on a later line, with the string's own quote after its `}` on that line, takes the lines between with it**: `"sum ${a +` above `b}"` is the one error at the `${`, and the statement goes on after the quote. **One word left over on a line is part of that line's one error**, and isn't looked up as a name: in `number x = 30 s`, the error for a second statement on the line is the only one. **A value missing at a line's end is one error there**, after the `=` or the operator, when the next line starts a declaration or a statement: `number x =` above `number y = 2` doesn't take `number` as its value. **A declaration below an unfinished one is kept whole, with its attributes**, and where something other than a value is missing, the error is at the first token of what's below: `union Z =` above `@title("a") page P() { … }` is one error, at the `@`, and the page keeps its title.
+**3. Lines.** A string or a hole ends at its line, and a broken statement resumes at the next line that can start one. **A value or a type that a line's end lacks is missing there**, one error at that end, where the next line is a statement, a declaration, or the next field, entry, named argument or arm: a `:` after its name or key on the same line, or an arm's `=>`, tells. So `c:` above `d: 1` is one error after the `c:`, and `d` stays. **A `{` missing after a header whose `(` is missing or never closed is part of that one mistake**, with no error of its own: `if (a b` with no `)` gives one error, not two. **What a broken string swallowed ends at that line too**, with no error of its own, since the string's error is the one: a quoted attribute value, a start tag, its element when no closing tag for it stands on a later line, and each bracket opened on that line, as in `log.info("abc)`. **A bracket opened on an earlier line ends there too when the string's text closes it and opens a block after it**: `"x) {` below `function void f(` is one error, and the lines after it are the function's body. **A list goes on when the line after plainly continues it**, as after a trailing `,`: `f("abc,` above `b)` is the string's one error, and the `)` closes the call. **A `${` closed on a later line, with the string's own quote after its `}` on that line, takes the lines between with it**: `"sum ${a +` above `b}"` is the one error at the `${`, and the statement goes on after the quote. **One word left over on a line is part of that line's one error**, and isn't looked up as a name: in `number x = 30 s`, the error for a second statement on the line is the only one. **A value missing at a line's end is one error there**, after the `=` or the operator, when the next line starts a declaration or a statement: `number x =` above `number y = 2` doesn't take `number` as its value. **A declaration below an unfinished one is kept whole, with its attributes**, and where something other than a value is missing, the error is at the first token of what's below: `union Z =` above `@title("a") page P() { … }` is one error, at the `@`, and the page keeps its title.
 
 Three broken inputs, each with its one error and its tree:
 
@@ -30423,7 +30465,7 @@ The chain has one line per step, each with its own `(path:line)` in the terminal
 1. **The first line is the row's `text`, with each hole filled from `args`.** A type is printed the way it's written in Laros, by one type printer, `print_ty`, which this section owns and hover uses too (below). Quoted code is printed from the tree with its trivia left out, so a comment or a line break inside the quoted code never reaches the message: `resend.emails.send(<!-- one call -->{…})` is quoted `resend.emails.send({…})`. A call's arguments become `(...)` when the quote would run past the line's width, which is measured while building on the reference app's messages: `resend.emails.send(...)`. **Any other quote stops after 100 characters and ends with `…`.** Code can nest as deep as you like, and an error at each level would otherwise repeat all of it.
 2. **A graph error's row is its message's**: its case and the sink or fact that refused it, each pair with its own code in its area, as every other diagnostic has (API reference → **20.3 Diagnostics**). The row names both ends in the words of The graph → **Words**. Its case is a column of the row: it says which fact the chain follows.
 3. **Then the chain lines**, one per link, in order.
-4. **The fix line is the row's `fix`**, saying what `laros fix` writes, or why it can't (API reference → **20.3 Diagnostics**). The `Edit`, safe or not, is what `laros fix` applies and the editor offers as a quick fix. The example's fix has none: a `reveal` needs a reason, which only a person can give.
+4. **The fix line is the row's `fix`**, saying what `laros fix` writes, or why it can't (API reference → **20.3 Diagnostics**). **Code it tells you to write stands there whole, up to 300 characters**, since people copy it; longer code is cut there with `…`. **A whole part that stays as it was written may stand as `…`**, like the value in "Write `string a = …`"; a part is never broken off in the middle before that limit. An `Edit` is never cut. The `Edit`, safe or not, is what `laros fix` applies and the editor offers as a quick fix. The example's fix has none: a `reveal` needs a reason, which only a person can give.
 5. **A lint's message ends with the `@allow` that silences it**, on its `allow_on` declaration. Before a list is printed, a diagnostic whose declaration carries that `@allow` is dropped, **only when its settled severity is a warning**: `useAltText` has a name and is an error, and an error can't be silenced.
 
 **`print_ty`'s rules.** It writes a type as you'd write it in Laros, so a message never shows a type you couldn't type:
@@ -30446,7 +30488,9 @@ The chain has one line per step, each with its own `(path:line)` in the terminal
 1. **The distance** between two names is the number of edits that turn one into the other, where an edit inserts, deletes or replaces one character, or **swaps two neighbouring characters**, which counts as one (the optimal string alignment distance). Characters are code points.
 2. **A name is close enough** when its distance is **at most a third of the written name's length, and never less than 1**: `max(1, length / 3)`, rounded down. A one-letter name takes only itself in the other letter case or a longer name, so an unknown `x` never suggests `y`. So `bagde` (5 letters) takes names within 1 edit, and `abuot` within 1.
 3. **The nearest** is the close-enough name with the smallest distance. **A tie goes to the first in the candidates' sorted order**, by code point, so the answer never depends on the order the names were read in.
-4. **With none close enough, the line is left out.**
+4. **A body with very many unknown names stops suggesting.** After 1,000,000 comparisons with the body's own names, the errors after that, in written order, name nothing. Each is still reported, and no body written by hand comes near it.
+5. **A message that lists the names there are**, like "It shares Todo and NewTodo", lists ten at most, in its usual order, and then says how many more there are: "and 14 more". The nearest name is looked for among all of them.
+6. **With none close enough, the line is left out.**
 
 *Example.* `.bagde` against Badge's classes `badge` and `empty`: `badge` is one swap away, within `max(1, 5 / 3)` = 1, so the line reads "Did you mean `.badge`?". `tgas` against `BlogPost`'s fields: `tags` is one swap away, within `max(1, 4 / 3)` = 1.
 

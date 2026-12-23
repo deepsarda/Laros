@@ -209,11 +209,11 @@ fn validate_insertion_block(node: &SyntaxNode, errors: &mut Errors<'_>) {
     for (idx, stmt) in stmts.iter().enumerate() {
         let is_last = idx + 1 == total;
         let misplaced = match stmt.kind() {
+            // The parser's error says where the declaration goes.
+            SyntaxKind::VALUE_DECL if is_told_where_it_goes(stmt) => None,
             // Code inside markup can't change variables: a state declaration (`mut`,
             // `derived`, `source`, `url mut`, `local mut`), an assignment or a loop.
             SyntaxKind::VALUE_DECL if has_state_modifier(stmt) => Some(Code::S031),
-            // In Python a `:=` is a value, so it's the one mistake here.
-            SyntaxKind::VALUE_DECL | SyntaxKind::ASSIGN_STMT if has_colon_eq(stmt) => None,
             SyntaxKind::ASSIGN_STMT => Some(Code::S031),
             // One without its body broke off, as `@{for}` does, and has its error.
             SyntaxKind::FOR_STMT | SyntaxKind::WHILE_STMT => stmt
@@ -286,13 +286,13 @@ fn has_state_modifier(value_decl: &SyntaxNode) -> bool {
         })
 }
 
-/// Whether `stmt` is written with a `:=`, whose `:` is an error node before the `=`.
-fn has_colon_eq(stmt: &SyntaxNode) -> bool {
-    stmt.children().any(|child| {
+/// Whether `decl` is written as in another language, with a word like `const` or with a `:` after
+/// its name, as in `a := 1` and `a: number = 1`: each of them is an error node.
+fn is_told_where_it_goes(decl: &SyntaxNode) -> bool {
+    decl.children().any(|child| {
         child.kind() == SyntaxKind::ERROR
-            && child.text() == ":"
-            && child
-                .next_sibling_or_token()
-                .is_some_and(|next| next.kind() == SyntaxKind::EQ)
+            && [":", "?:", "let", "const", "var"]
+                .iter()
+                .any(|written| child.text() == *written)
     })
 }

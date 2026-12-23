@@ -383,6 +383,7 @@ fn a_held_error_of_a_bare_key_that_changed_runs_what_reads_the_resolution() {
         queries(&[
             (READER, REPARSE),
             (READER, &["file_item_source_map", "file_scope"]),
+            (READER, &["names_to_offer"]),
             ("f", &["lowered_body_pair", "body_resolution", "body_kinds"]),
         ])
     );

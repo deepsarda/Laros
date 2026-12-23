@@ -6,10 +6,10 @@ use std::sync::Arc;
 use laros_base::{FilePath, Name};
 use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileScope, ItemKey,
-    ItemSourceMap, ItemTree, ProjectModules, ProjectNames, ProjectView, Signature, StyleCss,
-    classify_file_kind, compute_body_kinds, compute_file_exports, docs_for_item, lower_body_in,
-    lower_item_tree, lower_signature_body_in, resolve_body_in_project, resolve_file_scope_in,
-    resolve_signature_body_in_project,
+    ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView, Signature,
+    StyleCss, classify_file_kind, compute_body_kinds, compute_file_exports, docs_for_item,
+    lower_body_in, lower_item_tree, lower_signature_body_in, resolve_body_in_project,
+    resolve_file_scope_in, resolve_signature_body_in_project,
 };
 
 use crate::Db;
@@ -89,8 +89,9 @@ pub(crate) fn file_scope(db: &dyn Db, file: SourceFile) -> Arc<FileScope> {
     ))
 }
 
-/// The names of the cases of the union `union`, in written order. Apart from its file's items, so
-/// an edit to another declaration there resolves no body that asks for them again.
+/// The names a use of a case of the union `union` may have
+/// ([`names_of_cases`](laros_hir::UnionSig::names_of_cases)). Apart from its file's items, so an
+/// edit to another declaration there resolves no body that asks for them again.
 #[salsa::tracked(returns(clone))]
 fn union_cases<'db>(db: &'db dyn Db, union: ItemId<'db>) -> Arc<[Name]> {
     let key = union.key(db);
@@ -101,10 +102,10 @@ fn union_cases<'db>(db: &'db dyn Db, union: ItemId<'db>) -> Arc<[Name]> {
     let Some(Signature::Union(sig)) = items.find_item(key).map(|item| &item.signature) else {
         return Arc::default();
     };
-    sig.cases().cloned().collect()
+    sig.names_of_cases().collect()
 }
 
-/// The names of the cases of the unions `file` declares or imports.
+/// The names a use of a case may have, of the unions `file` declares or imports.
 #[salsa::tracked(returns(clone))]
 fn own_cases(db: &dyn Db, file: SourceFile) -> Arc<BTreeSet<Name>> {
     let mut cases = BTreeSet::new();
@@ -113,6 +114,13 @@ fn own_cases(db: &dyn Db, file: SourceFile) -> Arc<BTreeSet<Name>> {
         cases.extend(names.iter().cloned());
     }
     Arc::new(cases)
+}
+
+/// What the names `file` declares and imports offer one that's found nowhere. Its bodies ask only
+/// when they have such a name, and share the answer.
+#[salsa::tracked(returns(clone))]
+fn names_to_offer(db: &dyn Db, file: SourceFile) -> Arc<NamesToOffer> {
+    Arc::new(NamesToOffer::of(&file_scope(db, file)))
 }
 
 /// The project as [`file_scope`] reads it, through queries.
@@ -155,6 +163,10 @@ impl ProjectNames for ProjectOf<'_> {
 
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {
         own_cases(self.db, self.file.source())
+    }
+
+    fn names_to_offer(&self, _scope: &FileScope) -> Arc<NamesToOffer> {
+        names_to_offer(self.db, self.file.source())
     }
 }
 

@@ -47,7 +47,7 @@ S041  JavaScript `/*` comment never closed
 S042  JavaScript comment whose text holds `<!--` or `-->`
 S043  string in single quotes or backticks never closed
 S044  string in single quotes or backticks whose escapes mean something else in Laros
-S045  string in backticks holding `${…}` code
+S045  string in backticks holding `${…}` code, or Python's `f'{…}'`
 S046  `${` or `@{` hole not closed on its line
 S047  quoted attribute value never closed
 S048  duration written with a word for its unit (`5min`)
@@ -164,6 +164,8 @@ S175  field in an `interface`, like `name: string`
 S176  variable declared in a condition, like `if (let user = find())`
 S177  name of a type, a case, a component, a page, a store, a tag or a theme that starts with a lowercase letter
 S178  newtype with its base type after an `=`, like `newtype Email = string`
+S179  component, page or layout written as in React, like `function Card({ title }) { return <p>…</p> }`
+S180  `return` in the body of a component, a page or a layout, like `component Card() { return <p>…</p> }`
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired
@@ -173,7 +175,7 @@ F004  imported name not exported or not shared by target module  retired
 F005  name declared more than once in the same or enclosing scope
 F006  name used before its declaration
 F007  unknown name not declared in scope
-F008  replaced JavaScript built-in name used instead of Laros module
+F008  a name of JavaScript's, React's or another language's that Laros has something else for
 F009  parameter or record field default references a later parameter or field
 F010  initializer calls a body function that, directly or through other calls, reads a value declared below it
 F011  or-pattern alternative binds different names than the first alternative

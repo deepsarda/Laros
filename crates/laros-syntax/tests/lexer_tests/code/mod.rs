@@ -1,6 +1,7 @@
 //! Code mode: the token stream, comments, numbers and what code refuses.
 
 mod numbers;
+mod python_strings;
 mod refused;
 
 use laros_diagnostics::Code;

@@ -20,6 +20,7 @@ mod misspelled_keyword;
 mod model;
 mod nearest;
 mod pat;
+mod replaced_name;
 mod setup;
 mod signature;
 mod stmt;
@@ -38,6 +39,7 @@ use misspelled_keyword::Leaves;
 
 pub(crate) use expr::task_lambda;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
+pub use nearest::NamesToOffer;
 pub use signature::{resolve_signature_body, resolve_signature_body_in_project};
 
 /// What a declaration's body is, as far as resolving and classifying it goes: decided once,

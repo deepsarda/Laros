@@ -103,7 +103,7 @@ fn a_private_name_lists_what_the_file_shares_in_written_order() {
 }
 
 /// A name that's close to none the file shares gets no "Did you mean" line (Compiler → 12.
-/// Diagnostics → A nearest name, rule 4), and one shared name is listed alone.
+/// Diagnostics → A nearest name, rule 6), and one shared name is listed alone.
 #[test]
 fn a_name_close_to_nothing_shared_has_no_nearest_name_line() {
     let db = "record Todo { string id }\nfunction List<Todo> list() { return [] }\n";

@@ -1,6 +1,7 @@
 //! Code-mode token table and simple token mapping powered by `logos 0.16.2`.
 
 mod js_string;
+mod python_string;
 mod scan;
 
 use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
@@ -9,7 +10,7 @@ use logos::Logos;
 use crate::SyntaxKind;
 use crate::lexer::Src;
 
-pub(crate) use js_string::closes_refused_string;
+pub(crate) use js_string::{closes_refused_string, from_its_quote};
 pub(crate) use scan::lex_code;
 
 #[derive(Logos, Debug, Clone, Copy, PartialEq, Eq)]

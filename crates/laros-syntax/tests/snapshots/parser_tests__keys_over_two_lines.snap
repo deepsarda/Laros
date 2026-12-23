@@ -1,0 +1,126 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (84 bytes, trailing-lf) ===
+x = {
+  a +
+  b: 1
+}
+x = {
+  "c": 1,
+  a +
+  b: 2,
+}
+x = {
+  a is
+  Todo: 1
+}
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..84
+  ASSIGN_STMT@0..20
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MAP_EXPR@4..20
+      L_BRACE@4..5 "{"
+      NEWLINE@5..6 "\n"
+      WHITESPACE@6..8 "  "
+      MAP_ENTRY@8..18
+        BIN_EXPR@8..15
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          WHITESPACE@9..10 " "
+          PLUS@10..11 "+"
+          NEWLINE@11..12 "\n"
+          WHITESPACE@12..14 "  "
+          PATH_EXPR@14..15
+            NAME@14..15 "b"
+        COLON@15..16 ":"
+        WHITESPACE@16..17 " "
+        LITERAL_EXPR@17..18
+          NUMBER@17..18 "1"
+      NEWLINE@18..19 "\n"
+      R_BRACE@19..20 "}"
+  NEWLINE@20..21 "\n"
+  ASSIGN_STMT@21..52
+    PATH_EXPR@21..22
+      NAME@21..22 "x"
+    WHITESPACE@22..23 " "
+    EQ@23..24 "="
+    WHITESPACE@24..25 " "
+    MAP_EXPR@25..52
+      L_BRACE@25..26 "{"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      MAP_ENTRY@29..35
+        STRING_EXPR@29..32
+          STRING_OPEN@29..30 "\""
+          STRING_TEXT@30..31 "c"
+          STRING_CLOSE@31..32 "\""
+        COLON@32..33 ":"
+        WHITESPACE@33..34 " "
+        LITERAL_EXPR@34..35
+          NUMBER@34..35 "1"
+      COMMA@35..36 ","
+      NEWLINE@36..37 "\n"
+      WHITESPACE@37..39 "  "
+      MAP_ENTRY@39..49
+        BIN_EXPR@39..46
+          PATH_EXPR@39..40
+            NAME@39..40 "a"
+          WHITESPACE@40..41 " "
+          PLUS@41..42 "+"
+          NEWLINE@42..43 "\n"
+          WHITESPACE@43..45 "  "
+          PATH_EXPR@45..46
+            NAME@45..46 "b"
+        COLON@46..47 ":"
+        WHITESPACE@47..48 " "
+        LITERAL_EXPR@48..49
+          NUMBER@48..49 "2"
+      COMMA@49..50 ","
+      NEWLINE@50..51 "\n"
+      R_BRACE@51..52 "}"
+  NEWLINE@52..53 "\n"
+  ASSIGN_STMT@53..77
+    PATH_EXPR@53..54
+      NAME@53..54 "x"
+    WHITESPACE@54..55 " "
+    EQ@55..56 "="
+    WHITESPACE@56..57 " "
+    MAP_EXPR@57..77
+      L_BRACE@57..58 "{"
+      NEWLINE@58..59 "\n"
+      WHITESPACE@59..61 "  "
+      MAP_ENTRY@61..75
+        IS_EXPR@61..72
+          PATH_EXPR@61..62
+            NAME@61..62 "a"
+          WHITESPACE@62..63 " "
+          KW_IS@63..65 "is"
+          NEWLINE@65..66 "\n"
+          WHITESPACE@66..68 "  "
+          NAME_TYPE@68..72
+            NAME@68..72 "Todo"
+        COLON@72..73 ":"
+        WHITESPACE@73..74 " "
+        LITERAL_EXPR@74..75
+          NUMBER@74..75 "1"
+      NEWLINE@75..76 "\n"
+      R_BRACE@76..77 "}"
+  NEWLINE@77..78 "\n"
+  ASSIGN_STMT@78..83
+    PATH_EXPR@78..79
+      NAME@78..79 "z"
+    WHITESPACE@79..80 " "
+    EQ@80..81 "="
+    WHITESPACE@81..82 " "
+    LITERAL_EXPR@82..83
+      NUMBER@82..83 "1"
+  NEWLINE@83..84 "\n"
+=== DIAGNOSTICS ===
+(none)

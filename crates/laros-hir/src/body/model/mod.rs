@@ -327,9 +327,10 @@ pub enum MatchArmBody {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Expr {
     Missing,
-    /// A declaration where a value stands, like `let user = find()` in an `if`'s condition: the
-    /// names it would have declared, and its value. As with [`Stmt::Refused`], the syntax error
-    /// there is the only one, so a use of one of them from here on is no second one.
+    /// A declaration where a value stands, like `let user = find()` in an `if`'s condition or
+    /// `user := find()` in any value: the names it would have declared, and its value. As with
+    /// [`Stmt::Refused`], the syntax error there is the only one, so a use of one of them from
+    /// here on is no second one.
     Refused {
         names: Vec<Name>,
         value: ExprId,
@@ -502,16 +503,37 @@ pub struct Body {
     /// of `({ id }) => id`, for each that has any: its code uses them as it does
     /// [`Self::refused_names`].
     pub refused_params: BTreeMap<InnerBodyId, Vec<Name>>,
+    /// The parameters lost to an error, for each list that lost any: their places among those
+    /// written there, from `0`. Such a one is in none of the body's lists, so `n` is the first
+    /// and only parameter of `f({ id }: Props, number n)`, and `0` is lost: the call `f(p, 1)`
+    /// is right, its `p` of a type nobody knows and its `1` for `n`.
+    pub lost_params: BTreeMap<ParamsOf, Vec<usize>>,
     /// The types of the value declarations that stop before the `=` they need, like the `Hello`
     /// of `Hello there`. What's missing there is the one error, so a name in such a type that's
     /// found nowhere is `Unknown`, with no error of its own.
     pub valueless_types: BTreeSet<TypeRefId>,
+    /// The values that the error at their declaration already writes as Laros does, like the
+    /// `undefined` of `let x = undefined`, whose advice is `mut string? x = null`. The name is
+    /// `Unknown` there, with no error of its own.
+    pub corrected_values: BTreeSet<ExprId>,
     pub root: BlockId,
     /// The code a signature body holds; empty in a block body.
     pub signature_entries: SignatureEntries,
     /// The types a signature body holds; empty in a block body.
     pub signature_types: SignatureTypes,
     pub diagnostics: Vec<BodyDiagnostic>,
+}
+
+/// Whose list of parameters, among those a body holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ParamsOf {
+    /// The declaration's own ([`Body::params`]).
+    Declaration,
+    /// The fields of the union's member with this index in [`SignatureTypes::members`], like
+    /// those of `Circle(number radius)`.
+    Member(usize),
+    /// Those of a function declared in the body, or of a lambda ([`InnerBody::params`]).
+    Inner(InnerBodyId),
 }
 
 impl Body {
@@ -540,7 +562,9 @@ impl Body {
                 type_params: Vec::new(),
                 refused_names: Vec::new(),
                 refused_params: BTreeMap::new(),
+                lost_params: BTreeMap::new(),
                 valueless_types: BTreeSet::new(),
+                corrected_values: BTreeSet::new(),
                 root,
                 signature_entries: SignatureEntries::default(),
                 signature_types: SignatureTypes::default(),

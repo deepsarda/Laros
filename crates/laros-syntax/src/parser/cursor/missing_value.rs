@@ -25,6 +25,18 @@ impl Parser<'_> {
         self.errors.refused_operator == Some(self.consumed.count())
     }
 
+    /// Records that the line at the cursor is one of its own: the one above lacks what it needs, and
+    /// this isn't it.
+    pub(crate) fn note_own_line(&mut self) {
+        self.own_line = Some(self.offset);
+    }
+
+    /// Whether the line at the cursor was told to be [one of its own](Self::note_own_line), so nothing
+    /// in it goes on with the line above, a `-` neither.
+    pub(crate) fn at_own_line(&self) -> bool {
+        self.own_line == Some(self.offset)
+    }
+
     /// Reports at `range` that the value after `after` is missing.
     pub(crate) fn error_missing_value(&mut self, range: TextRange, after: &str) {
         self.error_missing(range, after, NoteId::MissingValue);

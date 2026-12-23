@@ -8,14 +8,14 @@ use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error over `header`, what stands in the parentheses.
-fn counts(input: &str, header: &str, name: &str) -> Diag {
+/// The error over `header`, what stands in the parentheses, whose loop is over `numbers` in Laros.
+fn counts(input: &str, header: &str, numbers: &str) -> Diag {
     diag(
         Code::S159,
         at(input, header, 0),
         header,
         "Laros has no `for (…; …; …)`",
-        &format!("Write `for (number {name} of List.range(0, 10)) {{ … }}` instead."),
+        &format!("Write `for ({numbers}) {{ … }}` instead."),
     )
 }
 
@@ -47,11 +47,29 @@ fn a_header_that_counts_is_one_error_over_it() {
         Entry::Body,
         input,
         &[
-            counts(input, "number i = 0; i < 3; i++", "i"),
-            counts(input, "let j = 0; j < l.length; j += 1", "j"),
-            counts(input, "mut number k = 9; k > 0; k--", "k"),
-            counts(input, "n = 0; n < 3; n++", "n"),
-            counts(input, ";;", "i"),
+            counts(
+                input,
+                "number i = 0; i < 3; i++",
+                "number i of List.range(0, 3)",
+            ),
+            counts(
+                input,
+                "let j = 0; j < l.length; j += 1",
+                "number j of List.range(0, l.length)",
+            ),
+            counts(
+                input,
+                "mut number k = 9; k > 0; k--",
+                "number k of List.range(1, 10).reversed()",
+            ),
+            counts(input, "n = 0; n < 3; n++", "number n of List.range(0, 3)"),
+            diag(
+                Code::S159,
+                at(input, ";;", 0),
+                ";;",
+                "Laros has no `for (…; …; …)`",
+                "Write `while (true) { … }` instead.",
+            ),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FOR_STMT), 5);
@@ -65,7 +83,11 @@ fn a_header_that_counts_with_an_int_is_the_same_error() {
         "for_header_that_counts_with_an_int",
         Entry::Body,
         input,
-        &[counts(input, "int i = 0; i < 3; i++", "i")],
+        &[counts(
+            input,
+            "int i = 0; i < 3; i++",
+            "number i of List.range(0, 3)",
+        )],
     );
 }
 
@@ -172,22 +194,39 @@ fn an_item_with_its_type_after_its_name_is_one_error_over_the_two() {
     );
 }
 
-/// Svelte's and PHP's `names as name, index` with no parentheses: their `(` is the one error, and
+/// PHP's, where a list and a map are written the same, so the advice has the loop of each.
+#[test]
+fn a_list_first_with_a_key_and_no_parentheses_is_one_error() {
+    let input = "for names as i => n { g(i, n) }\nh()\n";
+    let checked = assert_parse(
+        "list_first_with_a_key",
+        Entry::Body,
+        input,
+        &[diag(
+            Code::S020,
+            at(input, "names", 0),
+            "names",
+            "expected `(`, found `names`",
+            "For a list, write `for (number i of List.range(0, names.length)) { … }`, and read each item in the block, like `names[i]`. For a map, write `for (MapEntry<string, number> e of names.entries) { … }`, and read `e.key` and `e.value` in the block.",
+        )],
+    );
+    assert_eq!(checked.root().children().count(), 2);
+}
+
+/// Svelte's `names as name, index` with no parentheses: their `(` is the one error, and
 /// all up to the block is the header.
 #[test]
 fn a_list_first_with_its_item_taken_apart_and_no_parentheses_is_one_error() {
-    for (name, input) in [
+    for (name, input, fix) in [
         (
             "list_first_with_an_index",
             "for names as n, i { g(n, i) }\nh()\n",
-        ),
-        (
-            "list_first_with_a_key",
-            "for names as i => n { g(i, n) }\nh()\n",
+            "Write `for (number i of List.range(0, names.length)) { … }`, and read each item in the block, like `names[i]`.",
         ),
         (
             "list_first_with_names_in_braces",
             "for names as { a, b } { g(a, b) }\nh()\n",
+            "Write `for (Todo todo of todos) { … }` instead.",
         ),
     ] {
         let expected = [diag(
@@ -195,7 +234,7 @@ fn a_list_first_with_its_item_taken_apart_and_no_parentheses_is_one_error() {
             at(input, "names", 0),
             "names",
             "expected `(`, found `names`",
-            "Add `(` here.",
+            fix,
         )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input}");

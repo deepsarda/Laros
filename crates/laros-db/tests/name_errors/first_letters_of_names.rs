@@ -268,3 +268,27 @@ fn a_name_from_a_package_and_a_destinations_name_as_a_tag_keep_their_spelling() 
         ),
     ]);
 }
+
+/// The error at the name of `line`, by the first letter it has.
+fn its_error(line: &Declared) -> Expected {
+    if line
+        .wrong
+        .trim_start_matches('_')
+        .starts_with(|c: char| c.is_ascii_uppercase())
+    {
+        wrong_letter(Code::S106, "a lowercase", line)
+    } else {
+        wrong_letter(Code::S177, "an uppercase", line)
+    }
+}
+
+/// `<Card />` beside `component card`: the use is right already, so the declaration has the one
+/// error.
+#[test]
+fn a_use_with_the_right_first_letter_beside_a_wrong_declaration_has_no_error() {
+    assert_lines(UPPERCASE.iter().chain(LOWERCASE), |line| {
+        let declaration = format!("«{}»", line.wrong);
+        let file = line.file.replacen("«§»", &declaration, 1);
+        (file.replace('§', line.right), vec![its_error(line)])
+    });
+}

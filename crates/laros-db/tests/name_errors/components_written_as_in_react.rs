@@ -1,0 +1,341 @@
+//! A component written as in React, and a component whose props are taken apart, are each one error,
+//! and "nothing is said" of what follows from it: the names of the props count as declared, the
+//! `return` is part of the same mistake, and the component is declared, so `<Card />` finds it
+//! (Language specification → Declarations → The order of parts).
+
+use laros_diagnostics::Code;
+
+use crate::{Expected, assert_errors, error, unknown};
+
+const COMPONENT: &str = "components/a.component.lr";
+const LR: &str = "lib/a.lr";
+
+/// The error over the header of `name`, a component that is `right` in Laros.
+fn as_in_react(name: &str, right: &str) -> Expected {
+    written_as_in_react(name, "a component", right, "")
+}
+
+/// The error over the header of `name`, which is `what` and `right` in Laros. `read` is what the
+/// advice says of a prop that the body reads from its `props`.
+fn written_as_in_react(name: &str, what: &str, right: &str, read: &str) -> Expected {
+    error(
+        Code::S179,
+        &format!("`{name}` is {what}, written as in React"),
+        &format!("Write `{right} {{ … }}`, with its markup in the body and no `return`{read}."),
+    )
+}
+
+/// The error over the props that `written` takes apart in `header`, a component's in Laros.
+fn props_apart(written: &str, header: &str) -> Expected {
+    error(
+        Code::S108,
+        &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
+        &format!("Write a parameter for each prop, like `{header}`."),
+    )
+}
+
+/// The forms of a component, with marks around the header and `§` for the markup it gives, and the
+/// header in Laros.
+const FORMS: [(&str, &str); 8] = [
+    (
+        "«function Card({ title, size = 2 })» { return § }",
+        "component Card(string title, number size = 2)",
+    ),
+    (
+        "«export default function Card({ title, size = 2 })» {\n  return (\n    §\n  );\n}",
+        "export component Card(string title, number size = 2)",
+    ),
+    (
+        "«function Card({ title, size }: { title: string; size: number })» {\n  if (title == \"\") { return null }\n  return §;\n}",
+        "component Card(string title, number size)",
+    ),
+    (
+        "«const Card = ({ title, size = 2 }) =>» §",
+        "component Card(string title, number size = 2)",
+    ),
+    (
+        "«const Card = ({ title, size = 2 }) =>» (\n  §\n);",
+        "component Card(string title, number size = 2)",
+    ),
+    (
+        "«const Card = ({ title, size = 2 }) =>» {\n  string all = \"${title} ${size}\"\n  return <div>@{all} §</div>;\n};",
+        "component Card(string title, number size = 2)",
+    ),
+    (
+        "«export const Card: React.FC<{ title: string; size?: number }> = ({ title, size = 2 }) =>» §",
+        "export component Card(string title, number size = 2)",
+    ),
+    (
+        "«export const Card: React.FC<{ title: string; size: number }> = ({ title, size }) =>» { return § }",
+        "export component Card(string title, number size)",
+    ),
+];
+
+#[test]
+fn the_props_and_the_name_of_a_component_as_in_react_are_declared() {
+    for (form, right) in FORMS {
+        println!("{form}");
+        let markup = "<p class=@{title} on:click=@{() => log.info(size)}>@{title} @{size}</p>";
+        let file = format!(
+            "component A() {{ <Card title=\"a\" size=@{{1}} /> }}\n{}\ncomponent B() {{ <div><Card title=\"b\" size=@{{2}} /></div> }}\n",
+            form.replace('§', markup)
+        );
+        assert_errors(&[(COMPONENT, &file)], &[as_in_react("Card", right)]);
+    }
+}
+
+#[test]
+fn a_name_that_is_no_prop_of_a_component_as_in_react_is_unknown() {
+    for (form, right) in FORMS {
+        println!("{form}");
+        let file = form.replace('§', "<p>@{title} @{«wrong1»}</p>");
+        assert_errors(
+            &[(COMPONENT, &file)],
+            &[as_in_react("Card", right), unknown("wrong1", None)],
+        );
+    }
+}
+
+/// Another file finds it by its name where it's exported.
+#[test]
+fn an_import_of_a_component_as_in_react_has_no_error() {
+    for (form, right) in FORMS.iter().filter(|(form, _)| form.contains("export")) {
+        println!("{form}");
+        let card = form.replace('§', "<p>@{title}</p>");
+        let using = concat!(
+            "import { Card } from \"./card.component\"\n",
+            "component B() { <Card title=\"b\" size=@{2} /> }\n",
+        );
+        assert_errors(
+            &[("components/card.component.lr", &card), (COMPONENT, using)],
+            &[as_in_react("Card", right)],
+        );
+    }
+}
+
+/// One parameter for all the props, as TypeScript types it, is read by its fields.
+#[test]
+fn a_component_as_in_react_that_reads_its_props_by_their_fields_is_one_error() {
+    for (form, right) in [
+        (
+            "«function Card(props: { title: string; size?: number })» { return <p>@{props.title}</p> }",
+            "component Card(string title, number? size)",
+        ),
+        (
+            "«const Card = (props: { title: string }) =>» <p title=@{props.title}>a</p>",
+            "component Card(string title)",
+        ),
+    ] {
+        println!("{form}");
+        let file = format!("{form}\ncomponent B() {{ <Card title=\"b\" /> }}\n");
+        let read = ", and `title` for `props.title`";
+        assert_errors(
+            &[(COMPONENT, &file)],
+            &[written_as_in_react("Card", "a component", right, read)],
+        );
+    }
+}
+
+/// "… whose body gives markup or whose file is a component's, a page's or a layout's."
+#[test]
+fn an_uppercase_function_with_no_type_in_a_components_file_is_one_as_in_react() {
+    for body in [" { return null }", " { return render() }"] {
+        println!("{body}");
+        let file = format!(
+            "«function Card({{ title }})»{body}\ncomponent B() {{ <Card title=\"b\" /> }}\nfunction Markup? render() {{ return null }}\n"
+        );
+        assert_errors(
+            &[(COMPONENT, &file)],
+            &[as_in_react("Card", "component Card(string title)")],
+        );
+    }
+}
+
+/// A page's file has a `page` and a layout's a `layout` (Declarations → Components, pages and
+/// layouts), which is what works there. That's what the file exports by default: anything else in it
+/// is a component.
+#[test]
+fn the_page_and_the_layout_of_a_route_as_in_react_are_written_as_what_they_are() {
+    for (path, file, name, what, right) in [
+        (
+            "routes/page.lr",
+            "«export default function Home()» { return <h1>a</h1> }\n",
+            "Home",
+            "a page",
+            "export page Home()",
+        ),
+        (
+            "routes/layout.lr",
+            "«export default function Frame({ children })» { return <main>@{children}</main> }\n",
+            "Frame",
+            "a layout",
+            "export layout Frame(Markup children)",
+        ),
+        (
+            "routes/not-found.lr",
+            "«export default function Missing()» { return <h1>a</h1> }\n",
+            "Missing",
+            "a page",
+            "export page Missing()",
+        ),
+        (
+            "routes/forbidden.lr",
+            "«export default function Refused()» {\n  return (\n    <h1>a</h1>\n  );\n}\n",
+            "Refused",
+            "a page",
+            "export page Refused()",
+        ),
+        (
+            "routes/layout.lr",
+            "«const Bar = ({ label }) =>» <nav>@{label}</nav>\nlayout Frame(Markup children) { <div><Bar label=\"a\" />@{children}</div> }\n",
+            "Bar",
+            "a component",
+            "component Bar(string label)",
+        ),
+        (
+            "routes/page.lr",
+            "«function Row({ label })» { return <li>@{label}</li> }\npage Home() { <ul><Row label=\"a\" /></ul> }\n",
+            "Row",
+            "a component",
+            "component Row(string label)",
+        ),
+    ] {
+        println!("{file}");
+        assert_errors(
+            &[(path, file)],
+            &[written_as_in_react(name, what, right, "")],
+        );
+    }
+}
+
+/// `export default Home` below its declaration exports it as `export default function Home()` does.
+/// That line is a mistake of its own, since `export` stands where a name is declared.
+#[test]
+fn a_page_or_a_layout_as_in_react_that_is_exported_below_is_what_it_is() {
+    for (path, file, name, what, header) in [
+        (
+            "routes/page.lr",
+            "«const Home = () =>» <h1>a</h1>\n\n«export default» Home\n",
+            "Home",
+            "a page",
+            "page Home()",
+        ),
+        (
+            "routes/page.lr",
+            "«function Home()» { return <h1>a</h1> }\n\n«export default» Home;\n",
+            "Home",
+            "a page",
+            "page Home()",
+        ),
+        (
+            "routes/layout.lr",
+            "«function Frame({ children })» { return <main>@{children}</main> }\n«export default» Frame\n",
+            "Frame",
+            "a layout",
+            "layout Frame(Markup children)",
+        ),
+        (
+            COMPONENT,
+            "«const Card = () =>» <p>a</p>\n«export default» Card\n",
+            "Card",
+            "a component",
+            "component Card()",
+        ),
+    ] {
+        println!("{file}");
+        let word = header.split(' ').next().expect("a declaration's word");
+        let default = error(
+            Code::S156,
+            "Laros has no `export default`",
+            &format!("Write `export` where each name is declared, like export {word} {name}()."),
+        );
+        assert_errors(
+            &[(path, file)],
+            &[written_as_in_react(name, what, header, ""), default],
+        );
+    }
+}
+
+/// A function with its return type before its name is Laros's, so only its first letter is wrong.
+#[test]
+fn an_uppercase_function_that_returns_a_number_is_to_be_renamed() {
+    for path in [LR, COMPONENT] {
+        println!("{path}");
+        assert_errors(
+            &[(
+                path,
+                "function number «Total»(number n) { return n }\nfunction number twice() { return Total(1) * 2 }\n",
+            )],
+            &[error(
+                Code::S106,
+                "function names start with a lowercase letter",
+                "Rename `Total` to `total`.",
+            )],
+        );
+    }
+}
+
+/// Each place where a real component's props are read, with `§` for its parameter and `¤` for them.
+const PLACES: [&str; 2] = [
+    "component A(«§») { <button on:click=@{() => log.info(¤)}>a</button> }\n",
+    "component A(number n, «§») {\n  string all = \"${[¤]}\"\n  <p>@{all} @{n}</p>\n}\n",
+];
+
+#[test]
+fn the_names_of_props_taken_apart_are_declared_and_no_others() {
+    for (written, names, params) in [
+        ("{ id, title }", "id, title", "string id, string title"),
+        (
+            "{ id = \"x\", count = 1 }",
+            "id, count",
+            "string id = \"x\", number count = 1",
+        ),
+        ("{ title: heading }", "heading", "string title"),
+        ("{ id, ...others }", "id, others", "string id"),
+        ("{ id }: { id: number }", "id", "number id"),
+    ] {
+        for place in PLACES {
+            println!("{written} in {place}");
+            let apart = || props_apart(written, &format!("component A({params})"));
+            let file = place.replace('§', written).replace('¤', names);
+            assert_errors(&[(COMPONENT, &file)], &[apart()]);
+            let file = place.replace('§', written).replace('¤', "«wrong1»");
+            assert_errors(&[(COMPONENT, &file)], &[apart(), unknown("wrong1", None)]);
+        }
+    }
+}
+
+/// "Where the props have a type by name, like `Props`, nothing is guessed" (Declarations → The order
+/// of parts), and what the file doesn't declare is no second mistake beside the component's.
+#[test]
+fn the_names_of_props_whose_type_is_declared_nowhere_are_declared() {
+    let markup = "<p title=@{title}>@{size}</p>";
+    let right = "component Card(… title, number size = 2)";
+    let from = "each prop's type from `Props`, ";
+    for form in [
+        "«function Card({ title, size = 2 }: Props)» { return § }",
+        "«const Card = ({ title, size = 2 }: Props) =>» §",
+        "«const Card: React.FC<Props> = ({ title, size = 2 }) =>» (\n  §\n);",
+    ] {
+        println!("{form}");
+        let file = format!(
+            "{}\ncomponent B() {{ <Card title=\"b\" size=@{{2}} /> }}\n",
+            form.replace('§', markup)
+        );
+        let expected = error(
+            Code::S179,
+            "`Card` is a component, written as in React",
+            &format!("Write `{right} {{ … }}`, with {from}its markup in the body and no `return`."),
+        );
+        assert_errors(&[(COMPONENT, &file)], &[expected]);
+    }
+    let file = format!(
+        "component Card(«{{ title, size = 2 }}: Props») {{ {markup} }}\ncomponent B() {{ <Card title=\"b\" size=@{{2}} /> }}\n"
+    );
+    let expected = error(
+        Code::S108,
+        "`{ title, size = 2 }: Props` can't stand in for a parameter, which is a type and a name",
+        &format!("Write a parameter for each prop, like `{right}`, with its type from `Props`."),
+    );
+    assert_errors(&[(COMPONENT, &file)], &[expected]);
+}

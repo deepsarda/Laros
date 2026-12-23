@@ -11,9 +11,11 @@
 
 mod lower;
 
-use std::fmt;
+use std::{fmt, iter};
 
 use laros_base::{ItemKind, Name};
+
+use crate::declared::right_name;
 
 pub(super) use lower::lower_signature;
 pub(crate) use lower::{has_token, setting_key};
@@ -241,6 +243,14 @@ impl UnionSig {
             .iter()
             .filter(|member| member.ty.is_none() && !member.name.is_missing())
             .map(|member| &member.name)
+    }
+
+    /// The names a use of a case may have, in written order: the cases', and after one that
+    /// starts with a lowercase letter the name it's to have. The use has no error of its own
+    /// with either (Lexical structure → Names, rule 7).
+    pub fn names_of_cases(&self) -> impl Iterator<Item = Name> {
+        self.cases()
+            .flat_map(|case| iter::once(case.clone()).chain(right_name(case, true)))
     }
 }
 

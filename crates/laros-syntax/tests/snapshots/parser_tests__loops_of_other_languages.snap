@@ -1,0 +1,187 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (150 bytes, trailing-lf) ===
+for todo in todos { g(todo) }
+for (todo in todos) { g(todo) }
+for _, todo := range todos {
+  g(todo)
+}
+for i in 0..=n { g(i) }
+for n < 3 { g(n) }
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..150
+  FOR_STMT@0..29
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    NAME_DEF@4..8
+      NAME@4..8 "todo"
+    WHITESPACE@8..9 " "
+    ERROR@9..11
+      NAME@9..11 "in"
+    WHITESPACE@11..12 " "
+    PATH_EXPR@12..17
+      NAME@12..17 "todos"
+    WHITESPACE@17..18 " "
+    BLOCK@18..29
+      L_BRACE@18..19 "{"
+      WHITESPACE@19..20 " "
+      EXPR_STMT@20..27
+        CALL_EXPR@20..27
+          PATH_EXPR@20..21
+            NAME@20..21 "g"
+          ARG_LIST@21..27
+            L_PAREN@21..22 "("
+            ARG@22..26
+              PATH_EXPR@22..26
+                NAME@22..26 "todo"
+            R_PAREN@26..27 ")"
+      WHITESPACE@27..28 " "
+      R_BRACE@28..29 "}"
+  NEWLINE@29..30 "\n"
+  FOR_STMT@30..61
+    KW_FOR@30..33 "for"
+    WHITESPACE@33..34 " "
+    L_PAREN@34..35 "("
+    NAME_DEF@35..39
+      NAME@35..39 "todo"
+    WHITESPACE@39..40 " "
+    ERROR@40..42
+      NAME@40..42 "in"
+    WHITESPACE@42..43 " "
+    PATH_EXPR@43..48
+      NAME@43..48 "todos"
+    R_PAREN@48..49 ")"
+    WHITESPACE@49..50 " "
+    BLOCK@50..61
+      L_BRACE@50..51 "{"
+      WHITESPACE@51..52 " "
+      EXPR_STMT@52..59
+        CALL_EXPR@52..59
+          PATH_EXPR@52..53
+            NAME@52..53 "g"
+          ARG_LIST@53..59
+            L_PAREN@53..54 "("
+            ARG@54..58
+              PATH_EXPR@54..58
+                NAME@54..58 "todo"
+            R_PAREN@58..59 ")"
+      WHITESPACE@59..60 " "
+      R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+  FOR_STMT@62..102
+    KW_FOR@62..65 "for"
+    WHITESPACE@65..66 " "
+    ERROR@66..68
+      UNDERSCORE@66..67 "_"
+      COMMA@67..68 ","
+    WHITESPACE@68..69 " "
+    NAME_DEF@69..73
+      NAME@69..73 "todo"
+    WHITESPACE@73..74 " "
+    ERROR@74..82
+      COLON@74..75 ":"
+      EQ@75..76 "="
+      WHITESPACE@76..77 " "
+      NAME@77..82 "range"
+    WHITESPACE@82..83 " "
+    PATH_EXPR@83..88
+      NAME@83..88 "todos"
+    WHITESPACE@88..89 " "
+    BLOCK@89..102
+      L_BRACE@89..90 "{"
+      NEWLINE@90..91 "\n"
+      WHITESPACE@91..93 "  "
+      EXPR_STMT@93..100
+        CALL_EXPR@93..100
+          PATH_EXPR@93..94
+            NAME@93..94 "g"
+          ARG_LIST@94..100
+            L_PAREN@94..95 "("
+            ARG@95..99
+              PATH_EXPR@95..99
+                NAME@95..99 "todo"
+            R_PAREN@99..100 ")"
+      NEWLINE@100..101 "\n"
+      R_BRACE@101..102 "}"
+  NEWLINE@102..103 "\n"
+  FOR_STMT@103..126
+    KW_FOR@103..106 "for"
+    WHITESPACE@106..107 " "
+    NAME_DEF@107..108
+      NAME@107..108 "i"
+    WHITESPACE@108..109 " "
+    ERROR@109..111
+      NAME@109..111 "in"
+    WHITESPACE@111..112 " "
+    ERROR@112..117
+      NUMBER@112..114 "0."
+      DOT@114..115 "."
+      EQ@115..116 "="
+      NAME@116..117 "n"
+    WHITESPACE@117..118 " "
+    BLOCK@118..126
+      L_BRACE@118..119 "{"
+      WHITESPACE@119..120 " "
+      EXPR_STMT@120..124
+        CALL_EXPR@120..124
+          PATH_EXPR@120..121
+            NAME@120..121 "g"
+          ARG_LIST@121..124
+            L_PAREN@121..122 "("
+            ARG@122..123
+              PATH_EXPR@122..123
+                NAME@122..123 "i"
+            R_PAREN@123..124 ")"
+      WHITESPACE@124..125 " "
+      R_BRACE@125..126 "}"
+  NEWLINE@126..127 "\n"
+  FOR_STMT@127..145
+    KW_FOR@127..130 "for"
+    WHITESPACE@130..131 " "
+    BIN_EXPR@131..136
+      PATH_EXPR@131..132
+        NAME@131..132 "n"
+      WHITESPACE@132..133 " "
+      LT@133..134 "<"
+      WHITESPACE@134..135 " "
+      LITERAL_EXPR@135..136
+        NUMBER@135..136 "3"
+    WHITESPACE@136..137 " "
+    BLOCK@137..145
+      L_BRACE@137..138 "{"
+      WHITESPACE@138..139 " "
+      EXPR_STMT@139..143
+        CALL_EXPR@139..143
+          PATH_EXPR@139..140
+            NAME@139..140 "g"
+          ARG_LIST@140..143
+            L_PAREN@140..141 "("
+            ARG@141..142
+              PATH_EXPR@141..142
+                NAME@141..142 "n"
+            R_PAREN@142..143 ")"
+      WHITESPACE@143..144 " "
+      R_BRACE@144..145 "}"
+  NEWLINE@145..146 "\n"
+  EXPR_STMT@146..149
+    CALL_EXPR@146..149
+      PATH_EXPR@146..147
+        NAME@146..147 "b"
+      ARG_LIST@147..149
+        L_PAREN@147..148 "("
+        R_PAREN@148..149 ")"
+  NEWLINE@149..150 "\n"
+=== DIAGNOSTICS ===
+S159@4..17 "todo in todos": Laros has no `for todo in todos`
+    fix: Write `for (Todo todo of todos) { … }` instead.
+S159@35..48 "todo in todos": Laros has no `for (todo in todos)`
+    fix: Write `for (Todo todo of todos) { … }` instead.
+S159@66..88 "_, todo := range todos": Laros has no `for _, todo := range todos`
+    fix: Write `for (Todo todo of todos) { … }` instead.
+S159@107..117 "i in 0..=n": Laros has no `for i in 0..=n`
+    fix: Write `for (number i of List.range(0, n + 1)) { … }` instead.
+S020@131..132 "n": expected `(`, found `n`
+    fix: Write `while (n < 3) { … }` instead.
