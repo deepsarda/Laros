@@ -16,12 +16,14 @@ mod leading_minus;
 mod misplaced;
 mod misread;
 mod parts;
+mod type_args_start;
 mod void_value;
 
 use laros_base::TextRange;
 use laros_diagnostics::{Code, NoteId};
 
 use self::leading_minus::LeadingMinus;
+use self::type_args_start::declares_with_type_args;
 use crate::SyntaxKind;
 use crate::parser::lines::LineItems;
 use crate::parser::{CompletedMarker, Nest, Parser, decls, expr, markup, note, token};
@@ -42,6 +44,7 @@ pub(crate) use foreign_decl::parse_foreign_declaration;
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function};
 pub(crate) use junk::{at_text_line, parse_text_line};
 pub(crate) use leading_minus::refuse_minus_below;
+pub(crate) use type_args_start::is_upper_type_args_stmt_start;
 
 /// What a list of statements belongs to: it decides what a few statement starts are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -280,14 +283,16 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
         return;
     }
     // Statement starting with `Type lowercase_name` -> ValueDecl. An uppercase name
-    // followed by `<` always opens type arguments here (Language specification → Markup → Modes →
+    // followed by `<` opens type arguments here (Language specification → Markup → Modes →
     // Where a tag can start; Compiler → 10. The front end → The parser → Where the grammar alone
-    // can't choose).
+    // can't choose), except in an insertion's value.
     if p.is_type_then_value_ident() || decl::at_type_with_no_name(p) {
         decl::parse_value_decl(p);
     } else if decl::at_misnamed_constant(p) {
         decl::parse_misnamed_constant(p);
-    } else if is_upper_type_args_stmt_start(p) {
+    } else if is_upper_type_args_stmt_start(p)
+        && (list != StmtList::Insertion || declares_with_type_args(p))
+    {
         decl::parse_upper_type_args_stmt(p);
     } else if junk::at_apostrophe(p) {
         junk::skip_words_with_apostrophe(p);
@@ -491,32 +496,4 @@ fn parse_expr_or_assign_stmt(p: &mut Parser<'_>) {
         // Nothing that starts a value took no token: the list reports what stands here.
         m.complete_unless_empty(p, SyntaxKind::EXPR_STMT);
     }
-}
-
-/// `Upper<` at a statement's start always opens type arguments (Compiler → 10. The front end → The
-/// parser → Where the grammar alone can't choose). A record literal (`Box<number> { … }`) and a
-/// call (`make<Todo>(…)`) start with type arguments too, so they stay expressions.
-pub(crate) fn is_upper_type_args_stmt_start(p: &mut Parser<'_>) -> bool {
-    if !p.at(SyntaxKind::NAME) {
-        return false;
-    }
-    let is_upper = p
-        .current_text()
-        .as_bytes()
-        .first()
-        .is_some_and(u8::is_ascii_uppercase);
-    if !is_upper || p.nth(1) != SyntaxKind::LT || p.nth_break_before(1) {
-        return false;
-    }
-    // A closing tag, which no type starts with.
-    if p.nth(2) == SyntaxKind::SLASH && p.nth_is_contiguous_with_prev(2) {
-        return false;
-    }
-    if let Some(after_ty) = p.scan_type_lookahead(0)
-        && matches!(p.nth(after_ty), SyntaxKind::L_BRACE | SyntaxKind::L_PAREN)
-        && !p.nth_break_before(after_ty)
-    {
-        return false;
-    }
-    true
 }

@@ -1,0 +1,62 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+import * from ./a
+import * form "./a"
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  IMPORT_DECL@0..17
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_SPEC@7..13
+      STAR@7..8 "*"
+      WHITESPACE@8..9 " "
+      IMPORT_ALIAS@9..13
+        NAME_DEF@9..13
+          NAME@9..13 "from"
+    WHITESPACE@13..14 " "
+    ERROR@14..17
+      DOT@14..15 "."
+      SLASH@15..16 "/"
+      NAME@16..17 "a"
+  NEWLINE@17..18 "\n"
+  IMPORT_DECL@18..37
+    KW_IMPORT@18..24 "import"
+    WHITESPACE@24..25 " "
+    IMPORT_SPEC@25..31
+      STAR@25..26 "*"
+      WHITESPACE@26..27 " "
+      IMPORT_ALIAS@27..31
+        NAME_DEF@27..31
+          NAME@27..31 "form"
+    WHITESPACE@31..32 " "
+    STRING_EXPR@32..37
+      STRING_OPEN@32..33 "\""
+      STRING_TEXT@33..36 "./a"
+      STRING_CLOSE@36..37 "\""
+  NEWLINE@37..38 "\n"
+  RECORD_DECL@38..59
+    NAME@38..44 "record"
+    WHITESPACE@44..45 " "
+    NAME_DEF@45..46
+      NAME@45..46 "R"
+    WHITESPACE@46..47 " "
+    L_BRACE@47..48 "{"
+    WHITESPACE@48..49 " "
+    FIELD_DECL@49..57
+      NAME_TYPE@49..55
+        KW_STRING@49..55 "string"
+      WHITESPACE@55..56 " "
+      NAME_DEF@56..57
+        NAME@56..57 "s"
+    WHITESPACE@57..58 " "
+    R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S020@9..13 "from": expected `as`, found `from`
+    fix: Add `as` here.
+S020@27..31 "form": expected `as`, found `form`
+    fix: Add `as` here.

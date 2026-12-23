@@ -1,0 +1,56 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+config {
+  env { }
+  cookies { }
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  CONFIG_DECL@0..34
+    NAME@0..6 "config"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    ENV_BLOCK@11..18
+      NAME@11..14 "env"
+      WHITESPACE@14..15 " "
+      L_BRACE@15..16 "{"
+      WHITESPACE@16..17 " "
+      R_BRACE@17..18 "}"
+    NEWLINE@18..19 "\n"
+    WHITESPACE@19..21 "  "
+    CONFIG_ENTRY@21..32
+      CONFIG_KEY@21..28
+        NAME_REF@21..28
+          NAME@21..28 "cookies"
+      WHITESPACE@28..29 " "
+      L_BRACE@29..30 "{"
+      WHITESPACE@30..31 " "
+      R_BRACE@31..32 "}"
+    NEWLINE@32..33 "\n"
+    R_BRACE@33..34 "}"
+  NEWLINE@34..35 "\n"
+  RECORD_DECL@35..56
+    NAME@35..41 "record"
+    WHITESPACE@41..42 " "
+    NAME_DEF@42..43
+      NAME@42..43 "R"
+    WHITESPACE@43..44 " "
+    L_BRACE@44..45 "{"
+    WHITESPACE@45..46 " "
+    FIELD_DECL@46..54
+      NAME_TYPE@46..52
+        KW_STRING@46..52 "string"
+      WHITESPACE@52..53 " "
+      NAME_DEF@53..54
+        NAME@53..54 "s"
+    WHITESPACE@54..55 " "
+    R_BRACE@55..56 "}"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+(none)

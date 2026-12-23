@@ -95,10 +95,18 @@ impl Writer<'_> {
                 self.value_decl("", depth.min(1));
             }
             self.start_line(false);
-            self.value_statement(depth.min(1));
+            if self.rng.one_in(4) {
+                self.with_no_declaration(|this| {
+                    let name = this.type_name();
+                    this.text(name);
+                    this.operators(depth.min(1));
+                });
+            } else {
+                self.value_statement(depth.min(1));
+            }
             self.newline();
         } else {
-            self.expr(depth.min(2));
+            self.with_no_declaration(|this| this.expr(depth.min(2)));
         }
         self.close("}");
     }

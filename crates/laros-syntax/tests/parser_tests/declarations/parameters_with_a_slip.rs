@@ -1,0 +1,123 @@
+//! A slip in the type parameters, the parameters or the type arguments of a declaration, or in the
+//! parameters of a lambda. "Each list parser knows the tokens that end it … it reports one error,
+//! then leaves a token of the set to the parent" (Compiler → 10. The front end → The parser →
+//! Recovery, item 1): the list ends where it was meant to, and the body after it stays.
+
+use laros_diagnostics::Code;
+
+use super::missing;
+use crate::{Diag, Entry, assert_parse, at, diag};
+
+/// The error at the opener that ends `before`, which nothing closes.
+fn left_open(input: &str, before: &str) -> Diag {
+    let end = at(input, before, 0).end;
+    diag(
+        Code::S021,
+        end - 1..end,
+        "(",
+        "this `(` is never closed",
+        "Close it with `)`.",
+    )
+}
+
+/// `<T extends Named>` is TypeScript's bound, `<string T>` a type before the name, and in the
+/// third the `>` and the `( )` were never written.
+#[test]
+fn type_parameters_with_a_bound_a_type_or_no_end_are_one_error_and_the_body_stays() {
+    let input = concat!(
+        "component List<T extends Named>(T a) { <p>a</p> }\n",
+        "component Row<string T>(T a) { <p>a</p> }\n",
+        "component Cell<T, U {\n",
+        "  <p>a</p>\n",
+        "}\n",
+        "function T first<T(List<T> xs) { return xs[0] }\n",
+        "record R { string s }\n",
+    );
+    assert_parse(
+        "type_parameters_with_a_slip",
+        Entry::File,
+        input,
+        &[
+            missing(input, "`>`", "extends", 0),
+            diag(
+                Code::S095,
+                at(input, "string", 0),
+                "string",
+                "`string` is a keyword of the language, so it can't be a name",
+                "Choose another name.",
+            ),
+            missing(input, "`>`", "{", 2),
+            missing(input, "`>`", "(", 2),
+        ],
+    );
+}
+
+/// A type with no name, a name with no type after its colon, empty parentheses where a parameter
+/// goes, and words that were meant as a note.
+#[test]
+fn a_parameter_that_isnt_a_type_and_a_name_is_one_error_and_the_body_stays() {
+    let input = concat!(
+        "function void f(Id) { }\n",
+        "function void g(a: ) { }\n",
+        "function void h(()) { }\n",
+        "page P( { }\n",
+        "component C(\n",
+        "  see the docs\n",
+        ") { <p>a</p> }\n",
+        "record R { string s }\n",
+    );
+    assert_parse(
+        "parameters_with_a_slip",
+        Entry::File,
+        input,
+        &[
+            missing(input, "a name", ")", 0),
+            diag(
+                Code::S103,
+                at(input, "a:", 0).start..at(input, "a:", 0).start + 1,
+                "a",
+                "`a` has no type",
+                "Write it before the name, like `string a`.",
+            ),
+            missing(input, "`=>`", ")", 3),
+            missing(input, "`)`", "{", 3),
+            missing(input, "`,` or `)`", "docs", 0),
+        ],
+    );
+}
+
+#[test]
+fn each_parenthesis_open_at_the_files_end_is_an_error() {
+    let input = "function void f((";
+    assert_parse(
+        "parameters_the_file_ends_in",
+        Entry::File,
+        input,
+        &[left_open(input, "f("), left_open(input, "f((")],
+    );
+}
+
+/// The first is a value and its type, the second only the type: neither loses what comes after
+/// the `>` that isn't there.
+#[test]
+fn type_arguments_with_no_end_are_one_error_and_what_follows_them_stays() {
+    let input = concat!(
+        "List<string b = c\n",
+        "Foo<Bar(x)\n",
+        "record R { string s }\n",
+    );
+    let expected = [missing(input, "`>`", "b", 0), missing(input, "`>`", "(", 0)];
+    assert_parse("type_arguments_with_no_end", Entry::File, input, &expected);
+}
+
+/// A lambda with no parameters is `() => …`: `void` is never a parameter's type.
+#[test]
+fn void_as_a_lambdas_only_parameter_is_one_error_and_the_lambda_stays() {
+    let input = "xs.map((void) => 1)\nh()\n";
+    assert_parse(
+        "lambda_of_void",
+        Entry::Body,
+        input,
+        &[missing(input, "a type", "void", 0)],
+    );
+}

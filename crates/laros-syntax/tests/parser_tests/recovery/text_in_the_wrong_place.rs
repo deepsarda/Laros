@@ -56,6 +56,17 @@ one_error_over_the_line! {
     // A `'` that would open a single-quoted string in code.
     text_with_an_apostrophe_in_a_component: "Hello there it's me";
     text_with_a_comma_in_a_component: "Welcome back, friend";
+    // Words that start a declaration or a test's statement elsewhere.
+    text_that_starts_with_let: "let me know";
+    text_that_starts_with_record: "record keeping";
+    text_that_starts_with_record_and_goes_on: "record keeping, always";
+    text_that_starts_with_layout: "layout matters!";
+    text_that_starts_with_page: "page title here";
+    text_that_starts_with_mock: "mock data";
+    text_that_starts_with_mock_and_goes_on: "mock data here";
+    text_that_starts_with_provide: "provide help, always";
+    // A number, and a word that joins two numbers in code.
+    text_that_starts_with_a_number: "5 per person";
 }
 
 #[test]
@@ -130,4 +141,54 @@ fn markup_at_a_files_top_level_is_one_error_and_the_next_line_parses() {
             "Move it into the component or function that uses it.",
         )],
     );
+}
+
+/// The element before it is a statement, and what follows on its line is the text.
+#[test]
+fn text_after_an_element_on_its_line_is_one_error_over_the_text() {
+    for (name, line, phrase) in [
+        ("word_after_an_element", "<b>x</b> hello", "hello"),
+        (
+            "words_after_an_element_and_a_comma",
+            "<b>x</b>, hello there",
+            ", hello there",
+        ),
+        ("words_after_an_element_and_a_mark", "<b>x</b>! Hi", "! Hi"),
+        (
+            "text_with_a_tag_after_an_element",
+            "<b>x</b> hello <i>there</i>",
+            "hello <i>there</i>",
+        ),
+    ] {
+        let input = in_a_component(line);
+        let expected = [text_in_the_wrong_place(&input, phrase)];
+        let checked = assert_parse(name, Entry::File, &input, &expected);
+        assert_eq!(element_texts(&checked), ["<b>x</b>", "<p>hi</p>"], "{line}");
+    }
+}
+
+/// "A block that produces markup … is code too, and gives the same error" (Language specification →
+/// Markup → Text, rule 2), and so is an arm of a component's `match`.
+#[test]
+fn text_in_an_arms_place_is_one_error_over_the_text() {
+    for (name, text) in [
+        ("two_words_in_an_arm", "Loading more"),
+        ("two_words_and_a_comma_in_an_arm", "Loading, please"),
+        ("number_and_words_in_an_arm", "5 per person"),
+    ] {
+        let input = format!(
+            "component C(Status s) {{\n  match (s) {{\n    A => {text}\n    _ => <p>hi</p>\n  }}\n}}\n"
+        );
+        let expected = [text_in_the_wrong_place(&input, text)];
+        let checked = assert_parse(name, Entry::File, &input, &expected);
+        assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{text}");
+    }
+}
+
+/// A comment is no text, so the error ends before it.
+#[test]
+fn text_with_a_comment_after_it_is_one_error_over_the_words() {
+    let input = in_a_component("Hello there <!-- for now -->");
+    let expected = [text_in_the_wrong_place(&input, "Hello there")];
+    assert_parse("text_before_a_comment", Entry::File, &input, &expected);
 }

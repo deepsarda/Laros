@@ -1,0 +1,76 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (79 bytes, trailing-lf) ===
+component A() {
+  <Boundary>
+    <p>a</p>
+    @catch("
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..79
+  COMPONENT_DECL@0..56
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..56
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..54
+        ELEMENT@18..54
+          START_TAG@18..28
+            LT@18..19 "<"
+            TAG_NAME@19..27 "Boundary"
+            GT@27..28 ">"
+          CONTENT@28..54
+            MARKUP_TEXT@28..33 "\n    "
+            ELEMENT@33..41
+              START_TAG@33..36
+                LT@33..34 "<"
+                TAG_NAME@34..35 "p"
+                GT@35..36 ">"
+              CONTENT@36..37
+                MARKUP_TEXT@36..37 "a"
+              END_TAG@37..41
+                LT_SLASH@37..39 "</"
+                TAG_NAME@39..40 "p"
+                GT@40..41 ">"
+            MARKUP_TEXT@41..46 "\n    "
+            MARKUP_CATCH@46..54
+              AT_CATCH@46..52 "@catch"
+              L_PAREN@52..53 "("
+              ERROR@53..54
+                STRING_OPEN@53..54 "\""
+      NEWLINE@54..55 "\n"
+      R_BRACE@55..56 "}"
+  NEWLINE@56..57 "\n"
+  RECORD_DECL@57..78
+    NAME@57..63 "record"
+    WHITESPACE@63..64 " "
+    NAME_DEF@64..65
+      NAME@64..65 "R"
+    WHITESPACE@65..66 " "
+    L_BRACE@66..67 "{"
+    WHITESPACE@67..68 " "
+    FIELD_DECL@68..76
+      NAME_TYPE@68..74
+        KW_STRING@68..74 "string"
+      WHITESPACE@74..75 " "
+      NAME_DEF@75..76
+        NAME@75..76 "s"
+    WHITESPACE@76..77 " "
+    R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+=== DIAGNOSTICS ===
+S082@18..27 "<Boundary": <Boundary> is never closed
+    fix: Close it with `</Boundary>`.
+S007@53..54 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

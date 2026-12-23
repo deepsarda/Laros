@@ -241,3 +241,23 @@ fn a_string_pattern_that_lost_its_opening_quote_is_one_error_and_the_next_arm_st
     let name = "string_pattern_without_its_opening_quote";
     assert_arms(name, Entry::Body, input, 1, &expected);
 }
+
+/// A word that starts a statement and nothing else is the arm's on the line below its `=>` too.
+#[test]
+fn a_statement_on_the_line_below_an_arms_arrow_is_one_error_over_it() {
+    for (name, statement) in [
+        ("return_below_an_arms_arrow", "return 1"),
+        ("while_below_an_arms_arrow", "while (a) { b() }"),
+        ("mut_below_an_arms_arrow", "mut number x = 1"),
+    ] {
+        let input = format!("match (s) {{\n  A =>\n    {statement}\n  _ => c()\n}}\ny = 2\n");
+        let expected = [diag(
+            Code::S146,
+            at(&input, statement, 0),
+            statement,
+            &format!("`{statement}` is a statement, which an arm holds only in braces"),
+            &format!("Put it in braces, like: => {{ {statement} }}"),
+        )];
+        assert_arms(name, Entry::Body, &input, 2, &expected);
+    }
+}

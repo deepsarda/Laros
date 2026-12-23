@@ -1,0 +1,89 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (109 bytes, trailing-lf) ===
+union Shape = Circle(owner UserId id) | Square
+union Size = Big(radius number) | Small
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..109
+  UNION_DECL@0..46
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..11
+      NAME@6..11 "Shape"
+    WHITESPACE@11..12 " "
+    EQ@12..13 "="
+    WHITESPACE@13..14 " "
+    UNION_MEMBER@14..37
+      NAME_DEF@14..20
+        NAME@14..20 "Circle"
+      PARAM_LIST@20..37
+        L_PAREN@20..21 "("
+        PARAM@21..36
+          ERROR@21..26
+            NAME@21..26 "owner"
+          WHITESPACE@26..27 " "
+          NAME_TYPE@27..33
+            NAME@27..33 "UserId"
+          WHITESPACE@33..34 " "
+          NAME_DEF@34..36
+            NAME@34..36 "id"
+        R_PAREN@36..37 ")"
+    WHITESPACE@37..38 " "
+    PIPE@38..39 "|"
+    WHITESPACE@39..40 " "
+    UNION_MEMBER@40..46
+      NAME_DEF@40..46
+        NAME@40..46 "Square"
+  NEWLINE@46..47 "\n"
+  UNION_DECL@47..86
+    NAME@47..52 "union"
+    WHITESPACE@52..53 " "
+    NAME_DEF@53..57
+      NAME@53..57 "Size"
+    WHITESPACE@57..58 " "
+    EQ@58..59 "="
+    WHITESPACE@59..60 " "
+    UNION_MEMBER@60..78
+      NAME_DEF@60..63
+        NAME@60..63 "Big"
+      PARAM_LIST@63..78
+        L_PAREN@63..64 "("
+        PARAM@64..77
+          NAME_TYPE@64..70
+            NAME@64..70 "radius"
+          WHITESPACE@70..71 " "
+          ERROR@71..77
+            KW_NUMBER@71..77 "number"
+        R_PAREN@77..78 ")"
+    WHITESPACE@78..79 " "
+    PIPE@79..80 "|"
+    WHITESPACE@80..81 " "
+    UNION_MEMBER@81..86
+      NAME_DEF@81..86
+        NAME@81..86 "Small"
+  NEWLINE@86..87 "\n"
+  RECORD_DECL@87..108
+    NAME@87..93 "record"
+    WHITESPACE@93..94 " "
+    NAME_DEF@94..95
+      NAME@94..95 "R"
+    WHITESPACE@95..96 " "
+    L_BRACE@96..97 "{"
+    WHITESPACE@97..98 " "
+    FIELD_DECL@98..106
+      NAME_TYPE@98..104
+        KW_STRING@98..104 "string"
+      WHITESPACE@104..105 " "
+      NAME_DEF@105..106
+        NAME@105..106 "s"
+    WHITESPACE@106..107 " "
+    R_BRACE@107..108 "}"
+  NEWLINE@108..109 "\n"
+=== DIAGNOSTICS ===
+S150@21..26 "owner": `owner` isn't a type, and a declaration starts with its type
+    fix: Write it like `UserId id`.
+S095@71..77 "number": `number` is a keyword of the language, so it can't be a name
+    fix: Choose another name.

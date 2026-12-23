@@ -249,3 +249,22 @@ fn the_fix_for_a_line_that_starts_with_a_minus_writes_its_whole_value() {
         );
     }
 }
+
+/// `per` is a name but between a number and a duration, and it isn't one of the tokens that go on
+/// from a complete line.
+#[test]
+fn a_line_that_starts_with_per_below_a_number_is_a_statement_of_its_own() {
+    let input = "x = 10\nper = 1m\ny = 5\nper.z()\n";
+    let checked = assert_parse("per_as_a_name_below_a_number", Entry::Body, input, &[]);
+    assert_eq!(checked.root().children().count(), 4);
+
+    let input = "x = 10\nper 1m\ny = 2\n";
+    let expected = [diag(
+        Code::S067,
+        at(input, "1m", 0),
+        "1m",
+        "`1m` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
+        "Put `1m` on a line of its own, or write `;` before it.",
+    )];
+    assert_parse("rate_broken_before_its_per", Entry::Body, input, &expected);
+}

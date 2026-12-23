@@ -1,0 +1,67 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+component C() {
+  <b>x</b> hello <i>there</i>
+  <p>hi</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  COMPONENT_DECL@0..59
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..59
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "b"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "b"
+            GT@25..26 ">"
+      WHITESPACE@26..27 " "
+      ERROR@27..45
+        NAME@27..32 "hello"
+        WHITESPACE@32..33 " "
+        LT@33..34 "<"
+        ATTR_NAME@34..35 "i"
+        GT@35..36 ">"
+        MARKUP_TEXT@36..41 "there"
+        LT_SLASH@41..43 "</"
+        ATTR_NAME@43..44 "i"
+        GT@44..45 ">"
+      NEWLINE@45..46 "\n"
+      WHITESPACE@46..48 "  "
+      EXPR_STMT@48..57
+        ELEMENT@48..57
+          START_TAG@48..51
+            LT@48..49 "<"
+            TAG_NAME@49..50 "p"
+            GT@50..51 ">"
+          CONTENT@51..53
+            MARKUP_TEXT@51..53 "hi"
+          END_TAG@53..57
+            LT_SLASH@53..55 "</"
+            TAG_NAME@55..56 "p"
+            GT@56..57 ">"
+      NEWLINE@57..58 "\n"
+      R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S024@27..45 "hello <i>there</i>": `hello <i>there</i>` is text in the wrong place: a body's top level is code
+    fix: Put it inside a tag, like <p>hello <i>there</i></p>, or write it as a string: "hello <i>there</i>".

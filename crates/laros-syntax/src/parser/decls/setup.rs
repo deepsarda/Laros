@@ -11,10 +11,10 @@
 //! that starts with a name and isn't a declaration or a setup statement is one error over the whole
 //! line, never a value nothing uses.
 
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
-use crate::parser::{CompletedMarker, Marker, Parser, expr, note};
+use crate::parser::{Marker, Parser, expr};
 
 /// Parses a setup statement into `m`, the file item's open node, at its target's first
 /// name. Returns the item's kind: `SETUP_STMT`, or `ERROR` for a line that doesn't follow
@@ -31,11 +31,7 @@ pub(super) fn parse_setup_stmt(p: &mut Parser<'_>, m: Marker) -> SyntaxKind {
         match p.current() {
             SyntaxKind::DOT => {
                 let before = p.checkpoint();
-                chain = if at_dot_above_an_item(p) {
-                    parse_dot_alone(p, chain)
-                } else {
-                    expr::parse_field_suffix(p, chain)
-                };
+                chain = expr::parse_field_suffix(p, chain);
                 broke_off |= p.found_mistake_since(before);
             }
             SyntaxKind::L_BRACKET if !p.current_break_before() => {
@@ -76,50 +72,6 @@ pub(super) fn parse_setup_stmt(p: &mut Parser<'_>, m: Marker) -> SyntaxKind {
     }
     m.complete(p, SyntaxKind::ERROR);
     SyntaxKind::ERROR
-}
-
-/// The `.` at the cursor after `chain`, with no name: the line below it is an item of its own.
-fn parse_dot_alone(p: &mut Parser<'_>, chain: CompletedMarker) -> CompletedMarker {
-    let field = chain.precede(p);
-    p.bump(); // `.`
-    p.error_expected_here(note(NoteId::AMemberName));
-    field.complete(p, SyntaxKind::FIELD_EXPR)
-}
-
-/// Whether the `.` at the cursor has no name after it, and the line below starts an item of its own:
-/// `a().` above `record R { … }`. A member's name alone can stand there too.
-fn at_dot_above_an_item(p: &mut Parser<'_>) -> bool {
-    if !p.nth_break_before(1) {
-        return false;
-    }
-    let after = match p.nth(1) {
-        SyntaxKind::NAME
-        | SyntaxKind::KW_STRING
-        | SyntaxKind::KW_NUMBER
-        | SyntaxKind::KW_BOOLEAN => p.scan_type_lookahead(1).unwrap_or(2),
-        SyntaxKind::KW_IMPORT
-        | SyntaxKind::KW_EXPORT
-        | SyntaxKind::KW_EXPOSE
-        | SyntaxKind::KW_FUNCTION
-        | SyntaxKind::KW_MUT => 2,
-        _ => return false,
-    };
-    // What no member's name has after it on its line.
-    !p.nth_break_before(after)
-        && matches!(
-            p.nth(after),
-            SyntaxKind::NAME
-                | SyntaxKind::KW_STRING
-                | SyntaxKind::KW_NUMBER
-                | SyntaxKind::KW_BOOLEAN
-                | SyntaxKind::KW_VOID
-                | SyntaxKind::KW_NEVER
-                | SyntaxKind::KW_EXPOSE
-                | SyntaxKind::KW_FUNCTION
-                | SyntaxKind::STRING_OPEN
-                | SyntaxKind::L_BRACE
-                | SyntaxKind::STAR
-        )
 }
 
 /// Skips what's left of an item, with `skip_rest`, and the lines below that go on with it.

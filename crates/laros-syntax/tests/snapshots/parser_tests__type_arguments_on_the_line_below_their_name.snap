@@ -103,20 +103,24 @@ SOURCE_FILE@0..170
     WHITESPACE@121..122 " "
     R_BRACE@122..123 "}"
   NEWLINE@123..124 "\n"
-  VALUE_DECL@124..128
+  VALUE_DECL@124..143
     NAME_TYPE@124..128
       NAME@124..128 "List"
-  NEWLINE@128..129 "\n"
-  ERROR@129..143
-    LT@129..130 "<"
-    KW_STRING@130..136 "string"
-    GT@136..137 ">"
+    NEWLINE@128..129 "\n"
+    ERROR@129..137
+      TYPE_ARG_LIST@129..137
+        LT@129..130 "<"
+        NAME_TYPE@130..136
+          KW_STRING@130..136 "string"
+        GT@136..137 ">"
     WHITESPACE@137..138 " "
-    NAME@138..139 "h"
+    NAME_DEF@138..139
+      NAME@138..139 "h"
     WHITESPACE@139..140 " "
     EQ@140..141 "="
     WHITESPACE@141..142 " "
-    NAME@142..143 "b"
+    PATH_EXPR@142..143
+      NAME@142..143 "b"
   NEWLINE@143..144 "\n"
   RECORD_DECL@144..169
     NAME@144..150 "record"

@@ -97,7 +97,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         // Literals
         SyntaxKind::NUMBER => {
             // Check for `RateLit`: `decimal_lit "per" duration_lit` (`10 per 1m`).
-            if p.nth_is_contextual_kw(1, "per") && p.nth(2) == SyntaxKind::DURATION_LIT {
+            if at_rate(p) {
                 let m = p.start();
                 report_prefixed_rate(p);
                 p.bump(); // number
@@ -197,12 +197,11 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
             }
 
             // Record literal: `TypeName { ... }`, `Box<number> { ... }`, or `pkg.User { ... }`
-            // (any valid `Type` followed by `{` on the same line, or on the next one inside
-            // brackets, a header's aside: that `{` is its body, under a `(` left open).
+            // (any valid `Type` followed by `{` on the same line, or on the next one where that
+            // goes on with it).
             if let Some(after_ty) = p.scan_type_lookahead(0)
                 && p.nth(after_ty) == SyntaxKind::L_BRACE
-                && (!p.nth_break_before(after_ty)
-                    || (p.in_list_or_parens() && !p.in_header_brackets()))
+                && (!p.nth_break_before(after_ty) || record_map::fields_go_on_below(p, after_ty))
                 && !p.in_bare_header()
             {
                 return Some(record_map::parse_record_expr(p));
@@ -217,6 +216,15 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         }
         _ => None,
     }
+}
+
+/// Whether a rate stands at the cursor's number, `10 per 1m`. `per` is a name anywhere else, so on
+/// the line below a whole statement it starts another one (Language specification → Lexical
+/// structure → Statements and line breaks).
+fn at_rate(p: &mut Parser<'_>) -> bool {
+    p.nth_is_contextual_kw(1, "per")
+        && p.nth(2) == SyntaxKind::DURATION_LIT
+        && (!p.nth_break_before(1) || p.in_list_or_parens())
 }
 
 /// Whether nothing but a blank stands between the decimal number at the cursor and a unit's name, as

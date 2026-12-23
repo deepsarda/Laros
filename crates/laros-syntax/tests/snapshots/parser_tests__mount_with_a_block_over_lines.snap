@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (28 bytes, trailing-lf) ===
+mount {
+  a()
+  b()
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..28
+  ERROR@0..21
+    NAME@0..5 "mount"
+    WHITESPACE@5..6 " "
+    BLOCK@6..21
+      L_BRACE@6..7 "{"
+      NEWLINE@7..8 "\n"
+      WHITESPACE@8..10 "  "
+      EXPR_STMT@10..13
+        CALL_EXPR@10..13
+          PATH_EXPR@10..11
+            NAME@10..11 "a"
+          ARG_LIST@11..13
+            L_PAREN@11..12 "("
+            R_PAREN@12..13 ")"
+      NEWLINE@13..14 "\n"
+      WHITESPACE@14..16 "  "
+      EXPR_STMT@16..19
+        CALL_EXPR@16..19
+          PATH_EXPR@16..17
+            NAME@16..17 "b"
+          ARG_LIST@17..19
+            L_PAREN@17..18 "("
+            R_PAREN@18..19 ")"
+      NEWLINE@19..20 "\n"
+      R_BRACE@20..21 "}"
+  NEWLINE@21..22 "\n"
+  ASSIGN_STMT@22..27
+    PATH_EXPR@22..23
+      NAME@22..23 "y"
+    WHITESPACE@23..24 " "
+    EQ@24..25 "="
+    WHITESPACE@25..26 " "
+    LITERAL_EXPR@26..27
+      NUMBER@26..27 "2"
+  NEWLINE@27..28 "\n"
+=== DIAGNOSTICS ===
+S159@0..5 "mount": Laros has no `mount { … }`
+    fix: Write `effect { … }` instead.

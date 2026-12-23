@@ -1,0 +1,60 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+List<string b = c
+Foo<Bar(x)
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  VALUE_DECL@0..17
+    NAME_TYPE@0..11
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..11
+        LT@4..5 "<"
+        NAME_TYPE@5..11
+          KW_STRING@5..11 "string"
+    WHITESPACE@11..12 " "
+    NAME_DEF@12..13
+      NAME@12..13 "b"
+    WHITESPACE@13..14 " "
+    EQ@14..15 "="
+    WHITESPACE@15..16 " "
+    PATH_EXPR@16..17
+      NAME@16..17 "c"
+  NEWLINE@17..18 "\n"
+  VALUE_DECL@18..28
+    NAME_TYPE@18..25
+      NAME@18..21 "Foo"
+      TYPE_ARG_LIST@21..25
+        LT@21..22 "<"
+        NAME_TYPE@22..25
+          NAME@22..25 "Bar"
+    ERROR@25..28
+      L_PAREN@25..26 "("
+      NAME@26..27 "x"
+      R_PAREN@27..28 ")"
+  NEWLINE@28..29 "\n"
+  RECORD_DECL@29..50
+    NAME@29..35 "record"
+    WHITESPACE@35..36 " "
+    NAME_DEF@36..37
+      NAME@36..37 "R"
+    WHITESPACE@37..38 " "
+    L_BRACE@38..39 "{"
+    WHITESPACE@39..40 " "
+    FIELD_DECL@40..48
+      NAME_TYPE@40..46
+        KW_STRING@40..46 "string"
+      WHITESPACE@46..47 " "
+      NAME_DEF@47..48
+        NAME@47..48 "s"
+    WHITESPACE@48..49 " "
+    R_BRACE@49..50 "}"
+  NEWLINE@50..51 "\n"
+=== DIAGNOSTICS ===
+S020@12..13 "b": expected `>`, found `b`
+    fix: Add `>` here.
+S020@25..26 "(": expected `>`, found `(`
+    fix: Add `>` here.

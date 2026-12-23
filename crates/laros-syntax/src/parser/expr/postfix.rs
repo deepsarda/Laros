@@ -24,18 +24,16 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
         p.skip_extra_closes(Parser::continues_value_at);
         match p.current() {
             SyntaxKind::DOT | SyntaxKind::QUESTION_DOT => lhs = parse_field_suffix(p, lhs),
-            SyntaxKind::LT
-                if !p.statement_ends_at_line_break(false)
-                    && !p.at_tag_after_tag()
-                    && p.is_expr_type_args_call() =>
-            {
-                let named = matches!(lhs.kind(p), SyntaxKind::PATH_EXPR | SyntaxKind::FIELD_EXPR);
+            SyntaxKind::LT if at_call_type_args(p) => {
+                let named = matches!(lhs.kind(p), SyntaxKind::PATH_EXPR | SyntaxKind::FIELD_EXPR)
+                    && !p.current_break_before();
                 let wrap = lhs.precede(p);
                 let before = p.checkpoint();
                 decls::parse_type_arg_list(p, None);
-                // Only a name can be a generic function's. After any other value, `<` is less-than
-                // (Language specification → Markup → Modes → Where a tag can start, rule 3), and a
-                // comparison with a type, compared again, is never right: what was meant is this.
+                // Only a name can be a generic function's, on its own line. After any other value,
+                // `<` is less-than (Language specification → Markup → Modes → Where a tag can start,
+                // rule 3), and a comparison with a type, compared again, is never right: what was
+                // meant is this.
                 if !named
                     && !p.found_mistake_since(before)
                     && let Some(types) = p.span_since(before)
@@ -84,11 +82,29 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
     lhs
 }
 
-/// `lhs.name` or `lhs?.name`, at the `.` or `?.`: a `FIELD_EXPR`.
+/// Whether type arguments and a call's `(` stand at the cursor, after a value. On the line below it
+/// they're an error, since they open on the line of the function's name, but nothing else can be
+/// meant (Language specification → Lexical structure → Statements and line breaks, rule 2). Only
+/// between statements may a tag start there.
+fn at_call_type_args(p: &mut Parser<'_>) -> bool {
+    if p.at_tag_after_tag() || !p.is_expr_type_args_call() {
+        return false;
+    }
+    !p.current_break_before()
+        || (p.nth_is_contiguous_with_prev(1)
+            && (p.innermost_bracket() == Some(Nest::Fields)
+                || p.in_list_or_parens()
+                || (p.at_type_word_in_angles() && !p.in_bare_header())))
+}
+
+/// `lhs.name` or `lhs?.name`, at the `.` or `?.`: a `FIELD_EXPR`. With no name after it, the line
+/// below stays whole where it's an item of its own.
 pub(crate) fn parse_field_suffix(p: &mut Parser<'_>, lhs: CompletedMarker) -> CompletedMarker {
     let wrap = lhs.precede(p);
     p.bump();
-    if p.at_member_name() {
+    if p.at_item_below_dot() {
+        p.error_expected_here(note(NoteId::AMemberName));
+    } else if p.at_member_name() {
         p.bump();
         // Member name after `.` can always end a statement (Language specification → Lexical
         // structure → Statements and line breaks).

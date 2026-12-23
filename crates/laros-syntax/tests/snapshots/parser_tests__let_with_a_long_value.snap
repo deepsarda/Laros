@@ -1,0 +1,35 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (75 bytes, trailing-lf) ===
+let x = "a long string, which no example of a fix has room to write"
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..75
+  VALUE_DECL@0..68
+    ERROR@0..3
+      NAME@0..3 "let"
+    WHITESPACE@3..4 " "
+    NAME_DEF@4..5
+      NAME@4..5 "x"
+    WHITESPACE@5..6 " "
+    EQ@6..7 "="
+    WHITESPACE@7..8 " "
+    STRING_EXPR@8..68
+      STRING_OPEN@8..9 "\""
+      STRING_TEXT@9..67 "a long string, which no example of a fix has room to write"
+      STRING_CLOSE@67..68 "\""
+  NEWLINE@68..69 "\n"
+  ASSIGN_STMT@69..74
+    PATH_EXPR@69..70
+      NAME@69..70 "y"
+    WHITESPACE@70..71 " "
+    EQ@71..72 "="
+    WHITESPACE@72..73 " "
+    LITERAL_EXPR@73..74
+      NUMBER@73..74 "2"
+  NEWLINE@74..75 "\n"
+=== DIAGNOSTICS ===
+S156@0..3 "let": Laros has no `let`
+    fix: Write a type, like mut string x.

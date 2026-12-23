@@ -1,0 +1,69 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (94 bytes, trailing-lf) ===
+tokens { image { hero: url("a.png"); line: 1px solid "red"; ok: 4px } }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..94
+  TOKENS_DECL@0..71
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    WHITESPACE@8..9 " "
+    TOKEN_GROUP@9..69
+      NAME_DEF@9..14
+        NAME@9..14 "image"
+      WHITESPACE@14..15 " "
+      L_BRACE@15..16 "{"
+      WHITESPACE@16..17 " "
+      TOKEN_ENTRY@17..35
+        NAME_DEF@17..21
+          NAME@17..21 "hero"
+        COLON@21..22 ":"
+        WHITESPACE@22..23 " "
+        DESIGN_TOKEN_VALUE@23..35 "url(\"a.png\")"
+      SEMI@35..36 ";"
+      WHITESPACE@36..37 " "
+      TOKEN_ENTRY@37..58
+        NAME_DEF@37..41
+          NAME@37..41 "line"
+        COLON@41..42 ":"
+        WHITESPACE@42..43 " "
+        DESIGN_TOKEN_VALUE@43..58 "1px solid \"red\""
+      SEMI@58..59 ";"
+      WHITESPACE@59..60 " "
+      TOKEN_ENTRY@60..67
+        NAME_DEF@60..62
+          NAME@60..62 "ok"
+        COLON@62..63 ":"
+        WHITESPACE@63..64 " "
+        DESIGN_TOKEN_VALUE@64..67 "4px"
+      WHITESPACE@67..68 " "
+      R_BRACE@68..69 "}"
+    WHITESPACE@69..70 " "
+    R_BRACE@70..71 "}"
+  NEWLINE@71..72 "\n"
+  RECORD_DECL@72..93
+    NAME@72..78 "record"
+    WHITESPACE@78..79 " "
+    NAME_DEF@79..80
+      NAME@79..80 "R"
+    WHITESPACE@80..81 " "
+    L_BRACE@81..82 "{"
+    WHITESPACE@82..83 " "
+    FIELD_DECL@83..91
+      NAME_TYPE@83..89
+        KW_STRING@83..89 "string"
+      WHITESPACE@89..90 " "
+      NAME_DEF@90..91
+        NAME@90..91 "s"
+    WHITESPACE@91..92 " "
+    R_BRACE@92..93 "}"
+  NEWLINE@93..94 "\n"
+=== DIAGNOSTICS ===
+S119@23..35 "url(\"a.png\")": `url("a.png")` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"url(\"a.png\")"`.
+S119@43..58 "1px solid \"red\"": `1px solid "red"` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `"1px solid \"red\""`.

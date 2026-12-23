@@ -1,0 +1,82 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (91 bytes, trailing-lf) ===
+union Kind { A, B }
+union Mode { On | Off }
+union Side: Left | Right
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..91
+  UNION_DECL@0..19
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..10
+      NAME@6..10 "Kind"
+    WHITESPACE@10..11 " "
+    ERROR@11..19
+      L_BRACE@11..12 "{"
+      WHITESPACE@12..13 " "
+      NAME@13..14 "A"
+      COMMA@14..15 ","
+      WHITESPACE@15..16 " "
+      NAME@16..17 "B"
+      WHITESPACE@17..18 " "
+      R_BRACE@18..19 "}"
+  NEWLINE@19..20 "\n"
+  UNION_DECL@20..43
+    NAME@20..25 "union"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..30
+      NAME@26..30 "Mode"
+    WHITESPACE@30..31 " "
+    ERROR@31..43
+      L_BRACE@31..32 "{"
+      WHITESPACE@32..33 " "
+      NAME@33..35 "On"
+      WHITESPACE@35..36 " "
+      PIPE@36..37 "|"
+      WHITESPACE@37..38 " "
+      NAME@38..41 "Off"
+      WHITESPACE@41..42 " "
+      R_BRACE@42..43 "}"
+  NEWLINE@43..44 "\n"
+  UNION_DECL@44..68
+    NAME@44..49 "union"
+    WHITESPACE@49..50 " "
+    NAME_DEF@50..54
+      NAME@50..54 "Side"
+    ERROR@54..68
+      COLON@54..55 ":"
+      WHITESPACE@55..56 " "
+      NAME@56..60 "Left"
+      WHITESPACE@60..61 " "
+      PIPE@61..62 "|"
+      WHITESPACE@62..63 " "
+      NAME@63..68 "Right"
+  NEWLINE@68..69 "\n"
+  RECORD_DECL@69..90
+    NAME@69..75 "record"
+    WHITESPACE@75..76 " "
+    NAME_DEF@76..77
+      NAME@76..77 "R"
+    WHITESPACE@77..78 " "
+    L_BRACE@78..79 "{"
+    WHITESPACE@79..80 " "
+    FIELD_DECL@80..88
+      NAME_TYPE@80..86
+        KW_STRING@80..86 "string"
+      WHITESPACE@86..87 " "
+      NAME_DEF@87..88
+        NAME@87..88 "s"
+    WHITESPACE@88..89 " "
+    R_BRACE@89..90 "}"
+  NEWLINE@90..91 "\n"
+=== DIAGNOSTICS ===
+S020@11..19 "{ A, B }": expected `=`, found `{ A, B }`
+    fix: Remove `{ A, B }`, or write `=` in its place.
+S020@31..43 "{ On | Off }": expected `=`, found `{ On | Off }`
+    fix: Remove `{ On | Off }`, or write `=` in its place.
+S020@54..68 ": Left | Right": expected `=`, found `: Left | Right`
+    fix: Remove `: Left | Right`, or write `=` in its place.

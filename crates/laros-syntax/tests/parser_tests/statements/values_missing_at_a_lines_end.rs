@@ -288,3 +288,32 @@ fn a_value_missing_above_a_const_is_one_error_beside_the_consts() {
         ],
     );
 }
+
+/// The name after a `.` is missing the same way, and what the line below starts with isn't it.
+#[test]
+fn a_members_name_missing_above_a_statement_is_one_error_and_the_statement_stays() {
+    for (name, input, found) in [
+        (
+            "dot_above_a_declaration",
+            "x = a.\nnumber y = 2\nz()\n",
+            "number",
+        ),
+        ("dot_above_an_if", "x = a.b.\nif (b) { c() }\nz()\n", "if"),
+        (
+            "question_mark_and_dot_above_a_return",
+            "x = a?.\nreturn b\nz()\n",
+            "return",
+        ),
+    ] {
+        let expected = [diag(
+            Code::S020,
+            at(input, found, 0),
+            found,
+            &format!("expected a member name, found `{found}`"),
+            "Add a member name here.",
+        )];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::ERROR), 0, "{input:?}");
+        assert_eq!(checked.root().children().count(), 3, "{input:?}");
+    }
+}

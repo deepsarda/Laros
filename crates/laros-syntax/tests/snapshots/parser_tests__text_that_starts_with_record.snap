@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (47 bytes, trailing-lf) ===
+component C() {
+  record keeping
+  <p>hi</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..47
+  COMPONENT_DECL@0..46
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..46
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..32
+        NAME@18..24 "record"
+        WHITESPACE@24..25 " "
+        NAME@25..32 "keeping"
+      NEWLINE@32..33 "\n"
+      WHITESPACE@33..35 "  "
+      EXPR_STMT@35..44
+        ELEMENT@35..44
+          START_TAG@35..38
+            LT@35..36 "<"
+            TAG_NAME@36..37 "p"
+            GT@37..38 ">"
+          CONTENT@38..40
+            MARKUP_TEXT@38..40 "hi"
+          END_TAG@40..44
+            LT_SLASH@40..42 "</"
+            TAG_NAME@42..43 "p"
+            GT@43..44 ">"
+      NEWLINE@44..45 "\n"
+      R_BRACE@45..46 "}"
+  NEWLINE@46..47 "\n"
+=== DIAGNOSTICS ===
+S024@18..32 "record keeping": `record keeping` is text in the wrong place: a body's top level is code
+    fix: Put it inside a tag, like <p>record keeping</p>, or write it as a string: "record keeping".

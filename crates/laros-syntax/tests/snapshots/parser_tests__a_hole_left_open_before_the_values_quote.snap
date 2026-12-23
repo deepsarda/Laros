@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+<p>
+  <a href="/@{id">home
+</p>
+<i>below</i>
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  ELEMENT@0..31
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..27
+      MARKUP_TEXT@3..6 "\n  "
+      ELEMENT@6..26
+        START_TAG@6..26
+          LT@6..7 "<"
+          TAG_NAME@7..8 "a"
+          WHITESPACE@8..9 " "
+          TAG_ATTRIBUTE@9..26
+            ATTR_NAME@9..13 "href"
+            EQ@13..14 "="
+            ATTR_VALUE_STR@14..26
+              STRING_OPEN@14..15 "\""
+              ATTR_TEXT@15..16 "/"
+              INSERTION_EXPR@16..26
+                AT_BRACE@16..18 "@{"
+                EXPR_STMT@18..26
+                  TAGGED_STRING_EXPR@18..26
+                    TAGGED_STRING_NAME@18..20 "id"
+                    STRING_EXPR@20..26
+                      STRING_OPEN@20..21 "\""
+                      STRING_TEXT@21..26 ">home"
+      MARKUP_TEXT@26..27 "\n"
+    END_TAG@27..31
+      LT_SLASH@27..29 "</"
+      TAG_NAME@29..30 "p"
+      GT@30..31 ">"
+  MARKUP_TEXT@31..32 "\n"
+  ELEMENT@32..44
+    START_TAG@32..35
+      LT@32..33 "<"
+      TAG_NAME@33..34 "i"
+      GT@34..35 ">"
+    CONTENT@35..40
+      MARKUP_TEXT@35..40 "below"
+    END_TAG@40..44
+      LT_SLASH@40..42 "</"
+      TAG_NAME@42..43 "i"
+      GT@43..44 ">"
+  MARKUP_TEXT@44..45 "\n"
+=== DIAGNOSTICS ===
+S007@20..21 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

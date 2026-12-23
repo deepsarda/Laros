@@ -4,7 +4,7 @@
 
 use crate::SyntaxKind;
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Nest, Parser};
+use crate::parser::{Nest, Parser, decls, expr, stmt};
 
 impl Parser<'_> {
     /// Whether the innermost bracket open at the cursor is a `(`, a `[` or the `{` of a map, where a
@@ -74,15 +74,25 @@ impl Parser<'_> {
         ) {
             return false;
         }
-        // `<` directly followed by a name starts a tag, not a comparison; otherwise `<` continues!
-        if k == SyntaxKind::LT {
-            let next_is_tag_name =
-                self.nth(1) == SyntaxKind::NAME && self.nth_is_contiguous_with_prev(1);
-            if !next_is_tag_name {
-                return false;
-            }
-        }
-        true
+        k != SyntaxKind::LT || self.at_tag_on_line_below()
+    }
+
+    /// Whether the `<` at the cursor starts its line and a tag. In brackets too it's then no
+    /// less-than of the value above (Language specification → Lexical structure → Statements and
+    /// line breaks, rule 2). Nor is one directly before `string` or another type's own word.
+    pub(crate) fn at_tag_on_line_below(&mut self) -> bool {
+        self.current_break_before() && (self.at_tag_start() || self.at_type_word_in_angles())
+    }
+
+    /// Whether a `<` stands at the cursor, directly before a word that is one of the language's own
+    /// types.
+    pub(crate) fn at_type_word_in_angles(&mut self) -> bool {
+        self.at(SyntaxKind::LT)
+            && matches!(
+                self.nth(1),
+                SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
+            )
+            && self.nth_is_contiguous_with_prev(1)
     }
 
     /// Bounded lookahead checking Language specification → Markup → Modes → Where a tag can start
@@ -141,7 +151,8 @@ impl Parser<'_> {
         let Some(after_ty) = self.scan_type_lookahead(0) else {
             return false;
         };
-        if self.nth_break_before(after_ty) {
+        // In brackets no line break ends anything, so the name may stand on the line below its type.
+        if self.nth_break_before(after_ty) && !self.in_list_or_parens() {
             return false;
         }
         if self.nth(after_ty).is_reserved_keyword() {
@@ -155,6 +166,102 @@ impl Parser<'_> {
         text.as_bytes()
             .first()
             .is_some_and(|&b| b.is_ascii_lowercase() || b == b'_')
+    }
+
+    /// Whether the cursor, after a `.` or `?.`, stands at the item on the line below rather than at a
+    /// member's name: `a.` above `number n = 1`. In brackets no item starts, but in a record literal
+    /// the next field does.
+    pub(crate) fn at_item_below_dot(&mut self) -> bool {
+        if self.in_list_or_parens() {
+            return false;
+        }
+        let at_field = self.innermost_bracket() == Some(Nest::Fields)
+            && self.current_break_before()
+            && self.at(SyntaxKind::NAME)
+            && self.nth(1) == SyntaxKind::COLON;
+        at_field || self.at_item_on_line_below()
+    }
+
+    /// Whether a declaration, or a statement that starts with a word of its own, starts at the
+    /// cursor and its line. The line above lacks a name, and the first word here could be that name
+    /// too: what follows it on its line tells, since no name has that after it (Compiler → 10. The
+    /// front end → The parser → Recovery, rule 3).
+    pub(crate) fn at_item_on_line_below(&mut self) -> bool {
+        if !self.current_break_before() || self.nth_break_before(1) {
+            return false;
+        }
+        let next = self.nth(1);
+        match self.current() {
+            SyntaxKind::NAME if expr::at_word_after_value(self, 1) => false,
+            SyntaxKind::NAME => {
+                let sets_or_calls = matches!(next, SyntaxKind::EQ | SyntaxKind::L_PAREN);
+                (!sets_or_calls && decls::at_declaration(self))
+                    || stmt::contextual_stmt_at(self).is_some()
+                    || self.at_type_and_name()
+            }
+            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
+                self.at_type_and_name()
+            }
+            SyntaxKind::KW_IF
+            | SyntaxKind::KW_FOR
+            | SyntaxKind::KW_WHILE
+            | SyntaxKind::KW_MATCH => next == SyntaxKind::L_PAREN && self.block_follows_parens(1),
+            SyntaxKind::KW_IMPORT | SyntaxKind::KW_EXPORT if next == SyntaxKind::STAR => true,
+            SyntaxKind::KW_IMPORT
+            | SyntaxKind::KW_EXPORT
+            | SyntaxKind::KW_EXPOSE
+            | SyntaxKind::KW_FUNCTION
+            | SyntaxKind::KW_MUT
+            | SyntaxKind::KW_RETURN => {
+                matches!(
+                    next,
+                    SyntaxKind::NAME
+                        | SyntaxKind::KW_STRING
+                        | SyntaxKind::KW_NUMBER
+                        | SyntaxKind::KW_BOOLEAN
+                        | SyntaxKind::KW_VOID
+                        | SyntaxKind::KW_NEVER
+                        | SyntaxKind::KW_EXPOSE
+                        | SyntaxKind::KW_FUNCTION
+                        | SyntaxKind::STRING_OPEN
+                        | SyntaxKind::NUMBER
+                        | SyntaxKind::L_BRACE
+                ) && !expr::at_word_after_value(self, 1)
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether a type and a value's name stand at the cursor, on its line. Two lowercase words are
+    /// only that with an `=` after them, since a type's name starts uppercase.
+    fn at_type_and_name(&mut self) -> bool {
+        let is_word =
+            self.at(SyntaxKind::NAME) && self.current_text().starts_with(char::is_lowercase);
+        // A name whose `.` ends its line is one of a chain over lines, `a.` above `b.` above `c`, and
+        // no type. Reading on at each of those lines would take each one's time times the others'.
+        let mut last = 0;
+        while self.nth(last + 1) == SyntaxKind::DOT {
+            if self.nth_break_before(last + 2) {
+                return false;
+            }
+            last += 2;
+        }
+        // Another language's type, as in `int n = 1`, is one word too.
+        let name = self.scan_type_lookahead(0).unwrap_or(1);
+        self.nth(name) == SyntaxKind::NAME
+            && !self.nth_break_before(name)
+            && !expr::at_word_after_value(self, name)
+            && (!is_word || self.nth(name + 1) == SyntaxKind::EQ)
+    }
+
+    /// Whether the `(` at lookahead token `n` closes on its line, with a `{` right after it: the
+    /// header of an `if` or a loop, and its block.
+    fn block_follows_parens(&mut self, n: usize) -> bool {
+        let open = self.nth_range(n).start();
+        self.closes_on_line(open.into()).is_some_and(|close| {
+            let after = &self.text()[close + 1..];
+            after.trim_start_matches([' ', '\t']).starts_with('{')
+        })
     }
 
     /// Whether a keyword stands where a name goes, on the name's line: the name its writer

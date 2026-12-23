@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+<div @if (a) { x } else { y }>c</div>
+<i>below</i>
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  ELEMENT@0..37
+    START_TAG@0..30
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      WHITESPACE@4..5 " "
+      ERROR@5..29
+        AT_IF@5..8 "@if"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME@10..11 "a"
+        R_PAREN@11..12 ")"
+        WHITESPACE@12..13 " "
+        L_BRACE@13..14 "{"
+        WHITESPACE@14..15 " "
+        NAME@15..16 "x"
+        WHITESPACE@16..17 " "
+        R_BRACE@17..18 "}"
+        WHITESPACE@18..19 " "
+        KW_ELSE@19..23 "else"
+        WHITESPACE@23..24 " "
+        L_BRACE@24..25 "{"
+        WHITESPACE@25..26 " "
+        NAME@26..27 "y"
+        WHITESPACE@27..28 " "
+        R_BRACE@28..29 "}"
+      GT@29..30 ">"
+    CONTENT@30..31
+      MARKUP_TEXT@30..31 "c"
+    END_TAG@31..37
+      LT_SLASH@31..33 "</"
+      TAG_NAME@33..36 "div"
+      GT@36..37 ">"
+  MARKUP_TEXT@37..38 "\n"
+  ELEMENT@38..50
+    START_TAG@38..41
+      LT@38..39 "<"
+      TAG_NAME@39..40 "i"
+      GT@40..41 ">"
+    CONTENT@41..46
+      MARKUP_TEXT@41..46 "below"
+    END_TAG@46..50
+      LT_SLASH@46..48 "</"
+      TAG_NAME@48..49 "i"
+      GT@49..50 ">"
+  MARKUP_TEXT@50..51 "\n"
+=== DIAGNOSTICS ===
+S078@5..29 "@if (a) { x } else { y }": `@if (a) { x } else { y }` can't stand among a tag's attributes
+    fix: Remove it, or write an attribute: name="text" or name=@{value}.

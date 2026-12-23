@@ -1,6 +1,6 @@
 //! Code read ahead of the cursor, or behind it, to tell what text that's already broken was meant
-//! to be. Nothing here writes an event or moves the cursor, and nothing reads code that is right:
-//! the grammar's own lookahead is [`Parser::nth`].
+//! to be. Nothing here writes an event or moves the cursor. Code that is right is read only where an
+//! `@{ }` starts with a type's name and `<`: the grammar's own lookahead is [`Parser::nth`].
 
 use crate::SyntaxKind;
 use crate::lexer::{Lexed, Mode, closes_refused_string, lex, ts};

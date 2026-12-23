@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+component C() {
+  let mut title
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  COMPONENT_DECL@0..44
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..44
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      VALUE_DECL@18..31
+        ERROR@18..21
+          NAME@18..21 "let"
+        WHITESPACE@21..22 " "
+        KW_MUT@22..25 "mut"
+        WHITESPACE@25..26 " "
+        NAME_DEF@26..31
+          NAME@26..31 "title"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..34 "  "
+      EXPR_STMT@34..42
+        ELEMENT@34..42
+          START_TAG@34..37
+            LT@34..35 "<"
+            TAG_NAME@35..36 "p"
+            GT@36..37 ">"
+          CONTENT@37..38
+            MARKUP_TEXT@37..38 "a"
+          END_TAG@38..42
+            LT_SLASH@38..40 "</"
+            TAG_NAME@40..41 "p"
+            GT@41..42 ">"
+      NEWLINE@42..43 "\n"
+      R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+=== DIAGNOSTICS ===
+S156@18..21 "let": Laros has no `let`
+    fix: Write a type, like mut string title = "".

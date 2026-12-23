@@ -71,6 +71,44 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
     assert_parse("ternaries", Entry::Body, input, &expected);
 }
 
+/// The `:` that counts stands outside each string, whatever the string and its `${ }` hold, and may
+/// start a line.
+#[test]
+fn a_ternary_with_colons_in_its_strings_or_over_lines_is_one_error() {
+    for (name, input) in [
+        (
+            "ternary_with_a_hole_in_its_string",
+            "x = c ? \"a ${b} : e\" : d\ny = 2\n",
+        ),
+        (
+            "ternary_with_a_map_in_its_strings_hole",
+            "x = c ? \"a ${f({ \"k\": 1 })}\" : d\ny = 2\n",
+        ),
+        (
+            "ternary_with_a_string_over_lines",
+            "x = c ? \"\"\"\n  a : ${b}\n  \"\"\" : d\ny = 2\n",
+        ),
+        (
+            "ternary_with_its_parts_on_lines_of_their_own",
+            "x = c\n  ? a\n  : b\ny = 2\n",
+        ),
+        (
+            "ternary_with_its_colon_on_the_next_line",
+            "x = c ? a\n  : b\ny = 2\n",
+        ),
+    ] {
+        let expected = [diag(
+            Code::S059,
+            at(input, "?", 0),
+            "?",
+            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
+            "Write if (c) a else b.",
+        )];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
+    }
+}
+
 /// The `?` that ends the line above is a value's own, and waits for no `:`.
 #[test]
 fn a_ternary_below_a_line_that_ends_with_a_question_mark_is_one_error() {

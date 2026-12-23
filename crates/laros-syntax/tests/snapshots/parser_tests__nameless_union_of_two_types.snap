@@ -1,0 +1,44 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (46 bytes, trailing-lf) ===
+union
+  number | string
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..46
+  UNION_DECL@0..23
+    NAME@0..5 "union"
+    NEWLINE@5..6 "\n"
+    WHITESPACE@6..8 "  "
+    UNION_MEMBER@8..14
+      NAME_TYPE@8..14
+        KW_NUMBER@8..14 "number"
+    WHITESPACE@14..15 " "
+    PIPE@15..16 "|"
+    WHITESPACE@16..17 " "
+    UNION_MEMBER@17..23
+      NAME_TYPE@17..23
+        KW_STRING@17..23 "string"
+  NEWLINE@23..24 "\n"
+  RECORD_DECL@24..45
+    NAME@24..30 "record"
+    WHITESPACE@30..31 " "
+    NAME_DEF@31..32
+      NAME@31..32 "R"
+    WHITESPACE@32..33 " "
+    L_BRACE@33..34 "{"
+    WHITESPACE@34..35 " "
+    FIELD_DECL@35..43
+      NAME_TYPE@35..41
+        KW_STRING@35..41 "string"
+      WHITESPACE@41..42 " "
+      NAME_DEF@42..43
+        NAME@42..43 "s"
+    WHITESPACE@43..44 " "
+    R_BRACE@44..45 "}"
+  NEWLINE@45..46 "\n"
+=== DIAGNOSTICS ===
+S020@8..14 "number": expected a name, found `number`
+    fix: Add a name here.

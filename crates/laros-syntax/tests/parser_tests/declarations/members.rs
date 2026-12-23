@@ -457,3 +457,16 @@ fn several_refused_lines_of_a_store_on_one_line_are_one_error_each() {
         ],
     );
 }
+
+/// `EnvBlock = "env" "{" Lines(EnvDecl) "}"` and `SettingBlock = identifier "{" Fields(ConfigEntry)
+/// "}"`: both lists may be empty.
+#[test]
+fn blocks_of_the_config_with_nothing_in_them_are_valid() {
+    let input = "config {\n  env { }\n  cookies { }\n}\nrecord R { string s }\n";
+    assert_parse(
+        "config_blocks_with_nothing_in_them",
+        Entry::File,
+        input,
+        &[],
+    );
+}

@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+test adds up {
+  assert a
+}
+test "ok" { assert b }
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  TEST_DECL@0..27
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    ERROR@5..12
+      NAME@5..9 "adds"
+      WHITESPACE@9..10 " "
+      NAME@10..12 "up"
+    WHITESPACE@12..13 " "
+    BLOCK@13..27
+      L_BRACE@13..14 "{"
+      NEWLINE@14..15 "\n"
+      WHITESPACE@15..17 "  "
+      ASSERT_STMT@17..25
+        NAME@17..23 "assert"
+        WHITESPACE@23..24 " "
+        PATH_EXPR@24..25
+          NAME@24..25 "a"
+      NEWLINE@25..26 "\n"
+      R_BRACE@26..27 "}"
+  NEWLINE@27..28 "\n"
+  TEST_DECL@28..50
+    NAME@28..32 "test"
+    WHITESPACE@32..33 " "
+    STRING_EXPR@33..37
+      STRING_OPEN@33..34 "\""
+      STRING_TEXT@34..36 "ok"
+      STRING_CLOSE@36..37 "\""
+    WHITESPACE@37..38 " "
+    BLOCK@38..50
+      L_BRACE@38..39 "{"
+      WHITESPACE@39..40 " "
+      ASSERT_STMT@40..48
+        NAME@40..46 "assert"
+        WHITESPACE@46..47 " "
+        PATH_EXPR@47..48
+          NAME@47..48 "b"
+      WHITESPACE@48..49 " "
+      R_BRACE@49..50 "}"
+  NEWLINE@50..51 "\n"
+=== DIAGNOSTICS ===
+S020@5..9 "adds": expected a test name string, found `adds`
+    fix: Add a test name string here.

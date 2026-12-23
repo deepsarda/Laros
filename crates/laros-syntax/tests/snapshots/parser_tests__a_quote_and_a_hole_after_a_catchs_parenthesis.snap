@@ -1,0 +1,60 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+component A() {
+  <Boundary>@catch("${
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  COMPONENT_DECL@0..40
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..40
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..38
+        ELEMENT@18..38
+          START_TAG@18..28
+            LT@18..19 "<"
+            TAG_NAME@19..27 "Boundary"
+            GT@27..28 ">"
+          CONTENT@28..38
+            MARKUP_CATCH@28..38
+              AT_CATCH@28..34 "@catch"
+              L_PAREN@34..35 "("
+              ERROR@35..38
+                STRING_OPEN@35..36 "\""
+                DOLLAR_L_BRACE@36..38 "${"
+      NEWLINE@38..39 "\n"
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+  RECORD_DECL@41..62
+    NAME@41..47 "record"
+    WHITESPACE@47..48 " "
+    NAME_DEF@48..49
+      NAME@48..49 "R"
+    WHITESPACE@49..50 " "
+    L_BRACE@50..51 "{"
+    WHITESPACE@51..52 " "
+    FIELD_DECL@52..60
+      NAME_TYPE@52..58
+        KW_STRING@52..58 "string"
+      WHITESPACE@58..59 " "
+      NAME_DEF@59..60
+        NAME@59..60 "s"
+    WHITESPACE@60..61 " "
+    R_BRACE@61..62 "}"
+  NEWLINE@62..63 "\n"
+=== DIAGNOSTICS ===
+S046@36..38 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

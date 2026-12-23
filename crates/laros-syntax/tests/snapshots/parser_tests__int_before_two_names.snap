@@ -1,0 +1,32 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (15 bytes, trailing-lf) ===
+int x, y
+z = 2
+=== OUTPUT ===
+SOURCE_FILE@0..15
+  VALUE_DECL@0..8
+    ERROR@0..3
+      NAME@0..3 "int"
+    WHITESPACE@3..4 " "
+    NAME_DEF@4..5
+      NAME@4..5 "x"
+    ERROR@5..8
+      COMMA@5..6 ","
+      WHITESPACE@6..7 " "
+      NAME@7..8 "y"
+  NEWLINE@8..9 "\n"
+  ASSIGN_STMT@9..14
+    PATH_EXPR@9..10
+      NAME@9..10 "z"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    LITERAL_EXPR@13..14
+      NUMBER@13..14 "2"
+  NEWLINE@14..15 "\n"
+=== DIAGNOSTICS ===
+S150@0..3 "int": `int` isn't a type, and a declaration starts with its type
+    fix: Write it like `number x`.

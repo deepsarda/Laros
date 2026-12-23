@@ -168,8 +168,17 @@ fn assert_one_error_above_a_whole_record(input: &str, body: &str) {
 #[test]
 fn a_string_left_open_where_a_header_needs_something_else_is_one_error() {
     for (header, line) in HEADERS {
-        let input = format!("{header}\"x) {{\n  {line}\n}}\nrecord Below {{ string b }}\n");
-        assert_one_error_above_a_whole_record(&input, &format!("{line}\n}}"));
+        let in_parentheses = header.ends_with('(') || header.ends_with(", ");
+        // Inside the parentheses, the string closes them before its `{`.
+        let strings: &[&str] = if in_parentheses {
+            &["\"x) {"]
+        } else {
+            &["\"x) {", "\"{"]
+        };
+        for string in strings {
+            let input = format!("{header}{string}\n  {line}\n}}\nrecord Below {{ string b }}\n");
+            assert_one_error_above_a_whole_record(&input, &format!("{line}\n}}"));
+        }
     }
 }
 
@@ -196,10 +205,12 @@ fn a_string_left_open_in_a_declaration_of_one_line_is_one_error() {
         "tag ",
         "tag T(",
         "tag T(string ",
+        "tag T(string a ",
         "tag T(string a, ",
         "newtype ",
         "newtype Id",
         "newtype Id(",
+        "newtype Id(string",
         "union ",
         "union U ",
         "union U = ",
@@ -214,8 +225,10 @@ fn a_string_left_open_in_a_declaration_of_one_line_is_one_error() {
         "metric Counter<",
         "number ",
     ] {
-        let input = format!("{header}\"x\nrecord Below {{ string b }}\n");
-        assert_one_error_above_a_whole_record(&input, "\"x");
+        for string in ["\"x", "\"x)", "\""] {
+            let input = format!("{header}{string}\nrecord Below {{ string b }}\n");
+            assert_one_error_above_a_whole_record(&input, string);
+        }
     }
 }
 

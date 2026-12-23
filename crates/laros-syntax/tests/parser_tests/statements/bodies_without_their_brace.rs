@@ -117,3 +117,22 @@ fn a_block_that_lost_its_opening_brace_leaves_its_closing_one_over() {
         );
     }
 }
+
+/// An `else` ends a `return` that gives nothing, as a line's end does.
+#[test]
+fn a_return_before_an_else_with_no_braces_is_one_error_and_the_branches_stay() {
+    for (name, input) in [
+        (
+            "return_and_else_on_one_line",
+            "if (a) return else b()\nc()\n",
+        ),
+        (
+            "return_with_a_value_and_else_on_one_line",
+            "if (a) return 1 else return 2\nc()\n",
+        ),
+    ] {
+        let expected = [no_brace(input, "return", 0)];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.root().children().count(), 2, "{input}");
+    }
+}

@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `nth` `async` of the input, before the function written `like`.
@@ -110,6 +111,28 @@ fn async_before_a_function_with_a_typescript_type_is_two_errors() {
             ),
         ],
     );
+}
+
+/// The fix repeats the function's own type, with a type of another language's name in Laros's.
+#[test]
+fn async_before_a_function_with_a_return_type_shows_that_type_in_its_fix() {
+    for (function, like) in [
+        ("function int load() { }", "function number load()"),
+        (
+            "function List<string> names() { }",
+            "function List<string> names()",
+        ),
+    ] {
+        let meant = format!("{function}\nrecord R {{ string s }}\n");
+        let input = format!("async {meant}");
+        assert_reads_as(
+            Entry::File,
+            &input,
+            &meant,
+            &["async"],
+            &[no_async(&input, 0, like)],
+        );
+    }
 }
 
 #[test]

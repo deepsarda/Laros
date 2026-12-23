@@ -1,0 +1,205 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (197 bytes, trailing-lf) ===
+component List<T extends Named>(T a) { <p>a</p> }
+component Row<string T>(T a) { <p>a</p> }
+component Cell<T, U {
+  <p>a</p>
+}
+function T first<T(List<T> xs) { return xs[0] }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..197
+  COMPONENT_DECL@0..49
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "List"
+    TYPE_PARAM_LIST@14..31
+      LT@14..15 "<"
+      TYPE_PARAM@15..16
+        NAME_DEF@15..16
+          NAME@15..16 "T"
+      WHITESPACE@16..17 " "
+      ERROR@17..30
+        NAME@17..24 "extends"
+        WHITESPACE@24..25 " "
+        NAME@25..30 "Named"
+      GT@30..31 ">"
+    PARAM_LIST@31..36
+      L_PAREN@31..32 "("
+      PARAM@32..35
+        NAME_TYPE@32..33
+          NAME@32..33 "T"
+        WHITESPACE@33..34 " "
+        NAME_DEF@34..35
+          NAME@34..35 "a"
+      R_PAREN@35..36 ")"
+    WHITESPACE@36..37 " "
+    BLOCK@37..49
+      L_BRACE@37..38 "{"
+      WHITESPACE@38..39 " "
+      EXPR_STMT@39..47
+        ELEMENT@39..47
+          START_TAG@39..42
+            LT@39..40 "<"
+            TAG_NAME@40..41 "p"
+            GT@41..42 ">"
+          CONTENT@42..43
+            MARKUP_TEXT@42..43 "a"
+          END_TAG@43..47
+            LT_SLASH@43..45 "</"
+            TAG_NAME@45..46 "p"
+            GT@46..47 ">"
+      WHITESPACE@47..48 " "
+      R_BRACE@48..49 "}"
+  NEWLINE@49..50 "\n"
+  COMPONENT_DECL@50..91
+    NAME@50..59 "component"
+    WHITESPACE@59..60 " "
+    NAME_DEF@60..63
+      NAME@60..63 "Row"
+    TYPE_PARAM_LIST@63..73
+      LT@63..64 "<"
+      TYPE_PARAM@64..70
+        ERROR@64..70
+          KW_STRING@64..70 "string"
+      WHITESPACE@70..71 " "
+      ERROR@71..72
+        NAME@71..72 "T"
+      GT@72..73 ">"
+    PARAM_LIST@73..78
+      L_PAREN@73..74 "("
+      PARAM@74..77
+        NAME_TYPE@74..75
+          NAME@74..75 "T"
+        WHITESPACE@75..76 " "
+        NAME_DEF@76..77
+          NAME@76..77 "a"
+      R_PAREN@77..78 ")"
+    WHITESPACE@78..79 " "
+    BLOCK@79..91
+      L_BRACE@79..80 "{"
+      WHITESPACE@80..81 " "
+      EXPR_STMT@81..89
+        ELEMENT@81..89
+          START_TAG@81..84
+            LT@81..82 "<"
+            TAG_NAME@82..83 "p"
+            GT@83..84 ">"
+          CONTENT@84..85
+            MARKUP_TEXT@84..85 "a"
+          END_TAG@85..89
+            LT_SLASH@85..87 "</"
+            TAG_NAME@87..88 "p"
+            GT@88..89 ">"
+      WHITESPACE@89..90 " "
+      R_BRACE@90..91 "}"
+  NEWLINE@91..92 "\n"
+  COMPONENT_DECL@92..126
+    NAME@92..101 "component"
+    WHITESPACE@101..102 " "
+    NAME_DEF@102..106
+      NAME@102..106 "Cell"
+    TYPE_PARAM_LIST@106..111
+      LT@106..107 "<"
+      TYPE_PARAM@107..108
+        NAME_DEF@107..108
+          NAME@107..108 "T"
+      COMMA@108..109 ","
+      WHITESPACE@109..110 " "
+      TYPE_PARAM@110..111
+        NAME_DEF@110..111
+          NAME@110..111 "U"
+    WHITESPACE@111..112 " "
+    BLOCK@112..126
+      L_BRACE@112..113 "{"
+      NEWLINE@113..114 "\n"
+      WHITESPACE@114..116 "  "
+      EXPR_STMT@116..124
+        ELEMENT@116..124
+          START_TAG@116..119
+            LT@116..117 "<"
+            TAG_NAME@117..118 "p"
+            GT@118..119 ">"
+          CONTENT@119..120
+            MARKUP_TEXT@119..120 "a"
+          END_TAG@120..124
+            LT_SLASH@120..122 "</"
+            TAG_NAME@122..123 "p"
+            GT@123..124 ">"
+      NEWLINE@124..125 "\n"
+      R_BRACE@125..126 "}"
+  NEWLINE@126..127 "\n"
+  FUNCTION_DECL@127..174
+    KW_FUNCTION@127..135 "function"
+    WHITESPACE@135..136 " "
+    NAME_TYPE@136..137
+      NAME@136..137 "T"
+    WHITESPACE@137..138 " "
+    NAME_DEF@138..143
+      NAME@138..143 "first"
+    TYPE_PARAM_LIST@143..145
+      LT@143..144 "<"
+      TYPE_PARAM@144..145
+        NAME_DEF@144..145
+          NAME@144..145 "T"
+    PARAM_LIST@145..157
+      L_PAREN@145..146 "("
+      PARAM@146..156
+        NAME_TYPE@146..153
+          NAME@146..150 "List"
+          TYPE_ARG_LIST@150..153
+            LT@150..151 "<"
+            NAME_TYPE@151..152
+              NAME@151..152 "T"
+            GT@152..153 ">"
+        WHITESPACE@153..154 " "
+        NAME_DEF@154..156
+          NAME@154..156 "xs"
+      R_PAREN@156..157 ")"
+    WHITESPACE@157..158 " "
+    BLOCK@158..174
+      L_BRACE@158..159 "{"
+      WHITESPACE@159..160 " "
+      RETURN_STMT@160..172
+        KW_RETURN@160..166 "return"
+        WHITESPACE@166..167 " "
+        INDEX_EXPR@167..172
+          PATH_EXPR@167..169
+            NAME@167..169 "xs"
+          L_BRACKET@169..170 "["
+          LITERAL_EXPR@170..171
+            NUMBER@170..171 "0"
+          R_BRACKET@171..172 "]"
+      WHITESPACE@172..173 " "
+      R_BRACE@173..174 "}"
+  NEWLINE@174..175 "\n"
+  RECORD_DECL@175..196
+    NAME@175..181 "record"
+    WHITESPACE@181..182 " "
+    NAME_DEF@182..183
+      NAME@182..183 "R"
+    WHITESPACE@183..184 " "
+    L_BRACE@184..185 "{"
+    WHITESPACE@185..186 " "
+    FIELD_DECL@186..194
+      NAME_TYPE@186..192
+        KW_STRING@186..192 "string"
+      WHITESPACE@192..193 " "
+      NAME_DEF@193..194
+        NAME@193..194 "s"
+    WHITESPACE@194..195 " "
+    R_BRACE@195..196 "}"
+  NEWLINE@196..197 "\n"
+=== DIAGNOSTICS ===
+S020@17..24 "extends": expected `>`, found `extends`
+    fix: Add `>` here.
+S095@64..70 "string": `string` is a keyword of the language, so it can't be a name
+    fix: Choose another name.
+S020@112..113 "{": expected `>`, found `{`
+    fix: Add `>` here.
+S020@145..146 "(": expected `>`, found `(`
+    fix: Add `>` here.

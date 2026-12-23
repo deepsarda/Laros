@@ -240,12 +240,6 @@ const fn is_close(kind: K) -> bool {
     matches!(kind, K::R_PAREN | K::R_BRACKET | K::R_BRACE)
 }
 
-/// Whether both tokens are straight inside `( )`, `[ ]` or a map's braces.
-pub(crate) fn are_in_brackets(before: &SyntaxToken, after: &SyntaxToken) -> bool {
-    common_node(before, after)
-        .is_some_and(|around| innermost(&around, before, true) == Around::Free)
-}
-
 /// The innermost node that holds both tokens.
 fn common_node(before: &SyntaxToken, after: &SyntaxToken) -> Option<SyntaxNode> {
     let end = after.text_range().end();

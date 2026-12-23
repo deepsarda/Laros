@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (18 bytes, trailing-lf) ===
+x = (n --> 0)
+b()
+=== OUTPUT ===
+SOURCE_FILE@0..18
+  ASSIGN_STMT@0..13
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    PAREN_EXPR@4..13
+      L_PAREN@4..5 "("
+      PATH_EXPR@5..6
+        NAME@5..6 "n"
+      WHITESPACE@6..7 " "
+      COMMENT@7..10 "-->"
+      WHITESPACE@10..11 " "
+      ERROR@11..12
+        NUMBER@11..12 "0"
+      R_PAREN@12..13 ")"
+  NEWLINE@13..14 "\n"
+  EXPR_STMT@14..17
+    CALL_EXPR@14..17
+      PATH_EXPR@14..15
+        NAME@14..15 "b"
+      ARG_LIST@15..17
+        L_PAREN@15..16 "("
+        R_PAREN@16..17 ")"
+  NEWLINE@17..18 "\n"
+=== DIAGNOSTICS ===
+S005@7..10 "-->": --> ends a comment, and no comment is open here
+    fix: Remove it, or add the <!-- it was meant to close.

@@ -60,6 +60,25 @@ fn css_that_is_no_string_and_no_number_is_one_error_that_writes_it_as_a_string()
     assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 13);
 }
 
+/// Quotes inside the CSS are part of the value, and the fix escapes them.
+#[test]
+fn css_with_quotes_in_it_is_one_error_that_escapes_them() {
+    let input = concat!(
+        "tokens { image { hero: url(\"a.png\"); line: 1px solid \"red\"; ok: 4px } }\n",
+        "record R { string s }\n",
+    );
+    let checked = assert_parse(
+        "token_values_that_are_css_with_quotes",
+        Entry::File,
+        input,
+        &[
+            no_value(input, "url(\"a.png\")", 0, "\"url(\\\"a.png\\\")\""),
+            no_value(input, "1px solid \"red\"", 0, "\"1px solid \\\"red\\\"\""),
+        ],
+    );
+    assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 3);
+}
+
 /// `css_number = decimal_lit [ css_unit ]` is one token, so its unit touches it.
 #[test]
 fn a_unit_apart_from_its_number_is_one_error_that_joins_them() {

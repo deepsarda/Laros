@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (34 bytes, trailing-lf) ===
+x = (number a): number => a
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..34
+  ASSIGN_STMT@0..27
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LAMBDA_EXPR@4..27
+      PARAM_LIST@4..14
+        L_PAREN@4..5 "("
+        PARAM@5..13
+          NAME_TYPE@5..11
+            KW_NUMBER@5..11 "number"
+          WHITESPACE@11..12 " "
+          NAME_DEF@12..13
+            NAME@12..13 "a"
+        R_PAREN@13..14 ")"
+      ERROR@14..22
+        COLON@14..15 ":"
+        WHITESPACE@15..16 " "
+        KW_NUMBER@16..22 "number"
+      WHITESPACE@22..23 " "
+      FAT_ARROW@23..25 "=>"
+      WHITESPACE@25..26 " "
+      PATH_EXPR@26..27
+        NAME@26..27 "a"
+  NEWLINE@27..28 "\n"
+  ASSIGN_STMT@28..33
+    PATH_EXPR@28..29
+      NAME@28..29 "y"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    LITERAL_EXPR@32..33
+      NUMBER@32..33 "2"
+  NEWLINE@33..34 "\n"
+=== DIAGNOSTICS ===
+S020@14..15 ":": expected `=>`, found `:`
+    fix: Remove `: number`.

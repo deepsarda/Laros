@@ -1,0 +1,65 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+import { a } from ./a
+import b from ./b
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  IMPORT_DECL@0..21
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+    WHITESPACE@17..18 " "
+    ERROR@18..21
+      DOT@18..19 "."
+      SLASH@19..20 "/"
+      NAME@20..21 "a"
+  NEWLINE@21..22 "\n"
+  IMPORT_DECL@22..39
+    KW_IMPORT@22..28 "import"
+    WHITESPACE@28..29 " "
+    IMPORT_SPEC@29..30
+      NAME_DEF@29..30
+        NAME@29..30 "b"
+    WHITESPACE@30..31 " "
+    NAME@31..35 "from"
+    WHITESPACE@35..36 " "
+    ERROR@36..39
+      DOT@36..37 "."
+      SLASH@37..38 "/"
+      NAME@38..39 "b"
+  NEWLINE@39..40 "\n"
+  RECORD_DECL@40..61
+    NAME@40..46 "record"
+    WHITESPACE@46..47 " "
+    NAME_DEF@47..48
+      NAME@47..48 "R"
+    WHITESPACE@48..49 " "
+    L_BRACE@49..50 "{"
+    WHITESPACE@50..51 " "
+    FIELD_DECL@51..59
+      NAME_TYPE@51..57
+        KW_STRING@51..57 "string"
+      WHITESPACE@57..58 " "
+      NAME_DEF@58..59
+        NAME@58..59 "s"
+    WHITESPACE@59..60 " "
+    R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+=== DIAGNOSTICS ===
+S020@18..19 ".": expected a module path string, found `.`
+    fix: Add a module path string here.
+S020@36..37 ".": expected a module path string, found `.`
+    fix: Add a module path string here.

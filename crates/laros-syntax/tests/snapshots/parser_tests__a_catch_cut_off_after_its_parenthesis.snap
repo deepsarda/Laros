@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+component A() {
+  <Boundary>@catch(
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  COMPONENT_DECL@0..37
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..37
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..35
+        ELEMENT@18..35
+          START_TAG@18..28
+            LT@18..19 "<"
+            TAG_NAME@19..27 "Boundary"
+            GT@27..28 ">"
+          CONTENT@28..35
+            MARKUP_CATCH@28..35
+              AT_CATCH@28..34 "@catch"
+              L_PAREN@34..35 "("
+      NEWLINE@35..36 "\n"
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+  RECORD_DECL@38..59
+    NAME@38..44 "record"
+    WHITESPACE@44..45 " "
+    NAME_DEF@45..46
+      NAME@45..46 "R"
+    WHITESPACE@46..47 " "
+    L_BRACE@47..48 "{"
+    WHITESPACE@48..49 " "
+    FIELD_DECL@49..57
+      NAME_TYPE@49..55
+        KW_STRING@49..55 "string"
+      WHITESPACE@55..56 " "
+      NAME_DEF@56..57
+        NAME@56..57 "s"
+    WHITESPACE@57..58 " "
+    R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S082@18..27 "<Boundary": <Boundary> is never closed
+    fix: Close it with `</Boundary>`.
+S021@34..35 "(": this `(` is never closed
+    fix: Close it with `)`.

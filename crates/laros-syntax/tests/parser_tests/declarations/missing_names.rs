@@ -132,6 +132,43 @@ fn a_missing_name_is_one_error_after_export_or_an_attribute_and_before_a_clause(
     );
 }
 
+/// A clause may stand on lines of its own, and still shows that the word starts a declaration.
+#[test]
+fn a_component_with_no_name_and_its_clause_over_lines_is_one_error() {
+    let input = concat!(
+        "component () requires\n",
+        "  Viewer { <p>a</p> }\n",
+        "component ()\n",
+        "  requires Viewer { <p>b</p> }\n",
+        "record R { string s }\n",
+    );
+    assert_parse(
+        "nameless_components_with_a_clause_over_lines",
+        Entry::File,
+        input,
+        &[
+            no_name_after(input, "component ", 0),
+            no_name_after(input, "component ", 1),
+        ],
+    );
+}
+
+/// `CollectionDecl = "collection" identifier "from" string_lit …`: a `from` with the path right
+/// after it isn't the name.
+#[test]
+fn a_collection_with_no_name_is_one_error_at_its_from_and_keeps_its_path_and_its_fields() {
+    let input = concat!(
+        "collection from \"content/*.md\" { string title }\n",
+        "record R { string s }\n",
+    );
+    assert_parse(
+        "a_collection_with_no_name",
+        Entry::File,
+        input,
+        &[no_name(input, "from", 0)],
+    );
+}
+
 #[test]
 fn a_function_with_no_name_in_a_body_an_interface_or_an_impl_is_one_error() {
     let input = concat!(
@@ -202,9 +239,9 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
     );
 }
 
-/// "The grammar takes any `Target` with a call or `=` at the top level" (Compiler → 10. The front
-/// end → The parser → Where the grammar alone can't choose), and no word that starts a declaration
-/// is reserved, so a package's import may have any of these names.
+/// "The grammar takes any `Target` with `=`, a call or a chain of calls at the top level" (Compiler →
+/// 10. The front end → The parser → Where the grammar alone can't choose), and no word that starts a
+/// declaration is reserved, so a package's import may have any of these names.
 #[test]
 fn a_call_or_a_setting_of_a_name_that_is_a_declarations_word_is_a_setup_statement() {
     let input = concat!(

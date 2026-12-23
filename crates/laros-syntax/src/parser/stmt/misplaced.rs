@@ -53,33 +53,38 @@ fn ends_words(p: &mut Parser<'_>, n: usize) -> bool {
 pub(super) fn parse_top_level_item(p: &mut Parser<'_>) {
     let err = p.start();
     let word = p.current_range();
-    let prefixed = matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE);
-    let foreign =
-        prefixed && (foreign_decl::is_foreign_word(p, 1) || decls::is_async_before_function(p, 1));
-    if !foreign {
-        p.error_at(Code::S157, word, [p.quote(word)]);
-    }
-    if prefixed {
+    if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
         p.bump();
-    } else {
-        bump_through_name(p);
-    }
-    if prefixed
-        && !p.current_break_before()
-        && (foreign // its own word has the error
-            || p.at(SyntaxKind::KW_FUNCTION)
-            || p.is_type_then_value_ident()
-            || super::is_upper_type_args_stmt_start(p))
-    {
-        // The list reads the declaration as its next item.
-        p.last_token_can_end_stmt = false;
-    } else {
-        if prefixed && decls::at_declaration(p) {
-            bump_through_name(p);
+        if foreign_decl::at_foreign_word(p) || decls::is_async_before_function(p, 0) {
+            // That word has the one error, on the line below too, so the list always reads it.
+            p.last_token_can_end_stmt = false;
+        } else {
+            p.error_at(Code::S157, word, [p.quote(word)]);
+            skip_unless_a_bodys(p);
         }
+    } else {
+        p.error_at(Code::S157, word, [p.quote(word)]);
+        bump_through_name(p);
         skip_declaration(p);
     }
     err.complete(p, SyntaxKind::ERROR);
+}
+
+/// Skips the declaration after a refused `export`, unless it's a value or a function on its line,
+/// which the list reads as its next item.
+fn skip_unless_a_bodys(p: &mut Parser<'_>) {
+    let is_a_bodys = !p.current_break_before()
+        && (p.at(SyntaxKind::KW_FUNCTION)
+            || p.is_type_then_value_ident()
+            || super::is_upper_type_args_stmt_start(p));
+    if is_a_bodys {
+        p.last_token_can_end_stmt = false;
+        return;
+    }
+    if decls::at_declaration(p) {
+        bump_through_name(p);
+    }
+    skip_declaration(p);
 }
 
 /// Takes the word at the cursor, which starts a declaration that can't stand there, through the
@@ -123,11 +128,13 @@ pub(super) fn at_declaration_end(p: &mut Parser<'_>) -> bool {
         || (p.current_break_before() && at_next_declaration(p))
 }
 
-/// Whether the line at the cursor starts another declaration, whatever the one before it lacks.
+/// Whether the line at the cursor starts another declaration, whatever the one before it lacks, one
+/// written as in another language too.
 fn at_next_declaration(p: &mut Parser<'_>) -> bool {
     matches!(p.current(), SyntaxKind::KW_FUNCTION | SyntaxKind::KW_MUT)
         || at_top_level_item(p, StmtList::Code)
         || p.is_type_then_value_ident()
+        || foreign_decl::at_foreign_word(p)
 }
 
 /// `assert`, `mock` or `provide` outside every `test`, where it's an ordinary name (Language

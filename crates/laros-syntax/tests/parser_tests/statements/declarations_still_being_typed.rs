@@ -4,6 +4,7 @@
 //! start one").
 
 use laros_diagnostics::Code;
+use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -336,4 +337,36 @@ fn an_impl_that_lost_its_word_is_one_error_over_all_of_it() {
             "Move it into the component or function that uses it.",
         )],
     );
+}
+
+/// Two names on a line of a component are text by mistake, unless the first is JavaScript's word
+/// for a declaration: then that word is the error, and its fix gives the name a value.
+#[test]
+fn a_let_or_a_const_and_a_name_in_a_component_is_one_error_for_the_word() {
+    for (name, line, word, like) in [
+        (
+            "let_and_a_name_in_a_component",
+            "let title",
+            "let",
+            "mut string title = \"\"",
+        ),
+        (
+            "let_mut_and_a_name_in_a_component",
+            "let mut title",
+            "let",
+            "mut string title = \"\"",
+        ),
+        (
+            "const_and_a_name_in_a_component",
+            "const title",
+            "const",
+            "string title = \"\"",
+        ),
+    ] {
+        let input = format!("component C() {{\n  {line}\n  <p>a</p>\n}}\n");
+        let expected = [has_no(&input, word, &format!("Write a type, like {like}."))];
+        let checked = assert_parse(name, Entry::File, &input, &expected);
+        assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");
+        assert_eq!(checked.count(SyntaxKind::ELEMENT), 1, "{input}");
+    }
 }

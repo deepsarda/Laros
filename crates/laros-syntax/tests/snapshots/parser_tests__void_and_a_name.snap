@@ -1,0 +1,28 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (13 bytes, trailing-lf) ===
+void x
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..13
+  VALUE_DECL@0..6
+    ERROR@0..4
+      KW_VOID@0..4 "void"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "x"
+  NEWLINE@6..7 "\n"
+  ASSIGN_STMT@7..12
+    PATH_EXPR@7..8
+      NAME@7..8 "y"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    LITERAL_EXPR@11..12
+      NUMBER@11..12 "2"
+  NEWLINE@12..13 "\n"
+=== DIAGNOSTICS ===
+S102@0..4 "void": `x` can't have the type `void`: there would be nothing to put in it
+    fix: Write the type of the value it holds, or remove `x`.

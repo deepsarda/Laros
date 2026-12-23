@@ -1,0 +1,93 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (91 bytes, trailing-lf) ===
+exposed()
+after response { mail(a) }
+after response {
+  mail(b)
+  log.info("sent")
+}
+x = 1
+=== OUTPUT ===
+SOURCE_FILE@0..91
+  EXPR_STMT@0..9
+    CALL_EXPR@0..9
+      PATH_EXPR@0..7
+        NAME@0..7 "exposed"
+      ARG_LIST@7..9
+        L_PAREN@7..8 "("
+        R_PAREN@8..9 ")"
+  NEWLINE@9..10 "\n"
+  AFTER_RESPONSE_STMT@10..36
+    NAME@10..15 "after"
+    WHITESPACE@15..16 " "
+    NAME@16..24 "response"
+    WHITESPACE@24..25 " "
+    BLOCK@25..36
+      L_BRACE@25..26 "{"
+      WHITESPACE@26..27 " "
+      EXPR_STMT@27..34
+        CALL_EXPR@27..34
+          PATH_EXPR@27..31
+            NAME@27..31 "mail"
+          ARG_LIST@31..34
+            L_PAREN@31..32 "("
+            ARG@32..33
+              PATH_EXPR@32..33
+                NAME@32..33 "a"
+            R_PAREN@33..34 ")"
+      WHITESPACE@34..35 " "
+      R_BRACE@35..36 "}"
+  NEWLINE@36..37 "\n"
+  AFTER_RESPONSE_STMT@37..84
+    NAME@37..42 "after"
+    WHITESPACE@42..43 " "
+    NAME@43..51 "response"
+    WHITESPACE@51..52 " "
+    BLOCK@52..84
+      L_BRACE@52..53 "{"
+      NEWLINE@53..54 "\n"
+      WHITESPACE@54..56 "  "
+      EXPR_STMT@56..63
+        CALL_EXPR@56..63
+          PATH_EXPR@56..60
+            NAME@56..60 "mail"
+          ARG_LIST@60..63
+            L_PAREN@60..61 "("
+            ARG@61..62
+              PATH_EXPR@61..62
+                NAME@61..62 "b"
+            R_PAREN@62..63 ")"
+      NEWLINE@63..64 "\n"
+      WHITESPACE@64..66 "  "
+      EXPR_STMT@66..82
+        CALL_EXPR@66..82
+          FIELD_EXPR@66..74
+            PATH_EXPR@66..69
+              NAME@66..69 "log"
+            DOT@69..70 "."
+            NAME@70..74 "info"
+          ARG_LIST@74..82
+            L_PAREN@74..75 "("
+            ARG@75..81
+              STRING_EXPR@75..81
+                STRING_OPEN@75..76 "\""
+                STRING_TEXT@76..80 "sent"
+                STRING_CLOSE@80..81 "\""
+            R_PAREN@81..82 ")"
+      NEWLINE@82..83 "\n"
+      R_BRACE@83..84 "}"
+  NEWLINE@84..85 "\n"
+  ASSIGN_STMT@85..90
+    PATH_EXPR@85..86
+      NAME@85..86 "x"
+    WHITESPACE@86..87 " "
+    EQ@87..88 "="
+    WHITESPACE@88..89 " "
+    LITERAL_EXPR@89..90
+      NUMBER@89..90 "1"
+  NEWLINE@90..91 "\n"
+=== DIAGNOSTICS ===
+(none)

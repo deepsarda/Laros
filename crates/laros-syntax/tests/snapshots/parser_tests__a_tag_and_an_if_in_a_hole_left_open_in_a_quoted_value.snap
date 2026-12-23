@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, trailing-lf) ===
+<p title="@{<p@if { b }
+<i>below</i>
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  ELEMENT@0..23
+    START_TAG@0..23
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..23
+        ATTR_NAME@3..8 "title"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..23
+          STRING_OPEN@9..10 "\""
+          INSERTION_EXPR@10..23
+            AT_BRACE@10..12 "@{"
+            EXPR_STMT@12..23
+              ELEMENT@12..23
+                START_TAG@12..23
+                  LT@12..13 "<"
+                  TAG_NAME@13..14 "p"
+                  ERROR@14..23
+                    AT_IF@14..17 "@if"
+                    WHITESPACE@17..18 " "
+                    L_BRACE@18..19 "{"
+                    WHITESPACE@19..20 " "
+                    NAME@20..21 "b"
+                    WHITESPACE@21..22 " "
+                    R_BRACE@22..23 "}"
+  MARKUP_TEXT@23..24 "\n"
+  ELEMENT@24..36
+    START_TAG@24..27
+      LT@24..25 "<"
+      TAG_NAME@25..26 "i"
+      GT@26..27 ">"
+    CONTENT@27..32
+      MARKUP_TEXT@27..32 "below"
+    END_TAG@32..36
+      LT_SLASH@32..34 "</"
+      TAG_NAME@34..35 "i"
+      GT@35..36 ">"
+  MARKUP_TEXT@36..37 "\n"
+=== DIAGNOSTICS ===
+S046@10..12 "@{": this `@{` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

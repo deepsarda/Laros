@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+store S {
+  @allow(longName) expose
+  void g() {}
+}
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  STORE_DECL@0..51
+    NAME@0..5 "store"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "S"
+    WHITESPACE@7..8 " "
+    BLOCK@8..51
+      L_BRACE@8..9 "{"
+      NEWLINE@9..10 "\n"
+      WHITESPACE@10..12 "  "
+      ERROR@12..35
+        ATTRIBUTE@12..28
+          AT@12..13 "@"
+          NAME_REF@13..18
+            NAME@13..18 "allow"
+          ATTR_ARG_LIST@18..28
+            L_PAREN@18..19 "("
+            ARG@19..27
+              PATH_EXPR@19..27
+                NAME@19..27 "longName"
+            R_PAREN@27..28 ")"
+        WHITESPACE@28..29 " "
+        ERROR@29..35
+          KW_EXPOSE@29..35 "expose"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      ERROR@38..49
+        KW_VOID@38..42 "void"
+        WHITESPACE@42..43 " "
+        NAME_DEF@43..44
+          NAME@43..44 "g"
+        L_PAREN@44..45 "("
+        R_PAREN@45..46 ")"
+        WHITESPACE@46..47 " "
+        L_BRACE@47..48 "{"
+        R_BRACE@48..49 "}"
+      NEWLINE@49..50 "\n"
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+=== DIAGNOSTICS ===
+S156@38..44 "void g": Laros has no `void g(…)`
+    fix: Write a function, like function void g() { … }.

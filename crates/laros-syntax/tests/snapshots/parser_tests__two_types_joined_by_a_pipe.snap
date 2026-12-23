@@ -1,0 +1,37 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (28 bytes, trailing-lf) ===
+string | number x = 1
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..28
+  VALUE_DECL@0..21
+    ERROR@0..15
+      KW_STRING@0..6 "string"
+      WHITESPACE@6..7 " "
+      PIPE@7..8 "|"
+      WHITESPACE@8..9 " "
+      KW_NUMBER@9..15 "number"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "x"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    LITERAL_EXPR@20..21
+      NUMBER@20..21 "1"
+  NEWLINE@21..22 "\n"
+  ASSIGN_STMT@22..27
+    PATH_EXPR@22..23
+      NAME@22..23 "y"
+    WHITESPACE@23..24 " "
+    EQ@24..25 "="
+    WHITESPACE@25..26 " "
+    LITERAL_EXPR@26..27
+      NUMBER@26..27 "2"
+  NEWLINE@27..28 "\n"
+=== DIAGNOSTICS ===
+S153@0..15 "string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value` here.

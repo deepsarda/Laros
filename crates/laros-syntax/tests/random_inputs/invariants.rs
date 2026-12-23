@@ -9,7 +9,7 @@ use laros_syntax::{
     Mode, Parse, SyntaxKind, SyntaxNode, lex, parse_body_snippet, parse_config_snippet,
     parse_content_snippet, parse_file, parse_match_arms_snippet, validate,
 };
-use laros_test_support::fuzz::{Exercised, Failure, Input};
+use laros_test_support::fuzz::{Exercised, Failure, Input, in_time};
 
 use crate::silent::check_not_silent;
 
@@ -32,14 +32,14 @@ pub(crate) fn file() -> FilePath {
 }
 
 pub(crate) fn parse(entry: &str, file: &FilePath, text: &str) -> Parse {
-    match entry {
+    in_time(entry, text, || match entry {
         "file" => parse_file(file, text),
         "body" => parse_body_snippet(file, text),
         "content" => parse_content_snippet(file, text),
         "config" => parse_config_snippet(file, text),
         "match arms" => parse_match_arms_snippet(file, text),
         other => panic!("no parser entry is labeled {other:?}"),
-    }
+    })
 }
 
 /// The entry a text labeled `label` goes through, as [`ENTRIES`] writes it.

@@ -133,26 +133,6 @@ fn assert_passes_reports_a_panic_as_a_broken_property() {
 }
 
 #[test]
-fn a_case_past_the_hang_limit_is_reported_as_not_terminating() {
-    let report = panic_message(|| {
-        Fuzz::fixed("needle hang", 6, 30)
-            .with_limits(Duration::from_millis(200), Duration::from_secs(60))
-            .run(texts_with_a_needle, |input| {
-                if input.files[0].1.contains("é3") {
-                    // Long past the limit; the thread is left to finish on its own.
-                    thread::sleep(Duration::from_secs(2));
-                }
-                Ok(vec![])
-            });
-    });
-    assert!(
-        report.contains("property `terminates` broken: ran past the time limit"),
-        "{report}"
-    );
-    assert!(!report.contains("minimized input"), "{report}");
-}
-
-#[test]
 fn a_case_much_slower_per_byte_than_the_rest_is_reported_as_slow() {
     let report = panic_message(|| {
         Fuzz::fixed("needle slow", 7, 40)

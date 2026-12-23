@@ -1,0 +1,40 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (40 bytes, no-trailing-lf) ===
+component A() { <Boundary>@catch (err, "
+=== OUTPUT ===
+SOURCE_FILE@0..40
+  COMPONENT_DECL@0..40
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..40
+      L_BRACE@14..15 "{"
+      WHITESPACE@15..16 " "
+      EXPR_STMT@16..40
+        ELEMENT@16..40
+          START_TAG@16..26
+            LT@16..17 "<"
+            TAG_NAME@17..25 "Boundary"
+            GT@25..26 ">"
+          CONTENT@26..40
+            MARKUP_CATCH@26..40
+              AT_CATCH@26..32 "@catch"
+              WHITESPACE@32..33 " "
+              L_PAREN@33..34 "("
+              NAME_DEF@34..37
+                NAME@34..37 "err"
+              COMMA@37..38 ","
+              WHITESPACE@38..39 " "
+              ERROR@39..40
+                STRING_OPEN@39..40 "\""
+=== DIAGNOSTICS ===
+S007@39..40 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

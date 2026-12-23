@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (59 bytes, trailing-lf) ===
+tokens() {
+  color { ink: "#111" }
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..59
+  ERROR@0..36
+    CALL_EXPR@0..8
+      PATH_EXPR@0..6
+        NAME@0..6 "tokens"
+      ARG_LIST@6..8
+        L_PAREN@6..7 "("
+        R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    ERROR@9..36
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      NAME@13..18 "color"
+      WHITESPACE@18..19 " "
+      L_BRACE@19..20 "{"
+      WHITESPACE@20..21 " "
+      NAME@21..24 "ink"
+      COLON@24..25 ":"
+      WHITESPACE@25..26 " "
+      STRING_OPEN@26..27 "\""
+      STRING_TEXT@27..31 "#111"
+      STRING_CLOSE@31..32 "\""
+      WHITESPACE@32..33 " "
+      R_BRACE@33..34 "}"
+      NEWLINE@34..35 "\n"
+      R_BRACE@35..36 "}"
+  NEWLINE@36..37 "\n"
+  RECORD_DECL@37..58
+    NAME@37..43 "record"
+    WHITESPACE@43..44 " "
+    NAME_DEF@44..45
+      NAME@44..45 "R"
+    WHITESPACE@45..46 " "
+    L_BRACE@46..47 "{"
+    WHITESPACE@47..48 " "
+    FIELD_DECL@48..56
+      NAME_TYPE@48..54
+        KW_STRING@48..54 "string"
+      WHITESPACE@54..55 " "
+      NAME_DEF@55..56
+        NAME@55..56 "s"
+    WHITESPACE@56..57 " "
+    R_BRACE@57..58 "}"
+  NEWLINE@58..59 "\n"
+=== DIAGNOSTICS ===
+S072@0..36 "tokens() {\n  color { ink: \"#111\" }\n}": a file's top level holds declarations and setup statements, so `tokens() { color { ink: "#111" } }` can't stand here
+    fix: Move it into the component or function that uses it.

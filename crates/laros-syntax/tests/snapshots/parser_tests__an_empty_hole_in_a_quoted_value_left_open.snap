@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+<p class="a @{}>x</p>
+<i>below</i>
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  ELEMENT@0..21
+    START_TAG@0..21
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..21
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..21
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..12 "a "
+          INSERTION_EXPR@12..15
+            AT_BRACE@12..14 "@{"
+            R_BRACE@14..15 "}"
+          ATTR_TEXT@15..21 ">x</p>"
+  MARKUP_TEXT@21..22 "\n"
+  ELEMENT@22..34
+    START_TAG@22..25
+      LT@22..23 "<"
+      TAG_NAME@23..24 "i"
+      GT@24..25 ">"
+    CONTENT@25..30
+      MARKUP_TEXT@25..30 "below"
+    END_TAG@30..34
+      LT_SLASH@30..32 "</"
+      TAG_NAME@32..33 "i"
+      GT@33..34 ">"
+  MARKUP_TEXT@34..35 "\n"
+=== DIAGNOSTICS ===
+S047@9..10 "\"": this attribute value isn't closed before the end of its line
+    fix: Close it with `"` on the same line.
+S125@12..15 "@{}": this @{ } is empty, and it inserts the value written in it
+    fix: Write a value between its braces, or remove it.

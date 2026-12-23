@@ -63,6 +63,29 @@ fn at_entries(p: &mut Parser<'_>) -> bool {
         )
 }
 
+/// Whether the `{` at lookahead token `n`, on the line below a type, holds a record literal's
+/// fields. It does in brackets, where no line break ends anything, but in a header's, under a `(`
+/// left open, it may be the body; and before an `else`, where the statement can't end yet (Language
+/// specification → Lexical structure → Statements and line breaks). There, what it holds tells: a
+/// field's name and a `:`, or nothing, with what ends a value or goes on with it after the `}`.
+pub(super) fn fields_go_on_below(p: &mut Parser<'_>, n: usize) -> bool {
+    let before_else = p.in_value_before_else();
+    if !before_else && !p.in_header_brackets() {
+        return p.in_list_or_parens();
+    }
+    match p.nth(n + 1) {
+        SyntaxKind::NAME => p.nth(n + 2) == SyntaxKind::COLON,
+        SyntaxKind::R_BRACE => match p.nth(n + 2) {
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::COMMA | SyntaxKind::SEMI => {
+                true
+            }
+            SyntaxKind::KW_ELSE => before_else,
+            _ => p.continues_value_at(n + 2),
+        },
+        _ => false,
+    }
+}
+
 /// Whether the `{` at the cursor is a header's body, so no value starts there: its parentheses
 /// are missing, or one or more of its `)` are, as in `if (f( { save() }` (Compiler → 10. The front
 /// end → The parser → Recovery, rule 1).

@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+function void f() {
+  import
+  void g() {}
+}
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  FUNCTION_DECL@0..44
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..44
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..28
+        KW_IMPORT@22..28 "import"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      ERROR@31..42
+        KW_VOID@31..35 "void"
+        WHITESPACE@35..36 " "
+        NAME_DEF@36..37
+          NAME@36..37 "g"
+        L_PAREN@37..38 "("
+        R_PAREN@38..39 ")"
+        WHITESPACE@39..40 " "
+        L_BRACE@40..41 "{"
+        R_BRACE@41..42 "}"
+      NEWLINE@42..43 "\n"
+      R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+=== DIAGNOSTICS ===
+S157@22..28 "import": `import` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.
+S156@31..37 "void g": Laros has no `void g(…)`
+    fix: Write a function, like function void g() { … }.

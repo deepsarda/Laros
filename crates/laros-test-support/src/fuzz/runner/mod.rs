@@ -1,9 +1,9 @@
 //! Running a property over many generated inputs: each case on a fresh thread with a 1 MiB
 //! stack, named after its seed and index, so even a stack overflow (which aborts the process
-//! with no panic) names the case that caused it. A panic is caught and reported as a failure; a
-//! case that runs too long is reported as one; the distinct failures are minimized and
-//! printed with the seed, the case index and the exact input, ready to paste into a regression
-//! test.
+//! with no panic) names the case that caused it. A panic is caught and reported as a failure; the
+//! distinct failures are minimized and printed with the seed, the case index and the exact input,
+//! ready to paste into a regression test. A case that runs too long is reported in the same way, at
+//! once, and ends the process ([`ending`]).
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -14,6 +14,9 @@ use std::time::{Duration, Instant};
 use super::rng::Rng;
 use super::{Exercised, Failure, Input};
 
+mod ending;
+#[cfg(test)]
+mod hanging;
 mod report;
 #[cfg(test)]
 mod reproducing;
@@ -23,6 +26,9 @@ mod slow;
 mod tests;
 mod thread_of_case;
 
+pub(crate) use ending::end_the_process;
+pub use ending::in_time;
+use ending::in_time_of;
 pub use settings::is_long_run;
 pub(crate) use thread_of_case::on_case_thread;
 pub use thread_of_case::{CASE_STACK, assert_passes};
@@ -162,18 +168,22 @@ impl Fuzz {
         let workers = thread::available_parallelism()
             .map_or(4, usize::from)
             .min(8);
+        // A worker has the test's name, so what it reports says which test to run again.
+        let test = thread::current().name().unwrap_or("main").to_owned();
         let handles: Vec<_> = (0..workers)
             .map(|_| {
                 let (next, outcomes, indices) = (next.clone(), outcomes.clone(), indices.clone());
                 let (generate, check, this) = (generate.clone(), check.clone(), self.clone());
-                thread::spawn(move || {
+                let work = move || {
                     loop {
                         let at = next.fetch_add(1, Ordering::Relaxed);
                         let Some(&index) = indices.get(at) else { break };
                         let outcome = this.run_case(index, &generate, &check);
                         outcomes.lock().expect("outcomes lock").push(outcome);
                     }
-                })
+                };
+                let worker = thread::Builder::new().name(test.clone());
+                worker.spawn(work).expect("spawn a fuzz worker")
             })
             .collect();
         for handle in handles {
@@ -184,20 +194,20 @@ impl Fuzz {
         outcomes
     }
 
-    /// Runs case `index` on its own 1 MiB thread, waiting for it at most the hang limit.
+    /// Runs case `index` on its own 1 MiB thread. If it runs past the hang limit, it's reported and
+    /// the process ends.
     fn run_case(&self, index: usize, generate: &Arc<Generate>, check: &Arc<Check>) -> Outcome {
-        let input = self.input(index, generate);
-        let len = input.len();
-        let check = check.clone();
         let name = format!("{} seed={:#x} case={index}", self.name, self.seed);
-        let ran = on_case_thread(&name, CASE_STACK, self.hang_limit, move || check(&input));
+        let input = in_time_of(self.hang_limit, "the input to generate", &name, || {
+            self.input(index, generate)
+        });
+        let len = input.len();
+        let checked = check.clone();
+        let ran = on_case_thread(&name, CASE_STACK, self.hang_limit, move || checked(&input));
         let (elapsed, result) = ran.unwrap_or_else(|| {
-            let detail = format!(
-                "still running after {:?}; its thread is left running",
-                self.hang_limit
-            );
+            let detail = format!("still running after {:?}", self.hang_limit);
             let hung = Failure::new("terminates", "ran past the time limit", detail);
-            (self.hang_limit, Err(hung))
+            end_the_process(&self.report(&[(index, hung)], generate, check))
         });
         Outcome {
             index,

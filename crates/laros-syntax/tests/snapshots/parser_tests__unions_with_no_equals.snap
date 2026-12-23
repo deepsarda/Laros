@@ -1,0 +1,79 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (95 bytes, trailing-lf) ===
+union Shape Circle | Square
+union Only Circle
+union Size
+  Small | Large
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..95
+  UNION_DECL@0..27
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..11
+      NAME@6..11 "Shape"
+    WHITESPACE@11..12 " "
+    UNION_MEMBER@12..18
+      NAME_DEF@12..18
+        NAME@12..18 "Circle"
+    WHITESPACE@18..19 " "
+    PIPE@19..20 "|"
+    WHITESPACE@20..21 " "
+    UNION_MEMBER@21..27
+      NAME_DEF@21..27
+        NAME@21..27 "Square"
+  NEWLINE@27..28 "\n"
+  UNION_DECL@28..45
+    NAME@28..33 "union"
+    WHITESPACE@33..34 " "
+    NAME_DEF@34..38
+      NAME@34..38 "Only"
+    WHITESPACE@38..39 " "
+    UNION_MEMBER@39..45
+      NAME_DEF@39..45
+        NAME@39..45 "Circle"
+  NEWLINE@45..46 "\n"
+  UNION_DECL@46..72
+    NAME@46..51 "union"
+    WHITESPACE@51..52 " "
+    NAME_DEF@52..56
+      NAME@52..56 "Size"
+    NEWLINE@56..57 "\n"
+    WHITESPACE@57..59 "  "
+    UNION_MEMBER@59..64
+      NAME_DEF@59..64
+        NAME@59..64 "Small"
+    WHITESPACE@64..65 " "
+    PIPE@65..66 "|"
+    WHITESPACE@66..67 " "
+    UNION_MEMBER@67..72
+      NAME_DEF@67..72
+        NAME@67..72 "Large"
+  NEWLINE@72..73 "\n"
+  RECORD_DECL@73..94
+    NAME@73..79 "record"
+    WHITESPACE@79..80 " "
+    NAME_DEF@80..81
+      NAME@80..81 "R"
+    WHITESPACE@81..82 " "
+    L_BRACE@82..83 "{"
+    WHITESPACE@83..84 " "
+    FIELD_DECL@84..92
+      NAME_TYPE@84..90
+        KW_STRING@84..90 "string"
+      WHITESPACE@90..91 " "
+      NAME_DEF@91..92
+        NAME@91..92 "s"
+    WHITESPACE@92..93 " "
+    R_BRACE@93..94 "}"
+  NEWLINE@94..95 "\n"
+=== DIAGNOSTICS ===
+S020@12..18 "Circle": expected `=`, found `Circle`
+    fix: Add `=` here.
+S020@39..45 "Circle": expected `=`, found `Circle`
+    fix: Add `=` here.
+S020@59..64 "Small": expected `=`, found `Small`
+    fix: Add `=` here.

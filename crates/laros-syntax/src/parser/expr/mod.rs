@@ -23,6 +23,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
+use crate::parser::expr::foreign_ops::infix_word_at;
 use crate::parser::stmt::starts_statement_only;
 use crate::parser::{CompletedMarker, Nest, Parser, decls};
 
@@ -128,8 +129,8 @@ pub(crate) fn missing_value_at_line_end(p: &mut Parser<'_>, after: &str) -> bool
     }
     let is_its_own = (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
         || at_statement_only(p)
-        // In a body, `page cleanup {` is a mounted value with what cleans it up.
-        || (decls::at_declaration(p) && !(around.is_some() && at_cleanup(p, 1)));
+        // `page cleanup {` is a mounted value with what cleans it up.
+        || (decls::at_declaration(p) && !at_cleanup(p, 1));
     let Some(written) = p.last_token_range().filter(|_| is_its_own) else {
         return false;
     };
@@ -153,6 +154,12 @@ fn at_statement_only(p: &mut Parser<'_>) -> bool {
 /// Whether the `cleanup { … }` after a mounted value stands at lookahead token `n`.
 fn at_cleanup(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth_is_contextual_kw(n, "cleanup") && p.nth(n + 1) == SyntaxKind::L_BRACE
+}
+
+/// Whether the word at lookahead token `n`, after a value, goes on with it rather than being a name:
+/// `cleanup {` after a mounted value, or `as` and the like, which other languages have there.
+pub(crate) fn at_word_after_value(p: &mut Parser<'_>, n: usize) -> bool {
+    at_cleanup(p, n) || infix_word_at(p, n).is_some()
 }
 
 /// Whether the word at lookahead token `n` starts a statement in a test's body, where the cursor is

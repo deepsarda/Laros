@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (54 bytes, trailing-lf) ===
+function void f() {
+  expose
+  function void g() {}
+}
+=== OUTPUT ===
+SOURCE_FILE@0..54
+  FUNCTION_DECL@0..53
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..53
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ERROR@22..28
+        KW_EXPOSE@22..28 "expose"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      FUNCTION_DECL@31..51
+        KW_FUNCTION@31..39 "function"
+        WHITESPACE@39..40 " "
+        NAME_TYPE@40..44
+          KW_VOID@40..44 "void"
+        WHITESPACE@44..45 " "
+        NAME_DEF@45..46
+          NAME@45..46 "g"
+        PARAM_LIST@46..48
+          L_PAREN@46..47 "("
+          R_PAREN@47..48 ")"
+        WHITESPACE@48..49 " "
+        BLOCK@49..51
+          L_BRACE@49..50 "{"
+          R_BRACE@50..51 "}"
+      NEWLINE@51..52 "\n"
+      R_BRACE@52..53 "}"
+  NEWLINE@53..54 "\n"
+=== DIAGNOSTICS ===
+S157@22..28 "expose": `expose` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.

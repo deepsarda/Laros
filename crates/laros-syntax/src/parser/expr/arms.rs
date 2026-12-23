@@ -275,7 +275,7 @@ fn parse_match_arm(p: &mut Parser<'_>, list: StmtList) {
 /// What an arm holds after its `=>`: a block, an `if` or a `for`, or a value. `head` is the arm up
 /// to there, and `arm` is where it starts.
 fn parse_after_arrow(p: &mut Parser<'_>, head: Option<TextRange>, arm: Checkpoint, list: StmtList) {
-    if missing_value_at_line_end(p, "=>") {
+    if !at_statement_word_below(p) && missing_value_at_line_end(p, "=>") {
         return;
     }
     let from = p.checkpoint();
@@ -345,11 +345,28 @@ fn ends_after_comma(p: &mut Parser<'_>, n: usize) -> bool {
         )
 }
 
+/// Whether the line below the arm's `=>` starts with a word that starts a statement and nothing
+/// else. It's the arm's, since a `match` holds nothing but arms: a `for` is all right there, and the
+/// others need braces.
+fn at_statement_word_below(p: &mut Parser<'_>) -> bool {
+    p.current_break_before()
+        && matches!(
+            p.current(),
+            SyntaxKind::KW_FOR
+                | SyntaxKind::KW_WHILE
+                | SyntaxKind::KW_RETURN
+                | SyntaxKind::KW_BREAK
+                | SyntaxKind::KW_CONTINUE
+                | SyntaxKind::KW_MUT
+        )
+}
+
 /// Whether a statement that no arm holds without braces starts at the cursor, on the line of the
-/// arm's `=>`. A type and a name with no `=` after them are two words, not a declaration.
+/// arm's `=>` or the one below. A type and a name with no `=` after them are two words, not a
+/// declaration.
 fn at_statement(p: &mut Parser<'_>) -> bool {
     if p.current_break_before() {
-        return false;
+        return at_statement_word_below(p);
     }
     if p.is_type_then_value_ident() {
         let name = p.scan_type_lookahead(0).unwrap_or_default();

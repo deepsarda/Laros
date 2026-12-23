@@ -7,6 +7,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::Check;
+use super::ending::{NAMED_AFTER, end_the_process, print_at_once};
+use super::report::this_test;
 use crate::fuzz::{Exercised, Failure, Input};
 
 /// The stack each case runs on: the stack the compiler promises to fit in.
@@ -16,10 +18,11 @@ pub const CASE_STACK: usize = 1 << 20;
 const THREAD_PREFIX: &str = "laros-fuzz";
 
 /// How long a check on one fixed input may run.
-const ALONE_LIMIT: Duration = Duration::from_secs(5);
+pub(super) const ALONE_LIMIT: Duration = Duration::from_secs(5);
 
 /// What `f` returns and how long it took, run on a case thread named `name` with `stack` bytes
-/// of stack; `None` when it's still running after `limit`, its thread left to finish on its own.
+/// of stack; `None` when it's still running after `limit`. Its thread goes on then, so the caller
+/// says what it knows and ends the process ([`end_the_process`]).
 pub(crate) fn on_case_thread<T: Send + 'static>(
     name: &str,
     stack: usize,
@@ -38,24 +41,45 @@ pub(crate) fn on_case_thread<T: Send + 'static>(
             let _ = sender.send((start.elapsed(), result));
         })
         .expect("spawn a case thread");
-    receiver.recv_timeout(limit).ok()
+    let soon = limit.min(NAMED_AFTER);
+    let ran = receiver.recv_timeout(soon).ok();
+    if ran.is_some() || soon == limit {
+        return ran;
+    }
+    let test = thread::current().name().unwrap_or("main").to_owned();
+    print_at_once(&format!("still running after {soon:?}: {name}, in {test}"));
+    let ran = receiver.recv_timeout(limit - soon).ok();
+    if let Some((elapsed, _)) = &ran {
+        print_at_once(&format!("finished after {elapsed:.1?}: {name}, in {test}"));
+    }
+    ran
 }
 
-/// Runs `check` on `input` on a case thread, or `None` if it runs too long.
-pub(super) fn run_alone(input: &Input, check: &Arc<Check>) -> Option<Result<Exercised, Failure>> {
+pub(super) fn is_on_a_case_thread() -> bool {
+    let current = thread::current();
+    let name = current.name();
+    name.is_some_and(|name| name.starts_with(THREAD_PREFIX))
+}
+
+/// Runs `check` on `input` on a case thread, or `None` if it runs longer than `limit`.
+pub(super) fn run_alone(
+    input: &Input,
+    check: &Arc<Check>,
+    limit: Duration,
+) -> Option<Result<Exercised, Failure>> {
     let (input, check) = (input.clone(), check.clone());
-    let (_, result) = on_case_thread("one input", CASE_STACK, ALONE_LIMIT, move || check(&input))?;
+    let (_, result) = on_case_thread("one input", CASE_STACK, limit, move || check(&input))?;
     Some(result.and_then(|checked| checked))
 }
 
 /// Runs `check` on one fixed input, on a 1 MiB thread as the random cases run, and panics with
-/// the failure if it fails: the body of a regression test.
+/// the failure if it fails: the body of a regression test. If it runs too long, the process ends.
 pub fn assert_passes(
     input: &Input,
     check: impl Fn(&Input) -> Result<Exercised, Failure> + Send + Sync + 'static,
 ) -> Exercised {
     let check: Arc<Check> = Arc::new(check);
-    match run_alone(input, &check) {
+    match run_alone(input, &check, ALONE_LIMIT) {
         Some(Ok(exercised)) => exercised,
         Some(Err(failure)) => panic!(
             "property `{}` broken: {}\n   detail: {}\n   input: {}",
@@ -64,7 +88,11 @@ pub fn assert_passes(
             failure.detail,
             input.to_rust()
         ),
-        None => panic!("didn't terminate on {}", input.to_rust()),
+        None => end_the_process(&format!(
+            "still running after {ALONE_LIMIT:?} on this input:\n      {}\n   reproduce: {}",
+            input.to_rust(),
+            this_test()
+        )),
     }
 }
 
@@ -97,10 +125,7 @@ fn install_quiet_panic_hook() {
     ONCE.call_once(|| {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
-            let is_case_thread = thread::current()
-                .name()
-                .is_some_and(|name| name.starts_with(THREAD_PREFIX));
-            if is_case_thread {
+            if is_on_a_case_thread() {
                 let place = info.location().map_or_else(
                     || String::from("an unknown place"),
                     |l| {

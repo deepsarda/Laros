@@ -233,9 +233,13 @@ impl Parser<'_> {
 
         while let Some(top) = open.frames.last() {
             self.switch_mode(top.mode());
-            // The blanks after an `@if`'s last block are content, even where the text ends.
-            let after_if_block = matches!(top, Frame::If { after_block: true });
-            if !after_if_block
+            // The blanks after an `@if`'s last block are content, even where the text ends. A
+            // one-line string or hole left open there ends as at a line's end, with its error.
+            let ends_later = matches!(
+                top,
+                Frame::If { after_block: true } | Frame::Str { multi: false }
+            ) || self.in_one_line_hole();
+            if !ends_later
                 && self.at(SyntaxKind::EOF)
                 && self.current_token_start() >= self.text().len()
             {

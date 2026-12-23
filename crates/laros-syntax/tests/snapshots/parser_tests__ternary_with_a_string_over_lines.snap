@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (39 bytes, trailing-lf) ===
+x = c ? """
+  a : ${b}
+  """ : d
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..39
+  ASSIGN_STMT@0..32
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    ERROR@4..32
+      PATH_EXPR@4..5
+        NAME@4..5 "c"
+      WHITESPACE@5..6 " "
+      QUESTION@6..7 "?"
+      WHITESPACE@7..8 " "
+      STRING_EXPR@8..28
+        MULTILINE_STRING_OPEN@8..11 "\"\"\""
+        STRING_TEXT@11..18 "\n  a : "
+        STRING_INTERP@18..22
+          DOLLAR_L_BRACE@18..20 "${"
+          PATH_EXPR@20..21
+            NAME@20..21 "b"
+          R_BRACE@21..22 "}"
+        STRING_TEXT@22..25 "\n  "
+        MULTILINE_STRING_CLOSE@25..28 "\"\"\""
+      WHITESPACE@28..29 " "
+      COLON@29..30 ":"
+      WHITESPACE@30..31 " "
+      PATH_EXPR@31..32
+        NAME@31..32 "d"
+  NEWLINE@32..33 "\n"
+  ASSIGN_STMT@33..38
+    PATH_EXPR@33..34
+      NAME@33..34 "y"
+    WHITESPACE@34..35 " "
+    EQ@35..36 "="
+    WHITESPACE@36..37 " "
+    LITERAL_EXPR@37..38
+      NUMBER@37..38 "2"
+  NEWLINE@38..39 "\n"
+=== DIAGNOSTICS ===
+S059@6..7 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.

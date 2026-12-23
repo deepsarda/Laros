@@ -532,7 +532,7 @@ impl Parser<'_> {
     }
 
     /// Whether a mistake was left to the `/*` that waits at the cursor.
-    pub(super) fn left_to_waiting_comment(&self) -> bool {
+    pub(crate) fn left_to_waiting_comment(&self) -> bool {
         self.errors.left_to_js_comment_at == Some(self.offset)
     }
 }

@@ -1,0 +1,88 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (95 bytes, trailing-lf) ===
+component A() {
+  <Boundary>@catch (err#, ctx) { <p>b</p> }</Boundary>
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..95
+  COMPONENT_DECL@0..72
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..72
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..70
+        ELEMENT@18..70
+          START_TAG@18..28
+            LT@18..19 "<"
+            TAG_NAME@19..27 "Boundary"
+            GT@27..28 ">"
+          CONTENT@28..59
+            MARKUP_CATCH@28..59
+              AT_CATCH@28..34 "@catch"
+              WHITESPACE@34..35 " "
+              L_PAREN@35..36 "("
+              NAME_DEF@36..39
+                NAME@36..39 "err"
+              ERROR_CHAR@39..40 "#"
+              COMMA@40..41 ","
+              WHITESPACE@41..42 " "
+              NAME_DEF@42..45
+                NAME@42..45 "ctx"
+              R_PAREN@45..46 ")"
+              WHITESPACE@46..47 " "
+              BLOCK@47..59
+                L_BRACE@47..48 "{"
+                WHITESPACE@48..49 " "
+                EXPR_STMT@49..57
+                  ELEMENT@49..57
+                    START_TAG@49..52
+                      LT@49..50 "<"
+                      TAG_NAME@50..51 "p"
+                      GT@51..52 ">"
+                    CONTENT@52..53
+                      MARKUP_TEXT@52..53 "b"
+                    END_TAG@53..57
+                      LT_SLASH@53..55 "</"
+                      TAG_NAME@55..56 "p"
+                      GT@56..57 ">"
+                WHITESPACE@57..58 " "
+                R_BRACE@58..59 "}"
+          END_TAG@59..70
+            LT_SLASH@59..61 "</"
+            TAG_NAME@61..69 "Boundary"
+            GT@69..70 ">"
+      NEWLINE@70..71 "\n"
+      R_BRACE@71..72 "}"
+  NEWLINE@72..73 "\n"
+  RECORD_DECL@73..94
+    NAME@73..79 "record"
+    WHITESPACE@79..80 " "
+    NAME_DEF@80..81
+      NAME@80..81 "R"
+    WHITESPACE@81..82 " "
+    L_BRACE@82..83 "{"
+    WHITESPACE@83..84 " "
+    FIELD_DECL@84..92
+      NAME_TYPE@84..90
+        KW_STRING@84..90 "string"
+      WHITESPACE@90..91 " "
+      NAME_DEF@91..92
+        NAME@91..92 "s"
+    WHITESPACE@92..93 " "
+    R_BRACE@93..94 "}"
+  NEWLINE@94..95 "\n"
+=== DIAGNOSTICS ===
+S002@39..40 "#": `#` can't stand in code
+    fix: Remove this character.

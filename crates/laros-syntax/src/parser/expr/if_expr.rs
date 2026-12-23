@@ -147,7 +147,8 @@ impl Chain {
                 parse_condition(p, "if")
             };
             if header == HeaderEnd::Closed {
-                branch(p, |p| expect_expr_in(p, Code::S088, []));
+                let ctx = p.ctx().before_else(p.nest.len());
+                p.with_ctx(ctx, |p| branch(p, |p| expect_expr_in(p, Code::S088, [])));
             } else {
                 branch(p, |_| None::<CompletedMarker>);
             }

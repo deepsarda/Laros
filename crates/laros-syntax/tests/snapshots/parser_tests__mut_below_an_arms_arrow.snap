@@ -1,0 +1,75 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (59 bytes, trailing-lf) ===
+match (s) {
+  A =>
+    mut number x = 1
+  _ => c()
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..59
+  EXPR_STMT@0..52
+    MATCH_EXPR@0..52
+      KW_MATCH@0..5 "match"
+      WHITESPACE@5..6 " "
+      L_PAREN@6..7 "("
+      PATH_EXPR@7..8
+        NAME@7..8 "s"
+      R_PAREN@8..9 ")"
+      WHITESPACE@9..10 " "
+      L_BRACE@10..11 "{"
+      NEWLINE@11..12 "\n"
+      WHITESPACE@12..14 "  "
+      MATCH_ARM@14..39
+        CASE_PAT@14..15
+          NAME@14..15 "A"
+        WHITESPACE@15..16 " "
+        FAT_ARROW@16..18 "=>"
+        NEWLINE@18..19 "\n"
+        WHITESPACE@19..23 "    "
+        ERROR@23..39
+          VALUE_DECL@23..39
+            KW_MUT@23..26 "mut"
+            WHITESPACE@26..27 " "
+            NAME_TYPE@27..33
+              KW_NUMBER@27..33 "number"
+            WHITESPACE@33..34 " "
+            NAME_DEF@34..35
+              NAME@34..35 "x"
+            WHITESPACE@35..36 " "
+            EQ@36..37 "="
+            WHITESPACE@37..38 " "
+            LITERAL_EXPR@38..39
+              NUMBER@38..39 "1"
+      NEWLINE@39..40 "\n"
+      WHITESPACE@40..42 "  "
+      MATCH_ARM@42..50
+        WILDCARD_PAT@42..43
+          UNDERSCORE@42..43 "_"
+        WHITESPACE@43..44 " "
+        FAT_ARROW@44..46 "=>"
+        WHITESPACE@46..47 " "
+        CALL_EXPR@47..50
+          PATH_EXPR@47..48
+            NAME@47..48 "c"
+          ARG_LIST@48..50
+            L_PAREN@48..49 "("
+            R_PAREN@49..50 ")"
+      NEWLINE@50..51 "\n"
+      R_BRACE@51..52 "}"
+  NEWLINE@52..53 "\n"
+  ASSIGN_STMT@53..58
+    PATH_EXPR@53..54
+      NAME@53..54 "y"
+    WHITESPACE@54..55 " "
+    EQ@55..56 "="
+    WHITESPACE@56..57 " "
+    LITERAL_EXPR@57..58
+      NUMBER@57..58 "2"
+  NEWLINE@58..59 "\n"
+=== DIAGNOSTICS ===
+S146@23..39 "mut number x = 1": `mut number x = 1` is a statement, which an arm holds only in braces
+    fix: Put it in braces, like: => { mut number x = 1 }

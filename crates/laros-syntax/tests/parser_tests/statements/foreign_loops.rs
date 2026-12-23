@@ -95,3 +95,100 @@ fn a_header_that_takes_its_item_apart_is_one_error_over_the_parts() {
     );
     assert_eq!(checked.count(SyntaxKind::FOR_STMT), 1);
 }
+
+/// `for (T x of items)` has a type, a name and an `of`, so a `mut` is one error where the type goes.
+#[test]
+fn a_mut_before_the_item_is_one_error_and_the_loop_stays() {
+    for (name, input) in [
+        (
+            "loop_with_mut_before_the_type",
+            "for (mut string n of names) { g(n) }\nh()\n",
+        ),
+        (
+            "loop_with_mut_and_no_type",
+            "for (mut n of names) { g(n) }\nh()\n",
+        ),
+    ] {
+        let expected = [diag(
+            Code::S020,
+            at(input, "mut", 0),
+            "mut",
+            "expected a type, found `mut`",
+            "Remove `mut`, or write a type in its place.",
+        )];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::FOR_STMT), 1, "{input}");
+    }
+}
+
+#[test]
+fn an_item_with_its_type_after_its_name_is_one_error_over_the_two() {
+    for (name, input, written, right) in [
+        (
+            "loop_with_a_type_after_the_name",
+            "for (n: string of names) { g(n) }\nh()\n",
+            "n: string",
+            "string n",
+        ),
+        (
+            "loop_with_a_records_type_after_the_name_and_an_in",
+            "for (todo: Todo in todos) { g(todo) }\nh()\n",
+            "todo: Todo",
+            "Todo todo",
+        ),
+    ] {
+        let expected = [diag(
+            Code::S104,
+            at(input, written, 0),
+            written,
+            &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
+            &format!("Write `{right}`."),
+        )];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::FOR_STMT), 1, "{input}");
+    }
+    let input = "for (let n: string of names) { g(n) }\nh()\n";
+    let expected = [diag(
+        Code::S156,
+        at(input, "let", 0),
+        "let",
+        "Laros has no `let`",
+        "Write a type, like string n.",
+    )];
+    assert_parse(
+        "loop_with_let_and_a_type_after_the_name",
+        Entry::Body,
+        input,
+        &expected,
+    );
+}
+
+/// Svelte's and PHP's `names as name, index` with no parentheses: their `(` is the one error, and
+/// all up to the block is the header.
+#[test]
+fn a_list_first_with_its_item_taken_apart_and_no_parentheses_is_one_error() {
+    for (name, input) in [
+        (
+            "list_first_with_an_index",
+            "for names as n, i { g(n, i) }\nh()\n",
+        ),
+        (
+            "list_first_with_a_key",
+            "for names as i => n { g(i, n) }\nh()\n",
+        ),
+        (
+            "list_first_with_names_in_braces",
+            "for names as { a, b } { g(a, b) }\nh()\n",
+        ),
+    ] {
+        let expected = [diag(
+            Code::S020,
+            at(input, "names", 0),
+            "names",
+            "expected `(`, found `names`",
+            "Add `(` here.",
+        )];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.root().children().count(), 2, "{input}");
+    }
+}

@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (54 bytes, trailing-lf) ===
+component C() { <p>@{save(</p>}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..54
+  COMPONENT_DECL@0..31
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..31
+      L_BRACE@14..15 "{"
+      WHITESPACE@15..16 " "
+      EXPR_STMT@16..30
+        ELEMENT@16..30
+          START_TAG@16..19
+            LT@16..17 "<"
+            TAG_NAME@17..18 "p"
+            GT@18..19 ">"
+          CONTENT@19..26
+            INSERTION_EXPR@19..26
+              AT_BRACE@19..21 "@{"
+              ERROR@21..26
+                EXPR_STMT@21..26
+                  CALL_EXPR@21..26
+                    PATH_EXPR@21..25
+                      NAME@21..25 "save"
+                    ARG_LIST@25..26
+                      L_PAREN@25..26 "("
+          END_TAG@26..30
+            LT_SLASH@26..28 "</"
+            TAG_NAME@28..29 "p"
+            GT@29..30 ">"
+      R_BRACE@30..31 "}"
+  NEWLINE@31..32 "\n"
+  RECORD_DECL@32..53
+    NAME@32..38 "record"
+    WHITESPACE@38..39 " "
+    NAME_DEF@39..40
+      NAME@39..40 "R"
+    WHITESPACE@40..41 " "
+    L_BRACE@41..42 "{"
+    WHITESPACE@42..43 " "
+    FIELD_DECL@43..51
+      NAME_TYPE@43..49
+        KW_STRING@43..49 "string"
+      WHITESPACE@49..50 " "
+      NAME_DEF@50..51
+        NAME@50..51 "s"
+    WHITESPACE@51..52 " "
+    R_BRACE@52..53 "}"
+  NEWLINE@53..54 "\n"
+=== DIAGNOSTICS ===
+S021@19..21 "@{": this `@{` is never closed
+    fix: Close it with `}` where its code ends.

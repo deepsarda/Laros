@@ -63,15 +63,13 @@ pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
                 || misread::misread_at(p, ValueSite::Body, StmtList::Code).is_some()))
 }
 
-/// Whether lookahead token `n` starts a declaration that has its own error at its first word.
-pub(super) fn is_foreign_word(p: &mut Parser<'_>, n: usize) -> bool {
-    word_at(p, n).is_some()
-        || foreign_function::at_statement(p, n).is_some()
-        || (misread::is_declaring_word(p, n)
-            && matches!(
-                p.nth(n + 1),
-                SyntaxKind::NAME | SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET
-            ))
+/// Whether a [foreign declaration](at_foreign_declaration) stands at the cursor that has its error at
+/// its first word, like `class A { }`, `void f() { }` and `let x = 1`, and not at a value's type.
+pub(super) fn at_foreign_word(p: &mut Parser<'_>) -> bool {
+    at_foreign_declaration(p)
+        && (word_at(p, 0).is_some()
+            || misread::is_declaring_word(p, 0)
+            || foreign_function::at_statement(p, 0).is_some())
 }
 
 /// What a word of another language declares.

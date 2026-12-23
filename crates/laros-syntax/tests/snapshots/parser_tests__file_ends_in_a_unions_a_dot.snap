@@ -1,0 +1,36 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, no-trailing-lf) ===
+union Shape = Circle
+union Size = stripe.
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  UNION_DECL@0..20
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..11
+      NAME@6..11 "Shape"
+    WHITESPACE@11..12 " "
+    EQ@12..13 "="
+    WHITESPACE@13..14 " "
+    UNION_MEMBER@14..20
+      NAME_DEF@14..20
+        NAME@14..20 "Circle"
+  NEWLINE@20..21 "\n"
+  UNION_DECL@21..41
+    NAME@21..26 "union"
+    WHITESPACE@26..27 " "
+    NAME_DEF@27..31
+      NAME@27..31 "Size"
+    WHITESPACE@31..32 " "
+    EQ@32..33 "="
+    WHITESPACE@33..34 " "
+    UNION_MEMBER@34..41
+      NAME_TYPE@34..41
+        NAME@34..40 "stripe"
+        DOT@40..41 "."
+=== DIAGNOSTICS ===
+S020@41..41 "": expected a type name, found end of file
+    fix: Add a type name here.

@@ -1,0 +1,67 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+assert(a)
+mock(f)
+provide = 1
+x = mock.count + assert[0]
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  EXPR_STMT@0..9
+    CALL_EXPR@0..9
+      PATH_EXPR@0..6
+        NAME@0..6 "assert"
+      ARG_LIST@6..9
+        L_PAREN@6..7 "("
+        ARG@7..8
+          PATH_EXPR@7..8
+            NAME@7..8 "a"
+        R_PAREN@8..9 ")"
+  NEWLINE@9..10 "\n"
+  EXPR_STMT@10..17
+    CALL_EXPR@10..17
+      PATH_EXPR@10..14
+        NAME@10..14 "mock"
+      ARG_LIST@14..17
+        L_PAREN@14..15 "("
+        ARG@15..16
+          PATH_EXPR@15..16
+            NAME@15..16 "f"
+        R_PAREN@16..17 ")"
+  NEWLINE@17..18 "\n"
+  ASSIGN_STMT@18..29
+    PATH_EXPR@18..25
+      NAME@18..25 "provide"
+    WHITESPACE@25..26 " "
+    EQ@26..27 "="
+    WHITESPACE@27..28 " "
+    LITERAL_EXPR@28..29
+      NUMBER@28..29 "1"
+  NEWLINE@29..30 "\n"
+  ASSIGN_STMT@30..56
+    PATH_EXPR@30..31
+      NAME@30..31 "x"
+    WHITESPACE@31..32 " "
+    EQ@32..33 "="
+    WHITESPACE@33..34 " "
+    BIN_EXPR@34..56
+      FIELD_EXPR@34..44
+        PATH_EXPR@34..38
+          NAME@34..38 "mock"
+        DOT@38..39 "."
+        NAME@39..44 "count"
+      WHITESPACE@44..45 " "
+      PLUS@45..46 "+"
+      WHITESPACE@46..47 " "
+      INDEX_EXPR@47..56
+        PATH_EXPR@47..53
+          NAME@47..53 "assert"
+        L_BRACKET@53..54 "["
+        LITERAL_EXPR@54..55
+          NUMBER@54..55 "0"
+        R_BRACKET@55..56 "]"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -213,11 +213,12 @@ fn parse_type_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     Some(base)
 }
 
-/// `Name` or `package.Name`, at its first name.
+/// `Name` or `package.Name`, at its first name. After a `.` with no name, a declaration on the line
+/// below stays whole.
 fn bump_type_name(p: &mut Parser<'_>) {
     p.bump();
     while p.eat(SyntaxKind::DOT) {
-        if p.at(SyntaxKind::NAME) {
+        if p.at(SyntaxKind::NAME) && !(p.current_break_before() && dispatch::at_declaration(p)) {
             p.bump();
         } else {
             p.error_expected_here(note(NoteId::ATypeName));

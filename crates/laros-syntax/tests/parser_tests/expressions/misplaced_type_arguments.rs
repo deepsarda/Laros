@@ -72,3 +72,46 @@ fn a_comparison_after_a_value_is_no_type_argument() {
     );
     assert_eq!(checked.count(SyntaxKind::TYPE_ARG_LIST), 0);
 }
+
+/// "Type arguments and type parameters open on the line of the name they belong to, in a header and
+/// inside parentheses too" (Language specification → Lexical structure → Statements and line breaks,
+/// rule 2).
+#[test]
+fn type_arguments_on_the_line_below_a_functions_name_are_one_error_inside_brackets() {
+    for (name, input) in [
+        (
+            "type_arguments_below_a_name_in_a_call",
+            "x = f(a\n  <number>(b), 1)\ny = 2\n",
+        ),
+        (
+            "type_arguments_below_a_name_in_a_condition",
+            "if (a\n    <number>(b)) { c() }\ny = 2\n",
+        ),
+    ] {
+        let expected = [misplaced(input, 0)];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::TYPE_ARG_LIST), 1, "{input}");
+        assert_eq!(checked.root().children().count(), 2, "{input}");
+    }
+}
+
+/// "`List` above `<string> names` is an error, and a line may break anywhere inside the `< >`."
+#[test]
+fn a_declarations_type_arguments_on_the_line_below_its_type_are_one_error() {
+    let input = "List\n<string> names = []\ny = 2\n";
+    let expected = [diag(
+        Code::S020,
+        at(input, "<", 0),
+        "<",
+        "expected a name, found `<`",
+        "Add a name here.",
+    )];
+    let name = "type_arguments_below_a_declarations_type";
+    let checked = assert_parse(name, Entry::Body, input, &expected);
+    assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
+
+    let input = "List<\n  string\n> names = []\nMap<string,\n  number> m = {}\n";
+    let name = "line_breaks_inside_type_arguments";
+    let checked = assert_parse(name, Entry::Body, input, &[]);
+    assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2);
+}

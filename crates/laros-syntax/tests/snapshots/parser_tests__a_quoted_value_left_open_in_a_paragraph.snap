@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (29 bytes, trailing-lf) ===
+<p><a id="x</p>
+<i>below</i>
+=== OUTPUT ===
+SOURCE_FILE@0..29
+  ELEMENT@0..15
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..15
+      ELEMENT@3..15
+        START_TAG@3..15
+          LT@3..4 "<"
+          TAG_NAME@4..5 "a"
+          WHITESPACE@5..6 " "
+          TAG_ATTRIBUTE@6..15
+            ATTR_NAME@6..8 "id"
+            EQ@8..9 "="
+            ATTR_VALUE_STR@9..15
+              STRING_OPEN@9..10 "\""
+              ATTR_TEXT@10..15 "x</p>"
+  MARKUP_TEXT@15..16 "\n"
+  ELEMENT@16..28
+    START_TAG@16..19
+      LT@16..17 "<"
+      TAG_NAME@17..18 "i"
+      GT@18..19 ">"
+    CONTENT@19..24
+      MARKUP_TEXT@19..24 "below"
+    END_TAG@24..28
+      LT_SLASH@24..26 "</"
+      TAG_NAME@26..27 "i"
+      GT@27..28 ">"
+  MARKUP_TEXT@28..29 "\n"
+=== DIAGNOSTICS ===
+S047@9..10 "\"": this attribute value isn't closed before the end of its line
+    fix: Close it with `"` on the same line.

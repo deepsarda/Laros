@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+List<
+  string
+> names = []
+Map<string,
+  number> m = {}
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  VALUE_DECL@0..27
+    NAME_TYPE@0..16
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..16
+        LT@4..5 "<"
+        NEWLINE@5..6 "\n"
+        WHITESPACE@6..8 "  "
+        NAME_TYPE@8..14
+          KW_STRING@8..14 "string"
+        NEWLINE@14..15 "\n"
+        GT@15..16 ">"
+    WHITESPACE@16..17 " "
+    NAME_DEF@17..22
+      NAME@17..22 "names"
+    WHITESPACE@22..23 " "
+    EQ@23..24 "="
+    WHITESPACE@24..25 " "
+    LIST_EXPR@25..27
+      L_BRACKET@25..26 "["
+      R_BRACKET@26..27 "]"
+  NEWLINE@27..28 "\n"
+  VALUE_DECL@28..56
+    NAME_TYPE@28..49
+      NAME@28..31 "Map"
+      TYPE_ARG_LIST@31..49
+        LT@31..32 "<"
+        NAME_TYPE@32..38
+          KW_STRING@32..38 "string"
+        COMMA@38..39 ","
+        NEWLINE@39..40 "\n"
+        WHITESPACE@40..42 "  "
+        NAME_TYPE@42..48
+          KW_NUMBER@42..48 "number"
+        GT@48..49 ">"
+    WHITESPACE@49..50 " "
+    NAME_DEF@50..51
+      NAME@50..51 "m"
+    WHITESPACE@51..52 " "
+    EQ@52..53 "="
+    WHITESPACE@53..54 " "
+    EMPTY_BRACES_EXPR@54..56
+      L_BRACE@54..55 "{"
+      R_BRACE@55..56 "}"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+(none)

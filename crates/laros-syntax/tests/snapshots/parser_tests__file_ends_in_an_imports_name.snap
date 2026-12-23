@@ -1,0 +1,18 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (11 bytes, no-trailing-lf) ===
+import
+page
+=== OUTPUT ===
+SOURCE_FILE@0..11
+  IMPORT_DECL@0..11
+    KW_IMPORT@0..6 "import"
+    NEWLINE@6..7 "\n"
+    IMPORT_SPEC@7..11
+      NAME_DEF@7..11
+        NAME@7..11 "page"
+=== DIAGNOSTICS ===
+S020@11..11 "": expected `from`, found end of file
+    fix: Add `from` here.

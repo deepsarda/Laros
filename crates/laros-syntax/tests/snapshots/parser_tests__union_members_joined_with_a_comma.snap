@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+union Shape = Circle, Square
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  UNION_DECL@0..20
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..11
+      NAME@6..11 "Shape"
+    WHITESPACE@11..12 " "
+    EQ@12..13 "="
+    WHITESPACE@13..14 " "
+    UNION_MEMBER@14..20
+      NAME_DEF@14..20
+        NAME@14..20 "Circle"
+  ERROR@20..28
+    COMMA@20..21 ","
+    WHITESPACE@21..22 " "
+    NAME@22..28 "Square"
+  NEWLINE@28..29 "\n"
+  RECORD_DECL@29..50
+    NAME@29..35 "record"
+    WHITESPACE@35..36 " "
+    NAME_DEF@36..37
+      NAME@36..37 "R"
+    WHITESPACE@37..38 " "
+    L_BRACE@38..39 "{"
+    WHITESPACE@39..40 " "
+    FIELD_DECL@40..48
+      NAME_TYPE@40..46
+        KW_STRING@40..46 "string"
+      WHITESPACE@46..47 " "
+      NAME_DEF@47..48
+        NAME@47..48 "s"
+    WHITESPACE@48..49 " "
+    R_BRACE@49..50 "}"
+  NEWLINE@50..51 "\n"
+=== DIAGNOSTICS ===
+S072@20..21 ",": a file's top level holds declarations and setup statements, so `,` can't stand here
+    fix: Move it into the component or function that uses it.

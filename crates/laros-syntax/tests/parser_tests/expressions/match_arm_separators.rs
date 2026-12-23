@@ -102,3 +102,47 @@ fn a_comma_before_a_semicolon_between_arms_is_one_error_fixed_by_dropping_it() {
         .safe("")],
     );
 }
+
+/// In a component an arm may be text by mistake, and one name before a `,` or before another arm
+/// isn't: it's that arm's value, so what's wrong is what stands between the arms.
+#[test]
+fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
+    for (name, arms, code, wrong, message, fix, safe) in [
+        (
+            "names_arm_and_a_comma_at_its_lines_end",
+            "\n    A => loading,\n    B => <p>b</p>\n  ",
+            Code::S071,
+            ",",
+            "a comma can't stand between `match` arms: arms are items on lines",
+            "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
+            Some(""),
+        ),
+        (
+            "names_arm_and_a_comma_before_the_next_on_its_line",
+            " A => loading, B => <p>b</p> ",
+            Code::S071,
+            ",",
+            "a comma can't stand between `match` arms: arms are items on lines",
+            "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
+            Some(";"),
+        ),
+        (
+            "names_arm_and_the_next_on_its_line",
+            " A => loading B => <p>b</p> ",
+            Code::S067,
+            "B",
+            "`B => <p>b</p>` starts another arm on this line, and nothing ends the one before it: a line break or a `;` does",
+            "Put `B => <p>b</p>` on a line of its own, or write `;` before it.",
+            None,
+        ),
+    ] {
+        let input = format!("component C(Status s) {{\n  match (s) {{{arms}}}\n}}\n");
+        let error = diag(code, at(&input, wrong, 0), wrong, message, fix);
+        let expected = [match safe {
+            Some(edit) => error.safe(edit),
+            None => error,
+        }];
+        let checked = assert_parse(name, Entry::File, &input, &expected);
+        assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{input}");
+    }
+}

@@ -32,6 +32,9 @@ pub(crate) struct Ctx {
     bare_header: Option<usize>,
     /// The nesting depth of a map's key: at that depth, a `:` ends the key.
     map_key: Option<usize>,
+    /// The nesting depth of the value an `if` value has before its `else`: at that depth, no
+    /// statement is complete.
+    before_else: Option<usize>,
     /// Which closing tags end the code around the cursor.
     closing_tags: ClosingTags,
     /// The cursor is in text whose one error is already reported: what the grammar finds
@@ -60,6 +63,14 @@ impl Ctx {
     pub(crate) const fn map_key(self, depth: usize) -> Self {
         Self {
             map_key: Some(depth),
+            ..self
+        }
+    }
+
+    /// In the value of an `if` value before its `else`, at nesting depth `depth`.
+    pub(crate) const fn before_else(self, depth: usize) -> Self {
+        Self {
+            before_else: Some(depth),
             ..self
         }
     }
@@ -116,6 +127,13 @@ impl Parser<'_> {
     /// own.
     pub(crate) fn in_map_key(&self) -> bool {
         self.ctx.map_key == Some(self.nest.len())
+    }
+
+    /// Whether the cursor stands in the value an `if` value has before its `else`, outside any
+    /// bracket of its own. The `else` must still follow, so no line break ends a statement there
+    /// (Language specification → Lexical structure → Statements and line breaks).
+    pub(crate) fn in_value_before_else(&self) -> bool {
+        self.ctx.before_else == Some(self.nest.len())
     }
 
     /// Whether code stands at a `<` directly followed by a name, which starts a tag wherever a

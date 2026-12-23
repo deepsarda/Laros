@@ -1,0 +1,70 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (66 bytes, trailing-lf) ===
+union Size = 1 | 2
+union Half = 1.5 | Whole
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..66
+  UNION_DECL@0..18
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..10
+      NAME@6..10 "Size"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    UNION_MEMBER@13..14
+      ERROR@13..14
+        NUMBER@13..14 "1"
+    WHITESPACE@14..15 " "
+    PIPE@15..16 "|"
+    WHITESPACE@16..17 " "
+    UNION_MEMBER@17..18
+      ERROR@17..18
+        NUMBER@17..18 "2"
+  NEWLINE@18..19 "\n"
+  UNION_DECL@19..43
+    NAME@19..24 "union"
+    WHITESPACE@24..25 " "
+    NAME_DEF@25..29
+      NAME@25..29 "Half"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    UNION_MEMBER@32..35
+      ERROR@32..35
+        NUMBER@32..35 "1.5"
+    WHITESPACE@35..36 " "
+    PIPE@36..37 "|"
+    WHITESPACE@37..38 " "
+    UNION_MEMBER@38..43
+      NAME_DEF@38..43
+        NAME@38..43 "Whole"
+  NEWLINE@43..44 "\n"
+  RECORD_DECL@44..65
+    NAME@44..50 "record"
+    WHITESPACE@50..51 " "
+    NAME_DEF@51..52
+      NAME@51..52 "R"
+    WHITESPACE@52..53 " "
+    L_BRACE@53..54 "{"
+    WHITESPACE@54..55 " "
+    FIELD_DECL@55..63
+      NAME_TYPE@55..61
+        KW_STRING@55..61 "string"
+      WHITESPACE@61..62 " "
+      NAME_DEF@62..63
+        NAME@62..63 "s"
+    WHITESPACE@63..64 " "
+    R_BRACE@64..65 "}"
+  NEWLINE@65..66 "\n"
+=== DIAGNOSTICS ===
+S107@13..14 "1": `1` isn't a name: a name can't start with a digit
+    fix: Write a name that starts with a letter.
+S107@17..18 "2": `2` isn't a name: a name can't start with a digit
+    fix: Write a name that starts with a letter.
+S107@32..35 "1.5": `1.5` isn't a name: a name can't start with a digit
+    fix: Write a name that starts with a letter.

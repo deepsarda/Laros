@@ -16,7 +16,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::Failure;
-use super::runner::on_case_thread;
+use super::runner::{end_the_process, on_case_thread};
 
 mod shapes;
 
@@ -61,8 +61,13 @@ const MOST_TURNS: usize = 40;
 const SURE_AFTER: Duration = Duration::from_secs(4);
 const FEWEST_TURNS: usize = 5;
 
-/// How long timing one text at both sizes may take before it's given up on.
-const GIVE_UP: Duration = Duration::from_secs(30);
+/// How long timing one text at both sizes may take before it's given up on, and the process ends:
+/// the work may never finish. The slowest text takes over two seconds in a debug build, beside the
+/// other tests.
+const GIVE_UP: Duration = Duration::from_secs(20);
+
+/// The same for timing one again. Its work has finished once, so it takes only as long as the turns.
+const GIVE_UP_AGAIN: Duration = Duration::from_secs(60);
 
 /// A text that repeats one construct: `before`, then `open` n times, `middle`, `close` n times,
 /// then `after`. A `#` in `open` is the repetition's number.
@@ -115,41 +120,43 @@ struct Timing {
     count: usize,
     /// A run on the smaller text.
     small: Duration,
-    /// A run on the larger one; `None` when it was given up on, and then `small` says nothing.
-    large: Option<Duration>,
+    /// A run on the larger one.
+    large: Duration,
 }
 
 impl Timing {
     /// How many times longer the larger text took than linear work would have.
     fn ratio(&self) -> f64 {
-        self.large.map_or(f64::INFINITY, |large| {
-            large.as_secs_f64() / (self.small * GROWTH_U32).as_secs_f64()
-        })
+        self.large.as_secs_f64() / (self.small * GROWTH_U32).as_secs_f64()
     }
 
     fn is_linear(&self) -> bool {
         let nests = self.shape.levels > 0;
         self.ratio() <= if nests { MOST_NESTED } else { MOST_IN_A_ROW }
     }
+}
 
-    fn label(&self, name: &str) -> String {
-        format!("{name}: {} x{}", self.shape.name, self.count * GROWTH)
-    }
+/// The smaller and the larger text of `shape`, the smaller with its construct `count` times.
+fn texts(shape: Shape, count: usize) -> (String, String) {
+    (shape.text(count), shape.text(count * GROWTH))
+}
 
-    /// The same texts, with the larger one given up on.
-    fn given_up(&self) -> Self {
-        Self {
-            small: Duration::MAX,
-            large: None,
-            ..*self
-        }
-    }
-
-    /// The smaller and the larger text.
-    fn texts(&self) -> (String, String) {
-        let large = self.count * GROWTH;
-        (self.shape.text(self.count), self.shape.text(large))
-    }
+/// Runs `f`, which works on the texts of `shape`, on a thread of its own. If it takes longer than
+/// `limit`, the process ends with a report of the shape.
+fn on_its_own_thread<T: Send + 'static>(
+    name: &str,
+    (shape, count): (Shape, usize),
+    limit: Duration,
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, Failure> {
+    let label = format!("{name}: {} x{}", shape.name, count * GROWTH);
+    let Some((_, result)) = on_case_thread(&label, STACK, limit, f) else {
+        end_the_process(&format!(
+            "{name} was still running after {limit:?} on one text, or on an eighth of it:{}",
+            how_to_write(shape, count)
+        ))
+    };
+    result
 }
 
 /// Asserts that `work`, named `name`, takes time linear in the length of each text of `shapes`.
@@ -159,8 +166,17 @@ impl Timing {
 ///
 /// # Panics
 /// Panics, naming each shape that grew too fast, how to write its text, and its times; or if
-/// `work` panics.
+/// `work` panics. If it never finishes on a text, the process ends.
 pub fn assert_linear(name: &'static str, shapes: &[Shape], work: fn(&str)) {
+    assert_linear_within(GIVE_UP, name, shapes, work);
+}
+
+pub(super) fn assert_linear_within(
+    give_up: Duration,
+    name: &'static str,
+    shapes: &[Shape],
+    work: fn(&str),
+) {
     let texts: Vec<(Shape, usize)> = shapes
         .iter()
         .flat_map(|shape| shape.counts().into_iter().map(|count| (*shape, count)))
@@ -168,7 +184,7 @@ pub fn assert_linear(name: &'static str, shapes: &[Shape], work: fn(&str)) {
     let start = Instant::now();
     let mut suspects = Vec::new();
     let mut broken = Vec::new();
-    for timed in time_all(name, &texts, work) {
+    for timed in time_all(give_up, name, &texts, work) {
         match timed {
             Ok(timing) if timing.is_linear() => {}
             Ok(timing) => suspects.push(timing),
@@ -200,14 +216,11 @@ pub fn assert_linear(name: &'static str, shapes: &[Shape], work: fn(&str)) {
 }
 
 /// `crowded`'s two texts timed again alone, in turns, and what a run of each took over all of them.
-/// One that was given up on isn't worth as long again.
 fn time_again(name: &'static str, crowded: &Timing, work: fn(&str)) -> Timing {
-    if crowded.large.is_none() {
-        return crowded.clone();
-    }
     let timed = crowded.clone();
-    let ran = on_case_thread(&crowded.label(name), STACK, GIVE_UP, move || {
-        let (small, large) = timed.texts();
+    let text = (crowded.shape, crowded.count);
+    let timing = on_its_own_thread(name, text, GIVE_UP_AGAIN, move || {
+        let (small, large) = texts(timed.shape, timed.count);
         let runs = Runs::of_work_that_takes(timed.small);
         let start = Instant::now();
         let (mut of_small, mut of_large) = (Vec::new(), Vec::new());
@@ -216,7 +229,7 @@ fn time_again(name: &'static str, crowded: &Timing, work: fn(&str)) -> Timing {
             of_large.push(mean(work, &large, runs.of_large));
             let timing = Timing {
                 small: mean_but_the_slowest(&of_small),
-                large: Some(mean_but_the_slowest(&of_large)),
+                large: mean_but_the_slowest(&of_large),
                 ..timed
             };
             let turns = of_small.len();
@@ -226,10 +239,7 @@ fn time_again(name: &'static str, crowded: &Timing, work: fn(&str)) -> Timing {
             }
         }
     });
-    match ran {
-        Some((_, timing)) => timing.expect("the work didn't panic the first time"),
-        None => crowded.given_up(),
-    }
+    timing.expect("the work didn't panic the first time")
 }
 
 /// The mean of a few times without the slowest: a machine that stops everything for a while does so
@@ -242,6 +252,7 @@ fn mean_but_the_slowest(times: &[Duration]) -> Duration {
 
 /// Each text's timing, in order, a few texts at a time.
 fn time_all(
+    give_up: Duration,
     name: &'static str,
     texts: &[(Shape, usize)],
     work: fn(&str),
@@ -255,7 +266,7 @@ fn time_all(
         for _ in 0..workers {
             scope.spawn(|| {
                 while let Some(&(shape, count)) = texts.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let timing = time(name, shape, count, work);
+                    let timing = time(give_up, name, (shape, count), work);
                     timings.lock().expect("timings lock").push(timing);
                 }
             });
@@ -303,15 +314,14 @@ fn mean(work: fn(&str), text: &str, runs: u32) -> Duration {
 /// times as many, each timed once. The small one is run for a third as long, which is quick. A
 /// busy machine interrupts so short a run less often than the large one's, so some linear work
 /// looks slow, and no slow work looks linear.
-fn time(name: &'static str, shape: Shape, count: usize, work: fn(&str)) -> Result<Timing, Failure> {
-    let timing = Timing {
-        shape,
-        count,
-        small: Duration::MAX,
-        large: None,
-    };
-    let (small, large) = timing.texts();
-    let ran = on_case_thread(&timing.label(name), STACK, GIVE_UP, move || {
+fn time(
+    give_up: Duration,
+    name: &'static str,
+    (shape, count): (Shape, usize),
+    work: fn(&str),
+) -> Result<Timing, Failure> {
+    on_its_own_thread(name, (shape, count), give_up, move || {
+        let (small, large) = texts(shape, count);
         // The first run reads code and tables in, so it only says how many a time needs.
         let runs = Runs::of_work_that_takes(mean(work, &small, 1));
         let of_small = runs.of_small.div_ceil(3);
@@ -320,16 +330,27 @@ fn time(name: &'static str, shape: Shape, count: usize, work: fn(&str)) -> Resul
         let before = mean(work, &small, of_small).min(mean(work, &small, of_small));
         let of_the_large = mean(work, &large, runs.of_large);
         let after = mean(work, &small, of_small);
-        (before.min(after), of_the_large)
-    });
-    match ran {
-        Some((_, result)) => result.map(|(small, large)| Timing {
-            small,
-            large: Some(large),
-            ..timing
-        }),
-        None => Ok(timing),
-    }
+        Timing {
+            shape,
+            count,
+            small: before.min(after),
+            large: of_the_large,
+        }
+    })
+}
+
+/// A shape's name, how often its construct stands in the larger text, and the text's parts.
+fn how_to_write(shape: Shape, count: usize) -> String {
+    format!(
+        "\n- {}, {} times\n    {:?} + {:?} * n + {:?} + {:?} * n + {:?}",
+        shape.name,
+        count * GROWTH,
+        shape.before,
+        shape.open,
+        shape.middle,
+        shape.close,
+        shape.after
+    )
 }
 
 fn report(name: &str, grew: &[Timing], unconfirmed: usize) -> String {
@@ -339,25 +360,13 @@ fn report(name: &str, grew: &[Timing], unconfirmed: usize) -> String {
         grew.len()
     );
     for timing in grew {
-        let Timing { shape, count, .. } = timing;
-        let took = match timing.large {
-            Some(large) => format!(
-                "{:.1} times as long ({large:.2?}, and {:.2?} for the eighth)",
-                timing.ratio(),
-                timing.small
-            ),
-            None => format!("so long that it was given up on after {GIVE_UP:?}"),
-        };
         let _ = write!(
             out,
-            "\n- {}, {} times: {took}\n    {:?} + {:?} * n + {:?} + {:?} * n + {:?}",
-            shape.name,
-            count * GROWTH,
-            shape.before,
-            shape.open,
-            shape.middle,
-            shape.close,
-            shape.after
+            "{}\n    {:.1} times as long ({:.2?}, and {:.2?} for the eighth)",
+            how_to_write(timing.shape, timing.count),
+            timing.ratio(),
+            timing.large,
+            timing.small
         );
     }
     if unconfirmed > 0 {

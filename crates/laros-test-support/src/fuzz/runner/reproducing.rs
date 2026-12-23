@@ -9,13 +9,22 @@ use std::time::Duration;
 use super::tests::{texts_with_a_needle, use_stack};
 use super::{CASE_STACK, Fuzz};
 
-/// The panics, the stack overflows and the slow cases of a run of `test`, one of the ignored
-/// ones, with `vars` in its environment: whether it passed, and everything it printed.
+/// [`run_test`] of an ignored test of this module.
 fn run(test: &str, vars: &[(&str, &str)]) -> (bool, String) {
+    run_test(&path_of(test), vars)
+}
+
+fn path_of(test: &str) -> String {
+    format!("fuzz::runner::reproducing::{test}")
+}
+
+/// Runs the ignored test at the path `test` in a process of its own, with `vars` in its
+/// environment: whether it passed, and everything it printed.
+pub(super) fn run_test(test: &str, vars: &[(&str, &str)]) -> (bool, String) {
     let mut command = Command::new(std::env::current_exe().expect("this test binary"));
     command
         .args(["--ignored", "--nocapture", "--exact"])
-        .arg(format!("fuzz::runner::reproducing::{test}"))
+        .arg(test)
         .env("CARGO_PKG_NAME", "laros-test-support");
     for name in ["LAROS_FUZZ_SEED", "LAROS_FUZZ_CASE", "LAROS_FUZZ_CASES"] {
         command.env_remove(name);
@@ -30,8 +39,9 @@ fn run(test: &str, vars: &[(&str, &str)]) -> (bool, String) {
     (output.status.success(), printed)
 }
 
-/// The seed and the case of the report's first `reproduce:` line, which runs `test` alone.
-fn reproduce_line(test: &str, printed: &str) -> (String, String) {
+/// The seed and the case of the report's first `reproduce:` line, which runs the test at the path
+/// `test` alone.
+pub(super) fn reproduce_line(test: &str, printed: &str) -> (String, String) {
     let line = printed
         .lines()
         .find_map(|line| line.trim_start().strip_prefix("reproduce: "))
@@ -44,10 +54,9 @@ fn reproduce_line(test: &str, printed: &str) -> (String, String) {
     };
     let (seed, case) = (value("LAROS_FUZZ_SEED="), value("LAROS_FUZZ_CASE="));
     let command: Vec<&str> = words.collect();
-    let named = format!("--exact fuzz::runner::reproducing::{test}");
     assert_eq!(
         command.join(" "),
-        format!("cargo test -p laros-test-support --lib -- {named}")
+        format!("cargo test -p laros-test-support --lib -- --exact {test}")
     );
     (seed, case)
 }
@@ -57,7 +66,7 @@ fn reproduce_line(test: &str, printed: &str) -> (String, String) {
 fn assert_reproduces(test: &str, failure: &str) {
     let (passed, whole) = run(test, &[("LAROS_FUZZ_SEED", "0x2a")]);
     assert!(!passed && whole.contains(failure), "{whole}");
-    let (seed, case) = reproduce_line(test, &whole);
+    let (seed, case) = reproduce_line(&path_of(test), &whole);
     assert_eq!(seed, "0x2a", "{whole}");
 
     let vars = [("LAROS_FUZZ_SEED", &*seed), ("LAROS_FUZZ_CASE", &*case)];
@@ -67,7 +76,7 @@ fn assert_reproduces(test: &str, failure: &str) {
         alone.contains(&format!("(seed 0x2a, case {case} alone)")),
         "{alone}"
     );
-    assert_eq!(reproduce_line(test, &alone), (seed, case));
+    assert_eq!(reproduce_line(&path_of(test), &alone), (seed, case));
     let input = |printed: &str| {
         let from = printed.find("input of case").expect("an input");
         printed[from..].lines().nth(1).map(str::to_owned)

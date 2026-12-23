@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+component A() {
+  <Boundary>@catch('
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  COMPONENT_DECL@0..38
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..38
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..36
+        ELEMENT@18..36
+          START_TAG@18..28
+            LT@18..19 "<"
+            TAG_NAME@19..27 "Boundary"
+            GT@27..28 ">"
+          CONTENT@28..36
+            MARKUP_CATCH@28..36
+              AT_CATCH@28..34 "@catch"
+              L_PAREN@34..35 "("
+              ERROR@35..36
+                BAD_STRING@35..36 "'"
+      NEWLINE@36..37 "\n"
+      R_BRACE@37..38 "}"
+  NEWLINE@38..39 "\n"
+  RECORD_DECL@39..60
+    NAME@39..45 "record"
+    WHITESPACE@45..46 " "
+    NAME_DEF@46..47
+      NAME@46..47 "R"
+    WHITESPACE@47..48 " "
+    L_BRACE@48..49 "{"
+    WHITESPACE@49..50 " "
+    FIELD_DECL@50..58
+      NAME_TYPE@50..56
+        KW_STRING@50..56 "string"
+      WHITESPACE@56..57 " "
+      NAME_DEF@57..58
+        NAME@57..58 "s"
+    WHITESPACE@58..59 " "
+    R_BRACE@59..60 "}"
+  NEWLINE@60..61 "\n"
+=== DIAGNOSTICS ===
+S043@35..36 "'": strings use double quotes, and ' uses single ones
+    fix: Write it between double quotes, closed where the string ends.

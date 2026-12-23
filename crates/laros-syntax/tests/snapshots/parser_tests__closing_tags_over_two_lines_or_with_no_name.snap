@@ -1,0 +1,76 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (56 bytes, trailing-lf) ===
+<div>a</
+Div>
+<div><div>b</></div>
+<div>d</Div
+<i>c</i>
+=== OUTPUT ===
+SOURCE_FILE@0..56
+  ELEMENT@0..13
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      GT@4..5 ">"
+    CONTENT@5..6
+      MARKUP_TEXT@5..6 "a"
+    END_TAG@6..13
+      LT_SLASH@6..8 "</"
+      NEWLINE@8..9 "\n"
+      TAG_NAME@9..12 "Div"
+      GT@12..13 ">"
+  MARKUP_TEXT@13..14 "\n"
+  ELEMENT@14..34
+    START_TAG@14..19
+      LT@14..15 "<"
+      TAG_NAME@15..18 "div"
+      GT@18..19 ">"
+    CONTENT@19..28
+      ELEMENT@19..28
+        START_TAG@19..24
+          LT@19..20 "<"
+          TAG_NAME@20..23 "div"
+          GT@23..24 ">"
+        CONTENT@24..25
+          MARKUP_TEXT@24..25 "b"
+        END_TAG@25..28
+          LT_SLASH@25..27 "</"
+          GT@27..28 ">"
+    END_TAG@28..34
+      LT_SLASH@28..30 "</"
+      TAG_NAME@30..33 "div"
+      GT@33..34 ">"
+  MARKUP_TEXT@34..35 "\n"
+  ELEMENT@35..46
+    START_TAG@35..40
+      LT@35..36 "<"
+      TAG_NAME@36..39 "div"
+      GT@39..40 ">"
+    CONTENT@40..41
+      MARKUP_TEXT@40..41 "d"
+    END_TAG@41..46
+      LT_SLASH@41..43 "</"
+      TAG_NAME@43..46 "Div"
+  MARKUP_TEXT@46..47 "\n"
+  ELEMENT@47..55
+    START_TAG@47..50
+      LT@47..48 "<"
+      TAG_NAME@48..49 "i"
+      GT@49..50 ">"
+    CONTENT@50..51
+      MARKUP_TEXT@50..51 "c"
+    END_TAG@51..55
+      LT_SLASH@51..53 "</"
+      TAG_NAME@53..54 "i"
+      GT@54..55 ">"
+  MARKUP_TEXT@55..56 "\n"
+=== DIAGNOSTICS ===
+S122@6..13 "</\nDiv>": </Div> doesn't match the <div> it closes
+    fix: Write </div>.
+S122@25..28 "</>": </> doesn't match the <div> it closes
+    fix: Write </div>.
+S122@41..46 "</Div": </Div> doesn't match the <div> it closes
+    fix: Write </div>.

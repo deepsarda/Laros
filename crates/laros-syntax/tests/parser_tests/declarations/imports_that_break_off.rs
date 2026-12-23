@@ -5,30 +5,9 @@
 
 use laros_diagnostics::Code;
 
+use super::{missing, missing_at_the_end};
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
-
-/// The error at `found`, the `nth` time it's written, where `item` goes.
-fn missing(input: &str, item: &str, found: &str, nth: usize) -> Diag {
-    diag(
-        Code::S020,
-        at(input, found, nth),
-        found,
-        &format!("expected {item}, found `{found}`"),
-        &format!("Add {item} here."),
-    )
-}
-
-/// The same at the end of `input`.
-fn missing_at_the_end(input: &str, item: &str) -> Diag {
-    diag(
-        Code::S020,
-        input.len()..input.len(),
-        "",
-        &format!("expected {item}, found end of file"),
-        &format!("Add {item} here."),
-    )
-}
 
 const NAME: &str = "an imported name";
 const PATH: &str = "a module path string";

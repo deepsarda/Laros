@@ -379,6 +379,53 @@ fn a_function_without_its_word_still_declares_its_name() {
     );
 }
 
+/// The name of a function under an `import` or an `expose` that a body refuses counts as declared too.
+/// An `async` on a line of its own is a name like any other.
+#[test]
+fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
+    let not_in_a_body = |word: &str| {
+        error(
+            Code::S157,
+            &format!("`{word}` can't stand in a body: only a file's top level holds it"),
+            "Move it out of the body, to the file's top level.",
+        )
+    };
+    let no_function = |name: &str| {
+        has_no(
+            &format!("void {name}(…)"),
+            &format!("a function, like function void {name}() {{ … }}"),
+        )
+    };
+    assert_errors(
+        &[(
+            "lib/a.lr",
+            concat!(
+                "function void f(List<number> let, number a) {\n",
+                "  «import»\n",
+                "  «void g»() {}\n",
+                "  expose\n",
+                "  «void h»() {}\n",
+                "  «async»\n",
+                "  «void i»() {}\n",
+                "  g()\n",
+                "  h()\n",
+                "  i()\n",
+                "  «expose»\n",
+                "  let [a]\n",
+                "}\n",
+            ),
+        )],
+        &[
+            not_in_a_body("import"),
+            no_function("g"),
+            no_function("h"),
+            unknown("async", None),
+            no_function("i"),
+            not_in_a_body("expose"),
+        ],
+    );
+}
+
 /// A cookie is declared at a file's top level alone (Declarations → Other declarations), and an
 /// `impl` or a store that holds one refuses it with one error. Its name counts as declared there,
 /// and nowhere else.

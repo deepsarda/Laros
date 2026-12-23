@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+component C() {
+  Hello there <!-- for now -->
+  <p>hi</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  COMPONENT_DECL@0..60
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..60
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..29
+        NAME@18..23 "Hello"
+        WHITESPACE@23..24 " "
+        NAME@24..29 "there"
+      WHITESPACE@29..30 " "
+      COMMENT@30..46 "<!-- for now -->"
+      NEWLINE@46..47 "\n"
+      WHITESPACE@47..49 "  "
+      EXPR_STMT@49..58
+        ELEMENT@49..58
+          START_TAG@49..52
+            LT@49..50 "<"
+            TAG_NAME@50..51 "p"
+            GT@51..52 ">"
+          CONTENT@52..54
+            MARKUP_TEXT@52..54 "hi"
+          END_TAG@54..58
+            LT_SLASH@54..56 "</"
+            TAG_NAME@56..57 "p"
+            GT@57..58 ">"
+      NEWLINE@58..59 "\n"
+      R_BRACE@59..60 "}"
+  NEWLINE@60..61 "\n"
+=== DIAGNOSTICS ===
+S024@18..29 "Hello there": `Hello there` is text in the wrong place: a body's top level is code
+    fix: Put it inside a tag, like <p>Hello there</p>, or write it as a string: "Hello there".

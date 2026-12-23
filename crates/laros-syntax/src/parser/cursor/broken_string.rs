@@ -135,7 +135,11 @@ impl Parser<'_> {
     ) -> usize {
         let next = token_at(self, Mode::Code, self.offset);
         let own_indent = self.line_indent_width(start);
-        let next_indent = self.line_indent_width(next.start);
+        // The file's end is further left than any line, whatever blanks stand before it.
+        let next_indent = match next.kind {
+            SyntaxKind::EOF => 0,
+            _ => self.line_indent_width(next.start),
+        };
         let after_comma = self.text[start..self.offset].trim_end().ends_with(',');
         let is_inside = next.kind != SyntaxKind::EOF && (next_indent > own_indent || after_comma);
         let closes_above = swallowed.opens_block(self.text).is_some()
@@ -212,9 +216,12 @@ impl Parser<'_> {
     }
 
     /// Whether the block whose `{` stands at `brace` holds something after byte `end`, or its own
-    /// `}`: the text doesn't end there, nor does what's around the block or, in the second parse,
-    /// the block itself by its indentation (Recovery, rule 4).
+    /// `}`: the text doesn't end there, nor does what's around the block, as a one-line hole does,
+    /// or, in the second parse, the block itself by its indentation (Recovery, rule 4).
     fn block_goes_on(&mut self, brace: usize, end: usize) -> bool {
+        if self.in_one_line_hole() {
+            return false;
+        }
         let next = token_at(self, Mode::Code, end);
         let ends = match next.kind {
             SyntaxKind::EOF | SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET => true,

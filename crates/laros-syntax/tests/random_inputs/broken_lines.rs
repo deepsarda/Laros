@@ -7,10 +7,9 @@ use laros_syntax::{SyntaxKind as K, SyntaxNode, SyntaxToken};
 use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input};
 
 use crate::invariants::{ENTRIES, entry_named, file, parse};
-use crate::line_breaks::{Break, are_in_brackets, break_between, joined_line};
+use crate::line_breaks::{Break, break_between, joined_line};
 use crate::tree_shape::{TreeShape, clean_shape, shape_if_clean};
 use crate::well_formed::{well_formed, with_no_quotes};
-use crate::wrong_parts::{holds_lines, is_type};
 
 /// Cases per run, sized for a few seconds in a debug build. `LAROS_FUZZ_CASES` overrides it.
 const CASES: usize = 300;
@@ -23,9 +22,8 @@ fn is_code(entry: &str) -> bool {
     entry != "content"
 }
 
-/// Two tokens on one line with nothing but trivia between them, and what a line break there does.
+/// A token with another before it on its line, and what a line break between the two does.
 struct Gap {
-    before: SyntaxToken,
     after: SyntaxToken,
     does: Break,
 }
@@ -34,85 +32,6 @@ impl Gap {
     fn at(&self) -> usize {
         self.after.text_range().start().into()
     }
-
-    /// Whether the token before it is a `kind` of a `parent`'s own.
-    fn is_after(&self, kind: K, parent: K) -> bool {
-        is_own(&self.before, kind, parent)
-    }
-
-    /// Whether the token after it is a `kind` of a `parent`'s own.
-    fn is_before(&self, kind: K, parent: K) -> bool {
-        is_own(&self.after, kind, parent)
-    }
-
-    /// Whether the token after it is the name that a `parent` gives.
-    fn is_the_name_of_a(&self, parent: K) -> bool {
-        let name = self.after.parent();
-        name.is_some_and(|it| {
-            let around = it.parent().map(|node| node.kind());
-            it.kind() == K::NAME_DEF && around == Some(parent)
-        })
-    }
-
-    /// Whether it's in the parentheses before a body, as an `if`, a `match` and an `after` have
-    /// them, and not in the body; or in a call of a function with a timer's name.
-    fn is_in_a_header(&self) -> bool {
-        let headers = [
-            K::CONDITION,
-            K::WHILE_STMT,
-            K::FOR_STMT,
-            K::MARKUP_FOR,
-            K::MATCH_EXPR,
-            K::MARKUP_MATCH,
-            K::TIMER_EXPR,
-        ];
-        let bodies = [K::BLOCK, K::CONTENT, K::MATCH_ARM, K::INSERTION_EXPR];
-        let is_a_timers_name = |node: &SyntaxNode| {
-            let name = node.first_token();
-            name.is_some_and(|name| ["after", "every", "everyFrame"].contains(&name.text()))
-        };
-        self.after
-            .parent_ancestors()
-            .take_while(|node| !bodies.contains(&node.kind()))
-            .any(|node| {
-                headers.contains(&node.kind())
-                    || node.kind() == K::CALL_EXPR && is_a_timers_name(&node)
-            })
-    }
-
-    /// The innermost node around it whose items stand on lines of their own.
-    fn list(&self) -> Option<K> {
-        self.after
-            .parent_ancestors()
-            .map(|node| node.kind())
-            .find(|kind| holds_lines(*kind))
-    }
-
-    /// Whether a line break there would stand where one between two fields of a record literal can.
-    fn is_between_fields(&self) -> bool {
-        self.list() == Some(K::RECORD_EXPR) && self.does == Break::Ends
-    }
-
-    /// Whether the token after it is in a type that starts a declaration, not in a value or in the
-    /// type of an `is`.
-    fn is_in_a_declared_type(&self) -> bool {
-        let around = self.after.parent().and_then(|list| list.parent());
-        around.is_some_and(|it| {
-            let user = it.parent().map(|node| node.kind());
-            is_type(it.kind()) && user != Some(K::IS_EXPR)
-        })
-    }
-
-    /// Whether `string`, `number` or `boolean` follows the token after it.
-    fn is_above_a_type_word(&self) -> bool {
-        let next = self.after.next_token().map(|token| token.kind());
-        matches!(next, Some(K::KW_STRING | K::KW_NUMBER | K::KW_BOOLEAN))
-    }
-}
-
-fn is_own(token: &SyntaxToken, kind: K, parent: K) -> bool {
-    let around = token.parent().map(|node| node.kind());
-    token.kind() == kind && around == Some(parent)
 }
 
 /// Every gap of `root` between two tokens of code.
@@ -131,7 +50,6 @@ fn gaps(root: &SyntaxNode, in_code: bool) -> Vec<Gap> {
         if !broke && let Some(before) = last.take() {
             let does = break_between(&before, &after, in_code);
             gaps.push(Gap {
-                before,
                 after: after.clone(),
                 does,
             });
@@ -142,8 +60,8 @@ fn gaps(root: &SyntaxNode, in_code: bool) -> Vec<Gap> {
     gaps
 }
 
-/// A line break the parser still gets wrong. Its example fails the test once it's right, so the
-/// list only ever gets shorter.
+/// A line break the parser still gets wrong, reported and not fixed yet. Its example fails the test
+/// once it's right, so an entry never outlives its bug.
 struct Known {
     reason: &'static str,
     /// What the break in the example does by the spec, and not in the parser.
@@ -152,43 +70,7 @@ struct Known {
     is_it: fn(&Gap) -> bool,
 }
 
-const KNOWN: &[Known] = &[
-    Known {
-        reason: "in a header, a line can't start with a record literal's `{`",
-        does: Break::Continues,
-        example: "function void f() {\n  if (P\n{ }) { }\n}\n",
-        is_it: |gap| gap.is_before(K::L_BRACE, K::RECORD_EXPR) && gap.is_in_a_header(),
-    },
-    Known {
-        reason: "a line can't start with the name after a pattern's type",
-        does: Break::Continues,
-        example: "function void f() {\n  match (a) { A(B\nc) => 1 }\n}\n",
-        is_it: |gap| gap.is_the_name_of_a(K::TYPED_PAT),
-    },
-    Known {
-        reason: "an arm's `for` can't start on the line below its `=>`",
-        does: Break::Continues,
-        example: "function void f() {\n  match (a) { A =>\n  for (Todo x of b) { } }\n}\n",
-        is_it: |gap| gap.is_after(K::FAT_ARROW, K::MATCH_ARM) && gap.after.kind() == K::KW_FOR,
-    },
-    Known {
-        reason: "a `per` goes on with the number above it",
-        does: Break::Ends,
-        example: "function void f() {\n  x = 10\n  per 1m\n}\n",
-        is_it: |gap| gap.is_before(K::NAME, K::RATE_EXPR) && gap.does == Break::Ends,
-    },
-    Known {
-        reason: "a value's type arguments on the line below are read as a comparison",
-        does: Break::Ends,
-        example: "function void f() {\n  x = a\n  <string>(b)\n}\n",
-        is_it: |gap| {
-            let is_silent = gap.is_above_a_type_word()
-                || gap.is_between_fields()
-                || are_in_brackets(&gap.before, &gap.after);
-            gap.is_before(K::LT, K::TYPE_ARG_LIST) && !gap.is_in_a_declared_type() && is_silent
-        },
-    },
-];
+const KNOWN: &[Known] = &[];
 
 fn check(input: &Input) -> Result<Exercised, Failure> {
     let mut exercised = Vec::new();

@@ -197,3 +197,38 @@ fn a_call_and_an_index_on_the_line_below_go_on_inside_brackets() {
         assert_goes_on(Entry::Body, first, second);
     }
 }
+
+/// A less-than, a rate's `per`, a record literal's `{` and the name after a pattern's type can each
+/// start a line inside brackets, a header's too.
+#[test]
+fn the_middle_of_a_value_or_a_pattern_on_the_line_below_goes_on_inside_brackets() {
+    for (first, second) in [
+        ("f(a", "< b, c)"),
+        ("x = [a.b", "< 3]"),
+        ("if (a", "< b) { c() }"),
+        ("while (f(a)", "< b) { c() }"),
+        ("x = f(5", "per 1m)"),
+        ("x = [5", "per 1m, c]"),
+        ("x = { \"a\": 5", "per 1m }"),
+        ("x = f(Todo", "{ a: 1 })"),
+        ("if (a == Todo", "{ a: 1 }) { b() }"),
+        ("while (f(Todo", "{ a: 1 })) { b() }"),
+        ("for (string s of Todo", "{ a: 1 }.names) { b(s) }"),
+        ("x = match (a) { A(User", "u) => 1 }"),
+    ] {
+        assert_goes_on(Entry::Body, first, second);
+    }
+}
+
+/// An arm's `=>` can't end a statement, so what the arm does may stand on the line below.
+#[test]
+fn a_loop_on_the_line_below_an_arms_arrow_is_the_arms() {
+    for (first, second) in [
+        ("match (a) {\n  A =>", "for (string s of l) { b(s) }\n}"),
+        ("match (a) {\n  A =>", "if (b) { c() }\n  _ => d()\n}"),
+        ("match (a) {\n  A =>", "{ b() }\n  _ => d()\n}"),
+        ("match (a) {\n  A =>", "b()\n  _ => d()\n}"),
+    ] {
+        assert_goes_on(Entry::Body, first, second);
+    }
+}

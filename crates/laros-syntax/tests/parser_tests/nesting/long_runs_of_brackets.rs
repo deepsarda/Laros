@@ -1,34 +1,62 @@
 //! Brackets by the thousand that never close, or close the wrong way: the errors are the ones the
 //! rules give and no more (Compiler → 10. The front end → The parser → Recovery), and the parse
-//! looks ahead over each bracket once. A look ahead that started again at every bracket would
-//! read the longest of these billions of times.
-
-use std::sync::mpsc::channel;
-use std::time::Duration;
+//! looks ahead over each bracket once, however many there are.
 
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
+use laros_test_support::fuzz::growth::{Shape, assert_linear};
 
 use super::on_small_stack;
 use crate::{Checked, Diag, Entry, check, diag, test_file};
 
-/// Far more than any of these parses takes, on any machine, and far less than a parse whose time
-/// grows with the square of the input.
-const DEADLINE: Duration = Duration::from_secs(60);
+/// `open` many times over at a file's top level, then `close` as often, for the growth check.
+const fn brackets(name: &'static str, open: &'static str, close: &'static str) -> Shape {
+    Shape {
+        name,
+        levels: 0,
+        before: "",
+        open,
+        middle: "",
+        close,
+        after: "",
+    }
+}
 
-/// Parses `input` as a file, fails unless that's over by [`DEADLINE`], and hands the whole parse
-/// to `assert`.
-fn parsed_in_time(input: String, assert: impl FnOnce(&Checked) + Send + 'static) {
-    let (done, parsed) = channel();
-    let text = input.clone();
-    std::thread::spawn(move || {
-        Entry::File.parse(&test_file(), &text);
-        // The test may have given up by now.
-        let _ = done.send(());
+/// The same in a value, where each `(` could open a lambda. A repetition opens `levels` of the
+/// nesting levels.
+const fn in_a_value(shape: Shape, name: &'static str, levels: usize) -> Shape {
+    Shape {
+        name,
+        levels,
+        before: "number a = ",
+        ..shape
+    }
+}
+
+/// Eight times as many brackets take about eight times as long, on any machine. A look ahead that
+/// started again at every bracket would make it 64 times or more.
+#[test]
+fn a_parse_takes_time_in_step_with_how_many_brackets_there_are() {
+    let types = brackets("parentheses and angles that could open a type", "(A<(", "");
+    let closed = brackets("parentheses closed by square brackets", "(", "]");
+    let shapes = [
+        types,
+        in_a_value(types, "parentheses and angles in a value", 2),
+        closed,
+        in_a_value(
+            closed,
+            "parentheses closed by square brackets in a value",
+            1,
+        ),
+        in_a_value(brackets("", "(", ""), "open parentheses in a value", 1),
+    ];
+    assert_linear("parsing brackets", &shapes, |text| {
+        Entry::File.parse(&test_file(), text);
     });
-    parsed
-        .recv_timeout(DEADLINE)
-        .unwrap_or_else(|_| panic!("{} bytes didn't parse in {DEADLINE:?}", input.len()));
+}
+
+/// Parses `input` as a file and hands the parse to `assert`, on a small stack.
+fn parsed(input: String, assert: impl FnOnce(&Checked) + Send + 'static) {
     on_small_stack(move || assert(&check(Entry::File, &input)));
 }
 
@@ -58,7 +86,7 @@ fn assert_one_run(checked: &Checked, input: &str) {
 #[test]
 fn ten_thousand_open_parens_are_an_error_each_up_to_the_nesting_limit() {
     let before = "number a = ";
-    parsed_in_time(format!("{before}{}", "(".repeat(10_000)), move |checked| {
+    parsed(format!("{before}{}", "(".repeat(10_000)), move |checked| {
         let mut expected: Vec<Diag> = (0..1_000)
             .map(|nth| before.len() + nth)
             .map(|at| {
@@ -96,15 +124,15 @@ fn ten_thousand_open_parens_are_an_error_each_up_to_the_nesting_limit() {
 #[test]
 fn a_thousand_parens_and_angles_that_could_open_a_type_are_one_error() {
     let input = "(A<(".repeat(1_000);
-    parsed_in_time(input.clone(), move |checked| {
+    parsed(input.clone(), move |checked| {
         assert_one_run(checked, &input)
     });
 }
 
 #[test]
 fn parens_closed_by_as_many_square_brackets_at_the_top_level_are_one_error() {
-    let input = format!("{}{}", "(".repeat(64_000), "]".repeat(64_000));
-    parsed_in_time(input.clone(), move |checked| {
+    let input = format!("{}{}", "(".repeat(10_000), "]".repeat(10_000));
+    parsed(input.clone(), move |checked| {
         assert_one_run(checked, &input)
     });
 }

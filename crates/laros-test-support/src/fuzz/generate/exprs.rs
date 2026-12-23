@@ -4,6 +4,7 @@
 
 use super::Writer;
 use super::statements::{Arms, Ctx};
+use super::type_lists::{ends_in_misplaced_types, types_before_a_name};
 use crate::fuzz::words::REFUSED_OPS;
 
 impl Writer<'_> {
@@ -92,8 +93,19 @@ impl Writer<'_> {
 
     fn paren(&mut self, depth: u32) {
         self.text("(");
-        self.expr(depth);
+        self.with_no_declaration(|this| this.expr(depth));
         self.close(")");
+    }
+
+    /// A value straight after a `(` or an insertion's `@{`, where `High < Low > b` is a type and a
+    /// name and no comparison: they would be a lambda's parameter or a constant (Expressions →
+    /// Lambdas, rule 1; Markup → Where a tag can start, rule 2).
+    pub(super) fn with_no_declaration(&mut self, write: impl FnOnce(&mut Self)) {
+        let start = self.out.len();
+        write(self);
+        if let Some(end) = types_before_a_name(&self.out[start..]) {
+            self.out.insert(start + end, '=');
+        }
     }
 
     /// Two to four operands. A chain mixes `??` with neither `&&` nor `||`, which would need
@@ -103,7 +115,7 @@ impl Writer<'_> {
         self.operators(depth);
     }
 
-    fn operators(&mut self, depth: u32) {
+    pub(super) fn operators(&mut self, depth: u32) {
         const LOGIC: &[&str] = &[
             "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=", "&&", "||",
         ];
@@ -117,6 +129,8 @@ impl Writer<'_> {
                     return;
                 }
                 self.text(" &&");
+                self.space_or_break();
+                self.operand(depth);
             } else {
                 let op = if self.rough(8) {
                     self.pick(REFUSED_OPS)
@@ -124,18 +138,25 @@ impl Writer<'_> {
                     self.pick(ops)
                 };
                 // A line may start with any operator but `-`, which also starts a value.
-                if op != "-" && !self.is_on_one_line() && self.rng.one_in(12) {
+                let starts_a_line = op != "-" && !self.is_on_one_line() && self.rng.one_in(12);
+                let closes_types = op == ">" && ends_in_misplaced_types(&self.out);
+                if starts_a_line {
                     self.newline();
-                    self.text(op);
+                } else {
                     self.text(" ");
-                    self.operand(depth);
-                    continue;
                 }
-                self.text(" ");
+                let after_op = self.out.len() + op.len();
                 self.text(op);
+                if starts_a_line {
+                    self.text(" ");
+                } else {
+                    self.space_or_break();
+                }
+                self.operand(depth);
+                if closes_types && self.out[after_op..].trim_start().starts_with('(') {
+                    self.out.insert(after_op, '=');
+                }
             }
-            self.space_or_break();
-            self.operand(depth);
         }
     }
 

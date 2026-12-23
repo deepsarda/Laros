@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (24 bytes, trailing-lf) ===
+<p
+>a<BR>b</p>
+<i>c</i>
+=== OUTPUT ===
+SOURCE_FILE@0..24
+  ELEMENT@0..14
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      NEWLINE@2..3 "\n"
+      GT@3..4 ">"
+    CONTENT@4..10
+      MARKUP_TEXT@4..5 "a"
+      ELEMENT@5..10
+        START_TAG@5..9
+          LT@5..6 "<"
+          TAG_NAME@6..8 "BR"
+          GT@8..9 ">"
+        CONTENT@9..10
+          MARKUP_TEXT@9..10 "b"
+    END_TAG@10..14
+      LT_SLASH@10..12 "</"
+      TAG_NAME@12..13 "p"
+      GT@13..14 ">"
+  MARKUP_TEXT@14..15 "\n"
+  ELEMENT@15..23
+    START_TAG@15..18
+      LT@15..16 "<"
+      TAG_NAME@16..17 "i"
+      GT@17..18 ">"
+    CONTENT@18..19
+      MARKUP_TEXT@18..19 "c"
+    END_TAG@19..23
+      LT_SLASH@19..21 "</"
+      TAG_NAME@21..22 "i"
+      GT@22..23 ">"
+  MARKUP_TEXT@23..24 "\n"
+=== DIAGNOSTICS ===
+S084@5..8 "<BR": <BR> is never closed: </p> closes the <p> around it first
+    fix: Close it with `</BR>` before the </p>.

@@ -51,7 +51,8 @@ pub(super) fn parse_markup_catch(p: &mut Parser<'_>) {
         let header = p.keyword_paren_header("@catch", parse_catch_names);
         parse_markup_body(p, header, stmt::parse_ui_body);
     } else {
-        parse_misplaced_catch(p, keyword);
+        parse_misplaced_catch_header(p, keyword);
+        parse_markup_body(p, HeaderEnd::Broken, stmt::parse_ui_body);
     }
     p.switch_mode(Mode::Content);
     m.complete(p, SyntaxKind::MARKUP_CATCH);
@@ -63,10 +64,10 @@ pub(crate) fn is_boundary(name: &str) -> bool {
     one_name(name) == "Boundary"
 }
 
-/// The parentheses and the block of a `@catch` that stands where none may. Its place is its one
-/// mistake (`S128`, at the `keyword` before the cursor): what the keyword, its parentheses or its
-/// braces lack goes with it, and only what the block holds is still checked.
-fn parse_misplaced_catch(p: &mut Parser<'_>, keyword: TextRange) {
+/// The parentheses of a `@catch` that stands where none may. Its place is its one mistake
+/// (`S128`, at the `keyword` before the cursor): what the keyword, its parentheses or its braces
+/// lack goes with it, and only what the block after them holds is still checked.
+fn parse_misplaced_catch_header(p: &mut Parser<'_>, keyword: TextRange) {
     p.error_over(Code::S128, keyword, []);
     let header = p.checkpoint();
     let (_, swallowed) = p.quietly(|p| p.keyword_paren_header("@catch", parse_catch_names));
@@ -74,7 +75,6 @@ fn parse_misplaced_catch(p: &mut Parser<'_>, keyword: TextRange) {
     if let Some(header) = p.span_since(header) {
         p.cover(header);
     }
-    parse_body_after(p, HeaderEnd::Broken, stmt::parse_ui_body);
 }
 
 /// Whether code stands at `@catch`.
@@ -90,7 +90,8 @@ pub(crate) fn parse_catch_in_code(p: &mut Parser<'_>) {
     let keyword = p.current_range().cover(p.nth_range(1));
     p.bump(); // `@`
     p.bump(); // `catch`
-    parse_misplaced_catch(p, keyword);
+    parse_misplaced_catch_header(p, keyword);
+    parse_body_after(p, HeaderEnd::Broken, stmt::parse_ui_body);
     m.complete(p, SyntaxKind::ERROR);
 }
 
@@ -223,14 +224,18 @@ impl<'a> CommentForBlock<'a> {
 
     /// Takes one that holds another construct as a comment: were it content, that construct would
     /// read the rest of it again, and so on, for each in it. Any other is left to be text, as
-    /// whatever else follows a header with no block is. A second comment after it has its own error.
+    /// whatever else follows a header with no block is.
+    ///
+    /// With a `/*` below that's never closed, and has the header's mistake, everything up to the
+    /// file's end is comments, each with its error ([`Parser::switch_mode`]).
     fn skip(&self, p: &mut Parser<'_>) {
-        if !self.holds_construct() {
+        if !self.holds_construct() || p.left_to_waiting_comment() {
             return;
         }
-        p.bump_trivia();
+        let end = self.start + self.text.len();
+        p.bump_trivia_before(end);
         if self.ends {
-            p.cover(range_usize(self.start, self.start + self.text.len()));
+            p.cover(range_usize(self.start, end));
         }
     }
 }

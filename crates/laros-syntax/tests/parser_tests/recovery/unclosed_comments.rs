@@ -49,3 +49,27 @@ only_the_comments_error! {
     an_open_comment_after_a_quoted_attribute_value: Content, "<p class=\"a\" <!-- note>x</p>\n", 0;
     an_open_comment_in_a_start_tags_attributes: Content, "<p <!-- note>x</p>\n", 0;
 }
+
+/// "A `-->` outside a comment is … a compile error in code" (Language specification → Lexical
+/// structure → Comments, rule 5), and is trivia, "so the code around it reads on" (Compiler → 10. The
+/// front end → The lexers → Errors the lexer finds). JavaScript's `n --> 0` is that one mistake.
+#[test]
+fn a_comments_end_between_two_values_is_one_error_and_its_header_closes() {
+    for (name, input) in [
+        (
+            "comments_end_in_a_condition",
+            "while (n --> 0) { a() }\nb()\n",
+        ),
+        ("comments_end_in_parentheses", "x = (n --> 0)\nb()\n"),
+    ] {
+        let expected = [diag(
+            Code::S005,
+            at(input, "-->", 0),
+            "-->",
+            "--> ends a comment, and no comment is open here",
+            "Remove it, or add the <!-- it was meant to close.",
+        )];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.root().children().count(), 2, "{input}");
+    }
+}

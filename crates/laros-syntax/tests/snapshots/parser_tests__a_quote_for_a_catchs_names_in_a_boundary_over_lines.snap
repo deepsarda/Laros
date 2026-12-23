@@ -1,0 +1,97 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (119 bytes, trailing-lf) ===
+component A() {
+  <Boundary>
+    <p>a</p>
+    @catch (") { <p>b</p> }
+  </Boundary>
+  <p>c</p>
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..119
+  COMPONENT_DECL@0..96
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..96
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..83
+        ELEMENT@18..83
+          START_TAG@18..28
+            LT@18..19 "<"
+            TAG_NAME@19..27 "Boundary"
+            GT@27..28 ">"
+          CONTENT@28..72
+            MARKUP_TEXT@28..33 "\n    "
+            ELEMENT@33..41
+              START_TAG@33..36
+                LT@33..34 "<"
+                TAG_NAME@34..35 "p"
+                GT@35..36 ">"
+              CONTENT@36..37
+                MARKUP_TEXT@36..37 "a"
+              END_TAG@37..41
+                LT_SLASH@37..39 "</"
+                TAG_NAME@39..40 "p"
+                GT@40..41 ">"
+            MARKUP_TEXT@41..46 "\n    "
+            MARKUP_CATCH@46..69
+              AT_CATCH@46..52 "@catch"
+              WHITESPACE@52..53 " "
+              L_PAREN@53..54 "("
+              ERROR@54..69
+                STRING_OPEN@54..55 "\""
+                STRING_TEXT@55..69 ") { <p>b</p> }"
+            MARKUP_TEXT@69..72 "\n  "
+          END_TAG@72..83
+            LT_SLASH@72..74 "</"
+            TAG_NAME@74..82 "Boundary"
+            GT@82..83 ">"
+      NEWLINE@83..84 "\n"
+      WHITESPACE@84..86 "  "
+      EXPR_STMT@86..94
+        ELEMENT@86..94
+          START_TAG@86..89
+            LT@86..87 "<"
+            TAG_NAME@87..88 "p"
+            GT@88..89 ">"
+          CONTENT@89..90
+            MARKUP_TEXT@89..90 "c"
+          END_TAG@90..94
+            LT_SLASH@90..92 "</"
+            TAG_NAME@92..93 "p"
+            GT@93..94 ">"
+      NEWLINE@94..95 "\n"
+      R_BRACE@95..96 "}"
+  NEWLINE@96..97 "\n"
+  RECORD_DECL@97..118
+    NAME@97..103 "record"
+    WHITESPACE@103..104 " "
+    NAME_DEF@104..105
+      NAME@104..105 "R"
+    WHITESPACE@105..106 " "
+    L_BRACE@106..107 "{"
+    WHITESPACE@107..108 " "
+    FIELD_DECL@108..116
+      NAME_TYPE@108..114
+        KW_STRING@108..114 "string"
+      WHITESPACE@114..115 " "
+      NAME_DEF@115..116
+        NAME@115..116 "s"
+    WHITESPACE@116..117 " "
+    R_BRACE@117..118 "}"
+  NEWLINE@118..119 "\n"
+=== DIAGNOSTICS ===
+S007@54..55 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

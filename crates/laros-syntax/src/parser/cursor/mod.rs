@@ -11,6 +11,7 @@ mod errors;
 mod hole;
 mod late_hole;
 mod marker;
+mod partial;
 mod placeholder;
 mod progress;
 mod quiet;
@@ -509,47 +510,6 @@ impl<'a> Parser<'a> {
             self.offset = cached.next_offset;
         }
         self.last_token_can_end_stmt = kind.can_end_statement();
-    }
-
-    /// Emits the first `len` bytes of the current token as a token of `kind`, with the
-    /// current token's trivia and the errors found in those bytes, and moves the cursor just
-    /// past them: the rest is lexed again, and reports its own errors then.
-    pub(super) fn bump_prefix(&mut self, kind: SyntaxKind, len: usize) {
-        self.fill_lookahead(0);
-        let cached = self
-            .lookahead
-            .pop_front()
-            .expect("lookahead was just filled");
-        for piece in &cached.lexed.trivia {
-            self.events.push(Event::Trivia {
-                kind: piece.kind,
-                len: piece.len,
-            });
-        }
-        let end = cached.token_start + len;
-        for err in cached.lexed.errors {
-            if err
-                .anchor
-                .direct_range()
-                .is_some_and(|range| usize::from(range.start()) < end)
-            {
-                self.errors.push_from_token(err);
-            }
-        }
-        if len > 0 {
-            self.events.push(Event::Token { kind, len: ts(len) });
-            self.last_token_can_end_stmt = kind.can_end_statement();
-            self.consumed.push(cached.token_start, end);
-        }
-        self.set_offset(end);
-    }
-
-    /// Emits the current token's leading trivia, with the errors found in it, and moves the
-    /// cursor to the token, which is lexed again: for a construct whose first token another
-    /// mode reads, like a tag's `<` in code, so the trivia before it stays what the mode
-    /// around it read (a refused `//` comment, never two `/` of a tag).
-    pub(crate) fn bump_trivia(&mut self) {
-        self.bump_prefix(SyntaxKind::EOF, 0);
     }
 
     pub(crate) fn eat(&mut self, kind: SyntaxKind) -> bool {

@@ -1,0 +1,689 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (645 bytes, trailing-lf) ===
+<p>@{high < b}</p>
+<p title=@{high < b}>x</p>
+<p title="a @{high < b}">x</p>
+<p>@{high < task.priority}</p>
+<p title=@{high < task.priority}>x</p>
+<p title="a @{high < task.priority}">x</p>
+<p>@{high < Low}</p>
+<p title=@{high < Low}>x</p>
+<p title="a @{high < Low}">x</p>
+<p>@{high < 3}</p>
+<p title=@{high < 3}>x</p>
+<p title="a @{high < 3}">x</p>
+<p>@{high < b && c}</p>
+<p title=@{high < b && c}>x</p>
+<p title="a @{high < b && c}">x</p>
+<p>@{number b = 1; high < b}</p>
+<p title=@{number b = 1; high < b}>x</p>
+<p title="a @{number b = 1; high < b}">x</p>
+<p>@{
+  number b = 1
+  high < b
+}</p>
+<p title=@{
+  number b = 1
+  high < b
+}>x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..645
+  ELEMENT@0..18
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..14
+      INSERTION_EXPR@3..14
+        AT_BRACE@3..5 "@{"
+        EXPR_STMT@5..13
+          BIN_EXPR@5..13
+            PATH_EXPR@5..9
+              NAME@5..9 "high"
+            WHITESPACE@9..10 " "
+            LT@10..11 "<"
+            WHITESPACE@11..12 " "
+            PATH_EXPR@12..13
+              NAME@12..13 "b"
+        R_BRACE@13..14 "}"
+    END_TAG@14..18
+      LT_SLASH@14..16 "</"
+      TAG_NAME@16..17 "p"
+      GT@17..18 ">"
+  MARKUP_TEXT@18..19 "\n"
+  ELEMENT@19..45
+    START_TAG@19..40
+      LT@19..20 "<"
+      TAG_NAME@20..21 "p"
+      WHITESPACE@21..22 " "
+      TAG_ATTRIBUTE@22..39
+        ATTR_NAME@22..27 "title"
+        EQ@27..28 "="
+        ATTR_VALUE_HOLE@28..39
+          INSERTION_EXPR@28..39
+            AT_BRACE@28..30 "@{"
+            EXPR_STMT@30..38
+              BIN_EXPR@30..38
+                PATH_EXPR@30..34
+                  NAME@30..34 "high"
+                WHITESPACE@34..35 " "
+                LT@35..36 "<"
+                WHITESPACE@36..37 " "
+                PATH_EXPR@37..38
+                  NAME@37..38 "b"
+            R_BRACE@38..39 "}"
+      GT@39..40 ">"
+    CONTENT@40..41
+      MARKUP_TEXT@40..41 "x"
+    END_TAG@41..45
+      LT_SLASH@41..43 "</"
+      TAG_NAME@43..44 "p"
+      GT@44..45 ">"
+  MARKUP_TEXT@45..46 "\n"
+  ELEMENT@46..76
+    START_TAG@46..71
+      LT@46..47 "<"
+      TAG_NAME@47..48 "p"
+      WHITESPACE@48..49 " "
+      TAG_ATTRIBUTE@49..70
+        ATTR_NAME@49..54 "title"
+        EQ@54..55 "="
+        ATTR_VALUE_STR@55..70
+          STRING_OPEN@55..56 "\""
+          ATTR_TEXT@56..58 "a "
+          INSERTION_EXPR@58..69
+            AT_BRACE@58..60 "@{"
+            EXPR_STMT@60..68
+              BIN_EXPR@60..68
+                PATH_EXPR@60..64
+                  NAME@60..64 "high"
+                WHITESPACE@64..65 " "
+                LT@65..66 "<"
+                WHITESPACE@66..67 " "
+                PATH_EXPR@67..68
+                  NAME@67..68 "b"
+            R_BRACE@68..69 "}"
+          STRING_CLOSE@69..70 "\""
+      GT@70..71 ">"
+    CONTENT@71..72
+      MARKUP_TEXT@71..72 "x"
+    END_TAG@72..76
+      LT_SLASH@72..74 "</"
+      TAG_NAME@74..75 "p"
+      GT@75..76 ">"
+  MARKUP_TEXT@76..77 "\n"
+  ELEMENT@77..107
+    START_TAG@77..80
+      LT@77..78 "<"
+      TAG_NAME@78..79 "p"
+      GT@79..80 ">"
+    CONTENT@80..103
+      INSERTION_EXPR@80..103
+        AT_BRACE@80..82 "@{"
+        EXPR_STMT@82..102
+          BIN_EXPR@82..102
+            PATH_EXPR@82..86
+              NAME@82..86 "high"
+            WHITESPACE@86..87 " "
+            LT@87..88 "<"
+            WHITESPACE@88..89 " "
+            FIELD_EXPR@89..102
+              PATH_EXPR@89..93
+                NAME@89..93 "task"
+              DOT@93..94 "."
+              NAME@94..102 "priority"
+        R_BRACE@102..103 "}"
+    END_TAG@103..107
+      LT_SLASH@103..105 "</"
+      TAG_NAME@105..106 "p"
+      GT@106..107 ">"
+  MARKUP_TEXT@107..108 "\n"
+  ELEMENT@108..146
+    START_TAG@108..141
+      LT@108..109 "<"
+      TAG_NAME@109..110 "p"
+      WHITESPACE@110..111 " "
+      TAG_ATTRIBUTE@111..140
+        ATTR_NAME@111..116 "title"
+        EQ@116..117 "="
+        ATTR_VALUE_HOLE@117..140
+          INSERTION_EXPR@117..140
+            AT_BRACE@117..119 "@{"
+            EXPR_STMT@119..139
+              BIN_EXPR@119..139
+                PATH_EXPR@119..123
+                  NAME@119..123 "high"
+                WHITESPACE@123..124 " "
+                LT@124..125 "<"
+                WHITESPACE@125..126 " "
+                FIELD_EXPR@126..139
+                  PATH_EXPR@126..130
+                    NAME@126..130 "task"
+                  DOT@130..131 "."
+                  NAME@131..139 "priority"
+            R_BRACE@139..140 "}"
+      GT@140..141 ">"
+    CONTENT@141..142
+      MARKUP_TEXT@141..142 "x"
+    END_TAG@142..146
+      LT_SLASH@142..144 "</"
+      TAG_NAME@144..145 "p"
+      GT@145..146 ">"
+  MARKUP_TEXT@146..147 "\n"
+  ELEMENT@147..189
+    START_TAG@147..184
+      LT@147..148 "<"
+      TAG_NAME@148..149 "p"
+      WHITESPACE@149..150 " "
+      TAG_ATTRIBUTE@150..183
+        ATTR_NAME@150..155 "title"
+        EQ@155..156 "="
+        ATTR_VALUE_STR@156..183
+          STRING_OPEN@156..157 "\""
+          ATTR_TEXT@157..159 "a "
+          INSERTION_EXPR@159..182
+            AT_BRACE@159..161 "@{"
+            EXPR_STMT@161..181
+              BIN_EXPR@161..181
+                PATH_EXPR@161..165
+                  NAME@161..165 "high"
+                WHITESPACE@165..166 " "
+                LT@166..167 "<"
+                WHITESPACE@167..168 " "
+                FIELD_EXPR@168..181
+                  PATH_EXPR@168..172
+                    NAME@168..172 "task"
+                  DOT@172..173 "."
+                  NAME@173..181 "priority"
+            R_BRACE@181..182 "}"
+          STRING_CLOSE@182..183 "\""
+      GT@183..184 ">"
+    CONTENT@184..185
+      MARKUP_TEXT@184..185 "x"
+    END_TAG@185..189
+      LT_SLASH@185..187 "</"
+      TAG_NAME@187..188 "p"
+      GT@188..189 ">"
+  MARKUP_TEXT@189..190 "\n"
+  ELEMENT@190..210
+    START_TAG@190..193
+      LT@190..191 "<"
+      TAG_NAME@191..192 "p"
+      GT@192..193 ">"
+    CONTENT@193..206
+      INSERTION_EXPR@193..206
+        AT_BRACE@193..195 "@{"
+        EXPR_STMT@195..205
+          BIN_EXPR@195..205
+            PATH_EXPR@195..199
+              NAME@195..199 "high"
+            WHITESPACE@199..200 " "
+            LT@200..201 "<"
+            WHITESPACE@201..202 " "
+            PATH_EXPR@202..205
+              NAME@202..205 "Low"
+        R_BRACE@205..206 "}"
+    END_TAG@206..210
+      LT_SLASH@206..208 "</"
+      TAG_NAME@208..209 "p"
+      GT@209..210 ">"
+  MARKUP_TEXT@210..211 "\n"
+  ELEMENT@211..239
+    START_TAG@211..234
+      LT@211..212 "<"
+      TAG_NAME@212..213 "p"
+      WHITESPACE@213..214 " "
+      TAG_ATTRIBUTE@214..233
+        ATTR_NAME@214..219 "title"
+        EQ@219..220 "="
+        ATTR_VALUE_HOLE@220..233
+          INSERTION_EXPR@220..233
+            AT_BRACE@220..222 "@{"
+            EXPR_STMT@222..232
+              BIN_EXPR@222..232
+                PATH_EXPR@222..226
+                  NAME@222..226 "high"
+                WHITESPACE@226..227 " "
+                LT@227..228 "<"
+                WHITESPACE@228..229 " "
+                PATH_EXPR@229..232
+                  NAME@229..232 "Low"
+            R_BRACE@232..233 "}"
+      GT@233..234 ">"
+    CONTENT@234..235
+      MARKUP_TEXT@234..235 "x"
+    END_TAG@235..239
+      LT_SLASH@235..237 "</"
+      TAG_NAME@237..238 "p"
+      GT@238..239 ">"
+  MARKUP_TEXT@239..240 "\n"
+  ELEMENT@240..272
+    START_TAG@240..267
+      LT@240..241 "<"
+      TAG_NAME@241..242 "p"
+      WHITESPACE@242..243 " "
+      TAG_ATTRIBUTE@243..266
+        ATTR_NAME@243..248 "title"
+        EQ@248..249 "="
+        ATTR_VALUE_STR@249..266
+          STRING_OPEN@249..250 "\""
+          ATTR_TEXT@250..252 "a "
+          INSERTION_EXPR@252..265
+            AT_BRACE@252..254 "@{"
+            EXPR_STMT@254..264
+              BIN_EXPR@254..264
+                PATH_EXPR@254..258
+                  NAME@254..258 "high"
+                WHITESPACE@258..259 " "
+                LT@259..260 "<"
+                WHITESPACE@260..261 " "
+                PATH_EXPR@261..264
+                  NAME@261..264 "Low"
+            R_BRACE@264..265 "}"
+          STRING_CLOSE@265..266 "\""
+      GT@266..267 ">"
+    CONTENT@267..268
+      MARKUP_TEXT@267..268 "x"
+    END_TAG@268..272
+      LT_SLASH@268..270 "</"
+      TAG_NAME@270..271 "p"
+      GT@271..272 ">"
+  MARKUP_TEXT@272..273 "\n"
+  ELEMENT@273..291
+    START_TAG@273..276
+      LT@273..274 "<"
+      TAG_NAME@274..275 "p"
+      GT@275..276 ">"
+    CONTENT@276..287
+      INSERTION_EXPR@276..287
+        AT_BRACE@276..278 "@{"
+        EXPR_STMT@278..286
+          BIN_EXPR@278..286
+            PATH_EXPR@278..282
+              NAME@278..282 "high"
+            WHITESPACE@282..283 " "
+            LT@283..284 "<"
+            WHITESPACE@284..285 " "
+            LITERAL_EXPR@285..286
+              NUMBER@285..286 "3"
+        R_BRACE@286..287 "}"
+    END_TAG@287..291
+      LT_SLASH@287..289 "</"
+      TAG_NAME@289..290 "p"
+      GT@290..291 ">"
+  MARKUP_TEXT@291..292 "\n"
+  ELEMENT@292..318
+    START_TAG@292..313
+      LT@292..293 "<"
+      TAG_NAME@293..294 "p"
+      WHITESPACE@294..295 " "
+      TAG_ATTRIBUTE@295..312
+        ATTR_NAME@295..300 "title"
+        EQ@300..301 "="
+        ATTR_VALUE_HOLE@301..312
+          INSERTION_EXPR@301..312
+            AT_BRACE@301..303 "@{"
+            EXPR_STMT@303..311
+              BIN_EXPR@303..311
+                PATH_EXPR@303..307
+                  NAME@303..307 "high"
+                WHITESPACE@307..308 " "
+                LT@308..309 "<"
+                WHITESPACE@309..310 " "
+                LITERAL_EXPR@310..311
+                  NUMBER@310..311 "3"
+            R_BRACE@311..312 "}"
+      GT@312..313 ">"
+    CONTENT@313..314
+      MARKUP_TEXT@313..314 "x"
+    END_TAG@314..318
+      LT_SLASH@314..316 "</"
+      TAG_NAME@316..317 "p"
+      GT@317..318 ">"
+  MARKUP_TEXT@318..319 "\n"
+  ELEMENT@319..349
+    START_TAG@319..344
+      LT@319..320 "<"
+      TAG_NAME@320..321 "p"
+      WHITESPACE@321..322 " "
+      TAG_ATTRIBUTE@322..343
+        ATTR_NAME@322..327 "title"
+        EQ@327..328 "="
+        ATTR_VALUE_STR@328..343
+          STRING_OPEN@328..329 "\""
+          ATTR_TEXT@329..331 "a "
+          INSERTION_EXPR@331..342
+            AT_BRACE@331..333 "@{"
+            EXPR_STMT@333..341
+              BIN_EXPR@333..341
+                PATH_EXPR@333..337
+                  NAME@333..337 "high"
+                WHITESPACE@337..338 " "
+                LT@338..339 "<"
+                WHITESPACE@339..340 " "
+                LITERAL_EXPR@340..341
+                  NUMBER@340..341 "3"
+            R_BRACE@341..342 "}"
+          STRING_CLOSE@342..343 "\""
+      GT@343..344 ">"
+    CONTENT@344..345
+      MARKUP_TEXT@344..345 "x"
+    END_TAG@345..349
+      LT_SLASH@345..347 "</"
+      TAG_NAME@347..348 "p"
+      GT@348..349 ">"
+  MARKUP_TEXT@349..350 "\n"
+  ELEMENT@350..373
+    START_TAG@350..353
+      LT@350..351 "<"
+      TAG_NAME@351..352 "p"
+      GT@352..353 ">"
+    CONTENT@353..369
+      INSERTION_EXPR@353..369
+        AT_BRACE@353..355 "@{"
+        EXPR_STMT@355..368
+          BIN_EXPR@355..368
+            BIN_EXPR@355..363
+              PATH_EXPR@355..359
+                NAME@355..359 "high"
+              WHITESPACE@359..360 " "
+              LT@360..361 "<"
+              WHITESPACE@361..362 " "
+              PATH_EXPR@362..363
+                NAME@362..363 "b"
+            WHITESPACE@363..364 " "
+            AMP_AMP@364..366 "&&"
+            WHITESPACE@366..367 " "
+            PATH_EXPR@367..368
+              NAME@367..368 "c"
+        R_BRACE@368..369 "}"
+    END_TAG@369..373
+      LT_SLASH@369..371 "</"
+      TAG_NAME@371..372 "p"
+      GT@372..373 ">"
+  MARKUP_TEXT@373..374 "\n"
+  ELEMENT@374..405
+    START_TAG@374..400
+      LT@374..375 "<"
+      TAG_NAME@375..376 "p"
+      WHITESPACE@376..377 " "
+      TAG_ATTRIBUTE@377..399
+        ATTR_NAME@377..382 "title"
+        EQ@382..383 "="
+        ATTR_VALUE_HOLE@383..399
+          INSERTION_EXPR@383..399
+            AT_BRACE@383..385 "@{"
+            EXPR_STMT@385..398
+              BIN_EXPR@385..398
+                BIN_EXPR@385..393
+                  PATH_EXPR@385..389
+                    NAME@385..389 "high"
+                  WHITESPACE@389..390 " "
+                  LT@390..391 "<"
+                  WHITESPACE@391..392 " "
+                  PATH_EXPR@392..393
+                    NAME@392..393 "b"
+                WHITESPACE@393..394 " "
+                AMP_AMP@394..396 "&&"
+                WHITESPACE@396..397 " "
+                PATH_EXPR@397..398
+                  NAME@397..398 "c"
+            R_BRACE@398..399 "}"
+      GT@399..400 ">"
+    CONTENT@400..401
+      MARKUP_TEXT@400..401 "x"
+    END_TAG@401..405
+      LT_SLASH@401..403 "</"
+      TAG_NAME@403..404 "p"
+      GT@404..405 ">"
+  MARKUP_TEXT@405..406 "\n"
+  ELEMENT@406..441
+    START_TAG@406..436
+      LT@406..407 "<"
+      TAG_NAME@407..408 "p"
+      WHITESPACE@408..409 " "
+      TAG_ATTRIBUTE@409..435
+        ATTR_NAME@409..414 "title"
+        EQ@414..415 "="
+        ATTR_VALUE_STR@415..435
+          STRING_OPEN@415..416 "\""
+          ATTR_TEXT@416..418 "a "
+          INSERTION_EXPR@418..434
+            AT_BRACE@418..420 "@{"
+            EXPR_STMT@420..433
+              BIN_EXPR@420..433
+                BIN_EXPR@420..428
+                  PATH_EXPR@420..424
+                    NAME@420..424 "high"
+                  WHITESPACE@424..425 " "
+                  LT@425..426 "<"
+                  WHITESPACE@426..427 " "
+                  PATH_EXPR@427..428
+                    NAME@427..428 "b"
+                WHITESPACE@428..429 " "
+                AMP_AMP@429..431 "&&"
+                WHITESPACE@431..432 " "
+                PATH_EXPR@432..433
+                  NAME@432..433 "c"
+            R_BRACE@433..434 "}"
+          STRING_CLOSE@434..435 "\""
+      GT@435..436 ">"
+    CONTENT@436..437
+      MARKUP_TEXT@436..437 "x"
+    END_TAG@437..441
+      LT_SLASH@437..439 "</"
+      TAG_NAME@439..440 "p"
+      GT@440..441 ">"
+  MARKUP_TEXT@441..442 "\n"
+  ELEMENT@442..474
+    START_TAG@442..445
+      LT@442..443 "<"
+      TAG_NAME@443..444 "p"
+      GT@444..445 ">"
+    CONTENT@445..470
+      INSERTION_EXPR@445..470
+        AT_BRACE@445..447 "@{"
+        VALUE_DECL@447..459
+          NAME_TYPE@447..453
+            KW_NUMBER@447..453 "number"
+          WHITESPACE@453..454 " "
+          NAME_DEF@454..455
+            NAME@454..455 "b"
+          WHITESPACE@455..456 " "
+          EQ@456..457 "="
+          WHITESPACE@457..458 " "
+          LITERAL_EXPR@458..459
+            NUMBER@458..459 "1"
+        SEMI@459..460 ";"
+        WHITESPACE@460..461 " "
+        EXPR_STMT@461..469
+          BIN_EXPR@461..469
+            PATH_EXPR@461..465
+              NAME@461..465 "high"
+            WHITESPACE@465..466 " "
+            LT@466..467 "<"
+            WHITESPACE@467..468 " "
+            PATH_EXPR@468..469
+              NAME@468..469 "b"
+        R_BRACE@469..470 "}"
+    END_TAG@470..474
+      LT_SLASH@470..472 "</"
+      TAG_NAME@472..473 "p"
+      GT@473..474 ">"
+  MARKUP_TEXT@474..475 "\n"
+  ELEMENT@475..515
+    START_TAG@475..510
+      LT@475..476 "<"
+      TAG_NAME@476..477 "p"
+      WHITESPACE@477..478 " "
+      TAG_ATTRIBUTE@478..509
+        ATTR_NAME@478..483 "title"
+        EQ@483..484 "="
+        ATTR_VALUE_HOLE@484..509
+          INSERTION_EXPR@484..509
+            AT_BRACE@484..486 "@{"
+            VALUE_DECL@486..498
+              NAME_TYPE@486..492
+                KW_NUMBER@486..492 "number"
+              WHITESPACE@492..493 " "
+              NAME_DEF@493..494
+                NAME@493..494 "b"
+              WHITESPACE@494..495 " "
+              EQ@495..496 "="
+              WHITESPACE@496..497 " "
+              LITERAL_EXPR@497..498
+                NUMBER@497..498 "1"
+            SEMI@498..499 ";"
+            WHITESPACE@499..500 " "
+            EXPR_STMT@500..508
+              BIN_EXPR@500..508
+                PATH_EXPR@500..504
+                  NAME@500..504 "high"
+                WHITESPACE@504..505 " "
+                LT@505..506 "<"
+                WHITESPACE@506..507 " "
+                PATH_EXPR@507..508
+                  NAME@507..508 "b"
+            R_BRACE@508..509 "}"
+      GT@509..510 ">"
+    CONTENT@510..511
+      MARKUP_TEXT@510..511 "x"
+    END_TAG@511..515
+      LT_SLASH@511..513 "</"
+      TAG_NAME@513..514 "p"
+      GT@514..515 ">"
+  MARKUP_TEXT@515..516 "\n"
+  ELEMENT@516..560
+    START_TAG@516..555
+      LT@516..517 "<"
+      TAG_NAME@517..518 "p"
+      WHITESPACE@518..519 " "
+      TAG_ATTRIBUTE@519..554
+        ATTR_NAME@519..524 "title"
+        EQ@524..525 "="
+        ATTR_VALUE_STR@525..554
+          STRING_OPEN@525..526 "\""
+          ATTR_TEXT@526..528 "a "
+          INSERTION_EXPR@528..553
+            AT_BRACE@528..530 "@{"
+            VALUE_DECL@530..542
+              NAME_TYPE@530..536
+                KW_NUMBER@530..536 "number"
+              WHITESPACE@536..537 " "
+              NAME_DEF@537..538
+                NAME@537..538 "b"
+              WHITESPACE@538..539 " "
+              EQ@539..540 "="
+              WHITESPACE@540..541 " "
+              LITERAL_EXPR@541..542
+                NUMBER@541..542 "1"
+            SEMI@542..543 ";"
+            WHITESPACE@543..544 " "
+            EXPR_STMT@544..552
+              BIN_EXPR@544..552
+                PATH_EXPR@544..548
+                  NAME@544..548 "high"
+                WHITESPACE@548..549 " "
+                LT@549..550 "<"
+                WHITESPACE@550..551 " "
+                PATH_EXPR@551..552
+                  NAME@551..552 "b"
+            R_BRACE@552..553 "}"
+          STRING_CLOSE@553..554 "\""
+      GT@554..555 ">"
+    CONTENT@555..556
+      MARKUP_TEXT@555..556 "x"
+    END_TAG@556..560
+      LT_SLASH@556..558 "</"
+      TAG_NAME@558..559 "p"
+      GT@559..560 ">"
+  MARKUP_TEXT@560..561 "\n"
+  ELEMENT@561..598
+    START_TAG@561..564
+      LT@561..562 "<"
+      TAG_NAME@562..563 "p"
+      GT@563..564 ">"
+    CONTENT@564..594
+      INSERTION_EXPR@564..594
+        AT_BRACE@564..566 "@{"
+        NEWLINE@566..567 "\n"
+        WHITESPACE@567..569 "  "
+        VALUE_DECL@569..581
+          NAME_TYPE@569..575
+            KW_NUMBER@569..575 "number"
+          WHITESPACE@575..576 " "
+          NAME_DEF@576..577
+            NAME@576..577 "b"
+          WHITESPACE@577..578 " "
+          EQ@578..579 "="
+          WHITESPACE@579..580 " "
+          LITERAL_EXPR@580..581
+            NUMBER@580..581 "1"
+        NEWLINE@581..582 "\n"
+        WHITESPACE@582..584 "  "
+        EXPR_STMT@584..592
+          BIN_EXPR@584..592
+            PATH_EXPR@584..588
+              NAME@584..588 "high"
+            WHITESPACE@588..589 " "
+            LT@589..590 "<"
+            WHITESPACE@590..591 " "
+            PATH_EXPR@591..592
+              NAME@591..592 "b"
+        NEWLINE@592..593 "\n"
+        R_BRACE@593..594 "}"
+    END_TAG@594..598
+      LT_SLASH@594..596 "</"
+      TAG_NAME@596..597 "p"
+      GT@597..598 ">"
+  MARKUP_TEXT@598..599 "\n"
+  ELEMENT@599..644
+    START_TAG@599..639
+      LT@599..600 "<"
+      TAG_NAME@600..601 "p"
+      WHITESPACE@601..602 " "
+      TAG_ATTRIBUTE@602..638
+        ATTR_NAME@602..607 "title"
+        EQ@607..608 "="
+        ATTR_VALUE_HOLE@608..638
+          INSERTION_EXPR@608..638
+            AT_BRACE@608..610 "@{"
+            NEWLINE@610..611 "\n"
+            WHITESPACE@611..613 "  "
+            VALUE_DECL@613..625
+              NAME_TYPE@613..619
+                KW_NUMBER@613..619 "number"
+              WHITESPACE@619..620 " "
+              NAME_DEF@620..621
+                NAME@620..621 "b"
+              WHITESPACE@621..622 " "
+              EQ@622..623 "="
+              WHITESPACE@623..624 " "
+              LITERAL_EXPR@624..625
+                NUMBER@624..625 "1"
+            NEWLINE@625..626 "\n"
+            WHITESPACE@626..628 "  "
+            EXPR_STMT@628..636
+              BIN_EXPR@628..636
+                PATH_EXPR@628..632
+                  NAME@628..632 "high"
+                WHITESPACE@632..633 " "
+                LT@633..634 "<"
+                WHITESPACE@634..635 " "
+                PATH_EXPR@635..636
+                  NAME@635..636 "b"
+            NEWLINE@636..637 "\n"
+            R_BRACE@637..638 "}"
+      GT@638..639 ">"
+    CONTENT@639..640
+      MARKUP_TEXT@639..640 "x"
+    END_TAG@640..644
+      LT_SLASH@640..642 "</"
+      TAG_NAME@642..643 "p"
+      GT@643..644 ">"
+  MARKUP_TEXT@644..645 "\n"
+=== DIAGNOSTICS ===
+(none)

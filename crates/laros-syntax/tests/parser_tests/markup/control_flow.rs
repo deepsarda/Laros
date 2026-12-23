@@ -5,7 +5,8 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::reads_as::without_trivia;
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 #[test]
 fn a_comment_between_if_and_else_keeps_them_one_markup_if() {
@@ -248,4 +249,59 @@ fn block_missing(input: &str, found: &str) -> Diag {
         &format!("expected `{{`, found `{found}`"),
         "Add `{` here.",
     )
+}
+
+/// The errors of `<p>@if (`, the line comment `// {words}` and, below it, a `/* b` that the file
+/// ends in. "In code and in a `style` block, each is a compile error" (Lexical structure → Comments,
+/// rule 4).
+fn both_comments(input: &str, words: &str) -> [Diag; 2] {
+    let comment = |written: &str, code: Code, fix: &str| {
+        let start = &written[..2];
+        let message = format!(
+            "`{start}` doesn't start a comment. A comment is written <!-- -->, in code, markup \
+             and styles alike"
+        );
+        diag(code, at(input, written, 0), written, &message, fix)
+    };
+    [
+        comment(
+            &format!("// {words}"),
+            Code::S003,
+            "Put the text between <!-- and -->. `laros fix` does this.",
+        )
+        .safe(&format!("<!-- {words} -->")),
+        comment(
+            "/* b",
+            Code::S041,
+            "Put the text between <!-- and -->, and close it with --> where the comment ends.",
+        ),
+    ]
+}
+
+/// `/*` runs to the end of the file, so the `(` above it isn't one more mistake.
+#[test]
+fn javascript_comments_in_a_condition_the_file_ends_in_are_one_error_each() {
+    let input = "<p>@if (// a\n/* b";
+    assert_parse(
+        "javascript_comments_in_a_condition_the_file_ends_in",
+        Entry::Content,
+        input,
+        &both_comments(input, "a"),
+    );
+}
+
+/// The words in a comment change nothing: neither the errors nor the tree.
+#[test]
+fn keywords_in_a_javascript_comment_in_a_condition_change_nothing() {
+    let plain = check(Entry::Content, "<p>@if (// a\n/* b");
+    for words in ["@catch (", "@catch", "@if (a) { b }", "else {", "</p>"] {
+        let input = format!("<p>@if (// {words}\n/* b");
+        let checked = check(Entry::Content, &input);
+        assert_eq!(checked.diags, both_comments(&input, words), "{input:?}");
+        assert_eq!(
+            without_trivia(&checked.root()),
+            without_trivia(&plain.root()),
+            "{input:?}"
+        );
+    }
 }

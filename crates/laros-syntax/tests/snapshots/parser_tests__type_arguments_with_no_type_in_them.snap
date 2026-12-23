@@ -1,0 +1,75 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+List<> a = b
+function Map<> f() { g() }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  VALUE_DECL@0..12
+    NAME_TYPE@0..6
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..6
+        LT@4..5 "<"
+        GT@5..6 ">"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "a"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    PATH_EXPR@11..12
+      NAME@11..12 "b"
+  NEWLINE@12..13 "\n"
+  FUNCTION_DECL@13..39
+    KW_FUNCTION@13..21 "function"
+    WHITESPACE@21..22 " "
+    NAME_TYPE@22..27
+      NAME@22..25 "Map"
+      TYPE_ARG_LIST@25..27
+        LT@25..26 "<"
+        GT@26..27 ">"
+    WHITESPACE@27..28 " "
+    NAME_DEF@28..29
+      NAME@28..29 "f"
+    PARAM_LIST@29..31
+      L_PAREN@29..30 "("
+      R_PAREN@30..31 ")"
+    WHITESPACE@31..32 " "
+    BLOCK@32..39
+      L_BRACE@32..33 "{"
+      WHITESPACE@33..34 " "
+      EXPR_STMT@34..37
+        CALL_EXPR@34..37
+          PATH_EXPR@34..35
+            NAME@34..35 "g"
+          ARG_LIST@35..37
+            L_PAREN@35..36 "("
+            R_PAREN@36..37 ")"
+      WHITESPACE@37..38 " "
+      R_BRACE@38..39 "}"
+  NEWLINE@39..40 "\n"
+  RECORD_DECL@40..61
+    NAME@40..46 "record"
+    WHITESPACE@46..47 " "
+    NAME_DEF@47..48
+      NAME@47..48 "R"
+    WHITESPACE@48..49 " "
+    L_BRACE@49..50 "{"
+    WHITESPACE@50..51 " "
+    FIELD_DECL@51..59
+      NAME_TYPE@51..57
+        KW_STRING@51..57 "string"
+      WHITESPACE@57..58 " "
+      NAME_DEF@58..59
+        NAME@58..59 "s"
+    WHITESPACE@59..60 " "
+    R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+=== DIAGNOSTICS ===
+S020@5..6 ">": expected a type, found `>`
+    fix: Add a type here.
+S020@26..27 ">": expected a type, found `>`
+    fix: Add a type here.

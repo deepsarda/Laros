@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+store Cart {
+  mut number n = 0
+  @
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  STORE_DECL@0..37
+    NAME@0..5 "store"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..10
+      NAME@6..10 "Cart"
+    WHITESPACE@10..11 " "
+    BLOCK@11..37
+      L_BRACE@11..12 "{"
+      NEWLINE@12..13 "\n"
+      WHITESPACE@13..15 "  "
+      VALUE_DECL@15..31
+        KW_MUT@15..18 "mut"
+        WHITESPACE@18..19 " "
+        NAME_TYPE@19..25
+          KW_NUMBER@19..25 "number"
+        WHITESPACE@25..26 " "
+        NAME_DEF@26..27
+          NAME@26..27 "n"
+        WHITESPACE@27..28 " "
+        EQ@28..29 "="
+        WHITESPACE@29..30 " "
+        LITERAL_EXPR@30..31
+          NUMBER@30..31 "0"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..34 "  "
+      VALUE_DECL@34..35
+        ATTRIBUTE@34..35
+          AT@34..35 "@"
+      NEWLINE@35..36 "\n"
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+  RECORD_DECL@38..59
+    NAME@38..44 "record"
+    WHITESPACE@44..45 " "
+    NAME_DEF@45..46
+      NAME@45..46 "R"
+    WHITESPACE@46..47 " "
+    L_BRACE@47..48 "{"
+    WHITESPACE@48..49 " "
+    FIELD_DECL@49..57
+      NAME_TYPE@49..55
+        KW_STRING@49..55 "string"
+      WHITESPACE@55..56 " "
+      NAME_DEF@56..57
+        NAME@56..57 "s"
+    WHITESPACE@57..58 " "
+    R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S020@36..37 "}": expected an attribute name, found `}`
+    fix: Add an attribute name here.

@@ -11,6 +11,7 @@ use crate::parser::stmt::misplaced::refuse_parens;
 use crate::parser::stmt::{
     at_declared_type, contextual_stmt_at, foreign_type, parse_block, void_value,
 };
+use crate::parser::type_scan::TypeNames;
 use crate::parser::{Nest, Parser, decls, expected_found, expr, note, token};
 
 /// Where a value declaration stands. In a body it may take a modifier; a file's top level
@@ -128,6 +129,7 @@ pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
     let type_start = p.checkpoint();
     let ty = decls::parse_type_node(p);
     let type_span = p.span_since(type_start);
+    skip_type_args_below(p);
     if p.statement_ends_at_line_break(false) {
         // The line ended the declaration before its name (Language specification → Lexical
         // structure → Statements and line breaks), so the next line is a statement of its own.
@@ -187,6 +189,19 @@ pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
             p.recover_rest_of_statement();
         }
     }
+}
+
+/// The type arguments at the cursor, on the line below their type's name, as one error at their `<`:
+/// they open on the name's line (Language specification → Lexical structure → Statements and line
+/// breaks, rule 2). The name after them is still the declaration's.
+fn skip_type_args_below(p: &mut Parser<'_>) {
+    if !p.current_break_before() || p.scan_type_args_lookahead(0, TypeNames::Laros).is_none() {
+        return;
+    }
+    p.error_expected(note(NoteId::AName));
+    let err = p.start();
+    decls::parse_type_arg_list(p, None);
+    err.complete(p, SyntaxKind::ERROR);
 }
 
 /// The value of a statement after its `=`, `after`. One that stops at its line's end has its error

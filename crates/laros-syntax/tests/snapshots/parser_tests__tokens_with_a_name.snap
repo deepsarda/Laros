@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+tokens dark {
+  color { ink: "#111" }
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  TOKENS_DECL@0..39
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    TOKEN_GROUP@7..39
+      NAME_DEF@7..11
+        NAME@7..11 "dark"
+      WHITESPACE@11..12 " "
+      L_BRACE@12..13 "{"
+      NEWLINE@13..14 "\n"
+      WHITESPACE@14..16 "  "
+      TOKEN_ENTRY@16..21
+        NAME_DEF@16..21
+          NAME@16..21 "color"
+      WHITESPACE@21..22 " "
+      ERROR@22..37
+        L_BRACE@22..23 "{"
+        WHITESPACE@23..24 " "
+        NAME@24..27 "ink"
+        COLON@27..28 ":"
+        WHITESPACE@28..29 " "
+        STRING_OPEN@29..30 "\""
+        STRING_TEXT@30..34 "#111"
+        STRING_CLOSE@34..35 "\""
+        WHITESPACE@35..36 " "
+        R_BRACE@36..37 "}"
+      NEWLINE@37..38 "\n"
+      R_BRACE@38..39 "}"
+  NEWLINE@39..40 "\n"
+  RECORD_DECL@40..61
+    NAME@40..46 "record"
+    WHITESPACE@46..47 " "
+    NAME_DEF@47..48
+      NAME@47..48 "R"
+    WHITESPACE@48..49 " "
+    L_BRACE@49..50 "{"
+    WHITESPACE@50..51 " "
+    FIELD_DECL@51..59
+      NAME_TYPE@51..57
+        KW_STRING@51..57 "string"
+      WHITESPACE@57..58 " "
+      NAME_DEF@58..59
+        NAME@58..59 "s"
+    WHITESPACE@59..60 " "
+    R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+=== DIAGNOSTICS ===
+S020@7..11 "dark": expected `{`, found `dark`
+    fix: Add `{` here.

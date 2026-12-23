@@ -105,17 +105,32 @@ fn a_run_of_operators_after_an_operator_is_one_error_at_the_first() {
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
 
+/// Laros has no `>>` or `<<`, so two apart from each other are no operator either: the second is
+/// where a value goes.
+#[test]
+fn two_comparisons_in_a_row_are_one_error_at_the_second() {
+    for (name, input, operator) in [
+        ("two_greater_thans_apart", "x = a > > b\ny = 2\n", ">"),
+        ("two_less_thans_apart", "x = a < < b\ny = 2\n", "<"),
+    ] {
+        let expected = [value_missing_after(input, operator, 1, operator)];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
+    }
+}
+
 /// `x.` followed by more dots: the member name is missing at the first `.` after it, and the
 /// dots and the name after them are one run.
 #[test]
 fn a_run_of_dots_after_a_member_dot_is_one_error() {
-    let input = "x.. .. ..z\n";
-    let checked = check(Entry::Body, input);
-    assert_eq!(
-        checked.diags,
-        [expected_found(input, ".", 1, "a member name")]
-    );
-    assert_eq!(checked.count(SyntaxKind::ERROR), 1);
+    for (name, input) in [
+        ("two_dots_before_a_members_name", "x = a..b\ny = 2\n"),
+        ("dots_and_blanks_before_a_members_name", "x.. .. ..z\n"),
+    ] {
+        let expected = [expected_found(input, ".", 1, "a member name")];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::ERROR), 1, "{input:?}");
+    }
 }
 
 /// The dot that ends a line and the one that starts the next are one too many, and so is the second

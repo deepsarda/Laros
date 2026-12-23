@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (70 bytes, trailing-lf) ===
+collection from "content/*.md" { string title }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..70
+  COLLECTION_DECL@0..47
+    NAME@0..10 "collection"
+    WHITESPACE@10..11 " "
+    NAME@11..15 "from"
+    WHITESPACE@15..16 " "
+    STRING_EXPR@16..30
+      STRING_OPEN@16..17 "\""
+      STRING_TEXT@17..29 "content/*.md"
+      STRING_CLOSE@29..30 "\""
+    WHITESPACE@30..31 " "
+    L_BRACE@31..32 "{"
+    WHITESPACE@32..33 " "
+    FIELD_DECL@33..45
+      NAME_TYPE@33..39
+        KW_STRING@33..39 "string"
+      WHITESPACE@39..40 " "
+      NAME_DEF@40..45
+        NAME@40..45 "title"
+    WHITESPACE@45..46 " "
+    R_BRACE@46..47 "}"
+  NEWLINE@47..48 "\n"
+  RECORD_DECL@48..69
+    NAME@48..54 "record"
+    WHITESPACE@54..55 " "
+    NAME_DEF@55..56
+      NAME@55..56 "R"
+    WHITESPACE@56..57 " "
+    L_BRACE@57..58 "{"
+    WHITESPACE@58..59 " "
+    FIELD_DECL@59..67
+      NAME_TYPE@59..65
+        KW_STRING@59..65 "string"
+      WHITESPACE@65..66 " "
+      NAME_DEF@66..67
+        NAME@66..67 "s"
+    WHITESPACE@67..68 " "
+    R_BRACE@68..69 "}"
+  NEWLINE@69..70 "\n"
+=== DIAGNOSTICS ===
+S020@11..15 "from": expected a name, found `from`
+    fix: Add a name here.

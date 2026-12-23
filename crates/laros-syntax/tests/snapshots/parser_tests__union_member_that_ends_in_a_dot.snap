@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (44 bytes, trailing-lf) ===
+union A = stripe. | B
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..44
+  UNION_DECL@0..21
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "A"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    UNION_MEMBER@10..17
+      NAME_TYPE@10..17
+        NAME@10..16 "stripe"
+        DOT@16..17 "."
+    WHITESPACE@17..18 " "
+    PIPE@18..19 "|"
+    WHITESPACE@19..20 " "
+    UNION_MEMBER@20..21
+      NAME_DEF@20..21
+        NAME@20..21 "B"
+  NEWLINE@21..22 "\n"
+  RECORD_DECL@22..43
+    NAME@22..28 "record"
+    WHITESPACE@28..29 " "
+    NAME_DEF@29..30
+      NAME@29..30 "R"
+    WHITESPACE@30..31 " "
+    L_BRACE@31..32 "{"
+    WHITESPACE@32..33 " "
+    FIELD_DECL@33..41
+      NAME_TYPE@33..39
+        KW_STRING@33..39 "string"
+      WHITESPACE@39..40 " "
+      NAME_DEF@40..41
+        NAME@40..41 "s"
+    WHITESPACE@41..42 " "
+    R_BRACE@42..43 "}"
+  NEWLINE@43..44 "\n"
+=== DIAGNOSTICS ===
+S020@18..19 "|": expected a type name, found `|`
+    fix: Add a type name here.

@@ -139,3 +139,38 @@ fn a_few_tokens_anywhere_are_never_wrong_in_silence() {
     summary.assert_share("something wrong in the tree", 1);
     summary.assert_share("one error", 1);
 }
+
+/// A piece of a file on its own is held to what separates its items in the braces it stands in: a
+/// `,` or a line break in the config, a line break or a `;` between arms and between a file's items.
+#[test]
+fn items_on_their_own_are_separated_as_they_are_in_braces() {
+    let separated = [
+        ("config", "a: 1, b: 2,"),
+        ("config", "a: 1\nb: 2"),
+        ("config", "g { d: [] },\n"),
+        ("match arms", "A => 1; B => 2"),
+        ("file", "Todo a = 1; Todo b = 2;"),
+    ];
+    let wrong = [
+        ("config", ", a: 1"),
+        ("config", "a: 1,, b: 2"),
+        ("config", "a: 1 b: 2"),
+        ("config", ","),
+        ("match arms", "A => 1;; B => 2"),
+        ("match arms", "; A => 1"),
+        ("file", "Todo a = 1;; Todo b = 2"),
+        ("file", "; Todo a = 1"),
+    ];
+    let is_wrong = |entry: &str, text: &str| {
+        let root = parse(entry, &file(), text).syntax();
+        wrong_part(&root, entry != "file").is_some()
+    };
+    let mistaken = |is: bool, cases: &[(&'static str, &'static str)]| -> Vec<_> {
+        let of = cases
+            .iter()
+            .filter(|(entry, text)| is_wrong(entry, text) == is);
+        of.copied().collect()
+    };
+    assert_eq!(mistaken(true, &separated), []);
+    assert_eq!(mistaken(false, &wrong), []);
+}

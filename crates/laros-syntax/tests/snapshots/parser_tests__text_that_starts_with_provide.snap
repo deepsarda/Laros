@@ -1,0 +1,51 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (53 bytes, trailing-lf) ===
+component C() {
+  provide help, always
+  <p>hi</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..53
+  COMPONENT_DECL@0..52
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..52
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..38
+        NAME@18..25 "provide"
+        WHITESPACE@25..26 " "
+        NAME@26..30 "help"
+        COMMA@30..31 ","
+        WHITESPACE@31..32 " "
+        NAME@32..38 "always"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      EXPR_STMT@41..50
+        ELEMENT@41..50
+          START_TAG@41..44
+            LT@41..42 "<"
+            TAG_NAME@42..43 "p"
+            GT@43..44 ">"
+          CONTENT@44..46
+            MARKUP_TEXT@44..46 "hi"
+          END_TAG@46..50
+            LT_SLASH@46..48 "</"
+            TAG_NAME@48..49 "p"
+            GT@49..50 ">"
+      NEWLINE@50..51 "\n"
+      R_BRACE@51..52 "}"
+  NEWLINE@52..53 "\n"
+=== DIAGNOSTICS ===
+S024@18..38 "provide help, always": `provide help, always` is text in the wrong place: a body's top level is code
+    fix: Put it inside a tag, like <p>provide help, always</p>, or write it as a string: "provide help, always".

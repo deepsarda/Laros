@@ -45,7 +45,8 @@ fn wrong_node(node: &SyntaxNode, snippet: bool) -> Option<String> {
     if snippet && holds_placeholder(node) {
         return None;
     }
-    if let Some(what) = Separators::of(kind).and_then(|by| by.wrong_in(node)) {
+    let separators = Separators::of(kind).or_else(|| Separators::of_a_root(node));
+    if let Some(what) = separators.and_then(|by| by.wrong_in(node)) {
         return Some(format!("{kind:?} with {what}"));
     }
     if snippet && is_empty_insertion_outside_an_element(node) {
@@ -291,17 +292,43 @@ impl Separators {
         }
     }
 
-    /// What separates the items of `node` wrongly: those after its last opening bracket.
+    /// Those of a file's items, or of a piece of code on its own, which has no brackets around it.
+    /// Markup has none, and a piece of a body that starts with an element looks the same.
+    fn of_a_root(node: &SyntaxNode) -> Option<Self> {
+        let holds = |kind| node.children_with_tokens().any(|item| item.kind() == kind);
+        let is_markup = [
+            K::MARKUP_TEXT,
+            K::ELEMENT,
+            K::INSERTION_EXPR,
+            K::MARKUP_IF,
+            K::MARKUP_FOR,
+            K::MARKUP_MATCH,
+        ];
+        if node.kind() != K::SOURCE_FILE || is_markup.into_iter().any(holds) {
+            None
+        } else if holds(K::CONFIG_ENTRY) {
+            Some(Self::Fields)
+        } else {
+            Some(Self::Lines)
+        }
+    }
+
+    /// What separates the items of `node` wrongly: those after its last opening bracket, or all of
+    /// a root's.
     fn wrong_in(self, node: &SyntaxNode) -> Option<String> {
         let elements: Vec<SyntaxElement> = node.children_with_tokens().collect();
         let is_open = |kind| {
             matches!(kind, K::L_PAREN | K::L_BRACKET | K::L_BRACE | K::AT_BRACE)
                 || (kind == K::LT && self == Self::Comma)
         };
-        let open = elements.iter().rposition(|it| is_open(it.kind()))?;
+        let first = match elements.iter().rposition(|it| is_open(it.kind())) {
+            Some(open) => open + 1,
+            None if node.kind() == K::SOURCE_FILE => 0,
+            None => return None,
+        };
         let mut after_item = false;
         let mut broke_line = false;
-        for element in &elements[open + 1..] {
+        for element in &elements[first..] {
             let kind = element.kind();
             if kind == K::ERROR {
                 // Wrong itself, and it may stand for any number of items.

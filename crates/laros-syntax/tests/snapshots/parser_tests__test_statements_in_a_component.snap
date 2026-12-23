@@ -1,0 +1,72 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (59 bytes, trailing-lf) ===
+component C() {
+  assert a == 1
+  mock f => 1
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..59
+  COMPONENT_DECL@0..58
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..58
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..31
+        ASSERT_STMT@18..31
+          NAME@18..24 "assert"
+          WHITESPACE@24..25 " "
+          BIN_EXPR@25..31
+            PATH_EXPR@25..26
+              NAME@25..26 "a"
+            WHITESPACE@26..27 " "
+            EQ_EQ@27..29 "=="
+            WHITESPACE@29..30 " "
+            LITERAL_EXPR@30..31
+              NUMBER@30..31 "1"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..34 "  "
+      ERROR@34..45
+        MOCK_STMT@34..45
+          NAME@34..38 "mock"
+          WHITESPACE@38..39 " "
+          PATH_EXPR@39..40
+            NAME@39..40 "f"
+          WHITESPACE@40..41 " "
+          FAT_ARROW@41..43 "=>"
+          WHITESPACE@43..44 " "
+          LITERAL_EXPR@44..45
+            NUMBER@44..45 "1"
+      NEWLINE@45..46 "\n"
+      WHITESPACE@46..48 "  "
+      EXPR_STMT@48..56
+        ELEMENT@48..56
+          START_TAG@48..51
+            LT@48..49 "<"
+            TAG_NAME@49..50 "p"
+            GT@50..51 ">"
+          CONTENT@51..52
+            MARKUP_TEXT@51..52 "a"
+          END_TAG@52..56
+            LT_SLASH@52..54 "</"
+            TAG_NAME@54..55 "p"
+            GT@55..56 ">"
+      NEWLINE@56..57 "\n"
+      R_BRACE@57..58 "}"
+  NEWLINE@58..59 "\n"
+=== DIAGNOSTICS ===
+S158@18..24 "assert": `assert` works only in a `test`
+    fix: Move it into a `test`, or remove it.
+S158@34..38 "mock": `mock` works only in a `test`
+    fix: Move it into a `test`, or remove it.

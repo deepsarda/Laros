@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+x = (a: number): number => a
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  ASSIGN_STMT@0..28
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LAMBDA_EXPR@4..28
+      PARAM_LIST@4..15
+        L_PAREN@4..5 "("
+        PARAM@5..14
+          NAME_DEF@5..6
+            NAME@5..6 "a"
+          ERROR@6..7
+            COLON@6..7 ":"
+          WHITESPACE@7..8 " "
+          NAME_TYPE@8..14
+            KW_NUMBER@8..14 "number"
+        R_PAREN@14..15 ")"
+      ERROR@15..23
+        COLON@15..16 ":"
+        WHITESPACE@16..17 " "
+        KW_NUMBER@17..23 "number"
+      WHITESPACE@23..24 " "
+      FAT_ARROW@24..26 "=>"
+      WHITESPACE@26..27 " "
+      PATH_EXPR@27..28
+        NAME@27..28 "a"
+  NEWLINE@28..29 "\n"
+  ASSIGN_STMT@29..34
+    PATH_EXPR@29..30
+      NAME@29..30 "y"
+    WHITESPACE@30..31 " "
+    EQ@31..32 "="
+    WHITESPACE@32..33 " "
+    LITERAL_EXPR@33..34
+      NUMBER@33..34 "2"
+  NEWLINE@34..35 "\n"
+=== DIAGNOSTICS ===
+S104@5..14 "a: number": `a: number` is in TypeScript's order: in Laros the type comes first
+    fix: Write `number a`.

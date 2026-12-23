@@ -1,0 +1,96 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (92 bytes, trailing-lf) ===
+import { "a-b", c } from "./a"
+import {
+  d,
+  (e),
+  f,
+} from "./b"
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..92
+  IMPORT_DECL@0..30
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..19
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..14
+        STRING_EXPR@9..14
+          STRING_OPEN@9..10 "\""
+          STRING_TEXT@10..13 "a-b"
+          STRING_CLOSE@13..14 "\""
+      COMMA@14..15 ","
+      WHITESPACE@15..16 " "
+      IMPORT_SPEC@16..17
+        NAME_DEF@16..17
+          NAME@16..17 "c"
+      WHITESPACE@17..18 " "
+      R_BRACE@18..19 "}"
+    WHITESPACE@19..20 " "
+    NAME@20..24 "from"
+    WHITESPACE@24..25 " "
+    STRING_EXPR@25..30
+      STRING_OPEN@25..26 "\""
+      STRING_TEXT@26..29 "./a"
+      STRING_CLOSE@29..30 "\""
+  NEWLINE@30..31 "\n"
+  IMPORT_DECL@31..69
+    KW_IMPORT@31..37 "import"
+    WHITESPACE@37..38 " "
+    IMPORT_LIST@38..58
+      L_BRACE@38..39 "{"
+      NEWLINE@39..40 "\n"
+      WHITESPACE@40..42 "  "
+      IMPORT_SPEC@42..43
+        NAME_DEF@42..43
+          NAME@42..43 "d"
+      COMMA@43..44 ","
+      NEWLINE@44..45 "\n"
+      WHITESPACE@45..47 "  "
+      ERROR@47..50
+        L_PAREN@47..48 "("
+        NAME@48..49 "e"
+        R_PAREN@49..50 ")"
+      COMMA@50..51 ","
+      NEWLINE@51..52 "\n"
+      WHITESPACE@52..54 "  "
+      IMPORT_SPEC@54..55
+        NAME_DEF@54..55
+          NAME@54..55 "f"
+      COMMA@55..56 ","
+      NEWLINE@56..57 "\n"
+      R_BRACE@57..58 "}"
+    WHITESPACE@58..59 " "
+    NAME@59..63 "from"
+    WHITESPACE@63..64 " "
+    STRING_EXPR@64..69
+      STRING_OPEN@64..65 "\""
+      STRING_TEXT@65..68 "./b"
+      STRING_CLOSE@68..69 "\""
+  NEWLINE@69..70 "\n"
+  RECORD_DECL@70..91
+    NAME@70..76 "record"
+    WHITESPACE@76..77 " "
+    NAME_DEF@77..78
+      NAME@77..78 "R"
+    WHITESPACE@78..79 " "
+    L_BRACE@79..80 "{"
+    WHITESPACE@80..81 " "
+    FIELD_DECL@81..89
+      NAME_TYPE@81..87
+        KW_STRING@81..87 "string"
+      WHITESPACE@87..88 " "
+      NAME_DEF@88..89
+        NAME@88..89 "s"
+    WHITESPACE@89..90 " "
+    R_BRACE@90..91 "}"
+  NEWLINE@91..92 "\n"
+=== DIAGNOSTICS ===
+S020@14..15 ",": expected `as`, found `,`
+    fix: Add `as` here.
+S020@47..48 "(": expected an imported name, found `(`
+    fix: Add an imported name here.

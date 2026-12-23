@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (44 bytes, trailing-lf) ===
+function void f() {
+  async
+  void g() {}
+}
+=== OUTPUT ===
+SOURCE_FILE@0..44
+  FUNCTION_DECL@0..43
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..43
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      EXPR_STMT@22..27
+        PATH_EXPR@22..27
+          NAME@22..27 "async"
+      NEWLINE@27..28 "\n"
+      WHITESPACE@28..30 "  "
+      ERROR@30..41
+        KW_VOID@30..34 "void"
+        WHITESPACE@34..35 " "
+        NAME_DEF@35..36
+          NAME@35..36 "g"
+        L_PAREN@36..37 "("
+        R_PAREN@37..38 ")"
+        WHITESPACE@38..39 " "
+        L_BRACE@39..40 "{"
+        R_BRACE@40..41 "}"
+      NEWLINE@41..42 "\n"
+      R_BRACE@42..43 "}"
+  NEWLINE@43..44 "\n"
+=== DIAGNOSTICS ===
+S156@30..36 "void g": Laros has no `void g(…)`
+    fix: Write a function, like function void g() { … }.

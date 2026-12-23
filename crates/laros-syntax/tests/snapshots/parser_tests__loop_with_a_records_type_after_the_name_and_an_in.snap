@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (42 bytes, trailing-lf) ===
+for (todo: Todo in todos) { g(todo) }
+h()
+=== OUTPUT ===
+SOURCE_FILE@0..42
+  FOR_STMT@0..37
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    L_PAREN@4..5 "("
+    NAME_DEF@5..9
+      NAME@5..9 "todo"
+    ERROR@9..10
+      COLON@9..10 ":"
+    WHITESPACE@10..11 " "
+    NAME_TYPE@11..15
+      NAME@11..15 "Todo"
+    WHITESPACE@15..16 " "
+    ERROR@16..18
+      NAME@16..18 "in"
+    WHITESPACE@18..19 " "
+    PATH_EXPR@19..24
+      NAME@19..24 "todos"
+    R_PAREN@24..25 ")"
+    WHITESPACE@25..26 " "
+    BLOCK@26..37
+      L_BRACE@26..27 "{"
+      WHITESPACE@27..28 " "
+      EXPR_STMT@28..35
+        CALL_EXPR@28..35
+          PATH_EXPR@28..29
+            NAME@28..29 "g"
+          ARG_LIST@29..35
+            L_PAREN@29..30 "("
+            ARG@30..34
+              PATH_EXPR@30..34
+                NAME@30..34 "todo"
+            R_PAREN@34..35 ")"
+      WHITESPACE@35..36 " "
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+  EXPR_STMT@38..41
+    CALL_EXPR@38..41
+      PATH_EXPR@38..39
+        NAME@38..39 "h"
+      ARG_LIST@39..41
+        L_PAREN@39..40 "("
+        R_PAREN@40..41 ")"
+  NEWLINE@41..42 "\n"
+=== DIAGNOSTICS ===
+S104@5..15 "todo: Todo": `todo: Todo` is in TypeScript's order: in Laros the type comes first
+    fix: Write `Todo todo`.

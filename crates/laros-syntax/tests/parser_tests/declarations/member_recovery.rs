@@ -6,6 +6,7 @@ use laros_diagnostics::Code;
 
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::{Checked, Entry, assert_parse, assert_snapshot, at, check, diag};
 
 macro_rules! bad_member {
@@ -134,6 +135,56 @@ fn a_cookie_in_an_impl_or_a_store_is_one_error_and_the_function_below_parses() {
     }
 }
 
+/// A field of a record literal is a name and its value, so a value alone lacks its name.
+#[test]
+fn a_value_with_no_name_in_a_record_literal_is_one_error_and_the_line_below_is_whole() {
+    let input = "x = Todo { a: 1; 2 }\ny = 2\n";
+    let checked = assert_parse(
+        "a_value_with_no_name_in_a_record_literal",
+        Entry::Body,
+        input,
+        &[missing(input, "a name", "2", 0)],
+    );
+    assert_eq!(error_texts(&checked), ["2"]);
+}
+
+/// A member still being typed, on the last line of a file: the brace it lacks is an error of its own.
+#[test]
+fn a_word_alone_in_a_store_is_one_error_with_the_stores_brace_or_without_it() {
+    let word = |input: &str| {
+        diag(
+            Code::S118,
+            at(input, "head", 0),
+            "head",
+            "a store holds values and functions, so `head` can't stand in it",
+            "Move it into a function of the store.",
+        )
+    };
+    let closed = "store S {\n  mut number n = 0\n  head\n}\n";
+    assert_parse(
+        "a_word_alone_in_a_store",
+        Entry::File,
+        closed,
+        &[word(closed)],
+    );
+    let open = "store S {\n  mut number n = 0\n  head";
+    assert_parse(
+        "a_word_alone_in_a_store_that_ends_with_the_file",
+        Entry::File,
+        open,
+        &[
+            diag(
+                Code::S021,
+                at(open, "{", 0),
+                "{",
+                "this `{` is never closed",
+                "Close it with `}` where its block ends.",
+            ),
+            word(open),
+        ],
+    );
+}
+
 #[test]
 fn a_stray_brace_in_match_arms_is_one_error_and_no_empty_arm() {
     let checked = check(Entry::MatchArms, "}");
@@ -150,4 +201,54 @@ fn a_stray_brace_in_match_arms_is_one_error_and_no_empty_arm() {
     assert_eq!(error_texts(&checked), ["}"]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 0);
     assert_snapshot("match_arms_stray_brace", "}", &checked);
+}
+
+/// The `@` is a declaration still being typed, and the store's values above it and its `}` stay.
+#[test]
+fn an_at_sign_alone_in_a_store_is_one_error_at_what_follows_it() {
+    let input = concat!(
+        "store Cart {\n",
+        "  mut number n = 0\n",
+        "  @\n",
+        "}\n",
+        "record R { string s }\n",
+    );
+    assert_parse(
+        "store_with_an_at_sign_alone",
+        Entry::File,
+        input,
+        &[diag(
+            Code::S020,
+            at(input, "}", 0),
+            "}",
+            "expected an attribute name, found `}`",
+            "Add an attribute name here.",
+        )],
+    );
+}
+
+/// `functionstring area()`: the space was left out. The word isn't `function`, and the line is one
+/// error node, with its parentheses.
+#[test]
+fn a_word_that_starts_with_function_in_an_interface_is_one_error_and_the_next_function_parses() {
+    let input = concat!(
+        "interface Shape {\n",
+        "  functionstring name()\n",
+        "  function number area()\n",
+        "}\n",
+        "record R { string s }\n",
+    );
+    let checked = assert_parse(
+        "interface_function_with_its_space_left_out",
+        Entry::File,
+        input,
+        &[diag(
+            Code::S020,
+            at(input, "functionstring", 0),
+            "functionstring",
+            "expected a function signature, found `functionstring`",
+            "Add a function signature here.",
+        )],
+    );
+    assert_eq!(error_texts(&checked), ["functionstring name()"]);
 }

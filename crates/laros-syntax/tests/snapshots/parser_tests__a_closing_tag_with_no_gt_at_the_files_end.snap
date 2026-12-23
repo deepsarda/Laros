@@ -1,0 +1,21 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (7 bytes, no-trailing-lf) ===
+<p>a</p
+=== OUTPUT ===
+SOURCE_FILE@0..7
+  ELEMENT@0..7
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..4
+      MARKUP_TEXT@3..4 "a"
+    END_TAG@4..7
+      LT_SLASH@4..6 "</"
+      TAG_NAME@6..7 "p"
+=== DIAGNOSTICS ===
+S020@7..7 "": expected `>`, found end of file
+    fix: Add `>` here.

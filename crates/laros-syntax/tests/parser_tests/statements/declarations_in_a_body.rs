@@ -181,3 +181,97 @@ fn a_record_in_a_body_that_lost_its_opening_brace_leaves_its_closing_one_over() 
         ],
     );
 }
+
+/// A value or a function after the word is a body's own, so with one written as in another language,
+/// that word has the one error.
+#[test]
+fn an_export_before_another_languages_declaration_is_that_words_one_error() {
+    let has_no = |input: &str, word: &str, fix: &str| {
+        diag(
+            Code::S156,
+            at(input, word, 0),
+            word,
+            &format!("Laros has no `{word}`"),
+            fix,
+        )
+    };
+    for (name, input, word, fix) in [
+        (
+            "exported_const_in_a_body",
+            "export const x = 1\ny = 2\n",
+            "const",
+            "Write a type, like number x = 1.",
+        ),
+        (
+            "exposed_let_in_a_body",
+            "expose let x = 1\ny = 2\n",
+            "let",
+            "Write a type, like mut number x = 1.",
+        ),
+        (
+            "exported_class_in_a_body",
+            "export class X { }\ny = 2\n",
+            "class",
+            "Write a record, like record X { … } for its data, and impl X { … } for its methods.",
+        ),
+        (
+            "exported_enum_in_a_body",
+            "export enum X { A, B }\ny = 2\n",
+            "enum",
+            "Write a union, like union X = A | B.",
+        ),
+        (
+            "exposed_async_function_in_a_body",
+            "expose async function void f() { a() }\ny = 2\n",
+            "async",
+            "Write the function without it: one that waits needs no word for it, like function void f().",
+        ),
+    ] {
+        assert_parse(name, Entry::Body, input, &[has_no(input, word, fix)]);
+    }
+    let input = "expose number f() { a() }\ny = 2\n";
+    let expected = [diag(
+        Code::S156,
+        at(input, "number f", 0),
+        "number f",
+        "Laros has no `number f(…)`",
+        "Write a function, like function number f() { … }.",
+    )];
+    let name = "exposed_function_without_its_word_in_a_body";
+    assert_parse(name, Entry::Body, input, &expected);
+}
+
+#[test]
+fn an_export_before_a_declaration_of_the_top_level_in_a_body_is_one_error_over_both() {
+    for (name, input, word) in [
+        (
+            "exposed_record_in_a_body",
+            "expose record R { string s }\ny = 2\n",
+            "expose record",
+        ),
+        (
+            "exported_component_in_a_body",
+            "export component C() { <p>a</p> }\ny = 2\n",
+            "export component",
+        ),
+    ] {
+        let expected = [not_in_a_body(input, word)];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.root().children().count(), 2, "{input}");
+    }
+}
+
+/// An attribute goes with what it stands before, which has the error.
+#[test]
+fn a_record_with_an_attribute_in_a_body_is_one_error_at_its_word() {
+    let input = "@allow(\"x\")\nrecord R { string s }\ny = 2\n";
+    let expected = [not_in_a_body(input, "record")];
+    let checked = assert_parse(
+        "record_with_an_attribute_in_a_body",
+        Entry::Body,
+        input,
+        &expected,
+    );
+    assert_eq!(checked.count(SyntaxKind::ATTRIBUTE), 1);
+    assert_eq!(checked.root().children().count(), 2);
+}

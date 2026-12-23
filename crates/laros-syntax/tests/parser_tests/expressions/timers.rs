@@ -196,3 +196,22 @@ fn a_timer_word_whose_parenthesis_its_line_ends_is_a_call_left_open() {
         )],
     );
 }
+
+#[test]
+fn every_frame_with_its_type_alone_lacks_the_name() {
+    let input = "everyFrame(Duration) { a() }\nf()\n";
+    let close = at(input, ")", 0).start;
+    let checked = assert_parse(
+        "every_frame_with_its_type_alone",
+        Entry::Body,
+        input,
+        &[diag(
+            Code::S020,
+            close..close + 1,
+            ")",
+            "expected a name, found `)`",
+            "Add a name here.",
+        )],
+    );
+    assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 1);
+}

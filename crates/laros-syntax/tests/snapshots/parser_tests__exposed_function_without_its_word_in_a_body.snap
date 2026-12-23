@@ -1,0 +1,40 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (32 bytes, trailing-lf) ===
+expose number f() { a() }
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..32
+  ERROR@0..6
+    KW_EXPOSE@0..6 "expose"
+  WHITESPACE@6..7 " "
+  ERROR@7..25
+    KW_NUMBER@7..13 "number"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    L_PAREN@15..16 "("
+    R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    L_BRACE@18..19 "{"
+    WHITESPACE@19..20 " "
+    NAME@20..21 "a"
+    L_PAREN@21..22 "("
+    R_PAREN@22..23 ")"
+    WHITESPACE@23..24 " "
+    R_BRACE@24..25 "}"
+  NEWLINE@25..26 "\n"
+  ASSIGN_STMT@26..31
+    PATH_EXPR@26..27
+      NAME@26..27 "y"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    LITERAL_EXPR@30..31
+      NUMBER@30..31 "2"
+  NEWLINE@31..32 "\n"
+=== DIAGNOSTICS ===
+S156@7..15 "number f": Laros has no `number f(…)`
+    fix: Write a function, like function number f() { … }.

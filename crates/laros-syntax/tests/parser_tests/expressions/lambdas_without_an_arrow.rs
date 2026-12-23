@@ -88,7 +88,8 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 4);
 }
 
-/// With no body on their line, or a `(` that could go on with a call, only the `=>` is missing.
+/// With no body on their line, or a `(` or `[` that could go on with a value, only the `=>` is
+/// missing.
 #[test]
 fn parameters_with_nothing_after_them_are_one_error_where_the_arrow_goes() {
     for (name, input, at, found) in [
@@ -115,6 +116,12 @@ fn parameters_with_nothing_after_them_are_one_error_where_the_arrow_goes() {
             "x = (number m) (m)\ny = 2\n",
             15..16,
             "(",
+        ),
+        (
+            "parameters_before_a_list",
+            "x = (number m) [m]\ny = 2\n",
+            15..16,
+            "[",
         ),
     ] {
         let quoted = match found {
@@ -212,4 +219,56 @@ fn a_parameter_named_with_a_capital_letter_after_its_type_is_a_parameter() {
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 2);
     assert_eq!(checked.count(SyntaxKind::PARAM), 3);
+}
+
+/// "The compiler infers only two things: a lambda's return type, and …" (Language specification →
+/// Types), so none is written: TypeScript's, after the parameters, is one error, whose fix takes it
+/// out.
+#[test]
+fn a_return_type_before_the_arrow_is_one_error_and_the_lambda_stays() {
+    for (name, input, ty) in [
+        (
+            "lambda_with_a_return_type",
+            "x = (number a): number => a\ny = 2\n",
+            ": number",
+        ),
+        (
+            "lambda_with_a_list_for_its_return_type",
+            "f((number a): List<number> => [a], 1)\ny = 2\n",
+            ": List<number>",
+        ),
+    ] {
+        let colon = at(input, ty, 0).start;
+        let expected = [diag(
+            Code::S020,
+            colon..colon + 1,
+            ":",
+            "expected `=>`, found `:`",
+            &format!("Remove `{ty}`."),
+        )];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input}");
+    }
+}
+
+/// All of it is TypeScript's order, so the first type in the wrong place has the one error.
+#[test]
+fn a_parameter_and_a_return_type_in_typescripts_order_are_one_error() {
+    let input = "x = (a: number): number => a\ny = 2\n";
+    let expected = [diag(
+        Code::S104,
+        at(input, "a: number", 0),
+        "a: number",
+        "`a: number` is in TypeScript's order: in Laros the type comes first",
+        "Write `number a`.",
+    )];
+    assert_parse("lambda_as_in_typescript", Entry::Body, input, &expected);
+}
+
+/// No value goes on with a `!`, so it starts the body.
+#[test]
+fn a_body_that_starts_with_a_bang_after_empty_parentheses_is_one_error_at_it() {
+    let input = "x = () !a\ny = 2\n";
+    let expected = [no_arrow(input, "()", "!", "!a")];
+    assert_parse("lambda_body_with_a_bang", Entry::Body, input, &expected);
 }

@@ -1,0 +1,88 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (97 bytes, trailing-lf) ===
+component A() {
+  <Boundary>@catch (err, ctx-->) { <p>b</p> }</Boundary>
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..97
+  COMPONENT_DECL@0..74
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..74
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..72
+        ELEMENT@18..72
+          START_TAG@18..28
+            LT@18..19 "<"
+            TAG_NAME@19..27 "Boundary"
+            GT@27..28 ">"
+          CONTENT@28..61
+            MARKUP_CATCH@28..61
+              AT_CATCH@28..34 "@catch"
+              WHITESPACE@34..35 " "
+              L_PAREN@35..36 "("
+              NAME_DEF@36..39
+                NAME@36..39 "err"
+              COMMA@39..40 ","
+              WHITESPACE@40..41 " "
+              NAME_DEF@41..44
+                NAME@41..44 "ctx"
+              COMMENT@44..47 "-->"
+              R_PAREN@47..48 ")"
+              WHITESPACE@48..49 " "
+              BLOCK@49..61
+                L_BRACE@49..50 "{"
+                WHITESPACE@50..51 " "
+                EXPR_STMT@51..59
+                  ELEMENT@51..59
+                    START_TAG@51..54
+                      LT@51..52 "<"
+                      TAG_NAME@52..53 "p"
+                      GT@53..54 ">"
+                    CONTENT@54..55
+                      MARKUP_TEXT@54..55 "b"
+                    END_TAG@55..59
+                      LT_SLASH@55..57 "</"
+                      TAG_NAME@57..58 "p"
+                      GT@58..59 ">"
+                WHITESPACE@59..60 " "
+                R_BRACE@60..61 "}"
+          END_TAG@61..72
+            LT_SLASH@61..63 "</"
+            TAG_NAME@63..71 "Boundary"
+            GT@71..72 ">"
+      NEWLINE@72..73 "\n"
+      R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+  RECORD_DECL@75..96
+    NAME@75..81 "record"
+    WHITESPACE@81..82 " "
+    NAME_DEF@82..83
+      NAME@82..83 "R"
+    WHITESPACE@83..84 " "
+    L_BRACE@84..85 "{"
+    WHITESPACE@85..86 " "
+    FIELD_DECL@86..94
+      NAME_TYPE@86..92
+        KW_STRING@86..92 "string"
+      WHITESPACE@92..93 " "
+      NAME_DEF@93..94
+        NAME@93..94 "s"
+    WHITESPACE@94..95 " "
+    R_BRACE@95..96 "}"
+  NEWLINE@96..97 "\n"
+=== DIAGNOSTICS ===
+S005@44..47 "-->": --> ends a comment, and no comment is open here
+    fix: Remove it, or add the <!-- it was meant to close.

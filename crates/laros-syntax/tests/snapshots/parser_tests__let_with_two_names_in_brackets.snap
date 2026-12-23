@@ -1,0 +1,40 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (21 bytes, trailing-lf) ===
+let [a, b] = c
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..21
+  ERROR@0..14
+    NAME@0..3 "let"
+    WHITESPACE@3..4 " "
+    L_BRACKET@4..5 "["
+    VALUE_DECL@5..6
+      NAME_DEF@5..6
+        NAME@5..6 "a"
+    COMMA@6..7 ","
+    WHITESPACE@7..8 " "
+    VALUE_DECL@8..9
+      NAME_DEF@8..9
+        NAME@8..9 "b"
+    R_BRACKET@9..10 "]"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    PATH_EXPR@13..14
+      NAME@13..14 "c"
+  NEWLINE@14..15 "\n"
+  ASSIGN_STMT@15..20
+    PATH_EXPR@15..16
+      NAME@15..16 "y"
+    WHITESPACE@16..17 " "
+    EQ@17..18 "="
+    WHITESPACE@18..19 " "
+    LITERAL_EXPR@19..20
+      NUMBER@19..20 "2"
+  NEWLINE@20..21 "\n"
+=== DIAGNOSTICS ===
+S156@0..3 "let": Laros has no `let`
+    fix: Write a type, like string a.

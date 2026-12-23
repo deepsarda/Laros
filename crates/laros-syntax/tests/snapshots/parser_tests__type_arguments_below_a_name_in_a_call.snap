@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (32 bytes, trailing-lf) ===
+x = f(a
+  <number>(b), 1)
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..32
+  ASSIGN_STMT@0..25
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..25
+      PATH_EXPR@4..5
+        NAME@4..5 "f"
+      ARG_LIST@5..25
+        L_PAREN@5..6 "("
+        ARG@6..21
+          CALL_EXPR@6..21
+            PATH_EXPR@6..7
+              NAME@6..7 "a"
+            NEWLINE@7..8 "\n"
+            WHITESPACE@8..10 "  "
+            TYPE_ARG_LIST@10..18
+              LT@10..11 "<"
+              NAME_TYPE@11..17
+                KW_NUMBER@11..17 "number"
+              GT@17..18 ">"
+            ARG_LIST@18..21
+              L_PAREN@18..19 "("
+              ARG@19..20
+                PATH_EXPR@19..20
+                  NAME@19..20 "b"
+              R_PAREN@20..21 ")"
+        COMMA@21..22 ","
+        WHITESPACE@22..23 " "
+        ARG@23..24
+          LITERAL_EXPR@23..24
+            NUMBER@23..24 "1"
+        R_PAREN@24..25 ")"
+  NEWLINE@25..26 "\n"
+  ASSIGN_STMT@26..31
+    PATH_EXPR@26..27
+      NAME@26..27 "y"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    LITERAL_EXPR@30..31
+      NUMBER@30..31 "2"
+  NEWLINE@31..32 "\n"
+=== DIAGNOSTICS ===
+S140@10..18 "<number>": `<number>` can't stand here: type arguments go right after a function's name
+    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.

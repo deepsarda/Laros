@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (269 bytes, trailing-lf) ===
+=== SOURCE (308 bytes, trailing-lf) ===
 function f() { }
 function void g(a, string b, c, d = 1) { }
 record R { e; string b; f = 1 }
@@ -11,9 +11,10 @@ union U = One(g) | Two(string b)
 tag T(id)
 impl R { function h() { } }
 interface N { function i() }
+function j<T>(T x) requires Viewer { }
 function void ok(string a, number n = 1) { }
 === OUTPUT ===
-SOURCE_FILE@0..269
+SOURCE_FILE@0..308
   FUNCTION_DECL@0..16
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
@@ -221,42 +222,74 @@ SOURCE_FILE@0..269
     WHITESPACE@221..222 " "
     R_BRACE@222..223 "}"
   NEWLINE@223..224 "\n"
-  FUNCTION_DECL@224..268
+  FUNCTION_DECL@224..262
     KW_FUNCTION@224..232 "function"
     WHITESPACE@232..233 " "
-    NAME_TYPE@233..237
-      KW_VOID@233..237 "void"
-    WHITESPACE@237..238 " "
-    NAME_DEF@238..240
-      NAME@238..240 "ok"
-    PARAM_LIST@240..264
-      L_PAREN@240..241 "("
-      PARAM@241..249
-        NAME_TYPE@241..247
-          KW_STRING@241..247 "string"
-        WHITESPACE@247..248 " "
-        NAME_DEF@248..249
-          NAME@248..249 "a"
-      COMMA@249..250 ","
-      WHITESPACE@250..251 " "
-      PARAM@251..263
-        NAME_TYPE@251..257
-          KW_NUMBER@251..257 "number"
-        WHITESPACE@257..258 " "
-        NAME_DEF@258..259
-          NAME@258..259 "n"
-        WHITESPACE@259..260 " "
-        EQ@260..261 "="
-        WHITESPACE@261..262 " "
-        LITERAL_EXPR@262..263
-          NUMBER@262..263 "1"
-      R_PAREN@263..264 ")"
-    WHITESPACE@264..265 " "
-    BLOCK@265..268
-      L_BRACE@265..266 "{"
-      WHITESPACE@266..267 " "
-      R_BRACE@267..268 "}"
-  NEWLINE@268..269 "\n"
+    NAME_DEF@233..234
+      NAME@233..234 "j"
+    TYPE_PARAM_LIST@234..237
+      LT@234..235 "<"
+      TYPE_PARAM@235..236
+        NAME_DEF@235..236
+          NAME@235..236 "T"
+      GT@236..237 ">"
+    PARAM_LIST@237..242
+      L_PAREN@237..238 "("
+      PARAM@238..241
+        NAME_TYPE@238..239
+          NAME@238..239 "T"
+        WHITESPACE@239..240 " "
+        NAME_DEF@240..241
+          NAME@240..241 "x"
+      R_PAREN@241..242 ")"
+    WHITESPACE@242..243 " "
+    CLAUSE@243..258
+      NAME@243..251 "requires"
+      WHITESPACE@251..252 " "
+      NAME_TYPE@252..258
+        NAME@252..258 "Viewer"
+    WHITESPACE@258..259 " "
+    BLOCK@259..262
+      L_BRACE@259..260 "{"
+      WHITESPACE@260..261 " "
+      R_BRACE@261..262 "}"
+  NEWLINE@262..263 "\n"
+  FUNCTION_DECL@263..307
+    KW_FUNCTION@263..271 "function"
+    WHITESPACE@271..272 " "
+    NAME_TYPE@272..276
+      KW_VOID@272..276 "void"
+    WHITESPACE@276..277 " "
+    NAME_DEF@277..279
+      NAME@277..279 "ok"
+    PARAM_LIST@279..303
+      L_PAREN@279..280 "("
+      PARAM@280..288
+        NAME_TYPE@280..286
+          KW_STRING@280..286 "string"
+        WHITESPACE@286..287 " "
+        NAME_DEF@287..288
+          NAME@287..288 "a"
+      COMMA@288..289 ","
+      WHITESPACE@289..290 " "
+      PARAM@290..302
+        NAME_TYPE@290..296
+          KW_NUMBER@290..296 "number"
+        WHITESPACE@296..297 " "
+        NAME_DEF@297..298
+          NAME@297..298 "n"
+        WHITESPACE@298..299 " "
+        EQ@299..300 "="
+        WHITESPACE@300..301 " "
+        LITERAL_EXPR@301..302
+          NUMBER@301..302 "1"
+      R_PAREN@302..303 ")"
+    WHITESPACE@303..304 " "
+    BLOCK@304..307
+      L_BRACE@304..305 "{"
+      WHITESPACE@305..306 " "
+      R_BRACE@306..307 "}"
+  NEWLINE@307..308 "\n"
 === DIAGNOSTICS ===
 S103@9..10 "f": `f` has no return type
     fix: Write it before the name, like `function void f()`.
@@ -280,3 +313,5 @@ S103@185..186 "h": `h` has no return type
     fix: Write it before the name, like `function void h()`.
 S103@218..219 "i": `i` has no return type
     fix: Write it before the name, like `function void i()`.
+S103@233..234 "j": `j` has no return type
+    fix: Write it before the name, like `function void j()`.

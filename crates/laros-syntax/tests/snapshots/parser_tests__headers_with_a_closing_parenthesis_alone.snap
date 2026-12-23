@@ -1,0 +1,106 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (103 bytes, trailing-lf) ===
+page P) { <p>a</p> }
+function void f) { g() }
+interface I { function string h) }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..103
+  PAGE_DECL@0..20
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    ERROR@6..7
+      R_PAREN@6..7 ")"
+    WHITESPACE@7..8 " "
+    BLOCK@8..20
+      L_BRACE@8..9 "{"
+      WHITESPACE@9..10 " "
+      EXPR_STMT@10..18
+        ELEMENT@10..18
+          START_TAG@10..13
+            LT@10..11 "<"
+            TAG_NAME@11..12 "p"
+            GT@12..13 ">"
+          CONTENT@13..14
+            MARKUP_TEXT@13..14 "a"
+          END_TAG@14..18
+            LT_SLASH@14..16 "</"
+            TAG_NAME@16..17 "p"
+            GT@17..18 ">"
+      WHITESPACE@18..19 " "
+      R_BRACE@19..20 "}"
+  NEWLINE@20..21 "\n"
+  FUNCTION_DECL@21..45
+    KW_FUNCTION@21..29 "function"
+    WHITESPACE@29..30 " "
+    NAME_TYPE@30..34
+      KW_VOID@30..34 "void"
+    WHITESPACE@34..35 " "
+    NAME_DEF@35..36
+      NAME@35..36 "f"
+    ERROR@36..37
+      R_PAREN@36..37 ")"
+    WHITESPACE@37..38 " "
+    BLOCK@38..45
+      L_BRACE@38..39 "{"
+      WHITESPACE@39..40 " "
+      EXPR_STMT@40..43
+        CALL_EXPR@40..43
+          PATH_EXPR@40..41
+            NAME@40..41 "g"
+          ARG_LIST@41..43
+            L_PAREN@41..42 "("
+            R_PAREN@42..43 ")"
+      WHITESPACE@43..44 " "
+      R_BRACE@44..45 "}"
+  NEWLINE@45..46 "\n"
+  INTERFACE_DECL@46..80
+    NAME@46..55 "interface"
+    WHITESPACE@55..56 " "
+    NAME_DEF@56..57
+      NAME@56..57 "I"
+    WHITESPACE@57..58 " "
+    L_BRACE@58..59 "{"
+    WHITESPACE@59..60 " "
+    FUNCTION_DECL@60..77
+      KW_FUNCTION@60..68 "function"
+      WHITESPACE@68..69 " "
+      NAME_TYPE@69..75
+        KW_STRING@69..75 "string"
+      WHITESPACE@75..76 " "
+      NAME_DEF@76..77
+        NAME@76..77 "h"
+    ERROR@77..78
+      R_PAREN@77..78 ")"
+    WHITESPACE@78..79 " "
+    R_BRACE@79..80 "}"
+  NEWLINE@80..81 "\n"
+  RECORD_DECL@81..102
+    NAME@81..87 "record"
+    WHITESPACE@87..88 " "
+    NAME_DEF@88..89
+      NAME@88..89 "R"
+    WHITESPACE@89..90 " "
+    L_BRACE@90..91 "{"
+    WHITESPACE@91..92 " "
+    FIELD_DECL@92..100
+      NAME_TYPE@92..98
+        KW_STRING@92..98 "string"
+      WHITESPACE@98..99 " "
+      NAME_DEF@99..100
+        NAME@99..100 "s"
+    WHITESPACE@100..101 " "
+    R_BRACE@101..102 "}"
+  NEWLINE@102..103 "\n"
+=== DIAGNOSTICS ===
+S022@6..7 ")": this `)` closes nothing: no `(` is open here
+    fix: Remove it, or add the `(` it was meant to close.
+S022@36..37 ")": this `)` closes nothing: no `(` is open here
+    fix: Remove it, or add the `(` it was meant to close.
+S022@77..78 ")": this `)` closes nothing: no `(` is open here
+    fix: Remove it, or add the `(` it was meant to close.

@@ -51,7 +51,7 @@ fn parse_infix_chain(
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
         // `x <<= 2` starts like a shift.
-        if p.statement_ends_at_line_break(false) || at_assign_op(p, 0) {
+        if p.statement_ends_at_line_break(false) || p.at_tag_on_line_below() || at_assign_op(p, 0) {
             break;
         }
 

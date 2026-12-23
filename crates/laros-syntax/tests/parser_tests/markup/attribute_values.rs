@@ -96,6 +96,13 @@ one_bad_value! {
         "on:click=@{()=>save()}";
 }
 
+// Braces with a part of the value outside them, or with only the closing one.
+one_bad_value! {
+    a_value_with_a_closing_brace_alone: "<Card a=b}/>\n<i>c</i>\n", "b}", "a=@{b}";
+    a_value_in_braces_with_a_letter_after_them: "<Card a={b}x />\n<i>c</i>\n", "{b}x",
+        "a=\"@{b}x\"";
+}
+
 // A list or a call in brackets is one value, white space and all, and so is a comment that
 // stands where the value should: nothing in it is an attribute with a mistake of its own.
 one_bad_value! {
@@ -106,6 +113,8 @@ one_bad_value! {
     /// Brackets that don't close on their line hold no value together, so the value is the `[`.
     /// What's left of the list is still no attribute with a mistake of its own.
     a_list_over_lines: "<Card items=[\n  a,\n  b\n] open />\n", "[", "items=@{…}";
+    a_list_in_parentheses_over_lines: "<Card items=([\n  a,\n  b\n]) open />\n", "([",
+        "items=@{…}";
     /// A `>` in the brackets doesn't end the tag either.
     a_comparison_in_a_list: "<p class=[a > b] id=\"c\">x</p>\n", "[a > b]", "class=@{…}";
     a_javascript_comment_as_a_value: "<p class=/* a */>hi</p>\n", "/* a */", "class=\"…\"";

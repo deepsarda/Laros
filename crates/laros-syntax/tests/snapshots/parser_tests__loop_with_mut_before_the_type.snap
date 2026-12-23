@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+for (mut string n of names) { g(n) }
+h()
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  FOR_STMT@0..36
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    L_PAREN@4..5 "("
+    ERROR@5..8
+      KW_MUT@5..8 "mut"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_STRING@9..15 "string"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "n"
+    WHITESPACE@17..18 " "
+    NAME@18..20 "of"
+    WHITESPACE@20..21 " "
+    PATH_EXPR@21..26
+      NAME@21..26 "names"
+    R_PAREN@26..27 ")"
+    WHITESPACE@27..28 " "
+    BLOCK@28..36
+      L_BRACE@28..29 "{"
+      WHITESPACE@29..30 " "
+      EXPR_STMT@30..34
+        CALL_EXPR@30..34
+          PATH_EXPR@30..31
+            NAME@30..31 "g"
+          ARG_LIST@31..34
+            L_PAREN@31..32 "("
+            ARG@32..33
+              PATH_EXPR@32..33
+                NAME@32..33 "n"
+            R_PAREN@33..34 ")"
+      WHITESPACE@34..35 " "
+      R_BRACE@35..36 "}"
+  NEWLINE@36..37 "\n"
+  EXPR_STMT@37..40
+    CALL_EXPR@37..40
+      PATH_EXPR@37..38
+        NAME@37..38 "h"
+      ARG_LIST@38..40
+        L_PAREN@38..39 "("
+        R_PAREN@39..40 ")"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+S020@5..8 "mut": expected a type, found `mut`
+    fix: Remove `mut`, or write a type in its place.

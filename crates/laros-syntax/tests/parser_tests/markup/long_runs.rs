@@ -1,37 +1,62 @@
-//! The same broken piece of markup thousands of times over. What an `@if`, an `@for` or an `else`
+//! The same piece of markup over and over, broken or whole. What an `@if`, an `@for` or an `else`
 //! with no block looks ahead for is read once, however many follow it, so a parse takes time in
 //! step with its input. The errors are the few the rules give: a comment never closed runs to the
 //! end of the file, and what it hides is no mistake of its own.
 
 use std::ops::Range;
-use std::sync::mpsc::channel;
-use std::time::Duration;
 
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
+use laros_test_support::fuzz::growth::{Shape, assert_linear};
 
 use crate::{Checked, Diag, Entry, at, check, diag, test_file};
 
-const REPEATS: usize = 16_000;
+/// How often a piece stands in the text whose errors and tree are asserted.
+const REPEATS: usize = 1_000;
 
-/// Each of these runs parses in a fifth of a second in a debug build. A parse that looked ahead
-/// again at every repeat took from 14 seconds to over a minute on the same machine.
-const DEADLINE: Duration = Duration::from_secs(5);
+/// How many times over the growth check's texts are parsed as one: 16 KB and 128 KB instead of 2 KB
+/// and 16 KB. On the short ones, a parse that looks ahead too often still spends most of its time on
+/// what isn't looking ahead.
+const LONGER: usize = 8;
 
-/// Parses `unit` repeated [`REPEATS`] times as markup, and fails unless that's over by
-/// [`DEADLINE`].
-fn parsed_in_time(unit: &str) -> (String, Checked) {
-    let input = unit.repeat(REPEATS);
-    let (done, parsed) = channel();
-    let text = input.clone();
-    std::thread::spawn(move || {
-        Entry::Content.parse(&test_file(), &text);
-        // The test may have given up by now.
-        let _ = done.send(());
+const IF_BEFORE_A_COMMENT: &str = "@if (a) /* ";
+const FOR_BEFORE_A_COMMENT: &str = "@for (Todo t of ts; key t.id) /* ";
+const ELSE_BEFORE_A_COMMENT: &str = "@if (a) {x} else /* ";
+const ELSE_BEFORE_SLASHES: &str = "@if (a) {x} else // ";
+const WHOLE_IF: &str = "@if (a) {x} else {y} ";
+
+/// `piece` written many times over, for the growth check.
+const fn repeated(name: &'static str, piece: &'static str) -> Shape {
+    Shape {
+        name,
+        levels: 0,
+        before: "",
+        open: piece,
+        middle: "",
+        close: "",
+        after: "",
+    }
+}
+
+/// Eight times as many pieces take about eight times as long, on any machine. A parse that looked
+/// ahead again at every one of them would take up to 64 times as long.
+#[test]
+fn a_parse_takes_time_in_step_with_how_many_pieces_of_markup_there_are() {
+    let shapes = [
+        repeated("ifs before an open comment", IF_BEFORE_A_COMMENT),
+        repeated("fors before an open comment", FOR_BEFORE_A_COMMENT),
+        repeated("elses before an open comment", ELSE_BEFORE_A_COMMENT),
+        repeated("elses before two slashes", ELSE_BEFORE_SLASHES),
+        repeated("whole ifs with an else", WHOLE_IF),
+    ];
+    assert_linear("parsing markup 8 times over", &shapes, |text| {
+        Entry::Content.parse(&test_file(), &text.repeat(LONGER));
     });
-    parsed
-        .recv_timeout(DEADLINE)
-        .unwrap_or_else(|_| panic!("{REPEATS} of {unit:?} didn't parse in {DEADLINE:?}"));
+}
+
+/// `piece` written [`REPEATS`] times, and its parse.
+fn parsed(piece: &str) -> (String, Checked) {
+    let input = piece.repeat(REPEATS);
     let checked = check(Entry::Content, &input);
     (input, checked)
 }
@@ -78,8 +103,8 @@ fn assert_one_construct_and_its_comment(input: &str, checked: &Checked, construc
 }
 
 #[test]
-fn thousands_of_ifs_each_before_an_open_comment_are_the_first_comments_error() {
-    let (input, checked) = parsed_in_time("@if (a) /* ");
+fn many_ifs_each_before_an_open_comment_are_the_first_comments_error() {
+    let (input, checked) = parsed(IF_BEFORE_A_COMMENT);
     let opener = at(&input, "/*", 0).start;
     assert_eq!(
         checked.diags,
@@ -89,8 +114,8 @@ fn thousands_of_ifs_each_before_an_open_comment_are_the_first_comments_error() {
 }
 
 #[test]
-fn thousands_of_fors_each_before_an_open_comment_are_the_first_comments_error() {
-    let (input, checked) = parsed_in_time("@for (Todo t of ts; key t.id) /* ");
+fn many_fors_each_before_an_open_comment_are_the_first_comments_error() {
+    let (input, checked) = parsed(FOR_BEFORE_A_COMMENT);
     let opener = at(&input, "/*", 0).start;
     assert_eq!(
         checked.diags,
@@ -100,8 +125,8 @@ fn thousands_of_fors_each_before_an_open_comment_are_the_first_comments_error() 
 }
 
 #[test]
-fn thousands_of_elses_each_before_an_open_comment_are_the_first_elses_errors() {
-    let (input, checked) = parsed_in_time("@if (a) {x} else /* ");
+fn many_elses_each_before_an_open_comment_are_the_first_elses_errors() {
+    let (input, checked) = parsed(ELSE_BEFORE_A_COMMENT);
     let opener = at(&input, "/*", 0).start;
     assert_eq!(
         checked.diags,
@@ -115,8 +140,8 @@ fn thousands_of_elses_each_before_an_open_comment_are_the_first_elses_errors() {
 
 /// A `//` runs to its line's end, and all of these stand on one line.
 #[test]
-fn thousands_of_elses_each_before_two_slashes_are_the_first_elses_error() {
-    let (input, checked) = parsed_in_time("@if (a) {x} else // ");
+fn many_elses_each_before_two_slashes_are_the_first_elses_error() {
+    let (input, checked) = parsed(ELSE_BEFORE_SLASHES);
     assert_eq!(checked.diags, [else_with_no_braces(&input)]);
     assert_eq!(checked.count(SyntaxKind::MARKUP_IF), 1);
     assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), 1);
@@ -125,8 +150,8 @@ fn thousands_of_elses_each_before_two_slashes_are_the_first_elses_error() {
 
 /// The same pieces well written, each a construct of its own with no error.
 #[test]
-fn thousands_of_whole_ifs_with_an_else_are_clean() {
-    let (_, checked) = parsed_in_time("@if (a) {x} else {y} ");
+fn many_whole_ifs_with_an_else_are_clean() {
+    let (_, checked) = parsed(WHOLE_IF);
     assert_eq!(checked.diags, []);
     assert_eq!(checked.count(SyntaxKind::MARKUP_IF), REPEATS);
     assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), REPEATS);

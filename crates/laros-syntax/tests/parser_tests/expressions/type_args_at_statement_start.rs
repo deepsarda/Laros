@@ -3,6 +3,7 @@
 //! front end → The parser → Where the grammar alone can't choose).
 
 use laros_diagnostics::Code;
+use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_parse, at, diag};
 
@@ -73,4 +74,23 @@ fn a_type_argument_in_lowercase_is_a_type_in_a_declaration_with_a_value() {
         "List<order> all = load()\nb()\n",
         &[],
     );
+}
+
+/// A line of text that a name and a tag start is the same, whatever stands after the tag's name.
+#[test]
+fn a_tag_right_after_a_word_with_a_capital_is_one_error_at_its_name() {
+    let input = "component C() {\n  Hello<b>x</b>\n  <p>y</p>\n}\n";
+    let checked = assert_parse(
+        "tag_right_after_a_word_with_a_capital",
+        Entry::File,
+        input,
+        &[diag(
+            Code::S073,
+            at(input, "b>", 0).start..at(input, "b>", 0).end - 1,
+            "b",
+            "`b` isn't a type: at the start of a statement, `Hello <` opens type arguments, never a comparison",
+            "Write the comparison where its value is used: after `=`, in a condition, or as an argument.",
+        )],
+    );
+    assert_eq!(checked.count(SyntaxKind::ELEMENT), 1);
 }

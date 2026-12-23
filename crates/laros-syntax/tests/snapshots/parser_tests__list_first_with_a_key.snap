@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (36 bytes, trailing-lf) ===
+for names as i => n { g(i, n) }
+h()
+=== OUTPUT ===
+SOURCE_FILE@0..36
+  FOR_STMT@0..31
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    PATH_EXPR@4..9
+      NAME@4..9 "names"
+    WHITESPACE@9..10 " "
+    ERROR@10..12
+      NAME@10..12 "as"
+    WHITESPACE@12..13 " "
+    ERROR@13..19
+      NAME@13..14 "i"
+      WHITESPACE@14..15 " "
+      FAT_ARROW@15..17 "=>"
+      WHITESPACE@17..18 " "
+      NAME@18..19 "n"
+    WHITESPACE@19..20 " "
+    BLOCK@20..31
+      L_BRACE@20..21 "{"
+      WHITESPACE@21..22 " "
+      EXPR_STMT@22..29
+        CALL_EXPR@22..29
+          PATH_EXPR@22..23
+            NAME@22..23 "g"
+          ARG_LIST@23..29
+            L_PAREN@23..24 "("
+            ARG@24..25
+              PATH_EXPR@24..25
+                NAME@24..25 "i"
+            COMMA@25..26 ","
+            WHITESPACE@26..27 " "
+            ARG@27..28
+              PATH_EXPR@27..28
+                NAME@27..28 "n"
+            R_PAREN@28..29 ")"
+      WHITESPACE@29..30 " "
+      R_BRACE@30..31 "}"
+  NEWLINE@31..32 "\n"
+  EXPR_STMT@32..35
+    CALL_EXPR@32..35
+      PATH_EXPR@32..33
+        NAME@32..33 "h"
+      ARG_LIST@33..35
+        L_PAREN@33..34 "("
+        R_PAREN@34..35 ")"
+  NEWLINE@35..36 "\n"
+=== DIAGNOSTICS ===
+S020@4..9 "names": expected `(`, found `names`
+    fix: Add `(` here.

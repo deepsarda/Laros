@@ -1,0 +1,43 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (24 bytes, trailing-lf) ===
+xs.map((void) => 1)
+h()
+=== OUTPUT ===
+SOURCE_FILE@0..24
+  EXPR_STMT@0..19
+    CALL_EXPR@0..19
+      FIELD_EXPR@0..6
+        PATH_EXPR@0..2
+          NAME@0..2 "xs"
+        DOT@2..3 "."
+        NAME@3..6 "map"
+      ARG_LIST@6..19
+        L_PAREN@6..7 "("
+        ARG@7..18
+          LAMBDA_EXPR@7..18
+            PARAM_LIST@7..13
+              L_PAREN@7..8 "("
+              ERROR@8..12
+                KW_VOID@8..12 "void"
+              R_PAREN@12..13 ")"
+            WHITESPACE@13..14 " "
+            FAT_ARROW@14..16 "=>"
+            WHITESPACE@16..17 " "
+            LITERAL_EXPR@17..18
+              NUMBER@17..18 "1"
+        R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+  EXPR_STMT@20..23
+    CALL_EXPR@20..23
+      PATH_EXPR@20..21
+        NAME@20..21 "h"
+      ARG_LIST@21..23
+        L_PAREN@21..22 "("
+        R_PAREN@22..23 ")"
+  NEWLINE@23..24 "\n"
+=== DIAGNOSTICS ===
+S020@8..12 "void": expected a type, found `void`
+    fix: Add a type here.

@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (48 bytes, trailing-lf) ===
+component C() {
+  page title here
+  <p>hi</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..48
+  COMPONENT_DECL@0..47
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..47
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..33
+        NAME@18..22 "page"
+        WHITESPACE@22..23 " "
+        NAME@23..28 "title"
+        WHITESPACE@28..29 " "
+        NAME@29..33 "here"
+      NEWLINE@33..34 "\n"
+      WHITESPACE@34..36 "  "
+      EXPR_STMT@36..45
+        ELEMENT@36..45
+          START_TAG@36..39
+            LT@36..37 "<"
+            TAG_NAME@37..38 "p"
+            GT@38..39 ">"
+          CONTENT@39..41
+            MARKUP_TEXT@39..41 "hi"
+          END_TAG@41..45
+            LT_SLASH@41..43 "</"
+            TAG_NAME@43..44 "p"
+            GT@44..45 ">"
+      NEWLINE@45..46 "\n"
+      R_BRACE@46..47 "}"
+  NEWLINE@47..48 "\n"
+=== DIAGNOSTICS ===
+S024@18..33 "page title here": `page title here` is text in the wrong place: a body's top level is code
+    fix: Put it inside a tag, like <p>page title here</p>, or write it as a string: "page title here".

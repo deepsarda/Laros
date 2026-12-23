@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+component C() {
+  5 per person
+  <p>hi</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  COMPONENT_DECL@0..44
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..44
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      ERROR@18..30
+        NUMBER@18..19 "5"
+        WHITESPACE@19..20 " "
+        NAME@20..23 "per"
+        WHITESPACE@23..24 " "
+        NAME@24..30 "person"
+      NEWLINE@30..31 "\n"
+      WHITESPACE@31..33 "  "
+      EXPR_STMT@33..42
+        ELEMENT@33..42
+          START_TAG@33..36
+            LT@33..34 "<"
+            TAG_NAME@34..35 "p"
+            GT@35..36 ">"
+          CONTENT@36..38
+            MARKUP_TEXT@36..38 "hi"
+          END_TAG@38..42
+            LT_SLASH@38..40 "</"
+            TAG_NAME@40..41 "p"
+            GT@41..42 ">"
+      NEWLINE@42..43 "\n"
+      R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+=== DIAGNOSTICS ===
+S024@18..30 "5 per person": `5 per person` is text in the wrong place: a body's top level is code
+    fix: Put it inside a tag, like <p>5 per person</p>, or write it as a string: "5 per person".

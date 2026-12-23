@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use super::missing;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// `S102`: the `void` that ends `before` is the type of `name`.
@@ -125,6 +126,7 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
         "tag T(id)\n",
         "impl R { function h() { } }\n",
         "interface N { function i() }\n",
+        "function j<T>(T x) requires Viewer { }\n",
         "function void ok(string a, number n = 1) { }\n",
     );
     let after = |before: &str, name: &str| {
@@ -160,6 +162,7 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
             untyped("tag T(", "id"),
             unreturned("impl R { function ", "h"),
             unreturned("interface N { function ", "i"),
+            unreturned("i() }\nfunction ", "j"),
         ],
     );
 }
@@ -397,6 +400,25 @@ fn a_parameter_taken_apart_in_braces_is_one_error_over_what_stands_for_it() {
             apart("{ c }"),
             apart("{ d = 1 }"),
             apart("{ title }"),
+        ],
+    );
+}
+
+/// `TypeArgs = "<" List1(TypeArg) ">"`: the brackets hold one type at least.
+#[test]
+fn type_arguments_with_no_type_in_them_are_one_error_and_the_declaration_stays() {
+    let input = concat!(
+        "List<> a = b\n",
+        "function Map<> f() { g() }\n",
+        "record R { string s }\n",
+    );
+    assert_parse(
+        "type_arguments_with_no_type_in_them",
+        Entry::File,
+        input,
+        &[
+            missing(input, "a type", ">", 0),
+            missing(input, "a type", ">", 1),
         ],
     );
 }

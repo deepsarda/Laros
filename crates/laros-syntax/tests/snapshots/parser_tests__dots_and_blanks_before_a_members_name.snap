@@ -1,0 +1,26 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (11 bytes, trailing-lf) ===
+x.. .. ..z
+=== OUTPUT ===
+SOURCE_FILE@0..11
+  EXPR_STMT@0..10
+    FIELD_EXPR@0..10
+      PATH_EXPR@0..1
+        NAME@0..1 "x"
+      DOT@1..2 "."
+      ERROR@2..10
+        DOT@2..3 "."
+        WHITESPACE@3..4 " "
+        DOT@4..5 "."
+        DOT@5..6 "."
+        WHITESPACE@6..7 " "
+        DOT@7..8 "."
+        DOT@8..9 "."
+        NAME@9..10 "z"
+  NEWLINE@10..11 "\n"
+=== DIAGNOSTICS ===
+S020@2..3 ".": expected a member name, found `.`
+    fix: Add a member name here.

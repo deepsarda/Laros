@@ -21,7 +21,9 @@ mod reserved_keywords;
 mod source_files;
 mod statements;
 
+use std::collections::BTreeMap;
 use std::ops::Range;
+use std::sync::{Mutex, PoisonError};
 
 use laros_base::FilePath;
 use laros_diagnostics::{Change, Code, Diagnostic};
@@ -257,6 +259,7 @@ pub(crate) fn format_diags(diags: &[Diag]) -> Vec<String> {
 
 /// Snapshots the source, the complete CST and the complete diagnostic list of `checked`.
 pub(crate) fn assert_snapshot(name: &str, input: &str, checked: &Checked) {
+    assert_name_is_free(name, input);
     let snap = format_compiler_snapshot(
         input,
         &checked.parse.dump_tree(),
@@ -273,4 +276,32 @@ pub(crate) fn assert_parse(name: &str, entry: Entry, input: &str, expected: &[Di
     assert_eq!(checked.diags, expected, "diagnostics for {input:?}");
     assert_snapshot(name, input, &checked);
     checked
+}
+
+/// The input that each snapshot name of this run belongs to.
+static SNAPSHOT_NAMES: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
+/// Asserts that no other input has the snapshot `name`: two tests that share one overwrite each
+/// other's file, and whichever is accepted last hides what the other one checks.
+fn assert_name_is_free(name: &str, input: &str) {
+    let first = SNAPSHOT_NAMES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .entry(name.to_owned())
+        .or_insert_with(|| input.to_owned())
+        .clone();
+    assert_eq!(first, input, "two inputs use the snapshot name `{name}`");
+}
+
+#[test]
+fn one_input_may_use_its_snapshot_name_again() {
+    assert_name_is_free("a_name_used_again", "a()\n");
+    assert_name_is_free("a_name_used_again", "a()\n");
+}
+
+#[test]
+#[should_panic(expected = "two inputs use the snapshot name `a_name_used_twice`")]
+fn a_second_input_with_a_used_snapshot_name_fails() {
+    assert_name_is_free("a_name_used_twice", "a()\n");
+    assert_name_is_free("a_name_used_twice", "b()\n");
 }

@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (65 bytes, trailing-lf) ===
+function void f(List<number> let, number a) {
+  expose let [a]
+}
+=== OUTPUT ===
+SOURCE_FILE@0..65
+  FUNCTION_DECL@0..64
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..43
+      L_PAREN@15..16 "("
+      PARAM@16..32
+        NAME_TYPE@16..28
+          NAME@16..20 "List"
+          TYPE_ARG_LIST@20..28
+            LT@20..21 "<"
+            NAME_TYPE@21..27
+              KW_NUMBER@21..27 "number"
+            GT@27..28 ">"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..32
+          NAME@29..32 "let"
+      COMMA@32..33 ","
+      WHITESPACE@33..34 " "
+      PARAM@34..42
+        NAME_TYPE@34..40
+          KW_NUMBER@34..40 "number"
+        WHITESPACE@40..41 " "
+        NAME_DEF@41..42
+          NAME@41..42 "a"
+      R_PAREN@42..43 ")"
+    WHITESPACE@43..44 " "
+    BLOCK@44..64
+      L_BRACE@44..45 "{"
+      NEWLINE@45..46 "\n"
+      WHITESPACE@46..48 "  "
+      ERROR@48..62
+        KW_EXPOSE@48..54 "expose"
+        WHITESPACE@54..55 " "
+        NAME@55..58 "let"
+        WHITESPACE@58..59 " "
+        L_BRACKET@59..60 "["
+        NAME@60..61 "a"
+        R_BRACKET@61..62 "]"
+      NEWLINE@62..63 "\n"
+      R_BRACE@63..64 "}"
+  NEWLINE@64..65 "\n"
+=== DIAGNOSTICS ===
+S157@48..54 "expose": `expose` can't stand in a body: only a file's top level holds it
+    fix: Move it out of the body, to the file's top level.

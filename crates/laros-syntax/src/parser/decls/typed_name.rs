@@ -87,12 +87,23 @@ pub(super) fn parse_type_and_name(p: &mut Parser<'_>, said: bool) -> Option<Type
         return None; // the name is in the string left open, never on the line below it
     }
     let ty = p.span_since(from);
-    if dispatch::at_item_below(p, &AFTER_A_NAME) {
+    if at_item_for_name(p) {
         p.error_expected_here(note(NoteId::AName));
         return None;
     }
     let name = parse_new_name(p)?;
     Some(TypedName { name, ty, laros })
+}
+
+/// Whether the item on the line below stands at the cursor, where a typed name goes. A `<` after the
+/// first word starts type parameters, as in `f<T>(T a)`, or type arguments, as in
+/// `List<string> names`: what stands after its `>` tells.
+fn at_item_for_name(p: &mut Parser<'_>) -> bool {
+    dispatch::at_item_below(p, &AFTER_A_NAME)
+        || (p.current_break_before()
+            && p.nth(1) == SyntaxKind::LT
+            && !p.nth_break_before(1)
+            && p.is_type_then_value_ident())
 }
 
 /// What may stand after a typed name on its line, a function's included.

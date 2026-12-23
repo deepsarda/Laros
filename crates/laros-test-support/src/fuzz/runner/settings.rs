@@ -6,8 +6,10 @@ use std::time::Duration;
 use super::Fuzz;
 use crate::fuzz::rng::seed_of;
 
-/// How long one case may run before it's reported as not terminating.
-const HANG_LIMIT: Duration = Duration::from_secs(30);
+/// How long one case may run before it's reported as not terminating: several times what the slowest
+/// takes in a debug build on a busy machine, and too short for a loop that adds nodes to take all of
+/// the memory.
+const HANG_LIMIT: Duration = Duration::from_secs(10);
 
 /// A case faster than this is never reported as slow, however fast the others are.
 const SLOW_FLOOR: Duration = Duration::from_millis(400);

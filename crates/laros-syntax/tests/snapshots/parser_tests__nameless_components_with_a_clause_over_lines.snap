@@ -1,0 +1,98 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (110 bytes, trailing-lf) ===
+component () requires
+  Viewer { <p>a</p> }
+component ()
+  requires Viewer { <p>b</p> }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..110
+  COMPONENT_DECL@0..43
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    PARAM_LIST@10..12
+      L_PAREN@10..11 "("
+      R_PAREN@11..12 ")"
+    WHITESPACE@12..13 " "
+    CLAUSE@13..30
+      NAME@13..21 "requires"
+      NEWLINE@21..22 "\n"
+      WHITESPACE@22..24 "  "
+      NAME_TYPE@24..30
+        NAME@24..30 "Viewer"
+    WHITESPACE@30..31 " "
+    BLOCK@31..43
+      L_BRACE@31..32 "{"
+      WHITESPACE@32..33 " "
+      EXPR_STMT@33..41
+        ELEMENT@33..41
+          START_TAG@33..36
+            LT@33..34 "<"
+            TAG_NAME@34..35 "p"
+            GT@35..36 ">"
+          CONTENT@36..37
+            MARKUP_TEXT@36..37 "a"
+          END_TAG@37..41
+            LT_SLASH@37..39 "</"
+            TAG_NAME@39..40 "p"
+            GT@40..41 ">"
+      WHITESPACE@41..42 " "
+      R_BRACE@42..43 "}"
+  NEWLINE@43..44 "\n"
+  COMPONENT_DECL@44..87
+    NAME@44..53 "component"
+    WHITESPACE@53..54 " "
+    PARAM_LIST@54..56
+      L_PAREN@54..55 "("
+      R_PAREN@55..56 ")"
+    NEWLINE@56..57 "\n"
+    WHITESPACE@57..59 "  "
+    CLAUSE@59..74
+      NAME@59..67 "requires"
+      WHITESPACE@67..68 " "
+      NAME_TYPE@68..74
+        NAME@68..74 "Viewer"
+    WHITESPACE@74..75 " "
+    BLOCK@75..87
+      L_BRACE@75..76 "{"
+      WHITESPACE@76..77 " "
+      EXPR_STMT@77..85
+        ELEMENT@77..85
+          START_TAG@77..80
+            LT@77..78 "<"
+            TAG_NAME@78..79 "p"
+            GT@79..80 ">"
+          CONTENT@80..81
+            MARKUP_TEXT@80..81 "b"
+          END_TAG@81..85
+            LT_SLASH@81..83 "</"
+            TAG_NAME@83..84 "p"
+            GT@84..85 ">"
+      WHITESPACE@85..86 " "
+      R_BRACE@86..87 "}"
+  NEWLINE@87..88 "\n"
+  RECORD_DECL@88..109
+    NAME@88..94 "record"
+    WHITESPACE@94..95 " "
+    NAME_DEF@95..96
+      NAME@95..96 "R"
+    WHITESPACE@96..97 " "
+    L_BRACE@97..98 "{"
+    WHITESPACE@98..99 " "
+    FIELD_DECL@99..107
+      NAME_TYPE@99..105
+        KW_STRING@99..105 "string"
+      WHITESPACE@105..106 " "
+      NAME_DEF@106..107
+        NAME@106..107 "s"
+    WHITESPACE@107..108 " "
+    R_BRACE@108..109 "}"
+  NEWLINE@109..110 "\n"
+=== DIAGNOSTICS ===
+S020@10..11 "(": expected a name, found `(`
+    fix: Add a name here.
+S020@54..55 "(": expected a name, found `(`
+    fix: Add a name here.

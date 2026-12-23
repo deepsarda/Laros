@@ -5,6 +5,7 @@
 //! at the bracket (Compiler → 10. The front end → The parser → Recovery, rule 2).
 
 use laros_diagnostics::Code;
+use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -200,4 +201,27 @@ fn type_arguments_open_at_the_end_of_the_file() {
             "Close it with `>` after its type arguments.",
         )],
     );
+}
+
+/// The `,` waits for one more item, and an element on a line of its own isn't it: it's the
+/// component's.
+#[test]
+fn a_value_left_open_after_a_comma_above_an_element_is_one_error_and_the_element_stays() {
+    for (name, value, opener, closer) in [
+        ("open_record_above_an_element", "Todo { a: 1,", "{", "}"),
+        ("open_list_above_an_element", "[1,", "[", "]"),
+        ("open_call_above_an_element", "f(1,", "(", ")"),
+    ] {
+        let input = format!("component C() {{\n  Todo t = {value}\n  <p>x</p>\n}}\n");
+        let nth = usize::from(opener != "[");
+        let expected = [never_closed(
+            &input,
+            opener,
+            nth,
+            &format!("Close it with `{closer}`."),
+        )];
+        let checked = assert_parse(name, Entry::File, &input, &expected);
+        assert_eq!(checked.count(SyntaxKind::ELEMENT), 1, "{input}");
+        assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");
+    }
 }

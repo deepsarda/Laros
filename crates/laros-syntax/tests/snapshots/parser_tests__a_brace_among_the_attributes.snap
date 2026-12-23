@@ -1,0 +1,39 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (24 bytes, trailing-lf) ===
+<p }>a</p>
+<i>below</i>
+=== OUTPUT ===
+SOURCE_FILE@0..24
+  ELEMENT@0..10
+    START_TAG@0..5
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      ERROR@3..4
+        ATTR_TEXT@3..4 "}"
+      GT@4..5 ">"
+    CONTENT@5..6
+      MARKUP_TEXT@5..6 "a"
+    END_TAG@6..10
+      LT_SLASH@6..8 "</"
+      TAG_NAME@8..9 "p"
+      GT@9..10 ">"
+  MARKUP_TEXT@10..11 "\n"
+  ELEMENT@11..23
+    START_TAG@11..14
+      LT@11..12 "<"
+      TAG_NAME@12..13 "i"
+      GT@13..14 ">"
+    CONTENT@14..19
+      MARKUP_TEXT@14..19 "below"
+    END_TAG@19..23
+      LT_SLASH@19..21 "</"
+      TAG_NAME@21..22 "i"
+      GT@22..23 ">"
+  MARKUP_TEXT@23..24 "\n"
+=== DIAGNOSTICS ===
+S078@3..4 "}": `}` can't stand among a tag's attributes
+    fix: Remove it, or write an attribute: name="text" or name=@{value}.

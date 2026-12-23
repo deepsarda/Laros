@@ -76,6 +76,22 @@ fn a_loop_without_its_parentheses_is_one_error_and_keeps_its_block() {
 }
 
 #[test]
+fn a_timer_without_its_parentheses_is_one_error_and_keeps_its_block() {
+    for (name, line) in [
+        ("after_without_its_parentheses", "after 5s { g() }"),
+        (
+            "every_without_its_parentheses",
+            "every 5s {\n  g()\n  h()\n}",
+        ),
+    ] {
+        let input = format!("a()\n{line}\nb()\n");
+        let expected = [no_paren(&input, line, "5s")];
+        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        assert_eq!(checked.root().children().count(), 3, "{input}");
+    }
+}
+
+#[test]
 fn a_condition_without_its_parentheses_is_one_error_and_keeps_its_block() {
     for (name, line, found) in [
         ("condition_without_its_opening_one", "if ok) { g() }", "ok"),
@@ -174,5 +190,34 @@ fn a_loop_in_markup_without_its_opening_one_is_one_error_and_keeps_its_block() {
             )],
         );
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 3, "{input}");
+    }
+}
+
+/// With nothing before its block, the header lacks its `(` at the `{`.
+#[test]
+fn a_block_right_after_a_headers_word_is_one_error_at_its_brace() {
+    for (name, line, kind) in [
+        ("if_with_no_header", "if { g() }", SyntaxKind::IF_STMT),
+        (
+            "while_with_no_header",
+            "while {\n  g()\n}",
+            SyntaxKind::WHILE_STMT,
+        ),
+        (
+            "after_with_no_header",
+            "after { g() }",
+            SyntaxKind::TIMER_EXPR,
+        ),
+        (
+            "every_with_no_header",
+            "every {\n  g()\n}",
+            SyntaxKind::TIMER_EXPR,
+        ),
+    ] {
+        let input = format!("a()\n{line}\nb()\n");
+        let expected = [no_paren(&input, line, "{")];
+        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        assert_eq!(checked.count(kind), 1, "{input}");
+        assert_eq!(checked.root().children().count(), 3, "{input}");
     }
 }
