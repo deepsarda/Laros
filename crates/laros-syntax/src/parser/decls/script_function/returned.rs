@@ -1,14 +1,16 @@
 //! The type that a function written as in TypeScript returns, as Laros writes it, for a message: the
 //! one that's written after its parameters, or the one that its body shows.
 
+use laros_base::TextRange;
+
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at, is_tag_after_lt};
 use crate::parser::decls::script_function::UNTOLD;
 use crate::parser::decls::script_function::ahead::end_of_function;
 use crate::parser::decls::script_function::params::Params;
-use crate::parser::decls::script_function::value::{ValueType, value_type};
-use crate::parser::parts::{end_of_brackets, type_of_field};
+use crate::parser::decls::script_function::value::{SharedType, ValueType, value_type};
+use crate::parser::parts::{end_of_brackets, type_of_field, type_with_any_left_out};
 
 /// The type in `Promise<…>`, which is all of `written`: Laros waits with no word for it, so the
 /// function returns what's in it.
@@ -19,13 +21,39 @@ pub(in crate::parser::decls) fn promised(written: &str) -> Option<&str> {
 
 /// The return type `written` as in TypeScript, in Laros: `string?` for `Promise<string | null>`.
 /// `None` where it can't be told.
-pub(crate) fn return_type_in_laros<'a>(p: &Parser<'a>, written: &'a str) -> Option<String> {
+fn return_type_in_laros<'a>(p: &Parser<'a>, written: &'a str) -> Option<String> {
     let written = promised(written).unwrap_or(written).trim();
     if matches!(written, "void" | "undefined") {
         return Some("void".to_owned());
     }
     // A type written in place of its name has none here.
     type_of_field(p, written, "").map(|(ty, _)| ty)
+}
+
+/// The type of a function's result that's `written` as in TypeScript, in Laros. For a type of any
+/// value it's the one that the `body` returns, where that tells. `params` are the function's.
+pub(super) fn returned_as_written(
+    p: &mut Parser<'_>,
+    written: TextRange,
+    body: Option<Ahead>,
+    params: &Params,
+) -> String {
+    let written = &p.text()[written];
+    if let Some(ty) = return_type_in_laros(p, written) {
+        return ty;
+    }
+    let result = promised(written).unwrap_or(written).trim();
+    let Some((left_out, _)) = type_with_any_left_out(p, result) else {
+        return UNTOLD.to_owned();
+    };
+    let shown = body
+        .map(|body| returned_by(p, body, params))
+        .filter(|ty| ty != UNTOLD);
+    match shown {
+        Some(ty) if left_out.ends_with('?') && ty != "void" => ValueType::or_null(ty),
+        Some(ty) => ty,
+        None => left_out,
+    }
 }
 
 /// The type that the body which starts with `first` returns, or a `…` where it doesn't tell.
@@ -59,8 +87,8 @@ fn returned_by_block(p: &mut Parser<'_>, open: Ahead, params: &Params) -> Option
         end,
         before: open.kind,
     };
-    let (mut told, mut has_null, mut has_others) = (None::<String>, false, false);
-    let mut gives_markup = false;
+    let mut shared = SharedType::default();
+    let (mut gives_a_value, mut gives_markup) = (false, false);
     while let Some(token) = code.next(p) {
         gives_markup |= token.is_markup;
         if token.kind != SyntaxKind::KW_RETURN {
@@ -70,24 +98,17 @@ fn returned_by_block(p: &mut Parser<'_>, open: Ahead, params: &Params) -> Option
         if value.break_before || matches!(value.kind, SyntaxKind::SEMI | SyntaxKind::R_BRACE) {
             continue;
         }
-        match value_type(p, value, params) {
-            Some(ValueType::Is(ty)) if told.as_ref().is_none_or(|told| *told == ty) => {
-                told = Some(ty);
-            }
-            Some(ValueType::Null) => has_null = true,
-            // Two types, or one that isn't told.
-            Some(ValueType::Is(_) | ValueType::Assigns) | None => has_others = true,
-        }
+        gives_a_value = true;
+        shared.add(value_type(p, value, params));
     }
     if gives_markup {
-        told = Some("Markup".to_owned());
-    } else if has_others {
-        return None;
+        shared.set("Markup");
+    } else if !gives_a_value {
+        return Some("void".to_owned());
     }
-    match told {
-        Some(ty) if has_null => Some(ValueType::or_null(ty)),
-        Some(ty) => Some(ty),
-        None => (!has_null).then(|| "void".to_owned()),
+    match shared.get()? {
+        ValueType::Is(ty) => Some(ty),
+        ValueType::Null | ValueType::Assigns => None,
     }
 }
 

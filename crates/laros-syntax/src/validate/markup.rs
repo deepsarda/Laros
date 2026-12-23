@@ -102,13 +102,12 @@ fn validate_for_key(markup_for: &ast::MarkupFor, errors: &mut Errors<'_>) {
 
 /// An `@for` over the person's own list, with a `key`: the item itself when its type has only
 /// itself to tell it by, and its `id` when its type has a name that may stand for a record. What
-/// tells the items of any other type apart is for the person to say. With a list too long to
-/// print, the spec's own example.
+/// tells the items of any other type apart is for the person to say. With a header of several
+/// lines, the spec's own example.
 fn keyed_for(ty: &SyntaxNode, item: &SyntaxNode, list: &SyntaxNode) -> String {
-    const MAX_HEADER_CHARS: usize = 60;
     let [ty, item, list] = [ty, item, list].map(|node| node.text().to_string());
     let header = format!("{ty} {item} of {list}");
-    if header.contains(['\n', '\r']) || header.chars().count() > MAX_HEADER_CHARS {
+    if header.contains(['\n', '\r']) {
         return "@for (Todo t of todos; key t.id) { … }".to_owned();
     }
     let key = if matches!(ty.as_str(), "string" | "number" | "boolean") {

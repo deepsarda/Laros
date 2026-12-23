@@ -325,7 +325,7 @@ impl Parser<'_> {
         let line_end = self.line_starts.get(line).copied();
         let line_end = line_end.unwrap_or(self.text().len());
         let (marks, to) = self.marks_between(from, line_end, in_hole);
-        let next = self.with_line_marks(|line, p| line.below(p));
+        let next = self.with_whole_text(|p| p.with_line_marks(|line, p| line.below(p)));
         let around = CLOSES.map(|close| self.waits_outside(from, close, next, in_hole));
 
         let mut read = LineBrackets {

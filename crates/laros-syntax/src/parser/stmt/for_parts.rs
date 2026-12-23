@@ -94,9 +94,9 @@ pub(crate) fn parse_for_with_parts(
     scope.complete(p, SyntaxKind::BLOCK);
 }
 
-/// Reads an item taken apart and the list after it, and gives the text of the parts. The error over
-/// them stands for the rest of the header too. The `:` of Python ends a header that `is_bare`, in
-/// place of the block's `{`.
+/// Reads an item taken apart and the list after it, and gives the text of the parts, without the type
+/// that may follow them. The error over them stands for the rest of the header too. The `:` of
+/// Python ends a header that `is_bare`, in place of the block's `{`.
 fn parse_parts_and_list(p: &mut Parser<'_>, is_bare: bool) -> Option<TextRange> {
     let from = p.checkpoint();
     if is_declaring_word(p, 0) {
@@ -113,6 +113,11 @@ fn parse_parts_and_list(p: &mut Parser<'_>, is_bare: bool) -> Option<TextRange> 
         parts::parse_part_list(p, Names::Values);
     }
     let parts = p.span_since(from);
+    if parts::at_type_of_item(p) {
+        let ty = p.start();
+        parts::skip_type(p);
+        ty.complete(p, SyntaxKind::ERROR);
+    }
     if parse_list_of_pairs(p) && !(is_bare && p.at(SyntaxKind::COLON)) {
         skip_rest_of_header(p);
     }

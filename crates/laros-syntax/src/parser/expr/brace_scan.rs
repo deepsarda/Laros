@@ -20,12 +20,12 @@ use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
-use crate::parser::Parser;
 use crate::parser::ahead::{CodeTokens, starts_tag, token_at};
+use crate::parser::{CodeFrom, Parser};
 
-/// What braces hold, by the byte offset of each `{` a scan read.
+/// What braces hold, by where each `{` stands that a scan read.
 #[derive(Debug, Default)]
-pub(in crate::parser) struct BraceScans(BTreeMap<usize, Held>);
+pub(in crate::parser) struct BraceScans(BTreeMap<CodeFrom, Held>);
 
 /// What braces hold, as far as their first item tells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,10 +111,15 @@ pub(super) fn start_with_if_as_key(p: &mut Parser<'_>) -> bool {
 
 fn held_at_cursor(p: &mut Parser<'_>) -> Held {
     let open = p.current_token_start();
-    if !p.brace_scans.0.contains_key(&open) {
+    let braces = p.code_from(open);
+    if !p.brace_scans.0.contains_key(&braces) {
         scan(p, open);
     }
-    p.brace_scans.0.get(&open).copied().unwrap_or(Held::Entries)
+    p.brace_scans
+        .0
+        .get(&braces)
+        .copied()
+        .unwrap_or(Held::Entries)
 }
 
 /// Reads the first item of the braces at `open`.
@@ -151,7 +156,8 @@ fn scan(p: &mut Parser<'_>, open: usize) {
                     Held::Key if !*whole => Held::Entries,
                     held => held,
                 };
-                p.brace_scans.0.insert(*open, held);
+                let braces = p.code_from(*open);
+                p.brace_scans.0.insert(braces, held);
                 parts.pop();
                 if parts.is_empty() {
                     return;
@@ -229,7 +235,8 @@ fn decided_by(p: &Parser<'_>, kind: SyntaxKind, before: SyntaxKind, at: usize) -
 fn keep(p: &mut Parser<'_>, parts: &[Part], held: Held) {
     for part in parts {
         if let Part::FirstItem { open, .. } = part {
-            p.brace_scans.0.insert(*open, held);
+            let braces = p.code_from(*open);
+            p.brace_scans.0.insert(braces, held);
         }
     }
 }

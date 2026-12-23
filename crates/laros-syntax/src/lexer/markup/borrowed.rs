@@ -9,9 +9,9 @@ use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::Src;
-use crate::loop_text::{LoopStart, advice_for, is_path};
+use crate::loop_text::{LoopStart, advice_for, is_path, operators_in_laros};
 
-use super::at_keyword::{ends_at_keyword, header_before_block, own_or};
+use super::at_keyword::{ends_at_keyword, header_before_block, own_or, test_or};
 
 /// Each word, and the token it's read as.
 const WORDS: [(&str, SyntaxKind); 4] = [
@@ -22,7 +22,7 @@ const WORDS: [(&str, SyntaxKind); 4] = [
 ];
 
 /// `else if` as other languages write it, in one word.
-const ELSE_IFS: [&str; 2] = ["elseif", "elif"];
+const ELSE_IFS: [&str; 3] = ["elseif", "elsif", "elif"];
 
 /// The token of the word at the `@` at `offset`, its length, and its error.
 pub(super) fn check_borrowed(
@@ -58,7 +58,7 @@ fn instead_of(word: &str, own: &str) -> Arg {
     write_instead(match word {
         // Markup repeats what it shows for the items of a list alone.
         "foreach" | "while" => LoopStart::MARKUP.example(),
-        "switch" => format!("@match ({}) {{ … }}", own_or(own, "x")),
+        "switch" => format!("@match ({}) {{ … }}", test_or(own, "x")),
         _ => format!("@if ({}) {{ … }}", negated(own)),
     })
 }
@@ -69,6 +69,10 @@ fn write_instead(code: String) -> Arg {
 
 /// The test that's true where `own` isn't.
 fn negated(own: &str) -> String {
+    let Some(own) = operators_in_laros(own) else {
+        return "…".to_owned();
+    };
+    let own = own.as_str();
     if own.is_empty() {
         "!a".to_owned()
     } else if is_path(own) {
@@ -80,26 +84,30 @@ fn negated(own: &str) -> String {
     }
 }
 
-/// An `@elseif (b) {`.
+/// An `elseif (b) {`, with an `@` before it or, after an `@if`'s block, without.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ElseIf<'a> {
     pub(crate) word: &'static str,
-    /// What its parentheses hold.
-    own: &'a str,
+    /// What its parentheses hold, as the advice shows it.
+    pub(crate) own: &'a str,
 }
 
 impl ElseIf<'_> {
     /// What Laros has instead.
     pub(crate) fn instead(self) -> String {
-        format!("else if ({}) {{ … }}", own_or(self.own, "b"))
+        format!("else if ({}) {{ … }}", test_or(self.own, "b"))
     }
 }
 
-/// The `elseif (b) {` or `elif (b) {` that `text`, what follows an `@`, starts with.
+/// The `elseif`, `elsif` or `elif` that `text` starts with, as a word of its own.
+pub(crate) fn else_if_word(text: &str) -> Option<&'static str> {
+    let whole_word = |word: &&str| text.strip_prefix(*word).is_some_and(ends_at_keyword);
+    ELSE_IFS.into_iter().find(whole_word)
+}
+
+/// The `elseif (b) {` that `text` starts with, on one line.
 pub(crate) fn one_word_else_if(text: &str) -> Option<ElseIf<'_>> {
-    ELSE_IFS.into_iter().find_map(|word| {
-        let after = text.strip_prefix(word)?;
-        let own = header_before_block(after).filter(|_| ends_at_keyword(after))?;
-        Some(ElseIf { word, own })
-    })
+    let word = else_if_word(text)?;
+    let own = header_before_block(&text[word.len()..])?;
+    Some(ElseIf { word, own })
 }

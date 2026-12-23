@@ -11,7 +11,7 @@
 //! 3). Any other member of `dom` waits for its types.
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Arg, Code, Diagnostic, Edit, NoteId, nearest_name};
+use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, NoteId, nearest_name};
 
 use crate::body::{Expr, ExprId};
 use crate::database_name::database_name;
@@ -491,7 +491,7 @@ fn did_you_mean(written: &Name, names: impl Iterator<Item = Name>, otherwise: Ar
 }
 
 fn path_of(file: &FilePath) -> Arg {
-    Arg::Text(file.as_str().into())
+    Arg::At(Anchor::File(file.clone()))
 }
 
 fn note(id: NoteId) -> Arg {

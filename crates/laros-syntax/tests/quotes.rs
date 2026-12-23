@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use laros_base::{FilePath, TextRange, TextSize};
-use laros_diagnostics::{Anchor, Source};
+use laros_diagnostics::{Anchor, Arg, MessageLine, ShownCode, Source};
 use laros_syntax::{Parse, TextSource, TokenList, parse_file};
 
 fn file() -> FilePath {
@@ -25,11 +25,19 @@ fn range(start: usize, end: usize) -> TextRange {
     TextRange::new(size(start), size(end))
 }
 
-fn quoted_by_parse(parse: &Parse, range: TextRange) -> Option<String> {
-    parse.quote(&Anchor::Syntax {
+fn anchor(range: TextRange) -> Anchor {
+    Anchor::Syntax {
         file: file(),
         range,
-    })
+    }
+}
+
+fn quoted_by_parse(parse: &Parse, range: TextRange) -> Option<ShownCode> {
+    parse.quote(&anchor(range), MessageLine::First)
+}
+
+fn quoted_by_list(list: &TokenList, range: TextRange) -> Option<ShownCode> {
+    list.quote(range, MessageLine::First)
 }
 
 /// Every range up to four bytes past the end, the empty ones and those that cut a character in
@@ -57,7 +65,7 @@ fn a_token_list_quotes_every_range_as_the_parse_does_and_none_past_the_end() {
         for start in 0..=text.len() + 4 {
             for end in start..=text.len() + 4 {
                 let at = range(start, end);
-                let quote = list.quote(at);
+                let quote = quoted_by_list(&list, at);
                 assert_eq!(quote, quoted_by_parse(&parse, at), "{at:?} of {text:?}");
                 assert_eq!(quote.is_some(), end <= text.len(), "{at:?} of {text:?}");
             }
@@ -79,8 +87,9 @@ fn both_print_code_with_its_trivia_left_out() {
     let find = |needle: &str| text.find(needle).expect("in the text");
     let up_to = |from: usize, to: usize| {
         let at = range(from, to);
-        assert_eq!(list.quote(at), quoted_by_parse(&parse, at), "{at:?}");
-        list.quote(at).expect("in the text")
+        let quote = quoted_by_list(&list, at);
+        assert_eq!(quote, quoted_by_parse(&parse, at), "{at:?}");
+        quote.expect("in the text")
     };
     let end = text.len();
     let call = find("f(");
@@ -95,9 +104,9 @@ fn both_print_code_with_its_trivia_left_out() {
     // Part of a character is no text.
     assert_eq!(up_to(find("名") + 1, find("名") + 2), "");
     assert_eq!(up_to(call, call), "");
-    assert_eq!(list.quote(range(end, end)), Some(String::new()));
-    assert_eq!(list.quote(range(end, end + 1)), None);
-    assert_eq!(list.quote(range(end + 1, end + 1)), None);
+    assert_eq!(up_to(end, end), "");
+    assert_eq!(quoted_by_list(&list, range(end, end + 1)), None);
+    assert_eq!(quoted_by_list(&list, range(end + 1, end + 1)), None);
 }
 
 /// Characters of one to four bytes, spaces and line breaks of both kinds, comments, and escapes,
@@ -118,8 +127,9 @@ fn a_token_list_cuts_every_long_quote_as_the_parse_does() {
     for start in 0..text.len() {
         for end in start..=text.len() {
             let at = range(start, end);
-            let quote = list.quote(at).expect("in the text");
-            assert_eq!(Some(&quote), quoted_by_parse(&parse, at).as_ref(), "{at:?}");
+            let quote = quoted_by_list(&list, at);
+            assert_eq!(quote, quoted_by_parse(&parse, at), "{at:?}");
+            let quote = Arg::Quote(anchor(at)).print(&parse, MessageLine::First);
             match quote.strip_suffix('…') {
                 Some(shown) => {
                     assert_eq!(shown.chars().count(), 100, "{at:?}: {quote:?}");
@@ -148,8 +158,9 @@ fn a_cut_quote_is_the_start_of_the_whole_code() {
             Some((cut, _)) if chars > 100 => format!("{}…", &code[..cut]),
             _ => code[..end].to_owned(),
         };
-        assert_eq!(list.quote(at).as_deref(), Some(&*expected), "{chars}");
-        assert_eq!(quoted_by_parse(&parse, at), Some(expected), "{chars}");
+        let quote = quoted_by_list(&list, at);
+        assert_eq!(quote, quoted_by_parse(&parse, at), "{chars}");
+        assert_eq!(quote.expect("in the text"), expected.as_str(), "{chars}");
     }
 }
 
@@ -163,16 +174,14 @@ fn only_code_is_left_out_of_a_quote_never_what_stands_after_it() {
     for end in name.len()..=code_end {
         // Inside the comment too, the range holds more than one token's text.
         let at = range(0, end);
-        assert_eq!(list.quote(at).as_deref(), Some(&*name), "{at:?}");
-        assert_eq!(
-            quoted_by_parse(&parse, at).as_deref(),
-            Some(&*name),
-            "{at:?}"
-        );
+        let quote = quoted_by_list(&list, at);
+        assert_eq!(quote, quoted_by_parse(&parse, at), "{at:?}");
+        assert_eq!(quote.expect("in the text"), name.as_str(), "{at:?}");
     }
     let at = range(0, code_end + 1);
-    assert_eq!(list.quote(at), Some(format!("{name}…")));
-    assert_eq!(quoted_by_parse(&parse, at), Some(format!("{name}…")));
+    let quote = quoted_by_list(&list, at);
+    assert_eq!(quote, quoted_by_parse(&parse, at));
+    assert_eq!(quote.expect("in the text"), format!("{name}…").as_str());
 }
 
 /// A text with no tree, like a content file's, is quoted as it's written, line breaks and all, and
@@ -200,7 +209,8 @@ fn a_text_with_no_tree_is_cut_after_100_characters_as_written() {
                     range,
                 },
             ] {
-                assert_eq!(source.quote(&anchor).as_ref(), Some(&expected), "{chars}");
+                let quote = source.quote(&anchor, MessageLine::First);
+                assert_eq!(quote.expect("in the text"), expected.as_str(), "{chars}");
             }
         }
     }

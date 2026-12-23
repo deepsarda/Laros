@@ -29,7 +29,8 @@ pub(super) fn is_another_statement(p: &mut Parser<'_>, site: ValueSite) -> bool 
 
 /// The declaration at the cursor that's written another way than Laros writes one, in a list of
 /// kind `list`, where [no other statement](is_another_statement) starts. In a body that produces
-/// markup, a line of words is text (`S024`), so there more tells a declaration than two words.
+/// markup, a line of words is text (`S024`), as `size: string` and `hello there` are, so there more
+/// tells a declaration without a value than a type and a name.
 ///
 /// A file's top level holds only constants, so there one with a modifier is no declaration.
 pub(super) fn misread_at(p: &mut Parser<'_>, site: ValueSite, list: StmtList) -> Option<Pair> {
@@ -41,7 +42,8 @@ pub(super) fn misread_at(p: &mut Parser<'_>, site: ValueSite, list: StmtList) ->
     let accepted = match pair.after {
         After::Value | After::ColonValue => true,
         After::Type(ty) => {
-            p.nth(ty.end) == SyntaxKind::EQ || (list != StmtList::UiBody && ends_line(p, ty.end))
+            p.nth(ty.end) == SyntaxKind::EQ
+                || (ends_line(p, ty.end) && (list != StmtList::UiBody || is_told_by_words(p, pair)))
         }
         After::BrokenType => false,
         After::End | After::Other if site == ValueSite::File => {
@@ -70,9 +72,9 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
                     SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
                 )
         });
-        let declares = first == Some(Word::Declares)
-            && (pair.words == 1 || pair.word(p, 1) == Some(Word::Mut));
-        return ends && (of_language || declares);
+        // `string[] a, b`: more names follow.
+        let goes_on = pair.ty.is_some() && p.nth(pair.name + 1) == SyntaxKind::COMMA;
+        return (ends || goes_on) && (of_language || is_told_by_words(p, pair));
     }
     if list == StmtList::Insertion && is_two_words(p, pair) {
         return false; // a value, and a word left over
@@ -93,18 +95,29 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
     }
 }
 
+/// Whether the words of `pair` tell that it's no line of text: a `mut` is one of them, or the only
+/// one is a `let`, `const` or `var`. `let us begin` has another word before its last.
+fn is_told_by_words(p: &mut Parser<'_>, pair: Pair) -> bool {
+    let is_mut = (0..pair.words).any(|n| pair.word(p, n) == Some(Word::Mut));
+    is_mut || (pair.words == 1 && pair.word(p, 0) == Some(Word::Declares))
+}
+
 /// Reads the declaration at the cursor, which `stands` there, into the node open around it, with its
-/// one error.
-pub(super) fn parse_misread(p: &mut Parser<'_>, pair: Pair, site: ValueSite, stands: Stands) {
+/// one error, and returns that node's kind.
+pub(super) fn parse_misread(
+    p: &mut Parser<'_>,
+    pair: Pair,
+    site: ValueSite,
+    stands: Stands,
+) -> SyntaxKind {
     if is_two_words(p, pair) {
         parse_two_words(p);
-        return;
+        return SyntaxKind::VALUE_DECL;
     }
     if pair.is_in_order(p) {
         // Only its type is written another way.
         name_to_write(p, pair.name);
-        decl::parse_value_decl_inner(p, site);
-        return;
+        return decl::parse_value_decl_inner(p, site);
     }
     parse_pair_of_statement(p, pair, stands);
     if p.eat(SyntaxKind::EQ) {
@@ -112,6 +125,7 @@ pub(super) fn parse_misread(p: &mut Parser<'_>, pair: Pair, site: ValueSite, sta
     } else {
         p.recover_rest_of_statement();
     }
+    SyntaxKind::VALUE_DECL
 }
 
 /// Whether `pair` is only two words that say nothing, like `hello there`.

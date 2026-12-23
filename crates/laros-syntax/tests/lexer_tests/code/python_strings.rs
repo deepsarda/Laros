@@ -49,6 +49,12 @@ fn a_python_string_in_single_quotes_is_rewritten_as_the_string_with_its_value() 
         (r"r'\d+'", r#""\\d+""#),
         (r"R'a\'b'", r#""a\\'b""#),
         (r"b'a\n'", r#""a\n""#),
+        // Only an `f` has holes.
+        ("b'{a}'", r#""{a}""#),
+        ("f'a {{'", r#""a {""#),
+        (r"f'\x41b\u0042'", r#""\u{41}b\u{42}""#),
+        (r"f'\U0001F600'", r#""\u{1F600}""#),
+        (r"f'\0 \a\v'", r#""\0 \u{7}\u{B}""#),
     ] {
         let fix = format!("Write {laros}. laros fix writes it.");
         assert_one_error(string, Code::S006, &fix, Some(laros));
@@ -84,7 +90,13 @@ fn code_that_only_python_reads_is_left_to_the_writer() {
 
 #[test]
 fn an_escape_that_laros_has_no_form_for_gets_no_edit() {
-    for string in [r"f'\d{n}'", r"f'\101'", r"f'\N{DASH}'", r"b'\xff'"] {
+    for string in [
+        r"f'\d{n}'",
+        r"f'\101'",
+        r"f'\01'",
+        r"f'\N{DASH}'",
+        r"b'\xff'",
+    ] {
         assert_one_error(
             string,
             Code::S044,

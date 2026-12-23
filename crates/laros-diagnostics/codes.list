@@ -147,7 +147,7 @@ S149  word or operator of another language inside an expression, like `new`, `ty
 S150  word that's no type where a value's declaration starts, like `int`
 S151  value's modifiers in the wrong order, or `url` or `local` with no `mut`
 S152  type written as TypeScript writes it: `T[]` or `T | null`
-S153  types joined with `|` where one type goes
+S153  types joined with `|`, or a type made out of another's fields, like `Pick<User, "id">`, where one type goes
 S154  assignment to something other than a variable, or a field or an item of one
 S155  `?.` in what an assignment changes
 S156  declaration written as in another language, like `let`, `enum` or `int f() { … }`
@@ -166,6 +166,8 @@ S177  name of a type, a case, a component, a page, a store, a tag or a theme tha
 S178  newtype with its base type after an `=`, like `newtype Email = string`
 S179  component, page or layout written as in React, like `function Card({ title }) { return <p>…</p> }`
 S180  `return` in the body of a component, a page or a layout, like `component Card() { return <p>…</p> }`
+S181  two of JavaScript's imports in one, like `import React, { useState } from "react"`
+S182  one declaration of several names, like `int a = 1, b = 2`
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired

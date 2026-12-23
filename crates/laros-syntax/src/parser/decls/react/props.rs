@@ -34,7 +34,7 @@ impl Props {
 /// The props of `component`.
 pub(super) fn props_of(p: &mut Parser<'_>, component: ReactComponent) -> Props {
     let list = component.function.params;
-    if list.kind == SyntaxKind::NAME {
+    if list.kind != SyntaxKind::L_PAREN {
         let types = of_constant(p, component);
         return props_read(p, component, list, &types);
     }
@@ -81,7 +81,7 @@ fn of_constant<'a>(p: &mut Parser<'a>, component: ReactComponent) -> PropTypes<'
 /// Where the parameters at `params` end, when they're names with no type before them: `props`,
 /// `(props)` or `(props: Props)`.
 pub(super) fn names_alone(p: &mut Parser<'_>, params: Ahead) -> Option<usize> {
-    if params.kind == SyntaxKind::NAME {
+    if params.kind != SyntaxKind::L_PAREN {
         return Some(params.end);
     }
     let first = code_at(p, params.end);

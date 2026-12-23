@@ -20,8 +20,9 @@ pub(super) enum Unconvertible {
     /// An escape Laros can't say the same way, or JavaScript reads more than one way: a
     /// legacy octal escape, a malformed `\x` or `\u`, or a surrogate left on its own.
     Escape,
-    /// A backtick string's `${…}`, or the `{…}` of Python's `f'…'`, whose code holds a quote, a
-    /// brace or a backslash, or is never closed: its code needs rewriting by hand.
+    /// A backtick string's `${…}` whose code holds a quote, a brace or a backslash, or is never
+    /// closed, or the `{…}` of Python's `f'…'` whose code Laros may read another way: its code needs
+    /// rewriting by hand.
     Interpolation,
 }
 

@@ -10,10 +10,10 @@ use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{
-    Form, TypeAt, report_word, report_word_as, tokens_range, type_at, type_in_code_at, written_in,
+    Form, TypeAt, report_word, report_word_as, tokens_range, told_by_body, type_in_code_at,
+    written_in,
 };
 use crate::parser::stmt::{self, borrowed, foreign_decl, misplaced, misspelled};
-use crate::parser::type_scan::TypeNames;
 use crate::parser::{Parser, decls, note, quoted};
 
 /// How many words before the type are read as the function's, like `public static`.
@@ -101,7 +101,8 @@ fn at_name_and_parameter(p: &mut Parser<'_>) -> bool {
 /// The type at lookahead token `n`, written either way, when a name and a `(` follow it on its
 /// line.
 fn return_type_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
-    let ty = type_in_code_at(p, n).filter(|ty| ty.is_on_one_line(p) && !ty.may_start_a_value(p))?;
+    let ty =
+        type_in_code_at(p, n).filter(|ty| ty.is_in_one_statement(p) && !ty.may_start_a_value(p))?;
     // In `Function f()`, it's the word.
     let is_type = !(ty.end == n + 1 && is_word_for_function(p, n));
     (is_type && !p.nth_break_before(ty.end) && is_name_before_params(p, ty.end)).then_some(ty)
@@ -171,7 +172,10 @@ pub(crate) fn parse_foreign_function(p: &mut Parser<'_>, function: ForeignFuncti
         None if has_word => "number".to_owned(),
         None => "void".to_owned(),
         Some(ty) if ty.form == Form::Void => "void".to_owned(),
-        Some(ty) => ty.in_laros_leaving_any_out(p).text,
+        Some(ty) => {
+            let laros = ty.in_laros_leaving_any_out(p);
+            told_by_body(p, ty, laros, name).text
+        }
     };
     let named = foreign_decl::name_or(p, name, "name");
     let example = format!("function {returned} {named}{rest}");
@@ -200,23 +204,19 @@ pub(crate) fn parse_method(p: &mut Parser<'_>, expected: NoteId, body: &str) -> 
     if !is_name_before_params(p, 0) {
         return false;
     }
-    let returns = borrowed::close_of_parens(p, 1)
-        .filter(|&close| p.nth(close + 1) == SyntaxKind::COLON)
-        .and_then(|close| type_at(p, close + 2, TypeNames::Any))
-        .map_or_else(
-            || "void".to_owned(),
-            |ty| {
-                let written = ty.range(p);
-                decls::return_type_in_laros(p, &p.text()[written])
-                    .unwrap_or_else(|| decls::UNTOLD.to_owned())
-            },
-        );
+    let name = p.current_range();
+    let has_type =
+        borrowed::close_of_parens(p, 1).is_some_and(|close| p.nth(close + 1) == SyntaxKind::COLON);
+    let returns = if has_type {
+        decls::returned_type(p, name)
+    } else {
+        "void".to_owned()
+    };
     let params = if p.nth(2) == SyntaxKind::R_PAREN {
         "()"
     } else {
         "(…)"
     };
-    let name = p.current_range();
     let right = format!("function {returns} {}{params}{body}", p.current_text());
     let found = quoted(p.quote(name));
     let fix = written_in(NoteId::WriteType, right);

@@ -19,16 +19,16 @@ use crate::parser::{Nest, Parser, decls, token};
 /// nothing uses, and its rest is in an error node.
 pub(super) fn parse_upper_type_args_stmt(p: &mut Parser<'_>) {
     let m = p.start();
-    parse_upper_type_args_decl_inner(p, ValueSite::Body);
-    m.complete(p, SyntaxKind::VALUE_DECL);
+    let kind = parse_upper_type_args_decl_inner(p, ValueSite::Body);
+    m.complete(p, kind);
 }
 
-/// [`parse_upper_type_args_stmt`]'s contents, for a caller that opens the declaration's
-/// node: a `VALUE_DECL`, in a body or at a file's top level.
-pub(crate) fn parse_upper_type_args_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
+/// [`parse_upper_type_args_stmt`]'s contents, for a caller that opens the declaration's node, in a
+/// body or at a file's top level. It returns that node's kind, as [`parse_value_decl_inner`] does.
+#[must_use]
+pub(crate) fn parse_upper_type_args_decl_inner(p: &mut Parser<'_>, site: ValueSite) -> SyntaxKind {
     if !has_non_type_arg(p) {
-        parse_value_decl_inner(p, site);
-        return;
+        return parse_value_decl_inner(p, site);
     }
     // It names no type of a value, so it's in an error node: nothing is looked up as one.
     let err = p.start();
@@ -56,6 +56,7 @@ pub(crate) fn parse_upper_type_args_decl_inner(p: &mut Parser<'_>, site: ValueSi
     } else {
         p.recover_rest_of_statement();
     }
+    SyntaxKind::VALUE_DECL
 }
 
 /// Whether `Upper<…>` at the cursor is a value's type, whatever it names one as:

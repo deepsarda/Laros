@@ -58,7 +58,7 @@ const WRITTEN_TYPES: [Row; 7] = [
 ];
 
 /// It comes from the value, where that tells it.
-const TYPES_FROM_THE_VALUE: [Row; 17] = [
+const TYPES_FROM_THE_VALUE: [Row; 18] = [
     (
         "(a: number, b: number) =>",
         "a + b",
@@ -151,10 +151,17 @@ const TYPES_FROM_THE_VALUE: [Row; 17] = [
         "void f(List<number> xs)",
         "function void f(List<number> xs) { g(xs) }",
     ),
+    // `any` tells no type, and the value does.
+    (
+        "(): any =>",
+        "1",
+        "number f()",
+        "function number f() { return 1 }",
+    ),
 ];
 
 /// Nothing tells it, or the type of a parameter, so nobody is sent to a type that's a guess.
-const NOTHING_TELLS: [Row; 10] = [
+const NOTHING_TELLS: [Row; 15] = [
     ("() =>", "save()", "… f()", "function void f() { save() }"),
     (
         "(a: number) =>",
@@ -209,6 +216,37 @@ const NOTHING_TELLS: [Row; 10] = [
         "id",
         "… f(User user)",
         "function string f(User user) { return user.id }",
+    ),
+    // `_` is a parameter that isn't read, so it has no name to put behind the type.
+    (
+        "_ =>",
+        "{ g() }",
+        "void f(…)",
+        "function void f(string a) { g() }",
+    ),
+    (
+        "async _ =>",
+        "{ g() }",
+        "void f(…)",
+        "function void f(string a) { g() }",
+    ),
+    (
+        "_ =>",
+        "1",
+        "number f(…)",
+        "function number f(string a) { return 1 }",
+    ),
+    (
+        "(_) =>",
+        "1",
+        "number f(…)",
+        "function number f(string a) { return 1 }",
+    ),
+    (
+        "(_, a: number) =>",
+        "a",
+        "number f(…, number a)",
+        "function number f(string b, number a) { return a }",
     ),
 ];
 
@@ -296,6 +334,40 @@ fn a_function_with_no_arrow_as_the_value_is_the_same_error() {
         ),
     ];
     assert_one_error_over_the_header(&table);
+}
+
+/// The advice writes the name with a lowercase letter already, so the name adds no error of its own.
+#[test]
+fn a_name_with_an_uppercase_letter_is_lowercase_in_the_advice_and_no_second_error() {
+    let mut wrong = Vec::new();
+    let rows = [
+        (
+            "const Fn = () =>",
+            " { g() }",
+            "void fn()",
+            "function void fn() { g() }",
+        ),
+        (
+            "const Total = (a: number) =>",
+            " a",
+            "number total(number a)",
+            "function number total(number a) { return a }",
+        ),
+        (
+            "const Handler: (a: string) => void = (a) =>",
+            " { g(a) }",
+            "void handler(string a)",
+            "function void handler(string a) { g(a) }",
+        ),
+    ];
+    for place in PLACES {
+        for (header, body, like, right) in rows {
+            wrong.extend(differs(place, &format!("{header}{body}"), right, |start| {
+                no_word(start, header, "const", like)
+            }));
+        }
+    }
+    assert_none(&wrong, PLACES.len() * rows.len());
 }
 
 /// The type of the function may stand before the `=` too, as in `const add: (a: number) => number`.

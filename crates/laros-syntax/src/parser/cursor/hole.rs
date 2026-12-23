@@ -12,11 +12,11 @@
 //! may well stand on the next line, so "missing" and "never closed" would be wrong of them. A
 //! hole whose code had another error before its line ended has had its one error.
 
-use laros_base::{FilePath, TextRange};
+use laros_base::TextRange;
 use laros_diagnostics::{Code, Diagnostic};
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, Mode, lex, ts};
+use crate::lexer::{Lexed, ts};
 use crate::parser::event::Event;
 use crate::parser::{Checkpoint, Parser};
 
@@ -47,13 +47,12 @@ pub(super) struct OpenHole {
     pub(super) in_string: bool,
 }
 
-/// The next token of a hole's `line`, the text up to the line's end. A comment left open there
-/// spans the line break, or the end of the file, and a comment that spans lines counts as a line
-/// break (Language specification → Lexical structure → Comments, rule 1): the code ends before
+/// Leaves a comment left open out of `lexed`, which was read in a hole, up to its line's end. The
+/// comment spans the line break, or the end of the file, and a comment that spans lines counts as a
+/// line break (Language specification → Lexical structure → Comments, rule 1): the code ends before
 /// it, and it's no unclosed comment of the file.
-pub(super) fn lex_in_hole(file: &FilePath, mode: Mode, line: &str, start: usize) -> Lexed {
+pub(super) fn leave_out_open_comment(lexed: &mut Lexed) {
     let left_open = |error: &Diagnostic| matches!(error.code, Code::S004 | Code::S041);
-    let mut lexed = lex(file, mode, line, ts(start));
     if lexed.errors.iter().any(left_open) {
         debug_assert_eq!(
             lexed.token.kind,
@@ -63,7 +62,6 @@ pub(super) fn lex_in_hole(file: &FilePath, mode: Mode, line: &str, start: usize)
         lexed.trivia.pop();
         lexed.errors.retain(|error| !left_open(error));
     }
-    lexed
 }
 
 /// Where `quote` first stands in `text` with no `\` before it.

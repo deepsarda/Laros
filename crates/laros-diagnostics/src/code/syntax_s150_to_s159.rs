@@ -36,13 +36,13 @@ macro_rules! syntax_codes_s150_to_s159 {
                 explain: "A list's type is `List`, with the type of its items between `<` and `>`: `List<string>`. A type whose value may be missing ends in a `?`: `string?` holds a string or `null`.",
             }
             S153 {
-                meaning: "types joined with `|` where one type goes",
+                meaning: "types joined with `|`, or a type made out of another's fields, like `Pick<User, \"id\">`, where one type goes",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "`{0}` isn't a type: `|` joins types only where a `union` is declared",
-                fix: "Declare it at the file's top level, like `{1}`, and write `{2}` here.",
-                explain: "A value that may be one of several types has the type of a union, which is declared and has a name: `union Id = string | number`, then `Id id = 1`. A `match` tells which member the value is.",
+                text: "`{0}` isn't a type: {1}",
+                fix: "{2}",
+                explain: "A value that may be one of several types has the type of a union, which is declared and has a name: `union Id = string | number`, then `Id id = 1`. A `match` tells which member the value is. TypeScript's `Partial`, `Pick` and `Omit` make a type out of the fields of another. In Laros a record lists its own fields, so one with only some of them is a record too: `record UserName { string name }`.",
             }
             S154 {
                 meaning: "assignment to something other than a variable, or a field or an item of one",

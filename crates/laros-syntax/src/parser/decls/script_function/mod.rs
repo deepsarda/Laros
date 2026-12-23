@@ -21,7 +21,7 @@ use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::name_case::right_name;
+use crate::name_case::name_of_value;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::at_declaration;
@@ -32,12 +32,12 @@ use crate::parser::parts::{end_of_brackets, end_of_part, end_of_type};
 use crate::parser::stmt::{self, StmtList};
 
 use self::params::Params;
-use self::returned::returned_by;
+use self::returned::{returned_as_written, returned_by};
 
-pub(crate) use self::ahead::{ScriptFunction, constant_function_at};
+pub(crate) use self::ahead::{ScriptFunction, constant_function_at, kept_function_at};
 pub(super) use self::ahead::{declared_at, end_of_function, type_params_of};
 pub(super) use self::returned::promised;
-pub(crate) use self::returned::{return_type_in_laros, type_given_by};
+pub(crate) use self::returned::type_given_by;
 pub(crate) use self::value::{ValueType, type_shown_by};
 
 /// What an advice writes for a type that nothing tells.
@@ -45,11 +45,10 @@ pub(crate) const UNTOLD: &str = "…";
 
 /// The header of `function` in Laros, through its parameters: `function number add(number a, number
 /// b)`. A type that nothing tells is a `…`.
-fn header_of(p: &mut Parser<'_>, function: &ScriptFunction) -> String {
+pub(crate) fn header_of(p: &mut Parser<'_>, function: &ScriptFunction) -> String {
     let Signature { params, returned } = signature_of(p, function);
     let written = &p.text()[function.name];
-    // One with a capital has an error of its own, which renames it.
-    let name = right_name(written, false).unwrap_or_else(|| written.to_owned());
+    let name = name_of_value(written);
     let type_params = type_params_of(p, function);
     format!("function {returned} {name}{type_params}({})", params.text())
 }
@@ -62,8 +61,16 @@ pub(super) fn header_after_name(p: &mut Parser<'_>, name: TextRange) -> String {
     }
 }
 
+/// The type that the body of the function called `name` returns, or a `…` where it doesn't tell.
+/// `None` where there's no body.
+pub(crate) fn type_shown_by_body(p: &mut Parser<'_>, name: TextRange) -> Option<String> {
+    let function = declared_at(p, name)?;
+    let params = Params::at(p, function.params);
+    Some(returned_by(p, function.body?, &params))
+}
+
 /// The type to write for what the function called `name` returns.
-pub(super) fn returned_type(p: &mut Parser<'_>, name: TextRange) -> String {
+pub(crate) fn returned_type(p: &mut Parser<'_>, name: TextRange) -> String {
     match declared_at(p, name) {
         Some(function) => signature_of(p, &function).returned,
         None => "void".to_owned(),
@@ -85,9 +92,7 @@ fn signature_of(p: &mut Parser<'_>, function: &ScriptFunction) -> Signature {
         returns = returns.or(returned);
     }
     let returned = match (returns, function.body) {
-        (Some(ty), _) => {
-            return_type_in_laros(p, &p.text()[ty]).unwrap_or_else(|| UNTOLD.to_owned())
-        }
+        (Some(ty), body) => returned_as_written(p, ty, body, &params),
         (None, Some(body)) => returned_by(p, body, &params),
         (None, None) => "void".to_owned(),
     };
@@ -107,7 +112,7 @@ fn function_type_at(p: &mut Parser<'_>, at: usize) -> Option<(Params, Option<Tex
         return None;
     }
     let start = code_at(p, arrow.end).start;
-    let end = end_of_type(p, start)?.last;
+    let end = end_of_type(p, start).last;
     Some((Params::at(p, open), Some(range_usize(start, end))))
 }
 
@@ -117,19 +122,35 @@ pub(crate) fn parse_constant_function(p: &mut Parser<'_>, function: ScriptFuncti
     let word = p.current_range();
     let written = p.quote(word);
     let example = format!("{} {{ … }}", header_of(p, &function));
+    if let Some(header) = parse_kept_function(p, function) {
+        report_word_as(p, header, written, NoteId::AFunction, example);
+    }
+}
+
+/// Reads `function` from the cursor into the node open around it, and returns where its header
+/// stands, which has no errors of its own.
+pub(crate) fn parse_kept_function(
+    p: &mut Parser<'_>,
+    function: ScriptFunction,
+) -> Option<TextRange> {
     let from = p.checkpoint();
     let ctx = p.ctx().quiet();
     p.with_ctx(ctx, |p| parse_header(p, &function));
-    if let Some(header) = p.span_since(from) {
+    let header = p.span_since(from);
+    if let Some(header) = header {
         p.cover(header);
-        report_word_as(p, header, written, NoteId::AFunction, example);
     }
     if function.body.is_some() {
         parse_body(p);
     }
     if let Some(end) = function.callback_end {
+        let from = p.checkpoint();
         skip_to(p, end); // what the function reads, which Laros sees itself
+        if let Some(left_out) = p.span_since(from) {
+            p.cover(left_out);
+        }
     }
+    header
 }
 
 fn parse_header(p: &mut Parser<'_>, function: &ScriptFunction) {
@@ -140,7 +161,7 @@ fn parse_header(p: &mut Parser<'_>, function: &ScriptFunction) {
         parse_type_param_list(p);
     }
     skip_to(p, function.params.start);
-    if function.params.kind == SyntaxKind::NAME {
+    if function.params.kind != SyntaxKind::L_PAREN {
         parse_names_alone(p, function.params.end);
     } else {
         parse_param_list(p, ParamSite::Function, None);

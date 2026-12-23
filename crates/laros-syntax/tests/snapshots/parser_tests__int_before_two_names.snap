@@ -7,16 +7,19 @@ int x, y
 z = 2
 === OUTPUT ===
 SOURCE_FILE@0..15
-  VALUE_DECL@0..8
-    NAME_TYPE@0..3
-      NAME@0..3 "int"
+  ERROR@0..8
+    ERROR@0..3
+      NAME_TYPE@0..3
+        NAME@0..3 "int"
     WHITESPACE@3..4 " "
-    NAME_DEF@4..5
-      NAME@4..5 "x"
-    ERROR@5..8
-      COMMA@5..6 ","
-      WHITESPACE@6..7 " "
-      NAME@7..8 "y"
+    VALUE_DECL@4..5
+      NAME_DEF@4..5
+        NAME@4..5 "x"
+    COMMA@5..6 ","
+    WHITESPACE@6..7 " "
+    VALUE_DECL@7..8
+      NAME_DEF@7..8
+        NAME@7..8 "y"
   NEWLINE@8..9 "\n"
   ASSIGN_STMT@9..14
     PATH_EXPR@9..10
@@ -28,5 +31,5 @@ SOURCE_FILE@0..15
       NUMBER@13..14 "2"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S032@4..5 "x": `x` has no starting value
-    fix: Give it one, like number x = 0.
+S182@0..8 "int x, y": a declaration declares one name, and this one declares several
+    fix: Write a declaration for each: `number x = 0` and `number y = 0`.

@@ -89,7 +89,7 @@ fn bump_closing_name(p: &mut Parser<'_>, name: &str) {
 pub(super) fn what_closes(p: &mut Parser<'_>) -> Closes {
     let name = closing_name(p);
     let after = usize::from(p.current_range().end());
-    let rest = &p.text()[after..];
+    let rest = &p.text_in_reach()[after..];
     let next_tag = rest.find('<').and_then(|at| rest[at..].strip_prefix("</"));
     let Some((inner, around)) = p.open_elements.split_last() else {
         return Closes::Nothing;

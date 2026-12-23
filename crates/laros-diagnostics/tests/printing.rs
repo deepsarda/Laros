@@ -4,7 +4,7 @@
 //! → Lexical structure: "An invisible one is named by its code point", like `U+00A0`).
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::{Anchor, Arg, Code, NoSource, Source};
+use laros_diagnostics::{Anchor, Arg, Code, MessageLine, NoSource, ShownCode, Source};
 
 /// A source that quotes and places every anchor as the text it was built with.
 struct Fixed {
@@ -13,8 +13,8 @@ struct Fixed {
 }
 
 impl Source for Fixed {
-    fn quote(&self, _anchor: &Anchor) -> Option<String> {
-        self.quote.map(str::to_owned)
+    fn quote(&self, _anchor: &Anchor, line: MessageLine) -> Option<ShownCode> {
+        self.quote.map(|code| ShownCode::of(code, line))
     }
 
     fn place(&self, _anchor: &Anchor) -> Option<String> {
@@ -31,8 +31,11 @@ fn anchor() -> Anchor {
 
 #[test]
 fn with_no_source_a_quote_and_a_place_print_an_ellipsis() {
-    assert_eq!(Arg::Quote(anchor()).print(&NoSource), "…");
-    assert_eq!(Arg::At(anchor()).print(&NoSource), "…");
+    assert_eq!(
+        Arg::Quote(anchor()).print(&NoSource, MessageLine::First),
+        "…"
+    );
+    assert_eq!(Arg::At(anchor()).print(&NoSource, MessageLine::First), "…");
     assert_eq!(
         Code::F006.message(&[Arg::Name("toggle".into()), Arg::At(anchor())]),
         "`toggle` isn't declared yet: it's declared below, at …"
@@ -60,7 +63,7 @@ fn through_a_source_a_place_prints_as_the_source_places_it() {
         quote: None,
         place: None,
     };
-    assert_eq!(Arg::At(anchor()).print(&gone), "…");
+    assert_eq!(Arg::At(anchor()).print(&gone, MessageLine::First), "…");
 }
 
 /// A tab, a lone carriage return, a NUL, a zero-width space, a byte-order mark, a right-to-left
@@ -88,7 +91,11 @@ fn invisible_characters_in_quoted_code_are_named_by_code_point() {
             quote: Some(quoted),
             place: None,
         };
-        assert_eq!(Arg::Quote(anchor()).print(&source), printed, "{quoted:?}");
+        assert_eq!(
+            Arg::Quote(anchor()).print(&source, MessageLine::First),
+            printed,
+            "{quoted:?}"
+        );
     }
 }
 
@@ -100,7 +107,10 @@ fn a_non_breaking_space_in_quoted_code_is_named_by_code_point() {
         quote: Some("a\u{00A0}b"),
         place: None,
     };
-    assert_eq!(Arg::Quote(anchor()).print(&source), "aU+00A0b");
+    assert_eq!(
+        Arg::Quote(anchor()).print(&source, MessageLine::First),
+        "aU+00A0b"
+    );
 }
 
 /// A place is text from the project too: a folder named with a tab prints it by code point.
@@ -110,5 +120,8 @@ fn invisible_characters_in_a_place_are_named_by_code_point() {
         quote: None,
         place: Some("lib/a\tb.lr:3"),
     };
-    assert_eq!(Arg::At(anchor()).print(&source), "lib/aU+0009b.lr:3");
+    assert_eq!(
+        Arg::At(anchor()).print(&source, MessageLine::First),
+        "lib/aU+0009b.lr:3"
+    );
 }

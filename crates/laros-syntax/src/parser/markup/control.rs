@@ -18,7 +18,12 @@ pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
     let start = LoopStart::MARKUP.with_word_said(p.current_text() == "@foreach");
     p.bump(); // `@for`
     p.switch_mode(Mode::Code);
-    let body = |p: &mut Parser<'_>, header| parse_markup_body(p, header, stmt::parse_ui_body);
+    let from = p.checkpoint();
+    let body = |p: &mut Parser<'_>, header| {
+        stmt::in_loop_from(p, from, |p| {
+            parse_markup_body(p, header, stmt::parse_ui_body);
+        });
+    };
     let kind = if let Some(parts_in) = stmt::item_taken_apart(p) {
         stmt::parse_for_with_parts(p, start, parts_in, body);
         SyntaxKind::ERROR
@@ -36,7 +41,11 @@ pub(super) fn parse_markup_match(p: &mut Parser<'_>) {
     let is_switch = p.current_text() == "@switch";
     p.bump(); // `@match`
     p.switch_mode(Mode::Code);
+    let from = p.checkpoint();
     let header = expr::parse_match_header(p, "@match");
+    if is_switch {
+        p.leave_operators_to_advice(from);
+    }
     if is_switch && p.at(SyntaxKind::L_BRACE) {
         // Its block holds the cases of another language, which the word's error stands for.
         let cases = p.start();
@@ -211,9 +220,9 @@ struct CommentForBlock<'a> {
 
 impl<'a> CommentForBlock<'a> {
     fn at_cursor(p: &Parser<'a>) -> Option<Self> {
-        let blanks = &p.text()[p.offset()..];
+        let blanks = &p.text_in_reach()[p.offset()..];
         let rest = blanks.trim_start();
-        let start = p.text().len() - rest.len();
+        let start = p.text_end() - rest.len();
         let end = if rest.starts_with("/*") {
             rest.find("*/").map(|at| at + "*/".len())
         } else if rest.starts_with("//") {

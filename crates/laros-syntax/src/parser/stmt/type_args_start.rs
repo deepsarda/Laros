@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::parser::Parser;
 use crate::parser::ahead::{CodeTokens, starts_tag};
+use crate::parser::{CodeFrom, Parser};
 
 /// `Upper<` at a statement's start opens type arguments (Compiler → 10. The front end → The
 /// parser → Where the grammar alone can't choose). A record literal (`Box<number> { … }`) and a
@@ -35,9 +35,9 @@ pub(crate) fn is_upper_type_args_stmt_start(p: &mut Parser<'_>) -> bool {
     true
 }
 
-/// Whether each `name<` that a scan read starts a constant, by the byte offset of its name.
+/// Whether each `name<` that a scan read starts a constant, by where its name stands.
 #[derive(Debug, Default)]
-pub(in crate::parser) struct ConstantScans(BTreeMap<usize, bool>);
+pub(in crate::parser) struct ConstantScans(BTreeMap<CodeFrom, bool>);
 
 /// Whether the `Upper<` at the cursor starts a constant of an `@{ }`. Its value is used, so there
 /// `High < b` compares, and `<` opens type arguments only where a type and then a name follow
@@ -48,10 +48,11 @@ pub(in crate::parser) struct ConstantScans(BTreeMap<usize, bool>);
 /// `List<Todo> _ = b`, is still the declaration's one mistake.
 pub(super) fn declares_with_type_args(p: &mut Parser<'_>) -> bool {
     let name = p.current_token_start();
-    if !p.constant_scans.0.contains_key(&name) {
+    let from = p.code_from(name);
+    if !p.constant_scans.0.contains_key(&from) {
         scan(p, name);
     }
-    p.constant_scans.0.get(&name).copied().unwrap_or(false)
+    p.constant_scans.0.get(&from).copied().unwrap_or(false)
 }
 
 /// Reads on from the `name<` at byte `name` to what tells whether it starts a constant, and keeps
@@ -99,7 +100,7 @@ fn scan(p: &mut Parser<'_>, name: usize) {
             }
             _ => {}
         }
-        if p.constant_scans.0.contains_key(&name) {
+        if p.constant_scans.0.contains_key(&p.code_from(name)) {
             return;
         }
         last = token;
@@ -109,6 +110,7 @@ fn scan(p: &mut Parser<'_>, name: usize) {
 /// Keeps `starts` of each of `names`, which wait no more.
 fn keep(p: &mut Parser<'_>, names: &mut Vec<usize>, starts: bool) {
     for name in names.drain(..) {
+        let name = p.code_from(name);
         p.constant_scans.0.insert(name, starts);
     }
 }

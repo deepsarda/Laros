@@ -123,7 +123,7 @@ enum CodeEnd {
 fn code_end(p: &Parser<'_>) -> CodeEnd {
     let (line, end) = scan_first_line(p);
     let at = p.offset() + line.len();
-    let rest = &p.text()[at..];
+    let rest = &p.text_in_reach()[at..];
     if end == LineEnd::Closed && rest.starts_with('}') {
         CodeEnd::Closed(at)
     } else if is_left_open(line, end, rest) {
@@ -298,7 +298,7 @@ enum LineEnd {
 /// Reads the first line of the hole's code at the cursor for its brackets and strings: the line
 /// up to what decided, and what that was.
 fn scan_first_line<'a>(p: &Parser<'a>) -> (&'a str, LineEnd) {
-    let text = &p.text()[p.offset()..];
+    let text = &p.text_in_reach()[p.offset()..];
     let bytes = text.as_bytes();
     // Where the first closing tag stands that closes no element open around the hole.
     let mut stray_tag = None;

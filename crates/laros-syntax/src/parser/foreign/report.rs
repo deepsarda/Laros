@@ -6,15 +6,16 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
+use crate::parser::decls::UNTOLD;
 use crate::parser::foreign::colon_eq::report_colon_value;
-use crate::parser::foreign::laros_type::{Declared, LarosType};
+use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::{is_foreign_null, laros_name_of};
 use crate::parser::foreign::pair::{After, Pair, Place, Word, go_together};
 use crate::parser::foreign::stands::{Stands, advice_there};
 use crate::parser::foreign::type_at::{Form, tokens_range};
 use crate::parser::foreign::value_type::guess_type;
 use crate::parser::lines::first_line_of;
-use crate::parser::stmt::{ValueSite, starting_value_example};
+use crate::parser::stmt::{ValueSite, starting_value_example, type_of_loop_item};
 use crate::parser::{Parser, note};
 
 /// Reports the type written in `range` as TypeScript writes it, which Laros writes as `ty`.
@@ -25,8 +26,7 @@ pub(super) fn report_type(
     ty: &LarosType,
     declaration: Option<String>,
 ) {
-    if let Some(declared) = &ty.declares {
-        report_undeclared(p, range, declared, ty.text.clone());
+    if report_undeclared(p, range, ty, ty.text.clone()) {
         return;
     }
     let fix = match declaration.filter(|_| ty.holds_anything) {
@@ -39,19 +39,37 @@ pub(super) fn report_type(
     p.error_at(Code::S152, range, [written, fix]);
 }
 
-/// Reports `whole`, which holds a type that has to be declared, and what to write there then.
+/// Reports `whole`, which holds the type `ty`, if something has to be declared before a type can
+/// stand there, and returns whether it does. `write` is what to write in `whole` then.
 pub(crate) fn report_undeclared(
     p: &mut Parser<'_>,
     whole: TextRange,
-    declared: &Declared,
+    ty: &LarosType,
     write: String,
-) {
-    let args = [
-        quote_line(p, declared.written),
-        Arg::Text(declared.example.as_str().into()),
-        Arg::Text(write.into()),
-    ];
-    p.error_at(declared.code, whole, args);
+) -> bool {
+    if let Some(declared) = &ty.declares {
+        let written = quote_line(p, declared.written);
+        let example = Arg::Text(declared.example.as_str().into());
+        let write = Arg::Text(write.into());
+        if declared.code == Code::S153 {
+            let fix = Arg::Note(NoteId::DeclareItLike, [example, write].into());
+            let args = [written, note(NoteId::PipesJoinTypesInUnions), fix];
+            p.error_at(Code::S153, whole, args);
+        } else {
+            p.error_at(declared.code, whole, [written, example, write]);
+        }
+        return true;
+    }
+    if let Some(made) = ty.made_of_another {
+        let args = [
+            quote_line(p, made),
+            note(NoteId::NoTypeOutOfAnother),
+            note(NoteId::DeclareRecordWithItsFields),
+        ];
+        p.error_at(Code::S153, whole, args);
+        return true;
+    }
+    false
 }
 
 /// Reports `whole`, a type written after the name it's for, whose own order is `order`.
@@ -61,8 +79,7 @@ pub(crate) fn report_type_after(
     ty: &LarosType,
     order: String,
 ) {
-    if let Some(declared) = &ty.declares {
-        report_undeclared(p, whole, declared, order);
+    if report_undeclared(p, whole, ty, order.clone()) {
         return;
     }
     let written = quote_line(p, whole);
@@ -145,11 +162,11 @@ pub(super) fn report_pair(
     stands: Stands,
 ) {
     let example = written(p, pair, ty, name);
-    if let (Some(LarosType { declares, .. }), Some(end)) = (ty, pair.end())
-        && let Some(declared) = declares
+    if let (Some(ty), Some(end)) = (ty, pair.end())
+        && ty.needs_declaration()
     {
         let whole = tokens_range(p, pair.start, end);
-        report_undeclared(p, whole, declared, example);
+        report_undeclared(p, whole, ty, example);
         return;
     }
     let elsewhere = advice_there(p, pair, ty, &example, name, stands);
@@ -247,8 +264,8 @@ fn report_type_twice(
     }
 }
 
-/// The declaration of `name` that `pair` is meant to be, up to its name, or with a value where it
-/// has none and one is obvious. `ty` is its type.
+/// The declaration of `name` that `pair` is meant to be, up to its name, or with a
+/// [value to start with](value_to_start_with). `ty` is its type.
 pub(super) fn written(
     p: &mut Parser<'_>,
     pair: Pair,
@@ -256,22 +273,41 @@ pub(super) fn written(
     name: &str,
 ) -> String {
     let words = words_before(p, pair);
-    let ty = match ty {
-        Some(ty) => ty.text.clone(),
-        None => meant_type(p, pair),
+    let (ty, is_nullable) = match ty {
+        Some(ty) => (ty.text.clone(), ty.is_nullable),
+        None => (meant_type(p, pair), false),
     };
-    let value = match pair.after {
-        After::End => starting_value_example(&ty, ty.ends_with('?')),
-        _ => None,
-    };
-    match value {
+    match value_to_start_with(p, pair, &ty, is_nullable) {
         Some(value) => format!("{words}{ty} {name} = {value}"),
         None => format!("{words}{ty} {name}"),
     }
 }
 
+/// The value that the advice for `pair` gives it, where it has none: the empty one of `ty`, if the
+/// type has one. After a `let`, `const` or `var` it's a `…` otherwise, since all that the advice
+/// writes there has to compile (Language specification → Declarations → Scope).
+fn value_to_start_with(
+    p: &mut Parser<'_>,
+    pair: Pair,
+    ty: &str,
+    is_nullable: bool,
+) -> Option<&'static str> {
+    if !matches!(pair.place, Place::Value(_)) || pair.value(p).is_some() {
+        return None;
+    }
+    let is_declared = (0..pair.words).any(|n| pair.word(p, n) == Some(Word::Declares));
+    let empty = starting_value_example(ty, is_nullable);
+    match pair.after {
+        After::End => empty.or(is_declared.then_some(UNTOLD)),
+        After::Type(_) if is_declared => empty.or(Some(UNTOLD)),
+        // Something else follows the name, and it may hold a value.
+        After::Other if is_declared => Some(UNTOLD),
+        _ => None,
+    }
+}
+
 /// The words that say how the value is kept, as they stand before its type.
-pub(super) fn words_before(p: &mut Parser<'_>, pair: Pair) -> &'static str {
+pub(crate) fn words_before(p: &mut Parser<'_>, pair: Pair) -> &'static str {
     if pair.place != Place::Value(ValueSite::Body) {
         return "";
     }
@@ -348,7 +384,7 @@ pub(crate) fn value_in_laros(written: &str) -> Option<String> {
 const LONGEST_VALUE: usize = 24;
 
 /// The type to write where `pair` has none: what a word before its name is called in Laros, or what
-/// its value looks like.
+/// its value looks like, or for a loop's item, what its list tells.
 fn meant_type(p: &mut Parser<'_>, pair: Pair) -> String {
     let named = (0..pair.words).find_map(|n| laros_name_of(p.nth_text(pair.start + n)));
     if let Some(ty) = named {
@@ -357,6 +393,10 @@ fn meant_type(p: &mut Parser<'_>, pair: Pair) -> String {
     let value = match pair.after {
         After::Value => pair.name + 2,
         After::ColonValue => pair.name + 3,
+        _ if pair.place == Place::Item => {
+            let item = p.nth_range(pair.start).start().into();
+            return type_of_loop_item(p, item);
+        }
         _ => return "string".to_owned(),
     };
     guess_type(p, value).to_owned()

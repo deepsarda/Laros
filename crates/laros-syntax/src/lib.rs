@@ -13,7 +13,7 @@ mod validate;
 
 pub use lexer::{Lexed, Mode, Piece, Token, lex};
 pub use name_case::right_name;
-pub use parser::{MAX_NESTING_DEPTH, Parse, laros_name_in_type, parse_file};
+pub use parser::{MAX_NESTING_DEPTH, Parse, TypeInLaros, parse_file, type_in_laros};
 pub use quote::{TextSource, TokenList};
 // Entry points for examples, a whole file or a fragment of one, with `...` placeholders: for
 // tests only.

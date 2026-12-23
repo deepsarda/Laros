@@ -8,7 +8,8 @@ use crate::lexer::range_usize;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::foreign::{self, Form, in_laros, parse_refused_type, type_at};
+use crate::parser::expr::at_ternary_after_type;
+use crate::parser::foreign::{self, Form, parse_refused_type, refused_in_laros, type_at};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, note, token};
 
@@ -29,6 +30,17 @@ pub(crate) fn parse_type(p: &mut Parser<'_>) {
     let _ = laros_base::maybe_grow(|| parse_type_inner(p));
 }
 
+/// The type that a value is tested for, after `is`. The `?` after it may be JavaScript's, as in
+/// `x is Admin ? a : b`, and is left alone then.
+pub(crate) fn parse_tested_type(p: &mut Parser<'_>) {
+    let base = laros_base::maybe_grow(|| parse_type_without_null(p));
+    if let Some(base) = base
+        && !at_ternary_after_type(p)
+    {
+        let _ = parse_null_after(p, base);
+    }
+}
+
 /// A type where one is declared, returning its node, or `None` where no type could start. No
 /// value follows it, so a `??` after it is a second `?`, and a `[]` or a `| null` is TypeScript's.
 pub(crate) fn parse_type_node(p: &mut Parser<'_>) -> Option<CompletedMarker> {
@@ -38,7 +50,7 @@ pub(crate) fn parse_type_node(p: &mut Parser<'_>) -> Option<CompletedMarker> {
 /// A declaration's type that was read.
 pub(crate) struct DeclaredType {
     pub(crate) node: CompletedMarker,
-    /// How Laros writes it, where it's refused as it's written.
+    /// How Laros writes it, where all of it is one error for how another language writes types.
     pub(crate) laros: Option<String>,
 }
 
@@ -104,13 +116,12 @@ fn refuse_second_question(
         p.bump();
     }
     err.complete(p, SyntaxKind::ERROR);
-    let mut laros = None;
+    let mut is_foreign = false;
     if let (Some(ty), Some(whole), Some(extra)) = (written, p.span_since(from), p.span_since(extra))
     {
-        let in_laros = in_laros(p, ty);
-        let base = if in_laros.changed {
-            laros = Some(in_laros.clone().allowing_null().text);
-            Arg::Text(in_laros.text.trim_end_matches('?').into())
+        let base = if let Some(base) = refused_in_laros(p, ty, whole) {
+            is_foreign = true;
+            Arg::Text(base.into())
         } else {
             let base = p.text()[ty].trim_end_matches(['?', ' ']);
             let start = usize::from(ty.start());
@@ -122,11 +133,11 @@ fn refuse_second_question(
         Some(wrap) => wrap.complete(p, SyntaxKind::NULLABLE_TYPE),
         None => ty,
     };
-    if laros.is_some() {
+    if is_foreign {
         let err = node.precede(p);
         node = err.complete(p, SyntaxKind::ERROR);
     }
-    DeclaredType { node, laros }
+    DeclaredType { node, laros: None }
 }
 
 /// Returns `true` if the current token can start a type.
@@ -144,7 +155,23 @@ pub(crate) fn at_type_start(p: &mut Parser<'_>) -> bool {
 }
 
 fn parse_type_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    let base = match p.current() {
+    let base = parse_type_without_null(p)?;
+    Some(parse_null_after(p, base))
+}
+
+/// The `?` after the type `base`, if one stands there: with it the value may be `null`.
+fn parse_null_after(p: &mut Parser<'_>, base: CompletedMarker) -> CompletedMarker {
+    if !p.at(SyntaxKind::QUESTION) {
+        return base;
+    }
+    let wrap = base.precede(p);
+    p.bump();
+    wrap.complete(p, SyntaxKind::NULLABLE_TYPE)
+}
+
+/// A type up to the `?` after it.
+fn parse_type_without_null(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+    Some(match p.current() {
         SyntaxKind::KW_STRING
         | SyntaxKind::KW_NUMBER
         | SyntaxKind::KW_BOOLEAN
@@ -172,14 +199,7 @@ fn parse_type_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
             }
             return None;
         }
-    };
-
-    if p.at(SyntaxKind::QUESTION) {
-        let wrap = base.precede(p);
-        p.bump();
-        return Some(wrap.complete(p, SyntaxKind::NULLABLE_TYPE));
-    }
-    Some(base)
+    })
 }
 
 /// `Name` or `package.Name`, at its first name. After a `.` with no name, a declaration on the line

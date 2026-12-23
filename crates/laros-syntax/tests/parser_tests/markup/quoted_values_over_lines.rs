@@ -11,7 +11,7 @@ use crate::reads_as::without_trivia;
 use crate::{Entry, assert_parse, at, check, diag};
 
 /// What a value holds, with `¶` for each line break.
-const VALUES: [&str; 15] = [
+const VALUES: [&str; 27] = [
     "M12 2¶      L2 7¶      l10 5",
     "¶    flex items-center¶    gap-2¶  ",
     "a.png 1x,¶    b.png 2x",
@@ -25,6 +25,19 @@ const VALUES: [&str; 15] = [
     "a¶ @{if (b) \"c\" else \"\"} d",
     // A hole's code is no part of the text, so its strings don't close the value.
     "a¶ @{f(\" b\")} c",
+    // An element's text is no code: what opens or closes something there does nothing here.
+    "a¶@{<i class=\"c\">c // b</i>}",
+    "a¶@{<i>http://x</i>} d",
+    "a¶@{<i>5\" b</i>} d",
+    "a¶@{<i>} b</i>} d",
+    "a¶@{<i>{ b</i>} d",
+    "a¶@{<i>/* b</i>} d",
+    "a¶@{<i title=\"} // b\">c</i>} d",
+    "a¶@{<i>b\" @{f(\"}\")} } // c</i>} d",
+    "a¶@{<i>b<br>5\" <img alt=\"}\" /> } c</i>} d",
+    "a¶@{if (b) { <i>c // d</i> } else { <b>5\"</b> }} d",
+    "a¶@{<i>@if (b) { <b>c }</b> } else { <u>5\"</u> } } d</i>} e",
+    "@{<i>c // b</i>}¶@{<i>5\" b</i>}",
     // What would end a tag or open a comment in code is text here.
     "a > b¶ </p> <i> /> c // d",
     "a@@{b¶} c¶{ d }",
@@ -167,6 +180,21 @@ fn a_value_over_lines_holds_its_insertions_and_their_quotes() {
         input,
         &[],
     );
+}
+
+/// "Text inside a tag is plain text" (Language specification → Markup → Text), in an insertion too.
+#[test]
+fn the_text_of_an_element_in_an_insertion_ends_nothing_of_the_value_over_lines() {
+    for (name, element) in [
+        ("two_slashes", "<i class=\"c\">c // b</i>"),
+        ("a_url", "<i class=\"c\">http://x</i>"),
+        ("a_quote", "<i class=\"c\">5\" b</i>"),
+        ("a_brace", "<i class=\"c\">c } b</i>"),
+    ] {
+        let input = format!("<p title=\"a\n@{{{element}}}\">b</p>\n");
+        let snapshot = format!("{name}_in_an_element_in_a_value_over_lines");
+        assert_parse(&snapshot, Entry::Content, &input, &[]);
+    }
 }
 
 /// The value is whole, so what's missing is the end of its tag.

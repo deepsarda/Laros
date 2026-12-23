@@ -7297,7 +7297,7 @@ tab           = /* the tab character */ .
 newline       = /* one or more line breaks, the first of which ends a statement by the rules below */ .
 statement_end = identifier | literal | "return" | "break" | "continue" | "raise"
               | "true" | "false" | "null" | "nothing" | "notFound" | "self"
-              | "string" | "number" | "boolean"
+              | "string" | "number" | "boolean" | "void" | "never" | "Self"
               | ")" | "]" | "}" | "?" | tag_end | type_end .
 literal       = number_lit | string_lit | multiline_lit | tagged_string | duration_lit | size_lit | percent_lit .
 tag_end       = ">" | "/>" /* the end of a complete tag */ .
@@ -7317,11 +7317,13 @@ A line that holds **only attributes** never ends a statement. The attributes bel
 expose function List<Post> listPosts() { ... }
 ```
 
+An attribute's own parentheses open on its line. A `(` on the next line starts the declaration, like a field whose type is a function: `@email`, and `(string) => void send` below it.
+
 Three more rules cover the rest. In rule 1, "any other token" means a token that isn't in the `statement_end` list above:
 
 1. A line break after any other token, like `+`, `,`, `=` or `(`, **continues** the statement.
 2. A line that **starts** with a token that only ever continues what came before it continues the line above: `.` or `?.`, a `?` after a value, a binary or assignment operator, `=>`, `|`, `is`, a `{`, an `else`, a clause word (`where`, `requires`, `uses` or `reports`) after a parameter list, and `cleanup` followed by `{` after a `mount` initializer or an `effect` block. So a chain of calls, a long sum, an `else`, a body's `{` and **each member of a long union** can start a line, and the formatter decides which do. A `<` directly followed by a name starts a tag, not a comparison: see **Markup**. **So type arguments and type parameters open on the line of the name they belong to**, in a header and inside parentheses too: `List` above `<string> names` is an error, and a line may break anywhere inside the `< >`. The clause words and `cleanup` are ordinary names anywhere else, so after a complete statement a line that starts with one starts a new statement: see **Contextual keywords**.
-   - **The one token that reads two ways is `-`.** `number change = paid`, with `- discount` on the next line, could be a subtraction or a negative value on a line of its own. So a line that starts with `-` after a complete statement is a syntax error: put the `-` at the end of the line above, or write the value as `(-discount)`. **Inside the braces of a `match`, a line that starts with `-` starts an arm**, like `-1 => "down one"`: an arm is never continued by a `-`.
+   - **The one token that reads two ways is `-`.** `number change = paid`, with `- discount` on the next line, could be a subtraction or a negative value on a line of its own. So a line that starts with `-` after a complete statement is a syntax error: put the `-` at the end of the line above, or write the value as `(-discount)`. **Inside the braces of a `match`, a line that starts with `-` starts an arm**, like `-1 => "down one"`, once the arm above has its value: an arm is never continued by a `-`. After `_ => if (d)`, whose `if` has no value yet, the `-1` on the next line is that value.
    - A statement is **complete** when its last token can end one and it isn't a header that needs a body. The header of a declaration whose grammar rule goes on with a body in braces, like a function, a page, a store, a record or an `impl`, and an `if`, `for`, `while` or `match` with its condition, are complete only with their body, so a `{` after one of them is that body, on any line. A `{` on a line of its own after a complete statement isn't a body: it starts a map literal, as it does anywhere else. See **Expressions**, under **Literals**.
 3. Inside `( )`, `[ ]` and the braces of a map literal, a line break never ends a statement. The items are separated by commas. The **innermost** brackets decide: a block inside parentheses, like the body of a lambda passed as an argument, ends its statements at line breaks as usual.
 
@@ -7764,7 +7766,7 @@ RateLit      = decimal_lit "per" duration_lit .
 | `**` | `math.pow(a, b)` |
 | `++`, `--` | `+= 1`, `-= 1` |
 | `===`, `!==` | `==`, `!=`, which always compare values |
-| `? :` | `if (c) a else b` |
+| `? :` | `if (c) a else b` for a value. For markup, `if (c) { <p>a</p> } else { <b>b</b> }`, which stands in a body too. As a statement, `if (c) { a } else { b }` |
 | `&=`, `\|=`, `^=`, `<<=`, `>>=`, `>>>=`, `**=` | The same functions, with `=`: `flags = math.bitAnd(flags, 4)` |
 | `&&=`, `\|\|=`, `??=` | `=` with the operator: `name = name ?? ""` |
 
@@ -8975,6 +8977,8 @@ expose function List<Post> listPosts() { ... }
 | `number total() { … }`, with no `function` | `function number total() { … }` |
 | `async function void save()` | The function without `async`: one that waits needs no word for it |
 | `let a = 1, b = 2`, `let a, b`, and with `const` or `var` | A declaration for each, on a line of its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as declared |
+| `int a = 1, b = 2`, `mut number a = 1, b = 2`, as in Java, C# and C | The same, with the type on each line. Again it's one error, over the whole line, and every name counts as declared: "a declaration declares one name, and this one declares several", with "Write a declaration for each: `number a = 1` and `number b = 2`." |
+| `export const a = 1, b = 2` | The same, with `export` on each line |
 | `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async` | `function number add(number a, number b) { return a + b }`: one error over the header, with the whole header in Laros. A return type that isn't written, and that the value doesn't tell, is `…` |
 | `const [count, setCount] = useState(0)` | `mut number count = 0`, and `count = …` where the program calls `setCount(…)`. Both names count as declared |
 | `export default page Home()` | `export` alone: `export page Home()` |
@@ -9049,6 +9053,8 @@ A `ref` names an element, and `mount` and `effect` run after their component's m
 error: `count` has no starting value.
        Give it one, like mut number count = 0.
 ```
+
+The value it shows is the type's empty one: `""`, `0`, `false`, `[]` for a list, `Set()` for a set, `{}` for a map, and `null` for a nullable type. No other type has one, so there it's "Give it one: write `= value` after `user`."
 
 Two words typed at the top level of a component's, a page's or a layout's body, like `Hello there`, are text in the wrong place: see **Markup**, under **Text**. In a function's body they're the declaration above, stopping after its name.
 
@@ -9548,7 +9554,7 @@ error: the default of `start` reads `end`, a field of Slot written after it.
        Move `end` before `start`, or work the value out in a function.
 ```
 
-**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, and `Array<T>` is `List<T>`. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
+**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Declare a record with the fields it has." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
 
 ```
 error: no type named int is declared or imported.
@@ -9576,6 +9582,8 @@ error: no type named any is declared or imported.
 | `newtype Email = string` | A newtype's base type goes in parentheses | `newtype Email(string)` |
 
 **`interface User { name: string }` is a record in Laros**: an interface holds only functions. So a field in one is one error over the declaration, whose advice is `record User { string name }`.
+
+**A `let`, `const` or `var` with no value gets one in its advice**, since what the advice writes has to compile: `let a: string` is `mut string a = ""`, `let a: string[]` is `mut List<string> a = []`, and `const a: number` is `number a = 0`. It's the empty value above, and `…` where the type has none: `let user: User` is `mut User user = …`.
 
 Declaring a name again gives this error:
 
@@ -10234,11 +10242,11 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `throw e` | `return Err(e)` |
 | `try { … } catch (e) { … }` | `match (…) { Ok(value) => …; Err(error) => … }` |
 | `for (let i = 0; i < 3; i++)` | `for (number i of List.range(0, 3))` |
-| `for (const { id, title } of rows)` | `for (Row row of rows)`, and `row.id` in the block |
+| `for (const { id, title } of rows)` | `for (Row row of rows)`, and `row.id` in the block. A type that's written wins over the list's name: `for (const { id }: Task of rows)` is `for (Task task of rows)`, and `task.id` |
 | `for (const [name, age] of ages)` | `for (MapEntry<string, number> e of ages.entries)`, and `e.key` and `e.value` in the block |
 | `for ((todo, i) of todos)`, `for (Todo todo, number i of todos)` | `for (number i of List.range(0, todos.length))`, and `todos[i]` in the block |
 | `for (const [i, todo] of todos.entries())` | Both of the two above, since a list and a map may each have it: "For a list, …. For a map, …." |
-| `for todo in todos { … }`, `for (todo in todos)`, `for _, todo := range todos`, `for (String todo : todos)` | `for (Todo todo of todos)` |
+| `for todo in todos { … }`, `for (todo in todos)`, `for (const todo of todos)`, `for _, todo := range todos`, `for (String todo : todos)` | `for (Todo todo of todos)` |
 | `for i in 0..3 { … }`, `for i in range(3)` | `for (number i of List.range(0, 3))` |
 | `for (let i = todos.length - 1; i >= 0; i--)`, `for (let i = 10; i > 0; i--)` | The same numbers, turned round: `for (number i of List.range(0, todos.length).reversed())`, `for (number i of List.range(1, 11).reversed())` |
 | `for (let i = 0; i < 10; i += 2)`, `for (;;)`: any other count | The counter above, and a `while` that changes it at the end of its block, and before each `continue`, which would skip that line: `mut number i = 0`, `while (i < 10) { … }` and `i += 2`. The advice always says both. With no condition it's `while (true) { … }`. **Where the loop shows markup**, which a `while` can't, make a list of the numbers first: `@for (number i of numbers; key i) { … }`. With no condition it gets the advice for `@while` there |
@@ -10450,12 +10458,9 @@ The same message names a `for` that produces markup, which `break` can't leave, 
 
 1. `return value` leaves the function with `value`. `return` alone leaves a `void` function.
 2. Inside a lambda with a block body, `return` leaves the lambda.
-3. `return` can't appear at the top level of a component, page, layout or store body.
+3. `return` can't stand in the body of a component, a page or a layout, which shows its markup (**Components, pages and layouts**, under **The body**, rule 8), nor in a store's, which holds values and functions.
 
 ```
-error: return can't stand at the top level of TodoItem's body: a body shows its markup, and has nothing to return.
-       Show nothing with an if around the markup, or return from a function inside the body.
-
 error: return alone leaves a void function, and label returns a string.
        Return a value: return "".
 ```
@@ -11029,8 +11034,8 @@ Inside markup, `@` switches to code **before these constructs only**:
 | `@catch (err, ctx) { }` | An error boundary's fallback, inside `<Boundary>` |
 
 1. Their bodies are **code**, so a tag inside one switches to markup again.
-2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. The same goes for an `else` straight after the block of the chain's last `else`: it has nothing to continue, and is an error too. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
-3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces and line breaks allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`. **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {` and `@elif (…) {` get what Laros has instead: `@for (Todo todo of todos; key todo.id) { … }`, for `@while` too, `@match (x) { … }`, `@if (!a) { … }`, and `else if (b) { … }`. Without the `{` they're text, like `@watch (new)`.
+2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. `elseif`, `elsif` and `elif` there, with parentheses and a `{` after them, are an error as well: "Write `else if (…) { … }` instead." The same goes for an `else` straight after the block of the chain's last `else`: it has nothing to continue, and is an error too. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
+3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces and line breaks allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`. **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {`, `@elsif (…) {` and `@elif (…) {` get what Laros has instead: `@for (Todo todo of todos; key todo.id) { … }`, for `@while` too, `@match (x) { … }`, `@if (!a) { … }`, and `else if (b) { … }`. Without the `{` they're text, like `@watch (new)`.
 4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
 5. Braces on their own are text in markup.
 6. **Outside a tag's content you're in code already**, so `if`, `else`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. **Writing `@if`, `@else`, `@for` or `@match` there is an error**, one at the `@`, with a safe fix that drops it (`laros fix`). The parser reads past it as `if`, `else`, `for` or `match`, so nothing after it breaks. **`@catch` is an error there too**, since it stands only inside a `<Boundary>`: see **@catch**, rule 1. **So is `@{ }`**: in code, after `=>` as anywhere else, it's a compile error that says what to write.

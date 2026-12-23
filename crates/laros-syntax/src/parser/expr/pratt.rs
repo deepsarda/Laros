@@ -8,19 +8,16 @@ use laros_diagnostics::Code;
 use crate::SyntaxKind;
 use crate::parser::expr::condition_decl::{declaration_at, parse_declaration};
 use crate::parser::expr::foreign_infix::{
-    ForeignInfix, at_type_after_word, bump_as_counterpart, ends_value, foreign_infix_at,
-    parse_unlike,
+    ForeignInfix, bump_as_counterpart, foreign_infix_at, parse_unlike,
 };
 use crate::parser::expr::foreign_ops::{
     OpenPrefix, at_assign_op, bump_prefix_word, prefix_word_at,
 };
+use crate::parser::expr::is_test::parse_is_test;
 use crate::parser::expr::misplaced_assign::{at_declared, parse_as_comparison, parse_declared};
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
-use crate::parser::expr::{
-    line_end_before_no_type, missing_type_after, missing_value_after, missing_value_at_line_end,
-    parse_arg_list,
-};
-use crate::parser::{CompletedMarker, Marker, Parser, decls};
+use crate::parser::expr::{missing_value_after, missing_value_at_line_end};
+use crate::parser::{CompletedMarker, Marker, Parser};
 
 /// Precedence climbing over binary operators, `is`, and refused JS infix operators
 /// (Language specification → Expressions → Precedence).
@@ -92,8 +89,18 @@ impl ReadExpr {
 /// Reads on after `lhs`, a whole primary expression, with what an expression may hold after one:
 /// members, calls and operators. Gives back `lhs` itself when nothing of the kind follows.
 pub(super) fn parse_rest_of_expr(p: &mut Parser<'_>, lhs: CompletedMarker) -> CompletedMarker {
-    let lhs = parse_postfix_chain(p, lhs);
-    parse_infix_chain(p, ReadExpr::operand(lhs), 0).whole
+    parse_rest_of_operand(p, lhs, 0).whole
+}
+
+/// The same for an operand of an operator that binds as tight as `bp`: with the operators after it
+/// that bind tighter.
+pub(super) fn parse_rest_of_operand(
+    p: &mut Parser<'_>,
+    operand: CompletedMarker,
+    bp: u8,
+) -> ReadExpr {
+    let operand = parse_postfix_chain(p, operand);
+    parse_infix_chain(p, ReadExpr::operand(operand), bp)
 }
 
 /// The binary operators after `lhs` that bind tighter than `min_bp`, with their right sides, read
@@ -136,20 +143,7 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
 
         // `is Type` sits at level 5 (bp 9) and takes a Type on its right.
         if op_kind == SyntaxKind::KW_IS {
-            let wrap = lhs.whole.precede(p);
-            bump_infix_op(p, op_kind);
-            // A type missing after `instanceof` is part of that word's mistake.
-            let has_type = if p.after_refused_operator() {
-                at_type_after_word(p)
-            } else {
-                !refuse_missing_type(p, "is")
-            };
-            if has_type {
-                decls::parse_type(p);
-                refuse_pattern_after_is(p);
-            }
-            let test = wrap.complete(p, SyntaxKind::IS_EXPR);
-            lhs = ReadExpr::ending_with(test, has_type.then_some(test));
+            lhs = parse_is_test(p, lhs, bp);
             continue;
         }
 
@@ -202,40 +196,6 @@ pub(super) fn binary(whole: CompletedMarker, rhs: Option<ReadExpr>, op: Option<T
         declares: rhs.is_some_and(|rhs| rhs.declares),
         op,
     }
-}
-
-/// Reports the type that's missing after the `after` just taken, and returns whether it is: the line
-/// below has none, or what stands here ends the value or goes on with it. Anything else is there in
-/// the type's place.
-fn refuse_missing_type(p: &mut Parser<'_>, after: &str) -> bool {
-    if let Some(end) = line_end_before_no_type(p) {
-        p.error_missing_type(end, after);
-        return true;
-    }
-    let next = p.current();
-    let missing =
-        ends_value(next) || next == SyntaxKind::COLON || is_infix_op(next) || at_assign_op(p, 0);
-    if missing {
-        missing_type_after(p, after);
-    }
-    missing
-}
-
-/// `is Circle(r)`: the fields after a case, which only a pattern has, are one error node with one
-/// error (Language specification → Expressions → is, rule 1).
-fn refuse_pattern_after_is(p: &mut Parser<'_>) {
-    if !p.at(SyntaxKind::L_PAREN) || p.current_break_before() {
-        return;
-    }
-    let before = p.checkpoint();
-    let m = p.start();
-    let ((), swallowed) = p.quietly(parse_arg_list);
-    m.complete(p, SyntaxKind::ERROR);
-    let fields = p.span_since(before);
-    if let Some(fields) = fields {
-        p.error_at(Code::S170, fields, []);
-    }
-    p.report_unless_said(swallowed, fields.is_some());
 }
 
 /// The operator of a binary node just completed, outside parentheses.
@@ -322,7 +282,7 @@ fn peek_infix_op(p: &mut Parser<'_>) -> Option<(SyntaxKind, u8)> {
 }
 
 /// How tight the infix operator `kind` binds, or `None` for a token that is none.
-const fn binding_power(kind: SyntaxKind) -> Option<u8> {
+pub(super) const fn binding_power(kind: SyntaxKind) -> Option<u8> {
     Some(match kind {
         SyntaxKind::STAR
         | SyntaxKind::SLASH
@@ -366,7 +326,7 @@ pub(super) fn laros_counterpart(kind: SyntaxKind) -> Option<SyntaxKind> {
 }
 
 /// Bumps the operator [`peek_infix_op`] found as the one token the tree holds for it.
-fn bump_infix_op(p: &mut Parser<'_>, kind: SyntaxKind) {
+pub(super) fn bump_infix_op(p: &mut Parser<'_>, kind: SyntaxKind) {
     if kind == SyntaxKind::GT_EQ {
         p.bump_joined(SyntaxKind::GT_EQ, 2);
     } else if foreign_infix_at(p).is_some() {
@@ -394,7 +354,8 @@ const fn is_refused(kind: SyntaxKind) -> bool {
     )
 }
 
-fn op_display(kind: SyntaxKind) -> &'static str {
+/// The text of the infix operator `kind`.
+pub(super) fn op_display(kind: SyntaxKind) -> &'static str {
     match kind {
         SyntaxKind::PLUS => "+",
         SyntaxKind::MINUS => "-",

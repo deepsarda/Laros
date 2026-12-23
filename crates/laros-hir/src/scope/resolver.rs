@@ -184,7 +184,7 @@ impl<'a> ScopeResolver<'a> {
                     at.clone(),
                     [
                         Arg::Text(raw_path.into()),
-                        Arg::Text(real_path.as_str().into()),
+                        Arg::At(Anchor::File(real_path.clone())),
                         Arg::Text(suggested.as_str().into()),
                     ],
                 )
@@ -224,7 +224,7 @@ impl<'a> ScopeResolver<'a> {
         let mut args = vec![text(raw_path), text(&format!(".{ext}"))];
         let error = match file_named_like_script(self.file, raw_path, ext, self.project) {
             Some((file, path)) => {
-                args.extend([text(file.as_str()), text(&path)]);
+                args.extend([Arg::At(Anchor::File(file)), text(&path)]);
                 Diagnostic::new(Code::F053, at.clone(), args)
                     .with_edit(Edit::safe_replace(at, format!("\"{path}\"")))
             }
@@ -282,7 +282,7 @@ impl<'a> ScopeResolver<'a> {
             self.report_at_path(
                 index,
                 Code::F021,
-                vec![Arg::Text(target_path.as_str().into())],
+                vec![Arg::At(Anchor::File(target_path.clone()))],
             );
             self.bind_import_error(kind, index);
             return;

@@ -18,6 +18,7 @@ mod partial;
 mod placeholder;
 mod progress;
 mod quiet;
+mod reach;
 mod steps;
 
 use std::collections::VecDeque;
@@ -26,10 +27,11 @@ use laros_base::{FilePath, TextRange};
 use laros_diagnostics::Diagnostic;
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, Mode, Src, blanks_end, lex, range_usize, ts};
+use crate::lexer::{Lexed, Mode, Src, blanks_end, range_usize};
 use crate::parser::closes::{OddCloses, is_close};
 use crate::parser::event::Event;
 use crate::parser::expr::{BraceScans, QuestionScans};
+use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
@@ -52,6 +54,7 @@ use misspelled::MisspelledWord;
 pub(crate) use progress::Checkpoint;
 use progress::Consumed;
 pub(crate) use quiet::Swallowed;
+pub(super) use reach::CodeFrom;
 pub(super) use steps::Step;
 use steps::Steps;
 
@@ -89,7 +92,7 @@ pub(crate) struct Parser<'a> {
     file: &'a FilePath,
     text: &'a str,
     offset: usize,
-    /// In a one-line hole, where its line ends: the lexer reads no further.
+    /// In a one-line hole, where its line ends: nothing is [read](Self::lex_text) further.
     hole_end: Option<usize>,
     /// The one-line holes open around the cursor, innermost last.
     holes: Vec<OpenHole>,
@@ -137,6 +140,8 @@ pub(crate) struct Parser<'a> {
     pub(super) lines_ahead: LinesAhead,
     /// The long scans over types made so far.
     pub(super) type_scans: TypeScans,
+    /// The types refused for a `?` too many so far, that no other holds.
+    pub(super) refused_types: RefusedTypes,
     /// The scans over braces in headers made so far.
     pub(super) brace_scans: BraceScans,
     /// Where the brackets read ahead so far end, that may take a value apart.
@@ -209,6 +214,7 @@ impl<'a> Parser<'a> {
             open_suspects: 0,
             lines_ahead: LinesAhead::default(),
             type_scans: TypeScans::default(),
+            refused_types: RefusedTypes::default(),
             brace_scans: BraceScans::default(),
             bracket_scans: BracketScans::default(),
             arm_lists: Vec::new(),
@@ -271,7 +277,7 @@ impl<'a> Parser<'a> {
     pub(crate) fn blanks_end(&self) -> usize {
         let src = Src {
             file: self.file,
-            text: self.text,
+            text: self.text_in_reach(),
         };
         blanks_end(src, self.offset())
     }
@@ -320,10 +326,10 @@ impl<'a> Parser<'a> {
                 self.count_step(Step::PastEnd);
             }
             let start = last.map_or(self.offset, |c| c.next_offset);
-            let mut lexed = match self.hole_end {
-                Some(end) => hole::lex_in_hole(self.file, self.mode, &self.text[..end], start),
-                None => lex(self.file, self.mode, self.text, ts(start)),
-            };
+            let mut lexed = self.lex_text(self.mode, start, None);
+            if self.in_one_line_hole() {
+                hole::leave_out_open_comment(&mut lexed);
+            }
             let trivia_len: usize = lexed.trivia.iter().map(|p| usize::from(p.len)).sum();
             let token_start = start + trivia_len;
             let next_offset = token_start + usize::from(lexed.token.len);

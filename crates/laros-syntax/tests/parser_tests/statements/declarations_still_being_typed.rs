@@ -116,7 +116,9 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
     );
 }
 
-/// The word is JavaScript's, and each line's other mistake, if it has one, is its own error.
+/// The word is JavaScript's, and each line's other mistake, if it has one, is its own error. The
+/// advice has a value, "since what the advice writes has to compile" (Declarations → Scope), and
+/// after an `=` it's the other error that asks for one.
 #[test]
 fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
     let input = "const a \"x\"\nlet b \"y\"\nsave()\n";
@@ -125,8 +127,8 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
         Entry::Body,
         input,
         &[
-            has_no(input, "const", "Write a type, like string a."),
-            has_no(input, "let", "Write a type, like mut string b."),
+            has_no(input, "const", "Write a type, like string a = …."),
+            has_no(input, "let", "Write a type, like mut string b = …."),
         ],
     );
     let input = "let a =\nstring? ok = null\n";

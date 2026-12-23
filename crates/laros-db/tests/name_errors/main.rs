@@ -18,6 +18,7 @@ mod declarations_without_a_value;
 mod empty_import_names;
 mod first_letters_in_other_files;
 mod first_letters_of_names;
+mod generic_types_of_other_languages;
 mod import_lists_without_a_comma;
 mod import_paths;
 mod import_paths_between_folders;
@@ -43,6 +44,7 @@ mod repeated_names;
 mod rest_parameters;
 mod returns_in_a_body_of_markup;
 mod setup_statements;
+mod several_variables_in_one_declaration;
 mod stores_named_in_clauses;
 mod strings_with_an_f_before_them;
 mod tests_against_undefined;
@@ -73,6 +75,8 @@ pub struct Expected {
     fix: String,
     /// What `laros fix` writes in place of the marked text, for an error whose edit is that.
     rewrite: Option<String>,
+    /// The text behind the mark that `rewrite` replaces too.
+    and_after: String,
 }
 
 pub fn error(code: Code, message: &str, fix: &str) -> Expected {
@@ -81,6 +85,7 @@ pub fn error(code: Code, message: &str, fix: &str) -> Expected {
         message: String::from(message),
         fix: String::from(fix),
         rewrite: None,
+        and_after: String::new(),
     }
 }
 
@@ -92,8 +97,34 @@ impl Expected {
         }
     }
 
-    fn said(&self) -> String {
-        said(self.code, &self.message, &self.fix, self.rewrite.as_deref())
+    /// `laros fix` writes `text` in place of the marked text and of `after`, which stands behind
+    /// the mark.
+    pub fn rewritten_with(self, after: &str, text: &str) -> Self {
+        Self {
+            and_after: String::from(after),
+            ..self.rewritten_as(text)
+        }
+    }
+
+    /// What it says at `at`, a mark of the file `text`.
+    #[track_caller]
+    fn said_at(&self, text: &str, at: &Range<u32>) -> String {
+        let after = &text[at.end as usize..];
+        assert!(
+            after.starts_with(&self.and_after),
+            "{:?} doesn't stand behind the mark: {after:?}",
+            self.and_after
+        );
+        let end = at.end + u32::try_from(self.and_after.len()).expect("a short text");
+        let over = (end != at.end).then_some(at.start..end);
+        let rewrite = self.rewrite.as_deref().map(|text| (text, over));
+        said(self.code, &self.message, &self.fix, rewrite)
+    }
+
+    /// What it says at a file as a whole, where there's nothing to rewrite.
+    fn said_of_a_file(&self) -> String {
+        assert_eq!(self.rewrite, None);
+        said(self.code, &self.message, &self.fix, None)
     }
 }
 
@@ -153,7 +184,7 @@ pub fn assert_errors_and_misnamed(
     // Before the errors inside the file, and after those of the files before it.
     let order = |path: &str| files.iter().position(|(file, _)| *file == path);
     let at = expected.partition_point(|(file, ..)| order(file) < order(path));
-    expected.insert(at, (String::from(path), None, e.said()));
+    expected.insert(at, (String::from(path), None, e.said_of_a_file()));
     assert_eq!(found, expected);
 }
 
@@ -166,13 +197,18 @@ pub fn compare(files: &[(&str, &str)], expected: &[Expected]) -> (Vec<Line>, Vec
     for &(path, marked) in files {
         let (text, places) = unmark(marked);
         db.set_file(fp(path), text.as_str());
-        marks.extend(places.into_iter().map(|at| (path, at)));
+        for at in places {
+            marks.push((path, text.clone(), at));
+        }
     }
     assert_eq!(marks.len(), expected.len(), "a mark for each error");
     let expected: Vec<Line> = marks
         .into_iter()
         .zip(expected)
-        .map(|((path, at), e)| (String::from(path), Some(at), e.said()))
+        .map(|((path, text, at), e)| {
+            let said = e.said_at(&text, &at);
+            (String::from(path), Some(at), said)
+        })
         .collect();
 
     let mut found: Vec<Line> = Vec::new();
@@ -224,23 +260,35 @@ fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
                     place: Place::Replace,
                     text,
                 },
-            ] if Some(bytes(changed)) == at => text.to_string(),
-            _ => panic!("the edit isn't a rewrite of the error's place: {edit:?}"),
+            ] => {
+                assert_eq!(changed.file(), d.anchor.file());
+                let over = bytes(changed);
+                (text.as_str(), (Some(&over) != at.as_ref()).then_some(over))
+            }
+            _ => panic!("the edit isn't one replacement: {edit:?}"),
         },
         Edit { safe: false, .. } => panic!("the edit isn't safe: {edit:?}"),
     });
     let message = d.code.message_in(&d.args, &locate);
     let fix = d.code.fix_in(&d.args, &locate);
     let file = d.anchor.file().expect("an error in a file");
-    (
-        file.to_string(),
-        at,
-        said(d.code, &message, &fix, rewrite.as_deref()),
-    )
+    (file.to_string(), at, said(d.code, &message, &fix, rewrite))
 }
 
-fn said(code: Code, message: &str, fix: &str, rewrite: Option<&str>) -> String {
-    let rewrite = rewrite.map_or_else(String::new, |text| format!(" [writes {text}]"));
+/// An error's words, and what `laros fix` writes: its text, and where, when that isn't the error's
+/// own place.
+fn said(
+    code: Code,
+    message: &str,
+    fix: &str,
+    rewrite: Option<(&str, Option<Range<u32>>)>,
+) -> String {
+    let rewrite = rewrite.map_or_else(String::new, |(text, over)| {
+        let over = over.map_or_else(String::new, |over| {
+            format!(" over {}..{}", over.start, over.end)
+        });
+        format!(" [writes {text}{over}]")
+    });
     format!("{code:?}: {message}\n{fix}{rewrite}")
 }
 

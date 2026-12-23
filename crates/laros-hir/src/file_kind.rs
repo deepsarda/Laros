@@ -424,9 +424,9 @@ fn ends_with_ascii_ignore_case(haystack: &str, ascii_suffix: &str) -> bool {
     hb.len() >= sb.len() && hb[hb.len() - sb.len()..].eq_ignore_ascii_case(sb)
 }
 
-/// A file's path, as an argument.
+/// A file, as an argument: its path.
 fn path_arg(path: &FilePath) -> Arg {
-    Arg::Text(path.as_str().into())
+    Arg::At(Anchor::File(path.clone()))
 }
 
 /// A note with no holes, as an argument.

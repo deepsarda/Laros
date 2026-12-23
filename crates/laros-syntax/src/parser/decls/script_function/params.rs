@@ -37,10 +37,12 @@ enum Param {
 pub(super) struct Params(Vec<Param>);
 
 impl Params {
-    /// The ones at `params`: a `(`, or the one name of `n => …`.
+    /// The ones at `params`: a `(`, or the one name of `n => …`, which may be a `_`.
     pub(super) fn at(p: &mut Parser<'_>, params: Ahead) -> Self {
-        if params.kind == SyntaxKind::NAME {
-            return Self(vec![named(p, params, None, String::new())]);
+        match params.kind {
+            SyntaxKind::L_PAREN => {}
+            SyntaxKind::NAME => return Self(vec![named(p, params, None, String::new())]),
+            _ => return Self(vec![Param::Untold]),
         }
         let mut list = Vec::new();
         let mut at = params.end;
@@ -202,7 +204,7 @@ fn name_first_at(p: &mut Parser<'_>, name: Ahead) -> Option<(Param, usize)> {
 
 /// `string name`, as Laros writes it.
 fn type_first_at(p: &mut Parser<'_>, first: Ahead) -> Option<(Param, usize)> {
-    let PartEnd { last, next: name } = end_of_type(p, first.start)?;
+    let PartEnd { last, next: name } = end_of_type(p, first.start);
     if name.kind != SyntaxKind::NAME {
         return None;
     }
@@ -237,7 +239,7 @@ type Written = Option<(String, String)>;
 /// The type after `colon`, for what's called as the text of `name` says, and where it ends.
 fn type_after(p: &mut Parser<'_>, colon: Ahead, name: Ahead) -> Option<(Written, PartEnd)> {
     let start = code_at(p, colon.end).start;
-    let end = end_of_type(p, start)?;
+    let end = end_of_type(p, start);
     let called = &p.text()[name.start..name.end];
     Some((type_of_field(p, &p.text()[start..end.last], called), end))
 }

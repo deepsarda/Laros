@@ -1,0 +1,89 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (113 bytes, trailing-lf) ===
+import React, { useState, useRef as useBox } from "react"
+import chart, * as charts from 'chart.js'
+number n = 1
+=== OUTPUT ===
+SOURCE_FILE@0..113
+  IMPORT_DECL@0..57
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_SPEC@7..12
+      NAME_DEF@7..12
+        NAME@7..12 "React"
+    ERROR@12..13
+      COMMA@12..13 ","
+    WHITESPACE@13..14 " "
+    IMPORT_LIST@14..44
+      L_BRACE@14..15 "{"
+      WHITESPACE@15..16 " "
+      IMPORT_SPEC@16..24
+        NAME_DEF@16..24
+          NAME@16..24 "useState"
+      COMMA@24..25 ","
+      WHITESPACE@25..26 " "
+      IMPORT_SPEC@26..42
+        NAME_DEF@26..32
+          NAME@26..32 "useRef"
+        WHITESPACE@32..33 " "
+        IMPORT_ALIAS@33..42
+          NAME@33..35 "as"
+          WHITESPACE@35..36 " "
+          NAME_DEF@36..42
+            NAME@36..42 "useBox"
+      WHITESPACE@42..43 " "
+      R_BRACE@43..44 "}"
+    WHITESPACE@44..45 " "
+    NAME@45..49 "from"
+    WHITESPACE@49..50 " "
+    STRING_EXPR@50..57
+      STRING_OPEN@50..51 "\""
+      STRING_TEXT@51..56 "react"
+      STRING_CLOSE@56..57 "\""
+  NEWLINE@57..58 "\n"
+  IMPORT_DECL@58..99
+    KW_IMPORT@58..64 "import"
+    WHITESPACE@64..65 " "
+    IMPORT_SPEC@65..70
+      NAME_DEF@65..70
+        NAME@65..70 "chart"
+    ERROR@70..71
+      COMMA@70..71 ","
+    WHITESPACE@71..72 " "
+    IMPORT_LIST@72..83
+      IMPORT_SPEC@72..83
+        STAR@72..73 "*"
+        WHITESPACE@73..74 " "
+        IMPORT_ALIAS@74..83
+          NAME@74..76 "as"
+          WHITESPACE@76..77 " "
+          NAME_DEF@77..83
+            NAME@77..83 "charts"
+    WHITESPACE@83..84 " "
+    NAME@84..88 "from"
+    WHITESPACE@88..89 " "
+    STRING_EXPR@89..99
+      BAD_STRING@89..99 "'chart.js'"
+  NEWLINE@99..100 "\n"
+  VALUE_DECL@100..112
+    NAME_TYPE@100..106
+      KW_NUMBER@100..106 "number"
+    WHITESPACE@106..107 " "
+    NAME_DEF@107..108
+      NAME@107..108 "n"
+    WHITESPACE@108..109 " "
+    EQ@109..110 "="
+    WHITESPACE@110..111 " "
+    LITERAL_EXPR@111..112
+      NUMBER@111..112 "1"
+  NEWLINE@112..113 "\n"
+=== DIAGNOSTICS ===
+S181@7..44 "React, { useState, useRef as useBox }": an import has one form, and this has two at once
+    fix: Write two imports: `import React from "react"` and `import { useState, useRef as useBox } from "react"`.
+    safe: "React from \"react\"\nimport { useState, useRef as useBox } from \"react\"" over 7..57
+S181@65..83 "chart, * as charts": an import has one form, and this has two at once
+    fix: Write two imports: `import chart from "chart.js"` and `import * as charts from "chart.js"`.
+    safe: "chart from \"chart.js\"\nimport * as charts from \"chart.js\"" over 65..99

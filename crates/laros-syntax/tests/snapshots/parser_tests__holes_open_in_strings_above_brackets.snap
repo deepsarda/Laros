@@ -1,0 +1,238 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (203 bytes, trailing-lf) ===
+string a = "${f b="
+{ below: 1 }
+string b = "${let a: T"
+[below]
+string c = "${const a = 1, b = 2"
+(below)
+string d = "${() => "
+{ below: 1 }
+string e = "${a ? b : "
+[below]
+string g = "${(a): "
+(below)
+=== OUTPUT ===
+SOURCE_FILE@0..203
+  VALUE_DECL@0..19
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "a"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    STRING_EXPR@11..19
+      STRING_OPEN@11..12 "\""
+      STRING_INTERP@12..19
+        DOLLAR_L_BRACE@12..14 "${"
+        PATH_EXPR@14..15
+          NAME@14..15 "f"
+        WHITESPACE@15..16 " "
+        ERROR@16..19
+          NAME@16..17 "b"
+          EQ@17..18 "="
+          STRING_OPEN@18..19 "\""
+  NEWLINE@19..20 "\n"
+  EXPR_STMT@20..32
+    BRACES_EXPR@20..32
+      L_BRACE@20..21 "{"
+      WHITESPACE@21..22 " "
+      RECORD_FIELD@22..30
+        NAME_REF@22..27
+          NAME@22..27 "below"
+        COLON@27..28 ":"
+        WHITESPACE@28..29 " "
+        LITERAL_EXPR@29..30
+          NUMBER@29..30 "1"
+      WHITESPACE@30..31 " "
+      R_BRACE@31..32 "}"
+  NEWLINE@32..33 "\n"
+  VALUE_DECL@33..56
+    NAME_TYPE@33..39
+      KW_STRING@33..39 "string"
+    WHITESPACE@39..40 " "
+    NAME_DEF@40..41
+      NAME@40..41 "b"
+    WHITESPACE@41..42 " "
+    EQ@42..43 "="
+    WHITESPACE@43..44 " "
+    STRING_EXPR@44..56
+      STRING_OPEN@44..45 "\""
+      STRING_INTERP@45..56
+        DOLLAR_L_BRACE@45..47 "${"
+        PATH_EXPR@47..50
+          NAME@47..50 "let"
+        WHITESPACE@50..51 " "
+        ERROR@51..56
+          NAME@51..52 "a"
+          COLON@52..53 ":"
+          WHITESPACE@53..54 " "
+          TAGGED_STRING_NAME@54..55 "T"
+          STRING_OPEN@55..56 "\""
+  NEWLINE@56..57 "\n"
+  EXPR_STMT@57..64
+    LIST_EXPR@57..64
+      L_BRACKET@57..58 "["
+      PATH_EXPR@58..63
+        NAME@58..63 "below"
+      R_BRACKET@63..64 "]"
+  NEWLINE@64..65 "\n"
+  VALUE_DECL@65..98
+    NAME_TYPE@65..71
+      KW_STRING@65..71 "string"
+    WHITESPACE@71..72 " "
+    NAME_DEF@72..73
+      NAME@72..73 "c"
+    WHITESPACE@73..74 " "
+    EQ@74..75 "="
+    WHITESPACE@75..76 " "
+    STRING_EXPR@76..98
+      STRING_OPEN@76..77 "\""
+      STRING_INTERP@77..98
+        DOLLAR_L_BRACE@77..79 "${"
+        PATH_EXPR@79..84
+          NAME@79..84 "const"
+        WHITESPACE@84..85 " "
+        ERROR@85..98
+          NAME@85..86 "a"
+          WHITESPACE@86..87 " "
+          EQ@87..88 "="
+          WHITESPACE@88..89 " "
+          NUMBER@89..90 "1"
+          COMMA@90..91 ","
+          WHITESPACE@91..92 " "
+          NAME@92..93 "b"
+          WHITESPACE@93..94 " "
+          EQ@94..95 "="
+          WHITESPACE@95..96 " "
+          NUMBER@96..97 "2"
+          STRING_OPEN@97..98 "\""
+  NEWLINE@98..99 "\n"
+  EXPR_STMT@99..106
+    PAREN_EXPR@99..106
+      L_PAREN@99..100 "("
+      PATH_EXPR@100..105
+        NAME@100..105 "below"
+      R_PAREN@105..106 ")"
+  NEWLINE@106..107 "\n"
+  VALUE_DECL@107..128
+    NAME_TYPE@107..113
+      KW_STRING@107..113 "string"
+    WHITESPACE@113..114 " "
+    NAME_DEF@114..115
+      NAME@114..115 "d"
+    WHITESPACE@115..116 " "
+    EQ@116..117 "="
+    WHITESPACE@117..118 " "
+    STRING_EXPR@118..128
+      STRING_OPEN@118..119 "\""
+      STRING_INTERP@119..128
+        DOLLAR_L_BRACE@119..121 "${"
+        LAMBDA_EXPR@121..128
+          PARAM_LIST@121..123
+            L_PAREN@121..122 "("
+            R_PAREN@122..123 ")"
+          WHITESPACE@123..124 " "
+          FAT_ARROW@124..126 "=>"
+          WHITESPACE@126..127 " "
+          STRING_EXPR@127..128
+            STRING_OPEN@127..128 "\""
+  NEWLINE@128..129 "\n"
+  EXPR_STMT@129..141
+    BRACES_EXPR@129..141
+      L_BRACE@129..130 "{"
+      WHITESPACE@130..131 " "
+      RECORD_FIELD@131..139
+        NAME_REF@131..136
+          NAME@131..136 "below"
+        COLON@136..137 ":"
+        WHITESPACE@137..138 " "
+        LITERAL_EXPR@138..139
+          NUMBER@138..139 "1"
+      WHITESPACE@139..140 " "
+      R_BRACE@140..141 "}"
+  NEWLINE@141..142 "\n"
+  VALUE_DECL@142..165
+    NAME_TYPE@142..148
+      KW_STRING@142..148 "string"
+    WHITESPACE@148..149 " "
+    NAME_DEF@149..150
+      NAME@149..150 "e"
+    WHITESPACE@150..151 " "
+    EQ@151..152 "="
+    WHITESPACE@152..153 " "
+    STRING_EXPR@153..165
+      STRING_OPEN@153..154 "\""
+      STRING_INTERP@154..165
+        DOLLAR_L_BRACE@154..156 "${"
+        ERROR@156..165
+          PATH_EXPR@156..157
+            NAME@156..157 "a"
+          WHITESPACE@157..158 " "
+          QUESTION@158..159 "?"
+          WHITESPACE@159..160 " "
+          PATH_EXPR@160..161
+            NAME@160..161 "b"
+          WHITESPACE@161..162 " "
+          COLON@162..163 ":"
+          WHITESPACE@163..164 " "
+          STRING_EXPR@164..165
+            STRING_OPEN@164..165 "\""
+  NEWLINE@165..166 "\n"
+  EXPR_STMT@166..173
+    LIST_EXPR@166..173
+      L_BRACKET@166..167 "["
+      PATH_EXPR@167..172
+        NAME@167..172 "below"
+      R_BRACKET@172..173 "]"
+  NEWLINE@173..174 "\n"
+  VALUE_DECL@174..194
+    NAME_TYPE@174..180
+      KW_STRING@174..180 "string"
+    WHITESPACE@180..181 " "
+    NAME_DEF@181..182
+      NAME@181..182 "g"
+    WHITESPACE@182..183 " "
+    EQ@183..184 "="
+    WHITESPACE@184..185 " "
+    STRING_EXPR@185..194
+      STRING_OPEN@185..186 "\""
+      STRING_INTERP@186..194
+        DOLLAR_L_BRACE@186..188 "${"
+        PAREN_EXPR@188..191
+          L_PAREN@188..189 "("
+          PATH_EXPR@189..190
+            NAME@189..190 "a"
+          R_PAREN@190..191 ")"
+        ERROR@191..194
+          COLON@191..192 ":"
+          WHITESPACE@192..193 " "
+          STRING_OPEN@193..194 "\""
+  NEWLINE@194..195 "\n"
+  EXPR_STMT@195..202
+    PAREN_EXPR@195..202
+      L_PAREN@195..196 "("
+      PATH_EXPR@196..201
+        NAME@196..201 "below"
+      R_PAREN@201..202 ")"
+  NEWLINE@202..203 "\n"
+=== DIAGNOSTICS ===
+S020@16..17 "b": expected `}`, found `b`
+    fix: Add `}` here.
+S020@51..52 "a": expected `}`, found `a`
+    fix: Add `}` here.
+S020@85..86 "a": expected `}`, found `a`
+    fix: Add `}` here.
+S007@127..128 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S059@158..159 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.
+S007@164..165 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S020@191..192 ":": expected `}`, found `:`
+    fix: Add `}` here.

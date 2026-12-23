@@ -263,10 +263,21 @@ fn an_import_that_keeps_its_names_silences_nothing() {
     assert_errors_in(
         "lib/a.lr",
         concat!(
-            "import React«,» { useState } from \"react\"\n",
+            "import «React, { useState }» from \"react\"\n",
             "function void f() { React.x; useState(); «other»() }\n",
         ),
-        &[expected_found("`from`", ","), unknown("other", None)],
+        &[
+            error(
+                Code::S181,
+                "an import has one form, and this has two at once",
+                "Write two imports: `import React from \"react\"` and `import { useState } from \"react\"`.",
+            )
+            .rewritten_with(
+                " from \"react\"",
+                "React from \"react\"\nimport { useState } from \"react\"",
+            ),
+            unknown("other", None),
+        ],
     );
 }
 

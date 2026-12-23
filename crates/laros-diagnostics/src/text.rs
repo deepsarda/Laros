@@ -1,10 +1,13 @@
 //! How a message's text is put together from its row and its arguments (Compiler →
 //! 12. Diagnostics → How a message's text is put together).
+//!
+//! Whatever an argument holds of someone's code prints through a [`ShownCode`], so no message shows
+//! more of it than its line does.
 
 use laros_base::is_invisible_char;
 
 use crate::note::{List, NoteId};
-use crate::{Anchor, Arg};
+use crate::{Anchor, Arg, MessageLine, ShownCode};
 
 /// What printing reads from the project's current text: the code an anchor quotes, and the
 /// place an anchor names.
@@ -13,9 +16,9 @@ use crate::{Anchor, Arg};
 /// [`crate::place_text`] prints a place through them. [`NoSource`] is for printing with no
 /// tree at hand, where a quote and a place print as `…`.
 pub trait Source {
-    /// The code at `anchor`, printed from the tree with its trivia left out, or `None` when
-    /// the anchor names nothing in the current text.
-    fn quote(&self, anchor: &Anchor) -> Option<String>;
+    /// The code at `anchor`, printed from the tree with its trivia left out, as `line` shows it, or
+    /// `None` when the anchor names nothing in the current text.
+    fn quote(&self, anchor: &Anchor, line: MessageLine) -> Option<ShownCode>;
 
     /// The place `anchor` names, printed `path:line` (a whole file as its path), or `None`
     /// when it names no place in the current text.
@@ -33,7 +36,7 @@ pub trait Source {
 pub struct NoSource;
 
 impl Source for NoSource {
-    fn quote(&self, _anchor: &Anchor) -> Option<String> {
+    fn quote(&self, _anchor: &Anchor, _line: MessageLine) -> Option<ShownCode> {
         None
     }
 }
@@ -42,15 +45,16 @@ impl Source for NoSource {
 const UNPRINTED: &str = "…";
 
 impl Arg {
-    /// Prints this argument into a hole: a name as written (a missing one as `<missing>`), a
-    /// type and plain text as they are, a count as a number, a duration in seconds or
-    /// milliseconds, quoted code and a place from `source`, and a note from the catalogue with
-    /// its own holes filled, or its items joined as its list says.
+    /// Prints this argument into a hole of `line`: a name as written (a missing one as
+    /// `<missing>`), a type and other text as they are, and quoted code from `source`, each as far
+    /// as the line shows code; a count as a number, a duration in seconds or milliseconds, a place
+    /// from `source`, and a note from the catalogue with its own holes filled, or its items joined
+    /// as its list says.
     #[must_use]
-    pub fn print(&self, source: &dyn Source) -> String {
+    pub fn print(&self, source: &dyn Source, line: MessageLine) -> String {
         match self {
-            Self::Name(name) => name.to_string(),
-            Self::Ty(text) | Self::Text(text) => text.to_string(),
+            Self::Name(name) => ShownCode::of(name.as_str(), line).into_text(),
+            Self::Ty(text) | Self::Text(text) => ShownCode::of(text, line).into_text(),
             Self::Count(count) => count.to_string(),
             Self::Duration(duration) => {
                 let millis = duration.as_millis();
@@ -61,14 +65,14 @@ impl Arg {
                 }
             }
             Self::Quote(anchor) => source
-                .quote(anchor)
-                .map_or_else(|| UNPRINTED.to_owned(), |code| visible(&code)),
+                .quote(anchor, line)
+                .map_or_else(|| UNPRINTED.to_owned(), |code| visible(&code.into_text())),
             Self::At(anchor) => source
                 .place(anchor)
                 .map_or_else(|| UNPRINTED.to_owned(), |place| visible(&place)),
             Self::Note(note, args) => match note.list() {
-                Some(list) => print_list(list, args, source),
-                None => fill(note.text(), args, source),
+                Some(list) => print_list(list, args, source, line),
+                None => fill(note.text(), args, source, line),
             },
         }
     }
@@ -93,7 +97,7 @@ fn visible(text: &str) -> String {
 
 /// A list's items, joined as `list` says; an empty list prints "nothing", and one cut short ends
 /// with how many more there are.
-fn print_list(list: List, items: &[Arg], source: &dyn Source) -> String {
+fn print_list(list: List, items: &[Arg], source: &dyn Source, line: MessageLine) -> String {
     let (items, more) = match items {
         [items @ .., more @ Arg::Note(NoteId::More, _)] => (items, Some(more)),
         _ => (items, None),
@@ -101,12 +105,12 @@ fn print_list(list: List, items: &[Arg], source: &dyn Source) -> String {
     let printed: Vec<String> = items
         .iter()
         .map(|item| match list {
-            List::Quoted => format!("`{}`", item.print(source)),
-            List::Bare | List::Commas | List::Calls => item.print(source),
+            List::Quoted => format!("`{}`", item.print(source, line)),
+            List::Bare | List::Commas | List::Calls => item.print(source, line),
         })
         .collect();
     if let Some(more) = more {
-        return format!("{} and {}", printed.join(", "), more.print(source));
+        return format!("{} and {}", printed.join(", "), more.print(source, line));
     }
     match (list, printed.as_slice()) {
         (_, []) => String::from("nothing"),
@@ -124,37 +128,94 @@ impl Arg {
     /// [`NoSource`]. Kept for callers on the old path until they print through a source.
     #[must_use]
     pub fn format_value(&self) -> String {
-        self.print(&NoSource)
+        self.print(&NoSource, MessageLine::First)
     }
 }
 
-/// Fills each `{N}` hole of `template` with `args[N]`, printed through `source`. `{{` and `}}`
-/// print as `{` and `}`; a hole with no argument is left as written.
-pub(crate) fn fill(template: &str, args: &[Arg], source: &dyn Source) -> String {
-    let mut out = String::with_capacity(template.len());
+/// A row's or a note's text as its holes are filled.
+///
+/// In a fix line, what stands between two backticks is one piece of code to write, whatever parts
+/// it's put together from, so the line's limit is for all of it. A quote is one hole's.
+struct Filled {
+    line: MessageLine,
+    text: String,
+    /// The code since the backtick that opened it.
+    code: Option<ShownCode>,
+}
+
+impl Filled {
+    /// Adds `text` of the template.
+    fn push_own(&mut self, text: &str) {
+        for (nth, part) in text.split('`').enumerate() {
+            if nth > 0 {
+                self.pass_backtick();
+            }
+            self.push(part);
+        }
+    }
+
+    fn pass_backtick(&mut self) {
+        match self.code.take() {
+            Some(code) => {
+                self.text += &code.into_text();
+                self.text.push('`');
+            }
+            None => {
+                self.text.push('`');
+                self.code = (self.line == MessageLine::Fix).then(|| ShownCode::new(self.line));
+            }
+        }
+    }
+
+    /// Adds `text`, whose backticks are its own.
+    fn push(&mut self, text: &str) {
+        match &mut self.code {
+            Some(code) => {
+                let _ = code.push(text);
+            }
+            None => self.text += text,
+        }
+    }
+
+    fn finish(mut self) -> String {
+        if let Some(code) = self.code.take() {
+            self.text += &code.into_text();
+        }
+        self.text
+    }
+}
+
+/// Fills each `{N}` hole of `template`, a text of `line`, with `args[N]`, printed through `source`.
+/// `{{` and `}}` print as `{` and `}`; a hole with no argument is left as written.
+pub(crate) fn fill(template: &str, args: &[Arg], source: &dyn Source, line: MessageLine) -> String {
+    let mut out = Filled {
+        line,
+        text: String::with_capacity(template.len()),
+        code: None,
+    };
     let mut rest = template;
     while let Some(at) = rest.find(['{', '}']) {
-        out.push_str(&rest[..at]);
+        out.push_own(&rest[..at]);
         let tail = &rest[at..];
         if let Some(after) = tail.strip_prefix("{{") {
-            out.push('{');
+            out.push("{");
             rest = after;
         } else if let Some(after) = tail.strip_prefix("}}") {
-            out.push('}');
+            out.push("}");
             rest = after;
         } else if let Some(hole) = hole_at(tail)
             && let Some(arg) = args.get(hole.index)
         {
-            out.push_str(&arg.print(source));
+            out.push(&arg.print(source, line));
             rest = &tail[hole.len..];
         } else {
-            let ch = tail.chars().next().expect("found a brace");
-            out.push(ch);
-            rest = &tail[ch.len_utf8()..];
+            // A brace is one byte.
+            out.push(&tail[..1]);
+            rest = &tail[1..];
         }
     }
-    out.push_str(rest);
-    out
+    out.push_own(rest);
+    out.finish()
 }
 
 /// A hole `{N}` at the start of a template's tail.
@@ -185,5 +246,5 @@ fn hole_at(tail: &str) -> Option<Hole> {
 /// print a row's template by hand until they move to those.
 #[must_use]
 pub fn render_text(template: &str, args: &[Arg]) -> String {
-    fill(template, args, &crate::NoSource)
+    fill(template, args, &NoSource, MessageLine::First)
 }

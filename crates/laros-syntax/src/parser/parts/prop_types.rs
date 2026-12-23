@@ -13,8 +13,9 @@ use laros_diagnostics::Code;
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::foreign::{Form, LarosType, in_upper_camel_case, type_at};
-use crate::parser::parts::ahead::{end_of_brackets, end_of_field, end_of_type, end_of_unit};
+use crate::parser::foreign::{Form, LarosType, TypeAt, in_upper_camel_case, type_at};
+use crate::parser::parts::ahead::{end_of_brackets, end_of_field, end_of_unit};
+use crate::parser::parts::type_end::end_of_type;
 use crate::parser::type_scan::TypeNames;
 
 /// How many fields of a type are read for the props'.
@@ -60,9 +61,7 @@ impl<'a> PropTypes<'a> {
     /// The ones that the type at byte `at` has: `{ title: string }`, `Props` or `React.FC<Props>`.
     pub(in crate::parser) fn at(p: &mut Parser<'a>, mut at: usize) -> Self {
         let mut types = Self::default();
-        let Some(end) = end_of_type(p, at) else {
-            return types;
-        };
+        let end = end_of_type(p, at);
         while at < end.last {
             let token = code_at(p, at);
             at = token.end;
@@ -191,21 +190,26 @@ fn declared_fields(p: &mut Parser<'_>, name: &str) -> Option<Rc<[Field]>> {
         DeclaredType::Read(fields) => return Some(Rc::clone(fields)),
         DeclaredType::At(end) => *end,
     };
-    let mut type_params = BTreeSet::new();
-    let fields: Rc<[Field]> = match open_of_declared(p, after_name, &mut type_params) {
-        Some(open) => {
-            let mut fields = fields_at(p, open);
-            for field in &mut fields {
-                field.ty.take_if(|(ty, _)| names_one_of(ty, &type_params));
-            }
-            fields.into()
-        }
-        None => Rc::default(),
-    };
+    let fields: Rc<[Field]> = p
+        .with_whole_text(|p| fields_after_name(p, after_name))
+        .into();
     if let Some(declared) = p.bracket_scans.types.get(text, name) {
         *declared = DeclaredType::Read(Rc::clone(&fields));
     }
     Some(fields)
+}
+
+/// The fields that a type's declaration has after its name, which ends at byte `after_name`.
+fn fields_after_name(p: &mut Parser<'_>, after_name: usize) -> Vec<Field> {
+    let mut type_params = BTreeSet::new();
+    let Some(open) = open_of_declared(p, after_name, &mut type_params) else {
+        return Vec::new();
+    };
+    let mut fields = fields_at(p, open);
+    for field in &mut fields {
+        field.ty.take_if(|(ty, _)| names_one_of(ty, &type_params));
+    }
+    fields
 }
 
 /// Whether the type `ty` names one of `type_params`, which stand for nothing outside their
@@ -313,25 +317,26 @@ fn typescript_field(p: &mut Parser<'_>, first: Ahead) -> Option<(Field, usize)> 
         return None;
     }
     let start = code_at(p, colon.end).start;
-    let end = end_of_type(p, start).filter(|end| {
-        end.next.break_before
-            || matches!(
-                end.next.kind,
-                SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
-            )
-    });
+    let end = end_of_type(p, start);
+    let is_read = end.next.break_before
+        || matches!(
+            end.next.kind,
+            SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
+        );
     let name = &p.text()[name.start..name.end];
     let field = Field {
         name: name.into(),
-        ty: end.and_then(|end| type_of_field(p, &p.text()[start..end.last], name)),
+        ty: is_read
+            .then(|| type_of_field(p, &p.text()[start..end.last], name))
+            .flatten(),
         optional,
     };
-    Some((field, end.map_or(start, |end| end.last)))
+    Some((field, if is_read { end.last } else { start }))
 }
 
 /// The field `string title` that starts with `first`, and where its name ends.
 fn laros_field(p: &mut Parser<'_>, first: Ahead) -> Option<(Field, usize)> {
-    let end = end_of_type(p, first.start)?;
+    let end = end_of_type(p, first.start);
     if end.next.kind != SyntaxKind::NAME || end.next.break_before {
         return None;
     }
@@ -350,7 +355,8 @@ pub(in crate::parser) fn type_of_field<'a>(
     written: &'a str,
     name: &str,
 ) -> FieldType {
-    let laros = type_alone(p, written).filter(|ty| !ty.holds_anything && !ty.is_untold)?;
+    let laros = type_alone(p, written, TypeAt::in_laros)
+        .filter(|ty| !ty.holds_anything && !ty.is_untold)?;
     // A record gets a name, and one value of several is a text.
     let called = match &laros.declares {
         Some(declared) if declared.code == Code::S172 => in_upper_camel_case(name)?,
@@ -360,10 +366,23 @@ pub(in crate::parser) fn type_of_field<'a>(
     Some((laros.text_naming(&called), or_null.text_naming(&called)))
 }
 
-/// The type that all of `written` is, as Laros writes it. It's read on its own, since it may stand
-/// anywhere in the file, before the cursor too.
-fn type_alone<'a>(p: &Parser<'a>, written: &'a str) -> Option<LarosType> {
+/// The type `written` when a type of any value is in it, with a `…` for that one, as [`Field::ty`]
+/// has it: `List<…>` for `any[]`. `None` for any other type.
+pub(in crate::parser) fn type_with_any_left_out<'a>(p: &Parser<'a>, written: &'a str) -> FieldType {
+    let laros = type_alone(p, written, TypeAt::in_laros_leaving_any_out)
+        .filter(LarosType::is_told_by_value)?;
+    let or_null = laros.clone().allowing_null();
+    Some((laros.text, or_null.text))
+}
+
+/// The type that all of `written` is, as `in_laros` writes it. It's read on its own, since it may
+/// stand anywhere in the file, before the cursor too.
+fn type_alone<'a>(
+    p: &Parser<'a>,
+    written: &'a str,
+    in_laros: fn(TypeAt, &mut Parser<'_>) -> LarosType,
+) -> Option<LarosType> {
     let mut alone = Parser::new(p.file(), written, false, None);
     let ty = type_at(&mut alone, 0, TypeNames::Foreign).filter(|ty| ty.form != Form::Void)?;
-    (alone.nth(ty.end) == SyntaxKind::EOF).then(|| ty.in_laros(&mut alone))
+    (alone.nth(ty.end) == SyntaxKind::EOF).then(|| in_laros(ty, &mut alone))
 }

@@ -2,21 +2,28 @@
 
 use std::borrow::Cow;
 
+use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::Ahead;
 use crate::parser::foreign::examples::record_example;
-use crate::parser::foreign::laros_name_in_type;
 use crate::parser::foreign::laros_type::pieces::{Bracket, Kind, Open, Piece, Written};
-use crate::parser::foreign::laros_type::{AnyValue, Declared, LarosType, NAME};
-use crate::parser::foreign::names::{OfBrowser, holds_anything};
+use crate::parser::foreign::laros_type::refused::RefusedType;
+use crate::parser::foreign::laros_type::{
+    AnyValue, Declared, LarosType, NAME, REFUSED_TYPE, refused_at,
+};
+use crate::parser::foreign::names::{
+    OfBrowser, TypeInLaros, holds_anything, laros_name_in_type, type_in_laros,
+};
 
 #[derive(Debug)]
 pub(super) struct Writer<'a> {
     pub(super) text: &'a str,
     pub(super) tokens: Vec<Ahead>,
+    /// The types that stand as one token each.
+    refused: &'a [RefusedType],
     /// The next token.
     pub(super) at: usize,
     /// How many tokens stand before the one that ends the type being written.
@@ -26,7 +33,11 @@ pub(super) struct Writer<'a> {
     pub(super) open: Vec<Open<'a>>,
     /// The type just written, which a `[]` or a `?` may follow.
     pub(super) now: Option<Written>,
+    /// What Laros calls the type just written, which a `<` follows, and how many type arguments
+    /// that takes.
+    meant: Option<(&'static str, usize)>,
     pub(super) declares: Option<Declared>,
+    made_of_another: Option<TextRange>,
     pub(super) holds_anything: bool,
     pub(super) is_untold: bool,
     pub(super) changed: bool,
@@ -35,17 +46,26 @@ pub(super) struct Writer<'a> {
 }
 
 impl<'a> Writer<'a> {
-    /// A writer of the type that is all of `tokens`, of the file `text`.
-    pub(super) fn new(text: &'a str, tokens: Vec<Ahead>, any: AnyValue) -> Self {
+    /// A writer of the type that is all of `tokens`, of the file `text`. Each of `refused` that
+    /// stands in it is one of them.
+    pub(super) fn new(
+        text: &'a str,
+        tokens: Vec<Ahead>,
+        any: AnyValue,
+        refused: &'a [RefusedType],
+    ) -> Self {
         Self {
             text,
             tokens,
+            refused,
             at: 0,
             read: 0,
             pieces: Vec::new(),
             open: vec![Open::new(Bracket::None, 0)],
             now: None,
+            meant: None,
             declares: None,
+            made_of_another: None,
             holds_anything: false,
             is_untold: false,
             changed: false,
@@ -56,7 +76,11 @@ impl<'a> Writer<'a> {
     pub(super) fn write(&mut self) {
         while let Some(&token) = self.tokens.get(self.at) {
             self.read = self.at;
-            if token.break_before && self.now.is_some() && self.is_in_record() && self.at_label() {
+            if token.break_before
+                && self.now.is_some()
+                && self.is_in(Bracket::Record)
+                && self.at_label()
+            {
                 self.end_type(); // a field with no `;` after it
             }
             self.at += 1;
@@ -66,16 +90,14 @@ impl<'a> Writer<'a> {
                 SyntaxKind::NAME if self.text_of(token) == "undefined" => self.write_null(token),
                 SyntaxKind::STRING_CLOSE => self.write_value(token, "string"),
                 SyntaxKind::NUMBER => self.write_value(token, "number"),
-                SyntaxKind::L_PAREN => {
-                    self.start_type(token);
-                    self.open(Bracket::Paren, token);
-                    self.push("(");
-                }
+                SyntaxKind::L_PAREN => self.open_paren(token),
                 SyntaxKind::R_PAREN => self.close_paren(),
+                SyntaxKind::GT if self.is_in(Bracket::Paren) => self.close_group(),
                 SyntaxKind::LT => {
-                    let owner = self.now.take();
+                    let (owner, meant) = (self.now.take(), self.meant.take());
                     self.open(Bracket::Angle, token);
-                    self.innermost().owner = owner;
+                    let open = self.innermost();
+                    (open.owner, open.meant) = (owner, meant);
                     self.push("<");
                 }
                 SyntaxKind::GT => self.close_angle(),
@@ -99,6 +121,7 @@ impl<'a> Writer<'a> {
                     self.end_member();
                 }
                 SyntaxKind::COMMA | SyntaxKind::SEMI => self.end_type(),
+                REFUSED_TYPE => self.write_refused(token),
                 _ => self.write_name(token),
             }
         }
@@ -112,7 +135,8 @@ impl<'a> Writer<'a> {
         let bare = self.take_text(0);
         let is_function = ty.is_some_and(|ty| ty.kind == Kind::Function);
         let is_nullable = ty.is_some_and(|ty| ty.nullable);
-        let text = if !self.changed {
+        // A message has it on one line.
+        let text = if !self.changed && !written.contains(['\n', '\r']) {
             written.to_owned()
         } else if !is_nullable {
             bare.clone()
@@ -124,6 +148,7 @@ impl<'a> Writer<'a> {
         LarosType {
             text,
             declares: self.declares,
+            made_of_another: self.made_of_another,
             holds_anything: self.holds_anything,
             is_untold: self.is_untold,
             changed: self.changed,
@@ -144,6 +169,14 @@ impl<'a> Writer<'a> {
 
     fn close(&mut self) -> Option<Open<'a>> {
         (self.open.len() > 1).then(|| self.open.pop()).flatten()
+    }
+
+    /// Opens the parentheses around a type, or around a function's parameters, that start at
+    /// `token`.
+    fn open_paren(&mut self, token: Ahead) {
+        self.start_type(token);
+        self.open(Bracket::Paren, token);
+        self.push("(");
     }
 
     fn open(&mut self, bracket: Bracket, token: Ahead) {
@@ -190,6 +223,23 @@ impl<'a> Writer<'a> {
         });
     }
 
+    /// Writes the refused type that is `token`, with its one `?`.
+    fn write_refused(&mut self, token: Ahead) {
+        let Some(ty) = refused_at(self.refused, token) else {
+            return;
+        };
+        let kind = if ty.is_function {
+            Kind::Function
+        } else {
+            Kind::Other
+        };
+        self.changed = true;
+        self.write_type(token, ty.bare.as_str(), kind);
+        if let Some(now) = &mut self.now {
+            now.nullable = true;
+        }
+    }
+
     fn write_null(&mut self, token: Ahead) {
         self.start_type(token);
         self.innermost().nullable = true;
@@ -204,53 +254,90 @@ impl<'a> Writer<'a> {
 
     /// Writes the type that `token` names, or starts to: `pkg.Type`.
     fn write_name(&mut self, token: Ahead) {
-        let mut end = token.end;
+        let mut written = Cow::Borrowed(self.text_of(token));
         while let [dot, name, ..] = self.tokens[self.at..]
             && dot.kind == SyntaxKind::DOT
         {
-            end = name.end;
+            // Each may stand on a line of its own.
+            written = written + "." + self.text_of(name);
             self.at += 2;
         }
-        let written = &self.text[token.start..end];
         if matches!(token.kind, SyntaxKind::KW_VOID | SyntaxKind::KW_NEVER) {
             self.write_type(token, written, Kind::NoMember);
             return;
         }
-        if let Some(ty) = OfBrowser::of(written) {
+        if let Some(ty) = OfBrowser::of(&written) {
             self.write_type_of_browser(token, ty);
             return;
         }
         let next = self.tokens.get(self.at);
         let takes_args = next.is_some_and(|next| next.kind == SyntaxKind::LT);
-        if holds_anything(written) && (self.any == AnyValue::LeftOut || self.is_inside_record()) {
+        if holds_anything(&written) && (self.any == AnyValue::LeftOut || self.is_inside_record()) {
             (self.holds_anything, self.changed) = (true, true);
             self.write_untold(token);
             return;
         }
-        let laros = match written {
-            "Array" | "ReadonlyArray" if !takes_args => Some("List<string>"),
-            _ if token.kind == SyntaxKind::NAME => laros_name_in_type(written, takes_args),
+        if takes_args {
+            self.write_name_with_args(token, written);
+            return;
+        }
+        let laros = match &*written {
+            // The other names may be those of the program's own types.
+            "Array" | "ReadonlyArray" | "ArrayList" => Some("List<string>"),
+            "HashMap" => Some("Map<string, string>"),
+            "HashSet" => Some("Set<string>"),
+            _ if token.kind == SyntaxKind::NAME => laros_name_in_type(&written),
             _ => None,
         };
         self.changed |= laros.is_some();
-        self.holds_anything |= holds_anything(written);
-        let name = laros.unwrap_or(written);
-        let kind = match name {
+        self.holds_anything |= holds_anything(&written);
+        let name = laros.map_or(written, Cow::Borrowed);
+        let kind = match &*name {
             "string" | "number" | "boolean" => Kind::OfLanguage,
-            _ if takes_args || name.contains(['.', '<']) => Kind::Other,
+            _ if name.contains(['.', '<']) => Kind::Other,
             _ => Kind::Name,
         };
         self.write_type(token, name, kind);
     }
 
-    /// Writes what Laros has for the type of React's or the browser's that `token` starts, and passes its type
-    /// arguments.
+    /// Writes the type that `token` names, `written`, which has type arguments.
+    fn write_name_with_args(&mut self, token: Ahead, written: Cow<'a, str>) {
+        match type_in_laros(&written) {
+            Some(TypeInLaros::ItsArgument) => {
+                // The type in the `< >` is the type, as if parentheses stood around it.
+                self.changed = true;
+                self.at += 1;
+                self.open_paren(token);
+                return;
+            }
+            Some(TypeInLaros::MadeOfAnother) => {
+                self.changed = true;
+                self.write_untold(token);
+                self.pass_type_args();
+                let end = self.tokens[self.at - 1].end;
+                let whole = range_usize(token.start, end);
+                self.made_of_another.get_or_insert(whole);
+                return;
+            }
+            Some(TypeInLaros::Named { name, args }) if args > 0 => self.meant = Some((name, args)),
+            _ => {}
+        }
+        self.write_type(token, written, Kind::Other);
+    }
+
+    /// Writes what Laros has for the type of React's or the browser's that `token` starts, and
+    /// passes its type arguments.
     fn write_type_of_browser(&mut self, token: Ahead, ty: OfBrowser) {
         self.changed = true;
         match ty {
             OfBrowser::Named(name) => self.write_type(token, name, Kind::Other),
             OfBrowser::Untold => self.write_untold(token),
         }
+        self.pass_type_args();
+    }
+
+    /// Passes the type arguments that may stand at the next token.
+    fn pass_type_args(&mut self) {
         let mut depth = 0usize;
         while let Some(next) = self.tokens.get(self.at) {
             match next.kind {
@@ -304,11 +391,11 @@ impl<'a> Writer<'a> {
         true // or `readonly`, before the name
     }
 
-    /// Whether what stands in a record is being written, a function's result included.
-    fn is_in_record(&self) -> bool {
+    /// Whether what stands straight in a `bracket` is being written, a function's result included.
+    fn is_in(&self, bracket: Bracket) -> bool {
         let mut open = self.open.iter().rev();
         open.find(|open| open.bracket != Bracket::Result)
-            .is_some_and(|open| open.bracket == Bracket::Record)
+            .is_some_and(|open| open.bracket == bracket)
     }
 
     /// Makes the type just written the item of a list.
@@ -397,6 +484,11 @@ impl<'a> Writer<'a> {
             (open.bracket, open.count) = (Bracket::Result, 0);
             return;
         }
+        self.close_group();
+    }
+
+    /// Ends the brackets around one type, which is the type itself.
+    fn close_group(&mut self) {
         self.close_results();
         self.now = self.end_union();
         if let Some(open) = self.close() {
@@ -407,7 +499,17 @@ impl<'a> Writer<'a> {
     fn close_angle(&mut self) {
         self.end_type();
         self.push(">");
-        self.now = self.close().and_then(|open| open.owner);
+        let Some(open) = self.close() else {
+            return;
+        };
+        self.now = open.owner;
+        // With another number of them, it's a type of the program's own.
+        if let (Some(owner), Some((name, args))) = (open.owner, open.meant)
+            && open.count == args
+        {
+            self.pieces[owner.first].text = name.into();
+            self.changed = true;
+        }
     }
 
     fn close_record(&mut self, close: Ahead) {

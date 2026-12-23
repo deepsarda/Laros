@@ -18,7 +18,7 @@ pub(crate) struct ScriptFunction {
     pub(in crate::parser::decls) constant_type: Option<usize>,
     /// The `<` of its type parameters.
     pub(in crate::parser::decls) type_params: Option<Ahead>,
-    /// The `(` of its parameters, or its one parameter in `n => …`.
+    /// The `(` of its parameters, or its one parameter in `n => …` and `_ => …`.
     pub(in crate::parser::decls) params: Ahead,
     /// The type it returns, which stands after its parameters.
     pub(super) returns: Option<TextRange>,
@@ -65,10 +65,15 @@ pub(crate) fn constant_function_at(p: &mut Parser<'_>, n: usize) -> Option<Scrip
         return None;
     }
     let name = p.nth_range(n + 1);
+    kept_function_at(p, name)
+}
+
+/// The function that the constant called `name` keeps, when its value starts as one.
+pub(crate) fn kept_function_at(p: &mut Parser<'_>, name: TextRange) -> Option<ScriptFunction> {
     let mut token = code_at(p, name.end().into());
     let constant_type = (token.kind == SyntaxKind::COLON).then_some(token.end);
     if let Some(ty) = constant_type {
-        token = end_of_type(p, ty)?.next;
+        token = end_of_type(p, ty).next;
     }
     if token.kind != SyntaxKind::EQ {
         return None;
@@ -92,7 +97,9 @@ pub(crate) fn constant_function_at(p: &mut Parser<'_>, n: usize) -> Option<Scrip
     if let Some(open) = type_params {
         value = type_params_at(p, open)?.1;
     }
-    let is_name_alone = value.kind == SyntaxKind::NAME && !is_function && type_params.is_none();
+    let is_name_alone = matches!(value.kind, SyntaxKind::NAME | SyntaxKind::UNDERSCORE)
+        && !is_function
+        && type_params.is_none();
     if !is_name_alone && value.kind != SyntaxKind::L_PAREN {
         return None;
     }
@@ -154,19 +161,20 @@ struct AfterParams {
 
 /// What follows the parameters at `params`. `None` where they're never closed.
 fn after_params(p: &mut Parser<'_>, params: Ahead) -> Option<AfterParams> {
-    let end = if params.kind == SyntaxKind::NAME {
-        params.end
-    } else {
+    let in_parens = params.kind == SyntaxKind::L_PAREN;
+    let end = if in_parens {
         end_of_brackets(p, params.start)?
+    } else {
+        params.end
     };
     let after = code_at(p, end);
-    if after.kind != SyntaxKind::COLON || params.kind == SyntaxKind::NAME {
+    if after.kind != SyntaxKind::COLON || !in_parens {
         return Some(AfterParams {
             returns: None,
             next: after,
         });
     }
-    let next = after_type(p, after.end)?;
+    let next = after_type(p, after.end);
     Some(AfterParams {
         returns: Some(range_usize(after.end, next.start)),
         next,

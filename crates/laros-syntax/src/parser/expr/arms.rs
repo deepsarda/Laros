@@ -177,23 +177,29 @@ fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
 /// Whether the file still has `count` more `}`s than it has `{`s for, which are then counted as
 /// skipped. The file is read once for all of them.
 fn take_spare_braces(p: &mut Parser<'_>, count: usize) -> bool {
-    let spare = p.spare_braces.unwrap_or_else(|| {
-        let (mut open, mut spare, mut at) = (0_usize, 0, 0);
-        loop {
-            let token = code_at(p, at);
-            match token.kind {
-                SyntaxKind::EOF => return spare,
-                SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => open += 1,
-                SyntaxKind::R_BRACE if open == 0 => spare += 1,
-                SyntaxKind::R_BRACE => open -= 1,
-                _ => {}
-            }
-            at = token.end;
-        }
-    });
+    let spare = match p.spare_braces {
+        Some(spare) => spare,
+        None => p.with_whole_text(|p| spare_braces(p)),
+    };
     let left = spare.checked_sub(count);
     p.spare_braces = Some(left.unwrap_or(spare));
     left.is_some()
+}
+
+/// How many `}`s of the file no `{` was opened for.
+fn spare_braces(p: &Parser<'_>) -> usize {
+    let (mut open, mut spare, mut at) = (0_usize, 0, 0);
+    loop {
+        let token = code_at(p, at);
+        match token.kind {
+            SyntaxKind::EOF => return spare,
+            SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => open += 1,
+            SyntaxKind::R_BRACE if open == 0 => spare += 1,
+            SyntaxKind::R_BRACE => open -= 1,
+            _ => {}
+        }
+        at = token.end;
+    }
 }
 
 /// A comma between two arms, or after the last one, is a syntax error: arms are items on

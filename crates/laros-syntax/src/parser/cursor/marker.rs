@@ -1,10 +1,14 @@
 //! Markers: a node opened in the event list, filled in with its kind when it completes.
 
-use laros_base::TextRange;
+use std::sync::Arc;
 
-use crate::SyntaxKind;
-use crate::parser::event::Event;
+use laros_base::{TextRange, TextSize};
+
+use crate::lexer::ts;
+use crate::parser::event::{Event, replay};
 use crate::parser::{Checkpoint, Parser};
+use crate::tree::GreenRoot;
+use crate::{SyntaxKind, SyntaxNode};
 
 /// An open node whose kind is filled in when it completes. It knows the parser's progress
 /// where it opened, so what the node took is measured from there.
@@ -75,6 +79,7 @@ impl Marker {
         let end = p.event_pos();
         p.push_node_event(Event::Finish);
         p.note_call(kind, self.opened);
+        p.note_element(kind);
         CompletedMarker {
             pos: self.pos,
             innermost: self.innermost,
@@ -127,9 +132,14 @@ impl CompletedMarker {
         }
     }
 
+    /// The first token of the node after the one it starts with, for one that wraps another: the
+    /// operator of a `BIN_EXPR`, and the `.` or `?.` of a `FIELD_EXPR`.
+    pub(crate) fn own_token(self, p: &Parser<'_>) -> Option<SyntaxKind> {
+        own_token_at(p, self.pos as usize)
+    }
+
     /// Whether each node that starts with this one's first token, from the innermost to this one,
-    /// is `allowed`, by its kind and its first token after the node in it: a `FIELD_EXPR` and its `.`
-    /// or `?.`.
+    /// is `allowed`, by its kind and [its own token](Self::own_token).
     pub(crate) fn is_chain_of(
         self,
         p: &Parser<'_>,
@@ -144,11 +154,7 @@ impl CompletedMarker {
             else {
                 return false;
             };
-            let own_token = p.events[at + 1..].iter().find_map(|event| match event {
-                Event::Token { kind, .. } => Some(*kind),
-                _ => None,
-            });
-            if !own_token.is_some_and(|token| allowed(*kind, token)) {
+            if !own_token_at(p, at).is_some_and(|token| allowed(*kind, token)) {
                 return false;
             }
             if at == self.pos as usize {
@@ -170,6 +176,35 @@ impl CompletedMarker {
     /// Whether a mistake was found since the node's first token: one in it, straight after it.
     pub(crate) fn has_mistake(self, p: &Parser<'_>) -> bool {
         p.found_mistake_since(self.opened)
+    }
+
+    /// The node as the finished tree has it, and the byte offset that its ranges count from. `None`
+    /// when something was written after it.
+    pub(crate) fn tree(self, p: &Parser<'_>) -> Option<(SyntaxNode, TextSize)> {
+        let events = p.events.get(self.pos as usize..)?;
+        let (mut depth, mut len) = (0_usize, 0_usize);
+        for (at, event) in events.iter().enumerate() {
+            match *event {
+                Event::Start {
+                    kind: SyntaxKind::EOF,
+                    ..
+                }
+                | Event::Tombstone => {}
+                Event::Start { .. } => depth += 1,
+                Event::Token { len: more, .. } | Event::Trivia { len: more, .. } => {
+                    len += usize::from(more);
+                }
+                Event::Finish => depth = depth.checked_sub(1)?,
+            }
+            let is_last = at + 1 == events.len();
+            if (depth == 0) != is_last {
+                return None;
+            }
+        }
+        let start = p.offset().checked_sub(len)?;
+        let node = replay(&p.text()[start..p.offset()], events.to_vec());
+        let node = SyntaxNode::new_root(Arc::new(GreenRoot::new(node)));
+        Some((node, ts(start)))
     }
 
     /// Whether `other` is this same node, so nothing has wrapped it.
@@ -220,4 +255,13 @@ impl CompletedMarker {
         }
         Marker::around(new_pos, self.innermost, self.opened)
     }
+}
+
+/// The first token after the start of the node at `pos`, among the parser's events. One that wraps
+/// another starts after it.
+fn own_token_at(p: &Parser<'_>, pos: usize) -> Option<SyntaxKind> {
+    p.events[pos + 1..].iter().find_map(|event| match event {
+        Event::Token { kind, .. } => Some(*kind),
+        _ => None,
+    })
 }

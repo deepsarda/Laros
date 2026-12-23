@@ -22,7 +22,8 @@ fn compare(name: &str, tested: &str) -> Expected {
 #[test]
 fn a_test_with_is_against_undefined_or_nil_is_told_to_compare_with_null() {
     for name in ["undefined", "nil"] {
-        for tested in ["x", "p.nick", "l[0]", "first(l)"] {
+        // In brackets, `x ?? 1 == null` would compare the `1`.
+        for tested in ["x", "p.nick", "l[0]", "first(l)", "(x ?? 1)"] {
             for place in [
                 "if (¤) { return }",
                 "if (!(¤)) { return }",

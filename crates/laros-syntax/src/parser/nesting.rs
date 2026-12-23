@@ -8,7 +8,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::lexer::own_or;
+use crate::lexer::range_usize;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::closes::{is_close, opener_text};
 use crate::parser::cursor::Swallowed;
@@ -338,11 +338,19 @@ impl Parser<'_> {
         let swallowed = self.bare_header(inner);
         let is_right = swallowed.is_empty() && self.recorded_errors() == before + 1;
         let own = self.header_before_word(at).or(own);
+        let shown = own.clone().map(|own| {
+            let own = &self.text()[own];
+            self.condition_to_show(own, is_right)
+        });
+        let is_rewritten = shown.as_ref().is_some_and(|shown| shown.is_rewritten);
+        if let Some(own) = own.filter(|_| is_rewritten && (is_recorded || is_said)) {
+            let from = usize::from(at.end()).min(own.end);
+            self.make_part_of_error([range_usize(from, own.end)]);
+        }
         let advice = match without {
-            WithoutParens::Around(keyword) => own.map(|own| {
-                let own = if is_right { &self.text()[own] } else { "…" };
-                write_instead(&format!("{keyword} ({}) {{ … }}", own_or(own, "…")))
-            }),
+            WithoutParens::Around(keyword) => {
+                shown.map(|shown| write_instead(&format!("{keyword} ({}) {{ … }}", shown.text)))
+            }
             WithoutParens::Write(advice) => Some(advice),
             WithoutParens::Add | WithoutParens::IsSaid => None,
         };

@@ -32,7 +32,11 @@ const CSS: &str = "component C() {\nstyle {\n";
 /// Every construct alone, and the pairs of two that were slow once.
 #[must_use]
 pub fn shapes() -> Vec<Shape> {
-    constructs().chain(COMBINED).copied().collect()
+    constructs()
+        .chain(COMBINED)
+        .chain(REPEATED)
+        .copied()
+        .collect()
 }
 
 /// Every construct.
@@ -294,4 +298,24 @@ const COMBINED: &[Shape] = &[
     row("block comments that open in a string's hole", [BODY, "a(\"${/* }\")\n", "}\n"]),
     row("backquotes before comparisons in a hole", ["component A() {\n  <p>@{ ", "`A< ", " }</p>\n}\n"]),
     row("comparisons in a hole", ["component A() {\n  <p>@{ ", "A<b ", " }</p>\n}\n"]),
+];
+
+/// The same name again and again in one declaration. Each but the first has an error, whose place was
+/// once found by counting from the declaration's start.
+#[rustfmt::skip]
+const REPEATED: &[Shape] = &[
+    row("one setting", ["config {\n", "a: 1\n", "}\n"]),
+    row("one setting of a block", ["config {\nb {\n", "a: 1\n", "}\n}\n"]),
+    row("one variable of env", ["config {\nenv {\n", "string a\n", "}\n}\n"]),
+    row("one field", ["record R {\n", "string a\n", "}\n"]),
+    row("one case", ["union U = B", " | A", "\n"]),
+    row("one field of a case", ["union U = B(", "string a, ", "string b)\n"]),
+    row("one parameter", ["function void f(", "string a, ", "string b) {}\n"]),
+    row("one type parameter", ["function void f<", "T, ", "U>() {}\n"]),
+    row("one group of tokens", ["tokens {\n", "a { b: 1px }\n", "}\n"]),
+    row("one token", ["tokens {\na {\n", "b: 1px\n", "}\n}\n"]),
+    row("one imported name", ["import { ", "a, ", "b } from \"~/a\"\n"]),
+    row("one declaration", ["", "number a = 1\n", ""]),
+    row("one name in a body", [BODY, "number a = 1\n", "}\n"]),
+    row("one attribute", ["component C() {\n<p ", "id=\"a\" ", ">b</p>\n}\n"]),
 ];

@@ -176,6 +176,34 @@ fn plain_type_names(node: &SyntaxNode) -> impl Iterator<Item = Name> {
     })
 }
 
+/// The type at each place of `list`, which holds type arguments or is a function type, whose
+/// parameters stand before its `=>`. One that the parser refused, like the `int[]` of
+/// `Map<string, int[]>`, still takes up its place: it's the error node there.
+pub(super) fn types_by_place(list: &SyntaxNode) -> Vec<SyntaxNode> {
+    let mut types = Vec::new();
+    // How many of them stand before this place, and what was refused in it.
+    let mut before = 0;
+    let mut refused = None;
+    for element in list.children_with_tokens() {
+        let kind = element.kind();
+        if kind == SyntaxKind::FAT_ARROW {
+            break;
+        } else if kind == SyntaxKind::COMMA {
+            types.extend(refused.take().filter(|_| types.len() == before));
+            before = types.len();
+        } else if ast::Type::can_cast(kind) {
+            types.extend(element.into_node());
+        } else if kind == SyntaxKind::ERROR && refused.is_none() {
+            refused = element.into_node().filter(|error| {
+                // Commas too many take up no place.
+                error.first_token().map(|token| token.kind()) != Some(SyntaxKind::COMMA)
+            });
+        }
+    }
+    types.extend(refused.filter(|_| types.len() == before));
+    types
+}
+
 /// Whether `list`, of type parameters or type arguments, is empty or broke off before its `>`,
 /// or has a `,` with nothing before it.
 fn lost_an_entry(list: &SyntaxNode) -> bool {

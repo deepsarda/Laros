@@ -144,7 +144,7 @@ fn a_ternary_between_elements_is_one_error_in_an_insertion_and_in_code() {
             at(input, "?", nth),
             "?",
             "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
+            "Write if (c) { <p>a</p> } else { <b>b</b> }.",
         )
     };
     let checked = assert_parse(

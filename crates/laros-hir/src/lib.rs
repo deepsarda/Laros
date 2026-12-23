@@ -42,8 +42,8 @@ pub use file_kind::{FileKind, FileKindResult, classify_file_kind};
 pub use item_tree::{
     CallableSig, Clause, ClauseKeyword, CollectionSig, ConfigItem, Container, EnvEntry, Field,
     FunctionSig, ImplKey, Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind,
-    ItemName, ItemSourceMap, ItemTree, Member, Param, RecordSig, Setting, SettingKey, Shared,
-    Signature, SpecSource, TokenEntry, TokenGroup, UnionSig, WrittenType, docs_for_item,
+    ItemName, ItemSourceMap, ItemTree, Member, Param, PartRanges, RecordSig, Setting, SettingKey,
+    Shared, Signature, SpecSource, TokenEntry, TokenGroup, UnionSig, WrittenType, docs_for_item,
     lower_item_tree,
 };
 pub use literal::{

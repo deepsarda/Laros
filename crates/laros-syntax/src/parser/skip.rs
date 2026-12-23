@@ -14,7 +14,7 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize};
 use crate::parser::ahead::is_left_open;
-use crate::parser::markup::{QuotedValue, ValuePart, at_else_after_block};
+use crate::parser::markup::{ElseWord, QuotedValue, ValuePart, else_after_block};
 use crate::parser::{OuterEnd, Parser, stmt};
 
 mod markup;
@@ -441,10 +441,13 @@ impl Parser<'_> {
     fn skip_step(&mut self, open: &mut Open) -> Step {
         // Before any token is read: what follows the block may be text, not code.
         if let Some(Frame::If { after_block: true }) = open.frames.last() {
-            return if at_else_after_block(self) {
-                Step::Replace(Frame::Else { stray: false })
-            } else {
-                Step::PopOnly
+            return match else_after_block(self) {
+                Some(ElseWord::Else) => Step::Replace(Frame::Else { stray: false }),
+                Some(ElseWord::ElseIf(_)) => {
+                    self.eat(SyntaxKind::AT);
+                    Step::Replace(Frame::If { after_block: false })
+                }
+                None => Step::PopOnly,
             };
         }
         let kind = self.current();

@@ -100,13 +100,22 @@ fn types() -> impl Iterator<Item = &'static str> {
 /// Fields and items taken apart, and the names they declare.
 const PARTS: [(&str, [&str; 2]); 2] = [("{ x, y: z }", ["x", "z"]), ("[x, z]", ["x", "z"])];
 
+/// "Any other quote stops after 100 characters and ends with `…`" (Compiler → 12. Diagnostics →
+/// How a message's text is put together, rule 1).
+fn first_100_characters(code: &str) -> String {
+    match code.char_indices().nth(100) {
+        Some((end, _)) => format!("{}…", &code[..end]),
+        None => code.to_owned(),
+    }
+}
+
 /// The one error over `written`, which stands for a parameter and starts at `start`, with the advice
 /// `fix`. Its message is one line, so of several lines it shows the brackets alone.
 fn stands_for_a_parameter(start: usize, written: &str, fix: &str) -> Diag {
     let quoted = match written.as_bytes()[0] {
-        _ if !written.contains('\n') => written,
-        b'{' => "{ … }",
-        _ => "[ … ]",
+        _ if !written.contains('\n') => first_100_characters(written),
+        b'{' => String::from("{ … }"),
+        _ => String::from("[ … ]"),
     };
     diag(
         Code::S108,

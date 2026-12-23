@@ -9,6 +9,7 @@
 use laros_base::{TextRange, TextSize};
 
 use super::last_call::Calls;
+use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 
@@ -36,6 +37,8 @@ pub(super) struct Consumed {
     last_end: usize,
     /// The call they hold that was read last.
     pub(super) calls: Calls,
+    /// How many there were when the element read last was whole: 0 while there's none.
+    through_element: usize,
 }
 
 impl Consumed {
@@ -71,6 +74,18 @@ impl Parser<'_> {
     pub(crate) fn span_since(&self, cp: Checkpoint) -> Option<TextRange> {
         let first = self.consumed.starts.get(cp.tokens)?;
         Some(range_usize(usize::from(*first), self.consumed.last_end))
+    }
+
+    /// Keeps that a node of `kind` is whole now, if it's an element.
+    pub(super) fn note_element(&mut self, kind: SyntaxKind) {
+        if kind == SyntaxKind::ELEMENT {
+            self.consumed.through_element = self.consumed.count();
+        }
+    }
+
+    /// Whether an element was read since `cp`, however deep in what was.
+    pub(crate) fn read_element_since(&self, cp: Checkpoint) -> bool {
+        self.consumed.through_element > cp.tokens
     }
 
     /// The token consumed last: `None` when none was.

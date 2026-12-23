@@ -55,7 +55,7 @@ fn field_at(p: &mut Parser<'_>, n: usize) -> Option<Field> {
     Some(Field {
         range: tokens_range(p, start, end),
         written: format!("{} {name}", ty.text),
-        declares: ty.declares.is_some(),
+        declares: ty.needs_declaration(),
         end,
     })
 }

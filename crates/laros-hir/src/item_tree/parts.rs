@@ -1,0 +1,102 @@
+//! Where each part of a declaration is, found in one walk over it.
+
+use std::collections::BTreeMap;
+
+use laros_base::TextRange;
+use laros_diagnostics::ItemPart;
+use laros_syntax::SyntaxNode;
+use laros_syntax::ast::{self, AstNode};
+
+use super::{ConfigPart, config_parts};
+
+/// The range of each part of a declaration that is there: a type parameter with no name, say, has
+/// none. [`ItemPart::Whole`] isn't here either, since the declaration's own pointer has it.
+///
+/// All of them are found at once, because an error may stand at each: to look for every one from
+/// the declaration's start would take time quadratic in their number.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PartRanges(BTreeMap<ItemPart, TextRange>);
+
+impl PartRanges {
+    /// Where the parts of `decl` are, counted as [`ItemPart`] says.
+    pub(super) fn of(decl: &SyntaxNode) -> Self {
+        let mut parts = Self::default();
+        parts.add([child::<ast::NameDef>(decl)], |_| ItemPart::Name);
+        parts.add(children::<ast::Attribute>(decl).map(Some), ItemPart::Attr);
+        parts.add(children::<ast::FieldDecl>(decl).map(Some), ItemPart::Field);
+        if let Some(list) = child::<ast::ParamList>(decl) {
+            parts.add(list.params().map(Some), ItemPart::Param);
+        }
+        if let Some(list) = child::<ast::TypeParamList>(decl) {
+            let names = list.type_params().map(|param| param.name_def());
+            parts.add(names, ItemPart::TypeParam);
+        }
+        if let Some(union) = ast::UnionDecl::cast(decl.clone()) {
+            parts.add_members(&union);
+        } else if let Some(config) = ast::ConfigDecl::cast(decl.clone()) {
+            parts.add_config(&config);
+        }
+        parts.add_tokens(decl);
+        parts
+    }
+
+    /// Where `part` is.
+    pub(super) fn get(&self, part: ItemPart) -> Option<TextRange> {
+        self.0.get(&part).copied()
+    }
+
+    /// Adds the nodes of one list, in written order. `part` names the one at a position; one
+    /// that's `None` is counted and has no place.
+    fn add<N: AstNode>(
+        &mut self,
+        nodes: impl IntoIterator<Item = Option<N>>,
+        part: impl Fn(u32) -> ItemPart,
+    ) {
+        for (n, node) in (0..).zip(nodes) {
+            if let Some(node) = node {
+                self.0.insert(part(n), node.syntax().text_range());
+            }
+        }
+    }
+
+    fn add_members(&mut self, union: &ast::UnionDecl) {
+        for (member, case) in (0..).zip(union.union_members()) {
+            self.add([case.name_def()], |_| ItemPart::Member(member));
+            if let Some(list) = case.param_list() {
+                let names = list.params().map(|field| field.name_def());
+                self.add(names, |field| ItemPart::MemberField { member, field });
+            }
+        }
+    }
+
+    fn add_config(&mut self, config: &ast::ConfigDecl) {
+        let (mut settings, mut entries) = (Vec::new(), Vec::new());
+        for part in config_parts(config) {
+            match part {
+                ConfigPart::Setting(setting) => settings.push(setting.config_key()),
+                ConfigPart::Env(entry) => entries.push(entry.name_def()),
+            }
+        }
+        self.add(settings, ItemPart::Setting);
+        self.add(entries, ItemPart::Env);
+    }
+
+    /// The groups of a `tokens` or a `theme`, and the tokens of each.
+    fn add_tokens(&mut self, decl: &SyntaxNode) {
+        for (group, tokens) in (0..).zip(children::<ast::TokenGroup>(decl)) {
+            self.add([tokens.name_def()], |_| ItemPart::TokenGroup(group));
+            let names = tokens.token_entries().map(|entry| entry.name_def());
+            self.add(names, |token| ItemPart::Token { group, token });
+        }
+    }
+}
+
+/// The first `N` directly in `node`.
+fn child<N: AstNode>(node: &SyntaxNode) -> Option<N> {
+    children(node).next()
+}
+
+/// Every `N` directly in `node`.
+fn children<N: AstNode>(node: &SyntaxNode) -> impl Iterator<Item = N> {
+    node.children().filter_map(N::cast)
+}

@@ -407,7 +407,10 @@ impl ResolveCtx<'_> {
                     }
                 }
             }
-            TypeRef::Nullable(inner) => self.resolve_type_ref(*inner),
+            TypeRef::Nullable(inner) => {
+                self.has_question = Some(*inner);
+                self.resolve_type_ref(*inner);
+            }
             TypeRef::Function { params, ret } => {
                 for &p in params {
                     self.resolve_type_ref(p);

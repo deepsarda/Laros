@@ -27,7 +27,7 @@ use std::ops::Range;
 use std::sync::{Mutex, PoisonError};
 
 use laros_base::FilePath;
-use laros_diagnostics::{Change, Code, Diagnostic};
+use laros_diagnostics::{Change, Code, Diagnostic, Place};
 use laros_syntax::{
     Parse, SyntaxKind, SyntaxNode, parse_body_snippet, parse_config_snippet, parse_content_snippet,
     parse_example_file, parse_file, parse_match_arms_snippet, validate,
@@ -67,7 +67,7 @@ pub(crate) fn test_file() -> FilePath {
 }
 
 /// One syntax error, as tests assert it: its code, its anchor and the source text under it,
-/// the rendered message and fix line, and the safe replacement `laros fix` writes there.
+/// the rendered message and fix line, and the safe replacement `laros fix` writes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Diag {
     pub(crate) code: Code,
@@ -76,6 +76,8 @@ pub(crate) struct Diag {
     pub(crate) message: String,
     pub(crate) fix: String,
     pub(crate) safe: Option<String>,
+    /// The bytes that `safe` replaces, where they aren't the anchor's.
+    pub(crate) over: Option<Range<usize>>,
 }
 
 /// An expected diagnostic with no safe replacement.
@@ -87,6 +89,7 @@ pub(crate) fn diag(code: Code, at: Range<usize>, text: &str, message: &str, fix:
         message: message.to_owned(),
         fix: fix.to_owned(),
         safe: None,
+        over: None,
     }
 }
 
@@ -95,6 +98,16 @@ impl Diag {
     pub(crate) fn safe(mut self, replacement: &str) -> Self {
         self.safe = Some(replacement.to_owned());
         self
+    }
+
+    /// The same diagnostic, with the safe replacement `laros fix` writes over `range`, which isn't
+    /// its anchor.
+    pub(crate) fn safe_over(self, range: Range<usize>, replacement: &str) -> Self {
+        assert_ne!(range, self.at, "`safe` is for the anchor");
+        Self {
+            over: Some(range),
+            ..self.safe(replacement)
+        }
     }
 }
 
@@ -158,24 +171,37 @@ fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
     let (start, end) = (usize::from(range.start()), usize::from(range.end()));
     assert_span_in_bounds(input, start, end);
     error.code.debug_assert_arg_count(error.args.len());
+    let (safe, over) = safe_replacement(input, error).unzip();
     Diag {
         code: error.code,
         at: start..end,
         text: input[start..end].to_owned(),
         message: error.code.message_in(&error.args, parse),
         fix: error.code.fix_in(&error.args, parse),
-        safe: safe_replacement(error),
+        safe,
+        over: over.filter(|over| *over != (start..end)),
     }
 }
 
-/// The text `laros fix` writes in place of an error's own text, when its edit is one safe
-/// replacement there.
-fn safe_replacement(error: &Diagnostic) -> Option<String> {
+/// The text `laros fix` writes for an error, and the bytes it replaces, when its edit is one safe
+/// replacement in the error's file.
+fn safe_replacement(input: &str, error: &Diagnostic) -> Option<(String, Range<usize>)> {
     let edit = error.edit.as_ref().filter(|edit| edit.safe)?;
-    match &edit.changes[..] {
-        [Change::Text { at, text, .. }] if *at == error.anchor => Some(text.clone()),
-        _ => panic!("{:?}'s edit is not one replacement of its text", error.code),
-    }
+    let [
+        Change::Text {
+            at,
+            place: Place::Replace,
+            text,
+        },
+    ] = &edit.changes[..]
+    else {
+        panic!("{:?}'s edit is not one replacement", error.code)
+    };
+    assert_eq!(at.file(), error.anchor.file());
+    let range = at.direct_range().expect("an edit's text");
+    let (start, end) = (usize::from(range.start()), usize::from(range.end()));
+    assert_span_in_bounds(input, start, end);
+    Some((text.clone(), start..end))
 }
 
 /// Asserts, in one pass with no recursion (so it runs on trees of any depth), that the tokens
@@ -252,6 +278,9 @@ pub(crate) fn format_diags(diags: &[Diag]) -> Vec<String> {
             );
             if let Some(safe) = &d.safe {
                 line.push_str(&format!("\n    safe: {safe:?}"));
+            }
+            if let Some(over) = &d.over {
+                line.push_str(&format!(" over {}..{}", over.start, over.end));
             }
             line
         })

@@ -16,6 +16,7 @@ mod code_around_markup;
 mod control_flow;
 mod declarations_of_other_languages_in_insertions;
 mod else_after_an_if;
+mod else_if_as_one_word;
 mod empty_insertions;
 mod for_keys;
 mod for_without_parentheses;

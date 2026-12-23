@@ -152,22 +152,22 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
     // statement's.
     let modifier = stmt::at_value_modifier(p);
     if !modifier && p.is_type_then_value_ident() {
-        stmt::parse_value_decl_inner(p, ValueSite::File);
-        m.complete(p, SyntaxKind::VALUE_DECL);
-        return SyntaxKind::VALUE_DECL;
+        let kind = stmt::parse_value_decl_inner(p, ValueSite::File);
+        m.complete(p, kind);
+        return kind;
     }
     let m = if modifier {
         m
     } else {
         match parse_misnamed(p, m, ValueSite::File) {
-            Ok(()) => return SyntaxKind::VALUE_DECL,
+            Ok(kind) => return kind,
             Err(m) => m,
         }
     };
     if !modifier && stmt::is_upper_type_args_stmt_start(p) {
-        stmt::parse_upper_type_args_decl_inner(p, ValueSite::File);
-        m.complete(p, SyntaxKind::VALUE_DECL);
-        return SyntaxKind::VALUE_DECL;
+        let kind = stmt::parse_upper_type_args_decl_inner(p, ValueSite::File);
+        m.complete(p, kind);
+        return kind;
     }
 
     if default {

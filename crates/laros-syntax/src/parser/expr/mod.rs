@@ -9,9 +9,11 @@ mod arms;
 mod atoms;
 mod brace_scan;
 mod condition_decl;
+mod element_ahead;
 mod foreign_infix;
 mod foreign_ops;
 mod if_expr;
+mod is_test;
 mod lambda;
 mod misplaced_assign;
 mod patterns;
@@ -46,6 +48,7 @@ pub(crate) use self::foreign_ops::{at_assign_op, at_foreign_word, bump_assign_op
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
 pub(crate) use self::strings::{parse_string, parse_string_expr};
 pub(super) use self::ternary::QuestionScans;
+pub(crate) use self::ternary::at_ternary_after_type;
 
 /// Whether an expression starts at the cursor: a prefix operator, or a primary
 /// expression, a lambda's `(` included.
@@ -60,8 +63,24 @@ pub(crate) fn parse_expr(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     Some(refuse_assignments(p, read))
 }
 
-/// Parses an expression where an assignment may stand, so that a `=` after it is the caller's.
+/// Parses the expression that a statement starts with: all of it, or the target of an assignment,
+/// whose `=` is the caller's.
 pub(crate) fn parse_expr_or_target(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+    // The one in an `@{ }` is its value.
+    let is_value = p
+        .nest
+        .last()
+        .is_some_and(|open| p.text()[open.at].starts_with("@{"));
+    let ctx = if is_value {
+        p.ctx().outside_statement()
+    } else {
+        p.ctx().statement(p.nest.len())
+    };
+    p.with_ctx(ctx, parse_value_or_target)
+}
+
+/// Parses a value where an assignment may stand too, so that a `=` after it is the caller's.
+fn parse_value_or_target(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     read_expr(p).map(|read| read.whole)
 }
 
@@ -79,7 +98,7 @@ fn read_expr(p: &mut Parser<'_>) -> Option<ReadExpr> {
     laros_base::maybe_grow(|| {
         lambda::skip_async(p);
         if let Some(head) = lambda::head_at(p) {
-            let ctx = p.ctx().outside_condition();
+            let ctx = p.ctx().outside_condition().outside_statement();
             let lambda = p.with_ctx(ctx, |p| lambda::parse_lambda(p, head));
             Some(ReadExpr::operand(lambda))
         } else {
@@ -102,7 +121,7 @@ pub(crate) fn expect_expr_or_target_after(
     p: &mut Parser<'_>,
     after: &str,
 ) -> Option<CompletedMarker> {
-    expect_after(p, after, parse_expr_or_target)
+    expect_after(p, after, parse_value_or_target)
 }
 
 /// What reads a value.

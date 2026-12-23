@@ -205,3 +205,104 @@ fn a_required_module_and_the_names_out_of_it_are_declared() {
         assert_adds_no_second_error(SERVER, text, &table);
     }
 }
+
+/// "Write two imports" is one error, and "every name counts as declared" (Language specification →
+/// Modules → Imports, rule 2): the first name, `* as All`, and each in the braces under its own name.
+#[test]
+fn the_names_of_two_imports_in_one_are_declared() {
+    let two_imports = |names: &str, second: &str| {
+        let fix = format!("Write two imports: `import {names} from \"react\"` and `{second}`.");
+        error(
+            Code::S181,
+            "an import has one form, and this has two at once",
+            &fix,
+        )
+        .rewritten_with(
+            " from \"react\"",
+            &format!("{names} from \"react\"\n{second}"),
+        )
+    };
+    for (written, second, used) in [
+        (
+            "React, { useState }",
+            "import { useState } from \"react\"",
+            "React.version, useState(1)",
+        ),
+        (
+            "React, { useState, useRef as useBox }",
+            "import { useState, useRef as useBox } from \"react\"",
+            "React.version, useState(1), useBox(1)",
+        ),
+        (
+            "React, * as All",
+            "import * as All from \"react\"",
+            "React.version, All.version",
+        ),
+    ] {
+        let file = format!(
+            "import «{written}» from \"react\"\nfunction void f() {{ log.info({used}, «wrong1») }}\n"
+        );
+        assert_errors(
+            &[("lib/a.lr", &file)],
+            &[two_imports("React", second), unknown("wrong1", None)],
+        );
+    }
+    // The name that `as` replaces isn't one of them.
+    let renamed = concat!(
+        "import «React, { useRef as useBox }» from \"react\"\n",
+        "function void f() { «useRef»(React, useBox) }\n",
+    );
+    assert_errors(
+        &[("lib/a.lr", renamed)],
+        &[
+            two_imports("React", "import { useRef as useBox } from \"react\""),
+            error(
+                Code::F008,
+                "Laros has no `useRef`",
+                "Use `ref` for an element, or `mut` for a value.",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn each_name_of_several_declarations_in_one_is_declared() {
+    let table: [Row; 5] = [
+        (
+            "«let a = 1, b = 2»",
+            "let",
+            "Write a declaration for each: `mut number a = 1` and `mut number b = 2`.",
+            "a + b",
+        ),
+        (
+            "«const a = \"x\", b = g(), c = true»",
+            "const",
+            "Write a declaration for each: `string a = \"x\"`, `… b = …` and `boolean c = true`.",
+            "a, b, c",
+        ),
+        (
+            "«let a, b»",
+            "let",
+            "Write a declaration for each: `mut … a = …` and `mut … b = …`.",
+            "a, b",
+        ),
+        // The second value reads the name before it.
+        (
+            "«var a = 1, b = a»",
+            "var",
+            "Write a declaration for each: `mut number a = 1` and `mut … b = a`.",
+            "a, b",
+        ),
+        (
+            "«const a = (x: number) => x, b = a(1)»",
+            "const",
+            "Write a declaration for each: `function number a(number x) { … }` and `… b = …`.",
+            "a(b)",
+        ),
+    ];
+    assert_adds_no_second_error(
+        "lib/a.lr",
+        "function void f() {\n  §\n  log.info(¤, «wrong1»)\n}\nfunction number g() { return 1 }\n",
+        &table,
+    );
+}

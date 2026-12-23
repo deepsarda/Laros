@@ -245,10 +245,16 @@ fn at_item_below_union(p: &mut Parser<'_>) -> bool {
         || (p.at(SyntaxKind::NAME) && sets_a_field(p))
 }
 
+/// Whether the `type` before a member that's a type stands at the cursor, and no module of that name:
+/// `type User`, and not `type.User`.
+fn at_type_word(p: &mut Parser<'_>) -> bool {
+    p.at_contextual_kw("type") && p.nth(1) != SyntaxKind::DOT
+}
+
 /// Whether `type User` stands at the cursor, a member that's a type. TypeScript's `type User = …`
 /// is a declaration.
 fn at_type_member(p: &mut Parser<'_>) -> bool {
-    let is_type = p.nth_is_contextual_kw(0, "type") && !p.nth_break_before(1);
+    let is_type = at_type_word(p) && !p.nth_break_before(1);
     if !is_type || p.nth(1) == SyntaxKind::EQ {
         return false;
     }
@@ -259,16 +265,20 @@ fn at_type_member(p: &mut Parser<'_>) -> bool {
 /// Whether `token`, the first after some attributes, starts an item, and no member of a union: a
 /// word only an item starts with, or a type or a word with what no member has after it on its line.
 fn starts_item(p: &Parser<'_>, token: Ahead) -> bool {
+    let mut next = code_at(p, token.end);
     match token.kind {
         SyntaxKind::KW_FUNCTION | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE => return true,
-        SyntaxKind::NAME if &p.text()[token.start..token.end] == "type" => return false,
+        SyntaxKind::NAME
+            if &p.text()[token.start..token.end] == "type" && next.kind != SyntaxKind::DOT =>
+        {
+            return false;
+        }
         SyntaxKind::NAME
         | SyntaxKind::KW_STRING
         | SyntaxKind::KW_NUMBER
         | SyntaxKind::KW_BOOLEAN => {}
         _ => return false,
     }
-    let mut next = code_at(p, token.end);
     if next.kind == SyntaxKind::DOT {
         let name = code_at(p, next.end); // `stripe.Event`
         next = code_at(p, name.end);
@@ -324,12 +334,14 @@ fn parse_union_member(p: &mut Parser<'_>) {
 fn parse_member(p: &mut Parser<'_>) {
     let m = p.start();
     parse_attributes(p);
-    if p.eat_contextual_kw("type")
-        || matches!(
-            p.current(),
-            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-        )
-    {
+    let at_keyword = matches!(
+        p.current(),
+        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
+    );
+    if at_type_word(p) {
+        p.bump();
+        parse_type(p);
+    } else if at_keyword {
         parse_type(p);
     } else if p.at(SyntaxKind::NAME)
         && (p.nth(1) == SyntaxKind::DOT || (p.nth(1) == SyntaxKind::LT && !p.nth_break_before(1)))

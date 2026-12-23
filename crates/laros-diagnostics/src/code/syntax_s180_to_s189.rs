@@ -1,4 +1,5 @@
-//! The code table's S rows S180 to S189 — Syntax: what a body can't hold.
+//! The code table's S rows S180 to S189 — Syntax: what a body can't hold, imports, and names that
+//! share a declaration.
 //!
 //! One link of the chain `code/mod.rs` calls `define_codes!` through: this file's rows are
 //! appended to the rows before them, in table order, and handed to the next macro named.
@@ -16,6 +17,24 @@ macro_rules! syntax_codes_s180_to_s189 {
                 text: "{0}'s body has no `return`: its markup stands in it",
                 fix: "{1}",
                 explain: "The body of a component, a page or a layout shows the markup that stands in it, in the order it's written, as in `component Card(string title) { <p>@{title}</p> }`. So it returns nothing, and neither does an `if`, a `for` or an arm of a `match` in it. Where there's nothing to show in some case, the markup goes in an `if`, which needs no `else`. A function, a lambda and a handler inside the body return their values as anywhere.",
+            }
+            S181 {
+                meaning: "two of JavaScript's imports in one, like `import React, { useState } from \"react\"`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "an import has one form, and this has two at once",
+                fix: "Write two imports: `{0}` and `{1}`.",
+                explain: "An import brings in one thing: what a file or a package exports by default, as in `import React from \"react\"`, the names in its braces, as in `import { useState } from \"react\"`, or everything under one name, as in `import * as All from \"react\"`. JavaScript lets the first stand before either of the others, behind a `,`. In Laros each is an import of its own.",
+            }
+            S182 {
+                meaning: "one declaration of several names, like `int a = 1, b = 2`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "a declaration declares one name, and this one declares several",
+                fix: "{0}",
+                explain: "Java, C# and C let several names share a type, as in `int a = 1, b = 2`. In Laros each name has a declaration of its own, with its type, on a line of its own: `number a = 1`, and `number b = 2` below it. Each has a value to start with, too. A `,` separates the items of a list, a map or a record, and a call's arguments or a function's parameters.",
             }
         }
     };

@@ -134,7 +134,7 @@ impl Parser<'_> {
         line_start: usize,
         start: usize,
     ) -> usize {
-        let next = token_at(self, Mode::Code, self.offset);
+        let next = self.with_whole_text(|p| token_at(p, Mode::Code, p.offset));
         let own_indent = self.line_indent_width(start);
         // The file's end is further left than any line, whatever blanks stand before it.
         let next_indent = match next.kind {

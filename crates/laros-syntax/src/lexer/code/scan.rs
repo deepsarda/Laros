@@ -341,8 +341,13 @@ fn scan_bad_string(src: Src<'_>, start: usize, delim: u8, quotes: NoteId) -> (us
 fn scan_prefixed_string(src: Src<'_>, start: usize, prefix: Prefix) -> (usize, Diagnostic) {
     let quote = start + 1;
     let (end, closed) = python_string::scan_python_string(src.text.as_bytes(), quote, prefix);
-    let fixed =
-        closed.then(|| python_string::to_laros_string(&src.text[quote + 1..end - 1], prefix));
+    let fixed = closed.then(|| {
+        let inner = Src {
+            file: src.file,
+            text: &src.text[quote + 1..end - 1],
+        };
+        python_string::to_laros_string(inner, prefix)
+    });
     let error = refused_string(src, (start, end), NoteId::SingleQuotes, fixed);
     (end - start, error)
 }

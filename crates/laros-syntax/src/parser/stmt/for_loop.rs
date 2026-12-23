@@ -6,7 +6,7 @@
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::loop_text::{LoopStart, advice_for, count_instead, while_instead};
+use crate::loop_text::{LoopStart, advice_for, count_instead, type_of_item, while_instead};
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::expr::write_instead;
 use crate::parser::foreign::{
@@ -24,7 +24,7 @@ use crate::parser::stmt::misspelled::starts_value_after_word;
 use crate::parser::stmt::past_parens::{goes_on_with, read_past_parens};
 use crate::parser::stmt::{StmtList, at_stmt_start, borrowed, ends_line};
 use crate::parser::{
-    HeaderEnd, Nest, Parser, WithoutParens, decls, expected_found, expr, note, token,
+    Checkpoint, HeaderEnd, Nest, Parser, WithoutParens, decls, expected_found, expr, note, token,
 };
 
 /// `for (Type item of list; key item.id) { … }`, in code that produces no markup.
@@ -49,16 +49,29 @@ pub(super) fn parse_for_stmt_in(p: &mut Parser<'_>, list: StmtList) {
         let found = p.found();
         p.error_bump(Code::S020, expected_found(token("("), found, true));
     }
+    let from = p.checkpoint();
     if let Some(parts_in) = item_taken_apart(p) {
         parse_for_with_parts(p, start, parts_in, |p, header| {
-            bodies.parse_after(p, header)
+            in_loop_from(p, from, |p| bodies.parse_after(p, header));
         });
         m.complete(p, SyntaxKind::ERROR);
         return;
     }
     let header = p.with_ctx(ctx, |p| parse_for_header(p, start));
-    bodies.parse_after(p, header);
+    in_loop_from(p, from, |p| bodies.parse_after(p, header));
     m.complete(p, SyntaxKind::FOR_STMT);
+}
+
+/// Runs `read`, which reads the body of the loop whose header was read since `from`, as what stands in
+/// that loop.
+pub(crate) fn in_loop_from(
+    p: &mut Parser<'_>,
+    from: Checkpoint,
+    read: impl FnOnce(&mut Parser<'_>),
+) {
+    let header = p.span_since(from).or_else(|| p.last_token_range());
+    let ctx = p.ctx().in_loop(header);
+    p.with_ctx(ctx, read);
 }
 
 /// `(Type item of list; key item.id)` of the loop that `start` starts. Where that's a word of
@@ -237,7 +250,25 @@ fn parse_test(p: &mut Parser<'_>, start: LoopStart) -> Option<HeaderEnd> {
             HeaderEnd::Broken => end,
         });
     }
-    let instead = while_instead(&p.text()[inside])?;
+    let test = p.text()[inside].trim_end();
+    let goes_on_below = close.break_before
+        && close.kind != SyntaxKind::R_PAREN
+        && borrowed::close_of_parens(p, 0).is_some();
+    let instead = if !goes_on_below {
+        while_instead(test)?
+    } else {
+        // It's a test only with an operator there, or before the line break: a type may have its `>`
+        // below, as in `List<Todo`.
+        let before = test
+            .strip_suffix("&&")
+            .or_else(|| test.strip_suffix("||"))
+            .or_else(|| {
+                let joins = matches!(close.kind, SyntaxKind::AMP_AMP | SyntaxKind::PIPE_PIPE);
+                joins.then_some(test)
+            });
+        while_instead(before?)?;
+        "while (…) { … }".to_owned()
+    };
     Some(parens_with_one_mistake(p, start, |p| {
         let from = p.checkpoint();
         let ((), swallowed) = p.quietly(|p| {
@@ -293,7 +324,8 @@ pub(super) fn parse_item(p: &mut Parser<'_>) {
     }
     if at_name_with_no_type(p) {
         let name = p.current_range();
-        let example = format!("string {}", name_to_write(p, 0));
+        let ty = type_of_loop_item(p, name.start().into());
+        let example = format!("{ty} {}", name_to_write(p, 0));
         report_no_type(p, name, example);
         decls::parse_name_def(p);
         return;
@@ -310,6 +342,20 @@ pub(super) fn parse_item(p: &mut Parser<'_>) {
         return;
     }
     decls::parse_name_def(p);
+}
+
+/// The type to write for a loop's item that has none, where the item starts at byte `from`: what its
+/// name or its list's tells, and `string` where neither does.
+pub(crate) fn type_of_loop_item(p: &Parser<'_>, from: usize) -> String {
+    let mut end = end_on_line(p, from);
+    // Java's `:` stands before the list, and a `;` before the key.
+    for mark in [SyntaxKind::COLON, SyntaxKind::SEMI] {
+        let next = code_at(p, end);
+        if next.kind == mark {
+            end = end_on_line(p, next.end);
+        }
+    }
+    type_of_item(&p.text()[from..end]).unwrap_or_else(|| "string".to_owned())
 }
 
 /// Whether the item's name stands at the cursor with no type before it: `n of list`. One with a
@@ -362,11 +408,18 @@ pub(super) fn skip_rest_of_header(p: &mut Parser<'_>) {
         p.current(),
         SyntaxKind::R_PAREN | SyntaxKind::L_BRACE | SyntaxKind::EOF
     ) || p.at_enclosing_close_bracket()
-        || (p.current_break_before() && at_stmt_start(p)))
+        || (p.current_break_before() && at_stmt_start(p) && !closes_below(p)))
     {
         p.skip_construct();
     }
     err.complete_unless_empty(p, SyntaxKind::ERROR);
+}
+
+/// Whether the cursor stands in a header whose `)` comes further on, with the `{` of a block after it.
+/// Then a new line ends nothing.
+fn closes_below(p: &mut Parser<'_>) -> bool {
+    p.innermost_bracket() == Some(Nest::Header)
+        && borrowed::close_around(p, 0).is_some_and(|close| p.nth(close + 1) == SyntaxKind::L_BRACE)
 }
 
 /// Whether the header counts, as C's does: `number i = 0; i < 3; i += 1`, with or without what

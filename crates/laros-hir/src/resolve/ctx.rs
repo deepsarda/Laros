@@ -331,6 +331,8 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) in_valueless_type: bool,
     /// Whether the type being resolved is one a `uses` clause names.
     pub(super) in_uses_clause: bool,
+    /// The type resolved last that has a `?` after it, which its error leaves there.
+    pub(super) has_question: Option<TypeRefId>,
     /// The types inside another one whose error says how to write them as well.
     pub(super) written_out: BTreeSet<TypeRefId>,
     /// The name of a misnamed database file, as far as the code resolved last writes it.
@@ -372,6 +374,7 @@ impl<'a> ResolveCtx<'a> {
             uses: InitUses::default(),
             in_valueless_type: false,
             in_uses_clause: false,
+            has_question: None,
             written_out: BTreeSet::new(),
             db_file_name: None,
             db_file_name_part: None,

@@ -283,7 +283,7 @@ pub(super) fn cover_dollars(p: &mut Parser<'_>, before: Option<TextRange>, heade
 }
 
 /// A `header` as its error quotes it.
-pub(super) fn shown_header(header: &str) -> String {
+pub(super) fn shown_header(header: &str) -> &str {
     let line = if header.contains('\n') { "" } else { header };
     own_or(line, "…")
 }

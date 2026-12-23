@@ -105,6 +105,8 @@ fn a_declaration_with_its_value_reports_its_unknown_type() {
     );
 }
 
+/// The advice has a value, "since what the advice writes has to compile", and it's "`…` where the
+/// type has none" that's empty (Declarations → Scope).
 #[test]
 fn a_declaration_of_another_language_without_its_value_is_one_error_too() {
     assert_errors(
@@ -124,13 +126,13 @@ fn a_declaration_of_another_language_without_its_value_is_one_error_too() {
             ),
         )],
         &[
-            has_no("let", "Hello there"),
-            has_no("const", "Hello all"),
-            has_no("var", "Hello x"),
+            has_no("let", "Hello there = …"),
+            has_no("const", "Hello all = …"),
+            has_no("var", "Hello x = …"),
             has_no("let", "Hello y = 1"),
             no_type("Hello"),
-            has_no("let", "mut Hello a"),
-            has_no("let", "mut Hello b"),
+            has_no("let", "mut Hello a = …"),
+            has_no("let", "mut Hello b = …"),
             has_no("let", "mut Hello c = 1"),
             no_type("Hello"),
         ],

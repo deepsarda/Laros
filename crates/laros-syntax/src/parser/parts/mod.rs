@@ -4,7 +4,8 @@
 //! Laros declares each name on its own, so this is one mistake, which what it stands in reports: a
 //! parameter, a `const`, a loop's item, a `catch`. What they share is here:
 //!
-//! - [`ahead`] tells the parts from a map, a list or a type, which start as they do.
+//! - [`ahead`] tells the parts from a map, a list or a type, which start as they do, and
+//!   [`type_end`] where the type after them ends.
 //! - [`parse_parts`] reads them. Each name in them counts as declared, so its uses are no second
 //!   error.
 //! - [`advice`] and [`loop_advice`] say what to write instead, with the names that the code has, and
@@ -13,24 +14,28 @@
 
 mod advice;
 mod ahead;
+mod declaring_lines;
 mod loop_advice;
 mod prop_types;
 mod props;
+mod type_end;
 
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::ahead::Ahead;
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::{Marker, Nest, Parser, decls, note};
 
 pub(super) use self::advice::{on_one_line, read_each_on_its_own};
 pub(super) use self::ahead::{
-    BracketScans, PartEnd, after_type, arrow_follows, at_param, end_of_brackets, end_of_part,
-    end_of_type, end_of_unit, opens_at, value_after,
+    BracketScans, PartEnd, arrow_follows, at_param, end_of_brackets, end_of_part, end_of_unit,
+    opens_at, type_follows, value_after,
 };
 pub(super) use self::loop_advice::loop_instead;
-pub(super) use self::prop_types::{PropTypes, type_of_field};
+pub(super) use self::prop_types::{PropTypes, type_of_field, type_with_any_left_out};
 pub(super) use self::props::{Params, Prop, default_in, params_for_props, props_at, types_after};
+pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
 
 /// What each name in the parts is in the tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,6 +152,9 @@ fn skip_key(p: &mut Parser<'_>) {
 /// What follows a part's name, like its default value.
 fn skip_rest_of_part(p: &mut Parser<'_>, names: Names) {
     let rest = p.start();
+    if !at_range(p, 0) {
+        skip_type(p);
+    }
     while !(matches!(
         p.current(),
         SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::EOF
@@ -190,47 +198,58 @@ pub(super) fn parse_param(p: &mut Parser<'_>, instead: Option<Arg>) {
     }
 }
 
-/// The type that TypeScript writes after the parts, `: Props`, if one stands at the cursor.
+/// Whether the `:` at the cursor stands before the type of a loop's item, and its list after that,
+/// as in `{ id }: Todo of todos`. Before the list alone, as Java has it, it's the word for `of`.
+pub(super) fn at_type_of_item(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::COLON) && {
+        let at = p.nth_offset(1);
+        let next = end_of_type(p, at).next;
+        is_word_before_list(p, next)
+    }
+}
+
+/// Whether `token` is the `of` or the `in` before the list of a loop.
+fn is_word_before_list(p: &Parser<'_>, token: Ahead) -> bool {
+    matches!(&p.text()[token.start..token.end], "of" | "in")
+}
+
+/// The type that TypeScript writes after the parts, `: Props`, if one stands at the cursor. A `>`
+/// too many after it is part of it.
 pub(super) fn skip_type(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::COLON) {
         return;
     }
     let at = p.nth_offset(1);
-    let end = end_of_type(p, at);
+    let end = end_of_type(p, at).last;
     read_unsaid(p, |p| {
         p.bump(); // `:`
-        let Some(end) = end else {
-            return skip_unfinished_type(p);
-        };
-        while p.nth_offset(0) < end.last && !p.at(SyntaxKind::EOF) {
-            if p.at(SyntaxKind::LT) {
-                p.bump(); // it opens type arguments, and no tag
-            } else {
-                p.skip_construct();
-            }
+        skip_type_up_to(p, end);
+        while p.at(SyntaxKind::GT) {
+            p.bump();
         }
     });
 }
 
-/// Skips a type that has no end, as a bracket in it is never closed, up to what may follow a type.
-/// A `{` is its own where it still needs one, as after the `:`, the `<` or the `&` of
-/// `: Props & { id: string`. Any other is the body, after a `)` left out.
-fn skip_unfinished_type(p: &mut Parser<'_>) {
-    let mut needs_more = true;
-    loop {
-        match p.current() {
-            SyntaxKind::COMMA | SyntaxKind::EQ | SyntaxKind::FAT_ARROW | SyntaxKind::EOF => return,
-            SyntaxKind::L_BRACE if !needs_more => return,
-            _ if p.at_enclosing_close_bracket() => return,
-            SyntaxKind::LT => {
-                needs_more = true;
-                p.bump(); // it opens type arguments, and no tag
-            }
-            _ => {
-                needs_more = matches!(p.current_text(), "|" | "&");
-                p.skip_construct();
-            }
+/// Skips what stands up to byte `end`, where the type at the cursor [ends](end_of_type), token by
+/// token: a `<` in it opens no tag, wherever it stands, and a bracket that's never closed takes
+/// nothing past that end. It's part of a mistake that the caller reports, so nothing in it is
+/// another.
+pub(super) fn skip_type_up_to(p: &mut Parser<'_>, end: usize) {
+    let from = p.checkpoint();
+    let as_written = std::mem::replace(&mut p.reads_closes_as_written, true);
+    while p.nth_offset(0) < end && !p.at(SyntaxKind::EOF) {
+        if matches!(
+            p.current(),
+            SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN
+        ) {
+            p.skip_construct();
+        } else {
+            p.bump();
         }
+    }
+    p.reads_closes_as_written = as_written;
+    if let Some(ty) = p.span_since(from) {
+        p.cover(ty);
     }
 }
 

@@ -16,6 +16,7 @@ use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::bump_keyword_as_name;
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_left_open};
+use crate::parser::decls::two_imports::{at_two_imports, parse_two_imports};
 use crate::parser::stmt::read_misspelled_word;
 use crate::parser::{Nest, Parser, either, expected_found, expr, note, quoted, token};
 
@@ -103,20 +104,20 @@ fn parse_import_names(p: &mut Parser<'_>) -> bool {
         p.error_expected_here(note(NoteId::AnImportedName));
         return false;
     }
+    if at_two_imports(p) {
+        return parse_two_imports(p);
+    }
     match p.current() {
         SyntaxKind::L_BRACE => return parse_import_list(p),
         SyntaxKind::STAR => parse_whole_module(p),
         SyntaxKind::NAME => {
             parse_default_import(p);
-            // JavaScript's `import React, { useState } from "react"` is one mistake, at its `,`.
+            // `import a, b from "./a"`: names with no braces around them.
             if p.at(SyntaxKind::COMMA) {
                 p.error_expected_here(token("from"));
                 let err = p.start();
                 p.bump();
                 err.complete(p, SyntaxKind::ERROR);
-                if p.at(SyntaxKind::L_BRACE) {
-                    return parse_import_list(p);
-                }
             }
         }
         _ if p.at_keyword_as_name() => parse_default_import(p),
@@ -137,14 +138,14 @@ fn at_next_item(p: &mut Parser<'_>) -> bool {
         && (!at_string(p, 1) || dispatch::decl_word_at(p, 0).is_some())
 }
 
-fn parse_default_import(p: &mut Parser<'_>) {
+pub(super) fn parse_default_import(p: &mut Parser<'_>) {
     let spec = p.start();
     parse_name_def(p);
     spec.complete(p, SyntaxKind::IMPORT_SPEC);
 }
 
 /// `* as name`, at its `*`.
-fn parse_whole_module(p: &mut Parser<'_>) {
+pub(super) fn parse_whole_module(p: &mut Parser<'_>) {
     let spec = p.start();
     p.bump(); // `*`
     parse_import_alias(p);
@@ -154,7 +155,7 @@ fn parse_whole_module(p: &mut Parser<'_>) {
 /// `{ a, b as c }`: at least one name, each after a `,`. The import's `from` ends one that isn't
 /// closed: its `{` is the one error, and its names are the import's all the same. Returns whether
 /// it did.
-fn parse_import_list(p: &mut Parser<'_>) -> bool {
+pub(super) fn parse_import_list(p: &mut Parser<'_>) -> bool {
     let left_open = p.nested(Nest::Map, |p| {
         let list = p.start();
         let brace = p.current_range();

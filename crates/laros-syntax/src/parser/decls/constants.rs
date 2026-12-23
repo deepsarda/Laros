@@ -9,18 +9,22 @@ use crate::parser::decls::strings::string_left_open_at;
 use crate::parser::stmt::{self, ValueSite};
 use crate::parser::{Marker, Parser};
 
-/// Reads the constant with no name of a constant's at the cursor into `m`, a `VALUE_DECL`, with the
-/// name's one error. Gives `m` back when none stands there.
-pub(super) fn parse_misnamed(p: &mut Parser<'_>, m: Marker, site: ValueSite) -> Result<(), Marker> {
+/// Reads the constant with no name of a constant's at the cursor into `m`, with the name's one
+/// error, and returns the node's kind. Gives `m` back when none stands there.
+pub(super) fn parse_misnamed(
+    p: &mut Parser<'_>,
+    m: Marker,
+    site: ValueSite,
+) -> Result<SyntaxKind, Marker> {
     let Some(wrong) = misnamed_at(p) else {
         return Err(m);
     };
-    stmt::parse_value_decl_inner(p, site);
+    let kind = stmt::parse_value_decl_inner(p, site);
     if let Some(name) = wrong.uppercase {
         report_uppercase_constant(p, name);
     }
-    m.complete(p, SyntaxKind::VALUE_DECL);
-    Ok(())
+    m.complete(p, kind);
+    Ok(kind)
 }
 
 /// A constant whose name is no constant's.

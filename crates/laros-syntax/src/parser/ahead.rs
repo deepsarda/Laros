@@ -2,11 +2,12 @@
 //! to be. Nothing here writes an event or moves the cursor. Code that is right is read only where an
 //! `@{ }` starts with a type's name and `<`, and in a quoted value of several lines: the grammar's
 //! own lookahead is [`Parser::nth`].
+//!
+//! **It ends where the cursor's own text does**: in a one-line hole, with the hole's line
+//! ([`Parser::lex_text`]).
 
 use crate::SyntaxKind;
-use crate::lexer::{
-    Lexed, Mode, closes_refused_string, from_its_quote, lex, starts_tag_in_code, ts,
-};
+use crate::lexer::{Lexed, Mode, closes_refused_string, from_its_quote, starts_tag_in_code};
 use crate::parser::Parser;
 use crate::parser::closes::continues_value;
 use crate::parser::cursor::Step;
@@ -34,17 +35,13 @@ impl Ahead {
 
 /// The first token at or after byte `at`, read in `mode`.
 pub(super) fn token_at(p: &Parser<'_>, mode: Mode, at: usize) -> Ahead {
-    place(&lex_at(p, mode, at), at)
+    token_before(p, mode, at, None)
 }
 
-fn lex_at(p: &Parser<'_>, mode: Mode, at: usize) -> Lexed {
-    lex_before(p, mode, at, p.text().len())
-}
-
-/// [`lex_at`], when the text ends at byte `end`.
-fn lex_before(p: &Parser<'_>, mode: Mode, at: usize, end: usize) -> Lexed {
+/// [`token_at`], when the text ends at byte `end` at the latest.
+pub(super) fn token_before(p: &Parser<'_>, mode: Mode, at: usize, end: Option<usize>) -> Ahead {
     p.count_step(Step::Look);
-    lex(p.file(), mode, &p.text()[..end], ts(at))
+    place(&p.lex_text(mode, at, end), at)
 }
 
 /// The token of `lexed`, read at byte `at`. Every scan ends at `EOF` or goes on from the token's
@@ -75,7 +72,7 @@ fn place(lexed: &Lexed, at: usize) -> Ahead {
 pub(super) struct CodeTokens {
     /// The byte offset it's read up to.
     pub(super) at: usize,
-    /// Where it ends, when that's before the text does.
+    /// Where it ends at the latest, when that's before the text does.
     end: Option<usize>,
     /// The strings and the holes open there, innermost last.
     open: Vec<StringPart>,
@@ -91,7 +88,7 @@ enum StringPart {
 }
 
 impl CodeTokens {
-    /// The code from byte `at` on.
+    /// The code from byte `at` on, as far as the text is read from the cursor.
     pub(super) const fn from(at: usize) -> Self {
         Self {
             at,
@@ -100,7 +97,7 @@ impl CodeTokens {
         }
     }
 
-    /// The code from byte `at` to byte `end`.
+    /// The code from byte `at` to byte `end`, or as far as [`Self::from`] goes.
     pub(super) const fn within(at: usize, end: usize) -> Self {
         Self {
             at,
@@ -116,8 +113,7 @@ impl CodeTokens {
                 Some(StringPart::Text(mode)) => *mode,
                 Some(StringPart::Hole(_)) | None => Mode::Code,
             };
-            let end = self.end.unwrap_or(p.text().len());
-            let token = place(&lex_before(p, mode, self.at, end), self.at);
+            let token = token_before(p, mode, self.at, self.end);
             self.at = token.end;
             match (self.open.last_mut(), token.kind) {
                 (Some(StringPart::Text(_)), SyntaxKind::DOLLAR_L_BRACE) => {
@@ -164,7 +160,7 @@ impl CodeTokens {
 
     /// Whether the token read last is directly followed by one of kind `next`.
     pub(super) fn touches(&self, p: &Parser<'_>, next: SyntaxKind) -> bool {
-        let token = token_at(p, Mode::Code, self.at);
+        let token = token_before(p, Mode::Code, self.at, self.end);
         token.kind == next && token.start == self.at
     }
 }
@@ -185,8 +181,7 @@ pub(super) fn is_tag_after_lt(p: &Parser<'_>, at: usize) -> bool {
 /// The first token of code at or after byte `at`. A string is one token, with its holes: a
 /// `STRING_CLOSE` when it's closed, and a `STRING_OPEN` when it's left open at its line.
 pub(super) fn code_at(p: &Parser<'_>, at: usize) -> Ahead {
-    let lexed = lex_at(p, Mode::Code, at);
-    let token = place(&lexed, at);
+    let token = token_at(p, Mode::Code, at);
     let mode = match token.kind {
         SyntaxKind::STRING_OPEN => Mode::StringSingle,
         SyntaxKind::MULTILINE_STRING_OPEN => Mode::StringMulti,
@@ -293,7 +288,7 @@ pub(super) fn rest_of_string(p: &Parser<'_>, mode: Mode, at: usize) -> (usize, b
                 // Read to its line's end, as the parser reads it: a comment left open in it would
                 // be read to the end of the file otherwise.
                 let line_end = p.end_of_line_at(at);
-                let token = place(&lex_before(p, Mode::Code, at, line_end), at);
+                let token = token_before(p, Mode::Code, at, Some(line_end));
                 if token.kind == SyntaxKind::EOF {
                     // The hole ends at its line, and a `"""` string goes on after it.
                     parts.pop();

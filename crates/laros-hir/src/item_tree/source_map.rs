@@ -10,10 +10,10 @@ use std::sync::Arc;
 
 use laros_base::{ImportKey, Name, TextRange};
 use laros_diagnostics::{ImportPart, ItemPart};
+use laros_syntax::SyntaxNodePtr;
 use laros_syntax::ast::{self, AstNode};
-use laros_syntax::{SyntaxNode, SyntaxNodePtr};
 
-use super::{ConfigPart, ItemKey, config_parts, env_decls};
+use super::{ItemKey, PartRanges};
 
 /// Where an import declaration and its parts are.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -65,6 +65,8 @@ impl SpecSource {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ItemSourceMap {
     pub item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr>,
+    /// Where the parts of each declaration are, to place an error at one of them.
+    pub item_parts: BTreeMap<ItemKey, PartRanges>,
     /// The names a syntax error refuses to declare in the `impl` or the `interface` around each
     /// of its functions, like the `T` of `impl<T> Page<T>`; no entry where it refuses none.
     /// Worked out once for all of them, and kept beside the pointers because what lowers a
@@ -87,72 +89,25 @@ impl ItemSourceMap {
         self.refused_around.get(key).map_or(&[], |names| names)
     }
 
-    /// The range of `part` of the declaration `key` names, in the file whose tree is `root`. A
-    /// declaration whose name recovery lost places its name at the whole declaration; a part it
-    /// doesn't have places nowhere.
+    /// The range of `part` of the declaration `key` names. A declaration whose name recovery lost
+    /// places its name at the whole declaration; a part it doesn't have places nowhere.
     #[must_use]
-    pub fn item_range(
-        &self,
-        root: &SyntaxNode,
-        key: &ItemKey,
-        part: ItemPart,
-    ) -> Option<TextRange> {
-        let ptr = self.item_ptr(key)?;
-        let decl = ptr.to_node(root);
+    pub fn item_range(&self, key: &ItemKey, part: ItemPart) -> Option<TextRange> {
+        let whole = self.item_ptr(key)?.text_range();
+        let found = self.item_parts.get(key).and_then(|parts| parts.get(part));
         match part {
-            ItemPart::Whole => Some(ptr.text_range()),
-            ItemPart::Name => {
-                let name = child::<ast::NameDef>(&decl);
-                Some(name.map_or_else(|| ptr.text_range(), |name| range_of(&name)))
-            }
-            ItemPart::Param(n) => {
-                let list = child::<ast::ParamList>(&decl)?;
-                Some(range_of(&nth(list.params(), n)?))
-            }
-            ItemPart::Field(n) => {
-                let fields = decl.children().filter_map(ast::FieldDecl::cast);
-                Some(range_of(&nth(fields, n)?))
-            }
-            ItemPart::Attr(n) => {
-                let attributes = decl.children().filter_map(ast::Attribute::cast);
-                Some(range_of(&nth(attributes, n)?))
-            }
-            ItemPart::TypeParam(n) => {
-                let list = child::<ast::TypeParamList>(&decl)?;
-                Some(range_of(&nth(list.type_params(), n)?.name_def()?))
-            }
-            ItemPart::Member(n) => {
-                let union = ast::UnionDecl::cast(decl)?;
-                Some(range_of(&nth(union.union_members(), n)?.name_def()?))
-            }
-            ItemPart::MemberField { member, field } => {
-                let union = ast::UnionDecl::cast(decl)?;
-                let list = nth(union.union_members(), member)?.param_list()?;
-                Some(range_of(&nth(list.params(), field)?.name_def()?))
-            }
-            ItemPart::Setting(n) => {
-                let config = ast::ConfigDecl::cast(decl)?;
-                let settings = config_parts(&config)
-                    .into_iter()
-                    .filter_map(|part| match part {
-                        ConfigPart::Setting(entry) => Some(entry),
-                        ConfigPart::Env(_) => None,
-                    });
-                Some(range_of(&nth(settings, n)?.config_key()?))
-            }
-            ItemPart::Env(n) => {
-                let config = ast::ConfigDecl::cast(decl)?;
-                Some(range_of(&nth(env_decls(&config), n)?.name_def()?))
-            }
-            ItemPart::TokenGroup(n) => {
-                let groups = decl.children().filter_map(ast::TokenGroup::cast);
-                Some(range_of(&nth(groups, n)?.name_def()?))
-            }
-            ItemPart::Token { group, token } => {
-                let groups = decl.children().filter_map(ast::TokenGroup::cast);
-                let tokens = nth(groups, group)?.token_entries();
-                Some(range_of(&nth(tokens, token)?.name_def()?))
-            }
+            ItemPart::Whole => Some(whole),
+            ItemPart::Name => Some(found.unwrap_or(whole)),
+            ItemPart::Param(_)
+            | ItemPart::Field(_)
+            | ItemPart::Attr(_)
+            | ItemPart::TypeParam(_)
+            | ItemPart::Member(_)
+            | ItemPart::MemberField { .. }
+            | ItemPart::Setting(_)
+            | ItemPart::Env(_)
+            | ItemPart::TokenGroup(_)
+            | ItemPart::Token { .. } => found,
         }
     }
 
@@ -173,18 +128,4 @@ impl ItemSourceMap {
             }),
         })
     }
-}
-
-/// The first `N` directly in `node`.
-fn child<N: AstNode>(node: &SyntaxNode) -> Option<N> {
-    node.children().find_map(N::cast)
-}
-
-/// The `n`th of `parts`, counted from `0`.
-fn nth<N>(parts: impl IntoIterator<Item = N>, n: u32) -> Option<N> {
-    parts.into_iter().nth(usize::try_from(n).ok()?)
-}
-
-fn range_of(node: &impl AstNode) -> TextRange {
-    node.syntax().text_range()
 }

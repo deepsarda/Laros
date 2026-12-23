@@ -52,6 +52,13 @@ fn a_string_with_more_than_names_in_its_holes_is_told_the_example() {
         r#""{name[0]}""#,
         r#""{ }""#,
         r#""{}""#,
+        // No name in Laros: a reserved word, `_`, and Python's own literals.
+        r#""{match}""#,
+        r#""{number}""#,
+        r#""{_}""#,
+        r#""{None}""#,
+        r#""{True}""#,
+        r#""{False}""#,
         // A brace with no other.
         r#""{name""#,
         r#""name}""#,

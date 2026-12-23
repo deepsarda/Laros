@@ -168,6 +168,6 @@ SOURCE_FILE@0..133
   NEWLINE@132..133 "\n"
 === DIAGNOSTICS ===
 S059@31..32 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+    fix: Write if (c) { <p>a</p> } else { <b>b</b> }.
 S059@62..63 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+    fix: Write if (c) { <p>a</p> } else { <b>b</b> }.

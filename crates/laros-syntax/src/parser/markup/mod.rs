@@ -11,6 +11,7 @@ mod closing;
 mod control;
 mod if_chain;
 mod insertion;
+mod insertion_end;
 mod open_element;
 mod quoted_value;
 mod tag;
@@ -19,7 +20,7 @@ mod tag_in_code;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, ends_at_keyword, tag_name_len};
+use crate::lexer::{Mode, ends_at_keyword, one_word_else_if, tag_name_len};
 use crate::parser::{CompletedMarker, Nest, Parser};
 
 pub(crate) use self::bare_value::ClosedBrackets;
@@ -29,7 +30,7 @@ use self::closing::{
 };
 pub(super) use self::closing::{ClosingName, closing_name, misspells};
 pub(crate) use self::control::{CATCH_NAMES, at_catch_in_code, is_boundary, parse_catch_in_code};
-pub(super) use self::if_chain::at_else_after_block;
+pub(super) use self::if_chain::{ElseWord, else_after_block};
 use self::insertion::{InsertionIn, parse_insertion};
 pub(crate) use self::open_element::{LateCloses, OpenElement};
 pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart};
@@ -261,13 +262,15 @@ fn before_closes_of_blocks(text: &str, count: usize) -> Option<&str> {
     before_else.or_else(|| before_last_closes(text, count))
 }
 
-/// Whether `text` starts with an `else` and what goes on after one: its block, or an `if`.
+/// Whether `text` starts with an `else` and what goes on after one: its block, or an `if`. The
+/// `elseif (b) {` of another language is one too.
 fn starts_else_branch(text: &str) -> bool {
-    text.strip_prefix("else").is_some_and(|after| {
+    let is_own = text.strip_prefix("else").is_some_and(|after| {
         let branch = after.trim_start();
         let nested = branch.strip_prefix("if").is_some_and(ends_at_keyword);
         branch.starts_with('{') || (nested && branch.len() < after.len())
-    })
+    });
+    is_own || one_word_else_if(text).is_some()
 }
 
 /// The part of `text` before the `}` that ends it, or before as many in a row, up to `count`.

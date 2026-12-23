@@ -10,7 +10,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// `useState` with each kind of start value: what's written after the word, and the declaration.
 /// `…` stands where the code doesn't tell. The names are `a` and `setA`.
-const STATE: [(&str, &str); 14] = [
+const STATE: [(&str, &str); 17] = [
     ("useState(0)", "mut number a = 0"),
     ("useState(-1)", "mut number a = -1"),
     ("useState(1.5)", "mut number a = 1.5"),
@@ -27,11 +27,15 @@ const STATE: [(&str, &str); 14] = [
     ),
     ("useState<any>(null)", "mut …? a = null"),
     ("useState<any[]>([])", "mut List<…> a = []"),
+    // The value tells the type that `any` leaves open.
+    ("useState<any>(0)", "mut number a = 0"),
+    ("useState<any>('b')", "mut string a = \"b\""),
+    ("useState<any[]>([1])", "mut List<number> a = …"),
     ("useState<React.ReactNode>(null)", "mut Markup? a = null"),
 ];
 
 /// Any other call whose Laros form the code tells: what's written after `a =`, and the advice.
-const TOLD: [(&str, &str); 14] = [
+const TOLD: [(&str, &str); 19] = [
     (
         "useRef(0)",
         "Write `mut number a = 0`, and `a` for `a.current`.",
@@ -62,6 +66,11 @@ const TOLD: [(&str, &str); 14] = [
         "useMemo<number>(() => b, [b])",
         "Write `derived number a = b`.",
     ),
+    ("useMemo<any>(() => 1, [])", "Write `derived number a = 1`."),
+    (
+        "useRef<any>(0)",
+        "Write `mut number a = 0`, and `a` for `a.current`.",
+    ),
     (
         "useMemo(() => { return 1 }, [])",
         "Write `derived number a = …`.",
@@ -82,12 +91,30 @@ const TOLD: [(&str, &str); 14] = [
         "React.createContext()",
         "Write a `store`, like store A { … }.",
     ),
+    // What the advice leaves out has no errors of its own, such as these quotes.
+    (
+        "createContext('light')",
+        "Write a `store`, like store A { … }.",
+    ),
+    (
+        "createContext({ mode: 'light', sizes: ['s', 'm'] })",
+        "Write a `store`, like store A { … }.",
+    ),
+    (
+        "createContext<Theme>({ mode: 'light' })",
+        "Write a `store`, like store A { … }.",
+    ),
 ];
 
 /// A call whose Laros form the code doesn't tell: its function's name, and the advice there.
-const NOT_TOLD: [(&str, &str, &str); 6] = [
+const NOT_TOLD: [(&str, &str, &str); 7] = [
     (
         "useRef(null)",
+        "useRef",
+        "Use `ref` for an element, or `mut` for a value.",
+    ),
+    (
+        "useRef<any>(null)",
         "useRef",
         "Use `ref` for an element, or `mut` for a value.",
     ),

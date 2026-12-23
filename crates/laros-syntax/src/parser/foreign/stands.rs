@@ -43,7 +43,8 @@ impl Stands {
 }
 
 /// The advice for the declaration of `name` that `pair` is meant to be, where one can't stand as
-/// it is. `ty` is its type in Laros, and `example` writes it up to its name.
+/// it is. `ty` is its type in Laros, and `example` writes it up to its name, or with a value to
+/// start with where it has none.
 pub(super) fn advice_there(
     p: &mut Parser<'_>,
     pair: Pair,
@@ -52,7 +53,7 @@ pub(super) fn advice_there(
     name: &str,
     stands: Stands,
 ) -> Option<Arg> {
-    let value = value_of(p, pair);
+    let value = pair.value(p);
     if stands == Stands::Freely || (stands == Stands::InAnInsertion && !goes_above(p, pair, value))
     {
         return None;
@@ -62,8 +63,8 @@ pub(super) fn advice_there(
         Some(ty) => !ty.holds_anything,
         None => value.is_some_and(|value| type_of_value_at(p, value).is_some()),
     };
-    let declaration = if pair.after == After::End && example.contains(" = ") {
-        example.to_owned() // with a value to start with
+    let declaration = if example.contains(" = ") {
+        example.to_owned()
     } else {
         format!("{example}{}", or_left_out(short_value(p, pair)))
     };
@@ -93,16 +94,6 @@ pub(super) fn or_left_out(value: String) -> String {
         " = …".to_owned()
     } else {
         value
-    }
-}
-
-/// Where the value of `pair` starts, if it has one.
-fn value_of(p: &mut Parser<'_>, pair: Pair) -> Option<usize> {
-    match pair.after {
-        After::Value => Some(pair.name + 2),
-        After::ColonValue => Some(pair.name + 3),
-        After::Type(ty) if p.nth(ty.end) == SyntaxKind::EQ => Some(ty.end + 1),
-        _ => None,
     }
 }
 

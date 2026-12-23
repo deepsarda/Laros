@@ -177,22 +177,22 @@ fn a_type_or_null_and_a_list_with_brackets_are_one_error_that_writes_laross_type
     assert_parse("list_of_ints_in_a_component", Entry::File, input, &expected);
 }
 
-/// C's `int x, y` is a declaration that stops after its name (Declarations → Values), and what
-/// follows the name is part of its line. The fix writes Laros's own name for the type, and `int`
-/// itself is name lookup's to report.
+/// C's `int x, y` declares two names in one: "a declaration declares one name, and this one declares
+/// several". The advice writes each with Laros's own name for the type and its empty value
+/// (Declarations → The order of parts).
 #[test]
-fn an_int_before_two_names_is_one_error_at_the_first_name_which_has_no_value() {
+fn an_int_before_two_names_is_one_error_that_writes_a_declaration_for_each() {
     let input = "int x, y\nz = 2\n";
     assert_parse(
         "int_before_two_names",
         Entry::Body,
         input,
         &[diag(
-            Code::S032,
-            at(input, "x", 0),
-            "x",
-            "`x` has no starting value",
-            "Give it one, like number x = 0.",
+            Code::S182,
+            at(input, "int x, y", 0),
+            "int x, y",
+            "a declaration declares one name, and this one declares several",
+            "Write a declaration for each: `number x = 0` and `number y = 0`.",
         )],
     );
 }

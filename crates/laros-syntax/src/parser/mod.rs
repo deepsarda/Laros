@@ -41,11 +41,13 @@ use crate::tree::GreenRoot;
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 pub(crate) use ahead::is_left_open;
+use cursor::CodeFrom;
 pub(crate) use cursor::{
     Checkpoint, ClosingTags, CompletedMarker, HoleEnd, Marker, OuterEnd, Parser, either,
     expected_found, is_junk, missing_after, note, quoted, token,
 };
-pub use foreign::laros_name_in_type;
+pub(crate) use foreign::laros_name_in_type;
+pub use foreign::{TypeInLaros, type_in_laros};
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest, WithoutParens};
 pub(crate) use recovery::ListItemEnd;

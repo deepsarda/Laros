@@ -179,7 +179,7 @@ fn a_junk_run_in_a_body_takes_the_names_after_it_to_the_lines_end() {
 fn values_separated_by_commas_where_one_goes_are_one_error_at_the_first_comma() {
     for line in [
         "x = a, b, c, d\n",
-        "number x = 1, y = 2, z = 3\n",
+        "x = 1, y = 2, z = 3\n",
         "return a, b, c\n",
     ] {
         let input = format!("{line}g()\n");

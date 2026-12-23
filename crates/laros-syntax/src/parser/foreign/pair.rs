@@ -6,7 +6,10 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::{holds_anything, is_foreign_null};
-use crate::parser::foreign::type_at::{Form, TypeAt, type_at, type_in_code_at};
+use crate::parser::foreign::type_at::{
+    Form, TypeAt, type_at, type_in_code_at, type_in_statement_at,
+};
+use crate::parser::foreign::value_type::told_by_value;
 use crate::parser::stmt::{ValueSite, ends_line};
 use crate::parser::type_scan::TypeNames;
 
@@ -117,7 +120,8 @@ impl Pair {
     }
 
     /// Its type as Laros writes it, if it has one that a value can have. Of two, it's the first,
-    /// unless only the second says which: `any a: string`.
+    /// unless only the second says which: `any a: string`. For a type of any value it's the one
+    /// that its value shows, `number` for `a: any = 1`.
     pub(crate) fn type_in_laros(self, p: &mut Parser<'_>) -> Option<LarosType> {
         self.type_written_by(p, TypeAt::in_laros)
     }
@@ -140,12 +144,16 @@ impl Pair {
             .into_iter()
             .flatten()
             .filter(|ty| ty.form != Form::Void);
-        let mut laros = in_laros(types.next()?, p);
+        let mut ty = types.next()?;
+        let mut laros = in_laros(ty, p);
         if laros.holds_anything
             && let Some(second) = types.next()
         {
-            laros = in_laros(second, p);
+            ty = second;
+            laros = in_laros(ty, p);
         }
+        let value = self.value(p);
+        let laros = told_by_value(p, ty, laros, value);
         Some(if self.is_optional(p) {
             laros.allowing_null()
         } else {
@@ -165,8 +173,8 @@ impl Pair {
             })
     }
 
-    /// The lookahead token that its value starts with.
-    fn value(self, p: &mut Parser<'_>) -> Option<usize> {
+    /// The lookahead token that its value starts with, if it has one.
+    pub(super) fn value(self, p: &mut Parser<'_>) -> Option<usize> {
         match self.after {
             After::Value => Some(self.name + 2),
             After::ColonValue => Some(self.name + 3),
@@ -327,7 +335,7 @@ fn type_before_name(
             return None;
         }
     }
-    ty.is_on_one_line(p).then_some(ty)
+    ty.is_in_one_statement(p).then_some(ty)
 }
 
 /// Whether the type `ty`, after `words` words, is the declaration's name: `X` in `let X = 3`, and
@@ -367,6 +375,9 @@ fn is_word_before_list(p: &mut Parser<'_>, n: usize) -> bool {
 /// place. All but `mut` are names too, as in `number derived = 1`, so the name stands after it on
 /// its line: `number derived g = 1`.
 fn is_late_word(p: &mut Parser<'_>, n: usize, place: Place) -> bool {
+    if p.nth_break_before(n) {
+        return false; // it starts the next statement
+    }
     match word_at(p, n, place) {
         Some(Word::Mut) => true,
         Some(Word::Url | Word::Local | Word::Derived | Word::Source) => {
@@ -404,10 +415,15 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
         Place::Alone | Place::Item => TypeNames::Any,
         Place::Value(_) | Place::AfterWord => TypeNames::Foreign,
     };
-    match type_at(p, ty, names) {
+    let ty_after = if is_value {
+        type_in_statement_at(p, ty, names)
+    } else {
+        type_at(p, ty, names)
+    };
+    match ty_after {
         // With no `of` after it, what stands after the `:` is the list: `for (task : tasks)`.
         Some(ty) if place == Place::Item && !is_word_before_list(p, ty.end) => After::Other,
-        Some(ty) if is_value && !ty.is_on_one_line(p) => After::Other,
+        Some(ty) if is_value && !ty.is_in_one_statement(p) => After::Other,
         Some(ty) => After::Type(ty),
         None if place == Place::Alone && starts_type(p.nth(ty)) => After::BrokenType,
         None => After::Other,

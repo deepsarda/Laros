@@ -162,11 +162,16 @@ pub(crate) fn close_of_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> 
     if p.nth(open) != SyntaxKind::L_PAREN {
         return None;
     }
+    close_around(p, open + 1)
+}
+
+/// The lookahead token that closes the parentheses around token `first`.
+pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<usize> {
     let mut depth = 0usize;
-    for n in open..open + LONGEST_HEADER {
+    for n in first..first + LONGEST_HEADER {
         match p.nth(n) {
             SyntaxKind::L_PAREN => depth += 1,
-            SyntaxKind::R_PAREN if depth == 1 => return Some(n),
+            SyntaxKind::R_PAREN if depth == 0 => return Some(n),
             SyntaxKind::R_PAREN => depth -= 1,
             SyntaxKind::EOF | SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
             _ => {}

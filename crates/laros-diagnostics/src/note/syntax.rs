@@ -315,6 +315,10 @@ macro_rules! syntax_notes {
             PutWhatsBelowInAnElse => "Remove `return`, and put the markup below in an else.",
             /// The same in a `for` or in a `match` arm.
             PutWhatsBelowInItsBranch => "Remove `return`, and put the markup below into the branch it belongs to.",
+            /// In a `for`, which the word stopped at its first item: `{0}` is its list.
+            RemoveReturnOrFindTheItem => "Remove `return`: without it, every item shows. To show only one, find it first, like {0}.find(…).",
+            /// Before one thing or another: `{0}` is the `if` that shows the same.
+            WriteTheIf => "Write {0}.",
 
             // What stands in place of another language's statement, or of a word spelled wrong
             // (`S159`).
@@ -388,6 +392,16 @@ macro_rules! syntax_notes {
             /// For `const [count, setCount] = useState(0)` (`S156`): the declaration in Laros, and
             /// what stands there for a use of it as React writes one.
             WriteItAndItsUses => "Write `{0}`, and `{1}` for `{2}`.",
+            /// Why `string | number` is no type (`S153`).
+            PipesJoinTypesInUnions => "`|` joins types only where a `union` is declared",
+            /// Why `Pick<User, \"id\">` is no type (`S153`).
+            NoTypeOutOfAnother => "Laros doesn't make one type out of another",
+            /// For a union written where a type goes (`S153`): its declaration, and what to write
+            /// there.
+            DeclareItLike => "Declare it at the file's top level, like `{0}`, and write `{1}` here.",
+            /// For `let a = 1, b = 2` (`S156`): the declaration of each name but the last, joined by
+            /// `` `, ` ``, and the last one's.
+            WriteEachDeclaration => "Write a declaration for each: `{0}` and `{1}`.",
             /// For `const theme = useContext(ThemeContext)` (`S156`), with the store's name.
             ReadItFromAStore => "Read it from a `store`, with `uses {0}` in the header.",
             /// For `const fs = require("fs")` (`S156`), with the `import`.
@@ -424,6 +438,11 @@ macro_rules! syntax_notes {
             MakeAListOfNumbers => "Make a list of the numbers first, and write `{0}`.",
             /// `not`, before a test of more than one part, `{0}`.
             NotInParens => "Write !({0}).",
+            /// `is` before a value, or `is not` before `null`: the tested value `{0}`, `==` or `!=`,
+            /// and what it's compared with.
+            CompareInstead => "Write `{0} {1} {2}`.",
+            /// `is not`, between the tested value `{0}` and the type `{1}`.
+            NegateTheTest => "Write `!({0} is {1})`.",
             /// `in`, before the list `{0}` and after the value `{1}`.
             TestWhatHasIt => "Write {0}.has({1}). In a text, write {0}.includes({1}).",
             /// `not in`, before the list `{0}` and after the value `{1}`.
@@ -440,6 +459,15 @@ macro_rules! syntax_notes {
             AssignInFull => "Write the whole assignment, like x = {0}.",
             /// `~=`, which in some languages is `!=`.
             CompareOrAssign => "To compare, write `!=`. To change a value, write `=`.",
+
+            // What to write for JavaScript's `c ? a : b` (`S059`).
+
+            /// As a value.
+            WriteAnIf => "Write if (c) a else b.",
+            /// As a statement.
+            WriteAnIfStatement => "Write if (c) { a } else { b }.",
+            /// As either, where what it chooses holds markup.
+            WriteAnIfWithMarkup => "Write if (c) { <p>a</p> } else { <b>b</b> }.",
 
             // What a `=` can't do where it stands, and what's written there (`S173`). `{0}` is the
             // left side.
@@ -460,6 +488,12 @@ macro_rules! syntax_notes {
             WriteAColon => "Write {0}: {1}.",
             /// `{1}` is the operator, `=` or `+=`, and `{2}` the right side.
             AssignAbove => "Write {0} {1} {2} on a line of its own, and use `{0}` here.",
+            /// `+=` and its kin, where the left side can't be assigned to: `{1}` is the operator that
+            /// works the value out, and `{2}` the right side.
+            WriteTheValue => "Write {0} {1} {2}.",
+            /// The same, where a function `{0}` works it out, from the left side `{1}` and the right
+            /// side `{2}`.
+            WriteTheCall => "Write {0}({1}, {2}).",
             /// `:=`, which declares a name in other languages: `{0}` is its type, `{1}` the name and
             /// `{2}` its value.
             DeclareAbove => "Write `{0} {1} = {2}` on a line of its own, and use `{1}` here.",

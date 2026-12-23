@@ -7,7 +7,7 @@ use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::params::Params;
 use crate::parser::decls::script_function::returned::starts_markup;
 use crate::parser::foreign::is_foreign_null;
-use crate::parser::parts::end_of_unit;
+use crate::parser::parts::{end_of_part, end_of_unit};
 
 /// What the type of a value is.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,11 +25,47 @@ impl ValueType {
     }
 
     /// The type `ty` when `null` is allowed too.
-    pub(super) fn or_null(ty: String) -> String {
+    pub(crate) fn or_null(ty: String) -> String {
         if ty.ends_with('?') {
             ty
         } else {
             format!("{ty}?")
+        }
+    }
+}
+
+/// The one type that several values have, as far as each shows its own.
+#[derive(Debug, Default)]
+pub(super) struct SharedType {
+    told: Option<String>,
+    has_null: bool,
+    /// Whether one doesn't show its type, or two differ.
+    is_untold: bool,
+}
+
+impl SharedType {
+    pub(super) fn add(&mut self, ty: Option<ValueType>) {
+        match ty {
+            Some(ValueType::Is(ty)) if self.told.as_ref().is_none_or(|told| *told == ty) => {
+                self.told = Some(ty);
+            }
+            Some(ValueType::Null) => self.has_null = true,
+            Some(ValueType::Is(_) | ValueType::Assigns) | None => self.is_untold = true,
+        }
+    }
+
+    /// Takes `ty` for the type of all of them but a `null`, whatever they show.
+    pub(super) fn set(&mut self, ty: &str) {
+        (self.told, self.is_untold) = (Some(ty.to_owned()), false);
+    }
+
+    /// `None` where they don't tell it, and with no values.
+    pub(super) fn get(self) -> Option<ValueType> {
+        match self.told {
+            _ if self.is_untold => None,
+            Some(ty) if self.has_null => Some(ValueType::Is(ValueType::or_null(ty))),
+            Some(ty) => Some(ValueType::Is(ty)),
+            None => self.has_null.then_some(ValueType::Null),
         }
     }
 }
@@ -44,6 +80,9 @@ const MOST_UNITS: usize = 48;
 
 /// How many brackets inside others are read.
 const MOST_DEPTH: usize = 8;
+
+/// The most items of a list that are read for its type.
+const MOST_ITEMS: usize = 48;
 
 /// [`type_shown_by`], in the body of a function that has `params`.
 pub(super) fn value_type(p: &mut Parser<'_>, first: Ahead, params: &Params) -> Option<ValueType> {
@@ -199,15 +238,38 @@ fn type_of_unit(
             let first = code_at(p, unit.start + "(".len());
             type_from(p, first, params, depth)
         }
-        SyntaxKind::L_BRACKET => {
-            let first = code_at(p, unit.start + "[".len());
-            match type_from(p, first, params, depth)? {
-                ValueType::Is(ty) => Some(ValueType::Is(format!("List<{ty}>"))),
-                ValueType::Null | ValueType::Assigns => None,
-            }
-        }
+        SyntaxKind::L_BRACKET => match type_of_items(p, unit, params, depth)? {
+            ValueType::Is(ty) => Some(ValueType::Is(format!("List<{ty}>"))),
+            ValueType::Null | ValueType::Assigns => None,
+        },
         _ => None,
     }
+}
+
+/// The type of each item of the list that starts with `open`, where they have one. Another list
+/// spread into it, `...rest`, says nothing.
+fn type_of_items(
+    p: &mut Parser<'_>,
+    open: Ahead,
+    params: &Params,
+    depth: usize,
+) -> Option<ValueType> {
+    let mut shared = SharedType::default();
+    let mut item = code_at(p, open.start + "[".len());
+    for _ in 0..MOST_ITEMS {
+        if item.kind == SyntaxKind::R_BRACKET {
+            break;
+        }
+        if item.kind != SyntaxKind::PLACEHOLDER {
+            shared.add(type_from(p, item, params, depth));
+        }
+        let after = end_of_part(p, item.start).next;
+        if after.kind != SyntaxKind::COMMA {
+            break;
+        }
+        item = code_at(p, after.end);
+    }
+    shared.get()
 }
 
 const fn opens(kind: SyntaxKind) -> bool {

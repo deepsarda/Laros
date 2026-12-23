@@ -1,7 +1,9 @@
 //! What a loop of another language goes over, as Laros writes it.
 
-use super::numbers::{UNKNOWN, bound, shifted};
-use super::{MAX_LIST_CHARS, is_path, is_value_name};
+use super::numbers::{UNKNOWN, bound, numbers_in_laros, shifted};
+use super::{
+    Joined, MAX_LIST_CHARS, is_path, is_value_name, pairs_of, split_header, without_marks,
+};
 
 /// `list` as a loop of Laros goes over it. It stays as it's written but for the `&` and the
 /// `.iter()` of Rust, the `()` after a map's `keys` and `values`, and a slice, which is a call. `…`
@@ -26,6 +28,41 @@ pub(crate) fn list_in_laros(list: &str) -> Option<String> {
         && !list.contains("..")
         && !holds_more_than_a_value(&list);
     Some(if is_shown { list } else { UNKNOWN.to_owned() })
+}
+
+/// The list that the loop with this `header` goes over, where a call can stand right after it: `todos`,
+/// or `todos.filter((todo) => todo.done)`. `None` when the header tells none.
+pub(crate) fn list_to_search(header: &str) -> Option<String> {
+    /// A longer header, or one over several lines, isn't worth the reading.
+    const LONGEST: usize = 256;
+    if header.len() > LONGEST {
+        return None;
+    }
+    let header = header.trim();
+    let inside = header
+        .strip_prefix('(')
+        .map(|rest| rest.strip_suffix(')').unwrap_or(rest));
+    let header = without_marks(inside.unwrap_or(header));
+    let looped = format!("{} ", header.split(';').next()?.trim());
+    let (_, list, joined) = split_header(&looped)?;
+    let (_, list) = pairs_of(list.trim().trim_end_matches(':'));
+    let counts = joined == Joined::In || (joined == Joined::Of && list.contains(".."));
+    let numbers = numbers_in_laros(list).filter(|_| counts);
+    let list = numbers.or_else(|| list_in_laros(list))?;
+    // `Object.values(ages)` is another language's.
+    if list.starts_with(|c: char| c.is_ascii_uppercase()) && !list.starts_with("List.") {
+        return None;
+    }
+    let mut depth = 0_usize;
+    let is_one_value = list.chars().all(|c| {
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            _ => return depth > 0 || c.is_ascii_alphanumeric() || matches!(c, '_' | '.'),
+        }
+        true
+    });
+    (is_one_value && depth == 0).then_some(list)
 }
 
 /// The value by its name that `list` starts with: `todos` in `todos.filter((t) => t.done)`, whose

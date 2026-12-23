@@ -246,3 +246,100 @@ fn a_name_that_another_function_declares_is_still_one_from_elsewhere() {
         &[print.clone(), print],
     );
 }
+
+/// A value from React or Node is one error with the word that declares it, in
+/// `names_declared_as_in_react.rs`. What the function is given there is a value as any other, also
+/// where the advice copies it.
+#[test]
+fn a_name_given_to_a_function_from_elsewhere_is_looked_up_as_ever() {
+    let no_word =
+        |word: &str, advice: &str| error(Code::S156, &format!("Laros has no `{word}`"), advice);
+    for (declaration, word, advice) in [
+        (
+            "«const» [count, setCount] = useState(«wrong1»)",
+            "const",
+            "Write `mut … count = wrong1`, and `count = …` for `setCount(…)`.",
+        ),
+        (
+            "«const» count = useRef(«wrong1»)",
+            "const",
+            "Write `mut … count = wrong1`, and `count` for `count.current`.",
+        ),
+        (
+            "const count = «useCallback»(«wrong1»)",
+            "useCallback",
+            "Use the function by itself.",
+        ),
+        (
+            "const count = «require»(«wrong1»)",
+            "require",
+            "Use an `import` at the top of the file.",
+        ),
+    ] {
+        println!("{declaration}");
+        let file = format!("function void go() {{\n  {declaration}\n  log.info(count)\n}}\n");
+        assert_errors(
+            &[(PATH, &file)],
+            &[no_word(word, advice), unknown("wrong1", None)],
+        );
+    }
+}
+
+/// The advice writes `null` for it: "the values `undefined` and `nil` there add none either".
+#[test]
+fn undefined_given_to_a_function_from_elsewhere_is_no_error_of_its_own() {
+    for name in ["undefined", "nil"] {
+        println!("{name}");
+        let file = format!(
+            "function void go() {{\n  «const» [count, setCount] = useState({name})\n  log.info(count)\n}}\n"
+        );
+        let form = error(
+            Code::S156,
+            "Laros has no `const`",
+            "Write `mut …? count = null`, and `count = …` for `setCount(…)`.",
+        );
+        assert_errors(&[(PATH, &file)], &[form]);
+    }
+}
+
+/// A value read out of what the call gives has no form of its own in the table.
+#[test]
+fn a_call_from_elsewhere_that_goes_on_is_an_error_beside_the_declarations() {
+    let file =
+        "function void go() {\n  «const» count = «useRef»(0).current\n  log.info(count)\n}\n";
+    assert_errors(
+        &[(PATH, file)],
+        &[
+            error(
+                Code::S156,
+                "Laros has no `const`",
+                "Write a type, like string count.",
+            ),
+            error(
+                Code::F008,
+                "Laros has no `useRef`",
+                "Use `ref` for an element, or `mut` for a value.",
+            ),
+        ],
+    );
+}
+
+/// "It goes by the name alone, even where the file has a function of its own called that, since such
+/// a line is an error in any case." Any other call is the function's.
+#[test]
+fn a_function_of_the_files_own_is_told_the_laros_form_after_a_const_alone() {
+    let file = concat!(
+        "function number useRef(number n) { return n }\n",
+        "function void go() {\n",
+        "  «const» x = useRef(1)\n",
+        "  number y = useRef(2)\n",
+        "  log.info(x, y, useRef(3))\n",
+        "}\n",
+    );
+    let form = error(
+        Code::S156,
+        "Laros has no `const`",
+        "Write `mut number x = 1`, and `x` for `x.current`.",
+    );
+    assert_errors(&[(PATH, file)], &[form]);
+}

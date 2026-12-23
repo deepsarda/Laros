@@ -7,7 +7,7 @@ use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
-use crate::lexer::own_or;
+use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at, end_on_line};
 use crate::parser::expr::{self, write_instead};
 use crate::parser::stmt::for_loop::skip_rest_of_header;
@@ -33,7 +33,14 @@ pub(super) fn goes_on_with(p: &Parser<'_>, next: Ahead) -> bool {
         | SyntaxKind::REFUSED_EQ_EQ_EQ
         | SyntaxKind::REFUSED_BANG_EQ_EQ => true,
         // Each of these may start the value of an `if`, too: `if (a) -1 else 1`, or `if (a) <b>`.
-        SyntaxKind::MINUS | SyntaxKind::SLASH | SyntaxKind::LT => is_before_body(p, next),
+        SyntaxKind::MINUS | SyntaxKind::SLASH => is_before_body(p, next),
+        SyntaxKind::LT if p.text()[next.end..].starts_with('>') => {
+            // Another language's `!=`, or the tag that opens React's `<> {b} </>`.
+            let end = next.end + ">".len();
+            let brace = code_at(p, end_on_line(p, end));
+            is_before_body(p, Ahead { end, ..next }) && code_at(p, brace.end).break_before
+        }
+        SyntaxKind::LT => is_before_body(p, next),
         SyntaxKind::NAME => {
             matches!(&p.text()[next.start..next.end], "and" | "or") && is_before_body(p, next)
         }
@@ -69,15 +76,18 @@ pub(in crate::parser) fn read_past_parens(
         return HeaderEnd::Closed;
     }
     let has_mistake_inside = p.found_mistake_since(open);
-    let operator = p.current_range();
+    let mut operator = p.current_range();
+    if at_not_equal(p) {
+        operator = operator.cover(p.nth_range(1));
+    }
     let before = p.recorded_errors();
     let found = quoted(p.quote(operator));
     let args = |header: &str| {
-        let line = format!("{keyword} ({}) {{ … }}", own_or(header, "…"));
+        let line = format!("{keyword} ({header}) {{ … }}");
         [token("{"), found.clone(), write_instead(&line)]
     };
     let rest = p.start();
-    p.error_at(Code::S020, operator, args(""));
+    p.error_at(Code::S020, operator, args("…"));
     let is_recorded = p.recorded_errors() == before + 1;
     let mut is_whole = true;
     let swallowed = p.bare_header(|p| is_whole = read_operands(p));
@@ -87,15 +97,29 @@ pub(in crate::parser) fn read_past_parens(
     let own = p
         .header_before_word(TextRange::empty(own.start()))
         .unwrap_or(own.into());
-    if is_recorded && is_right && !has_mistake_inside {
-        let lines: Vec<_> = p.text()[own].split_whitespace().collect();
-        let own = lines.join(" ");
-        let has_comment = own.contains("//") || own.contains("/*");
-        p.widen_error(before, operator, args(if has_comment { "" } else { &own }));
+    if is_recorded {
+        let lines: Vec<_> = p.text()[own.clone()].split_whitespace().collect();
+        let line = lines.join(" ");
+        let has_comment = line.contains("//") || line.contains("/*");
+        let shown = p.condition_to_show(&line, is_right && !has_mistake_inside);
+        if !has_comment {
+            p.widen_error(before, operator, args(&shown.text));
+        }
+        if !has_comment && shown.is_rewritten {
+            p.make_part_of_error([
+                range_usize(own.start, operator.start().into()),
+                range_usize(operator.end().into(), own.end),
+            ]);
+        }
     }
     p.report_unless_said(swallowed, true);
     rest.complete(p, SyntaxKind::ERROR);
     HeaderEnd::Broken
+}
+
+/// Whether the cursor is at a `<>`, two tokens.
+fn at_not_equal(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::LT) && p.nth(1) == SyntaxKind::GT && p.nth_is_contiguous_with_prev(1)
 }
 
 /// Reads the operator at the cursor and the value after it, and so on to the end of the line. Gives
@@ -103,6 +127,9 @@ pub(in crate::parser) fn read_past_parens(
 fn read_operands(p: &mut Parser<'_>) -> bool {
     loop {
         let is_type_test = p.at(SyntaxKind::KW_IS);
+        if at_not_equal(p) {
+            p.bump(); // its `<`
+        }
         p.bump();
         if is_type_test {
             decls::parse_type(p);

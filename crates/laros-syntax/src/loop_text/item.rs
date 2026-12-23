@@ -1,8 +1,9 @@
 //! The item of a loop of another language, `final String name` or `const auto& todo`, as Laros writes
 //! it.
 
-use crate::laros_name_in_type;
 use crate::name_case::in_lower_camel_case;
+use crate::parser::laros_name_in_type;
+use crate::{TypeInLaros, type_in_laros};
 
 use super::{MAX_LIST_CHARS, is_value_name};
 
@@ -22,7 +23,7 @@ pub(super) fn type_and_name(item: &str) -> Option<(Option<String>, Option<String
         Some((written, name)) => (written.trim_end(), name),
         None => ("", item),
     };
-    let ty = type_in_laros(written);
+    let ty = type_of_item(written);
     // One word before the name may be a type that no language has. More of them are no type.
     if ty.is_none() && written.contains([',', ' ', '\t']) {
         return None;
@@ -41,7 +42,7 @@ pub(super) fn type_and_name(item: &str) -> Option<(Option<String>, Option<String
 
 /// The type `written` as Laros writes it: `Map<string, number>` for Java's `Map<String, Integer>`,
 /// and `string` for C++'s `std::string&`. `None` for what may be no type.
-fn type_in_laros(written: &str) -> Option<String> {
+fn type_of_item(written: &str) -> Option<String> {
     let written = written.trim_end_matches(['&', '*']).trim_end();
     let written = written.strip_prefix("std::").unwrap_or(written);
     if written.len() > MAX_LIST_CHARS || !is_one_type(written) {
@@ -53,7 +54,15 @@ fn type_in_laros(written: &str) -> Option<String> {
         let (between, from_word) = rest.split_at(start);
         let end = from_word.find(|c: char| !c.is_ascii_alphanumeric());
         let (word, after) = from_word.split_at(end.unwrap_or(from_word.len()));
-        let word = laros_name_in_type(word, after.starts_with('<')).unwrap_or(word);
+        let laros = if after.starts_with('<') {
+            match type_in_laros(word) {
+                Some(TypeInLaros::Named { name, .. }) => Some(name),
+                _ => None,
+            }
+        } else {
+            laros_name_in_type(word)
+        };
+        let word = laros.unwrap_or(word);
         let is_type = matches!(word, "string" | "number" | "boolean")
             || word.starts_with(|c: char| c.is_ascii_uppercase());
         if !is_type {

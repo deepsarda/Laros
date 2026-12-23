@@ -82,9 +82,16 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
     let whole = format!("{}{}", place.words, form.written);
     let right = right(place, form);
     let is_first = TYPE_FIRST.iter().any(|f| f.written == form.written);
+    // A value that's written holds a type, which `string` would be a guess at. `v()` doesn't tell
+    // which, so it's `…`.
+    let like = if place.has_a_value() {
+        right.replace("string", "…")
+    } else {
+        right.clone()
+    };
     let the_type_it_holds = format!(
         "Laros has no type for any value, so write the type it holds before the name, like \
-         `{right}`."
+         `{like}`."
     );
     let or_its_type = |fix: String| {
         if form.holds_anything {

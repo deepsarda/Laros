@@ -5,17 +5,19 @@ use laros_base::TextRange;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::name_case::name_of_value;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::{UNTOLD, ValueType, type_shown_by};
-use crate::parser::parts::{default_in, end_of_part, type_of_field};
+use crate::parser::parts::{default_in, end_of_part, type_of_field, type_with_any_left_out};
 use crate::parser::stmt::foreign_call::advice::text_of;
 use crate::parser::stmt::foreign_call::{Declared, ForeignCall, Function};
 
 /// The parts of a state, each as Laros writes it.
 #[derive(Debug)]
 pub(super) struct State<'a> {
-    pub(super) name: &'a str,
+    /// Its name in Laros, where it starts lowercase.
+    pub(super) name: String,
     /// The function that sets it, if it has a name.
     pub(super) setter: Option<&'a str>,
     pub(super) value: StartingValue,
@@ -25,14 +27,14 @@ pub(super) struct State<'a> {
 
 /// A starting value in Laros. What the code doesn't tell is a `…`.
 #[derive(Debug)]
-pub(super) struct StartingValue {
-    pub(super) ty: String,
-    pub(super) text: String,
-    pub(super) is_null: bool,
+pub(in crate::parser::stmt) struct StartingValue {
+    pub(in crate::parser::stmt) ty: String,
+    pub(in crate::parser::stmt) text: String,
+    pub(in crate::parser::stmt) is_null: bool,
     /// Whether something in the code tells its type.
     pub(super) is_told: bool,
     /// Where the value stands that `text` copies, unless that's a `…`.
-    pub(super) copied: Option<TextRange>,
+    pub(in crate::parser::stmt) copied: Option<TextRange>,
 }
 
 impl<'a> State<'a> {
@@ -42,17 +44,18 @@ impl<'a> State<'a> {
             Declared::One { name, .. } => (name, None),
             Declared::Parts(open) => name_and_setter(p, open)?,
         };
+        let name = name_of_value(name);
         let first = declaration.call.first_argument(p);
         if declaration.function == Function::UseReducer {
             let reducer = first?;
             return Some(Self {
-                name,
                 setter,
-                value: reduced_from(p, reducer, name),
+                value: reduced_from(p, reducer, &name),
                 set_to: match reducer.kind {
                     SyntaxKind::NAME => format!("{}({name}, …)", text_of(p, reducer)),
                     _ => UNTOLD.to_owned(),
                 },
+                name,
             });
         }
         let text = p.text();
@@ -62,11 +65,12 @@ impl<'a> State<'a> {
             Some(body) if body.kind != SyntaxKind::L_BRACE => body,
             _ => first,
         });
+        let value = first.map(|first| argument_at(p, first));
         Some(Self {
-            name,
             setter,
-            value: value_in_laros_at(p, first, type_args, name),
+            value: value_in_laros_at(p, value, type_args, &name),
             set_to: UNTOLD.to_owned(),
+            name,
         })
     }
 }
@@ -81,6 +85,7 @@ fn reduced_from(p: &mut Parser<'_>, reducer: Ahead, name: &str) -> StartingValue
         let is_last =
             next.kind != SyntaxKind::COMMA || code_at(p, next.end).kind == SyntaxKind::R_PAREN;
         if is_last && value.kind != SyntaxKind::R_PAREN {
+            let value = argument_at(p, value);
             return value_in_laros_at(p, Some(value), None, name);
         }
     }
@@ -115,43 +120,41 @@ fn name_and_setter<'a>(p: &Parser<'a>, open: usize) -> Option<(&'a str, Option<&
     (next.kind == SyntaxKind::R_BRACKET).then(|| (text_of(p, name), setter))
 }
 
-/// The value that starts with `first`, or `null` where there's none, as the starting value of
-/// `name`. `written` is its type in TypeScript, if that's written.
-pub(super) fn value_in_laros_at<'a>(
+/// The value that stands at `value`, or `null` where there's none, as the starting value of `name`.
+/// `written` is its type in TypeScript, if that's written.
+pub(in crate::parser::stmt) fn value_in_laros_at<'a>(
     p: &mut Parser<'a>,
-    first: Option<Ahead>,
+    value: Option<TextRange>,
     written: Option<&'a str>,
     name: &str,
 ) -> StartingValue {
     const NULL: &str = "null";
-    let (text, value) = match first {
+    let first = value.map(|value| code_at(p, value.start().into()));
+    let text = match (first, value) {
         // TypeScript's `null!` too.
-        Some(first) if first.kind != SyntaxKind::KW_NULL => {
-            let end = end_of_part(p, first.start).last;
-            let text = default_in(p, first, end).text;
-            let text = text.strip_prefix(" = ").unwrap_or(&text).to_owned();
-            (text, Some(range_usize(first.start, end)))
+        (Some(first), Some(value)) if first.kind != SyntaxKind::KW_NULL => {
+            let text = default_in(p, first, value.end().into()).text;
+            text.strip_prefix(" = ").unwrap_or(&text).to_owned()
         }
-        _ => (NULL.to_owned(), None),
+        _ => NULL.to_owned(),
     };
     let is_null = text == NULL;
+    let or_null = |(ty, or_null): (String, String)| if is_null { or_null } else { ty };
+    let left_out = written.and_then(|written| type_with_any_left_out(p, written));
     let told = match written {
-        Some(written) => {
-            type_of_field(p, written, name).map(|(ty, or_null)| if is_null { or_null } else { ty })
-        }
-        None => match first.and_then(|first| type_shown_by(p, first)) {
+        Some(written) if left_out.is_none() => type_of_field(p, written, name).map(or_null),
+        _ => match first.and_then(|first| type_shown_by(p, first)) {
             Some(ValueType::Is(ty)) => Some(ty),
             Some(ValueType::Null | ValueType::Assigns) | None => None,
         },
     };
     let (is_told, is_copied) = (told.is_some(), text != UNTOLD);
-    let ty = told.unwrap_or_else(|| {
-        let ty = match text.as_str() {
-            NULL => "…?",
-            "[]" => "List<…>",
-            _ => UNTOLD,
-        };
-        ty.to_owned()
+    let ty = told.unwrap_or_else(|| match (left_out, text.as_str()) {
+        (None, NULL) => "…?".to_owned(),
+        (None, "[]") => "List<…>".to_owned(),
+        (None, _) => UNTOLD.to_owned(),
+        (Some(left_out), "[]") if left_out.0 == UNTOLD => "List<…>".to_owned(),
+        (Some(left_out), _) => or_null(left_out),
     });
     StartingValue {
         ty,
@@ -160,6 +163,11 @@ pub(super) fn value_in_laros_at<'a>(
         is_told,
         copied: value.filter(|_| is_copied),
     }
+}
+
+/// Where the argument stands that starts with `first`.
+pub(super) fn argument_at(p: &mut Parser<'_>, first: Ahead) -> TextRange {
+    range_usize(first.start, end_of_part(p, first.start).last)
 }
 
 /// The first token of what the lambda with no parameters gives that starts with `first`, `() => a`.

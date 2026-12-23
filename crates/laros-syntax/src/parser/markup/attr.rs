@@ -164,10 +164,8 @@ fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     }
     value.end = p.offset();
     let whole = value.whole;
-    // The code of a one-line hole has no later line.
-    let limit = p.in_one_line_hole().then(|| p.end_of_line());
-    let rest_end = rest_in_brackets(p.text(), start, value.end)
-        .filter(|&end| whole && !value.quoted && limit.is_none_or(|limit| end <= limit));
+    let rest_end =
+        rest_in_brackets(p.text_in_reach(), start, value.end).filter(|_| whole && !value.quoted);
     value.goes_on = rest_end.is_some();
 
     let range = range_usize(start, value.end);

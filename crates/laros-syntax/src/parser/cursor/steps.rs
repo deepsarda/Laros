@@ -53,7 +53,7 @@ impl Steps {
     const AROUND_CURSOR: u64 = 2_000_000;
 
     /// What each byte of the text may cost. A token has at least one, and a look ahead may read all
-    /// the tokens that are left, a few times over. The most known is a sixth.
+    /// the tokens that are left, a few times over. The most known is a quarter.
     const PER_BYTE: u64 = 128;
 
     pub(super) const fn for_text(text: &str) -> Self {

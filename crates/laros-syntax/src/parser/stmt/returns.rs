@@ -10,9 +10,13 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::loop_text::list_to_search;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::cursor::MarkupBody;
-use crate::parser::stmt::{StmtList, at_stmt_start, ends_line, parse_stmt};
+use crate::parser::stmt::returned_choice::if_instead;
+use crate::parser::stmt::{
+    StmtList, at_stmt_start, ends_line, parse_expr_or_assign_stmt, parse_stmt,
+};
 use crate::parser::{Nest, Parser, note};
 
 /// A refused `return` of something to show.
@@ -112,10 +116,55 @@ pub(super) fn refuses_return(p: &Parser<'_>, list: StmtList) -> bool {
     list == StmtList::UiBody && p.ctx().markup_body().is_some()
 }
 
-/// Takes the `return` at the cursor in an error node, with its one error, and the word after it that
-/// shows nothing. Returns whether a statement follows them.
-pub(super) fn refuse_return(p: &mut Parser<'_>) -> bool {
+/// Reads the `return` at the cursor, which can't be a statement of the `list`, and what stands after
+/// it, as the statement it's meant to be.
+pub(super) fn parse_refused_return(p: &mut Parser<'_>, list: StmtList) {
+    let (word, error) = (p.current_range(), p.recorded_errors());
+    let lacks_braces = is_body_without_braces(p);
     report_return(p);
+    let is_reported = p.recorded_errors() > error;
+    if !skip_return(p) {
+        return;
+    }
+    let at = p.current_token_start();
+    let is_value = is_if_with_a_value(p, at);
+    let value = p.node_of(|p| {
+        if is_value {
+            parse_expr_or_assign_stmt(p, list);
+        } else {
+            parse_stmt(p, list);
+        }
+    });
+    let Some(value) = value.filter(|_| is_reported) else {
+        return;
+    };
+    let Some(instead) = if_instead(p, value, error) else {
+        return;
+    };
+    p.make_part_of_error(instead.questions);
+    let ctx = p.ctx();
+    let Some(MarkupBody::Of(what)) = ctx.markup_body().filter(|_| ctx.loop_header().is_none())
+    else {
+        return; // a loop shows more than its first item, whatever the `if` is
+    };
+    p.make_part_of_error(instead.tests);
+    let written = if lacks_braces {
+        format!("{{ {} }}", instead.written)
+    } else {
+        instead.written
+    };
+    let advice = Arg::Note(NoteId::WriteTheIf, [Arg::Text(written.into())].into());
+    p.widen_error(error, word, [note(what), advice]);
+    if let Some(early) = p.early_returns.last_mut()
+        && early.error == error
+    {
+        early.is_plain = false;
+    }
+}
+
+/// Takes the `return` at the cursor in an error node, with the word after it that shows nothing.
+/// Returns whether a statement follows them.
+fn skip_return(p: &mut Parser<'_>) -> bool {
     let nothing = nothing_after(p);
     let err = p.start();
     p.bump(); // `return`
@@ -144,16 +193,19 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
         p.error_at(Code::S180, word, [note(what), advice]);
         return;
     }
-    let more = if is_body_without_braces(p) {
-        Some(NoteId::RemoveReturnAndAddBraces)
+    let more = if let Some(header) = p.ctx().loop_header() {
+        Some(find_the_item(p, header))
+    } else if is_body_without_braces(p) {
+        Some(note(NoteId::RemoveReturnAndAddBraces))
     } else {
-        advice_for_choice(p)
+        advice_for_choice(p).map(note)
     };
-    let args = [note(what), more.map_or_else(remove_return, note)];
+    let is_plain = more.is_none();
+    let args = [note(what), more.unwrap_or_else(remove_return)];
     let error = p.recorded_errors();
     // In the markup's own blocks, what else shows isn't a statement.
     let is_in_element = !p.open_elements.is_empty();
-    if more.is_none() && !is_in_element && at_markup(p, 1) {
+    if is_plain && !is_in_element && at_markup(p, 1) {
         p.error_with_fix(Code::S180, word, args, "");
     } else {
         p.error_at(Code::S180, word, args);
@@ -163,7 +215,7 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
             word,
             error,
             what,
-            is_plain: more.is_none(),
+            is_plain,
             depth: p.nest.len(),
             for_below: None,
         });
@@ -174,8 +226,21 @@ fn remove_return() -> Arg {
     Arg::Note(NoteId::RemoveIt, [Arg::Text("return".into())].into())
 }
 
+/// The advice for a `return` in the loop whose `header` that is: React shows the first item that gets
+/// there, and without the word every item shows.
+fn find_the_item(p: &Parser<'_>, header: TextRange) -> Arg {
+    let list = list_to_search(&p.text()[header]);
+    let list = list.filter(|list| p.kind_of_inserted(list).is_some());
+    let list = list.unwrap_or_else(|| "items".to_owned());
+    Arg::Note(
+        NoteId::RemoveReturnOrFindTheItem,
+        [Arg::Text(list.into())].into(),
+    )
+}
+
 /// The advice for a `return` at the cursor whose value chooses what to show, as in React: `a && <p>…`,
-/// `a ? <p>… : <p>…` and `if (a) <p>… else <p>…`. In a body, a block does that.
+/// `a ? <p>… : <p>…` and `if (a) <p>… else <p>…`. In a body, a block does that. Once the value is
+/// read, [`if_instead`] writes the whole `if` for the last two.
 fn advice_for_choice(p: &mut Parser<'_>) -> Option<NoteId> {
     if at_markup(p, 1) {
         return None;
@@ -214,7 +279,7 @@ fn own_line(text: &str) -> &str {
 }
 
 /// Whether an `if` stands at byte `at` whose header has a value after it in place of a block.
-pub(super) fn is_if_with_a_value(p: &Parser<'_>, at: usize) -> bool {
+fn is_if_with_a_value(p: &Parser<'_>, at: usize) -> bool {
     let word = code_at(p, at);
     let open = code_at(p, word.end);
     if word.kind != SyntaxKind::KW_IF || open.kind != SyntaxKind::L_PAREN {

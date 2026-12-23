@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use laros_base::FilePath;
-use laros_diagnostics::{Arg, Code, Diagnostic, Edit, ImportPart, NoteId};
+use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, ImportPart, NoteId};
 
 use crate::exports::FileExports;
 use crate::file_kind::FileKind;
@@ -209,7 +209,7 @@ fn resolve_import(
                     Code::F032,
                     vec![
                         Arg::Name(local.clone()),
-                        Arg::Text(target.as_str().into()),
+                        Arg::At(Anchor::File(target.clone())),
                         Arg::Text(raw_path.into()),
                     ],
                 );
@@ -291,7 +291,7 @@ fn bind_shared_name(
         FoundName::NotDeclared => {
             let mut args = vec![
                 Arg::Name(name.name.clone()),
-                Arg::Text(name.file.as_str().into()),
+                Arg::At(Anchor::File(name.file.clone())),
                 name.shared(NoteId::BareNames),
             ];
             args.extend(name.nearest().map(Arg::Name));

@@ -5,14 +5,56 @@
 
 use std::sync::Arc;
 
+use laros_diagnostics::NoteId;
+
 use crate::ast::{AstNode, TagAttribute};
-use crate::lexer::Mode;
+use crate::lexer::{Mode, own_or};
+use crate::loop_text::operators_in_laros;
 use crate::parser::event::replay;
-use crate::parser::{Parser, markup};
+use crate::parser::{Checkpoint, Parser, markup, stmt};
 use crate::tree::GreenRoot;
 use crate::{SyntaxKind, SyntaxNode, validate};
 
+/// The person's own condition as a fix line writes it.
+pub(in crate::parser) struct ShownCondition {
+    pub(in crate::parser) text: String,
+    /// Whether it has Laros's operators in place of another language's. What was wrong with those is
+    /// part of the error that shows it.
+    pub(in crate::parser) is_rewritten: bool,
+}
+
 impl Parser<'_> {
+    /// The condition `written` for a fix line, with Laros's operators. `…` for one with any other
+    /// mistake: `is_right` says that none was found in it.
+    pub(in crate::parser) fn condition_to_show(
+        &self,
+        written: &str,
+        is_right: bool,
+    ) -> ShownCondition {
+        let laros = operators_in_laros(written);
+        let is_rewritten = laros
+            .as_deref()
+            .is_some_and(|laros| laros != written && self.kind_of_inserted(laros).is_some());
+        let shown = laros.filter(|laros| is_rewritten || (is_right && laros == written));
+        ShownCondition {
+            text: own_or(shown.as_deref().unwrap_or("…"), "…").to_owned(),
+            is_rewritten,
+        }
+    }
+
+    /// Leaves the operators of other languages in the header read since `from` to the error before it,
+    /// which writes that header with Laros's.
+    pub(in crate::parser) fn leave_operators_to_advice(&mut self, from: Checkpoint) {
+        let header = self.span_since(from);
+        let Some(header) = header.filter(|_| self.found_mistake_since(from)) else {
+            return;
+        };
+        let shown = self.condition_to_show(&self.text()[header], false);
+        if shown.is_rewritten {
+            self.make_part_of_error([header]);
+        }
+    }
+
     /// The kind of the value `code` holds, when it can stand in an attribute's `@{ }` without any
     /// error.
     pub(in crate::parser) fn kind_of_inserted(&self, code: &str) -> Option<SyntaxKind> {
@@ -47,30 +89,51 @@ impl Parser<'_> {
             .collect()
     }
 
+    /// Whether `code` is right among the statements of a component's body.
+    pub(in crate::parser) fn reads_in_body(&self, code: &str) -> bool {
+        let read = self.read_without_errors(code, |p| {
+            stmt::parse_stmts_of_body(p, NoteId::AComponent);
+            let is_whole = p.at_text_end(); // a `}` of its own ends the statements early
+            p.consume_eof_trivia();
+            is_whole
+        });
+        read.is_some()
+    }
+
     /// The attributes of a tag that `written` stands in, when nothing in it has an error.
     fn tag_with(&self, written: &str) -> Option<impl Iterator<Item = SyntaxNode>> {
+        let root = self.read_without_errors(&format!("<x {written}/>"), |p| {
+            p.switch_mode(Mode::Content);
+            markup::parse_content_until(p, None);
+            true
+        })?;
+        let is_attribute = |node: &SyntaxNode| node.kind() == SyntaxKind::TAG_ATTRIBUTE;
+        let tag = root.descendants().find(is_attribute)?.parent()?;
+        Some(tag.children().filter(is_attribute))
+    }
+
+    /// The tree of `text`, which `read` reads and tells whether that's all of it, when nothing in it
+    /// has an error.
+    fn read_without_errors(
+        &self,
+        text: &str,
+        read: impl FnOnce(&mut Parser<'_>) -> bool,
+    ) -> Option<SyntaxNode> {
         // An error in code that's read back is enough to turn it down, so its fix line is never
         // seen. Reading its code back too would double the work with each value inside a value.
         if self.reads_back {
             return None;
         }
-        let text = format!("<x {written}/>");
-        let mut p = Parser::new(self.file(), &text, false, None);
+        let mut p = Parser::new(self.file(), text, false, None);
         p.reads_back = true;
         let root = p.start();
-        p.switch_mode(Mode::Content);
-        markup::parse_content_until(&mut p, None);
+        let is_whole = read(&mut p);
         root.complete(&mut p, SyntaxKind::SOURCE_FILE);
         let (events, errors) = p.finish();
-        if !errors.is_empty() {
+        if !is_whole || !errors.is_empty() {
             return None;
         }
-        let root = SyntaxNode::new_root(Arc::new(GreenRoot::new(replay(&text, events))));
-        if !validate(self.file(), &root).is_empty() {
-            return None;
-        }
-        let is_attribute = |node: &SyntaxNode| node.kind() == SyntaxKind::TAG_ATTRIBUTE;
-        let tag = root.descendants().find(is_attribute)?.parent()?;
-        Some(tag.children().filter(is_attribute))
+        let root = SyntaxNode::new_root(Arc::new(GreenRoot::new(replay(text, events))));
+        validate(self.file(), &root).is_empty().then_some(root)
     }
 }

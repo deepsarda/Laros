@@ -249,7 +249,10 @@ macro_rules! file_and_name_notes {
             WriteTypeAsIn => "Write the type it holds, as in `{0}`.",
             /// Another language's type of any value, like `any`.
             NoTypeForAnyValue => "Laros has no type for any value, so write the type it holds.",
-            /// The same, where the declaration has another mistake too: `{0}` is one with neither.
+            /// A type that another language makes out of a record's fields, like `Partial<T>`.
+            DeclareRecordWithItsFields => "Declare a record with the fields it has.",
+            /// `NoTypeForAnyValue`, where the declaration has another mistake too: `{0}` is
+            /// one with neither.
             NoTypeForAnyValueBefore => "Laros has no type for any value, so write the type it holds before the name, like `{0}`.",
 
             // What to write as an import's path, when it's empty.

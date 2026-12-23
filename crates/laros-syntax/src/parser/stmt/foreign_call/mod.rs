@@ -11,15 +11,19 @@ mod advice;
 mod require;
 mod state;
 
+use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
-use crate::parser::ahead::code_at;
 use crate::parser::expr::parse_expr;
 use crate::parser::foreign::{NamedCall, at_foreign_null, call_at, is_declaring_word};
-use crate::parser::parts::{self, Names, after_type, opens_at};
-use crate::parser::stmt::foreign_call::advice::{Advice, advice_for};
-use crate::parser::{ListItemEnd, Nest, Parser, decls};
+use crate::parser::parts::{self, Names, opens_at};
+use crate::parser::stmt::foreign_call::advice::{Advice, advice_for, left_out_of};
+use crate::parser::stmt::several::{Item, item_at, parse_name_and_type};
+use crate::parser::{ListItemEnd, Nest, Parser};
+
+pub(super) use self::advice::form_of;
+pub(super) use self::state::{StartingValue, value_in_laros_at};
 
 /// A function whose value a declaration of another form stands for in Laros.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,26 +79,30 @@ pub(super) fn foreign_call_at<'a>(p: &mut Parser<'a>) -> Option<ForeignCall<'a>>
     if !is_declaring_word(p, 0) {
         return None;
     }
-    let first = p.nth_range(1);
-    let (declared, value) = if opens_at(p, 1) {
-        let parts = Declared::Parts(first.start().into());
-        (parts, parts::value_after(p, 1)?)
-    } else if p.nth(1) == SyntaxKind::NAME {
-        let mut after = code_at(p, first.end().into());
-        let mut ty = None;
-        if after.kind == SyntaxKind::COLON {
-            let start = after.end;
-            after = after_type(p, start)?;
-            ty = Some(p.text()[start..after.start].trim());
-        }
-        if after.kind != SyntaxKind::EQ {
-            return None;
-        }
-        let name = &p.text()[first];
-        (Declared::One { name, ty }, after.end)
-    } else {
-        return None;
+    let first = p.nth_offset(1);
+    if opens_at(p, 1) {
+        let value = parts::value_after(p, 1)?;
+        return call_that_gives(p, Declared::Parts(first), value);
+    }
+    let item = item_at(p, first)?;
+    foreign_call_of(p, item)
+}
+
+/// The call of such a function that's the value of `item`.
+pub(super) fn foreign_call_of<'a>(p: &mut Parser<'a>, item: Item<'a>) -> Option<ForeignCall<'a>> {
+    let declared = Declared::One {
+        name: &p.text()[item.name],
+        ty: item.ty,
     };
+    call_that_gives(p, declared, item.value?.start)
+}
+
+/// The call at byte `value`, when it's one of such a function.
+fn call_that_gives<'a>(
+    p: &mut Parser<'a>,
+    declared: Declared<'a>,
+    value: usize,
+) -> Option<ForeignCall<'a>> {
     let call = call_at(p, value)?;
     let function = Function::named(&p.text()[call.name])?;
     // Node's `require("http").createServer()` goes on with what the module has.
@@ -123,13 +131,21 @@ pub(super) fn parse_foreign_call<'a>(p: &mut Parser<'a>, declaration: ForeignCal
         }
         Declared::One { .. } => {
             let value = p.start();
-            decls::parse_name_def(p);
-            let ty = p.start();
-            parts::skip_type(p);
-            ty.complete_unless_empty(p, SyntaxKind::ERROR);
+            parse_name_and_type(p);
             value.complete(p, SyntaxKind::VALUE_DECL);
         }
     }
+    parse_call_of(p, declaration, copied);
+}
+
+/// Reads the `=` at the cursor and the call after it. What's `copied` into its error is written
+/// there as Laros does.
+pub(super) fn parse_call_of(
+    p: &mut Parser<'_>,
+    declaration: ForeignCall<'_>,
+    copied: Option<TextRange>,
+) {
+    let left_out = left_out_of(p, &declaration);
     let open = declaration.call.open.start;
     while !p.at(SyntaxKind::EOF) && p.nth_offset(0) < open {
         p.bump_unit(); // the `=`, the function's name and its type arguments
@@ -137,8 +153,8 @@ pub(super) fn parse_foreign_call<'a>(p: &mut Parser<'a>, declaration: ForeignCal
     if p.at(SyntaxKind::L_PAREN) {
         parse_arguments(p);
     }
-    if let Some(value) = copied {
-        p.cover(value);
+    for range in [copied, left_out].into_iter().flatten() {
+        p.cover(range);
     }
     if !declaration.call.is_last {
         p.skip_rest_of_line();

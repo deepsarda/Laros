@@ -1,5 +1,6 @@
 //! What the constructs open around the cursor make of the tokens it reads.
 
+use laros_base::TextRange;
 use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
@@ -50,12 +51,17 @@ pub(crate) struct Ctx {
     before_else: Option<usize>,
     /// The nesting depth of a condition: at that depth, a `=` was meant to compare.
     condition: Option<usize>,
+    /// The nesting depth of an expression that is a statement: at that depth, JavaScript's `? :`
+    /// stands for an `if` statement.
+    statement: Option<usize>,
     /// Which closing tags end the code around the cursor.
     closing_tags: ClosingTags,
     /// The body of a component, a page or a layout around the cursor. The code of a function in it
     /// is no statement of the body, and it has its `return`: only the
     /// [list](crate::parser::stmt::StmtList) of the statements tells which they are.
     markup_body: Option<MarkupBody>,
+    /// The header of the innermost loop around the cursor in that body.
+    loop_header: Option<TextRange>,
     /// The cursor is in text whose one error is already reported: what the grammar finds
     /// wrong in it is part of that one mistake, found and not reported again.
     quiet: bool,
@@ -112,6 +118,22 @@ impl Ctx {
         }
     }
 
+    /// In an expression that is a statement, at nesting depth `depth`.
+    pub(crate) const fn statement(self, depth: usize) -> Self {
+        Self {
+            statement: Some(depth),
+            ..self
+        }
+    }
+
+    /// In a value inside a statement's expression, like a lambda's body, which is no statement.
+    pub(crate) const fn outside_statement(self) -> Self {
+        Self {
+            statement: None,
+            ..self
+        }
+    }
+
     /// In text whose one error is already reported (Compiler → The front end → The parser →
     /// Recovery, rule 1).
     pub(crate) const fn quiet(self) -> Self {
@@ -138,8 +160,22 @@ impl Ctx {
     pub(crate) const fn in_markup_body(self, body: MarkupBody) -> Self {
         Self {
             markup_body: Some(body),
+            loop_header: None,
             ..self
         }
+    }
+
+    /// In the body of the loop with this `header`.
+    pub(crate) const fn in_loop(self, header: Option<TextRange>) -> Self {
+        Self {
+            loop_header: header,
+            ..self
+        }
+    }
+
+    /// The header of the innermost loop around the cursor.
+    pub(crate) const fn loop_header(self) -> Option<TextRange> {
+        self.loop_header
     }
 
     /// The body of a component, a page or a layout around the cursor.
@@ -182,6 +218,12 @@ impl Parser<'_> {
     /// Whether the cursor stands in a condition, outside any bracket of its own.
     pub(crate) fn in_condition(&self) -> bool {
         self.ctx.condition == Some(self.nest.len())
+    }
+
+    /// Whether the cursor stands in an expression that is a statement, outside any bracket of its
+    /// own.
+    pub(crate) fn in_statement(&self) -> bool {
+        self.ctx.statement == Some(self.nest.len())
     }
 
     /// Whether the cursor stands in the value an `if` value has before its `else`, outside any

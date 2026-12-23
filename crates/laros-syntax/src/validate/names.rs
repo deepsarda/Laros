@@ -4,7 +4,8 @@
 //!
 //! A name with the other letter is one error where it's declared, `S177` or `S106`, and it's
 //! declared all the same. The parser itself reports a constant's, since what it says beside that
-//! writes the constant out with its new name.
+//! writes the constant out with its new name. A function kept in a constant, as in JavaScript, has
+//! none: the error for the constant writes the function with its new name.
 
 use laros_diagnostics::{Arg, Code, NoteId};
 
@@ -71,7 +72,9 @@ fn first_letter(name_def: &SyntaxNode) -> Option<FirstLetter> {
         SyntaxKind::TAG_DECL => Uppercase(NoteId::TagNames),
         SyntaxKind::THEME_DECL => Uppercase(NoteId::ThemeNames),
 
-        SyntaxKind::FUNCTION_DECL => Lowercase(NoteId::FunctionNames),
+        SyntaxKind::FUNCTION_DECL if !is_kept_in_a_constant(name_def) => {
+            Lowercase(NoteId::FunctionNames)
+        }
         SyntaxKind::FIELD_DECL => Lowercase(NoteId::FieldNames),
         SyntaxKind::PARAM if is_field_of_a_case(&declared_by) => Lowercase(NoteId::FieldNames),
         SyntaxKind::PARAM | SyntaxKind::TIMER_EXPR => Lowercase(NoteId::ParameterNames),
@@ -91,6 +94,14 @@ fn first_letter(name_def: &SyntaxNode) -> Option<FirstLetter> {
         }
         _ => return None,
     })
+}
+
+/// Whether the function that `name_def` names is kept in a constant, `const add = …`: the `=` stands
+/// after its name, or a `:` and the constant's type.
+fn is_kept_in_a_constant(name_def: &SyntaxNode) -> bool {
+    error_after(name_def)
+        .and_then(|error| error.first_token())
+        .is_some_and(|first| matches!(first.kind(), SyntaxKind::EQ | SyntaxKind::COLON))
 }
 
 /// Whether `param` is a field of a union's case, like `number radius` in `Circle(number radius)`.
@@ -121,9 +132,15 @@ fn is_written_in_order(name_def: &SyntaxNode) -> bool {
 /// Whether what's wrong with the declaration stands right after its name, like the `:` of
 /// `name: string`.
 fn is_followed_by_an_error(name_def: &SyntaxNode) -> bool {
+    error_after(name_def).is_some()
+}
+
+/// The error node that stands right after the declared name.
+fn error_after(name_def: &SyntaxNode) -> Option<SyntaxNode> {
     std::iter::successors(name_def.next_sibling_or_token(), |element| {
         element.next_sibling_or_token()
     })
     .find(|element| !element.kind().is_trivia())
-    .is_some_and(|element| element.kind() == SyntaxKind::ERROR)
+    .and_then(SyntaxElement::into_node)
+    .filter(|node| node.kind() == SyntaxKind::ERROR)
 }

@@ -6,7 +6,9 @@
 use std::fmt::Write as _;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Code, Source};
+use laros_diagnostics::{
+    Anchor, BodyNode, BodyPart, BodyRef, Code, MessageLine, ShownCode, Source,
+};
 use laros_hir::{
     BodyOwner, BodySourceMap, Expr, ItemKind, Pat, Resolution, TypeRef, classify_file_kind,
     lower_body, lower_item_tree, lower_signature_body, resolve_body, resolve_file_scope,
@@ -65,7 +67,7 @@ impl Maps {
 }
 
 impl Source for Maps {
-    fn quote(&self, _anchor: &Anchor) -> Option<String> {
+    fn quote(&self, _anchor: &Anchor, _line: MessageLine) -> Option<ShownCode> {
         None
     }
 

@@ -12,7 +12,7 @@ use crate::SyntaxKind;
 use crate::parser::cursor::SwallowedElse;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::{
-    ReadValue, expect_after, expect_in, parse_expr, parse_expr_or_target, pratt,
+    ReadValue, expect_after, expect_in, parse_expr, parse_value_or_target, pratt,
 };
 use crate::parser::stmt::{
     Branch, StmtList, Then, eat_stray_at, eat_then, parse_condition, read_misspelled_else,
@@ -43,7 +43,7 @@ pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// A branch's block holds statements of `list`.
 pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
     // A branch that's an assignment without its braces is reported for those.
-    let chain = Chain::parse(p, list, parse_expr_or_target);
+    let chain = Chain::parse(p, list, parse_value_or_target);
     let whole = pratt::parse_rest_of_expr(p, chain.first);
     if !whole.is(chain.first) || (chain.has_else && chain.value_branch.is_some()) {
         chain.report_thens(p, Branch::Value);

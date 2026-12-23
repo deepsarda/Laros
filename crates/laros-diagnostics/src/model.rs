@@ -21,7 +21,9 @@ pub enum Arg {
     Count(u32),
     /// A length of time, printed like `60 s`.
     Duration(Duration),
-    /// Plain text that isn't code: a package's name, a route's path.
+    /// Any other text that names one thing: a package's name, a route's path, the code a fix says
+    /// to write. A line shows as much of it as of a quote. A file of the project is an
+    /// [`Self::At`] with its [`Anchor::File`], whose path always stands whole.
     Text(Box<str>),
     /// Code to quote, by its anchor: printed from the tree, never retyped.
     Quote(Anchor),
@@ -198,7 +200,7 @@ mod tests {
     use laros_base::{ItemKey, ItemKind, ItemName, TextSize};
 
     use super::*;
-    use crate::{BodyNode, BodyPart, BodyRef, ItemPart, Source};
+    use crate::{BodyNode, BodyPart, BodyRef, ItemPart, MessageLine, ShownCode, Source};
 
     fn item_key(file: &FilePath) -> ItemKey {
         ItemKey {
@@ -267,19 +269,31 @@ mod tests {
     struct FixedSource(&'static str);
 
     impl Source for FixedSource {
-        fn quote(&self, _anchor: &Anchor) -> Option<String> {
-            Some(self.0.to_owned())
+        fn quote(&self, _anchor: &Anchor, line: MessageLine) -> Option<ShownCode> {
+            Some(ShownCode::of(self.0, line))
         }
     }
 
     #[test]
     fn arg_format_value_and_diagnostic_builders_work_for_all_variants() {
         let source = FixedSource("`===`");
-        assert_eq!(Arg::Name(Name::new("x")).print(&source), "x");
-        assert_eq!(Arg::Ty("List<Todo>".into()).print(&source), "List<Todo>");
-        assert_eq!(Arg::Count(42).print(&source), "42");
-        assert_eq!(Arg::Text("hello".into()).print(&source), "hello");
-        assert_eq!(Arg::Quote(Anchor::Project).print(&source), "`===`");
+        assert_eq!(
+            Arg::Name(Name::new("x")).print(&source, MessageLine::First),
+            "x"
+        );
+        assert_eq!(
+            Arg::Ty("List<Todo>".into()).print(&source, MessageLine::First),
+            "List<Todo>"
+        );
+        assert_eq!(Arg::Count(42).print(&source, MessageLine::First), "42");
+        assert_eq!(
+            Arg::Text("hello".into()).print(&source, MessageLine::First),
+            "hello"
+        );
+        assert_eq!(
+            Arg::Quote(Anchor::Project).print(&source, MessageLine::First),
+            "`===`"
+        );
 
         let f = FilePath::new("a.lr").unwrap();
         let edit = Edit {

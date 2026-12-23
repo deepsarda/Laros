@@ -4,7 +4,7 @@
 //! and the same errors for one that's there and isn't shared.
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
+use laros_diagnostics::{Anchor, Arg, Code, NoteId, nearest_name};
 
 use crate::database_name::reached_as;
 use crate::declared::{as_renamed, is_named_capitalized};
@@ -41,7 +41,7 @@ impl<'a> SharedName<'a> {
     /// file's `export`ed function is found from any file, and a call to it from code that runs
     /// where it can't is the error, at the call.
     pub(crate) fn find(&self) -> FoundName<'a> {
-        let file = || Arg::Text(self.file.as_str().into());
+        let file = || Arg::At(Anchor::File(self.file.clone()));
         if let Some(entry) = self.exports.get(self.name) {
             // Only a route's page or layout is kept from some files: from all but test files.
             return if is_visible_to(entry.visibility, self.importer) {

@@ -34,8 +34,13 @@ pub(super) fn parse_declaration(p: &mut Parser<'_>, pair: Pair) -> CompletedMark
     // However it's written, it can't stand here: what else is wrong with it shows once it's moved.
     let (read, _) = p.quietly(|p| parse_pair(p, pair));
     p.eat(SyntaxKind::EQ);
+    let written = if matches!(pair.after, After::ColonValue) {
+        ":="
+    } else {
+        "="
+    };
     let ctx = p.ctx().outside_condition();
-    let value = p.with_ctx(ctx, |p| expect_expr_after(p, "="));
+    let value = p.with_ctx(ctx, |p| expect_expr_after(p, written));
     if value.is_some()
         && let Some(range) = p.span_since(from)
     {

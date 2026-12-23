@@ -6,7 +6,7 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::laros_name_of;
 use crate::parser::foreign::laros_type::{LarosType, in_laros, in_laros_leaving_any_out};
-use crate::parser::type_scan::TypeNames;
+use crate::parser::type_scan::{LtBelow, TypeNames};
 
 /// How a type is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,13 +70,23 @@ impl TypeAt {
             || (ends_in_mark && self.end == self.start + 2 && self.starts_lowercase(p))
     }
 
-    /// Whether no line ends in it outside its brackets.
-    pub(crate) fn is_on_one_line(self, p: &mut Parser<'_>) -> bool {
+    /// Whether no statement may end inside it: each of its lines, outside its brackets, goes on below,
+    /// like `lib` above `.Thing` (Language specification → Lexical structure → Statements and line
+    /// breaks).
+    pub(crate) fn is_in_one_statement(self, p: &mut Parser<'_>) -> bool {
         let mut depth = 0usize;
         for n in self.start..self.end {
             let kind = p.nth(n);
             if n > self.start && depth == 0 && p.nth_break_before(n) {
-                return false;
+                let goes_on = [p.nth(n - 1), kind].iter().any(|kind| {
+                    matches!(
+                        kind,
+                        SyntaxKind::DOT | SyntaxKind::FAT_ARROW | SyntaxKind::PIPE
+                    )
+                });
+                if !goes_on {
+                    return false;
+                }
             }
             match kind {
                 SyntaxKind::L_PAREN
@@ -113,6 +123,26 @@ impl TypeAt {
 /// The type at lookahead token `n`, with `names` for types. In code a value can start the same
 /// way, like `Pro ?? a`, so there what follows has to tell.
 pub(crate) fn type_at(p: &mut Parser<'_>, n: usize, names: TypeNames) -> Option<TypeAt> {
+    read_type_at(p, n, names, LtBelow::TypeArgs)
+}
+
+/// [`type_at`] for a type that a statement may end with, so the line below it may be an element.
+pub(super) fn type_in_statement_at(
+    p: &mut Parser<'_>,
+    n: usize,
+    names: TypeNames,
+) -> Option<TypeAt> {
+    read_type_at(p, n, names, LtBelow::Element)
+}
+
+/// The type at lookahead token `n`, with `names` for types, where a `<` on the line below a name
+/// is `lt_below`.
+fn read_type_at(
+    p: &mut Parser<'_>,
+    n: usize,
+    names: TypeNames,
+    lt_below: LtBelow,
+) -> Option<TypeAt> {
     if p.nth(n) == SyntaxKind::KW_VOID {
         let nullable = p.nth(n + 1) == SyntaxKind::QUESTION;
         return Some(TypeAt {
@@ -121,7 +151,7 @@ pub(crate) fn type_at(p: &mut Parser<'_>, n: usize, names: TypeNames) -> Option<
             form: Form::Void,
         });
     }
-    let scanned = p.scan_type_named(n, names)?;
+    let scanned = p.scan_type_named(n, names, lt_below)?;
     let mut end = scanned.end;
     while matches!(
         p.nth(end),
@@ -134,7 +164,10 @@ pub(crate) fn type_at(p: &mut Parser<'_>, n: usize, names: TypeNames) -> Option<
         Form::TypeScript
     } else if end > scanned.end {
         Form::Marked
-    } else if p.scan_type_lookahead(n) == Some(end) {
+    } else if p
+        .scan_type_named(n, TypeNames::Laros, lt_below)
+        .is_some_and(|laros| laros.end == end)
+    {
         Form::Laros
     } else {
         Form::Inside

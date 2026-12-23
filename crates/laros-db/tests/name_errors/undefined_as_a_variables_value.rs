@@ -36,8 +36,10 @@ fn assert_one_error_writes_null(name: &str) {
 }
 
 #[test]
-fn a_variable_whose_value_is_undefined_is_one_error_that_writes_null() {
-    assert_one_error_writes_null("undefined");
+fn a_variable_whose_value_is_undefined_or_nil_is_one_error_that_writes_null() {
+    for name in ["undefined", "nil"] {
+        assert_one_error_writes_null(name);
+    }
 }
 
 /// The advice shows the type alone here, so what's wrong in the value is a mistake that the reader
@@ -78,9 +80,33 @@ fn undefined_after_a_type_and_a_name_is_the_one_error() {
 /// What stands before a member isn't written as `null`, which has none.
 #[test]
 fn undefined_before_a_member_is_an_error_of_its_own_with_no_edit() {
-    let file = "function void go() {\n  «let» x = «undefined».length\n  log.info(x)\n}\n";
-    let no_edit = error(Code::F008, "Laros has no `undefined`", "Use `null`.");
-    assert_errors(&[(PATH, file)], &[has_no("let", "mut string? x"), no_edit]);
+    for name in ["undefined", "nil"] {
+        println!("{name}");
+        let file =
+            format!("function void go() {{\n  «let» x = «{name}».length\n  log.info(x)\n}}\n");
+        let no_edit = error(Code::F008, &format!("Laros has no `{name}`"), "Use `null`.");
+        assert_errors(&[(PATH, &file)], &[has_no("let", "mut string? x"), no_edit]);
+    }
+}
+
+/// Only `null` is written in the declaration's advice. What Laros has for `useRef`, not called, is
+/// said nowhere else.
+#[test]
+fn another_name_from_elsewhere_keeps_its_error_as_a_variables_value() {
+    for (name, instead) in [
+        ("useRef", "Use `ref` for an element, or `mut` for a value."),
+        ("useMemo", "Use a `derived` value."),
+        ("createContext", "Use a `store`."),
+        ("print", "Use `log.info(\"…\")`."),
+    ] {
+        println!("{name}");
+        let file = format!("function void go() {{\n  «let» x = «{name}»\n  log.info(x)\n}}\n");
+        let no = error(Code::F008, &format!("Laros has no `{name}`"), instead);
+        assert_errors(
+            &[(PATH, &file)],
+            &[has_no("let", &format!("mut string x = {name}")), no],
+        );
+    }
 }
 
 /// The word `let` is wrong whatever its value is.

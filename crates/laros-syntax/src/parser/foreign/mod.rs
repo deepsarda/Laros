@@ -32,21 +32,21 @@ pub(crate) use self::colon_eq::{
     at_colon_eq, refuse_colon_of_assignment, refuse_colon_of_statement, report_colon_eq,
 };
 pub(crate) use self::examples::{MOST_PARTS, record_example, union_example};
-pub(crate) use self::laros_type::{LarosType, in_laros};
-pub use self::names::laros_name_in_type;
-pub(crate) use self::names::{is_element, is_foreign_null, laros_name_of};
+pub(crate) use self::laros_type::{LarosType, RefusedTypes, in_laros, refused_in_laros};
+pub use self::names::{TypeInLaros, type_in_laros};
+pub(crate) use self::names::{is_element, is_foreign_null, laros_name_in_type, laros_name_of};
 pub(crate) use self::pair::{
     After, Pair, Place, Word, at_foreign_null, has_value, is_declaring_word, pair_at,
 };
 pub(crate) use self::read::{
-    name_to_write, parse_pair, parse_pair_of_statement, parse_refused_type,
+    name_to_write, parse_pair, parse_pair_of_statement, parse_refused_type, parse_type_as_error,
     parse_type_in_a_mistake, parse_void_before_name, refuse_declaring_word, void_before_name_at,
 };
 pub(crate) use self::report::{
     quote_line, report_no_type, report_type_after, report_undeclared, report_word, report_word_as,
-    value_in_laros, written_in,
+    value_in_laros, words_before, written_in,
 };
 pub(crate) use self::stands::Stands;
 pub(crate) use self::type_at::{Form, TypeAt, tokens_range, type_at, type_in_code_at};
-pub(crate) use self::value_type::{guess_type, type_of_value_at};
+pub(crate) use self::value_type::{guess_type, told_by_body, type_of_value_at};
 pub(crate) use crate::name_case::in_upper_camel_case;

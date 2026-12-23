@@ -12,6 +12,7 @@ use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word, 
 use crate::parser::foreign::report::{report_pair, report_type, report_void, report_word};
 use crate::parser::foreign::stands::Stands;
 use crate::parser::foreign::type_at::{Form, TypeAt, type_at};
+use crate::parser::foreign::value_type::{told_by_body, told_by_value};
 use crate::parser::stmt::ValueSite;
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{CompletedMarker, Parser, decls};
@@ -184,9 +185,16 @@ pub(crate) fn parse_refused_type(
     ty: TypeAt,
     words: Option<&str>,
 ) -> (CompletedMarker, LarosType) {
-    let laros = ty.in_laros(p);
+    let mut laros = ty.in_laros(p);
     let written = ty.range(p);
     let has_name = p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end);
+    if has_name {
+        laros = match p.nth(ty.end + 1) {
+            SyntaxKind::EQ => told_by_value(p, ty, laros, Some(ty.end + 2)),
+            SyntaxKind::L_PAREN | SyntaxKind::LT => told_by_body(p, ty, laros, ty.end),
+            _ => laros,
+        };
+    }
     let declaration = words
         .filter(|_| has_name)
         .map(|words| format!("{words}{} {}", laros.text, p.nth_text(ty.end)));
@@ -211,6 +219,12 @@ pub(crate) fn void_before_name_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt
         .filter(|ty| p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end))
 }
 
+/// The type `ty` of a declaration, now at the cursor, as an error node: it's part of a mistake whose
+/// error writes it out as it's meant.
+pub(crate) fn parse_type_as_error(p: &mut Parser<'_>, ty: TypeAt) {
+    parse_as_error(p, ty.at_cursor());
+}
+
 /// The type `ty` at the cursor as one error node, with a node for each plain type in it.
 fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
     let end = usize::from(ty.range(p).end());
@@ -224,7 +238,7 @@ fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
         if is_plain {
             let quiet = p.ctx().quiet();
             p.with_ctx(quiet, decls::parse_type);
-        } else if p.at(SyntaxKind::NAME) && laros_name_in_type(p.current_text(), false).is_some() {
+        } else if p.at(SyntaxKind::NAME) && laros_name_in_type(p.current_text()).is_some() {
             let name = p.start();
             p.bump();
             name.complete(p, SyntaxKind::NAME_TYPE);

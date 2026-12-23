@@ -11,6 +11,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::expr::foreign_infix::{follows_no_name, infix_word_at, write_instead};
+use crate::parser::expr::pratt::op_display;
 use crate::parser::expr::{at_cleanup, lambda};
 use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser, note};
 
@@ -176,43 +177,94 @@ fn shift_assign_len(p: &mut Parser<'_>, n: usize) -> Option<usize> {
     (touches(n + len - 1, SyntaxKind::EQ) && p.nth(n) == SyntaxKind::GT).then_some(len)
 }
 
+/// An assignment's operator, as one token.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct AssignOp<'a> {
+    pub(super) text: &'a str,
+    /// Where it stands.
+    pub(super) range: Option<TextRange>,
+    /// Whether Laros has none of it, which is [still to be reported](refuse_assign_op).
+    pub(super) is_refused: bool,
+}
+
+/// How the value that an assignment like `x += y` gives `x` is worked out from `x` and `y`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Operation {
+    /// By this operator between them.
+    Operator(SyntaxKind),
+    /// By a call of this function with both.
+    Function(&'static str),
+}
+
+impl AssignOp<'_> {
+    /// `None` for `=` and `:=`, which work nothing out, and for `~=`, which is no language's
+    /// assignment.
+    pub(super) fn operation(self) -> Option<Operation> {
+        Some(match self.text {
+            "+=" => Operation::Operator(SyntaxKind::PLUS),
+            "-=" => Operation::Operator(SyntaxKind::MINUS),
+            "*=" => Operation::Operator(SyntaxKind::STAR),
+            "/=" => Operation::Operator(SyntaxKind::SLASH),
+            "%=" => Operation::Operator(SyntaxKind::PERCENT),
+            "??=" => Operation::Operator(SyntaxKind::QUESTION_QUESTION),
+            "&&=" => Operation::Operator(SyntaxKind::AMP_AMP),
+            "||=" => Operation::Operator(SyntaxKind::PIPE_PIPE),
+            "**=" => Operation::Function("math.pow"),
+            "&=" => Operation::Function("math.bitAnd"),
+            "|=" => Operation::Function("math.bitOr"),
+            "^=" => Operation::Function("math.bitXor"),
+            "<<=" => Operation::Function("math.shiftLeft"),
+            ">>=" => Operation::Function("math.shiftRight"),
+            ">>>=" => Operation::Function("math.shiftRightUnsigned"),
+            _ => return None,
+        })
+    }
+}
+
 /// Takes the assignment's operator at the cursor, as one token, and gives back its text. One that
 /// Laros has none of is reported.
 pub(crate) fn bump_assign_op<'a>(p: &mut Parser<'a>) -> &'a str {
+    let op = take_assign_op(p);
+    refuse_assign_op(p, op);
+    op.text
+}
+
+/// [`bump_assign_op`], which leaves the report to the caller.
+pub(super) fn take_assign_op<'a>(p: &mut Parser<'a>) -> AssignOp<'a> {
     let before = p.checkpoint();
-    if let Some(len) = shift_assign_len(p, 0) {
+    let shift = shift_assign_len(p, 0);
+    let is_refused = shift.is_some() || p.at(SyntaxKind::REFUSED_ASSIGN);
+    let first = p.current_text();
+    if let Some(len) = shift {
         p.bump_joined(SyntaxKind::REFUSED_ASSIGN, len);
-    } else if p.at(SyntaxKind::REFUSED_ASSIGN) {
-        p.bump();
     } else {
-        let op = p.current_text();
         p.bump();
-        return op;
     }
-    let Some(range) = p.span_since(before) else {
-        return "=";
+    if is_refused {
+        p.note_refused_operator();
+    }
+    let range = p.span_since(before);
+    AssignOp {
+        text: range.map_or(first, |range| &p.text()[range]),
+        range,
+        is_refused,
+    }
+}
+
+/// Reports `op`, if Laros has none of it.
+pub(super) fn refuse_assign_op(p: &mut Parser<'_>, op: AssignOp<'_>) {
+    let Some(range) = op.range.filter(|_| op.is_refused) else {
+        return;
     };
-    let op = &p.text()[range];
-    let in_full = match op {
-        "**=" => "math.pow(x, y)",
-        "&=" => "math.bitAnd(x, y)",
-        "|=" => "math.bitOr(x, y)",
-        "^=" => "math.bitXor(x, y)",
-        "<<=" => "math.shiftLeft(x, y)",
-        ">>=" => "math.shiftRight(x, y)",
-        ">>>=" => "math.shiftRightUnsigned(x, y)",
-        "??=" => "x ?? y",
-        "&&=" => "x && y",
-        "||=" => "x || y",
-        _ => "",
+    let in_full = match op.operation() {
+        Some(Operation::Operator(operator)) => Some(format!("x {} y", op_display(operator))),
+        Some(Operation::Function(function)) => Some(format!("{function}(x, y)")),
+        None => None,
     };
-    // `~=` is no language's assignment, and some languages' `!=`.
-    let fix = if in_full.is_empty() {
-        note(NoteId::CompareOrAssign)
-    } else {
-        Arg::Note(NoteId::AssignInFull, [Arg::Text(in_full.into())].into())
+    let fix = match in_full {
+        Some(in_full) => Arg::Note(NoteId::AssignInFull, [Arg::Text(in_full.into())].into()),
+        // `~=` is some languages' `!=`.
+        None => note(NoteId::CompareOrAssign),
     };
     p.error_at(Code::S149, range, [p.quote(range), fix]);
-    p.note_refused_operator();
-    op
 }

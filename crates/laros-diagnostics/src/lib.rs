@@ -17,6 +17,7 @@ mod model;
 mod nearest;
 mod note;
 mod render;
+mod shown;
 mod sorted_names;
 mod text;
 
@@ -28,5 +29,6 @@ pub use model::{Arg, Change, Diagnostic, Edit, Link, Place};
 pub use nearest::{NearestName, nearest_name, osa_distance};
 pub use note::NoteId;
 pub use render::{PlacedDiagnostic, PlacedLink, render_json, render_terminal, sort_placed};
+pub use shown::{MessageLine, ShownCode, enough_to_show};
 pub use sorted_names::SortedNames;
 pub use text::{NoSource, Source, render_text};

@@ -58,13 +58,11 @@ pub(super) fn parse_rest_param(p: &mut Parser<'_>) {
         None => "List<string>".to_owned(),
     };
     let list = format!("{list} {}", name.unwrap_or(NO_NAME));
-    match ty.and_then(|ty| ty.declares) {
-        Some(declared) => report_undeclared(p, whole, &declared, list),
-        None => {
-            let fix: Arg = written_in(NoteId::TakeAList, list);
-            p.error_at(Code::S068, whole, [fix]);
-        }
+    if ty.is_some_and(|ty| report_undeclared(p, whole, &ty, list.clone())) {
+        return;
     }
+    let fix: Arg = written_in(NoteId::TakeAList, list);
+    p.error_at(Code::S068, whole, [fix]);
 }
 
 /// Reads what stands after the `...`, and returns the type and the name in it.
@@ -99,8 +97,12 @@ fn at_type_before_name(p: &mut Parser<'_>) -> bool {
     }
 }
 
-/// Reads the type at the cursor, and returns it if a value can have it.
+/// Reads the type at the cursor, and returns it if a value can have it. No value is there to tell the
+/// one meant by a type of any value, so a `…` stands for that.
 fn parse_type(p: &mut Parser<'_>) -> Option<LarosType> {
-    let is_void = type_at(p, 0, TypeNames::Any).is_some_and(|ty| ty.form == Form::Void);
-    parse_type_in_a_mistake(p).filter(|_| !is_void)
+    let laros = type_at(p, 0, TypeNames::Any)
+        .filter(|ty| ty.form != Form::Void)
+        .map(|ty| ty.in_laros_leaving_any_out(p));
+    let _ = parse_type_in_a_mistake(p);
+    laros
 }

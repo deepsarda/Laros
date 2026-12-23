@@ -6,7 +6,10 @@ use laros_diagnostics::{Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::expr::foreign_infix::{at_elvis, at_not_equal, starts_right_side};
 use crate::parser::expr::pratt::laros_counterpart;
-use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list, ternary};
+use crate::parser::expr::ternary::{
+    at_colon, at_ternary, parse_after_colon, parse_question, parse_ternary,
+};
+use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list};
 use crate::parser::nesting::close_text;
 use crate::parser::{CompletedMarker, Nest, Parser, decls, either, expected_found, note, quoted};
 
@@ -21,6 +24,7 @@ pub(super) fn parse_postfix(p: &mut Parser<'_>) -> Option<CompletedMarker> {
 /// goes on too, since no line break ends anything there (Language specification → Lexical structure
 /// → Statements and line breaks, rule 3).
 pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) -> CompletedMarker {
+    let mut question = None;
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
         match p.current() {
@@ -57,12 +61,12 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
                 }
             }
             SyntaxKind::QUESTION if !at_elvis(p) => {
-                if ternary::at_ternary(p) {
-                    lhs = ternary::parse_ternary(p, lhs);
+                if at_ternary(p) {
+                    lhs = parse_ternary(p, lhs);
                 } else {
-                    let wrap = lhs.precede(p);
-                    p.bump(); // `?`
-                    lhs = wrap.complete(p, SyntaxKind::TRY_EXPR);
+                    let (tried, read) = parse_question(p, lhs);
+                    lhs = tried;
+                    question = Some(read);
                 }
             }
             // On the line below, one before a value is that value's: `++b`.
@@ -80,7 +84,11 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
             _ => break,
         }
     }
-
+    if let Some(question) = question
+        && at_colon(p, lhs, question)
+    {
+        lhs = parse_after_colon(p, lhs, question);
+    }
     lhs
 }
 

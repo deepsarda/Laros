@@ -11,8 +11,12 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::expr::foreign_ops::{at_assign_op, bump_assign_op};
-use crate::parser::expr::pratt::{COMPARISON, ReadExpr, binary, parse_expr_bp};
+use crate::parser::expr::foreign_ops::{
+    AssignOp, Operation, at_assign_op, refuse_assign_op, take_assign_op,
+};
+use crate::parser::expr::pratt::{
+    COMPARISON, ReadExpr, binary, binding_power, op_display, parse_expr_bp,
+};
 use crate::parser::expr::{
     at_line_of_its_own, expect_after, expect_expr_after, missing_value_after, read_expr, read_value,
 };
@@ -34,6 +38,8 @@ enum Meant<'a> {
     Colon(Named),
     /// An assignment by this operator, whose value is wanted here.
     Assignment(&'a str),
+    /// What a `+=` or its kin works out, after what can't be given a value.
+    Value(Operation),
     /// The declaration of a name, by `:=`, whose value is wanted here, with its type where the value
     /// is a literal.
     Declaration(Option<&'static str>),
@@ -58,32 +64,101 @@ pub(super) fn refuse_assignments(p: &mut Parser<'_>, value: ReadExpr) -> Complet
         let left = known.and_then(|target| target.span(p));
         let compares = !assigns && (p.at(SyntaxKind::EQ) || at_colon_assign(p));
         let assignment = whole.precede(p);
-        let before = p.checkpoint();
-        let written = if at_colon_assign(p) {
-            p.bump_joined(SyntaxKind::REFUSED_ASSIGN, 2);
-            "="
+        let op = if at_colon_assign(p) {
+            take_colon_eq(p)
         } else {
-            bump_assign_op(p)
+            take_assign_op(p)
         };
-        // Another language's operator, like `??=`, has its error there.
-        let op = p.span_since(before).filter(|_| p.clean_since(before));
-        let right = expect_after(p, written, read_value);
-        let right_side = right.and_then(|right| right.whole.span(p));
+        let right = expect_after(p, op.text, read_value);
         // In `x = y := 1` the declaration has the error.
-        let declares = right.is_some_and(|right| right.declares);
-        misplaced = op.zip(left).zip(right_side).filter(|_| !declares);
-        meant = if compares {
-            Meant::Comparison
+        let value = right.filter(|right| !right.declares);
+        let sides = left.zip(value.map(|value| value.whole));
+        let worked_out = op.operation().filter(|_| !assigns);
+        meant = match worked_out {
+            _ if compares => Meant::Comparison,
+            Some(operation) => Meant::Value(operation),
+            // A `:=` stands for a `=`.
+            None => Meant::Assignment(if op.text == ":=" { "=" } else { op.text }),
+        };
+        // Another language's operator, like `??=`, is an error of its own.
+        misplaced = if op.is_refused {
+            refuse_operator(p, op, worked_out, sides);
+            None
         } else {
-            Meant::Assignment(written)
+            op.range.zip(sides)
         };
         whole = assignment.complete(p, SyntaxKind::BIN_EXPR);
         target = right.and_then(ReadExpr::before_assignment);
     }
-    if let Some(((op, left), right)) = misplaced {
-        report(p, meant, op, [left, right]);
+    if let Some((op, sides)) = misplaced {
+        report(p, meant, op, sides);
     }
     whole
+}
+
+/// Takes the `:=` at the cursor.
+fn take_colon_eq(p: &mut Parser<'_>) -> AssignOp<'static> {
+    let before = p.checkpoint();
+    p.bump_joined(SyntaxKind::REFUSED_ASSIGN, 2);
+    AssignOp {
+        text: ":=",
+        range: p.span_since(before),
+        is_refused: false,
+    }
+}
+
+/// Reports `op`, an operator that Laros has none of. After what can't be given a value, the advice
+/// is what the `operation` works out from its `sides`.
+fn refuse_operator(
+    p: &mut Parser<'_>,
+    op: AssignOp<'_>,
+    operation: Option<Operation>,
+    sides: Option<(TextRange, CompletedMarker)>,
+) {
+    let advice = operation
+        .zip(sides)
+        .and_then(|(operation, sides)| write_out(p, operation, sides));
+    if let (Some(at), Some(advice)) = (op.range, advice) {
+        p.error_at(Code::S149, at, [p.quote(at), advice]);
+    } else {
+        refuse_assign_op(p, op);
+    }
+}
+
+/// The advice to write what `operation` works out from two sides.
+fn write_out(
+    p: &Parser<'_>,
+    operation: Operation,
+    (left, right): (TextRange, CompletedMarker),
+) -> Option<Arg> {
+    let left = p.quote(left);
+    Some(match operation {
+        Operation::Operator(operator) => {
+            let mut quoted = p.quote(right.span(p)?);
+            if !stays_together(p, right, operator) {
+                quoted = Arg::Note(NoteId::InParentheses, [quoted].into());
+            }
+            let sides = [left, Arg::Text(op_display(operator).into()), quoted];
+            Arg::Note(NoteId::WriteTheValue, sides.into())
+        }
+        Operation::Function(function) => {
+            let right = p.quote(right.span(p)?);
+            let call = [Arg::Text(function.into()), left, right];
+            Arg::Note(NoteId::WriteTheCall, call.into())
+        }
+    })
+}
+
+/// Whether `right` is one operand after `operator` without parentheses around it, as `b * 2` is
+/// after `+`. In `f() *= b + 1` it isn't, and nor is `a || b` after `??`, which don't mix.
+fn stays_together(p: &Parser<'_>, right: CompletedMarker, operator: SyntaxKind) -> bool {
+    if !matches!(right.kind(p), SyntaxKind::BIN_EXPR | SyntaxKind::IS_EXPR) {
+        return true;
+    }
+    let own = right.own_token(p);
+    let mixes = operator == SyntaxKind::QUESTION_QUESTION
+        && matches!(own, Some(SyntaxKind::AMP_AMP | SyntaxKind::PIPE_PIPE));
+    !mixes && own.and_then(binding_power) > binding_power(operator)
 }
 
 /// Whether a name with a `:=` after it stands at the cursor, where a value is wanted: in Go and
@@ -111,14 +186,13 @@ pub(super) fn parse_declared(p: &mut Parser<'_>) -> ReadExpr {
         }
     };
     let ty = type_of_value_at(p, 0);
-    let read = expect_after(p, "=", read_expr);
-    let span = read.and_then(|read| read.whole.span(p));
-    if let (Some(op), Some(read), Some(value)) = (op, read, span)
+    let read = expect_after(p, ":=", read_expr);
+    if let (Some(op), Some(read)) = (op, read)
         && !read.declares
         && !at_misplaced(p)
     {
         let ty = ty.filter(|_| is_literal(read.whole.kind(p)));
-        report(p, Meant::Declaration(ty), op, [name, value]);
+        report(p, Meant::Declaration(ty), op, (name, read.whole));
     }
     let innermost = opened.pop().expect("the first declaration was opened");
     let mut whole = innermost.complete(p, SyntaxKind::BIN_EXPR);
@@ -182,10 +256,10 @@ pub(super) fn parse_as_comparison(p: &mut Parser<'_>, left: ReadExpr, reported: 
     if right.is_none() {
         missing_value_after(p, "=");
     }
-    let right_side = right.and_then(|right| right.whole.span(p));
-    let declares = right.is_some_and(|right| right.declares);
-    if let (Some(left), Some(right), false) = (left_side, right_side, reported || declares) {
-        report(p, Meant::Comparison, op, [left, right]);
+    if let (Some(left), Some(right), false) = (left_side, right, reported)
+        && !right.declares
+    {
+        report(p, Meant::Comparison, op, (left, right.whole));
     }
     binary(comparison.complete(p, SyntaxKind::BIN_EXPR), right, None)
 }
@@ -202,32 +276,62 @@ pub(super) fn parse_named_value(p: &mut Parser<'_>, name: Option<CompletedMarker
         return;
     }
     let left = name.and_then(|name| name.span(p));
+    if !colon_and_eq && !p.at(SyntaxKind::EQ) {
+        // The name of an argument or a field may be a variable's too.
+        let assigns = named != Named::MapEntry || name.is_some_and(|key| can_be_assigned(p, key));
+        let wrong = p.start();
+        let op = take_assign_op(p);
+        wrong.complete(p, SyntaxKind::ERROR);
+        let sides = left.zip(expect_expr_after(p, op.text));
+        report_operator(p, op, assigns, sides);
+        return;
+    }
     let before = p.checkpoint();
-    let (meant, written) = if colon_and_eq {
+    let written = if colon_and_eq {
         p.bump(); // `:`
         let wrong = p.start();
         p.bump(); // `=`
         wrong.complete(p, SyntaxKind::ERROR);
-        (Meant::Colon(named), ":=")
-    } else if p.at(SyntaxKind::EQ) {
-        p.bump_remap(Some(SyntaxKind::COLON));
-        (Meant::Colon(named), "=")
+        ":="
     } else {
-        let wrong = p.start();
-        let written = bump_assign_op(p);
-        wrong.complete(p, SyntaxKind::ERROR);
-        (Meant::Assignment(written), written)
+        p.bump_remap(Some(SyntaxKind::COLON));
+        "="
     };
-    let op = p.span_since(before).filter(|_| p.clean_since(before));
-    let right = expect_expr_after(p, written).and_then(|right| right.span(p));
-    if let (Some(op), Some(left), Some(right)) = (op, left, right) {
-        report(p, meant, op, [left, right]);
+    let op = p.span_since(before);
+    let sides = left.zip(expect_expr_after(p, written));
+    if let Some((op, sides)) = op.zip(sides) {
+        report(p, Meant::Colon(named), op, sides);
+    }
+}
+
+/// Reports `op`, an operator like `+=`, between two `sides`. `assigns` is whether the left one can
+/// be given a value.
+fn report_operator(
+    p: &mut Parser<'_>,
+    op: AssignOp<'_>,
+    assigns: bool,
+    sides: Option<(TextRange, CompletedMarker)>,
+) {
+    let worked_out = op.operation().filter(|_| !assigns);
+    if op.is_refused {
+        refuse_operator(p, op, worked_out, sides);
+    } else if let Some((at, sides)) = op.range.zip(sides) {
+        let meant = worked_out.map_or(Meant::Assignment(op.text), Meant::Value);
+        report(p, meant, at, sides);
     }
 }
 
 /// Reports the operator `op` between the two `sides`.
-fn report(p: &mut Parser<'_>, meant: Meant<'_>, op: TextRange, sides: [TextRange; 2]) {
-    let [left, right] = sides.map(|side| p.quote(side));
+fn report(
+    p: &mut Parser<'_>,
+    meant: Meant<'_>,
+    op: TextRange,
+    sides: (TextRange, CompletedMarker),
+) {
+    let Some(right) = sides.1.span(p) else {
+        return;
+    };
+    let [left, right] = [sides.0, right].map(|side| p.quote(side));
     let (text, fix) = match meant {
         Meant::Comparison => (
             NoteId::AssignmentComparesNothing,
@@ -247,6 +351,12 @@ fn report(p: &mut Parser<'_>, meant: Meant<'_>, op: TextRange, sides: [TextRange
                 NoteId::AssignmentHasNoValue,
                 Arg::Note(NoteId::AssignAbove, [left, written, right].into()),
             )
+        }
+        Meant::Value(operation) => {
+            let Some(fix) = write_out(p, operation, sides) else {
+                return;
+            };
+            (NoteId::AssignmentHasNoValue, fix)
         }
         Meant::Declaration(ty) => {
             let fix = match ty {

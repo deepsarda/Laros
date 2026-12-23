@@ -13,10 +13,10 @@ use crate::item_tree::refused_names;
 use crate::literal::{Literal, decode_number_token};
 use crate::std_lib::{InLaros, WrittenAs, name_from_elsewhere};
 
-use super::lower_shared::name_of;
+use super::lower_shared::{name_of, types_by_place};
 use super::model::{
     Block, BlockRole, BodyDiagnostic, ElseBranch, Expr, ExprId, InnerBodyOrigin, LocalOrigin,
-    MatchArm, MatchArmBody, Pat, Path, Stmt, StmtId, TimerKind, TypeRefId,
+    MatchArm, MatchArmBody, Pat, Path, Stmt, StmtId, TimerKind, TypeRefId, UnaryOp,
 };
 use super::ops::{binary_op, lower_literal, unary_op};
 use super::{LowerCtx, is_expr_node};
@@ -125,7 +125,15 @@ impl LowerCtx {
             ast::Expr::IsExpr(is) => {
                 let value = self.lower_child_expr(is.value(), BlockRole::Value);
                 let target = self.lower_child_type(is.ty());
-                Expr::Is { value, target }
+                let test = Expr::Is { value, target };
+                if is.is_negated() {
+                    // `x is not Admin` is `!(x is Admin)`, whose two values both stand here.
+                    let operand = self.alloc_expr(test, Some(node));
+                    let op = UnaryOp::Not;
+                    Expr::Unary { op, operand }
+                } else {
+                    test
+                }
             }
             ast::Expr::TryExpr(try_expr) => Expr::Try(self.lower_chain_start(try_expr.operand())),
             ast::Expr::IfExpr(if_expr) => self.lower_if_expr(if_expr),
@@ -241,8 +249,8 @@ impl LowerCtx {
 
     pub(super) fn lower_type_args(&mut self, list: Option<ast::TypeArgList>) -> Vec<TypeRefId> {
         list.into_iter()
-            .flat_map(|list| list.types())
-            .map(|t| self.lower_type(t.syntax()))
+            .flat_map(|list| types_by_place(list.syntax()))
+            .map(|ty| self.lower_type(&ty))
             .collect()
     }
 

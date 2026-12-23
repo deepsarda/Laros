@@ -44,10 +44,11 @@ one_for_with_no_key! {
         "number n of ns; key n";
     a_for_over_a_calls_answer_with_no_key: "<ul>@for (Row r of rows(1)) { <li>a</li> }</ul>\n",
         "Row r of rows(1); key r.id";
-    /// A header too long for a message's line, so the fix is the spec's own example.
+    /// "Code it tells you to write stands there whole, up to 300 characters, since people copy it"
+    /// (Compiler → 12. Diagnostics → How a message's text is put together, rule 4).
     a_for_over_a_long_list_with_no_key:
         "<ul>@for (Row r of rows.filter((Row r) => r.open && r.owner == me && !r.hidden && r.due < today)) { <li>a</li> }</ul>\n",
-        "Todo t of todos; key t.id";
+        "Row r of rows.filter((Row r) => r.open && r.owner == me && !r.hidden && r.due < today); key r.id";
     a_for_with_no_key_over_lines: "<ul>@for (\n  Row r of rows\n) { <li>a</li> }</ul>\n",
         "Row r of rows; key r.id";
 }

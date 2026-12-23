@@ -75,8 +75,7 @@ fn at_list(p: &mut Parser<'_>, open: usize) -> bool {
     let first = open + 1;
     match p.nth(first) {
         SyntaxKind::R_PAREN => {
-            let after = return_type_after(p, first + 1).unwrap_or(first + 1);
-            p.nth(after) == SyntaxKind::FAT_ARROW || at_body_after_empty_list(p, first + 1)
+            arrow_at(p, first + 1).is_some() || at_body_after_empty_list(p, first + 1)
         }
         // `@if`, `@for` and the like are code written as in markup (`S034`).
         SyntaxKind::AT => p.nth(first + 1) == SyntaxKind::NAME,
@@ -126,7 +125,7 @@ fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
     loop {
         // One taken apart may hold any value, and one that gathers the rest any type.
         if parts::opens_at(p, n) || p.nth(n) == SyntaxKind::PLACEHOLDER {
-            return parts::arrow_follows(p, first - 1);
+            return parts::arrow_follows(p, first - 1) || parts::type_follows(p, n);
         }
         if let Some(end) = pair_at(p, n, Place::Alone).and_then(Pair::end) {
             n = end;
@@ -150,8 +149,7 @@ fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
             _ => return false,
         }
     }
-    let after = return_type_after(p, n + 1).unwrap_or(n + 1);
-    p.nth(after) == SyntaxKind::FAT_ARROW
+    arrow_at(p, n + 1).is_some()
 }
 
 /// Whether lookahead token `n` is a name, or what's written for one.
@@ -185,13 +183,17 @@ const fn is_simple_value(kind: SyntaxKind) -> bool {
     )
 }
 
-/// The lookahead index after `: Type`, TypeScript's return type, where it stands at `n` with a `=>`
-/// after it.
-fn return_type_after(p: &mut Parser<'_>, n: usize) -> Option<usize> {
-    if p.nth(n) != SyntaxKind::COLON {
-        return None;
+/// Where the `=>` starts after a list of parameters that ends before lookahead token `n`, straight
+/// there or past `: Type`, TypeScript's return type.
+fn arrow_at(p: &mut Parser<'_>, n: usize) -> Option<usize> {
+    match p.nth(n) {
+        SyntaxKind::FAT_ARROW => Some(p.nth_offset(n)),
+        SyntaxKind::COLON => {
+            let ty = p.nth_range(n).end().into();
+            parts::arrow_after_type(p, ty)
+        }
+        _ => None,
     }
-    after_type(p, n + 1).filter(|&after| p.nth(after) == SyntaxKind::FAT_ARROW)
 }
 
 /// Takes JavaScript's `async` at the cursor, if a lambda or a `function` follows it on its line, as
@@ -268,20 +270,21 @@ fn parse_bare_param(p: &mut Parser<'_>) {
 /// TypeScript's return type, `: number` before the `=>`, as an error node with one error, unless
 /// one was found since `before`: a parameter in the same order has its own.
 fn skip_return_type(p: &mut Parser<'_>, before: Checkpoint) {
-    if return_type_after(p, 0).is_none() {
+    if !p.at(SyntaxKind::COLON) {
         return;
     }
+    let Some(arrow) = arrow_at(p, 0) else {
+        return;
+    };
+    // What the type's own tokens have to say is part of this mistake.
+    let is_said = p.found_mistake_since(before);
     let colon = p.current_range();
     let from = p.checkpoint();
     let err = p.start();
     p.bump(); // `:`
-    while !p.at(SyntaxKind::FAT_ARROW) && !p.at(SyntaxKind::EOF) {
-        p.skip_construct();
-    }
+    parts::skip_type_up_to(p, arrow);
     err.complete(p, SyntaxKind::ERROR);
-    if !p.found_mistake_since(before)
-        && let Some(ty) = p.span_since(from)
-    {
+    if !is_said && let Some(ty) = p.span_since(from) {
         let fix = Arg::Note(NoteId::RemoveIt, [p.quote(ty)].into());
         p.error_at(
             Code::S020,

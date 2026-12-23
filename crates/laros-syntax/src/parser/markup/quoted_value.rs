@@ -5,9 +5,8 @@
 //! (`class="a id="b"`), and on a later line it does when what follows it may follow a value. One
 //! left open ends at its line, so the lines below read as if it weren't there.
 
-use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::ahead::CodeTokens;
+use crate::parser::markup::insertion_end::insertion_end;
 
 /// A quoted value whose `"` was read. The grammar and the skipper ask it for each
 /// [part](Self::part), so both end it at the same place.
@@ -158,9 +157,12 @@ impl Parser<'_> {
             }
             at = stop + "@{".len();
             if rest.starts_with('{') && at > left_open_to {
-                match self.insertion_end_on_line(at) {
-                    Ok(end) => at = end,
-                    Err(line_end) => left_open_to = line_end,
+                // The code of one sits on its line. When it isn't closed there, a `"` on the line
+                // may be the value's.
+                let line_end = self.end_of_line_at(at);
+                match insertion_end(self, at, line_end) {
+                    Some(end) => at = end,
+                    None => left_open_to = line_end,
                 }
             }
         }
@@ -168,32 +170,6 @@ impl Parser<'_> {
             from,
             at: text.len(),
             closes: false,
-        }
-    }
-
-    /// Where an `@{ }` in a quoted value ends whose code starts at byte `code`. Its code sits on one
-    /// line. One that isn't closed there gives the line's end: a `"` on the line may then be the
-    /// value's.
-    fn insertion_end_on_line(&mut self, code: usize) -> Result<usize, usize> {
-        let line_end = self.end_of_line_at(code);
-        let mut tokens = CodeTokens::within(code, line_end);
-        let mut depth = 0usize;
-        loop {
-            let token = tokens.next(self);
-            match token.kind {
-                SyntaxKind::EOF => return Err(line_end),
-                // No code holds one, so it's a character of a text, as in `<b>don't</b>`.
-                SyntaxKind::BAD_STRING => {
-                    let quote = self.text()[token.start..].chars().next();
-                    tokens.at = token.start + quote.map_or(1, char::len_utf8);
-                }
-                SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE | SyntaxKind::DOLLAR_L_BRACE => {
-                    depth += 1;
-                }
-                SyntaxKind::R_BRACE if depth == 0 => return Ok(token.end),
-                SyntaxKind::R_BRACE => depth -= 1,
-                _ => {}
-            }
         }
     }
 }

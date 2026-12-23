@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (106 bytes, trailing-lf) ===
+string a = """
+    first ${(a):
+    { below: 1 }
+    second ${f b=
+    [below]
+    """
+string b = "after"
+=== OUTPUT ===
+SOURCE_FILE@0..106
+  VALUE_DECL@0..86
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "a"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    STRING_EXPR@11..86
+      MULTILINE_STRING_OPEN@11..14 "\"\"\""
+      STRING_TEXT@14..25 "\n    first "
+      STRING_INTERP@25..31
+        DOLLAR_L_BRACE@25..27 "${"
+        PAREN_EXPR@27..30
+          L_PAREN@27..28 "("
+          PATH_EXPR@28..29
+            NAME@28..29 "a"
+          R_PAREN@29..30 ")"
+        ERROR@30..31
+          COLON@30..31 ":"
+      STRING_TEXT@31..60 "\n    { below: 1 }\n    second "
+      STRING_INTERP@60..66
+        DOLLAR_L_BRACE@60..62 "${"
+        PATH_EXPR@62..63
+          NAME@62..63 "f"
+        WHITESPACE@63..64 " "
+        ERROR@64..66
+          NAME@64..65 "b"
+          EQ@65..66 "="
+      STRING_TEXT@66..83 "\n    [below]\n    "
+      MULTILINE_STRING_CLOSE@83..86 "\"\"\""
+  NEWLINE@86..87 "\n"
+  VALUE_DECL@87..105
+    NAME_TYPE@87..93
+      KW_STRING@87..93 "string"
+    WHITESPACE@93..94 " "
+    NAME_DEF@94..95
+      NAME@94..95 "b"
+    WHITESPACE@95..96 " "
+    EQ@96..97 "="
+    WHITESPACE@97..98 " "
+    STRING_EXPR@98..105
+      STRING_OPEN@98..99 "\""
+      STRING_TEXT@99..104 "after"
+      STRING_CLOSE@104..105 "\""
+  NEWLINE@105..106 "\n"
+=== DIAGNOSTICS ===
+S020@30..31 ":": expected `}`, found `:`
+    fix: Add `}` here.
+S020@64..65 "b": expected `}`, found `b`
+    fix: Add `}` here.

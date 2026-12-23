@@ -144,7 +144,7 @@ pub(in crate::parser) fn unfinished_at(p: &mut Parser<'_>, in_braces: bool) -> O
 /// Takes a refused `//` or `/*` at the cursor, where a tag ends without its `>`. Read as the tag's
 /// comment, with its error, it's no text of what follows, and is read once.
 pub(super) fn take_tag_comment(p: &mut Parser<'_>) {
-    let rest = p.text()[p.offset()..].trim_start();
+    let rest = p.text_in_reach()[p.offset()..].trim_start();
     if rest.starts_with("//") || rest.starts_with("/*") {
         p.bump_trivia();
     }

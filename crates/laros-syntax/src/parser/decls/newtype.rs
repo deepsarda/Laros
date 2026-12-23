@@ -107,14 +107,16 @@ fn report_base(
     let right = in_parens(ty.unwrap_or("string"));
     if let Some(ty) = &base
         && let Some(declared) = &ty.declares
+        && ty.is_to_declare()
     {
-        if ty.is_to_declare() {
-            let fix = written_in(NoteId::WriteType, declared.named(called));
-            p.error_at(Code::S178, whole, [note(NoteId::ANewtypeHoldsOneType), fix]);
-        } else {
-            report_undeclared(p, whole, declared, right); // `List<string | number>`
-        }
+        let fix = written_in(NoteId::WriteType, declared.named(called));
+        p.error_at(Code::S178, whole, [note(NoteId::ANewtypeHoldsOneType), fix]);
         return;
+    }
+    if let Some(ty) = &base
+        && report_undeclared(p, whole, ty, right.clone())
+    {
+        return; // `List<string | number>`
     }
     let message = note(NoteId::ABaseGoesInParentheses);
     if base.as_ref().is_some_and(|ty| ty.holds_anything) {

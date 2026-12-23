@@ -8,7 +8,7 @@
 use laros_base::{FilePath, ItemKey, ItemKind, ItemName, Name, TextRange};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, CommandKind, Diagnostic, ImportPart, ItemPart,
-    LineMap, Link, Locate, Source, merge, place_all, render_terminal,
+    LineMap, Link, Locate, MessageLine, ShownCode, Source, merge, place_all, render_terminal,
 };
 
 fn fp(path: &str) -> FilePath {
@@ -183,7 +183,7 @@ fn graph_errors_from_two_starts_or_to_two_ends_stay_apart() {
 struct OneFile(&'static str);
 
 impl Source for OneFile {
-    fn quote(&self, _anchor: &Anchor) -> Option<String> {
+    fn quote(&self, _anchor: &Anchor, _line: MessageLine) -> Option<ShownCode> {
         None
     }
 

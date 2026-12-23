@@ -11,6 +11,7 @@ use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::contextual::at_declared_type;
 use crate::parser::stmt::foreign_decl::at_foreign_declaration;
 use crate::parser::stmt::misplaced::refuse_parens;
+use crate::parser::stmt::several::First;
 use crate::parser::stmt::{contextual_stmt_at, parse_block};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Parser, decls, expected_found, expr, note};
@@ -37,8 +38,8 @@ pub(crate) fn at_value_modifier(p: &mut Parser<'_>) -> bool {
 
 pub(super) fn parse_value_decl(p: &mut Parser<'_>) {
     let m = p.start();
-    parse_value_decl_inner(p, ValueSite::Body);
-    m.complete(p, SyntaxKind::VALUE_DECL);
+    let kind = parse_value_decl_inner(p, ValueSite::Body);
+    m.complete(p, kind);
 }
 
 /// Whether one of the language's own types stands at the cursor with an `=` after it, where a name
@@ -120,6 +121,8 @@ fn parse_value_modifier(p: &mut Parser<'_>) -> &'static str {
         "local mut "
     } else if p.eat(SyntaxKind::KW_MUT) {
         "mut "
+    } else if p.nth(1) == SyntaxKind::DOT {
+        "" // the module of the type, `source.Charge`
     } else if p.at_contextual_kw("derived") {
         p.bump_remap(Some(SyntaxKind::DERIVED_KW));
         "derived "
@@ -133,10 +136,31 @@ fn parse_value_modifier(p: &mut Parser<'_>) -> &'static str {
 
 const URL_MUT: &str = "url mut ";
 
-/// A value declaration's contents after its attributes: modifiers, type, name and value.
-/// Each modifier word is written as its own token kind, so later stages read kinds, not
-/// text. Only a body's declaration reads a modifier.
-pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
+/// Reads a value's declaration after its attributes into the node open around it, and returns that
+/// node's kind: a `VALUE_DECL`, or an error node around one for each name where it has several, as
+/// in Java.
+#[must_use]
+pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) -> SyntaxKind {
+    let from = p.checkpoint();
+    let decl = p.start();
+    match parse_value_of(p, site) {
+        Some(first) if first.has_others(p) => {
+            decl.complete(p, SyntaxKind::VALUE_DECL);
+            first.parse_others(p, from);
+            SyntaxKind::ERROR
+        }
+        _ => {
+            decl.abandon(p);
+            SyntaxKind::VALUE_DECL
+        }
+    }
+}
+
+/// A value's modifiers, type, name and value. Each modifier word is written as its own token kind,
+/// so later stages read kinds, not text. Only a body's declaration reads a modifier. It returns
+/// what was read, unless its type or its name isn't there, or it has no value and that's said.
+fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
+    let before = p.last_token_range();
     let decl_start = p.checkpoint();
     let words = match site {
         ValueSite::Body => parse_value_modifier(p),
@@ -160,7 +184,7 @@ pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
         {
             p.error_at(Code::S074, type_span, [p.quote(type_span)]);
         }
-        return;
+        return None;
     }
     let name_range = p.current_range();
     // A keyword in the name's place is reported as one, and its value still reads; its
@@ -171,16 +195,29 @@ pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
     decls::parse_name_def(p);
     // So does the value after what's no name, like `_`.
     let has_name = name.is_some() || keyword_name || p.consumed_since(before_name);
+    let first = match (&ty, type_span) {
+        (Some(ty), Some(written_ty)) if name.is_some() => Some(First {
+            before,
+            words,
+            ty: ty.node,
+            written_ty,
+            name: name_range,
+        }),
+        _ => None,
+    };
     if p.at(SyntaxKind::EQ) && has_name {
         p.bump();
         parse_stmt_value(p, "=");
-        return;
+        return first;
     }
     let Some(name) = name else {
         // The name's own error is the one: the rest of the line is part of it.
         p.recover_rest_of_statement();
-        return;
+        return None;
     };
+    if first.is_some_and(|first| first.has_others(p)) {
+        return first; // their one error gives each a value
+    }
     // Only a `url` field with a nullable type may stop after its name: it's `null`
     // when the URL doesn't hold it (Language specification → Declarations → Values).
     let nullable = ty.is_some_and(|ty| ty.node.kind(p) == SyntaxKind::NULLABLE_TYPE);
@@ -218,6 +255,7 @@ pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
         // The `= value` belongs right there, so what the line goes on with is part of it.
         p.recover_rest_of_statement();
     }
+    None
 }
 
 /// The type arguments at the cursor, on the line below their type's name, as one error at their `<`:
@@ -319,8 +357,8 @@ fn is_item_assigned(p: &mut Parser<'_>, open: usize) -> bool {
     false
 }
 
-/// A starting value of the written type, for the fix of a declaration that has none
-/// (Language specification → Declarations → Values), where one is obvious.
+/// The empty value of the type written `ty`, for the fix of a declaration that has none (Language
+/// specification → Declarations → Values). Only some types have one.
 pub(crate) fn starting_value_example(ty: &str, nullable: bool) -> Option<&'static str> {
     if nullable {
         return Some("null");
@@ -330,6 +368,9 @@ pub(crate) fn starting_value_example(ty: &str, nullable: bool) -> Option<&'stati
         "string" => Some("\"\""),
         "boolean" => Some("false"),
         ty if ty.starts_with("List<") => Some("[]"),
+        ty if ty.starts_with("Map<") => Some("{}"),
+        // A set has no literal.
+        ty if ty.starts_with("Set<") => Some("Set()"),
         _ => None,
     }
 }

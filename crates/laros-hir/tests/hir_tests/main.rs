@@ -10,6 +10,7 @@ mod body_owners_and_signatures;
 mod body_strings;
 mod body_value_match;
 mod body_walk_and_source_map;
+mod comparisons_and_tests_after_is;
 mod config_env_types;
 mod config_settings;
 mod deep_nesting;
@@ -22,6 +23,7 @@ mod lost_params;
 mod multiline_string_patterns;
 mod names_declared_in_a_values_place;
 mod number_literals;
+mod places_of_a_declarations_parts;
 mod project_modules;
 mod recovered_values;
 mod recovery_lowering;
@@ -35,12 +37,14 @@ mod scope_written_order;
 mod signature_clauses_and_tokens;
 mod std_names_table;
 mod style_css;
+mod types_the_parser_refuses;
 mod visit;
 mod what_each_file_shares;
 
 use laros_base::{FilePath, Name, TextRange};
 use laros_diagnostics::{
-    Anchor, Arg, BodyNode, BodyPart, Change, Code, Diagnostic, ImportPart, Place, Source,
+    Anchor, Arg, BodyNode, BodyPart, Change, Code, Diagnostic, ImportPart, MessageLine, Place,
+    ShownCode, Source,
 };
 use laros_hir::{
     BodyKind, BodyOwner, FileKind, ItemName, ItemTree, LocalId, MarkupChild, Resolution,
@@ -72,7 +76,7 @@ pub fn syntax_range(diagnostic: &Diagnostic) -> TextRange {
 pub struct NamedPlaces;
 
 impl Source for NamedPlaces {
-    fn quote(&self, _anchor: &Anchor) -> Option<String> {
+    fn quote(&self, _anchor: &Anchor, _line: MessageLine) -> Option<ShownCode> {
         None
     }
 

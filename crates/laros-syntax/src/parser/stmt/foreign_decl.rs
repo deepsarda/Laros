@@ -11,14 +11,15 @@ use laros_diagnostics::{Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::foreign::{
-    MOST_PARTS, Stands, in_upper_camel_case, is_declaring_word, report_word, type_at, union_example,
+    MOST_PARTS, Stands, TypeInLaros, in_upper_camel_case, is_declaring_word, report_word, type_at,
+    type_in_laros, union_example,
 };
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::decl::ValueSite;
 use crate::parser::stmt::foreign_call::{foreign_call_at, parse_foreign_call};
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
-    StmtList, decl, foreign_function, misplaced, misread, parse_foreign_function,
+    StmtList, decl, foreign_function, misplaced, misread, parse_foreign_function, several,
 };
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Parser, decls};
@@ -42,6 +43,10 @@ pub(super) fn parse_in_list(
         parse_declaration(p, word);
         return Some(SyntaxKind::ERROR);
     }
+    if let Some(several) = several::several_at(p, site) {
+        several::parse_several(p, several);
+        return Some(SyntaxKind::ERROR);
+    }
     if let Some(function) = decls::constant_function_at(p, 0) {
         decls::parse_constant_function(p, function);
         return Some(SyntaxKind::FUNCTION_DECL);
@@ -62,15 +67,19 @@ pub(super) fn parse_in_list(
         return Some(SyntaxKind::ERROR);
     }
     let misread = misread::misread_at(p, site, list)?;
+    if let Some(several) = several::several_of(p, misread) {
+        several::parse_several(p, several);
+        return Some(SyntaxKind::ERROR);
+    }
     let stands = Stands::here(p, list);
-    misread::parse_misread(p, misread, site, stands);
-    Some(SyntaxKind::VALUE_DECL)
+    Some(misread::parse_misread(p, misread, site, stands))
 }
 
 /// Whether a declaration written as in another language stands at the cursor in a list of
 /// statements.
 pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
     word_at(p, 0).is_some()
+        || several::several_at(p, ValueSite::Body).is_some()
         || parts_value_at(p).is_some()
         || decls::constant_function_at(p, 0).is_some()
         || foreign_call_at(p).is_some()
@@ -142,8 +151,9 @@ fn parse_declaration(p: &mut Parser<'_>, word: Declares) {
     misplaced::skip_declaration(p);
 }
 
-/// What stands for `type Name = …`, by what follows the `=`: a record for braces, a union for
-/// types with a `|` between them, and a newtype for anything else.
+/// What stands for `type Name = …`, by what follows the `=`: a record for braces and for a type
+/// made out of another's fields, a union for types with a `|` between them, and a newtype for
+/// anything else.
 fn type_instead(p: &mut Parser<'_>) -> (NoteId, String) {
     let name = type_name(p);
     let mut value = 2;
@@ -151,7 +161,9 @@ fn type_instead(p: &mut Parser<'_>) -> (NoteId, String) {
         value += 1; // type parameters
     }
     value += 1;
-    if p.nth(value) == SyntaxKind::L_BRACE {
+    let made_of_another = p.nth(value) == SyntaxKind::NAME
+        && type_in_laros(p.nth_text(value)) == Some(TypeInLaros::MadeOfAnother);
+    if made_of_another || p.nth(value) == SyntaxKind::L_BRACE {
         return (NoteId::ARecord, format!("record {name} {{ … }}"));
     }
     let start = usize::from(p.nth_range(value).start());

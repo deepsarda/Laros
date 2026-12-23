@@ -11,7 +11,8 @@ use std::str::CharIndices;
 use crate::lexer::code::js_string::{
     Part, Unconvertible, encode, hex_digits, scan_js_string, skip_code,
 };
-use crate::lexer::line_break_at;
+use crate::lexer::code::python_code::reads_alike;
+use crate::lexer::{Src, line_break_at};
 
 /// What the letter before the quote says of the text between the quotes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,10 +59,10 @@ pub(super) fn scan_python_string(bytes: &[u8], quote: usize, prefix: Prefix) -> 
 }
 
 /// The double-quoted Laros string with the value of the Python string whose text between its quotes
-/// is `inner`, after `prefix`.
-pub(super) fn to_laros_string(inner: &str, prefix: Prefix) -> Result<String, Unconvertible> {
+/// is `inner`'s, after `prefix`.
+pub(super) fn to_laros_string(inner: Src<'_>, prefix: Prefix) -> Result<String, Unconvertible> {
     let mut parts = Vec::new();
-    let mut chars = inner.char_indices().peekable();
+    let mut chars = inner.text.char_indices().peekable();
     while let Some((at, c)) = chars.next() {
         parts.push(match c {
             '\\' if prefix != Prefix::Raw => decode_escape(&mut chars, prefix)?,
@@ -69,7 +70,7 @@ pub(super) fn to_laros_string(inner: &str, prefix: Prefix) -> Result<String, Unc
                 if chars.next_if(|&(_, next)| next == c).is_some() {
                     Part::Char(c)
                 } else {
-                    let code = code_at(&inner[at..]).ok_or(Unconvertible::Interpolation)?;
+                    let code = code_at(inner, at).ok_or(Unconvertible::Interpolation)?;
                     let close = at + 1 + code.len();
                     while chars.next_if(|&(i, _)| i <= close).is_some() {}
                     Part::Interpolation(code)
@@ -81,38 +82,14 @@ pub(super) fn to_laros_string(inner: &str, prefix: Prefix) -> Result<String, Unc
     Ok(encode(&parts))
 }
 
-/// The code in the `{…}` that `text` starts with, where Laros reads it the same way. That's no code
-/// with a quote, a brace or a `\`, with what only Python has after a value, like the `:.2f` of
-/// `{price:.2f}`, the `!r` of `{name!r}` and the `=` of `{name=}`, or with one of Python's own words.
-fn code_at(text: &str) -> Option<&str> {
-    let (code, _) = text.strip_prefix('{')?.split_once('}')?;
-    let is_same = !code.trim().is_empty()
-        && !code.contains(['{', '\'', '"', '`', '\\', ':', '!'])
-        && !code.trim_end().ends_with('=')
-        && !code
-            .split(|c: char| !c.is_alphanumeric() && c != '_')
-            .any(is_pythons_word);
-    is_same.then_some(code)
-}
-
-/// Whether `word` is an operator or a value in Python and none in Laros, or means something else
-/// there.
-fn is_pythons_word(word: &str) -> bool {
-    matches!(
-        word,
-        "and"
-            | "or"
-            | "not"
-            | "in"
-            | "is"
-            | "if"
-            | "else"
-            | "for"
-            | "lambda"
-            | "None"
-            | "True"
-            | "False"
-    )
+/// The code in the `{…}` at byte `at` of `inner`, where Laros [reads it the same way](reads_alike).
+fn code_at(inner: Src<'_>, at: usize) -> Option<&str> {
+    let (code, _) = inner.text[at..].strip_prefix('{')?.split_once('}')?;
+    let src = Src {
+        file: inner.file,
+        text: code,
+    };
+    reads_alike(src).then_some(code)
 }
 
 /// The part an escape stands for, read after its `\`. One that Python doesn't know keeps its `\`

@@ -2,10 +2,11 @@
 //! message says of a keyword without its construct (Language specification → Markup → Modes →
 //! Back to code with @, rules 2 and 3).
 
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, nearest_name};
+use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, enough_to_show, nearest_name};
 
 use crate::SyntaxKind;
 use crate::lexer::{Src, line_break_at};
+use crate::loop_text::operators_in_laros;
 
 use super::borrowed::check_borrowed;
 use super::for_header::for_header;
@@ -58,9 +59,6 @@ const AT_KEYWORDS: [AtKeyword; 4] = [
     },
 ];
 
-/// How much of the person's own text a fix writes out, in characters.
-const MAX_QUOTED_CHARS: usize = 40;
-
 /// Tests whether the `@` at `offset` starts more than text: `@if`, `@for`, `@match` or
 /// `@catch`, or an `@else`.
 ///
@@ -112,7 +110,7 @@ pub(super) fn check_at_keyword(
             _ if !header.has_block => String::new(),
             "catch" => catch_names(header.own),
             "for" => for_header(header.own),
-            _ => own_or(header.own, ""),
+            _ => test_or(header.own, ""),
         };
         let own = if own.is_empty() { kw.placeholder } else { &own };
         let fix = kw.construct.replace("{}", own);
@@ -329,15 +327,18 @@ fn without_extra_closes(text: &str) -> &str {
     kept
 }
 
-/// The person's own text as a fix writes it, cut at [`MAX_QUOTED_CHARS`] characters with `…`, or
-/// `placeholder` when there's none.
-pub(crate) fn own_or(own: &str, placeholder: &str) -> String {
+/// [`own_or`] for the person's own test, with Laros's operators in it. `…` for one with an operator that
+/// Laros writes some other way.
+pub(crate) fn test_or(own: &str, placeholder: &str) -> String {
+    let test = operators_in_laros(own);
+    own_or(test.as_deref().unwrap_or("…"), placeholder).to_owned()
+}
+
+/// The person's own text as a fix line writes it, or `placeholder` when there's none.
+pub(crate) fn own_or<'a>(own: &'a str, placeholder: &'a str) -> &'a str {
     if own.is_empty() {
-        return placeholder.to_owned();
+        placeholder
+    } else {
+        enough_to_show(own)
     }
-    if own.chars().count() <= MAX_QUOTED_CHARS {
-        return own.to_owned();
-    }
-    let kept: String = own.chars().take(MAX_QUOTED_CHARS - 1).collect();
-    format!("{}…", kept.trim_end())
 }

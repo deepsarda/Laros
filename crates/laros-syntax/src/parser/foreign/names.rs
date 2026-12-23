@@ -86,18 +86,46 @@ pub(super) fn holds_anything(word: &str) -> bool {
     matches!(word, "any" | "unknown" | "object" | "Object")
 }
 
-/// The type to write where `word` stands inside a written type, with `<` after it or not. A type of
-/// any value is one Laros doesn't have, so a type that could be meant stands for it: `string`, as
-/// where none is written.
-pub fn laros_name_in_type(word: &str, takes_args: bool) -> Option<&'static str> {
-    match word {
-        "Array" | "ReadonlyArray" if takes_args => Some("List"),
-        _ if takes_args => None,
-        "ReactNode" | "ReactElement" => markup_of_react(word),
-        "Integer" | "Number" => Some("number"),
-        "String" => Some("string"),
-        "Boolean" => Some("boolean"),
-        _ if holds_anything(word) => Some("string"),
-        _ => laros_name_of(word),
+/// What Laros has for a type, by the name another language has for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TypeInLaros {
+    /// This type, which takes so many type arguments: the ones written.
+    Named { name: &'static str, args: usize },
+    /// Its own type argument: `Readonly<T>` is `T`.
+    ItsArgument,
+    /// None: it makes a type out of another one, as `Partial<T>` does.
+    MadeOfAnother,
+    /// None: it's the type of any value.
+    AnyValue,
+}
+
+/// What Laros has for the type another language calls `word`, if it's one of those that a message
+/// says how to write (Language specification → Declarations → Scope). A type of the program's own
+/// may have the name too, and is meant then.
+pub fn type_in_laros(word: &str) -> Option<TypeInLaros> {
+    let (name, args) = match word {
+        "Array" | "ReadonlyArray" | "ArrayList" | "Vec" => ("List", 1),
+        "Record" | "Dict" | "Dictionary" | "HashMap" => ("Map", 2),
+        "HashSet" => ("Set", 1),
+        "ReactNode" | "ReactElement" => (markup_of_react(word)?, 0),
+        "Integer" | "Number" => ("number", 0),
+        "String" => ("string", 0),
+        "Boolean" => ("boolean", 0),
+        "Readonly" => return Some(TypeInLaros::ItsArgument),
+        "Partial" | "Pick" | "Omit" => return Some(TypeInLaros::MadeOfAnother),
+        _ if holds_anything(word) => return Some(TypeInLaros::AnyValue),
+        _ => (laros_name_of(word)?, 0),
+    };
+    Some(TypeInLaros::Named { name, args })
+}
+
+/// The name to write where `word` stands alone inside a written type, with no type arguments. A
+/// type of any value is one Laros doesn't have, so a type that could be meant stands for it:
+/// `string`, as where none is written.
+pub(crate) fn laros_name_in_type(word: &str) -> Option<&'static str> {
+    match type_in_laros(word)? {
+        TypeInLaros::Named { name, args: 0 } => Some(name),
+        TypeInLaros::AnyValue => Some("string"),
+        _ => None,
     }
 }

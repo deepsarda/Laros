@@ -14,6 +14,7 @@ use crate::parser::decls::params::ParamSite;
 use crate::parser::decls::react;
 use crate::parser::decls::script_function::header_after_name;
 use crate::parser::decls::strings::at_string;
+use crate::parser::decls::two_imports::two_imports_at;
 use crate::parser::foreign::{Form, report_word, report_word_as, type_at};
 use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::TypeNames;
@@ -135,6 +136,7 @@ fn refuse_async(p: &mut Parser<'_>, head: usize) {
 /// import of a type is any other. One that's the imported name itself has its `from` after it.
 pub(super) fn refuse_type_after_import(p: &mut Parser<'_>, import: TextRange) {
     let names = match p.nth(1) {
+        _ if two_imports_at(p, 1) => false, // the one error leaves out the word too
         SyntaxKind::L_BRACE | SyntaxKind::STAR => true,
         SyntaxKind::NAME => !p.nth_is_contextual_kw(1, "from") || p.nth_is_contextual_kw(2, "from"),
         _ => false,
@@ -158,8 +160,14 @@ pub(super) fn refuse_type_before_name(p: &mut Parser<'_>) {
     }
 }
 
-fn at_type_word(p: &mut Parser<'_>) -> bool {
-    (p.at_contextual_kw("type") || p.at_contextual_kw("typeof")) && !p.nth_break_before(1)
+/// Whether a `type` or a `typeof` stands at the cursor, with what it's about on its line.
+pub(super) fn at_type_word(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::NAME) && is_type_word(p.current_text()) && !p.nth_break_before(1)
+}
+
+/// Whether `word` says, before what an import names, that it's a type.
+pub(super) fn is_type_word(word: &str) -> bool {
+    matches!(word, "type" | "typeof")
 }
 
 /// What the import whose names start at lookahead token `n` imports, or an example where it's long.

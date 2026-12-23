@@ -15,9 +15,9 @@ use super::decl::{attr_names, extract_decl_name, extract_impl_key, extract_share
 use super::model::{
     Container, Import, ImportKind, ImportSpec, Item, ItemKey, ItemKind, ItemName, ItemTree, Shared,
 };
-use super::refused_names;
 use super::signature::{Signature, lower_signature};
 use super::source_map::{ImportSource, ItemSourceMap, SpecSource};
+use super::{PartRanges, refused_names};
 
 /// Lowers a parsed `SOURCE_FILE` CST into a position-free [`ItemTree`] and its [`ItemSourceMap`].
 #[must_use]
@@ -85,6 +85,7 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
     };
     let map = ItemSourceMap {
         item_ptrs: decls.item_ptrs,
+        item_parts: decls.item_parts,
         refused_around: decls.refused_around,
         import_sources: tree.import_keys(file).zip(import_sources).collect(),
     };
@@ -291,6 +292,7 @@ struct DeclLowering<'a> {
     /// How many of each kind, name and container came before: the next one's `nth`.
     seen_counts: BTreeMap<(ItemKind, ItemName, Option<Container>), u32>,
     item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr>,
+    item_parts: BTreeMap<ItemKey, PartRanges>,
     refused_around: BTreeMap<ItemKey, Arc<[Name]>>,
 }
 
@@ -300,6 +302,7 @@ impl<'a> DeclLowering<'a> {
             file,
             seen_counts: BTreeMap::new(),
             item_ptrs: BTreeMap::new(),
+            item_parts: BTreeMap::new(),
             refused_around: BTreeMap::new(),
         }
     }
@@ -330,6 +333,7 @@ impl<'a> DeclLowering<'a> {
             container,
         };
         self.item_ptrs.insert(key.clone(), SyntaxNodePtr::new(node));
+        self.item_parts.insert(key.clone(), PartRanges::of(node));
 
         let signature = lower_signature(item);
         debug_assert_eq!(signature.kind(), kind, "a signature is of its item's kind");

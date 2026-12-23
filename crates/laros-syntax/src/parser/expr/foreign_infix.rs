@@ -11,6 +11,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
+use crate::parser::expr::ternary::parse_ternary_after_type;
 use crate::parser::expr::{at_line_without_type, atoms, pratt};
 use crate::parser::foreign::laros_name_of;
 use crate::parser::{Parser, decls, note};
@@ -254,13 +255,14 @@ fn parse_cast(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
     // the type is missing, and what stands below is whole.
     let line_ends = p.current_break_before() && !p.goes_on_over_lines();
     if !line_ends && at_type_after_word(p) {
-        decls::parse_type(p);
+        decls::parse_tested_type(p);
     }
     if let Some(written) = p.span_since(before) {
         let fix = Arg::Note(NoteId::NoCast, [p.quote(written)].into());
         p.error_at(Code::S149, word, [p.quote(word), fix]);
     }
-    ReadExpr::operand(cast.complete(p, SyntaxKind::ERROR))
+    let cast = cast.complete(p, SyntaxKind::ERROR);
+    parse_ternary_after_type(p, cast)
 }
 
 /// `a in b` or `a not in b`: a `BIN_EXPR` with the words in an error node, so both sides are known

@@ -361,8 +361,21 @@ impl Parser<'_> {
         args: impl Into<Box<[Arg]>>,
         replacement: impl Into<String>,
     ) {
+        self.error_with_wider_fix(code, range, args, range, replacement);
+    }
+
+    /// [`Self::error_with_fix`] whose `replacement` stands for all of `replaced`, which takes in more
+    /// than the text that the error is about.
+    pub(crate) fn error_with_wider_fix(
+        &mut self,
+        code: Code,
+        range: TextRange,
+        args: impl Into<Box<[Arg]>>,
+        replaced: TextRange,
+        replacement: impl Into<String>,
+    ) {
         self.errors.found += 1;
-        let edit = Edit::safe_replace(self.anchor(range), replacement);
+        let edit = Edit::safe_replace(self.anchor(replaced), replacement);
         self.record(Diagnostic::new(code, self.anchor(range), args).with_edit(edit));
     }
 
@@ -406,6 +419,12 @@ impl Parser<'_> {
     /// is where the next one recorded stands in the list.
     pub(in crate::parser) fn recorded_errors(&self) -> usize {
         self.errors.list.len()
+    }
+
+    /// The code of each error recorded from the one at `index` on, in the order found.
+    pub(in crate::parser) fn codes_since(&self, index: usize) -> impl Iterator<Item = Code> + '_ {
+        let since = self.errors.list.get(index..).unwrap_or_default();
+        since.iter().map(|rec| rec.error.code)
     }
 
     /// The error that the token at `range`, the one consumed last, reported on its own.

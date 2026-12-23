@@ -77,15 +77,24 @@ fn an_import_of_types_with_no_brace_is_two_errors_and_the_names_stay() {
 }
 
 /// JavaScript lets one import name the default export and others in braces. In Laros each is an
-/// import of its own.
+/// import of its own (`imports_with_two_forms_at_once.rs`).
 #[test]
-fn a_name_beside_the_braces_is_one_error_at_the_comma() {
+fn a_name_beside_the_braces_is_one_error_over_the_names() {
     let input = format!("import a, {{ b }} from \"./a\"\n{BELOW}");
+    let names = at(&input, "a, { b }", 0);
+    let to_the_path = names.start..names.end + " from \"./a\"".len();
     assert_parse(
         "import_of_a_name_and_braces",
         Entry::File,
         &input,
-        &[missing(&input, "`from`", ",", 0)],
+        &[diag(
+            Code::S181,
+            names,
+            "a, { b }",
+            "an import has one form, and this has two at once",
+            "Write two imports: `import a from \"./a\"` and `import { b } from \"./a\"`.",
+        )
+        .safe_over(to_the_path, "a from \"./a\"\nimport { b } from \"./a\"")],
     );
 }
 

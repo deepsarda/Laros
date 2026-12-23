@@ -15,9 +15,7 @@ use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
-use crate::parser::decls::script_function::{
-    UNTOLD, declared_at, promised, return_type_in_laros, returned_type, skip_to,
-};
+use crate::parser::decls::script_function::{declared_at, promised, returned_type, skip_to};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::parse_type_and_name;
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
@@ -173,7 +171,12 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
                 parse_type_in_a_mistake(p)
             };
             if let (Some(whole), Some(ty)) = (p.span_since(from), ty) {
-                let order = format!("function {} {}", ty.text, &p.text()[name]);
+                let returned = if ty.is_told_by_value() && p.at(SyntaxKind::L_BRACE) {
+                    returned_type(p, name)
+                } else {
+                    ty.text.clone()
+                };
+                let order = format!("function {returned} {}", &p.text()[name]);
                 report_type_after(p, whole, &ty, order);
             }
             return;
@@ -203,9 +206,8 @@ fn parse_promise_after_params(p: &mut Parser<'_>, name: TextRange) -> bool {
         return false;
     }
     let whole = p.current_range().cover(written);
-    let returned = return_type_in_laros(p, &p.text()[written]);
+    let returned = returned_type(p, name);
     skip_to(p, written.end().into());
-    let returned = returned.as_deref().unwrap_or(UNTOLD);
     let order = format!("function {returned} {}", &p.text()[name]);
     let args = [quote_line(p, whole), written_in(NoteId::WriteType, order)];
     p.error_at(Code::S104, whole, args);

@@ -21,7 +21,9 @@ mod misplaced;
 mod misread;
 mod misspelled;
 pub(super) mod past_parens;
+mod returned_choice;
 mod returns;
+mod several;
 mod then;
 mod trailing_block;
 mod type_args_decl;
@@ -51,7 +53,7 @@ pub(crate) use decl::{
     starts_statement_only,
 };
 
-pub(crate) use for_loop::{parse_for_header, parse_for_stmt};
+pub(crate) use for_loop::{in_loop_from, parse_for_header, parse_for_stmt, type_of_loop_item};
 pub(crate) use for_parts::{item_taken_apart, parse_for_with_parts};
 pub(crate) use foreign_decl::{enum_cases, parse_foreign_declaration};
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
@@ -304,15 +306,8 @@ pub(super) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
 pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     read_first_word(p, list);
     if returns::at_refused_return(p, list) {
-        if !returns::refuse_return(p) {
-            return;
-        }
-        let at = p.current_token_start();
-        if returns::is_if_with_a_value(p, at) {
-            parse_expr_or_assign_stmt(p, list);
-            return;
-        }
-        read_first_word(p, list);
+        returns::parse_refused_return(p, list);
+        return;
     }
     if list == StmtList::Insertion && is_if_start(p) {
         parse_expr_or_assign_stmt(p, list);
@@ -442,8 +437,8 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             } else if let Some(kind) = parse_foreign_declaration(p, ValueSite::Body) {
                 m.complete(p, kind);
             } else {
-                decl::parse_value_decl_inner(p, decl::ValueSite::Body);
-                m.complete(p, SyntaxKind::VALUE_DECL);
+                let kind = decl::parse_value_decl_inner(p, decl::ValueSite::Body);
+                m.complete(p, kind);
             }
         }
         _ => return false,

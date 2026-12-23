@@ -7,7 +7,8 @@
 
 use laros_base::{FilePath, ImportKey, ItemKey, TextRange};
 use laros_diagnostics::{
-    Anchor, BodyNode, BodyPart, BodyRef, ImportPart, ItemPart, LineMap, Locate, Source, place_text,
+    Anchor, BodyNode, BodyPart, BodyRef, ImportPart, ItemPart, LineMap, Locate, MessageLine,
+    ShownCode, Source, place_text,
 };
 use laros_syntax::{SyntaxNode, TextSource};
 
@@ -53,17 +54,17 @@ impl<'db> DbLocate<'db> {
 /// with a parse alone: a text anchor as its text is written ([`TextSource`]), and any other
 /// that has a range as its file's [`TokenList`](laros_syntax::TokenList) prints it.
 impl Source for DbLocate<'_> {
-    fn quote(&self, anchor: &Anchor) -> Option<String> {
+    fn quote(&self, anchor: &Anchor, line: MessageLine) -> Option<ShownCode> {
         let file = anchor.file()?;
         match anchor {
             Anchor::Text { .. } => {
-                TextSource::new(file, &self.source(file)?.text(self.db)).quote(anchor)
+                TextSource::new(file, &self.source(file)?.text(self.db)).quote(anchor, line)
             }
             Anchor::Syntax { .. }
             | Anchor::Item { .. }
             | Anchor::Import { .. }
             | Anchor::Body { .. } => {
-                token_list(self.db, self.laros(file)?).quote(self.range(anchor)?)
+                token_list(self.db, self.laros(file)?).quote(self.range(anchor)?, line)
             }
             Anchor::File(_) | Anchor::Project => None,
         }
@@ -77,8 +78,7 @@ impl Source for DbLocate<'_> {
 impl Locate for DbLocate<'_> {
     fn item_range(&self, item: &ItemKey, part: ItemPart) -> Option<TextRange> {
         let source = self.laros(&item.file)?;
-        let root = parse(self.db, source).syntax();
-        file_item_source_map(self.db, source).item_range(&root, item, part)
+        file_item_source_map(self.db, source).item_range(item, part)
     }
 
     fn import_range(&self, import: &ImportKey, part: ImportPart) -> Option<TextRange> {

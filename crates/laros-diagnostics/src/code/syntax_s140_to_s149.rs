@@ -96,7 +96,7 @@ macro_rules! syntax_codes_s140_to_s149 {
                 count_in_text: false,
                 text: "Laros has no `{0}`",
                 fix: "{1}",
-                explain: "Some of what other languages write as a word or an operator, Laros writes in one way of its own. A class's name is called as it is, with no `new`. `is` tests a value's type, so there's no `typeof` and no `instanceof`, and no `as` claims a type that isn't tested. The boolean operators are `!`, `&&` and `||`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and any other operation is written out: `name = name ?? \"Guest\"`.",
+                explain: "Some of what other languages write as a word or an operator, Laros writes in one way of its own. A class's name is called as it is, with no `new`. `is` tests a value's type, so there's no `typeof` and no `instanceof`, and no `as` claims a type that isn't tested. A type is all that `is` takes: a value is compared, as in `x == null` and `x != null`, and what isn't an `Admin` is `!(x is Admin)`. The boolean operators are `!`, `&&` and `||`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and any other operation is written out: `name = name ?? \"Guest\"`.",
             }
         }
     };

@@ -41,7 +41,7 @@ pub(super) enum Bracket {
     None,
     /// `< >`.
     Angle,
-    /// `( )`.
+    /// `( )`, or the `< >` of `Readonly<T>`, which says as little.
     Paren,
     /// After a function's `=>`, up to the end of what it stands in.
     Result,
@@ -69,6 +69,8 @@ pub(super) struct Open<'a> {
     pub(super) count: usize,
     /// The type before a `<`.
     pub(super) owner: Option<Written>,
+    /// What Laros calls that type, and how many type arguments it takes then.
+    pub(super) meant: Option<(&'static str, usize)>,
     /// The fields of a record.
     pub(super) fields: Vec<String>,
 }
@@ -85,6 +87,7 @@ impl Open<'_> {
             label: None,
             count: 0,
             owner: None,
+            meant: None,
             fields: Vec::new(),
         }
     }

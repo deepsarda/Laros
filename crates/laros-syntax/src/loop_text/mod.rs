@@ -10,21 +10,26 @@ mod counter;
 mod item;
 mod list;
 mod numbers;
+mod operators;
+
+use laros_diagnostics::MessageLine;
 
 use crate::SyntaxKind;
 use crate::name_case::in_upper_camel_case;
 
 pub(crate) use self::advice::{advice_for, loop_over_pairs};
-pub(crate) use self::condition::while_instead;
+pub(crate) use self::condition::{test_in_laros, while_instead};
 pub(crate) use self::counter::count_instead;
 use self::item::{type_and_name, without_words};
-pub(crate) use self::list::list_in_laros;
 use self::list::named_in;
+pub(crate) use self::list::{list_in_laros, list_to_search};
 pub(crate) use self::numbers::numbers_in_laros;
 use self::numbers::positions_of;
+pub(crate) use self::operators::operators_in_laros;
 
-/// The most characters of the person's own list, type or test that a message writes out.
-const MAX_LIST_CHARS: usize = 60;
+/// The most characters of the person's own list, type or test that a message writes out: as many as
+/// it shows.
+const MAX_LIST_CHARS: usize = MessageLine::Fix.most_chars();
 
 /// The word a loop starts with, for what its errors write.
 #[derive(Debug, Clone, Copy)]
@@ -98,8 +103,14 @@ impl LoopStart {
     /// The loop to write in place of one with `header`, if that tells its list. One that's a name
     /// alone is a list too.
     pub(crate) fn line_instead(self, header: &str) -> Option<String> {
-        if let Some(Header { item, list, key }) = Header::of(header) {
-            return Some(self.line(&item, &list, &key));
+        if let Some(Header {
+            ty,
+            name,
+            list,
+            key,
+        }) = Header::of(header)
+        {
+            return Some(self.line(&format!("{ty} {name}"), &list, &key));
         }
         let list = header.trim();
         let is_list = is_path(list) && list.starts_with(|c: char| c.is_ascii_lowercase());
@@ -112,11 +123,19 @@ impl LoopStart {
     }
 }
 
+/// The type to write for the item of the loop with this `header`, as [`LoopStart::line_instead`] writes
+/// it: `Todo` for `const todo of todos`. `None` when the header doesn't tell one item and its list.
+pub(crate) fn type_of_item(header: &str) -> Option<String> {
+    Header::of(header).map(|header| header.ty)
+}
+
 /// The parts of a loop's header, as Laros writes them.
 #[derive(Debug)]
 struct Header {
-    /// `Todo todo`
-    item: String,
+    /// `Todo`
+    ty: String,
+    /// `todo`
+    name: String,
     list: String,
     /// `todo.id`
     key: String,
@@ -168,9 +187,10 @@ impl Header {
         if let Some(numbers) = numbers {
             let name = name.unwrap_or_else(|| "i".to_owned());
             return Some(Self {
-                item: format!("number {name}"),
+                ty: "number".to_owned(),
                 list: numbers,
                 key: own_key.unwrap_or(&name).to_owned(),
+                name,
             });
         }
 
@@ -188,7 +208,8 @@ impl Header {
         } else {
             one_of_known(of).unwrap_or_default()
         };
-        let ty = ty.unwrap_or_else(|| type_of(named));
+        let own_type = own_type_in(of).map(str::to_owned);
+        let ty = ty.or(own_type).unwrap_or_else(|| type_of(named));
         // A `t.id` is no text's.
         let has_fields = own_key.is_some_and(|key| key.starts_with(&format!("{name}.")));
         let ty = if has_fields && ty == "string" {
@@ -198,9 +219,10 @@ impl Header {
         };
         let key = own_key.map_or_else(|| key_of(&ty, &name), str::to_owned);
         Some(Self {
-            item: format!("{ty} {name}"),
+            ty,
             list: list.unwrap_or_else(|| several(&name)),
             key,
+            name,
         })
     }
 }
@@ -222,7 +244,14 @@ fn split_header(looped: &str) -> Option<(&str, &str, Joined)> {
     if let Some((item, list)) = looped.split_once(":= range ") {
         return Some((item, list, Joined::Range));
     }
-    let of = looped.split_once(" of ").map(|parts| (parts, Joined::Of));
+    let of = looped.split_once(" of ").map(|(item, list)| {
+        // The item of `let of of rows` is called `of`.
+        let parts = match list.strip_prefix("of ") {
+            Some(rest) => (&looped[..item.len() + " of".len()], rest),
+            None => (item, list),
+        };
+        (parts, Joined::Of)
+    });
     let r#in = looped.split_once(" in ").map(|parts| (parts, Joined::In));
     let first = [of, r#in]
         .into_iter()
@@ -236,6 +265,14 @@ fn split_header(looped: &str) -> Option<(&str, &str, Joined)> {
     }
     let (item, list) = looped.split_once(':')?;
     Some((item, list, Joined::In))
+}
+
+/// The type of Laros's own that the items of the list called `list` have by its name: `number` for
+/// `numbers`.
+fn own_type_in(list: &str) -> Option<&str> {
+    let name = list.rsplit('.').next().unwrap_or(list);
+    let one = name.strip_suffix('s')?;
+    matches!(one, "string" | "number" | "boolean").then_some(one)
 }
 
 /// A type for an item called `name`: `Todo` for a `todo`. One letter tells none, and stands for a

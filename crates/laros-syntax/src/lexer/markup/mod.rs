@@ -12,8 +12,10 @@ use crate::SyntaxKind;
 use crate::lexer::{Lexed, Piece, Src, Token, line_break_at, scan_nested_comment, ts};
 
 use self::at_keyword::check_at_keyword;
-pub(crate) use self::at_keyword::{bare_header, ends_at_keyword, own_or, starts_at_keyword};
-pub(crate) use self::borrowed::one_word_else_if;
+pub(crate) use self::at_keyword::{
+    bare_header, ends_at_keyword, own_or, starts_at_keyword, test_or,
+};
+pub(crate) use self::borrowed::{ElseIf, else_if_word, one_word_else_if};
 pub(crate) use self::tag::{lex_tag, quoted_word_end, tag_name_len};
 
 /// Lexes one token in `Mode::AttrText` (inside `"..."` of a tag attribute).

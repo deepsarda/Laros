@@ -1,0 +1,46 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (17 bytes, no-trailing-lf) ===
+s=<i d=@{r e=</
+{
+=== OUTPUT ===
+SOURCE_FILE@0..17
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "s"
+    EQ@1..2 "="
+    ELEMENT@2..15
+      START_TAG@2..13
+        LT@2..3 "<"
+        TAG_NAME@3..4 "i"
+        WHITESPACE@4..5 " "
+        TAG_ATTRIBUTE@5..13
+          ATTR_NAME@5..6 "d"
+          EQ@6..7 "="
+          ATTR_VALUE_HOLE@7..13
+            INSERTION_EXPR@7..13
+              AT_BRACE@7..9 "@{"
+              ERROR@9..13
+                VALUE_DECL@9..13
+                  ERROR@9..10
+                    NAME@9..10 "r"
+                  WHITESPACE@10..11 " "
+                  NAME_DEF@11..12
+                    NAME@11..12 "e"
+                  EQ@12..13 "="
+      CONTENT@13..13
+      END_TAG@13..15
+        LT_SLASH@13..15 "</"
+  NEWLINE@15..16 "\n"
+  EXPR_STMT@16..17
+    BRACES_EXPR@16..17
+      L_BRACE@16..17 "{"
+=== DIAGNOSTICS ===
+S021@7..9 "@{": this `@{` is never closed
+    fix: Close it with `}` where its code ends.
+S122@13..15 "</": </> doesn't match the <i> it closes
+    fix: Write </i>.
+S021@16..17 "{": this `{` is never closed
+    fix: Close it with `}`.

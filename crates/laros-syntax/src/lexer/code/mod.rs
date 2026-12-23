@@ -1,6 +1,7 @@
 //! Code-mode token table and simple token mapping powered by `logos 0.16.2`.
 
 mod js_string;
+mod python_code;
 mod python_string;
 mod scan;
 

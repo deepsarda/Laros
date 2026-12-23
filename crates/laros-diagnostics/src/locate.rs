@@ -12,7 +12,7 @@ use laros_base::{FilePath, ImportKey, ItemKey, TextRange};
 
 use crate::{
     Anchor, Arg, BodyNode, BodyRef, Code, CommandKind, Diagnostic, ImportPart, ItemPart, LineMap,
-    PlacedDiagnostic, PlacedLink, Source, sort_placed,
+    MessageLine, PlacedDiagnostic, PlacedLink, ShownCode, Source, sort_placed,
 };
 
 /// Where each kind of anchor is in the current text: the source maps' side of placing.
@@ -173,8 +173,11 @@ fn place(
             let range = locate.range(&link.at)?;
             let (line, column) = lines.map(&file)?.to_code_point_1based(range.start());
             Some(PlacedLink {
-                text: locate.quote(&link.at).unwrap_or_default(),
-                note: link.note.print(locate),
+                text: locate
+                    .quote(&link.at, MessageLine::First)
+                    .map(ShownCode::into_text)
+                    .unwrap_or_default(),
+                note: link.note.print(locate, MessageLine::First),
                 file,
                 line,
                 column,

@@ -1,19 +1,20 @@
 //! A test, or a value, in the header of a loop of another language, as Laros writes it.
 
 use super::numbers::{UNKNOWN, bound};
+use super::operators::operators_in_laros;
 use super::{MAX_LIST_CHARS, is_value_name};
 
 /// `while (n < 3) { … }` for the `header` of Go's `for n < 3 { … }`, which tests a value. `None` for
 /// one that shows no test, or that Laros may write some other way, and for one that has a loop's words.
 pub(crate) fn while_instead(header: &str) -> Option<String> {
-    let header = header.trim();
+    let header = operators_in_laros(header.trim())?;
     let is_test = header == "true"
         || header.contains(['<', '>', '!'])
         || ["==", "&&", "||"].iter().any(|test| header.contains(test));
     if !is_test {
         return None;
     }
-    test_in_laros(header).map(|test| while_line(&test))
+    test_in_laros(&header).map(|test| while_line(&test))
 }
 
 /// The loop that goes on while `test` is true.
@@ -23,10 +24,10 @@ pub(super) fn while_line(test: &str) -> String {
 
 /// `written`, a test, as Laros writes it: `i < todos.length` for Go's `i < len(todos)`. `None` when
 /// Laros may write it some other way.
-pub(super) fn test_in_laros(written: &str) -> Option<String> {
+pub(crate) fn test_in_laros(written: &str) -> Option<String> {
     /// The longer of two that start alike stands first.
     const COMPARES: [&str; 6] = ["<=", ">=", "==", "!=", "<", ">"];
-    let test = written.trim().replace("!==", "!=").replace("===", "==");
+    let test = operators_in_laros(written.trim())?;
     let is_laros = is_shown(&test, "!<>=&|") && !has_type_args(&test);
     if !is_laros {
         return None;
@@ -84,11 +85,18 @@ fn has_single_eq(text: &str) -> bool {
     rest.contains('=')
 }
 
-/// Whether `text` starts with a type and what it holds, `List<string>`: a comparison has a space
-/// before its `<`.
+/// Whether `text` starts with a type and what it holds, `List<string>`, or what's written of that so
+/// far, `(List<string`: a comparison has a space before its `<`. A constant may have none, as in
+/// `MAX<3`, but no type holds a number.
 fn has_type_args(text: &str) -> bool {
-    let holds = |(name, args): (&str, &str)| is_value_name(name) && args.contains('>');
-    text.split_once('<').is_some_and(holds)
+    let Some((before, args)) = text.split_once('<') else {
+        return false;
+    };
+    let is_in_word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let word = before.rsplit(|c| !is_in_word(c)).next();
+    let is_type = word.is_some_and(|word| word.starts_with(|c: char| c.is_ascii_uppercase()));
+    (is_type && !args.starts_with(|c: char| c.is_ascii_digit()))
+        || (is_value_name(before) && args.contains('>'))
 }
 
 /// Whether the value `text` has a word that joins a loop's item and its list, or two words side by

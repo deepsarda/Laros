@@ -62,7 +62,7 @@ const LISTS: [(Entry, &str); 15] = [
 ];
 
 /// Rest parameters, and the list each of them is in Laros.
-const RESTS: [(&str, &str); 12] = [
+const RESTS: [(&str, &str); 17] = [
     ("...rest", "List<string> rest"),
     ("...others", "List<string> others"),
     ("...rest: number[]", "List<number> rest"),
@@ -74,16 +74,24 @@ const RESTS: [(&str, &str); 12] = [
     ("...rest: (string | null)[]", "List<string?> rest"),
     // The type of what it gathers, as in the languages that write one of an item.
     ("...rest: number", "List<number> rest"),
+    // Laros has no type for any value, so what it holds is for the person to say.
+    ("...rest: any[]", "List<…> rest"),
+    ("...rest: any", "List<…> rest"),
+    ("...rest: Array<any>", "List<…> rest"),
+    ("...rest: unknown[]", "List<…> rest"),
+    ("...rest: object[]", "List<…> rest"),
     // What it takes apart has no name for all of it.
     ("...[a, b]", "List<string> items"),
     ("...[a = 1, b]", "List<string> items"),
 ];
 
 /// Java's, whose type comes first and has the dots. They stand in a declaration's parameters.
-const RESTS_OF_JAVA: [(&str, &str); 3] = [
+const RESTS_OF_JAVA: [(&str, &str); 5] = [
     ("number... rest", "List<number> rest"),
     ("String... rest", "List<string> rest"),
     ("Todo... rest", "List<Todo> rest"),
+    ("Object... rest", "List<…> rest"),
+    ("any... rest", "List<…> rest"),
 ];
 
 /// The one error over `written`, which starts at `start`.
@@ -95,6 +103,11 @@ fn no_rest(start: usize, written: &str, list: &str) -> Diag {
         "`...` isn't valid Laros code",
         &format!("Take a list instead, like: {list}"),
     )
+}
+
+/// `list` with a type for the person to say, so that it's valid.
+fn with_a_type(list: &str) -> String {
+    list.replace('…', "string")
 }
 
 #[test]
@@ -111,9 +124,12 @@ fn a_rest_parameter_is_one_error_over_it_that_writes_a_list() {
         };
         for place in &places {
             for (written, list) in RESTS {
-                wrong.extend(differs((entry, place), written, list, |start| {
-                    no_rest(start, written, list)
-                }));
+                wrong.extend(differs(
+                    (entry, place),
+                    written,
+                    &with_a_type(list),
+                    |start| no_rest(start, written, list),
+                ));
             }
         }
     }
@@ -132,7 +148,7 @@ fn a_type_with_three_dots_and_a_name_is_the_same_error() {
     let mut wrong = Vec::new();
     for place in lists_of_declarations() {
         for (written, list) in RESTS_OF_JAVA {
-            wrong.extend(differs(*place, written, list, |start| {
+            wrong.extend(differs(*place, written, &with_a_type(list), |start| {
                 no_rest(start, written, list)
             }));
         }
@@ -158,7 +174,7 @@ fn a_parameter_after_a_rest_parameter_is_read() {
     ];
     for place in places {
         for (written, list) in RESTS {
-            wrong.extend(differs(place, written, list, |start| {
+            wrong.extend(differs(place, written, &with_a_type(list), |start| {
                 no_rest(start, written, list)
             }));
         }

@@ -1,14 +1,12 @@
 //! The `import` that `const fs = require("fs")` is in Laros (Language specification → Modules →
 //! Imports).
 
-use laros_diagnostics::NoteId;
-
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
-use crate::parser::foreign::{MOST_PARTS, written_in};
-use crate::parser::stmt::foreign_call::advice::{Form, text_of};
+use crate::parser::foreign::MOST_PARTS;
+use crate::parser::stmt::foreign_call::advice::{Form, Says, text_of};
 use crate::parser::stmt::foreign_call::{Declared, ForeignCall};
 
 /// What a path names.
@@ -36,9 +34,9 @@ pub(super) fn import_for(p: &Parser<'_>, declaration: &ForeignCall<'_>) -> Optio
         (Declared::One { name, .. }, Module::Node | Module::File) => format!("* as {name}"),
         (Declared::Parts(open), _) => names_in(p, open)?,
     };
-    let import = format!("import {names} from \"{path}\"");
     Some(Form {
-        instead: written_in(NoteId::WriteAtTheTop, import),
+        written: format!("import {names} from \"{path}\""),
+        says: Says::AtTheTop,
         copied: Some(range_usize(argument.start, argument.end)),
     })
 }

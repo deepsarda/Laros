@@ -59,7 +59,8 @@ impl Parser<'_> {
         if self.late_holes.none_from == Some(line_end) {
             return None;
         }
-        let Some(closes) = self.find_late_closes(code, line_end) else {
+        let closes = self.with_whole_text(|p| p.find_late_closes(code, line_end));
+        let Some(closes) = closes else {
             self.late_holes.none_from = Some(line_end);
             return None;
         };

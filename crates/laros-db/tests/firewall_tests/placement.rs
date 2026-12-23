@@ -6,7 +6,8 @@
 use laros_base::{BadUtf8, TextRange, TextSize};
 use laros_db::{DbLocate, LarosDb, front_end_diagnostics, placed_diagnostics};
 use laros_diagnostics::{
-    Anchor, CommandKind, JsonRange, PlacedDiagnostic, Source, render_terminal,
+    Anchor, CommandKind, JsonRange, MessageLine, PlacedDiagnostic, ShownCode, Source,
+    render_terminal,
 };
 
 use crate::{Keys, REPARSE, executed_queries, forget_executed_queries, fp, nth_range, queries};
@@ -439,13 +440,15 @@ fn a_file_with_a_character_cut_short_reads_it_as_one_replacement_with_one_error(
 }
 
 /// Quotes `[start, end)` of `lib/q.lr`, written as `src`, through [`DbLocate`].
-fn quote_of(src: &str, start: usize, end: usize) -> Option<String> {
+fn quote_of(src: &str, start: usize, end: usize) -> ShownCode {
     let mut db = LarosDb::new();
     db.set_file(fp("lib/q.lr"), src);
-    DbLocate::new(&db).quote(&Anchor::Syntax {
+    let at = Anchor::Syntax {
         file: fp("lib/q.lr"),
         range: TextRange::new(TextSize::from(start as u32), TextSize::from(end as u32)),
-    })
+    };
+    let quote = DbLocate::new(&db).quote(&at, MessageLine::First);
+    quote.expect("the file has that range")
 }
 
 /// The bytes from the first `from` to the end of the first `to` after it.
@@ -467,8 +470,8 @@ fn db_locate_quotes_a_call_without_the_comment_inside_it() {
     );
     let (start, end) = span(src, "resend.", "total })");
     assert_eq!(
-        quote_of(src, start, end).as_deref(),
-        Some("resend.emails.send({ to: total })")
+        quote_of(src, start, end),
+        "resend.emails.send({ to: total })"
     );
 }
 
@@ -483,7 +486,7 @@ fn db_locate_quotes_code_across_a_line_break_on_one_line() {
         "}\n",
     );
     let (start, end) = span(src, "total +", "1");
-    assert_eq!(quote_of(src, start, end).as_deref(), Some("total + 1"));
+    assert_eq!(quote_of(src, start, end), "total + 1");
 }
 
 /// A range inside one token quotes that token's own text; a whole file, the project and a file
@@ -492,14 +495,15 @@ fn db_locate_quotes_code_across_a_line_break_on_one_line() {
 fn db_locate_quotes_part_of_a_token_and_nothing_for_a_file() {
     let src = "string s = \"hello world\"\n";
     let hello = src.find("hello").unwrap();
-    assert_eq!(quote_of(src, hello + 1, hello + 4).as_deref(), Some("ell"));
+    assert_eq!(quote_of(src, hello + 1, hello + 4), "ell");
     let mut db = LarosDb::new();
     db.set_file(fp("lib/q.lr"), src);
     let locate = DbLocate::new(&db);
-    assert_eq!(locate.quote(&Anchor::File(fp("lib/q.lr"))), None);
-    assert_eq!(locate.quote(&Anchor::Project), None);
+    let quote = |at: &Anchor| locate.quote(at, MessageLine::First);
+    assert_eq!(quote(&Anchor::File(fp("lib/q.lr"))), None);
+    assert_eq!(quote(&Anchor::Project), None);
     assert_eq!(
-        locate.quote(&Anchor::Syntax {
+        quote(&Anchor::Syntax {
             file: fp("lib/gone.lr"),
             range: TextRange::new(0.into(), 1.into()),
         }),

@@ -5,6 +5,7 @@
 //! a stack of what's open, and each is written once.
 
 mod pieces;
+mod refused;
 mod union;
 mod writer;
 
@@ -13,8 +14,11 @@ use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::ahead::code_at;
+use crate::parser::ahead::{Ahead, code_at};
+use crate::parser::foreign::laros_type::refused::RefusedType;
 use crate::parser::foreign::laros_type::writer::Writer;
+
+pub(crate) use self::refused::{RefusedTypes, refused_in_laros};
 
 /// A type as Laros writes it.
 #[derive(Debug, Clone)]
@@ -22,6 +26,9 @@ pub(crate) struct LarosType {
     pub(crate) text: String,
     /// What has to be declared before a type can be written there.
     pub(crate) declares: Option<Declared>,
+    /// The first type in it that TypeScript makes out of another's fields, `Partial<User>`. A `…`
+    /// stands for it.
+    pub(crate) made_of_another: Option<TextRange>,
     /// Whether a type of any value was in it. Laros has none, so its text has one that could be
     /// meant.
     pub(crate) holds_anything: bool,
@@ -32,7 +39,8 @@ pub(crate) struct LarosType {
     /// The type with no `?` and no parentheses around it that it doesn't need.
     bare: String,
     is_function: bool,
-    is_nullable: bool,
+    /// Whether `null` is one of its values. The `?` in `() => string?` is its result's.
+    pub(crate) is_nullable: bool,
 }
 
 impl LarosType {
@@ -48,6 +56,33 @@ impl LarosType {
             (self.is_nullable, self.changed) = (true, true);
         }
         self
+    }
+
+    /// Whether something has to be declared before a type can be written there.
+    pub(crate) const fn needs_declaration(&self) -> bool {
+        self.declares.is_some() || self.made_of_another.is_some()
+    }
+
+    /// Whether only the value of a declaration tells its type: a type of any value is in it, and
+    /// nothing has to be declared.
+    pub(crate) const fn is_told_by_value(&self) -> bool {
+        self.holds_anything && self.declares.is_none()
+    }
+
+    /// The type `shown` by the value, which is the one meant by a type of any value in it. It
+    /// allows `null` where this one does, unless it's a function's `void`.
+    pub(super) fn meant_as(self, shown: String) -> Self {
+        let allows_null = self.is_nullable && shown != "void";
+        let ty = Self {
+            bare: shown.trim_end_matches('?').to_owned(),
+            is_nullable: shown.ends_with('?'),
+            text: shown,
+            is_untold: false,
+            changed: true,
+            is_function: false,
+            ..self
+        };
+        if allows_null { ty.allowing_null() } else { ty }
     }
 
     /// Its text, with `name` for the type that [has to be declared](Self::declares) first.
@@ -100,28 +135,41 @@ pub(super) enum AnyValue {
 ///
 /// Every advice that writes out a type gets it from here, so none has a type of another language's.
 pub(crate) fn in_laros(p: &Parser<'_>, written: TextRange) -> LarosType {
-    write(p, written, AnyValue::AsExample)
+    write(p, written, AnyValue::AsExample, &[])
 }
 
 /// [`in_laros`] for an advice that writes out more than the type, and doesn't say that a type of
 /// any value was in it: a `…` stands for that one.
 pub(crate) fn in_laros_leaving_any_out(p: &Parser<'_>, written: TextRange) -> LarosType {
-    write(p, written, AnyValue::LeftOut)
+    write(p, written, AnyValue::LeftOut, &[])
 }
 
-fn write(p: &Parser<'_>, written: TextRange, any: AnyValue) -> LarosType {
+/// Writes the type in `written`, without reading what's inside those of `refused` that stand in it.
+fn write(p: &Parser<'_>, written: TextRange, any: AnyValue, refused: &[RefusedType]) -> LarosType {
     let end = usize::from(written.end());
     let mut tokens = Vec::new();
     let mut at = usize::from(written.start());
     loop {
-        let token = code_at(p, at);
+        let mut token = code_at(p, at);
         if token.start >= end || token.kind == SyntaxKind::EOF {
             break;
+        }
+        if let Some(ty) = refused_at(refused, token) {
+            (token.kind, token.end) = (REFUSED_TYPE, ty.written.end().into());
         }
         tokens.push(token);
         at = token.end;
     }
-    let mut writer = Writer::new(p.text(), tokens, any);
+    let mut writer = Writer::new(p.text(), tokens, any, refused);
     writer.write();
     writer.finish(&p.text()[written])
+}
+
+/// The kind of a token that is all of a refused type: a node's, which no other token has.
+const REFUSED_TYPE: SyntaxKind = SyntaxKind::NULLABLE_TYPE;
+
+/// The one of the types `refused`, in the order of the text, that `token` starts.
+fn refused_at(refused: &[RefusedType], token: Ahead) -> Option<&RefusedType> {
+    let at = refused.binary_search_by_key(&token.start, |ty| ty.written.start().into());
+    at.ok().map(|at| &refused[at])
 }

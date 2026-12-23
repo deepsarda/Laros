@@ -14,9 +14,9 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::parser::Parser;
 use crate::parser::ahead::code_at;
-use crate::parser::foreign::laros_name_in_type;
+use crate::parser::foreign::{TypeInLaros, laros_name_in_type, type_in_laros};
+use crate::parser::{CodeFrom, Parser};
 
 /// The names a scan takes for types. One that isn't Laros's own is an error wherever it's read, so
 /// only a place where nothing else can be meant asks for more than those.
@@ -38,6 +38,22 @@ impl TypeNames {
     }
 }
 
+/// What a `<` on the line below a type's name is, outside the brackets of the type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum LtBelow {
+    /// The start of its type arguments, which is an error of its own where the type is read.
+    TypeArgs,
+    /// The start of an element, after the statement that ends with the type.
+    Element,
+}
+
+/// What a scan is asked to read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Asked {
+    names: TypeNames,
+    lt_below: LtBelow,
+}
+
 /// A type read ahead.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Scanned {
@@ -48,9 +64,9 @@ pub(super) struct Scanned {
     pub(super) typescript: bool,
 }
 
-/// The scans kept, by the byte offset where each started and the names it took.
+/// The scans kept, by where each started and what it was asked.
 #[derive(Debug, Default)]
-pub(super) struct TypeScans(BTreeMap<(usize, TypeNames), Scan>);
+pub(super) struct TypeScans(BTreeMap<(CodeFrom, Asked), Scan>);
 
 /// What a scan found.
 #[derive(Debug, Clone, Copy)]
@@ -84,6 +100,9 @@ struct Part {
 enum PartKind {
     /// The `< >` after a type's name.
     TypeArgs,
+    /// The one after `Pick` and its like, which make a type out of another's fields: it holds their
+    /// names too, in quotes.
+    FieldNames,
     /// The `< >` of a call, which is all that's asked for.
     CallTypeArgs,
     /// `( )`: around a type, or a function type's parameters, which `several` types must be.
@@ -99,7 +118,7 @@ enum PartKind {
 /// Where a scan is.
 #[derive(Debug)]
 struct Reading {
-    names: TypeNames,
+    asked: Asked,
     /// What it's inside, innermost last.
     parts: Vec<Part>,
     /// Whether the type outside every part is written as only TypeScript writes one.
@@ -110,6 +129,12 @@ impl Reading {
     /// Notes that the type at hand is written as only TypeScript writes one.
     fn note_typescript(&mut self) {
         self.typescript |= self.parts.is_empty();
+    }
+
+    /// Whether the type may end with its line here, for an element below it.
+    fn may_end_with_line(&self) -> bool {
+        self.asked.lt_below == LtBelow::Element
+            && self.parts.iter().all(|part| part.kind == PartKind::Result)
     }
 }
 
@@ -136,27 +161,37 @@ impl Parser<'_> {
             kind: PartKind::CallTypeArgs,
             typescript: false,
         };
-        let scanned = self.scan(i + 1, names, vec![list])?;
+        let asked = Asked {
+            names,
+            lt_below: LtBelow::TypeArgs,
+        };
+        let scanned = self.scan(i + 1, asked, vec![list])?;
         Some(scanned.end)
     }
 
     /// Scans a syntactic `Type` starting at lookahead index `i`: the index after it, or `None`.
     /// Never crosses mode switches.
     pub(crate) fn scan_type_lookahead(&mut self, i: usize) -> Option<usize> {
-        self.scan(i, TypeNames::Laros, Vec::new())
+        self.scan_type_named(i, TypeNames::Laros, LtBelow::TypeArgs)
             .map(|scanned| scanned.end)
     }
 
-    /// [`Self::scan_type_lookahead`] that takes `names` for types.
-    pub(super) fn scan_type_named(&mut self, i: usize, names: TypeNames) -> Option<Scanned> {
-        self.scan(i, names, Vec::new())
+    /// [`Self::scan_type_lookahead`] that takes `names` for types, and a `<` on the line below one
+    /// for `lt_below`.
+    pub(super) fn scan_type_named(
+        &mut self,
+        i: usize,
+        names: TypeNames,
+        lt_below: LtBelow,
+    ) -> Option<Scanned> {
+        self.scan(i, Asked { names, lt_below }, Vec::new())
     }
 
     /// Reads on from lookahead index `i`, where a type starts inside `parts`, to the end of the
     /// outermost one.
-    fn scan(&mut self, mut i: usize, names: TypeNames, parts: Vec<Part>) -> Option<Scanned> {
+    fn scan(&mut self, mut i: usize, asked: Asked, parts: Vec<Part>) -> Option<Scanned> {
         let mut reading = Reading {
-            names,
+            asked,
             parts,
             typescript: false,
         };
@@ -175,7 +210,7 @@ impl Parser<'_> {
             };
             let Some((next_i, next_step)) = next else {
                 for part in reading.parts {
-                    self.keep_scan(part, names, i, None);
+                    self.keep_scan(part, asked, i, None);
                 }
                 return None;
             };
@@ -186,11 +221,16 @@ impl Parser<'_> {
     /// Reads a type at `i` up to its end, or up to the first type inside it.
     fn scan_type_start(&mut self, i: usize, reading: &mut Reading) -> Option<(usize, Step)> {
         let start = i;
-        let names = reading.names;
-        if names.with_typescript()
-            && let Some(end) = self.past_joined_value(i)
-        {
-            return Some((end, Step::Suffixes));
+        let names = reading.asked.names;
+        if names.with_typescript() {
+            let around = reading.parts.last_mut();
+            let around = around.filter(|part| part.kind == PartKind::FieldNames);
+            if let Some(end) = self.past_joined_value(i, around.is_some()) {
+                if let Some(part) = around {
+                    part.typescript = true;
+                }
+                return Some((end, Step::Suffixes));
+            }
         }
         match self.nth(i) {
             SyntaxKind::KW_STRING
@@ -201,22 +241,24 @@ impl Parser<'_> {
             // `void` is no type of a value: only a function's result and a type argument.
             SyntaxKind::KW_VOID => match reading.parts.last()?.kind {
                 PartKind::Parens { .. } | PartKind::Fields | PartKind::Tuple => None,
-                PartKind::TypeArgs | PartKind::CallTypeArgs | PartKind::Result => {
-                    Some((i + 1, Step::Ended))
-                }
+                PartKind::TypeArgs
+                | PartKind::FieldNames
+                | PartKind::CallTypeArgs
+                | PartKind::Result => Some((i + 1, Step::Ended)),
             },
             SyntaxKind::NAME => {
                 let mut i = i;
                 while self.nth(i + 1) == SyntaxKind::DOT && self.nth(i + 2) == SyntaxKind::NAME {
                     i += 2;
                 }
-                let takes_args = self.nth(i + 1) == SyntaxKind::LT;
+                let takes_args = self.nth(i + 1) == SyntaxKind::LT
+                    && !(self.nth_break_before(i + 1) && reading.may_end_with_line());
                 let name = self.nth_text(i);
                 let is_type = name.starts_with(|c: char| c.is_ascii_uppercase())
                     || match names {
                         TypeNames::Laros => false,
                         TypeNames::Foreign => {
-                            i == start && laros_name_in_type(name, takes_args).is_some()
+                            i == start && !takes_args && laros_name_in_type(name).is_some()
                         }
                         TypeNames::Any => true,
                     };
@@ -226,7 +268,11 @@ impl Parser<'_> {
                 if !takes_args {
                     return Some((i + 1, Step::Suffixes));
                 }
-                self.enter(reading, start, i + 2, PartKind::TypeArgs, false)
+                let kind = match type_in_laros(name) {
+                    Some(TypeInLaros::MadeOfAnother) => PartKind::FieldNames,
+                    _ => PartKind::TypeArgs,
+                };
+                self.enter(reading, start, i + 2, kind, false)
             }
             SyntaxKind::L_PAREN if self.nth(i + 1) == SyntaxKind::R_PAREN => {
                 if self.nth(i + 2) != SyntaxKind::FAT_ARROW {
@@ -252,8 +298,8 @@ impl Parser<'_> {
     }
 
     /// The index after the value at `i` that TypeScript joins with a type as if it were one:
-    /// `null`, `undefined`, `"draft"` or `1`, with a `|` before it or after it.
-    fn past_joined_value(&mut self, i: usize) -> Option<usize> {
+    /// `null`, `undefined`, `"draft"` or `1`, with a `|` before it or after it, or `alone`.
+    fn past_joined_value(&mut self, i: usize, alone: bool) -> Option<usize> {
         let after = match self.nth(i) {
             SyntaxKind::KW_NULL | SyntaxKind::NUMBER => i + 1,
             SyntaxKind::NAME if self.nth_text(i) == "undefined" => i + 1,
@@ -274,8 +320,9 @@ impl Parser<'_> {
             }
             _ => return None,
         };
-        let is_joined =
-            self.nth(after) == SyntaxKind::PIPE || (i > 0 && self.nth(i - 1) == SyntaxKind::PIPE);
+        let is_joined = alone
+            || self.nth(after) == SyntaxKind::PIPE
+            || (i > 0 && self.nth(i - 1) == SyntaxKind::PIPE);
         is_joined.then_some(after)
     }
 
@@ -311,7 +358,7 @@ impl Parser<'_> {
         kind: PartKind,
         typescript: bool,
     ) -> Option<(usize, Step)> {
-        if let Some(kept) = self.kept_scan(start, reading.names) {
+        if let Some(kept) = self.kept_scan(start, reading.asked) {
             let kept = kept?;
             if kept.typescript {
                 reading.note_typescript();
@@ -328,11 +375,13 @@ impl Parser<'_> {
 
     /// Goes on at `i`, after a whole type inside the last of the parts.
     fn scan_after_type(&mut self, i: usize, reading: &mut Reading) -> Option<(usize, Step)> {
-        let names = reading.names;
+        let asked = reading.asked;
+        let names = asked.names;
         let part = reading.parts.last_mut()?;
         let after = match part.kind {
             PartKind::Result => i,
-            PartKind::TypeArgs | PartKind::CallTypeArgs => match self.nth(i) {
+            PartKind::TypeArgs | PartKind::FieldNames | PartKind::CallTypeArgs => match self.nth(i)
+            {
                 SyntaxKind::GT => i + 1,
                 SyntaxKind::COMMA => {
                     // Two in a row are a mistake, which the list's own reading reports.
@@ -395,7 +444,7 @@ impl Parser<'_> {
         if part.kind == PartKind::CallTypeArgs {
             return Some((after, Step::Ended));
         }
-        self.keep_scan(part, names, after, Some(after));
+        self.keep_scan(part, asked, after, Some(after));
         if part.typescript {
             reading.note_typescript();
         }
@@ -409,7 +458,7 @@ impl Parser<'_> {
         // A type's own `?` may stand on the next line.
         let question = self.nth(i) == SyntaxKind::QUESTION;
         let mut end = i + usize::from(question);
-        if !reading.names.with_typescript() {
+        if !reading.asked.names.with_typescript() {
             return (end, Step::Ended);
         }
         let (mut takes_question, mut after_list) = (!question, false);
@@ -441,11 +490,12 @@ impl Parser<'_> {
 
     /// Keeps the scan of the type that `part` is of, which read up to `read_to` and found its end
     /// at `end`, before what may follow it.
-    fn keep_scan(&mut self, part: Part, names: TypeNames, read_to: usize, end: Option<usize>) {
+    fn keep_scan(&mut self, part: Part, asked: Asked, read_to: usize, end: Option<usize>) {
         if read_to - part.start < TOKENS_WORTH_KEEPING {
             return;
         }
         let from = self.nth_offset(part.start);
+        let from = self.code_from(from);
         let read_to = self.nth_offset(read_to);
         let scan = Scan {
             end: end.map(|end| self.nth_offset(end)),
@@ -453,17 +503,18 @@ impl Parser<'_> {
             read_to,
             cut_at: self.suspect_end_up_to(read_to),
         };
-        self.type_scans.0.insert((from, names), scan);
+        self.type_scans.0.insert((from, asked), scan);
     }
 
-    /// The scan kept of the type at lookahead index `i`, read with `names`, or `None` in it when no
+    /// The scan kept of the type at lookahead index `i`, read as `asked`, or `None` in it when no
     /// type is there.
-    fn kept_scan(&mut self, i: usize, names: TypeNames) -> Option<Option<Scanned>> {
+    fn kept_scan(&mut self, i: usize, asked: Asked) -> Option<Option<Scanned>> {
         if self.type_scans.0.is_empty() {
             return None;
         }
         let from = self.nth_offset(i);
-        let scan = *self.type_scans.0.get(&(from, names))?;
+        let from = self.code_from(from);
+        let scan = *self.type_scans.0.get(&(from, asked))?;
         self.nth_at_offset(scan.read_to); // so the lines up to there are known
         if self.suspect_end_up_to(scan.read_to) != scan.cut_at {
             return None;

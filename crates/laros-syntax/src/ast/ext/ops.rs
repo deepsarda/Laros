@@ -1,7 +1,7 @@
 //! The operator of an expression or a statement, and the modifier of a value declaration,
 //! each read from its one token into a typed enum.
 
-use crate::ast::{AssignStmt, AstNode, BinExpr, PrefixExpr, SetupStmt, ValueDecl};
+use crate::ast::{AssignStmt, AstNode, BinExpr, IsExpr, PrefixExpr, SetupStmt, ValueDecl};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 /// A binary operator (Language specification → Expressions → Precedence).
@@ -175,6 +175,15 @@ impl BinExpr {
     #[must_use]
     pub fn op(&self) -> Option<BinOp> {
         self.op_token().and_then(|token| BinOp::of(token.kind()))
+    }
+}
+
+impl IsExpr {
+    /// Whether it's Python's `x is not Admin`, whose `not` is already reported: it's true where
+    /// `x is Admin` isn't.
+    #[must_use]
+    pub fn is_negated(&self) -> bool {
+        own_tokens(self.syntax()).any(|token| token.kind() == SyntaxKind::BANG)
     }
 }
 

@@ -5,7 +5,9 @@ use laros_base::Name;
 use laros_syntax::SyntaxNode;
 use laros_syntax::ast::{self, AstNode};
 
-use super::lower_shared::{lacks_its_value, name_of, names_refused_in, type_param_names};
+use super::lower_shared::{
+    lacks_its_value, name_of, names_refused_in, type_param_names, types_by_place,
+};
 use super::model::{
     AttrArgs, BlockRole, Body, BodySourceMap, ClauseTypes, EnvAttrArgs, ExprId, Local, LocalId,
     LocalOrigin, MemberAttrArgs, MemberTypes, ParamsOf, Path, TypeRef, TypeRefId, UnionAttrArgs,
@@ -360,10 +362,9 @@ impl LowerCtx {
                 TypeRef::Nullable(self.lower_child_type(nullable.ty()))
             }
             ast::Type::FunctionType(function) => {
-                let params: Vec<TypeRefId> = function
-                    .params()
+                let params: Vec<TypeRefId> = types_by_place(function.syntax())
                     .iter()
-                    .map(|t| self.lower_type(t.syntax()))
+                    .map(|ty| self.lower_type(ty))
                     .collect();
                 let ret = self.lower_child_type(function.return_type());
                 TypeRef::Function { params, ret }

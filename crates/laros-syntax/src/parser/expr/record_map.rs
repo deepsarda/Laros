@@ -6,7 +6,7 @@ use crate::SyntaxKind;
 use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::{
-    at_assign_op, at_expr_start, brace_scan, missing_value_in, parse_expr, parse_expr_or_target,
+    at_assign_op, at_expr_start, brace_scan, missing_value_in, parse_expr, parse_value_or_target,
 };
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::LineItems;
@@ -205,7 +205,7 @@ fn parse_map_entry(p: &mut Parser<'_>) {
     let m = p.start();
     let before = p.checkpoint();
     let key = p.ctx().map_key(p.nest.len());
-    let key = p.with_ctx(key, parse_expr_or_target);
+    let key = p.with_ctx(key, parse_value_or_target);
     if key.is_none() {
         // No key: the entry is broken, and its rest is one error node, so `value` is never
         // read as the key.

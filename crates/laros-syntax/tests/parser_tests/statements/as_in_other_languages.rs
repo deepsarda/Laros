@@ -29,7 +29,8 @@ fn remove(input: &str, text: &str, needs: &str) -> Diag {
     )
 }
 
-/// `of` is a name like any other, before the `of` of the loop too.
+/// `for (const todo of todos)` is `for (Todo todo of todos)` (Statements → Statements of other
+/// languages). `of` is a name like any other, before the `of` of the loop too.
 #[test]
 fn const_in_a_loop_is_one_error_and_its_name_stays() {
     let input = concat!(
@@ -42,8 +43,8 @@ fn const_in_a_loop_is_one_error_and_its_name_stays() {
         Entry::Body,
         input,
         &[
-            has_no(input, 0, "const", "string row"),
-            has_no(input, 0, "let", "string of"),
+            has_no(input, 0, "const", "Row row"),
+            has_no(input, 0, "let", "Of of"),
         ],
     );
 }
@@ -58,7 +59,7 @@ fn const_in_a_loop_before_an_uppercase_name_is_two_errors() {
         Entry::Body,
         input,
         &[
-            has_no(input, 0, "const", "string item"),
+            has_no(input, 0, "const", "Item item"),
             diag(
                 Code::S106,
                 at(input, "Item", 0),

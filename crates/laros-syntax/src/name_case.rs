@@ -23,6 +23,12 @@ pub fn right_name(name: &str, uppercase: bool) -> Option<String> {
     }
 }
 
+/// What a value or a function called `name` is called in Laros, for a message that writes its
+/// declaration: with a capital, the [`right_name`].
+pub(crate) fn name_of_value(name: &str) -> String {
+    right_name(name, false).unwrap_or_else(|| name.to_owned())
+}
+
 fn is_keyword(name: &str) -> bool {
     SyntaxKind::from_keyword(name).is_reserved_keyword()
 }

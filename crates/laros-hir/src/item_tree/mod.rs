@@ -6,6 +6,7 @@ mod decl;
 mod docs;
 mod lower;
 mod model;
+mod parts;
 mod signature;
 mod source_map;
 
@@ -19,6 +20,7 @@ pub use model::{
     Container, ImplKey, Import, ImportKind, ImportSpec, Item, ItemKey, ItemKind, ItemName,
     ItemTree, Shared,
 };
+pub use parts::PartRanges;
 pub use signature::{
     CallableSig, Clause, ClauseKeyword, CollectionSig, ConfigItem, EnvEntry, Field, FunctionSig,
     Member, Param, RecordSig, Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,

@@ -123,8 +123,8 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 text: "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-                fix: "Write if (c) a else b.",
-                explain: "Laros has no `? :`: an `if` with an `else` is a value.",
+                fix: "{0}",
+                explain: "Laros has no `? :`: an `if` with an `else` is a value. As a statement, its branches need braces: `if (c) { a } else { b }`.",
             }
             S060 {
                 meaning: "unquoted CSS `url(…)` holding a space, a quote or a `(`",

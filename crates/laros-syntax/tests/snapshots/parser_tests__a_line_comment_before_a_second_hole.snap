@@ -1,0 +1,44 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (18 bytes, no-trailing-lf) ===
+@{f("${//","${{"")
+=== OUTPUT ===
+SOURCE_FILE@0..18
+  INSERTION_EXPR@0..18
+    AT_BRACE@0..2 "@{"
+    EXPR_STMT@2..18
+      CALL_EXPR@2..18
+        PATH_EXPR@2..3
+          NAME@2..3 "f"
+        ARG_LIST@3..18
+          L_PAREN@3..4 "("
+          ARG@4..10
+            STRING_EXPR@4..10
+              STRING_OPEN@4..5 "\""
+              STRING_INTERP@5..7
+                DOLLAR_L_BRACE@5..7 "${"
+              STRING_TEXT@7..9 "//"
+              STRING_CLOSE@9..10 "\""
+          COMMA@10..11 ","
+          ARG@11..18
+            STRING_EXPR@11..18
+              STRING_OPEN@11..12 "\""
+              STRING_INTERP@12..18
+                DOLLAR_L_BRACE@12..14 "${"
+                MAP_EXPR@14..17
+                  L_BRACE@14..15 "{"
+                  MAP_ENTRY@15..17
+                    STRING_EXPR@15..17
+                      STRING_OPEN@15..16 "\""
+                      STRING_CLOSE@16..17 "\""
+                ERROR@17..18
+                  R_PAREN@17..18 ")"
+=== DIAGNOSTICS ===
+S046@5..7 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S021@14..15 "{": this `{` is never closed
+    fix: Close it with `}`.
+S020@17..18 ")": expected `:`, found `)`
+    fix: Add `:` here.

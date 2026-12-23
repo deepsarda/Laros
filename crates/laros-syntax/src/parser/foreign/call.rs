@@ -50,7 +50,8 @@ pub(crate) fn call_at(p: &mut Parser<'_>, at: usize) -> Option<NamedCall> {
     let is_last = after.starts_another(SyntaxKind::R_PAREN)
         || matches!(
             after.kind,
-            SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
+            // Or the next name's declaration, after a `,`.
+            SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
         );
     Some(NamedCall {
         name: range_usize(name.start, name.end),

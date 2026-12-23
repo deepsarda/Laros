@@ -4,7 +4,7 @@
 use std::fmt;
 
 use crate::text::{Source, fill};
-use crate::{Arg, NoSource};
+use crate::{Arg, MessageLine, NoSource};
 
 /// Severity declared on a [`CodeRow`]. Settled per command via [`Severity::settle`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -209,7 +209,7 @@ impl Code {
     /// The message's first line, its holes filled from `args`, quotes printed from `source`.
     #[must_use]
     pub fn message_in(self, args: &[Arg], source: &dyn Source) -> String {
-        fill(self.row().text, args, source)
+        fill(self.row().text, args, source, MessageLine::First)
     }
 
     /// The fix line, its holes filled from `args`, with no tree at hand.
@@ -223,10 +223,10 @@ impl Code {
     #[must_use]
     pub fn fix_in(self, args: &[Arg], source: &dyn Source) -> String {
         let row = self.row();
-        let fix = fill(row.fix, args, source);
+        let fix = fill(row.fix, args, source, MessageLine::Fix);
         match row.near {
             Some(near) if args.len() > self.arg_count() => {
-                format!("{fix} {}", fill(near, args, source))
+                format!("{fix} {}", fill(near, args, source, MessageLine::Fix))
             }
             Some(_) | None => fix,
         }
