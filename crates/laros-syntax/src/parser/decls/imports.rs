@@ -239,11 +239,11 @@ fn parse_import_alias(p: &mut Parser<'_>) {
     let alias = p.start();
     if !p.eat_contextual_kw("as") {
         p.error_expected_here(token("as"));
-        if !p.at(SyntaxKind::NAME) || at_from_and_path(p) {
+        if !p.at(SyntaxKind::NAME) || at_from_and_path(p) || dispatch::at_declaration_for_name(p) {
             alias.abandon(p);
             return;
         }
-    } else if at_from_and_path(p) {
+    } else if at_from_and_path(p) || dispatch::at_declaration_for_name(p) {
         p.error_expected_here(note(NoteId::AName));
         alias.complete(p, SyntaxKind::IMPORT_ALIAS);
         return;

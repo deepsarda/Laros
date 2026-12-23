@@ -9,7 +9,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 fn expected_found(input: &str, found: &str, nth: usize, expected: &str) -> Diag {
     diag(
@@ -49,6 +49,46 @@ fn a_second_value_inside_brackets_is_one_error_and_the_bracket_still_closes() {
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
 
+/// The run goes on over the line that starts with an operator, up to the bracket's own `)`.
+#[test]
+fn a_second_value_inside_brackets_over_lines_is_one_error_up_to_their_close() {
+    for (name, input) in [
+        (
+            "second_value_in_a_condition_over_lines",
+            "if (a b\n  && c) { d() }\ny = 2\n",
+        ),
+        (
+            "second_value_in_parentheses_over_lines",
+            "x = (a b\n  + c)\ny = 2\n",
+        ),
+    ] {
+        let expected = [expected_found(input, "b", 0, "`)`")];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.root().children().count(), 2, "{input:?}");
+    }
+}
+
+/// With nothing on its left, an operator and all after it on its line are one run.
+#[test]
+fn an_operator_where_a_value_starts_is_one_error_over_its_line() {
+    for (name, input, operator) in [
+        (
+            "and_with_nothing_on_its_left",
+            "x = && b || c\ny = 2\n",
+            "&&",
+        ),
+        (
+            "times_with_nothing_on_its_left",
+            "x = * 2 + 1\ny = 2\n",
+            "*",
+        ),
+    ] {
+        let expected = [value_missing_after(input, operator, 0, "=")];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
+    }
+}
+
 /// After an operator, a run of operators that can't start a value is one error, at the first,
 /// with the run to the value after it in one error node, as in the spec's `price +* 2`.
 #[test]
@@ -76,6 +116,23 @@ fn a_run_of_dots_after_a_member_dot_is_one_error() {
         [expected_found(input, ".", 1, "a member name")]
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
+}
+
+/// The dot that ends a line and the one that starts the next are one too many, and so is the second
+/// at a line's end: the chain goes on, and so does the next statement.
+#[test]
+fn a_dot_too_many_at_a_lines_end_is_one_error_and_the_lines_below_stay() {
+    for (name, input) in [
+        (
+            "dot_at_the_end_and_at_the_start_of_a_chains_lines",
+            "x = a.b.\n  .c()\n  .d()\ny = 2\n",
+        ),
+        ("two_dots_at_a_lines_end", "x = a.b..\ny = 2\n"),
+    ] {
+        let expected = [expected_found(input, ".", 2, "a member name")];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
+    }
 }
 
 /// A body's junk run stops only at `}`, at a word that starts a declaration or a statement, or

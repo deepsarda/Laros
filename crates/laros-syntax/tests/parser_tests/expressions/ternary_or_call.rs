@@ -71,6 +71,24 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
     assert_parse("ternaries", Entry::Body, input, &expected);
 }
 
+/// The `?` that ends the line above is a value's own, and waits for no `:`.
+#[test]
+fn a_ternary_below_a_line_that_ends_with_a_question_mark_is_one_error() {
+    let input = "x = c?\ny = c ? -a : b\n";
+    assert_parse(
+        "ternary_below_a_question_mark",
+        Entry::Body,
+        input,
+        &[diag(
+            Code::S059,
+            at(input, "?", 1),
+            "?",
+            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
+            "Write if (c) a else b.",
+        )],
+    );
+}
+
 /// A tag's `<` right after the `?` starts a value too, so the end tag is that element's and the
 /// `:` the ternary's.
 #[test]

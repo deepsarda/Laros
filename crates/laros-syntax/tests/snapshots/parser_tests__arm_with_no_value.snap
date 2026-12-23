@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (40 bytes, trailing-lf) ===
+x = match (s) {
+  1 =>
+  _ => 2
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..40
+  ASSIGN_STMT@0..33
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..33
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..22
+        LITERAL_PAT@18..19
+          NUMBER@18..19 "1"
+        WHITESPACE@19..20 " "
+        FAT_ARROW@20..22 "=>"
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..25 "  "
+      MATCH_ARM@25..31
+        WILDCARD_PAT@25..26
+          UNDERSCORE@25..26 "_"
+        WHITESPACE@26..27 " "
+        FAT_ARROW@27..29 "=>"
+        WHITESPACE@29..30 " "
+        LITERAL_EXPR@30..31
+          NUMBER@30..31 "2"
+      NEWLINE@31..32 "\n"
+      R_BRACE@32..33 "}"
+  NEWLINE@33..34 "\n"
+  ASSIGN_STMT@34..39
+    PATH_EXPR@34..35
+      NAME@34..35 "y"
+    WHITESPACE@35..36 " "
+    EQ@36..37 "="
+    WHITESPACE@37..38 " "
+    LITERAL_EXPR@38..39
+      NUMBER@38..39 "2"
+  NEWLINE@39..40 "\n"
+=== DIAGNOSTICS ===
+S065@22..22 "": a value is missing after `=>`
+    fix: Write the value, or remove the `=>`.

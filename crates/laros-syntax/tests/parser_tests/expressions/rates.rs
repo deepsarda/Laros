@@ -82,6 +82,48 @@ fn a_rate_whose_number_is_broken_has_the_numbers_error_alone() {
     );
 }
 
+/// `RateLit` is a number with no unit, `per` and a duration (Lexical structure → Literals → Unit
+/// literals). With no duration, `per` is a name left over: a second statement on a line of its own,
+/// and in brackets a word where a comma goes.
+#[test]
+fn a_rate_with_no_duration_is_one_error_at_its_per() {
+    for (name, input, words) in [
+        ("rate_that_ends_with_its_per", "r = 10 per\ny = 2\n", "per"),
+        (
+            "rate_whose_duration_has_no_number",
+            "r = 10 per m\ny = 2\n",
+            "per m",
+        ),
+    ] {
+        let expected = [diag(
+            Code::S067,
+            at(input, "per", 0),
+            "per",
+            &format!(
+                "`{words}` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does"
+            ),
+            &format!("Put `{words}` on a line of its own, or write `;` before it."),
+        )];
+        assert_parse(name, Entry::Body, input, &expected);
+    }
+    let input = "f(10 per)\nf(10 per 1)\nf(10 per m)\ny = 2\n";
+    let expected = [0, 1, 2].map(|nth| {
+        diag(
+            Code::S020,
+            at(input, "per", nth),
+            "per",
+            "expected `,` or `)`, found `per`",
+            "Add `,` or `)` here.",
+        )
+    });
+    assert_parse(
+        "rates_with_no_duration_in_a_call",
+        Entry::Body,
+        input,
+        &expected,
+    );
+}
+
 #[test]
 fn a_decimal_rate_is_one_literal_and_per_is_a_name_elsewhere() {
     assert_parse(

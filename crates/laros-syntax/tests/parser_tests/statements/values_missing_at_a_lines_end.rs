@@ -3,6 +3,7 @@
 //! `number` as its value" (Compiler → 10. The front end → The parser → Recovery, item 3).
 
 use laros_diagnostics::Code;
+use laros_syntax::SyntaxKind;
 
 use crate::reads_as::outline;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -57,6 +58,37 @@ fn a_value_missing_above_a_statement_is_one_error_and_the_statement_stays() {
         ("return_with_a_plus", "return a +\nnumber y = 2\n", "+"),
     ] {
         assert_parse(name, Entry::Body, input, &[missing_after(input, written)]);
+    }
+}
+
+/// A test's `assert` and `provide` are words that take a value too.
+#[test]
+fn an_assert_or_a_provide_with_no_value_is_one_error_and_the_statement_below_stays() {
+    for (name, first, second, statement) in [
+        (
+            "provide_with_no_value",
+            "provide",
+            "assert a() == 2",
+            SyntaxKind::ASSERT_STMT,
+        ),
+        (
+            "assert_with_no_value",
+            "assert",
+            "provide viewer()",
+            SyntaxKind::PROVIDE_STMT,
+        ),
+    ] {
+        let input = format!("test \"t\" {{\n  {first}\n  {second}\n}}\n");
+        let end = at(&input, first, 0).end;
+        let expected = [diag(
+            Code::S065,
+            end..end,
+            "",
+            &format!("a value is missing after `{first}`"),
+            &format!("Write the value, or remove the `{first}`."),
+        )];
+        let checked = assert_parse(name, Entry::File, &input, &expected);
+        assert_eq!(checked.count(statement), 1, "{input:?}");
     }
 }
 

@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (24 bytes, trailing-lf) ===
+x = { a: 1, b.c }
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..24
+  ASSIGN_STMT@0..17
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MAP_EXPR@4..17
+      L_BRACE@4..5 "{"
+      WHITESPACE@5..6 " "
+      MAP_ENTRY@6..10
+        PATH_EXPR@6..7
+          NAME@6..7 "a"
+        COLON@7..8 ":"
+        WHITESPACE@8..9 " "
+        LITERAL_EXPR@9..10
+          NUMBER@9..10 "1"
+      COMMA@10..11 ","
+      WHITESPACE@11..12 " "
+      MAP_ENTRY@12..15
+        FIELD_EXPR@12..15
+          PATH_EXPR@12..13
+            NAME@12..13 "b"
+          DOT@13..14 "."
+          NAME@14..15 "c"
+      WHITESPACE@15..16 " "
+      R_BRACE@16..17 "}"
+  NEWLINE@17..18 "\n"
+  ASSIGN_STMT@18..23
+    PATH_EXPR@18..19
+      NAME@18..19 "y"
+    WHITESPACE@19..20 " "
+    EQ@20..21 "="
+    WHITESPACE@21..22 " "
+    LITERAL_EXPR@22..23
+      NUMBER@22..23 "2"
+  NEWLINE@23..24 "\n"
+=== DIAGNOSTICS ===
+S020@16..17 "}": expected `:`, found `}`
+    fix: Add `:` here.

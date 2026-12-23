@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+test "t" {
+  provide
+  assert a() == 2
+}
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  TEST_DECL@0..40
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..40
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      PROVIDE_STMT@13..20
+        NAME@13..20 "provide"
+      NEWLINE@20..21 "\n"
+      WHITESPACE@21..23 "  "
+      ASSERT_STMT@23..38
+        NAME@23..29 "assert"
+        WHITESPACE@29..30 " "
+        BIN_EXPR@30..38
+          CALL_EXPR@30..33
+            PATH_EXPR@30..31
+              NAME@30..31 "a"
+            ARG_LIST@31..33
+              L_PAREN@31..32 "("
+              R_PAREN@32..33 ")"
+          WHITESPACE@33..34 " "
+          EQ_EQ@34..36 "=="
+          WHITESPACE@36..37 " "
+          LITERAL_EXPR@37..38
+            NUMBER@37..38 "2"
+      NEWLINE@38..39 "\n"
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+S065@20..20 "": a value is missing after `provide`
+    fix: Write the value, or remove the `provide`.

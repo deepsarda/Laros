@@ -1,0 +1,32 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (14 bytes, trailing-lf) ===
+if (a))
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..14
+  IF_STMT@0..6
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..6
+      L_PAREN@3..4 "("
+      PATH_EXPR@4..5
+        NAME@4..5 "a"
+      R_PAREN@5..6 ")"
+  ERROR@6..7
+    R_PAREN@6..7 ")"
+  NEWLINE@7..8 "\n"
+  ASSIGN_STMT@8..13
+    PATH_EXPR@8..9
+      NAME@8..9 "y"
+    WHITESPACE@9..10 " "
+    EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    LITERAL_EXPR@12..13
+      NUMBER@12..13 "2"
+  NEWLINE@13..14 "\n"
+=== DIAGNOSTICS ===
+S022@6..7 ")": this `)` closes nothing: no `(` is open here
+    fix: Remove it, or add the `(` it was meant to close.

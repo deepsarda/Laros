@@ -35,6 +35,14 @@ pub(super) enum Body {
 }
 
 impl Body {
+    /// What its braces are: a `config`'s hold `name: value`, as a record literal's do.
+    pub(super) const fn nest(self) -> Nest {
+        match self {
+            Self::Config => Nest::Fields,
+            _ => Nest::Block,
+        }
+    }
+
     /// Reads the braces at the cursor.
     pub(super) fn in_braces(self, p: &mut Parser<'_>) {
         match self {
@@ -57,7 +65,7 @@ impl Body {
                 });
             }
             _ => {
-                let _ = p.nested(Nest::Block, |p| {
+                let _ = p.nested(self.nest(), |p| {
                     p.bump(); // `{`
                     self.items(p);
                     p.expect_close();

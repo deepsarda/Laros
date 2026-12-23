@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (22 bytes, trailing-lf) ===
+x = (a b
+  + c)
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..22
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    PAREN_EXPR@4..15
+      L_PAREN@4..5 "("
+      PATH_EXPR@5..6
+        NAME@5..6 "a"
+      WHITESPACE@6..7 " "
+      ERROR@7..14
+        NAME@7..8 "b"
+        NEWLINE@8..9 "\n"
+        WHITESPACE@9..11 "  "
+        PLUS@11..12 "+"
+        WHITESPACE@12..13 " "
+        NAME@13..14 "c"
+      R_PAREN@14..15 ")"
+  NEWLINE@15..16 "\n"
+  ASSIGN_STMT@16..21
+    PATH_EXPR@16..17
+      NAME@16..17 "y"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    LITERAL_EXPR@20..21
+      NUMBER@20..21 "2"
+  NEWLINE@21..22 "\n"
+=== DIAGNOSTICS ===
+S020@7..8 "b": expected `)`, found `b`
+    fix: Add `)` here.

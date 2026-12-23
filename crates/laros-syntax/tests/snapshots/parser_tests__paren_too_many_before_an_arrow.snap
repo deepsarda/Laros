@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (27 bytes, trailing-lf) ===
+x = (number m)) => m
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..27
+  ASSIGN_STMT@0..20
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LAMBDA_EXPR@4..20
+      PARAM_LIST@4..14
+        L_PAREN@4..5 "("
+        PARAM@5..13
+          NAME_TYPE@5..11
+            KW_NUMBER@5..11 "number"
+          WHITESPACE@11..12 " "
+          NAME_DEF@12..13
+            NAME@12..13 "m"
+        R_PAREN@13..14 ")"
+      ERROR@14..15
+        R_PAREN@14..15 ")"
+      WHITESPACE@15..16 " "
+      FAT_ARROW@16..18 "=>"
+      WHITESPACE@18..19 " "
+      PATH_EXPR@19..20
+        NAME@19..20 "m"
+  NEWLINE@20..21 "\n"
+  ASSIGN_STMT@21..26
+    PATH_EXPR@21..22
+      NAME@21..22 "y"
+    WHITESPACE@22..23 " "
+    EQ@23..24 "="
+    WHITESPACE@24..25 " "
+    LITERAL_EXPR@25..26
+      NUMBER@25..26 "2"
+  NEWLINE@26..27 "\n"
+=== DIAGNOSTICS ===
+S022@14..15 ")": this `)` closes nothing: no `(` is open here
+    fix: Remove it, or add the `(` it was meant to close.

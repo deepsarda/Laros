@@ -1,0 +1,156 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (141 bytes, trailing-lf) ===
+x = f(function(a) { return a }, 1)
+x = f(function { a() })
+x = f(function)
+x = function) { a() }
+x =
+  function() { a() }
+x = function
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..141
+  ASSIGN_STMT@0..34
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..34
+      PATH_EXPR@4..5
+        NAME@4..5 "f"
+      ARG_LIST@5..34
+        L_PAREN@5..6 "("
+        ARG@6..30
+          ERROR@6..30
+            KW_FUNCTION@6..14 "function"
+            L_PAREN@14..15 "("
+            NAME@15..16 "a"
+            R_PAREN@16..17 ")"
+            WHITESPACE@17..18 " "
+            L_BRACE@18..19 "{"
+            WHITESPACE@19..20 " "
+            KW_RETURN@20..26 "return"
+            WHITESPACE@26..27 " "
+            NAME@27..28 "a"
+            WHITESPACE@28..29 " "
+            R_BRACE@29..30 "}"
+        COMMA@30..31 ","
+        WHITESPACE@31..32 " "
+        ARG@32..33
+          LITERAL_EXPR@32..33
+            NUMBER@32..33 "1"
+        R_PAREN@33..34 ")"
+  NEWLINE@34..35 "\n"
+  ASSIGN_STMT@35..58
+    PATH_EXPR@35..36
+      NAME@35..36 "x"
+    WHITESPACE@36..37 " "
+    EQ@37..38 "="
+    WHITESPACE@38..39 " "
+    CALL_EXPR@39..58
+      PATH_EXPR@39..40
+        NAME@39..40 "f"
+      ARG_LIST@40..58
+        L_PAREN@40..41 "("
+        ARG@41..57
+          ERROR@41..57
+            KW_FUNCTION@41..49 "function"
+            WHITESPACE@49..50 " "
+            L_BRACE@50..51 "{"
+            WHITESPACE@51..52 " "
+            NAME@52..53 "a"
+            L_PAREN@53..54 "("
+            R_PAREN@54..55 ")"
+            WHITESPACE@55..56 " "
+            R_BRACE@56..57 "}"
+        R_PAREN@57..58 ")"
+  NEWLINE@58..59 "\n"
+  ASSIGN_STMT@59..74
+    PATH_EXPR@59..60
+      NAME@59..60 "x"
+    WHITESPACE@60..61 " "
+    EQ@61..62 "="
+    WHITESPACE@62..63 " "
+    CALL_EXPR@63..74
+      PATH_EXPR@63..64
+        NAME@63..64 "f"
+      ARG_LIST@64..74
+        L_PAREN@64..65 "("
+        ARG@65..73
+          ERROR@65..73
+            KW_FUNCTION@65..73 "function"
+        R_PAREN@73..74 ")"
+  NEWLINE@74..75 "\n"
+  ASSIGN_STMT@75..96
+    PATH_EXPR@75..76
+      NAME@75..76 "x"
+    WHITESPACE@76..77 " "
+    EQ@77..78 "="
+    WHITESPACE@78..79 " "
+    ERROR@79..96
+      KW_FUNCTION@79..87 "function"
+      R_PAREN@87..88 ")"
+      WHITESPACE@88..89 " "
+      L_BRACE@89..90 "{"
+      WHITESPACE@90..91 " "
+      NAME@91..92 "a"
+      L_PAREN@92..93 "("
+      R_PAREN@93..94 ")"
+      WHITESPACE@94..95 " "
+      R_BRACE@95..96 "}"
+  NEWLINE@96..97 "\n"
+  ASSIGN_STMT@97..121
+    PATH_EXPR@97..98
+      NAME@97..98 "x"
+    WHITESPACE@98..99 " "
+    EQ@99..100 "="
+    NEWLINE@100..101 "\n"
+    WHITESPACE@101..103 "  "
+    ERROR@103..121
+      KW_FUNCTION@103..111 "function"
+      L_PAREN@111..112 "("
+      R_PAREN@112..113 ")"
+      WHITESPACE@113..114 " "
+      L_BRACE@114..115 "{"
+      WHITESPACE@115..116 " "
+      NAME@116..117 "a"
+      L_PAREN@117..118 "("
+      R_PAREN@118..119 ")"
+      WHITESPACE@119..120 " "
+      R_BRACE@120..121 "}"
+  NEWLINE@121..122 "\n"
+  ASSIGN_STMT@122..134
+    PATH_EXPR@122..123
+      NAME@122..123 "x"
+    WHITESPACE@123..124 " "
+    EQ@124..125 "="
+    WHITESPACE@125..126 " "
+    ERROR@126..134
+      KW_FUNCTION@126..134 "function"
+  NEWLINE@134..135 "\n"
+  ASSIGN_STMT@135..140
+    PATH_EXPR@135..136
+      NAME@135..136 "y"
+    WHITESPACE@136..137 " "
+    EQ@137..138 "="
+    WHITESPACE@138..139 " "
+    LITERAL_EXPR@139..140
+      NUMBER@139..140 "2"
+  NEWLINE@140..141 "\n"
+=== DIAGNOSTICS ===
+S096@6..14 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
+    fix: Write a lambda, like () => { … }, with a type before each parameter.
+S096@41..49 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
+    fix: Write a lambda, like () => { … }, with a type before each parameter.
+S096@65..73 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
+    fix: Write a lambda, like () => { … }, with a type before each parameter.
+S096@79..87 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
+    fix: Write a lambda, like () => { … }, with a type before each parameter.
+S096@103..111 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
+    fix: Write a lambda, like () => { … }, with a type before each parameter.
+S096@126..134 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
+    fix: Write a lambda, like () => { … }, with a type before each parameter.

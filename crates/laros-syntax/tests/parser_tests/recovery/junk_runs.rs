@@ -142,6 +142,28 @@ fn a_javascript_function_expression_in_a_body_is_one_error_naming_the_lambda() {
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);
 }
 
+/// However much of it is there, and with its `(` lost, it's one error, and ends where it stands.
+#[test]
+fn a_javascript_function_expression_still_being_typed_is_one_error() {
+    let input = concat!(
+        "x = f(function(a) { return a }, 1)\n",
+        "x = f(function { a() })\n",
+        "x = f(function)\n",
+        "x = function) { a() }\n",
+        "x =\n  function() { a() }\n",
+        "x = function\n",
+        "y = 2\n",
+    );
+    let expected: Vec<Diag> = (0..6).map(|nth| javascript_function(input, nth)).collect();
+    let checked = assert_parse(
+        "junk_function_expressions_still_being_typed",
+        Entry::Body,
+        input,
+        &expected,
+    );
+    assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 7);
+}
+
 #[test]
 fn a_javascript_function_expression_leaves_its_functions_brace_alone() {
     let input = "function void g() {\n  x = function() {}\n  y = 2\n}\n";

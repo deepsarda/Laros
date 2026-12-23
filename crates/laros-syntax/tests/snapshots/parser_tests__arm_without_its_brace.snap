@@ -1,0 +1,79 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (56 bytes, trailing-lf) ===
+x = match (s) {
+  "a" =>
+    c()
+  }
+  "d" => 2
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..56
+  ASSIGN_STMT@0..49
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..49
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..32
+        LITERAL_PAT@18..21
+          STRING_EXPR@18..21
+            STRING_OPEN@18..19 "\""
+            STRING_TEXT@19..20 "a"
+            STRING_CLOSE@20..21 "\""
+        WHITESPACE@21..22 " "
+        FAT_ARROW@22..24 "=>"
+        NEWLINE@24..25 "\n"
+        WHITESPACE@25..29 "    "
+        CALL_EXPR@29..32
+          PATH_EXPR@29..30
+            NAME@29..30 "c"
+          ARG_LIST@30..32
+            L_PAREN@30..31 "("
+            R_PAREN@31..32 ")"
+      NEWLINE@32..33 "\n"
+      WHITESPACE@33..35 "  "
+      ERROR@35..36
+        R_BRACE@35..36 "}"
+      NEWLINE@36..37 "\n"
+      WHITESPACE@37..39 "  "
+      MATCH_ARM@39..47
+        LITERAL_PAT@39..42
+          STRING_EXPR@39..42
+            STRING_OPEN@39..40 "\""
+            STRING_TEXT@40..41 "d"
+            STRING_CLOSE@41..42 "\""
+        WHITESPACE@42..43 " "
+        FAT_ARROW@43..45 "=>"
+        WHITESPACE@45..46 " "
+        LITERAL_EXPR@46..47
+          NUMBER@46..47 "2"
+      NEWLINE@47..48 "\n"
+      R_BRACE@48..49 "}"
+  NEWLINE@49..50 "\n"
+  ASSIGN_STMT@50..55
+    PATH_EXPR@50..51
+      NAME@50..51 "y"
+    WHITESPACE@51..52 " "
+    EQ@52..53 "="
+    WHITESPACE@53..54 " "
+    LITERAL_EXPR@54..55
+      NUMBER@54..55 "2"
+  NEWLINE@55..56 "\n"
+=== DIAGNOSTICS ===
+S148@35..36 "}": this `}` is one too many
+    fix: Remove it.

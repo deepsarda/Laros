@@ -102,6 +102,17 @@ fn a_condition_without_its_parentheses_is_one_error_and_keeps_its_block() {
             "while n < 3 { g() }",
             "n",
         ),
+        // The value after the operator isn't there yet, and the block is no map.
+        (
+            "condition_that_ends_with_its_operator",
+            "if n == { g() }",
+            "n",
+        ),
+        (
+            "loops_condition_that_ends_with_its_operator",
+            "while n < { g() }",
+            "n",
+        ),
     ] {
         let input = format!("a()\n{line}\nb()\n");
         let checked = assert_parse(name, Entry::Body, &input, &[no_paren(&input, line, found)]);

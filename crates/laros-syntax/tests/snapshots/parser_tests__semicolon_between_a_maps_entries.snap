@@ -1,0 +1,56 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+x = { "a": 1; "b": () => 1 }
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  ASSIGN_STMT@0..28
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MAP_EXPR@4..28
+      L_BRACE@4..5 "{"
+      WHITESPACE@5..6 " "
+      MAP_ENTRY@6..12
+        STRING_EXPR@6..9
+          STRING_OPEN@6..7 "\""
+          STRING_TEXT@7..8 "a"
+          STRING_CLOSE@8..9 "\""
+        COLON@9..10 ":"
+        WHITESPACE@10..11 " "
+        LITERAL_EXPR@11..12
+          NUMBER@11..12 "1"
+      ERROR@12..26
+        SEMI@12..13 ";"
+        WHITESPACE@13..14 " "
+        STRING_OPEN@14..15 "\""
+        STRING_TEXT@15..16 "b"
+        STRING_CLOSE@16..17 "\""
+        COLON@17..18 ":"
+        WHITESPACE@18..19 " "
+        L_PAREN@19..20 "("
+        R_PAREN@20..21 ")"
+        WHITESPACE@21..22 " "
+        FAT_ARROW@22..24 "=>"
+        WHITESPACE@24..25 " "
+        NUMBER@25..26 "1"
+      WHITESPACE@26..27 " "
+      R_BRACE@27..28 "}"
+  NEWLINE@28..29 "\n"
+  ASSIGN_STMT@29..34
+    PATH_EXPR@29..30
+      NAME@29..30 "y"
+    WHITESPACE@30..31 " "
+    EQ@31..32 "="
+    WHITESPACE@32..33 " "
+    LITERAL_EXPR@33..34
+      NUMBER@33..34 "2"
+  NEWLINE@34..35 "\n"
+=== DIAGNOSTICS ===
+S020@12..13 ";": expected `,` or `}`, found `;`
+    fix: Add `,` or `}` here.

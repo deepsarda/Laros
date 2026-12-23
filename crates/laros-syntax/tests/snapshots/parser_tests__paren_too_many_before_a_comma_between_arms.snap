@@ -1,0 +1,74 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+x = match (s) { A => f(1)), _ => g() }
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  ASSIGN_STMT@0..38
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..38
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      WHITESPACE@15..16 " "
+      MATCH_ARM@16..25
+        CASE_PAT@16..17
+          NAME@16..17 "A"
+        WHITESPACE@17..18 " "
+        FAT_ARROW@18..20 "=>"
+        WHITESPACE@20..21 " "
+        CALL_EXPR@21..25
+          PATH_EXPR@21..22
+            NAME@21..22 "f"
+          ARG_LIST@22..25
+            L_PAREN@22..23 "("
+            ARG@23..24
+              LITERAL_EXPR@23..24
+                NUMBER@23..24 "1"
+            R_PAREN@24..25 ")"
+      ERROR@25..26
+        R_PAREN@25..26 ")"
+      ERROR@26..27
+        COMMA@26..27 ","
+      WHITESPACE@27..28 " "
+      MATCH_ARM@28..36
+        WILDCARD_PAT@28..29
+          UNDERSCORE@28..29 "_"
+        WHITESPACE@29..30 " "
+        FAT_ARROW@30..32 "=>"
+        WHITESPACE@32..33 " "
+        CALL_EXPR@33..36
+          PATH_EXPR@33..34
+            NAME@33..34 "g"
+          ARG_LIST@34..36
+            L_PAREN@34..35 "("
+            R_PAREN@35..36 ")"
+      WHITESPACE@36..37 " "
+      R_BRACE@37..38 "}"
+  NEWLINE@38..39 "\n"
+  ASSIGN_STMT@39..44
+    PATH_EXPR@39..40
+      NAME@39..40 "y"
+    WHITESPACE@40..41 " "
+    EQ@41..42 "="
+    WHITESPACE@42..43 " "
+    LITERAL_EXPR@43..44
+      NUMBER@43..44 "2"
+  NEWLINE@44..45 "\n"
+=== DIAGNOSTICS ===
+S022@25..26 ")": this `)` closes nothing: no `(` is open here
+    fix: Remove it, or add the `(` it was meant to close.
+S071@26..27 ",": a comma can't stand between `match` arms: arms are items on lines
+    fix: Remove the `,` and put the next arm on a line of its own, or write `;` in its place.

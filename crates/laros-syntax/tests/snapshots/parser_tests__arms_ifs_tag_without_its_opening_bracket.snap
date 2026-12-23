@@ -1,0 +1,80 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (55 bytes, trailing-lf) ===
+x = match (s) {
+  1 => if (b) p>a</p>
+  _ => 1
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..55
+  ASSIGN_STMT@0..48
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..48
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..37
+        LITERAL_PAT@18..19
+          NUMBER@18..19 "1"
+        WHITESPACE@19..20 " "
+        FAT_ARROW@20..22 "=>"
+        WHITESPACE@22..23 " "
+        IF_STMT@23..33
+          KW_IF@23..25 "if"
+          WHITESPACE@25..26 " "
+          CONDITION@26..29
+            L_PAREN@26..27 "("
+            PATH_EXPR@27..28
+              NAME@27..28 "b"
+            R_PAREN@28..29 ")"
+          WHITESPACE@29..30 " "
+          BIN_EXPR@30..33
+            PATH_EXPR@30..31
+              NAME@30..31 "p"
+            GT@31..32 ">"
+            PATH_EXPR@32..33
+              NAME@32..33 "a"
+        ERROR@33..37
+          LT@33..34 "<"
+          SLASH@34..35 "/"
+          NAME@35..36 "p"
+          GT@36..37 ">"
+      NEWLINE@37..38 "\n"
+      WHITESPACE@38..40 "  "
+      MATCH_ARM@40..46
+        WILDCARD_PAT@40..41
+          UNDERSCORE@40..41 "_"
+        WHITESPACE@41..42 " "
+        FAT_ARROW@42..44 "=>"
+        WHITESPACE@44..45 " "
+        LITERAL_EXPR@45..46
+          NUMBER@45..46 "1"
+      NEWLINE@46..47 "\n"
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  ASSIGN_STMT@49..54
+    PATH_EXPR@49..50
+      NAME@49..50 "y"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    LITERAL_EXPR@53..54
+      NUMBER@53..54 "2"
+  NEWLINE@54..55 "\n"
+=== DIAGNOSTICS ===
+S020@30..31 "p": expected `{`, found `p`
+    fix: Add `{` here.

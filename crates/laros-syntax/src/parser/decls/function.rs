@@ -7,6 +7,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
 use crate::parser::decls::body::Body;
+use crate::parser::decls::dispatch;
 use crate::parser::decls::foreign_words::refuse_async_after_function;
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::lists::skip_extra_commas;
@@ -14,7 +15,9 @@ use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::{parse_type_and_name, report_type_after};
-use crate::parser::decls::types::{NameAlone, parse_type_in_a_mistake, parse_type_name};
+use crate::parser::decls::types::{
+    NameAlone, parse_type_in_a_mistake, parse_type_name, refuse_declaration_as_type,
+};
 use crate::parser::decls::{
     at_type_start, nameless, parse_name_ref, parse_return_type, parse_type_arg_list,
     parse_type_node,
@@ -42,7 +45,9 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header) -> Head {
     let returns_nothing_yet = at_name_with_no_return_type(p);
     // `function (number a) { … }`, as JavaScript writes one with no name: that's the one error.
     let no_name_either = nameless::params_at(p, 0);
-    let name = if returns_nothing_yet || no_name_either {
+    let name = if refuse_declaration_as_type(p) {
+        None
+    } else if returns_nothing_yet || no_name_either {
         parse_new_name(p)
     } else {
         parse_type_and_name(p, false).map(|typed| typed.name)
@@ -162,7 +167,9 @@ pub(super) fn parse_clauses(p: &mut Parser<'_>) {
         match keyword {
             ClauseKeyword::Where => parse_bounds(p),
             ClauseKeyword::Reports => {
-                let _ = parse_type_node(p);
+                if !refuse_declaration_as_type(p) {
+                    let _ = parse_type_node(p);
+                }
             }
             ClauseKeyword::Requires | ClauseKeyword::Uses => parse_type_names(p),
         }
@@ -175,6 +182,10 @@ fn parse_bounds(p: &mut Parser<'_>) {
     loop {
         if p.at(SyntaxKind::COMMA) {
             skip_extra_commas(p, NoteId::ATypeParameter);
+        }
+        if dispatch::at_declaration_for_type(p) {
+            p.error_expected_here(note(NoteId::AName));
+            return;
         }
         parse_bounded_name(p);
         if skip_string_left_open(p) || !p.expect(SyntaxKind::KW_IS, "is") {

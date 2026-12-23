@@ -9,9 +9,10 @@ use crate::reads_as::without_trivia;
 use crate::{Entry, assert_parse, at, check, diag};
 
 /// Statements that end with each token that can end one.
-const COMPLETE: [&str; 38] = [
-    // A name, a member that is a reserved word, and the words that are values.
+const COMPLETE: [&str; 39] = [
+    // A name, a type's too, a member that is a reserved word, and the words that are values.
     "a",
+    "x = Todo",
     "a.b",
     "a.if",
     "true",

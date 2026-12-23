@@ -1,0 +1,65 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (49 bytes, trailing-lf) ===
+x = match (s) {
+  Circle(r => r
+  _ => 2
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..49
+  ASSIGN_STMT@0..42
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..42
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..31
+        CASE_PAT@18..26
+          NAME@18..24 "Circle"
+          L_PAREN@24..25 "("
+          BIND_PAT@25..26
+            NAME@25..26 "r"
+        WHITESPACE@26..27 " "
+        FAT_ARROW@27..29 "=>"
+        WHITESPACE@29..30 " "
+        PATH_EXPR@30..31
+          NAME@30..31 "r"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..34 "  "
+      MATCH_ARM@34..40
+        WILDCARD_PAT@34..35
+          UNDERSCORE@34..35 "_"
+        WHITESPACE@35..36 " "
+        FAT_ARROW@36..38 "=>"
+        WHITESPACE@38..39 " "
+        LITERAL_EXPR@39..40
+          NUMBER@39..40 "2"
+      NEWLINE@40..41 "\n"
+      R_BRACE@41..42 "}"
+  NEWLINE@42..43 "\n"
+  ASSIGN_STMT@43..48
+    PATH_EXPR@43..44
+      NAME@43..44 "y"
+    WHITESPACE@44..45 " "
+    EQ@45..46 "="
+    WHITESPACE@46..47 " "
+    LITERAL_EXPR@47..48
+      NUMBER@47..48 "2"
+  NEWLINE@48..49 "\n"
+=== DIAGNOSTICS ===
+S081@24..25 "(": this `(` is never closed, so the case's fields end at the `=>`
+    fix: Close it with `)` after the case's fields.

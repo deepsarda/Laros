@@ -125,7 +125,7 @@ impl Header {
             return;
         }
         let depth = p.nest.len();
-        let mut open = p.open_entry(Nest::Block, self.word);
+        let mut open = p.open_entry(body.nest(), self.word);
         if p.indent_recovery.is_some() && open.suspect_indent.is_none() {
             // The first parse read this header as a part of the body above it, so it isn't
             // among the suspects it found. It is one all the same.

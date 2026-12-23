@@ -1,0 +1,70 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (48 bytes, trailing-lf) ===
+x = match (s) {
+  1 => p>a</p>
+  _ => 1
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..48
+  ASSIGN_STMT@0..41
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..41
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..26
+        LITERAL_PAT@18..19
+          NUMBER@18..19 "1"
+        WHITESPACE@19..20 " "
+        FAT_ARROW@20..22 "=>"
+        WHITESPACE@22..23 " "
+        BIN_EXPR@23..26
+          PATH_EXPR@23..24
+            NAME@23..24 "p"
+          GT@24..25 ">"
+          PATH_EXPR@25..26
+            NAME@25..26 "a"
+      ERROR@26..30
+        LT_SLASH@26..28 "</"
+        TAG_NAME@28..29 "p"
+        GT@29..30 ">"
+      NEWLINE@30..31 "\n"
+      WHITESPACE@31..33 "  "
+      MATCH_ARM@33..39
+        WILDCARD_PAT@33..34
+          UNDERSCORE@33..34 "_"
+        WHITESPACE@34..35 " "
+        FAT_ARROW@35..37 "=>"
+        WHITESPACE@37..38 " "
+        LITERAL_EXPR@38..39
+          NUMBER@38..39 "1"
+      NEWLINE@39..40 "\n"
+      R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+  ASSIGN_STMT@42..47
+    PATH_EXPR@42..43
+      NAME@42..43 "y"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    LITERAL_EXPR@46..47
+      NUMBER@46..47 "2"
+  NEWLINE@47..48 "\n"
+=== DIAGNOSTICS ===
+S061@26..30 "</p>": </p> closes nothing: no <p> is open here
+    fix: Remove it, or add the <p> it was meant to close.

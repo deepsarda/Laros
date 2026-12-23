@@ -1,7 +1,8 @@
 //! `config`: its settings, and the variables of its `env` block (Language specification →
 //! Declarations → Other declarations).
 
-use laros_diagnostics::NoteId;
+use laros_base::TextRange;
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
@@ -10,7 +11,7 @@ use crate::parser::decls::lists::{Lines, parse_fields};
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::decls::{parse_attributes, parse_name_ref};
-use crate::parser::{Checkpoint, Nest, Parser, either, expr, note, stmt};
+use crate::parser::{Checkpoint, Parser, either, expr, note, stmt};
 
 pub(super) fn parse_config_decl(p: &mut Parser<'_>) -> SyntaxKind {
     Header::start(p).body(p, Body::Config, Lacks::Brace);
@@ -46,21 +47,39 @@ fn parse_config_entry(p: &mut Parser<'_>) {
     key.complete(p, SyntaxKind::CONFIG_KEY);
 
     if p.eat(SyntaxKind::COLON) {
-        expr::expect_expr_after(p, ":");
+        if at_setting_below(p)
+            && let Some(colon) = p.last_token_range()
+        {
+            let end = TextRange::empty(colon.end());
+            p.error_at(Code::S065, end, [Arg::Text(":".into())]);
+        } else {
+            expr::expect_expr_after(p, ":");
+        }
         entry.complete(p, SyntaxKind::CONFIG_ENTRY);
         stmt::refuse_minus_below(p, Parser::skip_rest_of_field_item);
         return;
     }
     if p.at(SyntaxKind::L_BRACE) {
-        let _ = p.nested(Nest::Block, |p| {
-            p.bump(); // `{`
-            parse_config_entries(p, SyntaxKind::R_BRACE);
-            p.expect_close();
-        });
+        Body::Config.in_braces(p);
     } else if !skip_string_left_open(p) {
         p.error_expected_here(either(":", "{"));
     }
     entry.complete(p, SyntaxKind::CONFIG_ENTRY);
+}
+
+/// Whether the line below a setting's `:` is the next setting, `port: 1` or `db { … }`, so the value
+/// is missing. A record literal can stand there too: its type starts with an uppercase letter.
+fn at_setting_below(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::NAME) || !p.current_break_before() || p.nth_break_before(1) {
+        return false;
+    }
+    match p.nth(1) {
+        SyntaxKind::COLON => true,
+        SyntaxKind::L_BRACE => p
+            .current_text()
+            .starts_with(|c: char| c.is_ascii_lowercase()),
+        _ => false,
+    }
 }
 
 /// The variables of an `env` block, one per line, up to its `}`, which it leaves.

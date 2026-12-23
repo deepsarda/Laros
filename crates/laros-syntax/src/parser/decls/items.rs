@@ -17,7 +17,7 @@ use crate::parser::decls::params::{
 };
 use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_left_open};
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
-use crate::parser::decls::types::{NameAlone, parse_type_name};
+use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
 use crate::parser::decls::{
     at_type_start, parse_attributes, parse_type, parse_type_node, take_word_touching_string,
 };
@@ -43,9 +43,18 @@ pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
     kind
 }
 
+/// The name after a declaration's word. The declaration on the line below isn't it.
+fn parse_declared_name(p: &mut Parser<'_>) -> Option<TextRange> {
+    if dispatch::at_declaration_for_name(p) {
+        p.error_expected_here(note(NoteId::AName));
+        return None;
+    }
+    parse_new_name(p)
+}
+
 /// The name of a declaration that takes type parameters, and those.
 fn parse_name_and_type_params(p: &mut Parser<'_>) -> Option<TextRange> {
-    let name = parse_new_name(p);
+    let name = parse_declared_name(p);
     if at_type_params(p) {
         parse_type_param_list(p);
     }
@@ -55,7 +64,7 @@ fn parse_name_and_type_params(p: &mut Parser<'_>) -> Option<TextRange> {
 /// The name of a declaration that takes no type parameters. Any after it are one error node and
 /// one error, which calls it `decl`.
 pub(super) fn parse_name_alone(p: &mut Parser<'_>, decl: NoteId) -> Option<TextRange> {
-    let name = parse_new_name(p);
+    let name = parse_declared_name(p);
     if at_type_params(p) {
         refuse_type_params(p, decl, None);
     }
@@ -364,7 +373,9 @@ pub(super) fn parse_session_decl(p: &mut Parser<'_>) -> SyntaxKind {
 /// `cookie` or `metric`: a type and a name.
 pub(super) fn parse_named_value_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> SyntaxKind {
     p.bump(); // the word
-    parse_typed_name(p, false);
+    if !refuse_declaration_as_type(p) {
+        parse_typed_name(p, false);
+    }
     kind
 }
 

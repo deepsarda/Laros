@@ -1,0 +1,68 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (47 bytes, trailing-lf) ===
+x = match (s) {
+  1 => if (a)
+  _ => 2
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..47
+  ASSIGN_STMT@0..40
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..40
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..29
+        LITERAL_PAT@18..19
+          NUMBER@18..19 "1"
+        WHITESPACE@19..20 " "
+        FAT_ARROW@20..22 "=>"
+        WHITESPACE@22..23 " "
+        IF_STMT@23..29
+          KW_IF@23..25 "if"
+          WHITESPACE@25..26 " "
+          CONDITION@26..29
+            L_PAREN@26..27 "("
+            PATH_EXPR@27..28
+              NAME@27..28 "a"
+            R_PAREN@28..29 ")"
+      NEWLINE@29..30 "\n"
+      WHITESPACE@30..32 "  "
+      MATCH_ARM@32..38
+        WILDCARD_PAT@32..33
+          UNDERSCORE@32..33 "_"
+        WHITESPACE@33..34 " "
+        FAT_ARROW@34..36 "=>"
+        WHITESPACE@36..37 " "
+        LITERAL_EXPR@37..38
+          NUMBER@37..38 "2"
+      NEWLINE@38..39 "\n"
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+  ASSIGN_STMT@41..46
+    PATH_EXPR@41..42
+      NAME@41..42 "y"
+    WHITESPACE@42..43 " "
+    EQ@43..44 "="
+    WHITESPACE@44..45 " "
+    LITERAL_EXPR@45..46
+      NUMBER@45..46 "2"
+  NEWLINE@46..47 "\n"
+=== DIAGNOSTICS ===
+S088@32..33 "_": a value is missing: an `if` gives a value, and there's none after its condition
+    fix: Write the value, like `if (ok) 1 else 0`.

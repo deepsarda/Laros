@@ -5,6 +5,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::parser::decls::dispatch;
 use crate::parser::decls::foreign_types::{Suffix, SuffixedType, names_in_laros, suffix_at};
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::strings::skip_string_left_open;
@@ -234,10 +235,22 @@ pub(super) enum NameAlone {
     InAnImpl,
 }
 
+/// Reports a missing type where the declaration below starts, and returns whether it did.
+pub(super) fn refuse_declaration_as_type(p: &mut Parser<'_>) -> bool {
+    let missing = dispatch::at_declaration_for_type(p);
+    if missing {
+        p.error_expected_here(note(NoteId::AType));
+    }
+    missing
+}
+
 /// A type's name with no type arguments, as a `NAME_TYPE`. Ones written after it are one error
 /// node with one error. Anything else that starts a type is read as one: what it names is for
 /// name resolution.
 pub(super) fn parse_type_name(p: &mut Parser<'_>, site: NameAlone) -> Option<CompletedMarker> {
+    if refuse_declaration_as_type(p) {
+        return None;
+    }
     if !p.at(SyntaxKind::NAME) {
         return parse_type_node(p);
     }

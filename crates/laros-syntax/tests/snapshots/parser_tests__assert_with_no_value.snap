@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+test "t" {
+  assert
+  provide viewer()
+}
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  TEST_DECL@0..40
+    NAME@0..4 "test"
+    WHITESPACE@4..5 " "
+    STRING_EXPR@5..8
+      STRING_OPEN@5..6 "\""
+      STRING_TEXT@6..7 "t"
+      STRING_CLOSE@7..8 "\""
+    WHITESPACE@8..9 " "
+    BLOCK@9..40
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      ASSERT_STMT@13..19
+        NAME@13..19 "assert"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      PROVIDE_STMT@22..38
+        NAME@22..29 "provide"
+        WHITESPACE@29..30 " "
+        CALL_EXPR@30..38
+          PATH_EXPR@30..36
+            NAME@30..36 "viewer"
+          ARG_LIST@36..38
+            L_PAREN@36..37 "("
+            R_PAREN@37..38 ")"
+      NEWLINE@38..39 "\n"
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+S065@19..19 "": a value is missing after `assert`
+    fix: Write the value, or remove the `assert`.

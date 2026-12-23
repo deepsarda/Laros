@@ -172,12 +172,6 @@ const KNOWN: &[Known] = &[
         is_it: |gap| gap.is_after(K::FAT_ARROW, K::MATCH_ARM) && gap.after.kind() == K::KW_FOR,
     },
     Known {
-        reason: "a constant of a `@{ }` can't have its `=` on the line below, above type arguments",
-        does: Break::Continues,
-        example: "page P() { <p>@{ Post b\n= c; d is R<number> }</p> }\n",
-        is_it: |gap| gap.is_before(K::EQ, K::VALUE_DECL) && gap.list() == Some(K::INSERTION_EXPR),
-    },
-    Known {
         reason: "a `per` goes on with the number above it",
         does: Break::Ends,
         example: "function void f() {\n  x = 10\n  per 1m\n}\n",

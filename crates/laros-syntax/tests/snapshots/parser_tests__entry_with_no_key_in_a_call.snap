@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (19 bytes, trailing-lf) ===
+f({
+  : 1
+})
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..19
+  EXPR_STMT@0..12
+    CALL_EXPR@0..12
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..12
+        L_PAREN@1..2 "("
+        ARG@2..11
+          MAP_EXPR@2..11
+            L_BRACE@2..3 "{"
+            NEWLINE@3..4 "\n"
+            WHITESPACE@4..6 "  "
+            ERROR@6..9
+              COLON@6..7 ":"
+              WHITESPACE@7..8 " "
+              NUMBER@8..9 "1"
+            NEWLINE@9..10 "\n"
+            R_BRACE@10..11 "}"
+        R_PAREN@11..12 ")"
+  NEWLINE@12..13 "\n"
+  ASSIGN_STMT@13..18
+    PATH_EXPR@13..14
+      NAME@13..14 "y"
+    WHITESPACE@14..15 " "
+    EQ@15..16 "="
+    WHITESPACE@16..17 " "
+    LITERAL_EXPR@17..18
+      NUMBER@17..18 "2"
+  NEWLINE@18..19 "\n"
+=== DIAGNOSTICS ===
+S090@6..7 ":": a value is missing: a map entry starts with its key, and there's none here
+    fix: Write the key before `:`, like `"name": value`.

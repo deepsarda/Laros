@@ -1,0 +1,61 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (42 bytes, trailing-lf) ===
+x = match (s) {
+  1 => "a", 2 "b"
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..42
+  ASSIGN_STMT@0..35
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..35
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "s"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..33
+        LITERAL_PAT@18..19
+          NUMBER@18..19 "1"
+        WHITESPACE@19..20 " "
+        FAT_ARROW@20..22 "=>"
+        WHITESPACE@22..23 " "
+        STRING_EXPR@23..26
+          STRING_OPEN@23..24 "\""
+          STRING_TEXT@24..25 "a"
+          STRING_CLOSE@25..26 "\""
+        ERROR@26..33
+          COMMA@26..27 ","
+          WHITESPACE@27..28 " "
+          NUMBER@28..29 "2"
+          WHITESPACE@29..30 " "
+          STRING_OPEN@30..31 "\""
+          STRING_TEXT@31..32 "b"
+          STRING_CLOSE@32..33 "\""
+      NEWLINE@33..34 "\n"
+      R_BRACE@34..35 "}"
+  NEWLINE@35..36 "\n"
+  ASSIGN_STMT@36..41
+    PATH_EXPR@36..37
+      NAME@36..37 "y"
+    WHITESPACE@37..38 " "
+    EQ@38..39 "="
+    WHITESPACE@39..40 " "
+    LITERAL_EXPR@40..41
+      NUMBER@40..41 "2"
+  NEWLINE@41..42 "\n"
+=== DIAGNOSTICS ===
+S147@26..33 ", 2 \"b\"": an arm without braces holds one thing, and `, 2 "b"` is left over
+    fix: Remove it, or put all the arm holds in braces, each statement on a line of its own.

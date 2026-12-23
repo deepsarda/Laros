@@ -101,14 +101,24 @@ fn wrong_token(token: &SyntaxToken, snippet: bool) -> Option<String> {
 
 /// Whether `token` stands straight in a node that holds items, and isn't one of its brackets, a
 /// separator or text.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "no other node holds nothing but items"
+)]
 fn stands_loose(token: &SyntaxToken) -> bool {
     let kind = token.kind();
-    let own: &[K] = match token.parent().map(|node| node.kind()) {
-        Some(K::BLOCK) => &[K::L_BRACE, K::R_BRACE, K::SEMI],
-        Some(K::INSERTION_EXPR) => &[K::AT_BRACE, K::R_BRACE, K::SEMI],
-        Some(K::SOURCE_FILE) => &[K::SEMI, K::MARKUP_TEXT],
-        Some(K::CONTENT) => &[K::MARKUP_TEXT],
-        Some(K::ELEMENT) => &[],
+    let Some(node) = token.parent() else {
+        return false;
+    };
+    let is_config = || node.children().any(|item| item.kind() == K::CONFIG_ENTRY);
+    let own: &[K] = match node.kind() {
+        K::BLOCK => &[K::L_BRACE, K::R_BRACE, K::SEMI],
+        K::INSERTION_EXPR => &[K::AT_BRACE, K::R_BRACE, K::SEMI],
+        // Settings alone, as an example shows them: a `,` separates two.
+        K::SOURCE_FILE if is_config() => &[K::SEMI, K::COMMA],
+        K::SOURCE_FILE => &[K::SEMI, K::MARKUP_TEXT],
+        K::CONTENT => &[K::MARKUP_TEXT],
+        K::ELEMENT => &[],
         _ => return false,
     };
     !kind.is_trivia() && !own.contains(&kind)

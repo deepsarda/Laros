@@ -88,6 +88,90 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 4);
 }
 
+/// With no body on their line, or a `(` that could go on with a call, only the `=>` is missing.
+#[test]
+fn parameters_with_nothing_after_them_are_one_error_where_the_arrow_goes() {
+    for (name, input, at, found) in [
+        (
+            "parameters_above_a_statement",
+            "x = (number n)\ny = 2\n",
+            15..16,
+            "y",
+        ),
+        (
+            "parameters_at_the_end_of_the_file",
+            "x = (number n)",
+            14..14,
+            "",
+        ),
+        (
+            "parameters_alone_in_a_call",
+            "f((number n))\ny = 2\n",
+            12..13,
+            ")",
+        ),
+        (
+            "parameters_before_parentheses",
+            "x = (number m) (m)\ny = 2\n",
+            15..16,
+            "(",
+        ),
+    ] {
+        let quoted = match found {
+            "" => "end of file".to_owned(),
+            found => format!("`{found}`"),
+        };
+        let expected = [diag(
+            Code::S020,
+            at,
+            found,
+            &format!("expected `=>`, found {quoted}"),
+            "Add `=>` here.",
+        )];
+        let checked = assert_parse(name, Entry::Body, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input:?}");
+    }
+}
+
+/// "An extra one is skipped, and the text after it is read as if it weren't there" (Recovery, rule
+/// 2).
+#[test]
+fn a_paren_too_many_before_the_arrow_is_one_error_and_the_lambda_stays() {
+    let input = "x = (number m)) => m\ny = 2\n";
+    let expected = [diag(
+        Code::S022,
+        14..15,
+        ")",
+        "this `)` closes nothing: no `(` is open here",
+        "Remove it, or add the `(` it was meant to close.",
+    )];
+    assert_parse(
+        "paren_too_many_before_an_arrow",
+        Entry::Body,
+        input,
+        &expected,
+    );
+}
+
+/// `()` with no `=>` and an operator after it isn't a lambda but a value left out.
+#[test]
+fn empty_parentheses_before_a_less_than_sign_are_a_missing_value() {
+    let input = "x = () < b\ny = 2\n";
+    let expected = [diag(
+        Code::S065,
+        5..6,
+        ")",
+        "a value is missing after `(`",
+        "Write the value, or remove the `(`.",
+    )];
+    assert_parse(
+        "empty_parentheses_before_a_less_than_sign",
+        Entry::Body,
+        input,
+        &expected,
+    );
+}
+
 #[test]
 fn a_parameter_with_no_type_is_one_error_and_the_lambda_stays() {
     let input = concat!(

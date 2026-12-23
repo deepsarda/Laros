@@ -1,0 +1,39 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (32 bytes, trailing-lf) ===
+log.info(
+function void g() { }
+=== OUTPUT ===
+SOURCE_FILE@0..32
+  SETUP_STMT@0..9
+    CALL_EXPR@0..9
+      FIELD_EXPR@0..8
+        PATH_EXPR@0..3
+          NAME@0..3 "log"
+        DOT@3..4 "."
+        NAME@4..8 "info"
+      ARG_LIST@8..9
+        L_PAREN@8..9 "("
+  NEWLINE@9..10 "\n"
+  FUNCTION_DECL@10..31
+    KW_FUNCTION@10..18 "function"
+    WHITESPACE@18..19 " "
+    NAME_TYPE@19..23
+      KW_VOID@19..23 "void"
+    WHITESPACE@23..24 " "
+    NAME_DEF@24..25
+      NAME@24..25 "g"
+    PARAM_LIST@25..27
+      L_PAREN@25..26 "("
+      R_PAREN@26..27 ")"
+    WHITESPACE@27..28 " "
+    BLOCK@28..31
+      L_BRACE@28..29 "{"
+      WHITESPACE@29..30 " "
+      R_BRACE@30..31 "}"
+  NEWLINE@31..32 "\n"
+=== DIAGNOSTICS ===
+S021@8..9 "(": this `(` is never closed
+    fix: Close it with `)`.

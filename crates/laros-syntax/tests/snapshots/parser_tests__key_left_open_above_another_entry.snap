@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (31 bytes, trailing-lf) ===
+x = {
+  ": 1,
+  "b": 2
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..31
+  ASSIGN_STMT@0..24
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MAP_EXPR@4..24
+      L_BRACE@4..5 "{"
+      NEWLINE@5..6 "\n"
+      WHITESPACE@6..8 "  "
+      MAP_ENTRY@8..13
+        STRING_EXPR@8..13
+          STRING_OPEN@8..9 "\""
+          STRING_TEXT@9..13 ": 1,"
+      NEWLINE@13..14 "\n"
+      WHITESPACE@14..16 "  "
+      MAP_ENTRY@16..22
+        STRING_EXPR@16..19
+          STRING_OPEN@16..17 "\""
+          STRING_TEXT@17..18 "b"
+          STRING_CLOSE@18..19 "\""
+        COLON@19..20 ":"
+        WHITESPACE@20..21 " "
+        LITERAL_EXPR@21..22
+          NUMBER@21..22 "2"
+      NEWLINE@22..23 "\n"
+      R_BRACE@23..24 "}"
+  NEWLINE@24..25 "\n"
+  ASSIGN_STMT@25..30
+    PATH_EXPR@25..26
+      NAME@25..26 "y"
+    WHITESPACE@26..27 " "
+    EQ@27..28 "="
+    WHITESPACE@28..29 " "
+    LITERAL_EXPR@29..30
+      NUMBER@29..30 "2"
+  NEWLINE@30..31 "\n"
+=== DIAGNOSTICS ===
+S007@8..9 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

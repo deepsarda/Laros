@@ -231,6 +231,9 @@ fn declaration_at(p: &mut Parser<'_>, n: usize) -> String {
 /// own type and name where they stand there.
 fn function_at(p: &mut Parser<'_>, n: usize) -> String {
     let n = n + usize::from(p.nth_is_contextual_kw(n, "async"));
+    if p.nth_break_before(n) && dispatch::decl_word_at(p, n).is_some() {
+        return "function void load()".to_owned(); // the declaration below
+    }
     if p.nth(n) == SyntaxKind::KW_VOID && p.nth(n + 1) == SyntaxKind::NAME {
         return format!("function void {}()", p.nth_text(n + 1));
     }

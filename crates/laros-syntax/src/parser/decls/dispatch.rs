@@ -4,6 +4,7 @@
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::decls::params::ParamSite;
+use crate::parser::decls::strings::at_string;
 use crate::parser::decls::{config, items, nameless, parse_function_decl_body, tokens};
 
 /// A declaration that a contextual word starts (Language specification → Lexical
@@ -155,6 +156,35 @@ pub(crate) fn at_declaration(p: &mut Parser<'_>) -> bool {
             }
             _ => false,
         }
+}
+
+/// Whether a declaration's type is missing, and the declaration on the line below starts at the
+/// cursor: `cookie` above `record R { … }` or `number n = 1`. Its own word is no type, since no
+/// type Laros can name starts with a lowercase letter, and a type that's meant has no value.
+pub(super) fn at_declaration_for_type(p: &mut Parser<'_>) -> bool {
+    p.current_break_before() && (at_declaration(p) || at_constant(p))
+}
+
+/// [`at_declaration_for_type`] for a declaration's name, which can be any word: `store` above
+/// `config { … }`, `page` above `test() { … }` and `collection` above `record from "…"` have one.
+pub(super) fn at_declaration_for_name(p: &mut Parser<'_>) -> bool {
+    at_declaration_for_type(p)
+        && !matches!(
+            p.nth(1),
+            SyntaxKind::L_BRACE | SyntaxKind::L_PAREN | SyntaxKind::EQ
+        )
+        && !(p.nth_is_contextual_kw(1, "from") && at_string(p, 2))
+}
+
+/// Whether a type, a name and an `=` stand at the cursor on one line.
+fn at_constant(p: &mut Parser<'_>) -> bool {
+    let Some(name) = p.scan_type_lookahead(0) else {
+        return false;
+    };
+    p.nth(name) == SyntaxKind::NAME
+        && p.nth(name + 1) == SyntaxKind::EQ
+        && !p.nth_break_before(name)
+        && !p.nth_break_before(name + 1)
 }
 
 /// Whether the cursor stands at a token that starts a file's next item: a top level's

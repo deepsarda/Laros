@@ -48,6 +48,8 @@ fn after_a_statements_header_it_leaves_the_header_its_body() {
             1,
             "everyFrame(number dt) { a() }\nc()\n",
         ),
+        ("if (a))\n{ b() }\nc()\n", 1, "if (a)\n{ b() }\nc()\n"),
+        ("while (a))\n{ b() }\nc()\n", 1, "while (a)\n{ b() }\nc()\n"),
         (
             "if (a) { f(b))\n  c()\n}\nd()\n",
             2,
@@ -57,6 +59,40 @@ fn after_a_statements_header_it_leaves_the_header_its_body() {
     assert_skipped(Entry::Body, ")", &cases);
     let brackets = [("if (a)] { b() }\nc()\n", 0, "if (a) { b() }\nc()\n")];
     assert_skipped(Entry::Body, "]", &brackets);
+}
+
+/// "A closing bracket that the text around it can't use is one error of its own, and gives no
+/// second one", so the missing block isn't another.
+#[test]
+fn after_a_header_with_no_block_it_is_the_one_error() {
+    for (name, input) in [
+        ("extra_paren_after_an_if_alone", "if (a))\ny = 2\n"),
+        ("extra_paren_after_a_while_alone", "while (a))\ny = 2\n"),
+        ("extra_paren_after_an_if_at_the_end", "if (a))"),
+    ] {
+        let expected = [closes_nothing(input, ")", 1)];
+        assert_parse(name, Entry::Body, input, &expected);
+    }
+}
+
+/// With a `(` open further out, the closer isn't one that closes nothing, but one more than there
+/// are to close.
+#[test]
+fn in_a_record_a_map_or_a_list_in_a_call_it_leaves_the_call_its_own_paren() {
+    for (broken, meant) in [
+        ("f(Todo { a: g(1)) })\nc()\n", "f(Todo { a: g(1) })\nc()\n"),
+        ("f({ \"a\": g(1)) })\nc()\n", "f({ \"a\": g(1) })\nc()\n"),
+        ("f([g(1))])\nc()\n", "f([g(1)])\nc()\n"),
+    ] {
+        let expected = diag(
+            Code::S148,
+            at(broken, ")", 1),
+            ")",
+            "this `)` is one too many",
+            "Remove it.",
+        );
+        assert_reads_as(Entry::Body, broken, meant, &[")"], &[expected]);
+    }
 }
 
 /// Two in a row are one run of broken text, so one error, at the first (rule 1).

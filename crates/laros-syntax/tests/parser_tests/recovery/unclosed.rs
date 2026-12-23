@@ -166,6 +166,26 @@ fn a_parameter_list_open_at_the_end_of_the_file() {
     );
 }
 
+/// It takes every line after it, so nothing else is an error.
+#[test]
+fn a_multi_line_string_open_at_the_end_of_the_file_is_one_error_at_its_quotes() {
+    for (name, input) in [
+        ("multi_line_string_with_no_text_at_eof", "s = \"\"\""),
+        (
+            "multi_line_string_closed_with_one_quote",
+            "s = \"\"\"\n  abc\n  \"\nf(s)\n",
+        ),
+    ] {
+        let expected = [never_closed(
+            input,
+            "\"\"\"",
+            0,
+            "Close it with `\"\"\"` on its own line.",
+        )];
+        assert_parse(name, Entry::Body, input, &expected);
+    }
+}
+
 #[test]
 fn type_arguments_open_at_the_end_of_the_file() {
     let input = "List<";

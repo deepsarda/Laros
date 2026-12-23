@@ -1,0 +1,19 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (7 bytes, no-trailing-lf) ===
+s = """
+=== OUTPUT ===
+SOURCE_FILE@0..7
+  ASSIGN_STMT@0..7
+    PATH_EXPR@0..1
+      NAME@0..1 "s"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..7
+      MULTILINE_STRING_OPEN@4..7 "\"\"\""
+=== DIAGNOSTICS ===
+S021@4..7 "\"\"\"": this `"""` is never closed
+    fix: Close it with `"""` on its own line.
