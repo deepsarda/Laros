@@ -313,7 +313,7 @@ API reference → **20.1 Commands** lists every file it writes, per host.
 
 #### Start the development server
 
-```
+```sh
 cd todos
 npx laros dev
 ```
@@ -1397,13 +1397,13 @@ A block can hold several statements, and its value is the last one. The statemen
 
 ##### Conditions, loops and match
 
-`@if`, `@else`, `@for` and `@match` work the same way, and so does `@catch` inside a `<Boundary>` (see **Failures and error boundaries**). Their bodies are code, so a tag inside them switches to markup again:
+`@if`, `@for` and `@match` work the same way, and so does `@catch` inside a `<Boundary>` (see **Failures and error boundaries**). Their bodies are code, so a tag inside them switches to markup again. An `else` continues the `@if` before it, so it takes no `@`:
 
 ```
 <div>
   @if (tasks.length == 0) {
     <p>Nothing to do.</p>
-  } @else {
+  } else {
     <ul>
       @for (Task task of tasks; key task.id) {
         <li>@{task.title}</li>
@@ -1601,7 +1601,11 @@ component Panel(string title, Markup children, Markup? footer) {
     }
   </section>
 }
+```
 
+A page fills them between the component's tags:
+
+```
 <Panel title="Settings">
   <p>Your settings.</p>
   <slot footer><button>Save</button></slot>
@@ -2575,7 +2579,7 @@ The address has a hash of the file's content in it, so browsers can keep the fil
 
 Fonts aren't imported. In v1, put the font files in `static/` and write `@font-face` in `app.css`:
 
-```
+```css
 @font-face {
   font-family: "Inter";
   src: url("/fonts/inter-400.woff2") format("woff2");
@@ -2808,7 +2812,7 @@ Laros describes every function that has a public URL in one **OpenAPI 3.1** file
 
 Here is the part for `publicStats` above, shortened:
 
-```
+```json
 <!-- laros.openapi.json -->
 {
   "openapi": "3.1.0",
@@ -3038,9 +3042,9 @@ Each state carries details. Leave out the ones you don't need: `Pending`, `Done(
 Pending(p) => <p>
   @if (p.why is Offline) {
     "You're offline. Posts will load when you're back."
-  } @else if (p.slow) {
+  } else if (p.slow) {
     "This is taking longer than usual."
-  } @else {
+  } else {
     "Loading posts…"
   }
 </p>
@@ -3889,7 +3893,7 @@ function Order markPaid(UserId owner, OrderId id) {
 
 The tables and their queries go into the starter's `bindings/db.ts`, beside its own. Adding the tables is a table change like any other: `npx drizzle-kit generate` writes their migration, as in **A todo app, start to finish**, under **2. The database code**:
 
-```
+```ts
 // bindings/db.ts, an excerpt with additions: API reference → **A row per session**
 import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
 import { and, eq, ne, sql } from "drizzle-orm";
@@ -4915,7 +4919,7 @@ A field is **required** when it has no default and can't be `null`. A required f
 
 An input counts for a field when it's bound to it with `field`, sits inside the `<form action=@{form}>` element, and is there **whatever the page's state**:
 
-- An input in **every** arm of an `@if` or a `@match` counts. An input in only some arms doesn't, and an `@if` with no `@else` has an empty arm.
+- An input in **every** arm of an `@if` or a `@match` counts. An input in only some arms doesn't, and an `@if` with no `else` has an empty arm.
 - An input inside a `@for` doesn't count, because the list can be empty.
 - An input written between a component's tags, like `<Card title="Account"><input field=@{form.email} /></Card>`, counts where it's written. **A field passed to your own component counts**, because the component must bind it on every branch (below).
 - **A field that `start:` sets needs no input**, like the `id` of `NewTodo` above: code anyone can read fills it. It's still sent, and checked on the server like any field.
@@ -5229,7 +5233,7 @@ function void setDone(UserId owner, string id, boolean done) {
 
 The table and its four queries go into the starter's `bindings/db.ts`, beside its own. **Write the table once, as a Drizzle table**; the next step turns it into a migration. The manifest already records this file, so adding to it asks for no acknowledgment (Deployment → **The manifest**):
 
-```
+```ts
 // bindings/db.ts, an excerpt with additions: API reference → **A row per session**
 import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
 import { and, eq, ne, sql } from "drizzle-orm";
@@ -5415,9 +5419,9 @@ page Todos() requires Viewer {
     Pending(p) => <p class="loading">
       @if (p.why is Offline) {
         "You're offline. Your todos will load when you're back."
-      } @else if (p.slow) {
+      } else if (p.slow) {
         "Taking longer than expected. Check your wifi."
-      } @else {
+      } else {
         "Loading your todos…"
       }
     </p>
@@ -5429,7 +5433,7 @@ page Todos() requires Viewer {
       <p>@{list.count((Todo t) => !t.done)} left</p>
       <ul>
         @for (Todo todo of list; key todo.id) {
-          <TodoItem todo=@{todo} status=@{done.for(todo.id)} on:mark=@{(boolean d) => mark(todo, d)} on:retry=@{() => done.retry(todo.id)} />
+          <TodoItem todo=@{todo} status=@{done.for(todo.id)} on:mark=@{(boolean isDone) => mark(todo, isDone)} on:retry=@{() => done.retry(todo.id)} />
         }
       </ul>
     </section>
@@ -5818,7 +5822,7 @@ component WaitNote() {
   source PageWait? wait = sources.waiting()
   if (wait is PageWait) {
     <p role="status">
-      @if (wait.why is Offline) { "You're offline. The page will load when you're back." } @else { "Loading…" }
+      @if (wait.why is Offline) { "You're offline. The page will load when you're back." } else { "Loading…" }
     </p>
   }
 }
@@ -6727,7 +6731,7 @@ Built-in targets for Bun, Deno, Netlify, Cloudflare and AWS are *later*: naming 
 
 **To run it on a server of your own**, `laros build` writes the whole server to `.output/`: copy that folder to the server, and start it there, where its variables are set (the starter's, and where each is set: API reference → **20.1 Commands**, under **The starter's root layout, home page and config file**):
 
-```
+```sh
 node .output/server/index.mjs
 ```
 
@@ -6802,7 +6806,7 @@ component UpdateNotice() {
   match (update) {
     null        => nothing
     AppUpdate u => <div role="status">
-      @if (u.required) { "This page needs the new version to keep working." } @else { "A new version is ready." }
+      @if (u.required) { "This page needs the new version to keep working." } else { "A new version is ready." }
       <button on:click=@{() => u.reload()}>Update</button>
       @if (!u.required) { <button on:click=@{() => u.dismiss()}>Later</button> }
     </div>
@@ -7163,7 +7167,7 @@ This specification defines **Laros's syntax and rules exactly**. The Guide teach
 
 Grammar rules use the notation of the Go specification, a form of Extended Backus-Naur Form (EBNF), with **four list forms** of its own:
 
-```
+```ebnf
 Production  = name "=" [ Expression ] "." .
 Expression  = Term { "|" Term } .
 Term        = Factor { Factor } .
@@ -7269,12 +7273,12 @@ error: this code nests more than 1,000 levels deep, counting brackets, blocks an
        Move part of it into a function or a component of its own.
 ```
 
-- **A file that isn't valid UTF-8** is one compile error, for the whole file: each byte that isn't UTF-8 is read as U+FFFD, the replacement character, and the rest of the file is read as usual.
+- **A file that isn't valid UTF-8** is one compile error, for the whole file: each broken sequence of bytes is read as one U+FFFD, the replacement character, as browsers and editors read it (the WHATWG decoder's rule: the longest start of a character that can't be finished is one U+FFFD), and the rest of the file is read as usual.
 - **A character that no token takes**, outside a string, a comment and markup text, is a compile error: `#`, a `$` that doesn't start `${`, a `\`, a typographic quote like `“` pasted from a document, an invisible character like a non-breaking space, a carriage return not followed by a line feed, or a NUL. An invisible one is named by its code point.
 
 ```
 error: this file isn't valid UTF-8: byte 0xE9 at line 4 isn't part of any character.
-       Save the file as UTF-8. Each such byte reads as U+FFFD until then.
+       Save the file as UTF-8. Until then, each broken byte sequence reads as U+FFFD.
 
 error: `“` can't stand in code: it's a typographic quote, and strings use `"`.
        Write "…", with straight quotes.
@@ -7287,7 +7291,7 @@ error: U+00A0, a non-breaking space, can't stand in code.
 
 **A line break ends a statement** when the last token on the line can end one. A `;` may stand in its place. The formatter keeps a `;` between two items inside one pair of braces on one line, like `record Contact { string id; string name }`, and removes it elsewhere.
 
-```
+```ebnf
 line_break    = /* a line feed, or a carriage return and a line feed */ .
 tab           = /* the tab character */ .
 newline       = /* one or more line breaks, the first of which ends a statement by the rules below */ .
@@ -7300,7 +7304,7 @@ tag_end       = ">" | "/>" /* the end of a complete tag */ .
 type_end      = ">" /* the end of type arguments */ .
 ```
 
-**`newline` is the token the productions use**: a line break that ends a statement, with any blank lines after it. Every other line break is white space. A statement can end in a type after `is`, as in `boolean hasTasks = tasks is List<Task>`.
+**`newline` is the token the productions use**: a line break that ends a statement, with any blank lines after it. Every other line break is white space. **A break ends a statement only where the statement could be complete**: after `component Plan` or `import { a }` something must still follow, so `() { … }` or `from "x"` may stand on the next line. A statement can end in a type after `is`, as in `boolean hasTasks = tasks is List<Task>`.
 
 A reserved word used as a member name, directly after `.` or `?.`, counts as an `identifier` here. See **Keywords**.
 
@@ -7316,21 +7320,16 @@ expose function List<Post> listPosts() { ... }
 Three more rules cover the rest. In rule 1, "any other token" means a token that isn't in the `statement_end` list above:
 
 1. A line break after any other token, like `+`, `,`, `=` or `(`, **continues** the statement.
-2. A line that **starts** with a token that only ever continues what came before it continues the line above: `.` or `?.`, a binary or assignment operator, `=>`, `|`, `is`, a `{`, an `else`, a clause word (`where`, `requires`, `uses` or `reports`) after a parameter list, and `cleanup` followed by `{` after a `mount` initializer or an `effect` block. So a chain of calls, a long sum, an `else`, a body's `{` and **each member of a long union** can start a line, and the formatter decides which do. A `<` directly followed by a name starts a tag, not a comparison: see **Markup**. The clause words and `cleanup` are ordinary names anywhere else, so after a complete statement a line that starts with one starts a new statement: see **Contextual keywords**.
+2. A line that **starts** with a token that only ever continues what came before it continues the line above: `.` or `?.`, a `?` after a value, a binary or assignment operator, `=>`, `|`, `is`, a `{`, an `else`, a clause word (`where`, `requires`, `uses` or `reports`) after a parameter list, and `cleanup` followed by `{` after a `mount` initializer or an `effect` block. So a chain of calls, a long sum, an `else`, a body's `{` and **each member of a long union** can start a line, and the formatter decides which do. A `<` directly followed by a name starts a tag, not a comparison: see **Markup**. **So type arguments and type parameters open on the line of the name they belong to**, in a header and inside parentheses too: `List` above `<string> names` is an error, and a line may break anywhere inside the `< >`. The clause words and `cleanup` are ordinary names anywhere else, so after a complete statement a line that starts with one starts a new statement: see **Contextual keywords**.
    - **The one token that reads two ways is `-`.** `number change = paid`, with `- discount` on the next line, could be a subtraction or a negative value on a line of its own. So a line that starts with `-` after a complete statement is a syntax error: put the `-` at the end of the line above, or write the value as `(-discount)`. **Inside the braces of a `match`, a line that starts with `-` starts an arm**, like `-1 => "down one"`: an arm is never continued by a `-`.
-   - A statement is **complete** when its last token can end one and it isn't a header that needs a body. The header of a function, a component, a page, a layout or a store, and an `if`, `for`, `while` or `match` with its condition, are complete only with their body, so a `{` after one of them is that body, on any line. A `{` on a line of its own after a complete statement isn't a body: it starts a map literal, as it does anywhere else. See **Expressions**, under **Literals**.
+   - A statement is **complete** when its last token can end one and it isn't a header that needs a body. The header of a declaration whose grammar rule goes on with a body in braces, like a function, a page, a store, a record or an `impl`, and an `if`, `for`, `while` or `match` with its condition, are complete only with their body, so a `{` after one of them is that body, on any line. A `{` on a line of its own after a complete statement isn't a body: it starts a map literal, as it does anywhere else. See **Expressions**, under **Literals**.
 3. Inside `( )`, `[ ]` and the braces of a map literal, a line break never ends a statement. The items are separated by commas. The **innermost** brackets decide: a block inside parentheses, like the body of a lambda passed as an argument, ends its statements at line breaks as usual.
 
-**What separates two items of a list**, like the fields of a record (`record Stock { number count; Instant readAt }`), is written in its production. See **How to read this specification**, under **Grammar notation**.
+**What separates two items of a list**, like the fields of a record (`record Stock { number count; Instant readAt }`), is written in its production. See **How to read this specification**, under **Grammar notation**. Where a line break separates the items, rule 2 holds between them as it does between statements: a line that starts with `-` below a complete field of a record literal is the same error.
+
+Two declarations of a file, each continued on the lines below its first:
 
 ```
-List<string> names = users
-  .filter((User u) => u.active)
-  .map((User u) => u.name)
-
-Money<Inr> total = price
-  + shipping
-
 union Shape =
   | Circle(number radius)
   | Rect(number width, number height)
@@ -7340,6 +7339,17 @@ page Todos()
 {
   <h1>Todos</h1>
 }
+```
+
+And statements of a body, the last one with its mistake:
+
+```
+List<string> names = users
+  .filter((User u) => u.active)
+  .map((User u) => u.name)
+
+Money<Inr> total = price
+  + shipping
 
 string label = if (count == 1) "item"
   else "items"
@@ -7375,7 +7385,7 @@ record Post {
 }
 ```
 
-```
+```ebnf
 comment      = "<!--" { comment | comment_char } "-->" .
 comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
 ```
@@ -7387,7 +7397,7 @@ comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
    - in code and in a `style` block, each is a compile error, and `laros fix` turns it into `<!-- -->`. In CSS, a stray `//` would silently drop the rule after it. A `//` inside a string, or inside a CSS `url(...)`, is part of it, not an error;
    - in markup text, both are plain text, as in HTML.
 5. A `-->` outside a comment is text in markup, and a compile error in code and in a `style` block.
-6. A comment directly above a declaration is its **documentation**: hover and `laros inspect` show it. The generated description of your public URLs, `laros.openapi.json`, carries it too; that file is *later* (API reference → **13.3 Files, folders and routes**).
+6. A comment directly above a declaration, on lines of its own, is its **documentation** (one that ends a line of code documents nothing): hover and `laros inspect` show it. The generated description of your public URLs, `laros.openapi.json`, carries it too; that file is *later* (API reference → **13.3 Files, folders and routes**).
    - **Directly above** means the comment's last line is the line before the declaration's first line, with **no blank line** between them. A declaration with attributes starts at its first attribute.
    - A documentation text is **one comment**, which may span lines, like the one above `listPosts`.
    - It works on every declaration, including one inside a body or a store; on a field of a record or a collection; on a case of a union; and on a function in an `interface` or an `impl` block.
@@ -7411,7 +7421,7 @@ The first applies to `/* */` too, naming it. The second is rule 1's, at the `<!-
 
 ### Names
 
-```
+```ebnf
 identifier       = name_start { letter | decimal_digit | "_" } .
 type_identifier  = "A" … "Z" { letter | decimal_digit | "_" } .
 value_identifier = ( "a" … "z" | "_" ) { letter | decimal_digit | "_" } .
@@ -7438,8 +7448,8 @@ letter           = "a" … "z" | "A" … "Z" .
 error: record names start with an uppercase letter.
        Rename `todo` to `Todo`.
 
-error: `größe` isn't a name. A name holds the letters a to z and A to Z, digits and `_`.
-       Rename it, like `groesse` or `size`.
+error: `größe` isn't a name: a name's letters are a to z and A to Z.
+       Rename it with the letters a to z and A to Z.
 ```
 
 ### Keywords
@@ -7448,7 +7458,7 @@ error: `größe` isn't a name. A name holds the letters a to z and A to Z, digit
 
 These 28 words **can't** be used as names. The parser needs each of them at the start of a statement or inside an expression:
 
-```
+```ebnf
 reserved_keyword = "await" | "boolean" | "break" | "continue" | "else" | "export"
                  | "expose" | "false" | "for" | "function" | "if" | "import"
                  | "is" | "match" | "mut" | "never" | "notFound" | "nothing"
@@ -7514,7 +7524,7 @@ These are keywords **only** in the position shown. Anywhere else, they're ordina
 
 **Both lists follow from the grammar.** Every word a grammar rule of this specification writes in quotes is in one of the two lists, and no other word is. The single letters of number and unit literals, like the `m` of `5m`, are parts of a token, not words of their own.
 
-**The markup keywords are tokens of their own**, written with their `@`: `@if`, `@else`, `@for`, `@match` and `@catch`. None of them takes a word away from your names. See **Markup**.
+**The markup keywords are tokens of their own**, written with their `@`: `@if`, `@for`, `@match` and `@catch`. None of them takes a word away from your names. The `else` that continues an `@if` is the keyword `else`. See **Markup**.
 
 **`as` is a word only inside an import.** It's never a cast: Laros has none. See **Types**, under **Using one type where another is expected**.
 
@@ -7524,7 +7534,7 @@ These are keywords **only** in the position shown. Anywhere else, they're ordina
 
 #### Numbers
 
-```
+```ebnf
 number_lit  = decimal_lit | hex_lit | binary_lit | octal_lit .
 decimal_lit = digits [ "." digits ] [ exponent ] .
 exponent    = ( "e" | "E" ) [ "+" | "-" ] digits .
@@ -7583,7 +7593,7 @@ The first four are rule 5's, the fifth rule 4's, the sixth rule 1's (for `1_` to
 
 #### Strings
 
-```
+```ebnf
 string_lit    = `"` { char | escape | interpolation } `"` .
 interpolation = "${" Expression "}" .
 escape        = `\` ( `\` | `"` | "$" | "n" | "r" | "t" | "0" | "u{" hex_digit { hex_digit } "}" ) .
@@ -7721,7 +7731,7 @@ A name written directly before a string literal, with no space, **tags** it: `sq
 | `Percent` | `pct` | `40pct`, `12.5pct` |
 | `Rate` | A number, `per`, and a duration | `10 per 1m`, `100 per 1h` |
 
-```
+```ebnf
 duration_lit = decimal_lit ( "ms" | "s" | "m" | "h" | "d" ) .
 size_lit     = decimal_lit ( "B" | "kB" | "MB" | "GB" ) .
 percent_lit  = decimal_lit "pct" .
@@ -7736,7 +7746,7 @@ RateLit      = decimal_lit "per" duration_lit .
 
 ### Operators and punctuation
 
-```
+```text
 +    -    *    /    %    ==   !=   <    <=   >    >=
 &&   ||   !    ??   ?.   ?    =    +=   -=   *=   /=   %=
 =>   .    ,    :    ;    (    )    [    ]    {    }    @    |    _
@@ -7751,6 +7761,8 @@ RateLit      = decimal_lit "per" duration_lit .
 | `++`, `--` | `+= 1`, `-= 1` |
 | `===`, `!==` | `==`, `!=`, which always compare values |
 | `? :` | `if (c) a else b` |
+| `&=`, `\|=`, `^=`, `<<=`, `>>=`, `>>>=`, `**=` | The same functions, with `=`: `flags = math.bitAnd(flags, 4)` |
+| `&&=`, `\|\|=`, `??=` | `=` with the operator: `name = name ?? ""` |
 
 Each of them is one compile error, whose fix is the table's right column:
 
@@ -7764,6 +7776,24 @@ error: `++` is JavaScript's, and Laros has no increment.
 error: `c ? a : b` is JavaScript's, and Laros has no ? : operator.
        Write if (c) a else b.
 ```
+
+**Some languages write an operator as a word.** None of these is a keyword, so a value or a function of yours may have the name. Where one stands as the operator, it's one compile error at the word:
+
+| You write | Write |
+| --- | --- |
+| `a and b`, `a or b`, `not a` | `a && b`, `a \|\| b`, `!a` |
+| `new Todo(title)` | `Todo(title)` |
+| `a instanceof Todo` | `a is Todo` |
+| `typeof a == "string"` | `a is string` |
+| `a as Todo` | `a` where it has that type, and `is` or `match` to test whether it does |
+| `async (number a) => …` | The lambda without the word: one that waits needs none |
+
+```
+error: Laros has no `and`.
+       Write `&&` instead.
+```
+
+**What follows `is` is a type, or a union's case without its fields.** `shape is Circle(r)` is one compile error: `match` looks inside a case, and `==` compares with a whole value.
 
 ## Types
 
@@ -7788,7 +7818,7 @@ Every value has a **type**, known when the program compiles. This section lists 
 
 ### Writing types
 
-```
+```ebnf
 Type         = BaseType [ "?" ] .
 BaseType     = TypeName [ TypeArgs ] | "never" | "Self" | FunctionType | "(" Type ")" .
 TypeName     = { identifier "." } type_identifier | "string" | "number" | "boolean" .
@@ -7802,7 +7832,7 @@ FunctionType = "(" List(Type) ")" "=>" ( Type | "void" ) .
 3. **A type's name starts uppercase, in the grammar**: `TypeName` ends in a `type_identifier` (**Lexical structure**, under **Names**). The primitive types and `never` are the lowercase exceptions. So `let x = 3` is never a value of a type called `let`, and `head { … }` is never a record literal.
 4. `void` isn't a type that a variable, a field or a parameter can have, so `Type` never produces it. It's written as a return type, and as a type argument: see **void and never**. `Self` is written only inside an interface: see **Interfaces**.
 5. **There's no `|` in a type.** "One of these types" is a union, and a union has a name: declare `union Account = type User | type Admin`, then write `Account`. See **Unions**.
-6. **A dotted name is a type from an npm package or from `dom`**, read through the name its import brought in: `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`. A type of your own never has a dot. See **Modules**.
+6. **A dotted name is a type from an npm package or from `dom`**, read through the name its import brought in: `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`. A type of your own never has a dot, also when its file is imported whole: with `import * as lib from "./lib"`, `lib.Todo` is an error that says to import it by name, `import { Todo } from "./lib"`. See **Modules**.
 
 ### Primitive types
 
@@ -7957,7 +7987,7 @@ A browser that has no Temporal yet fails where date code runs, and that part sho
 
 ### Records
 
-```
+```ebnf
 RecordDecl = "record" type_identifier [ TypeParams ] "{" Fields(FieldDecl) "}" .
 FieldDecl  = { Attribute } Type identifier [ "=" Expression ] .
 ```
@@ -8019,7 +8049,7 @@ union GetError = NotFound | QuotaUsed          <!-- the standard NotFound, and a
 
 A union value is **exactly one** of its cases. **Every union is declared the same way**: its name, `=`, and its members with `|` between them.
 
-```
+```ebnf
 UnionDecl   = "union" type_identifier [ TypeParams ] "=" [ "|" ] UnionMember { "|" UnionMember } .
 UnionMember = { Attribute } ( "type" BaseType | PlainMember | CaseDecl ) .
 PlainMember = "string" | "number" | "boolean" | TypeName TypeArgs | identifier "." TypeName [ TypeArgs ] .
@@ -8071,7 +8101,11 @@ function string greeting(Account who) {
     Admin a => "Hi ${a.name}. You have ${a.permissions.length} permissions."
   }
 }
+```
 
+In a body, a value of a member's type fits where the union is expected, and a check with `is` narrows it back:
+
+```
 Account me = asha                <!-- asha is a User, and a User fits where an Account is expected -->
 
 if (me is Admin) {
@@ -8140,9 +8174,9 @@ function void start() {
 
 ```
 error: walk("a", 3) makes a Nest<List<List<string>>>, whose two members are both a List<List<string>>, so a value could go in either case.
-         walk("a", 3)          T is string
-           → walk([x], n - 1)  T is List<string>
-           → walk([x], n - 1)  T is List<List<string>>, and Nest<T> is held there
+         walk("a", 3)           T is string
+           → walk([x], n - 1)   T is List<string>
+           → walk([x], n - 1)   T is List<List<string>>, and Nest<T> is held there
        Call walk with another type, or name Nest's cases yourself: union Nest<T> = Value(T value) | Lists(List<List<string>> lists).
 ```
 
@@ -8221,7 +8255,7 @@ error: checkTitle returns a Result with a TitleError, and this function returns 
 
 ### Newtypes
 
-```
+```ebnf
 NewtypeDecl = "newtype" type_identifier "(" Type ")" .
 ```
 
@@ -8241,7 +8275,7 @@ The members of a record and of a newtype (`.with(...)`, `.value`) are in API ref
 
 ### Generics
 
-```
+```ebnf
 TypeParams = "<" List1(type_identifier) ">" .
 Constraint = "where" identifier "is" TypeName { "," identifier "is" TypeName } .
 ```
@@ -8255,7 +8289,7 @@ function T largest<T>(List<T> items) where T is Comparable { ... }
 ```
 
 1. Type parameters follow the name of a function, a record, a union or a component. In v1, nothing else takes them: not a page, a layout, a store, an `impl`, or an interface you declare.
-2. A **constraint** limits a type parameter to types that implement an interface: `where T is Comparable`. In v1, only a **function** can have a `where` clause, and that includes a method in an `impl`. A record, a union and a component can't.
+2. A **constraint** limits a type parameter to types that implement an interface: `where T is Comparable`. The name before `is` is one of the function's own type parameters. In v1, only a **function** can have a `where` clause, and that includes a method in an `impl`. A record, a union and a component can't.
 3. There are **no higher-kinded types**.
 4. Type arguments are inferred at a call when they can be. Otherwise, write them: `firstN<number>([])`. Where an inferred type argument lands in a generic union, the union's own check runs there: see **Generic unions**.
 5. **A generic record's literal and a generic union's case take their type arguments from their fields, then from the expected type.** Where neither gives one, declare the value with its type: there is no `Page<Todo> { … }`.
@@ -8265,6 +8299,9 @@ function T largest<T>(List<T> items) where T is Comparable { ... }
 ```
 error: a component can't have a where clause in this version.
        Take a function prop instead, like number compare(T a, T b).
+
+error: `Q` isn't a type parameter of this function.
+       Write one of the function's own type parameters before `is`.
 ```
 
 #### Where a type parameter can't go
@@ -8304,7 +8341,7 @@ Everything else that generic code does with a `T` is allowed. A `Card<T>` that h
 
 ### Interfaces
 
-```
+```ebnf
 InterfaceDecl = "interface" type_identifier "{" Lines(FunctionSig) "}" .
 FunctionSig   = "function" ReturnType identifier "(" [ Params ] ")" .
 ImplDecl      = "impl" [ TypeName "for" ] TypeName "{" Lines( { Attribute } FunctionDecl ) "}" .
@@ -8327,8 +8364,8 @@ impl Comparable for Version {
 }
 ```
 
-1. In an interface, `Self` means the type that implements it.
-2. Inside `impl`, `self` is the value the method was called on.
+1. In an interface, `Self` means the type that implements it. **Anywhere else it's a compile error**, in an `impl` too, which writes the type's own name.
+2. Inside `impl`, `self` is the value the method was called on. Anywhere else, `self` is a compile error: "`self` is written only inside an impl, where it's the value the method was called on".
 3. `impl Type { ... }`, with no interface, adds methods to a type. In v1, the type in an `impl` has **no type parameters**: a generic record or union, like `Paged<T>`, can't have an `impl`. Write a generic function instead: `function boolean isEmpty<T>(Paged<T> page)`.
 4. A type implements an interface **only through `impl`**. There are no classes and no inheritance: see **No classes**, below.
 5. Interfaces are used as **constraints** on type parameters. Values whose type is an interface don't exist in v1. In v1, an interface you declare takes **no type parameters**, so a constraint always names a plain interface. `Live<T>` is built in: it describes the live types. It can't be written as a constraint, and no type of yours can implement it. What a call through a constraint may do is in **What a call through a constraint runs**, below.
@@ -8412,7 +8449,11 @@ A **text value**, or a list of them, can be used where `Markup` is expected (**U
 union Widget =
   | Chart(List<number> points)
   | Notes(string body)
+```
 
+Then, where the component shows:
+
+```
 <!-- widget is a Widget; ChartCard and NotesCard are components of yours -->
 match (widget) {
   Chart(points) => <ChartCard points=@{points} />
@@ -8892,7 +8933,7 @@ A **declaration** introduces a name. This section covers every kind of declarati
 
 Every declaration is written in the same order:
 
-```
+```ebnf
 Declaration     = { Attribute } [ "export" | "expose" ] DeclarationBody .
 DeclarationBody = ValueDecl | RefDecl | MountDecl | EffectDecl | FunctionDecl
                 | RecordDecl | UnionDecl | NewtypeDecl | InterfaceDecl | ImplDecl
@@ -8912,7 +8953,30 @@ expose function List<Post> listPosts() { ... }
 
 **A file is its imports, then its declarations and setup statements.** The production, `File`, is in **Modules**, under **Imports**.
 
-**A setup statement** is a call into a package, or the setting of a field of a package's object, at a file's top level:
+**A declaration written as in TypeScript** gets one error at its first word, which says what to write here. The words aren't keywords, so this is only for one that starts a declaration, with a name after it:
+
+| You write | Write |
+| --- | --- |
+| `let x = 3`, `const x = 3`, `var x = 3` | The type in the word's place: `number x = 3`, or `mut number x = 3` for one that changes |
+| `type User = { … }` | `record User { … }` |
+| `type Id = string` | `newtype Id(string)` |
+| `type Shape = A \| B` | `union Shape = A \| B` |
+| `enum Color { Red, Green }` | `union Color = Red \| Green` |
+| `class User { … }` | `record User { … }` for its data, and `impl User { … }` for its methods |
+| `number total() { … }`, with no `function` | `function number total() { … }` |
+| `async function void save()` | The function without `async`: one that waits needs no word for it |
+| `export default page Home()` | `export` alone: `export page Home()` |
+| `export { a, b }`, `export * from "./x"` | `export` where each name is declared |
+| `import type { A } from "./x"` | `import` alone: `import { A } from "./x"` |
+
+```
+error: Laros has no `enum`.
+       Write a union, like union Color = Red | Green.
+```
+
+The words other languages use, `struct`, `fn`, `func` and `def`, get the same error. The name in such a declaration counts as declared, so its uses add no errors.
+
+**A setup statement** is a call into a package, with more calls chained onto it or not, or the setting of a field of a package's object, at a file's top level:
 
 ```
 <!-- sentiment.worker.lr -->
@@ -8926,17 +8990,21 @@ TextClassificationPipeline model = pipeline(SentimentAnalysis)?  <!-- runs after
 2. **When:** once in every place that loads its file's code, when that code first loads: the browser or a worker, and **a server too**, where the file's markup is rendered and the package has a build for it. **A file's top level runs in the order written**, so a setup statement above a constant runs before it.
 3. **What it may do:** call packages and set their fields. It reads no state, starts no call and doesn't wait. A throw is a bug that names the file and line.
 4. **Its target must name an import from a package**, and a call there is one the package declares as returning nothing. A call of your own function, or an assignment to a name of yours, at the top level is a compile error. The grammar takes both: the names decide.
+5. **Calls may be chained**, on one line or with each `.` starting a line of its own: `library.use(plugin).start(options)`. The package is the one whose import the chain starts with (rule 4), and only the chain's last call has to return nothing: every other one returns what the next is called on. **A chain ends in a call**: `library.use(plugin).name` and `library.use(plugin).name = "a"` are compile errors.
 
 ```
 error: a file's top level runs only setup statements, and refresh is your own function, not a package's.
        Call it inside the function or the component that needs it.
+
+error: a server file takes no setup statements.
+       Write it in the function that needs it.
 ```
 
 Its entry is API reference → **7.3 npm packages and JavaScript**, under **A setup statement**. The whole worker file above is in API reference → **15.3 Web Workers: `*.worker.lr`**.
 
 ### Values
 
-```
+```ebnf
 ValueDecl  = [ ValueKind ] Type identifier "=" Expression | "url" "mut" Type identifier .
 ValueKind  = "mut" | "derived" | "source" | ( "url" | "local" ) "mut" .
 RefDecl    = "ref" Type identifier .
@@ -9016,21 +9084,33 @@ The entry of each form, with where it runs and what it replaces, is in API refer
 3. **A `mut` field keeps its value for as long as its owner lives.** It starts from its initializer, or, in a store, from the value an attribute gave it, which is the same value a server rendered with. It starts again only when its owner is made again.
 4. **A `Password` lives only where it's dropped soon**: in a `Form`, a `Draft` or a run of an `Action`; in a `derived` value or a constant inside a markup branch, which are worked out again from what they read; or in a `mut` or a constant inside a function or a lambda, which ends with the call. Anything kept for an instance's whole life can't hold one: a `mut`, a `local` or `url` field, a constant directly in the body, or any field of a store. The type is checked with its type arguments put in, so a generic component's state is checked at each use.
 
+In a component's body:
+
 ```
 mut Password? pin = null              <!-- error: state in a component, holding a Password -->
-
-component Picker<T>(T pick()) {
-  mut T? current = null
-  <button on:click=@{() => current = pick()}>Pick</button>
-}
-
-<Picker pick=@{() => form.password} />    <!-- error: here T is a Password -->
 ```
 
 ```
 error: `pin` is state, and its type holds a Password, which lives only in a form until it's sent.
        Bind the input to a form field instead: field=@{form.pin}.
+```
 
+A generic component keeps whatever its `T` is:
+
+```
+component Picker<T>(T pick()) {
+  mut T? current = null
+  <button on:click=@{() => current = pick()}>Pick</button>
+}
+```
+
+So the mistake is at the use that makes `T` a `Password`:
+
+```
+<Picker pick=@{() => form.password} />    <!-- error: here T is a Password -->
+```
+
+```
 error: Picker keeps `current` as state, and here T is a Password, which lives only in a form until it's sent.
        Pass Picker a value that isn't a Password, or bind the input to a form field.
 ```
@@ -9142,7 +9222,7 @@ error: `box` names an <input> under an if, so the element can be missing.
 
 ### Functions
 
-```
+```ebnf
 FunctionDecl  = "function" ReturnType identifier [ TypeParams ] "(" [ Params ] ")"
                 { Clause } Block .
 ReturnType    = Type | "void" .
@@ -9190,7 +9270,7 @@ error: `greeting` has a default, so it's an option, and options come after the p
 
 ### Components, pages and layouts
 
-```
+```ebnf
 ComponentDecl = "component" identifier [ TypeParams ] "(" [ Params ] ")" { Clause } Body .
 PageDecl      = "page" identifier "(" [ Params ] ")" { Clause } Body .
 LayoutDecl    = "layout" identifier "(" [ Params ] ")" { Clause } Body .
@@ -9262,19 +9342,25 @@ error: this layout places children inside an if, so its page could disappear whi
        Place children once, outside every branch.
 ```
 
-Rule 2's errors, for a `head` that isn't first and a `style` that isn't last (a second `style` block gets the second message too: a body has one, at its end, by **Styles**, under **Syntax**):
+Rule 2's errors, for a `head` that isn't first, a `head` anywhere but directly in a page's or a layout's body, a `style` that isn't last (with two `style` blocks the first is the error, and the last one is right: a body has one, at its end, by **Styles**, under **Syntax**), and a `style` anywhere but directly in a component's, a page's or a layout's body. The second and the fourth name what holds the block: a component (for `head`), a store, a function, an `if`, a `for`, a `match` arm, a block or markup:
 
 ```
 error: head must come first in a page's or a layout's body, and here something stands above it.
        Move head { … } to the top of the body.
 
+error: head can only stand at the top of a page's or a layout's body, and this one is inside a component.
+       Move head { … } to the top of a page's or a layout's body.
+
 error: style must come last in a body, and here something stands below it.
        Move style { … } to the end of the body, and keep one style block per body.
+
+error: style can only stand at the end of a component's, a page's or a layout's body, and this one is inside a function.
+       Move style { … } to the end of a component's, a page's or a layout's body.
 ```
 
 ### Stores
 
-```
+```ebnf
 StoreDecl = "store" identifier "{" Lines( { Attribute } ( ValueDecl | FunctionDecl ) ) "}" .
 ```
 
@@ -9348,7 +9434,7 @@ error: this markup renders ThemeButton, which uses Theme, and it's kept in the l
 
 Each declaration in the table has one fixed shape:
 
-```
+```ebnf
 TagDecl        = "tag" identifier [ "(" List1(TagParam) ")" ] .
 TagParam       = { Attribute } Type identifier .
 SessionDecl    = "session" TypeName .
@@ -9380,7 +9466,7 @@ TestDecl       = "test" string_lit Block .
 5. **`tokens` and `theme`.** A group holds tokens, never another group. A token's value is a string, whose text is the CSS value, or a number with or without a CSS unit, like `4px`, `1.5rem` or `700`: the lexer reads a token's value in its own mode, as it reads CSS, so `4px` is one token there. In code, a number takes only the units in **Unit literals**. See **Lexical structure**, under **Numbers**, rule 5.
 6. **`config`.** A setting is `name: value`, and a block `name { ... }` groups settings. In a block that's a map, like `redirects`, the name is the map's key, and it can be a string. `env` holds declarations, each with an optional `public` in front, and an optional attribute like `@masked` before that. What each setting's value may be is in API reference → **17. Configuration, setting by setting**.
 7. **`metric`.** The type is `Counter`, `Gauge` or `Histogram`, with the label record as its first type argument.
-8. **`test`.** The name is a string, and the body is a block. `assert`, `mock` and `provide` are statements only inside it. See **Statements**, under **Statements in a test**.
+8. **`test`.** The name is a string of plain text, with no `${}`, since a test is listed and picked by it before any test runs. The body is a block. `assert`, `mock` and `provide` are statements only inside it. See **Statements**, under **Statements in a test**.
 9. **`messages`** is *later*, with translations. Its design: every message has parentheses, even one with no parameters, and its text in your default language follows `=`: `signOut() = "Sign out"`. That text may be the empty string, `""`, written on purpose: only a message with no text is an error. A long text may be a `"""` string. A `${ }` in a message's text is a compile error that says to write `{name}`: a message's parameters are written the ICU way, and a translator can't translate code. The text is ICU MessageFormat, and it's checked against the parameters with the same checks as a translation. A parameter is a `string` or a `number`, and has no default. In v1, an app has one language and writes its text in markup. The words `messages` and `t` stay reserved for it. The whole design is in API reference → **20.4 Translations *(later)***.
 
 Providers, scheduled work and endpoints aren't separate declarations. They're functions with attributes: `@provides`, `@schedule` and `expose`. A queued job, `@queue`, is *later*: see API reference → **5.5 Scheduled work**.
@@ -9389,7 +9475,7 @@ Providers, scheduled work and endpoints aren't separate declarations. They're fu
 
 1. A file's top-level names are visible **throughout the file**, in any order.
 2. A name declared in a block is visible from its declaration to the end of the block. The body of a component, page, layout or store is a block too, with two exceptions: **its functions see each other in any order**, as a file's top-level functions do, and a page's or layout's `head` may use any value its body declares. A function can call itself. Both are in **Components, pages and layouts**, under **The body**, with the check that keeps the first safe.
-3. A name **can't be redeclared** in the same scope, or in a scope inside it:
+3. A name **can't be redeclared** in the same scope, or in a scope inside it. **A list of names is a scope of its own**, so each name stands once in it: type parameters, a record's or a case's fields, a union's cases, a `config`'s settings and `env` entries, a token group. A record literal sets each field once, and a `config` each setting ("`title` is already set, at todo.lr:3"). A name declared twice in one scope:
    - **Scopes nest like this:** the file, with its top-level names and its imports. Then each function, component, page, layout or store, with its parameters and the names its body declares. Then each block, lambda and `match` arm inside it. A loop variable belongs to the loop's body, so the list after `of` is outside its scope.
    - A parameter, a local, a loop variable or a name bound by a pattern **can't** take a name that's declared around it, all the way out to the file's top-level names and imports.
    - Two scopes side by side, like two `match` arms or two functions, **can** use the same name.
@@ -9426,6 +9512,16 @@ error: the default of `start` reads `end`, a field of Slot written after it.
        Move `end` before `start`, or work the value out in a function.
 ```
 
+**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, and `Array<T>` is `List<T>`. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
+
+```
+error: no type named int is declared or imported.
+       Write `number`.
+
+error: no type named any is declared or imported.
+       Laros has no type for any value, so write the type it holds.
+```
+
 Declaring a name again gives this error:
 
 ```
@@ -9446,7 +9542,7 @@ An **expression** computes a value. This section gives the precedence of operato
 
 ### Grammar
 
-```
+```ebnf
 Expression = Lambda | Binary .
 IfExpr     = "if" "(" Expression ")" Branch "else" Branch .
 Branch     = Expression | Block .
@@ -9709,7 +9805,7 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 - **List literals**: `[1, 2, 3]`. **Map literals**: `{ "Asha": 21 }`. Sets are built with a call: `Set("a", "b")`.
 - Number, string and unit literals are in **Lexical structure**. So is the rule that **a string literal is another type's literal where that type is expected**, as in `PlainDate due = "2026-10-03"`: see **A string literal as another type's literal**.
 - A `{` after a type name starts a record literal. Any other `{` in an expression starts a map literal, with three exceptions.
-- **Where a type from an npm package is expected, braces build that package's object**: `{ mode: Payment, quantity: 1 }`. The keys are the object's field names, written bare, and each value is checked against its field. No type name is written. A member of a package's tagged union is built by its case name, in the shape of a record literal: `System { content: "Answer briefly." }`. **A field whose name is a reserved word is written quoted** there: `{ "function": tool }`. See API reference → **7.3 npm packages and JavaScript**.
+- **Where a type from an npm package is expected, braces build that package's object**: `{ mode: Payment, quantity: 1 }`. The keys are the object's field names, written bare, and each value is checked against its field. No type name is written. A member of a package's tagged union is built by its case name, in the shape of a record literal: `System { content: "Answer briefly." }`. **A field whose name is a reserved word is written quoted** there, beside the bare ones: `{ mode: Payment, "function": tool }`. So where a key is a string with no `${ }` in it, a bare key that names nothing in scope is an error only once the expected type is known to be a map. See API reference → **7.3 npm packages and JavaScript**.
 - **Where either an expression or a block may follow**, directly after `=>`, after the condition of an `if` and after `else`, a `{` opens a block, unless what's inside it is a map's entries. An entry, `key: value`, can't start a statement, so the compiler knows which it's reading by the first `:`. An empty `{}` is a map where a `Map` is expected, and an empty block anywhere else.
 - **Where a form's `start:` expects its input, braces set some of its fields by name**, also as a lambda's value: `start: () => { id: random.uuid(), title: "" }`. See API reference → **11.1 Forms**.
 
@@ -9723,7 +9819,7 @@ A `{` at the start of a statement isn't one of those places. Laros has no bare b
 
 ### Lambdas
 
-```
+```ebnf
 Lambda      = "(" List(LambdaParam) ")" "=>" ( Expression | Assignment | Block ) .
 LambdaParam = Type identifier .
 ```
@@ -10024,11 +10120,10 @@ A **statement** does something: it declares a name, updates a variable, runs a l
 
 ### Grammar
 
-```
+```ebnf
 Block      = "{" Lines(Statement) "}" .
 Statement  = Declaration | Assignment | Expression | IfStmt | ForStmt | WhileStmt
-           | ReturnStmt | "break" | "continue" | AfterStmt | TestStmt
-           | IfBlock | ForBlock | MatchBlock .
+           | ReturnStmt | "break" | "continue" | AfterStmt | TestStmt .
 Assignment = Target ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) Expression .
 Target     = identifier { "." identifier | "[" Expression "]" } .
 IfStmt     = "if" "(" Expression ")" Block [ "else" ( IfStmt | Block ) ] .
@@ -10040,7 +10135,28 @@ TimerExpr  = ( "after" | "every" ) "(" Expression ")" Block
            | "everyFrame" "(" Type identifier ")" Block .
 ```
 
-`IfBlock`, `ForBlock` and `MatchBlock` are defined in **Markup**, and `TestStmt` under **Statements in a test** below. A `match` statement and a timer are `Expression`s: a `MatchExpr` whose value nothing uses, and a `TimerExpr`, whose value is a `Timer`. **At the start of a statement, an `if` is an `IfStmt`**, also when it has an `else`. Its value is the same: a block that ends in one has the value of its branches. **In code, `@if`, `@for` and `@match` mean `if`, `for` and `match`**, and the formatter drops the `@`: see **Markup**, under **Back to code with @**.
+`TestStmt` is defined under **Statements in a test** below. **A statement of another language gets one error too**: see **Statements of other languages** below. **In a body, a `Declaration` is a value, a `ref`, a `mount`, an `effect` or a function.** Every other one, like a `record` or a `page`, stands only at a file's top level, and one inside a body is a single error at its first word. A `match` statement and a timer are `Expression`s: a `MatchExpr` whose value nothing uses, and a `TimerExpr`, whose value is a `Timer`. **At the start of a statement, an `if` is an `IfStmt`**, also when it has an `else`. Its value is the same: a block that ends in one has the value of its branches. **In code, `@if`, `@else`, `@for` and `@match` are an error at the `@`**, with a safe fix that drops it, and are read as `if`, `else`, `for` and `match`: see **Markup**, under **Back to code with @**, rule 6.
+
+### Statements of other languages
+
+These words aren't keywords, so a function of yours may have one as its name. Where one starts a statement in its own language's form, it's one compile error, and what the statement holds adds none:
+
+| You write | Write |
+| --- | --- |
+| `switch (x) { … }` | `match (x) { … }` |
+| `throw e` | `return Err(e)` |
+| `try { … } catch (e) { … }` | `match (…) { Ok(value) => …; Err(error) => … }` |
+| `for (let i = 0; i < 3; i++)` | `for (number i of List.range(0, 3))` |
+| `for (const { id, title } of rows)` | `for (Row row of rows)`, and `row.id` in the block |
+| `foreach (…)` | `for (Task task of tasks)` |
+| `do { … } while (a)`, `loop { … }` | `while (true) { … }`, left with `break` |
+| `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
+| `elif (a)` | `else if (a)` |
+
+```
+error: Laros has no `switch`.
+       Write `match (…) { … }` instead.
+```
 
 ### Blocks and their values
 
@@ -10298,7 +10414,7 @@ What counts as a success, how long the block may run, how its calls are retried 
 
 Three statements exist **only inside a `test` block**: `assert`, `mock` and `provide`. The Guide's **Testing** chapter shows what each is for. This section gives their rules as statements. Everything else a test can replace or drive (the clock, the network, the device, a real browser) is in API reference → **19. Tests**.
 
-```
+```ebnf
 TestStmt    = AssertStmt | MockStmt | ProvideStmt .
 AssertStmt  = "assert" Expression .
 MockStmt    = "mock" MockTarget "=>" Expression .
@@ -10326,7 +10442,7 @@ test "only an admin gets the report" {
 }
 ```
 
-1. **Where they go.** The three statements stand in the body of a `test`, and in the block of an `if`, a `for`, a `while` or a `match` arm inside it. They can't stand in a lambda, or in a function the test calls. Everywhere else, the three words are ordinary names.
+1. **Where they go.** The three statements stand in the body of a `test`, and in the block of an `if`, a `for`, a `while` or a `match` arm inside it. They can't stand in a lambda, or in a function the test calls. **Anywhere inside a `test` declaration they're read as the statements**, a lambda's or a nested block's included, so one there is the error `infer` gives (Compiler → **19. The tools built on the compiler**, under **Checks of a test, when you compile**), not a stray name. **Outside every `test` declaration, the three words are ordinary names.**
 2. **`assert`** takes a `boolean`. When it's `false`, the test fails at that line, and the message shows the value of **every part** of the condition.
 3. **`mock f => value`** replaces `f` from that statement to the end of its block. Every call to `f` that starts there gets `value`, whatever its arguments. That holds for a call from the test, from a component the test renders, and from server code. A later `mock` of the same function takes over from its own line.
 4. **A mock stands in for the whole call.** Nothing of `f` runs: not its body, and not the providers it requires. So a mocked function needs no `provide`.
@@ -10350,10 +10466,10 @@ A **pattern** describes the shape of a value. Patterns appear in `match` arms, a
 
 ### Grammar
 
-```
+```ebnf
 MatchExpr     = "match" "(" Expression ")" "{" Lines(MatchArm) "}" .
 MatchArm      = Pattern "=>" ( Expression | Block | ArmStatement ) .
-ArmStatement  = IfStmt | ForStmt | IfBlock | ForBlock | MatchBlock .
+ArmStatement  = IfStmt | ForStmt .
 Pattern       = SinglePattern { "|" SinglePattern } .
 SinglePattern = "_" | Literal | "-" number_lit | "null" | Binding | CasePattern .
 Binding       = [ Type ] value_identifier .
@@ -10382,7 +10498,7 @@ number area = match (shape) {
 | `_` | Anything | Nothing |
 | `x` | Anything | `x` |
 | `Viewer v` | A value of that type. On a nullable, any value that isn't `null`. On a union, the type case `Viewer`. On a package's value, an instance of that class | `v` |
-| `42`, `-1`, `"admin"`, `true` | Exactly that value | Nothing |
+| `42`, `-1`, `"admin"`, `true` | Exactly that value. A string here holds no `${}`: it's a value to compare with, not one to work out | Nothing |
 | `null` | `null` | Nothing |
 | `Circle(r)` | The `Circle` case | Its fields, in order |
 | `TitleError(Empty)` | The type case `TitleError`, when its value matches the pattern inside | Whatever the inner pattern binds |
@@ -10405,7 +10521,7 @@ number area = match (shape) {
 1. Arms are tried **in order**, and the first that matches runs.
 2. An arm that can never match, because earlier arms cover everything it would, is a compile error.
 3. **An arm without braces is an expression, or one statement where the `match` allows one.** An arm with braces is a block of the same kind. Where the `match` stands decides:
-   - **Used as a value**: an expression, and every arm needs a value, so an `if` there needs its `else`. The arms have one type, as the branches of an `if` do: see **Expressions**, under **if and match as values**.
+   - **Used as a value**: an expression, and every arm needs a value, so an `if` there needs its `else`, and a `for` can't be one: "this match is a value, so each arm needs one, and a `for` has none". The arms have one type, as the branches of an `if` do: see **Expressions**, under **if and match as values**.
    - **Showing markup**: one markup statement, an `if` with no `else` included. See **Markup**, under **Markup statements**.
    - **A statement whose value nothing uses**: an expression, or an `if` or a `for` statement. Its arms need no value, so that `if` needs no `else`. Anything else goes in braces.
 
@@ -10775,7 +10891,7 @@ A file is read in three modes:
 | In an expression, directly after a name, when the test in rule 3 passes | **Type arguments** | `http.get<Rate>(url)` |
 | Anywhere else | **Less-than** | `count < 3` |
 
-1. **A tag can start wherever a value can start**: at the start of a statement, and after `=`, `(`, `[`, `,`, `:`, `=>`, `return`, an operator, the condition of an `if`, or `else`. Less-than needs a value on its left, so in these places `<` can only be a tag.
+1. **A tag can start wherever a value can start**: at the start of a statement, and after `=`, `(`, `[`, `,`, `:`, `=>`, `return`, an operator, the condition of an `if`, or `else`. Less-than needs a value on its left, so in these places `<` can only be a tag. **Right after a complete tag, a `<` directly followed by a name starts a tag too**: markup is never compared, so on one line `<h1>A</h1> <p>B</p>` in code is two tags, and the second gets the one error of two statements on a line (**Statements and line breaks**), not a broken comparison.
 2. **Where a type is written, `<` after its name opens type arguments.** That's the type of a variable, a field, a parameter or a return value, and the right side of `is`. **At the start of a statement, a type's name followed by `<` opens type arguments**: a comparison there would be a value nothing uses. In a declaration, `<` after the name being declared opens its **type parameters**, as in `record Paged<T>`. See **Generics**.
 3. **In an expression, `<` after a name opens type arguments only when all of this holds:**
    - the code up to the matching `>` reads as a list of types;
@@ -10804,27 +10920,39 @@ Inside markup, `@` switches to code **before these constructs only**:
 | --- | --- |
 | `@{ ... }` | Inserts a value |
 | `@if (...) { }` | Shows markup when a condition holds |
-| `@else { }`, `@else if (...) { }` | Continues an `@if` |
+| `else { }`, `else if (...) { }` | Continues an `@if`, straight after its `}` |
 | `@for (...) { }` | Shows markup for each item |
 | `@match (...) { }` | Shows markup by case |
 | `@catch (err, ctx) { }` | An error boundary's fallback, inside `<Boundary>` |
 
 1. Their bodies are **code**, so a tag inside one switches to markup again.
-2. `@else` has already switched to code, so its `if` needs no second `@`.
-3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (`, `@catch (`, `@else {` or `@else if (`, with spaces allowed before the `(` or `{`. Any other `@` is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`.
-4. Inside a **quoted attribute value**, only `@{` switches to code, and the five words are text. Inside a comment, nothing switches.
+2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. The same goes for an `else` straight after the block of the chain's last `else`: it has nothing to continue, and is an error too. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
+3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`.
+4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
 5. Braces on their own are text in markup.
-6. **Outside a tag's content you're in code already**, so `if`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. Writing `@if`, `@for` or `@match` there isn't a mistake: it means `if`, `for` or `match`, and the formatter drops the `@`. **`@{ }` is not one of them**: in code, after `=>` as anywhere else, it's a compile error that says what to write.
+6. **Outside a tag's content you're in code already**, so `if`, `else`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. **Writing `@if`, `@else`, `@for` or `@match` there is an error**, one at the `@`, with a safe fix that drops it (`laros fix`). The parser reads past it as `if`, `else`, `for` or `match`, so nothing after it breaks. **`@catch` is an error there too**, since it stands only inside a `<Boundary>`: see **@catch**, rule 1. **So is `@{ }`**: in code, after `=>` as anywhere else, it's a compile error that says what to write.
 7. **`if`, `else`, `for`, `match` and `catch` are never attribute names**, so `@catch (err, ctx)` is always the fallback of a `<Boundary>`.
 
-A keyword followed by something that isn't its construct, and an `@else` that doesn't follow an `@if`, get these messages:
+A keyword followed by something that isn't its construct, an `else` after an `@if` with no block or condition, an `@else` that doesn't follow an `@if`, and a keyword written with `@` where you're in code already (rule 6, and the `@else` of rule 2) get these messages:
 
 ```
 error: `@if x {` looks like an @if without the parentheses around its condition.
        Write `@if (x) {`. To show the text "@if", write `@@if`.
 
-error: this @else doesn't follow an @if or @else if block, so there's nothing for it to continue.
-       Put it after the closing } of an @if, with no text between them. To show the text "@else", write `@@else`.
+error: `else <p>` looks like an else without its braces.
+       Write `else { … }`. To show the text "else", write `@{"else"}`.
+
+error: `else if b {` looks like an else if without the parentheses around its condition.
+       Write `else if (b) {`. To show the text "else", write `@{"else"}`.
+
+error: this else follows the last else of its @if, so there's nothing for it to continue.
+       Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.
+
+error: this @else doesn't follow an @if block, so there's nothing for it to continue.
+       Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `@@else`.
+
+error: @ only switches to code inside markup, and here you're in code already.
+       Write `else` without the `@`.
 
 error: an arm's value is code already, so @{ } isn't needed here.
        Write the value itself: Done(Cart c) => if (inCart(c)) "In your cart" else "".
@@ -10832,18 +10960,18 @@ error: an arm's value is code already, so @{ } isn't needed here.
 
 ### Tags
 
-```
+```ebnf
 Element     = "<" tag_name { TagAttribute } ( "/>" | ">" { Child } "</" tag_name ">" )
             | "<" void_name { TagAttribute } ">" .
 Child       = Element | text | Insertion | ControlFlow | comment .
 ControlFlow = IfBlock | ForBlock | MatchBlock | CatchBlock .
-IfBlock     = "@if" "(" Expression ")" Block { "@else" "if" "(" Expression ")" Block } [ "@else" Block ] .
+IfBlock     = "@if" "(" Expression ")" Block { "else" "if" "(" Expression ")" Block } [ "else" Block ] .
 ForBlock    = "@for" "(" Type identifier "of" Expression ";" "key" Expression ")" Block .
 MatchBlock  = "@match" "(" Expression ")" "{" Lines(MatchArm) "}" .
 CatchBlock  = "@catch" "(" identifier "," identifier ")" Block .
 tag_name    = name_start { letter | decimal_digit | "_" | "-" } .
 void_name   = /* one of HTML's void elements: area, base, br, col, embed, hr, img, input, link, meta, source, track, wbr */ .
-text        = /* any characters up to the next "<", or the next "@" that switches to code */ .
+text        = /* any characters up to the next "<", the next "@" that switches to code, or, straight after an IfBlock's Block, the word "else" */ .
 ```
 
 `TagAttribute` and `Insertion` are defined under **Attributes** below. `Block` is defined in **Statements**, `MatchArm` in **Patterns**, and `comment` in **Lexical structure**, under **Comments**: a comment may span lines, and comments nest.
@@ -10861,6 +10989,15 @@ text        = /* any characters up to the next "<", or the next "@" that switche
    error: </ul> closes nothing: no <ul> is open here.
           Remove it, or add the <ul> it was meant to close.
    ```
+
+   **A closing tag that is a misspelling of the innermost open element's name closes that element**, and so does an empty one, `</>`, with one error at the closing tag. A misspelling is a name as close as "Did you mean" allows, or one in another letter case:
+
+   ```
+   error: </dvi> doesn't match the <div> it closes.
+          Write </div>.
+   ```
+
+   **A closing tag in code that no element is open for** is the "closes nothing" error above, never a comparison with `<`. **One for an element HTML never closes**, like `</br>`, closes nothing either, and its fix is only to remove it.
 
 6. A body may have **several root elements**.
 7. `<img>`, `<Image>` and an imported SVG must have `alt`. Use `alt=""` for a purely decorative image. A missing `alt` is the one accessibility rule that stops the build. The other accessibility rules are warnings, each with its fix: see API reference → **20.3 Diagnostics**.
@@ -10933,7 +11070,7 @@ There's no automatic fix: only you know which element to change.
 ### Text
 
 1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment.
-2. Bare text can't sit at the top level of a component's, a page's or a layout's body, which is code, so two words typed there, like `Hello there`, are reported as text in the wrong place. Put it inside a tag, or write it as a string. **In a function's body**, where markup can't go, the same two words are a declaration that stops after its name, and get that message: `there` has no starting value (**Declarations**, under **Values**).
+2. Bare text can't sit at the top level of a component's, a page's or a layout's body, which is code, so words typed there, like `Hello there`, are reported as text in the wrong place, once for the whole line. A block that produces markup, like an `if`'s or a `for`'s in a component, is code too, and gives the same error. Put it inside a tag, or write it as a string. **In a function's body**, where markup can't go, the same two words are a declaration that stops after its name, and get that message: `there` has no starting value (**Declarations**, under **Values**).
 3. In a block that produces markup, a string on a line of its own renders as text, like any markup statement. See **Markup statements**.
 
 Rule 1's error, for a `<` in text that starts no tag, like `a < b`, and rule 2's:
@@ -11026,7 +11163,7 @@ error: a @{ } block holds constants and then its value, so `count += 1` can't st
 A block **produces markup** when it is one of these:
 
 1. the body of a component, page or layout;
-2. the body of an `@if`, `@else`, `@for` or `@catch`, or an arm of an `@match`;
+2. the body of an `@if`, of its `else`, of an `@for` or of a `@catch`, or an arm of an `@match`;
 3. a branch of an `if`, the body of a `for`, or an arm of a `match`, when that statement stands directly in a block that produces markup.
 
 **Where a block sits decides it, never what it holds.** No other block produces markup: not the body of a function, a lambda or a `while`, not a `@{ }` block, and not a branch of an `if` or `match` used as a value.
@@ -11095,7 +11232,7 @@ error: this block's value is its last statement, so the <h2> above it is never s
 
 ### Control flow
 
-`@if`, `@else`, `@for` and `@match` are `if`, `else`, `for` and `match` written inside markup. The `@` is only the switch to code, so anywhere outside a tag's content, where you're in code already, the formatter drops it. The rules are in **Statements**, where a `for` that produces markup needs its `key`.
+`@if`, `@for` and `@match` are `if`, `for` and `match` written inside markup, and an `@if`'s `else` is the same `else`. The `@` is only the switch to code, so anywhere outside a tag's content, where you're in code already, it's an error, with a safe fix that drops it (**Back to code with @**, rule 6). The rules are in **Statements**, where a `for` that produces markup needs its `key`.
 
 ```
 @for (Task task of tasks; key task.id) {
@@ -11114,7 +11251,7 @@ error: this block's value is its last statement, so the <h2> above it is never s
 </Boundary>
 ```
 
-1. `@catch` is allowed **only** as the last child of a `<Boundary>`.
+1. `@catch` is allowed **only** as the last child of a `<Boundary>`. Anywhere else, code included, it's one error at the `@`: "@catch stands only inside a <Boundary>, as its last child".
 2. `err` is the failure: a `RequestError<E>` or a `Panic`. Neither `err` nor `ctx` takes a written type. What `ctx` holds, and the boundary's `show` prop, are in API reference → **14.2 Error boundaries**. Which boundary a failure reaches is in The graph → **Failures: where they show**.
 3. A `match` on `err` may use `_`, as **Patterns**, under **Name every case** allows. Its arms name the cases of `RequestError` bare, like `GaveUp(g)`, and match a panic by its type, like `Panic p`.
 4. You don't write `E` anywhere. The compiler lists the error unions the boundary's content can raise, from every `raise` and every awaited read inside it. Inside `App(...)`, write a case **bare** when one of those unions has it, as anywhere a `match` knows its type: `App(NotFound)`. Write it **with its union** when two of them have a case of that name, or when the compiler can't list them because part of the content comes from outside the component, like `children` or an `Async` prop whose error type is a type parameter: `App(OrderError.Expired)`. In that last case any `App(...)` arm is allowed, and a `match` with no `_` needs an arm like `App(e)` that takes the rest.
@@ -11140,7 +11277,7 @@ There's no `@while`. A loop needs a variable that changes, and code inside marku
 
 ### Attributes
 
-```
+```ebnf
 TagAttribute = attr_name [ "=" ( `"` { attr_text | Insertion } `"` | Insertion ) ] .
 attr_name    = attr_char { attr_char } .
 attr_char    = letter | decimal_digit | "_" | "-" | ":" .
@@ -11154,6 +11291,15 @@ ConstDecl    = Type identifier "=" Expression .
 | `name="text"` | **Text**. `@{}` inside the quotes inserts values: `href="/blog/@{slug}"` |
 | `name=@{expr}` | The value of `expr`. What it may be depends on the attribute's kind, below |
 | `name` | `true`, for boolean attributes like `disabled` |
+
+**A value written any other way is one error, over the whole value**: with no quotes, in single quotes or backticks, or as `{…}`, `${…}` or `#{…}`. An unquoted value runs to the next white space, `>` or `/>`, and none of those ends it inside brackets that close on the same line, as in `class=[a, b]`. One exception keeps HTML's paths whole: on an element that isn't a void one, a value that is `/`, or that has another `/` in it, ends at the `>` alone, so in `<a href=/>Home</a>` the value is `/`, and in `<a href=/x/>` it's `/x/`:
+
+```
+error: an attribute's value goes in double quotes, or in @{ } when it's code.
+       Write `alt="Logo"`.
+```
+
+**The same attribute twice on one tag is an error**, at the second. On an element, letter case doesn't tell two attributes apart, as in HTML, so `class` and `Class` are the same one. After a `:` it does: `class:done` and `class:Done` are two classes. On a component they're two names, like any others. **A start tag still being typed ends where its line does** when the next line starts with a `<`, a `</` or an `@` keyword: the tag is the one error, and the lines below it read as usual.
 
 On a component, each attribute sets a prop, and its value must have the prop's type.
 
@@ -11276,7 +11422,11 @@ component Panel(string title, Markup children, Markup? footer) {
     }
   </section>
 }
+```
 
+A page fills them between the component's tags:
+
+```
 <Panel title="Settings">
   <p>Your settings.</p>
   <slot footer><button>Save</button></slot>
@@ -11305,7 +11455,7 @@ A **`style` block** holds the CSS for a component, page or layout. This section 
 
 ### Syntax
 
-```
+```ebnf
 StyleBlock = "style" "{" css "}" .
 css        = /* CSS, read by CSS's own rules, up to the "}" that matches this "{". A brace inside a CSS string or comment doesn't count */ .
 ```
@@ -11343,9 +11493,9 @@ component Hero() {
   <div class="hero"></div>
 
   style {
-    .hero { background: url(bg.png;          <!-- error: the url( ends at this line's end -->
+    .hero { background: url(bg.png;          <!-- syntax error: the url( ends at this line's end -->
     }                                         <!-- so the } on the next line still closes .hero -->
-    .logo { background: url(a b.png) }        <!-- error: a space in an address outside quotes -->
+    .logo { background: url(a b.png) }        <!-- syntax error: a space in an address outside quotes -->
   }
 }
 ```
@@ -11607,7 +11757,7 @@ A destination's name is a tag too, with no parameters: a save marked `@writes(st
 
 ### Clauses
 
-```
+```ebnf
 Clause   = Constraint | "requires" TypeList | "uses" TypeList | "reports" Type .
 TypeList = TypeName [ "?" ] { "," TypeName [ "?" ] } .
 ```
@@ -11972,11 +12122,11 @@ Each file is a **module**. This section covers imports, what a module shares, ho
 
 ### Imports
 
-```
+```ebnf
 File        = [ ImportDecl { end ImportDecl } [ end FileItems ] [ ";" ] | FileItems [ ";" ] ] .
 FileItems   = FileItem { end FileItem } .
 FileItem    = Declaration | SetupStatement .
-SetupStatement = Target ( Call | "=" Expression ) .
+SetupStatement = Target ( Call { { "." identifier | "[" Expression "]" } Call } | "=" Expression ) .
 ImportDecl  = "import" ( ImportNames "from" string_lit | string_lit ) .
 ImportNames = identifier
             | "*" "as" identifier
@@ -12003,7 +12153,7 @@ import "leaflet/dist/leaflet.css"                            <!-- a package's st
 
 **Where a file is found**
 
-2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases.
+2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases. **A path is plain text**: it's read before any code runs, so it holds no `${}`, and it's never empty. The same holds for a name written as a string, in rule 6.
 3. Leave off the `.lr` extension. A binding file is the one file imported with its extension, `.ts`: see **Binding files**.
 4. A bare name, like `"stripe"`, imports an npm package. A package's subpath works too: `"openai/resources/chat/completions"`.
 
@@ -12014,7 +12164,7 @@ error: ./Todo-Item.component names the file todo-item.component.lr in another le
        Write "./todo-item.component". laros fix writes it.
 ```
 
-The same error, where a file's own name is spelled in another case, names the real spelling and renames the file; where `db.<name>` or a link's path is, it rewrites that text:
+The same error, where a file's own name is spelled in another case, names the real spelling and renames the file; where `db.<name>` or a link's path is, it rewrites that text. **Until the rename, the compiler checks the file as what its name was meant to say**, so the rename is the file's one error and nothing new appears after it:
 
 ```
 error: routes/about/Page.lr is named like page.lr in another letter case, so it isn't the page of /about.
@@ -12022,6 +12172,20 @@ error: routes/about/Page.lr is named like page.lr in another letter case, so it 
 
 error: db.Todos names the database file db/todos.lr in another letter case.
        Write db.todos. laros fix writes it.
+```
+
+A name that isn't there at all is an error at the name, wherever a module is made of your project's own files: `db`, `content`, `env`, and a Laros file brought in with `import * as`:
+
+```
+error: db/ has no file nope.lr, so there's no db.nope.
+
+error: db/todos.lr declares no al.
+       Did you mean all?
+
+error: env has no databaseUlr.
+       Did you mean databaseUrl?
+
+error: content has no Post: no .content.lr file declares a collection of that name.
 ```
 
 A path that names no file, with any letter case, is an error at the import:
@@ -12035,7 +12199,13 @@ error: ./todo-itme.component names no file: there's no routes/(app)/todos/todo-i
 
 5. **`as` gives an import a name of your choosing.** It's a word only inside an import: it isn't a keyword anywhere else, and there's no cast.
 6. **A string names an export Laros can't spell**, like `$t`, an export named with a reserved word, or a type whose name starts with a lowercase letter. It always takes `as`.
-7. **`import * as name`** brings in the whole module, and its exports are reached as `name.member`.
+7. **`import * as name`** brings in the whole module, and its exports are reached as `name.member`. A type of a Laros file is the exception, and is imported by its own name (**Types**, under **Writing types**, rule 6), whether it's written as a type or used as a value, as in `lib.UserId("u_1")` or `lib.Shape.Circle(2)`:
+
+```
+error: lib.Todo is a type of your own, which is written without a dot.
+       Import it: import { Todo } from "./lib".
+```
+
 8. **A type inside a package's namespace is written with its dots**: `Stripe.Checkout.Session`.
 9. **A handle whose type has no name you can import is used in a chain**, and can't be held in a variable. `stripe.checkout.sessions.create(...)` works, though Stripe doesn't export the class of `stripe.checkout.sessions`: every declaration writes its type, and that type has no name to write.
 
@@ -12110,17 +12280,17 @@ error: db/users.lr and identity.server.lr need each other's code.
 record Todo { string id; string title; boolean done = false }       <!-- a type: any file may import it -->
 
 expose function List<Todo> listTodos() requires Viewer { ... }       <!-- exposed: any file may import it -->
-export function number countFor(UserId user) { ... }                 <!-- exported: other server files only -->
+export function number countFor(UserId user) { ... }                 <!-- exported: any file may import it; only server code may call it -->
 function Todo clean(Todo t) { ... }                                  <!-- private to this file -->
 ```
 
 | File | Other files can import |
 | --- | --- |
 | An ordinary `.lr` file, a component or a store | Every top-level declaration |
-| A `.server.lr` file | Its types, tags and provided types, from anywhere, though a type's methods run only on a server. Its `expose`d functions, from anywhere. Its `export`ed functions, from other server files only |
+| A `.server.lr` file | Its types, tags and provided types, from anywhere, though a type's methods run only on a server. Its `expose`d functions, from anywhere. Its `export`ed functions, from anywhere: only server code may call them |
 | A `db/` file | Its types and tags, from anywhere, though a type's methods run only on a server. Its functions are reached only from server code, as `db.<file>.<function>` |
 | A `.client.lr` file | Its types, from anywhere. Its `export`ed functions, from anywhere: only browser code may call them |
-| A `.worker.lr` file | Its types, from anywhere. Its `export`ed functions, from the page's code, which calls them in the worker |
+| A `.worker.lr` file | Its types, from anywhere. Its `export`ed functions, from anywhere: only the page's code may call them, and it calls them in the worker |
 | `page.lr`, `layout.lr`, `not-found.lr` and `forbidden.lr` | Nothing to app code: only the router uses them. **One exception:** a `.test.lr` file can import a page or a layout, to render it |
 | A `.test.lr` file | Nothing |
 | A `.content.lr` file | Its collection's type |
@@ -12135,7 +12305,7 @@ error: db/todos.lr declares no Tod.
        It shares Todo and NewTodo. Did you mean Todo?
 
 error: clean is private to todos.server.lr, so other files can't import it.
-       Mark it export to share it with other server files, or import what the file shares: Todo, listTodos.
+       Mark it export to share it with other server files, or import what the file shares: Todo, listTodos, countFor.
 ```
 
 1. **Names are imported.** A tag, a provided type, a record and a function each reach another file by an import, like any name. Only the standard library is in scope with none.
@@ -12337,7 +12507,7 @@ A **binding file** is an ordinary TypeScript file in the project's **`bindings/`
 
 ### Platform APIs
 
-1. **Node modules**, like `node:fs`, can be imported only in `.server.lr` files and `db/` files, which both run only on a server. A test file in `db/` runs under `laros test`, on the server's side, so it may import them too. Which Node a server needs is in API reference → **18.6 Which browsers, and which Node**.
+1. **Node modules**, like `node:fs`, run only on a server, so only code in `.server.lr` files and `db/` files, which both run only on a server, may call them. Importing one never fails because of where the importing file runs; a call from code that runs anywhere else is the compile error, at the call (**Modules**, under **Imports**, rule 13). A test file in `db/` runs under `laros test`, on the server's side, so it may call them too. Which Node a server needs is in API reference → **18.6 Which browsers, and which Node**.
 2. **The browser's own objects are in one module, `dom`**: `dom.window`, `dom.document`, and every element and event type. A **value** of `dom` is reachable only in `mount`, `effect`, `cleanup`, handlers, the function an action runs in the browser, a client file, and a callback handed to a package that runs in the browser. A `dom` **type** may be written anywhere. Events and values that change reach other code as sources, like `sources.windowSize()`. Which `dom` calls give a `Result`, and where one that returns a promise may stand, follow the rule for a package's calls: API reference → **12.6 The `dom` module**.
 3. **Web Workers** are `*.worker.lr` files, above. **WebAssembly** is an imported `.wasm` file: see API reference → **15.4 WebAssembly**.
 
@@ -12355,7 +12525,7 @@ error: Laros has no `setTimeout`.
 **Using a JavaScript built-in that Laros replaces is a compile error that names its replacement.** `laros fix` makes the swap where it's one for one. The table of every built-in and what replaces it is in API reference → **3.10 JavaScript globals and what replaces them**.
 
 1. **None of these names exists in Laros.** The compiler knows the JavaScript spellings only so that it can name the replacement, where it would otherwise report an unknown name. That covers `console`, `fetch`, `Date`, `JSON` and the rest of the table, and the word `new`: Laros builds values with literals and calls, and a package's class is made by calling its name.
-2. **A name your file declares or imports is yours.** If you write a function called `fetch`, or import one from a package, it's an ordinary name, and this check leaves it alone.
+2. **A name your file declares or imports is yours.** If you write a function called `fetch`, or import one from a package, it's an ordinary name, and this check leaves it alone. The cases of a union your file declares or imports are yours too: with `union Token = Number(number n) | End`, `Number(1)` is that case. For a case of any other union, write the union's name before it: `Token.Number(1)`.
 3. **The browser's own objects don't have them either.** The types of `dom` leave out `fetch`, the timers, `eval`, `console` and the others, so `dom.window.fetch(...)` gets the same error as the bare form. See API reference → **12.6 The `dom` module**.
 4. **JavaScript inside a binding file or an npm package isn't checked.** These rules cover `.lr` code. In the browser, the generated Content Security Policy still blocks `eval` and `new Function` there. See Security → **Output and the Content Security Policy**.
 5. **Some packages are replaced too**: `laros add` warns when a package is one Laros already covers, like a date library. See API reference → **7.3 npm packages and JavaScript**, under **`laros add`'s translation, binding files and checks**.
@@ -12389,7 +12559,7 @@ An **attribute** adds a setting or a check to a declaration. Attributes start wi
 
 ### Syntax
 
-```
+```ebnf
 Attribute = "@" identifier [ "(" List(Arg) ")" ] .
 ```
 
@@ -13590,7 +13760,11 @@ error: orUnavailable is decided on a server, where the call can be retried. In a
 ```
 @writes(openai) @deadline(5m)
 expose function Stream<string, AskError> ask(Question q) requires Viewer { … }      <!-- the AI chat's, whole in chapter 10 -->
+```
 
+And the upload, in the browser code that sends it:
+
+```
 http.browser.put<void>(t.url, body: video, timeout: 30m)?
 ```
 
@@ -15127,7 +15301,7 @@ function void deleteExpiredSessions() {
 
 **The queries are TypeScript, in a binding file**, so TypeScript checks every column and Drizzle's calls raise no `loosenedCheck` (chapter 7.3). Only `db/` files import it. Its calls are Drizzle's and libSQL's own (their docs, December 2026):
 
-```
+```ts
 // bindings/db.ts
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
@@ -15242,7 +15416,7 @@ export async function deleteSessionsOlderThan(db: Database, days: number): Promi
 
 **Drizzle's own tool writes the migrations from them.** `drizzle-kit`, a dev dependency, reads the tables through its config file, which `laros new` writes at the project root and Laros never reads (Language specification → **Modules**, under **Binding files**). It loads `.env` itself, so it meets the database `laros dev` uses; a variable set in the environment wins, as in `laros dev` (Node's `process.loadEnvFile`, Node's docs, December 2026):
 
-```
+```ts
 // drizzle.config.ts
 import { existsSync } from "node:fs";
 import { defineConfig } from "drizzle-kit";
@@ -15958,7 +16132,7 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale)
 
 | | |
 | --- | --- |
-| **Signature** | A call into a package, or the setting of a field of a package's object, at a file's top level. Which files, and what it may call: Language specification → **Declarations**, under **The order of parts** |
+| **Signature** | A call into a package, alone or chained, or the setting of a field of a package's object, at a file's top level. Which files, and what it may call: Language specification → **Declarations**, under **The order of parts** |
 | **Status** | v1 |
 | **Replaces** | Calls at the top of a module |
 
@@ -17001,7 +17175,7 @@ Action<Invite, string?, InviteError> invite = action(inviteByName, label: "Invit
 
 Hover on `action(inviteByName)`:
 
-```
+```text
 invite · action(inviteByName) on /team
   Trips:    2, one after another: findPerson, then addToTeam
   Wait:     about 0.3 s on the reference connection
@@ -17655,7 +17829,7 @@ component WaitNote() {
   source PageWait? wait = sources.waiting()
   if (wait is PageWait) {
     <p role="status">
-      @if (wait.why is Offline) { "You're offline. The page will load when you're back." } @else { "Loading…" }
+      @if (wait.why is Offline) { "You're offline. The page will load when you're back." } else { "Loading…" }
     </p>
   }
 }
@@ -18446,7 +18620,7 @@ A content entry's body is already rendered: write `@{post.body}`, not `<Markdown
 | `app.css` | Global plain CSS at the project root, in the `laros-app` layer | build | `@import "tailwindcss";` | v1 | `global.css` |
 | Tailwind | Through its Vite plugin: `vite { plugins: [tailwindcss()] }` and `@import "tailwindcss";` in `app.css`. Class names aren't checked. A component's own rule beats a Tailwind class on the same element | build | | v1 | |
 | The `class` prop | A component lets a parent style it through a `string? class` prop on its outer element, or CSS variables it reads; built-ins do the same | both | `component Button(string label, string? class) { <button class=@{class}>@{label}</button> }` | v1 | `className` passing |
-| `tokens { group { name: value } }` | In `tokens.lr`: design tokens, each a CSS variable on `:root`, in the `laros-tokens` layer | build | `tokens { color { text: "#1a1a1a" } space { md: 8px } }` gives `--color-text`, `--space-md` | v1 | hand-kept variables |
+| `tokens { group { name: value } }` | In `tokens.lr`: design tokens, each a CSS variable on `:root`, in the `laros-tokens` layer | build | `tokens { color { text: "#1a1a1a" }; space { md: 8px } }` gives `--color-text`, `--space-md` | v1 | hand-kept variables |
 | `theme Name { … }` | In `tokens.lr`: replaces some tokens under `data-theme="name"`; a theme named `Dark` also follows the system | build | `theme Dark { color { text: "#f1f1f1" } }` | v1 | |
 | `var(--name)` checks | A `var()` with no fallback must name a token or a declared variable | build | `color: var(--color-text);` | v1 | |
 | Cascade layers | The compiler writes `@layer laros-packages, laros-tokens, laros-app, laros-layouts;` first, lowest to highest; components' and pages' blocks sit above every layer | build | `@layer laros-app { … }` in `app.css` | v1 | specificity fights |
@@ -18507,7 +18681,7 @@ component UpdateNotice() {
   match (update) {
     null        => nothing
     AppUpdate u => <div role="status">
-      @if (u.required) { "This page needs the new version to keep working." } @else { "A new version is ready." }
+      @if (u.required) { "This page needs the new version to keep working." } else { "A new version is ready." }
       <button on:click=@{() => u.reload()}>Update</button>
       @if (!u.required) { <button on:click=@{() => u.dismiss()}>Later</button> }
     </div>
@@ -18665,7 +18839,7 @@ export function Result<List<Found>, JsError> search(WorkerValue<MiniSearch> inde
 }
 ```
 
-```
+```ts
 <!-- bindings/notes-index.ts: a binding file, since MiniSearch types a result's id as any (a JsValue here) -->
 import MiniSearch from "minisearch"
 export type Hit = { id: string; score: number }
@@ -19211,7 +19385,7 @@ error: DATABASE_URL isn't set in this build, and on Vercel your functions get th
 
 **Example first.** A deploy script works the time out once, and starts every instance with it:
 
-```
+```sh
 LAROS_DEPLOYED_AT=2026-11-18T09:30:00Z
 ```
 
@@ -19508,7 +19682,7 @@ error: instances: Many needs storage and coordination written, so every instance
 2. **Copy `.output/` to the server.** Nothing else is needed there: not the project, not `node_modules/`. **But build on the same kind of machine as the server** (its operating system and processor): the packages in `.output/` are the ones installed where it was built, and a package with a native part runs only there. The starter's `@libsql/client` has one, and loads it for any database, a hosted one too (`@libsql/client` 0.18.0, December 2026). **The server checks as it starts that each database package loads, and stops naming the part that's missing** (Runtime → **The server process**, under **Starting**).
 3. **Start it with Node 26 or later**, where the server's variables are set (the list: chapter 20.1, under **The starter's root layout, home page and config file**):
 
-```
+```sh
 node .output/server/index.mjs
 ```
 
@@ -19998,7 +20172,7 @@ test "nothing personal sits in a shared answer" {
 | `laros build` | The production build, and the command the deploy runs. Prints the build report (chapter 18.3): each page's plan, **its download beside the 50 kB ideal**, each action's trips, what the host can and can't do. **It refuses a manifest the code no longer gives, and never writes one**, so it lists each shifted key until a person confirms it (below). Fails as listed below; **a page's size never fails it**. **A package whose locked version moved without `laros add` is one error at its import**, as in every command: run `laros add` again (chapter 7.4). **It runs TypeScript's checker on each binding file** (chapter 7.3). **It copies each file and folder `serverFiles` names into its output, beside the server's code** (chapter 17.5); on `Node` it writes the whole server to `.output/` (chapter 18.1, under **Starting a `Node` server**). A build that makes pages ahead reads `env` as a server would, so run it with production's values only where the deploy runs (chapter 17.2) | | v1 |
 | `laros preview` | Makes a production build and runs it here, answering each page as the target's plan would; `todo()` and host gaps are warnings. **It isn't a deploy**: it doesn't check the manifest file, and it sends cookies the way `laros dev` does, without `Secure` and the prefix (chapter 6.3). Its server reads the build's copies of the files `serverFiles` names, as a deployed one does (chapter 17.5) | `--port` | v1 |
 | `laros check` | Every check that needs no build, with no secret: the one a pull request runs. The editor shows the same errors as you type. **It refuses a manifest the code no longer gives. With `--write-manifest` it writes it instead**: it prints what changed since the committed file (shapes and access, trips, packages' places, shifted keys), stops on a change that must be acknowledged (a removal, looser access, changed session data, **a shifted key**, a changed default, **a check added to a record your database calls return**, **a shape change of one that old rows may not fit**), and rewrites `laros.manifest.json`, the one file `laros check` writes. **It fails, naming the fix, when the project's package manager doesn't enforce the install-script list** (chapter 18.6, under **Your package manager**) | `--write-manifest`, `--acknowledge`, `--json`, `--target`, `--plan` (*later*) | v1 |
-| `laros fmt` | Formats every file from its text. **It drops a `;` at a line's end, a comma after a list's last item, an `@` before a keyword in code** (`=> @for` becomes `=> for`), **and `type` where a member's name needs none**; **it writes a type case's `User(u)` as `User u`**, reading the file's imports to tell a type from a union's case, so a file whose import is broken keeps `User(u)`; **and in a `style` block it writes a string's quotes as `"`**, unless the string holds a `"`, the one CSS token it changes: a hex colour's case, an attribute selector's quotes and a number's leading zero stay as written. **The format** (no options): lines up to **100 characters**, two spaces a level, `\n` line ends, and every other choice of where a line breaks as tiny_pretty, Malva and markup_fmt lay it out by default (Technology we reuse → **Rules for reused tools**; Compiler → **19. The tools built on the compiler**, under **The printing engine, and its settings**). **A file with a syntax error** is formatted around it: each declaration with the error is left as written, every other one is formatted, and the errors are printed | `--check` | v1 |
+| `laros fmt` | Formats every file from its text. **It drops a `;` at a line's end, a comma after a list's last item, and `type` where a member's name needs none**; **it writes a type case's `User(u)` as `User u`**, reading the file's imports to tell a type from a union's case, so a file whose import is broken keeps `User(u)`; **and in a `style` block it writes a string's quotes as `"`**, unless the string holds a `"`, the one CSS token it changes: a hex colour's case, an attribute selector's quotes and a number's leading zero stay as written. **The format** (no options): lines up to **100 characters**, two spaces a level, `\n` line ends, and every other choice of where a line breaks as tiny_pretty, Malva and markup_fmt lay it out by default (Technology we reuse → **Rules for reused tools**; Compiler → **19. The tools built on the compiler**, under **The printing engine, and its settings**). **A file with a syntax error** is formatted around it: each declaration with the error is left as written, every other one is formatted, and the errors are printed | `--check` | v1 |
 | `laros test` | Runs your tests. **With no tests, it prints "no tests found" and passes** (exit `0`), so a new project's pipeline passes too | `[paths or names…]`, `--watch`, `--e2e`, `--json` | v1 |
 | `laros fix` | Applies the compiler's fixes: each error's and lint's own fix, and the JavaScript habits it knows (`console.*` to `log`, `new RegExp("…", "i")` to `regex("…", ignoreCase: true)`). After a major toolchain version, lists every `match` whose catch-all would take a new case of a platform union, once (below, under **Toolchain versions**). **Writes the one-trip server function** an action's hover offers, **only for an action named, or the actions of a file named** (`laros fix placeOrder`, `laros fix routes/cart/page.lr`), never in a run over the whole project, asking of a caller what its calls asked: who may call, the field checks, and a `@deadline` only when the longest of its calls' is over 60 s; each call's limit still counts at its own line (chapter 10.8). **Fills a package call's missing idempotency key with the input's one `@uuid` field**; with none, or several, it writes nothing and says why (20.3). It shows each change first, and applies it only when asked, **change by change**: `y` applies it, `n` skips it, and `a` applies it and every change after it in this run. **A change that changes what the code does says so, in one line of the preview**, like `changes what the code does: stripe.paymentIntents.create now sends an idempotency key`; a change that only changes the spelling, like an import's letter case, has none | `[file or name]` | v1 |
 | `laros add <package>` | Installs a package with the project's package manager, translates its types into `.laros/npm/`, names its union members by the one rule (chapter 7), **works out where it can run, per place, from its own builds** (chapter 7.4), warns when a built-in replaces it, and **shows each install script the package or a dependency would run, and asks**, writing the answer in the package manager's own list (npm's `allowScripts`, pnpm's `allowBuilds`, Bun's `trustedDependencies`, Yarn's setting). Its report is below | | v1 |
@@ -20265,7 +20439,7 @@ What hover and `laros inspect` say about placement, case by case, is in The grap
 | API | Does | Status |
 | --- | --- | --- |
 | **Codes** | Every diagnostic has a code: one capital letter for the area and three digits. **A code never changes its meaning and is never reused**, so a code in an old build log, or after `--acknowledge` in a script, always means the same thing. A code doesn't say how serious the problem is: `V003` is a warning, `V004` an error. **A new diagnostic takes the next free code of its area**; this document prints a code only where you type one (`--acknowledge`, a search of a log). A lint has a code too: `laros explain` takes the code, `@allow` the lint's name. `S` syntax · `T` types · `R` results, `?` and `match` · `A` access · `L` labels and sensitive data · `D` data · `P` the plan and page sizes · `H` markup and accessibility · `C` styles · `F` files, routes, imports · `N` npm and JavaScript · `G` configuration · `V` deploys and the manifest · `X` tests and tooling | v1 |
-| **One message shape** | `error[CODE]: what's wrong (path:line).`, then one indented line with the fix; `warning[CODE]:` the same. The path is from the project root. **About a whole file**, the first line ends `(path)`, with no line; **about the whole project**, with no place. **An error with a chain** (a fact refused by the graph; a generic union whose members clash only after the calls a type came through: Language specification → **Types**, under **Generic unions**, rule 4; and a top-level constant whose value needs itself: Language specification → **Declarations**, under **Constants**, rule 6) has one line per link between the two, each ending with its own `(path:line)`. **When the same error was found on other routes too**, the chain shown is the first route's, by path, and a last line counts the others: `and 149 more`. **The same error** means copies of one mistake: the same code, the same end that refused it, and the same start, as one component's error has on each route that shows it. Two different values sent into one call, like `o.email` and `o.phone`, are two errors, each with its own message. A lint's message ends with the `@allow` that silences it. **Most examples in this document leave the code and the paths out**, to keep them short | v1 |
+| **One message shape** | `error[CODE]: what's wrong (path:line).`, then one indented line with the fix; `warning[CODE]:` the same. The path is from the project root. **About a whole file**, the first line ends `(path)`, with no line; **about the whole project**, with no place. **An error with a chain** (a fact refused by the graph; a generic union whose members clash only after the calls a type came through: Language specification → **Types**, under **Generic unions**, rule 4; and a top-level constant whose value needs itself: Language specification → **Declarations**, under **Constants**, rule 6) has one line per link between the two, each ending with its own `(path:line)`. **The chain sits between the first line and the fix**: its first link two spaces in from the fix, each later link behind `→ `, two spaces further in, and each link's note three spaces past the end of the longest link, so the notes line up. **When the same error was found on other routes too**, the chain shown is the first route's, by path, and a last line counts the others: `and 149 more`. **The same error** means copies of one mistake: the same code, the same end that refused it, and the same start, as one component's error has on each route that shows it. Two different values sent into one call, like `o.email` and `o.phone`, are two errors, each with its own message. A lint's message ends with the `@allow` that silences it. **Most examples in this document leave the code and the paths out**, to keep them short | v1 |
 | **What's printed** | **Every diagnostic**, never a first few, and **one count line at the end**, like `3 errors, 1 warning`. **The order:** the diagnostics about the whole project first; then each file's, by path, with its diagnostics about the whole file first, then the rest by line, then column. **A clean run prints nothing**, and exits `0`. The same in `laros check`, `laros build` and `laros dev` | v1 |
 | **`--json`** | `{ "diagnostics": [ { "severity": "error" \| "warning", "code": "H002", "lint": "useAltText" \| null, "message": "…", "fix": "…", "file": "routes/page.lr", "line": 12, "column": 5, "endLine": 12, "endColumn": 30, "chain": [], "more": 0 } ] }`. **A column counts characters (code points), from 1**, as Laros's own strings do, and **`endColumn` is the column just after the range**; the editor, whose protocol counts UTF-16 units, gets its own. **About a whole file**, `line`, `column`, `endLine` and `endColumn` are `null`; **about the project**, `file` is too. **`chain`** lists an error's links, each `{ "text": "o.email", "note": "Pii<string>", "file": "orders/receipt.server.lr", "line": 20, "column": 9 }`, and is empty for most. **`more`** is the count of the other ways the same error was found, the terminal's `and 149 more`: `"more": 149`, and `0` for most | v1 |
 | `@allow(lint, string reason)` | On a declaration or a field: silences that lint there. The reason is non-empty; `laros inspect` lists each | v1 |
@@ -20776,6 +20950,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Currency.Sgd` | case of `Currency` | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` → `Currency` |
 | `Currency.Shp` | case of `Currency` | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` → `Currency` |
 | `Currency.Sle` | case of `Currency` | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` → `Currency` |
+| `Currency.Sll` | case of `Currency` | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` |
 | `Currency.Sos` | case of `Currency` | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` → `Currency` |
 | `Currency.Srd` | case of `Currency` | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` → `Currency` |
 | `Currency.Ssp` | case of `Currency` | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` → `Currency` |
@@ -21185,7 +21360,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Lazy` | value of `loading` | both | no | nothing |  | 14.3 Built-in components |
 | `@length` | attribute | both | no | nothing |  | 11.1 Forms → Field checks |
 | `Link` | type | both | yes | nothing |  | 1.15 `Link` |
-| `link` | api | both | no | nothing |  | 13.1 Going somewhere |
+| `link` | api | both | no | nothing |  | 13.1 Going somewhere; 13.2 The head and the document → `head { … }` |
 | `Link.absolute` | member | both | yes | nothing |  | 1.15 `Link` |
 | `Link.from` | member | both | yes | nothing |  | 1.15 `Link` |
 | `Link.here` | member | both | no | the runtime's router, on the Navigation API |  | 1.15 `Link` |
@@ -22189,7 +22364,7 @@ component AddToCart(Product product) {
 
 The compiler turns each body into a **graph**: a **node** for each thing it decides about on its own (a value, a call, a part, a statement with an effect, a place a value ends up), and a **link** for each way one node depends on another.
 
-```
+```text
  id ─argument─▶ getProduct(id) ─uses─▶ product ─uses─▶ match (product) ─control─▶ notFound ─uses─▶ status
                                                             │ inside, in the Done(p) arm
                                                             ├──▶ <h1>           ◀─uses─ p
@@ -23243,7 +23418,7 @@ One job needs to know which data a URL shows **without rendering it**: the route
 
 Take the product page. Say `getProduct(id)` calls a `db/` function declared `@reads(Product(id: id))`, and the page passes its URL parameter `id` straight to `getProduct`. So the build records:
 
-```
+```text
 getProduct(id)     reads   Product(id)
 /product/[id]      reads   Product([id])
 ```
@@ -23459,8 +23634,8 @@ The message says what would work:
 
 ```
 error: SealedNote's render calls seal, from seal.client.lr, and a server renders SealedNote on a first load.
-         SealedNote          filled by a server, as the page is served
-           → seal            seal.client.lr: runs only in the browser
+         SealedNote   filled by a server, as the page is served
+           → seal     seal.client.lr: runs only in the browser
        Call seal in an effect or a handler, or pin SealedNote @client so the browser fills it.
 ```
 
@@ -23506,7 +23681,7 @@ component SalesChart(List<DayTotal> days) {
 
 **An update that makes a package need Node shows up** in what `laros check --write-manifest` prints as a placement change, and as a compile error at any call that can no longer run where it's written. For example:
 
-```
+```text
 Placement changes since the committed manifest
   chart-helpers 3.2 → 3.3   its browser build now imports node:fs: it loads on the server only
     → SalesChart's mount on /dashboard calls drawSparkline in a page: it can't run there
@@ -24081,6 +24256,8 @@ page Chat() requires Viewer {
   Action<Question, Stream<string>, AskError> asking = action(ask, label: "Sending your question")
   mut string draft = ""
   ...
+  <FollowBottom>
+    ...
     @match (asking.status) {
       null | Done                                => nothing
       Pending(p)                                 => <div><Markdown text=@{p.partial} /><button on:click=@{() => asking.cancel()}>Stop</button></div>
@@ -24090,6 +24267,7 @@ page Chat() requires Viewer {
       Failed(Denied(Limited(Duration wait)))     => <p>You've asked a lot this hour. Try again in @{format.duration(wait)}.</p>
       Failed(e, f)                               => <div><Markdown text=@{f.partial} /><p>(cut off) <button on:click=@{() => start(f.input.text)}>Try again</button></p></div>
     }
+  </FollowBottom>
   ...
 }
 ```
@@ -24432,7 +24610,7 @@ What a worker's body may reach, and what crosses to it, is API reference → **1
 
 Then the bundler measures, and the build report joins the two. It's a **report line, never an error**:
 
-```
+```text
 On every page:                                    0.3 kB   the shared lines
 The runtime, once, for pages that run something:  8.4 kB   core 6.2 · router 2.2
 Each page beyond that (ideal: 50 kB a page):
@@ -24539,9 +24717,9 @@ mailer.send(to: user.email)
 
 ```
 error: mailer.send can't take user.email: it's a Pii, and the compiler can't follow it into a package.
-         subscribe          newsletter.server.lr
-           → user.email     Pii<string>
-           → mailer.send    the npm package "mailer", its argument to:
+         subscribe         newsletter.server.lr
+           → user.email    Pii<string>
+           → mailer.send   the npm package "mailer", its argument to:
        Write user.email.reveal("…") here, with the reason it leaves.
 ```
 
@@ -24594,9 +24772,9 @@ These are type errors, not placement errors. They're listed here because copies 
 
 ```
 error: getPost can hand a Pii to a visitor who isn't signed in.
-         getPost            @public, requires nothing
-           → Post.author    User
-           → User.email     Pii<string>
+         getPost           @public, requires nothing
+           → Post.author   User
+           → User.email    Pii<string>
        Leave email out of what getPost returns, or reveal it on purpose.
 ```
 
@@ -24604,15 +24782,15 @@ When the read takes the signed-in user as a nullable value and its test is on so
 
 ```
 error: getMe can hand a Pii to a visitor who isn't signed in.
-         getMe              @public, uses Viewer?
-           → User.email     Pii<string>
+         getMe            @public, uses Viewer?
+           → User.email   Pii<string>
        Test Viewer itself, not id, which is made from it: match (Viewer) { null => null  Viewer v => … }.
 ```
 
 ```
 error: this match doesn't name Denied(Unauthenticated): postComment requires Viewer, and ArticlePage doesn't.
-         <button on:click> → post.run(...)      starts postComment from a handler
-           → postComment   requires Viewer
+         <button on:click> → post.run(...)   starts postComment from a handler
+           → postComment                     requires Viewer
        Add the arm Failed(Denied(Unauthenticated)) => …, or require Viewer on the page.
 ```
 
@@ -24852,7 +25030,7 @@ All three use the words of **Words**, and all three print a part's two answers i
 
 *Example first.* Hover on the cart badge's `match (cart)`:
 
-```
+```text
 match (cart) in CartBadge · used on 3 routes
   Ships:      on every page under ShopLayout: AddToCart on /product/[id] changes getMyCart with .optimistic.
   Filled at:
@@ -24966,7 +25144,7 @@ For the stock count, `id` and the data are both known on a server, and the data 
 
 - **The share of the page inside one hole keyed by who is signed in or by a request value**, on pages open to signed-out visitors: the hole's markup size, nested holes included, divided by the markup size of the whole route with its layouts. A page behind sign-in is skipped.
 
-```
+```text
 /account: 91% of the route is Pending until getMe() resolves (AppLayout.lr:14).
           Move the branch below the layout's own markup, or take Viewer? so the signed-out copy is a full page.
 ```
@@ -24991,7 +25169,7 @@ For the stock count, `id` and the data are both known on a server, and the data 
 
 `laros check --plan` prints one line for each difference:
 
-```
+```text
 /search: the results list now ships, because it reads cheapestFirst (routes/(shop)/search/page.lr:11).
 /product/[id]: the cart badge now ships, because AddToCart changes getMyCart with .optimistic (add-to-cart.lr:5).
 ```
@@ -27399,17 +27577,17 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 3 | `validate` | file | `parse` | The file's validation errors are the same | **The front end** |
 | 4 | `file_kind` | file | The path alone | Always, after an edit to the text | **The front end** |
 | 5 | `file_items` | file | `parse` | No declaration's signature as written changed: an edit inside a body, a comment | **The front end** |
-| 6 | `file_exports` | file | `file_items` | No shared name or kind changed. A retyped parameter keeps it equal | **The front end** |
+| 6 | `file_exports` | file | `file_items`, `file_kind` | No shared name or kind changed. A retyped parameter keeps it equal | **The front end** |
 | 7 | `binding_exports` | binding file | The file's text, read with Oxc | No export and no written type changed | **The front end** |
 | 8 | `package_exports` | package | `PackageFile` | No export changed | **The front end** |
 | 9 | `file_scope` | file | `file_items`; `file_at` of each import; the imported files' `file_exports`; `package_exports` and `locked_version` of each imported package | Every import resolves as before, with the same errors | **The front end** |
-| 10 | `project_modules` | none | `files_in` of `db/` and of each collection's folder; `file_items` of each `db/` file; each collection's declaration; `env_names`, the `env` entries as the config file writes them | No `db/` function, collection or `env` entry came or went | **The front end** |
+| 10 | `project_modules` | none | `files_in(db/)`; `content_files`, the `.content.lr` files of `FileList`; `file_items` of each of those files; `env_names`, the `env` entries as the config file writes them | No `db/` function, collection or `env` entry came or went | **The front end** |
 | 11 | `docs` | item | `parse` | Its documentation comment's text is the same | **The front end** |
 | 12 | `body`, `signature_body` | item | `parse` | The code changed, not only its place: a comment or a blank line leaves both equal | **The front end** |
 | 13 | `body_source_map` | item | `parse`, `body` | Rarely: any edit above the item moves its ranges. Only hover, printing and the emitters' source maps read it | **The front end** |
 | 14 | `body_resolution` | item | `body`, `file_scope`, `project_modules` | Every name resolves to what it did | **The front end** |
-| 15 | `body_kinds` | item | `body`, `file_kind` | Each body's kind is the same | **The front end** |
-| 16 | `style_css` | item | `parse` | The block's text **and** its map are the same. A comment in the block changes the map, so this answer changes, and `style_model` below is the firewall that stops it | **The front end**; **Styles and content** |
+| 15 | `body_kinds` | item | `body`, `body_resolution`, `file_kind` | Each body's kind is the same | **The front end** |
+| 16 | `style_css` | item | `parse`, `body_source_map` | The block's text **and** its map are the same. A comment in the block changes the map, so this answer changes, and `style_model` below is the firewall that stops it | **The front end**; **Styles and content** |
 | | **The config file and packages** | | | | |
 | 17 | `env_names`; `app_config` | none | `parse` of `app.config.lr`: the names its `env { }` block declares, read from the syntax as written, with whether each is `public`; `app.config.lr`'s body and `infer` of its `config` item | No `env` entry came or went, and none changed its `public`; no setting's value and none of the file's diagnostics changed | **here** |
 | 18 | `config_setting` | setting | `app_config` | That one setting's value is the same | **here** |
@@ -27536,6 +27714,7 @@ Every edit has to be traced through every query it reaches, so the queries that 
 
 fn env_names() -> Arc<[EnvEntry]>;                          // the env { } entries as written, from the syntax alone
 fn files_in(folder: FolderPath) -> Arc<[FilePath]>;         // FileList, cut to one watched folder
+fn content_files() -> Arc<[FilePath]>;                      // FileList, cut to its .content.lr files
 fn server_settings() -> Arc<ServerSettings>;                // the run-time settings, as the server's one constant
 fn app_config() -> Arc<AppConfig>;                          // every setting's value, and the config file's diagnostics
 fn config_setting(name: SettingName) -> Arc<SettingValue>;  // one setting: what each reader reads instead of app_config
@@ -27557,7 +27736,7 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 | --- | --- |
 | **`app_config`** and **`config_setting`** | The config file is Laros (API reference → **17. Configuration, setting by setting**): it's parsed, resolved and typed like any file, and `app_config` reads the typed values of its `config` block, with the file's checks (**Diagnostics**, the row "The config file's checks"). **No other query reads `app_config` itself.** Each reads `config_setting(name)` for the settings it needs: `target_host` reads `target`, `route_table` and `link_checks` read `redirects`; the readers of every other setting are in **The config file**, below. So adding a redirect re-runs `route_table` and the link checks, and leaves every plan alone unless the route table changed |
 | **`env_names`** | **The `env { }` entries as the config file writes them, read from its syntax alone**: each name, and whether it's `public`. `project_modules` reads it to know which `env.name` exist, and never `app_config`: the config file itself names `env` values (`publicUrl: env.publicUrl`, `cookies { passphrases: [env.cookiePassphrase] }`: API reference → **17. Configuration, setting by setting**), so resolving its `config` item goes through `project_modules`, and a read of `app_config` there would close a ring across two stages, which salsa would panic on. Reading the syntax keeps every arrow pointing down |
-| **`files_in`** | **`FileList` cut to one folder** the compiler watches: `routes/`, `static/`, `db/`, each collection's folder. It comes out equal unless that folder's list changed, so a new component in `components/` runs no `route_table`, no `link_checks` and no `collection_entries` again. `route_table`, `link_checks`, `project_modules` and `collection_entries` read their folders through it; the letter-case tests, which compare against every path, read `FileList` itself |
+| **`files_in`** | **`FileList` cut to one folder** the compiler watches: `routes/`, `static/`, `db/`, each collection's folder. It comes out equal unless that folder's list changed, so a new component in `components/` runs no `route_table`, no `link_checks` and no `collection_entries` again. `route_table`, `link_checks`, `project_modules` and `collection_entries` read their folders through it. A collection may be declared in any folder, so `project_modules` finds the declarations through `content_files`, which is `FileList` cut to its `.content.lr` files in the same way. It never reads a collection's Markdown files, which add no name; the letter-case tests, which compare against every path, read `FileList` itself |
 | **`server_settings`** | **The settings the server reads only at run time**, gathered into the one constant module **17. The server runtime: how a server builds and sends a page** names ("The app's settings, as a constant"): `storage`, `coordination`, `idempotency`, `cookies`, `destinations`, `observability`, `locales`, `runtimeText`, `auth`, `publicUrl`; the session's `@maxAge` and the `@identity` provider, which are written in code, not in the config file; and the host's place properties. It reads `config_setting` of each setting, the `signature` of the session declaration and of the provider for the two written in code, and `target_host` for the place properties, so a change to one re-makes that module and nothing in analysis |
 | **`route_entry`** | One route's row of `route_table`: its pattern, its layouts and its kind. **Keys and the route graph** has `route_graph` read the table; reading the one row instead is the firewall that keeps a new or moved route from running every other route's `route_graph` again |
 | **`target_host`** | The host every `host`-keyed query is asked for: the command's `--target`, or the config's `target`. A change of target gives a new `HostId`, so every query with that key is asked fresh, and the old host's answers stay for the rest of the session (below, under **Memory**) |
@@ -27664,14 +27843,14 @@ Text reworded, an element or a hole added, a class or an attribute, a link, a ha
 - **Enters at** `FileList`, which is medium, so every answer that read the file list is verified by the walk. A new file also gets a `SourceFile`.
 - **Two firewalls stop it: `file_at` and `files_in`.** Each `file_at(path)` that some query asked for runs again and comes out equal, except for the path that came or went; each `files_in(folder)` comes out equal unless the file is in that folder. So only what asked for that path, or reads that folder, runs again:
   - **the scopes that import it**: a failing import now resolves, or a working one fails;
-  - **`project_modules`**, when the file is in `db/` or a collection's folder (its `files_in`);
+  - **`project_modules`**, when the file is in `db/` or is a `.content.lr` file (its `files_in` and `content_files`);
   - **`route_table`**, when the file is in `routes/` or `static/` (its `files_in`), and so **`link_checks`** of each item with a link, when `route_table` or `files_in(static/)` changed;
   - **`collection_entries`**, when the file is in a collection's folder;
   - **`entry_checks`** of every entry, which read `FileList` itself for an image's letter case, each coming out equal unless it names the path.
 - **A new `.lr` file** then runs its own queries from nothing. Nothing reads its items until something imports it or it's a route.
 - **A removed file**: its `SourceFile` stays in the driver's map with an empty text (below, under **The driver**), and nothing reaches it, since every query finds a file through `file_at`. Its items' ids are no longer asked for, and salsa reclaims them (below, under **Memory**).
 - **A renamed file** is one removed and one new. Its items' ids change with its path, so everything keyed by them is new; for `laros dev`, its parts are new parts (The graph → **Lifecycles**, under **Hot reload**, rule 2).
-- **The letter-case check** reads the whole file list (**The front end**, under **Imports**), so adding `todo-Item.component.lr` beside `todo-item.component.lr` runs every scope that imports either.
+- **The letter-case check** reads the whole file list (**The front end**, under **Imports**), so adding `todo-Item.component.lr` beside `todo-item.component.lr` runs every scope with an import that matches no file exactly: only those read the whole list.
 
 #### A renamed route
 
@@ -27770,7 +27949,7 @@ pub enum Change { Text(FilePath), Created(FilePath), Removed(FilePath), Opened(F
 2. **A text equal to the one already set sets nothing.** Before setting a `SourceFile`, the driver compares the new text with the text it last set for that path (by a hash it keeps), and sets nothing when they're equal. salsa 0.28.7's setters never compare (`src/input.rs`, `set_field`): a set always starts a new revision, and cancels the work in flight. So this is what drops `laros dev`'s second `watchChange` call for one save, whichever drain it lands in, as well as an editor saving a file unchanged, and a branch switch that rewrites files with the same bytes.
 3. **The editor's text wins while a file is open.** For a file in `open`, the disk is ignored, and its `SourceFile` holds what the editor sent. On `Closed`, the driver reads the disk again, which may differ if you closed without saving.
 4. **A removed file keeps its input.** Its `SourceFile` stays in `files`, with an empty text, and it leaves `FileList`. Since every query finds a file through `file_at`, nothing reaches it. If the file comes back, the same input is set again, so salsa makes no new one.
-5. **A file read from disk** is decoded as **The front end** says (a byte that isn't UTF-8 becomes U+FFFD, with one error), before it's set.
+5. **A file read from disk** is decoded as **The front end** says (each broken byte sequence becomes one U+FFFD, with one error), before it's set.
 
 #### Watching the disk
 
@@ -28149,7 +28328,7 @@ Code and markup nest in it: code, then markup, then a quoted attribute value, th
 | Word | Means |
 | --- | --- |
 | **Token** and **trivia** | A token is text the parser reads; trivia is text it skips. Both are below, under **Tokens and trivia** |
-| **Mode** | Which lexer reads the next token: code, markup, CSS and four more. Below, under **Seven modes** |
+| **Mode** | Which lexer reads the next token: code, markup, CSS and five more. Below, under **Eight modes** |
 | **Lookahead** | Tokens the parser reads before it decides what they are, without consuming them |
 | **Recursive descent** | A parser written as one Rust function per production of the grammar, each calling the others: `parse_if` calls `parse_expr` for its condition and `parse_block` for its body |
 | **Resilient** | A parser that, on text that fits no production, records an error and goes on, so the rest of the file still gets its tree |
@@ -28200,7 +28379,7 @@ A **token** is text the parser reads: a name, a keyword, a literal, an operator,
 
 A token holds no text and no offset: the parser knows where it is in the file, and the text is the file's, from the offset for `len` bytes. `break_before` is what the line-break rules read (below, under **Where a statement ends**).
 
-#### Seven modes
+#### Eight modes
 
 A character means different things in each language of a file: `{` opens a block in code, is text in markup, and opens a rule in CSS. **So there is one lexer per mode**, each a logos token type.
 
@@ -28212,7 +28391,7 @@ The Language specification reads a file in three modes, code, markup and CSS (**
 | **Tag** | At a tag's `<`, and at a closing tag's `</`. It reads the tag's name, `-` included (`my-widget`) | At `>` or `/>` | `<` or `</`, the name, attribute names (`class:done` is one), `=`, `"`, `@{`, comments |
 | **Attribute text** | After a value's opening `"` | At its closing `"` | Text, and `@{`, the one switch there |
 | **Content** | After a start tag's `>` | Where the element's closing tag starts | Text with its white space, `@{`, the `@` keywords, `@@`, comments. **At a `<` that doesn't start a comment it gives nothing**: it stops, and the parser asks Tag mode for the `<` or the `</` |
-| **String** | At `"` or `"""` | At the closing quote; for `"`, at the line's end | Text, escapes, `${` |
+| **String**, a mode each for `"` and `"""` | At `"` or `"""` | At the closing quote; for `"`, at the line's end | Text, escapes, `${` |
 | **CSS** | After `style {` | At the matching `}` | Runs of CSS, CSS strings, `url(…)`, braces, comments |
 | **Design-token value** | After `:` in a group of `tokens { }` or `theme { }` | After one token | One `css_number`, like `4px` |
 
@@ -28241,7 +28420,7 @@ enum CodeToken {
     #[token("\"")]    Quote,                      // the parser switches to String mode after it
     #[token("@{")]    AtBrace,
     #[regex("[a-zA-Z_][a-zA-Z0-9_]*")]           Name,
-    #[regex("[0-9]([0-9a-zA-Z_.]|[eE][+-])*")]    NumberLike,   // checked by hand, below
+    #[regex("…")]                                NumberLike,   // a digit and what runs on from it, checked by hand, below
     #[regex("\\.[0-9][0-9a-zA-Z_]*")]            DotDigit,     // .5: an error, read as 0.5
     #[regex("[ \t]+")]                            Space,
     #[regex("\r?\n")]                             LineBreak,
@@ -28252,11 +28431,12 @@ enum CodeToken {
 The parser reads every token through one function, which hands back the token **and the trivia before it**:
 
 ```rust
-fn lex(mode: Mode, text: &str, offset: TextSize) -> Lexed
+fn lex(file: &FilePath, mode: Mode, text: &str, offset: TextSize) -> Lexed
 
 pub struct Lexed {
     trivia: SmallVec<[Piece; 2]>,  // each piece of trivia between `offset` and the token, in order
     token: Token,                  // the token after them
+    errors: SmallVec<[Diagnostic; 1]>,  // what they break, each anchored in `file`
 }
 pub struct Piece { kind: SyntaxKind, len: TextSize }   // WHITESPACE, NEWLINE, COMMENT, BOM or ERROR_CHAR
 ```
@@ -28277,9 +28457,9 @@ Attribute text gives `a ` and `@{`, and the parser asks Code mode for the hole. 
 1. **One error, the string's**: Strings rule 5's "this string isn't closed before the end of its line", at its `"`.
 2. **The hole ends at its line** (Strings rule 5), with no error of its own: its missing `}` is the same slip. **A tagged string whose text broke off at its line is made into the name alone** when the body is made: a name and a quote that never closes is almost always a hole missing its `}`, so the hole holds `b`, which type checking reads as the `string` it is, and the tag gets no "not a package function" error.
 3. **The quoted value and the start tag end at that line too** (**Recovery**, item 3, below): the string swallowed their `"` and `>`, so each ends with no error of its own.
-4. **The `<p>` element is still open**: its `</p>` is inside the string, and the `}` below is text in its content. At the end of the file it's a suspect, and the second parse (**Recovery**, item 4) ends it before the `}` line, which stands left of the `<p>`, with one error at the `<p>`: "`<p>` is never closed". The `}` closes the component.
+4. **The `<p>` element ends at that line as well, with no error of its own**: its `</p>` is inside the string, so that's the same slip. The next lines are read as if it had closed, and the `}` below closes the component. A `</p>` written on a later line still closes the element, since the string didn't swallow that one.
 
-**Two errors, each at a real place**, and nothing else in the file is reported: add the `}` and both go. The lexer can't do better without a rule of the language, like "a `"` inside a hole in an attribute value always ends the value", which Laros doesn't have.
+**One error, at a real place**, and nothing else in the file is reported: add the `}` and it goes. The lexer can't do better without a rule of the language, like "a `"` inside a hole in an attribute value always ends the value", which Laros doesn't have.
 
 *In the example*, the `<input …/>` line is read in four modes. Each row is one token, and what stands in brackets is the trivia before it:
 
@@ -28319,7 +28499,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 | A letter outside `a` to `z` and `A` to `Z` in a name, like `größe` | **Names**, rule 1 | One name, with the error, so it still resolves |
 | `===` and `!==` | **Operators and punctuation**, its table | `==` and `!=` |
 | `**`, `++`, `--`, and `&`, `^` and `~` alone | **Operators and punctuation**, its table | The operator Laros has where there is one (`*` for `**`; for `++` and `--`, a `+` or a `-` whose right side is `Missing`); otherwise an error token |
-| A character no token of the mode takes: `#`, `$` outside a string, `\` in code, a typographic quote like `“` pasted from a document, a non-breaking space, a lone carriage return, a NUL | **Source text** and **Names** | An error token, `ERROR_CHAR`, that the parser skips as trivia |
+| A character no token of the mode takes: `#`, `$` outside a string, `\` in code, a typographic quote like `“` pasted from a document, a non-breaking space, a lone carriage return, a NUL | **Source text** and **Names** | An error token, `ERROR_CHAR`, that the parser skips as trivia. A run of the same character is one token. **A typographic quote where a string can start opens one**, which ends at the next quote on its line, typographic or `"`: one error for the pair, whose fix writes both as `"` |
 | A `<` in markup text that isn't followed by a name, `/` or `!--`, like `a < b` | Language specification → **Markup**, under **Text**, rule 1 | Text, with the `<` in it |
 
 - **`5.` followed by a name is a number and a member**, as `5.max(x)` reads, so only `5.` followed by a space, a bracket or the line's end breaks rule 2.
@@ -28329,7 +28509,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 
 **Comments nest to any depth**: the lexer counts `<!--` and `-->`.
 
-**A file that isn't valid UTF-8** (Language specification → **Lexical structure**, under **Source text**) never reaches the lexer as it is: the file watcher replaces each byte that isn't UTF-8 with U+FFFD when it reads the file, and records one error anchored at the whole file. The rest of the file is lexed and parsed as usual, so one bad byte in a comment costs one error, not a broken file.
+**A file that isn't valid UTF-8** (Language specification → **Lexical structure**, under **Source text**) never reaches the lexer as it is: the file watcher replaces each broken sequence of bytes with one U+FFFD when it reads the file (the WHATWG decoder's rule, as **Source text** says), and records one error anchored at the whole file, naming the first bad byte and its line. The rest of the file is lexed and parsed as usual, so one bad byte in a comment costs one error, not a broken file.
 
 **A byte-order mark at the start of a file is trivia** (Language specification → **Lexical structure**, under **Source text**). The lexer gives the three bytes `EF BB BF`, when they're the file's first, a trivia token of their own, `BOM`, so the tree still holds every byte of the file, and nothing after the lexer sees it. `laros fmt` prints the tree without it. **Columns on the first line are counted after it**, since it isn't text anyone wrote (**Diagnostics**, under **From one diagnostic to the terminal, the editor and --json**). The same character anywhere else is no mark: in a string or a comment it's a character like any other, and in code it's a character no token takes.
 
@@ -28437,7 +28617,7 @@ Two failing cases:
 - **`a ?? b || c`** breaks Precedence, rule 1: `??` mixed with `||` needs parentheses. The climb itself would give `a ?? (b || c)`. When the parser completes a `??` node, it checks both sides: a side that is a `&&` or `||` node not in parentheses is one error, at that side's operator, and the tree stays as parsed. The reverse, `a || b ?? c`, is caught the same way, from the `??` node.
 - **`a +` at a line's end, followed by `}`.** A `+` continues the statement onto the next line (**Statements and line breaks**, rule 1), where `}` can't start an operand. The parser writes one error, "a value is missing after `+`", writes no node for the right side, and completes the `BIN_EXPR`. The `}` is left for the block, which closes as usual. When the body is made, the missing side becomes `Expr::Missing`.
 
-**The parser has one entry, `File`** (Language specification → **Modules**, under **Imports**). The compiler's tests run every example of this doc (**The tools built on the compiler**, under **The compiler's own tests**), so four more entries serve them alone: a body's contents, a `match`'s arms, a tag's content and the config block's entries. Only there does a test-only switch read `...` and `…` as a placeholder. In every command, `...` in code is a syntax error, as it isn't Laros.
+**The parser has one entry, `File`** (Language specification → **Modules**, under **Imports**). The compiler's tests run every example of this doc (**The tools built on the compiler**, under **The compiler's own tests**), so four more entries serve them alone: a body's contents, a `match`'s arms, a tag's content and the config block's entries. **For an example, in these four entries and in a whole file alike, a test-only switch reads `...` and `…` as a placeholder**, wherever code can be left out: a value, a statement, a declaration, a field, a case, a function of an `impl` or an `interface`, an arm, a parameter, an argument or a config entry. In every command, `...` in code is a syntax error, as it isn't Laros.
 
 #### Where a statement ends
 
@@ -28453,7 +28633,7 @@ Each case below is two lines, the second starting after a line break:
 | Lines | The four conditions at the break | Result |
 | --- | --- | --- |
 | `total = price` / `  * count` | 1 holds (`price` is a name); 2 fails: `*` only continues | **One statement**: `total = price * count` |
-| `List<Todo> open = todos.filter(keep)` / `(a, b)` | 1 holds (`)`); 2 holds (`(` isn't in rule 2's list); 3 holds (no bracket is open); 4 holds | **Two statements.** The second, a value in parentheses that nothing uses, is the error of Statements, under **A value nothing uses**, reported when the body is checked |
+| `List<Todo> open = todos.filter(keep)` / `(a + b)` | 1 holds (`)`); 2 holds (`(` isn't in rule 2's list); 3 holds (no bracket is open); 4 holds | **Two statements.** The second, a value in parentheses that nothing uses, is the error of Statements, under **A value nothing uses**, reported when the body is checked |
 | `if (ready)` / `{ save() }` | 1 holds (`)`); 4 fails: the `if` waits for its body | **One statement**: the `{` opens the `if`'s block |
 | `total = price` / `{ "a": 1 }` | All four hold: the `{` follows a complete statement | **Two statements**, the second a map literal nothing uses, with the same error as above |
 | `number change = paid` / `  - discount` | All four hold, and the next line starts with `-` | **Rule 2's syntax error**, below |
@@ -28466,20 +28646,21 @@ These are the spots where the productions alone can't choose. For each, what the
 
 | The spot | How the parser decides | Inputs, and the node each gives |
 | --- | --- | --- |
-| **`<`: a tag, type arguments or less-than** | By Language specification → **Markup**, under **Where a tag can start**. In an expression after a name, it **looks ahead without writing events** and runs rule 3's test there. If the test fails, it's less-than | `<p>Hi</p>` after `=`: `ELEMENT`. `http.get<Rate>(url)`: `CALL_EXPR` with `TYPE_ARGS`. `if (a < b)`: `BIN_EXPR`. Fails: `if (count < ) {`: `<` is less-than (nothing after it reads as a type), and its right side is missing: one error |
-| **A statement that starts with a type** | The same lookahead: a type, then a lowercase name, starts a declaration (`List<Task> tasks = []`). **An uppercase name followed by `<` always opens type arguments here** (rule 2), so `High < task.priority` is a syntax error in a list of types, never a comparison. Anything else is an expression or an assignment | `List<Task> tasks = []`: `VALUE_DECL`. `count = count + 1`: `ASSIGN_STMT`. `log.info("x")`: `EXPR_STMT`. Fails: `High < task.priority` at a statement's start: `TYPE_ARGS` with an error at `task.priority` |
-| **`(`: a lambda, a parenthesised value, or a type** | At a statement's start, the type lookahead above runs first, so `((number) => void)? cb = null` is a declaration. Otherwise a lambda's parameters are recognised by their first tokens, since every parameter is a type and a name (Language specification → **Expressions**, under **Lambdas**): `(` then `)`, or `(` then a type then a lowercase name then `,` or `)`, is a lambda. Anything else is a value in parentheses | `() => save()`: `LAMBDA`. `(number n) => n * 2`: `LAMBDA`. `(a + b) * 2`: `PAREN_EXPR`. Fails: `(number n) n * 2`, a lambda with no `=>`: one error at `n`, and the lambda's body is `Missing` |
-| **`{`: a block or a map** | Where a branch may follow, a block, unless its first item is followed by `:`: then `precede` makes it a map's first key. **An empty `{}` there gets a node of its own**, which type checking decides (Language specification → **Expressions**, under **Literals**) | `if (x) { save() }`: `BLOCK`. `(Task t) => { "id": t.id }`: `MAP_LIT`. `() => {}`: `EMPTY_BRACES`. Fails: `() => { "id": t.id; save() }`: a map entry, then a statement where an entry must be: one error, and the rest of the braces is one error node |
+| **`<`: a tag, type arguments or less-than** | By Language specification → **Markup**, under **Where a tag can start**. In an expression after a name, it **looks ahead without writing events** and runs rule 3's test there. If the test fails, it's less-than | `<p>Hi</p>` after `=`: `ELEMENT`. `http.get<Rate>(url)`: `CALL_EXPR` with `TYPE_ARG_LIST`. `if (a < b)`: `BIN_EXPR`. Fails: `if (count < ) {`: `<` is less-than (nothing after it reads as a type), and its right side is missing: one error |
+| **A statement that starts with a type** | The same lookahead: a type, then a lowercase name, starts a declaration (`List<Task> tasks = []`). **An uppercase name followed by `<` always opens type arguments here** (rule 2), so `High < task.priority` is a syntax error in a list of types, never a comparison. Anything else is an expression or an assignment | `List<Task> tasks = []`: `VALUE_DECL`. `count = count + 1`: `ASSIGN_STMT`. `log.info("x")`: `EXPR_STMT`. Fails: `High < task.priority` at a statement's start: `TYPE_ARG_LIST` with an error at `task.priority` |
+| **`(`: a lambda, a parenthesised value, or a type** | At a statement's start, the type lookahead above runs first, so `((number) => void)? cb = null` is a declaration. Otherwise a lambda's parameters are recognised by their first tokens, since every parameter is a type and a name (Language specification → **Expressions**, under **Lambdas**): `(` then `)`, or `(` then a type then a lowercase name then `,` or `)`, is a lambda. Anything else is a value in parentheses | `() => save()`: `LAMBDA_EXPR`. `(number n) => n * 2`: `LAMBDA_EXPR`. `(a + b) * 2`: `PAREN_EXPR`. Fails: `(number n) n * 2`, a lambda with no `=>`: one error at `n`, and the lambda's body is `Missing` |
+| **`{`: a block or a map** | Where a branch may follow, a block, unless its first item is followed by `:`: then `precede` makes it a map's first key. **An empty `{}` there gets a node of its own**, which type checking decides (Language specification → **Expressions**, under **Literals**) | `if (x) { save() }`: `BLOCK`. `(Task t) => { "id": t.id }`: `MAP_EXPR`. `() => {}`: `EMPTY_BRACES_EXPR`. Fails: `() => { "id": t.id; save() }`: a map entry, then a statement where an entry must be: one error, and the rest of the braces is one error node |
 | **`if` at a statement's start** | An `IfStmt`, always (Language specification → **Statements**, under **Grammar**) | `if (a) { 1 } else { 2 }` as a block's last line: `IF_STMT`, whose value is its branches' |
-| **`if` after an arm's `=>`** | An `IfStmt`, the arm's `ArmStatement`, when a block follows its condition; otherwise an `IfExpr`. Either way the arm's value is the same (Language specification → **Patterns**, under **Grammar**; **Statements**, under **Grammar**) | `Done(p) => if (p.ok) { "yes" } else { "no" }`: `IF_STMT`. `Done(p) => if (p.ok) "yes" else "no"`: `IF_EXPR` |
+| **`if` after an arm's `=>`** | An `IfStmt`, the arm's `ArmStatement`, when every branch is a block, an empty `{}` included; an `IfExpr` when any branch is a value, a map's entries in braces included, so `if (b) { "x" } else ""` is one. With no `else`, it's an `IfStmt`, so its branch needs its braces. The choice never depends on how long the condition is. Either way the arm's value is the same (Language specification → **Patterns**, under **Grammar**; **Statements**, under **Grammar**) | `Done(p) => if (p.ok) { "yes" } else { "no" }`: `IF_STMT`. `Done(p) => if (p.ok) "yes" else "no"`: `IF_EXPR` |
 | **`after(`, `every(`, `everyFrame(`** | A timer when a `{` follows the matching `)`, and a call otherwise (Language specification → **Statements**, under **Grammar**) | `after(5s) { shown = false }`: `TIMER_EXPR`. `after(5s)`, a function of yours called `after`: `CALL_EXPR` |
-| **A pattern that starts with a name** | The parser reads a type as far as it goes, without events. A lowercase name after it makes a typed binding (`User u`, `Stripe.Checkout.Session s`). Otherwise an uppercase name, dotted or not, is a case (`Circle(r)`, `Shape.Circle(2)`, `Pending`), and a lowercase one binds (Language specification → **Patterns**, under **Pattern forms**, rules 1 and 4) | `User u`: `TYPED_BINDING`. `Circle(r)`: `CASE_PAT`. `x`: `BINDING`. Fails: `User u v`: a typed binding, then one error at `v` |
-| **`@if`, `@for`, `@match` in code** | Read as `if`, `for`, `match`, with the `@` left in the tree for the formatter. `@{` in code is the error of Language specification → **Markup**, under **Back to code with @**, rule 6, read as the value it holds | `@if (a) { … }` in a function: `IF_STMT` with its `@` |
-| **`@` in content, and `@catch`** | The content lexer gives a keyword only when its construct follows (Language specification → **Markup**, under **Back to code with @**, rule 3): `@if x {` is rule 3's error, parsed as an `@if` missing its parentheses. **`@@` is one text token** that writes one `@`, wherever it stands. The code lexer never reads the five words as an attribute (rule 7), so `@catch (err, ctx)` is always the fallback | `me@@example.com` in content: text `me@example.com` |
+| **A pattern that starts with a name** | The parser reads a type as far as it goes, without events. A lowercase name after it makes a typed binding (`User u`, `Stripe.Checkout.Session s`). Otherwise an uppercase name, dotted or not, is a case (`Circle(r)`, `Shape.Circle(2)`, `Pending`), and a lowercase one binds (Language specification → **Patterns**, under **Pattern forms**, rules 1 and 4) | `User u`: `TYPED_PAT`. `Circle(r)`: `CASE_PAT`. `x`: `BIND_PAT`. Fails: `User u v`: a typed binding, then one error at `v` |
+| **`@if`, `@else`, `@for`, `@match` in code** | One error at the `@`, the error of Language specification → **Markup**, under **Back to code with @**, rule 6, with a safe fix that drops it. Then read as `if`, `else`, `for`, `match`, with the `@` left in the tree, so nothing after it breaks. `@{` in code is that rule's other error, read as the value it holds | `@if (a) { … } @else { … }` in a function: one `IF_STMT` holding both `@`s, and two errors, one at each `@` |
+| **`else` in content** | After the `}` of an `@if`'s block the parser is still in code mode: an `else` as the next token continues the `@if`. With no block or `if (` after it, that's the one error of **Back to code with @**, rule 2, at the `else`, and what follows is content again. Any other token means content, read again from the `}` by the content lexer. An `@else` there, with its construct, gives the error of **Back to code with @**, rule 6, at the `@`, and is read as `else` | `@if (a) { … } else { … }`: one `MARKUP_IF` with its `ELSE_BRANCH`. `@if (a) { … } or else`: a `MARKUP_IF`, then text. `@if (a) { … } else <p>No</p>`: one error at the `else`, then the element |
+| **`@` in content, and `@catch`** | The content lexer gives a keyword only when its construct follows (Language specification → **Markup**, under **Back to code with @**, rule 3): `@if x {` is rule 3's error, parsed as an `@if` missing its parentheses. **`@@` is one text token** that writes one `@`, wherever it stands. The code lexer never reads `if`, `else`, `for`, `match` or `catch` as an attribute (rule 7), so `@catch (err, ctx)` is always the fallback | `me@@example.com` in content: text `me@example.com` |
 | **Words at the top level of a component's, a page's or a layout's body** | A line of two or more names and nothing else, like `Hello there`, is one error node with the message of Language specification → **Markup**, under **Text**, rule 2. In a function's body, two names are the declaration that stops after its name (**Declarations**, under **Values**) | `Hello there` in a component: one error node. `number count` in a function: a `VALUE_DECL` with its initializer missing, and the error "`count` has no starting value" |
 | **Elements that never close** | The 13 `void_name`s close at their `>` (Language specification → **Markup**, under **Tags**) | `<br>` and `<br />`: one `ELEMENT` each, with no content |
 | **A closing tag's name** | Compared with the open elements. A name further out closes the ones inside it, each with an error. A name nobody opened is an error node | `<li><b>x</li>`: the `</li>` closes `b` (one error, "`<b>` is never closed") and then `li`. `<li>x</ul></li>`: `</ul>` is an error node, and `</li>` closes `li` |
-| **A setup statement** | The grammar takes any `Target` with a call or `=` at the top level. Name resolution checks that it names a package's import (Language specification → **Declarations**, under **The order of parts**, rule 4) | `modelSettings.allowRemoteModels = false`: `SETUP_STMT` |
+| **A setup statement** | The grammar takes any `Target` with `=`, a call or a chain of calls at the top level. Name resolution checks that the name it starts with is a package's import (Language specification → **Declarations**, under **The order of parts**, rules 4 and 5) | `modelSettings.allowRemoteModels = false`: `SETUP_STMT`. `library.use(plugin).start(options)`: one `SETUP_STMT` with the outer call |
 
 **How far a lookahead reads.** None of them writes events, so a lookahead that fails leaves nothing behind. The type lookahead reads only tokens a type can hold (names, `.`, `<`, `>`, `,`, `?`, and a function type's brackets and `=>`), so it stops at the first other token: its cost is the length of the type. The lambda test reads at most a type and one name past the `(`. The `{` test reads one item. **No lookahead reads across a mode switch**, since types and parameters hold no strings or markup. What the type lookahead costs on long expressions is one of the costs measured while building.
 
@@ -28493,16 +28674,19 @@ These are the spots where the productions alone can't choose. For each, what the
 | --- | --- |
 | A file's top level | `import`, `@`, `export`, `expose`, and the words that start a declaration (`function`, `record`, `component` and the rest of **Contextual keywords**' declaration words) |
 | A body or a block | `}`, and the words that start a declaration or a statement (`if`, `for`, `while`, `match`, `return`, `mut`, `derived` …) |
-| Parameters, arguments, a list literal | `)` or `]`, `,`, and a `{` or `=>` that follows the brackets |
+| Parameters, arguments, a list literal, an index, a value or a header in parentheses (`if (…)`) | `)` or `]`, `,`, and a `{` or `=>` that follows the brackets |
 | A map, a record literal | `}`, `,` |
 | A `match`'s arms | `}`, and `=>`, which ends a pattern |
 | A tag's attributes | `>`, `/>`, `=`, and the next attribute's name |
 | An element's content | Its own closing tag, any `</`, and `@` keywords |
 | The config block | `}`, and the next setting's name at the start of a line |
 
-**2. Brackets are never swallowed.** An error node never takes a `)`, `]` or `}` that closes a bracket open around it. An unclosed `(` met by an outer block's `}` closes there, with an error at the `(`.
+**2. Brackets are never swallowed.** An error node never takes a `)`, `]` or `}` that closes a bracket open around it. An unclosed `(` met by an outer block's `}` closes there, with an error at the `(`. A closing bracket that the text around it can't use is one error of its own, and gives no second one:
 
-**3. Lines.** A string or a hole ends at its line, and a broken statement resumes at the next line that can start one. **A quoted attribute value and a start tag whose closing `"` or `>` a broken string swallowed end at that line too**, with no error of their own: the string's error is the one.
+- **An extra one is skipped**, and the text after it is read as if it weren't there: `if (a)) { … }` keeps its body.
+- **One of the wrong kind closes the bracket it was typed for**, when no bracket of its own kind is open: `[1, 2)` is one error at the `)`, which closes the list. **A block is closed this way only when it's all on one line**, like `if (a) { b() )`. In a block over several lines, a `)` or `]` too many is the likelier slip, and closing the block there would leave its real `}` to close what's around it, so that closer is skipped as an extra one.
+
+**3. Lines.** A string or a hole ends at its line, and a broken statement resumes at the next line that can start one. **A `{` missing after a header whose `(` is missing or never closed is part of that one mistake**, with no error of its own: `if (a b` with no `)` gives one error, not two. **What a broken string swallowed ends at that line too**, with no error of its own, since the string's error is the one: a quoted attribute value, a start tag, its element when no closing tag for it stands on a later line, and each bracket opened on that line, as in `log.info("abc)`. **A bracket opened on an earlier line ends there too when the string's text closes it and opens a block after it**: `"x) {` below `function void f(` is one error, and the lines after it are the function's body. **A list goes on when the line after plainly continues it**, as after a trailing `,`: `f("abc,` above `b)` is the string's one error, and the `)` closes the call. **A `${` closed on a later line, with the string's own quote after its `}` on that line, takes the lines between with it**: `"sum ${a +` above `b}"` is the one error at the `${`, and the statement goes on after the quote. **One word left over on a line is part of that line's one error**, and isn't looked up as a name: in `number x = 30 s`, the error for a second statement on the line is the only one. **A value missing at a line's end is one error there**, after the `=` or the operator, when the next line starts a declaration or a statement: `number x =` above `number y = 2` doesn't take `number` as its value. **A declaration below an unfinished one is kept whole, with its attributes**, and where something other than a value is missing, the error is at the first token of what's below: `union Z =` above `@title("a") page P() { … }` is one error, at the `@`, and the page keeps its title.
 
 Three broken inputs, each with its one error and its tree:
 
@@ -28514,7 +28698,7 @@ tree    BLOCK  EXPR_STMT (CALL save)  ERROR ")"  EXPR_STMT (CALL log.info)
 
 input   <input type= />
 error   one, at "/>": a value is missing after "="
-tree    ELEMENT  START_TAG  ATTRIBUTE (ATTR_NAME type, EQ, no value)  SLASH_GT
+tree    ELEMENT  START_TAG  TAG_ATTRIBUTE (ATTR_NAME type, EQ, no value)  SLASH_GT
         "/>" is in the attributes' recovery set, so the tag still closes
 
 input   number total = price +* 2
@@ -28526,10 +28710,10 @@ tree    VALUE_DECL total  BIN_EXPR (price, +, ERROR "* 2")
 
 **4. Indentation, as a hint, on a second parse.** Indentation has no meaning in Laros, but it shows what a person meant. It's used only to place the end of something already broken, so **code with no error parses exactly as before**.
 
-- **The first parse records suspects**: each element or block still open at the end of the file, or ended by a closing tag or brace that doesn't match it, and, inside those, **every opening whose closing brace or tag stands at another indentation than its opening line**. The second kind is the culprit in the commonest slip, a missing `}` on an inner block, which the first parse sees as closed, because it takes the next `}`.
+- **The first parse records suspects**: each element, block or bracket still open at the end of the file, or ended by a closing tag or bracket that doesn't match it, and, inside those, **every opening whose closing brace or tag stands at another indentation than its opening line**. The second kind is the culprit in the commonest slip, a missing `}` on an inner block, which the first parse sees as closed, because it takes the next `}`.
 - **The file is parsed again only when the first parse left something unclosed.**
-- **In the second parse, a suspect ends at the first line below it whose first token stands at or left of its opening line's indentation.** When that token is the `}` or the closing tag that matches it, it closes the suspect, as usual. Otherwise the suspect ends just before that line, with one error at its opening ("never closed"), and that line goes to the parent.
-- **A tab counts as one indentation step, and so does each run of spaces as wide as the file's first indented line.** Mixed tabs and spaces only blur the hint; they never break the parse.
+- **In the second parse, a suspect ends at the first line below it whose first token stands at or left of its opening line's indentation.** When that token is the `}` or the closing tag that matches it, **standing at the suspect's own indentation**, it closes the suspect, as usual. Otherwise the suspect ends just before that line, with one error at its opening ("never closed"), and that line goes to the parent: **a `}` further left is the parent's**, as its indentation shows. So in `function void f() {`, `  if (a) {`, `    g()`, `}`, the error is at the `if`'s `{`, and the `}` closes the function.
+- **A line's indentation is its width: each space and each tab at its start counts one.** Two lines are compared by width alone, so no step has to be guessed, and a continuation line aligned far to the right changes nothing. Mixed tabs and spaces only blur the hint; they never break the parse.
 
 *The case*, a component at column 0, with the `if`'s own `}` left out:
 
@@ -28572,13 +28756,14 @@ So two things keep the stack safe, whatever the input:
 ```text
 ELEMENT
   START_TAG
-    LT "<"  TAG_NAME "li"
-    ATTRIBUTE  [" "]
+    LT "<"  TAG_NAME "li"  [" "]
+    TAG_ATTRIBUTE
       ATTR_NAME "class:done"  EQ "="
       ATTR_VALUE_HOLE
-        AT_BRACE "@{"
-        FIELD_EXPR  PATH_EXPR (NAME "todo")  DOT "."  NAME "done"
-        R_BRACE "}"
+        INSERTION_EXPR
+          AT_BRACE "@{"
+          EXPR_STMT  FIELD_EXPR  PATH_EXPR (NAME "todo")  DOT "."  NAME "done"
+          R_BRACE "}"
     GT ">"
   CONTENT  …
   END_TAG  LT_SLASH "</"  TAG_NAME "li"  GT ">"
@@ -28592,10 +28777,10 @@ Two productions of `laros.ungram`:
 
 ```text
 ComponentDecl =
-  Attribute* 'component' Name TypeParamList? ParamList Clause* body:BlockExpr
+  Attribute* 'export'? 'expose'? 'component' NameDef? TypeParamList? ParamList? Clause* body:Block?
 
 MatchArm =
-  Pat '=>' value:ArmValue
+  Pat? '=>' Expr? Block? Stmt?
 ```
 
 The generator, a test-time tool of the compiler's own, turns each into a type with one accessor per child. Its types live in a module `ast`, and body data in a module `hir`, as rust-analyzer names them, so `ast::Expr`, a view of the tree, and `hir::Expr`, a body's data, never mix:
@@ -28604,18 +28789,19 @@ The generator, a test-time tool of the compiler's own, turns each into a type wi
 // mod ast, generated
 pub struct ComponentDecl(SyntaxNode);
 impl ComponentDecl {
-    pub fn attributes(&self) -> impl Iterator<Item = Attribute>;
-    pub fn name(&self) -> Option<Name>;          // None where the text broke off
-    pub fn type_params(&self) -> Option<TypeParamList>;
-    pub fn params(&self) -> Option<ParamList>;
-    pub fn clauses(&self) -> impl Iterator<Item = Clause>;
-    pub fn body(&self) -> Option<BlockExpr>;
+    pub fn attributes(&self) -> AstChildren<Attribute>;
+    pub fn name_def(&self) -> Option<NameDef>;   // None where the text broke off
+    pub fn type_param_list(&self) -> Option<TypeParamList>;
+    pub fn param_list(&self) -> Option<ParamList>;
+    pub fn clauses(&self) -> AstChildren<Clause>;
+    pub fn body(&self) -> Option<Block>;
 }
 pub struct MatchArm(SyntaxNode);
 impl MatchArm {
     pub fn pat(&self) -> Option<Pat>;
-    pub fn fat_arrow_token(&self) -> Option<SyntaxToken>;
-    pub fn value(&self) -> Option<ArmValue>;
+    pub fn expr(&self) -> Option<Expr>;          // one of these three
+    pub fn block(&self) -> Option<Block>;
+    pub fn stmt(&self) -> Option<Stmt>;
 }
 pub enum Expr { Path(PathExpr), Call(CallExpr), Field(FieldExpr), Element(Element), If(IfExpr), Match(MatchExpr), /* one per expression kind */ }
 ```
@@ -28624,21 +28810,21 @@ pub enum Expr { Path(PathExpr), Call(CallExpr), Field(FieldExpr), Element(Elemen
 2. **It adds no meaning.** It's a view, made on use and never stored.
 3. **An error node has no typed view**, and its children keep theirs. That's how error nodes stay transparent (**Error nodes**, rule 1).
 4. **A test ties the grammar file to the specification**: each production names its node kind, and the test fails on a production with no node or a node with no production.
-5. **A validation pass**, the query `validate(file)`, finds what the productions can't say and the tree alone shows: `head` not first, `style` not last, two `style` blocks, an `@else` with no `@if`.
+5. **A validation pass**, the query `validate(file)`, finds what the productions can't say and the tree alone shows: a `head` or a `style` that isn't directly in a body that takes one, a `head` that isn't first, a second `head`, a `style` that isn't last, what `@{ }` may hold, and an `if` used as a value with no `else`. (An `@else` with no `@if` is found while parsing: only there is it clear what stands before it.)
 
 *A failing case of the validation pass*, a page whose `style` stands above its `head`:
 
-```text
+```
 page About() {
-  style { h1 { margin: 0 } }
-  head { title: "About" }
+  style { h1 { margin: 0 } }      <!-- error: a style block is last -->
+  head { title: "About" }         <!-- error: a head block is first -->
   <h1>About</h1>
 }
 ```
 
 The productions accept both blocks anywhere in the body, so the tree holds them as written. `validate(file)` walks the body's children once, in order, and gives **two** errors, each anchored at the block's keyword: `head` isn't first (Language specification → **Declarations**, under **Components, pages and layouts**, the body's rule 2), and `style` isn't last. Each is a `Syntax` anchor (**Diagnostics**, under **Anchors: where a diagnostic points**). The body is still made from the tree as written, so everything inside both blocks is checked as usual.
 
-*In the example*, the `li` above is read as `Element`: `start_tag()?.attributes()` gives one `Attribute`, whose `name()` is `class:done` and whose `value()` is a hole holding an `ast::Expr::Field`.
+*In the example*, the `li` above is read as `Element`: `start_tag()?.attributes()` gives one `TagAttribute`, whose `name()` is `class:done` and whose `value()` is a hole holding an `ast::Expr::Field`.
 
 ### Name resolution
 
@@ -28655,23 +28841,25 @@ The productions accept both blocks anywhere in the body, so the tree holds them 
 
 ```rust
 pub struct ItemTree {
-    imports: Vec<Import>,       // each as written: the names, the `as` names, the path
+    imports: Vec<Import>,       // each as written: the names, the `as` names, the path, and how many items stand above it
     items: Vec<Item>,           // in written order
-    setup: Vec<SetupStmt>,      // the file's setup statements, in written order
+    setup_count: u32,           // how many setup statements it has: each is an item id of kind Setup, and its code a body
 }
 pub struct Item {
-    kind: ItemKind,             // Function, Component, Record, Union, Constant, Impl …
-    name: Name,
+    key: ItemKey,               // its id's key, which holds its kind: Function, Component, Record, Union, Impl …
+    name: Name,                 // missing for one that declares no name, like an impl
     shared: Shared,             // None, Export or Expose
     attrs: Vec<Name>,           // attribute names only: their arguments are code, in the signature body
-    signature: SignatureText,   // parameters and types as written, as data: no positions
-    inner: Vec<Item>,           // an impl's functions
+    signature: Signature,       // of its own kind: parameters and types as written, as data, with no positions
+    inner: Vec<Item>,           // an impl's functions, or an interface's
 }
 #[salsa::interned]
-pub struct ItemId { file: FilePath, kind: ItemKind, name: Name, nth: u32, container: Option<ImplKey> }
+pub struct ItemId { key: ItemKey }
+pub struct ItemKey { file: FilePath, kind: ItemKind, name: Name, nth: u32, container: Option<Container> }
+pub enum Container { Impl(ImplKey), Interface(Name) }   // an impl's function, or an interface's signature
 ```
 
-Each declaration has an **item id**: its file, kind, name, and order among declarations of that kind and name (`nth`). That's the graph's way of naming (The graph → **Nodes and bodies**, under **Node ids**), so an edit elsewhere leaves every id as it was. A function inside an `impl` is an item of its own, named by the `impl`'s type, its interface and its name (`container`). **In a file with no error, `nth` is always 0**: two top-level declarations of one kind and one name are the redeclaration error (Language specification → **Declarations**, under **Scope**, rule 3), and two functions of one name in two `impl`s differ by `container`. `nth` is there so a file **with** that error still gives each declaration an id of its own, and both are still checked. *For example*, a second `function Total total()` typed above the first makes the new one `nth: 0` and the old one `nth: 1`, with the redeclaration error at the lower one, the second in written order. The old one's id changed, so what was keyed on it runs again: a cost paid only while the file has that error.
+Each declaration has an **item id**: its file, kind, name, and order among declarations of that kind and name (`nth`). That's the graph's way of naming (The graph → **Nodes and bodies**, under **Node ids**), so an edit elsewhere leaves every id as it was. A function inside an `impl` is an item of its own, named by the `impl`'s type, its interface and its name (`container` is `Impl`). So is a function signature inside an `interface`, named by the interface and its name (`container` is `Interface`), so `impl T for T` and an interface's own signature can never share an id. **In a file with no error, `nth` is always 0**: two top-level declarations of one kind and one name are the redeclaration error (Language specification → **Declarations**, under **Scope**, rule 3), and two functions of one name in two `impl`s differ by `container`. `nth` is there so a file **with** that error still gives each declaration an id of its own, and both are still checked. *For example*, a second `function Total total()` typed above the first makes the new one `nth: 0` and the old one `nth: 1`, with the redeclaration error at the lower one, the second in written order. The old one's id changed, so what was keyed on it runs again: a cost paid only while the file has that error.
 
 #### Imports
 
@@ -28701,7 +28889,7 @@ A rename is an `Edit` whose change is `Rename { to }` (**Diagnostics**, under **
 
 1. **Name resolution says *which declaration*, never *whether this use is allowed*.** That's checked at the use, since an import is always allowed (Language specification → **Modules**, under **Imports**, rule 13). Its import errors are the path's (no such file; a file of the wrong kind or in the wrong folder) and the name's (no such name; a name the file never shares, like a private function of a server file), each with the message Language specification → **Modules** prints under **Imports** and **What a module shares**. **An import that fails still declares its name**, of type `Unknown`, so a misspelled import is one error, at the import, and none at its uses. *For example*, `import { Tod } from "~/db/todos"`: one error at `Tod`, naming what `db/todos.lr` does share; every `Tod` below is `Unknown`, and type checking stays quiet about them.
 2. **There are no re-exports.** So a scope reads only the exports of the files it imports, and files that import each other make no cycle of queries. The import-cycle check needs types, so it runs in type checking (**The pipeline**, stage 3), given each import's target.
-3. **`db`, `content` and `env` are made from the project** (Language specification → **Modules**, under **Imports**, rule 14). `project_modules()` reads the file list, each `db/` file's functions, each collection and the config file's `env` block. `db.todos.forUser` resolves through it, segment by segment.
+3. **`db`, `content` and `env` are made from the project** (Language specification → **Modules**, under **Imports**, rule 14). `project_modules()` reads the file list, each `db/` file's functions, each collection and the config file's `env` block. `db.todos.forUser` resolves through it, segment by segment, and **a segment that isn't there is name resolution's error**, at that segment, as is one in another letter case (Language specification → **Modules**, under **Imports**, its paragraph **Where a file is found**).
 4. **The standard library** comes from the names data (**What the compiler reads from outside**, input 4), looked up only when no name of the file's own matches. The test helpers join it only in a `test` block and a `.test.lr` file.
 
 *In the example*, `"~/db/todos"` is `db/todos.lr`, a database file, which shares its types with every file. `Todo` resolves to its record.
@@ -28713,7 +28901,7 @@ The rules are Language specification → **Declarations**, under **Scope**. They
 1. **A lookup walks out**: the names above it in each scope around it, then the file's scope, then the standard library. **Two lookups also see names declared below them**, as Scope, rule 2, allows: one that starts inside a function of a body sees all of that body's functions, and one inside `head` sees every declaration of its body.
 2. **A name declared below its use** gives "isn't declared yet", pointing at the declaration (the message is Language specification → **Declarations**, under **Scope**). That includes a body's function used above it from markup or an initializer (**Components, pages and layouts**, under **The body**, rule 3).
 3. **A declaration walks out the same way**, to the file's scope and imports, and a name it meets there is the redeclaration error, with that rule's exceptions (**Scope**, rule 3). A local that takes a module's name is recorded, for type checking's message about it.
-4. **An unknown name** is one error, of type `Unknown`, with the message of Language specification → **Declarations**, under **Scope**. Before reporting it, the resolver tries the table of JavaScript names Laros replaces (Language specification → **Modules**, under **Replaced JavaScript built-ins**), and gives that message when it's there.
+4. **An unknown name** is one error, of type `Unknown`, with the message of Language specification → **Declarations**, under **Scope**. Before reporting it, the resolver tries the table of JavaScript names Laros replaces (Language specification → **Modules**, under **Replaced JavaScript built-ins**), and gives that message when it's there. **While a declaration the name could mean has lost its own name to an error**, like `mut number = 0`, an unknown name in its scope gets no error of its own: the lost name's error is the one.
 5. **An initializer that calls a body's function** is checked here, since it needs only names: what the function reads must be declared above it (**Components, pages and layouts**, under **The body**, rule 4).
 
 *A worked scope tree*, for this component:
@@ -28725,7 +28913,7 @@ component Basket(List<Line> lines) {
   <button on:click=@{() => toggle()}>Basket (@{count})</button>   <!-- error: toggle isn't declared yet -->
   function void toggle() { open = !open }
   if (open) {
-    @for (Line l of lines; key l.id) {
+    for (Line l of lines; key l.id) {
       <p>@{l.name}</p>
     }
   }
@@ -28775,7 +28963,11 @@ A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolu
 | `Local(LocalId)` | A parameter, a local, a loop variable, a name a pattern binds | `todo` in `todo.done` |
 | `Item(ItemId)` | A declaration of this file, or one imported | `Todo`; `label` called from `labels` |
 | `Std(StdId)` | A name of the standard library, from the names data | `format` in `format.date(d)` |
-| `CaseWaiting` | A capitalized name that is no type in scope | `Pending` in the example's `@match` |
+| `TypeParam(Name)` | A type parameter of the declaration, or of a function around the use | `T` in `List<T> items` |
+| `SelfType` | `Self`, in a function an interface lists | `Self` in `function boolean same(Self other)` |
+| `External(…)` | A name from a package, a binding file or an asset | `Stripe` in `Stripe.Checkout.Session` |
+| `Currency(…)` | A currency written bare where one is expected | `Inr` in `Money<Inr>` |
+| `CaseWaiting` | A capitalized name that is no type in scope, where a case can stand | `Pending` in the example's `@match`; `Free` in `plan is Free` |
 | `Unknown` | A name that resolves to nothing, after its one error | `Tod` after the failed import above |
 
 *In the example*, `todo`, `status`, `mark` and `retry` resolve to the parameters. `Pending`, `Done`, `Failed` and `GaveUp` wait for the type of `status`, and `class:done`, `checked` and `on:change` for the checks of markup.
@@ -28789,14 +28981,19 @@ A **body** here is one top-level declaration's code, as plain data: numbered lis
 pub struct Body {
     exprs: Arena<Expr>, pats: Arena<Pat>, stmts: Arena<Stmt>, types: Arena<TypeRef>,
     blocks: Arena<Block>, elements: Arena<Element>, locals: Arena<Local>,
-    inner: Arena<InnerBody>,   // nested functions and lambdas: parameters, block, kind
+    inner: Arena<InnerBody>,   // nested functions and lambdas: parameters, clauses, defaults, attribute arguments, block, kind
+    styles: Arena<StyleRef>,
+    params: Vec<LocalId>, fields: Vec<LocalId>, type_params: Vec<Name>,   // the declaration's own, in written order
     root: BlockId,
+    signature_entries: SignatureEntries,   // a signature body's code: defaults and attribute arguments
+    signature_types: SignatureTypes,       // and its written types
+    diagnostics: Vec<BodyDiagnostic>,      // what making it found, each at a node of it
 }
 pub struct Block { stmts: Vec<StmtId>, role: BlockRole }
-pub enum BlockRole { Value, Markup, Unused }
+pub enum BlockRole { Value, Markup, Unused, Lambda }
 
 pub enum Stmt {
-    Value { kind: ValueKind, ty: TypeRefId, local: LocalId, init: Option<ExprId> },  // a constant, mut, derived, source, url mut, local mut
+    Value { attr_args: Vec<AttrArgs>, kind: ValueKind, ty: TypeRefId, local: LocalId, init: Option<ExprId> },  // a constant, mut, derived, source, url mut, local mut
     Ref { ty: TypeRefId, local: LocalId },
     Mount { ty: TypeRefId, local: LocalId, init: ExprId, cleanup: Option<BlockId> },
     Effect { block: BlockId, cleanup: Option<BlockId> },
@@ -28809,9 +29006,10 @@ pub enum Stmt {
     Return(Option<ExprId>),
     Break, Continue,
     AfterResponse(BlockId),
-    Markup(ElementId),                           // an element or a text value shown by a block that produces markup
+    Markup(ElementId),                           // an element shown by a block that produces markup
     Head(Vec<HeadEntry>), Style(StyleId),        // a page's or layout's head; a style block, read by style_css
-    Assert(ExprId), Mock { target: Path, value: ExprId }, Provide(ExprId),  // in a test only
+    Assert(ExprId), Mock { target: ExprId, value: ExprId }, Provide(ExprId),  // in a test only
+    Catch { error_local: Option<LocalId>, retry_local: Option<LocalId>, block: BlockId },   // a <Boundary>'s @catch
     Missing,                                     // a statement whose text broke off
 }
 
@@ -28827,7 +29025,7 @@ pub enum Expr {
     Is { value: ExprId, target: TypeRefId },
     Try(ExprId),                                 // a postfix ?
     If { cond: ExprId, then: ExprId, else_: ExprId },
-    Match { value: ExprId, arms: Vec<MatchArm> },
+    Match { value: ExprId, arms: Vec<MatchArm>, role: BlockRole },   // whether anything uses its value
     Lambda(InnerBodyId),
     Block(BlockId),
     List(Vec<ExprId>), Map(Vec<(ExprId, ExprId)>), EmptyBraces,
@@ -28835,7 +29033,7 @@ pub enum Expr {
     Braces(Vec<(Name, ExprId)>),                 // braces with named fields: a package's object or a form's start
     Str { parts: Vec<StrPart>, tag: Option<ExprId> },          // text and ${ } holes; a tagged string's function
     Element(ElementId),
-    Timer { kind: TimerKind, arg: ExprId, block: BlockId },   // after, every, everyFrame
+    Timer { kind: TimerKind, arg: Option<ExprId>, param: Option<(LocalId, TypeRefId)>, block: BlockId },   // after, every; everyFrame has a parameter in place of the argument
     Raise(Option<ExprId>), NotFound, Nothing, Null, SelfValue,
 }
 
@@ -28867,7 +29065,8 @@ pub enum Pat {
 | `BlockRole` | Given to | Example |
 | --- | --- | --- |
 | `Markup` | A block that produces markup: a component's, page's or layout's body, and a branch, arm or `for` body inside one | `TodoItem`'s body; the `@match`'s arms in it |
-| `Value` | A block whose value something uses: a function's body that returns a value, a branch of an `if` used as a value, a lambda's block | `{ "item" }` in `string label = if (n == 1) { "item" } else { "items" }` |
+| `Value` | A block whose value something uses: a function's body that returns a value, a branch of an `if` used as a value | `{ "item" }` in `string label = if (n == 1) { "item" } else { "items" }` |
+| `Lambda` | A lambda's body, a block or an expression's place: its value is used only when the lambda's type returns one, and only type checking knows that type. **Type checking reads it as `Value` or `Unused`**, so the checks that need a used value, like a `match` arm's missing `else`, run there for it, never in this walk | `{ save() }` in `on:click=@{() => { save() }}`, whose type returns `void` |
 | `Unused` | A block whose value nothing takes: a `void` function's body, a loop's body, the branch of an `if` statement in code | `{ log.info("a") }` in `if (x) { log.info("a") }` inside a function |
 
 **The walk, statement by statement.** Each kind of statement in the tree becomes one `Stmt`, and the walk reads only what the table says. It never checks a type; it only records:
@@ -28880,7 +29079,7 @@ pub enum Pat {
 | `effect { … }`, with its `cleanup` | `Stmt::Effect` | Nothing: an effect declares no name |
 | A function inside a body | `Stmt::Function`, and an inner body | Its name, seen by every function of the body (Scope, rule 2) |
 | An assignment, `=` or `op=` | `Stmt::Assign`; the target is an expression (a path, fields, indexes) | Nothing: whether the target may be assigned is type checking's (Statements, under **Assignment**) |
-| A value or a call on a line of its own | `Stmt::Expr` | Its block's role, so type checking knows whether the value is used |
+| A value or a call on a line of its own | `Stmt::Expr` | The role of its place: its block's role when it's the block's last statement, and `Unused` before that (Language specification → **Statements**, under **Blocks and their values**, rule 2), so type checking knows whether the value is used |
 | `if (c) { … } else …` | `Stmt::If`; an `else if` is an `else` holding an `If` | The branches as blocks with the role of the place |
 | `for (T x of items; key k) { … }` | `Stmt::For`, with the loop variable as a local of the body block | The `key` expression, read later against the row's type |
 | `while (c) { … }` | `Stmt::While` | Its body as `Unused`: a `while` never produces markup |
@@ -28889,9 +29088,11 @@ pub enum Pat {
 | `raise`, `raise e` | `Stmt::Expr` holding `Expr::Raise` | Nothing: `raise` is an expression whose type is `never` |
 | `break`, `continue` | `Stmt::Break`, `Stmt::Continue` | Nothing: whether a loop is around is type checking's |
 | `after response { … }` | `Stmt::AfterResponse` | Its block as a scope of its own |
-| An element, text or `@{ }` in a block that produces markup | `Stmt::Markup` | Its element, with its attributes sorted |
+| An element in a block that produces markup | `Stmt::Markup` | Its element, with its attributes sorted |
+| A string, or another value, on a line of its own there | `Stmt::Expr` | The role `Markup`, so it shows as text |
+| `@catch (err, ctx) { … }` | `Stmt::Catch` | Its two names as locals of its block |
 | `head { … }`, `style { … }` | `Stmt::Head`, `Stmt::Style` | The head's entries as expressions; the style block for `style_css` |
-| `assert`, `mock`, `provide` in a test | `Stmt::Assert`, `Stmt::Mock`, `Stmt::Provide` | The mocked function's path, resolved like any name |
+| `assert`, `mock`, `provide` in a test | `Stmt::Assert`, `Stmt::Mock`, `Stmt::Provide` | The mocked function, an expression resolved like any other |
 | An error node where a statement was expected | `Stmt::Missing`, plus a body for each part it holds | Nothing more |
 
 *A failing case.* An arm whose pattern broke off, as you type:
@@ -28909,16 +29110,19 @@ The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk mak
 
 | Declaration | `body(item)` | `signature_body(item)` |
 | --- | --- | --- |
-| A function, a component, a page, a layout, a store | Its block. Functions inside a component, page, layout or store are inner bodies | Its attributes' arguments; each parameter's and prop's default |
+| A function, a component, a page, a layout, a store | Its block. A function inside it is an inner body | Its attributes' arguments; each parameter's and prop's default |
 | A function in an `impl` (its own item) | Its block | Its attributes' arguments; its defaults |
+| An `impl` | None: each of its functions is an item of its own | Its attributes' arguments |
 | A top-level constant | Its initializer | Its attributes' arguments |
 | A record, a `collection` | None | Each field's default, and its field checks' arguments |
-| A union, a newtype, an `interface`, a `tag`, a `session`, a `cookie`, a `metric` | None | Its attributes' arguments |
-| `config` | Every setting's value and every `env` default | None |
+| A union, a newtype, an `interface`, a `tag`, a `session`, a `cookie`, a `metric` | None | Its attributes' arguments, and those of what it lists: a union's members and their fields, a tag's parameters |
+| `config` | Every setting's value and every `env` default | Its `env` entries' attributes' arguments |
 | A `test` | Its block | None |
 | A setup statement | Itself, named by its order among the file's setup statements | None |
 
-`tokens` and `theme` hold design-token values, not code. The types a signature writes (a parameter's type, a clause like `requires Viewer`) aren't code either: type checking's `signature(item)` resolves them through `file_scope`.
+**A declaration inside a body has no signature body of its own.** A nested function's defaults, and the attribute arguments of a nested function or a local declaration, are code of the body it stands in, so a name in one is resolved there like any other. **Some attributes name something that isn't a value in scope**, and no lookup is made for it: the lint in `@allow(unusedSelector, …)`, a destination in `@writes(stripe)` or `@reads(stripe)`, and the field in `@identity(user: userId)` or `@field(email, …)`. What checks an attribute's arguments checks those. A default is read in the function's own scope: it sees the parameters before it, by the same rules as a top-level function's.
+
+`tokens` and `theme` hold design-token values, not code. **The types a signature writes** (a parameter's or prop's type, a return type, a field's type, a union case's payload, a newtype's base, a constant's, cookie's or metric's type, a `config` `env` entry's type, the record a `session` names, the interface and the type an `impl`'s head names, a clause like `requires Viewer`) aren't code either, but they name things, so **each is lowered once, into the signature body**, as a written type with its own id, and name resolution resolves it there, through `file_scope`: an unknown type is reported once, at the type. A parameter in the block's body refers to its type there, never lowers it again. Type checking's `signature(item)` builds the item's types from those resolutions.
 
 **Each inner body's kind** (calls waited for, a lifetime, or a test) is read here from where it's written (Language specification → **Expressions**, under **Calls**, rules 6 and 7). A task is the first argument of a call whose callee resolves to the standard library's `action` or `formFor`, so `body_kinds(item)` reads the resolutions, and type checking reads it before any type.
 
@@ -28950,16 +29154,16 @@ The indentation between `<li …>` and `<label>` is gone: a run with a line brea
 Every query here is a salsa query. By **Incremental builds and the 50 ms target**, a query runs again only when something it read changed, and **an answer that comes out equal stops the rebuild.** The front end's answers are cut so most edits stop early. Three **inputs** are set from outside, and every query reads from them:
 
 ```rust
-#[salsa::input] struct SourceFile { path: FilePath, text: Arc<str> }  // the language server, on each edit; the file watcher, on a save
-#[salsa::input] struct FileList { paths: Arc<[FilePath]> }            // the file watcher, when a file is added or removed
+#[salsa::input] struct SourceFile { path: FilePath, text: Arc<str>, bad_utf8: Option<BadUtf8> }  // the language server, on each edit; the file watcher, on a save
+#[salsa::input] struct FileList { files: Arc<[SourceFile]> }          // the file watcher, when a file is added or removed
 #[salsa::input] struct PackageFile { name: PkgName, text: Arc<str> }  // a saved file in .laros/npm/, when laros add rewrites it
 
 fn file_at(path: FilePath) -> Option<SourceFile>;           // reads the file list
 fn parse(file: SourceFile) -> Parse;
 fn validate(file: SourceFile) -> Arc<[Diagnostic]>;         // the typed layer's validation pass
-fn file_kind(file: SourceFile) -> FileKind;                 // reads the path only
+fn file_kind(file: SourceFile) -> Arc<FileKindResult>;      // reads the path only
 fn file_items(file: SourceFile) -> Arc<ItemTree>;
-fn file_exports(file: SourceFile) -> Arc<Exports>;
+fn file_exports(file: SourceFile) -> Arc<FileExports>;      // and the names it keeps, for the message about them
 fn binding_exports(file: SourceFile) -> Arc<BindingExports>; // a binding file's exports, read with Oxc
 fn package_exports(pkg: PackageFile) -> Arc<PackageExports>; // a package's export table
 fn file_scope(file: SourceFile) -> Arc<FileScope>;
@@ -28967,15 +29171,20 @@ fn project_modules() -> Arc<ProjectModules>;
 fn docs(item: ItemId) -> Option<Arc<str>>;
 fn body(item: ItemId) -> Arc<Body>;
 fn signature_body(item: ItemId) -> Arc<Body>;
+fn signature_body_source_map(item: ItemId) -> Arc<BodySourceMap>;
+fn signature_resolution(item: ItemId) -> Arc<BodyResolution>;
 fn body_source_map(item: ItemId) -> Arc<BodySourceMap>;
-fn body_resolution(item: ItemId) -> Arc<Resolution>;
+fn body_resolution(item: ItemId) -> Arc<BodyResolution>;       // a Resolution per name, by its node, and the name errors
 fn body_kinds(item: ItemId) -> Arc<BodyKinds>;
 fn style_css(item: ItemId) -> Arc<StyleCss>;
+fn front_end_diagnostics(file: SourceFile) -> Arc<[Diagnostic]>; // this chapter's part of file_diagnostics
+fn line_map(file: SourceFile) -> LineMap;                       // read only to place a diagnostic
+fn token_list(file: SourceFile) -> TokenList;                   // read only to quote code in one
 ```
 
 **Every key here is a salsa struct**: `SourceFile`, `FileList` and `PackageFile` are inputs, and `FilePath`, `ItemId`, `TypeDefId` and the other ids are interned. A query with two keys, like **Diagnostics**' `error_chain`, is written with two arguments, and salsa interns the pair as its key. **A single key that holds several values is declared `#[salsa::interned]` itself**, like **Type checking**'s `DecoderPair`; an enum, like **Diagnostics**' `GraphScope`, is wrapped in an interned struct, since salsa interns structs. A query with no key, like `project_modules()`, has one answer per store.
 
-**Adding or removing a file** changes the file list. `file_at` runs again for each path a scope asked for, and comes out equal except for the path that came or went, so only the scopes that import that path run again, and `project_modules()` when the file is in `db/` or is a collection's.
+**Adding or removing a file** changes the file list. `file_at` runs again for each path a scope asked for, and comes out equal except for the path that came or went, so only the scopes that import that path run again, and `project_modules()` when the file is in `db/` or is a `.content.lr` file.
 
 **Why a comment leaves every body equal**, side by side. Add `<!-- shown when the save failed -->` above the `<button …>` line of the example:
 
@@ -28998,7 +29207,7 @@ The body holds numbers and values, never a position, so it comes out equal, and 
 | **"Not saved. Try again" reworded** | `body(TodoItem)`, its resolution | The items, and the resolution. Type checking runs for `TodoItem`, and its summary comes out equal |
 | **`retry` renamed `again`** | `body(TodoItem)` and its resolution | `file_exports`, so `page.lr`'s scope isn't rebuilt. `page.lr`'s type checking runs, since it reads the signature, and finds `on:retry` |
 | **`TodoItem` renamed** | `file_exports`, and the scope of each file that imports it | Nothing: `page.lr`'s import is now an error |
-| **A `<` typed in the middle of the `<li …>` line**, so it reads `<li class:done=@{todo.done} <>` | `parse`, which reports one error at the stray `<` (the tag's attributes stop there, and the rest of the line is one error node); `body(TodoItem)` and its resolution | `file_items` and `file_exports`: the signature didn't change. The body comes out different only where the error node stands; type checking runs for `TodoItem`, and the editor shows the one syntax error |
+| **A `<` typed in the middle of the `<li …>` line**, so it reads `<li class:done=@{todo.done} <>` | `parse`, which reports one error at the stray `<` (the tag's attributes stop there, and the rest of the line is one error node); `body(TodoItem)` | `file_items` and `file_exports`: the signature didn't change. **`body(TodoItem)` too**: the error node stands among the tag's attributes, where a body keeps nothing, so its resolution and type checking don't run again. The diagnostic carries the error: the editor shows the one syntax error, and the gate holds `TodoItem` back from lowering (**Diagnostics**, under **What a diagnostic is**: the gate reads diagnostics) |
 | **The `}` that closes the component deleted** | `parse`, then its second parse (**Recovery**, item 4), which ends the component before the end of the file; `file_items` | `file_items`, when the second parse closes the component where the first did: the error is one, at the component's `{`, and nothing else in the file changes |
 | **A new file in `db/`** | `project_modules()`, and the resolution of each body that names `db` | Those resolutions, unless a name they use changed |
 | **A package's saved file rewritten** | `package_exports`, and the scope of each file that imports it | Those scopes, unless a name they import changed |
@@ -29196,7 +29405,7 @@ The walk visits a block's statements in order. For each kind, what it checks, th
 | `true`, `false` | `boolean` |
 | `null`, `[]`, `{}`, a bare case | **None**: each is an error here, since it can't say its own type (**The expected type**, rule 1) |
 | `nothing` | `Markup` |
-| `notFound`, `raise`, `raise e`, a `return` used as a branch | `never` |
+| `notFound`, `raise`, `raise e` | `never` |
 | A name | Its local's type, its declaration's type, or `Unknown` |
 | `a.b`, `a?.b` | The member's type; for `?.`, `a` is nullable and the result is the member's type made nullable |
 | `a ?? b` | `a` is a `T?`; `b` is checked against `T`, or `T?`; the result is `T`, or `T?` when `b` is |
@@ -29580,7 +29789,7 @@ A boundary's fallback is code whose types depend on facts: `err` is a `RequestEr
 <Boundary>
   <OrderSummary />
   @catch (err, ctx) {
-    @match (err) {
+    match (err) {
       App(Expired(at)) => <p>This order expired at @{format.date(at)}.</p>
       _                => <p>Something broke (ref: @{ctx.errorId}).</p>
     }
@@ -29599,7 +29808,7 @@ page OrderPage(OrderId id) {
   <Boundary>
     <Comments order=@{id} />                     <!-- Comments raises CommentError -->
     @catch (err, ctx) {
-      @match (err) {
+      match (err) {
         App(Expired(at)) => <p>Expired.</p>      <!-- error: nothing inside this boundary raises Expired -->
         _                => <p>Comments are unavailable (ref: @{ctx.errorId}).</p>
       }
@@ -29846,7 +30055,7 @@ pub struct Diagnostic {
     allow_on: Option<Anchor>,  // a lint's: the declaration whose @allow silences it
     more: u32,                 // other copies of the same mistake, set when the list is collected (Chains, step 4); 0 for most
 }
-pub enum Arg { Name(Name), Ty(Ty), Count(u32), Duration(Duration), Text(Box<str>), Quote(Anchor), Note(NoteId, Box<[Arg]>) }
+pub enum Arg { Name(Name), Ty(Ty), Count(u32), Duration(Duration), Text(Box<str>), Quote(Anchor), At(Anchor), Note(NoteId, Box<[Arg]>) }
 pub struct Link { at: Anchor, note: Arg }
 pub struct Edit { changes: Box<[Change]>, safe: bool }
 pub enum Change {
@@ -29866,6 +30075,7 @@ An **`Arg`** is one thing the text names. A **`Link`** is one line of a chain. A
 | `Arg::Duration` | A length of time | A `@deadline` over 60 s, printed `60 s` |
 | `Arg::Text` | Plain text that isn't code: a package's name, a route's path | "the npm package "resend"" |
 | `Arg::Quote` | Code to quote, by its anchor: printed from the tree | "resend.emails.send can't take `o.email`": the expression is quoted, never retyped |
+| `Arg::At` | Another place, by its anchor: printed `path:line` when the message is printed, the path from the project root, as at the end of the first line | "`toggle` isn't declared yet: it's declared below, at basket.component.lr:5" |
 | `Arg::Note` | A fixed note with holes of its own | A chain line's note, "its field to:", with the field's name in its hole |
 | `Place::Before` | Text written before the anchored node | `@allow(keyInSource, "reason")` above a declaration |
 | `Place::After` | Text written after it | `.reveal("…")` after `o.email` |
@@ -29894,15 +30104,15 @@ Every check below returns diagnostics. **`file_diagnostics` gathers them per fil
 | --- | --- | --- |
 | `parse`, `validate` (**The front end**) | Syntax errors, the lexer's errors, and what the productions can't say | `Syntax` |
 | `file_kind` | A file of a kind in the wrong folder | `File` |
-| `file_scope` | Import errors, a name declared twice, a package whose locked version isn't its saved file's | `Item` (the import) |
-| `body`, `body_resolution` | A literal's errors; an unknown name, one not declared yet, a redeclaration | `Expr`, `Pat` |
-| `signature`, `type_decl`, `decl_checks` (**Type checking**) | A type that names nothing; a declaration's errors on its own | `Item` |
+| `file_scope` | Import errors, a name declared twice, a package whose locked version isn't its saved file's | `Import`, `Item` |
+| `body`, `signature_body`, and their resolutions | A literal's errors; an unknown name or type, a name not declared yet, a redeclaration | `Expr`, `Pat`, a written type |
+| `signature`, `type_decl`, `decl_checks` (**Type checking**) | A declaration's errors on its own | `Item` |
 | `infer` | Type errors, the checks of markup and the accessibility rules, and the lints the walk sees | `Expr`, `Pat`, `Element` |
 | `obligation_errors` | A generic union's overlap, where a generic function gets concrete type arguments, with a chain of the calls the type came through | `Expr` |
 | `match_report`, `catch_report` | Arms that can never match, cases left out, cases not named | `Pat`, `Expr` |
 | `catch_infer` | The type errors inside a `@catch` block | `Expr`, `Pat`, `Element` |
-| `import_cycles` | A cycle, at the import of its first step | `Item` |
-| `binding_types` | An imported export whose type isn't written out | `Item` (the Laros import) |
+| `import_cycles` | A cycle, at the import of its first step | `Import` |
+| `binding_types` | An imported export whose type isn't written out | `Import` (the Laros import) |
 | `style_css`, and Lightning CSS over it | CSS errors | `Text` |
 | `var_check` (**Styles and content**) | A `var()` that names a custom property the app doesn't declare | `Text` |
 | `unused_selectors` | The unused-selector warning: a selector whose subject the item's markup never writes | `Text` |
@@ -29917,6 +30127,8 @@ Every check below returns diagnostics. **`file_diagnostics` gathers them per fil
 | `app_plan` (**The page plan, the schedule, and markers and ids in the HTML**) | Warnings 5 and 7 and the lint `piiByTypeFallback`, over the whole app (below, under **Queries, and what an edit rebuilds**, where `GraphCase` is listed) | `Project`, or the method or field |
 | `laros build` only | TypeScript's checker over `bindings/`; a missing or wrong `public` variable; a step the build runs | `Text`, or `Project` |
 | `laros check` and `laros build` | The manifest | `File`, or `Project` |
+
+In this table, `Expr`, `Pat` and `Element` name a `Body` anchor by its node.
 
 A lint is made by the check that sees it, in that check's answer. **An internal error of a self-test isn't a diagnostic of your code** (**Five details**, under **5. Four checks read the bundler's output**): it's printed as that section says, and goes through none of this.
 
@@ -29933,7 +30145,7 @@ API reference → **20.3 Diagnostics** prints one real message with its code: `H
 ```rust
 Diagnostic {
     code: Code::H002,
-    anchor: Anchor::Element { item: ItemId(ProductPage), id: ElementId(4) },  // the <img> element of the page's body
+    anchor: Anchor::Body { body: BodyRef { item: ItemId(ProductPage), part: Block }, node: BodyNode::Element(4) },  // the <img> element of the page's body
     args: Box::new([]),          // the message names nothing that varies
     chain: Box::new([]),
     edit: None,                  // laros fix can't know what the image shows
@@ -29999,7 +30211,8 @@ pub struct CodeRow {
     code: &'static str,          // "H002": the area's letter, then three digits
     severity: Severity,          // Error, Warning, or ErrorInBuild
     lint: Option<&'static str>,  // "keyInSource": the name @allow and laros explain take; useAltText has one too
-    case: Option<GraphCase>,     // a graph error's case: which fact its chain follows
+    case: Option<GraphCase>,     // a graph error's case: which fact its chain follows (added with the graph)
+    near: Option<&'static str>,  // the end of the fix line when a nearest name was found: "Did you mean …?"
     count_in_text: bool,         // the text names the merged count itself, so no "and N more" line (Chains)
     text: &'static str,          // the first line, with a hole for each arg
     fix: &'static str,           // the indented fix line
@@ -30045,8 +30258,9 @@ An **anchor** names the spot by id; it becomes a file, line and column only when
 | Anchor | Points at | Made by |
 | --- | --- | --- |
 | `Syntax { file, range }` | Text the lexer or the parser couldn't place | Parsing, which runs again on every change to the file anyway |
-| `Item { item, part }` | A declaration, or a part of its signature: its name, a parameter, a field, an attribute, an import | Name resolution, signatures, the declaration checks |
-| `Expr`, `Pat`, `Element`, each `{ item, id }` | An expression, a pattern or an element of a body | Name resolution in bodies, type checking, the match check, the graph |
+| `Item { item, part }` | A declaration, or a part of its signature: its name, a parameter, a type parameter, a field, a case or a case's field, a setting, an `env` entry, a token or its group, an attribute | Name resolution, signatures, the declaration checks |
+| `Import { import, part }` | An import, its path, one of the names it brings in, or the part of that name before its `as`. An import isn't an item: the item tree keeps imports apart (**The front end**, under **Name resolution**), so it's named by its file, its path and its order among the file's imports of that path | `file_scope`, `import_cycles`, `binding_types` |
+| `Body { body, node }` | A node of one of a declaration's two bodies. `body` is the item and which body: its block's (`body`) or its signature's (`signature_body`), whose arenas are apart, so an id alone would be ambiguous. `node` is an expression, a pattern, an element, a local's declaration, a written type or a statement, by its id in that body's arena, a type parameter of a function inside it, a name an expression writes that is no expression of its own (the `todos` of `db.todos`, a field a record literal sets), one part of a case pattern's path or the path up to one of its parts, or the same of a dotted written type, by the type's id and the part's index from 0, for an error about that part alone (the unknown `Strpe` of `Strpe.Checkout.Session`) | Name resolution in bodies, type checking, the match check, the graph |
 | `File(file)` | A whole file, like a file of a kind in the wrong folder | `file_kind`, the manifest's check |
 | `Text { file, range }` | Text outside a `.lr` tree: a binding file, Markdown and its frontmatter, a style block's CSS. A style block's offsets are in its text with comments taken out, and `style_css`'s map turns them back into the file's | TypeScript's checker, the content checks, Lightning CSS |
 | `Project` | Nothing in a file: a missing `public` variable, the package manager | `laros build`, `laros check` |
@@ -30121,7 +30335,7 @@ The chain has one line per step, each with its own `(path:line)` in the terminal
 **Every message that ends with "Did you mean …?" picks its name by one rule**, whatever it's about: a misspelled import or type (Language specification → **Modules**), a link's path (Language specification → **Markup**, under **Links**), a translation key (API reference → **20.4 Translations *(later)***), an ARIA role, a selector's class, a CSS variable, a frontmatter key (**Styles and content**). Each caller hands the rule the name written and the names it could have meant, of the same kind; the rule gives one name, or none.
 
 1. **The distance** between two names is the number of edits that turn one into the other, where an edit inserts, deletes or replaces one character, or **swaps two neighbouring characters**, which counts as one (the optimal string alignment distance). Characters are code points.
-2. **A name is close enough** when its distance is **at most a third of the written name's length, and never less than 1**: `max(1, length / 3)`, rounded down. So `bagde` (5 letters) takes names within 1 edit, and `abuot` within 1.
+2. **A name is close enough** when its distance is **at most a third of the written name's length, and never less than 1**: `max(1, length / 3)`, rounded down. A one-letter name takes only itself in the other letter case or a longer name, so an unknown `x` never suggests `y`. So `bagde` (5 letters) takes names within 1 edit, and `abuot` within 1.
 3. **The nearest** is the close-enough name with the smallest distance. **A tie goes to the first in the candidates' sorted order**, by code point, so the answer never depends on the order the names were read in.
 4. **With none close enough, the line is left out.**
 
@@ -30172,12 +30386,12 @@ Pii<string> to = if (cc) again.email else o.email
 
 | Where | How it's printed |
 | --- | --- |
-| **The terminal**: `laros check`, `laros build`, `laros dev` | 20.3's order, count line and message shape, from the sorted list (above). Each place is the anchor's, through line-index; a chain line's is its link's. Later lines line up under the message's first word, chain lines two spaces further in, as 20.3's examples print. **Printed by miette through a report handler of Laros's own**, miette's trait for drawing a report: miette's own handlers draw source snippets, which the shape has none of |
+| **The terminal**: `laros check`, `laros build`, `laros dev` | 20.3's order, count line and message shape, from the sorted list (above). Each place is the anchor's, through line-index; a chain line's is its link's. Later lines line up under the message's first word, chain lines two spaces further in, as 20.3's examples print. **Printed by Laros's own renderer**, with no report library: the shape has no source snippets, the one thing such a library (miette, annotate-snippets) would draw |
 | **The editor** | One diagnostic of the Language Server Protocol, sent per file in `textDocument/publishDiagnostics`: `range` in UTF-16 columns, `severity`, `code`, `source` `laros`, and as `message` the same text without the code and path, which the editor shows itself. **Each chain line is one entry of `relatedInformation`**, with its place, so the editor shows it as a link to that line; the count of other routes, `and 149 more`, is the last line of `message`. The `Edit` is a quick fix (`textDocument/codeAction`). **Severity is settled as `laros check` settles it**, since the editor shows what `laros check` prints (**The language server**, under **What it gives an editor**): a `todo()` is a warning there |
 | **`laros check --json`** | 20.3's `--json` shape, filled: `lint` from the code's row, `message` and `fix` from the row's two lines with the holes filled, the place from the anchor through line-index, in code points from 1 (below, under **Two counts of a column**), **`chain`** from the diagnostic's links, one object each, and **`more`** from the merge (**Chains**, step 4). A place that's missing is written `null`, as 20.3 says |
 | **`laros dev`'s page** | The current errors over the page (The graph → **Lifecycles**, under **Hot reload**, rule 5), in the terminal's words, sent on the development server's update channel |
 
-The versions of miette, line-index and the protocol are in Technology we reuse → **Rules for reused tools**, under **The versions this document is written against**.
+The versions of line-index and the protocol are in Technology we reuse → **Rules for reused tools**, under **The versions this document is written against**.
 
 #### Two counts of a column
 
@@ -30185,7 +30399,7 @@ The editor's protocol counts columns in UTF-16 units, from 0; `--json` counts th
 
 *A worked place*, the `x` on this line:
 
-```text
+```
 string s = "₹😀" + x
 ```
 
@@ -30195,7 +30409,7 @@ string s = "₹😀" + x
 | UTF-16 units, for the editor | 19 | `character: 19`, from 0 |
 | Code points, for `--json` | 18 | `column: 19`, from 1 |
 
-Both come from one place: line-index's `LineIndex`, made once per file, turns a byte offset into a line and a byte column (`line_col`), then into a column of either kind (`to_wide`, with `WideEncoding::Utf16` or `WideEncoding::Utf32`, UTF-32 being one unit per code point). It keeps, per line, where its wide characters are, so it never walks the line. `--json` adds 1 to its column. **A byte-order mark on the first line isn't counted**: when the file starts with one, both wide columns on line 1 are one less (**The front end**, under **Errors the lexer finds**).
+Both come from one place, the query `line_map(file)`. line-index's `LineIndex` turns a byte offset into a line and a byte column (`line_col`), and the wide characters before it turn that into UTF-16 units or code points. A line may hold many wide characters, and a file many errors, so Laros's own `LineMap` holds the `LineIndex` and a list of the file's wide characters, and counts those before an offset by binary search: a place never costs a walk over its line. `--json` adds 1 to its column. **A byte-order mark on the first line isn't counted**: when the file starts with one, both wide columns on line 1 are one less (**The front end**, under **Errors the lexer finds**).
 
 #### What the language server pushes, and when
 
@@ -36952,7 +37166,7 @@ struct SavedPackage {
 | --- | --- | --- |
 | A `;` at a line's end, or between two items on separate lines | Nothing. **A `;` between two items on one line is kept**: `record Contact { string id; string name }` | Language specification → **Lexical structure**, under **Statements and line breaks**; Language specification → **How to read this specification**, under **Grammar notation**, its table of separators |
 | A comma after a list's last item, and a second kind of separator in one list | One kind. **Items on separate lines** are separated by the line break alone where the list's form takes one (statements, arms, a record's fields, a `head`'s entries); **a comma list** (arguments, parameters, a list literal) keeps a comma between two items, and loses only the one after the last | Language specification → **How to read this specification**, under **Grammar notation**, the same table |
-| `@if`, `@for`, `@match` and `@else` where you're in code already | `if`, `for`, `match`, `else` | Language specification → **Markup**, under **Back to code with @**; Language specification → **Statements**, under **Grammar** |
+| `@if`, `@for`, `@match` and `@else` where you're in code already, an `@else` after an `@if`'s `}` included | `if`, `for`, `match`, `else` | Language specification → **Markup**, under **Back to code with @**; Language specification → **Statements**, under **Grammar** |
 | `type` before a name that needs no mark: a lowercase name, a name with type arguments, a dotted name, and the standard error types | The name alone | Language specification → **Types**, under **Members: type cases and new cases**, rule 2 |
 | `requires A requires B`, and clauses in any order | `where`, `requires`, `uses`, `reports`, one of each: `requires A, B` | Language specification → **Effects and contexts**, under **Clauses** |
 | Spaces around `%` and less-than, and inside type arguments' brackets | One space on each side of `%` and of less-than; none inside `<` and `>` of type arguments | Language specification → **Lexical structure**, under **Operators and punctuation**; Language specification → **Markup**, under **Where a tag can start**, rule 5 |
@@ -37553,17 +37767,17 @@ It has no settings, and nothing of it is in a build (API reference → **20.2 Wh
 | **The starter's files** | The templates `laros new` writes | Each equals, byte for byte, the file the document prints (API reference → **20.1 Commands**, under **What `laros new` writes**) | |
 | **Reused suites** | The CommonMark spec tests, html5lib-tests, Biome's tests of its accessibility rules, the web platform tests' URL cases, idiomorph's tests | Each run against the code taken from it (Technology we reuse → **Rules for reused tools**, rule 4) | |
 
-**The document, as tests.** A program in the repository reads the document's Markdown and writes one test file per Laros example. **In this tab, an untagged fence is a Laros example**, and every other fence is tagged with its language. **The rest of the doc prints its messages in untagged fences too** (Language specification → **Lexical structure**, under **Strings**; API reference → **20.3 Diagnostics**), so the program tells them apart: **an untagged fence whose first line starts with `error:`, `warning:` or `error at` is a fence of messages**, and a short list of the others the doc holds (a shell session, a tree, a data layout written untagged) names each by its file and first line, in a list kept beside the program. Every other untagged fence is a Laros example. Each example's expectations come from its own marks:
+**The document, as tests.** A program in the repository reads the document's Markdown and writes one test file per Laros example. **In this tab, an untagged fence is a Laros example**, and every other fence is tagged with its language. **No example can leave the check unnoticed**: a tag outside the list the program keeps fails it, and so does a line that opens a fence but isn't read as one, like a fence indented too far. **The rest of the doc prints its messages in untagged fences too** (Language specification → **Lexical structure**, under **Strings**; API reference → **20.3 Diagnostics**), so the program tells them apart: **an untagged fence whose first line starts with `error:`, `warning:` or `error at` is a fence of messages**, and a short list of the others the doc holds (a shell session, a tree, a data layout written untagged) names each by its file and first line, in a list kept beside the program. Every other untagged fence is a Laros example. Each example's expectations come from its own marks:
 
 | The example holds | The test expects |
 | --- | --- |
 | No mark | It compiles, with no error and no warning |
 | A line marked `<!-- error` (Language specification → **How to read this specification**, under **Marks and examples**: "The line is valid syntax and doesn't compile") | An error **on that line**, and none on a line that isn't marked |
-| A line marked `<!-- syntax error` | A syntax error on that line |
+| A line marked `<!-- syntax error` | **Exactly one** syntax error **on that line**, and none on a line that isn't marked |
 | A line marked `<!-- warning` (as API reference → **1. Values: the built-in types and their members** writes one) | A warning **on that line**, no error, and no warning on a line that isn't marked |
 | A fence of messages right after it (`error: …`, `warning: …`) | **Those messages, word for word**, as the terminal prints them with each code and path left out, which is how the document prints every message (Language specification → **How to read this specification**, under **Marks and examples**). A `…` in a printed message stands for text the document cut short, and matches any |
 
-**An example that isn't a whole file** (a few statements, an arm, a tag's content, a config entry) is parsed by the parser's four test-only entries (**The front end**, under **Its method**), where `...` and `…` are a placeholder. **A name it uses and doesn't declare** is given the type `Unknown`, with no error, by a switch only these tests turn on, so what it doesn't show quiets what would follow from it (**Five details**, detail 3), and the marked mistake is still found. **An excerpt** (its first line says "an excerpt" and names its source) is compiled in its source, where it's whole; that it's the same text as its source is the document's own check. **The examples of one app** (the todo app's files, the shop's, the starter's, the product page's) are put together into that app's project and compiled whole, so a mistake between two files is found too.
+**An example that isn't a whole file** (a few statements, an arm, a tag's content, a config entry) is parsed by the parser's four test-only entries (**The front end**, under **Its method**). **In every example, a whole file included, `...` and `…` are a placeholder** for the code left out. **A name it uses and doesn't declare** is given the type `Unknown`, with no error, by a switch only these tests turn on, so what it doesn't show quiets what would follow from it (**Five details**, detail 3), and the marked mistake is still found. **An excerpt** (its first line says "an excerpt" and names its source) is compiled in its source, where it's whole; that it's the same text as its source is the document's own check. **An example of a *later* feature**, in a section whose heading carries the mark *(later)*, may give the error that says a feature ships later (S035), since v1 refuses it; it must give no other error. **The examples of one app** (the todo app's files, the shop's, the starter's, the product page's) are put together into that app's project and compiled whole, so a mistake between two files is found too.
 
 **The release.** Before a release is published (above, under **Packaging: one npm package per platform**), on each platform: the platform package is installed into a new project by each package manager the release supports, `laros new` runs for each target, and the starter is built and started. **The starter's first migration is made again** with `drizzle-kit generate` at the version `package.json` pins, and compared with the copy the release ships (API reference → **20.1 Commands**, under **What `laros new` writes**, its `drizzle/` row). And **the rebuild benchmark** runs, as **Incremental builds and the 50 ms target** says under **How it's measured**.
 
@@ -37886,7 +38100,7 @@ Each construct of Language specification → **Markup**, with the rule it follow
 | **`@{children}`, `@{footer}`, `body(v)`**: one of the body's own `Markup` props or function props, inserted | `Insert(prop)` | What arrives there is checked at each use of this body, against where it's inserted; `top_tags` says where |
 | **A built-in component** | `Use` of the built-in | Each built-in's top and where its content goes are below, under **Built-in components, boundaries and imported SVGs** |
 | **An imported SVG** | `Use` of it: its top is one `<svg>` | Its content is the build's text, not markup written in a body |
-| **`@if` / `@else`, `if` / `else`** | `Branch(If)`, every branch's content as children | Every branch must parse (rule 10: "in every branch") |
+| **`@if` / `else`, `if` / `else`** | `Branch(If)`, every branch's content as children | Every branch must parse (rule 10: "in every branch") |
 | **`@match`, `match`** | `Branch(Match)`, every arm's content | The same |
 | **`@for`, `for`** | `Branch(For)`, one row's content | Every row is the same markup; one is enough (below, under **Why one text holds every branch**) |
 | **`<Boundary>`, its content and its `@catch` arm** | `Branch(Boundary)`, the content then the arm | It renders nothing of its own (API reference → **14.2 Error boundaries**, its row **Renders**) |
@@ -38464,7 +38678,7 @@ table .pb 0
 ```rust
 Diagnostic {
     code: Code::H_ADDED,                                          // its row; the number is given when the row is added
-    anchor: Anchor::Element { item: ItemId(CountTable), id: ElementId(1) },   // the <tr>
+    anchor: Anchor::Body { body: BodyRef { item: ItemId(CountTable), part: Block }, node: BodyNode::Element(1) },   // the <tr>
     args: Box::new([
         Arg::Note(ROWS, Box::new([Arg::Text("tr".into())])),     // "<tr> rows"
         Arg::Text("table".into()),
@@ -38475,8 +38689,8 @@ Diagnostic {
     ]),
     chain: Box::new([]),
     edit: Some(Edit { changes: Box::new([
-        Change::Text { at: Anchor::Element { item: ItemId(CountTable), id: ElementId(1) }, place: Place::Before, text: "<tbody>".into() },
-        Change::Text { at: Anchor::Element { item: ItemId(CountTable), id: ElementId(1) }, place: Place::After, text: "</tbody>".into() },
+        Change::Text { at: Anchor::Body { body: BodyRef { item: ItemId(CountTable), part: Block }, node: BodyNode::Element(1) }, place: Place::Before, text: "<tbody>".into() },
+        Change::Text { at: Anchor::Body { body: BodyRef { item: ItemId(CountTable), part: Block }, node: BodyNode::Element(1) }, place: Place::After, text: "</tbody>".into() },
     ]), safe: true }),
     allow_on: None,
     more: 0,
@@ -39189,7 +39403,7 @@ Apart from a frame that answers a sub-call and one that carries a fallback, a `s
 
 *Example:* The graph's order page, under **A boundary's fallback after the first byte**: a read inside `OrderItems` fails after `OrderSummary` has gone out, inside one `<Boundary>`. The boundary's content sits between markers, and the fallback comes as a frame that names the boundary:
 
-```
+```html
 <!--x:b e42:order--><section>…</section>…<!--/x-->
 ```
 
@@ -41061,7 +41275,7 @@ Here the tile server is allowed only on pages that load `leaflet`, and Stripe's 
 
 **Every answer of a raw route carries `X-Content-Type-Options: nosniff` and a fixed policy that runs no script, whatever its type**: HTML, an SVG opened at its own address, XML.
 
-```
+```http
 Content-Security-Policy: default-src 'none'; img-src 'self' data:; media-src 'self'; font-src 'self';
                          style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'
 ```
@@ -41105,7 +41319,7 @@ The policy is a **response header**, and the place that answers a page request s
 
 For an app that loads map tiles from `tile.openstreetmap.org` through the entry above, a response made for one request carries this header on a page that loads `leaflet`. A page the CDN answers by itself carries the same header without the two `'nonce-4f9a2c'` entries:
 
-```
+```http
 Content-Security-Policy: default-src 'self'; script-src 'nonce-4f9a2c' 'sha256-…' 'strict-dynamic'; style-src 'self' 'sha256-…' 'nonce-4f9a2c'; style-src-attr 'unsafe-inline'; img-src 'self' https://tile.openstreetmap.org; form-action 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'
 ```
 
@@ -41476,7 +41690,7 @@ Every app keeps its **public shapes** in a **manifest**, committed in its repo: 
 
 The manifest is one file in your repo: **`laros.manifest.json`**, at the root of the project, next to the config file. Here is part of a todo app's: the entry for `setDone`, the action that calls it, one read, and one package:
 
-```
+```json
 <!-- laros.manifest.json -->
 {
   "actions": {
@@ -41590,7 +41804,7 @@ A function with a **public URL** has callers outside the app, who never see "upd
 
 **A change that removes endpoints and adds others prints the two lists side by side**, each endpoint with who may call it, so a rename or a page that moved is plain to a reviewer:
 
-```
+```text
 Removed:  /reports (Admin, Viewer)
 Added:    /insights (anyone)
 ```
@@ -41941,7 +42155,7 @@ The **build report** is what `laros build` prints, but for **What changed**, bel
 
 *Example first.* Three lines from a shop's report:
 
-```
+```text
 /notes/[id]      54.9 kB   over the ideal by 4.9 kB: rendering the preview on a server would save 33.0 kB
 /board           polls strokes every 1 s: about 2.6 million requests a month for each page kept open
 /account: starts offline for signed-in visitors only
@@ -41970,7 +42184,7 @@ None of them fails the build. Each says something the code doesn't show.
 | **The server bundle**, naming jsdom when server code can reach the sanitizer | The largest piece a server loads | API reference → **3.8 `html`** |
 | **That the app hashes passwords**, with the memory one hash takes and how many run at once per instance | Size the instance for them | API reference → **3.6 `crypto`** |
 
-```
+```text
 startCheckout, if it runs twice: db.orders.place (key p.order); db.orders.markPaid (no key); db.orders.nextAttempt (no key); stripe.checkout.sessions.create (key "${p.order}:${placed.attempt}"); db.orders.keepCheckout (no key)
 placeOrder, if it runs twice: db.orders.record (no key); texts.send (no key); stripe.paymentIntents.create (keyed by its position)
 ```
@@ -42004,7 +42218,7 @@ placeOrder, if it runs twice: db.orders.record (no key); texts.send (no key); st
 | **Reads without `@fresh` on cached pages** | It's filled on every visit | The graph → **5. Copies over time: validity and freshness** |
 | **That traces and metrics go nowhere**, when no `observability { export }` is written | The setting has no default | API reference → **16.5 Where it goes** |
 
-```
+```text
 What a restart forgets (coordination: Memory)
   Saves' records, each kept for the retention. A save a restart or a deploy cut runs again on the new process.
     On several instances, a save sent again that reaches another instance runs again, and a stopped save asked about there ends Unknown.
@@ -42089,7 +42303,6 @@ In the tables, **Ships** says `v1`; *later*, for a tool that comes with a later 
 | **Svelte's css-prune design** | The unused-selector and overlapping-selector warnings. See Compiler → **16. Styles and content**, under **The two style warnings** | v1, ported |
 | **saphyr** | Reading frontmatter. See Compiler → **16. Styles and content**, under **Reading the frontmatter** | v1 |
 | **temporal_rs** | Checking the dates in frontmatter. See Compiler → **16. Styles and content**, under **From frontmatter to a typed value** | v1 |
-| **miette** | Rendering error messages. annotate-snippets can take its place at no cost | v1 |
 | **insta**, with **datatest-stable** | The compiler's own tests: every example in this document is a file, and every message a stored snapshot | v1 |
 | **napi-rs**, with **`@napi-rs/cli`** | Running the Rust compiler inside Vite, as a plugin, and shipping it as one npm package per platform | v1 |
 | **A TextMate grammar**, ported from Svelte's | Coloring Laros code in VS Code, in Shiki and on GitHub | v1 |
@@ -42272,7 +42485,6 @@ A reused library brings its own defaults, its own release schedule and its own i
 | **html5ever**, with the markup5ever it brings | **0.40.1** (September 2026), with markup5ever **0.40.0** | Parsing each template back, through a tree of the compiler's own, and the `<select>` rules it follows (Compiler → **20. The parse-back check**, under **Handing a template to html5ever** and **Where html5ever and a listed browser could differ**) |
 | **line-index** | **0.1.2** (October 2024) | Turning an offset into a line and a column, in UTF-16 units and in code points (Compiler → **12. Diagnostics**) |
 | **stacker** | **0.1.25** (August 2026) | Growing the stack on demand, with `maybe_grow`, where a stage walks an unbounded chain of the tree by recursion, as rustc does (Compiler → **10. The front end**, under **Recovery**) |
-| **miette** | **7.6.0** (April 2025) | Printing diagnostics in the terminal (Compiler → **12. Diagnostics**) |
 | **notify** | **9.0.0** (November 2026) | The language server's own watcher of the disk, used only when the editor can't watch for it (Compiler → **9. Incremental builds and the 50 ms target**, under **Watching the disk**) |
 | **gen-lsp-types**, for **the Language Server Protocol 3.18** | **0.11.0** (July 2026) | The language server's messages (Compiler → **8. The language server**; **12. Diagnostics**) |
 | **lsp-server** | **0.7.9** (August 2025), the version rust-analyzer pins | The language server's loop, which reads the editor's messages in order (Compiler → **8. The language server**, under **How it's built**) |
