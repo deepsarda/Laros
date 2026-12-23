@@ -11,6 +11,7 @@ use crate::loop_text::{LoopStart, PairOf, is_call_for_pairs};
 use crate::parser::ahead::end_on_line;
 use crate::parser::foreign::{is_declaring_word, type_in_code_at};
 use crate::parser::parts::{self, Names};
+use crate::parser::stmt::bare_for::at_word_before_list;
 use crate::parser::stmt::borrowed::close_of_parens;
 use crate::parser::stmt::for_loop::{
     parens_with_one_mistake, parse_of, skip_rest_of_header, type_before_name_at,
@@ -31,8 +32,8 @@ pub(crate) enum PartsIn {
 
 /// Whether the item in the header at the cursor is taken apart, and where it stands. Without the
 /// header's parentheses, only two names, brackets after a `const` or before an `of`, or parentheses
-/// with an `in` after them, are for certain: `[a, b]` may be the list. And the header is only what
-/// stands on its line then, so the line below holds no item of it.
+/// with an `in` or `of` after them, are for certain: `[a, b]` may be the list. And the header is only
+/// what stands on its line then, so the line below holds no item of it.
 pub(crate) fn item_taken_apart(p: &mut Parser<'_>) -> Option<PartsIn> {
     let in_parens = p.at(SyntaxKind::L_PAREN);
     if !in_parens && p.current_break_before() {
@@ -53,8 +54,8 @@ pub(crate) fn item_taken_apart(p: &mut Parser<'_>) -> Option<PartsIn> {
     if !is_apart {
         return None;
     }
-    let is_items_own = in_parens
-        && close_of_parens(p, 0).is_some_and(|close| p.nth_is_contextual_kw(close + 1, "in"));
+    let is_items_own =
+        in_parens && close_of_parens(p, 0).is_some_and(|close| at_word_before_list(p, close + 1));
     Some(if in_parens && !is_items_own {
         PartsIn::Header
     } else {
@@ -165,7 +166,7 @@ fn report_parts(p: &mut Parser<'_>, start: LoopStart, parts: TextRange) {
 
 /// Reports a `header` without parentheses, whose item is taken apart into `parts`.
 fn report_bare_parts(p: &mut Parser<'_>, start: LoopStart, parts: TextRange, header: TextRange) {
-    if start.has_said_parens() {
+    if start.has_said_parens(&p.text()[header]) {
         p.cover(header);
         return;
     }

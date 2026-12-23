@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, range_usize, tag_name_len};
+use crate::lexer::{Mode, is_address, range_usize, tag_name_len};
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, is_left_open, token_at};
 use crate::parser::lines::first_line_of;
@@ -229,12 +229,18 @@ pub(crate) fn at_text_line(p: &mut Parser<'_>) -> bool {
             }
             SyntaxKind::LT => at_tag_after_word(p, 1),
             SyntaxKind::AT_BRACE | SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::BANG => true,
-            // The `'` of `It's` opens a string, as the lexer reads it.
-            SyntaxKind::BAD_STRING => p.nth_is_contiguous_with_prev(1),
+            // The `'` of `It's` opens a string, as the lexer reads it. An address is text too.
+            SyntaxKind::BAD_STRING => p.nth_is_contiguous_with_prev(1) || is_address(p.nth_text(1)),
             _ => false,
         },
         _ => false,
     }
+}
+
+/// Whether an address without its quotes stands at the cursor. A block that produces markup takes
+/// no text there, so it starts a line of text, whatever follows it.
+pub(super) fn at_address(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::BAD_STRING) && is_address(p.current_text())
 }
 
 /// Whether the `<` at lookahead `n`, after a word and a space, starts a tag, as in `Hello <b>`,
@@ -298,6 +304,7 @@ pub(super) fn at_text_after_element(p: &mut Parser<'_>) -> bool {
         p.current(),
         SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::BANG
     ) || at_leftover_words(p)
+        || at_address(p)
         || at_text_line(p)
 }
 

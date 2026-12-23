@@ -431,11 +431,20 @@ impl Parser<'_> {
         Some(frame)
     }
 
-    /// Whether a tag starts at the cursor, in code, where a value can start.
+    /// Whether an element starts at the cursor, in code, where a value can start.
+    ///
+    /// The last token alone doesn't tell where that is: `return <b>it's</b>` and `if (a) <b>:)</b>`
+    /// hold one too. And it's one only with its end: TypeScript's `<any>a` starts like an element, and
+    /// the lines below one that's left open are no text of it.
     fn at_code_tag_start(&mut self) -> bool {
-        self.mode() == Mode::Code
-            && self.at_tag_start()
-            && (!self.last_token_can_end_stmt || self.current_break_before())
+        if !self.at_tag_start() {
+            return false;
+        }
+        let lt = self.current_range();
+        (!self.last_token_can_end_stmt
+            || self.current_break_before()
+            || self.tag_starts_after_last_token(lt.end().into()))
+            && self.end_of_element(lt.start().into()).is_some()
     }
 
     fn skip_step(&mut self, open: &mut Open) -> Step {

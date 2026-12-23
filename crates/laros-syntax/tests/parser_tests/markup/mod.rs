@@ -1,6 +1,7 @@
 //! Markup: `@if` and its `else`, `@for`, `@catch`, `head` and `style` placement, `@{ }` blocks,
 //! tags and their attributes, text, void elements, and names outside ASCII.
 
+mod addresses_in_a_style_block;
 mod attribute_advice;
 mod attribute_advice_for_lists_and_maps;
 mod attribute_names;

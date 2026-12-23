@@ -8,6 +8,7 @@ use laros_diagnostics::{Code, Diagnostic};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
+use crate::lexer::address::{address_around, address_in_css};
 use crate::lexer::{
     Lexed, Piece, Src, Token, scan_nested_comment, scan_refused_block_comment,
     scan_refused_line_comment, ts,
@@ -160,12 +161,31 @@ pub(crate) fn lex_css(src: Src<'_>, mut offset: usize) -> Lexed {
             }
 
             // Consume ordinary CSS text up to braces, strings, comments, whitespace/newlines,
-            // or an unquoted `url(`. An escaped one of those is text: `.md\{x\}`.
+            // or an unquoted `url(`. An escaped one of those is text: `.md\{x\}`. An address
+            // without its quotes is a token of its own.
             let start = offset;
             while offset < bytes.len() {
                 if let Some(escape) = css_escape_len(text, offset) {
                     offset += escape;
                     continue;
+                }
+                if bytes[offset..].starts_with(b"//")
+                    && let Some((address, end)) = address_around(text, start, offset)
+                {
+                    if address > start {
+                        offset = address;
+                        break;
+                    }
+                    errors.push(address_in_css(src, (start, end)));
+                    return Lexed {
+                        trivia,
+                        token: Token {
+                            kind: SyntaxKind::CSS_BAD_URL,
+                            len: ts(end - start),
+                            break_before,
+                        },
+                        errors,
+                    };
                 }
                 if matches!(
                     bytes[offset],

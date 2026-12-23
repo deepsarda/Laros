@@ -7,7 +7,9 @@
 //! ([`Parser::lex_text`]).
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, Mode, closes_refused_string, from_its_quote, starts_tag_in_code};
+use crate::lexer::{
+    Lexed, Mode, closes_refused_string, from_its_quote, is_address, starts_tag_in_code,
+};
 use crate::parser::Parser;
 use crate::parser::closes::continues_value;
 use crate::parser::cursor::Step;
@@ -247,8 +249,11 @@ impl Ahead {
 }
 
 /// Whether `string`, the text of a `BAD_STRING`, has no quote at its end that closes the one it
-/// starts with.
+/// starts with. An [address](is_address) has none to close.
 pub(crate) fn is_left_open(string: &str) -> bool {
+    if is_address(string) {
+        return false;
+    }
     let mut inside = from_its_quote(string).chars();
     let (Some(open), Some(last)) = (inside.next(), inside.next_back()) else {
         return true;

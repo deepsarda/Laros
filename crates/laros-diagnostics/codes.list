@@ -168,6 +168,7 @@ S179  component, page or layout written as in React, like `function Card({ title
 S180  `return` in the body of a component, a page or a layout, like `component Card() { return <p>…</p> }`
 S181  two of JavaScript's imports in one, like `import React, { useState } from "react"`
 S182  one declaration of several names, like `int a = 1, b = 2`
+S183  an address without its quotes in code or CSS, like `https://example.com`
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired

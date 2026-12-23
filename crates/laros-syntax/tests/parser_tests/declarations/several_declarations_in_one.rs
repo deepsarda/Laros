@@ -11,7 +11,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What's written after the word, and the declaration of each name in Laros. `…` stands where the
 /// code doesn't tell a type, and for a value that isn't written or that stays as it was.
-const SEVERAL: [(&str, &[&str]); 13] = [
+const SEVERAL: [(&str, &[&str]); 14] = [
     ("a = 1, b = 2", &["number a = 1", "number b = 2"]),
     ("a, b", &["… a = …", "… b = …"]),
     ("a = 1, b", &["number a = 1", "… b = …"]),
@@ -45,6 +45,11 @@ const SEVERAL: [(&str, &[&str]); 13] = [
         &["… a = …", "List<number> b = …", "… c = …"],
     ),
     ("a: any = 1, b = 2", &["number a = 1", "number b = 2"]),
+    // Nor is one in what an arrow function shows.
+    (
+        "a = () => <b>x, y</b>, b = 2",
+        &["function Markup a() { … }", "number b = 2"],
+    ),
 ];
 
 /// Where a value is declared, and whether one that changes is a `mut` there: a file's own values
@@ -99,11 +104,18 @@ fn one_for_each(start: usize, written: &str, word: &str, declarations: &[String]
     )
 }
 
-/// The declarations as `word` has them: only what `const` declares never changes.
+/// The declarations as `word` has them: only what `const` declares never changes, and a function,
+/// which has no `mut`.
 fn kept_by(word: &str, may_change: bool, declarations: &[&str]) -> Vec<String> {
     let changes = may_change && word != "const";
     let kept = if changes { "mut " } else { "" };
-    declarations.iter().map(|d| format!("{kept}{d}")).collect()
+    declarations
+        .iter()
+        .map(|d| {
+            let kept = if d.starts_with("function ") { "" } else { kept };
+            format!("{kept}{d}")
+        })
+        .collect()
 }
 
 /// Each word with each row, in each place: the place, whether it's a `mut` there, the word, what's

@@ -21,7 +21,7 @@ impl Parser<'_> {
         if len > 0 {
             self.events.push(Event::Token { kind, len: ts(len) });
             self.last_token_can_end_stmt = kind.can_end_statement();
-            self.consumed.push(start, end);
+            self.consumed.push(kind, start, end);
         }
         self.set_offset(end);
     }

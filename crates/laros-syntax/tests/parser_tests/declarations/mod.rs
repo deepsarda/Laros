@@ -1,6 +1,7 @@
 //! Declarations: what ships later, what a declaration's body may hold, what a page's `head` may
 //! hold, and each way a declaration is written wrong.
 
+mod a_type_and_a_name_alone;
 mod arrow_functions_with_a_name;
 mod async_and_export_default;
 mod bodies_without_their_opening_brace;
@@ -15,6 +16,7 @@ mod declarations_with_no_value;
 mod default_values_where_none_goes;
 mod early_returns_in_a_body_of_markup;
 mod function_with_a_character_too_many;
+mod functions_that_give_a_value_or_null;
 mod functions_without_their_word;
 mod head_entries;
 mod headers_over_lines;

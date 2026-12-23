@@ -188,7 +188,8 @@ pub(super) fn parens_with_one_mistake(
     inner: impl FnOnce(&mut Parser<'_>),
 ) -> HeaderEnd {
     if !p.at(SyntaxKind::L_PAREN) {
-        let without = if start.has_said_parens() {
+        let header = p.current_token_start();
+        let without = if start.has_said_parens(&p.text()[header..]) {
             WithoutParens::IsSaid(start.word())
         } else {
             write_header(p, start)
@@ -240,7 +241,7 @@ fn parse_test(p: &mut Parser<'_>, start: LoopStart) -> Option<HeaderEnd> {
     let inside = open + 1..end_on_line(p, open + 1);
     let close = code_at(p, inside.end);
     let next = code_at(p, close.end);
-    if close.kind == SyntaxKind::R_PAREN && goes_on_with(p, next) {
+    if close.kind == SyntaxKind::R_PAREN && goes_on_with(p, next, start.word()) {
         while_instead(&p.text()[open..end_on_line(p, open)])?;
         let open = p.checkpoint();
         let end = p.paren_header(|p| {
@@ -471,7 +472,7 @@ fn parse_counter(p: &mut Parser<'_>, start: LoopStart, is_bare: bool) {
         return;
     };
     cover_between(p, before, header);
-    if is_bare && start.has_said_parens() {
+    if is_bare && start.has_said_parens(&p.text()[header]) {
         p.cover(header);
         return;
     }

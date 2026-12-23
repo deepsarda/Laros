@@ -328,7 +328,11 @@ fn type_before_name(
     if ty.may_start_a_value(p) || may_be_text {
         let one_mark = p.nth(ty.end - 1) == SyntaxKind::QUESTION;
         let is_told = p.nth(ty.end) == SyntaxKind::NAME
-            && (p.nth(ty.end + 1) == SyntaxKind::EQ || (one_mark && ends_line(p, ty.end + 1)));
+            && match p.nth(ty.end + 1) {
+                SyntaxKind::EQ => true,
+                SyntaxKind::COMMA => one_mark,
+                _ => one_mark && ends_line(p, ty.end + 1),
+            };
         if !is_told {
             return None;
         }

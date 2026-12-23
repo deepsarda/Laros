@@ -5,9 +5,12 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::params::Params;
-use crate::parser::decls::script_function::returned::starts_markup;
 use crate::parser::foreign::is_foreign_null;
 use crate::parser::parts::{end_of_part, end_of_unit};
+use crate::parser::tag_starts::TagStarts;
+
+/// The type of an element.
+pub(super) const MARKUP: &str = "Markup";
 
 /// What the type of a value is.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,11 +49,17 @@ pub(super) struct SharedType {
 impl SharedType {
     pub(super) fn add(&mut self, ty: Option<ValueType>) {
         match ty {
-            Some(ValueType::Is(ty)) if self.told.as_ref().is_none_or(|told| *told == ty) => {
-                self.told = Some(ty);
+            Some(ValueType::Is(ty)) => {
+                let without_null = ty.strip_suffix('?');
+                self.has_null |= without_null.is_some();
+                let ty = without_null.unwrap_or(&ty);
+                match &self.told {
+                    Some(told) => self.is_untold |= told != ty,
+                    None => self.told = Some(ty.to_owned()),
+                }
             }
             Some(ValueType::Null) => self.has_null = true,
-            Some(ValueType::Is(_) | ValueType::Assigns) | None => self.is_untold = true,
+            Some(ValueType::Assigns) | None => self.is_untold = true,
         }
     }
 
@@ -93,6 +102,7 @@ fn type_from(p: &mut Parser<'_>, first: Ahead, params: &Params, depth: usize) ->
     let depth = depth.checked_sub(1)?;
     let mut units = Vec::new();
     let (mut token, mut before) = (first, SyntaxKind::EQ);
+    let mut tags = TagStarts::after(before);
     loop {
         let ends = matches!(
             token.kind,
@@ -106,15 +116,25 @@ fn type_from(p: &mut Parser<'_>, first: Ahead, params: &Params, depth: usize) ->
         if ends || (!units.is_empty() && token.starts_another(before)) {
             return type_of(p, &units, params, depth);
         }
-        if starts_markup(p, token, before) {
-            return Some(ValueType::is("Markup"));
-        }
         if units.len() == MOST_UNITS {
             return None;
         }
+        if tags.starts_with(p, token) {
+            let Some(end) = p.end_of_element(token.start) else {
+                return Some(ValueType::is(MARKUP));
+            };
+            let kind = SyntaxKind::ELEMENT;
+            units.push(Ahead { kind, end, ..token });
+            before = SyntaxKind::SLASH_GT;
+            tags.pass(before);
+            token = code_at(p, end);
+            continue;
+        }
         let end = end_of_unit(p, token);
         units.push(Ahead { end, ..token });
+        tags.pass(token.kind);
         before = if opens(token.kind) {
+            tags.pass(SyntaxKind::R_PAREN);
             SyntaxKind::R_PAREN
         } else {
             token.kind
@@ -138,13 +158,8 @@ fn type_of(
     if (0..units.len()).any(|at| assigns(units, at)) {
         return Some(ValueType::Assigns);
     }
-    if let Some(question) = find(SyntaxKind::QUESTION) {
-        let colon = units
-            .iter()
-            .rposition(|unit| unit.kind == SyntaxKind::COLON)?;
-        let first = type_of(p, units.get(question + 1..colon)?, params, depth)?;
-        let second = type_of(p, units.get(colon + 1..)?, params, depth)?;
-        return either(first, second);
+    if find(SyntaxKind::QUESTION).is_some() {
+        return type_of_branches(p, units, params, depth);
     }
     // `a || "x"` gives one of the two, and both are of one type.
     let last_choice = units.iter().rposition(|unit| {
@@ -155,6 +170,9 @@ fn type_of(
     });
     if let Some(choice) = last_choice {
         return type_of(p, units.get(choice + 1..)?, params, depth);
+    }
+    if find(SyntaxKind::ELEMENT).is_some() {
+        return Some(ValueType::is(MARKUP));
     }
     match units.iter().filter(|unit| compares(unit.kind)).count() {
         0 => {}
@@ -207,15 +225,38 @@ fn type_of_sum(
     all_numbers.then_some(number)
 }
 
-/// The type of `a ? first : second`.
-fn either(first: ValueType, second: ValueType) -> Option<ValueType> {
-    match (first, second) {
-        (first, second) if first == second => Some(first),
-        (ValueType::Is(ty), ValueType::Null) | (ValueType::Null, ValueType::Is(ty)) => {
-            Some(ValueType::Is(ValueType::or_null(ty)))
-        }
-        _ => None,
+/// The type of `units`, which are `a ? b : c`, or several of those in one another: the one type of
+/// all they may give. Where one gives markup, that's the type whatever the others show, as in a
+/// function's block.
+fn type_of_branches(
+    p: &mut Parser<'_>,
+    units: &[Ahead],
+    params: &Params,
+    depth: usize,
+) -> Option<ValueType> {
+    let count = |kind: SyntaxKind| units.iter().filter(|unit| unit.kind == kind).count();
+    if count(SyntaxKind::QUESTION) != count(SyntaxKind::COLON) {
+        return None;
     }
+    let mut shared = SharedType::default();
+    let mut gives_markup = false;
+    for part in
+        units.split_inclusive(|unit| matches!(unit.kind, SyntaxKind::QUESTION | SyntaxKind::COLON))
+    {
+        let branch = match part.split_last() {
+            Some((last, _)) if last.kind == SyntaxKind::QUESTION => continue, // a condition
+            Some((last, branch)) if last.kind == SyntaxKind::COLON => branch,
+            _ => part,
+        };
+        let ty = type_of(p, branch, params, depth);
+        gives_markup |=
+            matches!(&ty, Some(ValueType::Is(ty)) if ty.trim_end_matches('?') == MARKUP);
+        shared.add(ty);
+    }
+    if gives_markup {
+        shared.set(MARKUP);
+    }
+    shared.get()
 }
 
 /// The type of one token, or of what stands in one pair of brackets.

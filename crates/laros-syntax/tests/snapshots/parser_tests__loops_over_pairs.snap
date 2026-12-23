@@ -2,14 +2,17 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (86 bytes, trailing-lf) ===
+=== SOURCE (117 bytes, trailing-lf) ===
 for (const [i, x] of xs.entries()) { g(i, x) }
 for i, x := range xs {
   g(i, x)
 }
+for (a, b) in xs {
+  h(a, b)
+}
 b()
 === OUTPUT ===
-SOURCE_FILE@0..86
+SOURCE_FILE@0..117
   ERROR@0..46
     KW_FOR@0..3 "for"
     WHITESPACE@3..4 " "
@@ -107,16 +110,61 @@ SOURCE_FILE@0..86
         NEWLINE@79..80 "\n"
         R_BRACE@80..81 "}"
   NEWLINE@81..82 "\n"
-  EXPR_STMT@82..85
-    CALL_EXPR@82..85
-      PATH_EXPR@82..83
-        NAME@82..83 "b"
-      ARG_LIST@83..85
-        L_PAREN@83..84 "("
-        R_PAREN@84..85 ")"
-  NEWLINE@85..86 "\n"
+  ERROR@82..112
+    KW_FOR@82..85 "for"
+    WHITESPACE@85..86 " "
+    BLOCK@86..112
+      L_PAREN@86..87 "("
+      VALUE_DECL@87..88
+        NAME_DEF@87..88
+          NAME@87..88 "a"
+      COMMA@88..89 ","
+      WHITESPACE@89..90 " "
+      VALUE_DECL@90..91
+        NAME_DEF@90..91
+          NAME@90..91 "b"
+      R_PAREN@91..92 ")"
+      WHITESPACE@92..93 " "
+      ERROR@93..95
+        NAME@93..95 "in"
+      WHITESPACE@95..96 " "
+      PATH_EXPR@96..98
+        NAME@96..98 "xs"
+      WHITESPACE@98..99 " "
+      BLOCK@99..112
+        L_BRACE@99..100 "{"
+        NEWLINE@100..101 "\n"
+        WHITESPACE@101..103 "  "
+        EXPR_STMT@103..110
+          CALL_EXPR@103..110
+            PATH_EXPR@103..104
+              NAME@103..104 "h"
+            ARG_LIST@104..110
+              L_PAREN@104..105 "("
+              ARG@105..106
+                PATH_EXPR@105..106
+                  NAME@105..106 "a"
+              COMMA@106..107 ","
+              WHITESPACE@107..108 " "
+              ARG@108..109
+                PATH_EXPR@108..109
+                  NAME@108..109 "b"
+              R_PAREN@109..110 ")"
+        NEWLINE@110..111 "\n"
+        R_BRACE@111..112 "}"
+  NEWLINE@112..113 "\n"
+  EXPR_STMT@113..116
+    CALL_EXPR@113..116
+      PATH_EXPR@113..114
+        NAME@113..114 "b"
+      ARG_LIST@114..116
+        L_PAREN@114..115 "("
+        R_PAREN@115..116 ")"
+  NEWLINE@116..117 "\n"
 === DIAGNOSTICS ===
 S159@5..17 "const [i, x]": Laros has no `for (const [i, x] of …)`
     fix: For a list, write `for (number i of List.range(0, xs.length)) { … }`, and read each item in the block, like `xs[i]`. For a map, write `for (MapEntry<string, number> e of xs.entries) { … }`, and read `e.key` and `e.value` in the block.
 S159@51..67 "i, x := range xs": Laros has no `for i, x := range xs`
+    fix: For a list, write `for (number i of List.range(0, xs.length)) { … }`, and read each item in the block, like `xs[i]`. For a map, write `for (MapEntry<string, number> e of xs.entries) { … }`, and read `e.key` and `e.value` in the block.
+S159@86..98 "(a, b) in xs": Laros has no `for (a, b) in xs`
     fix: For a list, write `for (number i of List.range(0, xs.length)) { … }`, and read each item in the block, like `xs[i]`. For a map, write `for (MapEntry<string, number> e of xs.entries) { … }`, and read `e.key` and `e.value` in the block.

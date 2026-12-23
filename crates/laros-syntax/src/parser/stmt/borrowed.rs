@@ -14,6 +14,8 @@ use crate::parser::Parser;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::expr::write_instead;
 use crate::parser::parts::{self, Names};
+use crate::parser::stmt::bare_for::at_word_before_list;
+use crate::parser::stmt::past_parens::are_around_a_part;
 use crate::parser::stmt::{StmtList, control, for_loop, misplaced, misspelled, parse_block_inner};
 
 /// What a statement of another language is read as.
@@ -133,11 +135,21 @@ fn at_header_and_block(p: &mut Parser<'_>) -> bool {
     parens_then_brace(p, 1)
 }
 
+/// Whether `( … ) {` follows the word at the cursor, or `( … ):`, as Python writes it.
+fn at_header_and_body(p: &mut Parser<'_>) -> bool {
+    after_parens(p, 1)
+        .is_some_and(|after| matches!(p.nth(after), SyntaxKind::L_BRACE | SyntaxKind::COLON))
+}
+
 /// What ends a header without parentheses after the word at the cursor, on its line: the `{` of its
-/// block, or the `:` that Python writes for one. `None` for what's no header, like the name and the
-/// `=` of a declaration.
+/// block, or the `:` that Python writes for one. It may start with [those of a
+/// part](has_parens_around_a_part). `None` for what's no header, like the name and the `=` of a
+/// declaration.
 fn at_bare_header(p: &mut Parser<'_>) -> Option<SyntaxKind> {
-    if p.nth_break_before(1) || !misspelled::starts_value_after_word(p, 1) {
+    if p.nth_break_before(1) {
+        return None;
+    }
+    if !misspelled::starts_value_after_word(p, 1) && !has_parens_around_a_part(p) {
         return None;
     }
     let start = usize::from(p.nth_range(1).start());
@@ -147,6 +159,21 @@ fn at_bare_header(p: &mut Parser<'_>) -> Option<SyntaxKind> {
     // `loop x = {`: after an operator, the `{` is a value's.
     let ends_value = |c: char| c.is_ascii_alphanumeric() || "_)]\"?".contains(c);
     (ends && p.text()[start..end].ends_with(ends_value)).then_some(next.kind)
+}
+
+/// Whether the parentheses after the word at the cursor stand around a part of its header alone: of a
+/// condition, or a loop's item.
+fn has_parens_around_a_part(p: &mut Parser<'_>) -> bool {
+    match word_at(p) {
+        Some((.., ReadAs::For)) => has_item_in_parens(p),
+        _ => are_around_a_part(p, 1),
+    }
+}
+
+/// Whether the parentheses after the loop's word at the cursor stand around its item alone:
+/// `foreach (a) in xs {`.
+fn has_item_in_parens(p: &mut Parser<'_>) -> bool {
+    after_parens(p, 1).is_some_and(|after| at_word_before_list(p, after))
 }
 
 /// Whether `( … ) {` stands at lookahead token `open`, with the `{` on the `)`'s line.
@@ -187,7 +214,7 @@ pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<usize> {
 /// line of its own, `elif(a)` with no block is a call.
 pub(super) fn at_else_if(p: &mut Parser<'_>) -> bool {
     word_at(p).is_some_and(|(word, ..)| matches!(word, "elif" | "elsif" | "elseif"))
-        && (!p.current_break_before() || at_header_and_block(p) || at_bare_header(p).is_some())
+        && (!p.current_break_before() || at_header_and_body(p) || at_bare_header(p).is_some())
 }
 
 /// Skips the `@` before a word of another language that starts a statement here, or before a
@@ -219,7 +246,7 @@ pub(super) fn refuse_word(p: &mut Parser<'_>) {
     let Some((_, instead, _)) = word_at(p) else {
         return;
     };
-    // Without its parentheses, an `elif a in xs {` has no other error to write its condition.
+    // An `elif a in xs {` or an `elif (a) in xs {` has no other error to write its condition.
     let own = (instead == ELSE_IF).then(|| bare_condition(p)).flatten();
     let advice = own.map_or_else(
         || write_instead(instead),
@@ -232,10 +259,10 @@ pub(super) fn refuse_word(p: &mut Parser<'_>) {
     err.complete(p, SyntaxKind::ERROR);
 }
 
-/// The condition after the word at the cursor, as Laros writes it, when it has no parentheses and
-/// its block after it.
+/// The condition after the word at the cursor, as Laros writes it, when it has no parentheses around
+/// it and its block after it.
 fn bare_condition(p: &mut Parser<'_>) -> Option<InLaros> {
-    if p.nth(1) == SyntaxKind::L_PAREN {
+    if p.nth(1) == SyntaxKind::L_PAREN && !are_around_a_part(p, 1) {
         return None;
     }
     at_bare_header(p)?;
@@ -248,7 +275,7 @@ fn bare_condition(p: &mut Parser<'_>) -> Option<InLaros> {
 /// [`refuse_word`] for one that starts a loop as `start` does: what to write has the names in the
 /// header after it, where they tell the loop.
 pub(super) fn refuse_loop_word(p: &mut Parser<'_>, start: LoopStart) {
-    let open = usize::from(p.nth(1) == SyntaxKind::L_PAREN);
+    let open = usize::from(p.nth(1) == SyntaxKind::L_PAREN && !has_item_in_parens(p));
     let header = usize::from(p.nth_range(1).start()) + open;
     let header = &p.text()[header..end_on_line(p, header)];
     let advice = advice_for(start, header);

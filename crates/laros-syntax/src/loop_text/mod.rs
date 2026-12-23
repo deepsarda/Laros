@@ -21,7 +21,7 @@ use crate::name_case::{in_upper_camel_case, right_name};
 pub(crate) use self::advice::{advice_for, loop_over_pairs};
 pub(crate) use self::condition::{test_in_laros, while_instead};
 pub(crate) use self::counter::count_instead;
-use self::item::{type_and_name, without_words};
+use self::item::{type_and_name, without_parens, without_words};
 use self::list::named_in;
 pub(crate) use self::list::{list_in_laros, list_to_search};
 pub(crate) use self::membership::{InLaros, header_in_laros, holds_condition, opposite_search};
@@ -77,10 +77,11 @@ impl LoopStart {
         self.said
     }
 
-    /// Whether an error before the header has said that its parentheses are missing, where they
-    /// are: the lexer's at an `@for`, or the word's own.
-    pub(crate) fn has_said_parens(self) -> bool {
-        self.said || self.word.starts_with('@')
+    /// Whether an error before the `header` has said that its parentheses are missing, where they
+    /// are: the word's own, or the lexer's at an `@for`. That one says nothing where a `(` stands,
+    /// which may be the item's: `@for (a, b) in xs`.
+    pub(crate) fn has_said_parens(self, header: &str) -> bool {
+        self.said || (self.word.starts_with('@') && !header.starts_with('('))
     }
 
     /// The loop over `list` with that `item`, a type and a name, whose `key` is written where the
@@ -178,7 +179,7 @@ impl Header {
         let own_key = own_key.map(str::trim).filter(|key| *key != "index");
         let list = list.trim();
 
-        let item = without_words(item.trim());
+        let item = without_words(without_parens(item.trim()));
         let past_index = item.strip_prefix('_').map(str::trim_start);
         let past_index = past_index.and_then(|rest| rest.strip_prefix(','));
         let (ty, name) = type_and_name(past_index.unwrap_or(item))?;

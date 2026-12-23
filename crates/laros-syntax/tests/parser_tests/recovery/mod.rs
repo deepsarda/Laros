@@ -1,15 +1,19 @@
 //! Error recovery: what is never closed, recovery that never reads a string's contents as
 //! code, and the second, indentation-guided parse.
 
+mod addresses_that_stand_alone;
 mod brackets_lost_or_left_over;
 mod brackets_open_before_a_blocks_brace;
 mod broken_input_parses_losslessly;
 mod broken_text_in_skipped_text;
 mod closers_of_the_wrong_kind;
+mod comments_of_javascript_in_every_place;
 mod comments_open_in_a_hole;
 mod comments_opened_in_a_strings_hole;
+mod comments_right_after_a_colon;
 mod cut_short_closing_tags;
 mod declared_names_with_other_letters;
+mod elements_in_skipped_code;
 mod errors_in_text_order;
 mod extra_closers;
 mod extra_closers_before_an_operator;

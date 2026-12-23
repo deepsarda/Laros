@@ -102,8 +102,8 @@ fn value_from(p: &mut Parser<'_>, first: Ahead) -> (TextRange, Ahead) {
 }
 
 /// Whether the names from lookahead token `name` on, with a `,` between them, are all that the
-/// statement at the cursor holds, up to one with a value: `a, b` and `a, b = 1`. A line of text goes
-/// on with words.
+/// statement at the cursor holds, up to one with a value: `a`, `a, b` and `a, b = 1`. A line of text
+/// goes on with words.
 pub(super) fn has_names_alone(p: &mut Parser<'_>, mut name: usize) -> bool {
     let before = p.last_token_range();
     if is_arrow(p, before) {
@@ -122,14 +122,11 @@ pub(super) fn has_names_alone(p: &mut Parser<'_>, mut name: usize) -> bool {
     }
 }
 
-/// Whether `Todo a, b` stands at the cursor, with a type that the file declares or imports. With any
-/// other name it's a line of text, as `Hello there, you` is.
+/// Whether `Todo a` or `Todo a, b` stands at the cursor, with a type that the file declares or
+/// imports. With any other name it's a line of text, as `Hello there` is.
 pub(super) fn at_type_of_file(p: &mut Parser<'_>) -> bool {
     let name = p.current_range();
-    p.at(SyntaxKind::NAME)
-        && p.nth(2) == SyntaxKind::COMMA
-        && has_names_alone(p, 1)
-        && is_type_of_file(p, name)
+    p.at(SyntaxKind::NAME) && has_names_alone(p, 1) && is_type_of_file(p, name)
 }
 
 /// What each of the names has before it in Laros.

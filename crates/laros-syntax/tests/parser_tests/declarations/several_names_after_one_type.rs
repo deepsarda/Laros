@@ -11,7 +11,7 @@ use crate::{Diag, Entry, at, check, diag};
 
 /// Java, C# and C write one type for several names: the type, the names, and the declaration of
 /// each in Laros, which has the type again.
-pub(super) const WITH_A_TYPE: [(&str, &str, &[&str]); 14] = [
+pub(super) const WITH_A_TYPE: [(&str, &str, &[&str]); 15] = [
     ("number", "a = 1, b = 2", &["number a = 1", "number b = 2"]),
     ("int", "a = 1, b = 2", &["number a = 1", "number b = 2"]),
     (
@@ -35,6 +35,7 @@ pub(super) const WITH_A_TYPE: [(&str, &str, &[&str]); 14] = [
         &["boolean a = true", "boolean b = false"],
     ),
     ("int", "a, b", &["number a = 0", "number b = 0"]),
+    ("int?", "a, b", &["number? a = null", "number? b = null"]),
     ("int", "a = 1, b", &["number a = 1", "number b = 0"]),
     (
         "string[]",

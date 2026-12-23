@@ -1,6 +1,6 @@
 //! Text where code goes is one error over the text, and what the code lexer would make of the
-//! text (a `'` read as a quote, `//` read as a comment, a `,`) is part of that one mistake, never
-//! an error of its own (Language specification → Markup → Text, rule 2; Compiler → 10. The front
+//! text (a `'` read as a quote, an address that lacks its quotes, a `,`) is part of that one mistake,
+//! never an error of its own (Language specification → Markup → Text, rule 2; Compiler → 10. The front
 //! end → The parser → Where the grammar alone can't choose, words at the top level of a body).
 //! The next line parses as if the text weren't there.
 
@@ -71,7 +71,7 @@ one_error_over_the_line! {
 
 #[test]
 fn a_pasted_address_with_nothing_below_it_is_one_error() {
-    // `//` that would be a refused comment in code.
+    // Where code has a value, this address would be a text that lacks its quotes.
     let input = "component C() {\n  see http://example.com/a\n}\n";
     let checked = assert_parse(
         "text_with_an_address_alone_in_a_component",

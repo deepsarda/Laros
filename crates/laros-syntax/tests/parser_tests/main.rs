@@ -2,7 +2,8 @@
 //!
 //! Every test goes through [`check`], which asserts the structural invariants on the whole
 //! tree (lossless round-trip, tokens covering the input end to end, no non-root node starting
-//! or ending with trivia, no non-root node of zero width but an empty element's `CONTENT`,
+//! or ending with trivia, no non-root node of zero width but an empty element's `CONTENT`, no
+//! error node without an error,
 //! every diagnostic span in bounds) and returns the complete diagnostic
 //! list with each error's rendered message, fix line and safe replacement. Trees are asserted
 //! whole, through a snapshot of the complete CST, or, for inputs too large to print, through
@@ -157,7 +158,8 @@ pub(crate) fn check(entry: Entry, input: &str) -> Checked {
 
     let mut errors: Vec<Diagnostic> = parse.errors().to_vec();
     errors.extend(validate(&file, &root));
-    let diags = errors.iter().map(|e| to_diag(&parse, input, e)).collect();
+    let diags: Vec<Diag> = errors.iter().map(|e| to_diag(&parse, input, e)).collect();
+    assert_no_error_node_is_silent(&root, &diags);
     Checked { parse, diags }
 }
 
@@ -258,6 +260,23 @@ fn assert_no_zero_width_nodes(root: &SyntaxNode) {
             "node {:?}@{:?} is empty",
             node.kind(),
             node.text_range()
+        );
+    }
+}
+
+/// Asserts that a tree with an error node comes with an error: the parser "reports one error" where
+/// it wraps what it can't use in an error node (Compiler → 10. The front end → The parser → Recovery,
+/// rule 1), and a file with no error is compiled.
+fn assert_no_error_node_is_silent(root: &SyntaxNode, diags: &[Diag]) {
+    let is_error = |node: &SyntaxNode| node.kind() == SyntaxKind::ERROR;
+    if diags.is_empty()
+        && let Some(node) = root.descendants().find(is_error)
+    {
+        panic!(
+            "no error for the error node {:?} at {:?} in {:?}",
+            node.text().to_string(),
+            node.text_range(),
+            root.text().to_string()
         );
     }
 }

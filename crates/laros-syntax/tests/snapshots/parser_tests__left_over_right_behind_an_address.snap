@@ -1,0 +1,69 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (95 bytes, trailing-lf) ===
+x = https://example.com/a"b"
+f(https://example.com/b'c')
+y = { https://example.com/c:1 }
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..95
+  ASSIGN_STMT@0..25
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..25
+      BAD_STRING@4..25 "https://example.com/a"
+  EXPR_STMT@25..28
+    STRING_EXPR@25..28
+      STRING_OPEN@25..26 "\""
+      STRING_TEXT@26..27 "b"
+      STRING_CLOSE@27..28 "\""
+  NEWLINE@28..29 "\n"
+  EXPR_STMT@29..56
+    CALL_EXPR@29..56
+      PATH_EXPR@29..30
+        NAME@29..30 "f"
+      ARG_LIST@30..56
+        L_PAREN@30..31 "("
+        ARG@31..52
+          STRING_EXPR@31..52
+            BAD_STRING@31..52 "https://example.com/b"
+        ERROR@52..55
+          BAD_STRING@52..55 "'c'"
+        R_PAREN@55..56 ")"
+  NEWLINE@56..57 "\n"
+  ASSIGN_STMT@57..88
+    PATH_EXPR@57..58
+      NAME@57..58 "y"
+    WHITESPACE@58..59 " "
+    EQ@59..60 "="
+    WHITESPACE@60..61 " "
+    MAP_EXPR@61..88
+      L_BRACE@61..62 "{"
+      WHITESPACE@62..63 " "
+      MAP_ENTRY@63..86
+        STRING_EXPR@63..86
+          BAD_STRING@63..86 "https://example.com/c:1"
+      WHITESPACE@86..87 " "
+      R_BRACE@87..88 "}"
+  NEWLINE@88..89 "\n"
+  ASSIGN_STMT@89..94
+    PATH_EXPR@89..90
+      NAME@89..90 "z"
+    WHITESPACE@90..91 " "
+    EQ@91..92 "="
+    WHITESPACE@92..93 " "
+    LITERAL_EXPR@93..94
+      NUMBER@93..94 "1"
+  NEWLINE@94..95 "\n"
+=== DIAGNOSTICS ===
+S183@4..25 "https://example.com/a": `https://example.com/a` is a text, and its quotes are missing
+    fix: Write "https://example.com/a".
+S183@31..52 "https://example.com/b": `https://example.com/b` is a text, and its quotes are missing
+    fix: Write "https://example.com/b".
+S183@63..86 "https://example.com/c:1": `https://example.com/c:1` is a text, and its quotes are missing
+    fix: Write "https://example.com/c:1".

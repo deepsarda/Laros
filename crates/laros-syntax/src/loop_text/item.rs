@@ -7,6 +7,16 @@ use crate::{TypeInLaros, type_in_laros};
 
 use super::{MAX_LIST_CHARS, is_value_name};
 
+/// `item` without the parentheses around it, as in `for (todo) in todos`. With a `,` in them, they hold
+/// more than one.
+pub(super) fn without_parens(item: &str) -> &str {
+    let inside = item.strip_prefix('(');
+    let inside = inside.and_then(|rest| rest.strip_suffix(')'));
+    inside
+        .filter(|inside| !inside.contains(','))
+        .map_or(item, str::trim)
+}
+
 /// `item` without the words that other languages write before a variable, and the `&` of C++ there.
 pub(super) fn without_words(mut item: &str) -> &str {
     const WORDS: [&str; 7] = ["let ", "const ", "var ", "mut ", "final ", "auto ", "auto&"];

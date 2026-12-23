@@ -144,6 +144,56 @@ fn two_names_with_no_parentheses_are_one_error_over_the_header() {
     assert_none(&wrong, PLACES.len() * headers.len());
 }
 
+/// Two names that have their own parentheses, or brackets in them, are the same mistake, whatever
+/// joins them to the list. In markup, what a loop shows has a key.
+#[test]
+fn two_names_alone_in_the_parentheses_are_one_error_over_the_header() {
+    let headers = [
+        "(a, b) in xs",
+        "(a, b) of xs",
+        "((a, b)) in xs",
+        "([a, b]) in xs",
+        "([a, b]) of xs",
+        "(const [a, b]) of xs",
+    ];
+    let shown = [
+        (Entry::Content, "@for", "<p>§</p>\n<b>c</b>\n", "@{a}"),
+        (
+            Entry::File,
+            "@for",
+            "component A() {\n  <ul>\n    §\n  </ul>\n}\nnumber n = 1\n",
+            "@{a}",
+        ),
+    ];
+    let places = PLACES
+        .into_iter()
+        .map(|(entry, text)| (entry, "for", text, "g(1)"))
+        .chain(shown);
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    for (entry, word, text, right) in places {
+        for header in headers {
+            all += 1;
+            let block = if word == "for" {
+                "g(a, b)"
+            } else {
+                "<li>x</li>"
+            };
+            let written = format!("{word} {header} {{ {block} }}");
+            wrong.extend(differs((entry, text), &written, right, |start| {
+                let start = start + word.len() + 1;
+                diag(
+                    Code::S159,
+                    start..start + header.len(),
+                    header,
+                    &format!("Laros has no `{word} {header}`"),
+                    &Advice { word, of: "xs" }.either(),
+                )
+            }));
+        }
+    }
+    assert_none(&wrong, all);
+}
+
 /// PHP's, whose list comes first, is a `for` that lacks its `(`: the error is there, and its advice
 /// has the loop whole.
 #[test]
@@ -177,6 +227,7 @@ fn the_trees_of_loops_over_pairs() {
     let input = concat!(
         "for (const [i, x] of xs.entries()) { g(i, x) }\n",
         "for i, x := range xs {\n  g(i, x)\n}\n",
+        "for (a, b) in xs {\n  h(a, b)\n}\n",
         "b()\n",
     );
     let fix = Advice {
@@ -185,20 +236,18 @@ fn the_trees_of_loops_over_pairs() {
     }
     .either();
     let parts = "const [i, x]";
-    let header = "i, x := range xs";
+    let over = |header: &str| {
+        let message = format!("Laros has no `for {header}`");
+        diag(Code::S159, at(input, header, 0), header, &message, &fix)
+    };
     assert_parse(
         "loops_over_pairs",
         Entry::Body,
         input,
         &[
             taken_apart(at(input, parts, 0).start, "for", parts, &fix),
-            diag(
-                Code::S159,
-                at(input, header, 0),
-                header,
-                &format!("Laros has no `for {header}`"),
-                &fix,
-            ),
+            over("i, x := range xs"),
+            over("(a, b) in xs"),
         ],
     );
 }

@@ -57,6 +57,12 @@ impl TypeAt {
         self.end == self.start + 1 && is_foreign_word(p, self.start)
     }
 
+    /// Whether it's [such a word](Self::is_foreign_word), or one with a `?` after it.
+    pub(crate) fn is_word_for_type(self, p: &mut Parser<'_>) -> bool {
+        is_foreign_word(p, self.start)
+            && (self.start + 1..self.end).all(|n| p.nth(n) == SyntaxKind::QUESTION)
+    }
+
     /// The type, once the cursor stands at it.
     pub(super) const fn at_cursor(self) -> Self {
         Self {

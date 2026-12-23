@@ -1,5 +1,5 @@
-//! The code table's S rows S180 to S189 — Syntax: what a body can't hold, imports, and names that
-//! share a declaration.
+//! The code table's S rows S180 to S189 — Syntax: what a body can't hold, imports, names that
+//! share a declaration, and addresses without quotes.
 //!
 //! One link of the chain `code/mod.rs` calls `define_codes!` through: this file's rows are
 //! appended to the rows before them, in table order, and handed to the next macro named.
@@ -35,6 +35,15 @@ macro_rules! syntax_codes_s180_to_s189 {
                 text: "a declaration declares one name, and this one declares several",
                 fix: "{0}",
                 explain: "Java, C# and C let several names share a type, as in `int a = 1, b = 2`. In Laros each name has a declaration of its own, with its type, on a line of its own: `number a = 1`, and `number b = 2` below it. Each has a value to start with, too. A `,` separates the items of a list, a map or a record, and a call's arguments or a function's parameters.",
+            }
+            S183 {
+                meaning: "an address without its quotes in code or CSS, like `https://example.com`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "`{0}` is a text, and its quotes are missing",
+                fix: "Write {1}.",
+                explain: "An address is a text like any other, so in code it stands in double quotes: `string home = \"https://example.com\"`. In a `style` block it stands in a `url(\"…\")`. In page text, as in `<p>See https://example.com</p>`, it needs none. A `//` starts no comment anywhere: a comment is written `<!-- -->`.",
             }
         }
     };

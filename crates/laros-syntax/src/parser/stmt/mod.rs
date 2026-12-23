@@ -328,7 +328,9 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     {
         return;
     }
-    if list == StmtList::UiBody && junk::at_text_line(p) && !several::at_type_of_file(p) {
+    if list == StmtList::UiBody
+        && (junk::at_address(p) || (junk::at_text_line(p) && !several::at_type_of_file(p)))
+    {
         junk::parse_text_line(p);
         return;
     }

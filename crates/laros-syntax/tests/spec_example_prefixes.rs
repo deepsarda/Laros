@@ -118,6 +118,19 @@ fn check(
             add(format!("zero-width {:?}", node.kind()), format!("at {at}"));
         }
     }
+    // The parser reports an error where it wraps what it can't use in an error node (Compiler → 10. The
+    // front end → The parser → Recovery, rule 1).
+    let silent = root
+        .descendants()
+        .find(|node| node.kind() == SyntaxKind::ERROR);
+    if parse.errors().is_empty()
+        && let Some(node) = silent
+    {
+        add(
+            String::from("an error node and no error"),
+            format!("{:?}", node.text_range()),
+        );
+    }
     for error in parse.errors() {
         let Anchor::Syntax { range, .. } = &error.anchor else {
             add(

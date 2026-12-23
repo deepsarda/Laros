@@ -7,6 +7,7 @@
 //! A project is written with each error's place marked, `db.«nope».all()`, and checked against
 //! the whole list of its errors: one more, one fewer, or one at another place fails.
 
+mod addresses_without_their_quotes;
 mod advice_put_into_the_program;
 mod bare_keys_beside_quoted_ones;
 mod bodies_with_very_many_unknown_names;
@@ -51,6 +52,7 @@ mod strings_with_an_f_before_them;
 mod tests_against_undefined;
 mod type_in_an_import_list;
 mod type_parameters_declared_around;
+mod types_and_names_alone_in_a_body;
 mod types_and_names_in_every_place;
 mod types_of_other_languages;
 mod types_of_other_languages_before_a_value;

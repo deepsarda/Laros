@@ -4,6 +4,7 @@
 //! stands between its arms, a lambda's parameters, type arguments at a statement's start or after a
 //! value, and arms, lambdas and values in brackets that aren't whole yet.
 
+mod addresses_without_their_quotes;
 mod assignments_and_declarations_as_an_arm;
 mod assignments_to_what_cant_be_assigned;
 mod async_before_a_lambda;

@@ -1,7 +1,7 @@
 //! A condition that goes on after the `)` of its header, as in `if (a || b) && c {`: Go and Rust need
 //! no parentheses around it, so those are part of the value. In Laros the header's go around the
 //! whole condition (Language specification → Statements → Statements of other languages), and the one
-//! error says so.
+//! error says so. Python needs none either, and its body starts with a `:`.
 
 use laros_base::TextRange;
 use laros_diagnostics::Code;
@@ -9,13 +9,15 @@ use laros_diagnostics::Code;
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::loop_text::{InLaros, holds_condition};
-use crate::parser::ahead::{Ahead, code_at, end_on_line};
+use crate::parser::ahead::{Ahead, CodeTokens, code_at, end_on_line};
 use crate::parser::expr;
+use crate::parser::stmt::borrowed::close_of_parens;
 use crate::parser::stmt::for_loop::skip_rest_of_header;
 use crate::parser::{Checkpoint, HeaderEnd, Parser, decls, quoted, token};
 
-/// Whether `next`, the token after a header's `)`, is an operator with which the condition goes on.
-pub(super) fn goes_on_with(p: &Parser<'_>, next: Ahead) -> bool {
+/// Whether `next`, the token after the `)` of `keyword`'s header, is an operator with which the header
+/// goes on.
+pub(super) fn goes_on_with(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
     match next.kind {
         SyntaxKind::AMP_AMP
         | SyntaxKind::PIPE_PIPE
@@ -34,24 +36,26 @@ pub(super) fn goes_on_with(p: &Parser<'_>, next: Ahead) -> bool {
         | SyntaxKind::REFUSED_EQ_EQ_EQ
         | SyntaxKind::REFUSED_BANG_EQ_EQ => true,
         // Each of these may start the value of an `if`, too: `if (a) -1 else 1`, or `if (a) <b>`.
-        SyntaxKind::MINUS | SyntaxKind::SLASH => is_before_body(p, next),
+        SyntaxKind::MINUS | SyntaxKind::SLASH => is_before_body(p, next, keyword),
         SyntaxKind::LT if p.text()[next.end..].starts_with('>') => {
             // Another language's `!=`, or the tag that opens React's `<> {b} </>`.
             let end = next.end + ">".len();
             let brace = code_at(p, end_on_line(p, end));
-            is_before_body(p, Ahead { end, ..next }) && code_at(p, brace.end).break_before
+            is_before_body(p, Ahead { end, ..next }, keyword) && code_at(p, brace.end).break_before
         }
-        SyntaxKind::LT => is_before_body(p, next),
-        SyntaxKind::NAME => {
-            matches!(&p.text()[next.start..next.end], "and" | "or") && is_before_body(p, next)
-        }
+        SyntaxKind::LT => is_before_body(p, next, keyword),
+        SyntaxKind::NAME => match &p.text()[next.start..next.end] {
+            "and" | "or" => is_before_body(p, next, keyword),
+            "in" | "not" => holds_condition(keyword) && goes_on_with_in(p, next, keyword),
+            _ => false,
+        },
         _ => false,
     }
 }
 
-/// Whether `next`, the token after a condition's `)`, is Python's `in` or its `not in`, with which it
-/// goes on: `if (a) in xs {`.
-fn goes_on_with_in(p: &Parser<'_>, next: Ahead) -> bool {
+/// Whether `next`, the token after the `)` of `keyword`'s condition, is Python's `in` or its `not in`,
+/// with which it goes on: `if (a) in xs {`.
+fn goes_on_with_in(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
     let is_word = |token: Ahead, word: &str| {
         token.kind == SyntaxKind::NAME
             && !token.break_before
@@ -62,21 +66,77 @@ fn goes_on_with_in(p: &Parser<'_>, next: Ahead) -> bool {
     } else {
         next
     };
-    is_word(word, "in") && is_before_body(p, word)
+    is_word(word, "in") && is_before_body(p, word, keyword)
 }
 
-/// Whether the operator that `next` may be has a space after it, and then a value with the `{` of a
-/// body after that on its line.
-fn is_before_body(p: &Parser<'_>, next: Ahead) -> bool {
-    if next.break_before || !p.text()[next.end..].starts_with(' ') {
+/// Whether the operator that `next` may be has a space after it, and then a value [before the
+/// body](has_value_and_body) of `keyword`'s statement.
+fn is_before_body(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
+    !next.break_before
+        && p.text()[next.end..].starts_with(' ')
+        && has_value_and_body(p, next.end, keyword)
+}
+
+/// Whether a value stands at byte `at`, and after it on its line what starts the body of `keyword`'s
+/// statement: a `{`, or the `:` that Python writes for one after a condition.
+fn has_value_and_body(p: &Parser<'_>, at: usize, keyword: &str) -> bool {
+    let end = end_on_line(p, at);
+    let value = p.text()[at..end].trim();
+    if value.is_empty() || holds_a_choice(p, at, end) {
         return false;
     }
-    let end = end_on_line(p, next.end);
-    let value = p.text()[next.end..end].trim();
-    let mut words = value.split(|c: char| !c.is_ascii_alphanumeric());
-    !value.is_empty()
-        && !words.any(|word| word == "else")
-        && code_at(p, end).kind == SyntaxKind::L_BRACE
+    let body = code_at(p, end);
+    match body.kind {
+        SyntaxKind::L_BRACE => !opens_a_record(p, value, body),
+        // Python has no `?`: after one, as in `a ? b : c`, the `:` is a value's.
+        SyntaxKind::COLON => {
+            matches!(keyword, "if" | "while") && !body.break_before && !value.contains('?')
+        }
+        _ => false,
+    }
+}
+
+/// Whether an `if` or a `match` stands in the code from byte `at` to byte `end`: the braces after it
+/// are its own, as in `a ?? match (b) { … }`.
+fn holds_a_choice(p: &Parser<'_>, at: usize, end: usize) -> bool {
+    let mut code = CodeTokens::within(at, end);
+    loop {
+        match code.next(p).kind {
+            SyntaxKind::KW_IF | SyntaxKind::KW_ELSE | SyntaxKind::KW_MATCH => return true,
+            SyntaxKind::EOF => return false,
+            _ => {}
+        }
+    }
+}
+
+/// Whether the `{` at `brace` belongs to the `value` before it, whose last name is a record's type:
+/// `elif(a) == Todo { done: true }` compares what a call gives. No body starts with a field, and an
+/// empty one follows no type.
+fn opens_a_record(p: &Parser<'_>, value: &str, brace: Ahead) -> bool {
+    let first = code_at(p, brace.end);
+    match first.kind {
+        SyntaxKind::NAME => code_at(p, first.end).kind == SyntaxKind::COLON,
+        SyntaxKind::R_BRACE | SyntaxKind::PLACEHOLDER => {
+            let name = value
+                .rsplit(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                .next();
+            value.ends_with('>')
+                || name.is_some_and(|name| name.starts_with(|c: char| c.is_ascii_uppercase()))
+        }
+        _ => false,
+    }
+}
+
+/// Whether the parentheses at lookahead token `open`, after another language's word for an `if`,
+/// stand around a part of its condition alone, with the rest and the body after them on their line:
+/// `elif (a) in xs {`.
+pub(super) fn are_around_a_part(p: &mut Parser<'_>, open: usize) -> bool {
+    let Some(close) = close_of_parens(p, open) else {
+        return false;
+    };
+    let after = usize::from(p.nth_range(close).end());
+    let next = code_at(p, after);
+    !next.break_before && goes_on_with(p, next, "if") && has_value_and_body(p, next.end, "if")
 }
 
 /// Reads what the condition of `keyword`'s header goes on with at the cursor, after its `)`: one
@@ -89,8 +149,7 @@ pub(in crate::parser) fn read_past_parens(
 ) -> HeaderEnd {
     let at = p.current_token_start();
     let next = code_at(p, at);
-    let is_condition = holds_condition(keyword);
-    if !goes_on_with(p, next) && !(is_condition && goes_on_with_in(p, next)) {
+    if !goes_on_with(p, next, keyword) {
         return HeaderEnd::Closed;
     }
     let has_mistake_inside = p.found_mistake_since(open);
@@ -105,12 +164,14 @@ pub(in crate::parser) fn read_past_parens(
     p.error_at(Code::S020, operator, args(&InLaros::unknown()));
     let is_recorded = p.recorded_errors() == before + 1;
     let mut is_whole = true;
-    let ctx = if is_condition {
+    let ctx = if holds_condition(keyword) {
         p.ctx().condition(p.nest.len())
     } else {
         p.ctx()
     };
-    let swallowed = p.with_ctx(ctx, |p| p.bare_header(|p| is_whole = read_operands(p)));
+    let swallowed = p.with_ctx(ctx, |p| {
+        p.bare_header(|p| is_whole = read_operands(p, keyword))
+    });
     skip_lines_of_condition(p);
     let is_right = is_whole && swallowed.is_empty() && p.recorded_errors() == before + 1;
     let own = p.span_since(open).unwrap_or(operator);
@@ -144,9 +205,9 @@ fn at_two_tokens(p: &mut Parser<'_>) -> bool {
     is_not_equal || (p.at_contextual_kw("not") && p.nth_is_contextual_kw(1, "in"))
 }
 
-/// Reads the operator at the cursor and the value after it, and so on to the end of the line. Gives
-/// back whether a value stood after each.
-fn read_operands(p: &mut Parser<'_>) -> bool {
+/// Reads the operator at the cursor and the value after it, and so on to the end of the line, in the
+/// header of `keyword`. Gives back whether a value stood after each.
+fn read_operands(p: &mut Parser<'_>, keyword: &str) -> bool {
     loop {
         let is_type_test = p.at(SyntaxKind::KW_IS);
         if at_two_tokens(p) {
@@ -163,7 +224,7 @@ fn read_operands(p: &mut Parser<'_>) -> bool {
         }
         let at = p.current_token_start();
         let next = code_at(p, at);
-        if !goes_on_with(p, next) {
+        if !goes_on_with(p, next, keyword) {
             return true;
         }
     }

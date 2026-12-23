@@ -22,12 +22,10 @@ SOURCE_FILE@0..55
       L_BRACE@14..15 "{"
       NEWLINE@15..16 "\n"
       WHITESPACE@16..18 "  "
-      ERROR@18..27
+      ERROR@18..40
         NAME@18..21 "see"
         WHITESPACE@21..22 " "
-        NAME@22..26 "http"
-        COLON@26..27 ":"
-      COMMENT@27..40 "//example.com"
+        BAD_STRING@22..40 "http://example.com"
       NEWLINE@40..41 "\n"
       WHITESPACE@41..43 "  "
       EXPR_STMT@43..52

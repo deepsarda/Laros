@@ -12,6 +12,7 @@ use super::last_call::Calls;
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
+use crate::parser::tag_starts::TagStarts;
 
 /// The parser's progress at one point.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,13 +40,16 @@ pub(super) struct Consumed {
     pub(super) calls: Calls,
     /// How many there were when the element read last was whole: 0 while there's none.
     through_element: usize,
+    /// What they say of whether a tag can start next.
+    tags: TagStarts,
 }
 
 impl Consumed {
-    /// Records a token consumed at `start..end`.
-    pub(super) fn push(&mut self, start: usize, end: usize) {
+    /// Records a token of `kind` consumed at `start..end`.
+    pub(super) fn push(&mut self, kind: SyntaxKind, start: usize, end: usize) {
         self.starts.push(crate::lexer::ts(start));
         self.last_end = end;
+        self.tags.pass(kind);
     }
 
     /// How many tokens were consumed.
@@ -92,6 +96,12 @@ impl Parser<'_> {
     pub(crate) fn last_token_range(&self) -> Option<TextRange> {
         let start = self.consumed.starts.last()?;
         Some(range_usize(usize::from(*start), self.consumed.last_end))
+    }
+
+    /// Whether the `<` that comes after the token consumed last, and ends at byte `at`, starts a tag
+    /// by [what stands before it](TagStarts): for code that's skipped, where nothing else says so.
+    pub(crate) fn tag_starts_after_last_token(&self, at: usize) -> bool {
+        self.consumed.tags.starts_tag(self, at)
     }
 
     /// Whether a mistake was found since `cp`, recorded or not: an error dropped as one

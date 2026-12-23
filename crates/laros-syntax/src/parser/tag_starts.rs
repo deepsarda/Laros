@@ -20,6 +20,13 @@ pub(super) struct TagStarts {
     parens: Vec<bool>,
 }
 
+/// For code read from its start.
+impl Default for TagStarts {
+    fn default() -> Self {
+        Self::after(SyntaxKind::SEMI)
+    }
+}
+
 impl TagStarts {
     /// For a scan that starts after a token of kind `before`.
     pub(super) const fn after(before: SyntaxKind) -> Self {
@@ -47,11 +54,16 @@ impl TagStarts {
                 true
             }
             SyntaxKind::R_PAREN => self.parens.pop() == Some(true),
-            // Each may end a statement, and is no value.
-            SyntaxKind::KW_RETURN | SyntaxKind::KW_RAISE => true,
+            // Each may end a statement, and is no value. Markup is one, but is never compared.
+            SyntaxKind::KW_RETURN | SyntaxKind::KW_RAISE | SyntaxKind::SLASH_GT => true,
             kind => !kind.can_end_statement(),
         };
         self.before = kind;
+    }
+
+    /// Whether a value can start next: a `(` there opens no call's arguments.
+    pub(super) const fn at_value(&self) -> bool {
+        self.at_value
     }
 
     /// Whether the `<` that comes next, and ends at byte `at`, starts a tag.

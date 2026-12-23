@@ -75,10 +75,10 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
         });
         // `string[] a, b`: more names follow.
         let goes_on = pair.ty.is_some() && p.nth(pair.name + 1) == SyntaxKind::COMMA;
-        // `int a` may be text, and with names alone after it, `int a, b` isn't.
-        let is_word = pair.words == 0 && pair.ty.is_some_and(|ty| ty.is_foreign_word(p));
-        let has_others = goes_on && is_word && several::has_names_alone(p, pair.name);
-        return has_others || ((ends || goes_on) && (of_language || is_told_by_words(p, pair)));
+        // `int a` and `int a, b` are none, and `int a b` and `int a.` are.
+        let is_word = pair.words == 0 && pair.ty.is_some_and(|ty| ty.is_word_for_type(p));
+        return (is_word && several::has_names_alone(p, pair.name))
+            || ((ends || goes_on) && (of_language || is_told_by_words(p, pair)));
     }
     if list == StmtList::Insertion && is_two_words(p, pair) {
         return false; // a value, and a word left over
@@ -93,7 +93,7 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
             pair.words > 0
                 || pair.late > 0
                 || (ty.form != Form::Laros && ends)
-                || (ty.is_foreign_word(p) && goes_on_as_words)
+                || (ty.is_word_for_type(p) && goes_on_as_words)
         }
         None => first != Some(Word::Unknown) || ends || goes_on_as_words,
     }

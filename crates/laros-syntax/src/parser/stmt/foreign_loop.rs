@@ -1,9 +1,9 @@
 //! A loop's header as Python, Go, Rust, Swift and the like write it (Language specification →
 //! Statements → Statements of other languages): with no parentheses, an `in` and no type, a
-//! `:= range`, or numbers as `0..3` or `range(3)`. So is one with a `:`, as Java and C++ write it, and
-//! one with its list first, as PHP and Svelte do. It's one error over the header, which shows the
-//! whole line in Laros. The item is still declared, and the list still read, where it's told ahead
-//! which they are.
+//! `:= range`, or numbers as `0..3` or `range(3)`. So is one with parentheses around its item alone,
+//! one with a `:`, as Java and C++ write it, and one with its list first, as PHP and Svelte do. It's
+//! one error over the header, which shows the whole line in Laros. The item is still declared, and the
+//! list still read, where it's told ahead which they are.
 
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code};
@@ -15,7 +15,7 @@ use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::expr::{self, write_instead};
 use crate::parser::foreign::{Place, is_declaring_word, pair_at, type_in_code_at};
 use crate::parser::parts;
-use crate::parser::stmt::bare_for;
+use crate::parser::stmt::bare_for::{self, at_word_before_list};
 use crate::parser::stmt::for_loop::{
     parens_with_one_mistake, parse_item, parse_key, skip_rest_of_header,
 };
@@ -28,7 +28,7 @@ const MOST_WORDS: usize = 3;
 /// A header of another language, read ahead.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum ForeignLoop {
-    /// `todo in todos`, or `Todo todo : todos`.
+    /// `todo in todos`, `(todo) in todos`, or `Todo todo : todos`.
     ItemFirst(ItemFirst),
     /// `(todos as todo)`, or `(ages as name => age)`. Without the parentheses, that's a header which
     /// [lacks them](super::bare_for).
@@ -40,6 +40,8 @@ pub(super) enum ForeignLoop {
 pub(super) struct ItemFirst {
     /// Its item is read as one of Laros, with its type.
     keeps_type: bool,
+    /// The parentheses that it starts with stand around its item alone.
+    has_item_in_parens: bool,
     /// The byte where the item's name starts.
     name: usize,
     /// The byte where the list starts, straight after the word before it.
@@ -48,6 +50,16 @@ pub(super) struct ItemFirst {
     end: usize,
     /// It counts, so its list is no value of Laros's.
     counts: bool,
+}
+
+impl ForeignLoop {
+    /// Whether the parentheses that it starts with stand around its item alone.
+    const fn has_item_in_parens(self) -> bool {
+        match self {
+            Self::ItemFirst(found) => found.has_item_in_parens,
+            Self::ListFirst => false,
+        }
+    }
 }
 
 /// The header of another language that starts at lookahead token `start`: at its `(`, or at its
@@ -69,7 +81,9 @@ pub(super) fn foreign_loop_at(p: &mut Parser<'_>, start: usize) -> Option<Foreig
     if skips_index {
         first += 2;
     }
-    let type_end = if is_before_list(p, first + 1) && !is_before_list(p, first + 2) {
+    let is_name_alone = (in_parens && p.nth(first + 1) == SyntaxKind::R_PAREN)
+        || (is_before_list(p, first + 1) && !is_before_list(p, first + 2));
+    let type_end = if is_name_alone {
         None
     } else {
         type_end_at(p, first)
@@ -80,7 +94,12 @@ pub(super) fn foreign_loop_at(p: &mut Parser<'_>, start: usize) -> Option<Foreig
         return None;
     }
 
-    let word = name + 1;
+    let has_item_in_parens = in_parens
+        && p.nth(name + 1) == SyntaxKind::R_PAREN
+        && at_word_before_list(p, name + 2)
+        && !p.nth_break_before(name + 2);
+    let in_parens = in_parens && !has_item_in_parens; // the header's own
+    let word = name + 1 + usize::from(has_item_in_parens);
     let by_range = parts::at_range(p, word);
     let last = if by_range { word + 2 } else { word };
     let list = usize::from(p.nth_range(last).end());
@@ -106,6 +125,7 @@ pub(super) fn foreign_loop_at(p: &mut Parser<'_>, start: usize) -> Option<Foreig
     (!is_own).then(|| {
         ForeignLoop::ItemFirst(ItemFirst {
             keeps_type,
+            has_item_in_parens,
             name: p.nth_range(name).start().into(),
             list,
             end,
@@ -207,9 +227,7 @@ fn starts_with_dots(p: &mut Parser<'_>, n: usize) -> bool {
 
 /// Whether what stands before a loop's list is lookahead token `n`.
 fn is_before_list(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n) == SyntaxKind::COLON
-        || p.nth_is_contextual_kw(n, "of")
-        || p.nth_is_contextual_kw(n, "in")
+    p.nth(n) == SyntaxKind::COLON || at_word_before_list(p, n)
 }
 
 /// Parses the header at the cursor, which `found` was told of, with its one error. At an `@for`
@@ -219,7 +237,7 @@ pub(super) fn parse_foreign_loop(
     start: LoopStart,
     found: ForeignLoop,
 ) -> HeaderEnd {
-    if p.at(SyntaxKind::L_PAREN) {
+    if p.at(SyntaxKind::L_PAREN) && !found.has_item_in_parens() {
         return parens_with_one_mistake(p, start, |p| {
             let (from, open) = (p.checkpoint(), p.last_token_range());
             let ((), swallowed) = p.quietly(|p| read_header(p, found));
@@ -239,7 +257,7 @@ pub(super) fn parse_foreign_loop(
     p.report_unless_said(swallowed, header.is_some());
     if let Some(header) = header {
         cover_between(p, word, header);
-        if start.has_said_parens() {
+        if start.has_said_parens(&p.text()[header]) {
             p.cover(header);
         } else {
             let shown = format!("{} {}", start.word(), shown_header(&p.text()[header]));
@@ -297,6 +315,11 @@ fn read_header(p: &mut Parser<'_>, found: ForeignLoop) {
         return;
     };
     if found.keeps_type {
+        if found.has_item_in_parens {
+            let open = p.start();
+            p.bump(); // `(`
+            open.complete(p, SyntaxKind::ERROR);
+        }
         parse_item(p);
     } else {
         let words = p.start();
@@ -308,7 +331,7 @@ fn read_header(p: &mut Parser<'_>, found: ForeignLoop) {
             decls::parse_name_def(p);
         }
     }
-    // The word before the list, and a `_` that names no item.
+    // The word before the list, with a `)` of the item's own, and a `_` that names no item.
     if !p.eat_contextual_kw("of") {
         let word = p.start();
         while !p.at(SyntaxKind::EOF) && usize::from(p.current_range().start()) < found.list {

@@ -515,7 +515,9 @@ impl<'a> Parser<'a> {
 
         if cached.is_swallowed() {
             // The tree has it in the string's text.
-            self.consumed.push(cached.next_offset, cached.next_offset);
+            let kind = cached.lexed.token.kind;
+            self.consumed
+                .push(kind, cached.next_offset, cached.next_offset);
             self.last_token_can_end_stmt = false;
             self.leave_broken_string();
             return;
@@ -539,7 +541,8 @@ impl<'a> Parser<'a> {
             }
             self.events.push(Event::Token { kind, len });
             self.last_token_can_end_stmt = kind.can_end_statement();
-            self.consumed.push(cached.token_start, cached.next_offset);
+            self.consumed
+                .push(kind, cached.token_start, cached.next_offset);
         }
         self.offset = cached.next_offset;
     }
@@ -571,7 +574,8 @@ impl<'a> Parser<'a> {
                 unreachable!("`bump_remap` just pushed the first token");
             };
             *len += cached.lexed.token.len;
-            self.consumed.push(cached.token_start, cached.next_offset);
+            self.consumed
+                .push(kind, cached.token_start, cached.next_offset);
             self.offset = cached.next_offset;
         }
         self.last_token_can_end_stmt = kind.can_end_statement();

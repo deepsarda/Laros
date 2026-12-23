@@ -7397,6 +7397,7 @@ comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
 3. Inside a comment, quotes mean nothing, so a `-->` ends the comment wherever it stands. Inside a string or a quoted attribute value, `<!--` and `-->` are text.
 4. `//` and `/* */` are comments **nowhere**:
    - in code and in a `style` block, each is a compile error, and `laros fix` turns it into `<!-- -->`. In CSS, a stray `//` would silently drop the rule after it. A `//` inside a string, or inside a CSS `url(...)`, is part of it, not an error;
+   - **in code, an address without its quotes** isn't a comment either: a name with `://` right after it, and neither a space nor the line's end behind that, like `https://example.com/a`. The whole address is one error, and its value is the text as it's written: a `${id}` in it becomes a hole once the quotes are there. It ends before a space, a line's end, a quote, a `<`, a `,`, a `;`, or a closing bracket that it didn't open; a `.` or a `:` at its end isn't part of it. `laros fix` leaves it alone. Where no text can stand, like alone on a line of a component's body, the error is that place's own, and the only one. In a `style` block only `http` and `https` start an address, since `color://red` is a comment there, and the advice is `url("…")`;
    - in markup text, both are plain text, as in HTML.
 5. A `-->` outside a comment is text in markup, and a compile error in code and in a `style` block.
 6. A comment directly above a declaration, on lines of its own, is its **documentation** (one that ends a line of code documents nothing): hover and `laros inspect` show it. The generated description of your public URLs, `laros.openapi.json`, carries it too; that file is *later* (API reference → **13.3 Files, folders and routes**).
@@ -7412,6 +7413,9 @@ comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
 error: `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike.
        Put the text between <!-- and -->. `laros fix` does this.
 
+error: `https://example.com` is a text, and its quotes are missing.
+       Write "https://example.com".
+
 error: this <!-- is never closed, so the comment runs to the end of the file.
        Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.
 
@@ -7419,7 +7423,7 @@ error: --> ends a comment, and no comment is open here.
        Remove it, or add the <!-- it was meant to close.
 ```
 
-The first applies to `/* */` too, naming it. The second is rule 1's, at the `<!--` that's never closed; the third is rule 5's, in code and in a `style` block.
+The first applies to `/* */` too, naming it. The second is rule 4's for an address. The third is rule 1's, at the `<!--` that's never closed; the last is rule 5's, in code and in a `style` block.
 
 ### Names
 
@@ -9056,7 +9060,7 @@ error: `count` has no starting value.
 
 The value it shows is the type's empty one: `""`, `0`, `false`, `[]` for a list, `Set()` for a set, `{}` for a map, and `null` for a nullable type. No other type has one, so there it's "Give it one: write `= value` after `user`."
 
-Two words typed at the top level of a component's, a page's or a layout's body, like `Hello there`, are text in the wrong place: see **Markup**, under **Text**. In a function's body they're the declaration above, stopping after its name.
+Two words typed at the top level of a component's, a page's or a layout's body, like `Hello there`, are text in the wrong place: see **Markup**, under **Text**. They're the declaration above, stopping after its name, where the first word can only mean a type: `number`, `string` and the like, another language's word for one, like `int`, or a type that the file declares or imports, as in `Todo first`. In a function's body any two words are.
 
 The entry of each form, with where it runs and what it replaces, is in API reference → **12.2 What a body declares**.
 
@@ -10246,7 +10250,7 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `for (const [name, age] of ages)` | `for (MapEntry<string, number> e of ages.entries)`, and `e.key` and `e.value` in the block |
 | `for ((todo, i) of todos)`, `for (Todo todo, number i of todos)` | `for (number i of List.range(0, todos.length))`, and `todos[i]` in the block |
 | `for (const [i, todo] of todos.entries())` | Both of the two above, since a list and a map may each have it: "For a list, …. For a map, …." |
-| `for todo in todos { … }`, `for (todo in todos)`, `for (const todo of todos)`, `for _, todo := range todos`, `for (String todo : todos)` | `for (Todo todo of todos)` |
+| `for todo in todos { … }`, `for (todo in todos)`, `for (todo) in todos { … }`, `for (const todo of todos)`, `for _, todo := range todos`, `for (String todo : todos)` | `for (Todo todo of todos)` |
 | `for i in 0..3 { … }`, `for i in range(3)` | `for (number i of List.range(0, 3))` |
 | `for (let i = todos.length - 1; i >= 0; i--)`, `for (let i = 10; i > 0; i--)` | The same numbers, turned round: `for (number i of List.range(0, todos.length).reversed())`, `for (number i of List.range(1, 11).reversed())` |
 | `for (let i = 0; i < 10; i += 2)`, `for (;;)`: any other count | The counter above, and a `while` that changes it at the end of its block, and before each `continue`, which would skip that line: `mut number i = 0`, `while (i < 10) { … }` and `i += 2`. The advice always says both. With no condition it's `while (true) { … }`. **Where the loop shows markup**, which a `while` can't, make a list of the numbers first: `@for (number i of numbers; key i) { … }`. With no condition it gets the advice for `@while` there |
@@ -10254,7 +10258,7 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `foreach (…)`, `foreach (tasks as task)`, `foreach (tasks as i => task)` | `for (Task task of tasks)`; with an index or a key, as for `.entries()` |
 | `do { … } while (a)`, `loop { … }` | `while (true) { … }`, left with `break` |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
-| `if a { … }`, `while a { … }`, `if (a || b) && c { … }` | `if (a) { … }`, `while (a) { … }`, `if ((a || b) && c) { … }`: the parentheses go around the whole condition |
+| `if a { … }`, `while a { … }`, `if (a || b) && c { … }` | `if (a) { … }`, `while (a) { … }`, `if ((a || b) && c) { … }`: the parentheses go around the whole condition. Python's `if a:` and `if (a or b) and c:` above an indented block are the same one error, and the block is read |
 | `if a in xs { … }`, `if a not in xs { … }`, as in Python | `if (xs.has(a)) { … }`, `if (!xs.has(a)) { … }`. In a text it's `includes`, and the advice names both, unless `xs` is written out: a list's literal gets `has` alone, and a text's gets `includes` alone |
 | `elif (a)` | `else if (a)` |
 | `if (a) then b else c` | `if (a) b else c`, for a value; `if (a) { … }` for a statement |
@@ -11179,7 +11183,7 @@ There's no automatic fix: only you know which element to change.
 ### Text
 
 1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment. Braces are ordinary text: `{name}` shows as it's written, and a value goes in `@{name}`.
-2. Bare text can't sit at the top level of a component's, a page's or a layout's body, which is code, so words typed there, like `Hello there`, are reported as text in the wrong place, once for the whole line. A block that produces markup, like an `if`'s or a `for`'s in a component, is code too, and gives the same error. Put it inside a tag, or write it as a string. **In a function's body**, where markup can't go, the same two words are a declaration that stops after its name, and get that message: `there` has no starting value (**Declarations**, under **Values**).
+2. Bare text can't sit at the top level of a component's, a page's or a layout's body, which is code, so words typed there, like `Hello there`, are reported as text in the wrong place, once for the whole line. Words that begin with a type, like `int a` or `int a, b`, are a declaration there too (**Declarations**, under **Values**). A block that produces markup, like an `if`'s or a `for`'s in a component, is code too, and gives the same error. Put it inside a tag, or write it as a string. **In a function's body**, where markup can't go, the same two words are a declaration that stops after its name, and get that message: `there` has no starting value (**Declarations**, under **Values**).
 3. In a block that produces markup, a string on a line of its own renders as text, like any markup statement. See **Markup statements**.
 
 Rule 1's error, for a `<` in text that starts no tag, like `a < b`, and rule 2's:
@@ -28807,7 +28811,7 @@ These are the spots where the productions alone can't choose. For each, what the
 | **`@if`, `@else`, `@for`, `@match` in code** | One error at the `@`, the error of Language specification → **Markup**, under **Back to code with @**, rule 6, with a safe fix that drops it. Then read as `if`, `else`, `for`, `match`, with the `@` left in the tree, so nothing after it breaks. `@{` in code is that rule's other error, read as the value it holds | `@if (a) { … } @else { … }` in a function: one `IF_STMT` holding both `@`s, and two errors, one at each `@` |
 | **`else` in content** | After the `}` of an `@if`'s block the parser is still in code mode: an `else` as the next token continues the `@if`. With no block or `if (` after it, that's the one error of **Back to code with @**, rule 2, at the `else`, and what follows is content again. Any other token means content, read again from the `}` by the content lexer. An `@else` there, with its construct, gives the error of **Back to code with @**, rule 6, at the `@`, and is read as `else` | `@if (a) { … } else { … }`: one `MARKUP_IF` with its `ELSE_BRANCH`. `@if (a) { … } or else`: a `MARKUP_IF`, then text. `@if (a) { … } else <p>No</p>`: one error at the `else`, then the element |
 | **`@` in content, and `@catch`** | The content lexer gives a keyword only when its construct follows (Language specification → **Markup**, under **Back to code with @**, rule 3): `@if x {` is rule 3's error, parsed as an `@if` missing its parentheses. **`@@` is one text token** that writes one `@`, wherever it stands. The code lexer never reads `if`, `else`, `for`, `match` or `catch` as an attribute (rule 7), so `@catch (err, ctx)` is always the fallback | `me@@example.com` in content: text `me@example.com` |
-| **Words at the top level of a component's, a page's or a layout's body** | A line of two or more names and nothing else, like `Hello there`, is one error node with the message of Language specification → **Markup**, under **Text**, rule 2. In a function's body, two names are the declaration that stops after its name (**Declarations**, under **Values**) | `Hello there` in a component: one error node. `number count` in a function: a `VALUE_DECL` with its initializer missing, and the error "`count` has no starting value" |
+| **Words at the top level of a component's, a page's or a layout's body** | A line of two or more names and nothing else, like `Hello there`, is one error node with the message of Language specification → **Markup**, under **Text**, rule 2. A line whose first word is a type's, like `number`, another language's `int`, or the name of a type that the file declares or imports, is a declaration: `int a` with its initializer missing, and `int a, b` as one of several names. In a function's body, two names are the declaration that stops after its name (**Declarations**, under **Values**) | `Hello there` in a component: one error node. `number count` in a function: a `VALUE_DECL` with its initializer missing, and the error "`count` has no starting value" |
 | **Elements that never close** | The 13 `void_name`s close at their `>` (Language specification → **Markup**, under **Tags**) | `<br>` and `<br />`: one `ELEMENT` each, with no content |
 | **A closing tag's name** | Compared with the open elements. A name further out closes the ones inside it, each with an error. A name nobody opened is an error node | `<li><b>x</li>`: the `</li>` closes `b` (one error, "`<b>` is never closed") and then `li`. `<li>x</ul></li>`: `</ul>` is an error node, and `</li>` closes `li` |
 | **A setup statement** | The grammar takes any `Target` with `=`, a call or a chain of calls at the top level. Name resolution checks that the name it starts with is a package's import (Language specification → **Declarations**, under **The order of parts**, rules 4 and 5) | `modelSettings.allowRemoteModels = false`: `SETUP_STMT`. `library.use(plugin).start(options)`: one `SETUP_STMT` with the outer call |

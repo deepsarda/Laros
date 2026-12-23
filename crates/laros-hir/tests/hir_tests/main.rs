@@ -2,6 +2,7 @@
 //! `ProjectModules`, `FileScope`, `Body` arenas, `BodySourceMap`, `BodyResolution`,
 //! `BodyKinds`, `StyleCss`, literal decoding, multi-line dedent, and markup whitespace.
 
+mod addresses_without_their_quotes;
 mod attributes_as_written;
 mod body;
 mod body_block_roles;

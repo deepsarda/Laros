@@ -199,6 +199,7 @@ pub(in crate::parser) fn end_of_part(p: &mut Parser<'_>, mut at: usize) -> PartE
 /// the end is kept for the value of each.
 pub(in crate::parser) fn end_of_value(p: &mut Parser<'_>, first: Ahead) -> PartEnd {
     let (mut token, mut before) = (first, SyntaxKind::EQ);
+    let mut tags = TagStarts::after(before);
     let mut last = first.start;
     let mut starts = Vec::new();
     let end = loop {
@@ -221,12 +222,19 @@ pub(in crate::parser) fn end_of_value(p: &mut Parser<'_>, first: Ahead) -> PartE
             }
             starts.push(start);
         }
-        last = end_of_unit(p, token);
-        before = if last == token.end {
-            token.kind
-        } else {
-            SyntaxKind::R_PAREN // of the brackets it opens
-        };
+        // A `,` in an element's text ends nothing.
+        let element_end = p.end_of_element_in_code(token, &tags);
+        last = element_end.unwrap_or_else(|| end_of_unit(p, token));
+        tags.pass(token.kind);
+        before = token.kind;
+        if last != token.end {
+            before = if element_end.is_some() {
+                SyntaxKind::SLASH_GT
+            } else {
+                SyntaxKind::R_PAREN // of the brackets it opens
+            };
+            tags.pass(before);
+        }
         token = code_at(p, last);
     };
     let ends = starts.into_iter().map(|start| (start, end));

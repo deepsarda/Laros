@@ -1,0 +1,85 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (163 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  style {
+    p { background: https://example.com/a_(b).png, none; color: red }
+    b { background: http://localhost:3000/c.png }
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..163
+  COMPONENT_DECL@0..162
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..162
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      STYLE_BLOCK@29..160
+        NAME@29..34 "style"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        NEWLINE@36..37 "\n"
+        WHITESPACE@37..41 "    "
+        CSS_TEXT@41..42 "p"
+        WHITESPACE@42..43 " "
+        CSS_L_BRACE@43..44 "{"
+        WHITESPACE@44..45 " "
+        CSS_TEXT@45..56 "background:"
+        WHITESPACE@56..57 " "
+        CSS_BAD_URL@57..86 "https://example.com/a_(b).png"
+        CSS_TEXT@86..87 ","
+        WHITESPACE@87..88 " "
+        CSS_TEXT@88..93 "none;"
+        WHITESPACE@93..94 " "
+        CSS_TEXT@94..100 "color:"
+        WHITESPACE@100..101 " "
+        CSS_TEXT@101..104 "red"
+        WHITESPACE@104..105 " "
+        CSS_R_BRACE@105..106 "}"
+        NEWLINE@106..107 "\n"
+        WHITESPACE@107..111 "    "
+        CSS_TEXT@111..112 "b"
+        WHITESPACE@112..113 " "
+        CSS_L_BRACE@113..114 "{"
+        WHITESPACE@114..115 " "
+        CSS_TEXT@115..126 "background:"
+        WHITESPACE@126..127 " "
+        CSS_BAD_URL@127..154 "http://localhost:3000/c.png"
+        WHITESPACE@154..155 " "
+        CSS_R_BRACE@155..156 "}"
+        NEWLINE@156..157 "\n"
+        WHITESPACE@157..159 "  "
+        R_BRACE@159..160 "}"
+      NEWLINE@160..161 "\n"
+      R_BRACE@161..162 "}"
+  NEWLINE@162..163 "\n"
+=== DIAGNOSTICS ===
+S183@57..86 "https://example.com/a_(b).png": `https://example.com/a_(b).png` is a text, and its quotes are missing
+    fix: Write url("https://example.com/a_(b).png").
+S183@127..154 "http://localhost:3000/c.png": `http://localhost:3000/c.png` is a text, and its quotes are missing
+    fix: Write url("http://localhost:3000/c.png").

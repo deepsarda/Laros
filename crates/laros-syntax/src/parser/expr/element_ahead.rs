@@ -4,8 +4,9 @@
 //! `:` after the element tells that the `?` is JavaScript's ([`ternary`](super::ternary)).
 //!
 //! Each part of the element is read in the mode the lexer needs there, with a loop and a stack, never
-//! by recursing. One whose tags don't match, or that's left open, has no end: what it was meant to
-//! be is the parser's to say, once it's read.
+//! by recursing. An element ends at its own closing tag, whatever is left open in it, as the parser
+//! ends it. One that's left open has no end, and neither has one with a closing tag in it that closes
+//! nothing: what it was meant to be is the parser's to say, once it's read.
 
 use std::collections::BTreeMap;
 
@@ -52,7 +53,7 @@ impl Part<'_> {
 
 impl Parser<'_> {
     /// Where the element ends whose `<`, which starts a tag, is at byte `start`.
-    /// `None` for one whose tags don't match, or that's left open.
+    /// `None` for one that's left open, or that holds a closing tag which closes nothing.
     pub(in crate::parser) fn end_of_element(&mut self, start: usize) -> Option<usize> {
         let mut ends = std::mem::take(&mut self.element_ends);
         let end = ends.end_of(self, start);
@@ -85,11 +86,7 @@ impl ElementEnds {
         while let Some(next) = self.read_on(p, &mut open, at) {
             at = next;
         }
-        for part in open {
-            if let Part::StartTag { start, .. } | Part::Content { start, .. } = part {
-                self.0.insert(p.code_from(start), None);
-            }
-        }
+        self.leave_open(p, open);
         self.0.get(&p.code_from(start)).copied().flatten()
     }
 
@@ -174,8 +171,8 @@ impl ElementEnds {
         }
     }
 
-    /// Reads the tag at byte `at` in the content of `element`, given by its start and its name: that
-    /// element's closing tag, or a start tag. Any other closing tag is a mistake.
+    /// Reads the tag at byte `at` in the content of `element`, given by its start and its name: a start
+    /// tag, or the closing tag of that element or of one around it. Any other closing tag is a mistake.
     fn read_tag<'a>(
         &mut self,
         p: &Parser<'a>,
@@ -193,9 +190,22 @@ impl ElementEnds {
         let (start, name) = element;
         let written = &close[..tag_name_len(close, 0)];
         let gt = token_at(p, Mode::Tag, at + "</".len() + written.len());
-        if written != name || gt.kind != SyntaxKind::GT {
+        if gt.kind != SyntaxKind::GT {
             return None;
         }
+        if written == name {
+            self.close(p, open, start, gt.end);
+            return Some(gt.end);
+        }
+        // The `</p>` in `<p>a <b>c</p>` ends the `<b>` too. No tag closes an element around the code
+        // that it stands in.
+        let around = open
+            .iter()
+            .rposition(|part| !matches!(part, Part::Content { name, .. } if *name != written))?;
+        let &Part::Content { start, .. } = &open[around] else {
+            return None;
+        };
+        self.leave_open(p, open.drain(around + 1..));
         self.close(p, open, start, gt.end);
         Some(gt.end)
     }
@@ -212,6 +222,15 @@ impl ElementEnds {
         match self.0.get(&p.code_from(start)) {
             Some(&known) => known,
             None => Some(open_tag(p, open, start)),
+        }
+    }
+
+    /// Keeps that the elements among `parts` have no end.
+    fn leave_open<'a>(&mut self, p: &Parser<'_>, parts: impl IntoIterator<Item = Part<'a>>) {
+        for part in parts {
+            if let Part::StartTag { start, .. } | Part::Content { start, .. } = part {
+                self.0.insert(p.code_from(start), None);
+            }
         }
     }
 

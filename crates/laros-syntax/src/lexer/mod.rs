@@ -5,6 +5,7 @@
 //! the next single non-trivia token (or `EOF`), returning exact byte lengths,
 //! `break_before`, and any lexer diagnostics, anchored in `file`.
 
+mod address;
 mod code;
 mod css;
 mod markup;
@@ -19,6 +20,7 @@ use smallvec::SmallVec;
 
 use crate::SyntaxKind;
 
+pub(crate) use address::is_address;
 pub(crate) use code::{closes_refused_string, from_its_quote};
 pub(crate) use markup::{
     ElseIf, bare_header, else_if_word, ends_at_keyword, one_word_else_if, own_or, quoted_word_end,

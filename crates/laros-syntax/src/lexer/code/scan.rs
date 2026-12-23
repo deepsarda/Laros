@@ -5,6 +5,7 @@ use logos::Logos;
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
+use crate::lexer::address::{address_end, address_in_code};
 use crate::lexer::code::js_string::{self, Unconvertible};
 use crate::lexer::code::python_string::{self, Prefix};
 use crate::lexer::code::{CodeToken, map_simple_code_token};
@@ -166,6 +167,20 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                 }
 
                 let kw = SyntaxKind::from_keyword(raw_str);
+                if kw == SyntaxKind::NAME
+                    && let Some(end) = address_end(text, offset + raw_len)
+                {
+                    errors.push(address_in_code(src, (offset, end)));
+                    return Lexed {
+                        trivia,
+                        token: Token {
+                            kind: SyntaxKind::BAD_STRING,
+                            len: ts(end - offset),
+                            break_before,
+                        },
+                        errors,
+                    };
+                }
                 // Tagged string: identifier directly followed by `"` or `"""` with no whitespace.
                 if kw == SyntaxKind::NAME && text.as_bytes().get(offset + raw_len) == Some(&b'"') {
                     return Lexed {

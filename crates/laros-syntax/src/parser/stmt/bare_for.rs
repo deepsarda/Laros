@@ -69,7 +69,7 @@ fn at_word_before_item(p: &mut Parser<'_>) -> bool {
 }
 
 /// Whether lookahead token `n` is the header's `of`, or the `in` of other languages.
-fn at_word_before_list(p: &mut Parser<'_>, n: usize) -> bool {
+pub(super) fn at_word_before_list(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth_is_contextual_kw(n, "of") || p.nth_is_contextual_kw(n, "in")
 }
 

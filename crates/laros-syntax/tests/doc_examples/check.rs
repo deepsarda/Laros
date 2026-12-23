@@ -124,6 +124,16 @@ pub(crate) fn check_example(example: &DocExample) -> ExampleCheck {
         .into_iter()
         .partition(|error| example.is_later() && error.finding.code == Code::S035.as_str());
     let structure = structure_errors(entry, code, &parse);
+    // "On a token it can't use, it reports one error" (Compiler → 10. The front end → The parser →
+    // Recovery, rule 1), so an example with an error node never passes as one without an error.
+    let holds_an_error_node = parse
+        .syntax()
+        .descendants()
+        .any(|node| node.kind() == SyntaxKind::ERROR);
+    assert!(
+        !holds_an_error_node || !parse.errors().is_empty(),
+        "an error node and no error in {code:?}"
+    );
     let marks = read_marks(&parse.syntax(), code, &findings(&syntax));
 
     let (mut unexpected, unmet_marks) =

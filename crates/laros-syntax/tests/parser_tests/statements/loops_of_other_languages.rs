@@ -10,7 +10,7 @@ use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// Texts with `§` for what stands between a loop's word and its block.
-const LOOPS: [(Entry, &str); 6] = [
+pub(super) const LOOPS: [(Entry, &str); 6] = [
     (Entry::Body, "for § { g(1) }\ny = 2\n"),
     (Entry::Body, "a()\nfor § {\n  g(1)\n  h(2)\n}\nb()\n"),
     (
@@ -30,7 +30,7 @@ const LOOPS: [(Entry, &str); 6] = [
 
 /// The error over `header`, which starts at `start`, in a loop of `word`. `shown` is how its message
 /// writes it, and `line` is the loop in Laros.
-fn no_loop(start: usize, header: &str, shown: &str, line: &str) -> Diag {
+pub(super) fn no_loop(start: usize, header: &str, shown: &str, line: &str) -> Diag {
     diag(
         Code::S159,
         start..start + header.len(),

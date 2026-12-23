@@ -9,8 +9,9 @@ use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::cursor::{Ctx, SwallowedElse};
 use crate::parser::stmt::bodies::Bodies;
+use crate::parser::stmt::past_parens::are_around_a_part;
 use crate::parser::stmt::{StmtList, borrowed, misspelled, parse_block_inner};
-use crate::parser::{HeaderEnd, Parser, expr};
+use crate::parser::{HeaderEnd, Parser, WithoutParens, expr};
 
 /// The keyword after an `@` at the cursor, when that `@` is the one rule 6 of **Back to
 /// code with @** refuses in code: `@if`, `@else`, `@for` or `@match`.
@@ -68,8 +69,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
             if !is_own {
                 borrowed::refuse_word(p);
             }
-            let keyword = keyword_of_header(p, is_own, "if", "@if");
-            let header = p.with_ctx(ctx, |p| parse_condition(p, keyword));
+            let header = p.with_ctx(ctx, |p| parse_condition_of(p, is_own, "if"));
             let header = bodies.eat_then(p, header);
             bodies.parse_after(p, header);
         }
@@ -107,20 +107,18 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
     }
 }
 
-/// The keyword of the header at the cursor: `keyword`, or, where another language's word stands for
-/// it and the header has no parentheses, the one `with_at`. After that the parentheses are said
-/// already ([`Parser::keyword_paren_header`]), as the word's error has done here.
-fn keyword_of_header(
-    p: &mut Parser<'_>,
-    is_own: bool,
-    keyword: &'static str,
-    with_at: &'static str,
-) -> &'static str {
-    if is_own || p.at(SyntaxKind::L_PAREN) {
-        keyword
-    } else {
-        with_at
+/// [`parse_condition`] after `keyword`, or, unless the word `is_own`, after another language's for it.
+/// That word's error writes the statement anew, so it stands for the parentheses too where none are
+/// around the whole condition.
+fn parse_condition_of(p: &mut Parser<'_>, is_own: bool, keyword: &str) -> HeaderEnd {
+    if is_own || (p.at(SyntaxKind::L_PAREN) && !are_around_a_part(p, 0)) {
+        return parse_condition(p, keyword);
     }
+    let m = p.start();
+    let is_said = WithoutParens::IsSaid(keyword);
+    let header = p.header_without_parens(is_said, |p| read_condition(p, keyword));
+    m.complete_unless_empty(p, SyntaxKind::CONDITION);
+    header
 }
 
 /// Eats the `@` that code refuses before a keyword, and gives the context the keyword's header is
@@ -190,17 +188,21 @@ pub(super) fn at_else(p: &mut Parser<'_>) -> bool {
 /// `keyword` names its owner in the error for a missing value.
 pub(crate) fn parse_condition(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
     let m = p.start();
-    let header = p.keyword_paren_header(keyword, |p| {
-        if !at_unclosed_header_end(p) {
-            let condition = p.ctx().condition(p.nest.len());
-            p.with_ctx(condition, |p| {
-                expr::expect_expr_in(p, Code::S066, [Arg::Text(keyword.into())]);
-            });
-        }
-    });
+    let header = p.keyword_paren_header(keyword, |p| read_condition(p, keyword));
     // A header that took no token is no condition: its error stands at the token.
     m.complete_unless_empty(p, SyntaxKind::CONDITION);
     header
+}
+
+/// The value in the header of `keyword`.
+fn read_condition(p: &mut Parser<'_>, keyword: &str) {
+    if at_unclosed_header_end(p) {
+        return;
+    }
+    let condition = p.ctx().condition(p.nest.len());
+    p.with_ctx(condition, |p| {
+        expr::expect_expr_in(p, Code::S066, [Arg::Text(keyword.into())]);
+    });
 }
 
 /// The `body` after a header, which starts at its `{`. After a header that broke, a `{`
@@ -226,8 +228,7 @@ pub(super) fn parse_while_stmt(p: &mut Parser<'_>) {
     if !is_own {
         borrowed::refuse_word(p);
     }
-    let keyword = keyword_of_header(p, is_own, "while", "@while");
-    let header = parse_condition(p, keyword);
+    let header = parse_condition_of(p, is_own, "while");
     bodies.parse_after(p, header);
     m.complete(p, SyntaxKind::WHILE_STMT);
 }
