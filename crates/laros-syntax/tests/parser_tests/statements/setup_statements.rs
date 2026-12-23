@@ -62,7 +62,25 @@ not_a_setup_statement! {
     a_call_with_a_question_mark_at_the_top_level: "foo()?";
     a_generic_call_at_the_top_level: "Foo<Bar>(x)";
     a_record_literal_at_the_top_level: "User { name: \"x\" }";
-    a_misspelled_declaration_word_at_the_top_level: "componnt Foo() { <p>x</p> }";
+}
+
+/// It's near a word that starts a declaration, which the one error names (Statements → Statements
+/// of other languages), and what follows the word is the declaration.
+#[test]
+fn a_misspelled_declaration_word_at_the_top_level() {
+    let input = "componnt Foo() { <p>x</p> }\n";
+    assert_parse(
+        "a_misspelled_declaration_word_at_the_top_level",
+        Entry::File,
+        input,
+        &[diag(
+            Code::S159,
+            at(input, "componnt", 0),
+            "componnt",
+            "Laros has no `componnt`",
+            "Did you mean `component`?",
+        )],
+    );
 }
 
 /// "Calls may be chained", and what stands between two of them is `{ "." identifier | "["

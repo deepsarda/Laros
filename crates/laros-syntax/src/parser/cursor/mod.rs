@@ -11,6 +11,8 @@ mod errors;
 mod hole;
 mod late_hole;
 mod marker;
+mod missing_value;
+mod misspelled;
 mod partial;
 mod placeholder;
 mod progress;
@@ -27,9 +29,10 @@ use crate::lexer::{Lexed, Mode, Src, blanks_end, lex, range_usize, ts};
 use crate::parser::closes::{OddCloses, is_close};
 use crate::parser::event::Event;
 use crate::parser::expr::{BraceScans, QuestionScans};
-use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog};
+use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
+use crate::parser::parts::BracketScans;
 use crate::parser::stmt::ConstantScans;
 use crate::parser::type_scan::TypeScans;
 
@@ -42,6 +45,8 @@ use hole::OpenHole;
 pub(crate) use hole::{HoleEnd, OuterEnd};
 use late_hole::LateHoles;
 pub(crate) use marker::{CompletedMarker, Marker};
+pub(crate) use missing_value::missing_after;
+use misspelled::MisspelledWord;
 pub(crate) use progress::Checkpoint;
 use progress::Consumed;
 pub(super) use steps::Step;
@@ -99,7 +104,7 @@ pub(crate) struct Parser<'a> {
     /// Set once the construct at the deepest allowed level has reported `S019`, so a
     /// second too-deep opening in it (the `{` after an `if`'s `(`) adds no other.
     pub(super) too_deep_reported: bool,
-    /// Where each line of the text starts, found on first use by indentation recovery.
+    /// Where each line of the text starts.
     pub(super) line_starts: Vec<usize>,
     /// How wide the indentation of each of those lines is.
     pub(super) line_indents: Vec<usize>,
@@ -129,6 +134,8 @@ pub(crate) struct Parser<'a> {
     pub(super) type_scans: TypeScans,
     /// The scans over braces in headers made so far.
     pub(super) brace_scans: BraceScans,
+    /// Where the brackets read ahead so far end, that may take a value apart.
+    pub(super) bracket_scans: BracketScans,
     /// How many constructs were open at each list of a `match`'s arms around the cursor.
     pub(super) arm_lists: Vec<usize>,
     /// How many `}`s of the file close nothing and weren't skipped, once a `match` asked.
@@ -144,10 +151,14 @@ pub(crate) struct Parser<'a> {
     /// Set while a construct is skipped, whose own brackets `nest` doesn't hold: a close then
     /// always reads as it's written.
     pub(super) reads_closes_as_written: bool,
+    /// Whether the text is code of a fix line, read only to see whether it's right.
+    pub(super) reads_back: bool,
     /// The string left open whose end the cursor stands at.
     broken_string: Option<BrokenString>,
     /// The brackets in the text of the string left open last.
     swallowed: SwallowedBrackets,
+    /// The word read last as the keyword it misspells.
+    misspelled: Option<MisspelledWord>,
     /// The tokens consumed so far (an error said at a token is said once while none is).
     consumed: Consumed,
     /// How long the parser has gone on without moving the cursor.
@@ -161,6 +172,7 @@ impl<'a> Parser<'a> {
         allow_placeholders: bool,
         indent_recovery: Option<IndentRecovery>,
     ) -> Self {
+        let (line_starts, line_indents) = lines_of(text);
         Self {
             file,
             text,
@@ -176,8 +188,8 @@ impl<'a> Parser<'a> {
             last_token_can_end_stmt: false,
             nest: Vec::new(),
             too_deep_reported: false,
-            line_starts: Vec::new(),
-            line_indents: Vec::new(),
+            line_starts,
+            line_indents,
             ctx: Ctx::default(),
             tag_end: None,
             open_elements: Vec::new(),
@@ -190,6 +202,7 @@ impl<'a> Parser<'a> {
             lines_ahead: LinesAhead::default(),
             type_scans: TypeScans::default(),
             brace_scans: BraceScans::default(),
+            bracket_scans: BracketScans::default(),
             arm_lists: Vec::new(),
             spare_braces: None,
             constant_scans: ConstantScans::default(),
@@ -197,8 +210,10 @@ impl<'a> Parser<'a> {
             quote_below: QuoteBelow::default(),
             odd_closes: OddCloses::default(),
             reads_closes_as_written: false,
+            reads_back: false,
             broken_string: None,
             swallowed: SwallowedBrackets::default(),
+            misspelled: None,
             consumed: Consumed::default(),
             steps: Steps::for_text(text),
         }
@@ -214,12 +229,17 @@ impl<'a> Parser<'a> {
         self.tag_end = Some(self.offset);
     }
 
+    /// Whether the last token taken ends a tag, so a word after it is text.
+    pub(crate) fn after_tag(&self) -> bool {
+        self.tag_end == Some(self.offset)
+    }
+
     /// Whether the cursor stands at the `<` of a tag, right after a
     /// complete tag. Markup is never compared, so that `<` starts another tag, never
     /// less-than or type arguments (Language specification → Markup → Modes → Where a tag
     /// can start, rule 1).
     pub(crate) fn at_tag_after_tag(&mut self) -> bool {
-        self.tag_end == Some(self.offset) && self.at_tag_start()
+        self.after_tag() && self.at_tag_start()
     }
 
     fn event_pos(&self) -> u32 {
@@ -291,7 +311,7 @@ impl<'a> Parser<'a> {
                 self.count_step(Step::PastEnd);
             }
             let start = last.map_or(self.offset, |c| c.next_offset);
-            let lexed = match self.hole_end {
+            let mut lexed = match self.hole_end {
                 Some(end) => hole::lex_in_hole(self.file, self.mode, &self.text[..end], start),
                 None => lex(self.file, self.mode, self.text, ts(start)),
             };
@@ -300,6 +320,9 @@ impl<'a> Parser<'a> {
             let next_offset = token_start + usize::from(lexed.token.len);
             if lexed.token.break_before {
                 self.note_line_ahead(lexed.token.kind, token_start);
+            }
+            if let Some(word) = self.misspelled.filter(|word| word.starts_at(token_start)) {
+                lexed.token.kind = SyntaxKind::from_keyword(word.keyword);
             }
             self.lookahead.push_back(CachedLexed {
                 lexed,
@@ -370,9 +393,12 @@ impl<'a> Parser<'a> {
         self.nth(0)
     }
 
+    /// The text of lookahead token `n`, or the keyword it's [read as](Self::read_word_as).
     pub(crate) fn nth_text(&mut self, n: usize) -> &'a str {
-        self.fill_lookahead(n);
-        &self.text[self.lookahead[n].range()]
+        let range = self.nth_range(n);
+        self.misspelled
+            .filter(|word| word.is_at(range))
+            .map_or(&self.text[range], |word| word.keyword)
     }
 
     pub(crate) fn current_text(&mut self) -> &'a str {

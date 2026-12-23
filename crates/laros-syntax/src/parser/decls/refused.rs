@@ -5,9 +5,10 @@
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::decls::dispatch::{self, DeclWord};
-use crate::parser::decls::foreign_types::type_at;
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::strings::at_string;
+use crate::parser::foreign::type_at;
+use crate::parser::type_scan::TypeNames;
 
 /// Takes the declaration at the cursor through the name it declares, or an import's names, each a
 /// `NAME_DEF` straight in the error node around. Takes nothing where none stands.
@@ -44,10 +45,10 @@ fn declared_name(p: &mut Parser<'_>) -> Option<usize> {
             Some(DeclWord::Cookie | DeclWord::Metric) => n + 1,
             _ => n,
         };
-        if let Some((name, _)) = type_at(p, ty)
-            && is_name_on_line(p, n, name)
+        if let Some(ty) = type_at(p, ty, TypeNames::Foreign)
+            && is_name_on_line(p, n, ty.end)
         {
-            return Some(name);
+            return Some(ty.end);
         }
         let next = n + 1;
         if p.nth(n) != SyntaxKind::NAME || p.nth_break_before(next) {

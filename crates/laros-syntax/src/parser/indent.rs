@@ -360,19 +360,19 @@ impl Parser<'_> {
     /// each one column. Indentation is only ever compared, so two lines indented
     /// differently never read as indented alike, whatever the file's step. Of a place inside the
     /// indentation, it's the width before it.
-    pub(super) fn line_indent_width(&mut self, byte_offset: usize) -> usize {
+    pub(super) fn line_indent_width(&self, byte_offset: usize) -> usize {
         let clamped = byte_offset.min(self.text().len());
         let line = self.next_line(clamped).saturating_sub(1);
         self.line_indents[line].min(clamped - self.line_starts[line])
     }
 
     /// Where the line holding the cursor ends: at its line break, or at the end of the text.
-    pub(super) fn end_of_line(&mut self) -> usize {
+    pub(super) fn end_of_line(&self) -> usize {
         self.end_of_line_at(self.offset())
     }
 
     /// Where the line holding byte `at` ends, as [`Self::end_of_line`] says of the cursor's.
-    pub(super) fn end_of_line_at(&mut self, at: usize) -> usize {
+    pub(super) fn end_of_line_at(&self, at: usize) -> usize {
         let text = self.text();
         let next = self.next_line(at);
         let Some(&next_start) = self.line_starts.get(next) else {
@@ -383,20 +383,21 @@ impl Parser<'_> {
         at + line.strip_suffix('\r').unwrap_or(line).len()
     }
 
-    /// The index in `line_starts` of the line after the one holding `byte_offset`. Line starts and
-    /// the lines' indentations are found once per parse, so each lookup is a binary search, never a
-    /// scan, however long the line or its indentation is.
-    pub(super) fn next_line(&mut self, byte_offset: usize) -> usize {
-        if self.line_starts.is_empty() {
-            let text = self.text();
-            self.line_starts = std::iter::once(0)
-                .chain(text.match_indices('\n').map(|(i, _)| i + 1))
-                .collect();
-            let is_blank = |&&b: &&u8| b == b' ' || b == b'\t';
-            let indent = |&at: &usize| text.as_bytes()[at..].iter().take_while(is_blank).count();
-            self.line_indents = self.line_starts.iter().map(indent).collect();
-        }
+    /// The index in `line_starts` of the line after the one holding `byte_offset`: a binary search,
+    /// never a scan, however long the line or its indentation is.
+    pub(super) fn next_line(&self, byte_offset: usize) -> usize {
         self.line_starts
             .partition_point(|&start| start <= byte_offset)
     }
+}
+
+/// Where each line of `text` starts, and how wide its indentation is.
+pub(super) fn lines_of(text: &str) -> (Vec<usize>, Vec<usize>) {
+    let starts: Vec<usize> = std::iter::once(0)
+        .chain(text.match_indices('\n').map(|(at, _)| at + 1))
+        .collect();
+    let is_blank = |&&b: &&u8| b == b' ' || b == b'\t';
+    let indent = |&at: &usize| text.as_bytes()[at..].iter().take_while(is_blank).count();
+    let indents = starts.iter().map(indent).collect();
+    (starts, indents)
 }

@@ -45,6 +45,8 @@ pub(super) struct Errors {
     part_of_another: Vec<TextRange>,
     /// `(range, tokens consumed)` of the most recent error [said at a token](said_at_a_token).
     last_token_error: Option<(TextRange, usize)>,
+    /// How many tokens were consumed when the last one ended an operator Laros has none of.
+    pub(super) refused_operator: Option<usize>,
     /// The text ended inside an opening, reported at it: an error at the end of the file
     /// after that says the same again.
     ended_inside_opening: bool,
@@ -294,6 +296,10 @@ impl Parser<'_> {
     /// it's found and not recorded.
     pub(crate) fn error_at(&mut self, code: Code, range: TextRange, args: impl Into<Box<[Arg]>>) {
         self.errors.found += 1;
+        // What else is wrong with a word that's misspelled shows once it's spelled right.
+        if self.misspelled.is_some_and(|word| word.is_at(range)) {
+            return;
+        }
         // Something missing where a hole's line ends is the hole's own error.
         if range.is_empty() && self.at_hole_end() {
             return;
@@ -316,6 +322,15 @@ impl Parser<'_> {
         }
         let error = Diagnostic::new(code, self.anchor(range), args);
         self.record(error);
+    }
+
+    /// Finds a mistake at the token at `range` and records none, since an error before it stands for
+    /// it: no other error is [said at that token](said_at_a_token) then.
+    pub(super) fn find_at_token(&mut self, range: TextRange) {
+        self.errors.found += 1;
+        if !self.ctx().is_quiet() {
+            self.errors.last_token_error = Some((range, self.consumed.count()));
+        }
     }
 
     pub(crate) fn error_here(&mut self, code: Code, args: impl Into<Box<[Arg]>>) {

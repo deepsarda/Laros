@@ -103,20 +103,23 @@ one_bad_value! {
         "a=\"@{b}x\"";
 }
 
-// A list or a call in brackets is one value, white space and all, and so is a comment that
-// stands where the value should: nothing in it is an attribute with a mistake of its own.
+// A list or a call in brackets is one value, white space and all, so the fix writes all of it, and a
+// comment that stands where the value should is one too: nothing in it is an attribute with a
+// mistake of its own.
 one_bad_value! {
-    a_list_with_no_braces: "<p class=[a, b] id=\"c\">x</p>\n", "[a, b]", "class=@{…}";
+    a_list_with_no_braces: "<Card items=[a, b] id=\"c\">x</Card>\n", "[a, b]",
+        "items=@{[a, b]}";
     a_list_in_a_list_on_a_component: "<Card items=[a, [b, c]] open />\n", "[a, [b, c]]",
-        "items=@{…}";
-    a_call_with_two_arguments: "<Card size=f(a, b) open />\n", "f(a, b)", "size=@{…}";
+        "items=@{[a, [b, c]]}";
+    a_call_with_two_arguments: "<Card size=f(a, b) open />\n", "f(a, b)", "size=@{f(a, b)}";
     /// Brackets that don't close on their line hold no value together, so the value is the `[`.
     /// What's left of the list is still no attribute with a mistake of its own.
     a_list_over_lines: "<Card items=[\n  a,\n  b\n] open />\n", "[", "items=@{…}";
     a_list_in_parentheses_over_lines: "<Card items=([\n  a,\n  b\n]) open />\n", "([",
         "items=@{…}";
     /// A `>` in the brackets doesn't end the tag either.
-    a_comparison_in_a_list: "<p class=[a > b] id=\"c\">x</p>\n", "[a > b]", "class=@{…}";
+    a_comparison_in_a_list: "<Card items=[a > b] id=\"c\">x</Card>\n", "[a > b]",
+        "items=@{[a > b]}";
     a_javascript_comment_as_a_value: "<p class=/* a */>hi</p>\n", "/* a */", "class=\"…\"";
     a_javascript_comment_before_another_attribute: "<p class=/* a b */ id=\"c\">hi</p>\n",
         "/* a b */", "class=\"…\"";
@@ -170,7 +173,8 @@ one_bad_value! {
 }
 
 /// "Runs to the next white space": the value is the `()`. The `>` of the `=>` after it, a word of
-/// its own, then ends the tag, and none of what's left of the handler is a second mistake.
+/// its own, then ends the tag, and none of what's left of the handler is a second mistake. The fix
+/// writes a handler's form, since `()` alone is no code.
 #[test]
 fn a_handler_with_no_braces_and_spaces_in_it_is_one_error() {
     let input = "<button on:click=() => save() disabled>x</button>\n";
@@ -178,7 +182,20 @@ fn a_handler_with_no_braces_and_spaces_in_it_is_one_error() {
         "a_handler_with_no_braces_and_spaces_in_it",
         Entry::Content,
         input,
-        &[bad_value(input, "()", "on:click=@{…}")],
+        &[bad_value(input, "()", "on:click=@{() => …}")],
+    );
+}
+
+/// A `@{ }` in a quoted value closes on its line, so the tag inside it ends there too, and what's on
+/// the next line is the value's text up to its `"`.
+#[test]
+fn a_bracket_left_open_in_a_tag_inside_a_quoted_value_is_one_error() {
+    let input = "<u v=\"@{<p a=f(.\n)/>}\">t</u>\n<i>z</i>\n";
+    assert_parse(
+        "bracket_left_open_in_a_tag_inside_a_quoted_value",
+        Entry::Content,
+        input,
+        &[bad_value(input, "f(.", "a=@{…}")],
     );
 }
 

@@ -5,8 +5,9 @@ use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::expr::atoms::at_primary_start;
+use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::record_map::at_header_body;
-use crate::parser::expr::{expect_expr_after, parse_expr, pratt};
+use crate::parser::expr::{parse_expr, pratt};
 use crate::parser::{
     CompletedMarker, ListItemEnd, Nest, Parser, decls, expected_found, is_junk, note, quoted, token,
 };
@@ -60,11 +61,10 @@ pub(super) fn parse_args(
         let first_token = p.current_range();
         let arg = p.start();
         let mut colon = None;
-        if p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::COLON {
-            decls::parse_name_ref(p);
+        if p.at(SyntaxKind::NAME) && matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::EQ) {
+            let name = p.node_of(decls::parse_name_ref);
             colon = Some(p.current_range());
-            p.bump(); // `:`
-            let _ = expect_expr_after(p, ":");
+            parse_named_value(p, name, Named::Argument);
         } else if parse_expr(p).is_none() {
             arg.abandon(p);
             if p.at_enclosing_close_bracket() || at_header_body(p) {

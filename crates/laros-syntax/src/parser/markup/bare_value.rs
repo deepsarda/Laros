@@ -19,6 +19,8 @@ pub(in crate::parser) struct BareValue {
     closes: usize,
     /// It holds white space, inside brackets: a list or a call.
     pub(super) spaced: bool,
+    /// A bracket in it doesn't close on its line.
+    pub(super) left_open: bool,
     /// Where it starts.
     start: usize,
     /// It's on an element with a closing tag of its own, so a `/>` after a path like `/x` holds
@@ -46,7 +48,10 @@ impl BareValue {
             let in_brackets = at < self.closes;
             match bytes[at] {
                 b' ' | b'\t' if in_brackets => self.spaced = true,
-                b'(' | b'[' if !in_brackets => self.closes = p.closes_on_line(at).unwrap_or(0),
+                b'(' | b'[' if !in_brackets => match p.closes_on_line(at) {
+                    Some(close) => self.closes = close,
+                    None => self.left_open = true,
+                },
                 b'{' => return at,
                 b'@' if bytes.get(at + 1) == Some(&b'{') => return at,
                 b'/' if in_brackets => self.has_slash = true,

@@ -12,7 +12,7 @@ use crate::body::{
 
 use super::ctx::{Enclosing, ResolveCtx};
 use super::init_order::{DeclKind, PathUse, Use};
-use super::lookup::Namespace;
+use super::lookup::{Namespace, Next};
 use super::member::MemberAt;
 use super::misspelled_keyword::{Alone, Leaves};
 use super::{BodyResolution, Resolution, ResolveAnchor};
@@ -47,13 +47,13 @@ impl ResolveCtx<'_> {
 
     fn resolve_expr_inner(&mut self, expr_id: ExprId) {
         match &self.body.exprs[expr_id] {
-            Expr::Path(_) => self.resolve_path(expr_id, None, PathUse::Refer),
+            Expr::Path(_) => self.resolve_path(expr_id, Next::Other, PathUse::Refer),
             Expr::Call {
                 callee,
                 type_args,
                 args,
             } => {
-                self.resolve_called(*callee, self.enclosing);
+                self.resolve_run(*callee, Next::Arguments, self.enclosing);
                 for &ta in type_args {
                     self.resolve_type_ref(ta);
                 }
@@ -66,7 +66,7 @@ impl ResolveCtx<'_> {
                 self.resolve_expr(*base);
                 self.resolve_expr(*index);
             }
-            Expr::Unary { operand, .. } | Expr::Try(operand) => {
+            Expr::Unary { operand, .. } | Expr::Try(operand) | Expr::ChainEnd(operand) => {
                 self.resolve_expr(*operand);
             }
             Expr::Binary { op, lhs, rhs } => self.resolve_operands(expr_id, *op, *lhs, *rhs),
@@ -187,7 +187,7 @@ impl ResolveCtx<'_> {
     /// a value waits for type checking ([`BodyResolution::key_errors`]).
     fn resolve_key_or_field(&mut self, key: ExprId) {
         let reported = self.out.diagnostics.len();
-        self.resolve_path(key, None, PathUse::KeyOrField);
+        self.resolve_path(key, Next::Other, PathUse::KeyOrField);
         let errors = self.out.diagnostics.drain(reported..);
         self.out.key_errors.extend(errors.map(|error| (key, error)));
     }
@@ -218,14 +218,9 @@ impl ResolveCtx<'_> {
         }
     }
 
-    /// Resolves the path expression `expr_id`: its head is a value name, and `member` the name
-    /// written after it, like `max` in `Math.max`.
-    pub(super) fn resolve_path(
-        &mut self,
-        expr_id: ExprId,
-        member: Option<&Name>,
-        path_use: PathUse,
-    ) {
+    /// Resolves the path expression `expr_id`: its head is a value name, and `next` what's
+    /// written after it.
+    pub(super) fn resolve_path(&mut self, expr_id: ExprId, next: Next<'_>, path_use: PathUse) {
         let Expr::Path(path) = &self.body.exprs[expr_id] else {
             return;
         };
@@ -238,7 +233,7 @@ impl ResolveCtx<'_> {
                 .insert(expr_id, Resolution::Unknown);
             return;
         }
-        let found = self.lookup_value(first, member, ResolveAnchor::Expr(expr_id));
+        let found = self.lookup_value(first, next, ResolveAnchor::Expr(expr_id));
         if !found.used_before_declaration
             && let Resolution::Local(local) = found.resolution
         {
@@ -258,19 +253,19 @@ impl ResolveCtx<'_> {
             } else {
                 self.enclosing
             };
-            self.resolve_called(arg.value, enclosing);
+            self.resolve_run(arg.value, Next::Other, enclosing);
         }
     }
 
-    /// Resolves an expression a call is handed (its callee or an argument): a lambda written
-    /// there, or a function named there, runs as `enclosing` says, since the call may run it
-    /// straight away.
-    fn resolve_called(&mut self, expr_id: ExprId, enclosing: Enclosing) {
+    /// Resolves an expression a call is handed, its callee or an argument, with `next` after it:
+    /// a lambda written there, or a function named there, runs as `enclosing` says, since the
+    /// call may run it straight away.
+    fn resolve_run(&mut self, expr_id: ExprId, next: Next<'_>, enclosing: Enclosing) {
         if let Expr::Lambda(ib_id) = &self.body.exprs[expr_id] {
             self.resolve_lambda(*ib_id, enclosing);
         } else if let Expr::Path(_) = &self.body.exprs[expr_id] {
             self.with_enclosing(enclosing, |ctx| {
-                ctx.resolve_path(expr_id, None, PathUse::Run);
+                ctx.resolve_path(expr_id, next, PathUse::Run);
             });
         } else {
             self.with_enclosing(enclosing, |ctx| ctx.resolve_expr(expr_id));

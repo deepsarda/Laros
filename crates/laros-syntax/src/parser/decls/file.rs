@@ -14,7 +14,7 @@ use crate::parser::decls::lists::Lines;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::{dispatch, parse_attribute, parse_attributes, setup};
 use crate::parser::lines::first_line_of;
-use crate::parser::stmt::ValueSite;
+use crate::parser::stmt::{KeywordPlace, ValueSite, read_misspelled_keyword};
 use crate::parser::{Checkpoint, Marker, Parser, expected_found, note, quoted, stmt};
 
 /// Parses a complete Laros file (`SOURCE_FILE`): imports, then declarations and setup
@@ -46,6 +46,7 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
             continue;
         }
         let item = lines.start(p);
+        read_misspelled_keyword(p, KeywordPlace::Declaration);
         let another = if p.at(SyntaxKind::KW_IMPORT) {
             order.import(p);
             parse_import_decl(p);
@@ -104,6 +105,7 @@ fn parse_file_item(p: &mut Parser<'_>) -> SyntaxKind {
     let m = p.start();
 
     parse_attributes(p);
+    read_misspelled_keyword(p, KeywordPlace::Declaration);
     let mut default = false;
     if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
         let word = p.current_range();
@@ -116,6 +118,7 @@ fn parse_file_item(p: &mut Parser<'_>) -> SyntaxKind {
         }
         default = exports && refuse_default(p, word);
         refuse_more_of_prefix(p, word);
+        read_misspelled_keyword(p, KeywordPlace::Declaration);
     }
     refuse_async_before_function(p);
     let prefix = p.span_since(from);

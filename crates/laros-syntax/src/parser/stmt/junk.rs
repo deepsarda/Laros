@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, Code};
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, tag_name_len};
 use crate::parser::Parser;
-use crate::parser::ahead::{is_left_open, token_at};
+use crate::parser::ahead::{code_at, is_left_open, token_at};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::misplaced::starts_value;
 use crate::parser::stmt::{StmtList, at_stmt_start, contextual_stmt_at};
@@ -195,7 +195,7 @@ pub(super) fn skip_word(p: &mut Parser<'_>) {
 }
 
 /// Whether the line of lookahead token `n - 1` ends before token `n`, or its statement does.
-pub(super) fn ends_line(p: &mut Parser<'_>, n: usize) -> bool {
+pub(crate) fn ends_line(p: &mut Parser<'_>, n: usize) -> bool {
     matches!(
         p.nth(n),
         SyntaxKind::EOF
@@ -239,20 +239,56 @@ pub(crate) fn at_text_line(p: &mut Parser<'_>) -> bool {
 
 /// Whether the `<` at lookahead `n`, after a word and a space, starts a tag, as in `Hello <b>`,
 /// and neither compares nor opens type arguments.
-fn at_tag_after_word(p: &mut Parser<'_>, n: usize) -> bool {
-    if !p.is_tag_start(n) || p.nth_is_contiguous_with_prev(n) {
+pub(super) fn at_tag_after_word(p: &mut Parser<'_>, n: usize) -> bool {
+    tag_after_word(p, n).is_some_and(|(name, next)| {
+        // `a <b.c > d` compares.
+        name.starts_with(|c: char| c.is_ascii_lowercase())
+            && !name.contains(['.', ':'])
+            && matches!(
+                next,
+                SyntaxKind::GT | SyntaxKind::SLASH_GT | SyntaxKind::ATTR_NAME
+            )
+    })
+}
+
+/// How many bytes an element on one line is read ahead for the tag that closes it.
+const LONGEST_ELEMENT: usize = 512;
+
+/// [`at_tag_after_word`] for a component's tag. Its `>` may close type arguments too, so what tells
+/// is an attribute, a `/>`, or the tag that closes it soon on its line.
+pub(super) fn at_component_after_word(p: &mut Parser<'_>, n: usize) -> bool {
+    let Some((name, next)) = tag_after_word(p, n) else {
         return false;
+    };
+    let start = usize::from(p.nth_range(n).start());
+    let end = p.end_of_line_at(start).min(start + LONGEST_ELEMENT);
+    let line = &p.text().as_bytes()[start..end];
+    let close = format!("</{name}>");
+    name.starts_with(|c: char| c.is_ascii_uppercase())
+        && (matches!(next, SyntaxKind::SLASH_GT | SyntaxKind::ATTR_NAME)
+            || (next == SyntaxKind::GT
+                && line
+                    .windows(close.len())
+                    .any(|text| text == close.as_bytes())))
+}
+
+/// The name of the tag that the `<` at lookahead `n` may start, after a word and a space, and what
+/// follows the name.
+fn tag_after_word<'a>(p: &mut Parser<'a>, n: usize) -> Option<(&'a str, SyntaxKind)> {
+    if !p.is_tag_start(n) || p.nth_is_contiguous_with_prev(n) {
+        return None;
     }
     let start = usize::from(p.nth_range(n).end());
     let end = start + tag_name_len(p.text(), start);
-    let name = &p.text()[start..end];
-    // `a <b.c > d` compares.
-    name.starts_with(|c: char| c.is_ascii_lowercase())
-        && !name.contains(['.', ':'])
-        && matches!(
-            token_at(p, Mode::Tag, end).kind,
-            SyntaxKind::GT | SyntaxKind::SLASH_GT | SyntaxKind::ATTR_NAME
-        )
+    Some((&p.text()[start..end], token_at(p, Mode::Tag, end).kind))
+}
+
+/// Whether a string stands at lookahead `n`, and a block's `{` after it on its line.
+pub(super) fn string_before_block(p: &mut Parser<'_>, n: usize) -> bool {
+    let start = p.nth_range(n).start().into();
+    let string = code_at(p, start);
+    let next = code_at(p, string.end);
+    next.kind == SyntaxKind::L_BRACE && !next.break_before
 }
 
 /// Whether text stands at the cursor straight after an element, on its line, in a block that

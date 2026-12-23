@@ -42,4 +42,4 @@ SOURCE_FILE@0..49
   MARKUP_TEXT@48..49 "\n"
 === DIAGNOSTICS ===
 S120@16..36 "{() => {\n  save()\n}}": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `on:click=@{…}`.
+    fix: Write `on:click=@{() => …}`.

@@ -1,0 +1,95 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (123 bytes, trailing-lf) ===
+@email export newtype Email = string
+newtype Tags = string[]
+newtype Id(string)
+record R { Email email; Tags tags; Id id }
+=== OUTPUT ===
+SOURCE_FILE@0..123
+  NEWTYPE_DECL@0..36
+    ATTRIBUTE@0..6
+      AT@0..1 "@"
+      NAME_REF@1..6
+        NAME@1..6 "email"
+    WHITESPACE@6..7 " "
+    KW_EXPORT@7..13 "export"
+    WHITESPACE@13..14 " "
+    NAME@14..21 "newtype"
+    WHITESPACE@21..22 " "
+    NAME_DEF@22..27
+      NAME@22..27 "Email"
+    WHITESPACE@27..28 " "
+    ERROR@28..29
+      EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    NAME_TYPE@30..36
+      KW_STRING@30..36 "string"
+  NEWLINE@36..37 "\n"
+  NEWTYPE_DECL@37..60
+    NAME@37..44 "newtype"
+    WHITESPACE@44..45 " "
+    NAME_DEF@45..49
+      NAME@45..49 "Tags"
+    WHITESPACE@49..50 " "
+    ERROR@50..51
+      EQ@50..51 "="
+    WHITESPACE@51..52 " "
+    ERROR@52..60
+      NAME_TYPE@52..58
+        KW_STRING@52..58 "string"
+      L_BRACKET@58..59 "["
+      R_BRACKET@59..60 "]"
+  NEWLINE@60..61 "\n"
+  NEWTYPE_DECL@61..79
+    NAME@61..68 "newtype"
+    WHITESPACE@68..69 " "
+    NAME_DEF@69..71
+      NAME@69..71 "Id"
+    L_PAREN@71..72 "("
+    NAME_TYPE@72..78
+      KW_STRING@72..78 "string"
+    R_PAREN@78..79 ")"
+  NEWLINE@79..80 "\n"
+  RECORD_DECL@80..122
+    NAME@80..86 "record"
+    WHITESPACE@86..87 " "
+    NAME_DEF@87..88
+      NAME@87..88 "R"
+    WHITESPACE@88..89 " "
+    L_BRACE@89..90 "{"
+    WHITESPACE@90..91 " "
+    FIELD_DECL@91..102
+      NAME_TYPE@91..96
+        NAME@91..96 "Email"
+      WHITESPACE@96..97 " "
+      NAME_DEF@97..102
+        NAME@97..102 "email"
+    SEMI@102..103 ";"
+    WHITESPACE@103..104 " "
+    FIELD_DECL@104..113
+      NAME_TYPE@104..108
+        NAME@104..108 "Tags"
+      WHITESPACE@108..109 " "
+      NAME_DEF@109..113
+        NAME@109..113 "tags"
+    SEMI@113..114 ";"
+    WHITESPACE@114..115 " "
+    FIELD_DECL@115..120
+      NAME_TYPE@115..117
+        NAME@115..117 "Id"
+      WHITESPACE@117..118 " "
+      NAME_DEF@118..120
+        NAME@118..120 "id"
+    WHITESPACE@120..121 " "
+    R_BRACE@121..122 "}"
+  NEWLINE@122..123 "\n"
+=== DIAGNOSTICS ===
+S178@14..36 "newtype Email = string": a newtype's base type goes in parentheses
+    fix: Write `newtype Email(string)`.
+    safe: "newtype Email(string)"
+S178@37..60 "newtype Tags = string[]": a newtype's base type goes in parentheses
+    fix: Write `newtype Tags(List<string>)`.
+    safe: "newtype Tags(List<string>)"

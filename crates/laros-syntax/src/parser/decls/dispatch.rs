@@ -5,7 +5,9 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::decls::params::ParamSite;
 use crate::parser::decls::strings::at_string;
-use crate::parser::decls::{config, items, nameless, parse_function_decl_body, tokens};
+use crate::parser::decls::{
+    config, interface, items, nameless, newtype, parse_function_decl_body, tokens, union,
+};
 
 /// A declaration that a contextual word starts (Language specification → Lexical
 /// structure → Keywords → Contextual keywords).
@@ -117,12 +119,16 @@ pub(super) fn decl_word_at(p: &mut Parser<'_>, n: usize) -> Option<DeclWord> {
     if !continues_setup {
         return Some(word);
     }
-    let lacks_name = match next {
+    let declares_still = match next {
+        // `cookie (string | null)[] a`
+        SyntaxKind::L_PAREN if matches!(word, DeclWord::Cookie | DeclWord::Metric) => {
+            nameless::parens_of_type_at(p, n + 1)
+        }
         SyntaxKind::L_PAREN => word.takes_name_then_more() && nameless::params_at(p, n + 1),
         SyntaxKind::EQ => word == DeclWord::Union && nameless::members_at(p, n + 2),
         _ => false,
     };
-    lacks_name.then_some(word)
+    declares_still.then_some(word)
 }
 
 /// Whether the word at the cursor starts the line below an item that broke off, and another item
@@ -230,9 +236,9 @@ pub(super) fn parse_declaration_after_prefix(p: &mut Parser<'_>) -> Option<Synta
         DeclWord::Layout => items::parse_ui_decl(p, ParamSite::Layout),
         DeclWord::Store => items::parse_store_decl(p),
         DeclWord::Record => items::parse_record_decl(p),
-        DeclWord::Union => items::parse_union_decl(p),
-        DeclWord::Newtype => items::parse_newtype_decl(p),
-        DeclWord::Interface => items::parse_interface_decl(p),
+        DeclWord::Union => union::parse_union_decl(p),
+        DeclWord::Newtype => newtype::parse_newtype_decl(p),
+        DeclWord::Interface => interface::parse_interface_decl(p),
         DeclWord::Impl => items::parse_impl_decl(p),
         DeclWord::Collection => items::parse_collection_decl(p),
         DeclWord::Tag => items::parse_tag_decl(p),

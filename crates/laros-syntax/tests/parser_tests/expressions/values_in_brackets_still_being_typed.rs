@@ -97,16 +97,12 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
     }
 }
 
-/// With no `,` between two fields, or an `=` after a field's name, "one error, then … until one fits
-/// again" (Recovery, rule 1).
+/// With no `,` between two fields, "one error, then … until one fits again" (Recovery, rule 1).
 #[test]
-fn a_field_with_the_wrong_separator_is_one_error_at_what_stands_there() {
+fn fields_with_no_comma_between_them_are_one_error_at_the_second() {
     let input = "x = Todo { a: 1 b: 2, c: 3 }\ny = 2\n";
     let expected = [missing(input, "`,` or `}`", "b", 0)];
     assert_parse("fields_with_no_comma", Entry::Body, input, &expected);
-    let input = "x = Todo { a = 1, b: 2 }\ny = 2\n";
-    let expected = [missing(input, "`:`", "=", 1)];
-    assert_parse("field_with_an_equals_sign", Entry::Body, input, &expected);
 }
 
 /// A comma separates the entries of a map (Lexical structure → Statements and line breaks, rule

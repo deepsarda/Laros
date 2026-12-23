@@ -28,7 +28,7 @@ pub(super) fn validate_markup(node: &SyntaxNode, errors: &mut Errors<'_>) {
 /// A tag has each attribute once: every other one of a name is an error at that name. One that
 /// never ends has had its error, and what it holds may be the code below it.
 fn validate_attributes(tag: &ast::StartTag, errors: &mut Errors<'_>) {
-    let end = tag.syntax().last_token().map(|token| token.kind());
+    let end = tag.syntax().last_child_or_token().map(|end| end.kind());
     if !matches!(end, Some(SyntaxKind::GT | SyntaxKind::SLASH_GT)) {
         return;
     }

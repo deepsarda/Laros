@@ -1,0 +1,432 @@
+//! A keyword spelled wrong where it starts a statement or a declaration: `retrun a`, `whlie (a) {
+//! … }`, `recrod Todo { … }` (Language specification → Statements → Statements of other
+//! languages).
+//!
+//! Any other word is a name, and a person's own may be a letter away from a keyword. So one is a
+//! misspelling only where no name can stand: what follows it on its line goes on from none, and is
+//! what follows the keyword. It's one error at the word, which is then read as the keyword, so
+//! what the statement holds has only the mistakes of its own.
+
+use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
+
+use crate::SyntaxKind;
+use crate::parser::closes::continues_value;
+use crate::parser::foreign::{laros_name_of, type_in_code_at};
+use crate::parser::stmt::{StmtList, borrowed, ends_line, junk};
+use crate::parser::{Parser, expr};
+
+/// Where a misspelled keyword may stand, which says what keywords it can be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeywordPlace {
+    /// At the start of a statement in such a list.
+    Statement(StmtList),
+    /// At the start of a declaration of a file or a store.
+    Declaration,
+    /// Where only functions stand.
+    Function,
+}
+
+/// What follows a keyword where it starts its statement or its declaration, by which it's told from
+/// a name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Follow {
+    /// A value.
+    Value,
+    /// `( value ) {`
+    Header,
+    /// `( value ) {`, and an arm's `=>` in the block.
+    MatchHeader,
+    /// `(Duration dt) {`
+    FrameHeader,
+    /// `(Todo t of todos) {`
+    ForHeader,
+    /// `{`
+    Block,
+    /// `response {`
+    ResponseBlock,
+    /// `{` or `if`
+    ElseBranch,
+    /// `Todo t = …`
+    Variable,
+    /// `mut`
+    Mut,
+    /// `CanvasElement canvas`, or a `cookie`'s `string theme`.
+    TypeAndName,
+    /// `void f(`. With no type, the function is told by [`foreign_function_at`], whose one error says
+    /// both.
+    ///
+    /// [`foreign_function_at`]: crate::parser::stmt::foreign_function_at
+    Function,
+    /// `{ a } from "…"`, `* as a from "…"`, `a from "…"` or `"…"`
+    Imported,
+    /// Another declaration.
+    Exported,
+    /// `function`
+    ExposedFunction,
+    /// `Todo {`
+    NameAndBlock,
+    /// `Card(`
+    NameAndParams,
+    /// `State = …`
+    NameAndMembers,
+    /// `Show for Todo {`
+    Implemented,
+    /// `todos from "…"`
+    NameAndSource,
+    /// `User`, or a `tag`'s `Todo(string id)`.
+    NameAlone,
+    /// `"…" {`
+    TextAndBlock,
+}
+
+/// The keywords that something follows, and what. One that stands alone, like `break`, reads as a
+/// name, so only name lookup can tell a misspelling of it.
+const KEYWORDS: [(&str, Follow); 48] = [
+    ("return", Follow::Value),
+    ("raise", Follow::Value),
+    ("await", Follow::Value),
+    ("assert", Follow::Value),
+    ("provide", Follow::Value),
+    ("mock", Follow::Value),
+    ("if", Follow::Header),
+    ("while", Follow::Header),
+    ("match", Follow::MatchHeader),
+    ("for", Follow::ForHeader),
+    ("every", Follow::Header),
+    ("after", Follow::Header),
+    ("after", Follow::ResponseBlock),
+    ("everyFrame", Follow::FrameHeader),
+    ("else", Follow::ElseBranch),
+    ("effect", Follow::Block),
+    ("head", Follow::Block),
+    ("style", Follow::Block),
+    ("config", Follow::Block),
+    ("tokens", Follow::Block),
+    ("messages", Follow::Block),
+    ("mut", Follow::Variable),
+    ("derived", Follow::Variable),
+    ("source", Follow::Variable),
+    ("mount", Follow::Variable),
+    ("url", Follow::Mut),
+    ("local", Follow::Mut),
+    ("ref", Follow::TypeAndName),
+    ("function", Follow::Function),
+    ("import", Follow::Imported),
+    ("export", Follow::Exported),
+    ("expose", Follow::ExposedFunction),
+    ("component", Follow::NameAndParams),
+    ("page", Follow::NameAndParams),
+    ("layout", Follow::NameAndParams),
+    ("newtype", Follow::NameAndParams),
+    ("record", Follow::NameAndBlock),
+    ("interface", Follow::NameAndBlock),
+    ("store", Follow::NameAndBlock),
+    ("theme", Follow::NameAndBlock),
+    ("union", Follow::NameAndMembers),
+    ("impl", Follow::Implemented),
+    ("collection", Follow::NameAndSource),
+    ("session", Follow::NameAlone),
+    ("tag", Follow::NameAlone),
+    ("cookie", Follow::TypeAndName),
+    ("metric", Follow::TypeAndName),
+    ("test", Follow::TextAndBlock),
+];
+
+/// Reads the word at the cursor as the keyword it misspells, with its one error, if it stands at
+/// `place` where only that keyword can.
+pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
+    if !p.at(SyntaxKind::NAME) || p.nth_break_before(1) || !is_apart_from_next(p) {
+        return;
+    }
+    // Most names go on as no keyword does: `a.b`, `a = b`, `a(b)`.
+    let goes_on_as_a_name = match p.nth(1) {
+        SyntaxKind::DOT | SyntaxKind::EQ | SyntaxKind::L_BRACKET => true,
+        SyntaxKind::L_PAREN => !borrowed::after_parens(p, 1).is_some_and(|after| {
+            matches!(p.nth(after), SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW)
+        }),
+        _ => false,
+    };
+    if goes_on_as_a_name {
+        return;
+    }
+    let written = p.current_text();
+    if !may_misspell(written) || laros_name_of(written).is_some() {
+        return;
+    }
+    // Nearly every other word stops here, before the text after it is read for each keyword.
+    if nearest(written, KEYWORDS.iter().map(|&(keyword, _)| keyword)).is_none() {
+        return;
+    }
+    let may_be_text = place == KeywordPlace::Statement(StmtList::UiBody) && junk::at_text_line(p);
+    let mut possible = Vec::new();
+    for (keyword, follow) in KEYWORDS {
+        if stands_at(p, keyword, place)
+            && nearest(written, [keyword]).is_some()
+            && follows(p, keyword, follow)
+            && !(may_be_text && matches!(follow, Follow::Value | Follow::NameAlone))
+        {
+            possible.push(keyword);
+        }
+    }
+    if let Some(keyword) = nearest(written, possible) {
+        read_as(p, keyword);
+    }
+}
+
+/// Reads the word at the cursor, after the block of an `if` or the value of one, as the `else` it
+/// misspells, with its one error.
+pub(crate) fn read_misspelled_else(p: &mut Parser<'_>, after_value: bool) {
+    if !p.at(SyntaxKind::NAME) || p.nth_break_before(1) || !is_apart_from_next(p) {
+        return;
+    }
+    let written = p.current_text();
+    if !may_misspell(written) || nearest(written, ["else"]).is_none() {
+        return;
+    }
+    let next = p.nth(1);
+    let goes_on = matches!(next, SyntaxKind::L_BRACE | SyntaxKind::KW_IF)
+        || (after_value
+            && (starts_value_after_word(p, 1)
+                || (next == SyntaxKind::L_PAREN && !p.current_break_before())));
+    if goes_on {
+        read_as(p, "else");
+    }
+}
+
+/// Reads the word at the cursor as the contextual `keyword` that must stand there, if it's one of
+/// its misspellings, with its one error.
+pub(crate) fn read_misspelled_word(p: &mut Parser<'_>, keyword: &'static str) {
+    if p.at(SyntaxKind::NAME) && nearest(p.current_text(), [keyword]).is_some() {
+        read_as(p, keyword);
+    }
+}
+
+fn read_as(p: &mut Parser<'_>, keyword: &'static str) {
+    let written = Arg::Text(p.current_text().into());
+    let meant = Arg::Note(
+        NoteId::DidYouMeanTheKeyword,
+        [Arg::Text(keyword.into())].into(),
+    );
+    p.error_here(Code::S159, [written, meant]);
+    p.read_word_as(keyword);
+}
+
+/// Whether `written` can be a misspelling at all: not a keyword itself, nor a word of another
+/// language that's no misspelling, though it's a letter away from one of Laros's.
+fn may_misspell(written: &str) -> bool {
+    written.len() > 1
+        && !matches!(written, "catch" | "def")
+        && !borrowed::is_borrowed_word(written)
+        && KEYWORDS.iter().all(|&(keyword, _)| keyword != written)
+}
+
+/// The one of `keywords` that `written` is a misspelling of. A name that starts uppercase is a
+/// type, unless only its case is wrong.
+fn nearest(
+    written: &str,
+    keywords: impl IntoIterator<Item = &'static str>,
+) -> Option<&'static str> {
+    if written.starts_with(|c: char| c.is_ascii_uppercase()) {
+        return keywords
+            .into_iter()
+            .find(|keyword| keyword.eq_ignore_ascii_case(written));
+    }
+    nearest_name(written, keywords)
+}
+
+/// Whether `keyword` can start what stands at `place`.
+fn stands_at(p: &Parser<'_>, keyword: &str, place: KeywordPlace) -> bool {
+    match place {
+        KeywordPlace::Function => keyword == "function",
+        // It holds constants, then a value.
+        KeywordPlace::Statement(StmtList::Insertion) => matches!(keyword, "if" | "match"),
+        // Two words may be anything here, so they're no slip in a declaration of a file's.
+        KeywordPlace::Statement(_) => match keyword {
+            "assert" | "provide" | "mock" => p.test_stmts(),
+            "session" | "tag" | "cookie" | "metric" => false,
+            _ => true,
+        },
+        KeywordPlace::Declaration => !matches!(keyword, "assert" | "provide" | "mock"),
+    }
+}
+
+/// Whether only blanks and comments stand between the word at the cursor and the next token. A
+/// character that no code holds, like a zero-width space, cuts a word in two, and has its own error.
+fn is_apart_from_next(p: &mut Parser<'_>) -> bool {
+    let between = p.current_range().end()..p.nth_range(1).start();
+    let between = &p.text()[usize::from(between.start)..usize::from(between.end)];
+    between.is_empty() || between.contains([' ', '\t', '<'])
+}
+
+/// Whether what stands after the word at the cursor is what `keyword` has there, as `follow` says,
+/// and goes on from no name.
+fn follows(p: &mut Parser<'_>, keyword: &str, follow: Follow) -> bool {
+    let next = p.nth(1);
+    let is_type = p
+        .current_text()
+        .starts_with(|c: char| c.is_ascii_uppercase());
+    match follow {
+        Follow::Value => match next {
+            // `Todo { … }` makes a record, and `List<Todo>` is a type.
+            SyntaxKind::L_BRACE => keyword == "return" && !is_type,
+            SyntaxKind::LT if is_type => false,
+            _ => starts_value_after_word(p, 1),
+        },
+        Follow::Header => is_before_block(p) && !holds_parameter(p),
+        Follow::MatchHeader => is_before_block(p) && is_before_arm(p),
+        Follow::FrameHeader => is_before_block(p),
+        Follow::ForHeader => is_before_block(p) && holds_item_of_list(p),
+        Follow::Block => next == SyntaxKind::L_BRACE && !is_type,
+        Follow::ResponseBlock => {
+            p.nth_is_contextual_kw(1, "response") && p.nth(2) == SyntaxKind::L_BRACE
+        }
+        Follow::ElseBranch => {
+            next == SyntaxKind::KW_IF || (next == SyntaxKind::L_BRACE && !is_type)
+        }
+        Follow::Variable => name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::EQ),
+        Follow::Mut => next == SyntaxKind::KW_MUT,
+        Follow::TypeAndName => name_after_type(p).is_some_and(|end| ends_line(p, end)),
+        Follow::Function => name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::L_PAREN),
+        Follow::Imported => match next {
+            SyntaxKind::L_BRACE => !is_type,
+            SyntaxKind::STAR => p.nth_is_contextual_kw(2, "as") && p.nth(3) == SyntaxKind::NAME,
+            SyntaxKind::NAME => p.nth_is_contextual_kw(2, "from"),
+            SyntaxKind::STRING_OPEN => true,
+            _ => false,
+        },
+        Follow::Exported => starts_declaration_after_word(p),
+        Follow::ExposedFunction => next == SyntaxKind::KW_FUNCTION,
+        Follow::NameAndBlock => after_type_name(p) == Some(SyntaxKind::L_BRACE),
+        Follow::NameAndParams => after_type_name(p) == Some(SyntaxKind::L_PAREN),
+        Follow::NameAndMembers => after_type_name(p) == Some(SyntaxKind::EQ),
+        Follow::Implemented => matches!(
+            after_type_name(p),
+            Some(SyntaxKind::KW_FOR | SyntaxKind::L_BRACE)
+        ),
+        Follow::NameAndSource => next == SyntaxKind::NAME && p.nth_is_contextual_kw(2, "from"),
+        Follow::NameAlone => {
+            next == SyntaxKind::NAME
+                && (ends_line(p, 2) || (keyword == "tag" && p.nth(2) == SyntaxKind::L_PAREN))
+        }
+        Follow::TextAndBlock => next == SyntaxKind::STRING_OPEN && junk::string_before_block(p, 1),
+    }
+}
+
+/// Whether lookahead token `n`, straight after a word on its line, starts a value, and goes on from
+/// that word as it would from no name.
+pub(crate) fn starts_value_after_word(p: &mut Parser<'_>, n: usize) -> bool {
+    let kind = p.nth(n);
+    match kind {
+        // `a b = 1` declares a `b`, and `a and b` has an operator of another language.
+        SyntaxKind::NAME => {
+            (p.nth(n + 1) != SyntaxKind::EQ || p.nth_break_before(n + 1))
+                && !expr::is_infix_word(p, n)
+        }
+        SyntaxKind::LT => junk::at_tag_after_word(p, n) || junk::at_component_after_word(p, n),
+        SyntaxKind::BANG | SyntaxKind::BAD_STRING => !p.nth_is_contiguous_with_prev(n),
+        SyntaxKind::KW_AWAIT => true,
+        // `number.parse(a)`
+        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
+            p.nth(n + 1) == SyntaxKind::DOT
+        }
+        // A call goes on from a name, and a lambda from none.
+        SyntaxKind::L_PAREN => {
+            borrowed::after_parens(p, n).is_some_and(|after| p.nth(after) == SyntaxKind::FAT_ARROW)
+        }
+        SyntaxKind::L_BRACE
+        | SyntaxKind::AT_BRACE
+        | SyntaxKind::PLACEHOLDER
+        | SyntaxKind::KW_FUNCTION => false,
+        _ => expr::is_primary_start(kind) && !continues_value(kind, false),
+    }
+}
+
+/// Whether `( … ) {` follows the word at the cursor.
+fn is_before_block(p: &mut Parser<'_>) -> bool {
+    borrowed::parens_then_brace(p, 1)
+}
+
+/// Whether the parentheses after the word at the cursor hold a function's parameter: `(string a)`.
+fn holds_parameter(p: &mut Parser<'_>) -> bool {
+    type_in_code_at(p, 2).is_some_and(|ty| {
+        p.nth(ty.end) == SyntaxKind::NAME
+            && matches!(p.nth(ty.end + 1), SyntaxKind::COMMA | SyntaxKind::R_PAREN)
+    })
+}
+
+/// Whether the parentheses after the word at the cursor hold an `of`, or what other languages have
+/// there: an `in`, or a `;`.
+fn holds_item_of_list(p: &mut Parser<'_>) -> bool {
+    borrowed::close_of_parens(p, 1).is_some_and(|close| {
+        (2..close).any(|n| {
+            p.nth(n) == SyntaxKind::SEMI
+                || p.nth_is_contextual_kw(n, "of")
+                || p.nth_is_contextual_kw(n, "in")
+        })
+    })
+}
+
+/// Whether the block after the word at the cursor and its parentheses starts with an arm of a
+/// `match`: a pattern on one line, then `=>`.
+fn is_before_arm(p: &mut Parser<'_>) -> bool {
+    const LONGEST_PATTERN: usize = 32;
+    let Some(close) = borrowed::close_of_parens(p, 1) else {
+        return false;
+    };
+    let first = close + 2;
+    let mut open = 0usize;
+    for n in first..first + LONGEST_PATTERN {
+        match p.nth(n) {
+            SyntaxKind::FAT_ARROW if open == 0 => return n > first,
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => open += 1,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if open > 0 => {
+                open -= 1;
+            }
+            SyntaxKind::R_PAREN
+            | SyntaxKind::R_BRACKET
+            | SyntaxKind::R_BRACE
+            | SyntaxKind::SEMI
+            | SyntaxKind::EOF => return false,
+            _ if n > first && p.nth_break_before(n) => return false,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// The lookahead token after a type and a name on the line of the word at the cursor.
+fn name_after_type(p: &mut Parser<'_>) -> Option<usize> {
+    let ty = type_in_code_at(p, 1)?;
+    (p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end)).then_some(ty.end + 1)
+}
+
+/// What stands after the name of a type, with its type parameters if it has some, that follows the
+/// word at the cursor.
+fn after_type_name(p: &mut Parser<'_>) -> Option<SyntaxKind> {
+    let is_type =
+        p.nth(1) == SyntaxKind::NAME && p.nth_text(1).starts_with(|c: char| c.is_ascii_uppercase());
+    let end = p.scan_type_lookahead(1).filter(|_| is_type)?;
+    Some(p.nth(end))
+}
+
+/// Whether what an `export` stands before follows the word at the cursor.
+fn starts_declaration_after_word(p: &mut Parser<'_>) -> bool {
+    match p.nth(1) {
+        SyntaxKind::KW_FUNCTION | SyntaxKind::L_BRACE => true,
+        // `a * as` alone multiplies.
+        SyntaxKind::STAR => {
+            (p.nth_is_contextual_kw(2, "from") && p.nth(3) == SyntaxKind::STRING_OPEN)
+                || (p.nth_is_contextual_kw(2, "as") && p.nth(3) == SyntaxKind::NAME)
+        }
+        SyntaxKind::NAME => {
+            let word = p.nth_text(1);
+            let declares = matches!(
+                word,
+                "default" | "async" | "const" | "let" | "var" | "type" | "enum" | "class"
+            ) || KEYWORDS.iter().any(|&(keyword, _)| keyword == word);
+            (declares && !p.nth_break_before(2) && !p.continues_value_at(2))
+                || name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::EQ)
+        }
+        _ => name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::EQ),
+    }
+}

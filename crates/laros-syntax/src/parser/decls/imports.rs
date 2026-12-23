@@ -16,6 +16,7 @@ use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::bump_keyword_as_name;
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_left_open};
+use crate::parser::stmt::read_misspelled_word;
 use crate::parser::{Nest, Parser, either, expected_found, expr, note, quoted, token};
 
 /// Parses an import, at its `import`. A broken one ends with its line, whose names are still
@@ -42,6 +43,9 @@ pub(super) fn parse_import_decl(p: &mut Parser<'_>) {
 fn parse_names_and_path(p: &mut Parser<'_>) {
     let from = p.checkpoint();
     let left_open = parse_import_names(p);
+    if !p.at_contextual_kw("from") && at_string(p, 1) && !p.nth_break_before(1) {
+        read_misspelled_word(p, "from");
+    }
     if !take_word_touching_string(p, "from")
         && !p.eat_contextual_kw("from")
         && !p.found_mistake_since(from)

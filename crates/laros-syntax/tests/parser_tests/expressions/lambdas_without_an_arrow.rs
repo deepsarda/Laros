@@ -207,15 +207,26 @@ fn a_parameter_with_no_type_is_one_error_and_the_lambda_stays() {
 }
 
 /// A type and a name with a capital letter are a parameter, so the lambda is one, and the name is
-/// no type written alone.
+/// no type written alone. "A name with the wrong first letter is one error, where it's declared, and
+/// it's still declared" (Language specification → Lexical structure → Names, rule 7).
 #[test]
-fn a_parameter_named_with_a_capital_letter_after_its_type_is_a_parameter() {
+fn a_parameter_named_with_a_capital_letter_after_its_type_is_one_error_and_still_a_parameter() {
     let input = "f((number N) => 1)\nf((Item I, number b) => { g(b) })\ng()\n";
+    let lowercase = |name: &str, right: &str| {
+        let start = at(input, &format!(" {name}"), 0).start + 1;
+        diag(
+            Code::S106,
+            start..start + 1,
+            name,
+            "parameter names start with a lowercase letter",
+            &format!("Rename `{name}` to `{right}`."),
+        )
+    };
     let checked = assert_parse(
         "lambda_parameters_with_capital_letters",
         Entry::Body,
         input,
-        &[],
+        &[lowercase("N", "n"), lowercase("I", "i")],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 2);
     assert_eq!(checked.count(SyntaxKind::PARAM), 3);

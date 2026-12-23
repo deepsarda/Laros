@@ -231,7 +231,7 @@ fn a_name_env_lacks_is_no_error_once_the_config_declares_it() {
 }
 
 /// "The cases of a union your file declares or imports are yours too" (Modules → Replaced
-/// JavaScript built-ins, rule 2), so `Error` is the union's case as soon as it has one. What the
+/// JavaScript built-ins, rule 2), so `Date` is the union's case as soon as it has one. What the
 /// file shares is the same union, so the import and the file's scope never hear of it.
 #[test]
 fn a_replaced_javascript_name_is_no_error_once_an_imported_union_has_a_case_of_it() {
@@ -240,19 +240,19 @@ fn a_replaced_javascript_name_is_no_error_once_an_imported_union_has_a_case_of_i
             READER,
             concat!(
                 "import { U } from \"./b\"\n",
-                "function U f() { return Error }\n",
+                "function U f() { return Date }\n",
                 "function void g() { }\n",
             ),
         ),
         other: OTHER,
         from: Some("union U = Fine | Slow\n"),
-        to: "union U = Fine | Error\n",
+        to: "union U = Fine | Date\n",
     };
     let replaced = edited.error(
         Code::F008,
-        "Error",
-        "Laros has no `Error`",
-        "Use `Result`, `?` and `panic`.",
+        "Date",
+        "Laros has no `Date`",
+        "Use `time.now()` and the date types.",
     );
     edited.assert_errors(
         &[replaced],
@@ -444,14 +444,14 @@ fn a_resolution_that_comes_out_equal_collects_no_errors_again() {
     assert_eq!(shown(&db, &found), missing);
 }
 
-/// The file with `Error` in it has its one error before and after the edit of the union's file
+/// The file with `Date` in it has its one error before and after the edit of the union's file
 /// to `to`, and no body is resolved again: beside what reads the edited file, only `ran` runs.
 #[track_caller]
 fn assert_no_new_case(to: &str, ran: Ran<'_>) {
     let edited = Edited {
         reader: (
             READER,
-            "import { U } from \"./b\"\nfunction U f() { return Error }\n",
+            "import { U } from \"./b\"\nfunction U f() { return Date }\n",
         ),
         other: OTHER,
         from: Some("union U = Fine | Slow\nrecord R { string id }\n"),
@@ -459,9 +459,9 @@ fn assert_no_new_case(to: &str, ran: Ran<'_>) {
     };
     let replaced = [edited.error(
         Code::F008,
-        "Error",
-        "Laros has no `Error`",
-        "Use `Result`, `?` and `panic`.",
+        "Date",
+        "Laros has no `Date`",
+        "Use `time.now()` and the date types.",
     )];
     let edit: [(&str, &[&str]); 2] = [(OTHER, REPARSE), (OTHER, &["file_exports"])];
     edited.assert_errors(&replaced, &replaced, &[&edit[..], ran].concat());

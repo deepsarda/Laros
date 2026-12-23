@@ -4,6 +4,8 @@
 
 mod attributes_as_written;
 mod body;
+mod body_block_roles;
+mod body_every_kind;
 mod body_owners_and_signatures;
 mod body_strings;
 mod body_value_match;
@@ -12,6 +14,7 @@ mod config_env_types;
 mod config_settings;
 mod deep_nesting;
 mod doc_comments;
+mod ended_chains;
 mod file_kind;
 mod item_tree;
 mod keyword_imports;
@@ -23,12 +26,15 @@ mod recovery_lowering;
 mod refused_names;
 mod resolve;
 mod scope;
+mod scope_asset_imports;
 mod scope_imports;
 mod scope_shared_names;
 mod scope_written_order;
+mod signature_clauses_and_tokens;
 mod std_names_table;
 mod style_css;
 mod visit;
+mod what_each_file_shares;
 
 use laros_base::{FilePath, Name, TextRange};
 use laros_diagnostics::{

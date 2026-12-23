@@ -151,7 +151,11 @@ impl Parser<'_> {
     /// `before`, had an error already: one mistake, one message. An error that's dropped with the
     /// text it's in, which was skipped, is none.
     pub(crate) fn report_cut_hole(&mut self, open: TextRange, before: Checkpoint) {
-        self.note_text_end_inside_opening();
+        // What follows the hole's line is no code of the hole's, so a comment left open in the hole
+        // doesn't take it.
+        if self.hole_end.is_none() && self.text()[self.end_of_line()..].trim_start().is_empty() {
+            self.note_text_end_inside_opening();
+        }
         if !self.reports_error_since(before, open.start()) {
             self.error_at(Code::S046, open, [self.quote(open)]);
         }

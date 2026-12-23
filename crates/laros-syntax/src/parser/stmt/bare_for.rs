@@ -3,8 +3,8 @@
 //! finds the names it declares, and no word is looked up as a type that was never meant as one.
 
 use crate::SyntaxKind;
+use crate::parser::foreign::{is_declaring_word, type_in_code_at};
 use crate::parser::stmt::for_loop::{parse_key, skip_rest_of_header};
-use crate::parser::stmt::misread;
 use crate::parser::{Parser, decls, expr};
 
 /// Reads the header at the cursor, and returns `true`, when it doesn't start with its item: its
@@ -33,10 +33,10 @@ pub(super) fn parse_other_order(p: &mut Parser<'_>) -> bool {
 /// Whether the header at the cursor starts with its list: `names`, `names.sorted()`, or `names as
 /// name`, as Svelte and PHP write a loop. One word with a capital is the item's type.
 fn at_list(p: &mut Parser<'_>) -> bool {
-    if !p.at(SyntaxKind::NAME) || misread::at_word_before_item(p) {
+    if !p.at(SyntaxKind::NAME) || at_word_before_item(p) {
         return false;
     }
-    let end = p.scan_type_lookahead(0).unwrap_or(1);
+    let end = type_in_code_at(p, 0).map_or(1, |ty| ty.end);
     match p.nth(end) {
         SyntaxKind::NAME if !p.nth_break_before(end) => {
             p.nth_is_contextual_kw(end, "as") && !at_word_before_list(p, end + 1)
@@ -59,7 +59,13 @@ fn at_word_before_name(p: &mut Parser<'_>) -> bool {
         && p.nth(1) == SyntaxKind::NAME
         && !p.nth_break_before(1)
         && !at_word_before_list(p, 1)
-        && !misread::at_word_before_item(p)
+        && !at_word_before_item(p)
+}
+
+/// Whether a word stands at the cursor before the item's type or name that's none of the two:
+/// `const`, `let` or `mut`.
+fn at_word_before_item(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::KW_MUT) || is_declaring_word(p, 0)
 }
 
 /// Whether lookahead token `n` is the header's `of`, or the `in` of other languages.

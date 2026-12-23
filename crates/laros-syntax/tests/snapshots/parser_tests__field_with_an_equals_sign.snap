@@ -19,14 +19,14 @@ SOURCE_FILE@0..31
       WHITESPACE@8..9 " "
       L_BRACE@9..10 "{"
       WHITESPACE@10..11 " "
-      RECORD_FIELD@11..12
+      RECORD_FIELD@11..16
         NAME_REF@11..12
           NAME@11..12 "a"
-      WHITESPACE@12..13 " "
-      ERROR@13..16
-        EQ@13..14 "="
+        WHITESPACE@12..13 " "
+        COLON@13..14 "="
         WHITESPACE@14..15 " "
-        NUMBER@15..16 "1"
+        LITERAL_EXPR@15..16
+          NUMBER@15..16 "1"
       COMMA@16..17 ","
       WHITESPACE@17..18 " "
       RECORD_FIELD@18..22
@@ -49,5 +49,6 @@ SOURCE_FILE@0..31
       NUMBER@29..30 "2"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S020@13..14 "=": expected `:`, found `=`
-    fix: Add `:` here.
+S173@13..14 "=": a field takes `:`, not `=`
+    fix: Write a: 1.
+    safe: ":"

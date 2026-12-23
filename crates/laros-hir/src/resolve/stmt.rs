@@ -7,6 +7,7 @@ use crate::body::{
 use super::ResolveAnchor;
 use super::ctx::{Declared, Enclosing, ResolveCtx};
 use super::init_order::{RootDecls, UseSite, declared_local};
+use super::lookup::Next;
 use super::member::Holder;
 use super::misspelled_keyword::Alone;
 
@@ -316,7 +317,8 @@ impl<'a> ResolveCtx<'a> {
         {
             // The target is a function, never a type's member, so what follows the head says
             // nothing about what it could have meant.
-            let found = self.lookup_value(head, None, ResolveAnchor::Stmt(stmt_id));
+            let mock = ResolveAnchor::Stmt(stmt_id);
+            let found = self.lookup_value(head, Next::Arguments, mock);
             let mut holder = Holder::of(head, &found.resolution);
             self.out.expr_resolutions.insert(at, found.resolution);
             let mut fields = fields.into_iter().rev().peekable();
@@ -330,8 +332,18 @@ impl<'a> ResolveCtx<'a> {
     /// A nested function's or lambda's signature, then its block, in a scope of its own. A
     /// nested function has no signature body: its attributes' arguments and its defaults are
     /// code of this body, so they see the scopes around it, by the rules of a top-level
-    /// function's (Compiler → 10. The front end → Bodies).
+    /// function's (Compiler → 10. The front end → Bodies). A name in a parameter taken apart is
+    /// refused in all of it.
     pub(super) fn resolve_inner_body(&mut self, ib_id: InnerBodyId) {
+        self.in_scope(|ctx| {
+            if let Some(names) = ctx.body.refused_params.get(&ib_id) {
+                ctx.scopes.refuse(names);
+            }
+            ctx.resolve_function(ib_id);
+        });
+    }
+
+    fn resolve_function(&mut self, ib_id: InnerBodyId) {
         let ib = &self.body.inner[ib_id];
         self.with_type_params_of(ib_id, |ctx| {
             if let Some(ret_ty) = ib.return_type {

@@ -51,19 +51,6 @@ fn type_after(input: &str, written: &str, right: &str) -> Diag {
     )
 }
 
-/// `S150` at `word`, which is no type, before the value `right` declares.
-fn no_type(input: &str, declaration: &str, right: &str) -> Diag {
-    let start = at(input, declaration, 0).start;
-    let word = declaration.split(' ').next().unwrap_or(declaration);
-    diag(
-        Code::S150,
-        start..start + word.len(),
-        word,
-        &format!("`{word}` isn't a type, and a declaration starts with its type"),
-        &format!("Write it like `{right}`."),
-    )
-}
-
 /// `S152` over `written`, a type as TypeScript writes it.
 fn typescript_type(input: &str, written: &str, nth: usize, right: &str) -> Diag {
     diag(
@@ -253,7 +240,8 @@ fn a_foreign_constant_with_an_uppercase_name_is_two_errors() {
 }
 
 /// The same two mistakes, where the first is in the type. `S106` stands first for `X: number`,
-/// since both start at the name and it ends sooner.
+/// since both start at the name and it ends sooner. `int` is written where a type of yours could be,
+/// so its error is name lookup's: "no type named int is declared or imported".
 #[test]
 fn a_foreign_type_before_an_uppercase_name_is_two_errors() {
     let input = concat!(
@@ -275,15 +263,12 @@ fn a_foreign_type_before_an_uppercase_name_is_two_errors() {
         &[
             uppercase(input, "First", 0, "first"),
             type_after(input, "First: number", "number first"),
-            no_type(input, "int Second", "number second"),
             uppercase(input, "Second", 0, "second"),
             typescript_type(input, "string[]", 0, "List<string>"),
             uppercase(input, "Third", 0, "third"),
-            no_type(input, "int Fourth", "number fourth"),
             uppercase(input, "Fourth", 0, "fourth"),
             uppercase(input, "Fifth", 0, "fifth"),
             type_after(input, "Fifth: number", "number fifth"),
-            no_type(input, "int Sixth", "number sixth"),
             uppercase(input, "Sixth", 0, "sixth"),
             typescript_type(input, "string[]", 1, "List<string>"),
             uppercase(input, "Seventh", 0, "seventh"),
@@ -349,6 +334,8 @@ fn the_fix_for_a_const_that_holds_a_list_or_a_map_stops_at_the_name() {
     );
 }
 
+/// TypeScript's form of a type is the parser's error. A type's name, like `int`, reads as a type of
+/// yours does, and its one error is name lookup's (Declarations → Scope).
 #[test]
 fn a_type_of_another_language_before_a_value_is_one_error() {
     let input = concat!(
@@ -371,15 +358,10 @@ fn a_type_of_another_language_before_a_value_is_one_error() {
         Entry::File,
         input,
         &[
-            no_type(input, "int a", "number a"),
-            no_type(input, "float b", "number b"),
-            no_type(input, "bool c", "boolean c"),
             typescript_type(input, "string[]", 0, "List<string>"),
             typescript_type(input, "List<number>[]", 0, "List<List<number>>"),
             typescript_type(input, "string | null", 0, "string?"),
-            no_type(input, "int h", "number h"),
             typescript_type(input, "boolean[]", 0, "List<boolean>"),
-            no_type(input, "int j", "number j"),
             typescript_type(input, "number[]", 0, "List<number>"),
         ],
     );

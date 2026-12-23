@@ -1,12 +1,12 @@
 //! Nested functions, lambdas and parameters: the inner bodies of a [`super::Body`].
 
 use laros_syntax::{
-    SyntaxNodePtr,
+    SyntaxNode, SyntaxNodePtr,
     ast::{self, AstNode},
 };
 
 use super::LowerCtx;
-use super::lower_shared::{name_of, type_param_names};
+use super::lower_shared::{name_of, names_taken_apart, type_param_names};
 use super::model::{
     Block, BlockId, BlockRole, Expr, ExprId, InnerBody, InnerBodyId, InnerBodyOrigin, Local,
     LocalId, LocalOrigin, Stmt, TypeRef, TypeRefId,
@@ -41,21 +41,33 @@ impl LowerCtx {
         };
         let block = self.lower_child_block(decl.body(), block_role);
 
-        let id = self.inner.alloc(InnerBody {
-            name: Some(name),
-            local: Some(fn_local),
-            origin: InnerBodyOrigin::NestedFunction { is_void },
-            type_params,
-            params: params.locals,
-            return_type,
-            clauses,
-            attr_args,
-            param_defaults: params.defaults,
-            block,
-        });
+        self.alloc_inner(
+            decl.syntax(),
+            InnerBody {
+                name: Some(name),
+                local: Some(fn_local),
+                origin: InnerBodyOrigin::NestedFunction { is_void },
+                type_params,
+                params: params.locals,
+                return_type,
+                clauses,
+                attr_args,
+                param_defaults: params.defaults,
+                block,
+            },
+        )
+    }
+
+    /// The inner body `body`, written as `function`.
+    fn alloc_inner(&mut self, function: &SyntaxNode, body: InnerBody) -> InnerBodyId {
+        let id = self.inner.alloc(body);
         self.source_map
             .inner_map
-            .insert(id, SyntaxNodePtr::new(decl.syntax()));
+            .insert(id, SyntaxNodePtr::new(function));
+        let taken_apart = names_taken_apart(function);
+        if !taken_apart.is_empty() {
+            self.refused_params.insert(id, taken_apart);
+        }
         id
     }
 
@@ -84,21 +96,21 @@ impl LowerCtx {
             self.alloc_empty_block(BlockRole::Lambda)
         };
 
-        let ib = self.inner.alloc(InnerBody {
-            name: None,
-            local: None,
-            origin,
-            type_params: Vec::new(),
-            params,
-            return_type: None,
-            clauses: Vec::new(),
-            attr_args: Vec::new(),
-            param_defaults: Vec::new(),
-            block,
-        });
-        self.source_map
-            .inner_map
-            .insert(ib, SyntaxNodePtr::new(lambda.syntax()));
+        let ib = self.alloc_inner(
+            lambda.syntax(),
+            InnerBody {
+                name: None,
+                local: None,
+                origin,
+                type_params: Vec::new(),
+                params,
+                return_type: None,
+                clauses: Vec::new(),
+                attr_args: Vec::new(),
+                param_defaults: Vec::new(),
+                block,
+            },
+        );
         self.alloc_expr(Expr::Lambda(ib), Some(lambda.syntax()))
     }
 
@@ -106,7 +118,7 @@ impl LowerCtx {
         &mut self,
         stmts: Vec<super::StmtId>,
         role: BlockRole,
-        node: &laros_syntax::SyntaxNode,
+        node: &SyntaxNode,
     ) -> BlockId {
         let b = self.blocks.alloc(Block { stmts, role });
         self.source_map

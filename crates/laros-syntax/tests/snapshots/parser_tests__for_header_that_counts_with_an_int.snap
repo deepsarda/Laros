@@ -12,7 +12,8 @@ SOURCE_FILE@0..41
     WHITESPACE@3..4 " "
     L_PAREN@4..5 "("
     ERROR@5..8
-      NAME@5..8 "int"
+      NAME_TYPE@5..8
+        NAME@5..8 "int"
     WHITESPACE@8..9 " "
     NAME_DEF@9..10
       NAME@9..10 "i"

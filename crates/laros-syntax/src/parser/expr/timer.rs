@@ -13,9 +13,10 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::expr::args::{ArgRead, parse_args};
 use crate::parser::expr::atoms::parse_path_expr;
-use crate::parser::expr::lambda::report_no_type;
+use crate::parser::foreign::{Pair, Place, pair_at, parse_pair, report_no_type};
 use crate::parser::{
-    CompletedMarker, HeaderEnd, Nest, Parser, decls, expected_found, note, quoted, stmt, token,
+    CompletedMarker, HeaderEnd, Nest, Parser, decls, expected_found, missing_after, note, quoted,
+    stmt, token,
 };
 
 /// Whether `after(`, `every(` or `everyFrame(` stands at the cursor.
@@ -23,7 +24,7 @@ pub(super) fn at_timer_word(p: &mut Parser<'_>) -> bool {
     p.at(SyntaxKind::NAME)
         && matches!(p.current_text(), "after" | "every" | "everyFrame")
         && p.nth(1) == SyntaxKind::L_PAREN
-        && (!p.nth_break_before(1) || p.in_list_or_parens())
+        && (!p.nth_break_before(1) || p.goes_on_over_lines())
 }
 
 /// The timer or the call that starts at the cursor's word.
@@ -93,7 +94,11 @@ type Stray = (Code, TextRange, Box<[Arg]>);
 fn take_value(p: &mut Parser<'_>, args: &[ArgRead], comma: Option<TextRange>) -> Option<Stray> {
     let Some((value, more)) = args.split_first() else {
         let close = p.last_token_range()?;
-        return Some((Code::S065, close, [Arg::Text("(".into())].into()));
+        return Some((
+            Code::S065,
+            close,
+            missing_after("(", NoteId::MissingValue).into(),
+        ));
     };
     if value.colon.is_some() {
         value.node.restate(p, SyntaxKind::ERROR);
@@ -120,15 +125,18 @@ fn refuse_values(p: &mut Parser<'_>, args: &[ArgRead]) -> Option<Stray> {
     Some((Code::S020, first, args.into()))
 }
 
-/// Whether the parentheses after an `everyFrame` hold a type and a name, or lack one of the two
-/// before a body.
+/// Whether the parentheses after an `everyFrame` hold a type and a name. Written as in another
+/// language, or with only one of the two, they have a body after them, as no call does.
 fn at_frame_header(p: &mut Parser<'_>) -> bool {
     if let Some(after_type) = p.scan_type_lookahead(2)
         && p.nth(after_type) == SyntaxKind::NAME
     {
         return true;
     }
-    let close = 2 + usize::from(p.nth(2) == SyntaxKind::NAME);
+    let alone = 2 + usize::from(p.nth(2) == SyntaxKind::NAME);
+    let close = pair_at(p, 2, Place::Alone)
+        .and_then(Pair::end)
+        .unwrap_or(alone);
     p.nth(close) == SyntaxKind::R_PAREN && p.nth(close + 1) == SyntaxKind::L_BRACE
 }
 
@@ -147,11 +155,18 @@ fn parse_every_frame(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
     p.bump(); // `everyFrame`
     let header = p.paren_header(|p| {
+        if let Some(pair) = pair_at(p, 0, Place::Alone)
+            && !pair.is_in_order(p)
+        {
+            parse_pair(p, pair);
+            return;
+        }
         if at_name_alone(p) {
+            let name = p.current_range();
             let example = format!("Duration {}", p.current_text());
-            report_no_type(p, example);
+            report_no_type(p, name, example);
         } else {
-            decls::parse_type(p);
+            let _ = decls::parse_type_of_value(p, "");
         }
         decls::parse_name_def(p);
     });

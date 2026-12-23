@@ -9,11 +9,13 @@ y = 2
 SOURCE_FILE@0..28
   VALUE_DECL@0..21
     ERROR@0..15
-      KW_STRING@0..6 "string"
+      NAME_TYPE@0..6
+        KW_STRING@0..6 "string"
       WHITESPACE@6..7 " "
       PIPE@7..8 "|"
       WHITESPACE@8..9 " "
-      KW_NUMBER@9..15 "number"
+      NAME_TYPE@9..15
+        KW_NUMBER@9..15 "number"
     WHITESPACE@15..16 " "
     NAME_DEF@16..17
       NAME@16..17 "x"

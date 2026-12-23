@@ -9,7 +9,7 @@ mod table;
 use std::fmt;
 
 pub use currency::CurrencyId;
-pub(crate) use js::{JsReplacement, replaced_js_global};
+pub(crate) use js::{JsReplacement, is_laros_case, replaced_js_global};
 
 use table::STD_TABLE;
 

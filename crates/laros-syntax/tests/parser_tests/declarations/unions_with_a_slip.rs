@@ -8,14 +8,14 @@ use laros_diagnostics::Code;
 use super::{missing, missing_at_the_end};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error over `members`, which stand where the `=` goes.
-fn no_equals(input: &str, members: &str) -> Diag {
+/// The error at the `nth` `found`, which stands where the `=` of `union` goes.
+fn no_equals(input: &str, (found, nth): (&str, usize), union: &str) -> Diag {
     diag(
         Code::S020,
-        at(input, members, 0),
-        members,
-        &format!("expected `=`, found `{members}`"),
-        &format!("Remove `{members}`, or write `=` in its place."),
+        at(input, found, nth),
+        found,
+        &format!("expected `=`, found `{found}`"),
+        &format!("Write `{union}`."),
     )
 }
 
@@ -41,7 +41,7 @@ fn members_with_no_equals_before_them_are_one_error_and_stay_members() {
 }
 
 #[test]
-fn members_in_braces_or_after_a_colon_are_one_error_over_all_of_them() {
+fn members_in_braces_or_after_a_colon_are_one_error_that_shows_the_union() {
     let input = concat!(
         "union Kind { A, B }\n",
         "union Mode { On | Off }\n",
@@ -52,7 +52,11 @@ fn members_in_braces_or_after_a_colon_are_one_error_over_all_of_them() {
         "unions_with_other_punctuation",
         Entry::File,
         input,
-        &["{ A, B }", "{ On | Off }", ": Left | Right"].map(|members| no_equals(input, members)),
+        &[
+            no_equals(input, ("{", 0), "union Kind = A | B"),
+            no_equals(input, ("{", 1), "union Mode = On | Off"),
+            no_equals(input, (":", 0), "union Side = Left | Right"),
+        ],
     );
 }
 

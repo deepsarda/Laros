@@ -4,6 +4,7 @@
 //! table's note), and each such difference is listed here with the section that settles it, so
 //! any other drift between the spec and the code fails.
 
+mod cases_named_like_javascript;
 mod every_row;
 
 use std::collections::BTreeSet;

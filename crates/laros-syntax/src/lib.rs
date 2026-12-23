@@ -3,6 +3,7 @@
 
 pub mod ast;
 pub mod lexer;
+mod name_case;
 mod parser;
 mod quote;
 mod syntax_kind;

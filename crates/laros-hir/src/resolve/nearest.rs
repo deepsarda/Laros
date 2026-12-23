@@ -50,18 +50,16 @@ pub(super) enum Sort {
 }
 
 impl Wanted {
-    /// What a name found nowhere in `namespace` was written as. A value's `member` says whether
-    /// it heads one (`mth.floor`); a type's own segments say whether it's dotted.
+    /// What a name found nowhere in `namespace` was written as. What's `next` after a value says
+    /// whether it heads a member (`mth.floor`); a type's own segments say whether it's dotted.
     pub(super) fn of(
         ctx: &ResolveCtx<'_>,
         namespace: Namespace<'_>,
         anchor: ResolveAnchor,
     ) -> Self {
         match namespace {
-            Namespace::Value { member: Some(_) } => Self::ValueHead,
-            Namespace::Value { member: None } | Namespace::CasePattern { qualified: false } => {
-                Self::Value
-            }
+            Namespace::Value { next } if next.member().is_some() => Self::ValueHead,
+            Namespace::Value { .. } | Namespace::CasePattern { qualified: false } => Self::Value,
             // `Shape.Circle`: the head must be a type.
             Namespace::CasePattern { qualified: true } => Self::Type,
             Namespace::Type if is_dotted(ctx, anchor) => Self::TypeHead,
@@ -100,24 +98,7 @@ impl ResolveCtx<'_> {
     pub(super) fn nearest_name_of_kind(&self, name: &Name, wanted: Wanted) -> Option<Name> {
         let mut candidates: Vec<&str> = Vec::new();
         if wanted.takes(Sort::Value) {
-            let body_functions = self
-                .enclosing
-                .sees_body_functions
-                .then(|| self.root.functions.keys())
-                .into_iter()
-                .flatten();
-            let body_decls = self
-                .enclosing
-                .sees_all_body_decls
-                .then(|| self.root.all.keys())
-                .into_iter()
-                .flatten();
-            let locals = self
-                .scopes
-                .visible_names()
-                .chain(body_functions)
-                .chain(body_decls);
-            candidates.extend(locals.map(Name::as_str));
+            candidates.extend(self.values_in_body().map(Name::as_str));
         }
         if wanted.takes(Sort::Type) {
             let named = self
@@ -130,7 +111,9 @@ impl ResolveCtx<'_> {
         let refused = self
             .scopes
             .refused_names()
+            .chain(&self.body.refused_names)
             .chain(&self.file_scope.lost.refused)
+            .filter(|name| !name.is_missing())
             .filter(|name| {
                 wanted.takes(if name.is_capitalized() {
                     Sort::Type
@@ -151,6 +134,23 @@ impl ResolveCtx<'_> {
             .map(|(std_name, _)| std_name);
         candidates.extend(std);
         nearest_name(name.as_str(), candidates).map(Name::new)
+    }
+
+    /// The names of the values and the functions that the body declares and that are in scope.
+    pub(super) fn values_in_body(&self) -> impl Iterator<Item = &Name> {
+        let functions = self
+            .enclosing
+            .sees_body_functions
+            .then(|| self.root.functions.keys())
+            .into_iter()
+            .flatten();
+        let all = self
+            .enclosing
+            .sees_all_body_decls
+            .then(|| self.root.all.keys())
+            .into_iter()
+            .flatten();
+        self.scopes.visible_names().chain(functions).chain(all)
     }
 }
 

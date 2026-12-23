@@ -1,0 +1,843 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (929 bytes, trailing-lf) ===
+a: string | number = v()
+export b: string | number = v()
+store S {
+  c: string | number = v()
+  mut d: string | number = v()
+}
+function void f(e: string | number, void g(h: string | number)) {
+  i: string | number = v()
+  mut j: string | number = v()
+  for (k: string | number of l) { }
+  everyFrame(m: string | number) { }
+  l.each((n: string | number) => { })
+}
+component C(o: string | number) {
+  derived p: string | number = v()
+  source q: string | number = v()
+  local mut r: string | number = v()
+  url mut s: string | number = v()
+  ref t: string | number
+  mount u: string | number = v()
+  <ul>@for (w: string | number of l; key w) { <li /> }</ul>
+}
+record R { x: string | number; string ok }
+union U = One(y: string | number) | Two
+tag T(z: string | number)
+collection P from "x/*.md" { aa: string | number }
+cookie bb: string | number
+metric cc: string | number
+config { env { dd: string | number } }
+number below = 1
+=== OUTPUT ===
+SOURCE_FILE@0..929
+  VALUE_DECL@0..24
+    NAME_DEF@0..1
+      NAME@0..1 "a"
+    ERROR@1..2
+      COLON@1..2 ":"
+    WHITESPACE@2..3 " "
+    ERROR@3..18
+      NAME_TYPE@3..9
+        KW_STRING@3..9 "string"
+      WHITESPACE@9..10 " "
+      PIPE@10..11 "|"
+      WHITESPACE@11..12 " "
+      NAME_TYPE@12..18
+        KW_NUMBER@12..18 "number"
+    WHITESPACE@18..19 " "
+    EQ@19..20 "="
+    WHITESPACE@20..21 " "
+    CALL_EXPR@21..24
+      PATH_EXPR@21..22
+        NAME@21..22 "v"
+      ARG_LIST@22..24
+        L_PAREN@22..23 "("
+        R_PAREN@23..24 ")"
+  NEWLINE@24..25 "\n"
+  VALUE_DECL@25..56
+    KW_EXPORT@25..31 "export"
+    WHITESPACE@31..32 " "
+    NAME_DEF@32..33
+      NAME@32..33 "b"
+    ERROR@33..34
+      COLON@33..34 ":"
+    WHITESPACE@34..35 " "
+    ERROR@35..50
+      NAME_TYPE@35..41
+        KW_STRING@35..41 "string"
+      WHITESPACE@41..42 " "
+      PIPE@42..43 "|"
+      WHITESPACE@43..44 " "
+      NAME_TYPE@44..50
+        KW_NUMBER@44..50 "number"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    CALL_EXPR@53..56
+      PATH_EXPR@53..54
+        NAME@53..54 "v"
+      ARG_LIST@54..56
+        L_PAREN@54..55 "("
+        R_PAREN@55..56 ")"
+  NEWLINE@56..57 "\n"
+  STORE_DECL@57..126
+    NAME@57..62 "store"
+    WHITESPACE@62..63 " "
+    NAME_DEF@63..64
+      NAME@63..64 "S"
+    WHITESPACE@64..65 " "
+    BLOCK@65..126
+      L_BRACE@65..66 "{"
+      NEWLINE@66..67 "\n"
+      WHITESPACE@67..69 "  "
+      VALUE_DECL@69..93
+        NAME_DEF@69..70
+          NAME@69..70 "c"
+        ERROR@70..71
+          COLON@70..71 ":"
+        WHITESPACE@71..72 " "
+        ERROR@72..87
+          NAME_TYPE@72..78
+            KW_STRING@72..78 "string"
+          WHITESPACE@78..79 " "
+          PIPE@79..80 "|"
+          WHITESPACE@80..81 " "
+          NAME_TYPE@81..87
+            KW_NUMBER@81..87 "number"
+        WHITESPACE@87..88 " "
+        EQ@88..89 "="
+        WHITESPACE@89..90 " "
+        CALL_EXPR@90..93
+          PATH_EXPR@90..91
+            NAME@90..91 "v"
+          ARG_LIST@91..93
+            L_PAREN@91..92 "("
+            R_PAREN@92..93 ")"
+      NEWLINE@93..94 "\n"
+      WHITESPACE@94..96 "  "
+      VALUE_DECL@96..124
+        KW_MUT@96..99 "mut"
+        WHITESPACE@99..100 " "
+        NAME_DEF@100..101
+          NAME@100..101 "d"
+        ERROR@101..102
+          COLON@101..102 ":"
+        WHITESPACE@102..103 " "
+        ERROR@103..118
+          NAME_TYPE@103..109
+            KW_STRING@103..109 "string"
+          WHITESPACE@109..110 " "
+          PIPE@110..111 "|"
+          WHITESPACE@111..112 " "
+          NAME_TYPE@112..118
+            KW_NUMBER@112..118 "number"
+        WHITESPACE@118..119 " "
+        EQ@119..120 "="
+        WHITESPACE@120..121 " "
+        CALL_EXPR@121..124
+          PATH_EXPR@121..122
+            NAME@121..122 "v"
+          ARG_LIST@122..124
+            L_PAREN@122..123 "("
+            R_PAREN@123..124 ")"
+      NEWLINE@124..125 "\n"
+      R_BRACE@125..126 "}"
+  NEWLINE@126..127 "\n"
+  FUNCTION_DECL@127..363
+    KW_FUNCTION@127..135 "function"
+    WHITESPACE@135..136 " "
+    NAME_TYPE@136..140
+      KW_VOID@136..140 "void"
+    WHITESPACE@140..141 " "
+    NAME_DEF@141..142
+      NAME@141..142 "f"
+    PARAM_LIST@142..190
+      L_PAREN@142..143 "("
+      PARAM@143..161
+        NAME_DEF@143..144
+          NAME@143..144 "e"
+        ERROR@144..145
+          COLON@144..145 ":"
+        WHITESPACE@145..146 " "
+        ERROR@146..161
+          NAME_TYPE@146..152
+            KW_STRING@146..152 "string"
+          WHITESPACE@152..153 " "
+          PIPE@153..154 "|"
+          WHITESPACE@154..155 " "
+          NAME_TYPE@155..161
+            KW_NUMBER@155..161 "number"
+      COMMA@161..162 ","
+      WHITESPACE@162..163 " "
+      PARAM@163..189
+        NAME_TYPE@163..167
+          KW_VOID@163..167 "void"
+        WHITESPACE@167..168 " "
+        NAME_DEF@168..169
+          NAME@168..169 "g"
+        PARAM_LIST@169..189
+          L_PAREN@169..170 "("
+          PARAM@170..188
+            NAME_DEF@170..171
+              NAME@170..171 "h"
+            ERROR@171..172
+              COLON@171..172 ":"
+            WHITESPACE@172..173 " "
+            ERROR@173..188
+              NAME_TYPE@173..179
+                KW_STRING@173..179 "string"
+              WHITESPACE@179..180 " "
+              PIPE@180..181 "|"
+              WHITESPACE@181..182 " "
+              NAME_TYPE@182..188
+                KW_NUMBER@182..188 "number"
+          R_PAREN@188..189 ")"
+      R_PAREN@189..190 ")"
+    WHITESPACE@190..191 " "
+    BLOCK@191..363
+      L_BRACE@191..192 "{"
+      NEWLINE@192..193 "\n"
+      WHITESPACE@193..195 "  "
+      VALUE_DECL@195..219
+        NAME_DEF@195..196
+          NAME@195..196 "i"
+        ERROR@196..197
+          COLON@196..197 ":"
+        WHITESPACE@197..198 " "
+        ERROR@198..213
+          NAME_TYPE@198..204
+            KW_STRING@198..204 "string"
+          WHITESPACE@204..205 " "
+          PIPE@205..206 "|"
+          WHITESPACE@206..207 " "
+          NAME_TYPE@207..213
+            KW_NUMBER@207..213 "number"
+        WHITESPACE@213..214 " "
+        EQ@214..215 "="
+        WHITESPACE@215..216 " "
+        CALL_EXPR@216..219
+          PATH_EXPR@216..217
+            NAME@216..217 "v"
+          ARG_LIST@217..219
+            L_PAREN@217..218 "("
+            R_PAREN@218..219 ")"
+      NEWLINE@219..220 "\n"
+      WHITESPACE@220..222 "  "
+      VALUE_DECL@222..250
+        KW_MUT@222..225 "mut"
+        WHITESPACE@225..226 " "
+        NAME_DEF@226..227
+          NAME@226..227 "j"
+        ERROR@227..228
+          COLON@227..228 ":"
+        WHITESPACE@228..229 " "
+        ERROR@229..244
+          NAME_TYPE@229..235
+            KW_STRING@229..235 "string"
+          WHITESPACE@235..236 " "
+          PIPE@236..237 "|"
+          WHITESPACE@237..238 " "
+          NAME_TYPE@238..244
+            KW_NUMBER@238..244 "number"
+        WHITESPACE@244..245 " "
+        EQ@245..246 "="
+        WHITESPACE@246..247 " "
+        CALL_EXPR@247..250
+          PATH_EXPR@247..248
+            NAME@247..248 "v"
+          ARG_LIST@248..250
+            L_PAREN@248..249 "("
+            R_PAREN@249..250 ")"
+      NEWLINE@250..251 "\n"
+      WHITESPACE@251..253 "  "
+      FOR_STMT@253..286
+        KW_FOR@253..256 "for"
+        WHITESPACE@256..257 " "
+        L_PAREN@257..258 "("
+        NAME_DEF@258..259
+          NAME@258..259 "k"
+        ERROR@259..260
+          COLON@259..260 ":"
+        WHITESPACE@260..261 " "
+        ERROR@261..276
+          NAME_TYPE@261..267
+            KW_STRING@261..267 "string"
+          WHITESPACE@267..268 " "
+          PIPE@268..269 "|"
+          WHITESPACE@269..270 " "
+          NAME_TYPE@270..276
+            KW_NUMBER@270..276 "number"
+        WHITESPACE@276..277 " "
+        NAME@277..279 "of"
+        WHITESPACE@279..280 " "
+        PATH_EXPR@280..281
+          NAME@280..281 "l"
+        R_PAREN@281..282 ")"
+        WHITESPACE@282..283 " "
+        BLOCK@283..286
+          L_BRACE@283..284 "{"
+          WHITESPACE@284..285 " "
+          R_BRACE@285..286 "}"
+      NEWLINE@286..287 "\n"
+      WHITESPACE@287..289 "  "
+      EXPR_STMT@289..323
+        TIMER_EXPR@289..323
+          NAME@289..299 "everyFrame"
+          L_PAREN@299..300 "("
+          NAME_DEF@300..301
+            NAME@300..301 "m"
+          ERROR@301..302
+            COLON@301..302 ":"
+          WHITESPACE@302..303 " "
+          ERROR@303..318
+            NAME_TYPE@303..309
+              KW_STRING@303..309 "string"
+            WHITESPACE@309..310 " "
+            PIPE@310..311 "|"
+            WHITESPACE@311..312 " "
+            NAME_TYPE@312..318
+              KW_NUMBER@312..318 "number"
+          R_PAREN@318..319 ")"
+          WHITESPACE@319..320 " "
+          BLOCK@320..323
+            L_BRACE@320..321 "{"
+            WHITESPACE@321..322 " "
+            R_BRACE@322..323 "}"
+      NEWLINE@323..324 "\n"
+      WHITESPACE@324..326 "  "
+      EXPR_STMT@326..361
+        CALL_EXPR@326..361
+          FIELD_EXPR@326..332
+            PATH_EXPR@326..327
+              NAME@326..327 "l"
+            DOT@327..328 "."
+            NAME@328..332 "each"
+          ARG_LIST@332..361
+            L_PAREN@332..333 "("
+            ARG@333..360
+              LAMBDA_EXPR@333..360
+                PARAM_LIST@333..353
+                  L_PAREN@333..334 "("
+                  PARAM@334..352
+                    NAME_DEF@334..335
+                      NAME@334..335 "n"
+                    ERROR@335..336
+                      COLON@335..336 ":"
+                    WHITESPACE@336..337 " "
+                    ERROR@337..352
+                      NAME_TYPE@337..343
+                        KW_STRING@337..343 "string"
+                      WHITESPACE@343..344 " "
+                      PIPE@344..345 "|"
+                      WHITESPACE@345..346 " "
+                      NAME_TYPE@346..352
+                        KW_NUMBER@346..352 "number"
+                  R_PAREN@352..353 ")"
+                WHITESPACE@353..354 " "
+                FAT_ARROW@354..356 "=>"
+                WHITESPACE@356..357 " "
+                EMPTY_BRACES_EXPR@357..360
+                  L_BRACE@357..358 "{"
+                  WHITESPACE@358..359 " "
+                  R_BRACE@359..360 "}"
+            R_PAREN@360..361 ")"
+      NEWLINE@361..362 "\n"
+      R_BRACE@362..363 "}"
+  NEWLINE@363..364 "\n"
+  COMPONENT_DECL@364..658
+    NAME@364..373 "component"
+    WHITESPACE@373..374 " "
+    NAME_DEF@374..375
+      NAME@374..375 "C"
+    PARAM_LIST@375..395
+      L_PAREN@375..376 "("
+      PARAM@376..394
+        NAME_DEF@376..377
+          NAME@376..377 "o"
+        ERROR@377..378
+          COLON@377..378 ":"
+        WHITESPACE@378..379 " "
+        ERROR@379..394
+          NAME_TYPE@379..385
+            KW_STRING@379..385 "string"
+          WHITESPACE@385..386 " "
+          PIPE@386..387 "|"
+          WHITESPACE@387..388 " "
+          NAME_TYPE@388..394
+            KW_NUMBER@388..394 "number"
+      R_PAREN@394..395 ")"
+    WHITESPACE@395..396 " "
+    BLOCK@396..658
+      L_BRACE@396..397 "{"
+      NEWLINE@397..398 "\n"
+      WHITESPACE@398..400 "  "
+      VALUE_DECL@400..432
+        DERIVED_KW@400..407 "derived"
+        WHITESPACE@407..408 " "
+        NAME_DEF@408..409
+          NAME@408..409 "p"
+        ERROR@409..410
+          COLON@409..410 ":"
+        WHITESPACE@410..411 " "
+        ERROR@411..426
+          NAME_TYPE@411..417
+            KW_STRING@411..417 "string"
+          WHITESPACE@417..418 " "
+          PIPE@418..419 "|"
+          WHITESPACE@419..420 " "
+          NAME_TYPE@420..426
+            KW_NUMBER@420..426 "number"
+        WHITESPACE@426..427 " "
+        EQ@427..428 "="
+        WHITESPACE@428..429 " "
+        CALL_EXPR@429..432
+          PATH_EXPR@429..430
+            NAME@429..430 "v"
+          ARG_LIST@430..432
+            L_PAREN@430..431 "("
+            R_PAREN@431..432 ")"
+      NEWLINE@432..433 "\n"
+      WHITESPACE@433..435 "  "
+      VALUE_DECL@435..466
+        SOURCE_KW@435..441 "source"
+        WHITESPACE@441..442 " "
+        NAME_DEF@442..443
+          NAME@442..443 "q"
+        ERROR@443..444
+          COLON@443..444 ":"
+        WHITESPACE@444..445 " "
+        ERROR@445..460
+          NAME_TYPE@445..451
+            KW_STRING@445..451 "string"
+          WHITESPACE@451..452 " "
+          PIPE@452..453 "|"
+          WHITESPACE@453..454 " "
+          NAME_TYPE@454..460
+            KW_NUMBER@454..460 "number"
+        WHITESPACE@460..461 " "
+        EQ@461..462 "="
+        WHITESPACE@462..463 " "
+        CALL_EXPR@463..466
+          PATH_EXPR@463..464
+            NAME@463..464 "v"
+          ARG_LIST@464..466
+            L_PAREN@464..465 "("
+            R_PAREN@465..466 ")"
+      NEWLINE@466..467 "\n"
+      WHITESPACE@467..469 "  "
+      VALUE_DECL@469..503
+        LOCAL_KW@469..474 "local"
+        WHITESPACE@474..475 " "
+        KW_MUT@475..478 "mut"
+        WHITESPACE@478..479 " "
+        NAME_DEF@479..480
+          NAME@479..480 "r"
+        ERROR@480..481
+          COLON@480..481 ":"
+        WHITESPACE@481..482 " "
+        ERROR@482..497
+          NAME_TYPE@482..488
+            KW_STRING@482..488 "string"
+          WHITESPACE@488..489 " "
+          PIPE@489..490 "|"
+          WHITESPACE@490..491 " "
+          NAME_TYPE@491..497
+            KW_NUMBER@491..497 "number"
+        WHITESPACE@497..498 " "
+        EQ@498..499 "="
+        WHITESPACE@499..500 " "
+        CALL_EXPR@500..503
+          PATH_EXPR@500..501
+            NAME@500..501 "v"
+          ARG_LIST@501..503
+            L_PAREN@501..502 "("
+            R_PAREN@502..503 ")"
+      NEWLINE@503..504 "\n"
+      WHITESPACE@504..506 "  "
+      VALUE_DECL@506..538
+        URL_KW@506..509 "url"
+        WHITESPACE@509..510 " "
+        KW_MUT@510..513 "mut"
+        WHITESPACE@513..514 " "
+        NAME_DEF@514..515
+          NAME@514..515 "s"
+        ERROR@515..516
+          COLON@515..516 ":"
+        WHITESPACE@516..517 " "
+        ERROR@517..532
+          NAME_TYPE@517..523
+            KW_STRING@517..523 "string"
+          WHITESPACE@523..524 " "
+          PIPE@524..525 "|"
+          WHITESPACE@525..526 " "
+          NAME_TYPE@526..532
+            KW_NUMBER@526..532 "number"
+        WHITESPACE@532..533 " "
+        EQ@533..534 "="
+        WHITESPACE@534..535 " "
+        CALL_EXPR@535..538
+          PATH_EXPR@535..536
+            NAME@535..536 "v"
+          ARG_LIST@536..538
+            L_PAREN@536..537 "("
+            R_PAREN@537..538 ")"
+      NEWLINE@538..539 "\n"
+      WHITESPACE@539..541 "  "
+      REF_DECL@541..563
+        NAME@541..544 "ref"
+        WHITESPACE@544..545 " "
+        NAME_DEF@545..546
+          NAME@545..546 "t"
+        ERROR@546..547
+          COLON@546..547 ":"
+        WHITESPACE@547..548 " "
+        ERROR@548..563
+          NAME_TYPE@548..554
+            KW_STRING@548..554 "string"
+          WHITESPACE@554..555 " "
+          PIPE@555..556 "|"
+          WHITESPACE@556..557 " "
+          NAME_TYPE@557..563
+            KW_NUMBER@557..563 "number"
+      NEWLINE@563..564 "\n"
+      WHITESPACE@564..566 "  "
+      MOUNT_DECL@566..596
+        NAME@566..571 "mount"
+        WHITESPACE@571..572 " "
+        NAME_DEF@572..573
+          NAME@572..573 "u"
+        ERROR@573..574
+          COLON@573..574 ":"
+        WHITESPACE@574..575 " "
+        ERROR@575..590
+          NAME_TYPE@575..581
+            KW_STRING@575..581 "string"
+          WHITESPACE@581..582 " "
+          PIPE@582..583 "|"
+          WHITESPACE@583..584 " "
+          NAME_TYPE@584..590
+            KW_NUMBER@584..590 "number"
+        WHITESPACE@590..591 " "
+        EQ@591..592 "="
+        WHITESPACE@592..593 " "
+        CALL_EXPR@593..596
+          PATH_EXPR@593..594
+            NAME@593..594 "v"
+          ARG_LIST@594..596
+            L_PAREN@594..595 "("
+            R_PAREN@595..596 ")"
+      NEWLINE@596..597 "\n"
+      WHITESPACE@597..599 "  "
+      EXPR_STMT@599..656
+        ELEMENT@599..656
+          START_TAG@599..603
+            LT@599..600 "<"
+            TAG_NAME@600..602 "ul"
+            GT@602..603 ">"
+          CONTENT@603..651
+            MARKUP_FOR@603..651
+              AT_FOR@603..607 "@for"
+              WHITESPACE@607..608 " "
+              L_PAREN@608..609 "("
+              NAME_DEF@609..610
+                NAME@609..610 "w"
+              ERROR@610..611
+                COLON@610..611 ":"
+              WHITESPACE@611..612 " "
+              ERROR@612..627
+                NAME_TYPE@612..618
+                  KW_STRING@612..618 "string"
+                WHITESPACE@618..619 " "
+                PIPE@619..620 "|"
+                WHITESPACE@620..621 " "
+                NAME_TYPE@621..627
+                  KW_NUMBER@621..627 "number"
+              WHITESPACE@627..628 " "
+              NAME@628..630 "of"
+              WHITESPACE@630..631 " "
+              PATH_EXPR@631..632
+                NAME@631..632 "l"
+              FOR_KEY@632..639
+                SEMI@632..633 ";"
+                WHITESPACE@633..634 " "
+                NAME@634..637 "key"
+                WHITESPACE@637..638 " "
+                PATH_EXPR@638..639
+                  NAME@638..639 "w"
+              R_PAREN@639..640 ")"
+              WHITESPACE@640..641 " "
+              BLOCK@641..651
+                L_BRACE@641..642 "{"
+                WHITESPACE@642..643 " "
+                EXPR_STMT@643..649
+                  ELEMENT@643..649
+                    START_TAG@643..649
+                      LT@643..644 "<"
+                      TAG_NAME@644..646 "li"
+                      WHITESPACE@646..647 " "
+                      SLASH_GT@647..649 "/>"
+                WHITESPACE@649..650 " "
+                R_BRACE@650..651 "}"
+          END_TAG@651..656
+            LT_SLASH@651..653 "</"
+            TAG_NAME@653..655 "ul"
+            GT@655..656 ">"
+      NEWLINE@656..657 "\n"
+      R_BRACE@657..658 "}"
+  NEWLINE@658..659 "\n"
+  RECORD_DECL@659..701
+    NAME@659..665 "record"
+    WHITESPACE@665..666 " "
+    NAME_DEF@666..667
+      NAME@666..667 "R"
+    WHITESPACE@667..668 " "
+    L_BRACE@668..669 "{"
+    WHITESPACE@669..670 " "
+    FIELD_DECL@670..688
+      NAME_DEF@670..671
+        NAME@670..671 "x"
+      ERROR@671..672
+        COLON@671..672 ":"
+      WHITESPACE@672..673 " "
+      ERROR@673..688
+        NAME_TYPE@673..679
+          KW_STRING@673..679 "string"
+        WHITESPACE@679..680 " "
+        PIPE@680..681 "|"
+        WHITESPACE@681..682 " "
+        NAME_TYPE@682..688
+          KW_NUMBER@682..688 "number"
+    SEMI@688..689 ";"
+    WHITESPACE@689..690 " "
+    FIELD_DECL@690..699
+      NAME_TYPE@690..696
+        KW_STRING@690..696 "string"
+      WHITESPACE@696..697 " "
+      NAME_DEF@697..699
+        NAME@697..699 "ok"
+    WHITESPACE@699..700 " "
+    R_BRACE@700..701 "}"
+  NEWLINE@701..702 "\n"
+  UNION_DECL@702..741
+    NAME@702..707 "union"
+    WHITESPACE@707..708 " "
+    NAME_DEF@708..709
+      NAME@708..709 "U"
+    WHITESPACE@709..710 " "
+    EQ@710..711 "="
+    WHITESPACE@711..712 " "
+    UNION_MEMBER@712..735
+      NAME_DEF@712..715
+        NAME@712..715 "One"
+      PARAM_LIST@715..735
+        L_PAREN@715..716 "("
+        PARAM@716..734
+          NAME_DEF@716..717
+            NAME@716..717 "y"
+          ERROR@717..718
+            COLON@717..718 ":"
+          WHITESPACE@718..719 " "
+          ERROR@719..734
+            NAME_TYPE@719..725
+              KW_STRING@719..725 "string"
+            WHITESPACE@725..726 " "
+            PIPE@726..727 "|"
+            WHITESPACE@727..728 " "
+            NAME_TYPE@728..734
+              KW_NUMBER@728..734 "number"
+        R_PAREN@734..735 ")"
+    WHITESPACE@735..736 " "
+    PIPE@736..737 "|"
+    WHITESPACE@737..738 " "
+    UNION_MEMBER@738..741
+      NAME_DEF@738..741
+        NAME@738..741 "Two"
+  NEWLINE@741..742 "\n"
+  TAG_DECL@742..767
+    NAME@742..745 "tag"
+    WHITESPACE@745..746 " "
+    NAME_DEF@746..747
+      NAME@746..747 "T"
+    PARAM_LIST@747..767
+      L_PAREN@747..748 "("
+      PARAM@748..766
+        NAME_DEF@748..749
+          NAME@748..749 "z"
+        ERROR@749..750
+          COLON@749..750 ":"
+        WHITESPACE@750..751 " "
+        ERROR@751..766
+          NAME_TYPE@751..757
+            KW_STRING@751..757 "string"
+          WHITESPACE@757..758 " "
+          PIPE@758..759 "|"
+          WHITESPACE@759..760 " "
+          NAME_TYPE@760..766
+            KW_NUMBER@760..766 "number"
+      R_PAREN@766..767 ")"
+  NEWLINE@767..768 "\n"
+  COLLECTION_DECL@768..818
+    NAME@768..778 "collection"
+    WHITESPACE@778..779 " "
+    NAME_DEF@779..780
+      NAME@779..780 "P"
+    WHITESPACE@780..781 " "
+    NAME@781..785 "from"
+    WHITESPACE@785..786 " "
+    STRING_EXPR@786..794
+      STRING_OPEN@786..787 "\""
+      STRING_TEXT@787..793 "x/*.md"
+      STRING_CLOSE@793..794 "\""
+    WHITESPACE@794..795 " "
+    L_BRACE@795..796 "{"
+    WHITESPACE@796..797 " "
+    FIELD_DECL@797..816
+      NAME_DEF@797..799
+        NAME@797..799 "aa"
+      ERROR@799..800
+        COLON@799..800 ":"
+      WHITESPACE@800..801 " "
+      ERROR@801..816
+        NAME_TYPE@801..807
+          KW_STRING@801..807 "string"
+        WHITESPACE@807..808 " "
+        PIPE@808..809 "|"
+        WHITESPACE@809..810 " "
+        NAME_TYPE@810..816
+          KW_NUMBER@810..816 "number"
+    WHITESPACE@816..817 " "
+    R_BRACE@817..818 "}"
+  NEWLINE@818..819 "\n"
+  COOKIE_DECL@819..845
+    NAME@819..825 "cookie"
+    WHITESPACE@825..826 " "
+    NAME_DEF@826..828
+      NAME@826..828 "bb"
+    ERROR@828..829
+      COLON@828..829 ":"
+    WHITESPACE@829..830 " "
+    ERROR@830..845
+      NAME_TYPE@830..836
+        KW_STRING@830..836 "string"
+      WHITESPACE@836..837 " "
+      PIPE@837..838 "|"
+      WHITESPACE@838..839 " "
+      NAME_TYPE@839..845
+        KW_NUMBER@839..845 "number"
+  NEWLINE@845..846 "\n"
+  METRIC_DECL@846..872
+    NAME@846..852 "metric"
+    WHITESPACE@852..853 " "
+    NAME_DEF@853..855
+      NAME@853..855 "cc"
+    ERROR@855..856
+      COLON@855..856 ":"
+    WHITESPACE@856..857 " "
+    ERROR@857..872
+      NAME_TYPE@857..863
+        KW_STRING@857..863 "string"
+      WHITESPACE@863..864 " "
+      PIPE@864..865 "|"
+      WHITESPACE@865..866 " "
+      NAME_TYPE@866..872
+        KW_NUMBER@866..872 "number"
+  NEWLINE@872..873 "\n"
+  CONFIG_DECL@873..911
+    NAME@873..879 "config"
+    WHITESPACE@879..880 " "
+    L_BRACE@880..881 "{"
+    WHITESPACE@881..882 " "
+    ENV_BLOCK@882..909
+      NAME@882..885 "env"
+      WHITESPACE@885..886 " "
+      L_BRACE@886..887 "{"
+      WHITESPACE@887..888 " "
+      ENV_DECL@888..907
+        NAME_DEF@888..890
+          NAME@888..890 "dd"
+        ERROR@890..891
+          COLON@890..891 ":"
+        WHITESPACE@891..892 " "
+        ERROR@892..907
+          NAME_TYPE@892..898
+            KW_STRING@892..898 "string"
+          WHITESPACE@898..899 " "
+          PIPE@899..900 "|"
+          WHITESPACE@900..901 " "
+          NAME_TYPE@901..907
+            KW_NUMBER@901..907 "number"
+      WHITESPACE@907..908 " "
+      R_BRACE@908..909 "}"
+    WHITESPACE@909..910 " "
+    R_BRACE@910..911 "}"
+  NEWLINE@911..912 "\n"
+  VALUE_DECL@912..928
+    NAME_TYPE@912..918
+      KW_NUMBER@912..918 "number"
+    WHITESPACE@918..919 " "
+    NAME_DEF@919..924
+      NAME@919..924 "below"
+    WHITESPACE@924..925 " "
+    EQ@925..926 "="
+    WHITESPACE@926..927 " "
+    LITERAL_EXPR@927..928
+      NUMBER@927..928 "1"
+  NEWLINE@928..929 "\n"
+=== DIAGNOSTICS ===
+S153@0..18 "a: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value a` here.
+S153@32..50 "b: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value b` here.
+S153@69..87 "c: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value c` here.
+S153@96..118 "mut d: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `mut Value d` here.
+S153@143..161 "e: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value e` here.
+S153@170..188 "h: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value h` here.
+S153@195..213 "i: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value i` here.
+S153@222..244 "mut j: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `mut Value j` here.
+S153@258..276 "k: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value k` here.
+S153@300..318 "m: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value m` here.
+S153@334..352 "n: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value n` here.
+S153@376..394 "o: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value o` here.
+S153@400..426 "derived p: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `derived Value p` here.
+S153@435..460 "source q: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `source Value q` here.
+S153@469..497 "local mut r: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `local mut Value r` here.
+S153@506..532 "url mut s: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `url mut Value s` here.
+S153@545..563 "t: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value t` here.
+S153@572..590 "u: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value u` here.
+S153@609..627 "w: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value w` here.
+S153@670..688 "x: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value x` here.
+S153@716..734 "y: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value y` here.
+S153@748..766 "z: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value z` here.
+S153@797..816 "aa: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value aa` here.
+S153@826..845 "bb: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value bb` here.
+S153@853..872 "cc: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value cc` here.
+S153@888..907 "dd: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value dd` here.

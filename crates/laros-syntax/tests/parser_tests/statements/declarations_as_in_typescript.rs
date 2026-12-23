@@ -5,7 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at `word`, whose example is `like`.
 fn has_no(input: &str, word: &str, like: &str) -> Diag {
@@ -18,33 +18,86 @@ fn has_no(input: &str, word: &str, like: &str) -> Diag {
     )
 }
 
-/// `Name x = …` is a declaration, whose name is one: nothing in Laros takes a value apart, so each
-/// name between the braces or brackets is one to declare.
+/// The error at `word`, before the parts of a value that's taken apart.
+fn takes_nothing_apart(input: &str, word: &str, fix: &str) -> Diag {
+    diag(
+        Code::S156,
+        at(input, word, 0),
+        word,
+        &format!("Laros has no `{word}`"),
+        fix,
+    )
+}
+
+/// `const { id, title } = t` and `const [a, b] = t` are "each field or item on its own: `string id =
+/// t.id`, `string? a = t[0]`", and each name in them counts as declared.
 #[test]
 fn a_value_taken_apart_is_one_error_at_the_word_and_declares_each_name() {
-    for (name, input, word, names) in [
+    for (name, input, word, names, fix) in [
         (
             "const_with_two_names_in_braces",
             "const { a, b } = f()\ny = 2\n",
             "const",
             2,
+            "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
         ),
         (
             "let_with_two_names_in_brackets",
             "let [a, b] = c\ny = 2\n",
             "let",
             2,
+            "Read each item on its own, like `string? a = c[0]`.",
         ),
         (
             "const_with_names_on_lines_of_their_own",
             "const {\n  a,\n  b,\n  d\n} = c\ny = 2\n",
             "const",
             3,
+            "Read each field on its own, like `string a = c.a`.",
         ),
     ] {
-        let expected = [has_no(input, word, "string a")];
+        let expected = [takes_nothing_apart(input, word, fix)];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::NAME_DEF), names, "{input}");
+    }
+}
+
+/// "A value that isn't a plain name, like `load()`, gets a type and a name first, so it runs once."
+#[test]
+fn the_advice_for_a_value_taken_apart_reads_its_first_part_from_a_plain_name() {
+    let field =
+        "Give the value a type and a name first, and read its fields from it, like `todo.id`.";
+    let item =
+        "Give the value a type and a name first, and read its items from it, like `items[0]`.";
+    let field_of = |read: &str| format!("Read each field on its own, like `{read}`.");
+    let item_of = |read: &str| format!("Read each item on its own, like `{read}`.");
+    for (taken_apart, fix) in [
+        ("{ id, title } = t", field_of("string id = t.id")),
+        ("{ id } = t.b", field_of("string id = t.b.id")),
+        ("{ id: a, title } = t", field_of("string a = t.id")),
+        ("{ id, ...rest } = t", field_of("string id = t.id")),
+        ("{ id = 1 } = t", field_of("string id = t.id")),
+        ("{ a: { id } } = t", field_of("string id = t.a.id")),
+        ("{ id }: Props = t", field_of("string id = t.id")),
+        ("[a, b] = t", item_of("string? a = t[0]")),
+        ("[, b] = t", item_of("string? b = t[1]")),
+        ("[a, ...rest] = t", item_of("string? a = t[0]")),
+        ("{ id, title } = load()", field.to_owned()),
+        ("{ id } = await load()", field.to_owned()),
+        ("{ id } = t[0]", field.to_owned()),
+        ("[a, b] = load()", item.to_owned()),
+    ] {
+        for word in ["const", "let", "var"] {
+            for (entry, before, after) in [
+                (Entry::Body, "", "z = 1\n"),
+                (Entry::File, "", "record Below { string s }\n"),
+                (Entry::File, "export ", "record Below { string s }\n"),
+            ] {
+                let input = format!("{before}{word} {taken_apart}\n{after}");
+                let expected = [takes_nothing_apart(&input, word, &fix)];
+                assert_eq!(check(entry, &input).diags, expected, "{input:?}");
+            }
+        }
     }
 }
 
@@ -124,21 +177,22 @@ fn a_type_or_null_and_a_list_with_brackets_are_one_error_that_writes_laross_type
     assert_parse("list_of_ints_in_a_component", Entry::File, input, &expected);
 }
 
-/// C's `int x, y`: another language's type is the first mistake, and what follows the name is part
-/// of its line.
+/// C's `int x, y` is a declaration that stops after its name (Declarations → Values), and what
+/// follows the name is part of its line. The fix writes Laros's own name for the type, and `int`
+/// itself is name lookup's to report.
 #[test]
-fn an_int_before_two_names_is_one_error_over_the_int() {
+fn an_int_before_two_names_is_one_error_at_the_first_name_which_has_no_value() {
     let input = "int x, y\nz = 2\n";
     assert_parse(
         "int_before_two_names",
         Entry::Body,
         input,
         &[diag(
-            Code::S150,
-            at(input, "int", 0),
-            "int",
-            "`int` isn't a type, and a declaration starts with its type",
-            "Write it like `number x`.",
+            Code::S032,
+            at(input, "x", 0),
+            "x",
+            "`x` has no starting value",
+            "Give it one, like number x = 0.",
         )],
     );
 }

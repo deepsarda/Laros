@@ -70,29 +70,7 @@ struct Known {
     is_it: fn(&Gap) -> bool,
 }
 
-const KNOWN: &[Known] = &[Known {
-    reason: "`after` above its `(1s)`, before an `else`",
-    does: Break::Continues,
-    example: "Timer t = if (a) after\n(1s) {} else b\n",
-    is_it: |gap| {
-        let is_open = |token: &SyntaxToken| {
-            matches!(token.kind(), K::L_PAREN | K::L_BRACKET | K::L_BRACE)
-                && token.text_range().start() < gap.after.text_range().start()
-        };
-        // Inside brackets of the value's own it's right.
-        let around = gap.after.parent_ancestors().find(|node| {
-            let mut tokens = node.children_with_tokens().filter_map(|it| it.into_token());
-            node.kind() == K::IF_EXPR || tokens.any(|token| is_open(&token))
-        });
-        let is_a_timers = gap
-            .after
-            .parent()
-            .is_some_and(|it| it.kind() == K::TIMER_EXPR);
-        gap.after.kind() == K::L_PAREN
-            && is_a_timers
-            && around.is_some_and(|node| node.kind() == K::IF_EXPR)
-    },
-}];
+const KNOWN: &[Known] = &[];
 
 fn check(input: &Input) -> Result<Exercised, Failure> {
     let mut exercised = Vec::new();

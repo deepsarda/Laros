@@ -62,7 +62,7 @@ fn parse_head_line(p: &mut Parser<'_>) {
 fn parse_value_that_is_no_head_entry(p: &mut Parser<'_>) {
     let m = p.start();
     let from = p.checkpoint();
-    if expr::parse_expr(p).is_none() {
+    if expr::parse_expr_or_target(p).is_none() {
         m.abandon(p);
         p.error_expected_here(note(NoteId::AHeadEntry));
         return;

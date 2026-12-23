@@ -1,0 +1,24 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (13 bytes, no-trailing-lf) ===
+union A = B |
+=== OUTPUT ===
+SOURCE_FILE@0..13
+  UNION_DECL@0..13
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "A"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    UNION_MEMBER@10..11
+      NAME_DEF@10..11
+        NAME@10..11 "B"
+    WHITESPACE@11..12 " "
+    PIPE@12..13 "|"
+=== DIAGNOSTICS ===
+S020@13..13 "": expected a union member, found end of file
+    fix: Add a union member here.

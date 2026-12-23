@@ -24,4 +24,4 @@ SOURCE_FILE@0..32
   MARKUP_TEXT@31..32 "\n"
 === DIAGNOSTICS ===
 S120@12..23 "[a, [b, c]]": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `items=@{…}`.
+    fix: Write `items=@{[a, [b, c]]}`.

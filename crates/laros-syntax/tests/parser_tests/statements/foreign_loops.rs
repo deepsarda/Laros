@@ -19,15 +19,16 @@ fn counts(input: &str, header: &str, name: &str) -> Diag {
     )
 }
 
-/// The error over `parts`, what stands before the `of`.
-fn taken_apart(input: &str, parts: &str) -> Diag {
+/// The error over `parts`, what stands before the `of`, with the loop that reads those parts
+/// (Statements → Statements of other languages).
+fn taken_apart(input: &str, parts: &str, fix: &str) -> Diag {
     diag(
         Code::S159,
         at(input, &format!("({parts} of"), 0).start + 1
             ..at(input, &format!("({parts} of"), 0).start + 1 + parts.len(),
         parts,
         &format!("Laros has no `for ({parts} of …)`"),
-        "Write `for (MapEntry<string, number> e of ages.entries) { … }` instead.",
+        fix,
     )
 }
 
@@ -68,8 +69,16 @@ fn a_header_that_counts_with_an_int_is_the_same_error() {
     );
 }
 
+/// An item's fields are read from the item, a map's entry has a `key` and a `value`, and an item
+/// and its index come from a loop over the indexes.
 #[test]
 fn a_header_that_takes_its_item_apart_is_one_error_over_the_parts() {
+    let fields = "Write `for (Todo todo of todos) { … }`, and read its fields in the block, like \
+                  `todo.id`.";
+    let entries = "Write `for (MapEntry<string, number> e of ages.entries) { … }`, and read \
+                   `e.key` and `e.value` in the block.";
+    let count = "Write `for (number i of List.range(0, todos.length)) { … }`, and read each item \
+                 in the block, like `todos[i]`.";
     let input = concat!(
         "for ({ id, title } of todos) { g(id, title) }\n",
         "for (const { id: a, ...rest } of todos) {\n  g(a, rest)\n}\n",
@@ -85,12 +94,12 @@ fn a_header_that_takes_its_item_apart_is_one_error_over_the_parts() {
         Entry::Body,
         input,
         &[
-            taken_apart(input, "{ id, title }"),
-            taken_apart(input, "const { id: a, ...rest }"),
-            taken_apart(input, "[name, age]"),
-            taken_apart(input, "let [n, m]"),
-            taken_apart(input, "(t, i)"),
-            taken_apart(input, "Todo t, number i"),
+            taken_apart(input, "{ id, title }", fields),
+            taken_apart(input, "const { id: a, ...rest }", fields),
+            taken_apart(input, "[name, age]", entries),
+            taken_apart(input, "let [n, m]", entries),
+            taken_apart(input, "(t, i)", count),
+            taken_apart(input, "Todo t, number i", count),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FOR_STMT), 1);

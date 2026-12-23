@@ -14,6 +14,7 @@
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
+use crate::parser::foreign::refuse_colon_of_assignment;
 use crate::parser::{Marker, Parser, expr};
 
 /// Parses a setup statement into `m`, the file item's open node, at its target's first
@@ -55,6 +56,9 @@ pub(super) fn parse_setup_stmt(p: &mut Parser<'_>, m: Marker) -> SyntaxKind {
     if ends_in_call && at_item_end(p) {
         m.complete(p, SyntaxKind::SETUP_STMT);
         return SyntaxKind::SETUP_STMT;
+    }
+    if !calls {
+        refuse_colon_of_assignment(p);
     }
     if !calls && p.eat(SyntaxKind::EQ) {
         expr::expect_stmt_value_after(p, "=");

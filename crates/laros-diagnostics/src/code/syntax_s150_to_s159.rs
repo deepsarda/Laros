@@ -32,7 +32,7 @@ macro_rules! syntax_codes_s150_to_s159 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` is how TypeScript writes this type",
-                fix: "Write `{1}`.",
+                fix: "{1}",
                 explain: "A list's type is `List`, with the type of its items between `<` and `>`: `List<string>`. A type whose value may be missing ends in a `?`: `string?` holds a string or `null`.",
             }
             S153 {
@@ -68,8 +68,8 @@ macro_rules! syntax_codes_s150_to_s159 {
                 lint: None,
                 count_in_text: false,
                 text: "Laros has no `{0}`",
-                fix: "Write {1}, like {2}.",
-                explain: "Laros has its own form for each declaration of TypeScript, Java and the like. `let`, `const` and `var` are the value's type: `number x = 3`, or `mut number x = 3` for one that changes. A `type` is a `record` when it lists fields, a `union` when it joins types with `|`, and a `newtype` otherwise. An `enum` is a `union` of its names. A `class` is a `record` for its data and an `impl` for its methods. A function starts with the word `function`, then the type it returns and its name: `function number area() { … }`. No `fn`, `def`, `async` or `static` stands for that word or before it.",
+                fix: "{1}",
+                explain: "Laros has its own form for each declaration of TypeScript, Java and the like. `let`, `const` and `var` are the value's type: `number x = 3`, or `mut number x = 3` for one that changes. A `type` is a `record` when it lists fields, a `union` when it joins types with `|`, and a `newtype` otherwise. An `enum` is a `union` of its names. A `class` is a `record` for its data and an `impl` for its methods. Nothing is taken apart where it's declared: each field or item is read on its own, `string id = todo.id`. A function starts with the word `function`, then the type it returns and its name: `function number area() { … }`. No `fn`, `def`, `async` or `static` stands for that word or before it.",
             }
             S157 {
                 meaning: "`import`, `export` or a top-level declaration in a body",
@@ -90,12 +90,12 @@ macro_rules! syntax_codes_s150_to_s159 {
                 explain: "`assert` checks something in a test, `mock` replaces a function for a test, and `provide` hands a test a value its components require. Anywhere else the three are ordinary names. For a state that can't happen, `panic(\"…\")` stops with a message.",
             }
             S159 {
-                meaning: "statement of another language, like `switch` or `throw`",
+                meaning: "statement of another language, like `switch` or `throw`, or a keyword spelled wrong",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 text: "Laros has no `{0}`",
-                fix: "Write `{1}` instead.",
+                fix: "{1}",
                 explain: "Laros's statements are `if` and `else`, `for`, which goes over a list, `while`, `match`, `return`, `break` and `continue`. Every branch and every body stands in braces. Errors are values: a function that can fail returns a `Result`, its caller decides with a `match` or a `?`, and nothing is thrown or caught.",
             }
         }

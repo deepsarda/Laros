@@ -28,4 +28,4 @@ SOURCE_FILE@0..19
   MARKUP_TEXT@18..19 "\n"
 === DIAGNOSTICS ===
 S120@8..11 "{)}": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `href=@{)}`.
+    fix: Write `href=@{…}`.

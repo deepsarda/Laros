@@ -6,7 +6,9 @@ use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::stmt::{StmtList, control, for_loop, misplaced, parse_block_inner, parts};
+use crate::parser::expr::write_instead;
+use crate::parser::parts::{self, Names};
+use crate::parser::stmt::{StmtList, control, for_loop, misplaced, parse_block_inner};
 
 /// What a statement of another language is read as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +60,11 @@ fn word_at(p: &mut Parser<'_>) -> Option<(&'static str, ReadAs)> {
         .map(|&(_, instead, read_as)| (instead, read_as))
 }
 
+/// Whether another language has a statement that starts with `word`, and Laros has none.
+pub(super) fn is_borrowed_word(word: &str) -> bool {
+    WORDS.iter().any(|(borrowed, ..)| *borrowed == word)
+}
+
 /// The word at the cursor when it starts the statement it does elsewhere: with a block or a
 /// header and a block after it, or, for `throw`, a value on its line. Otherwise it's a name.
 fn borrowed_at(p: &mut Parser<'_>) -> Option<(&'static str, ReadAs)> {
@@ -101,7 +108,7 @@ pub(super) fn after_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> {
 }
 
 /// The lookahead token that closes the parentheses at token `open`.
-pub(super) fn close_of_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> {
+pub(crate) fn close_of_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> {
     if p.nth(open) != SyntaxKind::L_PAREN {
         return None;
     }
@@ -142,7 +149,7 @@ pub(super) fn refuse_word(p: &mut Parser<'_>) {
 pub(super) fn report_word(p: &mut Parser<'_>, written: &str, instead: &str) {
     p.error_here(
         Code::S159,
-        [Arg::Text(written.into()), Arg::Text(instead.into())],
+        [Arg::Text(written.into()), write_instead(instead)],
     );
 }
 
@@ -202,7 +209,7 @@ fn parse_try(p: &mut Parser<'_>, list: StmtList) {
         p.bump();
         let scope = p.start();
         if p.at(SyntaxKind::L_PAREN) {
-            parts::parse_parts(p);
+            parts::parse_parts(p, Names::Values);
             // A string left open in them, as in `catch ("x) {`, swallowed the block's `{`.
             let _ = p.at_swallowed_brace();
         }

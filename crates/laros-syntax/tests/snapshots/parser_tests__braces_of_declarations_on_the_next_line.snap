@@ -21,7 +21,7 @@ impl Named for
     return self.first
   }
 }
-collection posts from "posts/*.md"
+collection Posts from "posts/*.md"
 {
   string title
 }
@@ -158,7 +158,7 @@ SOURCE_FILE@0..338
     NAME@188..198 "collection"
     WHITESPACE@198..199 " "
     NAME_DEF@199..204
-      NAME@199..204 "posts"
+      NAME@199..204 "Posts"
     WHITESPACE@204..205 " "
     NAME@205..209 "from"
     WHITESPACE@209..210 " "

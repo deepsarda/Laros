@@ -251,7 +251,7 @@ pub fn walk_expr<V: BodyVisitor>(visitor: &mut V, body: &Body, expr_id: ExprId) 
             visitor.visit_expr(body, *base);
             visitor.visit_expr(body, *index);
         }
-        Expr::Unary { operand, .. } | Expr::Try(operand) => {
+        Expr::Unary { operand, .. } | Expr::Try(operand) | Expr::ChainEnd(operand) => {
             visitor.visit_expr(body, *operand);
         }
         Expr::Binary { lhs, rhs, .. } => {

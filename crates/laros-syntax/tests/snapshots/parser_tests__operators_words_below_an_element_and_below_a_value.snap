@@ -1,0 +1,133 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (115 bytes, trailing-lf) ===
+page P() {
+  <b>Hello</b> and welcome
+  <i>a</i>
+  in the list
+}
+page Q() {
+  number x = a
+  and b
+  <p>@{x}</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..115
+  PAGE_DECL@0..64
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..64
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      EXPR_STMT@13..25
+        ELEMENT@13..25
+          START_TAG@13..16
+            LT@13..14 "<"
+            TAG_NAME@14..15 "b"
+            GT@15..16 ">"
+          CONTENT@16..21
+            MARKUP_TEXT@16..21 "Hello"
+          END_TAG@21..25
+            LT_SLASH@21..23 "</"
+            TAG_NAME@23..24 "b"
+            GT@24..25 ">"
+      WHITESPACE@25..26 " "
+      ERROR@26..37
+        NAME@26..29 "and"
+        WHITESPACE@29..30 " "
+        NAME@30..37 "welcome"
+      NEWLINE@37..38 "\n"
+      WHITESPACE@38..40 "  "
+      EXPR_STMT@40..48
+        ELEMENT@40..48
+          START_TAG@40..43
+            LT@40..41 "<"
+            TAG_NAME@41..42 "i"
+            GT@42..43 ">"
+          CONTENT@43..44
+            MARKUP_TEXT@43..44 "a"
+          END_TAG@44..48
+            LT_SLASH@44..46 "</"
+            TAG_NAME@46..47 "i"
+            GT@47..48 ">"
+      NEWLINE@48..49 "\n"
+      WHITESPACE@49..51 "  "
+      ERROR@51..62
+        NAME@51..53 "in"
+        WHITESPACE@53..54 " "
+        NAME@54..57 "the"
+        WHITESPACE@57..58 " "
+        NAME@58..62 "list"
+      NEWLINE@62..63 "\n"
+      R_BRACE@63..64 "}"
+  NEWLINE@64..65 "\n"
+  PAGE_DECL@65..114
+    NAME@65..69 "page"
+    WHITESPACE@69..70 " "
+    NAME_DEF@70..71
+      NAME@70..71 "Q"
+    PARAM_LIST@71..73
+      L_PAREN@71..72 "("
+      R_PAREN@72..73 ")"
+    WHITESPACE@73..74 " "
+    BLOCK@74..114
+      L_BRACE@74..75 "{"
+      NEWLINE@75..76 "\n"
+      WHITESPACE@76..78 "  "
+      VALUE_DECL@78..98
+        NAME_TYPE@78..84
+          KW_NUMBER@78..84 "number"
+        WHITESPACE@84..85 " "
+        NAME_DEF@85..86
+          NAME@85..86 "x"
+        WHITESPACE@86..87 " "
+        EQ@87..88 "="
+        WHITESPACE@88..89 " "
+        BIN_EXPR@89..98
+          PATH_EXPR@89..90
+            NAME@89..90 "a"
+          NEWLINE@90..91 "\n"
+          WHITESPACE@91..93 "  "
+          AMP_AMP@93..96 "and"
+          WHITESPACE@96..97 " "
+          PATH_EXPR@97..98
+            NAME@97..98 "b"
+      NEWLINE@98..99 "\n"
+      WHITESPACE@99..101 "  "
+      EXPR_STMT@101..112
+        ELEMENT@101..112
+          START_TAG@101..104
+            LT@101..102 "<"
+            TAG_NAME@102..103 "p"
+            GT@103..104 ">"
+          CONTENT@104..108
+            INSERTION_EXPR@104..108
+              AT_BRACE@104..106 "@{"
+              EXPR_STMT@106..107
+                PATH_EXPR@106..107
+                  NAME@106..107 "x"
+              R_BRACE@107..108 "}"
+          END_TAG@108..112
+            LT_SLASH@108..110 "</"
+            TAG_NAME@110..111 "p"
+            GT@111..112 ">"
+      NEWLINE@112..113 "\n"
+      R_BRACE@113..114 "}"
+  NEWLINE@114..115 "\n"
+=== DIAGNOSTICS ===
+S024@26..37 "and welcome": `and welcome` is text in the wrong place: a body's top level is code
+    fix: Put it inside a tag, like <p>and welcome</p>, or write it as a string: "and welcome".
+S024@51..62 "in the list": `in the list` is text in the wrong place: a body's top level is code
+    fix: Put it inside a tag, like <p>in the list</p>, or write it as a string: "in the list".
+S149@93..96 "and": Laros has no `and`
+    fix: Write `&&` instead.
+    safe: "&&"

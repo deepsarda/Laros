@@ -4,9 +4,9 @@
 //! off with it.
 //!
 //! One thread watches all work, and gives up on it for one of two reasons. The program takes far
-//! more memory than its tests ever need: that's found within a second or two, however slow the
-//! machine is. Or the work runs past a limit that no real work comes near: on a busy machine, a
-//! thread may wait for seconds before it runs at all.
+//! more memory than its tests ever need together: a loop that adds nodes does so within seconds.
+//! Or the work runs past a limit that no real work comes near: on a busy machine, a thread may wait
+//! for seconds before it runs at all.
 
 use std::io::{self, Write as _};
 use std::process;

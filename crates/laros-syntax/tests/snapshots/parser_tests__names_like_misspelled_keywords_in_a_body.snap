@@ -1,0 +1,165 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (131 bytes, trailing-lf) ===
+whlie(a)
+whlie (a)
+{ "b": 1 }
+retrun()
+retrun
+retrun (a)
+retrun[0] = 1
+retrun.a()
+retrun -a
+fro = fi + 1
+Mathc a = f(fro: 1)
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..131
+  EXPR_STMT@0..8
+    CALL_EXPR@0..8
+      PATH_EXPR@0..5
+        NAME@0..5 "whlie"
+      ARG_LIST@5..8
+        L_PAREN@5..6 "("
+        ARG@6..7
+          PATH_EXPR@6..7
+            NAME@6..7 "a"
+        R_PAREN@7..8 ")"
+  NEWLINE@8..9 "\n"
+  EXPR_STMT@9..18
+    CALL_EXPR@9..18
+      PATH_EXPR@9..14
+        NAME@9..14 "whlie"
+      WHITESPACE@14..15 " "
+      ARG_LIST@15..18
+        L_PAREN@15..16 "("
+        ARG@16..17
+          PATH_EXPR@16..17
+            NAME@16..17 "a"
+        R_PAREN@17..18 ")"
+  NEWLINE@18..19 "\n"
+  EXPR_STMT@19..29
+    MAP_EXPR@19..29
+      L_BRACE@19..20 "{"
+      WHITESPACE@20..21 " "
+      MAP_ENTRY@21..27
+        STRING_EXPR@21..24
+          STRING_OPEN@21..22 "\""
+          STRING_TEXT@22..23 "b"
+          STRING_CLOSE@23..24 "\""
+        COLON@24..25 ":"
+        WHITESPACE@25..26 " "
+        LITERAL_EXPR@26..27
+          NUMBER@26..27 "1"
+      WHITESPACE@27..28 " "
+      R_BRACE@28..29 "}"
+  NEWLINE@29..30 "\n"
+  EXPR_STMT@30..38
+    CALL_EXPR@30..38
+      PATH_EXPR@30..36
+        NAME@30..36 "retrun"
+      ARG_LIST@36..38
+        L_PAREN@36..37 "("
+        R_PAREN@37..38 ")"
+  NEWLINE@38..39 "\n"
+  EXPR_STMT@39..45
+    PATH_EXPR@39..45
+      NAME@39..45 "retrun"
+  NEWLINE@45..46 "\n"
+  EXPR_STMT@46..56
+    CALL_EXPR@46..56
+      PATH_EXPR@46..52
+        NAME@46..52 "retrun"
+      WHITESPACE@52..53 " "
+      ARG_LIST@53..56
+        L_PAREN@53..54 "("
+        ARG@54..55
+          PATH_EXPR@54..55
+            NAME@54..55 "a"
+        R_PAREN@55..56 ")"
+  NEWLINE@56..57 "\n"
+  ASSIGN_STMT@57..70
+    INDEX_EXPR@57..66
+      PATH_EXPR@57..63
+        NAME@57..63 "retrun"
+      L_BRACKET@63..64 "["
+      LITERAL_EXPR@64..65
+        NUMBER@64..65 "0"
+      R_BRACKET@65..66 "]"
+    WHITESPACE@66..67 " "
+    EQ@67..68 "="
+    WHITESPACE@68..69 " "
+    LITERAL_EXPR@69..70
+      NUMBER@69..70 "1"
+  NEWLINE@70..71 "\n"
+  EXPR_STMT@71..81
+    CALL_EXPR@71..81
+      FIELD_EXPR@71..79
+        PATH_EXPR@71..77
+          NAME@71..77 "retrun"
+        DOT@77..78 "."
+        NAME@78..79 "a"
+      ARG_LIST@79..81
+        L_PAREN@79..80 "("
+        R_PAREN@80..81 ")"
+  NEWLINE@81..82 "\n"
+  EXPR_STMT@82..91
+    BIN_EXPR@82..91
+      PATH_EXPR@82..88
+        NAME@82..88 "retrun"
+      WHITESPACE@88..89 " "
+      MINUS@89..90 "-"
+      PATH_EXPR@90..91
+        NAME@90..91 "a"
+  NEWLINE@91..92 "\n"
+  ASSIGN_STMT@92..104
+    PATH_EXPR@92..95
+      NAME@92..95 "fro"
+    WHITESPACE@95..96 " "
+    EQ@96..97 "="
+    WHITESPACE@97..98 " "
+    BIN_EXPR@98..104
+      PATH_EXPR@98..100
+        NAME@98..100 "fi"
+      WHITESPACE@100..101 " "
+      PLUS@101..102 "+"
+      WHITESPACE@102..103 " "
+      LITERAL_EXPR@103..104
+        NUMBER@103..104 "1"
+  NEWLINE@104..105 "\n"
+  VALUE_DECL@105..124
+    NAME_TYPE@105..110
+      NAME@105..110 "Mathc"
+    WHITESPACE@110..111 " "
+    NAME_DEF@111..112
+      NAME@111..112 "a"
+    WHITESPACE@112..113 " "
+    EQ@113..114 "="
+    WHITESPACE@114..115 " "
+    CALL_EXPR@115..124
+      PATH_EXPR@115..116
+        NAME@115..116 "f"
+      ARG_LIST@116..124
+        L_PAREN@116..117 "("
+        ARG@117..123
+          NAME_REF@117..120
+            NAME@117..120 "fro"
+          COLON@120..121 ":"
+          WHITESPACE@121..122 " "
+          LITERAL_EXPR@122..123
+            NUMBER@122..123 "1"
+        R_PAREN@123..124 ")"
+  NEWLINE@124..125 "\n"
+  ASSIGN_STMT@125..130
+    PATH_EXPR@125..126
+      NAME@125..126 "z"
+    WHITESPACE@126..127 " "
+    EQ@127..128 "="
+    WHITESPACE@128..129 " "
+    LITERAL_EXPR@129..130
+      NUMBER@129..130 "1"
+  NEWLINE@130..131 "\n"
+=== DIAGNOSTICS ===
+(none)

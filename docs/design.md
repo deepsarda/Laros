@@ -7440,13 +7440,17 @@ letter           = "a" … "z" | "A" … "Z" .
    - themes.
 5. Every other name **must** start with a **lowercase** letter or `_`, and the grammar writes it `value_identifier` where the first letter decides: values, functions, fields, parameters, cookies, metrics and messages.
 6. **A member of a union that is a type is named by its type**, so its name is lowercase when the type's is: `union Width = number | Auto` holds a `number`, or the case `Auto`. A capitalized member is a new case unless it's written with `type`, as in `type User`, or is one of the four standard errors. See **Types**, under **Unions**.
-7. The casing rules bind the names you declare. Two kinds of name keep the spelling they come with: a name from a package (see **Modules**), and a destination's name used as a tag, like `@writes(stripe)`, which the config file declares (see API reference → **8. Data: the database, tags and freshness**).
+   **A lowercase member that isn't a primitive type is an error**, since no type you declare has such a name: in `union Shape = circle | Square`, write `Circle`.
+7. The casing rules bind the names you declare. **A name with the wrong first letter is one error, where it's declared**, and it's still declared: its uses as a type, a call, a case or a tag's name give no error of their own. The exception is where the grammar takes only an uppercase name, so that a lowercase one reads as something else: a record value `todo { … }`, a type before a name in a body, a type argument in a call, and a case in a pattern (**Expressions**, **Types**). The advice changes the first letter alone, and leaves out a `_` before it: `todo_item` is `Todo_item` and `_todo` is `Todo`. A name that starts with several capitals becomes camel case: `MAX_SIZE` is `maxSize`, and `URLBase` is `urlBase`. Two kinds of name keep the spelling they come with: a name from a package (see **Modules**), and a destination's name used as a tag, like `@writes(stripe)`, which the config file declares (see API reference → **8. Data: the database, tags and freshness**).
 
 > **Why:** the first letter tells the compiler what a name is without looking it up. `<Card>` is a component and `<div>` is an element, and a bare `Pro` is a union case.
 
 ```
 error: record names start with an uppercase letter.
        Rename `todo` to `Todo`.
+
+error: function names start with a lowercase letter.
+       Rename `Total` to `total`.
 
 error: `größe` isn't a name: a name's letters are a to z and A to Z.
        Rename it with the letters a to z and A to Z.
@@ -7795,6 +7799,8 @@ error: `c ? a : b` is JavaScript's, and Laros has no ? : operator.
 error: Laros has no `and`.
        Write `&&` instead.
 ```
+
+**Where the value after such an operator is missing too, that's still the operator's one error**, for every operator in the two tables: `x = a and` and `x = a ===`, with nothing after them or with the next statement below. The Laros form shows where the value goes. A word at the end of its line is the operator, and a word alone on a line is a name.
 
 **What follows `is` is a type, or a union's case without its fields.** `shape is Circle(r)` is one compile error: `match` looks inside a case, and `==` compares with a whole value.
 
@@ -8971,6 +8977,11 @@ expose function List<Post> listPosts() { ... }
 | `export default page Home()` | `export` alone: `export page Home()` |
 | `export { a, b }`, `export * from "./x"` | `export` where each name is declared |
 | `import type { A } from "./x"` | `import` alone: `import { A } from "./x"` |
+| `const { id, title } = t`, `const [a, b] = t`, and with `let` or `var` | Each field or item on its own: `string id = t.id`, `string? a = t[0]`. A value that isn't a name or a field of one, like `load()`, gets a type and a name first, so it runs once |
+
+**Nothing is taken apart where it's declared.** A `{ title }` or `[a, b]` in a parameter's place, in a function, a component or a lambda, is one error over it, with its default values, its nested braces and the type after it: `component Card({ title = "x" }: Props)` and `todos.map(({ id }) => id)`. Its advice is a parameter with a type and a name, whose fields the body reads, like `point.x`, or its items, like `items[0]`. **In a component, each name in it is a prop, so its advice is a parameter for each**: `component Card(string title = "x")`. A type that isn't written comes from the default value, and is `string` where there's none. The names in it count as declared, so their uses give no error of their own.
+
+**A component written as in React is one error over its header**, whose advice is the component's header in Laros, with a parameter for each prop: `export default function Card({ title }) { return <p>@{title}</p> }` and `const Card = ({ title }) => <p>@{title}</p>` both get `component Card(string title) { … }`, with `export` where it's written. That's a function, or a `const`, `let` or `var` with a lambda, whose name starts with an uppercase letter, and whose body gives markup or whose file is a component's, a page's or a layout's. Its name isn't to be renamed, it lacks no return type, and its `return` before the markup is part of the same error: a component's markup stands in its body, with no `return`.
 
 ```
 error: Laros has no `enum`.
@@ -9543,6 +9554,7 @@ error: no type named any is declared or imported.
 | `a: void` | `a` can't have the type `void` | Write the type of the value it holds |
 | `number a: number` | The type is written twice | `number a` |
 | `number a := 1`, `a := 1` | Laros has no `:=` | `number a = 1` |
+| `newtype Email = string` | A newtype's base type goes in parentheses | `newtype Email(string)` |
 
 **`interface User { name: string }` is a record in Laros**: an interface holds only functions. So a field in one is one error over the declaration, whose advice is `record User { string name }`.
 
@@ -9626,7 +9638,7 @@ Operators follow **JavaScript's precedence**. From the tightest binding to the l
    | `x = y = 1`, `return a = b`, `(a = b)`, `[a = 1]` | The assignment on a line of its own, and then its variable: `y = 1`, `x = y` |
    | `if (let user = find())`, `while (string line = next())` | The declaration on the line above, and a test of its variable: `if (user != null)` |
 
-   `+=` and its kin give the error of `x = y = 1` wherever they stand like this. See **Statements**.
+   `+=` and its kin give the error of `x = y = 1` wherever they stand like this. `laros fix` writes the `:` of a field or a map's entry, since nothing else can be meant there, and leaves the others to you. An `=` in `@{ }` gives the error of **Markup** → **Inserting values** instead, since code in markup changes nothing. See **Statements**.
 3. The grammar's `Binary` rule is flat. This table decides how operators group.
 4. `is` sits at level 5. On its right goes a type or a union case, never a value. See **is**.
 5. An `if`, a `match`, a `raise` or a `notFound` is an operand like any other: `count + if (extra) 1 else 0`, and `found ?? notFound`. A branch extends as far as an expression can, so in `if (extra) 1 else 0 + 1` the `+ 1` belongs to the `else` branch. Parentheses change that.
@@ -9850,7 +9862,7 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 ### Member access and indexing
 
 1. `a.b` reads a field, a method, or a member of a module.
-2. `a?.b` reads `b` only when `a` isn't `null`. Otherwise the whole expression is `null`.
+2. `a?.b` reads `b` only when `a` isn't `null`. Otherwise the whole chain is `null`, and nothing to its right runs: `choices.first?.delta.content` needs no second `?.` when `delta` is never `null`. **Parentheses end the chain.** In `(a?.b).c`, the value in the parentheses may be `null`, so `.c` on it is an error, and `(a?.b)?.c` is right. An index, a call and a postfix `?` belong to the chain in the same way.
 3. `list[i]` returns `T?`: `null` when `i` is out of range. Maps use `map.get(key)`.
 4. The name after `.` or `?.` may be a reserved word, as in `done.for(todo.id)`. In the grammar, `reserved_keyword` is any word on the reserved list. See **Lexical structure**, under **Keywords**.
 
@@ -10204,14 +10216,23 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `try { … } catch (e) { … }` | `match (…) { Ok(value) => …; Err(error) => … }` |
 | `for (let i = 0; i < 3; i++)` | `for (number i of List.range(0, 3))` |
 | `for (const { id, title } of rows)` | `for (Row row of rows)`, and `row.id` in the block |
+| `for (const [name, age] of ages)` | `for (MapEntry<string, number> e of ages.entries)`, and `e.key` and `e.value` in the block |
+| `for ((todo, i) of todos)`, `for (Todo todo, number i of todos)` | `for (number i of List.range(0, todos.length))`, and `todos[i]` in the block |
+| `for (const [i, todo] of todos.entries())` | Both of the two above, since a list and a map may each have it: "For a list, …. For a map, …." |
+| `for todo in todos { … }`, `for (todo in todos)`, `for _, todo := range todos` | `for (Todo todo of todos)` |
+| `for i in 0..3 { … }`, `for i in range(3)` | `for (number i of List.range(0, 3))` |
 | `foreach (…)` | `for (Task task of tasks)` |
 | `do { … } while (a)`, `loop { … }` | `while (true) { … }`, left with `break` |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
+| `if a { … }`, `while a { … }` | `if (a) { … }`, `while (a) { … }` |
 | `elif (a)` | `else if (a)` |
-| `if (a) then b else c` | `if (a) b else c` |
+| `if (a) then b else c` | `if (a) b else c`, for a value; `if (a) { … }` for a statement |
 | `delete a.b` | `a.b = null` for a field that can be `null`, and `prices.remove(key)` for a map's entry |
+| `delete a?.b` | `if (a != null) { a.b = null }` |
+| `delete todos[0]` | `todos.removeAt(0)` |
+| `retry(3) { save() }`, a call with a block after it | `retry(3, () => { save() })`: a function takes a block as a lambda, between its parentheses |
 
-**A misspelled keyword that starts a statement or a declaration**, like `retrun a` or `whlie (a)`, is one compile error too, which names the keyword: "Did you mean `return`?" It's a guess, so `laros fix` leaves it to you.
+**A misspelled keyword that starts a statement or a declaration**, like `retrun a` or `whlie (a)`, is one compile error too, which names the keyword: "Did you mean `return`?" It's a guess, so `laros fix` leaves it to you. **A name with parentheses and a block after it** is checked the same way, against the words that take both, in Laros and in this table: `evry(5s) { … }` gets "Did you mean `every`?", and `swich (a) { … }` gets the error of `switch`, with the word as it's written. A name that's near none of them is a call with a block, as in the table.
 
 ```
 error: Laros has no `switch`.
@@ -10987,7 +11008,7 @@ Inside markup, `@` switches to code **before these constructs only**:
 
 1. Their bodies are **code**, so a tag inside one switches to markup again.
 2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. The same goes for an `else` straight after the block of the chain's last `else`: it has nothing to continue, and is an error too. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
-3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces and line breaks allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`.
+3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces and line breaks allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`. **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {` and `@elif (…) {` get what Laros has instead: `@for (Todo todo of todos) { … }`, for `@while` too, `@match (x) { … }`, `@if (!a) { … }`, and `else if (b) { … }`. Without the `{` they're text, like `@watch (new)`.
 4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
 5. Braces on their own are text in markup.
 6. **Outside a tag's content you're in code already**, so `if`, `else`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. **Writing `@if`, `@else`, `@for` or `@match` there is an error**, one at the `@`, with a safe fix that drops it (`laros fix`). The parser reads past it as `if`, `else`, `for` or `match`, so nothing after it breaks. **`@catch` is an error there too**, since it stands only inside a `<Boundary>`: see **@catch**, rule 1. **So is `@{ }`**: in code, after `=>` as anywhere else, it's a compile error that says what to write.
@@ -11333,7 +11354,7 @@ error: this arm can never match: nothing inside this <Boundary> raises Expired. 
 
 #### No @while
 
-There's no `@while`. A loop needs a variable that changes, and code inside markup can't change variables. Use `@for`.
+There's no `@while`: `@while (…) {` is an error (**Back to code with @**, rule 3). A loop needs a variable that changes, and code inside markup can't change variables. Use `@for`.
 
 ### Attributes
 
@@ -11357,6 +11378,8 @@ ConstDecl    = Type identifier "=" Expression .
 - **On the value's own line**, it closes the value: `class="a"id="b"` is two attributes. The one exception is a `"` straight after a `=` with neither white space, `/>` nor `>` after it, as in `class="a id="b"` and `class="a href="/about"`: that one opens the next value, so the first was left open. In `href="/search?q="` it closes.
 - **On a later line**, it closes the value if white space, `/>`, `>` or the end of the file comes after it. Otherwise it opens something else, like a link's path or a string in code, and this value was left open.
 
+A `@{ }` inside the quotes closes on the line it opens on, as a string's `${ }` does. Longer code goes in a constant first, or the attribute takes its whole value from `name=@{…}`.
+
 ```
 error: this attribute value is never closed.
        Close it with `"`.
@@ -11368,6 +11391,15 @@ error: this attribute value is never closed.
 error: an attribute's value goes in double quotes, or in @{ } when it's code.
        Write `alt="Logo"`.
 ```
+
+The advice is the attribute as Laros writes it. **No HTML attribute takes a list or a map**, so on an element, the forms other frameworks have for them get what does the same here:
+
+| You write | Write |
+| --- | --- |
+| `class={["card", size]}`, `class=[card, size]` | One text: `class="card @{size}"`, `class="@{card} @{size}"` |
+| `class={{ done: a, late: b }}` | A binding for each: `class:done=@{a} class:late=@{b}` |
+| `style={{ color: "red", fontSize: size }}` | A binding for each, by the property's CSS name: `style:color=@{"red"} style:font-size=@{size}` |
+| `className={size}`, `htmlFor={id}` | The attribute's HTML name: `class=@{size}`, `for=@{id}` |
 
 **The same attribute twice on one tag is an error**, at the second. On an element, letter case doesn't tell two attributes apart, as in HTML, so `class` and `Class` are the same one. After a `:` it does: `class:done` and `class:Done` are two classes. On a component they're two names, like any others. **A start tag still being typed ends where its line does** when the next line starts with a `<`, a `</` or an `@` keyword: the tag is the one error, and the lines below it read as usual.
 
@@ -12595,7 +12627,7 @@ error: Laros has no `setTimeout`.
 **Using a JavaScript built-in that Laros replaces is a compile error that names its replacement.** `laros fix` makes the swap where it's one for one. The table of every built-in and what replaces it is in API reference → **3.10 JavaScript globals and what replaces them**.
 
 1. **None of these names exists in Laros.** The compiler knows the JavaScript spellings only so that it can name the replacement, where it would otherwise report an unknown name. That covers `console`, `fetch`, `Date`, `JSON` and the rest of the table, and the word `new`: Laros builds values with literals and calls, and a package's class is made by calling its name.
-2. **A name your file declares or imports is yours.** If you write a function called `fetch`, or import one from a package, it's an ordinary name, and this check leaves it alone. The cases of a union your file declares or imports are yours too: with `union Token = Number(number n) | End`, `Number(1)` is that case. For a case of any other union, write the union's name before it: `Token.Number(1)`.
+2. **A name your file declares or imports is yours.** If you write a function called `fetch`, or import one from a package, it's an ordinary name, and this check leaves it alone. The cases of a union your file declares or imports are yours too: with `union Token = Number(number n) | End`, `Number(1)` is that case. For a case of any other union, write the union's name before it: `Token.Number(1)`. **Laros's own unions have two such cases**, `Error` of `LogLevel` and `Symbol` of `MoneyDisplay`. Written bare, as in `logLevel: Error` and `display: Symbol`, each is a case, and type checking reports one where no such union is expected. `Error("x")` and `Symbol.iterator` still get this section's error.
 3. **The browser's own objects don't have them either.** The types of `dom` leave out `fetch`, the timers, `eval`, `console` and the others, so `dom.window.fetch(...)` gets the same error as the bare form. See API reference → **12.6 The `dom` module**.
 4. **JavaScript inside a binding file or an npm package isn't checked.** These rules cover `.lr` code. In the browser, the generated Content Security Policy still blocks `eval` and `new Function` there. See Security → **Output and the Content Security Policy**.
 5. **Some packages are replaced too**: `laros add` warns when a package is one Laros already covers, like a date library. See API reference → **7.3 npm packages and JavaScript**, under **`laros add`'s translation, binding files and checks**.
@@ -29088,11 +29120,13 @@ pub enum Stmt {
 
 pub enum Expr {
     Missing,                                     // where the text broke off: its type is Unknown
+    Refused { names: Vec<Name>, value: ExprId },  // a declaration where only a value can stand, `if (let a = b)`: its names are known, its type is Unknown
     Path(Path),                                  // a name, resolved in body_resolution
     Lit(Literal),                                // its value worked out: below
     Call { callee: ExprId, type_args: Vec<TypeRefId>, args: Vec<Arg> },
     Field { base: ExprId, name: Name, optional: bool },       // a.b, and a?.b
     Index { base: ExprId, index: ExprId },
+    ChainEnd(ExprId),                            // the parentheses in (a?.b).c, which end the ?. chain in them: kept only where a member, a call, an index or a postfix ? follows
     Unary { op: UnaryOp, operand: ExprId },      // !, -, await
     Binary { op: BinaryOp, lhs: ExprId, rhs: ExprId },
     Is { value: ExprId, target: TypeRefId },
@@ -30386,7 +30420,7 @@ The chain has one line per step, each with its own `(path:line)` in the terminal
 
 ### How a message's text is put together
 
-1. **The first line is the row's `text`, with each hole filled from `args`.** A type is printed the way it's written in Laros, by one type printer, `print_ty`, which this section owns and hover uses too (below). Quoted code is printed from the tree with its trivia left out, so a comment or a line break inside the quoted code never reaches the message: `resend.emails.send(<!-- one call -->{…})` is quoted `resend.emails.send({…})`. A call's arguments become `(...)` when the quote would run past the line's width, which is measured while building on the reference app's messages: `resend.emails.send(...)`.
+1. **The first line is the row's `text`, with each hole filled from `args`.** A type is printed the way it's written in Laros, by one type printer, `print_ty`, which this section owns and hover uses too (below). Quoted code is printed from the tree with its trivia left out, so a comment or a line break inside the quoted code never reaches the message: `resend.emails.send(<!-- one call -->{…})` is quoted `resend.emails.send({…})`. A call's arguments become `(...)` when the quote would run past the line's width, which is measured while building on the reference app's messages: `resend.emails.send(...)`. **Any other quote stops after 100 characters and ends with `…`.** Code can nest as deep as you like, and an error at each level would otherwise repeat all of it.
 2. **A graph error's row is its message's**: its case and the sink or fact that refused it, each pair with its own code in its area, as every other diagnostic has (API reference → **20.3 Diagnostics**). The row names both ends in the words of The graph → **Words**. Its case is a column of the row: it says which fact the chain follows.
 3. **Then the chain lines**, one per link, in order.
 4. **The fix line is the row's `fix`**, saying what `laros fix` writes, or why it can't (API reference → **20.3 Diagnostics**). The `Edit`, safe or not, is what `laros fix` applies and the editor offers as a quick fix. The example's fix has none: a `reveal` needs a reason, which only a person can give.
@@ -30554,7 +30588,7 @@ pub struct ItemSourceMap { parts: FxHashMap<(ItemId, ItemPart), SyntaxNodePtr> }
 | **`Ordr` fixed to `Order`** | `signature(sendReceipt)`, its `infer`, `infer` of each caller (the webhook's), its body graph, and the routes that reach it | The callers' results. The type error goes, and the Pii error comes |
 | **`.reveal("…")` added to `o.email`** | Its `infer`, its body graph, and the graph's answers that read it | The file's list is now empty, so the editor gets an empty list |
 
-Three costs are measured while building: the chain search on the reference app's largest routes, merging the graph's errors after each save, and the width past which a quoted call is cut.
+Three costs are measured while building: the chain search on the reference app's largest routes, merging the graph's errors after each save, and the width past which a quoted call's arguments become `(...)`.
 
 ## 13. The fact engine
 

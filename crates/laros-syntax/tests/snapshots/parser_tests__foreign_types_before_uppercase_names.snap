@@ -30,7 +30,7 @@ SOURCE_FILE@0..173
       NUMBER@16..17 "3"
   NEWLINE@17..18 "\n"
   VALUE_DECL@18..32
-    ERROR@18..21
+    NAME_TYPE@18..21
       NAME@18..21 "int"
     WHITESPACE@21..22 " "
     NAME_DEF@22..28
@@ -43,7 +43,8 @@ SOURCE_FILE@0..173
   NEWLINE@32..33 "\n"
   VALUE_DECL@33..52
     ERROR@33..41
-      KW_STRING@33..39 "string"
+      NAME_TYPE@33..39
+        KW_STRING@33..39 "string"
       L_BRACKET@39..40 "["
       R_BRACKET@40..41 "]"
     WHITESPACE@41..42 " "
@@ -59,7 +60,7 @@ SOURCE_FILE@0..173
   VALUE_DECL@53..74
     KW_EXPORT@53..59 "export"
     WHITESPACE@59..60 " "
-    ERROR@60..63
+    NAME_TYPE@60..63
       NAME@60..63 "int"
     WHITESPACE@63..64 " "
     NAME_DEF@64..70
@@ -102,7 +103,7 @@ SOURCE_FILE@0..173
       NEWLINE@114..115 "\n"
       WHITESPACE@115..117 "  "
       VALUE_DECL@117..130
-        ERROR@117..120
+        NAME_TYPE@117..120
           NAME@117..120 "int"
         WHITESPACE@120..121 " "
         NAME_DEF@121..126
@@ -116,7 +117,8 @@ SOURCE_FILE@0..173
       WHITESPACE@131..133 "  "
       VALUE_DECL@133..154
         ERROR@133..141
-          KW_STRING@133..139 "string"
+          NAME_TYPE@133..139
+            KW_STRING@133..139 "string"
           L_BRACKET@139..140 "["
           R_BRACKET@140..141 "]"
         WHITESPACE@141..142 " "
@@ -149,24 +151,18 @@ S106@0..5 "First": constant names start with a lowercase letter
     fix: Rename `First` to `first`.
 S104@0..13 "First: number": `First: number` is in TypeScript's order: in Laros the type comes first
     fix: Write `number first`.
-S150@18..21 "int": `int` isn't a type, and a declaration starts with its type
-    fix: Write it like `number second`.
 S106@22..28 "Second": constant names start with a lowercase letter
     fix: Rename `Second` to `second`.
 S152@33..41 "string[]": `string[]` is how TypeScript writes this type
     fix: Write `List<string>`.
 S106@42..47 "Third": constant names start with a lowercase letter
     fix: Rename `Third` to `third`.
-S150@60..63 "int": `int` isn't a type, and a declaration starts with its type
-    fix: Write it like `number fourth`.
 S106@64..70 "Fourth": constant names start with a lowercase letter
     fix: Rename `Fourth` to `fourth`.
 S106@97..102 "Fifth": constant names start with a lowercase letter
     fix: Rename `Fifth` to `fifth`.
 S104@97..110 "Fifth: number": `Fifth: number` is in TypeScript's order: in Laros the type comes first
     fix: Write `number fifth`.
-S150@117..120 "int": `int` isn't a type, and a declaration starts with its type
-    fix: Write it like `number sixth`.
 S106@121..126 "Sixth": constant names start with a lowercase letter
     fix: Rename `Sixth` to `sixth`.
 S152@133..141 "string[]": `string[]` is how TypeScript writes this type

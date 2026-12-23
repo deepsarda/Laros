@@ -95,7 +95,7 @@ fn a_union_with_no_member_above_any_declaration_is_one_error_and_the_declaration
         "cookie string seen",
         "collection P from \"x/*.md\" { string a }",
         "tokens { color { a: 4px } }",
-        "theme dark { color { a: 4px } }",
+        "theme Dark { color { a: 4px } }",
         "config { }",
         "metric Counter hits",
         "test \"x\" { }",

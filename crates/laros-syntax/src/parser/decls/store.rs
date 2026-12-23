@@ -40,6 +40,7 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
         // One of another language, like `let x = 3` or `x: number = 3`, is a value whose form is
         // the mistake, not its place, and so is one whose name can't be a value's.
         let item = lines.start(p);
+        stmt::read_misspelled_keyword(p, stmt::KeywordPlace::Declaration);
         let member = p.start();
         let unread = if let Some(kind) = stmt::parse_foreign_declaration(p, ValueSite::Body) {
             member.complete(p, kind);

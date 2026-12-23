@@ -16,11 +16,10 @@
 //! mistakes**: `f([1, 2))` has one for each bracket open, so the first `)` was typed for the `]`, and
 //! in `f([a)], b)`, one more than that, it's too many.
 
-use std::collections::BTreeMap;
-
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
+use crate::lexer::Mode;
 use crate::parser::Parser;
 use crate::parser::ahead::Ahead;
 use crate::parser::line_marks::LineMarks;
@@ -31,6 +30,8 @@ use crate::parser::nesting::{Nest, Open, close_text};
 pub(super) struct OddCloses {
     /// The last close asked about at the cursor.
     last: Option<Reading>,
+    /// The last run of them counted.
+    run: Option<OddRun>,
     /// The last line read for its brackets.
     line: LineBrackets,
     /// What that line was read from.
@@ -48,6 +49,26 @@ struct Reading {
     kind: SyntaxKind,
     /// It's one too many, though a bracket around it waits for its kind.
     extra: bool,
+}
+
+/// Closes in a row at the cursor that close nothing. Up to 1,000 constructs end at one, and each
+/// asks for the whole run.
+#[derive(Debug, Clone, Copy)]
+struct OddRun {
+    from: RunStart,
+    len: usize,
+}
+
+/// All that the length of a run depends on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct RunStart {
+    at: usize,
+    /// Which of the [`CLOSES`] no bracket waits for.
+    odd: [bool; CLOSES.len()],
+    /// How the text is read there, and how far.
+    mode: Mode,
+    in_one_line_hole: bool,
+    open_suspects: usize,
 }
 
 /// The openings of a line, from the first one read on.
@@ -106,11 +127,20 @@ impl Mark {
 }
 
 /// The tokens that close a bracket.
-const CLOSES: [SyntaxKind; 3] = [
+pub(super) const CLOSES: [SyntaxKind; 3] = [
     SyntaxKind::R_PAREN,
     SyntaxKind::R_BRACKET,
     SyntaxKind::R_BRACE,
 ];
+
+/// Which of the [`CLOSES`] `close` is.
+pub(super) const fn place(close: SyntaxKind) -> usize {
+    match close {
+        SyntaxKind::R_PAREN => 0,
+        SyntaxKind::R_BRACKET => 1,
+        _ => 2,
+    }
+}
 
 /// Whether `kind` closes a bracket.
 pub(super) const fn is_close(kind: SyntaxKind) -> bool {
@@ -235,12 +265,27 @@ impl Parser<'_> {
 
     /// How many closes stand in a row at the cursor that close nothing, the one there included.
     fn odd_run_len(&mut self) -> usize {
-        let odd = CLOSES.map(|kind| (kind, !self.closes_enclosing_bracket(kind)));
-        let mut run = 1;
-        while odd.contains(&(self.nth(run), true)) {
-            run += 1;
+        let odd = CLOSES.map(|kind| !self.closes_enclosing_bracket(kind));
+        let from = RunStart {
+            at: self.offset(),
+            odd,
+            mode: self.mode(),
+            in_one_line_hole: self.in_one_line_hole(),
+            open_suspects: self.open_suspects,
+        };
+        if let Some(run) = self.odd_closes.run.filter(|run| run.from == from) {
+            return run.len;
         }
-        run
+        let mut len = 1;
+        loop {
+            let kind = self.nth(len);
+            if !is_close(kind) || !odd[place(kind)] {
+                break;
+            }
+            len += 1;
+        }
+        self.odd_closes.run = Some(OddRun { from, len });
+        len
     }
 
     /// Whether the bracket opened at byte `opener` finds its own close on its line.
@@ -281,7 +326,7 @@ impl Parser<'_> {
         let line_end = line_end.unwrap_or(self.text().len());
         let (marks, to) = self.marks_between(from, line_end, in_hole);
         let next = self.with_line_marks(|line, p| line.below(p));
-        let around = CLOSES.map(|close| (close, self.waits_outside(from, close, next, in_hole)));
+        let around = CLOSES.map(|close| self.waits_outside(from, close, next, in_hole));
 
         let mut read = LineBrackets {
             from,
@@ -290,11 +335,11 @@ impl Parser<'_> {
         };
         // The brackets open so far, by what closes each, and how many wait for each close.
         let mut open: Vec<(SyntaxKind, usize)> = Vec::new();
-        let mut waiting: BTreeMap<SyntaxKind, usize> = BTreeMap::new();
+        let mut waiting = [0_usize; CLOSES.len()];
         for (mark, start) in marks {
             let (kind, left, next) = match mark {
                 Mark::Open(close) => {
-                    *waiting.entry(close).or_default() += 1;
+                    waiting[place(close)] += 1;
                     open.push((close, start));
                     continue;
                 }
@@ -304,10 +349,8 @@ impl Parser<'_> {
             let Some(&(own, _)) = open.last() else {
                 continue;
             };
-            let here = waiting.get(&kind).is_some_and(|&count| count > 0);
-            let outside = around
-                .iter()
-                .find_map(|&(k, waits)| waits.filter(|_| k == kind));
+            let here = waiting[place(kind)] > 0;
+            let outside = around[place(kind)];
             // One that closes neither these nor a bracket around them is one too many.
             if !here && outside.is_none() {
                 continue;
@@ -322,11 +365,11 @@ impl Parser<'_> {
             if own != kind && left == to_close && may_stand {
                 read.typed_for_another.push(start);
                 open.pop();
-                *waiting.entry(own).or_default() -= 1;
+                waiting[place(own)] -= 1;
                 continue;
             }
             while let Some((close, opened)) = open.pop() {
-                *waiting.entry(close).or_default() -= 1;
+                waiting[place(close)] -= 1;
                 if close == kind {
                     read.closed.push(opened);
                     break;
@@ -516,7 +559,9 @@ pub(super) const fn continues_value(kind: SyntaxKind, starts_line: bool) -> bool
         | SyntaxKind::REFUSED_ASSIGN
         | SyntaxKind::REFUSED_EQ_EQ_EQ
         | SyntaxKind::REFUSED_BANG_EQ_EQ
-        | SyntaxKind::REFUSED_STAR_STAR => true,
+        | SyntaxKind::REFUSED_STAR_STAR
+        | SyntaxKind::REFUSED_BIT_AND
+        | SyntaxKind::REFUSED_BIT_XOR => true,
         SyntaxKind::MINUS
         | SyntaxKind::LT
         | SyntaxKind::L_PAREN

@@ -86,6 +86,7 @@ impl ResolveCtx<'_> {
             | Expr::Index { base: first, .. }
             | Expr::Call { callee: first, .. }
             | Expr::Try(first)
+            | Expr::ChainEnd(first)
             | Expr::Binary { lhs: first, .. }) = code
             else {
                 return None;

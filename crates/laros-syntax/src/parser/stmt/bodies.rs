@@ -10,7 +10,10 @@ use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::lines::LineItems;
-use crate::parser::stmt::{StmtList, at_stmt_start, parse_block_inner, parse_stmt};
+use crate::parser::stmt::control::at_else;
+use crate::parser::stmt::{
+    Branch, StmtList, at_stmt_start, eat_then, parse_block_inner, parse_stmt,
+};
 use crate::parser::{HeaderEnd, Nest, Parser, expected_found, quoted, token};
 
 /// A statement whose bodies follow headers: `if … else if … else …`, a `for` or a `while`.
@@ -32,6 +35,18 @@ impl Bodies {
             list,
             said: false,
         }
+    }
+
+    /// Reads the `then` of another language after a condition whose header ended as `header` says,
+    /// and gives how the header ends with it: even one with no `)` ends there. The one error at the
+    /// `then` stands for the braces too where none follow.
+    pub(super) fn eat_then(&mut self, p: &mut Parser<'_>, header: HeaderEnd) -> HeaderEnd {
+        let Some(then) = eat_then(p, Branch::Statement) else {
+            return header;
+        };
+        then.report(p, Branch::Statement);
+        self.said |= then.stands_for_braces();
+        HeaderEnd::Closed
     }
 
     /// Reads the body after a header. After one that broke, a `{` missing is part of its one
@@ -89,7 +104,9 @@ impl Bodies {
             let item = lines.start(p);
             parse_stmt(p, self.list);
             lines.finish(p, item, NoteId::AnotherStatement);
-            if !(p.consumed_since(before) && self.on_deeper_line(p) && at_stmt_start(p)) {
+            // An `else` that no statement here took goes on with the one around them.
+            let goes_on = p.consumed_since(before) && self.on_deeper_line(p) && at_stmt_start(p);
+            if !goes_on || at_else(p) {
                 break;
             }
         }

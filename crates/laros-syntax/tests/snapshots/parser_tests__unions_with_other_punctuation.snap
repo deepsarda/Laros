@@ -15,14 +15,20 @@ SOURCE_FILE@0..91
     NAME_DEF@6..10
       NAME@6..10 "Kind"
     WHITESPACE@10..11 " "
-    ERROR@11..19
+    ERROR@11..12
       L_BRACE@11..12 "{"
-      WHITESPACE@12..13 " "
-      NAME@13..14 "A"
+    WHITESPACE@12..13 " "
+    UNION_MEMBER@13..14
+      NAME_DEF@13..14
+        NAME@13..14 "A"
+    ERROR@14..15
       COMMA@14..15 ","
-      WHITESPACE@15..16 " "
-      NAME@16..17 "B"
-      WHITESPACE@17..18 " "
+    WHITESPACE@15..16 " "
+    UNION_MEMBER@16..17
+      NAME_DEF@16..17
+        NAME@16..17 "B"
+    WHITESPACE@17..18 " "
+    ERROR@18..19
       R_BRACE@18..19 "}"
   NEWLINE@19..20 "\n"
   UNION_DECL@20..43
@@ -31,15 +37,21 @@ SOURCE_FILE@0..91
     NAME_DEF@26..30
       NAME@26..30 "Mode"
     WHITESPACE@30..31 " "
-    ERROR@31..43
+    ERROR@31..32
       L_BRACE@31..32 "{"
-      WHITESPACE@32..33 " "
-      NAME@33..35 "On"
-      WHITESPACE@35..36 " "
+    WHITESPACE@32..33 " "
+    UNION_MEMBER@33..35
+      NAME_DEF@33..35
+        NAME@33..35 "On"
+    WHITESPACE@35..36 " "
+    ERROR@36..37
       PIPE@36..37 "|"
-      WHITESPACE@37..38 " "
-      NAME@38..41 "Off"
-      WHITESPACE@41..42 " "
+    WHITESPACE@37..38 " "
+    UNION_MEMBER@38..41
+      NAME_DEF@38..41
+        NAME@38..41 "Off"
+    WHITESPACE@41..42 " "
+    ERROR@42..43
       R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
   UNION_DECL@44..68
@@ -47,14 +59,18 @@ SOURCE_FILE@0..91
     WHITESPACE@49..50 " "
     NAME_DEF@50..54
       NAME@50..54 "Side"
-    ERROR@54..68
+    ERROR@54..55
       COLON@54..55 ":"
-      WHITESPACE@55..56 " "
-      NAME@56..60 "Left"
-      WHITESPACE@60..61 " "
-      PIPE@61..62 "|"
-      WHITESPACE@62..63 " "
-      NAME@63..68 "Right"
+    WHITESPACE@55..56 " "
+    UNION_MEMBER@56..60
+      NAME_DEF@56..60
+        NAME@56..60 "Left"
+    WHITESPACE@60..61 " "
+    PIPE@61..62 "|"
+    WHITESPACE@62..63 " "
+    UNION_MEMBER@63..68
+      NAME_DEF@63..68
+        NAME@63..68 "Right"
   NEWLINE@68..69 "\n"
   RECORD_DECL@69..90
     NAME@69..75 "record"
@@ -74,9 +90,9 @@ SOURCE_FILE@0..91
     R_BRACE@89..90 "}"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S020@11..19 "{ A, B }": expected `=`, found `{ A, B }`
-    fix: Remove `{ A, B }`, or write `=` in its place.
-S020@31..43 "{ On | Off }": expected `=`, found `{ On | Off }`
-    fix: Remove `{ On | Off }`, or write `=` in its place.
-S020@54..68 ": Left | Right": expected `=`, found `: Left | Right`
-    fix: Remove `: Left | Right`, or write `=` in its place.
+S020@11..12 "{": expected `=`, found `{`
+    fix: Write `union Kind = A | B`.
+S020@31..32 "{": expected `=`, found `{`
+    fix: Write `union Mode = On | Off`.
+S020@54..55 ":": expected `=`, found `:`
+    fix: Write `union Side = Left | Right`.

@@ -92,7 +92,10 @@ impl Parser<'_> {
                 | SyntaxKind::REFUSED_EQ_EQ_EQ
                 | SyntaxKind::REFUSED_BANG_EQ_EQ
                 | SyntaxKind::REFUSED_STAR_STAR
-        ) {
+                | SyntaxKind::REFUSED_BIT_AND
+                | SyntaxKind::REFUSED_BIT_XOR
+        ) || expr::at_foreign_infix(self)
+        {
             return false;
         }
         k != SyntaxKind::LT || self.at_tag_on_line_below()
@@ -102,7 +105,9 @@ impl Parser<'_> {
     /// less-than of the value above (Language specification → Lexical structure → Statements and
     /// line breaks, rule 2). Nor is one directly before `string` or another type's own word.
     pub(crate) fn at_tag_on_line_below(&mut self) -> bool {
-        self.current_break_before() && (self.at_tag_start() || self.at_type_word_in_angles())
+        self.current_break_before()
+            && (self.at_tag_start() || self.at_type_word_in_angles())
+            && !expr::at_foreign_infix(self)
     }
 
     /// Whether a `<` stands at the cursor, directly before a word that is one of the language's own

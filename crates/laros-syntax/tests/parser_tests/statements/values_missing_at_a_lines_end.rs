@@ -148,7 +148,7 @@ fn assert_each_line_below_stays(entry: Entry, line: &str, below: &[&str]) {
 
 /// Each form of `DeclarationBody` a file holds (Language specification → Declarations → The
 /// order of parts), and what may stand before one.
-const DECLARATIONS_OF_A_FILE: [&str; 26] = [
+pub(crate) const DECLARATIONS_OF_A_FILE: [&str; 26] = [
     "function void f() { g() }\n",
     "record R { string s }\n",
     "union U = A | B(number n)\n",
@@ -159,12 +159,12 @@ const DECLARATIONS_OF_A_FILE: [&str; 26] = [
     "component C() { <p>a</p> }\n",
     "page P() { <p>a</p> }\n",
     "layout L() { <p>a</p> }\n",
-    "store s { mut number n = 0 }\n",
+    "store S { mut number n = 0 }\n",
     "tag T(string id)\n",
     "tag T\n",
     "session User\n",
     "cookie Currency currency\n",
-    "collection posts from \"content/*.md\" { string title }\n",
+    "collection Posts from \"content/*.md\" { string title }\n",
     "tokens { color { ink: \"#111\" } }\n",
     "theme Dark { color { ink: \"#eee\" } }\n",
     "config { port: 1 }\n",
@@ -189,29 +189,27 @@ fn every_declaration_below_a_constant_with_no_right_side_stays() {
 
 /// Each declaration and statement of a body that starts with a word of its own (Language
 /// specification → Statements).
+pub(crate) const STATEMENTS_OF_A_BODY: [&str; 15] = [
+    "mut number y = 2\n",
+    "derived number y = a + 1\n",
+    "source number y = a()\n",
+    "url mut string? q\n",
+    "local mut number y = 2\n",
+    "ref Element e\n",
+    "mount Chart c = Chart(e) cleanup { c.destroy() }\n",
+    "effect { a() }\n",
+    "function void g() { a() }\n",
+    "for (T t of l) { a() }\n",
+    "while (a) { b() }\n",
+    "return\n",
+    "return a\n",
+    "break\n",
+    "continue\n",
+];
+
 #[test]
 fn every_statement_of_a_body_below_a_line_with_no_right_side_stays() {
-    assert_each_line_below_stays(
-        Entry::Body,
-        "x = 1 +",
-        &[
-            "mut number y = 2\n",
-            "derived number y = a + 1\n",
-            "source number y = a()\n",
-            "url mut string? q\n",
-            "local mut number y = 2\n",
-            "ref Element e\n",
-            "mount Chart c = Chart(e) cleanup { c.destroy() }\n",
-            "effect { a() }\n",
-            "function void g() { a() }\n",
-            "for (T t of l) { a() }\n",
-            "while (a) { b() }\n",
-            "return\n",
-            "return a\n",
-            "break\n",
-            "continue\n",
-        ],
-    );
+    assert_each_line_below_stays(Entry::Body, "x = 1 +", &STATEMENTS_OF_A_BODY);
 }
 
 /// A declaration's word is a name where no declaration follows it (Language specification →

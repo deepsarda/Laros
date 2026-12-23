@@ -90,14 +90,18 @@ impl<'a> SharedName<'a> {
     }
 
     /// How the file's private declaration, of the kind `kind`, could reach other files, by the
-    /// file's own kind (Modules → What a module shares).
+    /// file's own kind (Modules → What a module shares). Only a function can be `export`ed, and
+    /// only one is reached as `db.<file>.<name>`: anything else has to be declared in a file that
+    /// shares it.
     fn how_to_share(&self, kind: ItemKind) -> Arg {
         let note = |id| Arg::Note(id, Box::new([]));
+        if kind != ItemKind::Function {
+            return note(NoteId::MoveToSharedFile);
+        }
         match classify_file_kind(self.file).kind {
             FileKind::Server | FileKind::RouteServer => note(NoteId::MarkExportForServerFiles),
             FileKind::Client | FileKind::Worker => note(NoteId::MarkExport),
-            // Only a function is reached as `db.<file>.<name>`.
-            FileKind::Database if kind == ItemKind::Function => {
+            FileKind::Database => {
                 let file = reached_as(self.file).unwrap_or_else(Name::missing);
                 Arg::Note(
                     NoteId::CallThroughDb,
@@ -107,8 +111,7 @@ impl<'a> SharedName<'a> {
                     ]),
                 )
             }
-            FileKind::Database
-            | FileKind::Page
+            FileKind::Page
             | FileKind::Layout
             | FileKind::NotFound
             | FileKind::Forbidden

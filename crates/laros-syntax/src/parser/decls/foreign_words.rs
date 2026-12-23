@@ -1,18 +1,18 @@
 //! The words TypeScript writes where Laros has none: `async` and `export default` before what's
-//! declared, `type` before what's imported, and `const` or `readonly` before a parameter's type.
+//! declared, and `type` before what's imported.
 //! Each is one error, in an error node, and what follows it is read as ever.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::parser::Parser;
 use crate::parser::decls::dispatch;
-use crate::parser::decls::foreign_types::{allowing_null, type_at};
 use crate::parser::decls::imports::parse_refused_exports;
 use crate::parser::decls::strings::at_string;
-use crate::parser::decls::typed_name::name_before_type_at;
-use crate::parser::{Parser, note};
+use crate::parser::foreign::{Form, report_word, report_word_as, type_at};
+use crate::parser::type_scan::TypeNames;
 
 /// Takes a `default` at the cursor, after the `export` at `export` on its line, and returns
 /// whether one stood there. A `.` after it makes it a package's name, whose type a constant has.
@@ -49,12 +49,8 @@ pub(super) fn refuse_export_list(p: &mut Parser<'_>, export: TextRange) -> bool 
         SyntaxKind::STAR => Arg::Text("export *".into()),
         _ => p.quote(range),
     };
-    let args = [
-        written,
-        note(NoteId::ExportWhereDeclared),
-        Arg::Text("export string title = \"Home\"".into()),
-    ];
-    p.error_at(Code::S156, range, args);
+    let example = "export string title = \"Home\"".to_owned();
+    report_word_as(p, range, written, NoteId::ExportWhereDeclared, example);
     if is_type_list {
         p.bump(); // `type`
     }
@@ -147,69 +143,17 @@ fn imported_at(p: &mut Parser<'_>, n: usize) -> String {
     }
 }
 
-/// Takes a word at the cursor before the type and the name of a parameter or a field, like the
-/// `const` of `const string a` and the `readonly` of `readonly string a`.
-pub(super) fn refuse_word_before_type(p: &mut Parser<'_>) {
-    let word = p.current_text();
-    if !p.at(SyntaxKind::NAME)
-        || !word.starts_with(|c: char| c.is_ascii_lowercase())
-        || p.nth_break_before(1)
-    {
-        return;
-    }
-    let declares = matches!(word, "const" | "let" | "var");
-    let Some(example) = pair_at(p, 1, declares) else {
-        return;
-    };
-    let written = p.current_range();
-    if declares {
-        refuse_word(p, written, NoteId::AType, example);
-    } else {
-        p.error_at(
-            Code::S150,
-            written,
-            [p.quote(written), Arg::Text(example.into())],
-        );
-        bump_as_error(p);
-    }
-}
-
-/// The type and the name at lookahead token `n`, in Laros's order. A name alone is one only after
-/// a word that `declares`.
-fn pair_at(p: &mut Parser<'_>, n: usize, declares: bool) -> Option<String> {
-    if let Some(ty) = name_before_type_at(p, n) {
-        let mut ty = type_at(p, ty).map_or_else(|| "string".to_owned(), |(_, ty)| ty);
-        if p.nth(n + 1) == SyntaxKind::QUESTION {
-            ty = allowing_null(&ty);
-        }
-        return Some(format!("{ty} {}", p.nth_text(n)));
-    }
-    if let Some(pair) = type_and_name_at(p, n) {
-        return Some(pair);
-    }
-    let named = declares && p.nth(n) == SyntaxKind::NAME;
-    named.then(|| format!("string {}", p.nth_text(n)))
-}
-
 /// The type and the name after it at lookahead token `n`, on one line, as Laros writes them.
 fn type_and_name_at(p: &mut Parser<'_>, n: usize) -> Option<String> {
-    let (name, ty) = type_at(p, n)?;
-    let named = p.nth(name) == SyntaxKind::NAME && !p.nth_break_before(name);
-    named.then(|| format!("{ty} {}", p.nth_text(name)))
+    let ty = type_at(p, n, TypeNames::Foreign).filter(|ty| ty.form != Form::Void)?;
+    let named = p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end);
+    named.then(|| format!("{} {}", ty.in_laros(p).text, p.nth_text(ty.end)))
 }
 
 /// Takes the word at the cursor, the last of what's `written`, with its error: what to write
 /// `instead`, and an `example` of it.
 fn refuse_word(p: &mut Parser<'_>, written: TextRange, instead: NoteId, example: String) {
-    p.error_at(
-        Code::S156,
-        written,
-        [p.quote(written), note(instead), Arg::Text(example.into())],
-    );
-    bump_as_error(p);
-}
-
-fn bump_as_error(p: &mut Parser<'_>) {
+    report_word(p, written, instead, example);
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);

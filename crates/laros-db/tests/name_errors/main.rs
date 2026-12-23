@@ -9,8 +9,10 @@
 
 mod bare_keys_beside_quoted_ones;
 mod config_values;
+mod declarations_with_a_slip;
 mod declarations_without_a_value;
 mod empty_import_names;
+mod first_letters_of_names;
 mod import_lists_without_a_comma;
 mod import_paths;
 mod import_paths_between_folders;
@@ -29,10 +31,15 @@ mod repeated_names;
 mod setup_statements;
 mod type_in_an_import_list;
 mod type_parameters_declared_around;
+mod types_and_names_in_every_place;
 mod types_of_other_languages;
+mod types_of_other_languages_before_a_value;
 mod types_through_star;
 mod undeclared_names_in_every_place;
+mod unions_with_no_members;
+mod values_taken_apart;
 mod values_through_star;
+mod variables_declared_in_a_condition;
 
 use std::ops::Range;
 

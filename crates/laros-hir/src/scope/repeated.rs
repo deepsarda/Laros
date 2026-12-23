@@ -115,7 +115,7 @@ impl Lists<'_> {
         let missing = Name::missing();
         let mut own = Vec::new();
         for (n, name) in (0..).zip(names) {
-            let around = self.scope.declared(name);
+            let around = self.scope.declared(name, true);
             own.push(if around.is_some() { &missing } else { name });
             if let Some(declared) = around {
                 let args = [Arg::Name(name.clone()), declared];

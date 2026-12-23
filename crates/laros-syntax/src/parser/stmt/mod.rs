@@ -5,45 +5,56 @@ mod bare_for;
 mod bodies;
 mod body_blocks;
 mod borrowed;
+mod contextual;
 mod control;
 mod decl;
+mod delete;
 mod for_loop;
 mod foreign_decl;
 mod foreign_function;
-mod foreign_type;
 mod junk;
 mod leading_minus;
 mod misplaced;
 mod misread;
-mod parts;
+mod misspelled;
+mod then;
+mod type_args_decl;
 mod type_args_start;
-mod void_value;
 
 use laros_base::TextRange;
 use laros_diagnostics::{Code, NoteId};
 
+use self::contextual::parse_contextual_stmt;
 use self::leading_minus::LeadingMinus;
 use self::type_args_start::declares_with_type_args;
 use crate::SyntaxKind;
+use crate::parser::foreign::refuse_colon_of_assignment;
 use crate::parser::lines::LineItems;
 use crate::parser::{CompletedMarker, Nest, Parser, decls, expr, markup, note, token};
 
+pub(crate) use borrowed::close_of_parens;
+pub(super) use contextual::{ContextualStmt, contextual_stmt_at};
 pub(crate) use control::{
     at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, report_stray_at,
     stray_at_keyword,
 };
 pub(crate) use decl::{
-    ValueSite, at_assignment, at_value_modifier, parse_upper_type_args_decl_inner,
-    parse_value_decl_inner, starts_statement_only,
+    ValueSite, at_assignment, at_value_modifier, parse_value_decl_inner, starting_value_example,
+    starts_statement_only,
 };
 
 pub(crate) use for_loop::{
     at_item_taken_apart, parse_for_header, parse_for_stmt, parse_for_with_parts,
 };
-pub(crate) use foreign_decl::parse_foreign_declaration;
-pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function};
-pub(crate) use junk::{at_text_line, parse_text_line};
+pub(crate) use foreign_decl::{enum_cases, parse_foreign_declaration};
+pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
+pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use leading_minus::refuse_minus_below;
+pub(crate) use misspelled::{
+    KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
+};
+pub(crate) use then::{Branch, Then, eat_then};
+pub(crate) use type_args_decl::parse_upper_type_args_decl_inner;
 pub(super) use type_args_start::ConstantScans;
 pub(crate) use type_args_start::is_upper_type_args_stmt_start;
 
@@ -256,6 +267,7 @@ pub(super) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
 /// What isn't Laros is told before what is, wherever it starts like a declaration or an
 /// expression: those would take its first word and leave the rest as another mistake.
 pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
+    read_misspelled_keyword(p, KeywordPlace::Statement(list));
     if list == StmtList::Insertion && is_if_start(p) {
         parse_expr_or_assign_stmt(p);
         return;
@@ -267,7 +279,8 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
         misplaced::parse_top_level_item(p);
         return;
     }
-    if parse_foreign_stmt(p, list)
+    if delete::parse_delete(p, list)
+        || parse_foreign_stmt(p, list)
         || parse_contextual_stmt(p)
         || misplaced::parse_misplaced(p, list)
         || borrowed::parse_borrowed_stmt(p, list)
@@ -294,7 +307,7 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     } else if is_upper_type_args_stmt_start(p)
         && (list != StmtList::Insertion || declares_with_type_args(p))
     {
-        decl::parse_upper_type_args_stmt(p);
+        type_args_decl::parse_upper_type_args_stmt(p);
     } else if junk::at_apostrophe(p) {
         junk::skip_words_with_apostrophe(p);
     } else if junk::at_word_before_value(p, list) {
@@ -392,103 +405,27 @@ fn parse_function(p: &mut Parser<'_>) {
     m.complete(p, SyntaxKind::FUNCTION_DECL);
 }
 
-/// A statement that starts with a contextual keyword: which one stands at the cursor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ContextualStmt {
-    Head,
-    Style,
-    /// `derived`, `source`, `url mut` or `local mut`: a value declaration's modifier.
-    Value,
-    Ref,
-    Mount,
-    Effect,
-    AfterResponse,
-    Assert,
-    Provide,
-    Mock,
-}
-
-/// The statement a contextual keyword at the cursor starts, if it starts one there.
-pub(super) fn contextual_stmt_at(p: &mut Parser<'_>) -> Option<ContextualStmt> {
-    if !p.at(SyntaxKind::NAME) {
-        return None;
-    }
-    let same_line = !p.nth_break_before(1);
-    let stmt = match p.current_text() {
-        "head" if p.nth(1) == SyntaxKind::L_BRACE => ContextualStmt::Head,
-        "style" if p.nth(1) == SyntaxKind::L_BRACE => ContextualStmt::Style,
-        "derived" | "source" if same_line && at_declared_type(p, 1) => ContextualStmt::Value,
-        "url" | "local" if same_line && p.nth(1) == SyntaxKind::KW_MUT => ContextualStmt::Value,
-        "ref" if same_line && at_type_or_void(p, 1) => ContextualStmt::Ref,
-        "mount" if same_line && at_type_or_void(p, 1) => ContextualStmt::Mount,
-        "effect" if p.nth(1) == SyntaxKind::L_BRACE => ContextualStmt::Effect,
-        "after" if p.nth_is_contextual_kw(1, "response") && p.nth(2) == SyntaxKind::L_BRACE => {
-            ContextualStmt::AfterResponse
-        }
-        // Keywords only at the start of a test's statements (Language specification →
-        // Statements → Statements in a test).
-        "assert" if p.test_stmts() => ContextualStmt::Assert,
-        "provide" if p.test_stmts() => ContextualStmt::Provide,
-        "mock" if p.test_stmts() => ContextualStmt::Mock,
-        _ => return None,
-    };
-    Some(stmt)
-}
-
-/// Whether the type of a declaration stands at lookahead token `n`, after `derived`, `mount` or
-/// the like. Each of those words is a name elsewhere, so `mount(Pro)` calls a function: only a name
-/// right after the `)`, on its line, makes a type of what's in parentheses.
-fn at_declared_type(p: &mut Parser<'_>, n: usize) -> bool {
-    foreign_type::end_of_type(p, n).is_some_and(|name| {
-        p.nth(n) != SyntaxKind::L_PAREN
-            || (p.nth(name) == SyntaxKind::NAME && !p.nth_break_before(name))
-    })
-}
-
-/// [`at_declared_type`], or `void` where a name's type goes.
-fn at_type_or_void(p: &mut Parser<'_>, n: usize) -> bool {
-    at_declared_type(p, n) || void_value::is_before_name(p, n)
-}
-
-/// Statements that start with a contextual keyword.
-fn parse_contextual_stmt(p: &mut Parser<'_>) -> bool {
-    let Some(stmt) = contextual_stmt_at(p) else {
-        return false;
-    };
-    match stmt {
-        ContextualStmt::Head => body_blocks::parse_head_block(p),
-        ContextualStmt::Style => body_blocks::parse_style_block(p),
-        ContextualStmt::Value => decl::parse_value_decl(p),
-        ContextualStmt::Ref => decl::parse_ref_decl(p),
-        ContextualStmt::Mount => decl::parse_mount_decl(p),
-        ContextualStmt::Effect => decl::parse_effect_decl(p),
-        ContextualStmt::AfterResponse => {
-            let m = p.start();
-            p.bump(); // `after`
-            p.bump(); // `response`
-            parse_block(p);
-            m.complete(p, SyntaxKind::AFTER_RESPONSE_STMT);
-        }
-        ContextualStmt::Assert => parse_keyword_value_stmt(p, SyntaxKind::ASSERT_STMT),
-        ContextualStmt::Provide => parse_keyword_value_stmt(p, SyntaxKind::PROVIDE_STMT),
-        ContextualStmt::Mock => decl::parse_mock_stmt(p),
-    }
-    true
-}
-
 /// `assert value` or `provide value`: the keyword, then the value it requires.
 fn parse_keyword_value_stmt(p: &mut Parser<'_>, kind: SyntaxKind) {
     let m = p.start();
     let keyword = p.current_text();
     p.bump();
-    expr::expect_stmt_value_after(p, keyword);
+    let ctx = if kind == SyntaxKind::ASSERT_STMT {
+        p.ctx().condition(p.nest.len())
+    } else {
+        p.ctx()
+    };
+    p.with_ctx(ctx, |p| expr::expect_stmt_value_after(p, keyword));
     m.complete(p, kind);
 }
 
 /// An expression statement, or an assignment (`target op= value`).
 fn parse_expr_or_assign_stmt(p: &mut Parser<'_>) {
     let m = p.start();
-    let lhs = expr::parse_expr(p);
+    let lhs = expr::parse_expr_or_target(p);
+    if lhs.is_some() {
+        refuse_colon_of_assignment(p);
+    }
     if lhs.is_some() && expr::at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
         let op_text = expr::bump_assign_op(p);
         decl::parse_stmt_value(p, op_text);

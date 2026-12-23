@@ -8,7 +8,7 @@ use laros_diagnostics::Code;
 use crate::{Expected, assert_errors, assert_no_errors, error, no_type};
 
 /// `F034` for the type `name`, found nowhere, for which Laros writes `laros`.
-fn write_instead(name: &str, laros: &str) -> Expected {
+pub(crate) fn write_instead(name: &str, laros: &str) -> Expected {
     error(
         Code::F034,
         &format!("no type named {name} is declared or imported"),
@@ -17,7 +17,7 @@ fn write_instead(name: &str, laros: &str) -> Expected {
 }
 
 /// Another language's name for a type, and Laros's.
-const NAMES: [(&str, &str); 8] = [
+pub(crate) const NAMES: [(&str, &str); 8] = [
     ("int", "number"),
     ("float", "number"),
     ("Number", "number"),
@@ -30,7 +30,7 @@ const NAMES: [(&str, &str); 8] = [
 
 /// Asserts that `marked`, with `name` in place of each `T`, has an error at each mark alone.
 #[track_caller]
-fn assert_named(path: &str, marked: &str, name: &str, expected: &Expected) {
+pub(crate) fn assert_named(path: &str, marked: &str, name: &str, expected: &Expected) {
     let marks = marked.matches('«').count();
     let source = marked.replace("«T»", &format!("«{name}»"));
     println!("{source}");
@@ -76,36 +76,10 @@ fn another_languages_type_gets_laross_own_name_wherever_a_type_is_written() {
             ),
             (
                 "laros.config.lr",
-                "config { env { «T» A = 1; public «T» B } }\n",
+                "config { env { «T» a = 1; public «T» b } }\n",
             ),
         ] {
             assert_named(path, marked, name, &expected);
-        }
-    }
-}
-
-/// A declaration starts with its type, so a lowercase word there is the parser's own error, and
-/// says the same.
-#[test]
-fn a_declarations_own_type_gets_laross_name_for_it() {
-    for (name, laros) in NAMES {
-        let is_capitalized = name.starts_with(|c: char| c.is_ascii_uppercase());
-        for (before, after, declared) in [
-            ("", " limit = 5\n", "limit"),
-            ("function void f() { ", " a = 1 }\n", "a"),
-            ("function void f() { mut ", " a = 1 }\n", "a"),
-        ] {
-            let mut_word = if before.ends_with("mut ") { "mut " } else { "" };
-            let expected = if is_capitalized {
-                write_instead(name, laros)
-            } else {
-                error(
-                    Code::S150,
-                    &format!("`{name}` isn't a type, and a declaration starts with its type"),
-                    &format!("Write it like `{mut_word}{laros} {declared}`."),
-                )
-            };
-            assert_named("lib/a.lr", &format!("{before}«T»{after}"), name, &expected);
         }
     }
 }

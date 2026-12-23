@@ -38,6 +38,32 @@ pub(crate) const fn kind_note(kind: ItemKind) -> NoteId {
     }
 }
 
+/// Whether the name of a declaration of `kind` starts with a capital letter (Lexical structure →
+/// Names, rules 4 and 5).
+pub(crate) const fn is_named_capitalized(kind: ItemKind) -> bool {
+    match kind {
+        ItemKind::Function | ItemKind::Constant | ItemKind::Cookie | ItemKind::Metric => false,
+        ItemKind::Component
+        | ItemKind::Page
+        | ItemKind::Layout
+        | ItemKind::Store
+        | ItemKind::Record
+        | ItemKind::Union
+        | ItemKind::Newtype
+        | ItemKind::Interface
+        | ItemKind::Collection
+        | ItemKind::Tag
+        | ItemKind::Theme => true,
+        // None of these has a name.
+        ItemKind::Impl
+        | ItemKind::Session
+        | ItemKind::Config
+        | ItemKind::Tokens
+        | ItemKind::Test
+        | ItemKind::Setup => false,
+    }
+}
+
 /// What the declaration `key` is: "a record declared at users.lr:3".
 #[must_use]
 pub(crate) fn item_declared(key: &ItemKey) -> Arg {

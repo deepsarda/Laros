@@ -1,6 +1,8 @@
 //! Markup: `@if` and its `else`, `@for`, `@catch`, `head` and `style` placement, `@{ }` blocks,
 //! tags and their attributes, text, void elements, and names outside ASCII.
 
+mod attribute_advice;
+mod attribute_advice_for_lists_and_maps;
 mod attribute_names;
 mod attribute_values;
 mod attributes;
@@ -23,6 +25,7 @@ mod insertions_left_open;
 mod long_runs;
 mod loops_taken_apart;
 mod non_ascii_names;
+mod operators_of_other_languages_beside_markup;
 mod quoted_values_left_open;
 mod quoted_values_over_lines;
 mod repeated_attributes;
@@ -30,6 +33,7 @@ mod start_tags_being_typed;
 mod start_tags_with_a_slip;
 mod strings_left_open_in_a_catch;
 mod strings_left_open_in_a_tag;
+mod style_blocks_with_comments_and_line_endings;
 mod style_blocks_with_escapes;
 mod tag_names;
 mod tags_in_a_row;

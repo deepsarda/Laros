@@ -1,29 +1,37 @@
 //! A function is declared with the word `function`, then its return type (Language specification →
 //! Declarations → Functions: `FunctionDecl = "function" ReturnType identifier …`). `number g() {
-//! … }`, as C and Java write it, and `funtion`, with a letter lost or out of place, are each one
-//! error that says to write the word, in a body, a store and at the top level alike. The lines
-//! around the function stay.
+//! … }`, as C and Java write it, is one error that says to write the word. `funtion`, with a letter
+//! lost or out of place, is one that names it: "Did you mean `function`?" (Statements → Statements of
+//! other languages). Both hold in a body, a store and at the top level alike, and the lines around
+//! the function stay.
 
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// `S156` at `at_text`, which starts the function named `name` with the type `ty`.
-fn write_function(input: &str, at_text: &str, written: &str, ty: &str, name: &str) -> Diag {
+/// `S156` at the type and the name of a function that starts with them.
+fn typed(input: &str, ty: &str, name: &str) -> Diag {
+    let start = format!("{ty} {name}");
     diag(
         Code::S156,
-        at(input, at_text, 0),
-        at_text,
-        &format!("Laros has no `{written}`"),
+        at(input, &start, 0),
+        &start,
+        &format!("Laros has no `{start}(…)`"),
         &format!("Write a function, like function {ty} {name}() {{ … }}."),
     )
 }
 
-/// `S156` at the type and the name of a function that starts with them.
-fn typed(input: &str, ty: &str, name: &str) -> Diag {
-    let start = format!("{ty} {name}");
-    write_function(input, &start, &format!("{start}(…)"), ty, name)
+/// `S159` at the `nth` `word`, which is `function` misspelled. It's a guess, so there's no safe
+/// replacement.
+fn misspelled(input: &str, word: &str, nth: usize) -> Diag {
+    diag(
+        Code::S159,
+        at(input, word, nth),
+        word,
+        &format!("Laros has no `{word}`"),
+        "Did you mean `function`?",
+    )
 }
 
 #[test]
@@ -82,26 +90,20 @@ fn a_misspelled_function_is_one_error_at_the_word() {
         "  number ok = f()\n",
         "}\n",
     );
-    let misspelled = |word: &str, ty: &str, name: &str| write_function(input, word, word, ty, name);
     let checked = assert_parse(
         "misspelled_functions",
         Entry::File,
         input,
         &[
-            misspelled("funtion", "void", "a"),
-            misspelled("fucntion", "number", "b"),
-            misspelled("functon", "List<string>", "c"),
-            misspelled("funcion", "number", "d"),
-            diag(
-                Code::S156,
-                at(input, "funtion", 1),
-                "funtion",
-                "Laros has no `funtion`",
-                "Write a function, like function number f() { … }.",
-            ),
+            misspelled(input, "funtion", 0),
+            misspelled(input, "fucntion", 0),
+            misspelled(input, "functon", 0),
+            misspelled(input, "funcion", 0),
+            misspelled(input, "funtion", 1),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
+    // The five of them and `e`, each with its body.
+    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 6);
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2);
 }
 

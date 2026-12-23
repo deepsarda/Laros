@@ -4,6 +4,7 @@
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::expr::foreign_infix::{at_elvis, at_not_equal, starts_right_side};
 use crate::parser::expr::pratt::laros_counterpart;
 use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list, ternary};
 use crate::parser::nesting::close_text;
@@ -55,7 +56,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
                     break;
                 }
             }
-            SyntaxKind::QUESTION => {
+            SyntaxKind::QUESTION if !at_elvis(p) => {
                 if ternary::at_ternary(p) {
                     lhs = ternary::parse_ternary(p, lhs);
                 } else {
@@ -64,8 +65,9 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
                     lhs = wrap.complete(p, SyntaxKind::TRY_EXPR);
                 }
             }
+            // On the line below, one before a value is that value's: `++b`.
             SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS
-                if !p.current_break_before() =>
+                if !p.current_break_before() || !starts_right_side(p.nth(1)) =>
             {
                 // The lexer reported it (`S014`). `x++` is read as `x +` with its operand
                 // missing (Compiler → 10. The front end → The lexers → Errors the lexer finds), so
@@ -87,7 +89,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
 /// meant (Language specification → Lexical structure → Statements and line breaks, rule 2). Only
 /// between statements may a tag start there.
 fn at_call_type_args(p: &mut Parser<'_>) -> bool {
-    if p.at_tag_after_tag() || !p.is_expr_type_args_call() {
+    if p.at_tag_after_tag() || at_not_equal(p) || !p.is_expr_type_args_call() {
         return false;
     }
     !p.current_break_before()

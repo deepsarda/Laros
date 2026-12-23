@@ -51,4 +51,4 @@ SOURCE_FILE@0..34
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
 S156@0..5 "const": Laros has no `const`
-    fix: Write a type, like string a.
+    fix: Read each field on its own, like `string a = c.a`.

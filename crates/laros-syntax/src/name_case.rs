@@ -1,0 +1,64 @@
+//! A declared name with the first letter of its kind, for the error at one with the other (Language
+//! specification → Lexical structure → Names, rule 7).
+
+use laros_diagnostics::{Arg, NoteId};
+
+use crate::SyntaxKind;
+
+/// The fix at `name`, which has to start with a lowercase letter and starts with an uppercase one.
+/// `written` quotes it.
+pub(crate) fn lowercase_fix(written: Arg, name: &str) -> Arg {
+    let right = in_lower_camel_case(name);
+    let (note, args) = if SyntaxKind::from_keyword(&right).is_reserved_keyword() {
+        (NoteId::LowercaseIsAKeyword, vec![Arg::Text(right.into())])
+    } else {
+        (NoteId::RenameTo, vec![written, Arg::Text(right.into())])
+    };
+    Arg::Note(note, args.into())
+}
+
+/// The fix at `name`, which has to start with an uppercase letter and doesn't. `written` quotes it.
+pub(crate) fn uppercase_fix(written: Arg, name: &str) -> Arg {
+    match starting_uppercase(name) {
+        Some(right) => Arg::Note(NoteId::RenameTo, [written, Arg::Text(right.into())].into()),
+        None => Arg::Note(NoteId::StartWithUppercase, [].into()),
+    }
+}
+
+/// `name` with an uppercase first letter, and no `_` before it: `Todo_item` for `todo_item`, and
+/// `Todo` for `_todo`. `None` when it then starts with no letter, as `_1` does.
+fn starting_uppercase(name: &str) -> Option<String> {
+    let word = name.trim_start_matches('_');
+    let first = word.chars().next().filter(char::is_ascii_alphabetic)?;
+    let rest = &word[first.len_utf8()..];
+    Some(format!("{}{rest}", first.to_ascii_uppercase()))
+}
+
+/// `name`, which starts with an uppercase letter, as a constant is named: `MAX_SIZE` is
+/// `maxSize`, `Title` is `title` and `URLBase` is `urlBase`.
+pub(crate) fn in_lower_camel_case(name: &str) -> String {
+    let shouted = !name.contains(|c: char| c.is_ascii_lowercase());
+    if shouted {
+        let mut words = name.split('_').filter(|word| !word.is_empty());
+        let mut out = words.next().unwrap_or_default().to_ascii_lowercase();
+        for word in words {
+            let mut rest = word.chars();
+            out.extend(rest.next());
+            out.push_str(&rest.as_str().to_ascii_lowercase());
+        }
+        return out;
+    }
+    let capitals = name.bytes().take_while(u8::is_ascii_uppercase).count();
+    // The last of several capitals starts the next word, when a lowercase letter follows it.
+    let next_word = name
+        .as_bytes()
+        .get(capitals)
+        .is_some_and(u8::is_ascii_lowercase);
+    let first_word = if capitals > 1 && next_word {
+        capitals - 1
+    } else {
+        capitals
+    };
+    let (first, rest) = name.split_at(first_word);
+    format!("{}{rest}", first.to_ascii_lowercase())
+}

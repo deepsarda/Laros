@@ -3,9 +3,10 @@
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::{
-    at_expr_start, brace_scan, expect_expr_after, missing_value_in, parse_expr,
+    at_assign_op, at_expr_start, brace_scan, missing_value_in, parse_expr, parse_expr_or_target,
 };
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
@@ -135,7 +136,7 @@ fn parse_entries(
     let mut is_map = first_key.is_some();
     let mut end = ListItemEnd::Next;
     if let Some((item, entry)) = first_key {
-        parse_entry_value(p, entry);
+        parse_entry_value(p, entry, None);
         end = p.finish_list_item(item, SyntaxKind::R_BRACE);
     }
     while end == ListItemEnd::Next && !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
@@ -167,9 +168,9 @@ fn parse_entries(
     braces.complete(p, kind)
 }
 
-/// Whether `name:` stands at the cursor.
+/// Whether `name:` stands at the cursor, or a name with a `=` where its `:` goes.
 fn at_named_field(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::COLON
+    p.at(SyntaxKind::NAME) && (p.nth(1) == SyntaxKind::COLON || at_assign_op(p, 1))
 }
 
 /// Whether what stands after a field by its name is a map's key: a value, but no name alone, which
@@ -192,9 +193,7 @@ struct Field {
 fn parse_record_field(p: &mut Parser<'_>) -> Option<Field> {
     let m = p.start();
     let name = p.node_of(decls::parse_name_ref);
-    if p.expect(SyntaxKind::COLON, ":") {
-        let _ = expect_expr_after(p, ":");
-    }
+    parse_named_value(p, name, Named::Field);
     let node = m.complete_unless_empty(p, SyntaxKind::RECORD_FIELD)?;
     Some(Field { node, name: name? })
 }
@@ -204,26 +203,25 @@ fn parse_map_entry(p: &mut Parser<'_>) {
     let m = p.start();
     let before = p.checkpoint();
     let key = p.ctx().map_key(p.nest.len());
-    if p.with_ctx(key, parse_expr).is_none() {
+    let key = p.with_ctx(key, parse_expr_or_target);
+    if key.is_none() {
         // No key: the entry is broken, and its rest is one error node, so `value` is never
         // read as the key.
         m.abandon(p);
         missing_value_in(p, Code::S090, []);
         return;
     }
-    if p.found_mistake_since(before) && !p.at(SyntaxKind::COLON) {
+    if p.found_mistake_since(before) && !p.at(SyntaxKind::COLON) && !at_assign_op(p, 0) {
         // What the key has wrong may have taken the `:` too.
         m.complete(p, SyntaxKind::MAP_ENTRY);
         return;
     }
-    parse_entry_value(p, m);
+    parse_entry_value(p, m, key);
 }
 
-/// `: value`, after the key of the map's `entry`.
-fn parse_entry_value(p: &mut Parser<'_>, entry: Marker) {
-    if p.expect(SyntaxKind::COLON, ":") {
-        let _ = expect_expr_after(p, ":");
-    }
+/// `: value`, after the `key` of the map's `entry`.
+fn parse_entry_value(p: &mut Parser<'_>, entry: Marker, key: Option<CompletedMarker>) {
+    parse_named_value(p, key, Named::MapEntry);
     entry.complete(p, SyntaxKind::MAP_ENTRY);
 }
 

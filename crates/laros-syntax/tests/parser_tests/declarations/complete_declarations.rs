@@ -227,7 +227,7 @@ fn a_minus_below_an_items_value_is_the_error_of_a_line_that_could_subtract() {
         ("record A {\n  number a = 1", "  number b = 2\n}"),
         ("record A {\n  string b\n  number a = c()", "}"),
         (
-            "collection posts from \"x\" {\n  number a = 1",
+            "collection Posts from \"x\" {\n  number a = 1",
             "  string b\n}",
         ),
         ("config {\n  port: 1", "  size: 2\n}"),

@@ -50,7 +50,7 @@ fn a_second_semicolon_between_two_entries_is_one_error() {
     let input = concat!(
         "tokens { color { a: \"x\";; b: \"y\"; };; space { c: 4px }; }\n",
         "theme Dark { color { a: \"x\";; b: \"y\" } }\n",
-        "config { server { port: 1;; host: \"a\"; };; env { string A;; string B; } }\n",
+        "config { server { port: 1;; host: \"a\"; };; env { string a;; string b; } }\n",
     );
     assert_parse(
         "second_semicolon_between_entries",

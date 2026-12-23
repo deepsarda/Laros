@@ -5,22 +5,18 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::decls::attributes::token_after_attributes;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::function::{at_type_params, parse_clauses};
-use crate::parser::decls::header::{Header, Lacks, skip_extra_closes, skip_words_before};
-use crate::parser::decls::names::{parse_new_name, why_no_name};
+use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
+use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{
     ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair, remove_it,
 };
 use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_left_open};
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
-use crate::parser::decls::{
-    at_type_start, parse_attributes, parse_type, parse_type_node, take_word_touching_string,
-};
+use crate::parser::decls::{parse_attributes, take_word_touching_string};
 use crate::parser::{Parser, expr, note, stmt, token};
 
 /// `component`, `page` or `layout`.
@@ -59,6 +55,16 @@ fn parse_name_and_type_params(p: &mut Parser<'_>) -> Option<TextRange> {
         parse_type_param_list(p);
     }
     name
+}
+
+/// [`parse_name_and_type_params`], returning both, for a message that writes the declaration out: the
+/// name alone, when they have a mistake of their own or stand on more than one line.
+pub(super) fn parse_name_to_write(p: &mut Parser<'_>) -> Option<TextRange> {
+    let from = p.checkpoint();
+    let name = parse_name_and_type_params(p)?;
+    let both = p.span_since(from)?;
+    let is_plain = !p.found_mistake_since(from) && !p.text()[both].contains(['\n', '\r']);
+    Some(if is_plain { both } else { name })
 }
 
 /// The name of a declaration that takes no type parameters. Any after it are one error node and
@@ -125,190 +131,6 @@ pub(super) fn parse_field(p: &mut Parser<'_>) {
     field.complete_unless_empty(p, SyntaxKind::FIELD_DECL);
 }
 
-pub(super) fn parse_union_decl(p: &mut Parser<'_>) -> SyntaxKind {
-    p.bump(); // `union`
-    parse_name_and_type_params(p);
-    if expect_union_eq(p) {
-        p.eat(SyntaxKind::PIPE);
-        parse_union_member(p);
-        while p.eat(SyntaxKind::PIPE) {
-            parse_union_member(p);
-        }
-    }
-    SyntaxKind::UNION_DECL
-}
-
-/// The `=` before a union's members, and whether they follow. Without it, one error: over the
-/// words before it, `extends B`, or at the first member.
-fn expect_union_eq(p: &mut Parser<'_>) -> bool {
-    if p.eat(SyntaxKind::EQ) {
-        return true;
-    }
-    let ends_member = matches!(
-        p.nth(1),
-        SyntaxKind::PIPE | SyntaxKind::L_PAREN | SyntaxKind::EOF
-    ) || p.nth_break_before(1);
-    let at_member = at_type_start(p) && ends_member;
-    if p.current_break_before() || p.at(SyntaxKind::EOF) || at_member {
-        p.error_expected(token("="));
-        return at_member && (!p.current_break_before() || p.nth(1) == SyntaxKind::PIPE);
-    }
-    let said = p.said_at_cursor();
-    skip_words_before(p, SyntaxKind::EQ, "=", said);
-    p.eat(SyntaxKind::EQ)
-}
-
-/// What goes on with a union after a member's first name.
-const GOES_ON_WITH_MEMBER: [SyntaxKind; 5] = [
-    SyntaxKind::PIPE,
-    SyntaxKind::L_PAREN,
-    SyntaxKind::LT,
-    SyntaxKind::DOT,
-    SyntaxKind::SEMI,
-];
-
-/// Whether the item below the union stands at the cursor, where a member goes: `record R { … }`,
-/// `number n = 1`, or `page.title = "x"`, whose field is no type's name. Its attributes are its own.
-fn at_item_below_union(p: &mut Parser<'_>) -> bool {
-    if !p.current_break_before() || at_type_member(p) {
-        return false;
-    }
-    if p.at(SyntaxKind::AT) {
-        return token_after_attributes(p).is_some_and(|token| starts_item(p, token));
-    }
-    let sets_a_field =
-        |p: &mut Parser<'_>| p.nth(1) == SyntaxKind::DOT && p.scan_type_lookahead(0).is_none();
-    dispatch::at_item_below(p, &GOES_ON_WITH_MEMBER)
-        || p.is_type_then_value_ident()
-        || (p.at(SyntaxKind::NAME) && sets_a_field(p))
-}
-
-/// Whether `type User` stands at the cursor, a member that's a type. TypeScript's `type User = …`
-/// is a declaration.
-fn at_type_member(p: &mut Parser<'_>) -> bool {
-    let is_type = p.nth_is_contextual_kw(0, "type") && !p.nth_break_before(1);
-    if !is_type || p.nth(1) == SyntaxKind::EQ {
-        return false;
-    }
-    let after = p.scan_type_lookahead(1).unwrap_or(2);
-    p.nth(after) != SyntaxKind::EQ
-}
-
-/// Whether `token`, the first after some attributes, starts an item, and no member of a union: a
-/// word only an item starts with, or a type or a word with what no member has after it on its line.
-fn starts_item(p: &Parser<'_>, token: Ahead) -> bool {
-    match token.kind {
-        SyntaxKind::KW_FUNCTION | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE => return true,
-        SyntaxKind::NAME if &p.text()[token.start..token.end] == "type" => return false,
-        SyntaxKind::NAME
-        | SyntaxKind::KW_STRING
-        | SyntaxKind::KW_NUMBER
-        | SyntaxKind::KW_BOOLEAN => {}
-        _ => return false,
-    }
-    let mut next = code_at(p, token.end);
-    if next.kind == SyntaxKind::DOT {
-        let name = code_at(p, next.end); // `stripe.Event`
-        next = code_at(p, name.end);
-    }
-    if next.kind == SyntaxKind::LT {
-        next = after_type_args(p, next);
-    }
-    if next.kind == SyntaxKind::QUESTION {
-        next = code_at(p, next.end);
-    }
-    !next.break_before && next.kind != SyntaxKind::EOF && !GOES_ON_WITH_MEMBER.contains(&next.kind)
-}
-
-/// The token after the type arguments that `open`, a `<`, starts, or the one no type has in it.
-fn after_type_args(p: &Parser<'_>, open: Ahead) -> Ahead {
-    let mut depth = 0usize;
-    let mut token = open;
-    loop {
-        match token.kind {
-            SyntaxKind::LT => depth += 1,
-            SyntaxKind::GT => depth -= 1,
-            SyntaxKind::NAME
-            | SyntaxKind::DOT
-            | SyntaxKind::COMMA
-            | SyntaxKind::QUESTION
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-            | SyntaxKind::KW_VOID
-            | SyntaxKind::KW_NEVER => {}
-            _ => return token,
-        }
-        token = code_at(p, token.end);
-        if depth == 0 {
-            return token;
-        }
-    }
-}
-
-/// One member of a union, or, in an example, the placeholder for one left out.
-fn parse_union_member(p: &mut Parser<'_>) {
-    if p.eat_placeholder_item() {
-        return;
-    }
-    if at_item_below_union(p) {
-        p.error_expected_here(note(NoteId::AUnionMember));
-        return;
-    }
-    let m = p.start();
-    parse_attributes(p);
-    if p.eat_contextual_kw("type")
-        || matches!(
-            p.current(),
-            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-        )
-    {
-        parse_type(p);
-    } else if p.at(SyntaxKind::NAME)
-        && (p.nth(1) == SyntaxKind::DOT || (p.nth(1) == SyntaxKind::LT && !p.nth_break_before(1)))
-    {
-        parse_type(p); // `pkg.Type`, `List<T>`
-    } else if p.at(SyntaxKind::NAME) || why_no_name(p, 0).is_some() {
-        // A case, `Circle(number r)`.
-        let case = parse_new_name(p);
-        if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
-            parse_param_list(p, ParamSite::Case, case);
-        }
-    } else if !skip_string_left_open(p) {
-        p.error_expected_here(note(NoteId::AUnionMember));
-    }
-    // A member that took no token is none: its error stands at the token.
-    m.complete_unless_empty(p, SyntaxKind::UNION_MEMBER);
-}
-
-pub(super) fn parse_newtype_decl(p: &mut Parser<'_>) -> SyntaxKind {
-    p.bump(); // `newtype`
-    parse_name_alone(p, NoteId::ANewtype);
-    // `extends B`, or another word a newtype doesn't take: a type goes in the parentheses.
-    let at_words = p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::NAME;
-    if at_words && !p.current_break_before() {
-        let said = p.said_at_cursor();
-        skip_words_before(p, SyntaxKind::L_PAREN, "(", said);
-        if !p.at(SyntaxKind::L_PAREN) {
-            return SyntaxKind::NEWTYPE_DECL;
-        }
-    }
-    if !skip_string_left_open(p) {
-        let _ = p.paren_header(|p| {
-            let _ = parse_type_node(p);
-            skip_string_left_open(p);
-        });
-    }
-    SyntaxKind::NEWTYPE_DECL
-}
-
-pub(super) fn parse_interface_decl(p: &mut Parser<'_>) -> SyntaxKind {
-    let header = Header::start(p);
-    parse_name_alone(p, NoteId::AnInterface);
-    header.body(p, Body::Signatures, Lacks::Brace);
-    SyntaxKind::INTERFACE_DECL
-}
-
 pub(super) fn parse_impl_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let mut header = Header::start(p);
     let mut ctx = p.ctx();
@@ -373,8 +195,17 @@ pub(super) fn parse_session_decl(p: &mut Parser<'_>) -> SyntaxKind {
 /// `cookie` or `metric`: a type and a name.
 pub(super) fn parse_named_value_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> SyntaxKind {
     p.bump(); // the word
-    if !refuse_declaration_as_type(p) {
-        parse_typed_name(p, false);
+    if refuse_declaration_as_type(p) {
+        return kind;
+    }
+    let typed = parse_typed_name(p, false);
+    if p.at(SyntaxKind::EQ) && !p.current_break_before() {
+        let pair = if kind == SyntaxKind::COOKIE_DECL {
+            NoteId::ACookie
+        } else {
+            NoteId::AMetric
+        };
+        refuse_more_than_a_pair(p, pair, typed.as_ref());
     }
     kind
 }

@@ -15,6 +15,7 @@ use std::sync::Arc;
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{Arg, Diagnostic, NoteId};
 
+use crate::declared::is_named_capitalized;
 use crate::exports::FileExports;
 use crate::item_tree::{ItemKey, ItemKind};
 
@@ -44,6 +45,35 @@ pub enum FileBinding {
     /// An import that failed to resolve still declares its name as `Unknown`
     /// so downstream uses emit zero cascading errors (The front end → Imports and file scope).
     ImportError,
+}
+
+impl FileBinding {
+    /// Whether this declaration of `name` and another of it, whose names start with a capital
+    /// letter or don't (`capitalized`), are of kinds that start with different ones, like
+    /// `record todo` and a parameter `todo`. One of the two has the wrong first letter then, and
+    /// that's the one error: with it mended, they're two names (Lexical structure → Names,
+    /// rule 7).
+    ///
+    /// A name of a package's or an import's own is never wrong, so it's a second declaration.
+    fn is_misnamed_beside(&self, name: &Name, capitalized: bool) -> bool {
+        self.is_named_capitalized(name)
+            .is_some_and(|this| this != capitalized)
+    }
+
+    /// Whether the kind of declaration that gave `name` has names that start with a capital
+    /// letter, or `None` when the name is no declaration's of a Laros file.
+    fn is_named_capitalized(&self, name: &Name) -> Option<bool> {
+        match self {
+            Self::LocalItem(item) | Self::ImportedItem(item) => {
+                (item.name.ident() == Some(name)).then(|| is_named_capitalized(item.kind))
+            }
+            Self::ImportedNamespace { .. }
+            | Self::BindingFileExport { .. }
+            | Self::PackageImport { .. }
+            | Self::Asset { .. }
+            | Self::ImportError => None,
+        }
+    }
 }
 
 /// Resolved target of an import path.
@@ -84,13 +114,30 @@ pub struct FileScope {
 }
 
 impl FileScope {
-    /// What the file declares or imports as `name`, for the redeclaration error; `None` when
-    /// it's neither, as for a name of the standard library, which can be reused (Declarations →
-    /// Scope, rule 3).
-    pub(crate) fn declared(&self, name: &Name) -> Option<Arg> {
-        self.bindings.contains_key(name).then(|| {
-            let what = self.declared_as.get(name).cloned();
-            what.unwrap_or_else(|| Arg::Note(NoteId::ADeclaration, Box::new([])))
+    /// What the file declares or imports as `name`, for the redeclaration error at another
+    /// declaration of it, whose names start with a capital letter or don't (`capitalized`).
+    /// `None` when it's neither, as for a name of the standard library, which can be reused
+    /// (Declarations → Scope, rule 3), and when [the first letter of one is
+    /// wrong](FileBinding::is_misnamed_beside).
+    pub(crate) fn declared(&self, name: &Name, capitalized: bool) -> Option<Arg> {
+        let binding = self.bindings.get(name)?;
+        if binding.is_misnamed_beside(name, capitalized) {
+            return None;
+        }
+        let what = self.declared_as.get(name).cloned();
+        Some(what.unwrap_or_else(|| Arg::Note(NoteId::ADeclaration, Box::new([]))))
+    }
+
+    /// The names of the file's that start with the wrong letter for the kind of declaration they
+    /// are, with that kind.
+    pub(crate) fn misnamed(&self) -> impl Iterator<Item = (&Name, ItemKind)> {
+        self.bindings.iter().filter_map(|(name, binding)| {
+            let (FileBinding::LocalItem(item) | FileBinding::ImportedItem(item)) = binding else {
+                return None;
+            };
+            binding
+                .is_misnamed_beside(name, name.is_capitalized())
+                .then_some((name, item.kind))
         })
     }
 
@@ -154,8 +201,8 @@ pub trait ProjectNames {
     fn shared_by(&self, path: &FilePath) -> Option<Arc<FileExports>>;
 
     /// The names of the cases of the unions the file declares or imports ([`FileScope::unions`]):
-    /// asked for only at a name that would otherwise be an error for a JavaScript global Laros
-    /// replaces, or for one a setup statement starts with.
+    /// asked for only at a name that would otherwise be an error: one that's found nowhere, a
+    /// JavaScript global Laros replaces, or one a setup statement starts with.
     fn own_cases(&self) -> Arc<BTreeSet<Name>>;
 }
 

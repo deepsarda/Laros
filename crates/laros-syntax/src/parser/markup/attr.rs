@@ -75,7 +75,7 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
         }
         _ => return parse_refused_value(p, tag, name),
     };
-    p.error_at(Code::S065, missing_at, [Arg::Text("=".into())]);
+    p.error_missing_value(missing_at, "=");
     AttrEnd::Missing
 }
 
@@ -137,7 +137,6 @@ fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     }
     let start = p.offset();
     let mut value = Value::new(p.text(), start);
-    let mut whole = true;
     if let Some(end) = quoted_word_end(p.text(), start) {
         value.quoted = true;
         p.bump_text_to(SyntaxKind::ATTR_TEXT, end);
@@ -154,20 +153,25 @@ fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
             if !matches!(p.text().as_bytes().get(braces), Some(b'{' | b'@')) {
                 break;
             }
-            whole = p.skip_jsx_braces();
-            if !whole {
+            value.whole = p.skip_jsx_braces();
+            if !value.whole {
                 break;
             }
             value.braces.push((braces, p.offset()));
         }
-        value.in_brackets = bare.spaced;
+        value.spaced = bare.spaced;
+        value.left_open = bare.left_open;
     }
     value.end = p.offset();
-    let rest_end = rest_in_brackets(p.text(), start, value.end).filter(|_| whole && !value.quoted);
-    value.in_brackets |= rest_end.is_some();
+    let whole = value.whole;
+    // The code of a one-line hole has no later line.
+    let limit = p.in_one_line_hole().then(|| p.end_of_line());
+    let rest_end = rest_in_brackets(p.text(), start, value.end)
+        .filter(|&end| whole && !value.quoted && limit.is_none_or(|limit| end <= limit));
+    value.goes_on = rest_end.is_some();
 
     let range = range_usize(start, value.end);
-    let right = written_right(tag, name, &value, whole);
+    let right = written_right(p, tag, name, &value);
     let args = [Arg::Text(right.text.into())];
     p.cover(range);
     match right.value_if_certain {

@@ -7,7 +7,7 @@ record R { string[] a; number | null b; string ok }
 union U = One(User[] a, number b) | Two(Row | null c)
 tag T(Item[] a, number b)
 collection P from "x/*.md" { Post[] a; number b }
-config { env { Id[] A; string B } }
+config { env { Id[] a; string b } }
 === OUTPUT ===
 SOURCE_FILE@0..218
   RECORD_DECL@0..51
@@ -182,7 +182,7 @@ SOURCE_FILE@0..218
           R_BRACKET@200..201 "]"
         WHITESPACE@201..202 " "
         NAME_DEF@202..203
-          NAME@202..203 "A"
+          NAME@202..203 "a"
       SEMI@203..204 ";"
       WHITESPACE@204..205 " "
       ENV_DECL@205..213
@@ -190,7 +190,7 @@ SOURCE_FILE@0..218
           KW_STRING@205..211 "string"
         WHITESPACE@211..212 " "
         NAME_DEF@212..213
-          NAME@212..213 "B"
+          NAME@212..213 "b"
       WHITESPACE@213..214 " "
       R_BRACE@214..215 "}"
     WHITESPACE@215..216 " "

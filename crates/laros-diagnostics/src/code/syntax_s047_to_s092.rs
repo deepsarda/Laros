@@ -172,13 +172,13 @@ macro_rules! syntax_codes_s047_to_s092 {
                 explain: "The indentation a multi-line `\"\"\"` string's lines share is removed, and a tab never matches spaces.",
             }
             S065 {
-                meaning: "value missing after an operator, a `=`, a `:` or a keyword",
+                meaning: "value missing after an operator, a `=`, a `:` or a keyword, or the type after `is`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "a value is missing after `{0}`",
-                fix: "Write the value, or remove the `{0}`.",
-                explain: "An operator, a `=` or a keyword that takes a value is followed by one.",
+                text: "a {1} is missing after `{0}`",
+                fix: "Write the {1}, or remove the `{0}`.",
+                explain: "An operator, a `=` or a keyword that takes a value is followed by one, and an `is` by a type.",
             }
             S066 {
                 meaning: "condition missing in an `if` or a `while` header",

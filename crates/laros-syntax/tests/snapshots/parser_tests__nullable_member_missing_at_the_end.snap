@@ -1,0 +1,21 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (7 bytes, no-trailing-lf) ===
+x = a?.
+=== OUTPUT ===
+SOURCE_FILE@0..7
+  ASSIGN_STMT@0..7
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    FIELD_EXPR@4..7
+      PATH_EXPR@4..5
+        NAME@4..5 "a"
+      QUESTION_DOT@5..7 "?."
+=== DIAGNOSTICS ===
+S020@7..7 "": expected a member name, found end of file
+    fix: Add a member name here.

@@ -5,12 +5,13 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::decls::foreign_types::type_at;
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::{TypedName, parse_typed_name};
 use crate::parser::decls::{parse_attributes, parse_name_def};
-use crate::parser::{ListItemEnd, Nest, Parser, expr, note, token};
+use crate::parser::foreign::type_at;
+use crate::parser::type_scan::TypeNames;
+use crate::parser::{ListItemEnd, Nest, Parser, expr, note, parts, token};
 
 /// Whose parameters a list holds: it decides what one is made of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -157,9 +158,8 @@ fn parse_params(p: &mut Parser<'_>, expected: NoteId, param: impl Fn(&mut Parser
         p.bump(); // `(`
         let mut end = ListItemEnd::End;
         while !p.at(SyntaxKind::R_PAREN) && !p.at(SyntaxKind::EOF) {
-            if p.at(SyntaxKind::FAT_ARROW)
-                || (p.at(SyntaxKind::L_BRACE) && !at_taken_apart_param(p))
-            {
+            let at_body = p.at(SyntaxKind::L_BRACE) && !parts::at_param(p) && !at_type_in_braces(p);
+            if at_body || p.at(SyntaxKind::FAT_ARROW) {
                 break;
             }
             if p.at(SyntaxKind::COMMA) {
@@ -179,12 +179,19 @@ fn parse_params(p: &mut Parser<'_>, expected: NoteId, param: impl Fn(&mut Parser
     closed.unwrap_or(true)
 }
 
+/// Whether the braces at the cursor are a parameter's type, as TypeScript writes one: `{ id: string }
+/// user`. A body has no name after it.
+fn at_type_in_braces(p: &mut Parser<'_>) -> bool {
+    type_at(p, 0, TypeNames::Foreign)
+        .is_some_and(|ty| p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end))
+}
+
 /// One parameter: its type and name, then its value or, for a function's, its own parameters
 /// (`void mark(boolean done)`).
 fn parse_param(p: &mut Parser<'_>, site: ParamSite) {
     let m = p.start();
-    if p.at(SyntaxKind::L_BRACE) {
-        parse_taken_apart_param(p);
+    if parts::at_param(p) {
+        parts::parse_param(p);
         m.complete(p, SyntaxKind::ERROR);
         return;
     }
@@ -220,23 +227,31 @@ fn parse_param_end(p: &mut Parser<'_>) {
 }
 
 /// Reads, in an error node, the default or the parameters written after a `pair` that takes
-/// neither, at the cursor, and reports them unless they have a mistake of their own. `typed` is
-/// the pair, if it has a name.
+/// neither, at the cursor, and reports them unless they have a mistake of their own. The `:` of a
+/// `:=` is part of the default. `typed` is the pair, if it has a name.
 pub(super) fn refuse_more_than_a_pair(p: &mut Parser<'_>, pair: NoteId, typed: Option<&TypedName>) {
     let at_params = p.at(SyntaxKind::L_PAREN);
     let function = match typed {
         Some(typed) if at_params => Some(function_type(p, typed)),
         _ => None,
     };
+    let operator = p.current_range();
+    let colon = p
+        .last_token_range()
+        .filter(|&last| !at_params && &p.text()[last] == ":");
     let from = p.checkpoint();
     let err = p.start();
     parse_param_end(p);
     err.complete(p, SyntaxKind::ERROR);
-    let Some(range) = p.span_since(from) else {
+    let Some(mut range) = p.span_since(from) else {
         return;
     };
     if p.found_mistake_since(from) {
         return;
+    }
+    if let Some(colon) = colon {
+        p.make_part_of_error([colon.cover(operator)]);
+        range = colon.cover(range);
     }
     let what = if at_params {
         NoteId::ParametersOfItsOwn
@@ -270,9 +285,9 @@ fn param_types(p: &mut Parser<'_>) -> Option<String> {
     let mut types = Vec::new();
     let mut n = 1;
     while p.nth(n) != SyntaxKind::R_PAREN {
-        let (end, ty) = type_at(p, n)?;
-        types.push(ty);
-        n = end + usize::from(p.nth(end) == SyntaxKind::NAME);
+        let ty = type_at(p, n, TypeNames::Foreign)?;
+        types.push(ty.in_laros(p).text);
+        n = ty.end + usize::from(p.nth(ty.end) == SyntaxKind::NAME);
         match p.nth(n) {
             SyntaxKind::COMMA if types.len() < MOST_TYPES => n += 1,
             SyntaxKind::R_PAREN => {}
@@ -285,49 +300,4 @@ fn param_types(p: &mut Parser<'_>) -> Option<String> {
 /// The fix that removes the text in `range`.
 pub(super) fn remove_it(p: &Parser<'_>, range: TextRange) -> Arg {
     Arg::Note(NoteId::RemoveIt, [p.quote(range)].into())
-}
-
-/// Whether the `{` at the cursor, where a parameter goes, takes one apart as JavaScript does,
-/// `{ a, b: c, d = 1 }`, rather than starting the body after a `)` left out: names alone stand in
-/// it, with the names and simple values given them, and what follows a parameter follows it.
-fn at_taken_apart_param(p: &mut Parser<'_>) -> bool {
-    let mut n = 1;
-    while matches!(
-        p.nth(n),
-        SyntaxKind::NAME
-            | SyntaxKind::COMMA
-            | SyntaxKind::COLON
-            | SyntaxKind::EQ
-            | SyntaxKind::NUMBER
-            | SyntaxKind::KW_TRUE
-            | SyntaxKind::KW_FALSE
-            | SyntaxKind::KW_NULL
-            | SyntaxKind::PLACEHOLDER
-    ) {
-        n += 1;
-    }
-    p.nth(n) == SyntaxKind::R_BRACE
-        && matches!(
-            p.nth(n + 1),
-            SyntaxKind::R_PAREN | SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::EQ
-        )
-}
-
-/// `{ a, b }`, with the `: Props` and the value TypeScript lets follow it: one error.
-fn parse_taken_apart_param(p: &mut Parser<'_>) {
-    let from = p.checkpoint();
-    p.skip_construct();
-    if let Some(braces) = p.span_since(from) {
-        p.error_at(Code::S108, braces, [p.quote(braces)]);
-    }
-    if p.eat(SyntaxKind::COLON) && p.at(SyntaxKind::L_BRACE) {
-        p.skip_construct(); // `{ a }: { a: string }`
-    }
-    while !(matches!(
-        p.current(),
-        SyntaxKind::COMMA | SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW | SyntaxKind::EOF
-    ) || p.at_enclosing_close_bracket())
-    {
-        p.skip_construct();
-    }
 }

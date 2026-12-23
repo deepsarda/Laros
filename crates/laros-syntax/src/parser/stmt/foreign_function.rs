@@ -5,12 +5,16 @@
 //! It's one error, which says to write `function` with the type and the name written here. The
 //! rest is skipped with it, and its name is declared.
 
+use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 
 use crate::SyntaxKind;
-use crate::parser::stmt::misread::{TypeAt, tokens_range, type_at};
-use crate::parser::stmt::{self, borrowed, foreign_decl, foreign_type, misplaced};
-use crate::parser::{Parser, decls, note};
+use crate::parser::foreign::{
+    Form, TypeAt, report_word, report_word_as, tokens_range, type_at, type_in_code_at, written_in,
+};
+use crate::parser::stmt::{self, borrowed, foreign_decl, misplaced};
+use crate::parser::type_scan::TypeNames;
+use crate::parser::{Parser, decls, note, quoted};
 
 /// How many words before the type are read as the function's, like `public static`.
 const MOST_WORDS: usize = 4;
@@ -75,11 +79,7 @@ pub(super) fn at_statement(p: &mut Parser<'_>, n: usize) -> Option<ForeignFuncti
 /// The type at lookahead token `n`, written either way, when a name and a `(` follow it on its
 /// line.
 fn return_type_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
-    let ty = if foreign_type::is_foreign_name(p, n) && p.nth(n + 1) == SyntaxKind::NAME {
-        TypeAt::foreign_name(n)
-    } else {
-        type_at(p, n)?
-    };
+    let ty = type_in_code_at(p, n).filter(|ty| ty.is_on_one_line(p) && !ty.may_start_a_value(p))?;
     // In `Function f()`, it's the word.
     let is_type = !(ty.end == n + 1 && is_word_for_function(p, n));
     (is_type && !p.nth_break_before(ty.end) && is_name_before_params(p, ty.end)).then_some(ty)
@@ -115,7 +115,8 @@ fn is_word_for_function(p: &mut Parser<'_>, n: usize) -> bool {
 /// Whether `ty` starts with a type of the language's own, or is written as another language writes
 /// one, so no line of text starts with it.
 fn is_of_language(p: &mut Parser<'_>, ty: TypeAt) -> bool {
-    ty.foreign
+    matches!(ty.form, Form::TypeScript | Form::Void)
+        || ty.is_foreign_word(p)
         || matches!(
             p.nth(ty.start),
             SyntaxKind::KW_STRING
@@ -146,32 +147,21 @@ pub(crate) fn parse_foreign_function(p: &mut Parser<'_>, function: ForeignFuncti
     } = function;
     let returned = match returns {
         None => "number".to_owned(),
-        Some(ty) if p.nth(ty.start) == SyntaxKind::KW_VOID => "void".to_owned(),
-        Some(ty) => {
-            let written = tokens_range(p, ty.start, ty.end);
-            foreign_type::in_laros(&p.text()[written])
-        }
+        Some(ty) if ty.form == Form::Void => "void".to_owned(),
+        Some(ty) => ty.in_laros(p).text,
     };
     let named = foreign_decl::name_or(p, name, "name");
     let example = format!("function {returned} {named}{rest}");
     let type_start = returns.map_or(name, |ty| ty.start);
     if type_start > start {
-        let words = tokens_range(p, start, type_start);
-        if !is_function_cut_in_two(&p.text()[words]) {
-            foreign_decl::report_words(p, words, NoteId::AFunction, example);
+        if !is_function_cut_in_two(p, start, type_start) {
+            let words = tokens_range(p, start, type_start);
+            report_word(p, words, NoteId::AFunction, example);
         }
     } else {
         let head = tokens_range(p, start, name + 1);
-        let written = format!("{}(…)", &p.text()[head]);
-        p.error_at(
-            Code::S156,
-            head,
-            [
-                Arg::Text(written.into()),
-                note(NoteId::AFunction),
-                Arg::Text(example.into()),
-            ],
-        );
+        let written = Arg::Text(format!("{}(…)", &p.text()[head]).into());
+        report_word_as(p, head, written, NoteId::AFunction, example);
     }
     for _ in start..name {
         p.bump();
@@ -180,12 +170,47 @@ pub(crate) fn parse_foreign_function(p: &mut Parser<'_>, function: ForeignFuncti
     skip_rest(p);
 }
 
-/// Whether `words`, two names side by side, are a `function` with a character in it that can't
-/// stand in code, like a zero-width space: that one's own error is the one. Only a space or a
-/// comment stands between two names with no error.
-fn is_function_cut_in_two(words: &str) -> bool {
-    let letters = words.chars().filter(char::is_ascii_alphanumeric);
-    letters.eq("function".chars()) && !words.contains([' ', '\t', '<', '/'])
+/// Reads a method at the cursor as TypeScript writes one, `greet(): string`, if one stands there, where
+/// only functions do, which are `expected`, and returns whether one did. Its one error writes it as
+/// Laros does, with `body` after it, where it has one.
+pub(crate) fn parse_method(p: &mut Parser<'_>, expected: NoteId, body: &str) -> bool {
+    if !is_name_before_params(p, 0) {
+        return false;
+    }
+    let returns = borrowed::close_of_parens(p, 1)
+        .filter(|&close| p.nth(close + 1) == SyntaxKind::COLON)
+        .and_then(|close| type_at(p, close + 2, TypeNames::Any))
+        .map_or_else(|| "void".to_owned(), |ty| ty.in_laros(p).text);
+    let params = if p.nth(2) == SyntaxKind::R_PAREN {
+        "()"
+    } else {
+        "(…)"
+    };
+    let name = p.current_range();
+    let right = format!("function {returns} {}{params}{body}", p.current_text());
+    let found = quoted(p.quote(name));
+    let fix = written_in(NoteId::WriteType, right);
+    p.error_at(Code::S020, name, [note(expected), found, fix]);
+    decls::parse_name_def(p);
+    skip_rest(p);
+    true
+}
+
+/// Whether lookahead tokens `start` to `end` are a `function` with characters in it that can't stand
+/// in code, like a zero-width space, which cut it into names: each has an error of its own, and
+/// that's the one. With a blank or a comment between them, they're names side by side.
+fn is_function_cut_in_two(p: &mut Parser<'_>, start: usize, end: usize) -> bool {
+    let mut word = String::new();
+    for n in start..end {
+        if n > start {
+            let between = TextRange::new(p.nth_range(n - 1).end(), p.nth_range(n).start());
+            if p.text()[between].contains([' ', '\t', '<', '/']) {
+                return false;
+            }
+        }
+        word.push_str(p.nth_text(n));
+    }
+    end - start > 1 && word == "function"
 }
 
 /// Skips the rest of the function, from the `(` after its name: its parameters, what stands between

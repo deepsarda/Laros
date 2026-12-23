@@ -397,7 +397,7 @@ fn a_parameter_taken_apart_in_braces_is_one_error_over_what_stands_for_it() {
         input,
         &[
             apart("{ a, b }"),
-            apart("{ c }"),
+            apart("{ c }: Props"),
             apart("{ d = 1 }"),
             apart("{ title }"),
         ],

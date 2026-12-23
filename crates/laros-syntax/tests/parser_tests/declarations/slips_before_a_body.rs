@@ -60,8 +60,8 @@ fn a_brace_left_out_before_a_body_is_one_error_and_its_members_stay() {
         ),
         ("record Q string a }\n", "record Q { string a }\n", "string"),
         (
-            "collection posts from \"a\"\n  string title\n}\n",
-            "collection posts from \"a\" {\n  string title\n}\n",
+            "collection Posts from \"a\"\n  string title\n}\n",
+            "collection Posts from \"a\" {\n  string title\n}\n",
             "string",
         ),
         (

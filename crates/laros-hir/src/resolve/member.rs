@@ -24,6 +24,7 @@ use crate::std_lib::StdId;
 
 use super::ctx::ResolveCtx;
 use super::init_order::PathUse;
+use super::lookup::Next;
 use super::nearest::{Sort, item_sort};
 use super::{ProjectMember, Resolution, ResolveAnchor};
 
@@ -130,7 +131,7 @@ impl ResolveCtx<'_> {
                 return None;
             };
             let holder = if let Expr::Path(path) = &self.body.exprs[*base] {
-                self.resolve_path(*base, Some(name), PathUse::Refer);
+                self.resolve_path(*base, Next::Member(name), PathUse::Refer);
                 let found = self.out.expr_resolutions.get(*base);
                 let (head, found) = path.segments.first().zip(found)?;
                 if self.is_refused(head) {
@@ -141,14 +142,25 @@ impl ResolveCtx<'_> {
                     return None;
                 }
                 Holder::of(head, found)
-            } else if let Expr::Field { .. } = &self.body.exprs[*base] {
-                self.resolve_field(*base, Some(name))
+            } else if let Some(inner) = self.field_before(*base) {
+                self.resolve_field(inner, Some(name))
             } else {
                 self.resolve_expr(*base);
                 None
             };
             self.resolve_field_member(field, &holder?, name, next)
         })
+    }
+
+    /// The field expression that `base` is, in parentheses or not.
+    fn field_before(&self, base: ExprId) -> Option<ExprId> {
+        let exprs = &self.body.exprs;
+        let inner = if let Expr::ChainEnd(inner) = exprs[base] {
+            inner
+        } else {
+            base
+        };
+        matches!(exprs[inner], Expr::Field { .. }).then_some(inner)
     }
 
     /// Resolves `name`, the one the field expression `field` writes, as a member of `holder`,

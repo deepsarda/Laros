@@ -5,14 +5,13 @@ use laros_base::{Name, TextRange};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::ahead::code_at;
+use crate::parser::foreign::{Place, in_laros, pair_at, parse_pair, type_in_code_at};
+use crate::parser::stmt::contextual::at_declared_type;
 use crate::parser::stmt::foreign_decl::at_foreign_declaration;
 use crate::parser::stmt::misplaced::refuse_parens;
-use crate::parser::stmt::{
-    at_declared_type, contextual_stmt_at, foreign_type, parse_block, void_value,
-};
+use crate::parser::stmt::{contextual_stmt_at, parse_block};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Nest, Parser, decls, expected_found, expr, note, token};
+use crate::parser::{Parser, decls, expected_found, expr, note};
 
 /// Where a value declaration stands. In a body it may take a modifier; a file's top level
 /// holds only constants, so a modifier word there is no declaration's (Language
@@ -59,7 +58,7 @@ pub(super) fn at_misnamed_constant(p: &mut Parser<'_>) -> bool {
         p.current(),
         SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
     );
-    let Some(name) = foreign_type::end_of_type(p, 0) else {
+    let Some(name) = name_after_type(p) else {
         return false;
     };
     if p.nth_break_before(name) || !(of_language || p.nth(name + 1) == SyntaxKind::EQ) {
@@ -75,10 +74,17 @@ pub(super) fn at_misnamed_constant(p: &mut Parser<'_>) -> bool {
     }
 }
 
+/// Where the name goes after the type at the cursor, unless only another language writes it.
+fn name_after_type(p: &mut Parser<'_>) -> Option<usize> {
+    type_in_code_at(p, 0)
+        .filter(|ty| !ty.is_refused())
+        .map(|ty| ty.end)
+}
+
 /// [`at_misnamed_constant`]'s declaration, with one error at its name. The name is declared as it's
 /// written, so what uses it still finds it.
 pub(super) fn parse_misnamed_constant(p: &mut Parser<'_>) {
-    if let Some(name) = foreign_type::end_of_type(p, 0)
+    if let Some(name) = name_after_type(p)
         && p.nth(name) == SyntaxKind::NAME
     {
         let has_value = p.nth(name + 1) == SyntaxKind::EQ;
@@ -99,35 +105,46 @@ pub(super) fn parse_misnamed_constant(p: &mut Parser<'_>) {
     parse_value_decl(p);
 }
 
-/// A body's value modifier, when one stands here; `true` when it's `url mut`.
-fn parse_value_modifier(p: &mut Parser<'_>) -> bool {
+/// Takes a body's value modifier, when one stands here, and returns its words, with a space after
+/// them.
+fn parse_value_modifier(p: &mut Parser<'_>) -> &'static str {
     if p.at_contextual_kw("url") && p.nth(1) == SyntaxKind::KW_MUT {
         p.bump_remap(Some(SyntaxKind::URL_KW));
         p.bump(); // `mut`
-        return true;
-    }
-    if p.at_contextual_kw("local") && p.nth(1) == SyntaxKind::KW_MUT {
+        URL_MUT
+    } else if p.at_contextual_kw("local") && p.nth(1) == SyntaxKind::KW_MUT {
         p.bump_remap(Some(SyntaxKind::LOCAL_KW));
         p.bump(); // `mut`
-    } else if p.at(SyntaxKind::KW_MUT) {
-        p.bump();
+        "local mut "
+    } else if p.eat(SyntaxKind::KW_MUT) {
+        "mut "
     } else if p.at_contextual_kw("derived") {
         p.bump_remap(Some(SyntaxKind::DERIVED_KW));
+        "derived "
     } else if p.at_contextual_kw("source") {
         p.bump_remap(Some(SyntaxKind::SOURCE_KW));
+        "source "
+    } else {
+        ""
     }
-    false
 }
+
+const URL_MUT: &str = "url mut ";
 
 /// A value declaration's contents after its attributes: modifiers, type, name and value.
 /// Each modifier word is written as its own token kind, so later stages read kinds, not
 /// text. Only a body's declaration reads a modifier.
 pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
     let decl_start = p.checkpoint();
-    let is_url_mut = site == ValueSite::Body && parse_value_modifier(p);
+    let words = match site {
+        ValueSite::Body => parse_value_modifier(p),
+        ValueSite::File => "",
+    };
 
     let type_start = p.checkpoint();
-    let ty = decls::parse_type_node(p);
+    let ty = decls::parse_type_of_value(p, words);
+    // One with a mistake of its own has that error alone, whatever follows the name.
+    let is_wrong = p.found_mistake_since(type_start);
     let type_span = p.span_since(type_start);
     skip_type_args_below(p);
     if p.statement_ends_at_line_break(false) {
@@ -164,18 +181,23 @@ pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
     };
     // Only a `url` field with a nullable type may stop after its name: it's `null`
     // when the URL doesn't hold it (Language specification → Declarations → Values).
-    let nullable = ty.is_some_and(|ty| ty.kind(p) == SyntaxKind::NULLABLE_TYPE);
-    if !(is_url_mut && nullable) {
-        let example = type_span.and_then(|ty| starting_value_example(&p.text()[ty], nullable));
+    let nullable = ty.is_some_and(|ty| ty.node.kind(p) == SyntaxKind::NULLABLE_TYPE);
+    if !(is_wrong || (words == URL_MUT && nullable)) {
+        let laros = type_span.map(|ty| in_laros(p, ty));
+        let example = laros
+            .as_ref()
+            .and_then(|ty| starting_value_example(&ty.text, nullable));
         let decl = p.span_since(decl_start);
+        let written = name;
         let name = Arg::Name(Name::new(name));
         match (example, decl) {
             (Some(value), Some(decl)) if !p.text()[decl].contains(['\n', '\r']) => {
-                let decl = type_span
-                    .and_then(|ty| {
-                        foreign_type::with_type_in_laros(&p.text()[decl], ty - decl.start())
-                    })
-                    .map_or_else(|| p.quote(decl), |decl| Arg::Text(decl.into()));
+                let decl = match laros {
+                    Some(ty) if ty.changed => {
+                        Arg::Text(format!("{words}{} {written}", ty.text).into())
+                    }
+                    _ => p.quote(decl),
+                };
                 p.error_at(
                     Code::S032,
                     name_range,
@@ -184,10 +206,15 @@ pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
             }
             _ => p.error_at(Code::S085, name_range, [name]),
         }
-        if site == ValueSite::Body {
-            // The `= value` belongs right there, so what the line goes on with is part of it.
-            p.recover_rest_of_statement();
-        }
+    }
+    let more_is_part = match site {
+        ValueSite::Body => !(words == URL_MUT && nullable),
+        // Another item may stand there, and none starts with the `,` of `number a, b`.
+        ValueSite::File => p.at(SyntaxKind::COMMA),
+    };
+    if more_is_part {
+        // The `= value` belongs right there, so what the line goes on with is part of it.
+        p.recover_rest_of_statement();
     }
 }
 
@@ -253,7 +280,7 @@ pub(crate) fn at_assignment(p: &mut Parser<'_>) -> bool {
 
 /// A starting value of the written type, for the fix of a declaration that has none
 /// (Language specification → Declarations → Values), where one is obvious.
-pub(super) fn starting_value_example(ty: &str, nullable: bool) -> Option<&'static str> {
+pub(crate) fn starting_value_example(ty: &str, nullable: bool) -> Option<&'static str> {
     if nullable {
         return Some("null");
     }
@@ -289,8 +316,14 @@ pub(super) fn parse_mount_decl(p: &mut Parser<'_>) {
 /// does the declaration: it returns `false`, and the next line is a statement of its own (Language
 /// specification → Lexical structure → Statements and line breaks).
 fn parse_type_and_name(p: &mut Parser<'_>) -> bool {
+    if let Some(pair) = pair_at(p, 0, Place::AfterWord)
+        && !pair.is_in_order(p)
+    {
+        parse_pair(p, pair);
+        return true;
+    }
     let from = p.checkpoint();
-    void_value::parse_type_or_void(p);
+    let _ = decls::parse_type_of_value(p, "");
     if !p.statement_ends_at_line_break(false) {
         decls::parse_name_def(p);
         return true;
@@ -352,174 +385,4 @@ pub(super) fn parse_mock_stmt(p: &mut Parser<'_>) {
         expr::expect_stmt_value_after(p, "=>");
     }
     m.complete(p, SyntaxKind::MOCK_STMT);
-}
-
-/// A statement that starts with an uppercase name and `<`, which always opens type
-/// arguments there (Language specification → Markup → Modes → Where a tag can start; Compiler → 10.
-/// The front end → The parser → Where the grammar alone can't choose). When an argument can't be a
-/// type, as `task.priority` in `High < task.priority`, there's one error at that argument. A name and
-/// its value after the list still are a declaration's. Any other line is a comparison whose value
-/// nothing uses, and its rest is in an error node.
-pub(super) fn parse_upper_type_args_stmt(p: &mut Parser<'_>) {
-    let m = p.start();
-    parse_upper_type_args_decl_inner(p, ValueSite::Body);
-    m.complete(p, SyntaxKind::VALUE_DECL);
-}
-
-/// [`parse_upper_type_args_stmt`]'s contents, for a caller that opens the declaration's
-/// node: a `VALUE_DECL`, in a body or at a file's top level.
-pub(crate) fn parse_upper_type_args_decl_inner(p: &mut Parser<'_>, site: ValueSite) {
-    if !has_non_type_arg(p) {
-        parse_value_decl_inner(p, site);
-        return;
-    }
-    // It names no type of a value, so it's in an error node: nothing is looked up as one.
-    let err = p.start();
-    let ty = p.start();
-    let type_name = p.current_range();
-    p.bump(); // the uppercase name
-    let _ = p.nested(Nest::TypeArgs, |p| {
-        let args = p.start();
-        p.bump(); // `<`
-        while type_arg_end(p, 0).is_some() {
-            decls::parse_return_type(p);
-            if !p.eat(SyntaxKind::COMMA) {
-                break;
-            }
-        }
-        report_non_type_arg(p, type_name);
-        args.complete(p, SyntaxKind::TYPE_ARG_LIST);
-    });
-    ty.complete(p, SyntaxKind::NAME_TYPE);
-    err.complete(p, SyntaxKind::ERROR);
-    if p.at(SyntaxKind::NAME) && !p.current_break_before() && p.nth(1) == SyntaxKind::EQ {
-        decls::parse_name_def(p);
-        p.bump(); // `=`
-        parse_stmt_value(p, "=");
-    } else {
-        p.recover_rest_of_statement();
-    }
-}
-
-/// Whether `Upper<…>` at the cursor is a value's type, though it names one as Laros doesn't:
-/// `List<int> d = []`. The name it declares and the `=` tell, or a type's name in another language.
-fn is_type_of_value(p: &mut Parser<'_>) -> bool {
-    let Some(name) = foreign_type::end_of_type(p, 0) else {
-        return false;
-    };
-    if p.nth_break_before(name) {
-        return false;
-    }
-    let has_value = p.nth(name + 1) == SyntaxKind::EQ;
-    let is_name = match p.nth(name) {
-        SyntaxKind::NAME => p
-            .nth_text(name)
-            .starts_with(|c: char| c.is_ascii_lowercase()),
-        kind => has_value && kind.is_reserved_keyword(),
-    };
-    is_name && (has_value || foreign_type::names_foreign_type(p, name))
-}
-
-/// Whether the type arguments after `Upper <` hold an argument that can't be a type. A
-/// list that only stops early (no `>`, nothing after `<`) is left to the type parser's
-/// own error, and one that a string left open ends, as `List<"x> a`, to the string's.
-fn has_non_type_arg(p: &mut Parser<'_>) -> bool {
-    if is_type_of_value(p) {
-        return false;
-    }
-    let mut i = 2; // past the name and `<`
-    loop {
-        if p.nth(i) == SyntaxKind::GT {
-            return false;
-        }
-        match type_arg_end(p, i) {
-            Some(next) if p.nth(next) == SyntaxKind::COMMA => i = next + 1,
-            Some(_) => return false,
-            // After `<` or `,` a line break never ends the statement, so the argument may
-            // stand on the next line. A type name whose own arguments are left open is a
-            // type still, and the type parser reports it.
-            None => {
-                return !names_a_type(p, i)
-                    && !is_string_left_open(p, i)
-                    && !matches!(
-                        p.nth(i),
-                        SyntaxKind::EOF
-                            | SyntaxKind::SEMI
-                            | SyntaxKind::COMMA
-                            | SyntaxKind::R_BRACE
-                            | SyntaxKind::R_PAREN
-                            | SyntaxKind::R_BRACKET
-                    );
-            }
-        }
-    }
-}
-
-/// Whether the lookahead at `i` starts a string that isn't closed on its line.
-fn is_string_left_open(p: &mut Parser<'_>, i: usize) -> bool {
-    matches!(p.nth(i), SyntaxKind::STRING_OPEN | SyntaxKind::BAD_STRING) && {
-        let quote = usize::from(p.nth_range(i).start());
-        code_at(p, quote).kind == SyntaxKind::STRING_OPEN
-    }
-}
-
-/// Whether the lookahead at `i` starts with a type's name: a keyword type, or a name
-/// (dotted or not) whose last part is uppercase.
-fn names_a_type(p: &mut Parser<'_>, mut i: usize) -> bool {
-    if matches!(
-        p.nth(i),
-        SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-            | SyntaxKind::KW_NEVER
-            | SyntaxKind::KW_SELF_TYPE
-            | SyntaxKind::KW_VOID
-    ) {
-        return true;
-    }
-    while p.nth(i) == SyntaxKind::NAME
-        && p.nth(i + 1) == SyntaxKind::DOT
-        && p.nth(i + 2) == SyntaxKind::NAME
-    {
-        i += 2;
-    }
-    p.nth(i) == SyntaxKind::NAME
-        && p.nth_text(i)
-            .as_bytes()
-            .first()
-            .is_some_and(u8::is_ascii_uppercase)
-}
-
-/// The lookahead index after a type argument starting at `i`, if one reads there.
-fn type_arg_end(p: &mut Parser<'_>, i: usize) -> Option<usize> {
-    if p.nth(i) == SyntaxKind::KW_VOID {
-        Some(i + 1)
-    } else {
-        p.scan_type_lookahead(i)
-    }
-}
-
-/// The argument that can't be a type: one error at it, as an error node up to the next
-/// `,` or `>` on its line; a `>` after it still closes the list. Its first token may
-/// start a line, after a `<` or a `,` at the end of the one before.
-fn report_non_type_arg(p: &mut Parser<'_>, type_name: TextRange) {
-    let err = p.start();
-    p.skip_construct();
-    while !(p.at(SyntaxKind::COMMA)
-        || p.at(SyntaxKind::GT)
-        || p.at(SyntaxKind::EOF)
-        || p.at(SyntaxKind::SEMI)
-        || p.at(SyntaxKind::R_BRACE)
-        || p.current_break_before()
-        || p.at_enclosing_close_bracket())
-    {
-        p.skip_construct();
-    }
-    match err.span(p) {
-        Some(range) => p.error_at(Code::S073, range, [p.quote(range), p.quote(type_name)]),
-        // Nothing stands where the lookahead saw the argument: the list's `>` is missing.
-        None => p.error_expected_here(token(">")),
-    }
-    err.complete_unless_empty(p, SyntaxKind::ERROR);
-    p.eat(SyntaxKind::GT);
 }

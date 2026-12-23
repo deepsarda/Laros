@@ -98,7 +98,7 @@ impl<'a> ResolveCtx<'a> {
             let (n, _) = (0..).zip(params.names).find(|(_, param)| *param == name)?;
             Some(self.type_param_declared(params.function, n))
         });
-        outer.or_else(|| self.file_scope.declared(name))
+        outer.or_else(|| self.file_scope.declared(name, true))
     }
 
     /// What the `n`th type parameter of `function` is, or of the declaration the body belongs to

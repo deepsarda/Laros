@@ -65,7 +65,7 @@ impl LowerCtx {
                 None => Expr::Missing,
             },
             ast::Expr::CallExpr(call) => {
-                let callee = self.lower_child_expr(call.callee(), BlockRole::Value);
+                let callee = self.lower_chain_start(call.callee());
                 let type_args = self.lower_type_args(call.type_arg_list());
                 let args = call
                     .arg_list()
@@ -78,20 +78,17 @@ impl LowerCtx {
                 }
             }
             ast::Expr::FieldExpr(field) => {
-                let base = self.lower_child_expr(field.base(), BlockRole::Value);
-                let optional = node
-                    .children_with_tokens()
-                    .any(|element| element.kind() == SyntaxKind::QUESTION_DOT);
+                let base = self.lower_chain_start(field.base());
                 let name = field_name_token(field)
                     .map_or_else(Name::missing, |token| Name::new(token.text()));
                 Expr::Field {
                     base,
                     name,
-                    optional,
+                    optional: is_optional(field),
                 }
             }
             ast::Expr::IndexExpr(index) => {
-                let base = self.lower_child_expr(index.base(), BlockRole::Value);
+                let base = self.lower_chain_start(index.base());
                 let index = self.lower_child_expr(index.index(), BlockRole::Value);
                 Expr::Index { base, index }
             }
@@ -111,9 +108,7 @@ impl LowerCtx {
                 let target = self.lower_child_type(is.ty());
                 Expr::Is { value, target }
             }
-            ast::Expr::TryExpr(try_expr) => {
-                Expr::Try(self.lower_child_expr(try_expr.operand(), BlockRole::Value))
-            }
+            ast::Expr::TryExpr(try_expr) => Expr::Try(self.lower_chain_start(try_expr.operand())),
             ast::Expr::IfExpr(if_expr) => self.lower_if_expr(if_expr),
             ast::Expr::MatchExpr(_) => return self.lower_match_expr(node, role),
             ast::Expr::LambdaExpr(lambda) => {
@@ -156,6 +151,19 @@ impl LowerCtx {
             ast::Expr::Element(_) => Expr::Element(self.lower_element(node)),
         };
         self.alloc_expr(lowered, Some(node))
+    }
+
+    /// `base`, which a member, a call, an index or a postfix `?` follows. Parentheses around it
+    /// that end a chain with a `?.` in it are kept, as [`Expr::ChainEnd`].
+    fn lower_chain_start(&mut self, base: Option<ast::Expr>) -> ExprId {
+        let lowered = self.lower_child_expr(base.clone(), BlockRole::Value);
+        if let Some(ast::Expr::ParenExpr(parens)) = base
+            && has_optional_link(&parens)
+        {
+            self.alloc_expr(Expr::ChainEnd(lowered), Some(parens.syntax()))
+        } else {
+            lowered
+        }
     }
 
     /// `if (c) a else b` as a value: each branch is a block or a value.
@@ -384,4 +392,31 @@ fn broke_off_at_line(string: &SyntaxNode) -> bool {
         .next()
         .is_some_and(|open| open.kind() == SyntaxKind::STRING_OPEN)
         && !tokens.any(|t| t.kind() == SyntaxKind::STRING_CLOSE)
+}
+
+/// Whether the chain in the parentheses `parens` has a `?.` of its own. One in parentheses
+/// further inside ended there.
+fn has_optional_link(parens: &ast::ParenExpr) -> bool {
+    let mut link = parens.expr();
+    while let Some(ast::Expr::ParenExpr(inner)) = link {
+        link = inner.expr();
+    }
+    loop {
+        link = match link {
+            Some(ast::Expr::FieldExpr(field)) if is_optional(&field) => return true,
+            Some(ast::Expr::FieldExpr(field)) => field.base(),
+            Some(ast::Expr::CallExpr(call)) => call.callee(),
+            Some(ast::Expr::IndexExpr(index)) => index.base(),
+            Some(ast::Expr::TryExpr(tried)) => tried.operand(),
+            _ => return false,
+        };
+    }
+}
+
+/// Whether `field` is read with `?.`.
+fn is_optional(field: &ast::FieldExpr) -> bool {
+    field
+        .syntax()
+        .children_with_tokens()
+        .any(|element| element.kind() == SyntaxKind::QUESTION_DOT)
 }

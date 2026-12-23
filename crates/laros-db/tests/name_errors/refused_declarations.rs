@@ -248,6 +248,17 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
 /// In JavaScript `{ b: x }` declares `x`, and `b` is only where its value comes from.
 #[test]
 fn a_destructuring_declares_each_of_its_parts_and_not_what_they_are_read_from() {
+    // "A value that isn't a plain name, like `load()`, gets a type and a name first, so it runs
+    // once" (Declarations → The order of parts).
+    let named_first = |word: &str, parts: &str, like: &str| {
+        error(
+            Code::S156,
+            &format!("Laros has no `{word}`"),
+            &format!(
+                "Give the value a type and a name first, and read its {parts} from it, like `{like}`."
+            ),
+        )
+    };
     assert_errors(
         &[(
             "lib/a.lr",
@@ -267,11 +278,11 @@ fn a_destructuring_declares_each_of_its_parts_and_not_what_they_are_read_from() 
             ),
         )],
         &[
-            has_no("const", "a type, like string a"),
-            has_no("let", "a type, like string c"),
+            named_first("const", "fields", "todo.id"),
+            named_first("let", "items", "items[0]"),
             unknown("b", Some("db")),
-            has_no("const", "a type, like string m"),
-            has_no("const", "a type, like string o"),
+            named_first("const", "fields", "todo.id"),
+            named_first("const", "items", "items[0]"),
             unknown("n", None),
             unknown("m", None),
         ],
@@ -346,6 +357,13 @@ fn a_function_without_its_word_still_declares_its_name() {
             &format!("a function, like function {ty} {name}() {{ … }}"),
         )
     };
+    let misspelled = |word: &str| {
+        error(
+            Code::S159,
+            &format!("Laros has no `{word}`"),
+            "Did you mean `function`?",
+        )
+    };
     assert_errors(
         &[(
             "components/c.component.lr",
@@ -369,10 +387,10 @@ fn a_function_without_its_word_still_declares_its_name() {
         )],
         &[
             no_function("number size(…)", "number", "size"),
-            no_function("funtion", "string", "title"),
+            misspelled("funtion"),
             no_function("number total(…)", "number", "total"),
             no_function("boolean isOpen(…)", "boolean", "isOpen"),
-            no_function("fucntion", "void", "close"),
+            misspelled("fucntion"),
             no_function("number inner(…)", "number", "inner"),
             unknown("totl", None),
         ],

@@ -1,17 +1,17 @@
-//! Words and operators of other languages that Laros has none of (`S149`): JavaScript's `new`,
-//! `typeof`, `instanceof`, `as` and a lambda's `async`, Python's `not`, `and` and `or`, and assignments like `^=` and
+//! Words of other languages that stand before a value, and their assignments, which Laros has none
+//! of (`S149`): JavaScript's `new`, `typeof` and a lambda's `async`, Python's `not`, and `^=` and
 //! `??=` (Language specification → Lexical structure → Operators and punctuation).
 //!
 //! Each word is an ordinary name in Laros, so it's read as an operator only where no valid code has
-//! a name: before a value on its line, or between two. There it's one error, and where Laros has an
-//! operator that means the same, the tree holds that one, so what stands around the word is read as
-//! it was meant.
+//! a name: before a value on its line. There it's one error, and where Laros has an operator that
+//! means the same, the tree holds that one, so what stands around the word is read as it was meant.
 
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::expr::{at_cleanup, atoms, lambda, pratt};
+use crate::parser::expr::foreign_infix::{follows_no_name, infix_word_at, write_instead};
+use crate::parser::expr::{at_cleanup, lambda};
 use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser, note};
 
 /// A word that stands before a value.
@@ -41,13 +41,7 @@ pub(super) fn prefix_word_at(p: &mut Parser<'_>) -> Option<PrefixWord> {
     let starts_operand = match next {
         // `mount T x = new cleanup { … }` goes on after a value.
         SyntaxKind::NAME => !at_cleanup(p, 1),
-        SyntaxKind::BANG => true,
-        SyntaxKind::L_PAREN
-        | SyntaxKind::L_BRACKET
-        | SyntaxKind::L_BRACE
-        | SyntaxKind::AT_BRACE
-        | SyntaxKind::PLACEHOLDER => false,
-        kind => atoms::is_primary_start(kind),
+        kind => follows_no_name(kind),
     };
     (starts_operand && !p.nth_break_before(1)).then_some(word)
 }
@@ -153,57 +147,6 @@ pub(crate) fn at_foreign_word(p: &mut Parser<'_>) -> bool {
     p.at(SyntaxKind::NAME) && !p.nth_break_before(1) && infix_word_at(p, 1).is_some()
 }
 
-/// The operator that the word at lookahead token `n`, straight after a value, stands for, or the
-/// word itself as a `NAME` for `as`, which Laros has nothing for.
-pub(super) fn infix_word_at(p: &mut Parser<'_>, n: usize) -> Option<SyntaxKind> {
-    if p.nth(n) != SyntaxKind::NAME || p.nth_break_before(n + 1) {
-        return None;
-    }
-    let next = p.nth(n + 1);
-    let (operator, goes_on) = match p.nth_text(n) {
-        "and" => (SyntaxKind::AMP_AMP, starts_right_side(next)),
-        "or" => (SyntaxKind::PIPE_PIPE, starts_right_side(next)),
-        "instanceof" => (SyntaxKind::KW_IS, next == SyntaxKind::NAME),
-        "as" => {
-            let starts_type = matches!(
-                next,
-                SyntaxKind::NAME
-                    | SyntaxKind::KW_STRING
-                    | SyntaxKind::KW_NUMBER
-                    | SyntaxKind::KW_BOOLEAN
-                    | SyntaxKind::KW_FUNCTION
-                    | SyntaxKind::KW_VOID
-                    | SyntaxKind::KW_NEVER
-            );
-            // `for names as n {` is a loop of Svelte's or PHP's, whose name is `n`.
-            (SyntaxKind::NAME, starts_type && !p.in_bare_header())
-        }
-        _ => return None,
-    };
-    goes_on.then_some(operator)
-}
-
-fn starts_right_side(kind: SyntaxKind) -> bool {
-    pratt::is_prefix_op(kind) || atoms::is_primary_start(kind)
-}
-
-/// Takes the word at the cursor, which stands for `operator`, as that token, and reports it.
-pub(super) fn bump_infix_word(p: &mut Parser<'_>, operator: SyntaxKind) {
-    let at = p.current_range();
-    let laros = match operator {
-        SyntaxKind::AMP_AMP => "&&",
-        SyntaxKind::PIPE_PIPE => "||",
-        _ => "is",
-    };
-    let args = [p.quote(at), write_instead(laros)];
-    p.bump_remap(Some(operator));
-    p.error_with_fix(Code::S149, at, args, laros);
-}
-
-fn write_instead(laros: &'static str) -> Arg {
-    Arg::Note(NoteId::WriteInstead, [Arg::Text(laros.into())].into())
-}
-
 /// Whether an assignment's operator starts at lookahead token `n`: `=`, `+=` and the like, or one
 /// that Laros has none of, as `^=`.
 pub(crate) fn at_assign_op(p: &mut Parser<'_>, n: usize) -> bool {
@@ -270,5 +213,6 @@ pub(crate) fn bump_assign_op<'a>(p: &mut Parser<'a>) -> &'a str {
         Arg::Note(NoteId::AssignInFull, [Arg::Text(in_full.into())].into())
     };
     p.error_at(Code::S149, range, [p.quote(range), fix]);
+    p.note_refused_operator();
     op
 }

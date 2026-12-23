@@ -4,9 +4,11 @@
 use std::process::{self, Command};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// The most memory the program may take, in bytes: many times what all the tests of one together
-/// need.
-static LIMIT: AtomicU64 = AtomicU64::new(1 << 30);
+/// The most memory the program may take, in bytes. Nothing says which of its threads takes how
+/// much, so the memory of every test that runs meanwhile counts too, and the more processors a
+/// machine has, the more of them there are: the parser's own take 1 GB together on 12 threads. A
+/// false alarm cuts all of them off, so only a loop that goes on taking memory reaches this limit.
+static LIMIT: AtomicU64 = AtomicU64::new(6 << 30);
 
 pub(super) fn memory_limit() -> u64 {
     LIMIT.load(Ordering::Relaxed)

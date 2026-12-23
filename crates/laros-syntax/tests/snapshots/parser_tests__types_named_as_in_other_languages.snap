@@ -48,13 +48,11 @@ SOURCE_FILE@0..263
           COLON@34..35 ":"
         WHITESPACE@35..36 " "
         ERROR@36..46
-          NAME_TYPE@36..46
-            NAME@36..41 "Array"
-            TYPE_ARG_LIST@41..46
-              LT@41..42 "<"
-              NAME_TYPE@42..45
-                NAME@42..45 "int"
-              GT@45..46 ">"
+          NAME@36..41 "Array"
+          LT@41..42 "<"
+          NAME_TYPE@42..45
+            NAME@42..45 "int"
+          GT@45..46 ">"
       COMMA@46..47 ","
       WHITESPACE@47..48 " "
       PARAM@48..59
@@ -170,17 +168,15 @@ SOURCE_FILE@0..263
       L_PAREN@173..174 "("
       PARAM@174..194
         ERROR@174..192
-          NAME_TYPE@174..190
-            NAME@174..177 "Map"
-            TYPE_ARG_LIST@177..190
-              LT@177..178 "<"
-              NAME_TYPE@178..184
-                KW_STRING@178..184 "string"
-              COMMA@184..185 ","
-              WHITESPACE@185..186 " "
-              NAME_TYPE@186..189
-                NAME@186..189 "int"
-              GT@189..190 ">"
+          NAME@174..177 "Map"
+          LT@177..178 "<"
+          NAME_TYPE@178..184
+            KW_STRING@178..184 "string"
+          COMMA@184..185 ","
+          WHITESPACE@185..186 " "
+          NAME_TYPE@186..189
+            NAME@186..189 "int"
+          GT@189..190 ">"
           L_BRACKET@190..191 "["
           R_BRACKET@191..192 "]"
         WHITESPACE@192..193 " "

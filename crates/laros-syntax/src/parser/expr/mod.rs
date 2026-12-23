@@ -8,9 +8,12 @@ mod args;
 mod arms;
 mod atoms;
 mod brace_scan;
+mod condition_decl;
+mod foreign_infix;
 mod foreign_ops;
 mod if_expr;
 mod lambda;
+mod misplaced_assign;
 mod patterns;
 mod postfix;
 mod pratt;
@@ -23,7 +26,9 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::parser::expr::foreign_ops::infix_word_at;
+use crate::parser::expr::foreign_infix::{foreign_infix_at, infix_word_at};
+use crate::parser::expr::misplaced_assign::refuse_assignments;
+use crate::parser::expr::pratt::ReadExpr;
 use crate::parser::stmt::starts_statement_only;
 use crate::parser::{CompletedMarker, Nest, Parser, decls};
 
@@ -32,8 +37,10 @@ pub(crate) use self::arms::{
     directly_in_arms, parse_match_arm_block, parse_match_arm_list, parse_match_expr,
     parse_match_header, parse_match_stmt,
 };
+pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
 pub(super) use self::brace_scan::BraceScans;
+pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::{at_assign_op, at_foreign_word, bump_assign_op};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
 pub(crate) use self::strings::{parse_string, parse_string_expr};
@@ -45,14 +52,27 @@ pub(crate) fn at_expr_start(p: &mut Parser<'_>) -> bool {
     pratt::is_prefix_op(p.current()) || atoms::at_primary_start(p)
 }
 
-/// Parses any expression.
+/// Parses any expression. An assignment is none, so a `=` or a `+=` after the expression is one
+/// error, with its right side (Language specification → Expressions → Precedence, rule 2).
 pub(crate) fn parse_expr(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+    let read = read_expr(p)?;
+    Some(refuse_assignments(p, read))
+}
+
+/// Parses an expression where an assignment may stand, so that a `=` after it is the caller's.
+pub(crate) fn parse_expr_or_target(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+    read_expr(p).map(|read| read.whole)
+}
+
+fn read_expr(p: &mut Parser<'_>) -> Option<ReadExpr> {
     laros_base::maybe_grow(|| {
         lambda::skip_async(p);
         if let Some(head) = lambda::head_at(p) {
-            Some(lambda::parse_lambda(p, head))
+            let ctx = p.ctx().outside_condition();
+            let lambda = p.with_ctx(ctx, |p| lambda::parse_lambda(p, head));
+            Some(ReadExpr::operand(lambda))
         } else {
-            pratt::parse_expr_bp(p, 0).map(|(m, _)| m)
+            pratt::parse_expr_bp(p, 0)
         }
     })
 }
@@ -63,10 +83,26 @@ pub(crate) fn parse_expr(p: &mut Parser<'_>) -> Option<CompletedMarker> {
 /// (Language specification → How to read this specification → Grammar notation; Compiler → 10. The
 /// front end → The parser → Where a statement ends).
 pub(crate) fn expect_expr_after(p: &mut Parser<'_>, after: &str) -> Option<CompletedMarker> {
+    expect_after(p, after, parse_expr)
+}
+
+/// [`expect_expr_after`] where an assignment may stand, like a lambda's body.
+pub(crate) fn expect_expr_or_target_after(
+    p: &mut Parser<'_>,
+    after: &str,
+) -> Option<CompletedMarker> {
+    expect_after(p, after, parse_expr_or_target)
+}
+
+/// What reads a value.
+type ReadValue = fn(&mut Parser<'_>) -> Option<CompletedMarker>;
+
+/// [`expect_expr_after`] for the value that `read` reads.
+fn expect_after(p: &mut Parser<'_>, after: &str, read: ReadValue) -> Option<CompletedMarker> {
     if missing_value_at_line_end(p, after) {
         return None;
     }
-    let (parsed, reported) = parse_expr_past_closing_tags(p);
+    let (parsed, reported) = parse_past_closing_tags(p, read);
     if parsed.is_none() && !reported {
         missing_value_after(p, after);
     }
@@ -76,12 +112,12 @@ pub(crate) fn expect_expr_after(p: &mut Parser<'_>, after: &str) -> Option<Compl
 /// The value at the cursor, past the closing tags that stand in its place and close nothing, as in
 /// `(</p> a)`. Returns whether there were any: a value missing after one is the same mistake, and
 /// the next line's is none of its.
-fn parse_expr_past_closing_tags(p: &mut Parser<'_>) -> (Option<CompletedMarker>, bool) {
+fn parse_past_closing_tags(p: &mut Parser<'_>, read: ReadValue) -> (Option<CompletedMarker>, bool) {
     let any = p.take_closing_tags();
     if any && p.current_break_before() {
         return (None, any);
     }
-    (parse_expr(p), any)
+    (read(p), any)
 }
 
 /// [`expect_expr_after`] for the value of a statement, after its `=` or `+=`: where it's
@@ -103,7 +139,17 @@ pub(crate) fn expect_expr_in(
     code: Code,
     args: impl Into<Box<[Arg]>>,
 ) -> Option<CompletedMarker> {
-    let (parsed, reported) = parse_expr_past_closing_tags(p);
+    expect_in(p, code, args, parse_expr)
+}
+
+/// [`expect_expr_in`] for the value that `read` reads.
+fn expect_in(
+    p: &mut Parser<'_>,
+    code: Code,
+    args: impl Into<Box<[Arg]>>,
+    read: ReadValue,
+) -> Option<CompletedMarker> {
+    let (parsed, reported) = parse_past_closing_tags(p, read);
     if parsed.is_none() && !reported {
         missing_value_in(p, code, args);
     }
@@ -117,26 +163,38 @@ pub(crate) fn missing_value_in(p: &mut Parser<'_>, code: Code, args: impl Into<B
     }
 }
 
-/// Reports "a value is missing after `after`" at the end of `after`'s line, and returns whether it
-/// did: when the next line starts something that no value starts like, a declaration, a statement or
-/// the next arm of a `match`, that line isn't the value (Compiler → 10. The front end → The parser →
-/// Recovery, rule 3). In parentheses, a list or a map none of them starts, so there the line is read
-/// on.
+/// Reports "a value is missing after `after`" at the end of `after`'s line when the next line [isn't
+/// the value](at_line_of_its_own), and returns whether it did.
 pub(crate) fn missing_value_at_line_end(p: &mut Parser<'_>, after: &str) -> bool {
+    let end = line_end_before_another(p);
+    if let Some(end) = end {
+        p.error_missing_value(end, after);
+    }
+    end.is_some()
+}
+
+/// The end of the line above the cursor, when a [line of its own](at_line_of_its_own) follows it.
+fn line_end_before_another(p: &mut Parser<'_>) -> Option<TextRange> {
+    if !at_line_of_its_own(p) {
+        return None;
+    }
+    let written = p.last_token_range()?;
+    Some(TextRange::empty(written.end()))
+}
+
+/// Whether the cursor starts a line with something that no value or type of the line above starts
+/// like: a declaration, a statement or the next arm of a `match` (Compiler → 10. The front end → The
+/// parser → Recovery, rule 3). In parentheses, a list or a map none of them starts, so there a line
+/// always goes on with the one above.
+fn at_line_of_its_own(p: &mut Parser<'_>) -> bool {
     let around = p.innermost_bracket();
     if !p.current_break_before() || !matches!(around, None | Some(Nest::Block)) {
         return false;
     }
-    let is_its_own = (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
+    (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
         || at_statement_only(p)
         // `page cleanup {` is a mounted value with what cleans it up.
-        || (decls::at_declaration(p) && !at_cleanup(p, 1));
-    let Some(written) = p.last_token_range().filter(|_| is_its_own) else {
-        return false;
-    };
-    let end = TextRange::empty(written.end());
-    p.error_at(Code::S065, end, [Arg::Text(after.into())]);
-    true
+        || (decls::at_declaration(p) && !at_cleanup(p, 1))
 }
 
 /// Whether a declaration or a statement starts at the cursor that no value starts like. A test's own
@@ -162,6 +220,12 @@ pub(crate) fn at_word_after_value(p: &mut Parser<'_>, n: usize) -> bool {
     at_cleanup(p, n) || infix_word_at(p, n).is_some()
 }
 
+/// Whether an operator of another language stands at the cursor, straight after a value, so what
+/// starts its line here goes on with the one above.
+pub(crate) fn at_foreign_infix(p: &mut Parser<'_>) -> bool {
+    foreign_infix_at(p).is_some()
+}
+
 /// Whether the word at lookahead token `n` starts a statement in a test's body, where the cursor is
 /// (Language specification → Statements → Statements in a test).
 fn is_test_word(p: &mut Parser<'_>, n: usize) -> bool {
@@ -179,6 +243,7 @@ pub(crate) fn missing_value_after(p: &mut Parser<'_>, after: &str) {
     if p.report_stray_close() || p.take_closing_tags() {
         return;
     }
-    p.error_here(Code::S065, [Arg::Text(after.into())]);
+    let here = p.current_range();
+    p.error_missing_value(here, after);
     pratt::wrap_stray_infix_operand(p);
 }

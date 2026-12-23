@@ -128,4 +128,4 @@ SOURCE_FILE@0..129
   MARKUP_TEXT@128..129 "\n"
 === DIAGNOSTICS ===
 S159@13..19 "{ id }": Laros has no `@for ({ id } of …)`
-    fix: Write `@for (MapEntry<string, number> e of ages.entries; key e.key) { … }` instead.
+    fix: Write `@for (Todo todo of todos; key todo.id) { … }`, and read its fields in the block, like `todo.id`.

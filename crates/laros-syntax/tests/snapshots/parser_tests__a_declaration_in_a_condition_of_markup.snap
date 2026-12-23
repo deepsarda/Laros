@@ -1,0 +1,78 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+@if (let user = find(1)) {
+  <p>@{user.name}</p>
+}
+<i>z</i>
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  MARKUP_IF@0..50
+    AT_IF@0..3 "@if"
+    WHITESPACE@3..4 " "
+    CONDITION@4..24
+      L_PAREN@4..5 "("
+      ERROR@5..23
+        ERROR@5..8
+          NAME@5..8 "let"
+        WHITESPACE@8..9 " "
+        NAME_DEF@9..13
+          NAME@9..13 "user"
+        WHITESPACE@13..14 " "
+        EQ@14..15 "="
+        WHITESPACE@15..16 " "
+        CALL_EXPR@16..23
+          PATH_EXPR@16..20
+            NAME@16..20 "find"
+          ARG_LIST@20..23
+            L_PAREN@20..21 "("
+            ARG@21..22
+              LITERAL_EXPR@21..22
+                NUMBER@21..22 "1"
+            R_PAREN@22..23 ")"
+      R_PAREN@23..24 ")"
+    WHITESPACE@24..25 " "
+    BLOCK@25..50
+      L_BRACE@25..26 "{"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      EXPR_STMT@29..48
+        ELEMENT@29..48
+          START_TAG@29..32
+            LT@29..30 "<"
+            TAG_NAME@30..31 "p"
+            GT@31..32 ">"
+          CONTENT@32..44
+            INSERTION_EXPR@32..44
+              AT_BRACE@32..34 "@{"
+              EXPR_STMT@34..43
+                FIELD_EXPR@34..43
+                  PATH_EXPR@34..38
+                    NAME@34..38 "user"
+                  DOT@38..39 "."
+                  NAME@39..43 "name"
+              R_BRACE@43..44 "}"
+          END_TAG@44..48
+            LT_SLASH@44..46 "</"
+            TAG_NAME@46..47 "p"
+            GT@47..48 ">"
+      NEWLINE@48..49 "\n"
+      R_BRACE@49..50 "}"
+  MARKUP_TEXT@50..51 "\n"
+  ELEMENT@51..59
+    START_TAG@51..54
+      LT@51..52 "<"
+      TAG_NAME@52..53 "i"
+      GT@53..54 ">"
+    CONTENT@54..55
+      MARKUP_TEXT@54..55 "z"
+    END_TAG@55..59
+      LT_SLASH@55..57 "</"
+      TAG_NAME@57..58 "i"
+      GT@58..59 ">"
+  MARKUP_TEXT@59..60 "\n"
+=== DIAGNOSTICS ===
+S176@5..23 "let user = find(1)": a condition can't declare a variable
+    fix: Declare `user` on the line above, and test it here.

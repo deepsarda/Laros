@@ -4,6 +4,7 @@
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
+use crate::parser::foreign::{After, Place, pair_at};
 use crate::parser::stmt::bodies::Bodies;
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
@@ -28,12 +29,19 @@ pub(super) fn at_top_level_item(p: &mut Parser<'_>, list: StmtList) -> bool {
         return true;
     }
     if (p.at_contextual_kw("cookie") || p.at_contextual_kw("metric")) && !p.nth_break_before(1) {
-        return p
-            .scan_type_lookahead(1)
-            .is_some_and(|name| p.nth(name) == SyntaxKind::NAME && !p.nth_break_before(name));
+        return name_of_cookie(p).is_some();
     }
     decls::at_declaration(p)
         && !(list == StmtList::UiBody && p.nth(1) == SyntaxKind::NAME && ends_words(p, 2))
+}
+
+/// Where the name stands that the `cookie` or the `metric` at the cursor declares, with its type on
+/// either side of it. `cookie any day` may be words of a text.
+fn name_of_cookie(p: &mut Parser<'_>) -> Option<usize> {
+    let pair = pair_at(p, 1, Place::AfterWord)?;
+    let has_type =
+        matches!(pair.after, After::Type(_)) || pair.ty.is_some_and(|ty| !ty.starts_lowercase(p));
+    has_type.then_some(pair.name)
 }
 
 /// Whether what stands at lookahead token `n`, after two words, makes them two words of a text: the
@@ -97,7 +105,7 @@ pub(super) fn bump_through_name(p: &mut Parser<'_>) {
     }
     let name = match p.current_text() {
         "impl" => None, // its type is declared elsewhere
-        "cookie" | "metric" => p.scan_type_lookahead(1),
+        "cookie" | "metric" => name_of_cookie(p),
         _ => Some(1),
     };
     let name = name.filter(|&n| p.nth(n) == SyntaxKind::NAME && !p.nth_break_before(n));

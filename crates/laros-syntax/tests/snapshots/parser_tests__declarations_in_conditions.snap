@@ -1,0 +1,177 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (153 bytes, trailing-lf) ===
+if (let user = find(1)) { greet(user) } else { b() }
+while (string line = next()) {
+  log(line)
+}
+x = if (c && Todo? t = first(l)) t.title else ""
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..153
+  IF_STMT@0..52
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..23
+      L_PAREN@3..4 "("
+      ERROR@4..22
+        ERROR@4..7
+          NAME@4..7 "let"
+        WHITESPACE@7..8 " "
+        NAME_DEF@8..12
+          NAME@8..12 "user"
+        WHITESPACE@12..13 " "
+        EQ@13..14 "="
+        WHITESPACE@14..15 " "
+        CALL_EXPR@15..22
+          PATH_EXPR@15..19
+            NAME@15..19 "find"
+          ARG_LIST@19..22
+            L_PAREN@19..20 "("
+            ARG@20..21
+              LITERAL_EXPR@20..21
+                NUMBER@20..21 "1"
+            R_PAREN@21..22 ")"
+      R_PAREN@22..23 ")"
+    WHITESPACE@23..24 " "
+    BLOCK@24..39
+      L_BRACE@24..25 "{"
+      WHITESPACE@25..26 " "
+      EXPR_STMT@26..37
+        CALL_EXPR@26..37
+          PATH_EXPR@26..31
+            NAME@26..31 "greet"
+          ARG_LIST@31..37
+            L_PAREN@31..32 "("
+            ARG@32..36
+              PATH_EXPR@32..36
+                NAME@32..36 "user"
+            R_PAREN@36..37 ")"
+      WHITESPACE@37..38 " "
+      R_BRACE@38..39 "}"
+    WHITESPACE@39..40 " "
+    ELSE_BRANCH@40..52
+      KW_ELSE@40..44 "else"
+      WHITESPACE@44..45 " "
+      BLOCK@45..52
+        L_BRACE@45..46 "{"
+        WHITESPACE@46..47 " "
+        EXPR_STMT@47..50
+          CALL_EXPR@47..50
+            PATH_EXPR@47..48
+              NAME@47..48 "b"
+            ARG_LIST@48..50
+              L_PAREN@48..49 "("
+              R_PAREN@49..50 ")"
+        WHITESPACE@50..51 " "
+        R_BRACE@51..52 "}"
+  NEWLINE@52..53 "\n"
+  WHILE_STMT@53..97
+    KW_WHILE@53..58 "while"
+    WHITESPACE@58..59 " "
+    CONDITION@59..81
+      L_PAREN@59..60 "("
+      ERROR@60..80
+        NAME_TYPE@60..66
+          KW_STRING@60..66 "string"
+        WHITESPACE@66..67 " "
+        NAME_DEF@67..71
+          NAME@67..71 "line"
+        WHITESPACE@71..72 " "
+        EQ@72..73 "="
+        WHITESPACE@73..74 " "
+        CALL_EXPR@74..80
+          PATH_EXPR@74..78
+            NAME@74..78 "next"
+          ARG_LIST@78..80
+            L_PAREN@78..79 "("
+            R_PAREN@79..80 ")"
+      R_PAREN@80..81 ")"
+    WHITESPACE@81..82 " "
+    BLOCK@82..97
+      L_BRACE@82..83 "{"
+      NEWLINE@83..84 "\n"
+      WHITESPACE@84..86 "  "
+      EXPR_STMT@86..95
+        CALL_EXPR@86..95
+          PATH_EXPR@86..89
+            NAME@86..89 "log"
+          ARG_LIST@89..95
+            L_PAREN@89..90 "("
+            ARG@90..94
+              PATH_EXPR@90..94
+                NAME@90..94 "line"
+            R_PAREN@94..95 ")"
+      NEWLINE@95..96 "\n"
+      R_BRACE@96..97 "}"
+  NEWLINE@97..98 "\n"
+  ASSIGN_STMT@98..146
+    PATH_EXPR@98..99
+      NAME@98..99 "x"
+    WHITESPACE@99..100 " "
+    EQ@100..101 "="
+    WHITESPACE@101..102 " "
+    IF_EXPR@102..146
+      KW_IF@102..104 "if"
+      WHITESPACE@104..105 " "
+      CONDITION@105..130
+        L_PAREN@105..106 "("
+        BIN_EXPR@106..129
+          PATH_EXPR@106..107
+            NAME@106..107 "c"
+          WHITESPACE@107..108 " "
+          AMP_AMP@108..110 "&&"
+          WHITESPACE@110..111 " "
+          ERROR@111..129
+            NULLABLE_TYPE@111..116
+              NAME_TYPE@111..115
+                NAME@111..115 "Todo"
+              QUESTION@115..116 "?"
+            WHITESPACE@116..117 " "
+            NAME_DEF@117..118
+              NAME@117..118 "t"
+            WHITESPACE@118..119 " "
+            EQ@119..120 "="
+            WHITESPACE@120..121 " "
+            CALL_EXPR@121..129
+              PATH_EXPR@121..126
+                NAME@121..126 "first"
+              ARG_LIST@126..129
+                L_PAREN@126..127 "("
+                ARG@127..128
+                  PATH_EXPR@127..128
+                    NAME@127..128 "l"
+                R_PAREN@128..129 ")"
+        R_PAREN@129..130 ")"
+      WHITESPACE@130..131 " "
+      FIELD_EXPR@131..138
+        PATH_EXPR@131..132
+          NAME@131..132 "t"
+        DOT@132..133 "."
+        NAME@133..138 "title"
+      WHITESPACE@138..139 " "
+      ELSE_BRANCH@139..146
+        KW_ELSE@139..143 "else"
+        WHITESPACE@143..144 " "
+        STRING_EXPR@144..146
+          STRING_OPEN@144..145 "\""
+          STRING_CLOSE@145..146 "\""
+  NEWLINE@146..147 "\n"
+  ASSIGN_STMT@147..152
+    PATH_EXPR@147..148
+      NAME@147..148 "z"
+    WHITESPACE@148..149 " "
+    EQ@149..150 "="
+    WHITESPACE@150..151 " "
+    LITERAL_EXPR@151..152
+      NUMBER@151..152 "1"
+  NEWLINE@152..153 "\n"
+=== DIAGNOSTICS ===
+S176@4..22 "let user = find(1)": a condition can't declare a variable
+    fix: Declare `user` on the line above, and test it here.
+S176@60..80 "string line = next()": a condition can't declare a variable
+    fix: Declare `line` on the line above, and test it here.
+S176@111..129 "Todo? t = first(l)": a condition can't declare a variable
+    fix: Declare `t` on the line above, and test it here.

@@ -79,14 +79,14 @@ const NO_NAME_AFTER_THE_TYPE: [Unfinished; 3] = [
 /// Headers that lack something else, which no declaration's word can be.
 const NOTHING_A_WORD_CAN_BE: [Unfinished; 4] = [
     (
-        "collection posts",
+        "collection Posts",
         "`from`",
-        &["COLLECTION_DECL collection", "  NAME_DEF posts"],
+        &["COLLECTION_DECL collection", "  NAME_DEF Posts"],
     ),
     (
-        "collection posts from",
+        "collection Posts from",
         "a content path string",
-        &["COLLECTION_DECL collection from", "  NAME_DEF posts"],
+        &["COLLECTION_DECL collection from", "  NAME_DEF Posts"],
     ),
     ("test", "a test name string", &["TEST_DECL test"]),
     (
@@ -338,11 +338,20 @@ fn a_cookie_of_one_lowercase_word_is_one_error_that_asks_for_its_type() {
 }
 
 #[test]
-fn a_newtype_with_its_type_and_no_parentheses_is_one_error_at_the_type() {
+fn a_newtype_with_its_type_and_no_parentheses_is_one_error_over_it() {
     assert_above(
         Entry::File,
         ("newtype Id string", RECORD),
-        |_| vec![missing_above("newtype Id ".len(), "`(`", "string")],
+        |input| {
+            let error = diag(
+                Code::S178,
+                at(input, "newtype Id string", 0),
+                "newtype Id string",
+                "a newtype's base type goes in parentheses",
+                "Write `newtype Id(string)`.",
+            );
+            vec![error.safe("newtype Id(string)")]
+        },
         &[
             "NEWTYPE_DECL newtype",
             "  NAME_DEF Id",

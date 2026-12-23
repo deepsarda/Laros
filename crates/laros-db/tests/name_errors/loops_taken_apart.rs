@@ -7,19 +7,22 @@ use laros_diagnostics::Code;
 
 use crate::{Expected, assert_errors, error, expected_found, unknown};
 
-fn taken_apart(keyword: &str, parts: &str, key: &str) -> Expected {
+fn taken_apart(keyword: &str, parts: &str, fix: &str) -> Expected {
     error(
         Code::S159,
         &format!("Laros has no `{keyword} ({parts} of …)`"),
-        &format!(
-            "Write `{keyword} (MapEntry<string, number> e of ages.entries{key}) {{ … }}` instead."
-        ),
+        fix,
     )
 }
 
+/// The advice for each way to take the items of `todos` apart in an `@for`.
+const READ_FIELDS: &str = "Write `@for (Todo todo of todos; key todo.id) { … }`, and read its fields in the block, like `todo.id`.";
+const READ_ENTRIES: &str = "Write `@for (MapEntry<string, number> e of todos.entries; key e.key) { … }`, and read `e.key` and `e.value` in the block.";
+const COUNT: &str = "Write `@for (number i of List.range(0, todos.length); key i) { … }`, and read each item in the block, like `todos[i]`.";
+
 /// The one error of a component that shows `@for (header) { block }`, whose parts are `parts`.
 #[track_caller]
-fn assert_only_the_parts(header: &str, parts: &str, block: &str) {
+fn assert_only_the_parts(header: &str, parts: &str, block: &str, fix: &str) {
     let marked = header.replacen(parts, &format!("«{parts}»"), 1);
     let source = [
         "record Todo { string id, string title }\n",
@@ -30,47 +33,63 @@ fn assert_only_the_parts(header: &str, parts: &str, block: &str) {
     .concat();
     assert_errors(
         &[("components/c.component.lr", &source)],
-        &[taken_apart("@for", parts, "; key e.key")],
+        &[taken_apart("@for", parts, fix)],
     );
 }
 
 #[test]
 fn the_names_of_an_items_parts_are_declared_in_the_loops_block() {
-    for (header, parts, block) in [
+    for (header, parts, block, fix) in [
         (
             "{ id, title } of todos; key id",
             "{ id, title }",
             "<li>@{id} @{title}</li>",
+            READ_FIELDS,
         ),
         (
             "{ id, title } of todos",
             "{ id, title }",
             "<li>@{id} @{title}</li>",
+            READ_FIELDS,
         ),
         (
             "{ id: a, title: b } of todos; key a",
             "{ id: a, title: b }",
             "<li>@{a} @{b}</li>",
+            READ_FIELDS,
         ),
         (
             "{ id, ...rest } of todos; key id",
             "{ id, ...rest }",
             "<li>@{id} @{rest}</li>",
+            READ_FIELDS,
         ),
-        ("[a, b] of todos; key a", "[a, b]", "<li>@{a} @{b}</li>"),
+        (
+            "[a, b] of todos; key a",
+            "[a, b]",
+            "<li>@{a} @{b}</li>",
+            READ_ENTRIES,
+        ),
         (
             "const [a, b] of todos; key a",
             "const [a, b]",
             "<li>@{a} @{b}</li>",
+            READ_ENTRIES,
         ),
-        ("(t, i) of todos; key i", "(t, i)", "<li>@{t.id} @{i}</li>"),
+        (
+            "(t, i) of todos; key i",
+            "(t, i)",
+            "<li>@{t.id} @{i}</li>",
+            COUNT,
+        ),
         (
             "Todo t, number i of todos; key t.id",
             "Todo t, number i",
             "<li>@{t.id} @{i}</li>",
+            COUNT,
         ),
     ] {
-        assert_only_the_parts(header, parts, block);
+        assert_only_the_parts(header, parts, block, fix);
     }
 }
 
@@ -87,7 +106,7 @@ fn a_name_in_none_of_the_parts_and_a_part_after_the_loop_are_unknown() {
             ),
         )],
         &[
-            taken_apart("@for", "{ id }", "; key e.key"),
+            taken_apart("@for", "{ id }", READ_FIELDS),
             unknown("wrong", None),
             unknown("id", None),
         ],
@@ -106,7 +125,11 @@ fn a_for_in_code_declares_the_names_of_its_items_parts_too() {
                 "}\n",
             ),
         )],
-        &[taken_apart("for", "{ id, title }", "")],
+        &[taken_apart(
+            "for",
+            "{ id, title }",
+            "Write `for (Todo todo of todos) { … }`, and read its fields in the block, like `todo.id`.",
+        )],
     );
 }
 

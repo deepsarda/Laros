@@ -51,7 +51,7 @@ macro_rules! syntax_codes_s100_to_s119 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` is in TypeScript's order: in Laros the type comes first",
-                fix: "Write `{1}`.",
+                fix: "{1}",
                 explain: "Laros writes a type before the name it's for, with no `:` between them: `string title`, and `function void save()`. A value that may be missing has a `?` after its type: `string? note`.",
             }
             S105 {
@@ -64,12 +64,12 @@ macro_rules! syntax_codes_s100_to_s119 {
                 explain: "`?` after a type says its value may be `null`. A type either allows `null` or doesn't, so a second `?` would add nothing.",
             }
             S106 {
-                meaning: "constant's name that starts with an uppercase letter",
+                meaning: "name of a function, a value, a field or a parameter that starts with an uppercase letter",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "constant names start with a lowercase letter",
-                fix: "Rename `{0}` to `{1}`.",
+                text: "{0} start with a lowercase letter",
+                fix: "{1}",
                 explain: "The name of a function, a constant or a field you declare starts with a lowercase letter, and the name of a type starts with an uppercase one, so a name says which it is wherever it's used.",
             }
             S107 {
@@ -82,22 +82,22 @@ macro_rules! syntax_codes_s100_to_s119 {
                 explain: "A name starts with a letter or `_`, and holds letters, digits and `_`. A `_` on its own isn't one: it's the wildcard in patterns.",
             }
             S108 {
-                meaning: "parameter taken apart in braces, as JavaScript does",
+                meaning: "parameter taken apart in braces or brackets, as JavaScript does",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` can't stand in for a parameter, which is a type and a name",
-                fix: "Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.",
-                explain: "JavaScript takes an argument apart in the parameter list, `function f({ a }) { … }`. In Laros a parameter is a type and a name, and the body reads the fields it needs: `point.x`.",
+                fix: "{1}",
+                explain: "JavaScript takes an argument apart in the parameter list, `function f({ a }) { … }`. In Laros a parameter is a type and a name, and the body reads the fields it needs, `point.x`, or the items of a list, `items[0]`.",
             }
             S109 {
-                meaning: "field, or parameter of a `tag` or a lambda, with a default value or parameters it can't have",
+                meaning: "field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 text: "{0} is a type and a name, so it can't have {1}",
                 fix: "{2}",
-                explain: "A field, and a parameter of a `tag` or a lambda, are a type and a name: `Circle(number radius)`, `(number n) => n * 2`. Of these, only a field of a record or a `collection` may have a default value, and none is written as a function's signature: a function held in one has a function type, `(number) => void changed`.",
+                explain: "A field, a parameter of a `tag` or a lambda, a cookie and a metric are a type and a name: `Circle(number radius)`, `(number n) => n * 2`. Of these, only a field of a record or a `collection` may have a default value, and none is written as a function's signature: a function held in one has a function type, `(number) => void changed`.",
             }
             S110 {
                 meaning: "attribute on a parameter of a function, a component, a page or a layout",

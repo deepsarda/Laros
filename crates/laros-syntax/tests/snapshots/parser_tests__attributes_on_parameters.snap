@@ -11,7 +11,7 @@ function void g() { xs.map((@item string a) => a) }
 record R { @email string a }
 union U = One(@named("x") string a)
 tag T(@owner string id)
-config { env { @masked string KEY } }
+config { env { @masked string key } }
 === OUTPUT ===
 SOURCE_FILE@0..365
   FUNCTION_DECL@0..46
@@ -325,7 +325,7 @@ SOURCE_FILE@0..365
           KW_STRING@350..356 "string"
         WHITESPACE@356..357 " "
         NAME_DEF@357..360
-          NAME@357..360 "KEY"
+          NAME@357..360 "key"
       WHITESPACE@360..361 " "
       R_BRACE@361..362 "}"
     WHITESPACE@362..363 " "

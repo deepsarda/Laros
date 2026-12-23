@@ -13,17 +13,20 @@
 //!   follows it: a setup statement ends at its call's `)`.
 //! - **Its `=` starts a union's members**: a `|` among them, a `type`, or a case with fields.
 //!
-//! Each reads a type or a flat list of words, so asking at every word costs no more than reading
-//! them.
+//! Each reads a type or what stands in one pair of parentheses, whose end is kept, so asking at
+//! every word costs no more than reading them.
 
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
 use crate::parser::Parser;
+use crate::parser::ahead::code_at;
+use crate::parser::foreign::type_in_code_at;
+use crate::parser::parts::end_of_brackets;
 
 /// Whether the parameters of a declaration with no name stand at lookahead token `n`, a `(` or
 /// not.
 pub(super) fn params_at(p: &mut Parser<'_>, n: usize) -> bool {
-    kind(p, n) == SyntaxKind::L_PAREN && (param_at(p, n + 1) || only_words_then_body(p, n + 1))
+    kind(p, n) == SyntaxKind::L_PAREN && (param_at(p, n + 1) || only_names_then_body(p, n))
 }
 
 /// Whether the members of a union with no name stand at lookahead token `n`, after its `=`.
@@ -50,66 +53,96 @@ fn param_at(p: &mut Parser<'_>, n: usize) -> bool {
     if kind(p, n) == SyntaxKind::AT {
         return kind(p, n + 1) == SyntaxKind::NAME;
     }
-    let mut name = if kind(p, n) == SyntaxKind::KW_VOID {
-        n + 1 // `void onSave(…)`, a parameter written as a function's signature
-    } else if let Some(after) = after_type(p, n) {
-        after
-    } else {
-        return false;
-    };
-    // `string[] titles`, whose type is written as TypeScript writes it.
-    while kind(p, name) == SyntaxKind::L_BRACKET && kind(p, name + 1) == SyntaxKind::R_BRACKET {
-        name += 2;
-    }
-    kind(p, name) == SyntaxKind::NAME
-        && !p
-            .nth_text(name)
-            .starts_with(|c: char| c.is_ascii_uppercase())
+    name_after_type(p, n).is_some()
 }
 
-/// Whether from lookahead token `n` to a `)` nothing stands but names, in braces or not, with the
-/// types and simple values given them, as in `(title)` or `({ title, size = 1 })`, and a
-/// declaration goes on after it. A value alone, `page(1)`, is an argument.
-fn only_words_then_body(p: &mut Parser<'_>, mut n: usize) -> bool {
-    let mut after_eq = false;
+/// Where the lowercase name stands that follows a type at lookahead token `n`, or `void` as in
+/// `void onSave(…)`, a parameter written as a function's signature.
+fn name_after_type(p: &mut Parser<'_>, n: usize) -> Option<usize> {
+    let ty = in_text_itself(p, |p| {
+        type_in_code_at(p, n).filter(|ty| !ty.may_start_a_value(p))
+    })?;
+    let starts_uppercase = p
+        .nth_text(ty.end)
+        .starts_with(|c: char| c.is_ascii_uppercase());
+    (kind(p, ty.end) == SyntaxKind::NAME && !starts_uppercase).then_some(ty.end)
+}
+
+/// Whether a type in parentheses stands at lookahead token `n`, with a name after it on its line:
+/// `cookie (string | null)[] a`. After `cookie(a)` a line ends.
+pub(super) fn parens_of_type_at(p: &mut Parser<'_>, n: usize) -> bool {
+    name_after_type(p, n).is_some_and(|name| !p.raw_token(name).2)
+}
+
+/// Whether the parentheses that open at lookahead token `n` hold nothing but names, taken apart or
+/// not, with the types and the defaults given them, as in `(title)` or `({ title = "x", ...rest })`,
+/// and a declaration goes on after them. A value alone, `page(1)`, is an argument.
+fn only_names_then_body(p: &mut Parser<'_>, n: usize) -> bool {
+    let open = p.raw_token(n).1;
+    let Some(end) = end_of_brackets(p, open) else {
+        return false;
+    };
+    let after = code_at(p, end);
+    let goes_on = match after.kind {
+        SyntaxKind::L_BRACE => true,
+        SyntaxKind::NAME => {
+            let next = code_at(p, after.end);
+            // On a line of its own, `uses` is a statement of its own.
+            let alone = after.break_before && next.break_before;
+            !alone
+                && ClauseKeyword::from_text(&p.text()[after.start..after.end]).is_some()
+                && next.kind == SyntaxKind::NAME
+        }
+        _ => false,
+    };
+    goes_on && holds_only_names(p, open + "(".len(), end - ")".len())
+}
+
+/// Whether nothing stands from byte `at` to the `)` at byte `close` but names, in brackets or not,
+/// with the types and the defaults given them.
+fn holds_only_names(p: &mut Parser<'_>, mut at: usize, close: usize) -> bool {
     loop {
-        let kind = kind(p, n);
-        let goes_on = match kind {
+        let token = code_at(p, at);
+        if token.start >= close {
+            return true;
+        }
+        at = match token.kind {
+            SyntaxKind::EQ => match end_of_default(p, token.end) {
+                Some(end) => end,
+                None => return false,
+            },
             SyntaxKind::NAME
             | SyntaxKind::COMMA
             | SyntaxKind::COLON
-            | SyntaxKind::EQ
             | SyntaxKind::QUESTION
             | SyntaxKind::KW_STRING
             | SyntaxKind::KW_NUMBER
             | SyntaxKind::KW_BOOLEAN
+            | SyntaxKind::PLACEHOLDER
             | SyntaxKind::L_BRACE
-            | SyntaxKind::R_BRACE => true,
-            SyntaxKind::NUMBER
-            | SyntaxKind::KW_TRUE
-            | SyntaxKind::KW_FALSE
-            | SyntaxKind::KW_NULL => after_eq,
-            _ => false,
+            | SyntaxKind::R_BRACE
+            | SyntaxKind::L_BRACKET
+            | SyntaxKind::R_BRACKET => token.end,
+            _ => return false,
         };
-        if !goes_on {
-            break;
-        }
-        after_eq = kind == SyntaxKind::EQ;
-        n += 1;
     }
-    if kind(p, n) != SyntaxKind::R_PAREN {
-        return false;
-    }
-    match kind(p, n + 1) {
-        SyntaxKind::L_BRACE => true,
-        SyntaxKind::NAME => {
-            // On a line of its own, `uses` is a statement of its own.
-            let alone = p.raw_token(n + 1).2 && p.raw_token(n + 2).2;
-            !alone
-                && ClauseKeyword::from_text(p.nth_text(n + 1)).is_some()
-                && kind(p, n + 2) == SyntaxKind::NAME
-        }
-        _ => false,
+}
+
+/// Where the default at byte `at` ends, at the `,` or the bracket after it.
+fn end_of_default(p: &mut Parser<'_>, mut at: usize) -> Option<usize> {
+    loop {
+        let token = code_at(p, at);
+        at = match token.kind {
+            SyntaxKind::COMMA
+            | SyntaxKind::R_BRACE
+            | SyntaxKind::R_BRACKET
+            | SyntaxKind::R_PAREN
+            | SyntaxKind::EOF => return Some(token.start),
+            SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET | SyntaxKind::L_PAREN => {
+                end_of_brackets(p, token.start)?
+            }
+            _ => token.end,
+        };
     }
 }
 
@@ -122,8 +155,13 @@ fn kind(p: &mut Parser<'_>, n: usize) -> SyntaxKind {
 /// The index after the type at lookahead token `n` in the text itself, or `None` when none starts
 /// there.
 fn after_type(p: &mut Parser<'_>, n: usize) -> Option<usize> {
+    in_text_itself(p, |p| p.scan_type_lookahead(n))
+}
+
+/// What `read` reads ahead past a line the second parse ends a suspect at.
+fn in_text_itself<T>(p: &mut Parser<'_>, read: impl FnOnce(&mut Parser<'_>) -> T) -> T {
     let suspects = std::mem::take(&mut p.open_suspects);
-    let after = p.scan_type_lookahead(n);
+    let found = read(p);
     p.open_suspects = suspects;
-    after
+    found
 }

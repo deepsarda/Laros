@@ -86,4 +86,7 @@ SOURCE_FILE@0..57
         R_PAREN@55..56 ")"
   NEWLINE@56..57 "\n"
 === DIAGNOSTICS ===
-(none)
+S106@10..11 "N": parameter names start with a lowercase letter
+    fix: Rename `N` to `n`.
+S106@27..28 "I": parameter names start with a lowercase letter
+    fix: Rename `I` to `i`.

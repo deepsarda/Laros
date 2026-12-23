@@ -8,6 +8,7 @@
 //! whole, through a snapshot of the complete CST, or, for inputs too large to print, through
 //! exact node counts.
 
+mod around;
 mod declarations;
 mod design_doc_snapshots;
 mod expressions;

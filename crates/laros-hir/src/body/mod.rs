@@ -20,7 +20,7 @@ mod ops;
 mod owner;
 pub(crate) mod visit;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{Arena, Name};
 use laros_syntax::{
@@ -115,6 +115,7 @@ pub(super) struct LowerCtx {
     pub(super) fields: Vec<LocalId>,
     pub(super) type_params: Vec<Name>,
     pub(super) refused_names: Vec<Name>,
+    pub(super) refused_params: BTreeMap<InnerBodyId, Vec<Name>>,
     pub(super) valueless_types: BTreeSet<TypeRefId>,
     pub(super) signature_entries: SignatureEntries,
     pub(super) signature_types: SignatureTypes,
@@ -138,6 +139,7 @@ impl LowerCtx {
             fields: Vec::new(),
             type_params: Vec::new(),
             refused_names: Vec::new(),
+            refused_params: BTreeMap::new(),
             valueless_types: BTreeSet::new(),
             signature_entries: SignatureEntries::default(),
             signature_types: SignatureTypes::default(),
@@ -162,6 +164,7 @@ impl LowerCtx {
                 fields: self.fields,
                 type_params: self.type_params,
                 refused_names: self.refused_names,
+                refused_params: self.refused_params,
                 valueless_types: self.valueless_types,
                 root,
                 signature_entries: self.signature_entries,

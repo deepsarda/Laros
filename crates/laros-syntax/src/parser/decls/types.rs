@@ -6,9 +6,10 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::decls::dispatch;
-use crate::parser::decls::foreign_types::{Suffix, SuffixedType, names_in_laros, suffix_at};
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::strings::skip_string_left_open;
+use crate::parser::foreign::{self, Form, in_laros, parse_refused_type, type_at};
+use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, note, token};
 
 /// A function's return type, or a type argument: `void`, or a type that's declared.
@@ -31,91 +32,50 @@ pub(crate) fn parse_type(p: &mut Parser<'_>) {
 /// A type where one is declared, returning its node, or `None` where no type could start. No
 /// value follows it, so a `??` after it is a second `?`, and a `[]` or a `| null` is TypeScript's.
 pub(crate) fn parse_type_node(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    let (ty, _) = parse_reported_type(p)?;
-    Some(ty)
+    parse_declared_type(p, None).map(|ty| ty.node)
 }
 
-/// [`parse_type_either_way`], with the error for a type written as TypeScript writes it.
-pub(super) fn parse_reported_type(p: &mut Parser<'_>) -> Option<(CompletedMarker, Option<String>)> {
-    let from = p.checkpoint();
-    let (ty, laros) = parse_type_either_way(p)?;
-    if let (Some(laros), Some(written)) = (&laros, p.span_since(from))
-        && !p.found_mistake_since(from)
+/// A declaration's type that was read.
+pub(crate) struct DeclaredType {
+    pub(crate) node: CompletedMarker,
+    /// How Laros writes it, where it's refused as it's written.
+    pub(crate) laros: Option<String>,
+}
+
+/// [`parse_type_node`] for the type of a name after it, with the `words` that the declaration keeps
+/// before both, like `mut `: a type written as in another language has one error, which may write
+/// out all of the declaration.
+pub(crate) fn parse_type_before_name(p: &mut Parser<'_>, words: &str) -> Option<DeclaredType> {
+    parse_declared_type(p, Some(words))
+}
+
+fn parse_declared_type(p: &mut Parser<'_>, words: Option<&str>) -> Option<DeclaredType> {
+    if let Some(ty) = type_at(p, 0, TypeNames::Foreign)
+        && ty.form == Form::TypeScript
     {
-        p.error_at(
-            Code::S152,
-            written,
-            [p.quote(written), Arg::Text(laros.as_str().into())],
-        );
+        let (node, laros) = parse_refused_type(p, ty, words);
+        return Some(DeclaredType {
+            node,
+            laros: Some(laros.text),
+        });
     }
-    Some((ty, laros))
-}
-
-/// A type that's part of another mistake, whose error writes it out as it's meant: how Laros writes
-/// it, where it's written another way.
-pub(super) fn parse_type_in_a_mistake(p: &mut Parser<'_>) -> Option<String> {
     let from = p.checkpoint();
-    match parse_type_either_way(p)? {
-        (ty, None) => refuse_foreign_names(p, ty, from).1,
-        (_, laros) => laros,
-    }
-}
-
-/// A type where one is declared, with how Laros writes it when it's written as TypeScript writes
-/// it, `string[]` or `string | null`. That's for the caller to report, since it may be part of
-/// another mistake.
-fn parse_type_either_way(p: &mut Parser<'_>) -> Option<(CompletedMarker, Option<String>)> {
-    let from = p.checkpoint();
-    let ty = laros_base::maybe_grow(|| parse_type_inner(p))?;
+    let node = laros_base::maybe_grow(|| parse_type_inner(p))?;
     if at_question(p) {
-        let ty = refuse_second_question(p, ty, from);
-        if !at_typescript_suffix(p) {
-            return Some(refuse_foreign_names(p, ty, from));
-        }
-        return Some(parse_suffixes(p, ty, from));
+        return Some(refuse_second_question(p, node, from));
     }
-    if !at_typescript_suffix(p) {
-        return Some((ty, None));
-    }
-    Some(parse_suffixes(p, ty, from))
+    Some(DeclaredType { node, laros: None })
 }
 
-fn at_typescript_suffix(p: &mut Parser<'_>) -> bool {
-    matches!(suffix_at(p, 0), Some(Suffix::List | Suffix::OrNull))
-}
-
-/// Takes the suffixes TypeScript writes after the type `ty`, which starts at `from`. Both are one
-/// error node, so nothing is looked up in a type that isn't the one meant.
-fn parse_suffixes(
-    p: &mut Parser<'_>,
-    ty: CompletedMarker,
-    from: Checkpoint,
-) -> (CompletedMarker, Option<String>) {
-    let mut laros = SuffixedType::of(p.span_since(from).map_or("", |base| &p.text()[base]));
-    let err = ty.precede(p);
-    while let Some(suffix) = suffix_at(p, 0) {
-        laros.push(suffix);
-        for _ in 0..suffix.token_count() {
-            p.bump();
-        }
+/// The type of a declaration that never returns nothing, or the `void` in its place, with its error:
+/// a value's type is never `void` (Language specification → Types → Writing types, rule 4). The name
+/// is declared all the same, so whatever uses it below gives nothing more.
+pub(crate) fn parse_type_of_value(p: &mut Parser<'_>, words: &str) -> Option<DeclaredType> {
+    if let Some(void) = foreign::void_before_name_at(p, 0) {
+        foreign::parse_void_before_name(p, void);
+        return None;
     }
-    (err.complete(p, SyntaxKind::ERROR), Some(laros.into_text()))
-}
-
-/// The type `ty`, which starts at `from`, beside an error that writes it out as it's meant. With
-/// another language's name in it, like `int`, that error writes Laros's, so the name is part of the
-/// same mistake: the type is an error node, given with how Laros writes it.
-fn refuse_foreign_names(
-    p: &mut Parser<'_>,
-    ty: CompletedMarker,
-    from: Checkpoint,
-) -> (CompletedMarker, Option<String>) {
-    let written = p.span_since(from).map(|range| &p.text()[range]);
-    let Some(laros) = written.and_then(names_in_laros) else {
-        return (ty, None);
-    };
-    let err = ty.precede(p);
-    (err.complete(p, SyntaxKind::ERROR), Some(laros))
+    parse_type_before_name(p, words)
 }
 
 /// Whether a `?` stands after a type, on its line.
@@ -127,12 +87,14 @@ fn at_question(p: &mut Parser<'_>) -> bool {
 }
 
 /// Takes each `?` at the cursor after the one a type may have, in an error node with one error.
-/// The type, which starts at `from`, is still one that allows `null`.
+/// The type, which starts at `from`, is still one that allows `null`. With another language's name
+/// in it, like `int`, the error writes Laros's, so the name is part of the same mistake: then the
+/// whole type is an error node, where nothing is looked up.
 fn refuse_second_question(
     p: &mut Parser<'_>,
     ty: CompletedMarker,
     from: Checkpoint,
-) -> CompletedMarker {
+) -> DeclaredType {
     let written = p.span_since(from);
     let nullable = ty.kind(p) == SyntaxKind::NULLABLE_TYPE;
     let wrap = (!nullable).then(|| ty.precede(p));
@@ -142,22 +104,29 @@ fn refuse_second_question(
         p.bump();
     }
     err.complete(p, SyntaxKind::ERROR);
+    let mut laros = None;
     if let (Some(ty), Some(whole), Some(extra)) = (written, p.span_since(from), p.span_since(extra))
     {
-        let base = p.text()[ty].trim_end_matches(['?', ' ']);
-        let base = match names_in_laros(base) {
-            Some(laros) => Arg::Text(laros.into()),
-            None => {
-                let start = usize::from(ty.start());
-                p.quote(range_usize(start, start + base.len()))
-            }
+        let in_laros = in_laros(p, ty);
+        let base = if in_laros.changed {
+            laros = Some(in_laros.clone().allowing_null().text);
+            Arg::Text(in_laros.text.trim_end_matches('?').into())
+        } else {
+            let base = p.text()[ty].trim_end_matches(['?', ' ']);
+            let start = usize::from(ty.start());
+            p.quote(range_usize(start, start + base.len()))
         };
         p.error_at(Code::S105, extra, [p.quote(whole), base]);
     }
-    match wrap {
+    let mut node = match wrap {
         Some(wrap) => wrap.complete(p, SyntaxKind::NULLABLE_TYPE),
         None => ty,
+    };
+    if laros.is_some() {
+        let err = node.precede(p);
+        node = err.complete(p, SyntaxKind::ERROR);
     }
+    DeclaredType { node, laros }
 }
 
 /// Returns `true` if the current token can start a type.

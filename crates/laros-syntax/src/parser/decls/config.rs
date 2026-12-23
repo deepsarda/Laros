@@ -2,7 +2,7 @@
 //! Declarations → Other declarations).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
@@ -11,6 +11,7 @@ use crate::parser::decls::lists::{Lines, parse_fields};
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::decls::{parse_attributes, parse_name_ref};
+use crate::parser::foreign::{at_colon_eq, report_colon_eq};
 use crate::parser::{Checkpoint, Parser, either, expr, note, stmt};
 
 pub(super) fn parse_config_decl(p: &mut Parser<'_>) -> SyntaxKind {
@@ -46,12 +47,21 @@ fn parse_config_entry(p: &mut Parser<'_>) {
     }
     key.complete(p, SyntaxKind::CONFIG_KEY);
 
+    let and_eq = at_colon_eq(p);
+    if and_eq {
+        report_colon_eq(p, ":");
+    }
     if p.eat(SyntaxKind::COLON) {
+        if and_eq {
+            let eq = p.start();
+            p.bump();
+            eq.complete(p, SyntaxKind::ERROR);
+        }
         if at_setting_below(p)
             && let Some(colon) = p.last_token_range()
         {
             let end = TextRange::empty(colon.end());
-            p.error_at(Code::S065, end, [Arg::Text(":".into())]);
+            p.error_missing_value(end, ":");
         } else {
             expr::expect_expr_after(p, ":");
         }

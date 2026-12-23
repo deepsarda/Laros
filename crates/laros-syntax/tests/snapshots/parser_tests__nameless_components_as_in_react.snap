@@ -16,10 +16,12 @@ SOURCE_FILE@0..114
       ERROR@11..30
         L_BRACE@11..12 "{"
         WHITESPACE@12..13 " "
-        NAME@13..18 "title"
+        NAME_DEF@13..18
+          NAME@13..18 "title"
         COMMA@18..19 ","
         WHITESPACE@19..20 " "
-        NAME@20..24 "size"
+        NAME_DEF@20..24
+          NAME@20..24 "size"
         WHITESPACE@24..25 " "
         EQ@25..26 "="
         WHITESPACE@26..27 " "

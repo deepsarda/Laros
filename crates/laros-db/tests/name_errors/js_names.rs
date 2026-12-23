@@ -15,6 +15,14 @@ fn replaced(name: &str, fix: &str) -> Expected {
     )
 }
 
+fn nothing_for(name: &str) -> Expected {
+    error(
+        Code::F035,
+        &format!("Laros has no `{name}`, and needs nothing in its place"),
+        "Write this code without it.",
+    )
+}
+
 fn date() -> Expected {
     replaced("Date", "`time.now()` and the date types")
 }
@@ -35,7 +43,7 @@ fn a_case_of_a_union_the_file_declares_or_imports_is_no_javascript_name() {
         &[
             (
                 "lib/b.lr",
-                "union Tok = JSON(string s) | Error\nunion Other = Date | Symbol\n",
+                "union Tok = JSON(string s) | Error\nunion Other = Date | Proxy\n",
             ),
             (
                 "lib/a.lr",
@@ -47,19 +55,35 @@ fn a_case_of_a_union_the_file_declares_or_imports_is_no_javascript_name() {
                     "  Token a = Number(1)\n",
                     "  Tok b = JSON(\"1\")\n",
                     "  Tok c = Error\n",
-                    "  log.info(«Date», «Symbol», a, b, c, lib)\n",
+                    "  log.info(«Date», «Proxy», a, b, c, lib)\n",
                     "}\n",
                 ),
             ),
         ],
         // A union of a file imported whole isn't one the file imports.
-        &[
-            date(),
-            error(
-                Code::F035,
-                "Laros has no `Symbol`, and needs nothing in its place",
-                "Write this code without it.",
+        &[date(), nothing_for("Proxy")],
+    );
+}
+
+/// "Laros's own unions have two such cases, `Error` of `LogLevel` and `Symbol` of `MoneyDisplay`.
+/// Written bare, … each is a case … `Error("x")` and `Symbol.iterator` still get this section's
+/// error."
+#[test]
+fn a_case_of_laross_own_union_is_a_javascript_name_only_when_called_or_read_from() {
+    assert_errors(
+        &[(
+            "lib/a.lr",
+            concat!(
+                "function void f(Money<Inr> m) {\n",
+                "  log.info(Error, Symbol, format.money(m, display: Symbol))\n",
+                "  log.info(«Error»(\"x\"), «Symbol».iterator, «Symbol»(\"x\"))\n",
+                "}\n",
             ),
+        )],
+        &[
+            replaced("Error", "`Result`, `?` and `panic`"),
+            nothing_for("Symbol"),
+            nothing_for("Symbol"),
         ],
     );
 }
@@ -91,11 +115,7 @@ fn a_javascript_name_reached_through_dom_is_the_same_error_at_the_name() {
                 "setTimeout",
                 "`after(500ms) { ... }` to run code once, or `every(...)` to repeat",
             ),
-            error(
-                Code::F035,
-                "Laros has no `eval`, and needs nothing in its place",
-                "Write this code without it.",
-            ),
+            nothing_for("eval"),
         ],
     );
 }
@@ -171,8 +191,15 @@ fn an_unknown_one_letter_name_is_offered_no_other_letter() {
     assert_errors(
         &[(
             "lib/a.lr",
-            "function void f(number y, number x1, number Q) { log.info(«x», «q», y, x1, Q) }\n",
+            "function void f(number y, number x1) { log.info(«x», y, x1) }\nfunction Q g<Q>(«q» a) { return a }\n",
         )],
-        &[unknown("x", Some("x1")), unknown("q", Some("Q"))],
+        &[
+            unknown("x", Some("x1")),
+            error(
+                Code::F034,
+                "no type named q is declared or imported",
+                "Check the spelling, or import it: import { q } from \"…\". Did you mean Q?",
+            ),
+        ],
     );
 }

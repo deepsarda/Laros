@@ -6,12 +6,15 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::foreign::{
+    Place, TypeAt, has_value, is_declaring_word, name_to_write, pair_at, parse_pair,
+    parse_type_in_a_mistake, refuse_declaring_word, report_no_type, type_in_code_at,
+};
+use crate::parser::parts::{self, Names};
 use crate::parser::stmt::bare_for;
 use crate::parser::stmt::bodies::Bodies;
 use crate::parser::stmt::control::{at_unclosed_header_end, eat_stray_at_before_header};
-use crate::parser::stmt::{
-    StmtList, at_stmt_start, borrowed, foreign_type, misread, parts, void_value,
-};
+use crate::parser::stmt::{StmtList, at_stmt_start, borrowed};
 use crate::parser::{HeaderEnd, Nest, Parser, decls, expected_found, expr, note, token};
 
 /// `for (Type item of list; key item.id) { … }`, in code that produces no markup.
@@ -124,36 +127,35 @@ fn parens_with_one_mistake(
 
 /// The item's type and name. A word before the type, or no type, is one error.
 fn parse_item(p: &mut Parser<'_>) {
-    let mut ctx = p.ctx();
-    if misread::at_word_before_item(p) {
-        if p.at(SyntaxKind::KW_MUT) {
-            // Each turn of the loop declares the item afresh, so it never changes.
-            let found = p.found();
-            p.error_bump(Code::S020, expected_found(note(NoteId::AType), found, true));
-        } else {
-            misread::refuse_word_before_item(p);
-            ctx = ctx.quiet(); // that error writes the type as it's meant
-        }
-        if p.with_ctx(ctx, misread::parse_type_after_item) {
+    if p.at(SyntaxKind::KW_MUT) {
+        // Each turn of the loop declares the item afresh, so it never changes.
+        let found = p.found();
+        p.error_bump(Code::S020, expected_found(note(NoteId::AType), found, true));
+        if at_name_with_no_type(p) {
+            decls::parse_name_def(p); // it's the same mistake: `mut` stands where the type goes
             return;
         }
-        if at_name_with_no_type(p) || (p.at(SyntaxKind::NAME) && !p.is_type_then_value_ident()) {
-            decls::parse_name_def(p);
-            return;
-        }
-    } else if misread::parse_type_after_item(p) {
+    }
+    if let Some(pair) = pair_at(p, 0, Place::Item)
+        && !pair.is_in_order(p)
+    {
+        parse_pair(p, pair);
         return;
-    } else if at_name_with_no_type(p) {
+    }
+    if at_name_with_no_type(p) {
         let name = p.current_range();
-        let example = format!("string {}", misread::name_to_write(p, 0));
-        misread::report_no_type(p, name, example);
+        let example = format!("string {}", name_to_write(p, 0));
+        report_no_type(p, name, example);
         decls::parse_name_def(p);
+        return;
+    }
+    if refuse_declaring_word(p) && !decls::at_type_start(p) {
         return;
     }
     if p.nth_is_contextual_kw(1, "of") && !p.nth_is_contextual_kw(2, "of") {
         decls::parse_type(p); // `of` is the header's own, so there's no name
     } else {
-        p.with_ctx(ctx, void_value::parse_type_or_void);
+        let _ = decls::parse_type_of_value(p, "");
     }
     if p.at(SyntaxKind::R_PAREN) && p.said_at_cursor() {
         return;
@@ -223,18 +225,20 @@ fn at_counter(p: &mut Parser<'_>) -> bool {
     while name < 2 && is_word_of_counter(p, name) {
         name += 1;
     }
-    if let Some(after_type) = p.scan_type_lookahead(name) {
-        name = after_type;
+    if let Some(ty) = type_before_name_at(p, name) {
+        name = ty.end;
     }
-    p.at(SyntaxKind::SEMI) || misread::has_value(p, name)
+    p.at(SyntaxKind::SEMI) || has_value(p, name)
 }
 
-/// Whether lookahead token `n` is a word before a counter's name that's no Laros type: `mut`,
-/// `let`, or another language's type, `int`.
+/// Whether lookahead token `n` is a word before a counter's type or name: `mut` or `let`.
 fn is_word_of_counter(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n) == SyntaxKind::KW_MUT
-        || misread::is_declaring_word(p, n)
-        || (foreign_type::is_foreign_name(p, n) && p.nth(n + 1) == SyntaxKind::NAME)
+    p.nth(n) == SyntaxKind::KW_MUT || is_declaring_word(p, n)
+}
+
+/// The type at lookahead token `n`, however it's written, where a name follows it.
+fn type_before_name_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
+    type_in_code_at(p, n).filter(|ty| p.nth(ty.end) == SyntaxKind::NAME)
 }
 
 /// A header that counts: one error over it, which stands for whatever is in it. Its variable is the
@@ -247,8 +251,8 @@ fn parse_counter(p: &mut Parser<'_>, keyword: &str) {
             p.bump();
         }
         words.complete_unless_empty(p, SyntaxKind::ERROR);
-        if p.scan_type_lookahead(0).is_some() {
-            decls::parse_type(p);
+        if type_before_name_at(p, 0).is_some() {
+            let _ = parse_type_in_a_mistake(p);
         }
         let name = p.at(SyntaxKind::NAME).then(|| p.current_text());
         if name.is_some() {
@@ -271,7 +275,7 @@ fn parse_counter(p: &mut Parser<'_>, keyword: &str) {
         p.error_over(
             Code::S159,
             header,
-            [Arg::Text(written.into()), Arg::Text(instead.into())],
+            [Arg::Text(written.into()), expr::write_instead(&instead)],
         );
     }
 }
@@ -286,12 +290,12 @@ pub(crate) fn at_item_taken_apart(p: &mut Parser<'_>) -> bool {
         return false;
     }
     let start = usize::from(in_parens);
-    let first = start + usize::from(misread::is_declaring_word(p, start));
+    let first = start + usize::from(is_declaring_word(p, start));
     match p.nth(first) {
         SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => in_parens,
-        SyntaxKind::L_PAREN => in_parens && p.scan_type_lookahead(first).is_none(),
+        SyntaxKind::L_PAREN => in_parens && type_in_code_at(p, first).is_none(),
         _ => {
-            let name = p.scan_type_lookahead(first).unwrap_or(first);
+            let name = type_before_name_at(p, first).map_or(first, |ty| ty.end);
             p.nth(name) == SyntaxKind::NAME && p.nth(name + 1) == SyntaxKind::COMMA
         }
     }
@@ -308,7 +312,7 @@ pub(crate) fn parse_for_with_parts(
     let scope = p.start();
     let header = parens_with_one_mistake(p, keyword, |p| {
         let from = p.checkpoint();
-        if misread::is_declaring_word(p, 0) {
+        if is_declaring_word(p, 0) {
             let word = p.start();
             p.bump();
             word.complete(p, SyntaxKind::ERROR);
@@ -319,9 +323,9 @@ pub(crate) fn parse_for_with_parts(
                 p.current(),
                 SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE
             ) {
-                parts::parse_parts(p);
+                parts::parse_parts(p, Names::Values);
             } else {
-                parts::parse_part_list(p);
+                parts::parse_part_list(p, Names::Values);
             }
             let parts = p.span_since(from);
             if parse_of(p, true) {
@@ -338,21 +342,10 @@ pub(crate) fn parse_for_with_parts(
     scope.complete(p, SyntaxKind::BLOCK);
 }
 
-/// Reports the `parts` that the `for` or `@for` of `keyword` takes its item apart into: what does
-/// so is an entry of a map, whose two parts have names of their own.
+/// Reports the `parts` that the `for` or `@for` of `keyword` takes its item apart into.
 fn report_parts(p: &mut Parser<'_>, keyword: &str, parts: TextRange) {
-    let first_line = crate::parser::lines::first_line_of(p.text(), parts);
-    let written = format!("{keyword} ({} of …)", &p.text()[first_line]);
-    // Markup's items have keys.
-    let key = if keyword.starts_with('@') {
-        "; key e.key"
-    } else {
-        ""
-    };
-    let instead = format!("{keyword} (MapEntry<string, number> e of ages.entries{key}) {{ … }}");
-    p.error_over(
-        Code::S159,
-        parts,
-        [Arg::Text(written.into()), Arg::Text(instead.into())],
-    );
+    let written = parts::on_one_line(&p.text()[parts]);
+    let written = format!("{keyword} ({written} of …)");
+    let advice = parts::loop_instead(p, keyword, parts);
+    p.error_over(Code::S159, parts, [Arg::Text(written.into()), advice]);
 }

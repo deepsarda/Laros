@@ -133,8 +133,11 @@ impl ResolveCtx<'_> {
                     Some(_) => Wanted::ValueHead,
                     None => Wanted::Value,
                 };
-                let args = vec![Arg::Name(name.clone())];
-                self.report_unknown_name(Code::F007, args, name, wanted, ResolveAnchor::Expr(head));
+                let at = ResolveAnchor::Expr(head);
+                if !self.report_replaced_js(name, member, at) {
+                    let args = vec![Arg::Name(name.clone())];
+                    self.report_unknown_name(Code::F007, args, name, wanted, at);
+                }
                 self.out.expr_resolutions.insert(head, Resolution::Unknown);
                 Owner::Unknown
             }

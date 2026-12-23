@@ -14,6 +14,7 @@
 //! - An `if` used as a value has an `else` (`S094`): the grammar's `IfExpr` takes one. An `if`
 //!   arm of a `match` with no `else` is a statement, never an `IF_EXPR`: body lowering checks it
 //!   (`S093`), which knows whether that `match` is a value.
+//! - The first letter of a declared name is its kind's (`S106`, `S177`).
 
 #![expect(
     clippy::wildcard_enum_match_arm,
@@ -23,6 +24,7 @@
 mod decls;
 mod if_values;
 mod markup;
+mod names;
 mod stmts;
 
 use laros_base::{FilePath, TextRange};
@@ -50,12 +52,13 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
                 }
             }
             SyntaxKind::HEAD_BLOCK if !is_direct_body_stmt(&node, takes_head) => {
-                errors.push(Code::S033, first_token_range(&node), [holder(&node)]);
+                errors.push_at_word(Code::S033, &node, [holder(&node)]);
             }
             SyntaxKind::STYLE_BLOCK if !is_direct_body_stmt(&node, takes_style) => {
-                errors.push(Code::S036, first_token_range(&node), [holder(&node)]);
+                errors.push_at_word(Code::S036, &node, [holder(&node)]);
             }
             SyntaxKind::INSERTION_EXPR => validate_insertion_block(&node, &mut errors),
+            SyntaxKind::NAME_DEF => names::validate_first_letter(&node, &mut errors),
             SyntaxKind::RECORD_EXPR => decls::validate_record_literal(&node, &mut errors),
             SyntaxKind::ASSIGN_STMT => {
                 stmts::validate_assignment(&node, &mut targets, &mut errors);
@@ -79,6 +82,16 @@ impl Errors<'_> {
     fn push(&mut self, code: Code, range: TextRange, args: impl Into<Box<[Arg]>>) {
         let anchor = syntax_anchor(self.file, range);
         self.list.push(Diagnostic::new(code, anchor, args));
+    }
+
+    /// An error at the first word of `block`, a `head` or a `style`, about its place. One that's
+    /// spelled wrong has its error there, and its place shows once it's spelled right.
+    fn push_at_word(&mut self, code: Code, block: &SyntaxNode, args: impl Into<Box<[Arg]>>) {
+        if let Some(word) = block.first_token()
+            && matches!(word.text(), "head" | "style")
+        {
+            self.push(code, word.text_range(), args);
+        }
     }
 }
 
@@ -171,13 +184,13 @@ fn validate_ui_body(body: &SyntaxNode, errors: &mut Errors<'_>) {
                 };
                 seen_head = true;
                 if let Some(code) = code {
-                    errors.push(code, first_token_range(stmt), []);
+                    errors.push_at_word(code, stmt, []);
                 }
             }
             SyntaxKind::STYLE_BLOCK => {
                 // With two, the last one is right (Language specification → Styles → Syntax).
                 if idx + 1 != stmts.len() {
-                    errors.push(Code::S028, first_token_range(stmt), []);
+                    errors.push_at_word(Code::S028, stmt, []);
                 }
             }
             _ => {}
@@ -199,6 +212,8 @@ fn validate_insertion_block(node: &SyntaxNode, errors: &mut Errors<'_>) {
             // Code inside markup can't change variables: a state declaration (`mut`,
             // `derived`, `source`, `url mut`, `local mut`), an assignment or a loop.
             SyntaxKind::VALUE_DECL if has_state_modifier(stmt) => Some(Code::S031),
+            // In Python a `:=` is a value, so it's the one mistake here.
+            SyntaxKind::VALUE_DECL | SyntaxKind::ASSIGN_STMT if has_colon_eq(stmt) => None,
             SyntaxKind::ASSIGN_STMT => Some(Code::S031),
             // One without its body broke off, as `@{for}` does, and has its error.
             SyntaxKind::FOR_STMT | SyntaxKind::WHILE_STMT => stmt
@@ -271,7 +286,13 @@ fn has_state_modifier(value_decl: &SyntaxNode) -> bool {
         })
 }
 
-fn first_token_range(node: &SyntaxNode) -> TextRange {
-    node.first_token()
-        .map_or_else(|| node.text_range(), |t| t.text_range())
+/// Whether `stmt` is written with a `:=`, whose `:` is an error node before the `=`.
+fn has_colon_eq(stmt: &SyntaxNode) -> bool {
+    stmt.children().any(|child| {
+        child.kind() == SyntaxKind::ERROR
+            && child.text() == ":"
+            && child
+                .next_sibling_or_token()
+                .is_some_and(|next| next.kind() == SyntaxKind::EQ)
+    })
 }

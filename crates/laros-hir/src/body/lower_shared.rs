@@ -99,9 +99,10 @@ pub(super) fn type_param_names(decl: &SyntaxNode) -> Vec<Name> {
 /// `interface Box<T>` or `impl Page<T>`. One that error recovery lost is missing, as in
 /// [`type_param_names`]. After an `impl`'s type they're read as type arguments, so each type
 /// named in them counts. One that exists, like the `Todo` of `impl Page<Todo>`, resolves as it
-/// does anywhere: these names only say which unknown ones are no second error.
+/// does anywhere: these names only say which unknown ones are no second error. So do those of its
+/// parameters [taken apart](names_taken_apart).
 pub(crate) fn names_refused_in(decl: &SyntaxNode) -> Vec<Name> {
-    let mut names = Vec::new();
+    let mut names = names_taken_apart(decl);
     for error in decl
         .children()
         .filter(|node| node.kind() == SyntaxKind::ERROR)
@@ -116,6 +117,20 @@ pub(crate) fn names_refused_in(decl: &SyntaxNode) -> Vec<Name> {
         }
     }
     names
+}
+
+/// The names that the parameters of `function`, a declaration or a lambda, take apart, like the
+/// `title` and the `id` of `({ title, id })`. Nothing is taken apart where it's declared, and that's
+/// the one error: the names count as declared (Language specification → Declarations → The order of
+/// parts).
+pub(super) fn names_taken_apart(function: &SyntaxNode) -> Vec<Name> {
+    function
+        .children()
+        .filter(|child| child.kind() == SyntaxKind::PARAM_LIST)
+        .flat_map(|list| list.children())
+        .filter(|param| param.kind() == SyntaxKind::ERROR)
+        .flat_map(|param| refused_names(&param).collect::<Vec<Name>>())
+        .collect()
 }
 
 /// The name of each type written in `node` with no dot, the only ones a type parameter can be.

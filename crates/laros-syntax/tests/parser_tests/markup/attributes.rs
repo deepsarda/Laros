@@ -25,7 +25,8 @@ macro_rules! jsx_value {
 }
 
 jsx_value! {
-    a_jsx_value_holding_a_stray_paren: "<a href={)}>hi</a>\n", "{)}", "href=@{)}";
+    // `)` alone is no code, so the fix doesn't write it.
+    a_jsx_value_holding_a_stray_paren: "<a href={)}>hi</a>\n", "{)}", "href=@{…}";
     a_jsx_value_holding_a_name: "<a href={x}>hi</a>\n", "{x}", "href=@{x}";
     // The spec's fix for a handler attribute: "Write the handler as on:click=@{...}."
     a_jsx_handler_holding_a_brace_in_a_string:
@@ -33,7 +34,7 @@ jsx_value! {
         "on:click=@{() => save(\"}\")}";
     a_jsx_handler_over_lines:
         "<button onclick={() => {\n  save()\n}}>Go</button>\n", "{() => {\n  save()\n}}",
-        "on:click=@{…}";
+        "on:click=@{() => …}";
 }
 
 /// It swallowed the rest of its line, the `</a>` too, so the element ends there with no error of

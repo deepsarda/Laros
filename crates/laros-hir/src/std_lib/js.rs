@@ -89,6 +89,16 @@ const REPLACED_JS_MEMBERS: &[(&str, &str, JsReplacement)] = &[
     ("Number", "parseInt", Use(NoteId::UseNumberParse)),
 ];
 
+/// The cases of Laros's own unions that have the name of a global replaced here, each with its
+/// union, as the names table lists them (Language specification → Modules → Replaced JavaScript
+/// built-ins, rule 2).
+const LAROS_CASES: [(&str, &str); 2] = [("Error", "LogLevel"), ("Symbol", "MoneyDisplay")];
+
+/// Whether `name` is a case of one of Laros's own unions, as well as a global replaced here.
+pub(crate) fn is_laros_case(name: &str) -> bool {
+    LAROS_CASES.iter().any(|&(case, _)| case == name)
+}
+
 /// What replaces the JavaScript global `name`, used as `name.member` when `member` is given, if
 /// Laros replaces it: the member's own row when the table names it apart, `math.<member>` for
 /// a function of `Math` (`Math.floor` and the rest), and otherwise the global's row.

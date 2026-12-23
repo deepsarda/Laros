@@ -1,9 +1,10 @@
 //! A name where it's declared or used, and what's written in its place that is none.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::name_case::{in_lower_camel_case, lowercase_fix};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::{Parser, note};
 
@@ -74,42 +75,13 @@ pub(crate) fn bump_keyword_as_name(p: &mut Parser<'_>) {
 }
 
 /// Reports a constant declared with the name in `range`, which starts with an uppercase letter, and
-/// returns the name to give it, for a message beside this one to write the same.
+/// returns the name to give it, for a message beside this one to write the same. One with a letter
+/// that no name has is the lexer's to report.
 pub(crate) fn report_uppercase_constant(p: &mut Parser<'_>, range: TextRange) -> String {
-    let lowercase = in_lower_camel_case(&p.text()[range]);
-    p.error_at(
-        Code::S106,
-        range,
-        [p.quote(range), Arg::Text(lowercase.as_str().into())],
-    );
-    lowercase
-}
-
-/// `name`, which starts with an uppercase letter, as a constant is named: `MAX_SIZE` is
-/// `maxSize`, `Title` is `title` and `URLBase` is `urlBase`.
-fn in_lower_camel_case(name: &str) -> String {
-    let shouted = !name.contains(|c: char| c.is_ascii_lowercase());
-    if shouted {
-        let mut words = name.split('_').filter(|word| !word.is_empty());
-        let mut out = words.next().unwrap_or_default().to_ascii_lowercase();
-        for word in words {
-            let (first, rest) = word.split_at(1);
-            out.push_str(first);
-            out.push_str(&rest.to_ascii_lowercase());
-        }
-        return out;
+    let name = &p.text()[range];
+    if name.is_ascii() {
+        let fix = lowercase_fix(p.quote(range), name);
+        p.error_at(Code::S106, range, [note(NoteId::ConstantNames), fix]);
     }
-    let capitals = name.bytes().take_while(u8::is_ascii_uppercase).count();
-    // The last of several capitals starts the next word, when a lowercase letter follows it.
-    let next_word = name
-        .as_bytes()
-        .get(capitals)
-        .is_some_and(u8::is_ascii_lowercase);
-    let first_word = if capitals > 1 && next_word {
-        capitals - 1
-    } else {
-        capitals
-    };
-    let (first, rest) = name.split_at(first_word);
-    format!("{}{rest}", first.to_ascii_lowercase())
+    in_lower_camel_case(name)
 }

@@ -76,7 +76,7 @@ fn a_fields_type_is_one_error() {
         "union U = One(User[] a, number b) | Two(Row | null c)\n",
         "tag T(Item[] a, number b)\n",
         "collection P from \"x/*.md\" { Post[] a; number b }\n",
-        "config { env { Id[] A; string B } }\n",
+        "config { env { Id[] a; string b } }\n",
     );
     assert_parse(
         "typescript_types_of_fields",

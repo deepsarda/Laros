@@ -13,12 +13,16 @@ use crate::SyntaxKind;
 use crate::parser::expr::arms::directly_in_arms;
 use crate::parser::expr::atoms::is_primary_start;
 use crate::parser::expr::{
-    at_assign_op, at_expr_start, bump_assign_op, expect_expr_after, parse_expr, record_map,
+    at_assign_op, at_expr_start, bump_assign_op, expect_expr_after, expect_expr_or_target_after,
+    parse_expr, parse_expr_or_target, record_map,
+};
+use crate::parser::foreign::{
+    Form, Pair, Place, pair_at, refuse_colon_of_assignment, report_no_type, type_at,
 };
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{StmtList, at_assignment};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, note, quoted, token};
+use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, note, parts, quoted, token};
 
 /// How the parameters of a lambda are written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,7 +75,8 @@ fn at_list(p: &mut Parser<'_>, open: usize) -> bool {
     let first = open + 1;
     match p.nth(first) {
         SyntaxKind::R_PAREN => {
-            p.nth(first + 1) == SyntaxKind::FAT_ARROW || at_body_after_empty_list(p, first + 1)
+            let after = return_type_after(p, first + 1).unwrap_or(first + 1);
+            p.nth(after) == SyntaxKind::FAT_ARROW || at_body_after_empty_list(p, first + 1)
         }
         // `@if`, `@for` and the like are code written as in markup (`S034`).
         SyntaxKind::AT => p.nth(first + 1) == SyntaxKind::NAME,
@@ -104,7 +109,7 @@ fn at_body_after_empty_list(p: &mut Parser<'_>, n: usize) -> bool {
 /// Another language's type is one too: `int a` is no value. With any other lowercase name, as in
 /// `(not a)`, the `=>` after the `)` tells.
 fn at_typed_param(p: &mut Parser<'_>, n: usize) -> bool {
-    let Some(name) = after_type(p, n, TypeNames::Foreign) else {
+    let Some(name) = after_type(p, n) else {
         return false;
     };
     p.nth(name) == SyntaxKind::NAME
@@ -120,19 +125,22 @@ fn at_typed_param(p: &mut Parser<'_>, n: usize) -> bool {
 /// Whether what stands from lookahead token `n`, in parentheses, may be meant for parameters, and a
 /// `=>` follows its `)`: names and types, alone or in either order, each with a value after an `=` or without. The
 /// `=>` tells, so in `(a, b) * 2` nothing is read as a parameter.
-fn at_other_params(p: &mut Parser<'_>, mut n: usize) -> bool {
+fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
+    let mut n = first;
     loop {
-        n = after_type(p, n, TypeNames::Any).unwrap_or(n);
-        if is_param_name(p, n) {
-            n += 1;
+        if parts::opens_at(p, n) {
+            return parts::arrow_follows(p, first - 1); // one taken apart may hold any value
+        }
+        if let Some(end) = pair_at(p, n, Place::Alone).and_then(Pair::end) {
+            n = end;
+        } else {
+            // One of the two alone, or a type by a name that nothing has.
+            n = type_at(p, n, TypeNames::Any).map_or(n, |ty| ty.end);
+            if is_param_name(p, n) {
+                n += 1;
+            }
         }
         n += usize::from(p.nth(n) == SyntaxKind::QUESTION);
-        if p.nth(n) == SyntaxKind::COLON {
-            let Some(after) = after_type(p, n + 1, TypeNames::Any) else {
-                return false;
-            };
-            n = after;
-        }
         if p.nth(n) == SyntaxKind::EQ {
             n += 1;
             while is_simple_value(p.nth(n)) {
@@ -156,12 +164,11 @@ fn is_param_name(p: &mut Parser<'_>, n: usize) -> bool {
 
 /// The lookahead index after the type at `n`, written as Laros or as another language writes it
 /// (`string[]`, `User | null`, `int`), or after the `void` there: the parameter's own reading
-/// reports what's wrong with it. A lowercase name is a type if `names` takes it for one.
-fn after_type(p: &mut Parser<'_>, n: usize, names: TypeNames) -> Option<usize> {
-    if p.nth(n) == SyntaxKind::KW_VOID {
-        return Some(n + 1);
-    }
-    p.scan_type_named(n, names)
+/// reports what's wrong with it. A type with a `?` too many is none here, where `a ?? b` is a value.
+fn after_type(p: &mut Parser<'_>, n: usize) -> Option<usize> {
+    type_at(p, n, TypeNames::Foreign)
+        .filter(|ty| ty.form != Form::Marked)
+        .map(|ty| ty.end)
 }
 
 /// Whether a token of `kind` may be all or part of a simple value, in no mode but code's.
@@ -187,7 +194,7 @@ fn return_type_after(p: &mut Parser<'_>, n: usize) -> Option<usize> {
     if p.nth(n) != SyntaxKind::COLON {
         return None;
     }
-    after_type(p, n + 1, TypeNames::Foreign).filter(|&after| p.nth(after) == SyntaxKind::FAT_ARROW)
+    after_type(p, n + 1).filter(|&after| p.nth(after) == SyntaxKind::FAT_ARROW)
 }
 
 /// Takes JavaScript's `async` at the cursor, if a lambda or a `function` follows it on its line, as
@@ -247,7 +254,8 @@ fn parse_bare_param(p: &mut Parser<'_>) {
     let param = p.start();
     if p.at(SyntaxKind::NAME) {
         let example = format!("(string {})", p.current_text());
-        report_no_type(p, example);
+        let name = p.current_range();
+        report_no_type(p, name, example);
     }
     decls::parse_name_def(p);
     if p.at(SyntaxKind::UNDERSCORE) {
@@ -258,14 +266,6 @@ fn parse_bare_param(p: &mut Parser<'_>) {
     }
     param.complete(p, SyntaxKind::PARAM);
     list.complete(p, SyntaxKind::PARAM_LIST);
-}
-
-/// Reports that the parameter whose name is at the cursor has no type before it; `example` is how
-/// it's written with one.
-pub(super) fn report_no_type(p: &mut Parser<'_>, example: String) {
-    let name = p.current_range();
-    let args = [p.quote(name), note(NoteId::Type), Arg::Text(example.into())];
-    p.error_at(Code::S103, name, args);
 }
 
 /// TypeScript's return type, `: number` before the `=>`, as an error node with one error, unless
@@ -303,10 +303,11 @@ fn parse_body(p: &mut Parser<'_>) {
     let body = p.start();
     // On the line below it's the body too, which no other value there could be.
     let _ = if at_assignment(p) {
-        parse_expr(p)
+        parse_expr_or_target(p)
     } else {
-        expect_expr_after(p, "=>")
+        expect_expr_or_target_after(p, "=>")
     };
+    refuse_colon_of_assignment(p);
     if at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
         let op = bump_assign_op(p);
         let _ = expect_expr_after(p, op);

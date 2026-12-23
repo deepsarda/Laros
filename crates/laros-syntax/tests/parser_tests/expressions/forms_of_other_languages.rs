@@ -6,6 +6,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What the assignment operator `op` in `input` is reported as, where `value` writes it in full.
@@ -106,26 +107,60 @@ fn an_assignment_operator_laros_has_none_of_is_the_same_error_wherever_an_assign
     );
 }
 
-/// The value it lacks is a mistake of its own, and the line below is whole.
+/// Each assignment operator that Laros has none of, and what the advice writes after its `=`.
+const NO_SUCH_ASSIGNMENTS: [(&str, &str); 10] = [
+    ("^=", "math.bitXor(x, y)"),
+    ("**=", "math.pow(x, y)"),
+    ("&=", "math.bitAnd(x, y)"),
+    ("|=", "math.bitOr(x, y)"),
+    ("<<=", "math.shiftLeft(x, y)"),
+    (">>=", "math.shiftRight(x, y)"),
+    (">>>=", "math.shiftRightUnsigned(x, y)"),
+    ("??=", "x ?? y"),
+    ("&&=", "x && y"),
+    ("||=", "x || y"),
+];
+
+/// "Where the value after such an operator is missing too, that's still the operator's one error",
+/// and the line below is whole.
 #[test]
-fn an_assignment_operator_laros_has_none_of_with_no_value_is_two_errors() {
+fn an_assignment_operator_laros_has_none_of_with_no_value_is_still_its_one_error() {
     let input = "z ^=\nnumber y = 2\n";
-    let end = at(input, "^=", 0).end;
     assert_parse(
         "refused_assignment_operator_with_no_value",
         Entry::Body,
         input,
-        &[
-            no_such_assignment(input, "^=", "math.bitXor(x, y)"),
-            diag(
-                Code::S065,
-                end..end,
-                "",
-                "a value is missing after `^=`",
-                "Write the value, or remove the `^=`.",
-            ),
-        ],
+        &[no_such_assignment(input, "^=", "math.bitXor(x, y)")],
     );
+
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    for (op, value) in NO_SUCH_ASSIGNMENTS {
+        for (entry, text, right) in [
+            (Entry::Body, "§", "z = 1"),
+            (Entry::Body, "§\n", "z = 1"),
+            (Entry::Body, "§\nnumber y = 2\n", "z = 1"),
+            (Entry::Body, "§\ny = 2\n", "z = 1"),
+            (Entry::Body, "§;\ny = 2\n", "z = 1"),
+            (Entry::Body, "if (a) { § }\ny = 2\n", "z = 1"),
+            (Entry::Body, "x = §\ny = 2\n", "z"),
+            (Entry::Body, "f(§)\ny = 2\n", "z"),
+            (
+                Entry::File,
+                "function void f() {\n  §\n}\nrecord Below { string s }\n",
+                "z = 1",
+            ),
+        ] {
+            all += 1;
+            wrong.extend(differs((entry, text), &format!("z {op}"), right, |start| {
+                let error = no_such_assignment(op, op, value);
+                Diag {
+                    at: start + 2..start + 2 + op.len(),
+                    ..error
+                }
+            }));
+        }
+    }
+    assert_none(&wrong, all);
 }
 
 /// `~=` is `!=` in some languages, and no language's assignment.

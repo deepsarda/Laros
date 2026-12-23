@@ -14,6 +14,7 @@ mod cursor;
 mod decls;
 mod event;
 mod expr;
+mod foreign;
 mod green;
 mod indent;
 mod line_marks;
@@ -21,6 +22,8 @@ mod lines;
 mod lookahead;
 mod markup;
 mod nesting;
+mod parts;
+mod read_back;
 mod recovery;
 mod skip;
 mod stmt;
@@ -40,9 +43,9 @@ use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 pub(crate) use ahead::is_left_open;
 pub(crate) use cursor::{
     Checkpoint, ClosingTags, CompletedMarker, HoleEnd, Marker, OuterEnd, Parser, either,
-    expected_found, is_junk, note, quoted, token,
+    expected_found, is_junk, missing_after, note, quoted, token,
 };
-pub use decls::laros_name_in_type;
+pub use foreign::laros_name_in_type;
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest};
 pub(crate) use recovery::ListItemEnd;

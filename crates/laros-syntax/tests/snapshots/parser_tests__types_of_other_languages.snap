@@ -19,7 +19,7 @@ string? fine = null
 === OUTPUT ===
 SOURCE_FILE@0..232
   VALUE_DECL@0..9
-    ERROR@0..3
+    NAME_TYPE@0..3
       NAME@0..3 "int"
     WHITESPACE@3..4 " "
     NAME_DEF@4..5
@@ -31,7 +31,7 @@ SOURCE_FILE@0..232
       NUMBER@8..9 "3"
   NEWLINE@9..10 "\n"
   VALUE_DECL@10..23
-    ERROR@10..15
+    NAME_TYPE@10..15
       NAME@10..15 "float"
     WHITESPACE@15..16 " "
     NAME_DEF@16..17
@@ -43,7 +43,7 @@ SOURCE_FILE@0..232
       NUMBER@20..23 "1.5"
   NEWLINE@23..24 "\n"
   VALUE_DECL@24..37
-    ERROR@24..28
+    NAME_TYPE@24..28
       NAME@24..28 "bool"
     WHITESPACE@28..29 " "
     NAME_DEF@29..30
@@ -56,7 +56,8 @@ SOURCE_FILE@0..232
   NEWLINE@37..38 "\n"
   VALUE_DECL@38..53
     ERROR@38..46
-      KW_STRING@38..44 "string"
+      NAME_TYPE@38..44
+        KW_STRING@38..44 "string"
       L_BRACKET@44..45 "["
       R_BRACKET@45..46 "]"
     WHITESPACE@46..47 " "
@@ -71,10 +72,13 @@ SOURCE_FILE@0..232
   NEWLINE@53..54 "\n"
   VALUE_DECL@54..75
     ERROR@54..68
-      NAME@54..58 "List"
-      LT@58..59 "<"
-      KW_NUMBER@59..65 "number"
-      GT@65..66 ">"
+      NAME_TYPE@54..66
+        NAME@54..58 "List"
+        TYPE_ARG_LIST@58..66
+          LT@58..59 "<"
+          NAME_TYPE@59..65
+            KW_NUMBER@59..65 "number"
+          GT@65..66 ">"
       L_BRACKET@66..67 "["
       R_BRACKET@67..68 "]"
     WHITESPACE@68..69 " "
@@ -89,7 +93,8 @@ SOURCE_FILE@0..232
   NEWLINE@75..76 "\n"
   VALUE_DECL@76..98
     ERROR@76..89
-      KW_STRING@76..82 "string"
+      NAME_TYPE@76..82
+        KW_STRING@76..82 "string"
       WHITESPACE@82..83 " "
       PIPE@83..84 "|"
       WHITESPACE@84..85 " "
@@ -120,7 +125,7 @@ SOURCE_FILE@0..232
       NEWLINE@118..119 "\n"
       WHITESPACE@119..121 "  "
       VALUE_DECL@121..130
-        ERROR@121..124
+        NAME_TYPE@121..124
           NAME@121..124 "int"
         WHITESPACE@124..125 " "
         NAME_DEF@125..126
@@ -134,7 +139,8 @@ SOURCE_FILE@0..232
       WHITESPACE@131..133 "  "
       VALUE_DECL@133..149
         ERROR@133..142
-          KW_BOOLEAN@133..140 "boolean"
+          NAME_TYPE@133..140
+            KW_BOOLEAN@133..140 "boolean"
           L_BRACKET@140..141 "["
           R_BRACKET@141..142 "]"
         WHITESPACE@142..143 " "
@@ -159,7 +165,7 @@ SOURCE_FILE@0..232
       L_BRACE@160..161 "{"
       WHITESPACE@161..162 " "
       VALUE_DECL@162..171
-        ERROR@162..165
+        NAME_TYPE@162..165
           NAME@162..165 "int"
         WHITESPACE@165..166 " "
         NAME_DEF@166..167
@@ -173,7 +179,8 @@ SOURCE_FILE@0..232
       WHITESPACE@172..173 " "
       VALUE_DECL@173..188
         ERROR@173..181
-          KW_NUMBER@173..179 "number"
+          NAME_TYPE@173..179
+            KW_NUMBER@173..179 "number"
           L_BRACKET@179..180 "["
           R_BRACKET@180..181 "]"
         WHITESPACE@181..182 " "
@@ -221,23 +228,13 @@ SOURCE_FILE@0..232
       KW_NULL@227..231 "null"
   NEWLINE@231..232 "\n"
 === DIAGNOSTICS ===
-S150@0..3 "int": `int` isn't a type, and a declaration starts with its type
-    fix: Write it like `number a`.
-S150@10..15 "float": `float` isn't a type, and a declaration starts with its type
-    fix: Write it like `number b`.
-S150@24..28 "bool": `bool` isn't a type, and a declaration starts with its type
-    fix: Write it like `boolean c`.
 S152@38..46 "string[]": `string[]` is how TypeScript writes this type
     fix: Write `List<string>`.
 S152@54..68 "List<number>[]": `List<number>[]` is how TypeScript writes this type
     fix: Write `List<List<number>>`.
 S152@76..89 "string | null": `string | null` is how TypeScript writes this type
     fix: Write `string?`.
-S150@121..124 "int": `int` isn't a type, and a declaration starts with its type
-    fix: Write it like `number h`.
 S152@133..142 "boolean[]": `boolean[]` is how TypeScript writes this type
     fix: Write `List<boolean>`.
-S150@162..165 "int": `int` isn't a type, and a declaration starts with its type
-    fix: Write it like `number j`.
 S152@173..181 "number[]": `number[]` is how TypeScript writes this type
     fix: Write `List<number>`.

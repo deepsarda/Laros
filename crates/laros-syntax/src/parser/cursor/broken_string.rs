@@ -25,6 +25,7 @@ use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
 use crate::lexer::{Lexed, Mode, Token, ts};
 use crate::parser::ahead::token_at;
+use crate::parser::closes::{CLOSES, is_close, place};
 use crate::parser::cursor::CachedLexed;
 use crate::parser::nesting::Open;
 use crate::parser::{Nest, Parser, stmt};
@@ -144,26 +145,33 @@ impl Parser<'_> {
         let is_inside = next.kind != SyntaxKind::EOF && (next_indent > own_indent || after_comma);
         let closes_above = swallowed.opens_block(self.text).is_some()
             || (next_indent < own_indent && !after_comma && next.kind != SyntaxKind::COMMA);
-        let mut closes = swallowed.closes.iter().rev();
+        // The closes left, the first ones in the text gone first.
+        let mut closes = swallowed.closes.len();
         let mut going_on = self.nest.len();
         if let Some(inner) = self.broken_string
             && inner.end == self.offset
-            && closes.len() == 0
+            && closes == 0
         {
             going_on = going_on.min(inner.going_on);
+        }
+        let closes_one = is_close(next.kind) && next_indent >= own_indent;
+        if !is_inside && !closes_one && !closes_above {
+            // The next line goes on with none of them, so all that opened on this one end.
+            let above = |open: &Open| usize::from(open.at.start()) < line_start;
+            return going_on.min(self.nest.partition_point(above));
         }
         for open in self.nest[..going_on].iter().rev() {
             let at = usize::from(open.at.start());
             let is_hole = self.text[at..].starts_with(['@', '$']);
             let close = open.nest.close().filter(|_| !is_hole);
-            let in_text = close.is_some_and(|close| closes.clone().any(|&kind| kind == close));
-            if at < line_start && !(closes_above && in_text && close != Some(next.kind)) {
+            let in_text = close.and_then(|close| swallowed.nearest(close, closes));
+            if at < line_start && !(closes_above && in_text.is_some() && close != Some(next.kind)) {
                 break;
             }
             if let Some(close) = close {
-                if let Some(at) = closes.clone().position(|&kind| kind == close) {
-                    closes.nth(at);
-                } else if (next.kind == close && next_indent >= own_indent)
+                if let Some(at) = in_text {
+                    closes = at;
+                } else if (closes_one && next.kind == close)
                     || (is_inside && open.suspect_indent.is_none())
                 {
                     break;
@@ -341,14 +349,32 @@ pub(super) struct SwallowedBrackets {
     /// How many brackets its text opens and doesn't close.
     opened: usize,
     /// The closes in it that close none it opens, the last one first.
-    closes: Vec<SyntaxKind>,
+    closes: Vec<SwallowedClose>,
     /// Where the last of `closes` ends.
     last_close_end: usize,
     /// How many openings are around the string, once `closes` closed theirs.
     depth: usize,
 }
 
+/// A close in the text of a string left open.
+#[derive(Debug, Clone, Copy)]
+struct SwallowedClose {
+    kind: SyntaxKind,
+    /// For each kind of close, at its [`place`]: how many closes there are from the end of the text
+    /// up to the first one of that kind that stands here or after it, or 0 for none. So a bracket
+    /// finds its close in one step, however many of other kinds stand before that.
+    nearest: [usize; CLOSES.len()],
+}
+
 impl SwallowedBrackets {
+    /// Which of the last `left` closes is the first in the text that is a `close`, counted from the
+    /// text's end.
+    fn nearest(&self, close: SyntaxKind, left: usize) -> Option<usize> {
+        let nearest = self.closes.get(left.checked_sub(1)?)?.nearest;
+        let after = nearest[place(close)].checked_sub(1);
+        after.filter(|_| is_close(close))
+    }
+
     /// Makes these the brackets of the string from `start` to `end` in `text`, inside the openings
     /// `nest`.
     ///
@@ -385,7 +411,12 @@ impl SwallowedBrackets {
             if self.closes.is_empty() {
                 self.last_close_end = start + at + 1;
             }
-            self.closes.push(close);
+            let mut nearest = self.closes.last().map_or([0; _], |after| after.nearest);
+            nearest[place(close)] = self.closes.len() + 1;
+            self.closes.push(SwallowedClose {
+                kind: close,
+                nearest,
+            });
         }
         self.depth = self.depth.min(nest.len());
         for _ in counted..self.closes.len() {
@@ -412,7 +443,7 @@ impl SwallowedBrackets {
         if before.trim_end().ends_with("=>") {
             return Some((at, Before::Arrow));
         }
-        let last_close = *self.closes.first()?;
+        let last_close = self.closes.first()?.kind;
         if last_close == SyntaxKind::R_BRACE
             && let Some(next) = SwallowedElse::written_in(text[self.last_close_end..at].trim())
         {

@@ -9,9 +9,10 @@ y = 2
 SOURCE_FILE@0..26
   VALUE_DECL@0..19
     ERROR@0..12
-      NAME@0..4 "Shop"
-      DOT@4..5 "."
-      NAME@5..10 "Order"
+      NAME_TYPE@0..10
+        NAME@0..4 "Shop"
+        DOT@4..5 "."
+        NAME@5..10 "Order"
       L_BRACKET@10..11 "["
       R_BRACKET@11..12 "]"
     WHITESPACE@12..13 " "

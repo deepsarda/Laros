@@ -35,6 +35,8 @@ pub(crate) struct Ctx {
     /// The nesting depth of the value an `if` value has before its `else`: at that depth, no
     /// statement is complete.
     before_else: Option<usize>,
+    /// The nesting depth of a condition: at that depth, a `=` was meant to compare.
+    condition: Option<usize>,
     /// Which closing tags end the code around the cursor.
     closing_tags: ClosingTags,
     /// The cursor is in text whose one error is already reported: what the grammar finds
@@ -71,6 +73,23 @@ impl Ctx {
     pub(crate) const fn before_else(self, depth: usize) -> Self {
         Self {
             before_else: Some(depth),
+            ..self
+        }
+    }
+
+    /// In the condition of an `if`, a `while` or an `assert`, at nesting depth `depth`.
+    pub(crate) const fn condition(self, depth: usize) -> Self {
+        Self {
+            condition: Some(depth),
+            ..self
+        }
+    }
+
+    /// In a value that the condition around it doesn't test, where a `=` was never a `==`: the one of
+    /// a lambda, whose body may be an assignment, or of a variable declared there.
+    pub(crate) const fn outside_condition(self) -> Self {
+        Self {
+            condition: None,
             ..self
         }
     }
@@ -127,6 +146,11 @@ impl Parser<'_> {
     /// own.
     pub(crate) fn in_map_key(&self) -> bool {
         self.ctx.map_key == Some(self.nest.len())
+    }
+
+    /// Whether the cursor stands in a condition, outside any bracket of its own.
+    pub(crate) fn in_condition(&self) -> bool {
+        self.ctx.condition == Some(self.nest.len())
     }
 
     /// Whether the cursor stands in the value an `if` value has before its `else`, outside any

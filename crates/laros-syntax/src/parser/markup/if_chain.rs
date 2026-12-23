@@ -8,7 +8,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::lexer::{Mode, bare_header, ends_at_keyword, own_or, starts_tag, ts};
 use crate::parser::cursor::SwallowedElse;
-use crate::parser::stmt::{self, parse_condition};
+use crate::parser::stmt::{self, Branch, eat_then, parse_condition};
 use crate::parser::{Parser, note};
 
 use super::control::{parse_markup_body, skip_comment_for_block};
@@ -74,6 +74,9 @@ fn parse_if_chain(p: &mut Parser<'_>, mut head: IfHead) -> bool {
             p.bump(); // `@if`, or the `if` after an `else`
             p.switch_mode(Mode::Code);
             let header = parse_condition(p, keyword);
+            if let Some(then) = eat_then(p, Branch::Markup) {
+                then.report(p, Branch::Markup);
+            }
             parse_markup_body(p, header, stmt::parse_ui_body);
         } else {
             stmt::parse_ui_body(p);

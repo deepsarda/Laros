@@ -8,7 +8,7 @@ z = 2
 === OUTPUT ===
 SOURCE_FILE@0..15
   VALUE_DECL@0..8
-    ERROR@0..3
+    NAME_TYPE@0..3
       NAME@0..3 "int"
     WHITESPACE@3..4 " "
     NAME_DEF@4..5
@@ -28,5 +28,5 @@ SOURCE_FILE@0..15
       NUMBER@13..14 "2"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S150@0..3 "int": `int` isn't a type, and a declaration starts with its type
-    fix: Write it like `number x`.
+S032@4..5 "x": `x` has no starting value
+    fix: Give it one, like number x = 0.

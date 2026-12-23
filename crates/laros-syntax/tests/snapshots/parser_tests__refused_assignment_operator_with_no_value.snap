@@ -28,5 +28,3 @@ SOURCE_FILE@0..18
 === DIAGNOSTICS ===
 S149@2..4 "^=": Laros has no `^=`
     fix: Write the whole assignment, like x = math.bitXor(x, y).
-S065@4..4 "": a value is missing after `^=`
-    fix: Write the value, or remove the `^=`.

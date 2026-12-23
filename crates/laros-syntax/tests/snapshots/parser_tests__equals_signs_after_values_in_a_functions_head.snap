@@ -1,0 +1,84 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (88 bytes, trailing-lf) ===
+@rateLimit(5 per 1m, by = Ip)
+expose function number f(number n = m = 1) {
+  return n
+}
+=== OUTPUT ===
+SOURCE_FILE@0..88
+  FUNCTION_DECL@0..87
+    ATTRIBUTE@0..29
+      AT@0..1 "@"
+      NAME_REF@1..10
+        NAME@1..10 "rateLimit"
+      ATTR_ARG_LIST@10..29
+        L_PAREN@10..11 "("
+        ARG@11..19
+          RATE_EXPR@11..19
+            NUMBER@11..12 "5"
+            WHITESPACE@12..13 " "
+            NAME@13..16 "per"
+            WHITESPACE@16..17 " "
+            DURATION_LIT@17..19 "1m"
+        COMMA@19..20 ","
+        WHITESPACE@20..21 " "
+        ARG@21..28
+          NAME_REF@21..23
+            NAME@21..23 "by"
+          WHITESPACE@23..24 " "
+          COLON@24..25 "="
+          WHITESPACE@25..26 " "
+          PATH_EXPR@26..28
+            NAME@26..28 "Ip"
+        R_PAREN@28..29 ")"
+    NEWLINE@29..30 "\n"
+    KW_EXPOSE@30..36 "expose"
+    WHITESPACE@36..37 " "
+    KW_FUNCTION@37..45 "function"
+    WHITESPACE@45..46 " "
+    NAME_TYPE@46..52
+      KW_NUMBER@46..52 "number"
+    WHITESPACE@52..53 " "
+    NAME_DEF@53..54
+      NAME@53..54 "f"
+    PARAM_LIST@54..72
+      L_PAREN@54..55 "("
+      PARAM@55..71
+        NAME_TYPE@55..61
+          KW_NUMBER@55..61 "number"
+        WHITESPACE@61..62 " "
+        NAME_DEF@62..63
+          NAME@62..63 "n"
+        WHITESPACE@63..64 " "
+        EQ@64..65 "="
+        WHITESPACE@65..66 " "
+        BIN_EXPR@66..71
+          PATH_EXPR@66..67
+            NAME@66..67 "m"
+          WHITESPACE@67..68 " "
+          EQ@68..69 "="
+          WHITESPACE@69..70 " "
+          LITERAL_EXPR@70..71
+            NUMBER@70..71 "1"
+      R_PAREN@71..72 ")"
+    WHITESPACE@72..73 " "
+    BLOCK@73..87
+      L_BRACE@73..74 "{"
+      NEWLINE@74..75 "\n"
+      WHITESPACE@75..77 "  "
+      RETURN_STMT@77..85
+        KW_RETURN@77..83 "return"
+        WHITESPACE@83..84 " "
+        PATH_EXPR@84..85
+          NAME@84..85 "n"
+      NEWLINE@85..86 "\n"
+      R_BRACE@86..87 "}"
+  NEWLINE@87..88 "\n"
+=== DIAGNOSTICS ===
+S173@24..25 "=": a named argument takes `:`, not `=`
+    fix: Write by: Ip.
+S173@68..69 "=": an assignment has no value of its own, so nothing can use it here
+    fix: Write m = 1 on a line of its own, and use `m` here.

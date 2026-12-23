@@ -4,25 +4,34 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::expr::strings::parse_string;
+use crate::parser::foreign::type_in_code_at;
 use crate::parser::{CompletedMarker, ListItemEnd, Nest, Parser, decls, note};
 
 /// A pattern, or `A | B`. Returns `false` when no pattern can start at the cursor: then
 /// its one error is reported there, with no node.
 pub(super) fn parse_pattern(p: &mut Parser<'_>) -> bool {
-    let Some(first) = parse_single_pattern(p) else {
+    let mut read_to = p.offset();
+    let Some(first) = parse_single_pattern(p, &mut read_to) else {
         return false;
     };
     if p.at(SyntaxKind::PIPE) {
         let wrap = first.precede(p);
         while p.eat(SyntaxKind::PIPE) {
-            let _ = parse_single_pattern(p);
+            let _ = parse_single_pattern(p, &mut read_to);
         }
         wrap.complete(p, SyntaxKind::OR_PAT);
     }
     true
 }
 
-fn parse_single_pattern(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+/// One pattern of those before and after a `|`. For `read_to`, see [`at_typed_binding`].
+fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<CompletedMarker> {
+    if at_typed_binding(p, read_to) {
+        let m = p.start();
+        let _ = decls::parse_type_of_value(p, "");
+        decls::parse_name_def(p);
+        return Some(m.complete(p, SyntaxKind::TYPED_PAT));
+    }
     let pattern = match p.current() {
         SyntaxKind::UNDERSCORE => {
             let m = p.start();
@@ -53,22 +62,8 @@ fn parse_single_pattern(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN | SyntaxKind::BAD_STRING => {
             parse_string_pattern(p)
         }
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
-            let m = p.start();
-            decls::parse_type(p);
-            decls::parse_name_def(p);
-            m.complete(p, SyntaxKind::TYPED_PAT)
-        }
         SyntaxKind::NAME => {
-            // Typed binding (`User u`, `Stripe.Checkout.Session s`) vs Case (`Circle(r)`,
-            // `Pending`) vs Bind (`x`).
-            if p.is_type_then_value_ident() {
-                let m = p.start();
-                decls::parse_type(p);
-                decls::parse_name_def(p);
-                return Some(m.complete(p, SyntaxKind::TYPED_PAT));
-            }
-
+            // Case (`Circle(r)`, `Pending`) vs Bind (`x`).
             let starts_upper = p
                 .current_text()
                 .as_bytes()
@@ -104,6 +99,36 @@ fn parse_single_pattern(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         }
     };
     Some(pattern)
+}
+
+/// Whether a type and the name it gives the value stand at the cursor: `User u`,
+/// `Stripe.Checkout.Session s`, `(() => void) run`. After one of the language's own types nothing
+/// else could.
+///
+/// Written as in another language, `string[] a`, the end of the pattern after the name tells, since
+/// `A | B b` could be two patterns. `A | B` reads as one type of TypeScript's, so `B` is asked about
+/// with `A`: up to the byte offset `read_to`, no pattern is such a binding.
+fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
+    let is_own = matches!(
+        p.current(),
+        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
+    );
+    if is_own || (p.at(SyntaxKind::NAME) && p.is_type_then_value_ident()) {
+        return true;
+    }
+    if p.offset() < *read_to {
+        return false;
+    }
+    let Some(ty) = type_in_code_at(p, 0) else {
+        return false;
+    };
+    *read_to = p.nth_offset(ty.end);
+    p.nth(ty.end) == SyntaxKind::NAME
+        && !p.nth_break_before(ty.end)
+        && matches!(
+            p.nth(ty.end + 1),
+            SyntaxKind::FAT_ARROW | SyntaxKind::COMMA | SyntaxKind::R_PAREN
+        )
 }
 
 /// A string to compare with, which holds no `${ }`: one error at its first, unless the string has

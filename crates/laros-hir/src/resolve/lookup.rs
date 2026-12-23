@@ -6,7 +6,9 @@ use laros_base::Name;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::scope::FileBinding;
-use crate::std_lib::{JsReplacement, lookup_std, lookup_std_component, replaced_js_global};
+use crate::std_lib::{
+    JsReplacement, is_laros_case, lookup_std, lookup_std_component, replaced_js_global,
+};
 
 use super::ctx::{ResolveCtx, Upcoming};
 use super::nearest::Wanted;
@@ -16,9 +18,9 @@ use super::{Resolution, ResolveAnchor};
 /// [`ResolveCtx::resolve_global`] and [`ResolveCtx::report_unresolved`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Namespace<'n> {
-    /// A value: a path expression's head, a `mock` target's head. `member` is the name written
-    /// after it, like `max` in `Math.max`.
-    Value { member: Option<&'n Name> },
+    /// A value: a path expression's head, a `mock` target's head. `next` is what's written after
+    /// it.
+    Value { next: Next<'n> },
     /// The head of a case pattern's path; `qualified` when more segments follow
     /// (`Shape.Circle`), so the head must be a type.
     CasePattern { qualified: bool },
@@ -29,6 +31,27 @@ pub(super) enum Namespace<'n> {
     /// The bare name on the right of `is`: a type, or a union case written without its fields
     /// (Expressions → is, rule 1).
     IsTarget,
+}
+
+/// What's written after a value's name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Next<'n> {
+    /// `.` and this name, like `max` in `Math.max`.
+    Member(&'n Name),
+    /// The arguments of a call, or the name stands where only a function can: it's the target
+    /// of a `mock`.
+    Arguments,
+    /// Anything else: the name is a value on its own.
+    Other,
+}
+
+impl<'n> Next<'n> {
+    pub(super) const fn member(self) -> Option<&'n Name> {
+        match self {
+            Self::Member(name) => Some(name),
+            Self::Arguments | Self::Other => None,
+        }
+    }
 }
 
 /// What a value lookup found.
@@ -53,11 +76,11 @@ impl ResolveCtx<'_> {
     /// Resolves a value name: the scopes around the use (walking out), the body's functions or
     /// declarations where Scope rule 2 lets a lookup see below it, what those scopes declare
     /// later, which is an error, then the global lookup.
-    /// `member` is the name written after it, if any.
+    /// `next` is what's written after it.
     pub(super) fn lookup_value(
         &mut self,
         name: &Name,
-        member: Option<&Name>,
+        next: Next<'_>,
         anchor: ResolveAnchor,
     ) -> ValueLookup {
         if name.is_missing() {
@@ -86,7 +109,7 @@ impl ResolveCtx<'_> {
         let upcoming = self
             .scopes
             .upcoming(name)
-            .filter(|_| self.file_scope.declared(name).is_none());
+            .filter(|_| self.file_scope.declared(name, false).is_none());
         match upcoming {
             Some(Upcoming {
                 local,
@@ -118,7 +141,7 @@ impl ResolveCtx<'_> {
             None => {}
         }
 
-        ValueLookup::found(self.resolve_global(name, Namespace::Value { member }, anchor))
+        ValueLookup::found(self.resolve_global(name, Namespace::Value { next }, anchor))
     }
 
     /// The lookup outside a body's own scopes: the file's scope, then the standard library
@@ -183,8 +206,11 @@ impl ResolveCtx<'_> {
     /// have a case called `Date`. Anywhere else, a type's name from another language gets
     /// Laros's own ([`Self::report_foreign_type`]), and a JavaScript name Laros replaces gets that
     /// table's message ([`Self::report_replaced_js`]), unless a union the file declares or
-    /// imports has a case of that name (Modules → Replaced JavaScript built-ins, rule 2).
-    /// Otherwise a capitalized value waits as a case does; an unknown type is `F034`, and an
+    /// imports has a case of that name, or one of Laros's own does and the name stands alone, as
+    /// in `logLevel: Error` (Modules → Replaced JavaScript built-ins, rule 2).
+    /// Otherwise a capitalized value waits as a case does, and so does a lowercase name where a
+    /// union the file declares or imports has such a case: its first letter is an error where
+    /// it's declared (Lexical structure → Names, rule 7). An unknown type is `F034`, and an
     /// unknown first part of a dotted type, which names a module, `F036`; anything else is the
     /// one "isn't declared" error (`F007`). Each names the nearest name of the same kind, when
     /// one is close enough. But a name a declaration in scope may have lost to an error
@@ -206,16 +232,11 @@ impl ResolveCtx<'_> {
         if self.may_be_lost(name, wanted) {
             return Resolution::Unknown;
         }
+        if self.is_known_case(name, namespace) {
+            return Resolution::CaseWaiting;
+        }
         let member = match namespace {
-            Namespace::Value { member } => {
-                if name.is_capitalized()
-                    && replaced_js_global(name.as_str(), None).is_some()
-                    && self.names_own_case(name)
-                {
-                    return Resolution::CaseWaiting;
-                }
-                member
-            }
+            Namespace::Value { next } => next.member(),
             Namespace::Type | Namespace::IsTarget if self.report_foreign_type(name, anchor) => {
                 return Resolution::Unknown;
             }
@@ -294,11 +315,34 @@ impl ResolveCtx<'_> {
         true
     }
 
+    /// Whether `name`, found nowhere, is a case of a union this file knows, where that decides
+    /// between the case and an error: a capitalized name that's no JavaScript global's waits for
+    /// its type anyway.
+    fn is_known_case(&self, name: &Name, namespace: Namespace<'_>) -> bool {
+        let is_decided = name.is_capitalized() && replaced_js_global(name.as_str(), None).is_none();
+        match namespace {
+            Namespace::Value { next } => {
+                !is_decided
+                    && ((next == Next::Other && is_laros_case(name.as_str()))
+                        || self.names_own_case(name))
+            }
+            Namespace::CasePattern { qualified: false } | Namespace::IsTarget => {
+                !is_decided && self.names_own_case(name)
+            }
+            Namespace::CasePattern { qualified: true } | Namespace::Component | Namespace::Type => {
+                false
+            }
+        }
+    }
+
     /// Whether a union the file declares or imports has a case `name`. It reads those unions, so
-    /// it's asked only where the answer decides between that case and an error.
+    /// it's asked only where the answer decides between that case and an error, and there's a
+    /// union to read.
     pub(super) fn names_own_case(&self, name: &Name) -> bool {
-        self.project
-            .is_some_and(|project| project.own_cases().contains(name))
+        self.file_scope.unions().next().is_some()
+            && self
+                .project
+                .is_some_and(|project| project.own_cases().contains(name))
     }
 }
 

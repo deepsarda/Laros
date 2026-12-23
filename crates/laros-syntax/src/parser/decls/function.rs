@@ -14,14 +14,13 @@ use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::decls::typed_name::{parse_type_and_name, report_type_after};
-use crate::parser::decls::types::{
-    NameAlone, parse_type_in_a_mistake, parse_type_name, refuse_declaration_as_type,
-};
+use crate::parser::decls::typed_name::parse_type_and_name;
+use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
 use crate::parser::decls::{
     at_type_start, nameless, parse_name_ref, parse_return_type, parse_type_arg_list,
     parse_type_node,
 };
+use crate::parser::foreign::{in_laros, parse_type_in_a_mistake, report_type_after};
 use crate::parser::{Parser, note, stmt};
 
 /// A function from its `function`, read into the node open around it.
@@ -50,7 +49,7 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header) -> Head {
     } else if returns_nothing_yet || no_name_either {
         parse_new_name(p)
     } else {
-        parse_type_and_name(p, false).map(|typed| typed.name)
+        parse_type_and_name(p).map(|typed| typed.name)
     };
     let type_params = at_type_params(p).then(|| {
         let from = p.checkpoint();
@@ -95,20 +94,16 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
         p.bump(); // `:`
         err.complete(p, SyntaxKind::ERROR);
         if at_type_start(p) || p.at(SyntaxKind::KW_VOID) {
-            let ty = p.checkpoint();
-            let laros = if p.at(SyntaxKind::KW_VOID) {
+            let ty = if p.at(SyntaxKind::KW_VOID) {
+                let void = p.current_range();
                 parse_return_type(p);
-                None
+                Some(in_laros(p, void))
             } else {
                 parse_type_in_a_mistake(p)
             };
-            if let (Some(whole), Some(ty)) = (p.span_since(from), p.span_since(ty))
-                && !p.found_mistake_since(from)
-            {
-                let text = p.text();
-                let ty = laros.as_deref().unwrap_or(&text[ty]);
-                let order = format!("function {ty} {}", &text[name]);
-                report_type_after(p, whole, order);
+            if let (Some(whole), Some(ty)) = (p.span_since(from), ty) {
+                let order = format!("function {} {}", ty.text, &p.text()[name]);
+                report_type_after(p, whole, &ty, order);
             }
             return;
         }

@@ -24,4 +24,4 @@ SOURCE_FILE@0..27
   MARKUP_TEXT@26..27 "\n"
 === DIAGNOSTICS ===
 S120@11..18 "f(a, b)": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `size=@{…}`.
+    fix: Write `size=@{f(a, b)}`.

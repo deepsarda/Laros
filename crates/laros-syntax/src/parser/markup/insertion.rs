@@ -164,7 +164,7 @@ fn is_left_open(line: &str, end: LineEnd, rest: &str) -> bool {
     if !ends_a_value(value) || starts_more_than_a_value(value) || goes_on_as_a_declaration(below) {
         return false;
     }
-    if starts_markup(below) {
+    if starts_markup(below) && !compares(below) {
         return true;
     }
     // Words there, or already on its line (`Hello @{name and more`), are text: no operator joins
@@ -179,6 +179,13 @@ fn starts_markup(next: &str) -> bool {
     next.starts_with("</")
         || (next.starts_with('<') && starts_tag_in_code(next, 0))
         || starts_at_keyword(next, 0)
+}
+
+/// Whether the text `next`, at a line's start below a value, goes on with it by the `<>` of another
+/// language: a blank stands after the sign, and the hole closes after its right side.
+fn compares(next: &str) -> bool {
+    next.strip_prefix("<>")
+        .is_some_and(|right| right.starts_with([' ', '\t']) && reaches_a_close(right))
 }
 
 const fn is_word_char(c: char) -> bool {

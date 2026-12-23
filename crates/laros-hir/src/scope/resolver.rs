@@ -93,14 +93,22 @@ impl<'a> ScopeResolver<'a> {
     }
 
     /// Binds `name`, declared at `at` as `what`, or reports `F005` there, naming what the file
-    /// first declared it as.
+    /// first declared it as, unless [one of the two starts with the wrong
+    /// letter](FileBinding::is_misnamed_beside), which has its error.
     fn bind(&mut self, name: &Name, binding: FileBinding, at: Anchor, what: Arg) {
         if let Some(first) = self.declared_as.get(name) {
-            self.diagnostics.push(Diagnostic::new(
-                Code::F005,
-                at,
-                [Arg::Name(name.clone()), first.clone()],
-            ));
+            let one_is_misnamed = binding.is_named_capitalized(name).is_some_and(|this| {
+                self.bindings
+                    .get(name)
+                    .is_some_and(|first| first.is_misnamed_beside(name, this))
+            });
+            if !one_is_misnamed {
+                self.diagnostics.push(Diagnostic::new(
+                    Code::F005,
+                    at,
+                    [Arg::Name(name.clone()), first.clone()],
+                ));
+            }
             self.lost.refused.insert(name.clone());
         } else {
             self.bindings.insert(name.clone(), binding);

@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (38 bytes, trailing-lf) ===
+x = a is
+Todo t = b
+x = c is
+return x
+=== OUTPUT ===
+SOURCE_FILE@0..38
+  ASSIGN_STMT@0..8
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IS_EXPR@4..8
+      PATH_EXPR@4..5
+        NAME@4..5 "a"
+      WHITESPACE@5..6 " "
+      KW_IS@6..8 "is"
+  NEWLINE@8..9 "\n"
+  VALUE_DECL@9..19
+    NAME_TYPE@9..13
+      NAME@9..13 "Todo"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "t"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    PATH_EXPR@18..19
+      NAME@18..19 "b"
+  NEWLINE@19..20 "\n"
+  ASSIGN_STMT@20..28
+    PATH_EXPR@20..21
+      NAME@20..21 "x"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    IS_EXPR@24..28
+      PATH_EXPR@24..25
+        NAME@24..25 "c"
+      WHITESPACE@25..26 " "
+      KW_IS@26..28 "is"
+  NEWLINE@28..29 "\n"
+  RETURN_STMT@29..37
+    KW_RETURN@29..35 "return"
+    WHITESPACE@35..36 " "
+    PATH_EXPR@36..37
+      NAME@36..37 "x"
+  NEWLINE@37..38 "\n"
+=== DIAGNOSTICS ===
+S065@8..8 "": a type is missing after `is`
+    fix: Write the type, or remove the `is`.
+S065@28..28 "": a type is missing after `is`
+    fix: Write the type, or remove the `is`.

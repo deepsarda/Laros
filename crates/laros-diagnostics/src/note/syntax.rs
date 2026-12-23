@@ -56,6 +56,10 @@ macro_rules! syntax_notes {
             ATypeName => "a type name",
             /// A type.
             AType => "a type",
+            /// What's missing after an operator, a `=`, a `:` or a keyword (`S065`).
+            MissingValue => "value",
+            /// What's missing after `is` (`S065`).
+            MissingType => "type",
             /// A name.
             AName => "a name",
             /// A call's argument.
@@ -292,7 +296,35 @@ macro_rules! syntax_notes {
             /// Anywhere else.
             SpreadElsewhere => "Write out what it stands for.",
 
-            // What stands in place of another language's word or operator (`S149`).
+            // What stands in place of a declaration as another language writes it (`S156`).
+
+            /// `{0}`, what Laros has for it, and an example, `{1}`.
+            WriteOneLike => "Write {0}, like {1}.",
+            /// An `interface` that lists functions and fields: `{0}` is a record of the fields.
+            MoveFieldsIntoARecord => "Move its fields into a record, like `{0}`.",
+
+            // What stands in place of another language's statement, or of a word spelled wrong
+            // (`S159`).
+
+            /// `retrun a`, whose keyword is `{0}`.
+            DidYouMeanTheKeyword => "Did you mean `{0}`?",
+            /// `then`, before the value of an `if`.
+            NoThenBeforeAValue => "Remove it: the value comes right after the condition.",
+            /// `then`, before the block of an `if`.
+            NoThenBeforeABlock => "Remove it: the block comes right after the condition.",
+            /// `then`, before a statement with no braces around it.
+            ABlockForThen => "Write a block instead: `if (a) { … }`.",
+            /// `delete`, before the field `{0}`.
+            SetTheFieldToNull => "Write {0} = null, if the field can be null.",
+            /// `delete`, before the entry of the map `{0}` at the key `{1}`.
+            RemoveTheEntry => "Write {0}.remove({1}).",
+            /// `delete`, before the item of the list `{0}` at the position `{1}`.
+            RemoveAtThePosition => "Write {0}.removeAt({1}).",
+            /// `delete`, before a variable.
+            NoDeleteOfAVariable => "Remove the line: a variable lasts as long as its block.",
+
+            // What stands in place of another language's word or operator (`S149`), and `{0}` in
+            // place of its statement (`S159`).
 
             /// `new`, before the call `{0}`; `{1}` is the `()` that it lacks, if it does.
             CallTheClassName => "Call the class's name: {0}{1}.",
@@ -300,16 +332,69 @@ macro_rules! syntax_notes {
             TestTheTypeWithIs => "To test the type of a value, use `is`, like: {0} is string",
             /// `as` and its type, `{0}`.
             NoCast => "Remove `{0}` where the value has that type. To test whether it does, use `is` or `match`.",
-            /// `not`, `and`, `or` and `instanceof`, where one of Laros's has the same meaning.
+            /// `not`, `and`, `or`, `instanceof`, `<>` and `?:`, where one of Laros's has the same meaning.
             WriteInstead => "Write `{0}` instead.",
+
+            // What to write for a value taken apart where it's declared, as in JavaScript.
+
+            /// For a parameter `{ x, y }` (`S108`).
+            ReadFieldsInTheBody => "Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.",
+            /// For a parameter `[a, b]` (`S108`).
+            ReadItemsInTheBody => "Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.",
+            /// For `const { id, title } = t` (`S156`), with an example of one.
+            ReadEachFieldOnItsOwn => "Read each field on its own, like `{0}`.",
+            /// For `const [a, b] = t` (`S156`), with an example of one.
+            ReadEachItemOnItsOwn => "Read each item on its own, like `{0}`.",
+            /// For `const { data, error } = load()` (`S156`), whose value is to run once.
+            NameTheRecordFirst => "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
+            /// For `const [a, b] = load()` (`S156`), whose value is to run once.
+            NameTheListFirst => "Give the value a type and a name first, and read its items from it, like `items[0]`.",
+            /// For `for (const { id } of rows)` (`S159`): the loop to write, and a field of its item.
+            ReadFieldsInTheBlock => "Write `{0}`, and read its fields in the block, like `{1}`.",
+            /// For `for (const [name, age] of ages)` (`S159`): the loop to write, over a map's
+            /// entries, each of them `e`.
+            ReadEntryInTheBlock => "Write `{0}`, and read `e.key` and `e.value` in the block.",
+            /// For `for ((todo, i) of todos)` (`S159`): the loop to write, over the indexes, and an
+            /// item.
+            ReadItemsByIndex => "Write `{0}`, and read each item in the block, like `{1}`.",
             /// `not`, before a test of more than one part, `{0}`.
             NotInParens => "Write !({0}).",
+            /// `in`, before the list `{0}` and after the value `{1}`.
+            TestWhatHasIt => "Write {0}.has({1}). In a text, write {0}.includes({1}).",
+            /// `not in`, before the list `{0}` and after the value `{1}`.
+            TestThatNoneHas => "Write !{0}.has({1}). In a text, write !{0}.includes({1}).",
+            /// `in`, after the value `{0}` and with no list after it.
+            TestWhatListHasIt => "Write list.has({0}). In a text, write text.includes({0}).",
+            /// `not in`, after the value `{0}` and with no list after it.
+            TestThatNoListHas => "Write !list.has({0}). In a text, write !text.includes({0}).",
+            /// `{0}`, where the code it's written into needs it whole.
+            InParentheses => "({0})",
             /// `async`, before a lambda.
             LambdaWithoutAsync => "Write the lambda without it: one that waits needs no word for it.",
             /// `??=` and the like, written out as `{0}`.
             AssignInFull => "Write the whole assignment, like x = {0}.",
             /// `~=`, which in some languages is `!=`.
             CompareOrAssign => "To compare, write `!=`. To change a value, write `=`.",
+
+            // What a `=` can't do where it stands, and what's written there (`S173`). `{0}` is the
+            // left side.
+
+            /// In a condition.
+            AssignmentComparesNothing => "`=` gives a variable a value. It doesn't compare",
+            /// After an argument's name.
+            ArgumentTakesAColon => "a named argument takes `:`, not `=`",
+            /// After a field's name.
+            FieldTakesAColon => "a field takes `:`, not `=`",
+            /// After a map's key.
+            MapEntryTakesAColon => "a map's entry takes `:`, not `=`",
+            /// Anywhere else.
+            AssignmentHasNoValue => "an assignment has no value of its own, so nothing can use it here",
+            /// `{1}` is the right side.
+            WriteAComparison => "Write {0} == {1}.",
+            /// `{1}` is the right side.
+            WriteAColon => "Write {0}: {1}.",
+            /// `{1}` is the operator, `=` or `+=`, and `{2}` the right side.
+            AssignAbove => "Write {0} {1} {2} on a line of its own, and use `{0}` here.",
         }
     };
 }

@@ -80,9 +80,10 @@ impl Header {
                 report_missing(p, lacks, starts_on_line);
             }
         } else {
-            skip_words_before(p, SyntaxKind::L_BRACE, "{", said);
+            // The `{` may stand below a string left open, too.
+            let found = skip_words_before(p, SyntaxKind::L_BRACE, "{", said);
             pass_string_left_open(p);
-            if p.at(SyntaxKind::L_BRACE) {
+            if found || p.at(SyntaxKind::L_BRACE) {
                 body.in_braces(p);
                 return;
             }
@@ -206,10 +207,19 @@ fn report_missing(p: &mut Parser<'_>, lacks: Lacks, inline: bool) {
 }
 
 /// Takes the words between a header and `next`, written `text`, that belong to neither, up to
-/// it, which may start the next line, or the line's end, as one error node with one error,
-/// unless the header's own error is `said`. A string left open ends them, with its line, and has
-/// its own error: with no words before it, that's the one.
-pub(super) fn skip_words_before(p: &mut Parser<'_>, next: SyntaxKind, text: &str, said: bool) {
+/// it, which may start the next line, or the line's end, as one error node. Returns whether `next`
+/// stands at the cursor then.
+///
+/// `next` is missing where this is called, so there's one error whatever stands there: over the
+/// words, or at the cursor with none before it, as in `union A;`. The header's own error, if it's
+/// `said`, is that one. So is the one of a string left open, which ends the words with its line.
+#[must_use]
+pub(super) fn skip_words_before(
+    p: &mut Parser<'_>,
+    next: SyntaxKind,
+    text: &str,
+    said: bool,
+) -> bool {
     let from = p.checkpoint();
     let err = p.start();
     while !(p.at(next)
@@ -219,12 +229,18 @@ pub(super) fn skip_words_before(p: &mut Parser<'_>, next: SyntaxKind, text: &str
     {
         p.skip_construct();
     }
-    if !said && let Some(words) = p.span_since(from) {
-        let found = quoted(p.quote(words));
-        p.error_at(Code::S020, words, expected_found(token(text), found, true));
-    }
+    let words = p.span_since(from);
     err.complete_unless_empty(p, SyntaxKind::ERROR);
+    if !said {
+        if let Some(words) = words {
+            let found = quoted(p.quote(words));
+            p.error_at(Code::S020, words, expected_found(token(text), found, true));
+        } else if !p.at(next) && !string_left_open_at(p, 0) {
+            p.error_expected(token(text));
+        }
+    }
     skip_string_left_open(p);
+    p.at(next)
 }
 
 /// Whether the text a header can't use ends at the cursor: at its item's end, or at a keyword
@@ -270,13 +286,6 @@ fn indent_at_cursor(p: &mut Parser<'_>) -> usize {
 
 /// The width of the indentation of the line `at` starts on: each space and each tab counts one
 /// (Recovery, rule 4).
-fn line_indent(p: &mut Parser<'_>, at: TextRange) -> usize {
-    p.end_of_line(); // so the lines' starts are known
-    let at = usize::from(at.start());
-    let next = p.line_starts.partition_point(|&start| start <= at);
-    let line = p.line_starts[next.saturating_sub(1)];
-    p.text().as_bytes()[line..at]
-        .iter()
-        .take_while(|&&b| b == b' ' || b == b'\t')
-        .count()
+fn line_indent(p: &Parser<'_>, at: TextRange) -> usize {
+    p.line_indent_width(at.start().into())
 }

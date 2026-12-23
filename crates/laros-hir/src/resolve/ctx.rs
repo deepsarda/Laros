@@ -515,7 +515,7 @@ impl<'a> ResolveCtx<'a> {
         if let Some(local) = local.or_else(|| self.declared_below(name, declaring)) {
             return Some(self.local_declared(local));
         }
-        self.file_scope.declared(name)
+        self.file_scope.declared(name, false)
     }
 
     /// The declaration of `name` at the root of the body that counts for a scope inside it

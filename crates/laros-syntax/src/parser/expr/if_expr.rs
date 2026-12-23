@@ -11,8 +11,13 @@ use laros_diagnostics::{Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::cursor::SwallowedElse;
 use crate::parser::expr::record_map::parse_value_or_block;
-use crate::parser::expr::{expect_expr_after, expect_expr_in, pratt};
-use crate::parser::stmt::{StmtList, eat_stray_at, parse_condition, stray_at_keyword};
+use crate::parser::expr::{
+    ReadValue, expect_after, expect_in, parse_expr, parse_expr_or_target, pratt,
+};
+use crate::parser::stmt::{
+    Branch, StmtList, Then, eat_stray_at, eat_then, parse_condition, read_misspelled_else,
+    stray_at_keyword,
+};
 use crate::parser::{
     CompletedMarker, HeaderEnd, Marker, Parser, expected_found, note, quoted, token,
 };
@@ -21,7 +26,9 @@ use crate::parser::{
 /// `ELSE_BRANCH`, so no branch can take another's place. One with no `else` is reported by
 /// `validate`.
 pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
-    Chain::parse(p, StmtList::Code).first
+    let chain = Chain::parse(p, StmtList::Code, parse_expr);
+    chain.report_thens(p, Branch::Value);
+    chain.first
 }
 
 /// An `if` after an arm's `=>`: an `IF_STMT`, the arm's statement, when every branch is a block,
@@ -35,12 +42,17 @@ pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
 ///
 /// A branch's block holds statements of `list`.
 pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
-    let chain = Chain::parse(p, list);
+    // A branch that's an assignment without its braces is reported for those.
+    let chain = Chain::parse(p, list, parse_expr_or_target);
     let whole = pratt::parse_rest_of_expr(p, chain.first);
     if !whole.is(chain.first) || (chain.has_else && chain.value_branch.is_some()) {
+        chain.report_thens(p, Branch::Value);
         return whole;
     }
-    if let Some(branch) = chain.value_branch {
+    chain.report_thens(p, Branch::Statement);
+    if let Some(branch) = chain.value_branch
+        && !chain.thens.iter().any(|then| then.stands_for_braces())
+    {
         branch.report_in_a_statement(p);
     }
     for part in chain.ifs {
@@ -63,6 +75,8 @@ struct Chain {
     value_branch: Option<ValueBranch>,
     /// The last `if` has an `else`.
     has_else: bool,
+    /// The `then`s of another language after its conditions.
+    thens: Vec<Then>,
 }
 
 /// A branch that isn't a block.
@@ -104,15 +118,23 @@ impl ValueBranch {
 }
 
 impl Chain {
+    /// Reports the chain's `then`s, once it's known what its branches are.
+    fn report_thens(&self, p: &mut Parser<'_>, branch: Branch) {
+        for then in &self.thens {
+            then.report(p, branch);
+        }
+    }
+
     /// Reads the chain at `if`, or at the `@` before it that code refuses. A branch's block holds
-    /// statements of `list`.
-    fn parse(p: &mut Parser<'_>, list: StmtList) -> Self {
+    /// statements of `list`, and `read` reads one that is a value.
+    fn parse(p: &mut Parser<'_>, list: StmtList, read: ReadValue) -> Self {
         let mut empty_braces = Vec::new();
         let mut value_branch = None;
         let mut has_else = false;
+        let mut thens = Vec::new();
         // Each `if` that an `else if` continues, with the `ELSE_BRANCH` that holds the next.
         let mut open: Vec<(Marker, Marker)> = Vec::new();
-        let mut branch = |p: &mut Parser<'_>, value: fn(&mut Parser<'_>) -> Option<_>| {
+        let mut branch = |p: &mut Parser<'_>, value: &dyn Fn(&mut Parser<'_>)| {
             let first_token = p.current_range();
             let before = p.checkpoint();
             let mut entries = false;
@@ -144,13 +166,24 @@ impl Chain {
             } else {
                 eat_stray_at(p);
                 p.bump(); // `if`
-                parse_condition(p, "if")
+                let header = parse_condition(p, "if");
+                if let Some(then) = eat_then(p, Branch::Value) {
+                    thens.push(then);
+                    // Even a header with no `)` ends there.
+                    HeaderEnd::Closed
+                } else {
+                    header
+                }
             };
             if header == HeaderEnd::Closed {
                 let ctx = p.ctx().before_else(p.nest.len());
-                p.with_ctx(ctx, |p| branch(p, |p| expect_expr_in(p, Code::S088, [])));
+                p.with_ctx(ctx, |p| {
+                    branch(p, &|p| {
+                        expect_in(p, Code::S088, [], read);
+                    })
+                });
             } else {
-                branch(p, |_| None::<CompletedMarker>);
+                branch(p, &|_| {});
             }
             if let Some(next) = p.at_swallowed_else() {
                 let else_m = p.start();
@@ -160,11 +193,12 @@ impl Chain {
                     continue;
                 }
                 has_else = true;
-                branch(p, |_| None::<CompletedMarker>);
+                branch(p, &|_| {});
                 else_m.complete(p, SyntaxKind::ELSE_BRANCH);
                 break if_m;
             }
             p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::KW_ELSE);
+            read_misspelled_else(p, true);
             if !at_keyword(p, SyntaxKind::KW_ELSE) {
                 break if_m;
             }
@@ -176,7 +210,9 @@ impl Chain {
                 continue;
             }
             has_else = true;
-            branch(p, |p| expect_expr_after(p, "else"));
+            branch(p, &|p| {
+                expect_after(p, "else", read);
+            });
             else_m.complete(p, SyntaxKind::ELSE_BRANCH);
             break if_m;
         };
@@ -196,6 +232,7 @@ impl Chain {
             empty_braces,
             value_branch,
             has_else,
+            thens,
         }
     }
 }

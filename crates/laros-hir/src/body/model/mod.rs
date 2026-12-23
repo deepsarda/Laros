@@ -1,6 +1,6 @@
 //! Position-free HIR data structures for [`Body`] and [`BodySourceMap`].
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{Arena, Idx, Name};
 use laros_diagnostics::{Anchor, Arg as DiagArg, BodyNode, BodyRef, Code, Diagnostic};
@@ -350,6 +350,11 @@ pub enum Expr {
         base: ExprId,
         index: ExprId,
     },
+    /// Parentheses that end a chain with a `?.` in it, where a member, a call, an index or a
+    /// postfix `?` follows: the `(a?.b)` of `(a?.b).c`. In `a?.b.c`, a `null` before the `?.`
+    /// skips `.c` too, and here it doesn't (Language specification → Expressions → Member access
+    /// and indexing, rule 2). No other parentheses are kept: they change nothing.
+    ChainEnd(ExprId),
     Unary {
         op: UnaryOp,
         operand: ExprId,
@@ -490,8 +495,13 @@ pub struct Body {
     /// `interface` or `impl` it's in, to be declared where the grammar has no place for them,
     /// like the `T` of `interface Box<T>`. The syntax error there is the only one: a use of such
     /// a name that's found nowhere else is `Unknown`, with no error of its own. A missing one
-    /// is a type parameter lost to an error in the list itself.
+    /// is a type parameter lost to an error in the list itself. The names in a parameter taken
+    /// apart, like the `title` of `component Card({ title })`, are among them.
     pub refused_names: Vec<Name>,
+    /// The names in the taken apart parameters of a nested function or a lambda, like the `id`
+    /// of `({ id }) => id`, for each that has any: its code uses them as it does
+    /// [`Self::refused_names`].
+    pub refused_params: BTreeMap<InnerBodyId, Vec<Name>>,
     /// The types of the value declarations that stop before the `=` they need, like the `Hello`
     /// of `Hello there`. What's missing there is the one error, so a name in such a type that's
     /// found nowhere is `Unknown`, with no error of its own.
@@ -529,6 +539,7 @@ impl Body {
                 fields: Vec::new(),
                 type_params: Vec::new(),
                 refused_names: Vec::new(),
+                refused_params: BTreeMap::new(),
                 valueless_types: BTreeSet::new(),
                 root,
                 signature_entries: SignatureEntries::default(),

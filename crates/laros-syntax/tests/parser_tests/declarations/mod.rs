@@ -2,8 +2,12 @@
 //! hold, and each way a declaration is written wrong.
 
 mod async_and_export_default;
+mod bodies_without_their_opening_brace;
 mod complete_declarations;
+mod config_settings_named_env;
+mod declarations_cut_off_by_a_semicolon;
 mod declarations_of_other_languages;
+mod function_with_a_character_too_many;
 mod functions_without_their_word;
 mod head_entries;
 mod headers_over_lines;
@@ -11,14 +15,17 @@ mod imports_being_typed_in_a_body;
 mod imports_that_break_off;
 mod imports_with_a_slip;
 mod interface_members;
+mod interfaces_with_fields;
 mod later_features;
 mod lists_after_export;
 mod member_recovery;
 mod members;
 mod misplaced_prefixes;
 mod missing_names;
+mod newtypes_with_an_equals_sign;
 mod open_strings_in_headers;
 mod parameters_with_a_slip;
+mod parts_left_out;
 mod plain_text_strings;
 mod repeated_commas;
 mod repeated_separators;
@@ -29,10 +36,14 @@ mod type_brackets_over_lines;
 mod type_imports;
 mod types_and_names;
 mod types_of_other_languages;
+mod types_written_twice;
 mod unfinished_above_a_declaration;
+mod unions_at_the_end_of_a_file;
 mod unions_over_lines;
 mod unions_with_a_slip;
+mod unions_with_no_equals_sign;
 mod unions_with_no_member;
+mod values_taken_apart;
 
 use laros_diagnostics::Code;
 

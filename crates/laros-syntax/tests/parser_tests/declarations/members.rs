@@ -221,7 +221,7 @@ fn attributes_on_a_parameter_that_takes_none_are_one_error() {
         "record R { @email string a }\n",
         "union U = One(@named(\"x\") string a)\n",
         "tag T(@owner string id)\n",
-        "config { env { @masked string KEY } }\n",
+        "config { env { @masked string key } }\n",
     );
     let attrs = |owner: &str, written: &str| {
         diag(

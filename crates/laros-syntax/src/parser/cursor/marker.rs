@@ -114,6 +114,17 @@ impl CompletedMarker {
         }
     }
 
+    /// The text from the node's first token through the last one taken: the node's own, straight
+    /// after it.
+    pub(crate) fn span(self, p: &Parser<'_>) -> Option<TextRange> {
+        p.span_since(self.opened)
+    }
+
+    /// Whether a mistake was found since the node's first token: one in it, straight after it.
+    pub(crate) fn has_mistake(self, p: &Parser<'_>) -> bool {
+        p.found_mistake_since(self.opened)
+    }
+
     /// Whether `other` is this same node, so nothing has wrapped it.
     pub(crate) const fn is(self, other: Self) -> bool {
         self.pos == other.pos

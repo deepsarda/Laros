@@ -12,10 +12,14 @@
 //! `T` of `interface Box<T>`, still says its name, so there only a use of that very name is
 //! silent. So does an import beside a missing `,`, and a declaration whose name is already
 //! another's. A use of the last finds that other, and may mean either.
+//!
+//! A declaration whose name starts with the wrong letter is found by that name. A use that has the
+//! right one already, like `<Card />` beside `component card`, names it too, once it's renamed as
+//! its error says (Lexical structure → Names, rule 7).
 
 use laros_base::Name;
 
-use crate::item_tree::ItemKind;
+use crate::declared::is_named_capitalized;
 
 use super::ctx::ResolveCtx;
 use super::nearest::{Sort, Wanted, item_sort};
@@ -28,7 +32,11 @@ impl ResolveCtx<'_> {
     pub(super) fn may_be_lost(&self, name: &Name, wanted: Wanted) -> bool {
         let lost = &self.file_scope.lost;
         // An import brings in names of every kind and spelling.
-        if self.in_valueless_type || lost.imports || self.is_refused(name) {
+        if self.in_valueless_type
+            || lost.imports
+            || self.is_refused(name)
+            || self.is_new_name_of_another(name, wanted)
+        {
             return true;
         }
         let capitalized = name.is_capitalized();
@@ -54,6 +62,22 @@ impl ResolveCtx<'_> {
             || self.file_scope.lost.refused.contains(name)
     }
 
+    /// Whether a declaration in scope that starts with the wrong letter is `name` once it's
+    /// renamed.
+    fn is_new_name_of_another(&self, name: &Name, wanted: Wanted) -> bool {
+        let capitalized = name.is_capitalized();
+        let becomes = |other: &Name| {
+            other.is_capitalized() != capitalized && letters(other).eq(letters(name))
+        };
+        let is_local = !capitalized && wanted.takes(Sort::Value);
+        let is_type_param = capitalized && wanted.takes(Sort::Type);
+        (is_local && self.values_in_body().any(becomes))
+            || (is_type_param && self.type_params_in_scope().any(becomes))
+            || self.file_scope.misnamed().any(|(other, kind)| {
+                item_sort(kind).is_some_and(|sort| wanted.takes(sort)) && becomes(other)
+            })
+    }
+
     /// Whether a value or a function declared in the body, in scope here, has lost its name.
     fn sees_a_lost_local(&self) -> bool {
         self.scopes.lost_a_name()
@@ -62,27 +86,9 @@ impl ResolveCtx<'_> {
     }
 }
 
-/// Whether the name of a declaration of `kind` starts with a capital letter.
-const fn is_named_capitalized(kind: ItemKind) -> bool {
-    match kind {
-        ItemKind::Function | ItemKind::Constant | ItemKind::Cookie | ItemKind::Metric => false,
-        ItemKind::Component
-        | ItemKind::Page
-        | ItemKind::Layout
-        | ItemKind::Store
-        | ItemKind::Record
-        | ItemKind::Union
-        | ItemKind::Newtype
-        | ItemKind::Interface
-        | ItemKind::Collection
-        | ItemKind::Tag
-        | ItemKind::Theme => true,
-        // None of these has a name.
-        ItemKind::Impl
-        | ItemKind::Session
-        | ItemKind::Config
-        | ItemKind::Tokens
-        | ItemKind::Test
-        | ItemKind::Setup => false,
-    }
+/// The letters and digits of `name`, which are the same in the name its error gives it: `MAX_SIZE`
+/// and `maxSize`.
+fn letters(name: &Name) -> impl Iterator<Item = u8> + '_ {
+    let written = name.as_str().bytes().filter(|&byte| byte != b'_');
+    written.map(|byte| byte.to_ascii_lowercase())
 }

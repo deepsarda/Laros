@@ -243,9 +243,11 @@ pub(super) fn rest_of_string(p: &Parser<'_>, mode: Mode, at: usize) -> (usize, b
                 at = token.end;
             }
             StringPart::Hole(depth) => {
-                let lexed = lex_at(p, Mode::Code, at);
-                let token = place(&lexed, at);
-                if lexed.token.break_before || token.kind == SyntaxKind::EOF {
+                // Read to its line's end, as the parser reads it: a comment left open in it would
+                // be read to the end of the file otherwise.
+                let line_end = p.end_of_line_at(at);
+                let token = place(&lex_before(p, Mode::Code, at, line_end), at);
+                if token.kind == SyntaxKind::EOF {
                     // The hole ends at its line, and a `"""` string goes on after it.
                     parts.pop();
                     if matches!(parts.last(), Some(StringPart::Text(Mode::StringMulti))) {

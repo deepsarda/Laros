@@ -9,7 +9,7 @@ use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::cursor::{Ctx, SwallowedElse};
 use crate::parser::stmt::bodies::Bodies;
-use crate::parser::stmt::{StmtList, borrowed, parse_block_inner};
+use crate::parser::stmt::{StmtList, borrowed, misspelled, parse_block_inner};
 use crate::parser::{HeaderEnd, Parser, expr};
 
 /// The keyword after an `@` at the cursor, when that `@` is the one rule 6 of **Back to
@@ -65,6 +65,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
                 borrowed::refuse_word(p);
             }
             let header = p.with_ctx(ctx, |p| parse_condition(p, "if"));
+            let header = bodies.eat_then(p, header);
             bodies.parse_after(p, header);
         }
         open_markers.push((if_m, SyntaxKind::IF_STMT));
@@ -82,6 +83,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
             open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
             continue;
         }
+        misspelled::read_misspelled_else(p, false);
         if !at_else(p) {
             break;
         }
@@ -159,7 +161,7 @@ pub(super) fn parse_orphan_else(p: &mut Parser<'_>, list: StmtList) {
 }
 
 /// `else`, or `@else` (refused in code, read as `else`), continuing an `if`.
-fn at_else(p: &mut Parser<'_>) -> bool {
+pub(super) fn at_else(p: &mut Parser<'_>) -> bool {
     p.at(SyntaxKind::KW_ELSE) || stray_at_keyword(p) == Some(SyntaxKind::KW_ELSE)
 }
 
@@ -169,7 +171,10 @@ pub(crate) fn parse_condition(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
     let m = p.start();
     let header = p.keyword_paren_header(keyword, |p| {
         if !at_unclosed_header_end(p) {
-            expr::expect_expr_in(p, Code::S066, [Arg::Text(keyword.into())]);
+            let condition = p.ctx().condition(p.nest.len());
+            p.with_ctx(condition, |p| {
+                expr::expect_expr_in(p, Code::S066, [Arg::Text(keyword.into())]);
+            });
         }
     });
     // A header that took no token is no condition: its error stands at the token.

@@ -1,0 +1,75 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (86 bytes, trailing-lf) ===
+union Shape
+  Circle(number r)
+  Square
+record R { string s }
+union Color Red | Green
+=== OUTPUT ===
+SOURCE_FILE@0..86
+  UNION_DECL@0..39
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..11
+      NAME@6..11 "Shape"
+    NEWLINE@11..12 "\n"
+    WHITESPACE@12..14 "  "
+    UNION_MEMBER@14..30
+      NAME_DEF@14..20
+        NAME@14..20 "Circle"
+      PARAM_LIST@20..30
+        L_PAREN@20..21 "("
+        PARAM@21..29
+          NAME_TYPE@21..27
+            KW_NUMBER@21..27 "number"
+          WHITESPACE@27..28 " "
+          NAME_DEF@28..29
+            NAME@28..29 "r"
+        R_PAREN@29..30 ")"
+    NEWLINE@30..31 "\n"
+    WHITESPACE@31..33 "  "
+    UNION_MEMBER@33..39
+      NAME_DEF@33..39
+        NAME@33..39 "Square"
+  NEWLINE@39..40 "\n"
+  RECORD_DECL@40..61
+    NAME@40..46 "record"
+    WHITESPACE@46..47 " "
+    NAME_DEF@47..48
+      NAME@47..48 "R"
+    WHITESPACE@48..49 " "
+    L_BRACE@49..50 "{"
+    WHITESPACE@50..51 " "
+    FIELD_DECL@51..59
+      NAME_TYPE@51..57
+        KW_STRING@51..57 "string"
+      WHITESPACE@57..58 " "
+      NAME_DEF@58..59
+        NAME@58..59 "s"
+    WHITESPACE@59..60 " "
+    R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+  UNION_DECL@62..85
+    NAME@62..67 "union"
+    WHITESPACE@67..68 " "
+    NAME_DEF@68..73
+      NAME@68..73 "Color"
+    WHITESPACE@73..74 " "
+    UNION_MEMBER@74..77
+      NAME_DEF@74..77
+        NAME@74..77 "Red"
+    WHITESPACE@77..78 " "
+    PIPE@78..79 "|"
+    WHITESPACE@79..80 " "
+    UNION_MEMBER@80..85
+      NAME_DEF@80..85
+        NAME@80..85 "Green"
+  NEWLINE@85..86 "\n"
+=== DIAGNOSTICS ===
+S020@14..20 "Circle": expected `=`, found `Circle`
+    fix: Write `union Shape = Circle(number r) | Square`.
+S020@74..77 "Red": expected `=`, found `Red`
+    fix: Add `=` here.

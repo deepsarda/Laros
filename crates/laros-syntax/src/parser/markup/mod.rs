@@ -5,6 +5,7 @@
 
 mod attr;
 mod attr_fix;
+mod attr_list;
 mod bare_value;
 mod closing;
 mod control;

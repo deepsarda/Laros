@@ -25,6 +25,15 @@ impl Body {
             let refused: Vec<String> = self.refused_names.iter().map(Name::to_string).collect();
             let _ = writeln!(out, "refused_names: {}", refused.join(", "));
         }
+        for (inner, names) in &self.refused_params {
+            let refused: Vec<String> = names.iter().map(Name::to_string).collect();
+            let _ = writeln!(
+                out,
+                "refused_params: in{} ({})",
+                inner.into_raw(),
+                refused.join(", ")
+            );
+        }
         if !self.valueless_types.is_empty() {
             let valueless: Vec<TypeRefId> = self.valueless_types.iter().copied().collect();
             let _ = writeln!(out, "valueless_types: {}", type_list(&valueless));

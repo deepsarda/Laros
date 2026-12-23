@@ -32,7 +32,7 @@ pub(super) fn at_primary_start(p: &mut Parser<'_>) -> bool {
 
 /// Whether a token of `kind` can start a primary expression, whatever stands around it. A `<` can
 /// when it starts a tag.
-pub(super) const fn is_primary_start(kind: SyntaxKind) -> bool {
+pub(in crate::parser) const fn is_primary_start(kind: SyntaxKind) -> bool {
     matches!(
         kind,
         SyntaxKind::NUMBER

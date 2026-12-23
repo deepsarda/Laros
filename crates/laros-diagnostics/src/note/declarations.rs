@@ -106,6 +106,13 @@ macro_rules! declaration_notes {
             /// What's written out in either.
             TheName => "the name",
 
+            // What's wrong with a newtype that has no parentheses (S178).
+
+            /// `newtype Email = string`.
+            ABaseGoesInParentheses => "a newtype's base type goes in parentheses",
+            /// `newtype Id = string | number` and `newtype Point = { x: number }`.
+            ANewtypeHoldsOneType => "a newtype holds one type",
+
             // What stands for a word of TypeScript's, after "Write".
 
             /// For `export default`.
@@ -118,6 +125,60 @@ macro_rules! declaration_notes {
             TheNameAlone => "the name alone",
             /// For `async`.
             TheFunctionWithoutIt => "the function without it: one that waits needs no word for it",
+
+            // Whose names start with an uppercase letter, or with a lowercase one (Language
+            // specification → Lexical structure → Names, "record names start with an uppercase
+            // letter.").
+
+            /// `record todo`.
+            RecordNames => "record names",
+            /// `union shape`.
+            UnionNames => "union names",
+            /// `newtype userId`.
+            NewtypeNames => "newtype names",
+            /// `interface readable`.
+            InterfaceNames => "interface names",
+            /// `collection post`.
+            CollectionNames => "collection names",
+            /// The `t` of `f<t>`.
+            TypeParameterNames => "type parameter names",
+            /// The `circle` of `union Shape = circle | Square`.
+            CaseNames => "case names",
+            /// `component card`.
+            ComponentNames => "component names",
+            /// `page home`.
+            PageNames => "page names",
+            /// `layout shell`.
+            LayoutNames => "layout names",
+            /// `store cart`.
+            StoreNames => "store names",
+            /// `tag todos`.
+            TagNames => "tag names",
+            /// `theme dark`.
+            ThemeNames => "theme names",
+            /// `function void Router()`.
+            FunctionNames => "function names",
+            /// A constant, or a name in a body that keeps its value.
+            ConstantNames => "constant names",
+            /// A name whose value changes, a `ref`, a `mount`, a loop's item, or an entry of `env`.
+            VariableNames => "variable names",
+            /// A parameter, a component's prop included.
+            ParameterNames => "parameter names",
+            /// A field of a record, a collection or a case.
+            FieldNames => "field names",
+            /// `cookie string Theme`.
+            CookieNames => "cookie names",
+            /// `metric number Signups`.
+            MetricNames => "metric names",
+
+            // What to do with a name that starts with the other letter.
+
+            /// `{0}` is the name, and `{1}` the same with the right first letter.
+            RenameTo => "Rename `{0}` to `{1}`.",
+            /// A name with no letter to change, like `_1`.
+            StartWithUppercase => "Start it with an uppercase letter.",
+            /// A name that a lowercase first letter makes the keyword `{0}`.
+            LowercaseIsAKeyword => "Choose a name that starts with a lowercase letter and isn't a keyword, as `{0}` is.",
         }
     };
 }

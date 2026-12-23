@@ -37,4 +37,4 @@ SOURCE_FILE@0..21
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
 S156@0..3 "let": Laros has no `let`
-    fix: Write a type, like string a.
+    fix: Read each item on its own, like `string? a = c[0]`.

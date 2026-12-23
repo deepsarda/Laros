@@ -1,0 +1,94 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (128 bytes, trailing-lf) ===
+interface User {
+  function string greet()
+  name: string
+  number age
+  function string bye(string to)
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..128
+  INTERFACE_DECL@0..105
+    NAME@0..9 "interface"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "User"
+    WHITESPACE@14..15 " "
+    L_BRACE@15..16 "{"
+    NEWLINE@16..17 "\n"
+    WHITESPACE@17..19 "  "
+    FUNCTION_DECL@19..42
+      KW_FUNCTION@19..27 "function"
+      WHITESPACE@27..28 " "
+      NAME_TYPE@28..34
+        KW_STRING@28..34 "string"
+      WHITESPACE@34..35 " "
+      NAME_DEF@35..40
+        NAME@35..40 "greet"
+      PARAM_LIST@40..42
+        L_PAREN@40..41 "("
+        R_PAREN@41..42 ")"
+    NEWLINE@42..43 "\n"
+    WHITESPACE@43..45 "  "
+    ERROR@45..57
+      NAME_DEF@45..49
+        NAME@45..49 "name"
+      ERROR@49..50
+        COLON@49..50 ":"
+      WHITESPACE@50..51 " "
+      NAME_TYPE@51..57
+        KW_STRING@51..57 "string"
+    NEWLINE@57..58 "\n"
+    WHITESPACE@58..60 "  "
+    ERROR@60..70
+      NAME_TYPE@60..66
+        KW_NUMBER@60..66 "number"
+      WHITESPACE@66..67 " "
+      NAME_DEF@67..70
+        NAME@67..70 "age"
+    NEWLINE@70..71 "\n"
+    WHITESPACE@71..73 "  "
+    FUNCTION_DECL@73..103
+      KW_FUNCTION@73..81 "function"
+      WHITESPACE@81..82 " "
+      NAME_TYPE@82..88
+        KW_STRING@82..88 "string"
+      WHITESPACE@88..89 " "
+      NAME_DEF@89..92
+        NAME@89..92 "bye"
+      PARAM_LIST@92..103
+        L_PAREN@92..93 "("
+        PARAM@93..102
+          NAME_TYPE@93..99
+            KW_STRING@93..99 "string"
+          WHITESPACE@99..100 " "
+          NAME_DEF@100..102
+            NAME@100..102 "to"
+        R_PAREN@102..103 ")"
+    NEWLINE@103..104 "\n"
+    R_BRACE@104..105 "}"
+  NEWLINE@105..106 "\n"
+  RECORD_DECL@106..127
+    NAME@106..112 "record"
+    WHITESPACE@112..113 " "
+    NAME_DEF@113..114
+      NAME@113..114 "R"
+    WHITESPACE@114..115 " "
+    L_BRACE@115..116 "{"
+    WHITESPACE@116..117 " "
+    FIELD_DECL@117..125
+      NAME_TYPE@117..123
+        KW_STRING@117..123 "string"
+      WHITESPACE@123..124 " "
+      NAME_DEF@124..125
+        NAME@124..125 "s"
+    WHITESPACE@125..126 " "
+    R_BRACE@126..127 "}"
+  NEWLINE@127..128 "\n"
+=== DIAGNOSTICS ===
+S175@45..57 "name: string": an interface holds only functions, and `name: string` is a field
+    fix: Move its fields into a record, like `record UserData { string name; number age }`.

@@ -9,8 +9,10 @@ y = 2
 SOURCE_FILE@0..30
   VALUE_DECL@0..23
     ERROR@0..14
-      KW_STRING@0..6 "string"
-      QUESTION@6..7 "?"
+      NULLABLE_TYPE@0..7
+        NAME_TYPE@0..6
+          KW_STRING@0..6 "string"
+        QUESTION@6..7 "?"
       WHITESPACE@7..8 " "
       PIPE@8..9 "|"
       WHITESPACE@9..10 " "

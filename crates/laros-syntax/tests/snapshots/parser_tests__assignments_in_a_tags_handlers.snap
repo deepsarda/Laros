@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+<button on:click=@{() => a = 1} disabled=@{a == 1}>x</button>
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  ELEMENT@0..61
+    START_TAG@0..51
+      LT@0..1 "<"
+      TAG_NAME@1..7 "button"
+      WHITESPACE@7..8 " "
+      TAG_ATTRIBUTE@8..31
+        ATTR_NAME@8..16 "on:click"
+        EQ@16..17 "="
+        ATTR_VALUE_HOLE@17..31
+          INSERTION_EXPR@17..31
+            AT_BRACE@17..19 "@{"
+            EXPR_STMT@19..30
+              LAMBDA_EXPR@19..30
+                PARAM_LIST@19..21
+                  L_PAREN@19..20 "("
+                  R_PAREN@20..21 ")"
+                WHITESPACE@21..22 " "
+                FAT_ARROW@22..24 "=>"
+                WHITESPACE@24..25 " "
+                ASSIGN_STMT@25..30
+                  PATH_EXPR@25..26
+                    NAME@25..26 "a"
+                  WHITESPACE@26..27 " "
+                  EQ@27..28 "="
+                  WHITESPACE@28..29 " "
+                  LITERAL_EXPR@29..30
+                    NUMBER@29..30 "1"
+            R_BRACE@30..31 "}"
+      WHITESPACE@31..32 " "
+      TAG_ATTRIBUTE@32..50
+        ATTR_NAME@32..40 "disabled"
+        EQ@40..41 "="
+        ATTR_VALUE_HOLE@41..50
+          INSERTION_EXPR@41..50
+            AT_BRACE@41..43 "@{"
+            EXPR_STMT@43..49
+              BIN_EXPR@43..49
+                PATH_EXPR@43..44
+                  NAME@43..44 "a"
+                WHITESPACE@44..45 " "
+                EQ_EQ@45..47 "=="
+                WHITESPACE@47..48 " "
+                LITERAL_EXPR@48..49
+                  NUMBER@48..49 "1"
+            R_BRACE@49..50 "}"
+      GT@50..51 ">"
+    CONTENT@51..52
+      MARKUP_TEXT@51..52 "x"
+    END_TAG@52..61
+      LT_SLASH@52..54 "</"
+      TAG_NAME@54..60 "button"
+      GT@60..61 ">"
+  MARKUP_TEXT@61..62 "\n"
+=== DIAGNOSTICS ===
+(none)

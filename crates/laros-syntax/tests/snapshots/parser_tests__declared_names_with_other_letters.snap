@@ -1,0 +1,103 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (122 bytes, trailing-lf) ===
+number MAX_ÉÉ_B = 1
+record A_É { number B_É }
+function void g(number C_É) {
+  mut number X_日本 = 1
+}
+number b = 2
+=== OUTPUT ===
+SOURCE_FILE@0..122
+  VALUE_DECL@0..21
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..17
+      NAME@7..17 "MAX_ÉÉ_B"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    LITERAL_EXPR@20..21
+      NUMBER@20..21 "1"
+  NEWLINE@21..22 "\n"
+  RECORD_DECL@22..49
+    NAME@22..28 "record"
+    WHITESPACE@28..29 " "
+    NAME_DEF@29..33
+      NAME@29..33 "A_É"
+    WHITESPACE@33..34 " "
+    L_BRACE@34..35 "{"
+    WHITESPACE@35..36 " "
+    FIELD_DECL@36..47
+      NAME_TYPE@36..42
+        KW_NUMBER@36..42 "number"
+      WHITESPACE@42..43 " "
+      NAME_DEF@43..47
+        NAME@43..47 "B_É"
+    WHITESPACE@47..48 " "
+    R_BRACE@48..49 "}"
+  NEWLINE@49..50 "\n"
+  FUNCTION_DECL@50..108
+    KW_FUNCTION@50..58 "function"
+    WHITESPACE@58..59 " "
+    NAME_TYPE@59..63
+      KW_VOID@59..63 "void"
+    WHITESPACE@63..64 " "
+    NAME_DEF@64..65
+      NAME@64..65 "g"
+    PARAM_LIST@65..78
+      L_PAREN@65..66 "("
+      PARAM@66..77
+        NAME_TYPE@66..72
+          KW_NUMBER@66..72 "number"
+        WHITESPACE@72..73 " "
+        NAME_DEF@73..77
+          NAME@73..77 "C_É"
+      R_PAREN@77..78 ")"
+    WHITESPACE@78..79 " "
+    BLOCK@79..108
+      L_BRACE@79..80 "{"
+      NEWLINE@80..81 "\n"
+      WHITESPACE@81..83 "  "
+      VALUE_DECL@83..106
+        KW_MUT@83..86 "mut"
+        WHITESPACE@86..87 " "
+        NAME_TYPE@87..93
+          KW_NUMBER@87..93 "number"
+        WHITESPACE@93..94 " "
+        NAME_DEF@94..102
+          NAME@94..102 "X_日本"
+        WHITESPACE@102..103 " "
+        EQ@103..104 "="
+        WHITESPACE@104..105 " "
+        LITERAL_EXPR@105..106
+          NUMBER@105..106 "1"
+      NEWLINE@106..107 "\n"
+      R_BRACE@107..108 "}"
+  NEWLINE@108..109 "\n"
+  VALUE_DECL@109..121
+    NAME_TYPE@109..115
+      KW_NUMBER@109..115 "number"
+    WHITESPACE@115..116 " "
+    NAME_DEF@116..117
+      NAME@116..117 "b"
+    WHITESPACE@117..118 " "
+    EQ@118..119 "="
+    WHITESPACE@119..120 " "
+    LITERAL_EXPR@120..121
+      NUMBER@120..121 "2"
+  NEWLINE@121..122 "\n"
+=== DIAGNOSTICS ===
+S013@7..17 "MAX_ÉÉ_B": `MAX_ÉÉ_B` isn't a name: a name's letters are a to z and A to Z
+    fix: Rename it with the letters a to z and A to Z.
+S013@29..33 "A_É": `A_É` isn't a name: a name's letters are a to z and A to Z
+    fix: Rename it with the letters a to z and A to Z.
+S013@43..47 "B_É": `B_É` isn't a name: a name's letters are a to z and A to Z
+    fix: Rename it with the letters a to z and A to Z.
+S013@73..77 "C_É": `C_É` isn't a name: a name's letters are a to z and A to Z
+    fix: Rename it with the letters a to z and A to Z.
+S013@94..102 "X_日本": `X_日本` isn't a name: a name's letters are a to z and A to Z
+    fix: Rename it with the letters a to z and A to Z.

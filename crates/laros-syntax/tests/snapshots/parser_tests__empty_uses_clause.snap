@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (60 bytes, trailing-lf) ===
+expose function void f() uses { g() }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..60
+  FUNCTION_DECL@0..37
+    KW_EXPOSE@0..6 "expose"
+    WHITESPACE@6..7 " "
+    KW_FUNCTION@7..15 "function"
+    WHITESPACE@15..16 " "
+    NAME_TYPE@16..20
+      KW_VOID@16..20 "void"
+    WHITESPACE@20..21 " "
+    NAME_DEF@21..22
+      NAME@21..22 "f"
+    PARAM_LIST@22..24
+      L_PAREN@22..23 "("
+      R_PAREN@23..24 ")"
+    WHITESPACE@24..25 " "
+    CLAUSE@25..29
+      NAME@25..29 "uses"
+    WHITESPACE@29..30 " "
+    BLOCK@30..37
+      L_BRACE@30..31 "{"
+      WHITESPACE@31..32 " "
+      EXPR_STMT@32..35
+        CALL_EXPR@32..35
+          PATH_EXPR@32..33
+            NAME@32..33 "g"
+          ARG_LIST@33..35
+            L_PAREN@33..34 "("
+            R_PAREN@34..35 ")"
+      WHITESPACE@35..36 " "
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+  RECORD_DECL@38..59
+    NAME@38..44 "record"
+    WHITESPACE@44..45 " "
+    NAME_DEF@45..46
+      NAME@45..46 "R"
+    WHITESPACE@46..47 " "
+    L_BRACE@47..48 "{"
+    WHITESPACE@48..49 " "
+    FIELD_DECL@49..57
+      NAME_TYPE@49..55
+        KW_STRING@49..55 "string"
+      WHITESPACE@55..56 " "
+      NAME_DEF@56..57
+        NAME@56..57 "s"
+    WHITESPACE@57..58 " "
+    R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+=== DIAGNOSTICS ===
+S020@30..31 "{": expected a type, found `{`
+    fix: Add a type here.

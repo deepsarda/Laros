@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+config {
+  env: a
+  env { public string appUrl }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  CONFIG_DECL@0..50
+    NAME@0..6 "config"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    CONFIG_ENTRY@11..17
+      CONFIG_KEY@11..14
+        NAME_REF@11..14
+          NAME@11..14 "env"
+      COLON@14..15 ":"
+      WHITESPACE@15..16 " "
+      PATH_EXPR@16..17
+        NAME@16..17 "a"
+    NEWLINE@17..18 "\n"
+    WHITESPACE@18..20 "  "
+    ENV_BLOCK@20..48
+      NAME@20..23 "env"
+      WHITESPACE@23..24 " "
+      L_BRACE@24..25 "{"
+      WHITESPACE@25..26 " "
+      ENV_DECL@26..46
+        PUBLIC_KW@26..32 "public"
+        WHITESPACE@32..33 " "
+        NAME_TYPE@33..39
+          KW_STRING@33..39 "string"
+        WHITESPACE@39..40 " "
+        NAME_DEF@40..46
+          NAME@40..46 "appUrl"
+      WHITESPACE@46..47 " "
+      R_BRACE@47..48 "}"
+    NEWLINE@48..49 "\n"
+    R_BRACE@49..50 "}"
+  NEWLINE@50..51 "\n"
+=== DIAGNOSTICS ===
+(none)
