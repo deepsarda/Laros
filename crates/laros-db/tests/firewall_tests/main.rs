@@ -19,6 +19,7 @@ mod isolation;
 mod laros_source_only;
 mod lines_and_quotes;
 mod placement;
+mod programs_that_differ;
 mod project_names;
 mod signature_types;
 

@@ -54,6 +54,8 @@ pub(super) fn declared_local(body: &Body, stmt: &Stmt) -> Option<(LocalId, DeclK
         | Stmt::Assert(_)
         | Stmt::Mock { .. }
         | Stmt::Provide(_)
+        | Stmt::Setting { .. }
+        | Stmt::EnvDefault { .. }
         | Stmt::Catch { .. }
         | Stmt::Refused(_)
         | Stmt::Missing => None,

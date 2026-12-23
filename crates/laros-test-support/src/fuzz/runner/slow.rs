@@ -22,7 +22,7 @@ const REMEASURED: usize = 5;
 /// What a case costs per byte of its input, a short input counted as longer than it is: every
 /// case does some work that doesn't depend on it.
 fn cost(outcome: &Outcome) -> f64 {
-    outcome.elapsed.as_secs_f64() / (outcome.len as f64 + 256.0)
+    outcome.used.as_secs_f64() / (outcome.len as f64 + 256.0)
 }
 
 fn median_cost(outcomes: &[Outcome]) -> Option<f64> {
@@ -45,7 +45,7 @@ impl Fuzz {
     ) -> Vec<(usize, Failure)> {
         let mut candidates: Vec<&Outcome> = outcomes
             .iter()
-            .filter(|o| o.result.is_ok() && o.elapsed > self.slow_floor)
+            .filter(|o| o.result.is_ok() && o.used > self.slow_floor)
             .collect();
         if candidates.is_empty() {
             return Vec::new();
@@ -71,16 +71,16 @@ impl Fuzz {
             .filter_map(|outcome| {
                 let best = (0..3)
                     .map(|_| self.run_case(outcome.index, generate, check))
-                    .min_by_key(|o| o.elapsed)
+                    .min_by_key(|o| o.used)
                     .expect("three runs");
-                let slow = best.elapsed > self.slow_floor && cost(&best) > factor * median;
+                let slow = best.used > self.slow_floor && cost(&best) > factor * median;
                 slow.then(|| {
                     let failure = Failure::new(
                         "takes time linear in its input",
                         "much slower per byte than the median case",
                         format!(
                             "{:?} on {} bytes, {:.0} times the median case's time per byte",
-                            best.elapsed,
+                            best.used,
                             best.len,
                             cost(&best) / median
                         ),

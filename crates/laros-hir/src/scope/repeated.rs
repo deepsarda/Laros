@@ -4,6 +4,8 @@
 //! own, so each name stands once in it"). A record's and a collection's fields are locals of
 //! their signature body, and a record literal's are code, so name resolution checks both there.
 //!
+//! A type parameter can't take a name declared around it either: here, one of the file's scope.
+//!
 //! The item tree holds every such list, so each is read here once, with no body.
 //!
 //! The project's collections are one more such list, written across its content files, since
@@ -11,23 +13,24 @@
 
 use std::collections::BTreeMap;
 
-use laros_base::Name;
+use laros_base::{Container, Name};
 use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, ItemPart, NoteId};
 
 use crate::declared::{declared_at, declared_in, item_declared};
 use crate::item_tree::{
-    ConfigItem, Item, ItemKey, ItemKind, ItemTree, SettingKey, Signature, TokenGroup, UnionSig,
+    ConfigItem, Item, ItemKey, ItemKind, ItemTree, Signature, TokenGroup, UnionSig,
 };
 
-use super::ProjectModules;
+use super::{FileScope, ProjectModules};
 
-/// The error at each name of `tree` that its list already holds, in written order within a
-/// list.
-pub(super) fn repeated_names(tree: &ItemTree) -> Vec<Diagnostic> {
+/// The error at each name of `tree` that its list already holds, and at each type parameter
+/// whose name the file's `scope` declares, in written order within a list.
+pub(super) fn repeated_names(tree: &ItemTree, scope: &FileScope) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for item in tree.all_items() {
         let mut lists = Lists {
             item: &item.key,
+            scope,
             out: &mut out,
         };
         lists.check(item);
@@ -61,6 +64,7 @@ pub fn collections_named_elsewhere(tree: &ItemTree, project: &ProjectModules) ->
 /// The lists of one declaration.
 struct Lists<'a> {
     item: &'a ItemKey,
+    scope: &'a FileScope,
     out: &'a mut Vec<Diagnostic>,
 }
 
@@ -102,8 +106,23 @@ impl Lists<'_> {
         }
     }
 
+    /// The type parameters of `owner`. An interface's function can have none, which is the one
+    /// error at a list of them there (`S101`).
     fn type_params(&mut self, names: &[Name], owner: Option<&Name>) {
-        self.names(names, ItemPart::TypeParam, |place| {
+        if matches!(self.item.container, Some(Container::Interface(_))) {
+            return;
+        }
+        let missing = Name::missing();
+        let mut own = Vec::new();
+        for (n, name) in (0..).zip(names) {
+            let around = self.scope.declared(name);
+            own.push(if around.is_some() { &missing } else { name });
+            if let Some(declared) = around {
+                let args = [Arg::Name(name.clone()), declared];
+                self.report(Code::F005, ItemPart::TypeParam(n), args);
+            }
+        }
+        self.names(own, ItemPart::TypeParam, |place| {
             declared_in(
                 NoteId::TypeParameterOf,
                 owner,
@@ -149,8 +168,7 @@ impl Lists<'_> {
     }
 
     /// The settings of one block of a config, and of each block nested in it, which is a list
-    /// of its own. `next` counts every setting read, in written order. A map's key may be
-    /// written as a name or as a string, and both spell the one key.
+    /// of its own. `next` counts every setting read, in written order.
     fn settings(&mut self, items: &[ConfigItem], next: &mut u32) {
         laros_base::maybe_grow(|| {
             let mut first: BTreeMap<&str, u32> = BTreeMap::new();
@@ -160,12 +178,7 @@ impl Lists<'_> {
                 };
                 let n = *next;
                 *next += 1;
-                let key = match &setting.key {
-                    SettingKey::Name(name) => Some(name.as_str()),
-                    SettingKey::Text(text) => Some(text.as_ref()),
-                    SettingKey::Missing => None,
-                };
-                if let Some(key) = key {
+                if let Some(key) = setting.key.text() {
                     if let Some(&first) = first.get(key) {
                         let place = Arg::At(self.at(ItemPart::Setting(first)));
                         self.report(

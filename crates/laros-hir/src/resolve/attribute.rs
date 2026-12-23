@@ -34,11 +34,11 @@ impl ResolveCtx<'_> {
         }
     }
 
-    /// The arguments of `@attr`. They're read when the declaration is compiled, so no
-    /// initializer around it runs them.
-    pub(super) fn resolve_attribute(&mut self, attr: &Name, args: &[CallArg]) {
+    /// The arguments of `@attr`, if it has any. They're read when the declaration is compiled,
+    /// so no initializer around it runs them.
+    pub(super) fn resolve_attribute(&mut self, attr: &Name, args: &Option<Vec<CallArg>>) {
         self.with_enclosing(self.enclosing.runs_later(), |ctx| {
-            for (position, arg) in args.iter().enumerate() {
+            for (position, arg) in args.iter().flatten().enumerate() {
                 if names_a_field(attr, position, arg) {
                     ctx.resolve_field_name(arg.value);
                 } else if !names_no_value(ctx.body, attr, position, arg) {

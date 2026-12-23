@@ -16,6 +16,7 @@ use std::fmt;
 use laros_base::{ItemKind, Name};
 
 pub(super) use lower::lower_signature;
+pub(crate) use lower::{has_token, setting_key};
 
 /// A type as written: its tokens with trivia left out, one space apart (`List < Todo >`).
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -260,7 +261,8 @@ pub enum ConfigItem {
     Env(EnvEntry),
 }
 
-/// One config setting: its name and what's nested in it. Its value is code, in the body.
+/// One config setting: its name and what's nested in it. Its value is code, in the body, where
+/// `Stmt::Setting` holds it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Setting {
     pub key: SettingKey,
@@ -274,6 +276,19 @@ pub enum SettingKey {
     Text(Box<str>),
     /// No name is written (a list's entry), or error recovery lost it.
     Missing,
+}
+
+impl SettingKey {
+    /// The key it spells. A map's key may be written as a name or as a string, and both spell
+    /// the one key.
+    #[must_use]
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            Self::Name(name) => Some(name.as_str()),
+            Self::Text(text) => Some(text),
+            Self::Missing => None,
+        }
+    }
 }
 
 /// One `env` entry: `@attr public Type NAME = default`.

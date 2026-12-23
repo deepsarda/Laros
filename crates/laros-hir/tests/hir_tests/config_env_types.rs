@@ -1,7 +1,7 @@
 //! A `config`'s two bodies (Compiler → 10. The front end → Bodies, "What becomes a body", the
 //! row `config`): the block body holds "every setting's value and every `env` default", and the
 //! signature body "none of its code: only its `env` entries' types", each beside its entry of
-//! the item tree.
+//! the item tree. Which setting holds which value is in `config_settings`.
 
 use laros_base::Name;
 use laros_diagnostics::Code;
@@ -45,7 +45,8 @@ fn written(body: &Body, ty: TypeRefId) -> String {
 
 /// Both bodies whole, of a config with an `env` block inside a setting and one of its own: each
 /// type once, a type's parts before it, and `env` naming each entry's outermost type in written
-/// order; each value once, in written order, with no name of a setting or an entry.
+/// order, with the entries' attributes; each value once, in its setting, and each default in
+/// its entry.
 #[test]
 fn a_configs_signature_body_holds_its_env_types_and_its_block_body_its_values() {
     let src = concat!(
@@ -80,6 +81,8 @@ fn a_configs_signature_body_holds_its_env_types_and_its_block_body_its_values() 
             "  t3: Named { path: Path { segments: [Name(\"boolean\")] }, args: [] }\n",
             "  t4: Named { path: Path { segments: [Name(\"string\")] }, args: [] }\n",
             "  t5: Named { path: Path { segments: [Name(\"List\")] }, args: [Idx(4)] }\n",
+            "signature_entries:\n",
+            "  env_attr_args: EnvAttrArgs { entry: 3, attr: Name(\"masked\"), args: None }\n",
         )
     );
     assert_eq!(
@@ -87,12 +90,13 @@ fn a_configs_signature_body_holds_its_env_types_and_its_block_body_its_values() 
         concat!(
             "root: b0\n",
             "blocks:\n",
-            "  b0: Block { stmts: [Idx(0), Idx(1), Idx(2), Idx(3)], role: Unused }\n",
+            "  b0: Block { stmts: [Idx(0), Idx(3), Idx(4)], role: Unused }\n",
             "stmts:\n",
-            "  s0: Expr(Idx(0))\n",
-            "  s1: Expr(Idx(1))\n",
-            "  s2: Expr(Idx(2))\n",
-            "  s3: Expr(Idx(3))\n",
+            "  s0: Setting { key: Name(Name(\"retries\")), value: Some(Idx(0)), nested: [] }\n",
+            "  s1: EnvDefault { name: Name(\"region\"), value: Idx(1) }\n",
+            "  s2: Setting { key: Name(Name(\"pool\")), value: Some(Idx(2)), nested: [] }\n",
+            "  s3: Setting { key: Name(Name(\"db\")), value: None, nested: [Idx(1), Idx(2)] }\n",
+            "  s4: EnvDefault { name: Name(\"beta\"), value: Idx(3) }\n",
             "exprs:\n",
             "  e0: Lit(Number(3))\n",
             "  e1: Null\n",
@@ -131,6 +135,8 @@ fn an_env_entry_missing_its_type_keeps_the_types_after_it_at_their_entries() {
             "  t2: Named { path: Path { segments: [Name(\"Region\")] }, args: [] }\n",
             "  t3: Named { path: Path { segments: [Name(\"number\")] }, args: [] }\n",
             "  t4: Nullable(Idx(3))\n",
+            "signature_entries:\n",
+            "  env_attr_args: EnvAttrArgs { entry: 1, attr: Name(\"masked\"), args: None }\n",
         )
     );
 

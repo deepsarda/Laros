@@ -5,18 +5,15 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, BodyPart, BodyRef, Code, NoteId, nearest_name};
+use laros_diagnostics::{Arg, BodyPart, BodyRef, Code, NoteId};
 
-use crate::body::{
-    Body, ClauseTypes, ExprId, InnerBodyId, LocalId, LocalOrigin, TypeRef, TypeRefId,
-};
-use crate::declared::declared_in;
+use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin};
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::scope::{FileScope, ProjectNames};
 
 use super::ctx::ResolveCtx;
-use super::{BodyResolution, Resolution, ResolveAnchor};
+use super::{BodyResolution, ResolveAnchor};
 
 /// Resolves a signature [`Body`] like [`resolve_signature_body_in_project`], leaving what the
 /// rest of the project settles unresolved.
@@ -58,7 +55,7 @@ fn resolve(
     };
     let entries = &body.signature_entries;
     let mut ctx = ResolveCtx::new(at, body, file_scope, file_kind, project);
-    ctx.with_type_params(&body.type_params, |ctx| {
+    ctx.with_own_type_params(|ctx| {
         ctx.resolve_signature_types(item.kind);
         ctx.seeing_parameters(&body.params, |ctx| {
             ctx.resolve_attributes(&entries.attr_args);
@@ -138,54 +135,6 @@ impl ResolveCtx<'_> {
             }
             for &ty in &clause.types {
                 self.resolve_type_ref(ty);
-            }
-        }
-    }
-
-    /// The name before `is` in a `where` clause is one of the function's `own` type parameters
-    /// (Types → Generics, rule 2): not a type in scope, nor a type parameter of a function
-    /// around it. While one of its own lost its name to an error, or the name is one refused
-    /// around it ([`Body::refused_names`]), that error is the one.
-    fn resolve_constrained(&mut self, constrained: TypeRefId, own: &[Name]) {
-        let TypeRef::Named { path, .. } = &self.body.types[constrained] else {
-            return;
-        };
-        let Some(name) = path.segments.first() else {
-            return;
-        };
-        let resolution = if own.contains(name) {
-            Resolution::TypeParam(name.clone())
-        } else {
-            let mut others = own.iter().chain(&self.body.refused_names);
-            let has_its_error = others.any(|other| other.is_missing() || other == name);
-            if !name.is_missing() && !has_its_error {
-                let mut args = vec![Arg::Name(name.clone())];
-                let near = nearest_name(name.as_str(), own.iter().map(Name::as_str));
-                args.extend(near.map(|near| Arg::Name(Name::new(near))));
-                self.report(Code::F038, ResolveAnchor::TypeRef(constrained), args);
-            }
-            Resolution::Unknown
-        };
-        self.out.type_resolutions.insert(constrained, resolution);
-    }
-
-    /// Reports `F005` at each type parameter of the function `function`, declared inside this
-    /// body, that an earlier one is (Declarations → Scope, rule 3).
-    pub(super) fn check_type_params(&mut self, function: InnerBodyId) {
-        let inner = &self.body.inner[function];
-        let mut first: BTreeMap<&Name, u32> = BTreeMap::new();
-        for (n, name) in (0..).zip(&inner.type_params) {
-            let at = |param| ResolveAnchor::TypeParam { function, param };
-            if let Some(&first) = first.get(name) {
-                let declared = declared_in(
-                    NoteId::TypeParameterOf,
-                    inner.name.as_ref(),
-                    NoteId::ATypeParameter,
-                    self.anchor(at(first)),
-                );
-                self.report(Code::F005, at(n), vec![Arg::Name(name.clone()), declared]);
-            } else if !name.is_missing() {
-                first.insert(name, n);
             }
         }
     }

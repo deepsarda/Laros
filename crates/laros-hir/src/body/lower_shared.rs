@@ -1,6 +1,5 @@
 //! The lowering every construct shares: an optional child block, value or type (with
-//! its `Missing` stand-in), a name, a declaration's type parameters, and an attribute's
-//! arguments.
+//! its `Missing` stand-in), a name, a declaration's type parameters, and its attributes.
 
 use laros_base::Name;
 use laros_syntax::ast::{self, AstNode};
@@ -40,21 +39,17 @@ impl LowerCtx {
         }
     }
 
-    /// The arguments of each attribute that has some, in written order. The rest hold no code:
-    /// the item tree lists every attribute's name.
+    /// Every attribute, in written order, with its arguments when it has parentheses.
     pub(super) fn lower_attributes(
         &mut self,
         attributes: impl Iterator<Item = ast::Attribute>,
     ) -> Vec<AttrArgs> {
         attributes
-            .filter_map(|attribute| {
-                let args: Vec<CallArg> = attribute
-                    .attr_arg_list()?
-                    .args()
-                    .map(|arg| self.lower_call_arg(&arg))
-                    .collect();
-                let attr = name_of(attribute.name_ref().as_ref().map(AstNode::syntax));
-                (!args.is_empty()).then_some(AttrArgs { attr, args })
+            .map(|attribute| AttrArgs {
+                attr: name_of(attribute.name_ref().as_ref().map(AstNode::syntax)),
+                args: attribute
+                    .attr_arg_list()
+                    .map(|list| list.args().map(|arg| self.lower_call_arg(&arg)).collect()),
             })
             .collect()
     }

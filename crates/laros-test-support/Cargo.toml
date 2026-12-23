@@ -7,11 +7,30 @@ repository.workspace = true
 rust-version.workspace = true
 description = "Shared test harness utilities enforcing full-tree assertions and lossless invariants."
 
-[lints]
-workspace = true
+# The workspace's own lists, with one difference: `unsafe_code` is "deny" and not "forbid", since
+# "forbid" can't be lifted for one function, and `src/fuzz/processor_time.rs` has one that must ask
+# Windows how many cycles a thread used. A crate takes the workspace's lists whole or not at all, so
+# they're repeated here. They must stay the same otherwise, and a test in that file checks it.
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+wildcard_enum_match_arm = "warn"
 
 [dependencies]
 laros-docs.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
 
 [dev-dependencies]
 datatest-stable.workspace = true

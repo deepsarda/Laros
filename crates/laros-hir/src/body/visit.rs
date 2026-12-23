@@ -85,9 +85,9 @@ pub fn walk_signature_entries<V: BodyVisitor>(visitor: &mut V, body: &Body) {
 fn visit_args<'b, V: BodyVisitor>(
     visitor: &mut V,
     body: &Body,
-    attributes: impl Iterator<Item = &'b Vec<CallArg>>,
+    attributes: impl Iterator<Item = &'b Option<Vec<CallArg>>>,
 ) {
-    for arg in attributes.flatten() {
+    for arg in attributes.flatten().flatten() {
         visitor.visit_expr(body, arg.value);
     }
 }
@@ -209,6 +209,15 @@ pub fn walk_stmt<V: BodyVisitor>(visitor: &mut V, body: &Body, stmt_id: StmtId) 
             visitor.visit_expr(body, *target);
             visitor.visit_expr(body, *value);
         }
+        Stmt::Setting { value, nested, .. } => {
+            if let Some(value) = value {
+                visitor.visit_expr(body, *value);
+            }
+            for &stmt in nested {
+                visitor.visit_stmt(body, stmt);
+            }
+        }
+        Stmt::EnvDefault { value, .. } => visitor.visit_expr(body, *value),
         Stmt::Catch { block, .. } => visitor.visit_block(body, *block),
         Stmt::Return(None)
         | Stmt::Break

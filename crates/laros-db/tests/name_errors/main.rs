@@ -28,6 +28,7 @@ mod refused_type_parameters;
 mod repeated_names;
 mod setup_statements;
 mod type_in_an_import_list;
+mod type_parameters_declared_around;
 mod types_of_other_languages;
 mod types_through_star;
 mod undeclared_names_in_every_place;

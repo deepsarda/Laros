@@ -1,5 +1,5 @@
 //! What a `config` writes, read from its typed node: its settings, nested ones included, and
-//! its `env` entries, in written order. Its bodies and the places of its parts are read
+//! its `env` entries, in written order. Its signature body and the places of its parts are read
 //! through here, so all of them count the parts alike, and as its
 //! [`Signature`](super::Signature) lists them.
 

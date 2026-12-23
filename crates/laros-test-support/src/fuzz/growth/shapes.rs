@@ -5,7 +5,7 @@ use super::Shape;
 
 /// A construct that nests: before, open n times, middle, close n times, after, each
 /// repetition opening `levels` of the language's nesting levels.
-const fn nest(name: &'static str, levels: usize, parts: [&'static str; 5]) -> Shape {
+pub(super) const fn nest(name: &'static str, levels: usize, parts: [&'static str; 5]) -> Shape {
     let [before, open, middle, close, after] = parts;
     Shape {
         name,
@@ -19,7 +19,7 @@ const fn nest(name: &'static str, levels: usize, parts: [&'static str; 5]) -> Sh
 }
 
 /// A construct written in a row: before, the item n times, after.
-const fn row(name: &'static str, [before, item, after]: [&'static str; 3]) -> Shape {
+pub(super) const fn row(name: &'static str, [before, item, after]: [&'static str; 3]) -> Shape {
     nest(name, 0, [before, item, "", "", after])
 }
 

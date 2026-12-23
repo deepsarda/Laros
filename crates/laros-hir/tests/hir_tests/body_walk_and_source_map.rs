@@ -99,10 +99,10 @@ fn the_signature_walk_visits_each_members_code_in_written_order() {
             field_attr_args: vec![MemberAttrArgs {
                 member: Idx::from_raw(1),
                 attr: Name::new("min"),
-                args: vec![CallArg {
+                args: Some(vec![CallArg {
                     name: None,
                     value: Idx::from_raw(1),
-                }],
+                }]),
             }],
             union_attr_args: vec![],
             env_attr_args: vec![],

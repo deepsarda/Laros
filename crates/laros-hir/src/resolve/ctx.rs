@@ -2,13 +2,13 @@
 //! ([`Enclosing`]), and local declaration (`F005`).
 //!
 //! Every piece of state that changes while descending into a construct is scoped by a closure
-//! ([`ResolveCtx::in_scope`], [`ResolveCtx::with_enclosing`], [`ResolveCtx::with_type_params`]),
-//! so it is restored on the way out by construction rather than by each caller.
+//! ([`ResolveCtx::in_scope`], [`ResolveCtx::with_enclosing`], `ResolveCtx::with_type_params`), so
+//! it is restored on the way out by construction rather than by each caller.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{Container, Name};
-use laros_diagnostics::{Anchor, Arg, BodyRef, Code, Diagnostic, NoteId};
+use laros_diagnostics::{Anchor, Arg, BodyRef, Code, Diagnostic};
 
 use crate::body::{Body, ExprId, LocalId, TypeRefId};
 use crate::declared::local_declared;
@@ -18,6 +18,7 @@ use crate::std_lib::{StdScope, is_std_module_name};
 
 use super::init_order::{InitUses, RootDecls, UseSite};
 use super::misnamed_db_file::WrittenSoFar;
+use super::type_params::TypeParams;
 use super::{BodyContext, BodyResolution, ResolveAnchor};
 
 /// The lexical scopes around the code being resolved: blocks, a lambda's or function's
@@ -295,14 +296,14 @@ pub(super) struct ResolveCtx<'a> {
     /// What this body sees of the standard library.
     pub(super) std_scope: StdScope,
     /// The body this is, which every diagnostic's anchor names.
-    at: BodyRef,
+    pub(super) at: BodyRef,
     pub(super) enclosing: Enclosing,
     pub(super) scopes: Scopes,
     /// The function each parameter of a named one around the code belongs to: the body lists a
     /// function's parameters, and nothing in it leads from a parameter back.
     pub(super) function_of_param: BTreeMap<LocalId, &'a Name>,
     /// The type parameters in scope, one non-empty list per generic declaration around.
-    type_params: Vec<&'a [Name]>,
+    pub(super) type_params: Vec<TypeParams<'a>>,
     /// The root declarations of a component-like body (empty for any other body).
     pub(super) root: RootDecls,
     /// What each initializer and body function reads, for the initializer-order check.
@@ -422,31 +423,6 @@ impl<'a> ResolveCtx<'a> {
         result
     }
 
-    /// Runs `f` with `params` visible as type parameters (on top of any around them).
-    pub(super) fn with_type_params<R>(
-        &mut self,
-        params: &'a [Name],
-        f: impl FnOnce(&mut Self) -> R,
-    ) -> R {
-        if params.is_empty() {
-            return f(self);
-        }
-        self.type_params.push(params);
-        let result = f(self);
-        self.type_params.pop();
-        result
-    }
-
-    pub(super) fn is_type_param(&self, name: &Name) -> bool {
-        self.type_params.iter().any(|params| params.contains(name))
-    }
-
-    /// The type parameters in scope, innermost declaration's last, those that lost their names
-    /// included.
-    pub(super) fn type_params_in_scope(&self) -> impl Iterator<Item = &Name> {
-        self.type_params.iter().flat_map(|params| params.iter())
-    }
-
     /// Makes `local` visible in the current scope without the redeclaration check, for names
     /// already checked where they were declared (a signature's parameters seen by its attribute
     /// arguments and defaults; an or-pattern's bindings seen by its arm). When the scope already
@@ -519,16 +495,7 @@ impl<'a> ResolveCtx<'a> {
         if let Some(local) = local.or_else(|| self.declared_below(name, declaring)) {
             return Some(self.local_declared(local));
         }
-        if !self.file_scope.bindings.contains_key(name) {
-            return None;
-        }
-        Some(
-            self.file_scope
-                .declared_as
-                .get(name)
-                .cloned()
-                .unwrap_or_else(|| Arg::Note(NoteId::ADeclaration, Box::new([]))),
-        )
+        self.file_scope.declared(name)
     }
 
     /// The declaration of `name` at the root of the body that counts for a scope inside it

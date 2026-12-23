@@ -22,6 +22,7 @@ mod pat;
 mod setup;
 mod signature;
 mod stmt;
+mod type_params;
 
 use laros_diagnostics::{BodyPart, BodyRef};
 
@@ -108,7 +109,7 @@ fn resolve(
         part: BodyPart::Block,
     };
     let mut ctx = ResolveCtx::new(at, body, file_scope, file_kind, project);
-    ctx.with_type_params(&body.type_params, |ctx| {
+    ctx.with_own_type_params(|ctx| {
         ctx.in_scope(|ctx| {
             // A parameter's type is resolved with the signature body, which holds it.
             for &local in &body.params {

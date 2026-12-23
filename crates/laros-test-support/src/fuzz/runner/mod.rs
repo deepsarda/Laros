@@ -112,7 +112,8 @@ const fn is_down_to_chance(count: usize, cases: usize, one_in: usize) -> bool {
 struct Outcome {
     index: usize,
     len: usize,
-    elapsed: Duration,
+    /// The processor time it used.
+    used: Duration,
     result: Result<Exercised, Failure>,
 }
 
@@ -157,7 +158,7 @@ impl Fuzz {
             elapsed: start.elapsed(),
             is_other_seed: self.is_other_seed,
         };
-        let slowest = outcomes.iter().max_by_key(|o| o.elapsed);
+        let slowest = outcomes.iter().max_by_key(|o| o.used);
         println!(
             "property test `{}`: {} cases in {:.2?} (seed {:#x}), slowest case {:?} at {:.2?}; \
              {:?}",
@@ -166,7 +167,7 @@ impl Fuzz {
             summary.elapsed,
             self.seed,
             slowest.map(|o| o.index),
-            slowest.map(|o| o.elapsed),
+            slowest.map(|o| o.used),
             summary.exercised
         );
         summary
@@ -232,20 +233,25 @@ impl Fuzz {
         let len = input.len();
         let checked = check.clone();
         let ran = on_case_thread(&name, CASE_STACK, self.hang_limit, move || checked(&input));
-        let (elapsed, result) = ran.unwrap_or_else(|reason| {
+        let (used, result) = ran.unwrap_or_else(|reason| {
             let hung = Failure::new("terminates", "never finished", reason);
             end_the_process(&self.report(&[(index, hung)], generate, check))
         });
         Outcome {
             index,
             len,
-            elapsed,
+            used,
             result: result.and_then(|checked| checked),
         }
     }
 
     /// The input of case `index`: a pure function of the seed and the index.
     fn input(&self, index: usize, generate: &Arc<Generate>) -> Input {
-        generate(&mut Rng::for_case(self.seed, index))
+        generate(&mut self.rng(index))
+    }
+
+    /// What the input of case `index` is drawn with.
+    pub(crate) fn rng(&self, index: usize) -> Rng {
+        Rng::for_case(self.seed, index)
     }
 }

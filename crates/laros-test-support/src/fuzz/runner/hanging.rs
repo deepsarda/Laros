@@ -13,7 +13,7 @@ use super::memory::limit_memory_to;
 use super::reproducing::{reproduce_line, run_test};
 use super::tests::texts_with_a_needle;
 use super::thread_of_case::assert_passes_within;
-use crate::fuzz::growth::{Shape, assert_linear_within};
+use crate::fuzz::growth::{assert_linear_within, names_in_a_row};
 use crate::fuzz::{Failure, Fuzz, Input, Rng};
 
 const WENT_ON: &str = "the test went on";
@@ -237,17 +237,8 @@ fn a_text_of_a_list_that_never_finishes_ends_the_process() {
 #[test]
 #[ignore = "never finishes on purpose: run by the test below"]
 fn growth_of_work_that_never_finishes() {
-    const ROW: Shape = Shape {
-        name: "names in a row",
-        levels: 0,
-        before: "<",
-        open: "x ",
-        middle: "",
-        close: "",
-        after: ">",
-    };
     say_if_it_goes_on(|| {
-        assert_linear_within(LIMIT, "endless work", &[ROW], |text| {
+        assert_linear_within(LIMIT, "endless work", &[names_in_a_row()], |text| {
             // The small text is about 2,000 bytes long.
             if text.len() > 4_000 {
                 never_finish();
@@ -259,7 +250,7 @@ fn growth_of_work_that_never_finishes() {
 #[test]
 fn work_that_never_finishes_on_a_long_text_ends_the_process_and_names_the_shape() {
     let printed = printed_by("growth_of_work_that_never_finishes", &[]);
-    let shape = "- names in a row, 8000 times\n    \"<\" + \"x \" * n + \"\" + \"\" * n + \">\"";
+    let shape = "- names in a row, 3200 times\n    \"<\" + \"x# \" * n + \"|\" + \">\"";
     assert!(printed.contains(shape), "{printed}");
 }
 

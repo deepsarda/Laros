@@ -6,15 +6,17 @@ use laros_base::Name;
 use super::{CallArg, ExprId, LocalId, TypeRefId};
 use crate::item_tree::ClauseKeyword;
 
-/// One attribute's arguments, as written: `@reads(Todos(owner: owner))`.
+/// One attribute, as written: `@reads(Todos(owner: owner))`, or `@shared`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AttrArgs {
     /// The attribute's name, without its `@`.
     pub attr: Name,
-    pub args: Vec<CallArg>,
+    /// Its arguments, or `None` when it has no parentheses: `@reads()` means data with no tags,
+    /// and a bare `@reads` is an error (Attributes → Syntax, rule 5).
+    pub args: Option<Vec<CallArg>>,
 }
 
-/// The arguments of an attribute on a parameter or a field: `@check(min(1)) number count`.
+/// An attribute on a parameter or a field: `@check(min(1)) number count`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MemberAttrArgs {
     /// The parameter's or the field's local, in [`Body::params`](super::Body::params) or
@@ -22,10 +24,11 @@ pub struct MemberAttrArgs {
     pub member: LocalId,
     /// The attribute's name, without its `@`.
     pub attr: Name,
-    pub args: Vec<CallArg>,
+    /// As [`AttrArgs::args`].
+    pub args: Option<Vec<CallArg>>,
 }
 
-/// The arguments of an attribute on a member of a union, or on a field of one of its cases:
+/// An attribute on a member of a union, or on a field of one of its cases:
 /// `@status(402) OverQuota`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct UnionAttrArgs {
@@ -36,32 +39,34 @@ pub struct UnionAttrArgs {
     pub field: Option<usize>,
     /// The attribute's name, without its `@`.
     pub attr: Name,
-    pub args: Vec<CallArg>,
+    /// As [`AttrArgs::args`].
+    pub args: Option<Vec<CallArg>>,
 }
 
-/// The arguments of an attribute on an `env` entry of a config.
+/// An attribute on an `env` entry of a config.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct EnvAttrArgs {
     /// The entry's position in [`SignatureTypes::env`].
     pub entry: usize,
     /// The attribute's name, without its `@`.
     pub attr: Name,
-    pub args: Vec<CallArg>,
+    /// As [`AttrArgs::args`].
+    pub args: Option<Vec<CallArg>>,
 }
 
 /// Position-free signature-code entries attached to a signature body (Compiler → 10. The front end
-/// → Bodies).
+/// → Bodies). Every attribute is here, in written order, whether it has arguments or not.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct SignatureEntries {
-    /// The declaration's own attributes' arguments.
+    /// The declaration's own attributes.
     pub attr_args: Vec<AttrArgs>,
-    /// The arguments of attributes on a `tag`'s parameters. No other parameter takes any.
+    /// The attributes on a `tag`'s parameters. No other parameter takes any.
     pub param_attr_args: Vec<MemberAttrArgs>,
-    /// The arguments of attributes on a record's or a collection's fields.
+    /// The attributes on a record's or a collection's fields.
     pub field_attr_args: Vec<MemberAttrArgs>,
-    /// The arguments of attributes on a union's members and on their fields.
+    /// The attributes on a union's members and on their fields.
     pub union_attr_args: Vec<UnionAttrArgs>,
-    /// The arguments of attributes on a config's `env` entries.
+    /// The attributes on a config's `env` entries.
     pub env_attr_args: Vec<EnvAttrArgs>,
     /// Each parameter's default, with the parameter's local.
     pub param_defaults: Vec<(LocalId, ExprId)>,
@@ -149,7 +154,7 @@ pub struct MemberTypes {
 }
 
 impl SignatureEntries {
-    /// Returns `true` if the signature holds no code at all.
+    /// Returns `true` if the signature holds no attribute and no default.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.attr_args.is_empty()

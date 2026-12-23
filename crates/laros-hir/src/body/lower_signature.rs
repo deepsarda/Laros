@@ -298,7 +298,7 @@ impl LowerCtx {
             .collect()
     }
 
-    /// The attributes of a `tag`'s parameters that have arguments. Its parameters are lowered.
+    /// The attributes of a `tag`'s parameters. Its parameters are lowered.
     fn lower_tag_param_attributes(&mut self, tag: &ast::TagDecl) -> Vec<MemberAttrArgs> {
         let params = tag.param_list().into_iter().flat_map(|list| list.params());
         let locals = self.params.clone();
@@ -308,7 +308,7 @@ impl LowerCtx {
             .collect()
     }
 
-    /// The attributes on a parameter or a field that have arguments.
+    /// The attributes on a parameter or a field.
     fn lower_member_attributes(
         &mut self,
         attributes: impl Iterator<Item = ast::Attribute>,
@@ -320,8 +320,7 @@ impl LowerCtx {
             .collect()
     }
 
-    /// The attributes that have arguments on the union's `member`th member, or on that case's
-    /// `field`th field.
+    /// The attributes on the union's `member`th member, or on that case's `field`th field.
     fn lower_union_attributes(
         &mut self,
         attributes: impl Iterator<Item = ast::Attribute>,

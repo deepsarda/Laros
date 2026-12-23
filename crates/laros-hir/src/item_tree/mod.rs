@@ -24,6 +24,7 @@ pub use signature::{
     Member, Param, RecordSig, Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
     WrittenType,
 };
+pub(crate) use signature::{has_token, setting_key};
 pub use source_map::{ImportSource, ItemSourceMap, SpecSource};
 
 pub(crate) fn is_type_node(kind: SyntaxKind) -> bool {

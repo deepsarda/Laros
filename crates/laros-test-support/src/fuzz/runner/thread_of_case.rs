@@ -4,11 +4,12 @@
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::{Arc, Once, mpsc};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::Check;
 use super::ending::{TIME_LIMIT, Watched, end_the_process};
 use super::report::this_test;
+use crate::fuzz::processor_time::used_by_this_thread;
 use crate::fuzz::{Exercised, Failure, Input};
 
 /// The stack each case runs on: the stack the compiler promises to fit in.
@@ -20,9 +21,9 @@ const THREAD_PREFIX: &str = "laros-fuzz";
 /// Why work was given up on, as in "still running after 60s".
 pub(crate) type GivenUp = String;
 
-/// What `f` returns and how long it took, run on a case thread named `name` with `stack` bytes
-/// of stack. When it's given up on, after `limit` at the latest, its thread goes on. So the caller
-/// says what it knows then, and ends the process ([`end_the_process`]).
+/// What `f` returns and the processor time it used, run on a case thread named `name` with `stack`
+/// bytes of stack. When it's given up on, after `limit` at the latest, its thread goes on. So the
+/// caller says what it knows then, and ends the process ([`end_the_process`]).
 pub(crate) fn on_case_thread<T: Send + 'static>(
     name: &str,
     stack: usize,
@@ -41,10 +42,11 @@ pub(crate) fn on_case_thread<T: Send + 'static>(
         .name(format!("{THREAD_PREFIX} {name}"))
         .stack_size(stack)
         .spawn(move || {
-            let start = Instant::now();
+            let start = used_by_this_thread();
             let result = catch_panic(f);
+            let used = used_by_this_thread() - start;
             // Nobody listens any more if it was given up on.
-            let _ = sender.send(Ok((start.elapsed(), result)));
+            let _ = sender.send(Ok((used, result)));
         })
         .expect("spawn a case thread");
     receiver.recv().expect("the work or its watcher answers")

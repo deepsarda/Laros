@@ -258,6 +258,15 @@ impl<'a> ResolveCtx<'a> {
                 self.resolve_mock_target(*target, stmt_id);
                 self.resolve_expr(*value);
             }
+            Stmt::Setting { value, nested, .. } => {
+                if let Some(value) = value {
+                    self.resolve_expr(*value);
+                }
+                for &stmt in nested {
+                    self.resolve_stmt(stmt);
+                }
+            }
+            Stmt::EnvDefault { value, .. } => self.resolve_expr(*value),
             Stmt::Catch {
                 error_local,
                 retry_local,
@@ -313,8 +322,7 @@ impl<'a> ResolveCtx<'a> {
     /// function's (Compiler → 10. The front end → Bodies).
     pub(super) fn resolve_inner_body(&mut self, ib_id: InnerBodyId) {
         let ib = &self.body.inner[ib_id];
-        self.check_type_params(ib_id);
-        self.with_type_params(&ib.type_params, |ctx| {
+        self.with_type_params_of(ib_id, |ctx| {
             if let Some(ret_ty) = ib.return_type {
                 ctx.resolve_type_ref(ret_ty);
             }

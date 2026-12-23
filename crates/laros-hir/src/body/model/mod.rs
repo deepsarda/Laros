@@ -5,8 +5,10 @@ use std::collections::BTreeSet;
 use laros_base::{Arena, Idx, Name};
 use laros_diagnostics::{Anchor, Arg as DiagArg, BodyNode, BodyRef, Code, Diagnostic};
 
+use crate::item_tree::SettingKey;
 use crate::literal::Literal;
 
+mod config;
 mod markup;
 mod signature;
 mod source_map;
@@ -206,7 +208,7 @@ pub struct StyleRef;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Stmt {
     Value {
-        /// The arguments of its attributes, which are read when it's compiled, never run.
+        /// Its attributes, whose arguments are read when it's compiled, never run.
         attr_args: Vec<AttrArgs>,
         kind: ValueKind,
         ty: TypeRefId,
@@ -265,6 +267,22 @@ pub enum Stmt {
         value: ExprId,
     },
     Provide(ExprId),
+    /// A setting of a `config`: `publicUrl: "/a"`, or a block of them, `images { … }`.
+    /// [`Body::setting`] finds one by its name.
+    Setting {
+        key: SettingKey,
+        /// Its value: [`Expr::Missing`] for one that isn't written, and `None` for a block, which
+        /// has none.
+        value: Option<ExprId>,
+        /// What a block holds: the settings in it, and the defaults of an `env` in it.
+        nested: Vec<StmtId>,
+    },
+    /// The default of an `env` entry of a `config`, by the entry's name: `"x"` of
+    /// `string A = "x"`. An entry that has none is only in the config's signature.
+    EnvDefault {
+        name: Name,
+        value: ExprId,
+    },
     Catch {
         error_local: Option<LocalId>,
         retry_local: Option<LocalId>,
@@ -409,7 +427,7 @@ pub struct InnerBody {
     pub return_type: Option<TypeRefId>,
     /// A nested function's clauses, like its `where`. A lambda has none.
     pub clauses: Vec<ClauseTypes>,
-    /// The arguments of a nested function's own attributes. A lambda has none.
+    /// A nested function's own attributes. A lambda has none.
     pub attr_args: Vec<AttrArgs>,
     /// The default of each of a nested function's parameters that has one, with the
     /// parameter's local.

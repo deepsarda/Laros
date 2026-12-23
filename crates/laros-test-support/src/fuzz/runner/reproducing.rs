@@ -3,11 +3,11 @@
 //! ignored, and the tests below run it in a child process.
 
 use std::process::Command;
-use std::thread;
 use std::time::Duration;
 
 use super::tests::{texts_with_a_needle, use_stack};
 use super::{CASE_STACK, Fuzz};
+use crate::fuzz::processor_time::use_up;
 
 /// [`run_test`] of an ignored test of this module.
 fn run(test: &str, vars: &[(&str, &str)]) -> (bool, String) {
@@ -100,7 +100,7 @@ fn a_property_that_is_slow_on_some_texts() {
         .with_limits(Duration::from_secs(30), Duration::from_millis(20))
         .run(texts_with_a_needle, |input| {
             if input.files[0].1.contains("é3") {
-                thread::sleep(Duration::from_millis(40));
+                use_up(Duration::from_millis(40));
             }
             Ok(vec![])
         });

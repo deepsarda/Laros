@@ -2,12 +2,14 @@
 //! `ProjectModules`, `FileScope`, `Body` arenas, `BodySourceMap`, `BodyResolution`,
 //! `BodyKinds`, `StyleCss`, literal decoding, multi-line dedent, and markup whitespace.
 
+mod attributes_as_written;
 mod body;
 mod body_owners_and_signatures;
 mod body_strings;
 mod body_value_match;
 mod body_walk_and_source_map;
 mod config_env_types;
+mod config_settings;
 mod deep_nesting;
 mod doc_comments;
 mod file_kind;

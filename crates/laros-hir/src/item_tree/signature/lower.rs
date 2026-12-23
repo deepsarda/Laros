@@ -202,7 +202,8 @@ fn config_items(node: &SyntaxNode) -> Vec<ConfigItem> {
     })
 }
 
-fn setting_key(key: Option<ast::ConfigKey>) -> SettingKey {
+/// The key of a setting, as its node spells it.
+pub(crate) fn setting_key(key: Option<ast::ConfigKey>) -> SettingKey {
     let Some(key) = key else {
         return SettingKey::Missing;
     };
@@ -244,7 +245,7 @@ fn token_value(entry: &ast::TokenEntry) -> String {
 
 /// Whether `node` has a `kind` token as a direct child: an `=` that starts a default, which
 /// counts even when error recovery lost the value after it.
-fn has_token(node: &SyntaxNode, kind: SyntaxKind) -> bool {
+pub(crate) fn has_token(node: &SyntaxNode, kind: SyntaxKind) -> bool {
     node.children_with_tokens()
         .filter_map(SyntaxElement::into_token)
         .any(|token| token.kind() == kind)

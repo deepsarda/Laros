@@ -207,10 +207,10 @@ fn a_records_and_a_collections_fields_are_field_locals_of_their_signature_body()
             field_attr_args: vec![MemberAttrArgs {
                 member: Idx::from_raw(0),
                 attr: Name::new("length"),
-                args: vec![CallArg {
+                args: Some(vec![CallArg {
                     name: Some(Name::new("min")),
                     value: Idx::from_raw(0),
-                }],
+                }]),
             }],
             union_attr_args: vec![],
             env_attr_args: vec![],
@@ -248,10 +248,10 @@ fn a_records_and_a_collections_fields_are_field_locals_of_their_signature_body()
             field_attr_args: vec![MemberAttrArgs {
                 member: Idx::from_raw(0),
                 attr: Name::new("length"),
-                args: vec![CallArg {
+                args: Some(vec![CallArg {
                     name: Some(Name::new("max")),
                     value: Idx::from_raw(0),
-                }],
+                }]),
             }],
             union_attr_args: vec![],
             env_attr_args: vec![],
@@ -343,10 +343,10 @@ fn a_functions_signature_body_holds_its_attributes_arguments_and_defaults() {
         SignatureEntries {
             attr_args: vec![AttrArgs {
                 attr: Name::new("reads"),
-                args: vec![CallArg {
+                args: Some(vec![CallArg {
                     name: None,
                     value: Idx::from_raw(2),
-                }],
+                }]),
             }],
             param_attr_args: vec![],
             field_attr_args: vec![],
@@ -362,8 +362,8 @@ fn a_functions_signature_body_holds_its_attributes_arguments_and_defaults() {
     the_empty_root(&body);
 }
 
-/// A tag's signature body: its parameters as locals, and the arguments of its own attributes and
-/// of its parameters'. An attribute with none, like `@owner`, has no code to keep.
+/// A tag's signature body: its parameters as locals, and its own attributes and its parameters',
+/// each with its arguments. One with no parentheses, like `@owner`, has none.
 #[test]
 fn a_tags_signature_body_holds_its_parameters_and_their_attributes_arguments() {
     let body = signature_body(
@@ -422,16 +422,21 @@ fn a_tags_signature_body_holds_its_parameters_and_their_attributes_arguments() {
     let of_n = |attr: &str, args| MemberAttrArgs {
         member: Idx::from_raw(1),
         attr: Name::new(attr),
-        args,
+        args: Some(args),
     };
     assert_eq!(
         body.signature_entries,
         SignatureEntries {
             attr_args: vec![AttrArgs {
                 attr: Name::new("check"),
-                args: vec![positional(0)],
+                args: Some(vec![positional(0)]),
             }],
             param_attr_args: vec![
+                MemberAttrArgs {
+                    member: Idx::from_raw(0),
+                    attr: Name::new("owner"),
+                    args: None,
+                },
                 of_n("check", vec![positional(3)]),
                 of_n(
                     "range",

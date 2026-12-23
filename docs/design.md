@@ -7304,7 +7304,7 @@ tag_end       = ">" | "/>" /* the end of a complete tag */ .
 type_end      = ">" /* the end of type arguments */ .
 ```
 
-**`newline` is the token the productions use**: a line break that ends a statement, with any blank lines after it. Every other line break is white space. **A break ends a statement only where the statement could be complete**: after `component Plan` or `import { a }` something must still follow, so `() { … }` or `from "x"` may stand on the next line. A statement can end in a type after `is`, as in `boolean hasTasks = tasks is List<Task>`.
+**`newline` is the token the productions use**: a line break that ends a statement, with any blank lines after it. Every other line break is white space. **A break ends a statement only where the statement could be complete**: after `component Plan` or `import { a }` something must still follow, so `() { … }` or `from "x"` may stand on the next line. **An `if` that gives a value isn't complete before its `else` either.** So between its condition and the `else`, a value without braces goes on over line breaks as it does in brackets, and a line there may start with `(`, `[` or `-` too: `b` above `(c) else d` is the call `b(c)`. Only in an arm of a `match` does a line that starts with `-` still start the next arm. A statement can end in a type after `is`, as in `boolean hasTasks = tasks is List<Task>`.
 
 A reserved word used as a member name, directly after `.` or `?.`, counts as an `identifier` here. See **Keywords**.
 
@@ -7777,11 +7777,14 @@ error: `c ? a : b` is JavaScript's, and Laros has no ? : operator.
        Write if (c) a else b.
 ```
 
-**Some languages write an operator as a word.** None of these is a keyword, so a value or a function of yours may have the name. Where one stands as the operator, it's one compile error at the word:
+**Some languages write an operator as a word, or with other characters.** None of the words is a keyword, so a value or a function of yours may have the name. Where one stands as the operator, it's one compile error there:
 
 | You write | Write |
 | --- | --- |
 | `a and b`, `a or b`, `not a` | `a && b`, `a \|\| b`, `!a` |
+| `x in tags`, `x not in tags` | `tags.has(x)`, `!tags.has(x)`; in a text, `text.includes(x)` |
+| `a <> b` | `a != b` |
+| `a ?: b` | `a ?? b` |
 | `new Todo(title)` | `Todo(title)` |
 | `a instanceof Todo` | `a is Todo` |
 | `typeof a == "string"` | `a is string` |
@@ -9496,11 +9499,14 @@ record Range { number from; number to = from + 1 }                              
 record Slot { Instant start = end - 1h; Instant end }                              <!-- error: end is written after start -->
 ```
 
-A name used before its declaration in the same block, and a name declared nowhere, each give an error at the use:
+A name used before its declaration in the same block, a value that reads its own variable, like `number total = total + 1`, and a name declared nowhere each give an error at the use:
 
 ```
 error: `toggle` isn't declared yet: it's declared below, at basket.component.lr:5.
        Move its declaration above this line.
+
+error: the value of `total` reads `total` itself, which has no value yet.
+       Give `total` a first value that doesn't need it.
 
 error: no type named Ordr is declared or imported.
        Check the spelling, or import it: import { Ordr } from "…".
@@ -9535,6 +9541,10 @@ error: no type named any is declared or imported.
 | `a: "x" \| "y"` | The same | `union Value = X \| Y`, and `Value a` |
 | `a: { name: string }`, `a: [string, number]` | It isn't a type: a record is declared, and has a name | `record Value { string name }` or `record Value { string first; number second }`, and `Value a` |
 | `a: void` | `a` can't have the type `void` | Write the type of the value it holds |
+| `number a: number` | The type is written twice | `number a` |
+| `number a := 1`, `a := 1` | Laros has no `:=` | `number a = 1` |
+
+**`interface User { name: string }` is a record in Laros**: an interface holds only functions. So a field in one is one error over the declaration, whose advice is `record User { string name }`.
 
 Declaring a name again gives this error:
 
@@ -9606,7 +9616,17 @@ Operators follow **JavaScript's precedence**. From the tightest binding to the l
 | 10 | Lambdas |  |
 
 1. Mixing `??` with `&&` or `||` needs parentheses, as in JavaScript.
-2. Assignment isn't an expression. It's a statement, so `if (x = 1)` doesn't parse. See **Statements**.
+2. Assignment isn't an expression. It's a statement, so `if (x = 1)` doesn't parse. **A `=` after a value, where no assignment can stand, is one error, and its advice is what's written there in Laros**:
+
+   | You write | Write |
+   | --- | --- |
+   | `if (a = b)`, and any other condition | `a == b`, to compare |
+   | `save(title = "Tea")`, `@fresh(for = 10m)` | `title: "Tea"`, a named argument |
+   | `Todo { title = "Tea" }`, `{ "tea" = 3 }` | `title: "Tea"`, `"tea": 3` |
+   | `x = y = 1`, `return a = b`, `(a = b)`, `[a = 1]` | The assignment on a line of its own, and then its variable: `y = 1`, `x = y` |
+   | `if (let user = find())`, `while (string line = next())` | The declaration on the line above, and a test of its variable: `if (user != null)` |
+
+   `+=` and its kin give the last row's error wherever they stand like this. See **Statements**.
 3. The grammar's `Binary` rule is flat. This table decides how operators group.
 4. `is` sits at level 5. On its right goes a type or a union case, never a value. See **is**.
 5. An `if`, a `match`, a `raise` or a `notFound` is an operand like any other: `count + if (extra) 1 else 0`, and `found ?? notFound`. A branch extends as far as an expression can, so in `if (extra) 1 else 0 + 1` the `+ 1` belongs to the `else` branch. Parentheses change that.
@@ -9616,6 +9636,28 @@ Rule 1's error:
 ```
 error: `??` and `||` can't be mixed without parentheses: a ?? b || c could mean two things.
        Write a ?? (b || c), or (a ?? b) || c.
+```
+
+Rule 2's errors:
+
+```
+error: `=` gives a variable a value. It doesn't compare.
+       Write a == b.
+
+error: a named argument takes `:`, not `=`.
+       Write title: "Tea".
+
+error: a field takes `:`, not `=`.
+       Write title: "Tea".
+
+error: a map's entry takes `:`, not `=`.
+       Write "tea": 3.
+
+error: an assignment has no value of its own, so nothing can use it here.
+       Write y = 1 on a line of its own, and use `y` here.
+
+error: a condition can't declare a variable.
+       Declare `user` on the line above, and test it here.
 ```
 
 ### Operators
@@ -10166,6 +10208,10 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `do { … } while (a)`, `loop { … }` | `while (true) { … }`, left with `break` |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
 | `elif (a)` | `else if (a)` |
+| `if (a) then b else c` | `if (a) b else c` |
+| `delete a.b` | `a.b = null` for a field that can be `null`, and `prices.remove(key)` for a map's entry |
+
+**A misspelled keyword that starts a statement or a declaration**, like `retrun a` or `whlie (a)`, is one compile error too, which names the keyword: "Did you mean `return`?" It's a guess, so `laros fix` leaves it to you.
 
 ```
 error: Laros has no `switch`.
@@ -11083,7 +11129,7 @@ There's no automatic fix: only you know which element to change.
 
 ### Text
 
-1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment.
+1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment. Braces are ordinary text: `{name}` shows as it's written, and a value goes in `@{name}`.
 2. Bare text can't sit at the top level of a component's, a page's or a layout's body, which is code, so words typed there, like `Hello there`, are reported as text in the wrong place, once for the whole line. A block that produces markup, like an `if`'s or a `for`'s in a component, is code too, and gives the same error. Put it inside a tag, or write it as a string. **In a function's body**, where markup can't go, the same two words are a declaration that stops after its name, and get that message: `there` has no starting value (**Declarations**, under **Values**).
 3. In a block that produces markup, a string on a line of its own renders as text, like any markup statement. See **Markup statements**.
 
@@ -11308,8 +11354,8 @@ ConstDecl    = Type identifier "=" Expression .
 
 **A value in quotes may span lines**, as an SVG path or a long `class` does, and its line breaks are part of it. **One that's never closed is one error, and ends at its line.** The next `"` tells the two apart, by where it stands:
 
-- **On the value's own line**, it closes the value: `class="a"id="b"` is two attributes. The one exception is a `"` straight after a `=` with neither white space, `/` nor `>` after it, as in `class="a id="b"`: that one opens the next value, so the first was left open. In `href="/search?q="` it closes.
-- **On a later line**, it closes the value if white space, `/`, `>` or the end of the file comes after it. Otherwise it opens something else, like a string in code, and this value was left open.
+- **On the value's own line**, it closes the value: `class="a"id="b"` is two attributes. The one exception is a `"` straight after a `=` with neither white space, `/>` nor `>` after it, as in `class="a id="b"` and `class="a href="/about"`: that one opens the next value, so the first was left open. In `href="/search?q="` it closes.
+- **On a later line**, it closes the value if white space, `/>`, `>` or the end of the file comes after it. Otherwise it opens something else, like a link's path or a string in code, and this value was left open.
 
 ```
 error: this attribute value is never closed.

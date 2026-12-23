@@ -237,7 +237,7 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
             "blocks:\n",
             "  b0: Block { stmts: [Idx(0)], role: Unused }\n",
             "stmts:\n",
-            "  s0: Expr(Idx(0))\n",
+            "  s0: Setting { key: Text(\"app-name\"), value: Some(Idx(0)), nested: [] }\n",
             "exprs:\n",
             "  e0: Path(Path { segments: [Name(\"myConst\")] })\n",
         )

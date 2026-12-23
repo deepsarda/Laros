@@ -60,7 +60,7 @@ where
 
 /// Resolves a file's imports and top-level declarations into a position-free [`FileScope`],
 /// reading the rest of the project through `project`. Its errors are also those of a name
-/// written twice in a list of one of its declarations.
+/// written twice in a list of one of its declarations, or taken by a type parameter of one.
 pub fn resolve_file_scope_in(
     file: &FilePath,
     file_kind: FileKind,
@@ -87,10 +87,10 @@ pub fn resolve_file_scope_in(
         resolve_import(&mut resolver, project, file_kind, index, import);
     }
 
-    for repeated in repeated_names(tree) {
-        resolver.report(repeated);
-    }
-    resolver.finish()
+    let mut scope = resolver.finish();
+    let repeated = repeated_names(tree, &scope);
+    scope.diagnostics.extend(repeated);
+    scope
 }
 
 /// Resolves `import`, the file's `index`th.

@@ -88,7 +88,7 @@ pub fn lower_body_in(owner: &BodyOwner, refused_around: &[Name]) -> (Body, BodyS
             ctx.alloc_block(stmts, BlockRole::Value)
         }
         BodyOwner::Config(decl) => {
-            let stmts = ctx.lower_config_values(decl);
+            let stmts = ctx.lower_config_items(decl.syntax());
             ctx.alloc_block(stmts, BlockRole::Unused)
         }
         BodyOwner::Setup(setup) => {

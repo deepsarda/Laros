@@ -2,7 +2,7 @@
 //! that checks a property on each input on a thread with a 1 MiB stack, and a report of each
 //! distinct failure, minimized, with its seed, its case index and its exact input.
 //!
-//! No external crate: a seeded [`Rng`] makes every input, so a failure reproduces exactly from
+//! No external crate makes the inputs: a seeded [`Rng`] does, so a failure reproduces exactly from
 //! the seed and the case index the report prints.
 //!
 //! - [`generate`] writes Laros text from the spec's grammar, in every lexer mode: smooth, and
@@ -18,11 +18,14 @@
 //! A normal run is short, for every change. `LAROS_FUZZ_CASES=20x` runs twenty times as many
 //! cases of each test, and `LAROS_FUZZ_SEED=1` other cases than the usual ones (see [`Fuzz`]).
 
+#[cfg(test)]
+mod busy;
 mod corpus;
 pub mod generate;
 pub mod growth;
 mod minimize;
 mod mutate;
+mod processor_time;
 mod rng;
 mod runner;
 mod smooth_words;

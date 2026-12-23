@@ -468,6 +468,8 @@ dependencies = [
  "datatest-stable",
  "insta",
  "laros-docs",
+ "rustix",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

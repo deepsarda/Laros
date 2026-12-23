@@ -4,8 +4,9 @@
 use laros_base::{ArenaMap, Idx, Name};
 use laros_diagnostics::Code;
 use laros_hir::{
-    BodyOwner, FileKind, Pat, Path, Resolution, ResolveAnchor, lower_item_tree,
-    lower_signature_body, resolve_file_scope, resolve_signature_body,
+    Body, BodyOwner, CallArg, ExprId, FileKind, MemberAttrArgs, Pat, Path, Resolution,
+    ResolveAnchor, lower_item_tree, lower_signature_body, resolve_file_scope,
+    resolve_signature_body,
 };
 use laros_syntax::parse_file;
 
@@ -120,6 +121,17 @@ fn qualified_case_pattern_diagnoses_unresolved_and_replaced_js_qualifiers() {
     );
 }
 
+/// The one argument of the one attribute on a tag's parameters.
+fn first_argument(tag: &Body) -> ExprId {
+    let [MemberAttrArgs { args, .. }] = &tag.signature_entries.param_attr_args[..] else {
+        panic!("one attribute: {}", tag.dump());
+    };
+    let Some([CallArg { value, .. }]) = args.as_deref() else {
+        panic!("one argument: {}", tag.dump());
+    };
+    *value
+}
+
 #[test]
 fn a_tags_signature_body_lowers_and_resolves_its_parameters_attribute_arguments() {
     let path = fp("db/param-attrs.lr");
@@ -147,8 +159,7 @@ fn a_tags_signature_body_lowers_and_resolves_its_parameters_attribute_arguments(
         .to_node(&parsed.syntax());
     let (greet_sig, _) =
         lower_signature_body(&BodyOwner::cast(greet_decl.clone()).expect("a declaration"));
-    assert_eq!(greet_sig.signature_entries.param_attr_args.len(), 1);
-    let bogus_expr = greet_sig.signature_entries.param_attr_args[0].args[0].value;
+    let bogus_expr = first_argument(&greet_sig);
     let greet_res = resolve_signature_body(&greet_item.key, FileKind::Database, &greet_sig, &scope);
     assert_eq!(
         full(&greet_res),
@@ -170,8 +181,7 @@ fn a_tags_signature_body_lowers_and_resolves_its_parameters_attribute_arguments(
         .to_node(&parsed.syntax());
     let (ok_sig, _) =
         lower_signature_body(&BodyOwner::cast(ok_decl.clone()).expect("a declaration"));
-    assert_eq!(ok_sig.signature_entries.param_attr_args.len(), 1);
-    let limit_expr = ok_sig.signature_entries.param_attr_args[0].args[0].value;
+    let limit_expr = first_argument(&ok_sig);
     let ok_res = resolve_signature_body(&ok_item.key, FileKind::Database, &ok_sig, &scope);
     assert_eq!(ok_res.diagnostics, vec![], "got: {}", ok_res.dump());
     assert_eq!(

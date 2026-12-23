@@ -1,0 +1,333 @@
+//! "Making a body … settles everything the tree alone decides, so no later stage reads syntax
+//! again" (Compiler → 10. The front end → Bodies). So two programs that mean different things
+//! never lower to the same item tree and bodies: a stage that reads them would check the one
+//! as the other, and an edit from the one to the other would rebuild nothing.
+//!
+//! Each pair is two texts of one file, with what tells them apart, and in which part of the
+//! HIR. The parts are compared, and then the file is edited from each text to the other: what
+//! reads a part that differs runs again, and what reads the others doesn't.
+
+use std::sync::Arc;
+
+use laros_db::{
+    ItemId, LarosDb, SourceFile, body, body_resolution, file_items, file_scope,
+    front_end_diagnostics, signature_body, signature_resolution,
+};
+use laros_hir::{Body, ItemTree};
+
+use crate::{forget_executed_queries, fp};
+
+/// A part of a file's HIR, which one query makes and others read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Part {
+    /// The item tree, which notes that a default is written, but not its value. The file's scope
+    /// reads it.
+    Items,
+    /// An item's signature body. Its resolution reads it.
+    Signature,
+    /// An item's block body. Its resolution reads it.
+    Block,
+}
+use Part::{Block, Items, Signature};
+
+impl Part {
+    const ALL: [Self; 3] = [Items, Signature, Block];
+
+    /// The query that reads this part to find what its names mean.
+    const fn reader(self) -> &'static str {
+        match self {
+            Items => "file_scope",
+            Signature => "signature_resolution",
+            Block => "body_resolution",
+        }
+    }
+}
+
+struct Pair {
+    /// What the one text says and the other doesn't.
+    differ_in: &'static str,
+    path: &'static str,
+    texts: [&'static str; 2],
+    /// The parts of the HIR that differ. None: the two texts mean the same.
+    parts: &'static [Part],
+}
+
+const fn pair(
+    differ_in: &'static str,
+    path: &'static str,
+    texts: [&'static str; 2],
+    parts: &'static [Part],
+) -> Pair {
+    Pair {
+        differ_in,
+        path,
+        texts,
+        parts,
+    }
+}
+
+const CONFIG: &str = "app.config.lr";
+const STORE: &str = "lib/prefs.store.lr";
+const COMPONENT: &str = "ui/a.component.lr";
+const SERVER: &str = "lib/a.server.lr";
+const PLAIN: &str = "lib/a.lr";
+
+const DIFFERENT: &[Pair] = &[
+    pair(
+        "which setting has the value",
+        CONFIG,
+        [
+            "config {\n  redirects { }\n  publicUrl: \"/a\"\n}\n",
+            "config {\n  redirects: \"/a\"\n  publicUrl { }\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "which nested setting has the value",
+        CONFIG,
+        [
+            "config {\n  offline { enabled { }; fallback: \"/a\" }\n}\n",
+            "config {\n  offline { enabled: \"/a\"; fallback { } }\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "whether the value is the setting's or the one's inside it",
+        CONFIG,
+        [
+            "config {\n  navigation { keptPages: 5 }\n}\n",
+            "config {\n  navigation: 5\n  keptPages { }\n}\n",
+        ],
+        &[Items, Block],
+    ),
+    pair(
+        "which entry has the default",
+        CONFIG,
+        [
+            "config {\n  env { string a = \"x\"; string b }\n}\n",
+            "config {\n  env { string a; string b = \"x\" }\n}\n",
+        ],
+        &[Items, Block],
+    ),
+    pair(
+        "which setting has which value",
+        CONFIG,
+        [
+            "config {\n  offline { enabled: 1; fallback: 2 }\n}\n",
+            "config {\n  offline { enabled: 2; fallback: 1 }\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "a setting's value or an entry's default",
+        CONFIG,
+        [
+            "config {\n  a { }\n  env { string b = \"x\" }\n}\n",
+            "config {\n  a: \"x\"\n  env { string b }\n}\n",
+        ],
+        &[Items, Block],
+    ),
+    pair(
+        "an attribute with no arguments on a field of a store",
+        STORE,
+        [
+            "store P {\n  @keepAtSignOut local mut string? theme = null\n}\n",
+            "store P {\n  local mut string? theme = null\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "which field has the attribute",
+        STORE,
+        [
+            "store P {\n  @keepAtSignOut local mut string? a = null\n  local mut string? b = null\n}\n",
+            "store P {\n  local mut string? a = null\n  @keepAtSignOut local mut string? b = null\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "an attribute with no arguments on a nested function",
+        COMPONENT,
+        [
+            "component A() {\n  @trace function void f() { log.info(\"a\") }\n  <p>a</p>\n}\n",
+            "component A() {\n  function void f() { log.info(\"a\") }\n  <p>a</p>\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "which nested function has the attribute",
+        COMPONENT,
+        [
+            "component A() {\n  @trace function void f() { }\n  function void g() { }\n  <p>a</p>\n}\n",
+            "component A() {\n  function void f() { }\n  @trace function void g() { }\n  <p>a</p>\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "which attribute a nested function has",
+        SERVER,
+        [
+            "function void f() {\n  @reads function void g() { }\n}\n",
+            "function void f() {\n  @writes function void g() { }\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "the parentheses of a nested function's attribute",
+        SERVER,
+        [
+            "function void f() {\n  @reads function void g() { }\n}\n",
+            "function void f() {\n  @reads() function void g() { }\n}\n",
+        ],
+        &[Block],
+    ),
+    pair(
+        "an attribute with no arguments on a function",
+        PLAIN,
+        [
+            "@trace function void f() { log.info(\"a\") }\n",
+            "function void f() { log.info(\"a\") }\n",
+        ],
+        &[Items, Signature],
+    ),
+    pair(
+        "the parentheses of a function's attribute",
+        SERVER,
+        [
+            "@reads export function number all() { return 1 }\n",
+            "@reads() export function number all() { return 1 }\n",
+        ],
+        &[Signature],
+    ),
+    pair(
+        "which attribute has the arguments",
+        SERVER,
+        [
+            "@reads() @writes function void f() { }\n",
+            "@reads @writes() function void f() { }\n",
+        ],
+        &[Signature],
+    ),
+];
+
+/// The same program written another way, so a part that differs for any two texts, as one that
+/// held a position would, shows.
+const SAME: &[Pair] = &[
+    pair(
+        "a comment before each value",
+        CONFIG,
+        [
+            "config {\n  redirects { }\n  publicUrl: \"/a\"\n}\n",
+            "config {\n  <!-- none -->\n  redirects { }\n\n  publicUrl: <!-- here --> \"/a\"\n}\n",
+        ],
+        &[],
+    ),
+    pair(
+        "an attribute on a line of its own",
+        STORE,
+        [
+            "store P {\n  @keepAtSignOut local mut string? theme = null\n}\n",
+            "store P {\n  @keepAtSignOut\n  <!-- the person's choice -->\n  local mut string? theme = null\n}\n",
+        ],
+        &[],
+    ),
+    pair(
+        "a comment inside the parentheses",
+        SERVER,
+        [
+            "@reads() function number all() { return 1 }\n",
+            "@reads( <!-- none --> )\nfunction number all() { return 1 }\n",
+        ],
+        &[],
+    ),
+];
+
+/// A database with `text` as its one file, everything of it read once.
+fn read_once(path: &str, text: &str) -> (LarosDb, SourceFile) {
+    let mut db = LarosDb::with_event_logging();
+    let file = db.set_file(fp(path), text);
+    read(&db, file);
+    (db, file)
+}
+
+/// One item's block body and signature body.
+type Bodies = (Arc<Body>, Arc<Body>);
+
+/// Reads all the front end knows about `file`, which has no error, and gives its HIR.
+fn read(db: &LarosDb, file: SourceFile) -> (Arc<ItemTree>, Vec<Bodies>) {
+    let text = file.text(db).to_string();
+    let file = file.laros(db).expect("a Laros file");
+    assert_eq!(front_end_diagnostics(db, file).as_ref(), &[], "{text}");
+    let _ = file_scope(db, file);
+    let items = file_items(db, file);
+    let bodies = items
+        .all_items()
+        .map(|item| {
+            let item = ItemId::new(db, item.key.clone());
+            let _ = (body_resolution(db, item), signature_resolution(db, item));
+            (body(db, item), signature_body(db, item))
+        })
+        .collect();
+    (items, bodies)
+}
+
+/// The parts in which the HIR of `a` and that of `b` differ.
+fn differing(a: &(Arc<ItemTree>, Vec<Bodies>), b: &(Arc<ItemTree>, Vec<Bodies>)) -> Vec<Part> {
+    let blocks = |bodies: &[Bodies]| bodies.iter().map(|(b, _)| b.clone()).collect::<Vec<_>>();
+    let signatures = |bodies: &[Bodies]| bodies.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>();
+    Part::ALL
+        .into_iter()
+        .filter(|part| match part {
+            Items => a.0 != b.0,
+            Signature => signatures(&a.1) != signatures(&b.1),
+            Block => blocks(&a.1) != blocks(&b.1),
+        })
+        .collect()
+}
+
+/// The parts whose readers ran since the last look.
+fn read_again(db: &LarosDb) -> Vec<Part> {
+    let ran = db.take_executed_queries();
+    Part::ALL
+        .into_iter()
+        .filter(|part| ran.iter().any(|event| event.name == part.reader()))
+        .collect()
+}
+
+fn check(pairs: &[Pair]) {
+    let mut wrong = Vec::new();
+    for Pair {
+        differ_in,
+        path,
+        texts: [a, b],
+        parts,
+    } in pairs
+    {
+        assert_ne!(a, b, "{differ_in}");
+        for (from, to) in [(a, b), (b, a)] {
+            let (mut db, file) = read_once(path, from);
+            let before = read(&db, file);
+            forget_executed_queries(&db);
+            db.set_file(fp(path), *to);
+            let after = read(&db, file);
+            let again = read_again(&db);
+            let differ = differing(&before, &after);
+            if differ != *parts || again != *parts {
+                wrong.push(format!(
+                    "{differ_in}, from\n{from}to\n{to}differ in {differ:?}, read again: {again:?}, not {parts:?}"
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+#[test]
+fn two_programs_that_mean_different_things_differ_and_an_edit_between_them_is_read_again() {
+    check(DIFFERENT);
+}
+
+#[test]
+fn one_program_written_two_ways_is_the_same_and_an_edit_between_them_is_read_by_nothing() {
+    check(SAME);
+}

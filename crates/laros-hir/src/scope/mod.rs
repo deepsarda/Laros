@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Arg, Diagnostic};
+use laros_diagnostics::{Arg, Diagnostic, NoteId};
 
 use crate::exports::FileExports;
 use crate::item_tree::{ItemKey, ItemKind};
@@ -84,6 +84,16 @@ pub struct FileScope {
 }
 
 impl FileScope {
+    /// What the file declares or imports as `name`, for the redeclaration error; `None` when
+    /// it's neither, as for a name of the standard library, which can be reused (Declarations →
+    /// Scope, rule 3).
+    pub(crate) fn declared(&self, name: &Name) -> Option<Arg> {
+        self.bindings.contains_key(name).then(|| {
+            let what = self.declared_as.get(name).cloned();
+            what.unwrap_or_else(|| Arg::Note(NoteId::ADeclaration, Box::new([])))
+        })
+    }
+
     /// The unions the file declares or imports by name, in the order of the names it gives them.
     pub fn unions(&self) -> impl Iterator<Item = &ItemKey> {
         self.bindings.values().filter_map(|binding| match binding {
