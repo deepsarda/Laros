@@ -1,0 +1,73 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (67 bytes, trailing-lf) ===
+match (a) {
+  1 => <null-land a="b">x</null-land>
+  _ => b
+}
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..67
+  EXPR_STMT@0..60
+    MATCH_EXPR@0..60
+      KW_MATCH@0..5 "match"
+      WHITESPACE@5..6 " "
+      L_PAREN@6..7 "("
+      PATH_EXPR@7..8
+        NAME@7..8 "a"
+      R_PAREN@8..9 ")"
+      WHITESPACE@9..10 " "
+      L_BRACE@10..11 "{"
+      NEWLINE@11..12 "\n"
+      WHITESPACE@12..14 "  "
+      MATCH_ARM@14..49
+        LITERAL_PAT@14..15
+          NUMBER@14..15 "1"
+        WHITESPACE@15..16 " "
+        FAT_ARROW@16..18 "=>"
+        WHITESPACE@18..19 " "
+        ELEMENT@19..49
+          START_TAG@19..36
+            LT@19..20 "<"
+            TAG_NAME@20..29 "null-land"
+            WHITESPACE@29..30 " "
+            TAG_ATTRIBUTE@30..35
+              ATTR_NAME@30..31 "a"
+              EQ@31..32 "="
+              ATTR_VALUE_STR@32..35
+                STRING_OPEN@32..33 "\""
+                ATTR_TEXT@33..34 "b"
+                STRING_CLOSE@34..35 "\""
+            GT@35..36 ">"
+          CONTENT@36..37
+            MARKUP_TEXT@36..37 "x"
+          END_TAG@37..49
+            LT_SLASH@37..39 "</"
+            TAG_NAME@39..48 "null-land"
+            GT@48..49 ">"
+      NEWLINE@49..50 "\n"
+      WHITESPACE@50..52 "  "
+      MATCH_ARM@52..58
+        WILDCARD_PAT@52..53
+          UNDERSCORE@52..53 "_"
+        WHITESPACE@53..54 " "
+        FAT_ARROW@54..56 "=>"
+        WHITESPACE@56..57 " "
+        PATH_EXPR@57..58
+          NAME@57..58 "b"
+      NEWLINE@58..59 "\n"
+      R_BRACE@59..60 "}"
+  NEWLINE@60..61 "\n"
+  ASSIGN_STMT@61..66
+    PATH_EXPR@61..62
+      NAME@61..62 "y"
+    WHITESPACE@62..63 " "
+    EQ@63..64 "="
+    WHITESPACE@64..65 " "
+    LITERAL_EXPR@65..66
+      NUMBER@65..66 "1"
+  NEWLINE@66..67 "\n"
+=== DIAGNOSTICS ===
+(none)

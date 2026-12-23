@@ -327,6 +327,13 @@ pub enum MatchArmBody {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Expr {
     Missing,
+    /// A declaration where a value stands, like `let user = find()` in an `if`'s condition: the
+    /// names it would have declared, and its value. As with [`Stmt::Refused`], the syntax error
+    /// there is the only one, so a use of one of them from here on is no second one.
+    Refused {
+        names: Vec<Name>,
+        value: ExprId,
+    },
     Path(Path),
     Lit(Literal),
     Call {

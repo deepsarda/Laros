@@ -15,6 +15,7 @@ mod partial;
 mod placeholder;
 mod progress;
 mod quiet;
+mod steps;
 
 use std::collections::VecDeque;
 
@@ -27,8 +28,9 @@ use crate::parser::closes::{OddCloses, is_close};
 use crate::parser::event::Event;
 use crate::parser::expr::{BraceScans, QuestionScans};
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog};
-use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement};
+use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
+use crate::parser::stmt::ConstantScans;
 use crate::parser::type_scan::TypeScans;
 
 pub(crate) use broken_string::SwallowedElse;
@@ -42,6 +44,8 @@ use late_hole::LateHoles;
 pub(crate) use marker::{CompletedMarker, Marker};
 pub(crate) use progress::Checkpoint;
 use progress::Consumed;
+pub(super) use steps::Step;
+use steps::Steps;
 
 /// Lookahead cache entry keeping both the `Lexed` result and its exact byte offsets.
 #[derive(Debug, Clone)]
@@ -97,6 +101,8 @@ pub(crate) struct Parser<'a> {
     pub(super) too_deep_reported: bool,
     /// Where each line of the text starts, found on first use by indentation recovery.
     pub(super) line_starts: Vec<usize>,
+    /// How wide the indentation of each of those lines is.
+    pub(super) line_indents: Vec<usize>,
     ctx: Ctx,
     /// Where the last complete tag ended. A `<` right there, directly followed by a name,
     /// starts another tag (Language specification → Markup → Modes → Where a tag can
@@ -127,8 +133,12 @@ pub(crate) struct Parser<'a> {
     pub(super) arm_lists: Vec<usize>,
     /// How many `}`s of the file close nothing and weren't skipped, once a `match` asked.
     pub(super) spare_braces: Option<usize>,
+    /// The scans after a type's name and `<` in an `@{ }` made so far.
+    pub(super) constant_scans: ConstantScans,
     /// The scans after a `?` made so far.
     pub(super) question_scans: QuestionScans,
+    /// The `"` found last below a quoted attribute value's line.
+    pub(super) quote_below: QuoteBelow,
     /// What was found of the closes that no bracket of their kind waits for.
     pub(super) odd_closes: OddCloses,
     /// Set while a construct is skipped, whose own brackets `nest` doesn't hold: a close then
@@ -140,6 +150,8 @@ pub(crate) struct Parser<'a> {
     swallowed: SwallowedBrackets,
     /// The tokens consumed so far (an error said at a token is said once while none is).
     consumed: Consumed,
+    /// How long the parser has gone on without moving the cursor.
+    steps: Steps,
 }
 
 impl<'a> Parser<'a> {
@@ -165,6 +177,7 @@ impl<'a> Parser<'a> {
             nest: Vec::new(),
             too_deep_reported: false,
             line_starts: Vec::new(),
+            line_indents: Vec::new(),
             ctx: Ctx::default(),
             tag_end: None,
             open_elements: Vec::new(),
@@ -179,12 +192,15 @@ impl<'a> Parser<'a> {
             brace_scans: BraceScans::default(),
             arm_lists: Vec::new(),
             spare_braces: None,
+            constant_scans: ConstantScans::default(),
             question_scans: QuestionScans::default(),
+            quote_below: QuoteBelow::default(),
             odd_closes: OddCloses::default(),
             reads_closes_as_written: false,
             broken_string: None,
             swallowed: SwallowedBrackets::default(),
             consumed: Consumed::default(),
+            steps: Steps::for_text(text),
         }
     }
 
@@ -265,11 +281,16 @@ impl<'a> Parser<'a> {
 
     /// Ensures `self.lookahead[n]` is populated in the current mode.
     pub(super) fn fill_lookahead(&mut self, n: usize) {
+        self.count_step(Step::Look);
         if let Some(brace) = self.offered_brace() {
             self.lookahead.push_back(brace);
         }
         while self.lookahead.len() <= n {
-            let start = self.lookahead.back().map_or(self.offset, |c| c.next_offset);
+            let last = self.lookahead.back();
+            if last.is_some_and(|c| c.lexed.token.kind == SyntaxKind::EOF) {
+                self.count_step(Step::PastEnd);
+            }
+            let start = last.map_or(self.offset, |c| c.next_offset);
             let lexed = match self.hole_end {
                 Some(end) => hole::lex_in_hole(self.file, self.mode, &self.text[..end], start),
                 None => lex(self.file, self.mode, self.text, ts(start)),
@@ -431,7 +452,7 @@ impl<'a> Parser<'a> {
     pub(crate) fn start(&mut self) -> Marker {
         let pos = self.event_pos();
         let opened = self.checkpoint();
-        self.events.push(Event::Start {
+        self.push_node_event(Event::Start {
             kind: SyntaxKind::EOF,
             forward_parent: None,
         });

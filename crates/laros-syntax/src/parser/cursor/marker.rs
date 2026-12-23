@@ -62,7 +62,7 @@ impl Marker {
             *slot_kind = kind;
         }
         let end = p.event_pos();
-        p.events.push(Event::Finish);
+        p.push_node_event(Event::Finish);
         CompletedMarker {
             pos: self.pos,
             end,
@@ -153,7 +153,7 @@ impl CompletedMarker {
 
     pub(crate) fn precede(self, p: &mut Parser<'_>) -> Marker {
         let new_pos = p.event_pos();
-        p.events.push(Event::Start {
+        p.push_node_event(Event::Start {
             kind: SyntaxKind::EOF,
             forward_parent: None,
         });

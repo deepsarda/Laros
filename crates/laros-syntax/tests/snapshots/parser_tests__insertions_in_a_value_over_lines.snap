@@ -1,0 +1,100 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (79 bytes, trailing-lf) ===
+<p class="a @{b}
+  @{if (c) "d" else ""} e
+  @{f(" g")}" id="h">x</p>
+<i>y</i>
+=== OUTPUT ===
+SOURCE_FILE@0..79
+  ELEMENT@0..69
+    START_TAG@0..64
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..56
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..56
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..12 "a "
+          INSERTION_EXPR@12..16
+            AT_BRACE@12..14 "@{"
+            EXPR_STMT@14..15
+              PATH_EXPR@14..15
+                NAME@14..15 "b"
+            R_BRACE@15..16 "}"
+          ATTR_TEXT@16..19 "\n  "
+          INSERTION_EXPR@19..40
+            AT_BRACE@19..21 "@{"
+            EXPR_STMT@21..39
+              IF_EXPR@21..39
+                KW_IF@21..23 "if"
+                WHITESPACE@23..24 " "
+                CONDITION@24..27
+                  L_PAREN@24..25 "("
+                  PATH_EXPR@25..26
+                    NAME@25..26 "c"
+                  R_PAREN@26..27 ")"
+                WHITESPACE@27..28 " "
+                STRING_EXPR@28..31
+                  STRING_OPEN@28..29 "\""
+                  STRING_TEXT@29..30 "d"
+                  STRING_CLOSE@30..31 "\""
+                WHITESPACE@31..32 " "
+                ELSE_BRANCH@32..39
+                  KW_ELSE@32..36 "else"
+                  WHITESPACE@36..37 " "
+                  STRING_EXPR@37..39
+                    STRING_OPEN@37..38 "\""
+                    STRING_CLOSE@38..39 "\""
+            R_BRACE@39..40 "}"
+          ATTR_TEXT@40..45 " e\n  "
+          INSERTION_EXPR@45..55
+            AT_BRACE@45..47 "@{"
+            EXPR_STMT@47..54
+              CALL_EXPR@47..54
+                PATH_EXPR@47..48
+                  NAME@47..48 "f"
+                ARG_LIST@48..54
+                  L_PAREN@48..49 "("
+                  ARG@49..53
+                    STRING_EXPR@49..53
+                      STRING_OPEN@49..50 "\""
+                      STRING_TEXT@50..52 " g"
+                      STRING_CLOSE@52..53 "\""
+                  R_PAREN@53..54 ")"
+            R_BRACE@54..55 "}"
+          STRING_CLOSE@55..56 "\""
+      WHITESPACE@56..57 " "
+      TAG_ATTRIBUTE@57..63
+        ATTR_NAME@57..59 "id"
+        EQ@59..60 "="
+        ATTR_VALUE_STR@60..63
+          STRING_OPEN@60..61 "\""
+          ATTR_TEXT@61..62 "h"
+          STRING_CLOSE@62..63 "\""
+      GT@63..64 ">"
+    CONTENT@64..65
+      MARKUP_TEXT@64..65 "x"
+    END_TAG@65..69
+      LT_SLASH@65..67 "</"
+      TAG_NAME@67..68 "p"
+      GT@68..69 ">"
+  MARKUP_TEXT@69..70 "\n"
+  ELEMENT@70..78
+    START_TAG@70..73
+      LT@70..71 "<"
+      TAG_NAME@71..72 "i"
+      GT@72..73 ">"
+    CONTENT@73..74
+      MARKUP_TEXT@73..74 "y"
+    END_TAG@74..78
+      LT_SLASH@74..76 "</"
+      TAG_NAME@76..77 "i"
+      GT@77..78 ">"
+  MARKUP_TEXT@78..79 "\n"
+=== DIAGNOSTICS ===
+(none)

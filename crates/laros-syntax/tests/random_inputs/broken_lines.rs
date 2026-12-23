@@ -70,7 +70,29 @@ struct Known {
     is_it: fn(&Gap) -> bool,
 }
 
-const KNOWN: &[Known] = &[];
+const KNOWN: &[Known] = &[Known {
+    reason: "`after` above its `(1s)`, before an `else`",
+    does: Break::Continues,
+    example: "Timer t = if (a) after\n(1s) {} else b\n",
+    is_it: |gap| {
+        let is_open = |token: &SyntaxToken| {
+            matches!(token.kind(), K::L_PAREN | K::L_BRACKET | K::L_BRACE)
+                && token.text_range().start() < gap.after.text_range().start()
+        };
+        // Inside brackets of the value's own it's right.
+        let around = gap.after.parent_ancestors().find(|node| {
+            let mut tokens = node.children_with_tokens().filter_map(|it| it.into_token());
+            node.kind() == K::IF_EXPR || tokens.any(|token| is_open(&token))
+        });
+        let is_a_timers = gap
+            .after
+            .parent()
+            .is_some_and(|it| it.kind() == K::TIMER_EXPR);
+        gap.after.kind() == K::L_PAREN
+            && is_a_timers
+            && around.is_some_and(|node| node.kind() == K::IF_EXPR)
+    },
+}];
 
 fn check(input: &Input) -> Result<Exercised, Failure> {
     let mut exercised = Vec::new();
@@ -235,4 +257,64 @@ fn a_declarations_type_never_takes_its_name_from_the_line_below() {
         }
     }
     assert_eq!(joined, [""; 0], "read as one declaration, with no error");
+}
+
+/// Between the condition of an `if` that gives a value and its `else`, a line may start with
+/// anything that goes on there in brackets.
+#[test]
+fn a_value_goes_on_over_lines_up_to_its_else() {
+    let does = |text: &str| {
+        let at = text.find('^').expect("a mark");
+        let text = text.replace('^', "");
+        let parsed = parse("file", &file(), &text);
+        assert!(shape_if_clean(&parsed).is_ok(), "{text}");
+        let gaps = gaps(&parsed.syntax(), true);
+        let gap = gaps.iter().find(|gap| gap.at() == at);
+        gap.expect("a token at the mark").does
+    };
+    let expected = [
+        ("number a = if (b) c^(1) else d\n", Break::Continues),
+        ("number a = if (b) c^[1] else d\n", Break::Continues),
+        ("number a = if (b) c ^- 1 else d\n", Break::Continues),
+        ("number a = if (b) ^c else d\n", Break::Continues),
+        ("number a = if (b) c ^else d\n", Break::Continues),
+        (
+            "number a = if (b) c else if (d) e^(1) else f\n",
+            Break::Continues,
+        ),
+        (
+            "number a = if (b) if (c) d else e^(1) else f\n",
+            Break::Continues,
+        ),
+        // Past the last `else`, a value ends as any other.
+        ("number a = if (b) c else d^(1)\n", Break::Ends),
+        ("number a = if (b) c else d ^- 1\n", Break::Ends),
+        (
+            "number a = if (b) if (c) d else e else f^(1)\n",
+            Break::Ends,
+        ),
+        // Braces inside the value have their own rules.
+        ("number a = if (b) { c^(1) } else d\n", Break::Ends),
+        (
+            "number a = if (b) match (c) { _ => d ^- 1 } else e\n",
+            Break::Ends,
+        ),
+        // In an arm, a `-` starts the next one.
+        (
+            "number a = match (b) { _ => if (c) d^(1) else e }\n",
+            Break::Continues,
+        ),
+        (
+            "number a = match (b) { _ => if (c) d ^- 1 else e }\n",
+            Break::Ends,
+        ),
+        (
+            "number a = match (b) { _ => [if (c) d ^- 1 else e] }\n",
+            Break::Continues,
+        ),
+        // Type arguments open on the line of their name.
+        ("number a = if (b) c^<Todo>(1) else d\n", Break::Ends),
+    ];
+    let found = expected.map(|(text, _)| (text, does(text)));
+    assert_eq!(found, expected);
 }

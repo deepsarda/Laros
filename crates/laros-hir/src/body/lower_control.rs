@@ -1,9 +1,12 @@
 //! `if` / `@if` chains, `for` / `@for`, `@match` and `@catch` lowering.
 
+use laros_base::Name;
 use laros_syntax::{
     SyntaxKind, SyntaxNode,
     ast::{self, AstNode},
 };
+
+use crate::item_tree::refused_names;
 
 use super::LowerCtx;
 use super::lower_shared::name_of;
@@ -162,12 +165,32 @@ impl LowerCtx {
         first_stmt.expect("an `if` chain holds at least its first `if`")
     }
 
-    /// The value a `CONDITION` holds, or `Missing`.
+    /// The value a `CONDITION` holds, the declaration refused in its place, or `Missing`.
     pub(super) fn lower_condition(&mut self, condition: Option<ast::Condition>) -> ExprId {
-        match condition.and_then(|c| c.expr()) {
-            Some(expr) => self.lower_expr(expr.syntax(), BlockRole::Value),
+        match condition {
+            Some(condition) => self.lower_tested(condition.expr(), condition.syntax()),
             None => self.alloc_expr(Expr::Missing, None),
         }
+    }
+
+    /// `value`, a child of `parent` that a condition tests: all of it, or the right side of an
+    /// `&&`. With none, `parent` may hold a declaration written there, which declares nothing
+    /// (Language specification → Expressions → Precedence, rule 2).
+    pub(super) fn lower_tested(&mut self, value: Option<ast::Expr>, parent: &SyntaxNode) -> ExprId {
+        if value.is_some() {
+            return self.lower_child_expr(value, BlockRole::Value);
+        }
+        let declaration = parent
+            .children()
+            .filter(|child| child.kind() == SyntaxKind::ERROR)
+            .map(|error| (refused_names(&error).collect::<Vec<Name>>(), error))
+            .find(|(names, _)| !names.is_empty());
+        let Some((names, error)) = declaration else {
+            return self.alloc_expr(Expr::Missing, None);
+        };
+        let value = error.children().find_map(ast::Expr::cast);
+        let value = self.lower_child_expr(value, BlockRole::Value);
+        self.alloc_expr(Expr::Refused { names, value }, Some(&error))
     }
 
     pub(super) fn lower_for_stmt(

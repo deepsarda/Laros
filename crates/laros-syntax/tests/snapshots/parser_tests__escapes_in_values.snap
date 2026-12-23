@@ -1,0 +1,145 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (175 bytes, trailing-lf) ===
+page P() {
+  <p>x</p>
+  style {
+    .a { b: \}; c: \{ d }
+    .e { f: \" g; h: \'i }
+    .j { k: l\\}
+    @media (m: \}) { .n { o: p } }
+  }
+}
+record Below { string s = "y" }
+=== OUTPUT ===
+SOURCE_FILE@0..175
+  PAGE_DECL@0..142
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..142
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      EXPR_STMT@13..21
+        ELEMENT@13..21
+          START_TAG@13..16
+            LT@13..14 "<"
+            TAG_NAME@14..15 "p"
+            GT@15..16 ">"
+          CONTENT@16..17
+            MARKUP_TEXT@16..17 "x"
+          END_TAG@17..21
+            LT_SLASH@17..19 "</"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+      NEWLINE@21..22 "\n"
+      WHITESPACE@22..24 "  "
+      STYLE_BLOCK@24..140
+        NAME@24..29 "style"
+        WHITESPACE@29..30 " "
+        L_BRACE@30..31 "{"
+        NEWLINE@31..32 "\n"
+        WHITESPACE@32..36 "    "
+        CSS_TEXT@36..38 ".a"
+        WHITESPACE@38..39 " "
+        CSS_L_BRACE@39..40 "{"
+        WHITESPACE@40..41 " "
+        CSS_TEXT@41..43 "b:"
+        WHITESPACE@43..44 " "
+        CSS_TEXT@44..47 "\\};"
+        WHITESPACE@47..48 " "
+        CSS_TEXT@48..50 "c:"
+        WHITESPACE@50..51 " "
+        CSS_TEXT@51..53 "\\{"
+        WHITESPACE@53..54 " "
+        CSS_TEXT@54..55 "d"
+        WHITESPACE@55..56 " "
+        CSS_R_BRACE@56..57 "}"
+        NEWLINE@57..58 "\n"
+        WHITESPACE@58..62 "    "
+        CSS_TEXT@62..64 ".e"
+        WHITESPACE@64..65 " "
+        CSS_L_BRACE@65..66 "{"
+        WHITESPACE@66..67 " "
+        CSS_TEXT@67..69 "f:"
+        WHITESPACE@69..70 " "
+        CSS_TEXT@70..72 "\\\""
+        WHITESPACE@72..73 " "
+        CSS_TEXT@73..75 "g;"
+        WHITESPACE@75..76 " "
+        CSS_TEXT@76..78 "h:"
+        WHITESPACE@78..79 " "
+        CSS_TEXT@79..82 "\\'i"
+        WHITESPACE@82..83 " "
+        CSS_R_BRACE@83..84 "}"
+        NEWLINE@84..85 "\n"
+        WHITESPACE@85..89 "    "
+        CSS_TEXT@89..91 ".j"
+        WHITESPACE@91..92 " "
+        CSS_L_BRACE@92..93 "{"
+        WHITESPACE@93..94 " "
+        CSS_TEXT@94..96 "k:"
+        WHITESPACE@96..97 " "
+        CSS_TEXT@97..100 "l\\\\"
+        CSS_R_BRACE@100..101 "}"
+        NEWLINE@101..102 "\n"
+        WHITESPACE@102..106 "    "
+        CSS_TEXT@106..112 "@media"
+        WHITESPACE@112..113 " "
+        CSS_TEXT@113..116 "(m:"
+        WHITESPACE@116..117 " "
+        CSS_TEXT@117..120 "\\})"
+        WHITESPACE@120..121 " "
+        CSS_L_BRACE@121..122 "{"
+        WHITESPACE@122..123 " "
+        CSS_TEXT@123..125 ".n"
+        WHITESPACE@125..126 " "
+        CSS_L_BRACE@126..127 "{"
+        WHITESPACE@127..128 " "
+        CSS_TEXT@128..130 "o:"
+        WHITESPACE@130..131 " "
+        CSS_TEXT@131..132 "p"
+        WHITESPACE@132..133 " "
+        CSS_R_BRACE@133..134 "}"
+        WHITESPACE@134..135 " "
+        CSS_R_BRACE@135..136 "}"
+        NEWLINE@136..137 "\n"
+        WHITESPACE@137..139 "  "
+        R_BRACE@139..140 "}"
+      NEWLINE@140..141 "\n"
+      R_BRACE@141..142 "}"
+  NEWLINE@142..143 "\n"
+  RECORD_DECL@143..174
+    NAME@143..149 "record"
+    WHITESPACE@149..150 " "
+    NAME_DEF@150..155
+      NAME@150..155 "Below"
+    WHITESPACE@155..156 " "
+    L_BRACE@156..157 "{"
+    WHITESPACE@157..158 " "
+    FIELD_DECL@158..172
+      NAME_TYPE@158..164
+        KW_STRING@158..164 "string"
+      WHITESPACE@164..165 " "
+      NAME_DEF@165..166
+        NAME@165..166 "s"
+      WHITESPACE@166..167 " "
+      EQ@167..168 "="
+      WHITESPACE@168..169 " "
+      STRING_EXPR@169..172
+        STRING_OPEN@169..170 "\""
+        STRING_TEXT@170..171 "y"
+        STRING_CLOSE@171..172 "\""
+    WHITESPACE@172..173 " "
+    R_BRACE@173..174 "}"
+  NEWLINE@174..175 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -5,7 +5,8 @@ use crate::SyntaxKind;
 use crate::lexer::{Mode, quoted_word_end, starts_at_keyword, tag_name_len};
 use crate::parser::Parser;
 use crate::parser::markup::{
-    BareValue, TagEnd, at_root_path, closing_name, is_void_element, misspells, unfinished_at,
+    BareValue, QuotedValue, TagEnd, at_root_path, closing_name, is_void_element, misspells,
+    unfinished_at,
 };
 
 use super::{CODE_IN_BRACES, Frame, Open, Step};
@@ -18,7 +19,7 @@ impl Parser<'_> {
         let at = self.current_token_start();
         let frame = match self.current() {
             SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => Frame::JsxBraces,
-            SyntaxKind::STRING_OPEN => Frame::AttrText,
+            SyntaxKind::STRING_OPEN => self.quoted_value_frame(),
             SyntaxKind::ATTR_TEXT if starts_at_keyword(self.text(), at) => {
                 self.bump_trivia();
                 self.switch_mode(Mode::Content);
@@ -36,6 +37,12 @@ impl Parser<'_> {
             }
         };
         self.skip_from(frame, Mode::Tag)
+    }
+
+    /// The frame of the quoted value whose `"` is at the cursor.
+    pub(super) fn quoted_value_frame(&mut self) -> Frame {
+        let quote = self.current_token_start();
+        Frame::AttrText(QuotedValue::opened_at(self, quote))
     }
 
     /// One step in a start tag, whose name is `name` once read.
@@ -69,7 +76,7 @@ impl Parser<'_> {
                 }
                 Step::Consume
             }
-            SyntaxKind::STRING_OPEN => Step::Push(Frame::AttrText),
+            SyntaxKind::STRING_OPEN => Step::Push(self.quoted_value_frame()),
             SyntaxKind::AT_BRACE => Step::Push(CODE_IN_BRACES),
             SyntaxKind::L_BRACE => Step::Push(Frame::JsxBraces),
             SyntaxKind::SLASH_GT => Step::Pop,

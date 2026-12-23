@@ -22,7 +22,8 @@ use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::ahead::{Ahead, code_at};
+use crate::parser::ahead::Ahead;
+use crate::parser::line_marks::LineMarks;
 use crate::parser::nesting::{Nest, Open, close_text};
 
 /// What was found of the closes that no bracket of their kind waits for.
@@ -32,6 +33,8 @@ pub(super) struct OddCloses {
     last: Option<Reading>,
     /// The last line read for its brackets.
     line: LineBrackets,
+    /// What that line was read from.
+    marks: LineMarks,
 }
 
 /// What a close at the cursor reads as.
@@ -250,15 +253,15 @@ impl Parser<'_> {
     fn brackets_of_line(&mut self, opener: usize) -> &LineBrackets {
         let line = &self.odd_closes.line;
         if opener < line.from || opener >= line.to {
-            self.odd_closes.line = self.read_line_brackets(opener);
+            self.odd_closes.line = self.pair_line_brackets(opener);
         }
         &self.odd_closes.line
     }
 
-    /// Reads the brackets of the line that holds `opener`, from the outermost one open around the
+    /// Pairs the brackets of the line that holds `opener`, from the outermost one open around the
     /// cursor there on, so one reading answers for all of them. In a hole it's the hole's code: what
     /// goes on after its `}` is text.
-    fn read_line_brackets(&mut self, opener: usize) -> LineBrackets {
+    fn pair_line_brackets(&mut self, opener: usize) -> LineBrackets {
         let line = self.next_line(opener);
         let mut from = opener;
         let mut in_hole = false;
@@ -277,7 +280,7 @@ impl Parser<'_> {
         let line_end = self.line_starts.get(line).copied();
         let line_end = line_end.unwrap_or(self.text().len());
         let (marks, to) = self.marks_between(from, line_end, in_hole);
-        let next = code_at(self, line_end);
+        let next = self.with_line_marks(|line, p| line.below(p));
         let around = CLOSES.map(|close| (close, self.waits_outside(from, close, next, in_hole)));
 
         let mut read = LineBrackets {
@@ -363,24 +366,31 @@ impl Parser<'_> {
         })
     }
 
+    /// Asks `ask` of the brackets read of the line.
+    fn with_line_marks<R>(&mut self, ask: impl FnOnce(&mut LineMarks, &Self) -> R) -> R {
+        let mut marks = std::mem::take(&mut self.odd_closes.marks);
+        let answer = ask(&mut marks, self);
+        self.odd_closes.marks = marks;
+        answer
+    }
+
     /// The brackets of the code between bytes `from` and `to`, each with where it starts, and where
     /// the code ends: `in_hole`, that's at the hole's `}`, if it comes first.
-    fn marks_between(&self, from: usize, to: usize, in_hole: bool) -> (Vec<(Mark, usize)>, usize) {
+    fn marks_between(
+        &mut self,
+        from: usize,
+        to: usize,
+        in_hole: bool,
+    ) -> (Vec<(Mark, usize)>, usize) {
         let mut marks = Vec::new();
         let mut braces = 0_usize;
-        let mut at = from;
         let mut end = to;
-        loop {
-            let token = code_at(self, at);
-            if token.kind == SyntaxKind::EOF || token.start >= to {
-                break;
+        let mut read = |kind: SyntaxKind, start: usize| {
+            if in_hole && braces == 0 && kind == SyntaxKind::R_BRACE {
+                end = start;
+                return false;
             }
-            if in_hole && braces == 0 && token.kind == SyntaxKind::R_BRACE {
-                end = token.start;
-                break;
-            }
-            at = token.end;
-            let mark = match token.kind {
+            let mark = match kind {
                 SyntaxKind::L_PAREN => Mark::Open(SyntaxKind::R_PAREN),
                 SyntaxKind::L_BRACKET => Mark::Open(SyntaxKind::R_BRACKET),
                 SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => {
@@ -392,11 +402,22 @@ impl Parser<'_> {
                     Mark::close(SyntaxKind::R_BRACE)
                 }
                 kind if is_close(kind) => Mark::close(kind),
-                SyntaxKind::SEMI if braces == 0 => Mark::Semi,
-                _ => continue,
+                _ if braces == 0 => Mark::Semi,
+                _ => return true,
             };
-            marks.push((mark, token.start));
-        }
+            marks.push((mark, start));
+            true
+        };
+        self.with_line_marks(|line, p| {
+            line.start_at(p, from, to);
+            let mut n = 0;
+            while line
+                .get(p, n)
+                .is_some_and(|(kind, start)| read(kind, start))
+            {
+                n += 1;
+            }
+        });
         // From the end back: the closes that nothing between them and what was read opens.
         let mut unpaired = Vec::new();
         for (mark, _) in marks.iter_mut().rev() {

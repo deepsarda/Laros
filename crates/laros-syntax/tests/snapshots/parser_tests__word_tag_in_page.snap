@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (80 bytes, trailing-lf) ===
+page P() {
+  <function-land a="b">x</function-land>
+}
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..80
+  PAGE_DECL@0..53
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..53
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      EXPR_STMT@13..51
+        ELEMENT@13..51
+          START_TAG@13..34
+            LT@13..14 "<"
+            TAG_NAME@14..27 "function-land"
+            WHITESPACE@27..28 " "
+            TAG_ATTRIBUTE@28..33
+              ATTR_NAME@28..29 "a"
+              EQ@29..30 "="
+              ATTR_VALUE_STR@30..33
+                STRING_OPEN@30..31 "\""
+                ATTR_TEXT@31..32 "b"
+                STRING_CLOSE@32..33 "\""
+            GT@33..34 ">"
+          CONTENT@34..35
+            MARKUP_TEXT@34..35 "x"
+          END_TAG@35..51
+            LT_SLASH@35..37 "</"
+            TAG_NAME@37..50 "function-land"
+            GT@50..51 ">"
+      NEWLINE@51..52 "\n"
+      R_BRACE@52..53 "}"
+  NEWLINE@53..54 "\n"
+  RECORD_DECL@54..79
+    NAME@54..60 "record"
+    WHITESPACE@60..61 " "
+    NAME_DEF@61..66
+      NAME@61..66 "Below"
+    WHITESPACE@66..67 " "
+    L_BRACE@67..68 "{"
+    WHITESPACE@68..69 " "
+    FIELD_DECL@69..77
+      NAME_TYPE@69..75
+        KW_STRING@69..75 "string"
+      WHITESPACE@75..76 " "
+      NAME_DEF@76..77
+        NAME@76..77 "s"
+    WHITESPACE@77..78 " "
+    R_BRACE@78..79 "}"
+  NEWLINE@79..80 "\n"
+=== DIAGNOSTICS ===
+(none)

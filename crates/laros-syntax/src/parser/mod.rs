@@ -16,6 +16,7 @@ mod event;
 mod expr;
 mod green;
 mod indent;
+mod line_marks;
 mod lines;
 mod lookahead;
 mod markup;

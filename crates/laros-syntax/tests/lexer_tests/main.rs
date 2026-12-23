@@ -3,6 +3,7 @@
 //! coverage, and exact lexer diagnostics.
 
 mod code;
+mod css_escapes;
 mod css_tokens;
 mod markup;
 mod strings;

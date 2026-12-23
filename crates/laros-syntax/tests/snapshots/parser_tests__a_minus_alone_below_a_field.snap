@@ -1,0 +1,61 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, trailing-lf) ===
+x = Todo {
+  a: b
+  -
+  e: 1
+}
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  ASSIGN_STMT@0..30
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    RECORD_EXPR@4..30
+      NAME_TYPE@4..8
+        NAME@4..8 "Todo"
+      WHITESPACE@8..9 " "
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      RECORD_FIELD@13..17
+        NAME_REF@13..14
+          NAME@13..14 "a"
+        COLON@14..15 ":"
+        WHITESPACE@15..16 " "
+        PATH_EXPR@16..17
+          NAME@16..17 "b"
+      NEWLINE@17..18 "\n"
+      WHITESPACE@18..20 "  "
+      ERROR@20..21
+        MINUS@20..21 "-"
+      NEWLINE@21..22 "\n"
+      WHITESPACE@22..24 "  "
+      RECORD_FIELD@24..28
+        NAME_REF@24..25
+          NAME@24..25 "e"
+        COLON@25..26 ":"
+        WHITESPACE@26..27 " "
+        LITERAL_EXPR@27..28
+          NUMBER@27..28 "1"
+      NEWLINE@28..29 "\n"
+      R_BRACE@29..30 "}"
+  NEWLINE@30..31 "\n"
+  ASSIGN_STMT@31..36
+    PATH_EXPR@31..32
+      NAME@31..32 "y"
+    WHITESPACE@32..33 " "
+    EQ@33..34 "="
+    WHITESPACE@34..35 " "
+    LITERAL_EXPR@35..36
+      NUMBER@35..36 "1"
+  NEWLINE@36..37 "\n"
+=== DIAGNOSTICS ===
+S017@20..21 "-": this line starts with `-`, which could subtract from the line above or start a new value
+    fix: Put the `-` at the end of the line above.

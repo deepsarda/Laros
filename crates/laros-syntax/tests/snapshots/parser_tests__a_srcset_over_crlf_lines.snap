@@ -1,0 +1,46 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+<img srcset="a.png 1x,<CR>
+    b.png 2x" alt="x"><CR>
+<p>a</p><CR>
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  ELEMENT@0..46
+    START_TAG@0..46
+      LT@0..1 "<"
+      TAG_NAME@1..4 "img"
+      WHITESPACE@4..5 " "
+      TAG_ATTRIBUTE@5..37
+        ATTR_NAME@5..11 "srcset"
+        EQ@11..12 "="
+        ATTR_VALUE_STR@12..37
+          STRING_OPEN@12..13 "\""
+          ATTR_TEXT@13..36 "a.png 1x,\r\n    b.png 2x"
+          STRING_CLOSE@36..37 "\""
+      WHITESPACE@37..38 " "
+      TAG_ATTRIBUTE@38..45
+        ATTR_NAME@38..41 "alt"
+        EQ@41..42 "="
+        ATTR_VALUE_STR@42..45
+          STRING_OPEN@42..43 "\""
+          ATTR_TEXT@43..44 "x"
+          STRING_CLOSE@44..45 "\""
+      GT@45..46 ">"
+  MARKUP_TEXT@46..48 "\r\n"
+  ELEMENT@48..56
+    START_TAG@48..51
+      LT@48..49 "<"
+      TAG_NAME@49..50 "p"
+      GT@50..51 ">"
+    CONTENT@51..52
+      MARKUP_TEXT@51..52 "a"
+    END_TAG@52..56
+      LT_SLASH@52..54 "</"
+      TAG_NAME@54..55 "p"
+      GT@55..56 ">"
+  MARKUP_TEXT@56..58 "\r\n"
+=== DIAGNOSTICS ===
+(none)

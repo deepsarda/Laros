@@ -49,7 +49,7 @@ S043  string in single quotes or backticks never closed
 S044  string in single quotes or backticks whose escapes mean something else in Laros
 S045  string in backticks holding `${…}` code
 S046  `${` or `@{` hole not closed on its line
-S047  quoted attribute value not closed on its line
+S047  quoted attribute value never closed
 S048  duration written with a word for its unit (`5min`)
 S049  unit written in the wrong letter case (`10KB`)
 S050  number prefix `0X`, `0B` or `0O` in uppercase
@@ -213,6 +213,7 @@ F051  an import of an empty name
 F052  a database file whose name isn't one plain name
 F053  an import path with a script's extension, where only a Laros file or a binding file has the name
 F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file
+F055  a variable's first value that reads the variable itself
 
 # H — Markup and accessibility
 H002  an <img> has no alt (useAltText)

@@ -1,0 +1,90 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (59 bytes, trailing-lf) ===
+x = Todo {
+  a: c ?
+  b: 1
+}
+x = Todo {
+  a: c()?
+  b: 1
+}
+=== OUTPUT ===
+SOURCE_FILE@0..59
+  ASSIGN_STMT@0..28
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    RECORD_EXPR@4..28
+      NAME_TYPE@4..8
+        NAME@4..8 "Todo"
+      WHITESPACE@8..9 " "
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      RECORD_FIELD@13..19
+        NAME_REF@13..14
+          NAME@13..14 "a"
+        COLON@14..15 ":"
+        WHITESPACE@15..16 " "
+        TRY_EXPR@16..19
+          PATH_EXPR@16..17
+            NAME@16..17 "c"
+          WHITESPACE@17..18 " "
+          QUESTION@18..19 "?"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      RECORD_FIELD@22..26
+        NAME_REF@22..23
+          NAME@22..23 "b"
+        COLON@23..24 ":"
+        WHITESPACE@24..25 " "
+        LITERAL_EXPR@25..26
+          NUMBER@25..26 "1"
+      NEWLINE@26..27 "\n"
+      R_BRACE@27..28 "}"
+  NEWLINE@28..29 "\n"
+  ASSIGN_STMT@29..58
+    PATH_EXPR@29..30
+      NAME@29..30 "x"
+    WHITESPACE@30..31 " "
+    EQ@31..32 "="
+    WHITESPACE@32..33 " "
+    RECORD_EXPR@33..58
+      NAME_TYPE@33..37
+        NAME@33..37 "Todo"
+      WHITESPACE@37..38 " "
+      L_BRACE@38..39 "{"
+      NEWLINE@39..40 "\n"
+      WHITESPACE@40..42 "  "
+      RECORD_FIELD@42..49
+        NAME_REF@42..43
+          NAME@42..43 "a"
+        COLON@43..44 ":"
+        WHITESPACE@44..45 " "
+        TRY_EXPR@45..49
+          CALL_EXPR@45..48
+            PATH_EXPR@45..46
+              NAME@45..46 "c"
+            ARG_LIST@46..48
+              L_PAREN@46..47 "("
+              R_PAREN@47..48 ")"
+          QUESTION@48..49 "?"
+      NEWLINE@49..50 "\n"
+      WHITESPACE@50..52 "  "
+      RECORD_FIELD@52..56
+        NAME_REF@52..53
+          NAME@52..53 "b"
+        COLON@53..54 ":"
+        WHITESPACE@54..55 " "
+        LITERAL_EXPR@55..56
+          NUMBER@55..56 "1"
+      NEWLINE@56..57 "\n"
+      R_BRACE@57..58 "}"
+  NEWLINE@58..59 "\n"
+=== DIAGNOSTICS ===
+(none)

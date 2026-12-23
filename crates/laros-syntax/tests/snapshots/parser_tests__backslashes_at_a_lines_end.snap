@@ -1,0 +1,109 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (133 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  style {
+    .a\
+    { color: red }
+    .b { c: d\
+    }
+    .e { c: d }
+  }
+}
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..133
+  COMPONENT_DECL@0..106
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..106
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      STYLE_BLOCK@29..104
+        NAME@29..34 "style"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        NEWLINE@36..37 "\n"
+        WHITESPACE@37..41 "    "
+        CSS_TEXT@41..44 ".a\\"
+        NEWLINE@44..45 "\n"
+        WHITESPACE@45..49 "    "
+        CSS_L_BRACE@49..50 "{"
+        WHITESPACE@50..51 " "
+        CSS_TEXT@51..57 "color:"
+        WHITESPACE@57..58 " "
+        CSS_TEXT@58..61 "red"
+        WHITESPACE@61..62 " "
+        CSS_R_BRACE@62..63 "}"
+        NEWLINE@63..64 "\n"
+        WHITESPACE@64..68 "    "
+        CSS_TEXT@68..70 ".b"
+        WHITESPACE@70..71 " "
+        CSS_L_BRACE@71..72 "{"
+        WHITESPACE@72..73 " "
+        CSS_TEXT@73..75 "c:"
+        WHITESPACE@75..76 " "
+        CSS_TEXT@76..78 "d\\"
+        NEWLINE@78..79 "\n"
+        WHITESPACE@79..83 "    "
+        CSS_R_BRACE@83..84 "}"
+        NEWLINE@84..85 "\n"
+        WHITESPACE@85..89 "    "
+        CSS_TEXT@89..91 ".e"
+        WHITESPACE@91..92 " "
+        CSS_L_BRACE@92..93 "{"
+        WHITESPACE@93..94 " "
+        CSS_TEXT@94..96 "c:"
+        WHITESPACE@96..97 " "
+        CSS_TEXT@97..98 "d"
+        WHITESPACE@98..99 " "
+        CSS_R_BRACE@99..100 "}"
+        NEWLINE@100..101 "\n"
+        WHITESPACE@101..103 "  "
+        R_BRACE@103..104 "}"
+      NEWLINE@104..105 "\n"
+      R_BRACE@105..106 "}"
+  NEWLINE@106..107 "\n"
+  RECORD_DECL@107..132
+    NAME@107..113 "record"
+    WHITESPACE@113..114 " "
+    NAME_DEF@114..119
+      NAME@114..119 "Below"
+    WHITESPACE@119..120 " "
+    L_BRACE@120..121 "{"
+    WHITESPACE@121..122 " "
+    FIELD_DECL@122..130
+      NAME_TYPE@122..128
+        KW_STRING@122..128 "string"
+      WHITESPACE@128..129 " "
+      NAME_DEF@129..130
+        NAME@129..130 "s"
+    WHITESPACE@130..131 " "
+    R_BRACE@131..132 "}"
+  NEWLINE@132..133 "\n"
+=== DIAGNOSTICS ===
+(none)

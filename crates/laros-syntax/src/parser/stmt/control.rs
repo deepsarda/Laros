@@ -213,7 +213,7 @@ pub(super) fn parse_return_stmt(p: &mut Parser<'_>) {
         && !p.at(SyntaxKind::KW_ELSE)
         && !p.current_break_before()
     {
-        expr::expect_expr_after(p, "return");
+        expr::expect_stmt_value_after(p, "return");
     }
     m.complete(p, SyntaxKind::RETURN_STMT);
 }

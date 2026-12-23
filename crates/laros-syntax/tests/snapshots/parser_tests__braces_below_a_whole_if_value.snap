@@ -1,0 +1,83 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (55 bytes, trailing-lf) ===
+x = if (a) b else P
+{ }
+y = if (a) b else P
+{ "a": 1 }
+=== OUTPUT ===
+SOURCE_FILE@0..55
+  ASSIGN_STMT@0..19
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..19
+      KW_IF@4..6 "if"
+      WHITESPACE@6..7 " "
+      CONDITION@7..10
+        L_PAREN@7..8 "("
+        PATH_EXPR@8..9
+          NAME@8..9 "a"
+        R_PAREN@9..10 ")"
+      WHITESPACE@10..11 " "
+      PATH_EXPR@11..12
+        NAME@11..12 "b"
+      WHITESPACE@12..13 " "
+      ELSE_BRANCH@13..19
+        KW_ELSE@13..17 "else"
+        WHITESPACE@17..18 " "
+        PATH_EXPR@18..19
+          NAME@18..19 "P"
+  NEWLINE@19..20 "\n"
+  EXPR_STMT@20..23
+    EMPTY_BRACES_EXPR@20..23
+      L_BRACE@20..21 "{"
+      WHITESPACE@21..22 " "
+      R_BRACE@22..23 "}"
+  NEWLINE@23..24 "\n"
+  ASSIGN_STMT@24..43
+    PATH_EXPR@24..25
+      NAME@24..25 "y"
+    WHITESPACE@25..26 " "
+    EQ@26..27 "="
+    WHITESPACE@27..28 " "
+    IF_EXPR@28..43
+      KW_IF@28..30 "if"
+      WHITESPACE@30..31 " "
+      CONDITION@31..34
+        L_PAREN@31..32 "("
+        PATH_EXPR@32..33
+          NAME@32..33 "a"
+        R_PAREN@33..34 ")"
+      WHITESPACE@34..35 " "
+      PATH_EXPR@35..36
+        NAME@35..36 "b"
+      WHITESPACE@36..37 " "
+      ELSE_BRANCH@37..43
+        KW_ELSE@37..41 "else"
+        WHITESPACE@41..42 " "
+        PATH_EXPR@42..43
+          NAME@42..43 "P"
+  NEWLINE@43..44 "\n"
+  EXPR_STMT@44..54
+    MAP_EXPR@44..54
+      L_BRACE@44..45 "{"
+      WHITESPACE@45..46 " "
+      MAP_ENTRY@46..52
+        STRING_EXPR@46..49
+          STRING_OPEN@46..47 "\""
+          STRING_TEXT@47..48 "a"
+          STRING_CLOSE@48..49 "\""
+        COLON@49..50 ":"
+        WHITESPACE@50..51 " "
+        LITERAL_EXPR@51..52
+          NUMBER@51..52 "1"
+      WHITESPACE@52..53 " "
+      R_BRACE@53..54 "}"
+  NEWLINE@54..55 "\n"
+=== DIAGNOSTICS ===
+(none)

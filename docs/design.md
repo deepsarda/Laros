@@ -9621,12 +9621,12 @@ Operators follow **JavaScript's precedence**. From the tightest binding to the l
    | You write | Write |
    | --- | --- |
    | `if (a = b)`, and any other condition | `a == b`, to compare |
-   | `save(title = "Tea")`, `@fresh(for = 10m)` | `title: "Tea"`, a named argument |
+   | `save(title = "Tea")`, `@rateLimit(5 per 1m, by = Ip)` | `title: "Tea"`, `by: Ip`, named arguments |
    | `Todo { title = "Tea" }`, `{ "tea" = 3 }` | `title: "Tea"`, `"tea": 3` |
    | `x = y = 1`, `return a = b`, `(a = b)`, `[a = 1]` | The assignment on a line of its own, and then its variable: `y = 1`, `x = y` |
    | `if (let user = find())`, `while (string line = next())` | The declaration on the line above, and a test of its variable: `if (user != null)` |
 
-   `+=` and its kin give the last row's error wherever they stand like this. See **Statements**.
+   `+=` and its kin give the error of `x = y = 1` wherever they stand like this. See **Statements**.
 3. The grammar's `Binary` rule is flat. This table decides how operators group.
 4. `is` sits at level 5. On its right goes a type or a union case, never a value. See **is**.
 5. An `if`, a `match`, a `raise` or a `notFound` is an operand like any other: `count + if (extra) 1 else 0`, and `found ?? notFound`. A branch extends as far as an expression can, so in `if (extra) 1 else 0 + 1` the `+ 1` belongs to the `else` branch. Parentheses change that.

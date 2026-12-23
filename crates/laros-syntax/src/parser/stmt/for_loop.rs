@@ -278,9 +278,13 @@ fn parse_counter(p: &mut Parser<'_>, keyword: &str) {
 
 /// Whether the item in the header at the cursor is taken apart: `((string a, number b) of l)`,
 /// `([a, b] of l)`, or two of them with no brackets, `(string a, number b of l)`. Without the
-/// header's parentheses, only two with no brackets are for certain: `[a, b]` may be the list.
+/// header's parentheses, only two with no brackets are for certain: `[a, b]` may be the list. And
+/// the header is only what stands on its line then, so the line below holds no item of it.
 pub(crate) fn at_item_taken_apart(p: &mut Parser<'_>) -> bool {
     let in_parens = p.at(SyntaxKind::L_PAREN);
+    if !in_parens && p.current_break_before() {
+        return false;
+    }
     let start = usize::from(in_parens);
     let first = start + usize::from(misread::is_declaring_word(p, start));
     match p.nth(first) {

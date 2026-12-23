@@ -17,6 +17,24 @@ impl Parser<'_> {
         )
     }
 
+    /// Whether a value at the cursor goes on over line breaks, since none can end anything there: in
+    /// brackets, or before the `else` of an `if` that gives a value.
+    pub(crate) fn goes_on_over_lines(&self) -> bool {
+        self.in_list_or_parens() || self.in_value_before_else()
+    }
+
+    /// Whether the line at the cursor is one of its own, though the value above it still needs its
+    /// `else`, so the `else` is missing. A `-` directly in the arms of a `match` starts the next arm
+    /// (Language specification → Lexical structure → Statements and line breaks), and `(…) =>` is a
+    /// lambda, which no value goes on with.
+    fn at_own_line_before_else(&mut self) -> bool {
+        match self.current() {
+            SyntaxKind::MINUS => expr::directly_in_arms(self),
+            SyntaxKind::L_PAREN => self.follows_parens(0, "=>"),
+            _ => false,
+        }
+    }
+
     /// Evaluates the four statement-termination rules from Compiler → 10. The front end → The
     /// parser → Where a statement ends.
     pub(crate) fn statement_ends_at_line_break(&mut self, header_waiting_for_body: bool) -> bool {
@@ -36,8 +54,11 @@ impl Parser<'_> {
         if self.in_list_or_parens() {
             return false;
         }
-        // Condition 4: no header is waiting for its body.
-        if header_waiting_for_body {
+        // Condition 4: no header is waiting for its body, and no `if` that gives a value for its
+        // `else`.
+        if header_waiting_for_body
+            || (self.in_value_before_else() && !self.at_own_line_before_else())
+        {
             return false;
         }
         // Condition 2: next token isn't one that only continues a statement.
@@ -205,7 +226,7 @@ impl Parser<'_> {
             SyntaxKind::KW_IF
             | SyntaxKind::KW_FOR
             | SyntaxKind::KW_WHILE
-            | SyntaxKind::KW_MATCH => next == SyntaxKind::L_PAREN && self.block_follows_parens(1),
+            | SyntaxKind::KW_MATCH => next == SyntaxKind::L_PAREN && self.follows_parens(1, "{"),
             SyntaxKind::KW_IMPORT | SyntaxKind::KW_EXPORT if next == SyntaxKind::STAR => true,
             SyntaxKind::KW_IMPORT
             | SyntaxKind::KW_EXPORT
@@ -254,13 +275,13 @@ impl Parser<'_> {
             && (!is_word || self.nth(name + 1) == SyntaxKind::EQ)
     }
 
-    /// Whether the `(` at lookahead token `n` closes on its line, with a `{` right after it: the
-    /// header of an `if` or a loop, and its block.
-    fn block_follows_parens(&mut self, n: usize) -> bool {
+    /// Whether the `(` at lookahead token `n` closes on its line, with `what` right after it: a `{`
+    /// after the header of an `if` or a loop, or a lambda's `=>`.
+    fn follows_parens(&mut self, n: usize, what: &str) -> bool {
         let open = self.nth_range(n).start();
         self.closes_on_line(open.into()).is_some_and(|close| {
             let after = &self.text()[close + 1..];
-            after.trim_start_matches([' ', '\t']).starts_with('{')
+            after.trim_start_matches([' ', '\t']).starts_with(what)
         })
     }
 

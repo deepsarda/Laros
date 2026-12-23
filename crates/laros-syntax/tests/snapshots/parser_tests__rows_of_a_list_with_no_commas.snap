@@ -1,0 +1,123 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (80 bytes, trailing-lf) ===
+x = [
+  [1, 2]
+  [3, 4]
+  [5, 6]
+]
+y = [
+  [1, 2]
+  [3, 4],
+  [5, 6]
+  [7, 8]
+]
+=== OUTPUT ===
+SOURCE_FILE@0..80
+  ASSIGN_STMT@0..34
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..34
+      L_BRACKET@4..5 "["
+      NEWLINE@5..6 "\n"
+      WHITESPACE@6..8 "  "
+      INDEX_EXPR@8..23
+        LIST_EXPR@8..14
+          L_BRACKET@8..9 "["
+          LITERAL_EXPR@9..10
+            NUMBER@9..10 "1"
+          COMMA@10..11 ","
+          WHITESPACE@11..12 " "
+          LITERAL_EXPR@12..13
+            NUMBER@12..13 "2"
+          R_BRACKET@13..14 "]"
+        NEWLINE@14..15 "\n"
+        WHITESPACE@15..17 "  "
+        L_BRACKET@17..18 "["
+        LITERAL_EXPR@18..19
+          NUMBER@18..19 "3"
+        ERROR@19..22
+          COMMA@19..20 ","
+          WHITESPACE@20..21 " "
+          NUMBER@21..22 "4"
+        R_BRACKET@22..23 "]"
+      NEWLINE@23..24 "\n"
+      WHITESPACE@24..26 "  "
+      ERROR@26..32
+        L_BRACKET@26..27 "["
+        NUMBER@27..28 "5"
+        COMMA@28..29 ","
+        WHITESPACE@29..30 " "
+        NUMBER@30..31 "6"
+        R_BRACKET@31..32 "]"
+      NEWLINE@32..33 "\n"
+      R_BRACKET@33..34 "]"
+  NEWLINE@34..35 "\n"
+  ASSIGN_STMT@35..79
+    PATH_EXPR@35..36
+      NAME@35..36 "y"
+    WHITESPACE@36..37 " "
+    EQ@37..38 "="
+    WHITESPACE@38..39 " "
+    LIST_EXPR@39..79
+      L_BRACKET@39..40 "["
+      NEWLINE@40..41 "\n"
+      WHITESPACE@41..43 "  "
+      INDEX_EXPR@43..58
+        LIST_EXPR@43..49
+          L_BRACKET@43..44 "["
+          LITERAL_EXPR@44..45
+            NUMBER@44..45 "1"
+          COMMA@45..46 ","
+          WHITESPACE@46..47 " "
+          LITERAL_EXPR@47..48
+            NUMBER@47..48 "2"
+          R_BRACKET@48..49 "]"
+        NEWLINE@49..50 "\n"
+        WHITESPACE@50..52 "  "
+        L_BRACKET@52..53 "["
+        LITERAL_EXPR@53..54
+          NUMBER@53..54 "3"
+        ERROR@54..57
+          COMMA@54..55 ","
+          WHITESPACE@55..56 " "
+          NUMBER@56..57 "4"
+        R_BRACKET@57..58 "]"
+      COMMA@58..59 ","
+      NEWLINE@59..60 "\n"
+      WHITESPACE@60..62 "  "
+      INDEX_EXPR@62..77
+        LIST_EXPR@62..68
+          L_BRACKET@62..63 "["
+          LITERAL_EXPR@63..64
+            NUMBER@63..64 "5"
+          COMMA@64..65 ","
+          WHITESPACE@65..66 " "
+          LITERAL_EXPR@66..67
+            NUMBER@66..67 "6"
+          R_BRACKET@67..68 "]"
+        NEWLINE@68..69 "\n"
+        WHITESPACE@69..71 "  "
+        L_BRACKET@71..72 "["
+        LITERAL_EXPR@72..73
+          NUMBER@72..73 "7"
+        ERROR@73..76
+          COMMA@73..74 ","
+          WHITESPACE@74..75 " "
+          NUMBER@75..76 "8"
+        R_BRACKET@76..77 "]"
+      NEWLINE@77..78 "\n"
+      R_BRACKET@78..79 "]"
+  NEWLINE@79..80 "\n"
+=== DIAGNOSTICS ===
+S020@17..18 "[": expected `,` or `]`, found `[`
+    fix: Add `,` or `]` here.
+S020@52..53 "[": expected `,` or `]`, found `[`
+    fix: Add `,` or `]` here.
+S020@71..72 "[": expected `,` or `]`, found `[`
+    fix: Add `,` or `]` here.

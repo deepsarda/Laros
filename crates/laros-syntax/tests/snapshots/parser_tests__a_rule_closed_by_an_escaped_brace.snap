@@ -1,0 +1,80 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (84 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  style {
+    .a { b: \}
+  }
+}
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..84
+  COMPONENT_DECL@0..57
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..57
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      STYLE_BLOCK@29..55
+        NAME@29..34 "style"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        NEWLINE@36..37 "\n"
+        WHITESPACE@37..41 "    "
+        CSS_TEXT@41..43 ".a"
+        WHITESPACE@43..44 " "
+        CSS_L_BRACE@44..45 "{"
+        WHITESPACE@45..46 " "
+        CSS_TEXT@46..48 "b:"
+        WHITESPACE@48..49 " "
+        CSS_TEXT@49..51 "\\}"
+        NEWLINE@51..52 "\n"
+        WHITESPACE@52..54 "  "
+        R_BRACE@54..55 "}"
+      NEWLINE@55..56 "\n"
+      R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+  RECORD_DECL@58..83
+    NAME@58..64 "record"
+    WHITESPACE@64..65 " "
+    NAME_DEF@65..70
+      NAME@65..70 "Below"
+    WHITESPACE@70..71 " "
+    L_BRACE@71..72 "{"
+    WHITESPACE@72..73 " "
+    FIELD_DECL@73..81
+      NAME_TYPE@73..79
+        KW_STRING@73..79 "string"
+      WHITESPACE@79..80 " "
+      NAME_DEF@80..81
+        NAME@80..81 "s"
+    WHITESPACE@81..82 " "
+    R_BRACE@82..83 "}"
+  NEWLINE@83..84 "\n"
+=== DIAGNOSTICS ===
+S021@44..45 "{": this `{` is never closed
+    fix: Close it with `}` where its block ends.

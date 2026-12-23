@@ -1,0 +1,202 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (220 bytes, trailing-lf) ===
+<p class="a"id="b">y</p>
+<p title="a=b"id="@{c}"class="d">y</p>
+<a href="/search?q=">x</a>
+<a href="/search?q=" id="b">x</a>
+<a href="/search?q="/>
+<a href="/search?q=@{b}&c="
+  id="">x</a>
+<Card label=""open title=""/>
+=== OUTPUT ===
+SOURCE_FILE@0..220
+  ELEMENT@0..24
+    START_TAG@0..19
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..12
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..12
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..11 "a"
+          STRING_CLOSE@11..12 "\""
+      TAG_ATTRIBUTE@12..18
+        ATTR_NAME@12..14 "id"
+        EQ@14..15 "="
+        ATTR_VALUE_STR@15..18
+          STRING_OPEN@15..16 "\""
+          ATTR_TEXT@16..17 "b"
+          STRING_CLOSE@17..18 "\""
+      GT@18..19 ">"
+    CONTENT@19..20
+      MARKUP_TEXT@19..20 "y"
+    END_TAG@20..24
+      LT_SLASH@20..22 "</"
+      TAG_NAME@22..23 "p"
+      GT@23..24 ">"
+  MARKUP_TEXT@24..25 "\n"
+  ELEMENT@25..63
+    START_TAG@25..58
+      LT@25..26 "<"
+      TAG_NAME@26..27 "p"
+      WHITESPACE@27..28 " "
+      TAG_ATTRIBUTE@28..39
+        ATTR_NAME@28..33 "title"
+        EQ@33..34 "="
+        ATTR_VALUE_STR@34..39
+          STRING_OPEN@34..35 "\""
+          ATTR_TEXT@35..38 "a=b"
+          STRING_CLOSE@38..39 "\""
+      TAG_ATTRIBUTE@39..48
+        ATTR_NAME@39..41 "id"
+        EQ@41..42 "="
+        ATTR_VALUE_STR@42..48
+          STRING_OPEN@42..43 "\""
+          INSERTION_EXPR@43..47
+            AT_BRACE@43..45 "@{"
+            EXPR_STMT@45..46
+              PATH_EXPR@45..46
+                NAME@45..46 "c"
+            R_BRACE@46..47 "}"
+          STRING_CLOSE@47..48 "\""
+      TAG_ATTRIBUTE@48..57
+        ATTR_NAME@48..53 "class"
+        EQ@53..54 "="
+        ATTR_VALUE_STR@54..57
+          STRING_OPEN@54..55 "\""
+          ATTR_TEXT@55..56 "d"
+          STRING_CLOSE@56..57 "\""
+      GT@57..58 ">"
+    CONTENT@58..59
+      MARKUP_TEXT@58..59 "y"
+    END_TAG@59..63
+      LT_SLASH@59..61 "</"
+      TAG_NAME@61..62 "p"
+      GT@62..63 ">"
+  MARKUP_TEXT@63..64 "\n"
+  ELEMENT@64..90
+    START_TAG@64..85
+      LT@64..65 "<"
+      TAG_NAME@65..66 "a"
+      WHITESPACE@66..67 " "
+      TAG_ATTRIBUTE@67..84
+        ATTR_NAME@67..71 "href"
+        EQ@71..72 "="
+        ATTR_VALUE_STR@72..84
+          STRING_OPEN@72..73 "\""
+          ATTR_TEXT@73..83 "/search?q="
+          STRING_CLOSE@83..84 "\""
+      GT@84..85 ">"
+    CONTENT@85..86
+      MARKUP_TEXT@85..86 "x"
+    END_TAG@86..90
+      LT_SLASH@86..88 "</"
+      TAG_NAME@88..89 "a"
+      GT@89..90 ">"
+  MARKUP_TEXT@90..91 "\n"
+  ELEMENT@91..124
+    START_TAG@91..119
+      LT@91..92 "<"
+      TAG_NAME@92..93 "a"
+      WHITESPACE@93..94 " "
+      TAG_ATTRIBUTE@94..111
+        ATTR_NAME@94..98 "href"
+        EQ@98..99 "="
+        ATTR_VALUE_STR@99..111
+          STRING_OPEN@99..100 "\""
+          ATTR_TEXT@100..110 "/search?q="
+          STRING_CLOSE@110..111 "\""
+      WHITESPACE@111..112 " "
+      TAG_ATTRIBUTE@112..118
+        ATTR_NAME@112..114 "id"
+        EQ@114..115 "="
+        ATTR_VALUE_STR@115..118
+          STRING_OPEN@115..116 "\""
+          ATTR_TEXT@116..117 "b"
+          STRING_CLOSE@117..118 "\""
+      GT@118..119 ">"
+    CONTENT@119..120
+      MARKUP_TEXT@119..120 "x"
+    END_TAG@120..124
+      LT_SLASH@120..122 "</"
+      TAG_NAME@122..123 "a"
+      GT@123..124 ">"
+  MARKUP_TEXT@124..125 "\n"
+  ELEMENT@125..147
+    START_TAG@125..147
+      LT@125..126 "<"
+      TAG_NAME@126..127 "a"
+      WHITESPACE@127..128 " "
+      TAG_ATTRIBUTE@128..145
+        ATTR_NAME@128..132 "href"
+        EQ@132..133 "="
+        ATTR_VALUE_STR@133..145
+          STRING_OPEN@133..134 "\""
+          ATTR_TEXT@134..144 "/search?q="
+          STRING_CLOSE@144..145 "\""
+      SLASH_GT@145..147 "/>"
+  MARKUP_TEXT@147..148 "\n"
+  ELEMENT@148..189
+    START_TAG@148..184
+      LT@148..149 "<"
+      TAG_NAME@149..150 "a"
+      WHITESPACE@150..151 " "
+      TAG_ATTRIBUTE@151..175
+        ATTR_NAME@151..155 "href"
+        EQ@155..156 "="
+        ATTR_VALUE_STR@156..175
+          STRING_OPEN@156..157 "\""
+          ATTR_TEXT@157..167 "/search?q="
+          INSERTION_EXPR@167..171
+            AT_BRACE@167..169 "@{"
+            EXPR_STMT@169..170
+              PATH_EXPR@169..170
+                NAME@169..170 "b"
+            R_BRACE@170..171 "}"
+          ATTR_TEXT@171..174 "&c="
+          STRING_CLOSE@174..175 "\""
+      NEWLINE@175..176 "\n"
+      WHITESPACE@176..178 "  "
+      TAG_ATTRIBUTE@178..183
+        ATTR_NAME@178..180 "id"
+        EQ@180..181 "="
+        ATTR_VALUE_STR@181..183
+          STRING_OPEN@181..182 "\""
+          STRING_CLOSE@182..183 "\""
+      GT@183..184 ">"
+    CONTENT@184..185
+      MARKUP_TEXT@184..185 "x"
+    END_TAG@185..189
+      LT_SLASH@185..187 "</"
+      TAG_NAME@187..188 "a"
+      GT@188..189 ">"
+  MARKUP_TEXT@189..190 "\n"
+  ELEMENT@190..219
+    START_TAG@190..219
+      LT@190..191 "<"
+      TAG_NAME@191..195 "Card"
+      WHITESPACE@195..196 " "
+      TAG_ATTRIBUTE@196..204
+        ATTR_NAME@196..201 "label"
+        EQ@201..202 "="
+        ATTR_VALUE_STR@202..204
+          STRING_OPEN@202..203 "\""
+          STRING_CLOSE@203..204 "\""
+      TAG_ATTRIBUTE@204..208
+        ATTR_NAME@204..208 "open"
+      WHITESPACE@208..209 " "
+      TAG_ATTRIBUTE@209..217
+        ATTR_NAME@209..214 "title"
+        EQ@214..215 "="
+        ATTR_VALUE_STR@215..217
+          STRING_OPEN@215..216 "\""
+          STRING_CLOSE@216..217 "\""
+      SLASH_GT@217..219 "/>"
+  MARKUP_TEXT@219..220 "\n"
+=== DIAGNOSTICS ===
+(none)

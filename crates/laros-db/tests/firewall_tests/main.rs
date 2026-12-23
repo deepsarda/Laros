@@ -18,6 +18,7 @@ mod impl_methods;
 mod isolation;
 mod laros_source_only;
 mod lines_and_quotes;
+mod name_errors_after_an_edit;
 mod placement;
 mod programs_that_differ;
 mod project_names;

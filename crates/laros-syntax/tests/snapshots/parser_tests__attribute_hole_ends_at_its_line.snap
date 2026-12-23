@@ -8,14 +8,14 @@ expression: snap
 === OUTPUT ===
 SOURCE_FILE@0..26
   ELEMENT@0..25
-    START_TAG@0..15
+    START_TAG@0..19
       LT@0..1 "<"
       TAG_NAME@1..2 "a"
       WHITESPACE@2..3 " "
-      TAG_ATTRIBUTE@3..15
+      TAG_ATTRIBUTE@3..18
         ATTR_NAME@3..7 "href"
         EQ@7..8 "="
-        ATTR_VALUE_STR@8..15
+        ATTR_VALUE_STR@8..18
           STRING_OPEN@8..9 "\""
           ATTR_TEXT@9..12 "/b/"
           INSERTION_EXPR@12..15
@@ -23,8 +23,11 @@ SOURCE_FILE@0..26
             EXPR_STMT@14..15
               PATH_EXPR@14..15
                 NAME@14..15 "x"
-    CONTENT@15..21
-      MARKUP_TEXT@15..21 "\n \">hi"
+          ATTR_TEXT@15..17 "\n "
+          STRING_CLOSE@17..18 "\""
+      GT@18..19 ">"
+    CONTENT@19..21
+      MARKUP_TEXT@19..21 "hi"
     END_TAG@21..25
       LT_SLASH@21..23 "</"
       TAG_NAME@23..24 "a"

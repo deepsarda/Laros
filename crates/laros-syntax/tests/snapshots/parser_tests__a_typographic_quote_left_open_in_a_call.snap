@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (14 bytes, trailing-lf) ===
+f(“c)
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..14
+  EXPR_STMT@0..7
+    CALL_EXPR@0..7
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..7
+        L_PAREN@1..2 "("
+        ARG@2..7
+          STRING_EXPR@2..7
+            BAD_STRING@2..7 "“c)"
+  NEWLINE@7..8 "\n"
+  ASSIGN_STMT@8..13
+    PATH_EXPR@8..9
+      NAME@8..9 "y"
+    WHITESPACE@9..10 " "
+    EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    LITERAL_EXPR@12..13
+      NUMBER@12..13 "1"
+  NEWLINE@13..14 "\n"
+=== DIAGNOSTICS ===
+S037@2..7 "“c)": `“` can't stand in code: it's a typographic quote, and strings use `"`
+    fix: Write "…", with straight quotes.

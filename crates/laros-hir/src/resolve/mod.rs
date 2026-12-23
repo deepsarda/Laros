@@ -16,6 +16,7 @@ mod lookup;
 mod lost;
 mod member;
 mod misnamed_db_file;
+mod misspelled_keyword;
 mod model;
 mod nearest;
 mod pat;
@@ -33,6 +34,7 @@ use crate::scope::{FileScope, ProjectNames};
 use crate::std_lib::StdScope;
 
 use ctx::ResolveCtx;
+use misspelled_keyword::Leaves;
 
 pub(crate) use expr::task_lambda;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
@@ -117,6 +119,10 @@ fn resolve(
             }
             if context.component_body {
                 ctx.resolve_component_root(body.root);
+            } else if item.kind == ItemKind::Function {
+                ctx.leaving(Leaves::function(), |ctx| {
+                    ctx.resolve_nested_block(body.root)
+                });
             } else {
                 ctx.resolve_nested_block(body.root);
             }

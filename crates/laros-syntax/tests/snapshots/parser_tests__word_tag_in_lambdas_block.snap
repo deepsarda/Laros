@@ -1,0 +1,78 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (65 bytes, trailing-lf) ===
+x = l.map((T t) => {
+  <match-land a="b">x</match-land>
+})
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..65
+  ASSIGN_STMT@0..58
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..58
+      FIELD_EXPR@4..9
+        PATH_EXPR@4..5
+          NAME@4..5 "l"
+        DOT@5..6 "."
+        NAME@6..9 "map"
+      ARG_LIST@9..58
+        L_PAREN@9..10 "("
+        ARG@10..57
+          LAMBDA_EXPR@10..57
+            PARAM_LIST@10..15
+              L_PAREN@10..11 "("
+              PARAM@11..14
+                NAME_TYPE@11..12
+                  NAME@11..12 "T"
+                WHITESPACE@12..13 " "
+                NAME_DEF@13..14
+                  NAME@13..14 "t"
+              R_PAREN@14..15 ")"
+            WHITESPACE@15..16 " "
+            FAT_ARROW@16..18 "=>"
+            WHITESPACE@18..19 " "
+            BLOCK@19..57
+              L_BRACE@19..20 "{"
+              NEWLINE@20..21 "\n"
+              WHITESPACE@21..23 "  "
+              EXPR_STMT@23..55
+                ELEMENT@23..55
+                  START_TAG@23..41
+                    LT@23..24 "<"
+                    TAG_NAME@24..34 "match-land"
+                    WHITESPACE@34..35 " "
+                    TAG_ATTRIBUTE@35..40
+                      ATTR_NAME@35..36 "a"
+                      EQ@36..37 "="
+                      ATTR_VALUE_STR@37..40
+                        STRING_OPEN@37..38 "\""
+                        ATTR_TEXT@38..39 "b"
+                        STRING_CLOSE@39..40 "\""
+                    GT@40..41 ">"
+                  CONTENT@41..42
+                    MARKUP_TEXT@41..42 "x"
+                  END_TAG@42..55
+                    LT_SLASH@42..44 "</"
+                    TAG_NAME@44..54 "match-land"
+                    GT@54..55 ">"
+              NEWLINE@55..56 "\n"
+              R_BRACE@56..57 "}"
+        R_PAREN@57..58 ")"
+  NEWLINE@58..59 "\n"
+  ASSIGN_STMT@59..64
+    PATH_EXPR@59..60
+      NAME@59..60 "y"
+    WHITESPACE@60..61 " "
+    EQ@61..62 "="
+    WHITESPACE@62..63 " "
+    LITERAL_EXPR@63..64
+      NUMBER@63..64 "1"
+  NEWLINE@64..65 "\n"
+=== DIAGNOSTICS ===
+(none)

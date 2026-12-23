@@ -34,148 +34,133 @@ pub(crate) enum Event {
 
 /// Replays `events` over `text` into an immutable lossless `rowan::GreenNode`.
 pub(crate) fn replay(text: &str, mut events: Vec<Event>) -> GreenNode {
-    // Hoist leading trivia out of non-root Start nodes and trailing trivia out of
-    // non-root Finish nodes so no inner CST node starts or ends with trivia.
-    hoist_trivia(&mut events);
-
-    let mut builder = TreeBuilder::default();
-    let mut cursor = 0usize;
-
-    // `hoist_trivia` has already resolved all `forward_parent` chains and removed `Tombstone`/`EOF`
-    // starts.
-    for ev in events {
-        match ev {
-            Event::Start { kind, .. } => {
-                debug_assert_ne!(kind, SyntaxKind::EOF);
-                builder.start_node(kind);
-            }
-            Event::Token { kind, len } | Event::Trivia { kind, len } => {
-                let n = usize::from(len);
-                let slice = &text[cursor..cursor + n];
-                builder.token(kind, slice);
-                cursor += n;
-            }
-            Event::Finish => {
-                builder.finish_node();
-            }
-            Event::Tombstone => {}
-        }
-    }
-
-    debug_assert_eq!(
-        cursor,
-        text.len(),
-        "replay did not consume entire input (consumed {cursor} of {} bytes)",
-        text.len()
-    );
-
-    builder.finish()
-}
-
-/// Moves trivia immediately after a non-root `Start` to just before that `Start`,
-/// and trivia immediately before a non-root `Finish` to just after that `Finish`,
-/// while keeping all `forward_parent` relative offsets intact!
-///
-/// Because `forward_parent` indices point forward across `Event` indices, we
-/// perform trivia hoisting on a normalized stream *after* resolving `forward_parent`
-/// chains into flat `Start`s.
-fn hoist_trivia(events: &mut Vec<Event>) {
-    // Pass 1: flatten `forward_parent` chains into explicit `Start` events so
-    // subsequent trivia swaps cannot invalidate relative `forward_parent` offsets.
-    let mut flat: Vec<Event> = Vec::with_capacity(events.len());
+    let mut tree = Replay::new(text);
     let mut chain: Vec<SyntaxKind> = Vec::new();
-
     for i in 0..events.len() {
         match events[i] {
+            // A marker that never completed opens nothing.
+            Event::Start {
+                kind: SyntaxKind::EOF,
+                ..
+            }
+            | Event::Tombstone => {}
             Event::Start {
                 kind,
                 forward_parent,
             } => {
-                if kind == SyntaxKind::EOF {
-                    continue;
-                }
-                chain.clear();
                 chain.push(kind);
-                let mut idx = i;
-                let mut fp = forward_parent;
-                while let Some(delta) = fp {
-                    idx += delta as usize;
-                    if let Event::Start {
-                        kind: pk,
-                        forward_parent: nfp,
-                    } = events[idx]
-                    {
-                        if pk != SyntaxKind::EOF {
-                            chain.push(pk);
-                        }
-                        events[idx] = Event::Tombstone;
-                        fp = nfp;
-                    } else {
+                let mut at = i;
+                let mut parent = forward_parent;
+                while let Some(delta) = parent {
+                    at += delta as usize;
+                    let Event::Start {
+                        kind,
+                        forward_parent,
+                    } = events[at]
+                    else {
                         break;
+                    };
+                    if kind != SyntaxKind::EOF {
+                        chain.push(kind);
                     }
+                    events[at] = Event::Tombstone;
+                    parent = forward_parent;
                 }
-                for pk in chain.drain(..).rev() {
-                    flat.push(Event::Start {
-                        kind: pk,
-                        forward_parent: None,
-                    });
+                for kind in chain.drain(..).rev() {
+                    tree.start(kind);
                 }
             }
-            Event::Tombstone => {}
-            other => flat.push(other),
+            Event::Token { kind, len } => tree.token(kind, len),
+            Event::Trivia { kind, len } => tree.trivia.push((kind, len)),
+            Event::Finish => tree.finish(),
+        }
+    }
+    debug_assert_eq!(
+        tree.cursor,
+        text.len(),
+        "replay did not consume entire input (consumed {} of {} bytes)",
+        tree.cursor,
+        text.len()
+    );
+    tree.builder.finish()
+}
+
+/// The tree as far as the events were replayed. Trivia goes to the outermost place it can stand at,
+/// so no node but the root starts or ends with some: it waits until a token or a node's end tells
+/// that the nodes just opened aren't empty, and stands before all of those, and after every node
+/// that ends while it waits. Each event is put in its place once, so the time doesn't grow with how
+/// many nodes start or end where trivia stands.
+struct Replay<'a> {
+    text: &'a str,
+    /// Where the next token's text starts.
+    cursor: usize,
+    builder: TreeBuilder<'a>,
+    /// How many nodes were opened and not yet closed, `starts` among them.
+    depth: usize,
+    /// The trivia since the last token, not in the tree yet.
+    trivia: Vec<(SyntaxKind, TextSize)>,
+    /// The nodes opened since the last token or end of a node, not in the tree yet.
+    starts: Vec<SyntaxKind>,
+}
+
+impl<'a> Replay<'a> {
+    fn new(text: &'a str) -> Self {
+        Self {
+            text,
+            cursor: 0,
+            builder: TreeBuilder::default(),
+            depth: 0,
+            trivia: Vec::new(),
+            starts: Vec::new(),
         }
     }
 
-    // Pass 2: hoist leading trivia out of non-root `Start` events.
-    // A `Start` at index 0 is the root node (keep its leading trivia inside the root).
-    let mut depth = 0usize;
-    let mut idx = 0usize;
-    while idx < flat.len() {
-        match flat[idx] {
-            Event::Start { .. } => {
-                depth += 1;
-                idx += 1;
-            }
-            Event::Finish => {
-                depth = depth.saturating_sub(1);
-                idx += 1;
-            }
-            Event::Trivia { .. } if depth > 1 => {
-                // If preceded immediately by one or more non-root `Start`s (depth > 1),
-                // bubble this trivia backward past all contiguous non-root `Start`s.
-                let mut j = idx;
-                let mut cur_depth = depth;
-                while j > 1 && cur_depth > 1 {
-                    if matches!(flat[j - 1], Event::Start { .. }) {
-                        flat.swap(j - 1, j);
-                        j -= 1;
-                        cur_depth -= 1;
-                    } else {
-                        break;
-                    }
-                }
-                idx += 1;
-            }
-            Event::Trivia { .. } | Event::Token { .. } | Event::Tombstone => {
-                idx += 1;
-            }
+    fn start(&mut self, kind: SyntaxKind) {
+        self.depth += 1;
+        if self.depth == 1 {
+            self.builder.start_node(kind); // the root keeps all of the file's trivia
+        } else {
+            self.starts.push(kind);
         }
     }
 
-    // Pass 3: push trailing trivia out of non-root `Finish` events (stop before final root Finish).
-    let last_idx = flat.len().saturating_sub(1);
-    let mut i = last_idx;
-    while i > 0 {
-        i -= 1;
-        if matches!(flat[i], Event::Trivia { .. }) {
-            let mut j = i;
-            // Bubble trivia forward past any contiguous non-root `Finish` events.
-            while j + 1 < last_idx && matches!(flat[j + 1], Event::Finish) {
-                flat.swap(j, j + 1);
-                j += 1;
-            }
+    fn token(&mut self, kind: SyntaxKind, len: TextSize) {
+        self.open_starts();
+        self.put_trivia();
+        self.leaf(kind, len);
+    }
+
+    fn finish(&mut self) {
+        self.open_starts();
+        self.depth = self.depth.saturating_sub(1);
+        if self.depth == 0 {
+            self.put_trivia();
+        }
+        self.builder.finish_node();
+    }
+
+    /// Opens the nodes that wait, after the trivia.
+    fn open_starts(&mut self) {
+        if self.starts.is_empty() {
+            return;
+        }
+        self.put_trivia();
+        for kind in self.starts.drain(..) {
+            self.builder.start_node(kind);
         }
     }
 
-    *events = flat;
+    fn put_trivia(&mut self) {
+        let mut trivia = std::mem::take(&mut self.trivia);
+        for (kind, len) in trivia.drain(..) {
+            self.leaf(kind, len);
+        }
+        self.trivia = trivia; // for its room
+    }
+
+    fn leaf(&mut self, kind: SyntaxKind, len: TextSize) {
+        let end = self.cursor + usize::from(len);
+        self.builder.token(kind, &self.text[self.cursor..end]);
+        self.cursor = end;
+    }
 }

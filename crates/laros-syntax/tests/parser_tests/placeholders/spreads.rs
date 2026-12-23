@@ -44,6 +44,14 @@ spread! {
         "To join lists, write a.appendedAll(more). To add one item, write a.appended(item).";
     a_list_spread_before_an_item: "x = [...a, 1]", "...a",
         "To join lists, write a.appendedAll(more). To add one item, write a.appended(item).";
+    a_map_spread_alone_in_its_braces: "x = { ...a }", "...a",
+        "To copy a with a change, use its `with`: a.with(name: value) for a record, a.with(key, value) for a map.";
+    a_record_spread_after_a_field: "x = Todo { done: true, ...a }", "...a",
+        "To copy a with a change, use its `with`: a.with(name: value) for a record, a.with(key, value) for a map.";
+    a_members_list_spread_into_a_list: "x = [...f(1).b, 2]", "...f(1).b",
+        "To join lists, write f(1).b.appendedAll(more). To add one item, write f(1).b.appended(item).";
+    a_spread_as_a_lambdas_only_parameter: "x = (...args) => args", "...args",
+        "Take a list instead, like: List<string> args";
     a_list_spread_into_a_calls_arguments: "x = f(...a ?? b)", "...a ?? b",
         "Write each argument, or let the function take a list and pass a ?? b.";
     a_list_spread_after_an_argument: "x = f(1, ...a)", "...a",

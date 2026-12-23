@@ -142,12 +142,5 @@ fn has_no_opening(p: &mut Parser<'_>) {
 /// The width of the indentation of the line `at` starts on: each space and each tab counts one
 /// (Compiler → 10. The front end → The parser → Recovery, rule 4).
 fn indent_of(p: &mut Parser<'_>, at: TextRange) -> usize {
-    p.end_of_line(); // so the lines' starts are known
-    let at = usize::from(at.start());
-    let next = p.line_starts.partition_point(|&start| start <= at);
-    let line = p.line_starts[next.saturating_sub(1)];
-    p.text().as_bytes()[line..at]
-        .iter()
-        .take_while(|&&b| b == b' ' || b == b'\t')
-        .count()
+    p.line_indent_width(at.start().into())
 }

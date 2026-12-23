@@ -93,8 +93,19 @@ fn at_call_type_args(p: &mut Parser<'_>) -> bool {
     !p.current_break_before()
         || (p.nth_is_contiguous_with_prev(1)
             && (p.innermost_bracket() == Some(Nest::Fields)
-                || p.in_list_or_parens()
-                || (p.at_type_word_in_angles() && !p.in_bare_header())))
+                || p.goes_on_over_lines()
+                || (p.at_type_word_in_angles() && !p.in_bare_header()))
+            && !at_element_closed_on_line(p))
+}
+
+/// Whether the closing tag of the name after the `<` at the cursor stands on its line, as in
+/// `<Card>(note)</Card>`: an element then, though a `(` follows the `>` as it does type arguments.
+fn at_element_closed_on_line(p: &mut Parser<'_>) -> bool {
+    let start = usize::from(p.nth_range(1).start());
+    let name = p.nth_text(1);
+    let line = p.text()[start..].lines().next().unwrap_or_default();
+    line.match_indices("</")
+        .any(|(at, open)| line[at + open.len()..].starts_with(name))
 }
 
 /// `lhs.name` or `lhs?.name`, at the `.` or `?.`: a `FIELD_EXPR`. With no name after it, the line

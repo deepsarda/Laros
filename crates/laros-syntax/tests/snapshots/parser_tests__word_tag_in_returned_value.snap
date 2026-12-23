@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (42 bytes, trailing-lf) ===
+return <return-land a="b">x</return-land>
+=== OUTPUT ===
+SOURCE_FILE@0..42
+  RETURN_STMT@0..41
+    KW_RETURN@0..6 "return"
+    WHITESPACE@6..7 " "
+    ELEMENT@7..41
+      START_TAG@7..26
+        LT@7..8 "<"
+        TAG_NAME@8..19 "return-land"
+        WHITESPACE@19..20 " "
+        TAG_ATTRIBUTE@20..25
+          ATTR_NAME@20..21 "a"
+          EQ@21..22 "="
+          ATTR_VALUE_STR@22..25
+            STRING_OPEN@22..23 "\""
+            ATTR_TEXT@23..24 "b"
+            STRING_CLOSE@24..25 "\""
+        GT@25..26 ">"
+      CONTENT@26..27
+        MARKUP_TEXT@26..27 "x"
+      END_TAG@27..41
+        LT_SLASH@27..29 "</"
+        TAG_NAME@29..40 "return-land"
+        GT@40..41 ">"
+  NEWLINE@41..42 "\n"
+=== DIAGNOSTICS ===
+(none)

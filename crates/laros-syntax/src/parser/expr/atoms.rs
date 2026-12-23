@@ -224,7 +224,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
 fn at_rate(p: &mut Parser<'_>) -> bool {
     p.nth_is_contextual_kw(1, "per")
         && p.nth(2) == SyntaxKind::DURATION_LIT
-        && (!p.nth_break_before(1) || p.in_list_or_parens())
+        && (!p.nth_break_before(1) || p.goes_on_over_lines())
 }
 
 /// Whether nothing but a blank stands between the decimal number at the cursor and a unit's name, as

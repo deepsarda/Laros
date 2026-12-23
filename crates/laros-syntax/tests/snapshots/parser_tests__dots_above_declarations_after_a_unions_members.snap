@@ -1,0 +1,64 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+union A = page.
+union B = C | lib.
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  UNION_DECL@0..15
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "A"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    UNION_MEMBER@10..15
+      NAME_TYPE@10..15
+        NAME@10..14 "page"
+        DOT@14..15 "."
+  NEWLINE@15..16 "\n"
+  UNION_DECL@16..34
+    NAME@16..21 "union"
+    WHITESPACE@21..22 " "
+    NAME_DEF@22..23
+      NAME@22..23 "B"
+    WHITESPACE@23..24 " "
+    EQ@24..25 "="
+    WHITESPACE@25..26 " "
+    UNION_MEMBER@26..27
+      NAME_DEF@26..27
+        NAME@26..27 "C"
+    WHITESPACE@27..28 " "
+    PIPE@28..29 "|"
+    WHITESPACE@29..30 " "
+    UNION_MEMBER@30..34
+      NAME_TYPE@30..34
+        NAME@30..33 "lib"
+        DOT@33..34 "."
+  NEWLINE@34..35 "\n"
+  RECORD_DECL@35..60
+    NAME@35..41 "record"
+    WHITESPACE@41..42 " "
+    NAME_DEF@42..47
+      NAME@42..47 "Below"
+    WHITESPACE@47..48 " "
+    L_BRACE@48..49 "{"
+    WHITESPACE@49..50 " "
+    FIELD_DECL@50..58
+      NAME_TYPE@50..56
+        KW_STRING@50..56 "string"
+      WHITESPACE@56..57 " "
+      NAME_DEF@57..58
+        NAME@57..58 "s"
+    WHITESPACE@58..59 " "
+    R_BRACE@59..60 "}"
+  NEWLINE@60..61 "\n"
+=== DIAGNOSTICS ===
+S020@16..21 "union": expected a type name, found `union`
+    fix: Add a type name here.
+S020@35..41 "record": expected a type name, found `record`
+    fix: Add a type name here.

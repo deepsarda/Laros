@@ -1,13 +1,14 @@
 //! Block, statement and inner-body name resolution.
 
 use crate::body::{
-    BlockId, ElseBranch, Expr, ExprId, InnerBodyId, LocalId, Stmt, StmtId, ValueKind,
+    BlockId, BlockRole, ElseBranch, Expr, ExprId, InnerBodyId, LocalId, Stmt, StmtId, ValueKind,
 };
 
 use super::ResolveAnchor;
 use super::ctx::{Declared, Enclosing, ResolveCtx};
 use super::init_order::{RootDecls, UseSite, declared_local};
 use super::member::Holder;
+use super::misspelled_keyword::Alone;
 
 impl<'a> ResolveCtx<'a> {
     /// Resolves the root block of a component, page, layout or store body: its value
@@ -33,7 +34,7 @@ impl<'a> ResolveCtx<'a> {
                     record: Some(UseSite::Initializer(*local)),
                     ..ctx.enclosing
                 };
-                ctx.with_enclosing(enclosing, |ctx| ctx.resolve_expr(*init));
+                ctx.with_enclosing(enclosing, |ctx| ctx.resolve_first_value(*local, *init));
                 ctx.declare_local(*local);
             } else if let Stmt::Function(ib_id) = stmt {
                 let function = body.inner[*ib_id].local;
@@ -133,7 +134,7 @@ impl<'a> ResolveCtx<'a> {
                 self.resolve_attributes(attr_args);
                 self.resolve_type_ref(*ty);
                 if let Some(init_expr) = init {
-                    self.resolve_expr(*init_expr);
+                    self.resolve_first_value(*local, *init_expr);
                 }
                 self.declare_local(*local);
             }
@@ -152,7 +153,7 @@ impl<'a> ResolveCtx<'a> {
                 // sees the value the `mount` made.
                 let later = self.enclosing.runs_later();
                 self.resolve_type_ref(*ty);
-                self.with_enclosing(later, |ctx| ctx.resolve_expr(*init));
+                self.with_enclosing(later, |ctx| ctx.resolve_first_value(*local, *init));
                 self.declare_local(*local);
                 if let Some(cl) = cleanup {
                     self.with_enclosing(later, |ctx| ctx.resolve_nested_block(*cl));
@@ -191,7 +192,7 @@ impl<'a> ResolveCtx<'a> {
                 self.resolve_expr(*target);
                 self.resolve_expr(*value);
             }
-            Stmt::Expr(expr_id) => self.resolve_expr(*expr_id),
+            Stmt::Expr(expr_id) => self.resolve_alone(*expr_id, Alone::Statement),
             Stmt::If {
                 cond,
                 then_block,
@@ -221,12 +222,15 @@ impl<'a> ResolveCtx<'a> {
                     if let Some(k) = key {
                         ctx.resolve_expr(*k);
                     }
-                    ctx.resolve_nested_block(*body);
+                    let markup = ctx.body.blocks[*body].role == BlockRole::Markup;
+                    let leaves = ctx.enclosing.leaves.in_loop(markup);
+                    ctx.leaving(leaves, |ctx| ctx.resolve_nested_block(*body));
                 });
             }
             Stmt::While { cond, body } => {
                 self.resolve_expr(*cond);
-                self.resolve_nested_block(*body);
+                let leaves = self.enclosing.leaves.in_loop(false);
+                self.leaving(leaves, |ctx| ctx.resolve_nested_block(*body));
             }
             Stmt::Return(val) => {
                 if let Some(e) = val {
@@ -287,6 +291,13 @@ impl<'a> ResolveCtx<'a> {
         }
     }
 
+    /// Resolves `init`, the first value of `local`, which isn't declared before it's worked out.
+    fn resolve_first_value(&mut self, local: LocalId, init: ExprId) {
+        self.in_first_value_of.insert(local);
+        self.resolve_expr(init);
+        self.in_first_value_of.remove(&local);
+    }
+
     /// A mock's target, `f` or `db.file.f` (Statements in a test, rules 5 and 6): its head
     /// resolves as a value's name and each `.` as a project module's member, recorded like any
     /// other use. A head that names nothing is the mock's one error, at its statement. A target
@@ -341,7 +352,8 @@ impl<'a> ResolveCtx<'a> {
                 for &param in &params {
                     ctx.declare_local(param);
                 }
-                ctx.resolve_nested_block(ib.block);
+                let leaves = ctx.leaves_in_function(ib_id);
+                ctx.leaving(leaves, |ctx| ctx.resolve_nested_block(ib.block));
             });
         });
     }

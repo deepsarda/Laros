@@ -1,0 +1,106 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (70 bytes, trailing-lf) ===
+x = -new Foo(1)
+x = new Foo<number>(1).b() + 2
+x = c as Bar + 1
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..70
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    PREFIX_EXPR@4..15
+      MINUS@4..5 "-"
+      ERROR@5..8
+        NAME@5..8 "new"
+      WHITESPACE@8..9 " "
+      CALL_EXPR@9..15
+        PATH_EXPR@9..12
+          NAME@9..12 "Foo"
+        ARG_LIST@12..15
+          L_PAREN@12..13 "("
+          ARG@13..14
+            LITERAL_EXPR@13..14
+              NUMBER@13..14 "1"
+          R_PAREN@14..15 ")"
+  NEWLINE@15..16 "\n"
+  ASSIGN_STMT@16..46
+    PATH_EXPR@16..17
+      NAME@16..17 "x"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    ERROR@20..23
+      NAME@20..23 "new"
+    WHITESPACE@23..24 " "
+    BIN_EXPR@24..46
+      CALL_EXPR@24..42
+        FIELD_EXPR@24..40
+          CALL_EXPR@24..38
+            PATH_EXPR@24..27
+              NAME@24..27 "Foo"
+            TYPE_ARG_LIST@27..35
+              LT@27..28 "<"
+              NAME_TYPE@28..34
+                KW_NUMBER@28..34 "number"
+              GT@34..35 ">"
+            ARG_LIST@35..38
+              L_PAREN@35..36 "("
+              ARG@36..37
+                LITERAL_EXPR@36..37
+                  NUMBER@36..37 "1"
+              R_PAREN@37..38 ")"
+          DOT@38..39 "."
+          NAME@39..40 "b"
+        ARG_LIST@40..42
+          L_PAREN@40..41 "("
+          R_PAREN@41..42 ")"
+      WHITESPACE@42..43 " "
+      PLUS@43..44 "+"
+      WHITESPACE@44..45 " "
+      LITERAL_EXPR@45..46
+        NUMBER@45..46 "2"
+  NEWLINE@46..47 "\n"
+  ASSIGN_STMT@47..63
+    PATH_EXPR@47..48
+      NAME@47..48 "x"
+    WHITESPACE@48..49 " "
+    EQ@49..50 "="
+    WHITESPACE@50..51 " "
+    BIN_EXPR@51..63
+      ERROR@51..59
+        PATH_EXPR@51..52
+          NAME@51..52 "c"
+        WHITESPACE@52..53 " "
+        NAME@53..55 "as"
+        WHITESPACE@55..56 " "
+        NAME_TYPE@56..59
+          NAME@56..59 "Bar"
+      WHITESPACE@59..60 " "
+      PLUS@60..61 "+"
+      WHITESPACE@61..62 " "
+      LITERAL_EXPR@62..63
+        NUMBER@62..63 "1"
+  NEWLINE@63..64 "\n"
+  ASSIGN_STMT@64..69
+    PATH_EXPR@64..65
+      NAME@64..65 "y"
+    WHITESPACE@65..66 " "
+    EQ@66..67 "="
+    WHITESPACE@67..68 " "
+    LITERAL_EXPR@68..69
+      NUMBER@68..69 "2"
+  NEWLINE@69..70 "\n"
+=== DIAGNOSTICS ===
+S149@5..8 "new": Laros has no `new`
+    fix: Call the class's name: Foo(1).
+S149@20..23 "new": Laros has no `new`
+    fix: Call the class's name: Foo<number>(1).b().
+S149@53..55 "as": Laros has no `as`
+    fix: Remove `as Bar` where the value has that type. To test whether it does, use `is` or `match`.

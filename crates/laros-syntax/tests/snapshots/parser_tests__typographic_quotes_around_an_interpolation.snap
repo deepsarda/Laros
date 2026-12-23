@@ -1,0 +1,30 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (30 bytes, trailing-lf) ===
+x = “a ${b("c")} d”
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..30
+  ASSIGN_STMT@0..23
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..23
+      BAD_STRING@4..23 "“a ${b(\"c\")} d”"
+  NEWLINE@23..24 "\n"
+  ASSIGN_STMT@24..29
+    PATH_EXPR@24..25
+      NAME@24..25 "y"
+    WHITESPACE@25..26 " "
+    EQ@26..27 "="
+    WHITESPACE@27..28 " "
+    LITERAL_EXPR@28..29
+      NUMBER@28..29 "1"
+  NEWLINE@29..30 "\n"
+=== DIAGNOSTICS ===
+S037@4..23 "“a ${b(\"c\")} d”": `“` can't stand in code: it's a typographic quote, and strings use `"`
+    fix: Write "…", with straight quotes.

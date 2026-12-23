@@ -1,0 +1,99 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (63 bytes, trailing-lf) ===
+x = [() => { f()
+(b).c() }]
+y = f(match (a) { 1 => b
+2 => d })
+=== OUTPUT ===
+SOURCE_FILE@0..63
+  ASSIGN_STMT@0..27
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..27
+      L_BRACKET@4..5 "["
+      LAMBDA_EXPR@5..26
+        PARAM_LIST@5..7
+          L_PAREN@5..6 "("
+          R_PAREN@6..7 ")"
+        WHITESPACE@7..8 " "
+        FAT_ARROW@8..10 "=>"
+        WHITESPACE@10..11 " "
+        BLOCK@11..26
+          L_BRACE@11..12 "{"
+          WHITESPACE@12..13 " "
+          EXPR_STMT@13..16
+            CALL_EXPR@13..16
+              PATH_EXPR@13..14
+                NAME@13..14 "f"
+              ARG_LIST@14..16
+                L_PAREN@14..15 "("
+                R_PAREN@15..16 ")"
+          NEWLINE@16..17 "\n"
+          EXPR_STMT@17..24
+            CALL_EXPR@17..24
+              FIELD_EXPR@17..22
+                PAREN_EXPR@17..20
+                  L_PAREN@17..18 "("
+                  PATH_EXPR@18..19
+                    NAME@18..19 "b"
+                  R_PAREN@19..20 ")"
+                DOT@20..21 "."
+                NAME@21..22 "c"
+              ARG_LIST@22..24
+                L_PAREN@22..23 "("
+                R_PAREN@23..24 ")"
+          WHITESPACE@24..25 " "
+          R_BRACE@25..26 "}"
+      R_BRACKET@26..27 "]"
+  NEWLINE@27..28 "\n"
+  ASSIGN_STMT@28..62
+    PATH_EXPR@28..29
+      NAME@28..29 "y"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    CALL_EXPR@32..62
+      PATH_EXPR@32..33
+        NAME@32..33 "f"
+      ARG_LIST@33..62
+        L_PAREN@33..34 "("
+        ARG@34..61
+          MATCH_EXPR@34..61
+            KW_MATCH@34..39 "match"
+            WHITESPACE@39..40 " "
+            L_PAREN@40..41 "("
+            PATH_EXPR@41..42
+              NAME@41..42 "a"
+            R_PAREN@42..43 ")"
+            WHITESPACE@43..44 " "
+            L_BRACE@44..45 "{"
+            WHITESPACE@45..46 " "
+            MATCH_ARM@46..52
+              LITERAL_PAT@46..47
+                NUMBER@46..47 "1"
+              WHITESPACE@47..48 " "
+              FAT_ARROW@48..50 "=>"
+              WHITESPACE@50..51 " "
+              PATH_EXPR@51..52
+                NAME@51..52 "b"
+            NEWLINE@52..53 "\n"
+            MATCH_ARM@53..59
+              LITERAL_PAT@53..54
+                NUMBER@53..54 "2"
+              WHITESPACE@54..55 " "
+              FAT_ARROW@55..57 "=>"
+              WHITESPACE@57..58 " "
+              PATH_EXPR@58..59
+                NAME@58..59 "d"
+            WHITESPACE@59..60 " "
+            R_BRACE@60..61 "}"
+        R_PAREN@61..62 ")"
+  NEWLINE@62..63 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -14,7 +14,7 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize};
 use crate::parser::ahead::is_left_open;
-use crate::parser::markup::at_else_after_block;
+use crate::parser::markup::{QuotedValue, ValuePart, at_else_after_block};
 use crate::parser::{OuterEnd, Parser, stmt};
 
 mod markup;
@@ -47,7 +47,7 @@ enum Frame {
     /// A start tag's attributes; `name` is the tag's name once read.
     Tag { name: Option<String> },
     /// A quoted attribute value.
-    AttrText,
+    AttrText(QuotedValue),
     /// An element's content, ending at `</name>`.
     Content { name: String },
     /// A list of type arguments or type parameters after its `<`, ending at `>`.
@@ -71,7 +71,7 @@ impl Frame {
             Self::Str { multi: false } => Mode::StringSingle,
             Self::Str { multi: true } => Mode::StringMulti,
             Self::Tag { .. } | Self::EndTag => Mode::Tag,
-            Self::AttrText => Mode::AttrText,
+            Self::AttrText(_) => Mode::AttrText,
             Self::Content { .. } => Mode::Content,
         }
     }
@@ -91,7 +91,7 @@ impl Frame {
         match self {
             Self::Str { multi: false } => Some((SyntaxKind::STRING_TEXT, "\"")),
             Self::Str { multi: true } => Some((SyntaxKind::STRING_TEXT, "\"\"\"")),
-            Self::AttrText => Some((SyntaxKind::ATTR_TEXT, "\"")),
+            Self::AttrText(_) => Some((SyntaxKind::ATTR_TEXT, "\"")),
             _ => None,
         }
     }
@@ -163,6 +163,8 @@ const CODE_IN_BRACES: Frame = Frame::Code {
 enum Step {
     /// Consume it.
     Consume,
+    /// Consume the text of a quoted value from the cursor up to this byte.
+    TextTo(usize),
     /// Consume it, inside a new frame.
     Push(Frame),
     /// Consume it, and replace the innermost frame.
@@ -250,8 +252,10 @@ impl Parser<'_> {
                 break;
             }
             let mut step = self.skip_step(&mut open);
-            if !matches!(step, Step::PopOnly | Step::ReplaceOnly(_) | Step::Stop)
-                && self.at(SyntaxKind::EOF)
+            if !matches!(
+                step,
+                Step::PopOnly | Step::ReplaceOnly(_) | Step::Stop | Step::TextTo(_)
+            ) && self.at(SyntaxKind::EOF)
             {
                 // A mode's end before the text's end (a line's end in a one-line string or
                 // hole) closes the frame; consuming it would make no progress.
@@ -267,6 +271,7 @@ impl Parser<'_> {
                         self.end_line_of_broken_string(&mut open, string);
                     }
                 }
+                Step::TextTo(end) => self.bump_text_to(SyntaxKind::ATTR_TEXT, end),
                 Step::Push(frame) => self.skip_into(&mut open, frame),
                 Step::Replace(frame) => {
                     let start = self.current_token_start();
@@ -412,7 +417,7 @@ impl Parser<'_> {
             SyntaxKind::AT_BRACE if mode == Mode::AttrText => Frame::Hole,
             SyntaxKind::L_BRACE if mode == Mode::Tag => Frame::JsxBraces,
             SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => CODE_IN_BRACES,
-            SyntaxKind::STRING_OPEN if mode == Mode::Tag => Frame::AttrText,
+            SyntaxKind::STRING_OPEN if mode == Mode::Tag => self.quoted_value_frame(),
             SyntaxKind::STRING_OPEN => Frame::Str { multi: false },
             SyntaxKind::MULTILINE_STRING_OPEN => Frame::Str { multi: true },
             SyntaxKind::LT if mode == Mode::Tag || self.at_code_tag_start() => {
@@ -505,12 +510,12 @@ impl Parser<'_> {
                 SyntaxKind::EOF => Step::PopOnly,
                 _ => Step::Consume,
             },
-            Frame::AttrText => match kind {
-                SyntaxKind::STRING_CLOSE => Step::Pop,
+            Frame::AttrText(value) => match value.part(self) {
+                ValuePart::Text(end) => Step::TextTo(end),
                 // A hole in a quoted value ends at its line, as the parser reads it.
-                SyntaxKind::AT_BRACE => Step::Push(Frame::Hole),
-                SyntaxKind::EOF => Step::PopOnly,
-                _ => Step::Consume,
+                ValuePart::Insertion => Step::Push(Frame::Hole),
+                ValuePart::Close => Step::Pop,
+                ValuePart::CutAtLine => Step::PopOnly,
             },
             Frame::Tag { name } => {
                 let name = name.clone();

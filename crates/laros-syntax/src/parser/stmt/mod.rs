@@ -44,6 +44,7 @@ pub(crate) use foreign_decl::parse_foreign_declaration;
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function};
 pub(crate) use junk::{at_text_line, parse_text_line};
 pub(crate) use leading_minus::refuse_minus_below;
+pub(super) use type_args_start::ConstantScans;
 pub(crate) use type_args_start::is_upper_type_args_stmt_start;
 
 /// What a list of statements belongs to: it decides what a few statement starts are.
@@ -480,7 +481,7 @@ fn parse_keyword_value_stmt(p: &mut Parser<'_>, kind: SyntaxKind) {
     let m = p.start();
     let keyword = p.current_text();
     p.bump();
-    expr::expect_expr_after(p, keyword);
+    expr::expect_stmt_value_after(p, keyword);
     m.complete(p, kind);
 }
 

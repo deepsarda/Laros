@@ -4,7 +4,7 @@
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, starts_at_keyword, starts_tag, tag_name_len};
+use crate::lexer::{Mode, starts_at_keyword, starts_tag, starts_tag_in_code, tag_name_len};
 use crate::parser::{ClosingTags, HoleEnd, Nest, Parser, note, stmt};
 
 /// Where an `@{ }` in markup stands. It may run to its `}` across lines, but in a quoted attribute
@@ -176,7 +176,8 @@ fn is_left_open(line: &str, end: LineEnd, rest: &str) -> bool {
 
 /// Whether the text `next`, at a line's start, starts what only markup can hold.
 fn starts_markup(next: &str) -> bool {
-    (next.starts_with('<') && !next.starts_with("<!") && starts_tag(next, 0))
+    next.starts_with("</")
+        || (next.starts_with('<') && starts_tag_in_code(next, 0))
         || starts_at_keyword(next, 0)
 }
 
@@ -241,7 +242,9 @@ fn reaches_a_close(text: &str) -> bool {
             _ if rest.starts_with("</") => return false,
             // Straight after a word it compares, or opens type arguments. In a text it may start a
             // tag there, whose closing tag says so.
-            _ if starts_tag(rest, 0) && !text[..at].ends_with(is_word_char) => return false,
+            _ if starts_tag_in_code(rest, 0) && !text[..at].ends_with(is_word_char) => {
+                return false;
+            }
             _ => 1,
         };
     }

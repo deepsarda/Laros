@@ -14,6 +14,7 @@ use super::ctx::{Enclosing, ResolveCtx};
 use super::init_order::{DeclKind, PathUse, Use};
 use super::lookup::Namespace;
 use super::member::MemberAt;
+use super::misspelled_keyword::{Alone, Leaves};
 use super::{BodyResolution, Resolution, ResolveAnchor};
 use crate::literal::Literal;
 use crate::std_lib::{CurrencyId, StdId};
@@ -87,10 +88,10 @@ impl ResolveCtx<'_> {
                 for arm in arms {
                     self.in_scope(|ctx| {
                         ctx.resolve_pat(arm.pat);
-                        match arm.body {
-                            MatchArmBody::Expr(e) => ctx.resolve_expr(e),
+                        ctx.leaving(ctx.leaves_in_arm(arm.pat), |ctx| match arm.body {
+                            MatchArmBody::Expr(e) => ctx.resolve_alone(e, Alone::Arm),
                             MatchArmBody::Block(b) => ctx.resolve_nested_block(b),
-                        }
+                        });
                     });
                 }
             }
@@ -135,9 +136,14 @@ impl ResolveCtx<'_> {
                             ctx.resolve_type_ref(*param_ty);
                             ctx.declare_local(*param_local);
                         }
-                        ctx.resolve_nested_block(*block);
+                        ctx.leaving(Leaves::function(), |ctx| ctx.resolve_nested_block(*block));
                     });
                 });
+            }
+            Expr::Refused { names, value } => {
+                // `let a = f() && a.ok` reads all as one value, so `a` is known in it too.
+                self.scopes.refuse(names);
+                self.resolve_expr(*value);
             }
             Expr::Raise(val) => {
                 if let Some(v) = val {

@@ -16,7 +16,9 @@ pub(crate) use self::tag::{lex_tag, quoted_word_end, tag_name_len};
 
 /// Lexes one token in `Mode::AttrText` (inside `"..."` of a tag attribute).
 ///
-/// Only `"` (closing quote) and `@{` switch out; everything else up to EOL is `ATTR_TEXT`.
+/// Only `"` (closing quote) and `@{` switch out; everything else up to EOL is `ATTR_TEXT`. A value may
+/// go on below its line, but no single token can tell whether this one does, so the parser reads the
+/// text of a value itself (`QuotedValue` in `parser/markup/quoted_value.rs`).
 pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
     let text = src.text;
     let trivia: SmallVec<[Piece; 2]> = SmallVec::new();
@@ -255,8 +257,8 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
     }
 }
 
-/// Whether the `<` at `offset` starts a tag: a `/` or a name follows it directly. A name
-/// starting with a letter outside `a` to `z` and `A` to `Z` is a name still, with its own
+/// Whether the `<` at `offset` of markup starts a tag: a `/` or a name follows it directly. A
+/// name starting with a letter outside `a` to `z` and `A` to `Z` is a name still, with its own
 /// error (Language specification → Lexical structure → Names, rule 1). So does a `>`: `<>` is
 /// JSX's tag with no name, which the parser refuses as one.
 pub(crate) fn starts_tag(text: &str, offset: usize) -> bool {
@@ -264,6 +266,23 @@ pub(crate) fn starts_tag(text: &str, offset: usize) -> bool {
         .chars()
         .next()
         .is_some_and(|c| matches!(c, '/' | '>' | '_') || c.is_alphabetic())
+}
+
+/// Whether the `<` at `offset` of code starts a tag, where a value can start: a name follows it
+/// directly, or a `>` ([`starts_tag`]). The name is read whole, so `<is-land>` is a tag, though
+/// `is` is a word of the language (Language specification → Markup → Modes → Where a tag can start,
+/// rule 1). Such a word alone is no name: in `<string>b` a type stands in the brackets.
+///
+/// This is the one place that tells, from the text alone, since code's tokens cut such a name up.
+pub(crate) fn starts_tag_in_code(text: &str, offset: usize) -> bool {
+    let name = offset + 1;
+    if text[name..].starts_with('>') {
+        return true;
+    }
+    let written = &text[name..name + tag_name_len(text, name)];
+    // `<self.b` is no tag, and `<Card.Header>` is meant for one.
+    let first = written.split('.').next().unwrap_or_default();
+    !first.is_empty() && !SyntaxKind::from_keyword(first).is_reserved_keyword()
 }
 
 /// How the fix line of a stray `<` at `offset` ends: a colon and the person's own text around

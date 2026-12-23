@@ -18,5 +18,5 @@ SOURCE_FILE@0..10
           STRING_OPEN@8..9 "\""
           ATTR_TEXT@9..10 "x"
 === DIAGNOSTICS ===
-S047@8..9 "\"": this attribute value isn't closed before the end of its line
-    fix: Close it with `"` on the same line.
+S047@8..9 "\"": this attribute value is never closed
+    fix: Close it with `"`.

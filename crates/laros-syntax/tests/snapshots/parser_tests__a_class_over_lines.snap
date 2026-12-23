@@ -1,0 +1,81 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (120 bytes, trailing-lf) ===
+component Card() {
+  <div
+    class="
+      flex items-center
+
+      gap-2
+    "
+    id="x"
+  >
+    <p>a</p>
+  </div>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..120
+  COMPONENT_DECL@0..119
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..16
+      L_PAREN@14..15 "("
+      R_PAREN@15..16 ")"
+    WHITESPACE@16..17 " "
+    BLOCK@17..119
+      L_BRACE@17..18 "{"
+      NEWLINE@18..19 "\n"
+      WHITESPACE@19..21 "  "
+      EXPR_STMT@21..117
+        ELEMENT@21..117
+          START_TAG@21..95
+            LT@21..22 "<"
+            TAG_NAME@22..25 "div"
+            NEWLINE@25..26 "\n"
+            WHITESPACE@26..30 "    "
+            TAG_ATTRIBUTE@30..80
+              ATTR_NAME@30..35 "class"
+              EQ@35..36 "="
+              ATTR_VALUE_STR@36..80
+                STRING_OPEN@36..37 "\""
+                ATTR_TEXT@37..79 "\n      flex items-center\n\n      gap-2\n    "
+                STRING_CLOSE@79..80 "\""
+            NEWLINE@80..81 "\n"
+            WHITESPACE@81..85 "    "
+            TAG_ATTRIBUTE@85..91
+              ATTR_NAME@85..87 "id"
+              EQ@87..88 "="
+              ATTR_VALUE_STR@88..91
+                STRING_OPEN@88..89 "\""
+                ATTR_TEXT@89..90 "x"
+                STRING_CLOSE@90..91 "\""
+            NEWLINE@91..92 "\n"
+            WHITESPACE@92..94 "  "
+            GT@94..95 ">"
+          CONTENT@95..111
+            MARKUP_TEXT@95..100 "\n    "
+            ELEMENT@100..108
+              START_TAG@100..103
+                LT@100..101 "<"
+                TAG_NAME@101..102 "p"
+                GT@102..103 ">"
+              CONTENT@103..104
+                MARKUP_TEXT@103..104 "a"
+              END_TAG@104..108
+                LT_SLASH@104..106 "</"
+                TAG_NAME@106..107 "p"
+                GT@107..108 ">"
+            MARKUP_TEXT@108..111 "\n  "
+          END_TAG@111..117
+            LT_SLASH@111..113 "</"
+            TAG_NAME@113..116 "div"
+            GT@116..117 ">"
+      NEWLINE@117..118 "\n"
+      R_BRACE@118..119 "}"
+  NEWLINE@119..120 "\n"
+=== DIAGNOSTICS ===
+(none)

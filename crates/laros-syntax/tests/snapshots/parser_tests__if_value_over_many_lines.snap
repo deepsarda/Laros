@@ -1,0 +1,85 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (75 bytes, trailing-lf) ===
+x = if (a)
+  b
+  (c)
+
+  [0] <!-- the first -->
+  .d
+  - 1
+  else
+  e
+end()
+=== OUTPUT ===
+SOURCE_FILE@0..75
+  ASSIGN_STMT@0..68
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..68
+      KW_IF@4..6 "if"
+      WHITESPACE@6..7 " "
+      CONDITION@7..10
+        L_PAREN@7..8 "("
+        PATH_EXPR@8..9
+          NAME@8..9 "a"
+        R_PAREN@9..10 ")"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      BIN_EXPR@13..57
+        FIELD_EXPR@13..51
+          INDEX_EXPR@13..27
+            CALL_EXPR@13..20
+              PATH_EXPR@13..14
+                NAME@13..14 "b"
+              NEWLINE@14..15 "\n"
+              WHITESPACE@15..17 "  "
+              ARG_LIST@17..20
+                L_PAREN@17..18 "("
+                ARG@18..19
+                  PATH_EXPR@18..19
+                    NAME@18..19 "c"
+                R_PAREN@19..20 ")"
+            NEWLINE@20..21 "\n"
+            NEWLINE@21..22 "\n"
+            WHITESPACE@22..24 "  "
+            L_BRACKET@24..25 "["
+            LITERAL_EXPR@25..26
+              NUMBER@25..26 "0"
+            R_BRACKET@26..27 "]"
+          WHITESPACE@27..28 " "
+          COMMENT@28..46 "<!-- the first -->"
+          NEWLINE@46..47 "\n"
+          WHITESPACE@47..49 "  "
+          DOT@49..50 "."
+          NAME@50..51 "d"
+        NEWLINE@51..52 "\n"
+        WHITESPACE@52..54 "  "
+        MINUS@54..55 "-"
+        WHITESPACE@55..56 " "
+        LITERAL_EXPR@56..57
+          NUMBER@56..57 "1"
+      NEWLINE@57..58 "\n"
+      WHITESPACE@58..60 "  "
+      ELSE_BRANCH@60..68
+        KW_ELSE@60..64 "else"
+        NEWLINE@64..65 "\n"
+        WHITESPACE@65..67 "  "
+        PATH_EXPR@67..68
+          NAME@67..68 "e"
+  NEWLINE@68..69 "\n"
+  EXPR_STMT@69..74
+    CALL_EXPR@69..74
+      PATH_EXPR@69..72
+        NAME@69..72 "end"
+      ARG_LIST@72..74
+        L_PAREN@72..73 "("
+        R_PAREN@73..74 ")"
+  NEWLINE@74..75 "\n"
+=== DIAGNOSTICS ===
+(none)

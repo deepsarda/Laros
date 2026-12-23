@@ -1,0 +1,71 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (47 bytes, trailing-lf) ===
+x = Todo {
+  p: a
+  <number>(b)
+  q: 1
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..47
+  ASSIGN_STMT@0..40
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    RECORD_EXPR@4..40
+      NAME_TYPE@4..8
+        NAME@4..8 "Todo"
+      WHITESPACE@8..9 " "
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      RECORD_FIELD@13..31
+        NAME_REF@13..14
+          NAME@13..14 "p"
+        COLON@14..15 ":"
+        WHITESPACE@15..16 " "
+        CALL_EXPR@16..31
+          PATH_EXPR@16..17
+            NAME@16..17 "a"
+          NEWLINE@17..18 "\n"
+          WHITESPACE@18..20 "  "
+          TYPE_ARG_LIST@20..28
+            LT@20..21 "<"
+            NAME_TYPE@21..27
+              KW_NUMBER@21..27 "number"
+            GT@27..28 ">"
+          ARG_LIST@28..31
+            L_PAREN@28..29 "("
+            ARG@29..30
+              PATH_EXPR@29..30
+                NAME@29..30 "b"
+            R_PAREN@30..31 ")"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..34 "  "
+      RECORD_FIELD@34..38
+        NAME_REF@34..35
+          NAME@34..35 "q"
+        COLON@35..36 ":"
+        WHITESPACE@36..37 " "
+        LITERAL_EXPR@37..38
+          NUMBER@37..38 "1"
+      NEWLINE@38..39 "\n"
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+  ASSIGN_STMT@41..46
+    PATH_EXPR@41..42
+      NAME@41..42 "y"
+    WHITESPACE@42..43 " "
+    EQ@43..44 "="
+    WHITESPACE@44..45 " "
+    LITERAL_EXPR@45..46
+      NUMBER@45..46 "2"
+  NEWLINE@46..47 "\n"
+=== DIAGNOSTICS ===
+S140@20..28 "<number>": `<number>` can't stand here: type arguments go right after a function's name
+    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.

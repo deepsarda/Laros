@@ -2,12 +2,14 @@
 //! words left over on a line, and text where a body holds code. Each is one error node with one
 //! error over it (Compiler → The front end → The parser → Recovery, rules 1 and 3).
 
+use std::collections::BTreeMap;
+
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
+use crate::lexer::{Mode, range_usize, tag_name_len};
 use crate::parser::Parser;
-use crate::parser::ahead::is_left_open;
+use crate::parser::ahead::{is_left_open, token_at};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::misplaced::starts_value;
 use crate::parser::stmt::{StmtList, at_stmt_start, contextual_stmt_at};
@@ -27,15 +29,9 @@ pub(super) fn skip_junk_run(p: &mut Parser<'_>, end_tok: SyntaxKind, after_state
     let said = p.said_at_cursor();
     let joins = after_statement && p.at(SyntaxKind::COMMA) && !p.current_break_before();
     let m = p.start();
-    // The closes of the brackets the run opened and hasn't closed, innermost last.
-    let mut own = Vec::new();
+    let mut own = OwnBrackets::default();
     loop {
-        let kind = p.current();
-        if let Some(close) = close_of(kind) {
-            own.push(close);
-        } else if let Some(at) = own.iter().rposition(|&close| close == kind) {
-            own.truncate(at);
-        }
+        own.read(p.current());
         p.bump_unit();
         if at_run_end(p, end_tok, &own) {
             break;
@@ -54,6 +50,38 @@ pub(super) fn skip_junk_run(p: &mut Parser<'_>, end_tok: SyntaxKind, after_state
     m.complete(p, SyntaxKind::ERROR);
 }
 
+/// The closes of the brackets a junk run opened and hasn't closed, innermost last, and how many
+/// there are of each kind: a run may open any number, and asks of each of its tokens.
+#[derive(Debug, Default)]
+struct OwnBrackets {
+    closes: Vec<SyntaxKind>,
+    counts: BTreeMap<SyntaxKind, usize>,
+}
+
+impl OwnBrackets {
+    /// Takes a token of the run: a close ends the innermost bracket it closes, and all inside that.
+    fn read(&mut self, kind: SyntaxKind) {
+        if let Some(close) = close_of(kind) {
+            self.closes.push(close);
+            *self.counts.entry(close).or_default() += 1;
+        } else if self.wait_for(kind) {
+            while let Some(close) = self.closes.pop() {
+                if let Some(count) = self.counts.get_mut(&close) {
+                    *count -= 1;
+                }
+                if close == kind {
+                    break;
+                }
+            }
+        }
+    }
+
+    /// Whether a token of `kind` closes one of them.
+    fn wait_for(&self, kind: SyntaxKind) -> bool {
+        self.counts.get(&kind).is_some_and(|&count| count > 0)
+    }
+}
+
 /// The close of the bracket `kind` opens, if it opens one.
 const fn close_of(kind: SyntaxKind) -> Option<SyntaxKind> {
     match kind {
@@ -64,18 +92,18 @@ const fn close_of(kind: SyntaxKind) -> Option<SyntaxKind> {
     }
 }
 
-/// Whether a junk run ends at the cursor, with `own` the closes of the brackets it opened
-/// and hasn't closed. A close of one of those is the run's; a close of a bracket open
-/// around the list never is (rule 2), however many of its own the run has open.
-fn at_run_end(p: &mut Parser<'_>, end_tok: SyntaxKind, own: &[SyntaxKind]) -> bool {
+/// Whether a junk run ends at the cursor, with `own` the brackets it opened and hasn't closed. A
+/// close of one of those is the run's; a close of a bracket open around the list never is (rule 2),
+/// however many of its own the run has open.
+fn at_run_end(p: &mut Parser<'_>, end_tok: SyntaxKind, own: &OwnBrackets) -> bool {
     if p.at(SyntaxKind::EOF) || (p.current_break_before() && at_stmt_start(p)) {
         return true;
     }
-    if own.contains(&p.current()) {
+    if own.wait_for(p.current()) {
         return false;
     }
     p.at_enclosing_close_bracket()
-        || (own.is_empty()
+        || (own.closes.is_empty()
             && (p.at(end_tok)
                 || p.at(SyntaxKind::R_BRACE)
                 || p.at(SyntaxKind::SEMI)
@@ -212,15 +240,18 @@ pub(crate) fn at_text_line(p: &mut Parser<'_>) -> bool {
 /// Whether the `<` at lookahead `n`, after a word and a space, starts a tag, as in `Hello <b>`,
 /// and neither compares nor opens type arguments.
 fn at_tag_after_word(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n) == SyntaxKind::LT
-        && !p.nth_is_contiguous_with_prev(n)
-        && p.nth(n + 1) == SyntaxKind::NAME
-        && p.nth_is_contiguous_with_prev(n + 1)
-        && p.nth_text(n + 1)
-            .starts_with(|c: char| c.is_ascii_lowercase())
+    if !p.is_tag_start(n) || p.nth_is_contiguous_with_prev(n) {
+        return false;
+    }
+    let start = usize::from(p.nth_range(n).end());
+    let end = start + tag_name_len(p.text(), start);
+    let name = &p.text()[start..end];
+    // `a <b.c > d` compares.
+    name.starts_with(|c: char| c.is_ascii_lowercase())
+        && !name.contains(['.', ':'])
         && matches!(
-            p.nth(n + 2),
-            SyntaxKind::GT | SyntaxKind::SLASH | SyntaxKind::NAME
+            token_at(p, Mode::Tag, end).kind,
+            SyntaxKind::GT | SyntaxKind::SLASH_GT | SyntaxKind::ATTR_NAME
         )
 }
 
@@ -254,7 +285,7 @@ pub(crate) fn parse_text_line(p: &mut Parser<'_>) {
                 p.skip_construct();
                 continue;
             }
-        } else if tags_close && at_tag_start(p) {
+        } else if tags_close && p.at_tag_start() {
             tags_close = rest_of_line(p).contains("</");
             if tags_close {
                 p.last_token_can_end_stmt = false;
@@ -290,11 +321,6 @@ pub(crate) fn parse_text_line(p: &mut Parser<'_>) {
         p.error_at(Code::S024, range, [Arg::Text(phrase.into())]);
     }
     m.complete(p, SyntaxKind::ERROR);
-}
-
-/// Whether a tag stands at the cursor in a line of text.
-fn at_tag_start(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::LT) && p.nth(1) == SyntaxKind::NAME && p.nth_is_contiguous_with_prev(1)
 }
 
 /// The cursor's line from the cursor on.

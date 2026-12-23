@@ -349,7 +349,7 @@ pub(super) fn parse_mock_stmt(p: &mut Parser<'_>) {
         p.expect(SyntaxKind::FAT_ARROW, "=>")
     };
     if arrow {
-        expr::expect_expr_after(p, "=>");
+        expr::expect_stmt_value_after(p, "=>");
     }
     m.complete(p, SyntaxKind::MOCK_STMT);
 }

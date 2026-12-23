@@ -1,0 +1,35 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, trailing-lf) ===
+x = <number>b
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  ASSIGN_STMT@0..13
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    ERROR@4..11
+      LT@4..5 "<"
+      PATH_EXPR@5..11
+        KW_NUMBER@5..11 "number"
+    ERROR@11..13
+      GT@11..12 ">"
+      NAME@12..13 "b"
+  NEWLINE@13..14 "\n"
+  ASSIGN_STMT@14..19
+    PATH_EXPR@14..15
+      NAME@14..15 "y"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    LITERAL_EXPR@18..19
+      NUMBER@18..19 "1"
+  NEWLINE@19..20 "\n"
+=== DIAGNOSTICS ===
+S065@4..5 "<": a value is missing after `=`
+    fix: Write the value, or remove the `=`.

@@ -7,7 +7,8 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::reads_as::without_trivia;
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at `found`, the first word of the header in `line`, after the statement's own word.
 fn no_paren(input: &str, line: &str, found: &str) -> Diag {
@@ -190,6 +191,36 @@ fn a_loop_in_markup_without_its_opening_one_is_one_error_and_keeps_its_block() {
             )],
         );
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 3, "{input}");
+    }
+}
+
+/// A loop's word alone on its line has no header at all, and the line below it, which may start a
+/// statement, stays that statement, with its own mistake if it has one.
+#[test]
+fn a_loops_word_alone_above_any_line_is_one_error_and_keeps_the_line() {
+    for below in ["i", "i, v", "i, v names", "x = 1", "g(i)", "if (a) { g() }"] {
+        let line = check(Entry::Body, below);
+        let input = format!("a()\nfor\n{below}\n");
+        let checked = check(Entry::Body, &input);
+        let first = below.split([' ', ',', '(']).next().unwrap_or_default();
+        let start = input.find(below).expect("the line is in the input");
+        let mut expected = vec![diag(
+            Code::S020,
+            start..start + first.len(),
+            first,
+            &format!("expected `(`, found `{first}`"),
+            "Add `(` here.",
+        )];
+        // The line's own mistake, a `,` between two values.
+        expected.extend(line.diags.iter().cloned().map(|mut own| {
+            own.at = own.at.start + start..own.at.end + start;
+            own
+        }));
+        assert_eq!(checked.diags, expected, "{input:?}");
+        let mut meant = without_trivia(&check(Entry::Body, "a()\n").root());
+        meant.extend(["  FOR_STMT".to_owned(), "   KW_FOR \"for\"".to_owned()]);
+        meant.extend(without_trivia(&line.root()).drain(1..));
+        assert_eq!(without_trivia(&checked.root()), meant, "{input:?}");
     }
 }
 

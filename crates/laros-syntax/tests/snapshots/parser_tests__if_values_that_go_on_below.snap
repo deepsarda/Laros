@@ -1,0 +1,110 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (78 bytes, trailing-lf) ===
+x = if (a) b
+  (c) else d
+x = if (a) b
+  [c] else d
+x = if (a) b
+  - c else d
+=== OUTPUT ===
+SOURCE_FILE@0..78
+  ASSIGN_STMT@0..25
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..25
+      KW_IF@4..6 "if"
+      WHITESPACE@6..7 " "
+      CONDITION@7..10
+        L_PAREN@7..8 "("
+        PATH_EXPR@8..9
+          NAME@8..9 "a"
+        R_PAREN@9..10 ")"
+      WHITESPACE@10..11 " "
+      CALL_EXPR@11..18
+        PATH_EXPR@11..12
+          NAME@11..12 "b"
+        NEWLINE@12..13 "\n"
+        WHITESPACE@13..15 "  "
+        ARG_LIST@15..18
+          L_PAREN@15..16 "("
+          ARG@16..17
+            PATH_EXPR@16..17
+              NAME@16..17 "c"
+          R_PAREN@17..18 ")"
+      WHITESPACE@18..19 " "
+      ELSE_BRANCH@19..25
+        KW_ELSE@19..23 "else"
+        WHITESPACE@23..24 " "
+        PATH_EXPR@24..25
+          NAME@24..25 "d"
+  NEWLINE@25..26 "\n"
+  ASSIGN_STMT@26..51
+    PATH_EXPR@26..27
+      NAME@26..27 "x"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    IF_EXPR@30..51
+      KW_IF@30..32 "if"
+      WHITESPACE@32..33 " "
+      CONDITION@33..36
+        L_PAREN@33..34 "("
+        PATH_EXPR@34..35
+          NAME@34..35 "a"
+        R_PAREN@35..36 ")"
+      WHITESPACE@36..37 " "
+      INDEX_EXPR@37..44
+        PATH_EXPR@37..38
+          NAME@37..38 "b"
+        NEWLINE@38..39 "\n"
+        WHITESPACE@39..41 "  "
+        L_BRACKET@41..42 "["
+        PATH_EXPR@42..43
+          NAME@42..43 "c"
+        R_BRACKET@43..44 "]"
+      WHITESPACE@44..45 " "
+      ELSE_BRANCH@45..51
+        KW_ELSE@45..49 "else"
+        WHITESPACE@49..50 " "
+        PATH_EXPR@50..51
+          NAME@50..51 "d"
+  NEWLINE@51..52 "\n"
+  ASSIGN_STMT@52..77
+    PATH_EXPR@52..53
+      NAME@52..53 "x"
+    WHITESPACE@53..54 " "
+    EQ@54..55 "="
+    WHITESPACE@55..56 " "
+    IF_EXPR@56..77
+      KW_IF@56..58 "if"
+      WHITESPACE@58..59 " "
+      CONDITION@59..62
+        L_PAREN@59..60 "("
+        PATH_EXPR@60..61
+          NAME@60..61 "a"
+        R_PAREN@61..62 ")"
+      WHITESPACE@62..63 " "
+      BIN_EXPR@63..70
+        PATH_EXPR@63..64
+          NAME@63..64 "b"
+        NEWLINE@64..65 "\n"
+        WHITESPACE@65..67 "  "
+        MINUS@67..68 "-"
+        WHITESPACE@68..69 " "
+        PATH_EXPR@69..70
+          NAME@69..70 "c"
+      WHITESPACE@70..71 " "
+      ELSE_BRANCH@71..77
+        KW_ELSE@71..75 "else"
+        WHITESPACE@75..76 " "
+        PATH_EXPR@76..77
+          NAME@76..77 "d"
+  NEWLINE@77..78 "\n"
+=== DIAGNOSTICS ===
+(none)

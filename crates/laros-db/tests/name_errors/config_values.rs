@@ -92,6 +92,30 @@ fn a_wrong_name_inside_a_settings_record_is_its_own_error() {
     );
 }
 
+/// "A `config`'s values are code too" (Compiler → 10. The front end → Bodies), at every depth: a
+/// setting's value, one in a block of settings, one in a block of a block, a key in quotes, and
+/// the default of an entry of `env`.
+#[test]
+fn a_wrong_name_in_any_setting_and_in_a_default_is_an_error() {
+    assert_errors(
+        &[(
+            "app.config.lr",
+            concat!(
+                "config {\n",
+                "  publicUrl: «wrong1»\n",
+                "  navigation { keptPages: «wrong2» }\n",
+                "  images { sizes { small: «wrong3» } }\n",
+                "  redirects { \"/old\": «wrong4» }\n",
+                "  env { string region = «wrong5»; string zone; number retries = f(«wrong6») }\n",
+                "  publicName: «wrong7»\n",
+                "}\n",
+                "function number f(number n) { return n }\n",
+            ),
+        )],
+        &["1", "2", "3", "4", "5", "6", "7"].map(|n| unknown(&format!("wrong{n}"), None)),
+    );
+}
+
 /// A misspelled record is an unknown type, and the config's records are offered for it.
 #[test]
 fn a_misspelled_settings_record_is_offered_the_right_one() {

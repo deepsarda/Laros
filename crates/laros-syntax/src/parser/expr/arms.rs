@@ -436,7 +436,7 @@ fn parse_arm_value(p: &mut Parser<'_>, head: Option<TextRange>) -> Option<Comple
 
 /// Whether the cursor stands directly among the arms of a `match`, in no bracket of an arm's: there
 /// a line may start the next arm.
-pub(super) fn directly_in_arms(p: &Parser<'_>) -> bool {
+pub(crate) fn directly_in_arms(p: &Parser<'_>) -> bool {
     p.arm_lists.last() == Some(&p.nest.len())
 }
 

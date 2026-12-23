@@ -1,0 +1,145 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (87 bytes, trailing-lf) ===
+string s = "${/* }"
+number x =
+y = 1
+a()
+b()
+c()
+d()
+e()
+f()
+g()
+h()
+z = 1 /* i */
+j()
+=== OUTPUT ===
+SOURCE_FILE@0..87
+  VALUE_DECL@0..19
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "s"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    STRING_EXPR@11..19
+      STRING_OPEN@11..12 "\""
+      STRING_INTERP@12..14
+        DOLLAR_L_BRACE@12..14 "${"
+      STRING_TEXT@14..18 "/* }"
+      STRING_CLOSE@18..19 "\""
+  NEWLINE@19..20 "\n"
+  VALUE_DECL@20..30
+    NAME_TYPE@20..26
+      KW_NUMBER@20..26 "number"
+    WHITESPACE@26..27 " "
+    NAME_DEF@27..28
+      NAME@27..28 "x"
+    WHITESPACE@28..29 " "
+    EQ@29..30 "="
+  NEWLINE@30..31 "\n"
+  ASSIGN_STMT@31..36
+    PATH_EXPR@31..32
+      NAME@31..32 "y"
+    WHITESPACE@32..33 " "
+    EQ@33..34 "="
+    WHITESPACE@34..35 " "
+    LITERAL_EXPR@35..36
+      NUMBER@35..36 "1"
+  NEWLINE@36..37 "\n"
+  EXPR_STMT@37..40
+    CALL_EXPR@37..40
+      PATH_EXPR@37..38
+        NAME@37..38 "a"
+      ARG_LIST@38..40
+        L_PAREN@38..39 "("
+        R_PAREN@39..40 ")"
+  NEWLINE@40..41 "\n"
+  EXPR_STMT@41..44
+    CALL_EXPR@41..44
+      PATH_EXPR@41..42
+        NAME@41..42 "b"
+      ARG_LIST@42..44
+        L_PAREN@42..43 "("
+        R_PAREN@43..44 ")"
+  NEWLINE@44..45 "\n"
+  EXPR_STMT@45..48
+    CALL_EXPR@45..48
+      PATH_EXPR@45..46
+        NAME@45..46 "c"
+      ARG_LIST@46..48
+        L_PAREN@46..47 "("
+        R_PAREN@47..48 ")"
+  NEWLINE@48..49 "\n"
+  EXPR_STMT@49..52
+    CALL_EXPR@49..52
+      PATH_EXPR@49..50
+        NAME@49..50 "d"
+      ARG_LIST@50..52
+        L_PAREN@50..51 "("
+        R_PAREN@51..52 ")"
+  NEWLINE@52..53 "\n"
+  EXPR_STMT@53..56
+    CALL_EXPR@53..56
+      PATH_EXPR@53..54
+        NAME@53..54 "e"
+      ARG_LIST@54..56
+        L_PAREN@54..55 "("
+        R_PAREN@55..56 ")"
+  NEWLINE@56..57 "\n"
+  EXPR_STMT@57..60
+    CALL_EXPR@57..60
+      PATH_EXPR@57..58
+        NAME@57..58 "f"
+      ARG_LIST@58..60
+        L_PAREN@58..59 "("
+        R_PAREN@59..60 ")"
+  NEWLINE@60..61 "\n"
+  EXPR_STMT@61..64
+    CALL_EXPR@61..64
+      PATH_EXPR@61..62
+        NAME@61..62 "g"
+      ARG_LIST@62..64
+        L_PAREN@62..63 "("
+        R_PAREN@63..64 ")"
+  NEWLINE@64..65 "\n"
+  EXPR_STMT@65..68
+    CALL_EXPR@65..68
+      PATH_EXPR@65..66
+        NAME@65..66 "h"
+      ARG_LIST@66..68
+        L_PAREN@66..67 "("
+        R_PAREN@67..68 ")"
+  NEWLINE@68..69 "\n"
+  ASSIGN_STMT@69..74
+    PATH_EXPR@69..70
+      NAME@69..70 "z"
+    WHITESPACE@70..71 " "
+    EQ@71..72 "="
+    WHITESPACE@72..73 " "
+    LITERAL_EXPR@73..74
+      NUMBER@73..74 "1"
+  WHITESPACE@74..75 " "
+  COMMENT@75..82 "/* i */"
+  NEWLINE@82..83 "\n"
+  EXPR_STMT@83..86
+    CALL_EXPR@83..86
+      PATH_EXPR@83..84
+        NAME@83..84 "j"
+      ARG_LIST@84..86
+        L_PAREN@84..85 "("
+        R_PAREN@85..86 ")"
+  NEWLINE@86..87 "\n"
+=== DIAGNOSTICS ===
+S046@12..14 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S065@30..30 "": a value is missing after `=`
+    fix: Write the value, or remove the `=`.
+S003@75..82 "/* i */": `/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
+    fix: Put the text between <!-- and -->. `laros fix` does this.
+    safe: "<!-- i -->"

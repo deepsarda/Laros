@@ -327,7 +327,9 @@ pub fn walk_expr<V: BodyVisitor>(visitor: &mut V, body: &Body, expr_id: ExprId) 
             }
             visitor.visit_block(body, *block);
         }
-        Expr::Raise(Some(e)) => visitor.visit_expr(body, *e),
+        Expr::Raise(Some(value)) | Expr::Refused { value, .. } => {
+            visitor.visit_expr(body, *value);
+        }
         Expr::Raise(None)
         | Expr::Missing
         | Expr::Path(_)

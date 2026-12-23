@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+x = { "a": <notFound-land a="b">x</notFound-land> }
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  ASSIGN_STMT@0..51
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MAP_EXPR@4..51
+      L_BRACE@4..5 "{"
+      WHITESPACE@5..6 " "
+      MAP_ENTRY@6..49
+        STRING_EXPR@6..9
+          STRING_OPEN@6..7 "\""
+          STRING_TEXT@7..8 "a"
+          STRING_CLOSE@8..9 "\""
+        COLON@9..10 ":"
+        WHITESPACE@10..11 " "
+        ELEMENT@11..49
+          START_TAG@11..32
+            LT@11..12 "<"
+            TAG_NAME@12..25 "notFound-land"
+            WHITESPACE@25..26 " "
+            TAG_ATTRIBUTE@26..31
+              ATTR_NAME@26..27 "a"
+              EQ@27..28 "="
+              ATTR_VALUE_STR@28..31
+                STRING_OPEN@28..29 "\""
+                ATTR_TEXT@29..30 "b"
+                STRING_CLOSE@30..31 "\""
+            GT@31..32 ">"
+          CONTENT@32..33
+            MARKUP_TEXT@32..33 "x"
+          END_TAG@33..49
+            LT_SLASH@33..35 "</"
+            TAG_NAME@35..48 "notFound-land"
+            GT@48..49 ">"
+      WHITESPACE@49..50 " "
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+  ASSIGN_STMT@52..57
+    PATH_EXPR@52..53
+      NAME@52..53 "y"
+    WHITESPACE@53..54 " "
+    EQ@54..55 "="
+    WHITESPACE@55..56 " "
+    LITERAL_EXPR@56..57
+      NUMBER@56..57 "1"
+  NEWLINE@57..58 "\n"
+=== DIAGNOSTICS ===
+(none)

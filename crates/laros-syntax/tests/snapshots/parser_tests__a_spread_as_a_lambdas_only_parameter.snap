@@ -1,0 +1,62 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (54 bytes, trailing-lf) ===
+function void f() {
+  x = (...args) => args
+  y = 2
+}
+=== OUTPUT ===
+SOURCE_FILE@0..54
+  FUNCTION_DECL@0..53
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..53
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ASSIGN_STMT@22..43
+        PATH_EXPR@22..23
+          NAME@22..23 "x"
+        WHITESPACE@23..24 " "
+        EQ@24..25 "="
+        WHITESPACE@25..26 " "
+        LAMBDA_EXPR@26..43
+          PARAM_LIST@26..35
+            L_PAREN@26..27 "("
+            ERROR@27..34
+              PLACEHOLDER@27..30 "..."
+              PATH_EXPR@30..34
+                NAME@30..34 "args"
+            R_PAREN@34..35 ")"
+          WHITESPACE@35..36 " "
+          FAT_ARROW@36..38 "=>"
+          WHITESPACE@38..39 " "
+          PATH_EXPR@39..43
+            NAME@39..43 "args"
+      NEWLINE@43..44 "\n"
+      WHITESPACE@44..46 "  "
+      ASSIGN_STMT@46..51
+        PATH_EXPR@46..47
+          NAME@46..47 "y"
+        WHITESPACE@47..48 " "
+        EQ@48..49 "="
+        WHITESPACE@49..50 " "
+        LITERAL_EXPR@50..51
+          NUMBER@50..51 "2"
+      NEWLINE@51..52 "\n"
+      R_BRACE@52..53 "}"
+  NEWLINE@53..54 "\n"
+=== DIAGNOSTICS ===
+S068@27..34 "...args": `...` isn't valid Laros code
+    fix: Take a list instead, like: List<string> args

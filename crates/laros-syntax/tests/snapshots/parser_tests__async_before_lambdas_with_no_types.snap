@@ -1,0 +1,86 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (47 bytes, trailing-lf) ===
+x = async a => a
+f(async (b, c) => g(b))
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..47
+  ASSIGN_STMT@0..16
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    ERROR@4..9
+      NAME@4..9 "async"
+    WHITESPACE@9..10 " "
+    LAMBDA_EXPR@10..16
+      PARAM_LIST@10..11
+        PARAM@10..11
+          NAME_DEF@10..11
+            NAME@10..11 "a"
+      WHITESPACE@11..12 " "
+      FAT_ARROW@12..14 "=>"
+      WHITESPACE@14..15 " "
+      PATH_EXPR@15..16
+        NAME@15..16 "a"
+  NEWLINE@16..17 "\n"
+  EXPR_STMT@17..40
+    CALL_EXPR@17..40
+      PATH_EXPR@17..18
+        NAME@17..18 "f"
+      ARG_LIST@18..40
+        L_PAREN@18..19 "("
+        ARG@19..39
+          ERROR@19..24
+            NAME@19..24 "async"
+          WHITESPACE@24..25 " "
+          LAMBDA_EXPR@25..39
+            PARAM_LIST@25..31
+              L_PAREN@25..26 "("
+              PARAM@26..27
+                NAME_DEF@26..27
+                  NAME@26..27 "b"
+              COMMA@27..28 ","
+              WHITESPACE@28..29 " "
+              PARAM@29..30
+                NAME_DEF@29..30
+                  NAME@29..30 "c"
+              R_PAREN@30..31 ")"
+            WHITESPACE@31..32 " "
+            FAT_ARROW@32..34 "=>"
+            WHITESPACE@34..35 " "
+            CALL_EXPR@35..39
+              PATH_EXPR@35..36
+                NAME@35..36 "g"
+              ARG_LIST@36..39
+                L_PAREN@36..37 "("
+                ARG@37..38
+                  PATH_EXPR@37..38
+                    NAME@37..38 "b"
+                R_PAREN@38..39 ")"
+        R_PAREN@39..40 ")"
+  NEWLINE@40..41 "\n"
+  ASSIGN_STMT@41..46
+    PATH_EXPR@41..42
+      NAME@41..42 "y"
+    WHITESPACE@42..43 " "
+    EQ@43..44 "="
+    WHITESPACE@44..45 " "
+    LITERAL_EXPR@45..46
+      NUMBER@45..46 "1"
+  NEWLINE@46..47 "\n"
+=== DIAGNOSTICS ===
+S149@4..9 "async": Laros has no `async`
+    fix: Write the lambda without it: one that waits needs no word for it.
+S103@10..11 "a": `a` has no type
+    fix: Write it before the name, like `(string a)`.
+S149@19..24 "async": Laros has no `async`
+    fix: Write the lambda without it: one that waits needs no word for it.
+S103@26..27 "b": `b` has no type
+    fix: Write it before the name, like `string b`.
+S103@29..30 "c": `c` has no type
+    fix: Write it before the name, like `string c`.

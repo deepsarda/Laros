@@ -22,7 +22,7 @@ use crate::SyntaxKind;
 pub(crate) use code::closes_refused_string;
 pub(crate) use markup::{
     bare_header, ends_at_keyword, own_or, quoted_word_end, starts_at_keyword, starts_tag,
-    tag_name_len,
+    starts_tag_in_code, tag_name_len,
 };
 pub use units::{DurationUnit, SizeUnit, Unit};
 

@@ -124,6 +124,10 @@ fn a_line_that_ends_with_a_token_that_ends_nothing_goes_on_below() {
         ("x = match (a) { _ =>", "2 }"),
         ("function", "void g() { b() }"),
         ("function void", "g() { b() }"),
+        ("Todo x = () =>", "a = 1"),
+        ("x = () =>", "a += 1"),
+        ("x = () =>", "a()"),
+        ("mount Chart c =", "page cleanup { g() }"),
     ] {
         assert_goes_on(Entry::Body, first, second);
     }
@@ -143,6 +147,10 @@ fn no_line_break_inside_brackets_ends_anything() {
         ("x = (a", "- b)"),
         ("x = [a", "- b, c]"),
         ("x = l[a", "- 1]"),
+        ("x = (a.", "b)"),
+        ("f(a.", "b, c)"),
+        ("x = { \"a\": b?.", "c }"),
+        ("x = [f,", "(b)]"),
         ("x = { \"a\"", ": b }"),
         ("x = { \"a\": b", "- c, \"d\": 1 }"),
         ("x = f((number n)", "=> n)"),
@@ -215,6 +223,8 @@ fn the_middle_of_a_value_or_a_pattern_on_the_line_below_goes_on_inside_brackets(
         ("while (f(Todo", "{ a: 1 })) { b() }"),
         ("for (string s of Todo", "{ a: 1 }.names) { b(s) }"),
         ("x = match (a) { A(User", "u) => 1 }"),
+        ("x = match (a) { A(B", "(c)) => 1 }"),
+        ("x = match (a) { A(List<B>", "c, D\n  e) => 1 }"),
     ] {
         assert_goes_on(Entry::Body, first, second);
     }

@@ -1,6 +1,6 @@
-//! Operators that another language writes as a word. "None of these is a keyword, so a value or a
-//! function of yours may have the name. Where one stands as the operator, it's one compile error at
-//! the word" (Language specification → Lexical structure → Operators and punctuation). The rest of
+//! Operators that another language writes as a word. "None of the words is a keyword, so a value or a
+//! function of yours may have the name. Where one stands as the operator, it's one compile error
+//! there" (Language specification → Lexical structure → Operators and punctuation). The rest of
 //! the line reads as it was meant, and the lines around it stay.
 
 use laros_diagnostics::Code;
@@ -160,7 +160,16 @@ fn the_same_words_are_names_of_your_own() {
 /// (Lexical structure → Statements and line breaks, rule 2).
 #[test]
 fn the_same_words_alone_on_a_line_take_nothing_from_the_next() {
-    for word in ["new", "typeof", "not", "and", "or", "as", "instanceof"] {
+    for word in [
+        "new",
+        "typeof",
+        "not",
+        "and",
+        "or",
+        "as",
+        "instanceof",
+        "in",
+    ] {
         let input = format!("a\n{word}\nb\n");
         let checked = check(Entry::Body, &input);
         assert_eq!(checked.diags, [], "{input:?}");

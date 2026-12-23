@@ -81,7 +81,13 @@ impl ResolveCtx<'_> {
             return ValueLookup::found(Resolution::Local(decl));
         }
 
-        match self.scopes.upcoming(name) {
+        // A declaration below that takes a name of the file's has an error of its own (`F005`),
+        // and the use means the file's.
+        let upcoming = self
+            .scopes
+            .upcoming(name)
+            .filter(|_| self.file_scope.declared(name).is_none());
+        match upcoming {
             Some(Upcoming {
                 local,
                 default_of: Some(owner),
@@ -96,8 +102,13 @@ impl ResolveCtx<'_> {
                 // A nearer declaration of the name that an error refused is what the use means, and
                 // that error is the only one.
                 if !self.scopes.refuses(name) {
-                    let place = Arg::At(self.anchor(ResolveAnchor::Local(local)));
-                    self.report(Code::F006, anchor, vec![Arg::Name(name.clone()), place]);
+                    let used = Arg::Name(name.clone());
+                    if self.in_first_value_of.contains(&local) {
+                        self.report(Code::F055, anchor, vec![used]);
+                    } else {
+                        let place = Arg::At(self.anchor(ResolveAnchor::Local(local)));
+                        self.report(Code::F006, anchor, vec![used, place]);
+                    }
                 }
                 return ValueLookup {
                     resolution: Resolution::Local(local),
@@ -238,7 +249,8 @@ impl ResolveCtx<'_> {
     }
 
     /// Reports `code` at `at` for `name`, found nowhere, with `args` for its message and its
-    /// fix, and after them the nearest name `wanted` takes.
+    /// fix, and after them the nearest name `wanted` takes, or with none near, the keyword the
+    /// name misspells ([`Self::nearest_keyword`]).
     pub(super) fn report_unknown_name(
         &mut self,
         code: Code,
@@ -247,7 +259,10 @@ impl ResolveCtx<'_> {
         wanted: Wanted,
         at: ResolveAnchor,
     ) {
-        args.extend(self.nearest_name_of_kind(name, wanted).map(Arg::Name));
+        let near = self
+            .nearest_name_of_kind(name, wanted)
+            .or_else(|| self.nearest_keyword(name, at));
+        args.extend(near.map(Arg::Name));
         self.report(code, at, args);
     }
 

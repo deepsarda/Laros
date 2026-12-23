@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+f(<void-land a="b">x</void-land>, 1)
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  EXPR_STMT@0..36
+    CALL_EXPR@0..36
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..36
+        L_PAREN@1..2 "("
+        ARG@2..32
+          ELEMENT@2..32
+            START_TAG@2..19
+              LT@2..3 "<"
+              TAG_NAME@3..12 "void-land"
+              WHITESPACE@12..13 " "
+              TAG_ATTRIBUTE@13..18
+                ATTR_NAME@13..14 "a"
+                EQ@14..15 "="
+                ATTR_VALUE_STR@15..18
+                  STRING_OPEN@15..16 "\""
+                  ATTR_TEXT@16..17 "b"
+                  STRING_CLOSE@17..18 "\""
+              GT@18..19 ">"
+            CONTENT@19..20
+              MARKUP_TEXT@19..20 "x"
+            END_TAG@20..32
+              LT_SLASH@20..22 "</"
+              TAG_NAME@22..31 "void-land"
+              GT@31..32 ">"
+        COMMA@32..33 ","
+        WHITESPACE@33..34 " "
+        ARG@34..35
+          LITERAL_EXPR@34..35
+            NUMBER@34..35 "1"
+        R_PAREN@35..36 ")"
+  NEWLINE@36..37 "\n"
+  ASSIGN_STMT@37..42
+    PATH_EXPR@37..38
+      NAME@37..38 "y"
+    WHITESPACE@38..39 " "
+    EQ@39..40 "="
+    WHITESPACE@40..41 " "
+    LITERAL_EXPR@41..42
+      NUMBER@41..42 "1"
+  NEWLINE@42..43 "\n"
+=== DIAGNOSTICS ===
+(none)

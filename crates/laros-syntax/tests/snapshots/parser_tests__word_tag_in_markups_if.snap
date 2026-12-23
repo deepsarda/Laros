@@ -1,0 +1,84 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (98 bytes, trailing-lf) ===
+<p>@if (a) { <expose-land a="b">x</expose-land> } else { <expose-land a="b">x</expose-land> }</p>
+=== OUTPUT ===
+SOURCE_FILE@0..98
+  ELEMENT@0..97
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..93
+      MARKUP_IF@3..93
+        AT_IF@3..6 "@if"
+        WHITESPACE@6..7 " "
+        CONDITION@7..10
+          L_PAREN@7..8 "("
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          R_PAREN@9..10 ")"
+        WHITESPACE@10..11 " "
+        BLOCK@11..49
+          L_BRACE@11..12 "{"
+          WHITESPACE@12..13 " "
+          EXPR_STMT@13..47
+            ELEMENT@13..47
+              START_TAG@13..32
+                LT@13..14 "<"
+                TAG_NAME@14..25 "expose-land"
+                WHITESPACE@25..26 " "
+                TAG_ATTRIBUTE@26..31
+                  ATTR_NAME@26..27 "a"
+                  EQ@27..28 "="
+                  ATTR_VALUE_STR@28..31
+                    STRING_OPEN@28..29 "\""
+                    ATTR_TEXT@29..30 "b"
+                    STRING_CLOSE@30..31 "\""
+                GT@31..32 ">"
+              CONTENT@32..33
+                MARKUP_TEXT@32..33 "x"
+              END_TAG@33..47
+                LT_SLASH@33..35 "</"
+                TAG_NAME@35..46 "expose-land"
+                GT@46..47 ">"
+          WHITESPACE@47..48 " "
+          R_BRACE@48..49 "}"
+        WHITESPACE@49..50 " "
+        ELSE_BRANCH@50..93
+          KW_ELSE@50..54 "else"
+          WHITESPACE@54..55 " "
+          BLOCK@55..93
+            L_BRACE@55..56 "{"
+            WHITESPACE@56..57 " "
+            EXPR_STMT@57..91
+              ELEMENT@57..91
+                START_TAG@57..76
+                  LT@57..58 "<"
+                  TAG_NAME@58..69 "expose-land"
+                  WHITESPACE@69..70 " "
+                  TAG_ATTRIBUTE@70..75
+                    ATTR_NAME@70..71 "a"
+                    EQ@71..72 "="
+                    ATTR_VALUE_STR@72..75
+                      STRING_OPEN@72..73 "\""
+                      ATTR_TEXT@73..74 "b"
+                      STRING_CLOSE@74..75 "\""
+                  GT@75..76 ">"
+                CONTENT@76..77
+                  MARKUP_TEXT@76..77 "x"
+                END_TAG@77..91
+                  LT_SLASH@77..79 "</"
+                  TAG_NAME@79..90 "expose-land"
+                  GT@90..91 ">"
+            WHITESPACE@91..92 " "
+            R_BRACE@92..93 "}"
+    END_TAG@93..97
+      LT_SLASH@93..95 "</"
+      TAG_NAME@95..96 "p"
+      GT@96..97 ">"
+  MARKUP_TEXT@97..98 "\n"
+=== DIAGNOSTICS ===
+(none)

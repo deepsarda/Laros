@@ -1,0 +1,98 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+x = not not a
+x = !not b
+x = not !c
+x = d == not e
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  ASSIGN_STMT@0..13
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    PREFIX_EXPR@4..13
+      BANG@4..7 "not"
+      WHITESPACE@7..8 " "
+      PREFIX_EXPR@8..13
+        BANG@8..11 "not"
+        WHITESPACE@11..12 " "
+        PATH_EXPR@12..13
+          NAME@12..13 "a"
+  NEWLINE@13..14 "\n"
+  ASSIGN_STMT@14..24
+    PATH_EXPR@14..15
+      NAME@14..15 "x"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    PREFIX_EXPR@18..24
+      BANG@18..19 "!"
+      PREFIX_EXPR@19..24
+        BANG@19..22 "not"
+        WHITESPACE@22..23 " "
+        PATH_EXPR@23..24
+          NAME@23..24 "b"
+  NEWLINE@24..25 "\n"
+  ASSIGN_STMT@25..35
+    PATH_EXPR@25..26
+      NAME@25..26 "x"
+    WHITESPACE@26..27 " "
+    EQ@27..28 "="
+    WHITESPACE@28..29 " "
+    PREFIX_EXPR@29..35
+      BANG@29..32 "not"
+      WHITESPACE@32..33 " "
+      PREFIX_EXPR@33..35
+        BANG@33..34 "!"
+        PATH_EXPR@34..35
+          NAME@34..35 "c"
+  NEWLINE@35..36 "\n"
+  ASSIGN_STMT@36..50
+    PATH_EXPR@36..37
+      NAME@36..37 "x"
+    WHITESPACE@37..38 " "
+    EQ@38..39 "="
+    WHITESPACE@39..40 " "
+    BIN_EXPR@40..50
+      PATH_EXPR@40..41
+        NAME@40..41 "d"
+      WHITESPACE@41..42 " "
+      EQ_EQ@42..44 "=="
+      WHITESPACE@44..45 " "
+      PREFIX_EXPR@45..50
+        BANG@45..48 "not"
+        WHITESPACE@48..49 " "
+        PATH_EXPR@49..50
+          NAME@49..50 "e"
+  NEWLINE@50..51 "\n"
+  ASSIGN_STMT@51..56
+    PATH_EXPR@51..52
+      NAME@51..52 "y"
+    WHITESPACE@52..53 " "
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    LITERAL_EXPR@55..56
+      NUMBER@55..56 "2"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+S149@4..7 "not": Laros has no `not`
+    fix: Write `!` instead.
+    safe: "!"
+S149@8..11 "not": Laros has no `not`
+    fix: Write `!` instead.
+    safe: "!"
+S149@19..22 "not": Laros has no `not`
+    fix: Write `!` instead.
+    safe: "!"
+S149@29..32 "not": Laros has no `not`
+    fix: Write `!` instead.
+    safe: "!"
+S149@45..48 "not": Laros has no `not`
+    fix: Write `!` instead.
+    safe: "!"

@@ -27,11 +27,11 @@ SOURCE_FILE@0..52
     BLOCK@34..51
       L_BRACE@34..35 "{"
       WHITESPACE@35..36 " "
-      RETURN_STMT@36..42
+      RETURN_STMT@36..49
         KW_RETURN@36..42 "return"
-      WHITESPACE@42..43 " "
-      RETURN_STMT@43..49
-        KW_RETURN@43..49 "return"
+        WHITESPACE@42..43 " "
+        ERROR@43..49
+          KW_RETURN@43..49 "return"
       WHITESPACE@49..50 " "
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"

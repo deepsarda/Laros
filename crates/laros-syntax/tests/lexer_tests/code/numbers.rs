@@ -172,6 +172,56 @@ malformed_number! {
         "Write `1_000ms`.";
 }
 
+// A number with two mistakes is one error too, and what it writes has neither, unless the mistake is
+// a digit that's missing or outside the base.
+malformed_number! {
+    leading_zeros_and_nothing_else: "00", S051,
+        "`00` has a leading zero, which older JavaScript read as octal",
+        "Write `0`.";
+    leading_zeros_before_an_exponent: "00e3", S051,
+        "`00e3` has a leading zero, which older JavaScript read as octal",
+        "Write `0e3`.";
+    a_leading_zero_before_an_underscore: "0_7", S051,
+        "`0_7` has a leading zero, which older JavaScript read as octal",
+        "Write `7`, or `0o7` for an octal number.";
+    a_leading_zero_before_a_word_that_is_no_unit: "05min", S048,
+        "`05min` isn't a number. `min` isn't a unit",
+        "A duration ends in `ms`, `s`, `m`, `h` or `d`. Write `5m`.";
+    a_leading_zero_before_a_unit_in_the_wrong_case: "05KB", S049,
+        "`05KB` isn't a number. Units are case-sensitive, and `KB` isn't one",
+        "Write `5kB`.";
+    a_leading_zero_and_no_digit_after_the_point: "05.", S054,
+        "`05.` needs a digit after its decimal point",
+        "Write `5.0` or `5`.";
+    an_uppercase_prefix_before_an_underscore_at_the_end: "0B1_", S050,
+        "`0B1_` isn't a number: the prefix is lowercase",
+        "Write `0b1`.";
+    an_uppercase_prefix_before_letters_outside_the_base: "0XZZ", S053,
+        "`0XZZ` isn't a number: `Z` isn't a hex digit",
+        "A hex number uses 0 to 9, a to f and A to F, and takes no unit.";
+    a_hex_prefix_with_an_underscore_and_no_digit: "0x_", S052,
+        "`0x_` isn't a number: no digit follows its prefix",
+        "Write the digits after it, like `0xFF`.";
+    two_underscores_before_a_hex_letter: "0x1__f", S011,
+        "`0x1__f` has a `_` that isn't between two digits",
+        "Write `0x1_f`.";
+    an_underscore_before_a_letter: "1_x", S010,
+        "`1_x` isn't a number: a letter or `_` can't follow its last digit",
+        "Put a space or an operator between them, like `1 * _x`.";
+    an_exponent_of_an_underscore_alone: "1e_", S010,
+        "`1e_` isn't a number: a letter or `_` can't follow its last digit",
+        "Put a space or an operator between them, like `1 * e_`.";
+    an_underscore_before_the_point_of_a_number_with_another: "1_000_.5", S011,
+        "`1_000_.5` has a `_` that isn't between two digits",
+        "Write `1_000.5`.";
+    no_digit_before_the_point_and_an_underscore_at_the_end: ".5_", S012,
+        "`.5_` needs a digit before its decimal point",
+        "Write `0.5`.";
+    no_digit_before_the_point_of_a_number_with_a_unit: ".5ms", S012,
+        "`.5ms` needs a digit before its decimal point",
+        "Write `0.5ms`.";
+}
+
 #[test]
 fn a_hex_e_is_a_digit_and_a_lone_carriage_return_is_an_error() {
     // Regression: `0xfe-1` and `0x1e+2` must NOT swallow `-1` / `+2` as a scientific exponent!

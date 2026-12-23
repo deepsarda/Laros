@@ -160,9 +160,13 @@ pub(crate) fn lex_css(src: Src<'_>, mut offset: usize) -> Lexed {
             }
 
             // Consume ordinary CSS text up to braces, strings, comments, whitespace/newlines,
-            // or an unquoted `url(`.
+            // or an unquoted `url(`. An escaped one of those is text: `.md\{x\}`.
             let start = offset;
             while offset < bytes.len() {
+                if let Some(escape) = css_escape_len(text, offset) {
+                    offset += escape;
+                    continue;
+                }
                 if matches!(
                     bytes[offset],
                     b'{' | b'}' | b'"' | b'\'' | b' ' | b'\t' | b'\n' | b'\r'
@@ -191,6 +195,17 @@ pub(crate) fn lex_css(src: Src<'_>, mut offset: usize) -> Lexed {
             }
         }
     }
+}
+
+/// How long the escape at `offset`, outside a string, is: a `\` and the character after it, which
+/// is part of a name whatever it is (`.w-1\/2`, `.\[\'a\'\]`). `None` when none stands there: a `\`
+/// before a line break escapes nothing outside a string.
+fn css_escape_len(text: &str, offset: usize) -> Option<usize> {
+    if text.as_bytes()[offset] != b'\\' {
+        return None;
+    }
+    let escaped = text[offset + 1..].chars().next()?;
+    (!matches!(escaped, '\n' | '\r')).then(|| 1 + escaped.len_utf8())
 }
 
 fn scan_css_string(bytes: &[u8], start: usize) -> usize {

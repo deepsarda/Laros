@@ -1,7 +1,8 @@
 //! Which line breaks end a statement, from the spec's own lists and never from the parser
 //! (Language specification → Lexical structure → Statements and line breaks). A break after a
 //! complete statement ends it when the last token can end one, unless the next line starts with a
-//! token that only continues, or the innermost brackets are `( )`, `[ ]` or a map's braces.
+//! token that only continues, or the innermost brackets are `( )`, `[ ]` or a map's braces. An `if`
+//! that gives a value isn't complete before its `else`, so nothing in between ends there either.
 
 use laros_syntax::{SyntaxKind as K, SyntaxNode, SyntaxToken};
 use laros_test_support::fuzz::generate::CONTEXTUAL_WORDS;
@@ -40,8 +41,10 @@ pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: 
         // `raise` and `return` have their value on their own line, in brackets too.
         _ if matches!(before.kind(), K::KW_RAISE | K::KW_RETURN) => return Break::Unsaid,
         Around::NoCode => return Break::Unsaid,
+        // An arm is never continued by a `-`: it starts the next one.
+        Around::BeforeElseInAnArm if after.kind() == K::MINUS => return Break::Ends,
         Around::Items => {}
-        Around::Free => return Break::Continues,
+        Around::Free | Around::BeforeElseInAnArm => return Break::Continues,
     }
     let is_child_of =
         |token: &SyntaxToken, kind| token.parent().is_some_and(|it| it.kind() == kind);
@@ -253,8 +256,11 @@ fn common_node(before: &SyntaxToken, after: &SyntaxToken) -> Option<SyntaxNode> 
 enum Around {
     /// Braces with items in them, or a file: it can end one.
     Items,
-    /// `( )`, `[ ]` or a map's braces: it's white space.
+    /// `( )`, `[ ]` or a map's braces, or an `if` up to its `else`, whose value has no braces:
+    /// it's white space.
     Free,
+    /// The same for an `if` directly in an arm of a `match`.
+    BeforeElseInAnArm,
     /// A tag, text, a string or a style.
     NoCode,
 }
@@ -277,6 +283,7 @@ fn innermost(node: &SyntaxNode, before: &SyntaxToken, in_code: bool) -> Around {
     if node.ancestors().any(|it| on_one_line.contains(&it.kind())) {
         return Around::NoCode;
     }
+    let mut is_before_an_else = false;
     for node in node.ancestors() {
         let mut open = Vec::new();
         for token in node
@@ -299,8 +306,15 @@ fn innermost(node: &SyntaxNode, before: &SyntaxToken, in_code: bool) -> Around {
             }
         }
         if let Some(around) = open.pop() {
-            return around;
+            return match around {
+                Around::Items if is_before_an_else && is_a_match(node.kind()) => {
+                    Around::BeforeElseInAnArm
+                }
+                Around::Items if is_before_an_else => Around::Free,
+                around => around,
+            };
         }
+        is_before_an_else |= is_between_condition_and_else(&node, before);
         match node.kind() {
             K::ELEMENT
             | K::START_TAG
@@ -312,11 +326,28 @@ fn innermost(node: &SyntaxNode, before: &SyntaxToken, in_code: bool) -> Around {
             _ => {}
         }
     }
-    if in_code {
-        Around::Items
-    } else {
-        Around::NoCode
+    match in_code {
+        true if is_before_an_else => Around::Free,
+        true => Around::Items,
+        false => Around::NoCode,
     }
+}
+
+const fn is_a_match(kind: K) -> bool {
+    matches!(kind, K::MATCH_EXPR | K::MARKUP_MATCH)
+}
+
+/// Whether `before` is the end of the condition of `node`, an `if` that gives a value, or in the
+/// value between it and the `else`.
+fn is_between_condition_and_else(node: &SyntaxNode, before: &SyntaxToken) -> bool {
+    let end = before.text_range().end();
+    let range_of = |kind| {
+        let child = node.children().find(|child| child.kind() == kind);
+        child.map(|child| child.text_range())
+    };
+    node.kind() == K::IF_EXPR
+        && range_of(K::CONDITION).is_some_and(|condition| condition.end() <= end)
+        && range_of(K::ELSE_BRANCH).is_none_or(|other| end <= other.start())
 }
 
 /// Whether `before` and `after` are in two items of one list, or a list's item and its close.

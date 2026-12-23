@@ -64,9 +64,14 @@ fn a_number_and_the_unit_after_a_blank_are_one_error_node() {
 /// `s` alone could be a statement, and nothing ends the one before it.
 #[test]
 fn a_blank_before_a_unit_on_a_statements_line_is_a_second_statement() {
-    for line in ["number x = 30 s", "x = 30 s", "f(() => { x = 30 s })"] {
+    for (line, number) in [
+        ("number x = 30 s", "30"),
+        ("x = 30 s", "30"),
+        ("x = 0x5 s", "0x5"),
+        ("f(() => { x = 30 s })", "30"),
+    ] {
         let input = format!("a()\n{line}\nz()\n");
-        let unit = at(&input, "30 s", 0).end - 1;
+        let unit = at(&input, number, 0).end + 1;
         assert_eq!(
             check(Entry::Body, &input).diags,
             [diag(
@@ -79,6 +84,65 @@ fn a_blank_before_a_unit_on_a_statements_line_is_a_second_statement() {
             "{input:?}"
         );
     }
+}
+
+/// An arm holds one thing, so there the letters are left over.
+#[test]
+fn a_blank_before_a_unit_in_an_arm_leaves_the_unit_over() {
+    let input = "match (a) {\n  1 => 5 s\n  _ => 2\n}\nz()\n";
+    assert_parse(
+        "a_number_apart_from_its_unit_in_an_arm",
+        Entry::Body,
+        input,
+        &[diag(
+            Code::S147,
+            at(input, "s", 0),
+            "s",
+            "an arm without braces holds one thing, and `s` is left over",
+            "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
+        )],
+    );
+}
+
+/// `px` and `rem` are units in styles alone, so in code each is a second item with no comma before
+/// it, and nothing joins them.
+#[test]
+fn a_word_that_is_no_unit_after_a_number_in_a_list_is_one_error_at_it() {
+    let input = "x = [5 px, 2 rem]\nz()\n";
+    let no_comma = |unit: &str| {
+        diag(
+            Code::S020,
+            at(input, unit, 0),
+            unit,
+            &format!("expected `,` or `]`, found `{unit}`"),
+            "Add `,` or `]` here.",
+        )
+    };
+    assert_parse(
+        "units_of_styles_after_a_number",
+        Entry::Body,
+        input,
+        &[no_comma("px"), no_comma("rem")],
+    );
+}
+
+/// "`%` is the modulo operator, and only that" (rule 4), so it waits for a value.
+#[test]
+fn a_percent_sign_after_a_number_is_a_remainder_with_a_missing_value() {
+    let input = "x = 50 %\nnumber y = 2\n";
+    let end = at(input, "%", 0).end;
+    assert_parse(
+        "a_percent_sign_after_a_number",
+        Entry::Body,
+        input,
+        &[diag(
+            Code::S065,
+            end..end,
+            "",
+            "a value is missing after `%`",
+            "Write the value, or remove the `%`.",
+        )],
+    );
 }
 
 /// A unit's letters are a name wherever a name can stand, and a rate's `per` is no unit.

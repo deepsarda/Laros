@@ -1,0 +1,100 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (71 bytes, trailing-lf) ===
+config {
+  n: a()
+  ?
+  p: a() ?
+  q {
+    r: a()
+    ?
+    s: 1
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..71
+  CONFIG_DECL@0..70
+    NAME@0..6 "config"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    CONFIG_ENTRY@11..21
+      CONFIG_KEY@11..12
+        NAME_REF@11..12
+          NAME@11..12 "n"
+      COLON@12..13 ":"
+      WHITESPACE@13..14 " "
+      TRY_EXPR@14..21
+        CALL_EXPR@14..17
+          PATH_EXPR@14..15
+            NAME@14..15 "a"
+          ARG_LIST@15..17
+            L_PAREN@15..16 "("
+            R_PAREN@16..17 ")"
+        NEWLINE@17..18 "\n"
+        WHITESPACE@18..20 "  "
+        QUESTION@20..21 "?"
+    NEWLINE@21..22 "\n"
+    WHITESPACE@22..24 "  "
+    CONFIG_ENTRY@24..32
+      CONFIG_KEY@24..25
+        NAME_REF@24..25
+          NAME@24..25 "p"
+      COLON@25..26 ":"
+      WHITESPACE@26..27 " "
+      TRY_EXPR@27..32
+        CALL_EXPR@27..30
+          PATH_EXPR@27..28
+            NAME@27..28 "a"
+          ARG_LIST@28..30
+            L_PAREN@28..29 "("
+            R_PAREN@29..30 ")"
+        WHITESPACE@30..31 " "
+        QUESTION@31..32 "?"
+    NEWLINE@32..33 "\n"
+    WHITESPACE@33..35 "  "
+    CONFIG_ENTRY@35..68
+      CONFIG_KEY@35..36
+        NAME_REF@35..36
+          NAME@35..36 "q"
+      WHITESPACE@36..37 " "
+      L_BRACE@37..38 "{"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..43 "    "
+      CONFIG_ENTRY@43..55
+        CONFIG_KEY@43..44
+          NAME_REF@43..44
+            NAME@43..44 "r"
+        COLON@44..45 ":"
+        WHITESPACE@45..46 " "
+        TRY_EXPR@46..55
+          CALL_EXPR@46..49
+            PATH_EXPR@46..47
+              NAME@46..47 "a"
+            ARG_LIST@47..49
+              L_PAREN@47..48 "("
+              R_PAREN@48..49 ")"
+          NEWLINE@49..50 "\n"
+          WHITESPACE@50..54 "    "
+          QUESTION@54..55 "?"
+      NEWLINE@55..56 "\n"
+      WHITESPACE@56..60 "    "
+      CONFIG_ENTRY@60..64
+        CONFIG_KEY@60..61
+          NAME_REF@60..61
+            NAME@60..61 "s"
+        COLON@61..62 ":"
+        WHITESPACE@62..63 " "
+        LITERAL_EXPR@63..64
+          NUMBER@63..64 "1"
+      NEWLINE@64..65 "\n"
+      WHITESPACE@65..67 "  "
+      R_BRACE@67..68 "}"
+    NEWLINE@68..69 "\n"
+    R_BRACE@69..70 "}"
+  NEWLINE@70..71 "\n"
+=== DIAGNOSTICS ===
+(none)

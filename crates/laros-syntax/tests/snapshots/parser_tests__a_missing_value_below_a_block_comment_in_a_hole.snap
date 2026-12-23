@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, trailing-lf) ===
+string s = "${/* }"
+number x =
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  VALUE_DECL@0..19
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "s"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    STRING_EXPR@11..19
+      STRING_OPEN@11..12 "\""
+      STRING_INTERP@12..14
+        DOLLAR_L_BRACE@12..14 "${"
+      STRING_TEXT@14..18 "/* }"
+      STRING_CLOSE@18..19 "\""
+  NEWLINE@19..20 "\n"
+  VALUE_DECL@20..30
+    NAME_TYPE@20..26
+      KW_NUMBER@20..26 "number"
+    WHITESPACE@26..27 " "
+    NAME_DEF@27..28
+      NAME@27..28 "x"
+    WHITESPACE@28..29 " "
+    EQ@29..30 "="
+  NEWLINE@30..31 "\n"
+  ASSIGN_STMT@31..36
+    PATH_EXPR@31..32
+      NAME@31..32 "y"
+    WHITESPACE@32..33 " "
+    EQ@33..34 "="
+    WHITESPACE@34..35 " "
+    LITERAL_EXPR@35..36
+      NUMBER@35..36 "1"
+  NEWLINE@36..37 "\n"
+=== DIAGNOSTICS ===
+S046@12..14 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S065@30..30 "": a value is missing after `=`
+    fix: Write the value, or remove the `=`.

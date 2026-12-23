@@ -1,7 +1,7 @@
 //! What the constructs open around the cursor make of the tokens it reads.
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, tag_name_len};
+use crate::lexer::{Mode, starts_tag_in_code, tag_name_len};
 use crate::parser::Parser;
 
 /// Which of the closing tags met in code end it, as the markup's around it. Any other closes
@@ -140,9 +140,14 @@ impl Parser<'_> {
     /// value can start (Language specification → Markup → Modes → Where a tag can start), or at
     /// `<>`, JSX's tag with no name, which is refused as one.
     pub(crate) fn at_tag_start(&mut self) -> bool {
-        self.at(SyntaxKind::LT)
-            && matches!(self.nth(1), SyntaxKind::NAME | SyntaxKind::GT)
-            && self.nth_is_contiguous_with_prev(1)
+        self.is_tag_start(0)
+    }
+
+    /// [`Self::at_tag_start`], asked of lookahead token `n`.
+    pub(crate) fn is_tag_start(&mut self, n: usize) -> bool {
+        self.mode() == Mode::Code
+            && self.nth(n) == SyntaxKind::LT
+            && starts_tag_in_code(self.text(), self.nth_range(n).start().into())
     }
 
     /// Whether code stands at `</`, a closing tag, which no code can hold.

@@ -40,6 +40,7 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
         list: Vec::new(),
     };
     let mut missing_elses = MissingElses::default();
+    let mut targets = stmts::Targets::default();
     for node in root.descendants() {
         markup::validate_markup(&node, &mut errors);
         match node.kind() {
@@ -56,7 +57,9 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
             }
             SyntaxKind::INSERTION_EXPR => validate_insertion_block(&node, &mut errors),
             SyntaxKind::RECORD_EXPR => decls::validate_record_literal(&node, &mut errors),
-            SyntaxKind::ASSIGN_STMT => stmts::validate_assignment(&node, &mut errors),
+            SyntaxKind::ASSIGN_STMT => {
+                stmts::validate_assignment(&node, &mut targets, &mut errors);
+            }
             SyntaxKind::IF_EXPR => {
                 if_values::validate_if_value(&node, &mut missing_elses, &mut errors);
             }

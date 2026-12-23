@@ -11,6 +11,7 @@ mod control;
 mod if_chain;
 mod insertion;
 mod open_element;
+mod quoted_value;
 mod tag;
 mod tag_in_code;
 
@@ -30,6 +31,7 @@ pub(crate) use self::control::{CATCH_NAMES, at_catch_in_code, is_boundary, parse
 pub(super) use self::if_chain::at_else_after_block;
 use self::insertion::{InsertionIn, parse_insertion};
 pub(crate) use self::open_element::{LateCloses, OpenElement};
+pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart};
 use self::tag::parse_start_tag;
 pub(super) use self::tag::{TagEnd, unfinished_at};
 pub(crate) use self::tag_in_code::{CutBrackets, parse_closing_tag_in_code};

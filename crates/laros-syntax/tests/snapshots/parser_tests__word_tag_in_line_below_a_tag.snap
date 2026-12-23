@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (66 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  <number-land a="b">x</number-land>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..66
+  COMPONENT_DECL@0..65
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..65
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      EXPR_STMT@29..63
+        ELEMENT@29..63
+          START_TAG@29..48
+            LT@29..30 "<"
+            TAG_NAME@30..41 "number-land"
+            WHITESPACE@41..42 " "
+            TAG_ATTRIBUTE@42..47
+              ATTR_NAME@42..43 "a"
+              EQ@43..44 "="
+              ATTR_VALUE_STR@44..47
+                STRING_OPEN@44..45 "\""
+                ATTR_TEXT@45..46 "b"
+                STRING_CLOSE@46..47 "\""
+            GT@47..48 ">"
+          CONTENT@48..49
+            MARKUP_TEXT@48..49 "x"
+          END_TAG@49..63
+            LT_SLASH@49..51 "</"
+            TAG_NAME@51..62 "number-land"
+            GT@62..63 ">"
+      NEWLINE@63..64 "\n"
+      R_BRACE@64..65 "}"
+  NEWLINE@65..66 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -1,0 +1,67 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (104 bytes, trailing-lf) ===
+component Logo() {
+  <svg viewBox="0 0 24 24">
+    <path d="M12 2
+      L2 7
+      l10 5" />
+  </svg>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..104
+  COMPONENT_DECL@0..103
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Logo"
+    PARAM_LIST@14..16
+      L_PAREN@14..15 "("
+      R_PAREN@15..16 ")"
+    WHITESPACE@16..17 " "
+    BLOCK@17..103
+      L_BRACE@17..18 "{"
+      NEWLINE@18..19 "\n"
+      WHITESPACE@19..21 "  "
+      EXPR_STMT@21..101
+        ELEMENT@21..101
+          START_TAG@21..46
+            LT@21..22 "<"
+            TAG_NAME@22..25 "svg"
+            WHITESPACE@25..26 " "
+            TAG_ATTRIBUTE@26..45
+              ATTR_NAME@26..33 "viewBox"
+              EQ@33..34 "="
+              ATTR_VALUE_STR@34..45
+                STRING_OPEN@34..35 "\""
+                ATTR_TEXT@35..44 "0 0 24 24"
+                STRING_CLOSE@44..45 "\""
+            GT@45..46 ">"
+          CONTENT@46..95
+            MARKUP_TEXT@46..51 "\n    "
+            ELEMENT@51..92
+              START_TAG@51..92
+                LT@51..52 "<"
+                TAG_NAME@52..56 "path"
+                WHITESPACE@56..57 " "
+                TAG_ATTRIBUTE@57..89
+                  ATTR_NAME@57..58 "d"
+                  EQ@58..59 "="
+                  ATTR_VALUE_STR@59..89
+                    STRING_OPEN@59..60 "\""
+                    ATTR_TEXT@60..88 "M12 2\n      L2 7\n      l10 5"
+                    STRING_CLOSE@88..89 "\""
+                WHITESPACE@89..90 " "
+                SLASH_GT@90..92 "/>"
+            MARKUP_TEXT@92..95 "\n  "
+          END_TAG@95..101
+            LT_SLASH@95..97 "</"
+            TAG_NAME@97..100 "svg"
+            GT@100..101 ">"
+      NEWLINE@101..102 "\n"
+      R_BRACE@102..103 "}"
+  NEWLINE@103..104 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -10,13 +10,13 @@ macro_rules! syntax_codes_s047_to_s092 {
             $($rest),* ;
             $($rows)*
             S047 {
-                meaning: "quoted attribute value not closed on its line",
+                meaning: "quoted attribute value never closed",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "this attribute value isn't closed before the end of its line",
-                fix: "Close it with `\"` on the same line.",
-                explain: "A quoted attribute value ends at its line: its closing `\"` stands on the line it opens.",
+                text: "this attribute value is never closed",
+                fix: "Close it with `\"`.",
+                explain: "A quoted attribute value runs to its closing `\"`, on the same line or a later one. When the next `\"` can't be the one that closes it, the value was left open, and it ends at its line.",
             }
             S048 {
                 meaning: "duration written with a word for its unit (`5min`)",

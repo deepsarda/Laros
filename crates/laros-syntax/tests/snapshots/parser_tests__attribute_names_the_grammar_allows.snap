@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+<p _a="x" b1 data-c-2="y" on:click=@{d} class:e_f=@{g}>h</p>
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  ELEMENT@0..60
+    START_TAG@0..55
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..9
+        ATTR_NAME@3..5 "_a"
+        EQ@5..6 "="
+        ATTR_VALUE_STR@6..9
+          STRING_OPEN@6..7 "\""
+          ATTR_TEXT@7..8 "x"
+          STRING_CLOSE@8..9 "\""
+      WHITESPACE@9..10 " "
+      TAG_ATTRIBUTE@10..12
+        ATTR_NAME@10..12 "b1"
+      WHITESPACE@12..13 " "
+      TAG_ATTRIBUTE@13..25
+        ATTR_NAME@13..21 "data-c-2"
+        EQ@21..22 "="
+        ATTR_VALUE_STR@22..25
+          STRING_OPEN@22..23 "\""
+          ATTR_TEXT@23..24 "y"
+          STRING_CLOSE@24..25 "\""
+      WHITESPACE@25..26 " "
+      TAG_ATTRIBUTE@26..39
+        ATTR_NAME@26..34 "on:click"
+        EQ@34..35 "="
+        ATTR_VALUE_HOLE@35..39
+          INSERTION_EXPR@35..39
+            AT_BRACE@35..37 "@{"
+            EXPR_STMT@37..38
+              PATH_EXPR@37..38
+                NAME@37..38 "d"
+            R_BRACE@38..39 "}"
+      WHITESPACE@39..40 " "
+      TAG_ATTRIBUTE@40..54
+        ATTR_NAME@40..49 "class:e_f"
+        EQ@49..50 "="
+        ATTR_VALUE_HOLE@50..54
+          INSERTION_EXPR@50..54
+            AT_BRACE@50..52 "@{"
+            EXPR_STMT@52..53
+              PATH_EXPR@52..53
+                NAME@52..53 "g"
+            R_BRACE@53..54 "}"
+      GT@54..55 ">"
+    CONTENT@55..56
+      MARKUP_TEXT@55..56 "h"
+    END_TAG@56..60
+      LT_SLASH@56..58 "</"
+      TAG_NAME@58..59 "p"
+      GT@59..60 ">"
+  MARKUP_TEXT@60..61 "\n"
+=== DIAGNOSTICS ===
+(none)

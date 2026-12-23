@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (39 bytes, trailing-lf) ===
+x = (<if-land a="b">x</if-land>)
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..39
+  ASSIGN_STMT@0..32
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    PAREN_EXPR@4..32
+      L_PAREN@4..5 "("
+      ELEMENT@5..31
+        START_TAG@5..20
+          LT@5..6 "<"
+          TAG_NAME@6..13 "if-land"
+          WHITESPACE@13..14 " "
+          TAG_ATTRIBUTE@14..19
+            ATTR_NAME@14..15 "a"
+            EQ@15..16 "="
+            ATTR_VALUE_STR@16..19
+              STRING_OPEN@16..17 "\""
+              ATTR_TEXT@17..18 "b"
+              STRING_CLOSE@18..19 "\""
+          GT@19..20 ">"
+        CONTENT@20..21
+          MARKUP_TEXT@20..21 "x"
+        END_TAG@21..31
+          LT_SLASH@21..23 "</"
+          TAG_NAME@23..30 "if-land"
+          GT@30..31 ">"
+      R_PAREN@31..32 ")"
+  NEWLINE@32..33 "\n"
+  ASSIGN_STMT@33..38
+    PATH_EXPR@33..34
+      NAME@33..34 "y"
+    WHITESPACE@34..35 " "
+    EQ@35..36 "="
+    WHITESPACE@36..37 " "
+    LITERAL_EXPR@37..38
+      NUMBER@37..38 "1"
+  NEWLINE@38..39 "\n"
+=== DIAGNOSTICS ===
+(none)

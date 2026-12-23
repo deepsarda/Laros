@@ -1,0 +1,57 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+x = a.
+  b as Foo
+x = a.
+  b and c
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  ASSIGN_STMT@0..17
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    ERROR@4..17
+      FIELD_EXPR@4..10
+        PATH_EXPR@4..5
+          NAME@4..5 "a"
+        DOT@5..6 "."
+        NEWLINE@6..7 "\n"
+        WHITESPACE@7..9 "  "
+        NAME@9..10 "b"
+      WHITESPACE@10..11 " "
+      NAME@11..13 "as"
+      WHITESPACE@13..14 " "
+      NAME_TYPE@14..17
+        NAME@14..17 "Foo"
+  NEWLINE@17..18 "\n"
+  ASSIGN_STMT@18..34
+    PATH_EXPR@18..19
+      NAME@18..19 "x"
+    WHITESPACE@19..20 " "
+    EQ@20..21 "="
+    WHITESPACE@21..22 " "
+    BIN_EXPR@22..34
+      FIELD_EXPR@22..28
+        PATH_EXPR@22..23
+          NAME@22..23 "a"
+        DOT@23..24 "."
+        NEWLINE@24..25 "\n"
+        WHITESPACE@25..27 "  "
+        NAME@27..28 "b"
+      WHITESPACE@28..29 " "
+      AMP_AMP@29..32 "and"
+      WHITESPACE@32..33 " "
+      PATH_EXPR@33..34
+        NAME@33..34 "c"
+  NEWLINE@34..35 "\n"
+=== DIAGNOSTICS ===
+S149@11..13 "as": Laros has no `as`
+    fix: Remove `as Foo` where the value has that type. To test whether it does, use `is` or `match`.
+S149@29..32 "and": Laros has no `and`
+    fix: Write `&&` instead.
+    safe: "&&"

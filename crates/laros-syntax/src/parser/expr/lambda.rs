@@ -95,10 +95,7 @@ fn at_body_after_empty_list(p: &mut Parser<'_>, n: usize) -> bool {
     match p.nth(n) {
         SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => false,
         SyntaxKind::L_BRACE => !p.in_bare_header() && !p.in_header_brackets(),
-        SyntaxKind::LT => {
-            matches!(p.nth(n + 1), SyntaxKind::NAME | SyntaxKind::GT)
-                && p.nth_is_contiguous_with_prev(n + 1)
-        }
+        SyntaxKind::LT => p.is_tag_start(n),
         kind => kind == SyntaxKind::BANG || is_primary_start(kind),
     }
 }

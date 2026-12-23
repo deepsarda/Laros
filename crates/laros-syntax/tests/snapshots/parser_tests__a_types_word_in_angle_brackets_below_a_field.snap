@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (44 bytes, trailing-lf) ===
+x = Todo {
+  a: b
+  <string>
+  d: 1
+}
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..44
+  ASSIGN_STMT@0..37
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    RECORD_EXPR@4..37
+      NAME_TYPE@4..8
+        NAME@4..8 "Todo"
+      WHITESPACE@8..9 " "
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      RECORD_FIELD@13..17
+        NAME_REF@13..14
+          NAME@13..14 "a"
+        COLON@14..15 ":"
+        WHITESPACE@15..16 " "
+        PATH_EXPR@16..17
+          NAME@16..17 "b"
+      NEWLINE@17..18 "\n"
+      WHITESPACE@18..20 "  "
+      ERROR@20..28
+        LT@20..21 "<"
+        KW_STRING@21..27 "string"
+        GT@27..28 ">"
+      NEWLINE@28..29 "\n"
+      WHITESPACE@29..31 "  "
+      RECORD_FIELD@31..35
+        NAME_REF@31..32
+          NAME@31..32 "d"
+        COLON@32..33 ":"
+        WHITESPACE@33..34 " "
+        LITERAL_EXPR@34..35
+          NUMBER@34..35 "1"
+      NEWLINE@35..36 "\n"
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+  ASSIGN_STMT@38..43
+    PATH_EXPR@38..39
+      NAME@38..39 "y"
+    WHITESPACE@39..40 " "
+    EQ@40..41 "="
+    WHITESPACE@41..42 " "
+    LITERAL_EXPR@42..43
+      NUMBER@42..43 "1"
+  NEWLINE@43..44 "\n"
+=== DIAGNOSTICS ===
+S020@20..21 "<": expected a name, found `<`
+    fix: Add a name here.

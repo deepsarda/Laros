@@ -5,6 +5,7 @@ mod brackets_lost_or_left_over;
 mod broken_input_parses_losslessly;
 mod broken_text_in_skipped_text;
 mod closers_of_the_wrong_kind;
+mod comments_opened_in_a_strings_hole;
 mod cut_short_closing_tags;
 mod errors_in_text_order;
 mod extra_closers;

@@ -1,0 +1,125 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (93 bytes, trailing-lf) ===
+x = a
+and = b
+x = new
+Foo(1)
+x = not
+y = [not, new, and]
+for (T x of new; key x.id) { g(x) }
+=== OUTPUT ===
+SOURCE_FILE@0..93
+  ASSIGN_STMT@0..5
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    PATH_EXPR@4..5
+      NAME@4..5 "a"
+  NEWLINE@5..6 "\n"
+  ASSIGN_STMT@6..13
+    PATH_EXPR@6..9
+      NAME@6..9 "and"
+    WHITESPACE@9..10 " "
+    EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    PATH_EXPR@12..13
+      NAME@12..13 "b"
+  NEWLINE@13..14 "\n"
+  ASSIGN_STMT@14..21
+    PATH_EXPR@14..15
+      NAME@14..15 "x"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    PATH_EXPR@18..21
+      NAME@18..21 "new"
+  NEWLINE@21..22 "\n"
+  EXPR_STMT@22..28
+    CALL_EXPR@22..28
+      PATH_EXPR@22..25
+        NAME@22..25 "Foo"
+      ARG_LIST@25..28
+        L_PAREN@25..26 "("
+        ARG@26..27
+          LITERAL_EXPR@26..27
+            NUMBER@26..27 "1"
+        R_PAREN@27..28 ")"
+  NEWLINE@28..29 "\n"
+  ASSIGN_STMT@29..36
+    PATH_EXPR@29..30
+      NAME@29..30 "x"
+    WHITESPACE@30..31 " "
+    EQ@31..32 "="
+    WHITESPACE@32..33 " "
+    PATH_EXPR@33..36
+      NAME@33..36 "not"
+  NEWLINE@36..37 "\n"
+  ASSIGN_STMT@37..56
+    PATH_EXPR@37..38
+      NAME@37..38 "y"
+    WHITESPACE@38..39 " "
+    EQ@39..40 "="
+    WHITESPACE@40..41 " "
+    LIST_EXPR@41..56
+      L_BRACKET@41..42 "["
+      PATH_EXPR@42..45
+        NAME@42..45 "not"
+      COMMA@45..46 ","
+      WHITESPACE@46..47 " "
+      PATH_EXPR@47..50
+        NAME@47..50 "new"
+      COMMA@50..51 ","
+      WHITESPACE@51..52 " "
+      PATH_EXPR@52..55
+        NAME@52..55 "and"
+      R_BRACKET@55..56 "]"
+  NEWLINE@56..57 "\n"
+  FOR_STMT@57..92
+    KW_FOR@57..60 "for"
+    WHITESPACE@60..61 " "
+    L_PAREN@61..62 "("
+    NAME_TYPE@62..63
+      NAME@62..63 "T"
+    WHITESPACE@63..64 " "
+    NAME_DEF@64..65
+      NAME@64..65 "x"
+    WHITESPACE@65..66 " "
+    NAME@66..68 "of"
+    WHITESPACE@68..69 " "
+    PATH_EXPR@69..72
+      NAME@69..72 "new"
+    FOR_KEY@72..82
+      SEMI@72..73 ";"
+      WHITESPACE@73..74 " "
+      NAME@74..77 "key"
+      WHITESPACE@77..78 " "
+      FIELD_EXPR@78..82
+        PATH_EXPR@78..79
+          NAME@78..79 "x"
+        DOT@79..80 "."
+        NAME@80..82 "id"
+    R_PAREN@82..83 ")"
+    WHITESPACE@83..84 " "
+    BLOCK@84..92
+      L_BRACE@84..85 "{"
+      WHITESPACE@85..86 " "
+      EXPR_STMT@86..90
+        CALL_EXPR@86..90
+          PATH_EXPR@86..87
+            NAME@86..87 "g"
+          ARG_LIST@87..90
+            L_PAREN@87..88 "("
+            ARG@88..89
+              PATH_EXPR@88..89
+                NAME@88..89 "x"
+            R_PAREN@89..90 ")"
+      WHITESPACE@90..91 " "
+      R_BRACE@91..92 "}"
+  NEWLINE@92..93 "\n"
+=== DIAGNOSTICS ===
+(none)

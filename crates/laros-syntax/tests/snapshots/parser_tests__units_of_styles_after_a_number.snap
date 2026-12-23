@@ -1,0 +1,44 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (22 bytes, trailing-lf) ===
+x = [5 px, 2 rem]
+z()
+=== OUTPUT ===
+SOURCE_FILE@0..22
+  ASSIGN_STMT@0..17
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..17
+      L_BRACKET@4..5 "["
+      LITERAL_EXPR@5..6
+        NUMBER@5..6 "5"
+      WHITESPACE@6..7 " "
+      ERROR@7..9
+        NAME@7..9 "px"
+      COMMA@9..10 ","
+      WHITESPACE@10..11 " "
+      LITERAL_EXPR@11..12
+        NUMBER@11..12 "2"
+      WHITESPACE@12..13 " "
+      ERROR@13..16
+        NAME@13..16 "rem"
+      R_BRACKET@16..17 "]"
+  NEWLINE@17..18 "\n"
+  EXPR_STMT@18..21
+    CALL_EXPR@18..21
+      PATH_EXPR@18..19
+        NAME@18..19 "z"
+      ARG_LIST@19..21
+        L_PAREN@19..20 "("
+        R_PAREN@20..21 ")"
+  NEWLINE@21..22 "\n"
+=== DIAGNOSTICS ===
+S020@7..9 "px": expected `,` or `]`, found `px`
+    fix: Add `,` or `]` here.
+S020@13..16 "rem": expected `,` or `]`, found `rem`
+    fix: Add `,` or `]` here.

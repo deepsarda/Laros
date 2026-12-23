@@ -76,6 +76,58 @@ fn the_tree_of_an_assignment_operator_laros_has_none_of() {
     );
 }
 
+/// An assignment is a statement, a lambda's body and an arm's too, and its operator may start a line.
+#[test]
+fn an_assignment_operator_laros_has_none_of_is_the_same_error_wherever_an_assignment_stands() {
+    let input = concat!(
+        "f(() => t.u ??= g(1), 2)\n",
+        "match (c) { 1 => b ^= 2; _ => d <<= 1 }\n",
+        "z\n  &&= 2\n",
+        "y = 2\n",
+    );
+    assert_parse(
+        "refused_assignment_operators_in_lambdas_arms_and_over_lines",
+        Entry::Body,
+        input,
+        &[
+            no_such_assignment(input, "??=", "x ?? y"),
+            no_such_assignment(input, "^=", "math.bitXor(x, y)"),
+            no_such_assignment(input, "<<=", "math.shiftLeft(x, y)"),
+            no_such_assignment(input, "&&=", "x && y"),
+        ],
+    );
+
+    let input = "page P() {\n  page.title ??= \"a\"\n  <p>a</p>\n}\n";
+    assert_parse(
+        "refused_assignment_operator_in_a_page",
+        Entry::File,
+        input,
+        &[no_such_assignment(input, "??=", "x ?? y")],
+    );
+}
+
+/// The value it lacks is a mistake of its own, and the line below is whole.
+#[test]
+fn an_assignment_operator_laros_has_none_of_with_no_value_is_two_errors() {
+    let input = "z ^=\nnumber y = 2\n";
+    let end = at(input, "^=", 0).end;
+    assert_parse(
+        "refused_assignment_operator_with_no_value",
+        Entry::Body,
+        input,
+        &[
+            no_such_assignment(input, "^=", "math.bitXor(x, y)"),
+            diag(
+                Code::S065,
+                end..end,
+                "",
+                "a value is missing after `^=`",
+                "Write the value, or remove the `^=`.",
+            ),
+        ],
+    );
+}
+
 /// `~=` is `!=` in some languages, and no language's assignment.
 #[test]
 fn a_tilde_and_an_equals_sign_may_have_meant_a_comparison_or_an_assignment() {
@@ -202,5 +254,51 @@ fn the_tree_of_strings_in_typographic_quotes() {
             typographic_pair(input, "“c d”", "c d"),
             typographic_pair(input, "‘e’", "e"),
         ],
+    );
+}
+
+/// With no quote after it on its line, it's open to the line's end, as a string is, and only the
+/// one error says so. Neither has one text to put between two quotes, so neither has a safe fix.
+#[test]
+fn a_typographic_quote_with_no_other_is_one_error_and_the_line_below_stays() {
+    for (name, line, text) in [
+        ("a_typographic_quote_left_open", "x = “c d", "“c d"),
+        ("a_typographic_quote_left_open_in_a_call", "f(“c)", "“c)"),
+        ("a_typographic_apostrophe_in_a_name", "x = it’s", "’"),
+        ("a_typographic_quote_after_a_number", "x = 5”", "”"),
+    ] {
+        let input = format!("{line}\ny = 1\n");
+        let quote = text.chars().next().expect("a quote");
+        let expected = diag(
+            Code::S037,
+            at(&input, text, 0),
+            text,
+            &format!(
+                "`{quote}` can't stand in code: it's a typographic quote, and strings use `\"`"
+            ),
+            "Write \"…\", with straight quotes.",
+        );
+        let checked = assert_parse(name, Entry::Body, &input, &[expected]);
+        let below = checked.root().children().last().expect("a statement");
+        assert_eq!(below.text().to_string(), "y = 1", "{input:?}");
+    }
+}
+
+/// A `"` inside the `${ }` ends nothing there.
+#[test]
+fn typographic_quotes_around_an_interpolation_and_in_an_import_are_one_error() {
+    let input = "x = “a ${b(\"c\")} d”\ny = 1\n";
+    let whole = "“a ${b(\"c\")} d”";
+    let mut expected = typographic_pair(input, whole, "");
+    expected.safe = None;
+    let name = "typographic_quotes_around_an_interpolation";
+    assert_parse(name, Entry::Body, input, &[expected]);
+
+    let input = "import { a } from “./a”\nnumber y = 1\n";
+    assert_parse(
+        "typographic_quotes_around_an_imports_path",
+        Entry::File,
+        input,
+        &[typographic_pair(input, "“./a”", "./a")],
     );
 }

@@ -1,0 +1,98 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (80 bytes, trailing-lf) ===
+x = async (a)
+x = async(a, b)
+x = async
+(number a) => a
+async
+async = async + 1
+=== OUTPUT ===
+SOURCE_FILE@0..80
+  ASSIGN_STMT@0..13
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..13
+      PATH_EXPR@4..9
+        NAME@4..9 "async"
+      WHITESPACE@9..10 " "
+      ARG_LIST@10..13
+        L_PAREN@10..11 "("
+        ARG@11..12
+          PATH_EXPR@11..12
+            NAME@11..12 "a"
+        R_PAREN@12..13 ")"
+  NEWLINE@13..14 "\n"
+  ASSIGN_STMT@14..29
+    PATH_EXPR@14..15
+      NAME@14..15 "x"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    CALL_EXPR@18..29
+      PATH_EXPR@18..23
+        NAME@18..23 "async"
+      ARG_LIST@23..29
+        L_PAREN@23..24 "("
+        ARG@24..25
+          PATH_EXPR@24..25
+            NAME@24..25 "a"
+        COMMA@25..26 ","
+        WHITESPACE@26..27 " "
+        ARG@27..28
+          PATH_EXPR@27..28
+            NAME@27..28 "b"
+        R_PAREN@28..29 ")"
+  NEWLINE@29..30 "\n"
+  ASSIGN_STMT@30..39
+    PATH_EXPR@30..31
+      NAME@30..31 "x"
+    WHITESPACE@31..32 " "
+    EQ@32..33 "="
+    WHITESPACE@33..34 " "
+    PATH_EXPR@34..39
+      NAME@34..39 "async"
+  NEWLINE@39..40 "\n"
+  EXPR_STMT@40..55
+    LAMBDA_EXPR@40..55
+      PARAM_LIST@40..50
+        L_PAREN@40..41 "("
+        PARAM@41..49
+          NAME_TYPE@41..47
+            KW_NUMBER@41..47 "number"
+          WHITESPACE@47..48 " "
+          NAME_DEF@48..49
+            NAME@48..49 "a"
+        R_PAREN@49..50 ")"
+      WHITESPACE@50..51 " "
+      FAT_ARROW@51..53 "=>"
+      WHITESPACE@53..54 " "
+      PATH_EXPR@54..55
+        NAME@54..55 "a"
+  NEWLINE@55..56 "\n"
+  EXPR_STMT@56..61
+    PATH_EXPR@56..61
+      NAME@56..61 "async"
+  NEWLINE@61..62 "\n"
+  ASSIGN_STMT@62..79
+    PATH_EXPR@62..67
+      NAME@62..67 "async"
+    WHITESPACE@67..68 " "
+    EQ@68..69 "="
+    WHITESPACE@69..70 " "
+    BIN_EXPR@70..79
+      PATH_EXPR@70..75
+        NAME@70..75 "async"
+      WHITESPACE@75..76 " "
+      PLUS@76..77 "+"
+      WHITESPACE@77..78 " "
+      LITERAL_EXPR@78..79
+        NUMBER@78..79 "1"
+  NEWLINE@79..80 "\n"
+=== DIAGNOSTICS ===
+(none)

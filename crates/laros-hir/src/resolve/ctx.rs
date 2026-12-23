@@ -18,6 +18,7 @@ use crate::std_lib::{StdScope, is_std_module_name};
 
 use super::init_order::{InitUses, RootDecls, UseSite};
 use super::misnamed_db_file::WrittenSoFar;
+use super::misspelled_keyword::{Alone, Leaves};
 use super::type_params::TypeParams;
 use super::{BodyContext, BodyResolution, ResolveAnchor};
 
@@ -262,7 +263,8 @@ fn pop_at(stacks: &mut BTreeMap<Name, Vec<Binding>>, name: &Name, depth: usize) 
     binding
 }
 
-/// What encloses the code being resolved, as far as lookups and the initializer-order check go.
+/// What encloses the code being resolved, as far as lookups, their errors and the
+/// initializer-order check go.
 /// `Copy`, and only ever changed through [`ResolveCtx::with_enclosing`].
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct Enclosing {
@@ -276,14 +278,17 @@ pub(super) struct Enclosing {
     /// are recorded there for the initializer-order check. `None` for code that runs later
     /// (handlers, timers, effects, ...) or that no initializer can run.
     pub(super) record: Option<UseSite>,
+    /// What a keyword standing alone could leave from here, for one misspelled.
+    pub(super) leaves: Leaves,
 }
 
 impl Enclosing {
     /// The same lookups, for code that runs later than the code around it: nothing it reads is
-    /// read by the initializer that is running now.
+    /// read by the initializer that is running now, and it can't leave the code around it.
     pub(super) const fn runs_later(self) -> Self {
         Self {
             record: None,
+            leaves: Leaves::nothing(),
             ..self
         }
     }
@@ -316,6 +321,10 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) db_file_name: Option<WrittenSoFar>,
     /// The path that is a part of such a name, like the `items` of `db.order-items.all()`.
     pub(super) db_file_name_part: Option<ExprId>,
+    /// The variables whose first value is being resolved: a use of one there is `F055`.
+    pub(super) in_first_value_of: BTreeSet<LocalId>,
+    /// The value resolved last that stands on its own, and how it does.
+    pub(super) standing_alone: Option<(ExprId, Alone)>,
     /// The rest of the project, when the caller has one.
     pub(super) project: Option<&'a dyn ProjectNames>,
     pub(super) out: BodyResolution,
@@ -345,6 +354,8 @@ impl<'a> ResolveCtx<'a> {
             written_out: BTreeSet::new(),
             db_file_name: None,
             db_file_name_part: None,
+            in_first_value_of: BTreeSet::new(),
+            standing_alone: None,
             project,
             out: BodyResolution::default(),
         }
@@ -421,6 +432,15 @@ impl<'a> ResolveCtx<'a> {
         let result = f(self);
         self.enclosing = outer;
         result
+    }
+
+    /// Runs `f` for code that can leave what `leaves` says.
+    pub(super) fn leaving<R>(&mut self, leaves: Leaves, f: impl FnOnce(&mut Self) -> R) -> R {
+        let enclosing = Enclosing {
+            leaves,
+            ..self.enclosing
+        };
+        self.with_enclosing(enclosing, f)
     }
 
     /// Makes `local` visible in the current scope without the redeclaration check, for names

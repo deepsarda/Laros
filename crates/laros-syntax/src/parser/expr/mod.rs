@@ -29,8 +29,8 @@ use crate::parser::{CompletedMarker, Nest, Parser, decls};
 
 pub(crate) use self::args::{parse_arg_list, parse_arg_list_inner};
 pub(crate) use self::arms::{
-    parse_match_arm_block, parse_match_arm_list, parse_match_expr, parse_match_header,
-    parse_match_stmt,
+    directly_in_arms, parse_match_arm_block, parse_match_arm_list, parse_match_expr,
+    parse_match_header, parse_match_stmt,
 };
 pub(crate) use self::atoms::parse_path_expr;
 pub(super) use self::brace_scan::BraceScans;

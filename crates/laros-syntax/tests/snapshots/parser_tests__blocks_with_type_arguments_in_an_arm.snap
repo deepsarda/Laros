@@ -1,0 +1,72 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (44 bytes, trailing-lf) ===
+1 => { g<A, B>(1) }
+_ => { b is Map<A, B> }
+=== OUTPUT ===
+SOURCE_FILE@0..44
+  MATCH_ARM@0..19
+    LITERAL_PAT@0..1
+      NUMBER@0..1 "1"
+    WHITESPACE@1..2 " "
+    FAT_ARROW@2..4 "=>"
+    WHITESPACE@4..5 " "
+    BLOCK@5..19
+      L_BRACE@5..6 "{"
+      WHITESPACE@6..7 " "
+      EXPR_STMT@7..17
+        CALL_EXPR@7..17
+          PATH_EXPR@7..8
+            NAME@7..8 "g"
+          TYPE_ARG_LIST@8..14
+            LT@8..9 "<"
+            NAME_TYPE@9..10
+              NAME@9..10 "A"
+            COMMA@10..11 ","
+            WHITESPACE@11..12 " "
+            NAME_TYPE@12..13
+              NAME@12..13 "B"
+            GT@13..14 ">"
+          ARG_LIST@14..17
+            L_PAREN@14..15 "("
+            ARG@15..16
+              LITERAL_EXPR@15..16
+                NUMBER@15..16 "1"
+            R_PAREN@16..17 ")"
+      WHITESPACE@17..18 " "
+      R_BRACE@18..19 "}"
+  NEWLINE@19..20 "\n"
+  MATCH_ARM@20..43
+    WILDCARD_PAT@20..21
+      UNDERSCORE@20..21 "_"
+    WHITESPACE@21..22 " "
+    FAT_ARROW@22..24 "=>"
+    WHITESPACE@24..25 " "
+    BLOCK@25..43
+      L_BRACE@25..26 "{"
+      WHITESPACE@26..27 " "
+      EXPR_STMT@27..41
+        IS_EXPR@27..41
+          PATH_EXPR@27..28
+            NAME@27..28 "b"
+          WHITESPACE@28..29 " "
+          KW_IS@29..31 "is"
+          WHITESPACE@31..32 " "
+          NAME_TYPE@32..41
+            NAME@32..35 "Map"
+            TYPE_ARG_LIST@35..41
+              LT@35..36 "<"
+              NAME_TYPE@36..37
+                NAME@36..37 "A"
+              COMMA@37..38 ","
+              WHITESPACE@38..39 " "
+              NAME_TYPE@39..40
+                NAME@39..40 "B"
+              GT@40..41 ">"
+      WHITESPACE@41..42 " "
+      R_BRACE@42..43 "}"
+  NEWLINE@43..44 "\n"
+=== DIAGNOSTICS ===
+(none)

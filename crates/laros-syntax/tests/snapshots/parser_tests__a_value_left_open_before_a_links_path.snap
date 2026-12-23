@@ -1,0 +1,36 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+<a class="a href="/about">y</a>
+<i>z</i>
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  ELEMENT@0..31
+    START_TAG@0..31
+      LT@0..1 "<"
+      TAG_NAME@1..2 "a"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..31
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..31
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..31 "a href=\"/about\">y</a>"
+  MARKUP_TEXT@31..32 "\n"
+  ELEMENT@32..40
+    START_TAG@32..35
+      LT@32..33 "<"
+      TAG_NAME@33..34 "i"
+      GT@34..35 ">"
+    CONTENT@35..36
+      MARKUP_TEXT@35..36 "z"
+    END_TAG@36..40
+      LT_SLASH@36..38 "</"
+      TAG_NAME@38..39 "i"
+      GT@39..40 ">"
+  MARKUP_TEXT@40..41 "\n"
+=== DIAGNOSTICS ===
+S047@9..10 "\"": this attribute value is never closed
+    fix: Close it with `"`.

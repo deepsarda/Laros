@@ -1,0 +1,24 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (20 bytes, trailing-lf) ===
+return <boolean>(b)
+=== OUTPUT ===
+SOURCE_FILE@0..20
+  RETURN_STMT@0..19
+    KW_RETURN@0..6 "return"
+    WHITESPACE@6..7 " "
+    ERROR@7..15
+      LT@7..8 "<"
+      PATH_EXPR@8..15
+        KW_BOOLEAN@8..15 "boolean"
+    ERROR@15..19
+      GT@15..16 ">"
+      L_PAREN@16..17 "("
+      NAME@17..18 "b"
+      R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+=== DIAGNOSTICS ===
+S065@7..8 "<": a value is missing after `return`
+    fix: Write the value, or remove the `return`.

@@ -473,6 +473,15 @@ macro_rules! file_and_name_codes {
                 fix: "Put its code in a .ts file in bindings/, and import it from there.",
                 explain: "The code an app runs is Laros, an npm package's, or a binding file's: a TypeScript file in the project's bindings/ folder, imported by its .ts path.",
             }
+            F055 {
+                meaning: "a variable's first value that reads the variable itself",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "the value of `{0}` reads `{0}` itself, which has no value yet",
+                fix: "Give `{0}` a first value that doesn't need it.",
+                explain: "A variable is declared once its first value is worked out, so that value can't read it.",
+            }
         }
     };
 }

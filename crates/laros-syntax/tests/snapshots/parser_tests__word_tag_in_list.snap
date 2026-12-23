@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+x = [<nothing-land a="b">x</nothing-land>, 1]
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  ASSIGN_STMT@0..45
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..45
+      L_BRACKET@4..5 "["
+      ELEMENT@5..41
+        START_TAG@5..25
+          LT@5..6 "<"
+          TAG_NAME@6..18 "nothing-land"
+          WHITESPACE@18..19 " "
+          TAG_ATTRIBUTE@19..24
+            ATTR_NAME@19..20 "a"
+            EQ@20..21 "="
+            ATTR_VALUE_STR@21..24
+              STRING_OPEN@21..22 "\""
+              ATTR_TEXT@22..23 "b"
+              STRING_CLOSE@23..24 "\""
+          GT@24..25 ">"
+        CONTENT@25..26
+          MARKUP_TEXT@25..26 "x"
+        END_TAG@26..41
+          LT_SLASH@26..28 "</"
+          TAG_NAME@28..40 "nothing-land"
+          GT@40..41 ">"
+      COMMA@41..42 ","
+      WHITESPACE@42..43 " "
+      LITERAL_EXPR@43..44
+        NUMBER@43..44 "1"
+      R_BRACKET@44..45 "]"
+  NEWLINE@45..46 "\n"
+  ASSIGN_STMT@46..51
+    PATH_EXPR@46..47
+      NAME@46..47 "y"
+    WHITESPACE@47..48 " "
+    EQ@48..49 "="
+    WHITESPACE@49..50 " "
+    LITERAL_EXPR@50..51
+      NUMBER@50..51 "1"
+  NEWLINE@51..52 "\n"
+=== DIAGNOSTICS ===
+(none)

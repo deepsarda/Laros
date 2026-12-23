@@ -1,11 +1,13 @@
 //! Code read ahead of the cursor, or behind it, to tell what text that's already broken was meant
 //! to be. Nothing here writes an event or moves the cursor. Code that is right is read only where an
-//! `@{ }` starts with a type's name and `<`: the grammar's own lookahead is [`Parser::nth`].
+//! `@{ }` starts with a type's name and `<`, and in a quoted value of several lines: the grammar's
+//! own lookahead is [`Parser::nth`].
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, Mode, closes_refused_string, lex, ts};
+use crate::lexer::{Lexed, Mode, closes_refused_string, lex, starts_tag_in_code, ts};
 use crate::parser::Parser;
 use crate::parser::closes::continues_value;
+use crate::parser::cursor::Step;
 
 /// A token read ahead, and its place.
 #[derive(Debug, Clone, Copy)]
@@ -30,7 +32,17 @@ impl Ahead {
 
 /// The first token at or after byte `at`, read in `mode`.
 pub(super) fn token_at(p: &Parser<'_>, mode: Mode, at: usize) -> Ahead {
-    place(&lex(p.file(), mode, p.text(), ts(at)), at)
+    place(&lex_at(p, mode, at), at)
+}
+
+fn lex_at(p: &Parser<'_>, mode: Mode, at: usize) -> Lexed {
+    lex_before(p, mode, at, p.text().len())
+}
+
+/// [`lex_at`], when the text ends at byte `end`.
+fn lex_before(p: &Parser<'_>, mode: Mode, at: usize, end: usize) -> Lexed {
+    p.count_step(Step::Look);
+    lex(p.file(), mode, &p.text()[..end], ts(at))
 }
 
 /// The token of `lexed`, read at byte `at`. Every scan ends at `EOF` or goes on from the token's
@@ -61,6 +73,8 @@ fn place(lexed: &Lexed, at: usize) -> Ahead {
 pub(super) struct CodeTokens {
     /// The byte offset it's read up to.
     pub(super) at: usize,
+    /// Where it ends, when that's before the text does.
+    end: Option<usize>,
     /// The strings and the holes open there, innermost last.
     open: Vec<StringPart>,
 }
@@ -79,6 +93,16 @@ impl CodeTokens {
     pub(super) const fn from(at: usize) -> Self {
         Self {
             at,
+            end: None,
+            open: Vec::new(),
+        }
+    }
+
+    /// The code from byte `at` to byte `end`.
+    pub(super) const fn within(at: usize, end: usize) -> Self {
+        Self {
+            at,
+            end: Some(end),
             open: Vec::new(),
         }
     }
@@ -90,7 +114,8 @@ impl CodeTokens {
                 Some(StringPart::Text(mode)) => *mode,
                 Some(StringPart::Hole(_)) | None => Mode::Code,
             };
-            let token = token_at(p, mode, self.at);
+            let end = self.end.unwrap_or(p.text().len());
+            let token = place(&lex_before(p, mode, self.at, end), self.at);
             self.at = token.end;
             match (self.open.last_mut(), token.kind) {
                 (Some(StringPart::Text(_)), SyntaxKind::DOLLAR_L_BRACE) => {
@@ -152,14 +177,13 @@ pub(super) fn starts_tag(p: &Parser<'_>, before: SyntaxKind, at: usize) -> bool 
 /// Whether what stands at byte `at`, straight after a `<`, makes that a tag's: a name, or the `>`
 /// of JSX's `<>`.
 pub(super) fn is_tag_after_lt(p: &Parser<'_>, at: usize) -> bool {
-    let is_tags = |b: &u8| b.is_ascii_alphabetic() || matches!(b, b'_' | b'>');
-    p.text().as_bytes().get(at).is_some_and(is_tags)
+    starts_tag_in_code(p.text(), at - "<".len())
 }
 
 /// The first token of code at or after byte `at`. A string is one token, with its holes: a
 /// `STRING_CLOSE` when it's closed, and a `STRING_OPEN` when it's left open at its line.
 pub(super) fn code_at(p: &Parser<'_>, at: usize) -> Ahead {
-    let lexed = lex(p.file(), Mode::Code, p.text(), ts(at));
+    let lexed = lex_at(p, Mode::Code, at);
     let token = place(&lexed, at);
     let mode = match token.kind {
         SyntaxKind::STRING_OPEN => Mode::StringSingle,
@@ -219,7 +243,7 @@ pub(super) fn rest_of_string(p: &Parser<'_>, mode: Mode, at: usize) -> (usize, b
                 at = token.end;
             }
             StringPart::Hole(depth) => {
-                let lexed = lex(p.file(), Mode::Code, p.text(), ts(at));
+                let lexed = lex_at(p, Mode::Code, at);
                 let token = place(&lexed, at);
                 if lexed.token.break_before || token.kind == SyntaxKind::EOF {
                     // The hole ends at its line, and a `"""` string goes on after it.

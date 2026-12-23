@@ -1,6 +1,8 @@
 //! A type's name and `<` where a statement starts: type arguments or less-than (Language
 //! specification → Markup → Modes → Where a tag can start, rule 2).
 
+use std::collections::BTreeMap;
+
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{CodeTokens, starts_tag};
@@ -33,6 +35,10 @@ pub(crate) fn is_upper_type_args_stmt_start(p: &mut Parser<'_>) -> bool {
     true
 }
 
+/// Whether each `name<` that a scan read starts a constant, by the byte offset of its name.
+#[derive(Debug, Default)]
+pub(in crate::parser) struct ConstantScans(BTreeMap<usize, bool>);
+
 /// Whether the `Upper<` at the cursor starts a constant of an `@{ }`. Its value is used, so there
 /// `High < b` compares, and `<` opens type arguments only where a type and then a name follow
 /// (Language specification → Markup → Modes → Where a tag can start, rule 2).
@@ -40,38 +46,69 @@ pub(crate) fn is_upper_type_args_stmt_start(p: &mut Parser<'_>) -> bool {
 /// The `=` after that name tells, since no comparison has one outside its brackets and its tags.
 /// So what's wrong with the type, as in `Set<"a" | "b"> all = c`, or with the name, as in
 /// `List<Todo> _ = b`, is still the declaration's one mistake.
-pub(super) fn declares_with_type_args(p: &Parser<'_>) -> bool {
-    let mut code = CodeTokens::from(p.offset());
+pub(super) fn declares_with_type_args(p: &mut Parser<'_>) -> bool {
+    let name = p.current_token_start();
+    if !p.constant_scans.0.contains_key(&name) {
+        scan(p, name);
+    }
+    p.constant_scans.0.get(&name).copied().unwrap_or(false)
+}
+
+/// Reads on from the `name<` at byte `name` to what tells whether it starts a constant, and keeps
+/// what it finds for each other one it meets: a statement on the same line asks again, so in
+/// `A< A< A<…` each would read all the rest.
+fn scan(p: &mut Parser<'_>, name: usize) {
+    let mut code = CodeTokens::from(name);
     let mut last = code.next(p);
-    let mut depth = 0usize;
-    loop {
+    // The names nothing has told of yet: those outside the brackets read, then those in each.
+    let mut waiting = vec![vec![name]];
+    while let Some(names) = waiting.last_mut() {
         let token = code.next(p);
         let before = CodeTokens::last_kind(last.kind);
-        if depth == 0 && token.starts_another(before) {
-            return false;
+        if token.starts_another(before) {
+            keep(p, names, false);
         }
         match token.kind {
             // `>=` is a `>` and an `=` that touch.
-            SyntaxKind::EQ if depth == 0 => {
-                return last.kind != SyntaxKind::GT || last.end < token.start;
+            SyntaxKind::EQ => {
+                keep(
+                    p,
+                    names,
+                    last.kind != SyntaxKind::GT || last.end < token.start,
+                );
             }
             SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET
             | SyntaxKind::L_BRACE
-            | SyntaxKind::DOLLAR_L_BRACE => depth += 1,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if depth > 0 => {
-                depth -= 1;
+            | SyntaxKind::DOLLAR_L_BRACE => waiting.push(Vec::new()),
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
+                keep(p, names, false);
+                waiting.pop();
             }
-            SyntaxKind::LT if starts_tag(p, before, token.end) => return false,
+            SyntaxKind::LT if !starts_tag(p, before, token.end) => {
+                if last.kind == SyntaxKind::NAME {
+                    names.push(last.start);
+                }
+            }
             // An insertion in this one asks about its own code, so none is read twice.
-            SyntaxKind::AT_BRACE
-            | SyntaxKind::R_PAREN
-            | SyntaxKind::R_BRACKET
-            | SyntaxKind::R_BRACE
-            | SyntaxKind::SEMI
-            | SyntaxKind::EOF => return false,
+            SyntaxKind::LT | SyntaxKind::AT_BRACE | SyntaxKind::SEMI | SyntaxKind::EOF => {
+                for mut names in waiting {
+                    keep(p, &mut names, false);
+                }
+                return;
+            }
             _ => {}
         }
+        if p.constant_scans.0.contains_key(&name) {
+            return;
+        }
         last = token;
+    }
+}
+
+/// Keeps `starts` of each of `names`, which wait no more.
+fn keep(p: &mut Parser<'_>, names: &mut Vec<usize>, starts: bool) {
+    for name in names.drain(..) {
+        p.constant_scans.0.insert(name, starts);
     }
 }

@@ -1,9 +1,12 @@
 //! Markup: `@if` and its `else`, `@for`, `@catch`, `head` and `style` placement, `@{ }` blocks,
 //! tags and their attributes, text, void elements, and names outside ASCII.
 
+mod attribute_names;
 mod attribute_values;
 mod attributes;
+mod braces_in_text;
 mod carriage_returns_in_text;
+mod casts_in_a_return;
 mod catch;
 mod closing_tags;
 mod closing_tags_with_a_slip;
@@ -20,18 +23,22 @@ mod insertions_left_open;
 mod long_runs;
 mod loops_taken_apart;
 mod non_ascii_names;
+mod quoted_values_left_open;
+mod quoted_values_over_lines;
 mod repeated_attributes;
 mod start_tags_being_typed;
 mod start_tags_with_a_slip;
 mod strings_left_open_in_a_catch;
 mod strings_left_open_in_a_tag;
+mod style_blocks_with_escapes;
 mod tag_names;
 mod tags_in_a_row;
+mod tags_named_after_words;
 mod void_elements;
 
 use laros_diagnostics::Code;
 
-use crate::{Diag, at, diag};
+use crate::{Diag, Entry, at, diag};
 
 /// "A value written any other way is one error, over the whole value": the error over the first
 /// `value` of `input`, whose fix writes `fix` (Language specification → Markup → Attributes).
@@ -68,13 +75,32 @@ fn left_open(input: &str, opener: &str, nth: usize, closer: &str) -> Diag {
     )
 }
 
-/// The error at the quote of an attribute's string that its line ends, `nth` of `input`.
+/// Broken code with one error each, and `§` for a tag in what it skips, "to the next `,`" or to its
+/// own bracket's close (Compiler → 10. The front end → The parser → Recovery, rule 1). A tag there
+/// is still a tag: brackets and quotes in its values and its text are no code.
+const SKIPPED_TAGS: [(Entry, &str); 7] = [
+    (Entry::Body, "f(a b ?? §, 1)\ny = 1\n"),
+    (Entry::Body, "x = [a b ?? §, 1]\ny = 1\n"),
+    (Entry::Body, "x = { \"a\": b c ?? §, \"d\": 1 }\ny = 1\n"),
+    (Entry::Body, "if (a b ?? §) {\n  g()\n}\ny = 1\n"),
+    (
+        Entry::Body,
+        "match (a) {\n  1 => b c ?? §\n  _ => 2\n}\ny = 1\n",
+    ),
+    (Entry::Content, "<p a={b ?? §}>c</p>\n<i>z</i>\n"),
+    (
+        Entry::File,
+        "component C(a b, c d ?? §) {\n  <p>x</p>\n}\nrecord Below { string s }\n",
+    ),
+];
+
+/// The error at the quote of an attribute's value that nothing closes, `nth` of `input`.
 fn quoted_value_left_open(input: &str, nth: usize) -> Diag {
     diag(
         Code::S047,
         at(input, "\"", nth),
         "\"",
-        "this attribute value isn't closed before the end of its line",
-        "Close it with `\"` on the same line.",
+        "this attribute value is never closed",
+        "Close it with `\"`.",
     )
 }

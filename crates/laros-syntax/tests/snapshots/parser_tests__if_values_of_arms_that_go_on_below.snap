@@ -1,0 +1,87 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+1 => if (a) b
+  (c) else d
+2 => if (a) b
+  [c] else d
+_ => e
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  MATCH_ARM@0..26
+    LITERAL_PAT@0..1
+      NUMBER@0..1 "1"
+    WHITESPACE@1..2 " "
+    FAT_ARROW@2..4 "=>"
+    WHITESPACE@4..5 " "
+    IF_EXPR@5..26
+      KW_IF@5..7 "if"
+      WHITESPACE@7..8 " "
+      CONDITION@8..11
+        L_PAREN@8..9 "("
+        PATH_EXPR@9..10
+          NAME@9..10 "a"
+        R_PAREN@10..11 ")"
+      WHITESPACE@11..12 " "
+      CALL_EXPR@12..19
+        PATH_EXPR@12..13
+          NAME@12..13 "b"
+        NEWLINE@13..14 "\n"
+        WHITESPACE@14..16 "  "
+        ARG_LIST@16..19
+          L_PAREN@16..17 "("
+          ARG@17..18
+            PATH_EXPR@17..18
+              NAME@17..18 "c"
+          R_PAREN@18..19 ")"
+      WHITESPACE@19..20 " "
+      ELSE_BRANCH@20..26
+        KW_ELSE@20..24 "else"
+        WHITESPACE@24..25 " "
+        PATH_EXPR@25..26
+          NAME@25..26 "d"
+  NEWLINE@26..27 "\n"
+  MATCH_ARM@27..53
+    LITERAL_PAT@27..28
+      NUMBER@27..28 "2"
+    WHITESPACE@28..29 " "
+    FAT_ARROW@29..31 "=>"
+    WHITESPACE@31..32 " "
+    IF_EXPR@32..53
+      KW_IF@32..34 "if"
+      WHITESPACE@34..35 " "
+      CONDITION@35..38
+        L_PAREN@35..36 "("
+        PATH_EXPR@36..37
+          NAME@36..37 "a"
+        R_PAREN@37..38 ")"
+      WHITESPACE@38..39 " "
+      INDEX_EXPR@39..46
+        PATH_EXPR@39..40
+          NAME@39..40 "b"
+        NEWLINE@40..41 "\n"
+        WHITESPACE@41..43 "  "
+        L_BRACKET@43..44 "["
+        PATH_EXPR@44..45
+          NAME@44..45 "c"
+        R_BRACKET@45..46 "]"
+      WHITESPACE@46..47 " "
+      ELSE_BRANCH@47..53
+        KW_ELSE@47..51 "else"
+        WHITESPACE@51..52 " "
+        PATH_EXPR@52..53
+          NAME@52..53 "d"
+  NEWLINE@53..54 "\n"
+  MATCH_ARM@54..60
+    WILDCARD_PAT@54..55
+      UNDERSCORE@54..55 "_"
+    WHITESPACE@55..56 " "
+    FAT_ARROW@56..58 "=>"
+    WHITESPACE@58..59 " "
+    PATH_EXPR@59..60
+      NAME@59..60 "e"
+  NEWLINE@60..61 "\n"
+=== DIAGNOSTICS ===
+(none)

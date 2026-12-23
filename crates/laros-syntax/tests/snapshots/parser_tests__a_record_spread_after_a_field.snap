@@ -1,0 +1,70 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+function void f() {
+  x = Todo { done: true, ...a }
+  y = 2
+}
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  FUNCTION_DECL@0..61
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..61
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      ASSIGN_STMT@22..51
+        PATH_EXPR@22..23
+          NAME@22..23 "x"
+        WHITESPACE@23..24 " "
+        EQ@24..25 "="
+        WHITESPACE@25..26 " "
+        RECORD_EXPR@26..51
+          NAME_TYPE@26..30
+            NAME@26..30 "Todo"
+          WHITESPACE@30..31 " "
+          L_BRACE@31..32 "{"
+          WHITESPACE@32..33 " "
+          RECORD_FIELD@33..43
+            NAME_REF@33..37
+              NAME@33..37 "done"
+            COLON@37..38 ":"
+            WHITESPACE@38..39 " "
+            LITERAL_EXPR@39..43
+              KW_TRUE@39..43 "true"
+          COMMA@43..44 ","
+          WHITESPACE@44..45 " "
+          ERROR@45..49
+            PLACEHOLDER@45..48 "..."
+            PATH_EXPR@48..49
+              NAME@48..49 "a"
+          WHITESPACE@49..50 " "
+          R_BRACE@50..51 "}"
+      NEWLINE@51..52 "\n"
+      WHITESPACE@52..54 "  "
+      ASSIGN_STMT@54..59
+        PATH_EXPR@54..55
+          NAME@54..55 "y"
+        WHITESPACE@55..56 " "
+        EQ@56..57 "="
+        WHITESPACE@57..58 " "
+        LITERAL_EXPR@58..59
+          NUMBER@58..59 "2"
+      NEWLINE@59..60 "\n"
+      R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+=== DIAGNOSTICS ===
+S068@45..49 "...a": `...` isn't valid Laros code
+    fix: To copy a with a change, use its `with`: a.with(name: value) for a record, a.with(key, value) for a map.

@@ -87,6 +87,14 @@ fn type_arguments_on_the_line_below_a_functions_name_are_one_error_inside_bracke
             "type_arguments_below_a_name_in_a_condition",
             "if (a\n    <number>(b)) { c() }\ny = 2\n",
         ),
+        (
+            "type_arguments_below_a_name_in_a_list",
+            "x = [a\n  <number>(b), 1]\ny = 2\n",
+        ),
+        (
+            "type_arguments_below_a_name_in_a_map",
+            "x = { \"k\": a\n  <number>(b), \"l\": 1 }\ny = 2\n",
+        ),
     ] {
         let expected = [misplaced(input, 0)];
         let checked = assert_parse(name, Entry::Body, input, &expected);
@@ -114,4 +122,40 @@ fn a_declarations_type_arguments_on_the_line_below_its_type_are_one_error() {
     let name = "line_breaks_inside_type_arguments";
     let checked = assert_parse(name, Entry::Body, input, &[]);
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2);
+}
+
+/// Between the fields of a record literal a line break ends nothing but a complete field, and
+/// between statements a complete statement. No tag has a type's name, so what stands on the line
+/// is still a call's type arguments.
+#[test]
+fn a_calls_type_arguments_on_a_line_of_their_own_are_one_error_and_the_lines_around_stay() {
+    let input = "x = Todo {\n  p: a\n  <number>(b)\n  q: 1\n}\ny = 2\n";
+    let name = "type_arguments_below_a_field";
+    let checked = assert_parse(name, Entry::Body, input, &[misplaced(input, 0)]);
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2);
+
+    let input = "x = a\n<number>(b)\ny = 2\n";
+    let name = "type_arguments_below_a_statement";
+    let checked = assert_parse(name, Entry::Body, input, &[misplaced(input, 0)]);
+    assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);
+}
+
+/// "A `<` directly followed by a name starts a tag", and `string` is a reserved word, which names
+/// no tag.
+#[test]
+fn a_types_word_alone_in_angle_brackets_is_one_error_and_the_line_below_stays() {
+    let input = "x = a\n<string>\nb(c)\nx = d\n<number> e\ny = 2\n";
+    let cant_start = |nth| {
+        diag(
+            Code::S077,
+            at(input, "<", nth),
+            "<",
+            "`<` can't start a statement",
+            "Remove it, or complete the statement it belongs to.",
+        )
+    };
+    let name = "a_types_word_in_angle_brackets_as_a_statement";
+    let checked = assert_parse(name, Entry::Body, input, &[cant_start(0), cant_start(1)]);
+    assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 3);
+    assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1);
 }

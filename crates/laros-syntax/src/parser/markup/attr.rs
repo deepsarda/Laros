@@ -10,6 +10,7 @@ use crate::parser::{HoleEnd, Parser};
 use super::attr_fix::{Value, written_right};
 use super::bare_value::{BareValue, at_root_path, block_comment_end, rest_in_brackets};
 use super::insertion::{InsertionIn, parse_insertion};
+use super::quoted_value::{QuotedValue, ValuePart};
 
 /// How an attribute ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,7 +21,7 @@ pub(super) enum AttrEnd {
     Refused,
     /// With no value after its `=`, reported (`S065`).
     Missing,
-    /// Where its line does, inside its value, whose error is reported: a quoted value or a hole
+    /// Where a line does, inside its value, whose error is reported: a quoted value or a hole
     /// left open there swallowed the rest of the line, the tag's `>` included.
     CutAtLine,
 }
@@ -78,47 +79,42 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     AttrEnd::Missing
 }
 
-/// `"…"`, read in `Mode::AttrText`, with its one-line `@{ }` holes. When it broke off at its
-/// line's end, a hole that broke off with it has had the error, and the value gets none of its
-/// own (Compiler → 10. The front end → The lexers → How one mode is built; Compiler → 10. The
-/// front end → The parser → Recovery). A hole that closed says nothing of the value's end,
+/// `"…"`, read in `Mode::AttrText`, with its one-line `@{ }` holes. When it was left open, and so
+/// broke off at its line's end, a hole that broke off with it has had the error, and the value gets
+/// none of its own (Compiler → 10. The front end → The lexers → How one mode is built; Compiler →
+/// 10. The front end → The parser → Recovery). A hole that closed says nothing of the value's end,
 /// whatever is wrong in it.
 fn parse_quoted_value(p: &mut Parser<'_>) -> AttrEnd {
     let val = p.start();
     let open_range = p.current_range();
-    let mut end = AttrEnd::Read;
+    let mut value = QuotedValue::opened_at(p, open_range.start().into());
     let mut hole_broke_off = false;
     p.bump(); // `"`
     p.switch_mode(Mode::AttrText);
-    loop {
-        match p.current() {
-            SyntaxKind::STRING_CLOSE => {
-                p.bump();
-                break;
+    let end = loop {
+        match value.part(p) {
+            ValuePart::Text(end) => p.bump_text_to(SyntaxKind::ATTR_TEXT, end),
+            ValuePart::Insertion => {
+                let hole = parse_insertion(p, InsertionIn::QuotedValue);
+                p.switch_mode(Mode::AttrText);
+                hole_broke_off |= hole != HoleEnd::Closed;
+                if hole == HoleEnd::CutAtLine {
+                    p.bump_text_after_cut_hole(SyntaxKind::ATTR_TEXT, "\"");
+                }
             }
-            SyntaxKind::EOF => {
-                end = AttrEnd::CutAtLine;
+            ValuePart::Close => {
+                p.bump();
+                break AttrEnd::Read;
+            }
+            ValuePart::CutAtLine => {
                 if !hole_broke_off {
                     p.error_at(Code::S047, open_range, []);
                 }
                 p.note_broken_string(open_range);
-                break;
+                break AttrEnd::CutAtLine;
             }
-            SyntaxKind::AT_BRACE => {
-                let hole = parse_insertion(p, InsertionIn::QuotedValue);
-                p.switch_mode(Mode::AttrText);
-                hole_broke_off |= hole != HoleEnd::Closed;
-                if hole == HoleEnd::CutAtLine
-                    && !p.bump_text_after_cut_hole(SyntaxKind::ATTR_TEXT, "\"")
-                {
-                    end = AttrEnd::CutAtLine;
-                    p.note_broken_string(open_range);
-                    break;
-                }
-            }
-            _ => p.bump(),
         }
-    }
+    };
     p.switch_mode(Mode::Tag);
     val.complete(p, SyntaxKind::ATTR_VALUE_STR);
     end

@@ -1,0 +1,61 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+x = if (a) b else <raise-land a="b">x</raise-land>
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  ASSIGN_STMT@0..50
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..50
+      KW_IF@4..6 "if"
+      WHITESPACE@6..7 " "
+      CONDITION@7..10
+        L_PAREN@7..8 "("
+        PATH_EXPR@8..9
+          NAME@8..9 "a"
+        R_PAREN@9..10 ")"
+      WHITESPACE@10..11 " "
+      PATH_EXPR@11..12
+        NAME@11..12 "b"
+      WHITESPACE@12..13 " "
+      ELSE_BRANCH@13..50
+        KW_ELSE@13..17 "else"
+        WHITESPACE@17..18 " "
+        ELEMENT@18..50
+          START_TAG@18..36
+            LT@18..19 "<"
+            TAG_NAME@19..29 "raise-land"
+            WHITESPACE@29..30 " "
+            TAG_ATTRIBUTE@30..35
+              ATTR_NAME@30..31 "a"
+              EQ@31..32 "="
+              ATTR_VALUE_STR@32..35
+                STRING_OPEN@32..33 "\""
+                ATTR_TEXT@33..34 "b"
+                STRING_CLOSE@34..35 "\""
+            GT@35..36 ">"
+          CONTENT@36..37
+            MARKUP_TEXT@36..37 "x"
+          END_TAG@37..50
+            LT_SLASH@37..39 "</"
+            TAG_NAME@39..49 "raise-land"
+            GT@49..50 ">"
+  NEWLINE@50..51 "\n"
+  ASSIGN_STMT@51..56
+    PATH_EXPR@51..52
+      NAME@51..52 "y"
+    WHITESPACE@52..53 " "
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    LITERAL_EXPR@55..56
+      NUMBER@55..56 "1"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+(none)

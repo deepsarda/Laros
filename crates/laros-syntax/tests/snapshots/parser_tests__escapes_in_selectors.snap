@@ -1,0 +1,184 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (328 bytes, trailing-lf) ===
+component C() {
+  <p class="content-['x']">x</p>
+  style {
+    .content-\[\'x\'\]::before {
+      content: "x";
+    }
+    .a\' { color: red }
+    .b\" { color: red }
+    .c\{ { color: red }
+    .d\} { color: red }
+    .e\\ { color: red }
+    .md\:w-1\/2{ color: red }
+    p { color: blue }
+  }
+}
+record Below { string s = "y" }
+=== OUTPUT ===
+SOURCE_FILE@0..328
+  COMPONENT_DECL@0..295
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..295
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..48
+        ELEMENT@18..48
+          START_TAG@18..43
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            WHITESPACE@20..21 " "
+            TAG_ATTRIBUTE@21..42
+              ATTR_NAME@21..26 "class"
+              EQ@26..27 "="
+              ATTR_VALUE_STR@27..42
+                STRING_OPEN@27..28 "\""
+                ATTR_TEXT@28..41 "content-['x']"
+                STRING_CLOSE@41..42 "\""
+            GT@42..43 ">"
+          CONTENT@43..44
+            MARKUP_TEXT@43..44 "x"
+          END_TAG@44..48
+            LT_SLASH@44..46 "</"
+            TAG_NAME@46..47 "p"
+            GT@47..48 ">"
+      NEWLINE@48..49 "\n"
+      WHITESPACE@49..51 "  "
+      STYLE_BLOCK@51..293
+        NAME@51..56 "style"
+        WHITESPACE@56..57 " "
+        L_BRACE@57..58 "{"
+        NEWLINE@58..59 "\n"
+        WHITESPACE@59..63 "    "
+        CSS_TEXT@63..89 ".content-\\[\\'x\\'\\]::before"
+        WHITESPACE@89..90 " "
+        CSS_L_BRACE@90..91 "{"
+        NEWLINE@91..92 "\n"
+        WHITESPACE@92..98 "      "
+        CSS_TEXT@98..106 "content:"
+        WHITESPACE@106..107 " "
+        CSS_STRING@107..110 "\"x\""
+        CSS_TEXT@110..111 ";"
+        NEWLINE@111..112 "\n"
+        WHITESPACE@112..116 "    "
+        CSS_R_BRACE@116..117 "}"
+        NEWLINE@117..118 "\n"
+        WHITESPACE@118..122 "    "
+        CSS_TEXT@122..126 ".a\\'"
+        WHITESPACE@126..127 " "
+        CSS_L_BRACE@127..128 "{"
+        WHITESPACE@128..129 " "
+        CSS_TEXT@129..135 "color:"
+        WHITESPACE@135..136 " "
+        CSS_TEXT@136..139 "red"
+        WHITESPACE@139..140 " "
+        CSS_R_BRACE@140..141 "}"
+        NEWLINE@141..142 "\n"
+        WHITESPACE@142..146 "    "
+        CSS_TEXT@146..150 ".b\\\""
+        WHITESPACE@150..151 " "
+        CSS_L_BRACE@151..152 "{"
+        WHITESPACE@152..153 " "
+        CSS_TEXT@153..159 "color:"
+        WHITESPACE@159..160 " "
+        CSS_TEXT@160..163 "red"
+        WHITESPACE@163..164 " "
+        CSS_R_BRACE@164..165 "}"
+        NEWLINE@165..166 "\n"
+        WHITESPACE@166..170 "    "
+        CSS_TEXT@170..174 ".c\\{"
+        WHITESPACE@174..175 " "
+        CSS_L_BRACE@175..176 "{"
+        WHITESPACE@176..177 " "
+        CSS_TEXT@177..183 "color:"
+        WHITESPACE@183..184 " "
+        CSS_TEXT@184..187 "red"
+        WHITESPACE@187..188 " "
+        CSS_R_BRACE@188..189 "}"
+        NEWLINE@189..190 "\n"
+        WHITESPACE@190..194 "    "
+        CSS_TEXT@194..198 ".d\\}"
+        WHITESPACE@198..199 " "
+        CSS_L_BRACE@199..200 "{"
+        WHITESPACE@200..201 " "
+        CSS_TEXT@201..207 "color:"
+        WHITESPACE@207..208 " "
+        CSS_TEXT@208..211 "red"
+        WHITESPACE@211..212 " "
+        CSS_R_BRACE@212..213 "}"
+        NEWLINE@213..214 "\n"
+        WHITESPACE@214..218 "    "
+        CSS_TEXT@218..222 ".e\\\\"
+        WHITESPACE@222..223 " "
+        CSS_L_BRACE@223..224 "{"
+        WHITESPACE@224..225 " "
+        CSS_TEXT@225..231 "color:"
+        WHITESPACE@231..232 " "
+        CSS_TEXT@232..235 "red"
+        WHITESPACE@235..236 " "
+        CSS_R_BRACE@236..237 "}"
+        NEWLINE@237..238 "\n"
+        WHITESPACE@238..242 "    "
+        CSS_TEXT@242..253 ".md\\:w-1\\/2"
+        CSS_L_BRACE@253..254 "{"
+        WHITESPACE@254..255 " "
+        CSS_TEXT@255..261 "color:"
+        WHITESPACE@261..262 " "
+        CSS_TEXT@262..265 "red"
+        WHITESPACE@265..266 " "
+        CSS_R_BRACE@266..267 "}"
+        NEWLINE@267..268 "\n"
+        WHITESPACE@268..272 "    "
+        CSS_TEXT@272..273 "p"
+        WHITESPACE@273..274 " "
+        CSS_L_BRACE@274..275 "{"
+        WHITESPACE@275..276 " "
+        CSS_TEXT@276..282 "color:"
+        WHITESPACE@282..283 " "
+        CSS_TEXT@283..287 "blue"
+        WHITESPACE@287..288 " "
+        CSS_R_BRACE@288..289 "}"
+        NEWLINE@289..290 "\n"
+        WHITESPACE@290..292 "  "
+        R_BRACE@292..293 "}"
+      NEWLINE@293..294 "\n"
+      R_BRACE@294..295 "}"
+  NEWLINE@295..296 "\n"
+  RECORD_DECL@296..327
+    NAME@296..302 "record"
+    WHITESPACE@302..303 " "
+    NAME_DEF@303..308
+      NAME@303..308 "Below"
+    WHITESPACE@308..309 " "
+    L_BRACE@309..310 "{"
+    WHITESPACE@310..311 " "
+    FIELD_DECL@311..325
+      NAME_TYPE@311..317
+        KW_STRING@311..317 "string"
+      WHITESPACE@317..318 " "
+      NAME_DEF@318..319
+        NAME@318..319 "s"
+      WHITESPACE@319..320 " "
+      EQ@320..321 "="
+      WHITESPACE@321..322 " "
+      STRING_EXPR@322..325
+        STRING_OPEN@322..323 "\""
+        STRING_TEXT@323..324 "y"
+        STRING_CLOSE@324..325 "\""
+    WHITESPACE@325..326 " "
+    R_BRACE@326..327 "}"
+  NEWLINE@327..328 "\n"
+=== DIAGNOSTICS ===
+(none)

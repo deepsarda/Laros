@@ -1,0 +1,74 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+x = a
+<string>
+b(c)
+x = d
+<number> e
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  ASSIGN_STMT@0..5
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    PATH_EXPR@4..5
+      NAME@4..5 "a"
+  NEWLINE@5..6 "\n"
+  ERROR@6..7
+    LT@6..7 "<"
+  EXPR_STMT@7..19
+    BIN_EXPR@7..19
+      PATH_EXPR@7..13
+        KW_STRING@7..13 "string"
+      GT@13..14 ">"
+      NEWLINE@14..15 "\n"
+      CALL_EXPR@15..19
+        PATH_EXPR@15..16
+          NAME@15..16 "b"
+        ARG_LIST@16..19
+          L_PAREN@16..17 "("
+          ARG@17..18
+            PATH_EXPR@17..18
+              NAME@17..18 "c"
+          R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+  ASSIGN_STMT@20..25
+    PATH_EXPR@20..21
+      NAME@20..21 "x"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    PATH_EXPR@24..25
+      NAME@24..25 "d"
+  NEWLINE@25..26 "\n"
+  ERROR@26..27
+    LT@26..27 "<"
+  EXPR_STMT@27..36
+    BIN_EXPR@27..36
+      PATH_EXPR@27..33
+        KW_NUMBER@27..33 "number"
+      GT@33..34 ">"
+      WHITESPACE@34..35 " "
+      PATH_EXPR@35..36
+        NAME@35..36 "e"
+  NEWLINE@36..37 "\n"
+  ASSIGN_STMT@37..42
+    PATH_EXPR@37..38
+      NAME@37..38 "y"
+    WHITESPACE@38..39 " "
+    EQ@39..40 "="
+    WHITESPACE@40..41 " "
+    LITERAL_EXPR@41..42
+      NUMBER@41..42 "2"
+  NEWLINE@42..43 "\n"
+=== DIAGNOSTICS ===
+S077@6..7 "<": `<` can't start a statement
+    fix: Remove it, or complete the statement it belongs to.
+S077@26..27 "<": `<` can't start a statement
+    fix: Remove it, or complete the statement it belongs to.

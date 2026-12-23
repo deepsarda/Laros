@@ -43,9 +43,55 @@ enum Held {
 enum Part {
     /// The first item of the braces at byte `open`. It's `whole` as long as no line starts in it
     /// that goes on with nothing: from there on, it's another statement's text.
-    FirstItem { open: usize, whole: bool },
+    FirstItem {
+        open: usize,
+        whole: bool,
+        angles: Angles,
+    },
     /// Code up to the bracket that closes it: the rest of the braces after their first item too.
     Code(SyntaxKind),
+}
+
+/// The `<`s in the first item of braces that may open type arguments: as long as they may, a `,`
+/// between them is no end of the item. What follows the last `>` tells (Language specification →
+/// Markup → Modes → Where a tag can start, rule 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct Angles {
+    /// How many are open.
+    open: usize,
+    /// Whether a `,` was read since the first of them.
+    holds_comma: bool,
+    /// Whether they're in a type after `is`, where `<` always opens type arguments.
+    after_is: bool,
+}
+
+impl Angles {
+    /// Goes on past a token of `kind`, after one of kind `before`. Returns what the token tells of
+    /// the braces when it's the one after the last `>`, with a `,` before that.
+    fn read(&mut self, kind: SyntaxKind, before: SyntaxKind) -> Option<Held> {
+        let mut told = None;
+        if self.open == 0 {
+            let closed = std::mem::take(&mut self.holds_comma);
+            told = match kind {
+                _ if !closed || self.after_is => None,
+                // `{ get<A, B>(1): 2 }`: a call's, and the item goes on.
+                SyntaxKind::L_PAREN => None,
+                // `{ Map<A, B> names = … }`: a declaration's.
+                SyntaxKind::NAME => Some(Held::Statements),
+                // They were less-than and greater-than.
+                _ => Some(Held::Entries),
+            };
+            let in_type = matches!(kind, SyntaxKind::NAME | SyntaxKind::DOT | SyntaxKind::LT);
+            self.after_is = kind == SyntaxKind::KW_IS || (self.after_is && in_type);
+        }
+        match kind {
+            SyntaxKind::LT if before == SyntaxKind::NAME => self.open += 1,
+            SyntaxKind::GT => self.open = self.open.saturating_sub(1),
+            SyntaxKind::COMMA => self.holds_comma = self.open > 0,
+            _ => {}
+        }
+        told
+    }
 }
 
 /// Whether the braces at the cursor, which aren't empty, hold entries.
@@ -73,7 +119,11 @@ fn held_at_cursor(p: &mut Parser<'_>) -> Held {
 
 /// Reads the first item of the braces at `open`.
 fn scan(p: &mut Parser<'_>, open: usize) {
-    let first_item = |open| Part::FirstItem { open, whole: true };
+    let first_item = |open| Part::FirstItem {
+        open,
+        whole: true,
+        angles: Angles::default(),
+    };
     let mut parts = vec![first_item(open)];
     let mut code = CodeTokens::from(open + 1);
     let mut before = SyntaxKind::L_BRACE;
@@ -82,10 +132,22 @@ fn scan(p: &mut Parser<'_>, open: usize) {
         let kind = token.kind;
         let after = std::mem::replace(&mut before, CodeTokens::last_kind(kind));
 
-        if let Part::FirstItem { open, whole } = part {
+        if let Part::FirstItem {
+            open,
+            whole,
+            angles,
+        } = part
+        {
             *whole &= !token.starts_another(after);
-            if let Some(held) = decided_by(p, kind, after, code.at) {
+            let decided = match angles.read(kind, after) {
+                None if angles.holds_comma && kind == SyntaxKind::COMMA => None,
+                None => decided_by(p, kind, after, code.at),
+                told => told,
+            };
+            if let Some(held) = decided {
                 let held = match held {
+                    // The `<` before that `,` is never closed, so it was less-than.
+                    _ if angles.holds_comma => Held::Entries,
                     Held::Key if !*whole => Held::Entries,
                     held => held,
                 };

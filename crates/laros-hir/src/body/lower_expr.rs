@@ -102,7 +102,7 @@ impl LowerCtx {
             }
             ast::Expr::BinExpr(bin) => {
                 let lhs = self.lower_child_expr(bin.lhs(), BlockRole::Value);
-                let rhs = self.lower_child_expr(bin.rhs(), BlockRole::Value);
+                let rhs = self.lower_tested(bin.rhs(), node);
                 let op = binary_op(bin.op());
                 Expr::Binary { op, lhs, rhs }
             }

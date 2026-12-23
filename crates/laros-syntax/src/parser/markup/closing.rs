@@ -321,7 +321,6 @@ fn report_missing_gt(p: &mut Parser<'_>, range: TextRange, junk: bool) {
 fn at_code_after_element(p: &mut Parser<'_>) -> bool {
     p.at_line_item_end()
         || matches!(p.current(), SyntaxKind::COMMA | SyntaxKind::KW_ELSE)
-        || (p.at(SyntaxKind::LT)
-            && matches!(p.nth(1), SyntaxKind::NAME | SyntaxKind::SLASH)
-            && p.nth_is_contiguous_with_prev(1))
+        || p.at_tag_start()
+        || p.at_any_closing_tag()
 }

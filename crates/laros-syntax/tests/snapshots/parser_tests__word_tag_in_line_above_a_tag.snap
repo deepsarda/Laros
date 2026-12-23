@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (66 bytes, trailing-lf) ===
+component C() {
+  <import-land a="b">x</import-land>
+  <p>x</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..66
+  COMPONENT_DECL@0..65
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..65
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..52
+        ELEMENT@18..52
+          START_TAG@18..37
+            LT@18..19 "<"
+            TAG_NAME@19..30 "import-land"
+            WHITESPACE@30..31 " "
+            TAG_ATTRIBUTE@31..36
+              ATTR_NAME@31..32 "a"
+              EQ@32..33 "="
+              ATTR_VALUE_STR@33..36
+                STRING_OPEN@33..34 "\""
+                ATTR_TEXT@34..35 "b"
+                STRING_CLOSE@35..36 "\""
+            GT@36..37 ">"
+          CONTENT@37..38
+            MARKUP_TEXT@37..38 "x"
+          END_TAG@38..52
+            LT_SLASH@38..40 "</"
+            TAG_NAME@40..51 "import-land"
+            GT@51..52 ">"
+      NEWLINE@52..53 "\n"
+      WHITESPACE@53..55 "  "
+      EXPR_STMT@55..63
+        ELEMENT@55..63
+          START_TAG@55..58
+            LT@55..56 "<"
+            TAG_NAME@56..57 "p"
+            GT@57..58 ">"
+          CONTENT@58..59
+            MARKUP_TEXT@58..59 "x"
+          END_TAG@59..63
+            LT_SLASH@59..61 "</"
+            TAG_NAME@61..62 "p"
+            GT@62..63 ">"
+      NEWLINE@63..64 "\n"
+      R_BRACE@64..65 "}"
+  NEWLINE@65..66 "\n"
+=== DIAGNOSTICS ===
+(none)

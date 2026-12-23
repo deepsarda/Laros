@@ -1,0 +1,209 @@
+//! "A value in quotes may span lines, as an SVG path or a long `class` does, and its line breaks are
+//! part of it" (Language specification → Markup → Attributes). So such a value is one text, line
+//! breaks and all, and its tag reads as it does on one line. The `"` that closes it may be followed
+//! by white space, `/>`, `>` or the end of the file. One that's never closed is
+//! `quoted_values_left_open`'s.
+
+use laros_diagnostics::Code;
+
+use super::SKIPPED_TAGS;
+use crate::reads_as::without_trivia;
+use crate::{Entry, assert_parse, at, check, diag};
+
+/// What a value holds, with `¶` for each line break.
+const VALUES: [&str; 15] = [
+    "M12 2¶      L2 7¶      l10 5",
+    "¶    flex items-center¶    gap-2¶  ",
+    "a.png 1x,¶    b.png 2x",
+    "a¶b",
+    "¶",
+    "a ¶",
+    // Holes, and the quotes their code holds, before and after a break.
+    "a @{b}¶ c",
+    "a¶@{b}¶@{c}",
+    "a @{f(\"d\", \" e\")}¶ c",
+    "a¶ @{if (b) \"c\" else \"\"} d",
+    // A hole's code is no part of the text, so its strings don't close the value.
+    "a¶ @{f(\" b\")} c",
+    // What would end a tag or open a comment in code is text here.
+    "a > b¶ </p> <i> /> c // d",
+    "a@@{b¶} c¶{ d }",
+    "/search?q=¶",
+    "a¶b=",
+];
+
+const LINE_BREAKS: [&str; 5] = ["\n", "\r\n", "\n\n", "\r\n  \r\n", " \n\t"];
+
+/// Texts with `§` for the value, which is followed by each character that may follow one.
+const TAGS: [(Entry, &str); 9] = [
+    (Entry::Content, "<p class=\"§\">x</p>\n<i>z</i>\n"),
+    (Entry::Content, "<p class=\"§\" id=\"c\">x</p>\n<i>z</i>\n"),
+    (
+        Entry::Content,
+        "<p class=\"§\"\n  id=\"c\"\n>x</p>\n<i>z</i>\n",
+    ),
+    (Entry::Content, "<p class=\"§\"\tid=\"§\">x</p>\n<i>z</i>\n"),
+    (Entry::Content, "<path d=\"§\" />\n<i>z</i>\n"),
+    (Entry::Content, "<path d=\"§\"/>\n<i>z</i>\n"),
+    (Entry::Content, "<img alt=\"§\">\n<i>z</i>\n"),
+    (
+        Entry::File,
+        "component C() {\n  <Card label=\"§\" open />\n  string s = \"b\"\n}\nrecord Below { string s }\n",
+    ),
+    (Entry::Body, "x = f(<b title=\"§\">y</b>, \"c\")\nz = 1\n"),
+];
+
+/// The tree of a text whose value holds `¶` as a character, as it's printed with a line break there.
+/// Every other line break of the text stays as it is.
+fn with_breaks(tree: &[String], line_break: &str) -> Vec<String> {
+    let printed = format!("{line_break:?}");
+    let printed = printed.trim_matches('"');
+    tree.iter().map(|line| line.replace('¶', printed)).collect()
+}
+
+#[test]
+fn a_value_over_lines_reads_as_it_does_on_one_line() {
+    let mut wrong = Vec::new();
+    for (entry, tag) in TAGS {
+        for value in VALUES {
+            let on_one_line = check(entry, &tag.replace('§', value));
+            assert_eq!(on_one_line.diags, [], "{value:?} in {tag:?}");
+            let on_one_line = without_trivia(&on_one_line.root());
+            for line_break in LINE_BREAKS {
+                let input = tag.replace('§', &value.replace('¶', line_break));
+                let checked = check(entry, &input);
+                let meant = with_breaks(&on_one_line, line_break);
+                if !checked.diags.is_empty() || without_trivia(&checked.root()) != meant {
+                    wrong.push(format!("{input:?}\n  {:?}", checked.diags));
+                }
+            }
+        }
+    }
+    let all = TAGS.len() * VALUES.len() * LINE_BREAKS.len();
+    assert!(
+        wrong.is_empty(),
+        "{} of {all}:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+/// So does one in a tag that broken code skips, whose brackets are text on every line of it.
+#[test]
+fn a_value_over_lines_in_skipped_code_is_skipped_as_on_one_line() {
+    for (entry, text) in SKIPPED_TAGS {
+        for value in VALUES {
+            let read = |line_break: &str| {
+                let value = format!("{value}) ] }}{line_break}x").replace('¶', line_break);
+                let tag = format!("<b title=\"{value}\">c</b>");
+                let input = text.replace('§', &tag);
+                let checked = check(entry, &input);
+                let [error] = &checked.diags[..] else {
+                    panic!("{input:?}: {:?}", checked.diags);
+                };
+                (
+                    error.code,
+                    error.text.clone(),
+                    without_trivia(&checked.root()),
+                )
+            };
+            let (code, reported, tree) = read("¶");
+            for line_break in LINE_BREAKS {
+                let meant = (
+                    code,
+                    reported.replace('¶', line_break),
+                    with_breaks(&tree, line_break),
+                );
+                assert_eq!(read(line_break), meant, "{value:?} over lines in {text:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn an_svg_path_a_class_and_a_srcset_over_lines_are_one_text_each() {
+    let svg = concat!(
+        "component Logo() {\n",
+        "  <svg viewBox=\"0 0 24 24\">\n",
+        "    <path d=\"M12 2\n",
+        "      L2 7\n",
+        "      l10 5\" />\n",
+        "  </svg>\n",
+        "}\n",
+    );
+    assert_parse("an_svg_path_over_lines", Entry::File, svg, &[]);
+
+    let card = concat!(
+        "component Card() {\n",
+        "  <div\n",
+        "    class=\"\n",
+        "      flex items-center\n",
+        "\n",
+        "      gap-2\n",
+        "    \"\n",
+        "    id=\"x\"\n",
+        "  >\n",
+        "    <p>a</p>\n",
+        "  </div>\n",
+        "}\n",
+    );
+    assert_parse("a_class_over_lines", Entry::File, card, &[]);
+
+    let image = "<img srcset=\"a.png 1x,\r\n    b.png 2x\" alt=\"x\">\r\n<p>a</p>\r\n";
+    assert_parse("a_srcset_over_crlf_lines", Entry::Content, image, &[]);
+}
+
+#[test]
+fn a_value_over_lines_holds_its_insertions_and_their_quotes() {
+    let input = concat!(
+        "<p class=\"a @{b}\n",
+        "  @{if (c) \"d\" else \"\"} e\n",
+        "  @{f(\" g\")}\" id=\"h\">x</p>\n",
+        "<i>y</i>\n",
+    );
+    assert_parse(
+        "insertions_in_a_value_over_lines",
+        Entry::Content,
+        input,
+        &[],
+    );
+}
+
+/// The value is whole, so what's missing is the end of its tag.
+#[test]
+fn a_value_over_lines_closed_at_the_end_of_the_file_leaves_only_its_tag_open() {
+    let input = "<p class=\"a\n  b\"";
+    assert_parse(
+        "a_value_over_lines_at_the_end_of_the_file",
+        Entry::Content,
+        input,
+        &[diag(
+            Code::S021,
+            at(input, "<", 0),
+            "<",
+            "this `<p` is never closed",
+            "Close it with `>` or `/>`.",
+        )],
+    );
+}
+
+/// "On the value's own line, it closes the value: `class="a"id="b"` is two attributes", and "in
+/// `href="/search?q="` it closes", since white space, `/>` or `>` comes after it.
+#[test]
+fn the_next_quote_on_the_values_own_line_closes_it() {
+    let input = concat!(
+        "<p class=\"a\"id=\"b\">y</p>\n",
+        "<p title=\"a=b\"id=\"@{c}\"class=\"d\">y</p>\n",
+        "<a href=\"/search?q=\">x</a>\n",
+        "<a href=\"/search?q=\" id=\"b\">x</a>\n",
+        "<a href=\"/search?q=\"/>\n",
+        "<a href=\"/search?q=@{b}&c=\"\n  id=\"\">x</a>\n",
+        "<Card label=\"\"open title=\"\"/>\n",
+    );
+    assert_parse(
+        "values_closed_on_their_own_line",
+        Entry::Content,
+        input,
+        &[],
+    );
+}

@@ -28,6 +28,7 @@ use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::syntax_anchor;
+use crate::parser::cursor::Step;
 use crate::parser::{Checkpoint, Parser};
 
 /// Every error of one parse, in the order found.
@@ -351,6 +352,7 @@ impl Parser<'_> {
     }
 
     pub(super) fn push_error(&mut self, error: Diagnostic) {
+        self.count_step(Step::Error);
         self.errors.list.push(Recorded::new(error, false));
     }
 

@@ -1,0 +1,145 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (120 bytes, trailing-lf) ===
+component C() {
+  <p>@{a and b}</p>
+  <p>@{new Foo(1)}</p>
+  <p title=@{not a}>this and that</p>
+  <p>@{c as Bar}</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..120
+  COMPONENT_DECL@0..119
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..119
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..35
+        ELEMENT@18..35
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..31
+            INSERTION_EXPR@21..31
+              AT_BRACE@21..23 "@{"
+              EXPR_STMT@23..30
+                BIN_EXPR@23..30
+                  PATH_EXPR@23..24
+                    NAME@23..24 "a"
+                  WHITESPACE@24..25 " "
+                  AMP_AMP@25..28 "and"
+                  WHITESPACE@28..29 " "
+                  PATH_EXPR@29..30
+                    NAME@29..30 "b"
+              R_BRACE@30..31 "}"
+          END_TAG@31..35
+            LT_SLASH@31..33 "</"
+            TAG_NAME@33..34 "p"
+            GT@34..35 ">"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      EXPR_STMT@38..58
+        ELEMENT@38..58
+          START_TAG@38..41
+            LT@38..39 "<"
+            TAG_NAME@39..40 "p"
+            GT@40..41 ">"
+          CONTENT@41..54
+            INSERTION_EXPR@41..54
+              AT_BRACE@41..43 "@{"
+              EXPR_STMT@43..53
+                ERROR@43..46
+                  NAME@43..46 "new"
+                WHITESPACE@46..47 " "
+                CALL_EXPR@47..53
+                  PATH_EXPR@47..50
+                    NAME@47..50 "Foo"
+                  ARG_LIST@50..53
+                    L_PAREN@50..51 "("
+                    ARG@51..52
+                      LITERAL_EXPR@51..52
+                        NUMBER@51..52 "1"
+                    R_PAREN@52..53 ")"
+              R_BRACE@53..54 "}"
+          END_TAG@54..58
+            LT_SLASH@54..56 "</"
+            TAG_NAME@56..57 "p"
+            GT@57..58 ">"
+      NEWLINE@58..59 "\n"
+      WHITESPACE@59..61 "  "
+      EXPR_STMT@61..96
+        ELEMENT@61..96
+          START_TAG@61..79
+            LT@61..62 "<"
+            TAG_NAME@62..63 "p"
+            WHITESPACE@63..64 " "
+            TAG_ATTRIBUTE@64..78
+              ATTR_NAME@64..69 "title"
+              EQ@69..70 "="
+              ATTR_VALUE_HOLE@70..78
+                INSERTION_EXPR@70..78
+                  AT_BRACE@70..72 "@{"
+                  EXPR_STMT@72..77
+                    PREFIX_EXPR@72..77
+                      BANG@72..75 "not"
+                      WHITESPACE@75..76 " "
+                      PATH_EXPR@76..77
+                        NAME@76..77 "a"
+                  R_BRACE@77..78 "}"
+            GT@78..79 ">"
+          CONTENT@79..92
+            MARKUP_TEXT@79..92 "this and that"
+          END_TAG@92..96
+            LT_SLASH@92..94 "</"
+            TAG_NAME@94..95 "p"
+            GT@95..96 ">"
+      NEWLINE@96..97 "\n"
+      WHITESPACE@97..99 "  "
+      EXPR_STMT@99..117
+        ELEMENT@99..117
+          START_TAG@99..102
+            LT@99..100 "<"
+            TAG_NAME@100..101 "p"
+            GT@101..102 ">"
+          CONTENT@102..113
+            INSERTION_EXPR@102..113
+              AT_BRACE@102..104 "@{"
+              EXPR_STMT@104..112
+                ERROR@104..112
+                  PATH_EXPR@104..105
+                    NAME@104..105 "c"
+                  WHITESPACE@105..106 " "
+                  NAME@106..108 "as"
+                  WHITESPACE@108..109 " "
+                  NAME_TYPE@109..112
+                    NAME@109..112 "Bar"
+              R_BRACE@112..113 "}"
+          END_TAG@113..117
+            LT_SLASH@113..115 "</"
+            TAG_NAME@115..116 "p"
+            GT@116..117 ">"
+      NEWLINE@117..118 "\n"
+      R_BRACE@118..119 "}"
+  NEWLINE@119..120 "\n"
+=== DIAGNOSTICS ===
+S149@25..28 "and": Laros has no `and`
+    fix: Write `&&` instead.
+    safe: "&&"
+S149@43..46 "new": Laros has no `new`
+    fix: Call the class's name: Foo(1).
+S149@72..75 "not": Laros has no `not`
+    fix: Write `!` instead.
+    safe: "!"
+S149@106..108 "as": Laros has no `as`
+    fix: Remove `as Bar` where the value has that type. To test whether it does, use `is` or `match`.
