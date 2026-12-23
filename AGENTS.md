@@ -44,6 +44,8 @@ Tests are a primary deliverable, not an afterthought. Shallow tests create false
    - CI and verification runs MUST use `INSTA_UPDATE=no cargo test --workspace`.
 6. **Reuse Upstream Conformance Suites**:
    - When integrating or porting reused specifications/components, wire their upstream conformance tests (`html5lib-tests`, CommonMark, Biome a11y, WPT URLs, idiomorph).
+7. **Self-Describing Test Names**:
+   - Name test modules and test functions after the concrete behavior or invariant they verify—never after opaque spec rule or section numbers (e.g. `initializer_call_order.rs` and `initializer_cannot_read_later_local_via_body_function`, not `scope_rule_5`). A reader should understand what broke from the test name alone without opening `docs/design.md`.
 
 ---
 
@@ -59,7 +61,8 @@ Before marking any non-trivial implementation task complete, run independent rev
 - **Never Review Diffs in Isolation**: Reviewers MUST inspect the full modified files AND surrounding modules, callers, callees, shared types, and tests to understand the real system context.
 - **Think Like a Senior Engineer**: Ask *"If I were building this from scratch, would I design and implement it this way?"*
 - **Reason From Logic, Not Blind Spec Checklists**: Verify whether the algorithm, data flow, and invariants actually make sense mathematically and operationally. If the implementation obeys a sentence in `docs/design.md` in a way that violates soundness, determinism, or maintainability, flag both the code and the spec gap.
-- **Address All Material Findings**: Resolve all blocking and architectural findings before finishing; do not sweep structural issues under the rug with TODOs.
+- **Open-Ended Review Prompts**: Always keep review prompts open-ended rather than narrow checklists. Reviewers should evaluate the codebase with full senior-engineer ownership and flag *anything* that feels wrong (oversized files, awkward boundaries, subtle invariants, poor ergonomics, missing tests, etc.), even if no explicit rule names it.
+- **Address All Material Findings & Repeat Until Clean**: Resolve all blocking and material findings through separate implementation and test-writer agents—never sweep structural issues under the rug with TODOs. After fixes land, run a fresh independent review round across all three reviewers, and **keep repeating review rounds until a full round returns zero remaining Blocking or Important issues**.
 
 ---
 
@@ -67,9 +70,9 @@ Before marking any non-trivial implementation task complete, run independent rev
 
 The coordinating (main) agent plans, delegates, integrates, and verifies; it does **not** write production code or tests itself.
 
-1. **Implementation agents** — Separate subagents write all production code (compiler crates, xtask, runtime). Each receives a precise brief: the files it owns, the invariants it must uphold, and what "done" means (builds, clippy-clean, existing tests pass).
-2. **Test-writer agent** — A dedicated, separate subagent whose only job is writing tests. It works from the spec (`docs/design.md`) and public APIs, never from the implementer's assumptions, and must follow Section 2 in full (complete-structure assertions, exact diagnostics, regression tests for every fixed bug, Salsa firewall tests). It never edits production code; when a test exposes a bug, it reports the failing input and expected behavior back to the coordinator, who routes the fix to an implementation agent.
-3. **Review agents** — The three reviewers from Section 3 run after implementation and tests land, independently of both the implementer and the test writer.
+1. **Implementation agents** — Separate subagents write all production code (compiler crates, xtask, runtime). Each receives a precise brief: the files it owns, the invariants it must uphold, and what "done" means (builds, clippy-clean, existing tests pass). Across multiple review-and-fix rounds on the same crates, reuse the existing implementation subagent (via `send_message`) so it retains context.
+2. **Test-writer agent** — A dedicated, separate subagent whose only job is writing tests. It works from the spec (`docs/design.md`) and public APIs, never from the implementer's assumptions, and must follow Section 2 in full (complete-structure assertions, exact diagnostics, regression tests for every fixed bug, Salsa firewall tests). It never edits production code; when a test exposes a bug, it reports the failing input and expected behavior back to the coordinator, who routes the fix to an implementation agent. Reuse the existing test-writer subagent across rounds on the same crates.
+3. **Review agents** — The three reviewers from Section 3 run after implementation and tests land, independently of both the implementer and the test writer (always fresh per review round).
 4. **No self-grading**: The agent that wrote a piece of code never writes or approves its own tests, and never weakens a test to make it pass. A test is changed only when it contradicts the spec's intent, and the change must be justified to the coordinator.
 
 ---
