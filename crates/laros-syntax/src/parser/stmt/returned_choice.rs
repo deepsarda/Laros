@@ -7,6 +7,8 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::Code;
 
 use crate::parser::ahead::code_at;
+use crate::parser::cursor::ErrorId;
+use crate::parser::expr::needs_parens_behind_not;
 use crate::parser::loop_text::{InLaros, test_at, test_both_ways_at};
 use crate::parser::{CompletedMarker, Parser};
 use crate::{SyntaxKind, SyntaxNode};
@@ -29,13 +31,13 @@ pub(super) struct Instead {
     pub(super) parts: Vec<TextRange>,
 }
 
-/// What shows the same as `value`, the statement read last, after the `return` whose error is the one
-/// recorded at `error`. `None` when it's no choice, or one that shows something but no markup. The
+/// What shows the same as `value`, the statement read last, after the `return` whose error is `error`.
+/// `None` when it's no choice, or one that shows something but no markup. The
 /// `else` that an `if` may lack is part of that error then.
 pub(super) fn if_instead(
     p: &mut Parser<'_>,
     value: CompletedMarker,
-    error: usize,
+    error: ErrorId,
 ) -> Option<Instead> {
     if value.kind(p) != SyntaxKind::EXPR_STMT || !may_choose(p, value, error) {
         return None;
@@ -72,9 +74,9 @@ pub(super) fn if_instead(
 /// Whether the statement `value` may be such a choice: an `if` starts it, misspelled or not, or a `? :`
 /// or a word that's no operator of Laros's stands in it. Not with another refused `return` in it, whose own error has this
 /// advice: so however they nest, no text is read again for one of them.
-fn may_choose(p: &Parser<'_>, value: CompletedMarker, error: usize) -> bool {
+fn may_choose(p: &Parser<'_>, value: CompletedMarker, error: ErrorId) -> bool {
     let mut has_mark = false;
-    for code in p.codes_since(error + 1) {
+    for code in p.codes_after(error) {
         match code {
             Code::S180 => return false,
             Code::S059 | Code::S149 | Code::S159 => has_mark = true,
@@ -396,11 +398,8 @@ fn negated(p: &Parser<'_>, test: &str, kind: SyntaxKind) -> String {
             positive.map_or_else(|| format!("!({test})"), |(positive, _)| positive.to_owned())
         }
         SyntaxKind::BIN_EXPR => other_comparison(p, test).unwrap_or_else(|| format!("!({test})")),
-        SyntaxKind::PATH_EXPR
-        | SyntaxKind::FIELD_EXPR
-        | SyntaxKind::CALL_EXPR
-        | SyntaxKind::INDEX_EXPR => format!("!{test}"),
-        _ => format!("!({test})"),
+        _ if needs_parens_behind_not(kind) => format!("!({test})"),
+        _ => format!("!{test}"),
     }
 }
 

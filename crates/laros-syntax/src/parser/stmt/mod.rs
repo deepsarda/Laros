@@ -2,6 +2,7 @@
 //! can't choose).
 
 mod bare_for;
+mod block_below;
 mod bodies;
 mod body_blocks;
 mod borrowed;
@@ -33,6 +34,7 @@ mod returned_choice;
 mod returns;
 mod several;
 mod then;
+mod thrown;
 mod trailing_block;
 mod type_args_decl;
 mod type_args_start;

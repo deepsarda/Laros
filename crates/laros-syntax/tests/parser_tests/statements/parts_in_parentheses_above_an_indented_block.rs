@@ -32,7 +32,7 @@ const fn condition(
     }
 }
 
-pub(super) const CONDITIONS: [Condition; 12] = [
+pub(super) const CONDITIONS: [Condition; 16] = [
     condition("(a or b) and c", "(a || b) && c", "and", ""),
     condition("(a || b) && c", "(a || b) && c", "&&", ""),
     condition("(a and b) or not c", "(a && b) || !c", "or", ""),
@@ -40,6 +40,10 @@ pub(super) const CONDITIONS: [Condition; 12] = [
     condition("(a + 1) * 2 > b", "(a + 1) * 2 > b", "*", ""),
     condition("(a) == b", "(a) == b", "==", ""),
     condition("(a).b", "(a).b", ".", ""),
+    condition("(a) == \"?\"", "(a) == \"?\"", "==", ""),
+    condition("(a) == \"b: c\"", "(a) == \"b: c\"", "==", ""),
+    condition("(a) != \"{b}\"", "(a) != \"{b}\"", "!=", ""),
+    condition("(a) and b != \"{\"", "(a) && b != \"{\"", "and", ""),
     condition("(a) in xs", "xs.has(a)", "in", "xs.includes(a)"),
     condition("(a) not in xs", "!xs.has(a)", "not in", "!xs.includes(a)"),
     condition(

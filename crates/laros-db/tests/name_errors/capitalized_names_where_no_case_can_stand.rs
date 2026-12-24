@@ -49,6 +49,26 @@ fn an_unknown_capitalized_name_before_a_dot_is_an_error_at_once() {
     }
 }
 
+/// A case has no items, and neither has a type. So a value is offered for the name, and no type is.
+#[test]
+fn an_unknown_capitalized_name_before_an_index_is_an_error_at_once() {
+    for (used, near) in [
+        ("«Viewr»[0]", None),
+        ("«Viewr»[0].userId", None),
+        ("«Viewr»[\"a\"]", None),
+        ("«Circl»[0]", None),
+        ("«Viewrs»[0].userId", Some("viewers")),
+        ("[1].map((number x) => «Viewrs»[x])", Some("viewers")),
+    ] {
+        println!("{used}");
+        let name = used.split(['«', '»']).nth(1).expect("the name");
+        let file = in_a_function(&format!("List<Viewer> viewers = []\n  log.info({used})"));
+        assert_errors(&[(PATH, &file)], &[unknown(name, near)]);
+    }
+    let right = "List<Viewer> viewers = []\n  log.info(viewers[0].userId, Circle[0])";
+    assert_errors(&[(PATH, &in_a_function(right))], &[]);
+}
+
 #[test]
 fn an_unknown_capitalized_name_before_a_dot_in_markup_is_an_error_at_once() {
     assert_errors(

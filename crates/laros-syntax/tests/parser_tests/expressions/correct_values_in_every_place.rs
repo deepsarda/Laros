@@ -119,7 +119,7 @@ fn assert_no_error_inside_a_statement(values: &[&str]) {
 
 /// The same, in each place that `is_one` takes.
 #[track_caller]
-fn assert_no_error_where(values: &[&str], is_one: impl Fn(&str) -> bool) {
+pub(super) fn assert_no_error_where(values: &[&str], is_one: impl Fn(&str) -> bool) {
     let code = IN_CODE.map(|place| format!("function void f() {{\n  {place}\n  zz()\n}}\n"));
     let markup = IN_MARKUP.map(|place| format!("component C() {{\n  {place}\n  <b>z</b>\n}}\n"));
     let mut wrong = Vec::new();

@@ -31,6 +31,7 @@ pub(crate) use self::bare_value::ClosedBrackets;
 pub(super) use self::bare_value::{BareValue, at_root_path};
 pub(super) use self::borrowed::{
     else_if_instead, else_with_if, match_instead, opposite, parens_after, parens_before_block,
+    shown,
 };
 use self::closing::{
     Closes, parse_end_tag, parse_stray_closing_tag_in_content, report_unclosed_element, what_closes,

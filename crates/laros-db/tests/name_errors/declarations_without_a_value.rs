@@ -122,6 +122,33 @@ fn a_mount_without_its_equals_sign_has_no_error_for_its_unknown_type_and_a_ref_h
     }
 }
 
+/// With nothing after its name, what stands below it is no value.
+#[test]
+fn a_mount_with_nothing_after_its_name_has_no_error_for_its_unknown_type() {
+    for body in [
+        "\n  §\n  <p>a</p>\n",
+        "\n  § <!-- why -->\n  <p>a</p>\n",
+        "\n  <p>a</p>\n  §\n",
+        " §; <p>a</p> ",
+    ] {
+        for (declaration, expected) in [
+            ("mount Hello «a»", no_value("a")),
+            (
+                "mount List<Hello> «a»",
+                no_value_like("a", "mount List<Hello> a = []"),
+            ),
+            (
+                "mount Hello? «a»",
+                no_value_like("a", "mount Hello? a = null"),
+            ),
+        ] {
+            let file = format!("component C() {{{}}}\n", body.replace('§', declaration));
+            println!("{file}");
+            assert_errors(&[("lib/a.component.lr", &file)], &[expected]);
+        }
+    }
+}
+
 /// The advice has a value, "since what the advice writes has to compile", and it's "`…` where the
 /// type has none" that's empty (Declarations → Scope).
 #[test]

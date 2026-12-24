@@ -15,6 +15,7 @@ use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
+use crate::parser::cursor::ErrorId;
 use crate::parser::expr::args::parse_arg_list;
 use crate::parser::expr::atoms::parse_primary;
 use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line, write_form_in_advice};
@@ -289,7 +290,7 @@ impl Tested {
         after: &AfterType,
         negated: bool,
         written: TextRange,
-        of_word: Option<usize>,
+        of_word: Option<ErrorId>,
     ) {
         if let Some(pattern) = after.pattern.filter(|_| !negated) {
             p.error_at(Code::S170, pattern, []);
@@ -304,8 +305,8 @@ impl Tested {
             Arg::Note(NoteId::NameAndWrite, [Arg::Text(code.into())].into())
         };
         let args = [p.quote(written), advice];
-        if let Some(index) = of_word {
-            p.widen_error(index, written, args);
+        if let Some(word) = of_word {
+            p.widen_error(word, written, args);
         } else {
             p.error_at(Code::S149, written, args);
         }

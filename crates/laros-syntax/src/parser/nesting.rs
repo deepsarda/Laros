@@ -340,7 +340,9 @@ impl Parser<'_> {
         if !is_said {
             self.error_expected(token("("));
         }
-        let is_recorded = !is_close(self.current()) && self.recorded_errors() == before + 1;
+        let at_close = is_close(self.current());
+        let recorded = self.error_since(header, Code::S020, at);
+        let recorded = recorded.filter(|_| !at_close);
         if self.at(SyntaxKind::L_BRACE) || self.at(SyntaxKind::EOF) || self.current_break_before() {
             return HeaderEnd::Broken;
         }
@@ -351,7 +353,7 @@ impl Parser<'_> {
         let shown = own.clone();
         let shown = shown.map(|own| self.header_to_show(keyword, own, is_right));
         let is_rewritten = shown.as_ref().is_some_and(|shown| shown.is_rewritten);
-        if let Some(own) = own.filter(|_| is_rewritten && (is_recorded || is_said)) {
+        if let Some(own) = own.filter(|_| is_rewritten && (recorded.is_some() || is_said)) {
             let from = usize::from(at.end()).min(own.end);
             self.make_part_of_error([range_usize(from, own.end)]);
         }
@@ -360,8 +362,8 @@ impl Parser<'_> {
             WithoutParens::Write(advice) => Some(advice),
             WithoutParens::Add | WithoutParens::IsSaid(_) => None,
         };
-        if let Some(advice) = advice.filter(|_| is_recorded) {
-            self.widen_error(before, at, [token("("), found, advice]);
+        if let Some((advice, recorded)) = advice.zip(recorded) {
+            self.widen_error(recorded, at, [token("("), found, advice]);
         }
         let said = is_said || self.found_mistake_since(header);
         self.report_unless_said(swallowed, said);

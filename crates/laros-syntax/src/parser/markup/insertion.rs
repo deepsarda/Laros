@@ -100,7 +100,11 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
         } else {
             parse_code(p)
         };
-        if end != HoleEnd::Closed {
+        if end == HoleEnd::Closed {
+            if one_line {
+                p.report_hole_over_lines(open_range, before);
+            }
+        } else {
             let args = [p.quote(open_range), note(NoteId::CloseHole)];
             if one_line {
                 p.report_cut_hole(open_range, before);

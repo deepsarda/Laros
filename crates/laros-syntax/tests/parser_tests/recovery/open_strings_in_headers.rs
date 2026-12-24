@@ -239,33 +239,40 @@ fn an_else_that_no_string_swallowed_is_still_missing() {
     );
 }
 
-/// The string swallows the block's `{`, and the lines below are the block all the same. The word
-/// is the statement's one mistake, and the string is a part of it.
+/// The string swallows the block's `{`, and the lines below are the block all the same. A `try` has no
+/// condition, and "what the statement holds adds none", so its word is the one error. A `switch` has one,
+/// and the advice "shows `…` for one that has another mistake, which keeps its own error" (Statements →
+/// Statements of other languages).
 #[test]
-fn in_a_statement_of_another_language_it_is_no_second_error_and_the_function_below_stays() {
-    for (name, word, statement, instead) in [
+fn in_a_switch_it_keeps_its_own_error_in_a_catch_it_has_none_and_the_function_below_stays() {
+    for (name, word, statement, instead, is_condition) in [
         (
             "catch_with_an_open_string",
             "try",
             "try { g() } catch (\"x) {",
             "match (…) { Ok(value) => …; Err(error) => … }",
+            false,
         ),
         (
             "switch_with_an_open_string",
             "switch",
             "switch (\"x) {",
             "match (…) { … }",
+            true,
         ),
     ] {
         let input = in_a_function(statement);
-        let expected = diag(
+        let mut expected = vec![diag(
             Code::S159,
             at(&input, word, 0),
             word,
             &format!("Laros has no `{word}`"),
             &format!("Write `{instead}` instead."),
-        );
-        let checked = assert_parse(name, Entry::File, &input, &[expected]);
+        )];
+        if is_condition {
+            expected.push(left_open(&input, 0));
+        }
+        let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2, "{input}");
     }
 }

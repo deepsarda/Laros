@@ -12,7 +12,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What stands before the string, and what stands before it in the call. "Only a function's own name takes
 /// type arguments" (S140), so behind a call or an index the call has none.
-const VALUES: [(&str, &str); 12] = [
+const VALUES: [(&str, &str); 14] = [
     ("styled.button", "styled.button"),
     ("styled(Link)", "styled(Link)"),
     ("tags[0]", "tags[0]"),
@@ -24,6 +24,8 @@ const VALUES: [(&str, &str); 12] = [
     ("f(a)(b)", "f(a)(b)"),
     ("css<Props>", "css<Props>"),
     ("css<Map<string, A>, B>", "css<Map<string, A>, B>"),
+    ("css<B?>", "css<B?>"),
+    ("css<Map<string, A>, B?>", "css<Map<string, A>, B?>"),
     ("styled.h1<Props>", "styled.h1<Props>"),
     ("styled.h1<A, B>", "styled.h1<A, B>"),
     ("styled(Link)<Props>", "styled(Link)"),
@@ -108,7 +110,7 @@ fn a_string_in_backticks_behind_a_value_is_one_error_whose_advice_is_a_call() {
 fn a_string_in_backticks_over_lines_behind_a_value_is_one_error_whose_advice_is_a_call() {
     let mut wrong = Vec::new();
     for place in PLACES {
-        for (value, called) in VALUES {
+        for (value, called) in VALUES.into_iter().chain(MEMBERS) {
             for text in ["\n  color: red;\n", "\n  color: ${a};\n  width: 1px;\n"] {
                 let string = format!("`{text}`");
                 let call = format!("{called}(\"\"\"{text}\"\"\")");
@@ -121,23 +123,13 @@ fn a_string_in_backticks_over_lines_behind_a_value_is_one_error_whose_advice_is_
             }
         }
     }
-    assert_none(&wrong, PLACES.len() * VALUES.len() * 2);
+    assert_none(&wrong, PLACES.len() * (VALUES.len() + MEMBERS.len()) * 2);
 }
 
 #[test]
 fn a_hole_left_open_in_such_a_string_is_its_one_error() {
     let mut wrong = Vec::new();
-    let named = [
-        "styled.button",
-        "a.b.c",
-        "css<Props>",
-        "css<Map<string, A>, B>",
-        "styled.h1<Props>",
-        "styled.h1<A, B>",
-        "styled(Link)<Props>",
-        "tags[0]<Props>",
-    ];
-    for value in named {
+    for (value, _) in VALUES.into_iter().chain(MEMBERS) {
         let input = format!("x = {value}`a ${{b`\nlog.info(\"x\")\n");
         let left_open = diag(
             Code::S021,
@@ -151,7 +143,7 @@ fn a_hole_left_open_in_such_a_string_is_its_one_error() {
             wrong.push(format!("{input:?}\n  {found:?}"));
         }
     }
-    assert_none(&wrong, named.len());
+    assert_none(&wrong, VALUES.len() + MEMBERS.len());
 }
 
 #[test]
@@ -192,6 +184,8 @@ fn a_string_in_backticks_behind_a_comparison_is_compared() {
         "x = a<b + c>§",
         "x = a < b > §",
         "x = a<b> §",
+        "x = a<b ?? c>§",
+        "x = a<b?.c>§",
         "x = a < b>§",
         "f(a < b, c > §)",
         "f(a < b, c >§)",

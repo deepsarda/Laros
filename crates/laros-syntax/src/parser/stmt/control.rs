@@ -96,7 +96,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
         let else_m = p.start();
         eat_stray_at(p);
         p.bump(); // `else`
-        if parens::parens_then_brace(p, 1) {
+        if parens::next_after(p, 1).is_some_and(|after| after.kind == SyntaxKind::L_BRACE) {
             misspelled::read_misspelled_word(p, "if");
         }
         open_markers.push((else_m, SyntaxKind::ELSE_BRANCH));
@@ -128,17 +128,30 @@ pub(crate) fn parse_if_header(p: &mut Parser<'_>) -> HeaderEnd {
 }
 
 /// [`parse_condition`] after `keyword`, or, unless the word `is_own`, after another language's for it.
-/// That word's error writes the statement anew, so it stands for the parentheses too where none are
-/// around the whole condition.
-fn parse_condition_of(p: &mut Parser<'_>, is_own: bool, keyword: &str) -> HeaderEnd {
-    if is_own || (p.at(SyntaxKind::L_PAREN) && !are_around_a_part(p, 0)) {
+pub(super) fn parse_condition_of(p: &mut Parser<'_>, is_own: bool, keyword: &str) -> HeaderEnd {
+    if is_own {
         return parse_condition(p, keyword);
     }
     let m = p.start();
-    let is_said = WithoutParens::IsSaid(keyword);
-    let header = p.header_without_parens(is_said, |p| read_condition(p, keyword));
+    let header = parse_header_of_word(p, keyword, |p| read_condition(p, keyword));
     m.complete_unless_empty(p, SyntaxKind::CONDITION);
     header
+}
+
+/// The header after another language's word, which `read` reads as that of Laros's own `keyword`. The
+/// word's error writes the statement anew, so it stands for the parentheses too where none are around
+/// the whole header. It stands for what's wrong inside only [where it shows
+/// that](Parser::leave_header_to_word).
+pub(super) fn parse_header_of_word(
+    p: &mut Parser<'_>,
+    keyword: &str,
+    read: impl FnOnce(&mut Parser<'_>),
+) -> HeaderEnd {
+    if p.at(SyntaxKind::L_PAREN) && !are_around_a_part(p, 0) {
+        p.keyword_paren_header(keyword, read)
+    } else {
+        p.header_without_parens(WithoutParens::IsSaid(keyword), read)
+    }
 }
 
 /// Eats the `@` that code refuses before a keyword, and gives the context the keyword's header is

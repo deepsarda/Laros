@@ -4,7 +4,7 @@
 
 use super::Writer;
 use super::statements::{Arms, Ctx};
-use super::type_lists::{ends_in_misplaced_types, types_before_a_name};
+use super::type_lists::{ends_in_misplaced_types, starts_with_a_parenthesis, types_before_a_name};
 use crate::fuzz::smooth_words::RESERVED_WORDS;
 use crate::fuzz::words::REFUSED_OPS;
 
@@ -158,7 +158,7 @@ impl Writer<'_> {
                     self.space_or_break();
                 }
                 self.operand(depth);
-                if closes_types && self.out[after_op..].trim_start().starts_with('(') {
+                if closes_types && starts_with_a_parenthesis(&self.out[after_op..]) {
                     self.out.insert(after_op, '=');
                 }
             }

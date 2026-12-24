@@ -7500,7 +7500,7 @@ Each word is listed with the grammar rule that uses it, so the list can be check
 | `import` | `ImportDecl`, in **Modules** |
 | `export`, `expose` | `Declaration`, in **Declarations** |
 
-One exception: a reserved word **may** be the member name directly after `.` or `?.`, as in `done.for(todo.id)`. Only a member name can follow a dot, so the word can't be read as a keyword there. You still can't **declare** a member with a reserved name. The members that have one are built in, like `for` on an action, or come from an npm package.
+One exception: a reserved word **may** be the member name directly after `.` or `?.`, as in `done.for(todo.id)`. Only a member name can follow a dot, so the word can't be read as a keyword there. You still can't **declare** a member with a reserved name. The members that have one are built in, like `for` on an action, or come from an npm package. **As a map's key, such a word stands in quotes**, like every key that's text: for `{ function: tool }` the error says "Write "function": tool.", not to choose another name.
 
 #### Contextual keywords
 
@@ -7622,7 +7622,7 @@ tagged_string = identifier ( string_lit | multiline_lit ) /* one token: nothing 
 2. `${expr}` inserts the value of `expr`, which must be a **text value** (**Types**, under **Using one type where another is expected**). Anything else needs an explicit conversion, like `format.date(d)`. A `boolean` too: write `if (done) "yes" else "no"`, so the words `true` and `false` never reach a page by accident. **A value labeled `Pii` labels the whole string**: `"Hi ${user.email}"` is a `Pii<string>`. See **Types**, under **Labels**.
 3. Joining strings with `+` is a compile error. Use `${}`.
 4. `\u{...}` takes **1 to 6** hex digits. The number must be a Unicode scalar value: at most `10FFFF`, and not a surrogate, `D800` to `DFFF`. Anything else is a compile error. A surrogate on its own isn't a character, and can't be encoded as UTF-8.
-5. An ordinary string sits on **one line**, and so does the code inside a `${ }`, in both kinds of string. A line break before the closing `"` or `}` is a compile error, so a quote or a brace left open is reported on its own line and doesn't swallow the code after it. Write `\n` for a line break in the text, use a `"""` string, or compute a long expression into a constant first. **A hole left open ends before the quote of the text around it.** No string starts right after a finished value: a name, a literal, a `)`, a `]` or a `}`. So when a `${ }` or an `@{ }` isn't closed on its line, the first quote after one belongs to the text around the hole. The one error is at the `${` or the `@{`, and what follows the quote reads as usual. After an operator, a `(` or a `,`, a quote starts a string, and a hole that's closed on its line reads as it's written, a tagged string in it too.
+5. An ordinary string sits on **one line**, and so does the code inside a `${ }`, in both kinds of string. A line break before the closing `"` or `}` is a compile error, so a quote or a brace left open is reported on its own line and doesn't swallow the code after it. Write `\n` for a line break in the text, use a `"""` string, or compute a long expression into a constant first. **A hole left open ends before the quote of the text around it.** No string starts right after a finished value: a name, a literal, a `)`, a `]` or a `}`. So when a `${ }` or an `@{ }` isn't closed on its line, the first quote after one belongs to the text around the hole. The one error is at the `${` or the `@{`, and what follows the quote reads as usual. After an operator, a `(` or a `,`, a quote starts a string, unless it's the last on its line: then it ends the text, as in `title="@{b ?? """>`. **A `"""` at the end of a line opens a string there only where that string is closed inside the hole**: the next `"""` in the file starts its line, and that line goes on to the hole's own `}`, as in `""".trim()}`. That's a hole over several lines, one error at its `${` or `@{`, and its text and everything after it read as usual. A hole that's closed on its line reads as it's written, a tagged string in it too. **A hole that holds an element isn't guessed at**, since an element's text may hold any quote: with its `}` missing, the errors are those of the text as it stands.
 
 | Escape | Means |
 | --- | --- |
@@ -7644,7 +7644,7 @@ error: this `${` is never closed.
        Close it with `}` where its code ends.
 ```
 
-The second is for a hole that goes on over several lines, and the third for one that ends before a quote. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
+The second is for a hole whose code goes on below its line: it ends after an operator, a `,` or an open bracket, or its `}` stands further down. The third is for one whose code is complete on its line, with only the `}` missing. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
 
 ```
 error: strings use double quotes, and 'Saved' uses single ones.
@@ -7784,7 +7784,7 @@ RateLit      = decimal_lit "per" duration_lit .
 | `**` | `math.pow(a, b)` |
 | `++`, `--` | `+= 1`, `-= 1` |
 | `===`, `!==` | `==`, `!=`, which always compare values |
-| `? :` | `if (c) a else b` for a value. For markup, `if (c) { <p>a</p> } else { <b>b</b> }`, which stands in a body too. As a statement, `if (c) { a } else { b }` |
+| `? :` | `if (c) a else b` for a value. For markup, `if (c) { <p>a</p> } else { <b>b</b> }`, which stands in a body too. As a statement, `if (c) { a } else { b }`. Beside markup, a value stands in a body as well, `else { null }`: an empty body has no value. A chain, `a ? 1 : b ? 2 : 3`, is one error, whose advice goes on with `else if` |
 | `&=`, `\|=`, `^=`, `<<=`, `>>=`, `>>>=`, `**=` | The same functions, with `=`: `flags = math.bitAnd(flags, 4)` |
 | `&&=`, `\|\|=`, `??=` | `=` with the operator: `name = name ?? ""` |
 
@@ -7801,9 +7801,9 @@ error: `? :` is JavaScript's, and Laros has no such operator.
        Write if (done) "yes" else "no".
 ```
 
-**A `++` or a `--` whose value is used**, as in `g(i++)`, has to become two lines, since an assignment has no value: "Write i += 1 on a line of its own, below this one, and use `i` here." For `++i` it's the line above. A lambda's body may be the assignment itself, so for `() => count++` it's just "Write count += 1." **Where nothing runs below the line, or not each time**, the advice says where it goes instead: for `return i++` and `raise Late(i++)`, and in the header of an `if`, a `match` or a `for`, "Write i += 1 on a line of its own, above this one, and use `i - 1` here." In a `while`'s header it goes into the loop: for `while (i++ < 3)`, "Write i += 1 as the first line of the loop's block, and use `i` here", for `while (++i < 3)` the same with `i + 1`, since JavaScript counts before it tests, and for `while (i--)`, `while (i > 0) { … }` with `i -= 1` as that first line. **Markup only shows values**, so for `<p>@{i++}</p>` it's "Use `i` here, and write i += 1 where it changes, like in an `on:` handler." In an `on:` attribute, `on:click=@{i++}`, it's "Write () => i += 1."
+**A `++` or a `--` whose value is used**, as in `g(i++)`, has to become two lines, since an assignment has no value: "Write i += 1 on a line of its own, below this one, and use `i` here." For `++i` it's the line above. A lambda's body may be the assignment itself, so for `() => count++` it's just "Write count += 1." **Where nothing runs below the line, or not each time**, the advice says where it goes instead: for `return i++` and `raise Late(i++)`, and in the header of an `if`, a `match` or a `for`, "Write i += 1 on a line of its own, above this one, and use `i - 1` here." In a `while`'s header it goes into the loop: for `while (i++ < 3)`, "Write i += 1 as the first line of the loop's block, and use `i` here", for `while (++i < 3)` the same with `i + 1`, since JavaScript counts before it tests, and for `while (i--)`, `while (i > 0) { … }` with `i -= 1` as that first line. **Where a condition decides whether it runs, a statement keeps the condition**: `open && count++` is `if (open) { count += 1 }`, and `open || count++` the same with `!open`. **Where the value is used, and a condition decides or the statement reads or sets the variable once more**, moving the count can change what the code does, as in `return i < n ? xs[i++] : null` and `f(i++, i)`. So the advice doesn't say where it goes: "Write i += 1 as a statement of its own: an assignment has no value." **In a lambda whose body is one value, the line goes into the lambda**: for `f((number n) => sizes[n++])` it's "Give the lambda a body in braces, and write n += 1 on a line of its own in it." For `() => open && count++` the body is `{ if (open) { count += 1 } }`. **Markup only shows values**, so for `<p>@{i++}</p>` it's "Use `i` here, and write i += 1 where it changes, like in an `on:` handler." In an `on:` attribute, `on:click=@{i++}`, it's "Write () => i += 1."
 
-**`&` and `|` are often meant as `&&` and `||`.** The advice is the function alone, `math.bitAnd(flags, 4)`, where a side is a number that's written out, the logical operator alone where a side can only be a `boolean`, like a comparison, a `!a`, a `true` or an `is`, and otherwise both: "Write math.bitAnd(a, b) for whole numbers, or a && b for booleans." A side that's missing is `…`. The same goes for `&=` and `|=`: `flags = math.bitAnd(flags, 4)`, `done = done && ready == 1`, or both.
+**`&` and `|` are often meant as `&&` and `||`.** The advice is the function alone, `math.bitAnd(flags, 4)`, where a side is a number that's written out, the logical operator alone where a side can only be a `boolean`, like a comparison, a `!a`, a `true` or an `is`, and otherwise both: "Write math.bitAnd(a, b) for whole numbers, or a && b for booleans." Each error of a chain has both forms, as in `a | b | c`. In `flags & READ == 0`, JavaScript compares first, often against what was meant, so the advice has both there too: `math.bitAnd(flags, READ) == 0`, or `flags && READ == 0`. A side that's missing is `…`. The same goes for `&=` and `|=`: `flags = math.bitAnd(flags, 4)`, `done = done && ready == 1`, or both.
 
 **Some languages write an operator as a word, or with other characters.** None of the words is a keyword, so a value or a function of yours may have the name. Where one stands as the operator, it's one compile error there:
 
@@ -7814,14 +7814,15 @@ error: `? :` is JavaScript's, and Laros has no such operator.
 | `a <> b` | `a != b` |
 | `a ?: b` | `a ?? b` |
 | `new Todo(title)` | `Todo(title)` |
-| `new Todo() { Title = "a" }`, as in C# | `Todo { title: "a" }`. Each `=` in it is an error of its own, whose fix is a `:` |
+| `new Todo() { Title = "a" }`, as in C# | `Todo { title: "a" }`. Each `=` in it is an error of its own, whose fix is a `:`. The same with type arguments and without the parentheses: `new Page<int> { Value = 1 }` is `Page { value: 1 }`, since a record is built by its name alone (Types → Generics, rule 5) |
+| `new List<int> { 1, 2 }`, `new[] { 1, 2 }`, and `new Dictionary<string, int> { ["a"] = 1 }`, as in C# | `[1, 2]`, and `{ "a": 1 }`. A `["a"] = 1` in it is no error of its own |
 | `a instanceof Todo` | `a is Todo` |
 | `a is Circle \| Square` | `a is Circle \|\| a is Square` |
 | `typeof a == "string"` | `a is string` |
 | `a as Todo` | `a` where it has that type, and `is` or `match` to test whether it does |
 | `async (number a) => …` | The lambda without the word: one that waits needs none |
 | `(number a) -> a * 2`, `number a => a * 2` | `(number a) => a * 2` |
-| `Plan::Free`, `std::string` | `Plan.Free`, `string` |
+| `Plan::Free`, `std::string` | `Plan.Free`, `string`. After a lowercase name in an index, as in `xs[a::b]`, `laros fix` leaves it, since a slice in Python looks the same |
 
 ```
 error: Laros has no `and`.
@@ -10283,7 +10284,7 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `for (let i = 0; i < 10; i += 2)`, `for (;;)`: any other count | The counter above, and a `while` that changes it at the end of its block, and before each `continue`, which would skip that line: `mut number i = 0`, `while (i < 10) { … }` and `i += 2`. The advice always says both. With no condition it's `while (true) { … }`. **Where the loop shows markup**, which a `while` can't, make a list of the numbers first: `@for (number i of numbers; key i) { … }`. With no condition it gets the advice for `@while` there |
 | `for x in xs.filter(done)`, `for x in xs[0..3]` | What's looped over stays as it's written: `for (string x of xs.filter(done))`. A slice is `xs.take(3)`, or `xs.skip(1).take(2)` |
 | `foreach (…)`, `foreach (tasks as task)`, `foreach (tasks as i => task)` | `for (Task task of tasks)`; with an index or a key, as for `.entries()` |
-| `do { … } while (a)`, `loop { … }` | `while (true) { …; if (!a) { break } }`, and `while (true) { … }`, left with `break` |
+| `do { … } while (a)`, `do { … } until (a)`, `loop { … }` | `while (true) { …; if (!a) { break } }`, the same with `if (a)`, and `while (true) { … }`, left with `break` |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
 | `if a { … }`, `while a { … }`, `if (a || b) && c { … }` | `if (a) { … }`, `while (a) { … }`, `if ((a || b) && c) { … }`: the parentheses go around the whole condition. Python's `if a:` and `if (a or b) and c:` above an indented block are the same one error, and the block is read |
 | `if a in xs { … }`, `if a not in xs { … }`, as in Python | `if (xs.has(a)) { … }`, `if (!xs.has(a)) { … }`. In a text it's `includes`, and the advice names both, unless `xs` is written out: a list's literal gets `has` alone, and a text's gets `includes` alone |
@@ -11438,7 +11439,7 @@ ConstDecl    = Type identifier "=" Expression .
 | `name=@{expr}` | The value of `expr`. What it may be depends on the attribute's kind, below |
 | `name` | `true`, for boolean attributes like `disabled` |
 
-**An `@{` left open in a value ends before the value's closing `"`**, with its one error at the `@{` (**Lexical structure**, under **Strings**, rule 5), so the attributes after it are read.
+**An `@{` left open in a value ends after its own value, at the latest before the value's closing `"`**, and text behind it is the attribute's text, with one error at the `@{` (**Lexical structure**, under **Strings**, rule 5), so the attributes after it are read.
 
 **A value in quotes may span lines**, as an SVG path or a long `class` does, and its line breaks are part of it, each as `\n`. **One that's never closed is one error, and ends at its line.** The next `"` tells the two apart, by where it stands:
 
@@ -12480,7 +12481,7 @@ error: clean is private to todos.server.lr, so other files can't import it.
 ```
 
 1. **Names are imported.** A tag, a provided type, a record and a function each reach another file by an import, like any name. Only the standard library is in scope with none.
-2. **`expose` appears only in server files. `export` appears in server files, client files and worker files**, with one meaning: callable from the files allowed to call that kind. See API reference → **5.1 Declaring an endpoint**. **Anywhere else, either word is a compile error**: such a file shares every declaration, with no word for it.
+2. **`expose` appears only in server files. `export` appears in server files, client files and worker files**, with one meaning: callable from the files allowed to call that kind. See API reference → **5.1 Declaring an endpoint**. **Anywhere else, either word is a compile error**: such a file shares every declaration, with no word for it. So `laros fix` takes the `export` away there, which changes nothing about what the code does. It leaves an `expose` alone, since that asks for a function the browser can call, and such a function belongs in a server file.
 3. Everything else in a server file is private to that file.
 4. **A page imports a server file's exposed functions, with one exception.** The function a page names in `@shared(paths: ...)` runs at build and never in the browser, so it needn't be exposed: the page imports it as an `export`ed function.
 5. **Only database files may call the database packages** the config file lists in `db { packages }`. A database file is a plain `.lr` file directly inside `db/`. It holds database calls only: besides those packages it may use the binding files that call them (**Binding files**, below), other `db/` functions, Node modules, `log` and `env`. A call to `http`, or into a package a destination names, is written where it's used, outside `db/`. A package's types import anywhere.
@@ -12569,7 +12570,7 @@ error: routes/page.lr is the file of a page, and declares none.
        Write `page Home() { … }` in it, or give the file another name.
 ```
 
-The last one waits until the file has no syntax error and no declaration of the wrong kind, since either may be the page that's missing. **In `app.config.lr` everything stands in its `config` block**, so what other tools write in their config files is one error, whose advice is that block: `export default { … }`, `export default defineConfig({ … })`, `module.exports = { … }`, an `env { … }` by itself, and settings with no block around them, like `port: 3000`. It says "Write the settings in `config { … }`." In `tokens.lr` it's the `tokens` block, in the same way. Which files may hold setup statements is in **Declarations**, under **The order of parts**.
+The last one waits until the file has no syntax error and no declaration of the wrong kind, since either may be the page that's missing. **In `app.config.lr` everything stands in its `config` block**, so what other tools write in their config files is one error, whose advice is that block: `export default { … }`, `export default defineConfig({ … })`, `module.exports = { … }`, an `env { … }` by itself, and settings with no block around them, like `port: 3000`. It says "Write the settings in `config { … }`." In `tokens.lr` it's the `tokens` block, in the same way. **A helper beside the block is told where it goes**: for `const host = "a.dev"` it's one error, "Write string host = "a.dev" in an ordinary .lr file, and import it.", and the block may use `host`. A `const` holds the settings only where its value stands in braces, or where the file exports it as its default. In `tokens.lr`, where a token's value is never a name, the advice is "Write its value in each token that uses it." Which files may hold setup statements is in **Declarations**, under **The order of parts**.
 
 A `test` block may stand in any file. `messages.lr`, the file of an app's messages, comes with translations, which are *later*: its name is reserved, and its design is in API reference → **20.4 Translations *(later)***.
 
@@ -30350,6 +30351,8 @@ An **`Arg`** is one thing the text names. A **`Link`** is one line of a chain. A
 | `true` | The program does the same after the edit: only its spelling changes | `// note` becomes `<!-- note -->`; an import's path gets its real letter case |
 | `false` | The program does something else after the edit | An idempotency key added to a package call, which changes what the call sends |
 
+**An edit never joins the code beside it.** Where the first or last character it writes, or the characters it leaves side by side, would become one word or one operator with their neighbour, it writes a space between them: `1@if` becomes `1 if`, and `x<>=1` becomes `x!= =1`, so the rest keeps its own error. Apart from that, the spacing stays the writer's. Where the text it copies is wrong itself, as in `4 per 2_ hours`, there's no edit.
+
 **Both kinds are shown before they're applied**: `laros fix` shows each change and applies it only when asked (API reference → **20.1 Commands**), and the editor offers each as a quick fix. **The mark is what the preview reads**: for each edit whose `safe` is `false`, `laros fix` adds one line to its preview, `changes what the code does:` and what changes, filled from the edit's diagnostic (the idempotency key's call, above). In the editor, no quick fix is marked preferred, so an editor's "fix all on save" applies none of them without asking. How `laros fix` applies several edits to one file, those that overlap included, is the loop in **The tools built on the compiler**, under **`laros fix`: rounds of edits that don't overlap**, which reads the mark.
 
 **Four invariants:**
@@ -30611,7 +30614,7 @@ One mistake gives one message (**Five details**, detail 3). Seven rules carry th
 | # | Where | What stops the flood |
 | --- | --- | --- |
 | 1 | **The parser** | A run of broken text is one error (**The front end**, under **Recovery**, item 1) |
-| 2 | **Name resolution** | A failed import still declares its name, as `Unknown` (**The front end**, under **Imports**, item 1) |
+| 2 | **Name resolution** | A failed import still declares its name, as `Unknown` (**The front end**, under **Imports**, item 1). Where a statement of Laros stands for a call, as for `everyFrame((dt) => …)`, the head of the lambda in it is part of that call's error |
 | 3 | **Type checking** | `Unknown` never makes an error, and a declared name keeps its written type (**Type checking**, under **Types, as data**) |
 | 4 | **Signatures** | A broken type in a signature is `Unknown` in that place only (**Type checking**, under **Types, as data**, item 5) |
 | 5 | **The graph** | **Each element of a fact's value carries one more bit: whether it was reached only through a node of type `Unknown`.** The graph's error step drops an error only when every element it refuses was reached only that way, which is **Error nodes**, rule 3. Facts and hover stay as they are |

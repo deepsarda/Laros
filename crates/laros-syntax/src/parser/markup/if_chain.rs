@@ -96,9 +96,9 @@ fn parse_if_chain(p: &mut Parser<'_>, mut head: IfHead) -> bool {
             IfHead::Swallowed => None,
         };
         if let Some(keyword) = keyword {
-            // The error of a word of another language writes the whole header.
-            let is_written =
-                head == IfHead::OneWord || (head == IfHead::Markup && report_borrowed_word(p));
+            if head == IfHead::Markup {
+                report_borrowed_word(p);
+            }
             let word = p.current_range();
             if head != IfHead::OneWord {
                 p.bump(); // `@if`, or the `if` after an `else`
@@ -107,11 +107,7 @@ fn parse_if_chain(p: &mut Parser<'_>, mut head: IfHead) -> bool {
             if head == IfHead::Markup {
                 report_if_no_parens(p, word);
             }
-            let from = p.checkpoint();
             let header = parse_condition(p, keyword);
-            if is_written {
-                p.leave_operators_to_advice(from, keyword);
-            }
             if let Some(then) = eat_then(p, Branch::Markup) {
                 then.report(p, Branch::Markup);
             }

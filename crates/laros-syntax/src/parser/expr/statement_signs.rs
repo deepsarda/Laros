@@ -296,6 +296,20 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<
     }
 }
 
+/// Whether the braces at byte `open`, ahead of the cursor, start with a statement, and nothing in them
+/// can be an entry. Empty ones may be a map.
+pub(in crate::parser) fn start_with_statement(p: &mut Parser<'_>, open: usize) -> bool {
+    let first = code_at(p, open + 1);
+    match first.kind {
+        SyntaxKind::R_BRACE | SyntaxKind::PLACEHOLDER => false,
+        _ if !brace_scan::hold_entries_at(p, open) => true,
+        // It may be a map's first key.
+        SyntaxKind::KW_IF => false,
+        // Its `:` may be that of a conditional: `{ a = b ? 1 : 2 }`.
+        _ => sign_of_item(p, first, Runs::InPlace).is_some_and(|(sign, _)| sign.is_some()),
+    }
+}
+
 /// Whether a token of `kind` among the statements of braces shows that they were left open.
 const fn ends_open_braces(kind: SyntaxKind) -> bool {
     matches!(

@@ -68,7 +68,7 @@ SOURCE_FILE@0..71
   NEWLINE@70..71 "\n"
 === DIAGNOSTICS ===
 S159@9..14 "throw": Laros has no `throw`
-    fix: Write `return Err(…)` instead.
+    fix: Write `return Err("no")` instead.
 S159@22..27 "throw": Laros has no `throw`
     fix: Write `return Err(…)` instead.
 S159@40..45 "throw": Laros has no `throw`

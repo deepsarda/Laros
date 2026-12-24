@@ -35,6 +35,11 @@ impl InLaros {
         Self::from(UNKNOWN.to_owned())
     }
 
+    /// Whether it's what [stands for a part](Self::unknown), and shows nothing.
+    pub(crate) fn is_unknown(&self) -> bool {
+        self.code == UNKNOWN
+    }
+
     /// The advice to write the header of `keyword` with this in its parentheses.
     pub(crate) fn write_instead(&self, keyword: &str) -> Arg {
         let line = format!("{keyword} ({}) {{ … }}", self.code);
@@ -98,17 +103,30 @@ pub(crate) fn header_in_laros(keyword: &str, written: Tokens<'_, '_>) -> Option<
 }
 
 /// The condition that's true where `written` isn't, as Laros writes it. `None` where Laros may write a
-/// part of it some other way.
-pub(crate) fn opposite_in_laros(written: Tokens<'_, '_>) -> Option<InLaros> {
+/// part of it some other way. `takes_not` tells whether a `!` straight before some code is of all of it,
+/// or needs parentheses around that code.
+pub(crate) fn opposite_in_laros(
+    written: Tokens<'_, '_>,
+    takes_not: impl Fn(&str) -> bool,
+) -> Option<InLaros> {
     if let Some([_, opposite]) = both_ways_in_laros(written) {
         return Some(opposite);
     }
     let laros = operators_in_laros(written)?;
-    let positive = written.after(&["!"]).or_else(|| written.after(&["not"]));
-    let opposite = match positive {
-        Some(positive) if positive.is_path() => positive.written(),
-        _ if written.is_path() => format!("!{laros}"),
-        _ => format!("!({laros})"),
+    // The opposite of `!a` is `a`, and that of `!(a == b)` is `a == b`. A `not` is of more than a `!`
+    // is: `not a == b` is `!(a == b)`.
+    let negated = written.after(&["!"]).or_else(|| written.after(&["not"]));
+    if let Some(negated) = negated {
+        let operand = operators_in_laros(negated)?;
+        if takes_not(&operand) || laros == format!("!({operand})") {
+            let bare = negated.inside("(", ")").unwrap_or(negated);
+            return Some(operators_in_laros(bare)?.into());
+        }
+    }
+    let opposite = if takes_not(&laros) {
+        format!("!{laros}")
+    } else {
+        format!("!({laros})")
     };
     Some(opposite.into())
 }

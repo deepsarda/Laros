@@ -16,10 +16,10 @@ const MOST_OF_TYPES: usize = 1_000;
 pub(super) fn value_before(text: &str, at: usize) -> Option<String> {
     let before = &text[..at];
     let Some(types_at) = type_args_start(before) else {
-        let (value, is_name) = value_at_end(before)?;
-        return (!is_name).then_some(value);
+        let value = Value::at_end_of(before)?;
+        return (!value.is_name).then(|| value.shown());
     };
-    let (value, _) = value_at_end(&before[..types_at])?;
+    let value = Value::at_end_of(&before[..types_at])?.shown();
     if value.ends_with([')', ']']) {
         // Only a function's own name takes type arguments in Laros.
         return Some(value);
@@ -32,36 +32,65 @@ pub(super) fn value_before(text: &str, at: usize) -> Option<String> {
     }
 }
 
-/// The value that `text` ends with, from as far back as a message shows on its line, and whether it's
-/// a single name.
-fn value_at_end(text: &str) -> Option<(String, bool)> {
-    let seen = last_bytes(text, MOST_SHOWN);
-    let seen = seen.rsplit('\n').next().unwrap_or_default();
-    let mut rest = seen;
-    let mut is_name = true;
-    let mut is_cut = false;
-    while ends_value(rest) {
-        if rest.ends_with([')', ']']) {
-            is_name = false;
-            let Some(before) = before_brackets(rest) else {
-                is_cut = true;
+/// What stands before the value that `text` ends with, if that's a name or a member, as in `sql`,
+/// `styled.button` and `styled(Link).attrs`: straight after one, a string is tagged.
+pub(super) fn before_named_value(text: &str) -> Option<&str> {
+    let name = &text[text.trim_end_matches(is_in_name).len()..];
+    if name.is_empty() || name.starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    let value = Value::at_end_of(text)?;
+    Some(&text[..text.len() - value.written.len()])
+}
+
+/// A value that a text ends with, from as far back as a message shows on its line.
+struct Value<'a> {
+    written: &'a str,
+    /// It's a single name.
+    is_name: bool,
+    /// More of it stands further back, or on the line above.
+    is_cut: bool,
+}
+
+impl<'a> Value<'a> {
+    fn at_end_of(text: &'a str) -> Option<Self> {
+        let seen = last_bytes(text, MOST_SHOWN);
+        let seen = seen.rsplit('\n').next().unwrap_or_default();
+        let mut rest = seen;
+        let mut is_name = true;
+        let mut is_cut = false;
+        while ends_value(rest) {
+            if rest.ends_with([')', ']']) {
+                is_name = false;
+                let Some(before) = before_brackets(rest) else {
+                    is_cut = true;
+                    break;
+                };
+                // A call may have type arguments of its own: `styled.a.attrs<Props>(…)`.
+                rest = type_args_start(before).map_or(before, |types| &before[..types]);
+                continue;
+            }
+            rest = rest.trim_end_matches(is_in_name);
+            let Some(before) = rest.strip_suffix('.') else {
                 break;
             };
-            // A call may have type arguments of its own: `styled.a.attrs<Props>(…)`.
-            rest = type_args_start(before).map_or(before, |types| &before[..types]);
-            continue;
+            is_name = false;
+            rest = before.strip_suffix('?').unwrap_or(before);
+            is_cut = !ends_value(rest);
         }
-        rest = rest.trim_end_matches(is_in_name);
-        let Some(before) = rest.strip_suffix('.') else {
-            break;
-        };
-        is_name = false;
-        rest = before.strip_suffix('?').unwrap_or(before);
-        is_cut = !ends_value(rest);
+        let written = &seen[rest.len()..];
+        (is_cut || !written.is_empty()).then_some(Self {
+            written,
+            is_name,
+            is_cut,
+        })
     }
-    let value = &seen[rest.len()..];
-    let cut = if is_cut { "…" } else { "" };
-    (is_cut || !value.is_empty()).then(|| (format!("{cut}{value}"), is_name))
+
+    /// The value as a message shows it.
+    fn shown(&self) -> String {
+        let cut = if self.is_cut { "…" } else { "" };
+        format!("{cut}{}", self.written)
+    }
 }
 
 /// Whether `text` ends with a name or a closing bracket, as a value does that something is done with.
@@ -121,14 +150,16 @@ pub(crate) fn type_args_start(text: &str) -> Option<usize> {
 /// `,`, a `|` or a `&` between two, and anything a type may hold in its brackets.
 fn may_be_types(code: &str) -> bool {
     let mut depth = 0usize;
-    // What the outermost list was read up to: past a type, and past a line break after it.
-    let (mut after_type, mut broke) = (false, false);
+    // What the outermost list was read up to: past a type, and past what no more of it follows, a line
+    // break or its `?`. Of `a < b ? c : d`, there's more.
+    let (mut after_type, mut is_whole) = (false, false);
     let mut chars = code.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
             '=' if chars.next_if_eq(&'>').is_some() => after_type = false,
+            '"' | '\'' | '<' | '(' | '[' | '{' if depth == 0 && is_whole => return false,
             '"' | '\'' => {
-                if (depth == 0 && broke) || !chars.any(|closing| closing == c) {
+                if !chars.any(|closing| closing == c) {
                     return false;
                 }
                 after_type = true;
@@ -144,11 +175,12 @@ fn may_be_types(code: &str) -> bool {
                 if c != ',' && chars.peek() == Some(&c) {
                     return false;
                 }
-                (after_type, broke) = (false, false);
+                (after_type, is_whole) = (false, false);
             }
-            '\n' => broke = after_type,
+            '\n' => is_whole = after_type,
+            '?' if after_type => is_whole = true,
             ' ' | '\t' | '\r' | '.' => {}
-            _ if is_in_name(c) && !broke => after_type = true,
+            _ if is_in_name(c) && !is_whole => after_type = true,
             _ => return false,
         }
     }

@@ -276,7 +276,9 @@ fn parse_index(p: &mut Parser<'_>, lhs: CompletedMarker) -> (CompletedMarker, bo
     let wrap = lhs.precede(p);
     let is_whole = p.nested(Nest::Bracket, |p| {
         p.bump(); // `[`
+        let inside = p.checkpoint();
         expect_expr_in(p, Code::S089, []);
+        p.drop_edits_of_joints(inside);
         let item_of = below.filter(|_| p.at(SyntaxKind::COMMA));
         if let Some(close) = item_of {
             let found = quoted(p.quote(open));

@@ -8,7 +8,7 @@
 //! person's own**: a block after a call of it has the error of any such call.
 
 use crate::SyntaxKind;
-use crate::parser::expr::{is_name_of_file, parse_match_expr};
+use crate::parser::expr::{is_name_of_file, parse_match_expr, parse_match_with_foreign_arms};
 use crate::parser::stmt::misspelled::{
     Follow, follows, is_apart_from_next, is_before_arm, may_misspell, nearest, read_as,
 };
@@ -66,12 +66,11 @@ pub(crate) fn parse_switch_of_value(p: &mut Parser<'_>) -> Option<CompletedMarke
     borrowed::report_switch(p)?;
     let has_laros_arms = is_before_arm(p);
     p.read_word_as(0, "match");
-    let ctx = if has_laros_arms {
-        p.ctx()
+    Some(if has_laros_arms {
+        parse_match_expr(p)
     } else {
-        p.ctx().quiet()
-    };
-    Some(p.with_ctx(ctx, parse_match_expr))
+        parse_match_with_foreign_arms(p)
+    })
 }
 
 /// The name at the cursor, when a `(` follows it on its line.

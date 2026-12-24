@@ -32,7 +32,7 @@ impl Parser<'_> {
             at = self.push_trivia(*piece, at);
         }
         for err in cached.lexed.errors {
-            self.record_token_error(err);
+            self.record_token_error(err, cached.token_start);
         }
 
         let kind = remap.unwrap_or(cached.lexed.token.kind);
@@ -70,7 +70,7 @@ impl Parser<'_> {
                 "only tokens that touch are joined"
             );
             for err in cached.lexed.errors {
-                self.record_token_error(err);
+                self.record_token_error(err, cached.token_start);
             }
             let Some(Event::Token { len, .. }) = self.events.last_mut() else {
                 unreachable!("`bump_remap` just pushed the first token");

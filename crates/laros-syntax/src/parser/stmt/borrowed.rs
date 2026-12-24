@@ -12,13 +12,15 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{code_at, end_on_line};
-use crate::parser::expr::write_instead;
+use crate::parser::expr::{is_name_of_file, read_matched_value, write_instead};
 use crate::parser::loop_text::{LoopStart, advice_for};
-use crate::parser::markup::{else_if_instead, match_instead, opposite, parens_after};
+use crate::parser::markup::{else_if_instead, match_instead, opposite, parens_after, shown};
 use crate::parser::parts::{self, Names};
+use crate::parser::stmt::block_below::has_block;
 use crate::parser::stmt::for_loop::{end_after_key, parse_for_stmt_in};
-use crate::parser::stmt::parens::{after_parens, is_word, parens_then_brace};
+use crate::parser::stmt::parens::{after_parens, is_word};
 use crate::parser::stmt::past_parens::are_around_a_part;
+use crate::parser::stmt::thrown::parse_throw;
 use crate::parser::stmt::{StmtList, control, in_while, misplaced, misspelled, parse_block_inner};
 use crate::parser::{Checkpoint, Parser};
 
@@ -104,7 +106,7 @@ fn word_at(p: &mut Parser<'_>) -> Option<Word> {
     if let Some(word) = of_table(written) {
         return Some(word);
     }
-    if !at_header_and_block(p) {
+    if !has_block(p, 0) {
         return None;
     }
     let meant = WORDS
@@ -127,9 +129,9 @@ pub(in crate::parser) fn is_borrowed_word(word: &str) -> bool {
 fn borrowed_at(p: &mut Parser<'_>) -> Option<ReadAs> {
     let (.., read_as) = word_at(p)?;
     let starts = match read_as {
-        ReadAs::Catch => at_header_and_block(p),
+        ReadAs::Catch => has_block(p, 0),
         ReadAs::If | ReadAs::While | ReadAs::For | ReadAs::Switch => {
-            at_header_and_block(p) || at_bare_header(p) == Some(SyntaxKind::L_BRACE)
+            has_block(p, 0) || at_bare_header(p) == Some(SyntaxKind::L_BRACE)
         }
         ReadAs::Loop | ReadAs::Try => p.nth(1) == SyntaxKind::L_BRACE,
         ReadAs::Line => {
@@ -148,15 +150,9 @@ pub(super) fn at_borrowed_stmt(p: &mut Parser<'_>) -> bool {
     borrowed_at(p).is_some()
 }
 
-/// Whether `( … ) {` follows the word at the cursor.
-fn at_header_and_block(p: &mut Parser<'_>) -> bool {
-    parens_then_brace(p, 1)
-}
-
 /// Whether `( … ) {` follows the word at the cursor, or `( … ):`, as Python writes it.
 fn at_header_and_body(p: &mut Parser<'_>) -> bool {
-    after_parens(p, 1)
-        .is_some_and(|after| matches!(after.kind, SyntaxKind::L_BRACE | SyntaxKind::COLON))
+    has_block(p, 0) || after_parens(p, 1).is_some_and(|after| after.kind == SyntaxKind::COLON)
 }
 
 /// What ends a header without parentheses after the word at the cursor, on its line: the `{` of its
@@ -212,7 +208,7 @@ pub(crate) fn at_else_if_of_value(p: &mut Parser<'_>) -> bool {
 /// Skips the `@` before a word of another language that starts a statement here, or before a
 /// `while`: code takes none, whatever follows it. The word has an error of its own.
 pub(super) fn skip_at_before_word(p: &mut Parser<'_>) {
-    if !p.at(SyntaxKind::AT) || !p.nth_is_contiguous_with_prev(1) || !parens_then_brace(p, 2) {
+    if !p.at(SyntaxKind::AT) || !p.nth_is_contiguous_with_prev(1) || !has_block(p, 1) {
         return;
     }
     let is_while = p.nth(1) == SyntaxKind::KW_WHILE;
@@ -245,23 +241,17 @@ pub(super) fn refuse_word(p: &mut Parser<'_>) {
 }
 
 /// Reports the word at the cursor, and writes what Laros has `instead` with what the word's header
-/// holds. That's one mistake with another language's operators there.
+/// holds.
 fn report_instead(p: &mut Parser<'_>, instead: Instead) {
     let header = header_after_word(p);
-    let (keyword, advice) = match instead {
-        Instead::Line(line) => (None, write_instead(line)),
-        Instead::ElseIf => (Some("if"), else_if_instead(p, header)),
-        Instead::Opposite(keyword) => {
-            let advice = opposite(p, header).write_instead(keyword);
-            (Some(keyword), advice)
-        }
-        Instead::Match => (Some("match"), match_instead(p, "match", header)),
+    let advice = match instead {
+        Instead::Line(line) => write_instead(line),
+        Instead::ElseIf => else_if_instead(p, header),
+        Instead::Opposite(keyword) => opposite(p, header).write_instead(keyword),
+        Instead::Match => match_instead(p, "match", header),
     };
     let word = Arg::Text(p.current_text().into());
     p.error_here(Code::S159, [word, advice]);
-    if let (Some(keyword), Some(header)) = (keyword, header) {
-        p.leave_operators_in(header, keyword);
-    }
 }
 
 /// What stands in the header after the word at the cursor: in its parentheses, or before its block
@@ -277,19 +267,51 @@ fn header_after_word(p: &mut Parser<'_>) -> Option<TextRange> {
     Some(range_usize(start, end_on_line(p, start)))
 }
 
-/// Has the error of the `do` at `word`, reported since `from`, write the condition of the `while` at
-/// the cursor, which ends it. The block runs before the condition is tested, so it's the last line of
-/// a loop that a `break` leaves.
-fn write_last_test(p: &mut Parser<'_>, word: TextRange, from: Checkpoint) {
-    let Some(header) = header_after_word(p) else {
-        return;
+/// Whether the `while (a)` or the `until (a)` that ends a `do { … }` stands at the cursor, after its
+/// block. With a block of its own, a `while` is another loop.
+fn at_last_test(p: &mut Parser<'_>) -> bool {
+    let is_test = if p.at(SyntaxKind::KW_WHILE) {
+        true
+    } else if !p.at_contextual_kw("until") {
+        false
+    } else if p.current_break_before() {
+        // On a line of its own, it may be a call.
+        p.nth(1) == SyntaxKind::L_PAREN && !is_name_of_file(p, "until")
+    } else {
+        p.nth(1) == SyntaxKind::L_PAREN || misspelled::starts_value_after_word(p, 1)
     };
-    let ends = opposite(p, Some(header));
-    let line = format!("while (true) {{ …; if ({}) {{ break }} }}", ends.code);
-    let advice = ends.with_texts(&line, NoteId::WriteInstead, NoteId::WriteInsteadOrInAText);
-    p.amend_advice_since(from, Code::S159, |error| {
-        (error.anchor.direct_range()? == word).then_some(advice)
-    });
+    is_test && !has_block(p, 0)
+}
+
+/// What the [last test](at_last_test) at the cursor tests: what its parentheses hold, or the rest of its
+/// line where none are around all of it. `None` where that's nothing, or a `(` left open.
+fn tested_last(p: &mut Parser<'_>) -> Option<TextRange> {
+    if p.nth(1) == SyntaxKind::L_PAREN && !are_around_a_part(p, 1) {
+        return header_after_word(p);
+    }
+    let start = usize::from(p.nth_range(1).start());
+    let end = end_on_line(p, start);
+    (!p.nth_break_before(1) && end > start).then(|| range_usize(start, end))
+}
+
+/// Reads the [last test](at_last_test) at the cursor, and has the error of its `do` at `word`, reported
+/// since `from`, write it. The block runs before the test, so that's the last line of a loop that a
+/// `break` leaves.
+fn parse_last_test(p: &mut Parser<'_>, word: TextRange, from: Checkpoint) {
+    if let Some(tested) = tested_last(p) {
+        let ends = if p.at(SyntaxKind::KW_WHILE) {
+            opposite(p, Some(tested))
+        } else {
+            shown(p, "if", Some(tested), "a")
+        };
+        let line = format!("while (true) {{ …; if ({}) {{ break }} }}", ends.code);
+        let advice = ends.with_texts(&line, NoteId::WriteInstead, NoteId::WriteInsteadOrInAText);
+        if let Some(own) = p.error_since(from, Code::S159, word) {
+            p.amend_advice(own, |_| Some(advice));
+        }
+    }
+    p.bump();
+    let _ = control::parse_condition_of(p, false, "while");
 }
 
 /// [`refuse_word`] for one that starts a loop as `start` does: what to write has the names in the
@@ -338,30 +360,17 @@ pub(super) fn parse_borrowed_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             let (word, from) = (p.current_range(), p.checkpoint());
             refuse_word(p);
             in_while(p, |p| parse_block_inner(p, StmtList::Code));
-            if p.at(SyntaxKind::KW_WHILE) && !at_header_and_block(p) {
-                // `while (…)` ends a `do`, whose own error has the loop written anew.
-                write_last_test(p, word, from);
-                p.bump();
-                let ctx = p.ctx().quiet();
-                p.with_ctx(ctx, |p| {
-                    let _ = control::parse_condition(p, "while");
-                });
+            if at_last_test(p) {
+                parse_last_test(p, word, from);
             }
             m.complete(p, SyntaxKind::ERROR);
         }
         ReadAs::Try | ReadAs::Catch => parse_try(p, list),
-        ReadAs::Line => {
-            let m = p.start();
-            refuse_word(p);
-            p.skip_rest_of_line();
-            m.complete(p, SyntaxKind::ERROR);
-        }
+        ReadAs::Line => parse_throw(p),
         ReadAs::Switch => {
             let m = p.start();
             refuse_word(p);
-            if p.at(SyntaxKind::L_PAREN) {
-                misplaced::skip_brackets(p); // its header
-            }
+            let _ = control::parse_header_of_word(p, "match", read_matched_value);
             while !matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::EOF)
                 && !p.current_break_before()
                 && !p.at_enclosing_close_bracket()

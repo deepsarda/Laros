@@ -112,7 +112,7 @@ impl LineItems {
             && clean
             && let Some(span) = p.span_since(item.before)
         {
-            report_missing_end(p, &item, span, another);
+            report_missing_end(p, item.first_token, span, another);
             self.line_reported = true;
         }
         let semi = p.eat(SyntaxKind::SEMI);
@@ -120,11 +120,17 @@ impl LineItems {
     }
 }
 
-/// `span` is the item's text.
-fn report_missing_end(p: &mut Parser<'_>, item: &LineItem, span: TextRange, another: NoteId) {
+/// Reports that the item with its text at `span`, which starts with the token at `first`, stands on the
+/// line of the one before it, with nothing between them.
+pub(super) fn report_missing_end(
+    p: &mut Parser<'_>,
+    first: TextRange,
+    span: TextRange,
+    another: NoteId,
+) {
     let first_line = first_line_of(p.text(), span);
     let quoted = p.quote(first_line);
-    p.error_at(Code::S067, item.first_token, [quoted, note(another)]);
+    p.error_at(Code::S067, first, [quoted, note(another)]);
 }
 
 /// The first line of the text in `span`, without the spaces at its end: an item as a

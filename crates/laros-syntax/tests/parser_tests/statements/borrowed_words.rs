@@ -112,6 +112,8 @@ fn a_try_is_one_error_and_all_of_its_blocks_are_read() {
     );
 }
 
+/// "`throw e`: `return Err(e)`" (Statements of other languages). What another language makes to throw it,
+/// `new Error("no")`, is a part of the one mistake, and stands as a `…`.
 #[test]
 fn a_throw_is_one_error_over_its_line() {
     let input = concat!(
@@ -124,7 +126,11 @@ fn a_throw_is_one_error_over_its_line() {
         "throw_statements",
         Entry::Body,
         input,
-        &[0, 1, 2].map(|nth| has_no(input, "throw", nth, "return Err(…)")),
+        &[
+            has_no(input, "throw", 0, "return Err(\"no\")"),
+            has_no(input, "throw", 1, "return Err(…)"),
+            has_no(input, "throw", 2, "return Err(…)"),
+        ],
     );
 }
 
@@ -136,7 +142,10 @@ fn a_throw_of_a_name_is_the_same_error() {
         "throw_of_a_name",
         Entry::Body,
         input,
-        &[0, 1].map(|nth| has_no(input, "throw", nth, "return Err(…)")),
+        &[
+            has_no(input, "throw", 0, "return Err(e)"),
+            has_no(input, "throw", 1, "return Err(err)"),
+        ],
     );
 }
 

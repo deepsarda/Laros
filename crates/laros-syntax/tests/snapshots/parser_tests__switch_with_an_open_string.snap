@@ -44,8 +44,9 @@ SOURCE_FILE@0..92
           NAME@28..34 "switch"
         WHITESPACE@34..35 " "
         L_PAREN@35..36 "("
-        STRING_OPEN@36..37 "\""
-        STRING_TEXT@37..41 "x) {"
+        STRING_EXPR@36..41
+          STRING_OPEN@36..37 "\""
+          STRING_TEXT@37..41 "x) {"
         NEWLINE@41..42 "\n"
         WHITESPACE@42..46 "    "
         NAME@46..47 "b"
@@ -91,3 +92,5 @@ SOURCE_FILE@0..92
 === DIAGNOSTICS ===
 S159@28..34 "switch": Laros has no `switch`
     fix: Write `match (…) { … }` instead.
+S007@36..37 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

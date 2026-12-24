@@ -35,7 +35,7 @@ use crate::parser::{Checkpoint, Parser};
 /// Every error of one parse, in the order found.
 #[derive(Debug, Default)]
 pub(super) struct Errors {
-    list: Vec<Recorded>,
+    pub(super) list: Vec<Recorded>,
     /// How many mistakes were found, recorded or not.
     found: usize,
     /// The first error of the quiet read around the cursor, which it didn't report.
@@ -63,19 +63,21 @@ pub(super) struct Errors {
 }
 
 #[derive(Debug)]
-struct Recorded {
-    error: Diagnostic,
+pub(super) struct Recorded {
+    pub(super) error: Diagnostic,
     /// The text the error is about: its anchor's range.
-    range: TextRange,
+    pub(super) range: TextRange,
     /// Found by a token on its own (the lexer's errors, and a placeholder in a file), not
     /// by a production of the grammar.
     from_token: bool,
+    /// It's about a comment or another character before a token, and not about code.
+    pub(super) in_blanks: bool,
     /// It's among the mistakes [found](Errors::found): not a [whole comment's](is_whole_comment), nor
     /// one of a skipped token. Skipped text may be skipped again, as part of what's around it, and its
     /// errors are taken out of their number only once.
     counted: bool,
     /// It says again what a mistake found after it does.
-    said_by_another: bool,
+    pub(super) said_by_another: bool,
 }
 
 impl Recorded {
@@ -89,14 +91,17 @@ impl Recorded {
             error,
             range,
             from_token,
+            in_blanks: false,
             said_by_another: false,
         }
     }
 }
 
 impl Errors {
-    pub(super) fn push_from_token(&mut self, error: Diagnostic) {
-        let recorded = Recorded::new(error, true);
+    /// Records an `error` that a token has on its own, or the blanks before it, which end at byte `token`.
+    pub(super) fn push_from_token(&mut self, error: Diagnostic, token: usize) {
+        let mut recorded = Recorded::new(error, true);
+        recorded.in_blanks = usize::from(recorded.range.start()) < token;
         self.found += usize::from(recorded.counted);
         match recorded.error.code {
             Code::S004 => self.comment_runs_to_end = true,
@@ -394,16 +399,6 @@ impl Parser<'_> {
         }
     }
 
-    /// Drops the first error of `code` recorded since `cp` about text that starts at `start`, when
-    /// there's one: the mistake just found says it too. What else is wrong in that text is still
-    /// reported, unlike with [`Self::make_part_of_error`].
-    pub(crate) fn drop_as_said(&mut self, cp: Checkpoint, code: Code, start: TextSize) {
-        let mut since = self.errors.list[cp.errors()..].iter_mut();
-        if let Some(rec) = since.find(|rec| rec.error.code == code && rec.range.start() == start) {
-            rec.said_by_another = true;
-        }
-    }
-
     /// How many mistakes the parse has found so far, recorded or not.
     pub(super) const fn mistakes_found(&self) -> usize {
         self.errors.found
@@ -432,12 +427,15 @@ impl Parser<'_> {
         Some(last.range)
     }
 
-    /// [`Self::codes_since`] `cp`, without a [whole comment's](is_whole_comment).
+    /// [`Self::codes_since`] `cp`, without those of the blanks and the comments between the tokens.
     pub(in crate::parser) fn mistakes_since(&self, cp: Checkpoint) -> impl Iterator<Item = Code> {
-        self.told_since(cp).map(|(_, error)| error.code)
+        let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
+        let mistakes = since.iter().filter(|rec| !rec.in_blanks);
+        mistakes.map(|rec| rec.error.code)
     }
 
-    /// The errors of [`Self::mistakes_since`], each with the text it's about.
+    /// The errors recorded since `cp`, without a [whole comment's](is_whole_comment), each with the text
+    /// it's about.
     pub(in crate::parser) fn told_since(
         &self,
         cp: Checkpoint,
@@ -462,65 +460,6 @@ impl Parser<'_> {
             !is_whole_comment(&rec.error)
                 && !(rec.from_token && covered.clone().any(|text| text.contains_range(rec.range)))
         })
-    }
-
-    /// Gives the error recorded at `index` the text in `range` to be about, and `args` to print: for
-    /// one said at a token, whose mistake takes in what follows it.
-    pub(in crate::parser) fn widen_error(
-        &mut self,
-        index: usize,
-        range: TextRange,
-        args: impl Into<Box<[Arg]>>,
-    ) {
-        let anchor = self.anchor(range);
-        let recorded = &mut self.errors.list[index];
-        recorded.range = range;
-        recorded.error = Diagnostic::new(recorded.error.code, anchor, args);
-    }
-
-    /// Replaces the first error recorded since `cp`, when it's one of code `found`, with one
-    /// of `code` at the same text: for a mistake that text read after it names more exactly.
-    /// It keeps its place in the list, which the checkpoints around it count from.
-    pub(crate) fn amend_first_error_since(
-        &mut self,
-        cp: Checkpoint,
-        found: Code,
-        code: Code,
-        args: impl Into<Box<[Arg]>>,
-    ) {
-        let Some(rec) = self.errors.list.get_mut(cp.errors()) else {
-            return;
-        };
-        if rec.error.code != found {
-            return;
-        }
-        let anchor = rec.error.anchor.clone();
-        let edit = rec.error.edit.take();
-        let mut error = Diagnostic::new(code, anchor, args);
-        error.edit = edit;
-        rec.error = error;
-    }
-
-    /// Gives the first [mistake](Self::mistakes_since) recorded since `cp`, when it's one of code `found`,
-    /// another advice: its last argument, which `advice` works out from the error, or leaves as it is.
-    /// For one whose own advice is right only where its text could stand.
-    pub(in crate::parser) fn amend_advice_since(
-        &mut self,
-        cp: Checkpoint,
-        found: Code,
-        advice: impl FnOnce(&Diagnostic) -> Option<Arg>,
-    ) {
-        let mut since = self.errors.list[cp.errors()..].iter_mut();
-        let first = since.find(|rec| !is_whole_comment(&rec.error));
-        let Some(rec) = first.filter(|rec| rec.error.code == found) else {
-            return;
-        };
-        if let Some(advice) = advice(&rec.error)
-            && let Some(last) = rec.error.args.last_mut()
-        {
-            *last = advice;
-            rec.error.edit = None;
-        }
     }
 
     /// Reports `S020`, "expected `expected`, found …", at the current token, unless it's a

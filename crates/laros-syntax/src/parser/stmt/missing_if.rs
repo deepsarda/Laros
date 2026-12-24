@@ -40,7 +40,6 @@ impl WithoutIf {
 
     /// Reports the missing `if`, with an error that writes the header after it.
     pub(crate) fn report(self, p: &mut Parser<'_>) {
-        p.leave_operators_in(self.condition, "if");
         let open = quoted(p.quote(self.open));
         let fix = else_with_if(p, self.condition);
         p.error_at(Code::S020, self.open, [token("if"), open, fix]);

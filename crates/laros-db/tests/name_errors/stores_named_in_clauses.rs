@@ -6,7 +6,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, no_type};
+use crate::{Expected, assert_errors, error, no_type, unknown};
 
 const STORE: (&str, &str) = ("lib/cart.store.lr", "store Cart { mut number n = 0 }\n");
 const IMPORT: &str = "import { Cart } from \"../lib/cart.store\"\n";
@@ -46,6 +46,37 @@ fn a_store_is_offered_in_a_uses_clause_and_in_no_requires_clause() {
         "(«Crat» c) requires «Crat» uses «Crat»",
         &[none.clone(), none, offered],
     );
+}
+
+/// "A name with the wrong first letter is one error, where it's declared", and a use of a name that has
+/// its error in the clause adds none.
+#[test]
+fn a_store_in_lowercase_is_one_error_in_its_clause_and_none_in_the_body() {
+    let (offered, none) = (did_you_mean("cart", "Cart"), no_type("cart"));
+    for (clause, expected) in [
+        ("uses «cart»", &offered),
+        ("uses «cart»?", &offered),
+        ("requires «cart»", &none),
+    ] {
+        println!("{clause}");
+        let file = format!(
+            "{IMPORT}component A() {clause} {{\n  number n = cart.n\n  <p>@{{cart.n}}</p>\n}}\n"
+        );
+        let files = [("components/a.component.lr", &*file), STORE];
+        assert_errors(&files, std::slice::from_ref(expected));
+    }
+}
+
+/// The correct form, and beside it the control: a name that no clause has is an error in the body.
+#[test]
+fn a_store_with_its_own_name_has_no_error_in_its_clause_or_the_body() {
+    let in_the_body = |used: &str| {
+        format!("{IMPORT}component A() uses Cart {{\n  number n = {used}.n\n  <p>a</p>\n}}\n")
+    };
+    let path = "components/a.component.lr";
+    assert_errors(&[(path, &in_the_body("Cart")), STORE], &[]);
+    let near = unknown("cart", Some("Cart"));
+    assert_errors(&[(path, &in_the_body("«cart»")), STORE], &[near]);
 }
 
 #[test]

@@ -14,6 +14,7 @@ use crate::lexer::ELSE_IFS;
 use crate::parser::closes::continues_value;
 use crate::parser::foreign::{laros_name_of, type_in_code_at};
 use crate::parser::markup::{else_if_instead, parens_before_block};
+use crate::parser::stmt::block_below::{has_block, is_alone_above_block};
 use crate::parser::stmt::parens::{self, TokensAhead};
 use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, return_in_code};
 use crate::parser::{Parser, expr};
@@ -144,8 +145,11 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
     // Most names go on as no keyword does: `a.b`, `a = b`, `a(b)`.
     let goes_on_as_a_name = match p.nth(1) {
         SyntaxKind::DOT | SyntaxKind::EQ | SyntaxKind::L_BRACKET => true,
-        SyntaxKind::L_PAREN => !parens::after_parens(p, 1)
-            .is_some_and(|after| matches!(after.kind, SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW)),
+        SyntaxKind::L_PAREN => {
+            let is_lambda =
+                parens::after_parens(p, 1).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW);
+            !is_lambda && !has_block(p, 0)
+        }
         _ => false,
     };
     if goes_on_as_a_name {
@@ -191,7 +195,12 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
 pub(crate) fn read_misspelled_else(p: &mut Parser<'_>, after_value: bool) -> bool {
     let has_at = p.at(SyntaxKind::AT) && p.nth_is_contiguous_with_prev(1);
     let n = usize::from(has_at);
-    if p.nth(n) != SyntaxKind::NAME || p.nth_break_before(n + 1) || !is_apart_from_next(p, n) {
+    let is_before_next = if p.nth_break_before(n + 1) {
+        is_alone_above_block(p, n)
+    } else {
+        is_apart_from_next(p, n)
+    };
+    if p.nth(n) != SyntaxKind::NAME || !is_before_next {
         return false;
     }
     let is_else = misspells_else(p.nth_text(n));
@@ -203,10 +212,11 @@ pub(crate) fn read_misspelled_else(p: &mut Parser<'_>, after_value: bool) -> boo
     if next == SyntaxKind::L_PAREN && (!after_value || parens::parens_then_brace(p, n + 1)) {
         let after = p.nth_range(n).end();
         let condition = parens_before_block(p, after.into());
-        if let Some(condition) = condition {
+        // On a line of its own, `esle(b)` may be a call above a map.
+        let is_header = !p.current_break_before() || has_block(p, n);
+        if let Some(condition) = condition.filter(|_| is_header) {
             let advice = else_if_instead(p, Some(condition));
             read_with_advice(p, has_at, "else", advice);
-            p.leave_operators_in(condition, "if");
             return true;
         }
     }
@@ -244,7 +254,7 @@ pub(super) fn read_misspelled_at_keyword(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::AT)
         || p.nth(1) != SyntaxKind::NAME
         || !p.nth_is_contiguous_with_prev(1)
-        || !parens::parens_then_brace(p, 2)
+        || !has_block(p, 1)
     {
         return;
     }
@@ -351,10 +361,10 @@ pub(super) fn follows(p: &mut Parser<'_>, keyword: &str, follow: Follow) -> bool
             SyntaxKind::LT if is_type => false,
             _ => starts_value_after_word(p, 1),
         },
-        Follow::Header => is_before_block(p) && !holds_parameter(p),
-        Follow::MatchHeader => is_before_block(p) && is_before_arm(p),
-        Follow::FrameHeader => is_before_block(p),
-        Follow::ForHeader => is_before_block(p) && holds_item_of_list(p),
+        Follow::Header => has_block(p, 0) && !holds_parameter(p),
+        Follow::MatchHeader => has_block(p, 0) && is_before_arm(p),
+        Follow::FrameHeader => has_block(p, 0),
+        Follow::ForHeader => has_block(p, 0) && holds_item_of_list(p),
         Follow::Block => next == SyntaxKind::L_BRACE && !is_type,
         Follow::ResponseBlock => {
             p.nth_is_contextual_kw(1, "response") && p.nth(2) == SyntaxKind::L_BRACE
@@ -418,11 +428,6 @@ pub(crate) fn starts_value_after_word(p: &mut Parser<'_>, n: usize) -> bool {
         | SyntaxKind::KW_FUNCTION => false,
         _ => expr::is_primary_start(kind) && !continues_value(kind, false),
     }
-}
-
-/// Whether `( … ) {` follows the word at the cursor.
-fn is_before_block(p: &mut Parser<'_>) -> bool {
-    parens::parens_then_brace(p, 1)
 }
 
 /// Whether the parentheses after the word at the cursor hold a function's parameter: `(string a)`.

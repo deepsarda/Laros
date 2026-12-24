@@ -7,13 +7,13 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use laros_base::TextRange;
-use laros_diagnostics::{NoteId, enough_to_show};
+use laros_diagnostics::{MessageLine, NoteId, enough_to_show};
 
 use crate::ast::{AstNode, TagAttribute};
 use crate::lexer::Mode;
 use crate::parser::event::replay;
 use crate::parser::loop_text::{InLaros, Tokens, header_in_laros};
-use crate::parser::{Checkpoint, Parser, markup, stmt};
+use crate::parser::{Parser, expr, markup, stmt};
 use crate::tree::GreenRoot;
 use crate::{SyntaxKind, SyntaxNode, validate};
 
@@ -67,20 +67,21 @@ impl Parser<'_> {
         self.header_to_show(keyword, header.into(), is_right).laros
     }
 
-    /// Leaves the operators of other languages in the header of `keyword`, read since `from`, to the
-    /// error before it, which writes that header with Laros's.
-    pub(in crate::parser) fn leave_operators_to_advice(&mut self, from: Checkpoint, keyword: &str) {
-        let header = self.span_since(from);
-        if let Some(header) = header.filter(|_| self.found_mistake_since(from)) {
-            self.leave_operators_in(header, keyword);
-        }
-    }
-
-    /// [`Self::leave_operators_to_advice`] for the `header`, which may still be ahead. Where the error
-    /// that writes it stands at its `(`, it's what the parentheses hold, or that error would go too.
-    pub(in crate::parser) fn leave_operators_in(&mut self, header: TextRange, keyword: &str) {
-        let shown = self.header_to_show(keyword, header.into(), false);
-        if shown.is_rewritten {
+    /// Settles whose the mistakes in a `header` are, for the error of another language's word before it,
+    /// whose advice has `laros` for what stands there. **The advice of each such word comes through
+    /// here, so one rule holds for all of them**:
+    ///
+    /// - it writes the whole header as Laros does, and is the one error: what's wrong there is part of it;
+    /// - or it shows a `…`, which tells nobody what's wrong, so that has errors of its own.
+    ///
+    /// So whoever reads such a header never does it quietly. It may still be ahead, and is what the
+    /// parentheses hold: an error at the `(` would go with it otherwise.
+    pub(in crate::parser) fn leave_header_to_word(&mut self, header: TextRange, laros: &InLaros) {
+        let is_shown =
+            !laros.is_unknown() && laros.code.chars().count() <= MessageLine::Fix.most_chars();
+        // What's copied as it stands has no mistake that the advice mends, and an example stands where
+        // nothing does.
+        if is_shown && !header.is_empty() && laros.code != self.text()[header] {
             self.make_part_of_error([header]);
         }
     }
@@ -94,6 +95,12 @@ impl Parser<'_> {
         let is_whole = insertion.text_range() == value.text_range();
         let held = insertion.children().last()?.first_child()?;
         is_whole.then(|| held.kind())
+    }
+
+    /// Whether a `!` straight before `code`, a value, is of all of it. Not for one with a mistake.
+    pub(in crate::parser) fn takes_not(&self, code: &str) -> bool {
+        let kind = self.kind_of_inserted(code);
+        kind.is_some_and(|kind| !expr::needs_parens_behind_not(kind))
     }
 
     /// The node of `written` as an attribute's value, when it's one without any error.

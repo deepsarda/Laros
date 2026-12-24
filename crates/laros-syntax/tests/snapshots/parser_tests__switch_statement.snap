@@ -18,7 +18,8 @@ SOURCE_FILE@0..82
       NAME@0..6 "switch"
     WHITESPACE@6..7 " "
     L_PAREN@7..8 "("
-    NAME@8..9 "a"
+    PATH_EXPR@8..9
+      NAME@8..9 "a"
     R_PAREN@9..10 ")"
     WHITESPACE@10..11 " "
     L_BRACE@11..12 "{"

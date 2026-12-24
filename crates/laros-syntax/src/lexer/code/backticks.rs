@@ -19,7 +19,7 @@ use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
 use crate::lexer::Src;
 use crate::lexer::code::js_string::{is_code_to_rewrite, scan_js_string, skip_code};
-use crate::lexer::code::tagging_value::type_args_start;
+use crate::lexer::code::tagging_value::{before_named_value, type_args_start};
 use crate::lexer::line_break_at;
 
 /// How many lines below its own the backtick may stand that closes a string.
@@ -42,17 +42,22 @@ pub(super) fn string_end(text: &str, start: usize) -> (usize, bool) {
     let on_line = before.trim_end_matches([' ', '\t', '\u{feff}']);
     let is_first_on_line = on_line.is_empty() || on_line.ends_with('\n');
     // A call tags one too, as in styled(Link)`, and so do type arguments. Behind a call, a backtick may
-    // also be one too many, so only one with its text on the next line starts a string.
-    let is_tagged_by_value = type_args_start(before).is_some()
-        || (before.ends_with([')', ']']) && ends_line(&text[start + 1..]));
-    if !is_first_on_line
-        && !is_tagged_by_value
-        && !may_start_value(before)
-        && name_before(before).is_none()
-    {
+    // also be one too many, so only one with its text on the next line goes on below.
+    let is_behind_call = before.ends_with([')', ']']);
+    let may_go_on_below = is_first_on_line
+        || may_start_value(before)
+        || before_named_value(before).is_some()
+        || type_args_start(before).is_some()
+        || (is_behind_call && ends_line(&text[start + 1..]));
+    let read = if may_go_on_below {
+        text
+    } else if is_behind_call {
+        // A `${` left open may have hidden the backtick that closes it on its line.
+        &text[..on_its_line.0]
+    } else {
         return on_its_line;
-    }
-    close_below(text, start).map_or(on_its_line, |close| (close + 1, true))
+    };
+    close_below(read, start).map_or(on_its_line, |close| (close + 1, true))
 }
 
 /// Where the `${` stands that takes the end of a string in backticks into its code, by the string's
@@ -158,7 +163,7 @@ fn judge(text: &str, at: usize) -> Option<Role> {
     let is_word_apart = !code_goes_on && after_blanks.len() < behind.len();
     let before = &text[..at];
     // The text of a tagged string most often starts on the next line: sql`.
-    let is_tagged = ends_line(behind) && name_before(before).is_some_and(may_start_value);
+    let is_tagged = ends_line(behind) && before_named_value(before).is_some_and(may_start_value);
     match (code_goes_on, is_tagged || may_start_value(before)) {
         (true, false) => Some(Role::Closes),
         // A word may go on after a closed string too: `a` as string.
@@ -184,15 +189,6 @@ fn may_start_value(before: &str) -> bool {
     }
     let word = &code[code.trim_end_matches(is_in_name).len()..];
     code.len() < before.len() && (WORDS.contains(&word) || code.ends_with(')'))
-}
-
-/// What stands before the name that `before` ends with, as in `sql` and `styled.button`: straight
-/// after one, a string is tagged.
-fn name_before(before: &str) -> Option<&str> {
-    let rest = before.trim_end_matches(|c| is_in_name(c) || c == '.');
-    before[rest.len()..]
-        .starts_with(|c: char| !c.is_ascii_digit() && c != '.')
-        .then_some(rest)
 }
 
 const fn is_in_name(c: char) -> bool {

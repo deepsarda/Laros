@@ -13,8 +13,10 @@ use crate::parser::markup::next_attribute::starts_attribute;
 /// [part](Self::part), so both end it at the same place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::parser) struct QuotedValue {
-    /// Where the line ends that it opens on.
+    /// Where the line ends that it opens on, or that a hole in it is closed on, further down.
     line_end: usize,
+    /// Where the line ends that its last hole opens on.
+    hole_line: Option<usize>,
     /// The next `"` on that line opens another value: this one was left open.
     left_open: bool,
 }
@@ -37,13 +39,23 @@ impl QuotedValue {
     pub(in crate::parser) fn opened_at(p: &mut Parser<'_>, quote: usize) -> Self {
         Self {
             line_end: p.end_of_line_at(quote),
+            hole_line: None,
             left_open: false,
         }
     }
 
     /// What of it stands at the cursor, which is in its text or at its end.
     pub(in crate::parser) fn part(&mut self, p: &mut Parser<'_>) -> ValuePart {
-        let (text, at) = (p.text(), p.offset());
+        let part = self.part_at(p, p.offset());
+        self.hole_line = (part == ValuePart::Insertion).then(|| p.end_of_line());
+        part
+    }
+
+    fn part_at(&mut self, p: &mut Parser<'_>, at: usize) -> ValuePart {
+        let text = p.text();
+        if self.hole_line.is_some_and(|line_end| at > line_end) {
+            self.line_end = p.end_of_line_at(at);
+        }
         let on_own_line = at <= self.line_end;
         if on_own_line && !self.left_open {
             if let Some(stop) = next_stop(text, at, self.line_end) {
@@ -171,12 +183,12 @@ impl Parser<'_> {
                 // The code of one sits on its line. When it isn't closed there, a `"` on the line
                 // may be the value's.
                 let line_end = self.end_of_line_at(at);
-                match insertion_end(self, at, line_end) {
+                let end = insertion_end(self, at, line_end)
+                    .or_else(|| self.end_of_hole_left_open(at))
+                    .or_else(|| self.close_of_hole_below(at));
+                match end {
                     Some(end) => at = end,
-                    None => match self.end_of_hole_left_open(at) {
-                        Some(end) => at = end,
-                        None => left_open_to = line_end,
-                    },
+                    None => left_open_to = line_end,
                 }
             }
         }

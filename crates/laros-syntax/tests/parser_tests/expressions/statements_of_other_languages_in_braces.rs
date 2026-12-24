@@ -58,7 +58,7 @@ fn a_statement_of_another_language_in_braces_is_one_error_that_writes_a_lambda()
                 }));
             }
         }
-        let lambda = "() => { return Err(…); … }";
+        let lambda = "() => { return Err(e); … }";
         wrong.extend(differs(
             place,
             "{ throw e; save() }",

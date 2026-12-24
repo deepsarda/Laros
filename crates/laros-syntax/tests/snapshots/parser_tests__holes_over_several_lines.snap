@@ -1,0 +1,99 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (84 bytes, trailing-lf) ===
+x = "j ${b ?? """
+  k ${c}
+  """} l"
+<p title="@{f(["""
+  k
+  """])}">w</p>
+y = "a"
+=== OUTPUT ===
+SOURCE_FILE@0..84
+  ASSIGN_STMT@0..36
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..36
+      STRING_OPEN@4..5 "\""
+      STRING_TEXT@5..7 "j "
+      STRING_INTERP@7..33
+        DOLLAR_L_BRACE@7..9 "${"
+        BIN_EXPR@9..32
+          PATH_EXPR@9..10
+            NAME@9..10 "b"
+          WHITESPACE@10..11 " "
+          QUESTION_QUESTION@11..13 "??"
+          WHITESPACE@13..14 " "
+          STRING_EXPR@14..32
+            MULTILINE_STRING_OPEN@14..17 "\"\"\""
+            STRING_TEXT@17..22 "\n  k "
+            STRING_INTERP@22..26
+              DOLLAR_L_BRACE@22..24 "${"
+              PATH_EXPR@24..25
+                NAME@24..25 "c"
+              R_BRACE@25..26 "}"
+            STRING_TEXT@26..29 "\n  "
+            MULTILINE_STRING_CLOSE@29..32 "\"\"\""
+        R_BRACE@32..33 "}"
+      STRING_TEXT@33..35 " l"
+      STRING_CLOSE@35..36 "\""
+  NEWLINE@36..37 "\n"
+  EXPR_STMT@37..75
+    ELEMENT@37..75
+      START_TAG@37..70
+        LT@37..38 "<"
+        TAG_NAME@38..39 "p"
+        WHITESPACE@39..40 " "
+        TAG_ATTRIBUTE@40..69
+          ATTR_NAME@40..45 "title"
+          EQ@45..46 "="
+          ATTR_VALUE_STR@46..69
+            STRING_OPEN@46..47 "\""
+            INSERTION_EXPR@47..68
+              AT_BRACE@47..49 "@{"
+              EXPR_STMT@49..67
+                CALL_EXPR@49..67
+                  PATH_EXPR@49..50
+                    NAME@49..50 "f"
+                  ARG_LIST@50..67
+                    L_PAREN@50..51 "("
+                    ARG@51..66
+                      LIST_EXPR@51..66
+                        L_BRACKET@51..52 "["
+                        STRING_EXPR@52..65
+                          MULTILINE_STRING_OPEN@52..55 "\"\"\""
+                          STRING_TEXT@55..62 "\n  k\n  "
+                          MULTILINE_STRING_CLOSE@62..65 "\"\"\""
+                        R_BRACKET@65..66 "]"
+                    R_PAREN@66..67 ")"
+              R_BRACE@67..68 "}"
+            STRING_CLOSE@68..69 "\""
+        GT@69..70 ">"
+      CONTENT@70..71
+        MARKUP_TEXT@70..71 "w"
+      END_TAG@71..75
+        LT_SLASH@71..73 "</"
+        TAG_NAME@73..74 "p"
+        GT@74..75 ">"
+  NEWLINE@75..76 "\n"
+  ASSIGN_STMT@76..83
+    PATH_EXPR@76..77
+      NAME@76..77 "y"
+    WHITESPACE@77..78 " "
+    EQ@78..79 "="
+    WHITESPACE@79..80 " "
+    STRING_EXPR@80..83
+      STRING_OPEN@80..81 "\""
+      STRING_TEXT@81..82 "a"
+      STRING_CLOSE@82..83 "\""
+  NEWLINE@83..84 "\n"
+=== DIAGNOSTICS ===
+S046@7..9 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S046@47..49 "@{": this `@{` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

@@ -13,14 +13,16 @@ use crate::parser::expr::after_tested_type::{
 };
 use crate::parser::expr::atoms::parse_primary;
 use crate::parser::expr::code_to_write::{code_in, quote_code, write_form_in_advice};
-use crate::parser::expr::foreign_infix::{at_type_after_word, ends_value};
+use crate::parser::expr::foreign_infix::{
+    ForeignInfix, at_type_after_word, ends_value, foreign_infix_at, parse_unlike,
+};
 use crate::parser::expr::foreign_ops::at_assign_op;
 use crate::parser::expr::pratt::{
     ReadExpr, binary, bump_infix_op, is_infix_op, parse_rest_of_operand,
 };
 use crate::parser::expr::ternary::parse_ternary_after_type;
 use crate::parser::expr::{line_end_before_no_type, missing_type_after};
-use crate::parser::{Parser, decls};
+use crate::parser::{Marker, Parser, decls};
 
 /// What stands after an `is`, or an `is not`, on its line.
 #[derive(Debug, Clone, Copy)]
@@ -45,32 +47,48 @@ pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8, min_bp
         }
     }
     let test = tested.whole.precede(p);
-    let before = p.checkpoint();
-    let error = p.recorded_errors();
+    let (word, before) = (p.current_range(), p.checkpoint());
     bump_infix_op(p, SyntaxKind::KW_IS);
     // The one of `instanceof`, which is part of a wider mistake.
-    let of_word = (p.recorded_errors() > error).then_some(error);
+    let of_word = p.error_since(before, Code::S149, word);
     // A type missing after `instanceof` is part of that word's mistake.
     let has_type = if p.after_refused_operator() {
         at_type_after_word(p)
     } else {
         !refuse_missing_type(p)
     };
-    if has_type {
-        let before_type = p.checkpoint();
-        decls::parse_tested_type(p);
-        if let Some(after) = read_after_type(p, |p| test_for_type(p, before_type))
-            && let Some(written) = p.span_since(before)
-        {
-            to_repeat.report(p, &after, false, written, of_word);
-        }
+    if !has_type {
+        return parse_rest_without_type(p, test);
+    }
+    let before_type = p.checkpoint();
+    decls::parse_tested_type(p);
+    if let Some(after) = read_after_type(p, |p| test_for_type(p, before_type))
+        && let Some(written) = p.span_since(before)
+    {
+        to_repeat.report(p, &after, false, written, of_word);
     }
     let test = test.complete(p, SyntaxKind::IS_EXPR);
-    if has_type {
-        parse_ternary_after_type(p, test)
-    } else {
-        ReadExpr::ending_with(test, None)
-    }
+    parse_ternary_after_type(p, test)
+}
+
+/// What follows the missing type of `test`. In `a is | Square` that's the type before the `|`, and what
+/// the `|` joins to it is part of the one mistake.
+fn parse_rest_without_type(p: &mut Parser<'_>, test: Marker) -> ReadExpr {
+    let (read, swallowed) = p.quietly(|p| {
+        if at_further_type(p) {
+            read_after_type(p, |_| String::new());
+        }
+        let test = test.complete(p, SyntaxKind::IS_EXPR);
+        let mut read = ReadExpr::ending_with(test, None);
+        while !p.statement_ends_at_line_break(false)
+            && let Some(or @ ForeignInfix::Bitwise(1)) = foreign_infix_at(p)
+        {
+            read = parse_unlike(p, read, or);
+        }
+        read
+    });
+    p.report_unless_said(swallowed, true);
+    read
 }
 
 /// What the `is` at the cursor tests for, after its `not` if it's `negated`. `None` is a value only
@@ -210,8 +228,10 @@ fn refuse_missing_type(p: &mut Parser<'_>) -> bool {
         return true;
     }
     let next = p.current();
-    let missing =
-        ends_value(next) || next == SyntaxKind::COLON || is_infix_op(next) || at_assign_op(p, 0);
+    let missing = ends_value(next)
+        || matches!(next, SyntaxKind::COLON | SyntaxKind::PIPE)
+        || is_infix_op(next)
+        || at_assign_op(p, 0);
     if missing {
         missing_type_after(p, "is");
     }

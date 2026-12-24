@@ -8,7 +8,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::cursor::{CodeOf, MarkupBody};
+use crate::parser::cursor::{CodeOf, ErrorId, MarkupBody};
 use crate::parser::expr::{directly_in_arms, write_instead};
 use crate::parser::stmt::StmtList;
 use crate::parser::stmt::returns::{
@@ -35,8 +35,7 @@ pub(super) enum StandsIn {
 #[derive(Debug, Clone, Copy)]
 pub(in crate::parser) struct LastReturn {
     word: TextRange,
-    /// Where its error stands among the recorded ones.
-    error: usize,
+    error: ErrorId,
     /// Whose body it's in, or `None` in an `after response` block.
     body_of: Option<NoteId>,
 }
@@ -168,7 +167,7 @@ const fn code_for(body_of: Option<NoteId>) -> Code {
 /// Reports the `return` at the cursor, in a block of a value. As the last thing there, the value
 /// stands without it.
 fn report_in_value(p: &mut Parser<'_>, body_of: Option<NoteId>) {
-    let (word, error) = (p.current_range(), p.recorded_errors());
+    let (word, before) = (p.current_range(), p.checkpoint());
     let code = code_for(body_of);
     // Without its braces, an `if` has no value.
     if ends_return(p, 1) || is_body_without_braces(p) {
@@ -182,7 +181,7 @@ fn report_in_value(p: &mut Parser<'_>, body_of: Option<NoteId>) {
     } else {
         p.error_at(code, word, args);
     }
-    if p.recorded_errors() > error {
+    if let Some(error) = p.error_since(before, code, word) {
         p.last_returns.push(LastReturn {
             word,
             error,
@@ -193,7 +192,7 @@ fn report_in_value(p: &mut Parser<'_>, body_of: Option<NoteId>) {
 
 /// Reports the `return` at the cursor, in an `after response` block and in no loop of it.
 fn report_after_response(p: &mut Parser<'_>) {
-    let (word, error) = (p.current_range(), p.recorded_errors());
+    let (word, before) = (p.current_range(), p.checkpoint());
     let returns_nothing = nothing_after(p).is_some();
     let lacks_braces = is_body_without_braces(p) || (returns_nothing && directly_in_arms(p));
     let (advice, what_to_do) = match (lacks_braces, returns_nothing) {
@@ -202,7 +201,7 @@ fn report_after_response(p: &mut Parser<'_>) {
         (true, false) => (write_instead("{ … }"), "Write `{ … }` instead"),
     };
     p.error_at(Code::S184, word, [advice]);
-    if p.recorded_errors() > error {
+    if let Some(error) = p.error_since(before, Code::S184, word) {
         let early = EarlyReturn::after_response(p, word, error, what_to_do);
         p.early_returns.push(early);
     }

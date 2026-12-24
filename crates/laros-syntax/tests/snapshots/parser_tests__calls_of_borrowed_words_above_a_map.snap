@@ -1,0 +1,257 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (178 bytes, trailing-lf) ===
+unless(a)
+{ "a": 1 }
+until(a)
+{ "a": 1, "b": 2 }
+switch(a)
+{ "a": 1 }
+foreach(l)
+{ "a": 1 }
+loop()
+{ "a": 1 }
+if (a) { g() }
+elseif(b)
+{ "a": 1 }
+x = switch(a)
+{ "a": 1 }
+loop()
+=== OUTPUT ===
+SOURCE_FILE@0..178
+  EXPR_STMT@0..9
+    CALL_EXPR@0..9
+      PATH_EXPR@0..6
+        NAME@0..6 "unless"
+      ARG_LIST@6..9
+        L_PAREN@6..7 "("
+        ARG@7..8
+          PATH_EXPR@7..8
+            NAME@7..8 "a"
+        R_PAREN@8..9 ")"
+  NEWLINE@9..10 "\n"
+  EXPR_STMT@10..20
+    MAP_EXPR@10..20
+      L_BRACE@10..11 "{"
+      WHITESPACE@11..12 " "
+      MAP_ENTRY@12..18
+        STRING_EXPR@12..15
+          STRING_OPEN@12..13 "\""
+          STRING_TEXT@13..14 "a"
+          STRING_CLOSE@14..15 "\""
+        COLON@15..16 ":"
+        WHITESPACE@16..17 " "
+        LITERAL_EXPR@17..18
+          NUMBER@17..18 "1"
+      WHITESPACE@18..19 " "
+      R_BRACE@19..20 "}"
+  NEWLINE@20..21 "\n"
+  EXPR_STMT@21..29
+    CALL_EXPR@21..29
+      PATH_EXPR@21..26
+        NAME@21..26 "until"
+      ARG_LIST@26..29
+        L_PAREN@26..27 "("
+        ARG@27..28
+          PATH_EXPR@27..28
+            NAME@27..28 "a"
+        R_PAREN@28..29 ")"
+  NEWLINE@29..30 "\n"
+  EXPR_STMT@30..48
+    MAP_EXPR@30..48
+      L_BRACE@30..31 "{"
+      WHITESPACE@31..32 " "
+      MAP_ENTRY@32..38
+        STRING_EXPR@32..35
+          STRING_OPEN@32..33 "\""
+          STRING_TEXT@33..34 "a"
+          STRING_CLOSE@34..35 "\""
+        COLON@35..36 ":"
+        WHITESPACE@36..37 " "
+        LITERAL_EXPR@37..38
+          NUMBER@37..38 "1"
+      COMMA@38..39 ","
+      WHITESPACE@39..40 " "
+      MAP_ENTRY@40..46
+        STRING_EXPR@40..43
+          STRING_OPEN@40..41 "\""
+          STRING_TEXT@41..42 "b"
+          STRING_CLOSE@42..43 "\""
+        COLON@43..44 ":"
+        WHITESPACE@44..45 " "
+        LITERAL_EXPR@45..46
+          NUMBER@45..46 "2"
+      WHITESPACE@46..47 " "
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  EXPR_STMT@49..58
+    CALL_EXPR@49..58
+      PATH_EXPR@49..55
+        NAME@49..55 "switch"
+      ARG_LIST@55..58
+        L_PAREN@55..56 "("
+        ARG@56..57
+          PATH_EXPR@56..57
+            NAME@56..57 "a"
+        R_PAREN@57..58 ")"
+  NEWLINE@58..59 "\n"
+  EXPR_STMT@59..69
+    MAP_EXPR@59..69
+      L_BRACE@59..60 "{"
+      WHITESPACE@60..61 " "
+      MAP_ENTRY@61..67
+        STRING_EXPR@61..64
+          STRING_OPEN@61..62 "\""
+          STRING_TEXT@62..63 "a"
+          STRING_CLOSE@63..64 "\""
+        COLON@64..65 ":"
+        WHITESPACE@65..66 " "
+        LITERAL_EXPR@66..67
+          NUMBER@66..67 "1"
+      WHITESPACE@67..68 " "
+      R_BRACE@68..69 "}"
+  NEWLINE@69..70 "\n"
+  EXPR_STMT@70..80
+    CALL_EXPR@70..80
+      PATH_EXPR@70..77
+        NAME@70..77 "foreach"
+      ARG_LIST@77..80
+        L_PAREN@77..78 "("
+        ARG@78..79
+          PATH_EXPR@78..79
+            NAME@78..79 "l"
+        R_PAREN@79..80 ")"
+  NEWLINE@80..81 "\n"
+  EXPR_STMT@81..91
+    MAP_EXPR@81..91
+      L_BRACE@81..82 "{"
+      WHITESPACE@82..83 " "
+      MAP_ENTRY@83..89
+        STRING_EXPR@83..86
+          STRING_OPEN@83..84 "\""
+          STRING_TEXT@84..85 "a"
+          STRING_CLOSE@85..86 "\""
+        COLON@86..87 ":"
+        WHITESPACE@87..88 " "
+        LITERAL_EXPR@88..89
+          NUMBER@88..89 "1"
+      WHITESPACE@89..90 " "
+      R_BRACE@90..91 "}"
+  NEWLINE@91..92 "\n"
+  EXPR_STMT@92..98
+    CALL_EXPR@92..98
+      PATH_EXPR@92..96
+        NAME@92..96 "loop"
+      ARG_LIST@96..98
+        L_PAREN@96..97 "("
+        R_PAREN@97..98 ")"
+  NEWLINE@98..99 "\n"
+  EXPR_STMT@99..109
+    MAP_EXPR@99..109
+      L_BRACE@99..100 "{"
+      WHITESPACE@100..101 " "
+      MAP_ENTRY@101..107
+        STRING_EXPR@101..104
+          STRING_OPEN@101..102 "\""
+          STRING_TEXT@102..103 "a"
+          STRING_CLOSE@103..104 "\""
+        COLON@104..105 ":"
+        WHITESPACE@105..106 " "
+        LITERAL_EXPR@106..107
+          NUMBER@106..107 "1"
+      WHITESPACE@107..108 " "
+      R_BRACE@108..109 "}"
+  NEWLINE@109..110 "\n"
+  IF_STMT@110..124
+    KW_IF@110..112 "if"
+    WHITESPACE@112..113 " "
+    CONDITION@113..116
+      L_PAREN@113..114 "("
+      PATH_EXPR@114..115
+        NAME@114..115 "a"
+      R_PAREN@115..116 ")"
+    WHITESPACE@116..117 " "
+    BLOCK@117..124
+      L_BRACE@117..118 "{"
+      WHITESPACE@118..119 " "
+      EXPR_STMT@119..122
+        CALL_EXPR@119..122
+          PATH_EXPR@119..120
+            NAME@119..120 "g"
+          ARG_LIST@120..122
+            L_PAREN@120..121 "("
+            R_PAREN@121..122 ")"
+      WHITESPACE@122..123 " "
+      R_BRACE@123..124 "}"
+  NEWLINE@124..125 "\n"
+  EXPR_STMT@125..134
+    CALL_EXPR@125..134
+      PATH_EXPR@125..131
+        NAME@125..131 "elseif"
+      ARG_LIST@131..134
+        L_PAREN@131..132 "("
+        ARG@132..133
+          PATH_EXPR@132..133
+            NAME@132..133 "b"
+        R_PAREN@133..134 ")"
+  NEWLINE@134..135 "\n"
+  EXPR_STMT@135..145
+    MAP_EXPR@135..145
+      L_BRACE@135..136 "{"
+      WHITESPACE@136..137 " "
+      MAP_ENTRY@137..143
+        STRING_EXPR@137..140
+          STRING_OPEN@137..138 "\""
+          STRING_TEXT@138..139 "a"
+          STRING_CLOSE@139..140 "\""
+        COLON@140..141 ":"
+        WHITESPACE@141..142 " "
+        LITERAL_EXPR@142..143
+          NUMBER@142..143 "1"
+      WHITESPACE@143..144 " "
+      R_BRACE@144..145 "}"
+  NEWLINE@145..146 "\n"
+  ASSIGN_STMT@146..159
+    PATH_EXPR@146..147
+      NAME@146..147 "x"
+    WHITESPACE@147..148 " "
+    EQ@148..149 "="
+    WHITESPACE@149..150 " "
+    CALL_EXPR@150..159
+      PATH_EXPR@150..156
+        NAME@150..156 "switch"
+      ARG_LIST@156..159
+        L_PAREN@156..157 "("
+        ARG@157..158
+          PATH_EXPR@157..158
+            NAME@157..158 "a"
+        R_PAREN@158..159 ")"
+  NEWLINE@159..160 "\n"
+  EXPR_STMT@160..170
+    MAP_EXPR@160..170
+      L_BRACE@160..161 "{"
+      WHITESPACE@161..162 " "
+      MAP_ENTRY@162..168
+        STRING_EXPR@162..165
+          STRING_OPEN@162..163 "\""
+          STRING_TEXT@163..164 "a"
+          STRING_CLOSE@164..165 "\""
+        COLON@165..166 ":"
+        WHITESPACE@166..167 " "
+        LITERAL_EXPR@167..168
+          NUMBER@167..168 "1"
+      WHITESPACE@168..169 " "
+      R_BRACE@169..170 "}"
+  NEWLINE@170..171 "\n"
+  EXPR_STMT@171..177
+    CALL_EXPR@171..177
+      PATH_EXPR@171..175
+        NAME@171..175 "loop"
+      ARG_LIST@175..177
+        L_PAREN@175..176 "("
+        R_PAREN@176..177 ")"
+  NEWLINE@177..178 "\n"
+=== DIAGNOSTICS ===
+(none)

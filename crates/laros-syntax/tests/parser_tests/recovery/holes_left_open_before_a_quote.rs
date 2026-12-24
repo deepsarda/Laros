@@ -123,14 +123,14 @@ fn the_text_around_a_string_whose_hole_is_left_open_reads_as_with_the_hole_close
 #[test]
 fn a_hole_left_open_in_a_string_within_another_ones_hole_ends_with_the_inner_string() {
     let mut wrong = Vec::new();
-    for place in PLACES {
+    for place in PLACES.into_iter().chain(BEFORE_A_BRACE) {
         let left = "\"a ${f(\"b ${c\")} d\"";
         let closed = "\"a ${f(\"b ${c}\")} d\"";
         wrong.extend(differs(place, left, closed, |start| {
             left_open(start + left.rfind("${").expect("the inner hole"), "${")
         }));
     }
-    assert_none(&wrong, PLACES.len());
+    assert_none(&wrong, PLACES.len() + BEFORE_A_BRACE.len());
 }
 
 #[test]

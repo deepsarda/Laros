@@ -3,11 +3,11 @@
 //! text, and here on values written every way but Laros's.
 
 use laros_diagnostics::{Code, Diagnostic};
-use laros_syntax::{Parse, validate};
 use laros_test_support::fuzz::generate::few_tokens;
 use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng};
 
-use crate::invariants::{errors_in_place, file, parse};
+use crate::invariants::{errors_in_place, errors_of};
+use crate::printed::Printer;
 
 /// Cases per run, sized for a few seconds in a debug build. `LAROS_FUZZ_CASES` overrides it.
 const CASES: usize = 2_000;
@@ -103,11 +103,10 @@ fn refused_values(rng: &mut Rng) -> Input {
 fn check(input: &Input) -> Result<Exercised, Failure> {
     let mut exercised = Vec::new();
     for (entry, text) in &input.files {
-        let parsed: Parse = parse(entry, &file(), text);
-        let mut errors = parsed.errors().to_vec();
-        errors.extend(validate(&file(), &parsed.syntax()));
+        let (parsed, errors) = errors_of(entry, text);
+        let printer = Printer::new(&parsed, text);
         for error in &errors {
-            let fix = error.code.fix_in(&error.args, &parsed);
+            let fix = printer.fix(error);
             check_attribute_advice(error, &fix)?;
             if let Some(attribute) = advised(error, &fix) {
                 exercised.push("a refused value");

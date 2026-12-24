@@ -112,7 +112,9 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
         None => p.string_hole(code),
     };
     let mut closed_late = false;
-    if !closed {
+    if closed {
+        p.report_hole_over_lines(hole_range, before);
+    } else {
         p.report_cut_hole(hole_range, before);
         let code = usize::from(hole_range.end());
         if !in_multi

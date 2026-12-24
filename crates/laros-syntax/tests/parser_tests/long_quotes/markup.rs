@@ -131,7 +131,7 @@ pub(super) const ROWS: &[Row] = &[
         Body,
         "<p>«@unless» (CALLS) { <b>a</b> }</p>\n",
         "Laros has no `QUOTE`",
-        "Write `@if (!(CALLS)) { … }` instead.",
+        "Write `@if (!CALLS) { … }` instead.",
     )
     .while_its_short(),
     row(

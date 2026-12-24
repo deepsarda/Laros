@@ -12,8 +12,7 @@ use crate::parser::ahead::CodeTokens;
 use crate::parser::expr::write_instead;
 use crate::parser::loop_text::{InLaros, LoopStart, Tokens, advice_for, opposite_in_laros};
 
-/// Reports the word at the cursor, in content, if it's another language's. Returns whether the advice
-/// writes the header that follows it, with Laros's operators.
+/// Reports the word at the cursor, in content, if it's another language's. Returns whether it is one.
 pub(super) fn report_borrowed_word(p: &mut Parser<'_>) -> bool {
     let word = p.current_range();
     let written = &p.text()[word];
@@ -38,17 +37,17 @@ pub(super) fn report_borrowed_word(p: &mut Parser<'_>) -> bool {
     };
     let args = [p.quote(word), advice];
     p.error_at(Code::S159, word, args);
-    written != "@while"
+    true
 }
 
 /// The advice to write an `else if` with the condition at `header`, in place of a word that Laros has
 /// not.
-pub(in crate::parser) fn else_if_instead(p: &Parser<'_>, header: Option<TextRange>) -> Arg {
+pub(in crate::parser) fn else_if_instead(p: &mut Parser<'_>, header: Option<TextRange>) -> Arg {
     shown(p, "if", header, "b").write_instead("else if")
 }
 
 /// The advice to write an `else if` with the condition at `header`, for an `else` that lacks its `if`.
-pub(in crate::parser) fn else_with_if(p: &Parser<'_>, header: TextRange) -> Arg {
+pub(in crate::parser) fn else_with_if(p: &mut Parser<'_>, header: TextRange) -> Arg {
     let laros = shown(p, "if", Some(header), "b");
     let line = format!("else if ({}) {{ … }}", laros.code);
     laros.with_texts(&line, NoteId::WriteIt, NoteId::WriteItOrInAText)
@@ -57,23 +56,32 @@ pub(in crate::parser) fn else_with_if(p: &Parser<'_>, header: TextRange) -> Arg 
 /// The advice to write a `match` of the value at `header`, in place of another language's `switch`.
 /// `keyword` has its `@` where one is needed.
 pub(in crate::parser) fn match_instead(
-    p: &Parser<'_>,
+    p: &mut Parser<'_>,
     keyword: &str,
     header: Option<TextRange>,
 ) -> Arg {
     shown(p, keyword, header, "x").write_instead(keyword)
 }
 
-/// What stands at `header`, for the advice to write a `keyword` with it, or `example` where that's
-/// nothing.
-fn shown(p: &Parser<'_>, keyword: &str, header: Option<TextRange>, example: &str) -> InLaros {
-    header.map_or_else(InLaros::unknown, |header| {
-        p.header_or(keyword, header, example)
-    })
+/// What stands at `header`, for the advice of another language's word to write a `keyword` with it, or
+/// `example` where that's nothing. What's wrong there [is left to that advice](Parser::leave_header_to_word)
+/// where it shows it all.
+pub(in crate::parser) fn shown(
+    p: &mut Parser<'_>,
+    keyword: &str,
+    header: Option<TextRange>,
+    example: &str,
+) -> InLaros {
+    let Some(header) = header else {
+        return InLaros::unknown();
+    };
+    let laros = p.header_or(keyword, header, example);
+    p.leave_header_to_word(header, &laros);
+    laros
 }
 
-/// The condition that's true where the one at `header` isn't.
-pub(in crate::parser) fn opposite(p: &Parser<'_>, header: Option<TextRange>) -> InLaros {
+/// The condition that's true where the one at `header` isn't, [shown](shown) in the same way.
+pub(in crate::parser) fn opposite(p: &mut Parser<'_>, header: Option<TextRange>) -> InLaros {
     let unknown = || InLaros::from(format!("!({})", InLaros::unknown().code));
     let Some(header) = header else {
         return unknown();
@@ -82,10 +90,12 @@ pub(in crate::parser) fn opposite(p: &Parser<'_>, header: Option<TextRange>) -> 
         return "!a".to_owned().into();
     }
     let pieces = p.pieces_in(header.into());
-    let laros = opposite_in_laros(Tokens::of(&pieces));
+    let laros = opposite_in_laros(Tokens::of(&pieces), |code| p.takes_not(code));
+    let Some(laros) = laros.filter(|laros| p.kind_of_inserted(&laros.code).is_some()) else {
+        return unknown();
+    };
+    p.leave_header_to_word(header, &laros);
     laros
-        .filter(|laros| p.kind_of_inserted(&laros.code).is_some())
-        .unwrap_or_else(unknown)
 }
 
 /// What the parentheses after byte `at` hold, when a `{` follows them, which may stand on the lines

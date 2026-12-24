@@ -12,6 +12,7 @@ use laros_syntax::{
 use laros_test_support::fuzz::{Exercised, Failure, Input, in_time};
 
 use crate::attribute_advice::check_attribute_advice;
+use crate::printed::Printer;
 use crate::silent::check_not_silent;
 
 /// The parser entries a text's label names.
@@ -49,17 +50,24 @@ pub(crate) fn entry_named(label: &str) -> &'static str {
     known.unwrap_or_else(|| panic!("no parser entry is labeled {label:?}"))
 }
 
-/// The code, the message and the range of every error of `text`, read through `entry`: the
-/// parser's, then those of its structure.
-pub(crate) fn errors_in_place(entry: &str, text: &str) -> Vec<(Code, String, Range<usize>)> {
+/// The parse of `text`, read through `entry`, and every error of it: the parser's, then those of its
+/// structure.
+pub(crate) fn errors_of(entry: &str, text: &str) -> (Parse, Vec<Diagnostic>) {
     let file = file();
     let parsed = parse(entry, &file, text);
     let mut errors = parsed.errors().to_vec();
     errors.extend(validate(&file, &parsed.syntax()));
+    (parsed, errors)
+}
+
+/// The code, the message and the range of every one of [`errors_of`] `text`.
+pub(crate) fn errors_in_place(entry: &str, text: &str) -> Vec<(Code, String, Range<usize>)> {
+    let (parsed, errors) = errors_of(entry, text);
+    let printer = Printer::new(&parsed, text);
     errors
         .iter()
         .map(|error| {
-            let message = error.code.message_in(&error.args, &parsed);
+            let message = printer.message(error);
             let range = error.anchor.direct_range();
             let range = range.expect("a syntax error is anchored at text").into();
             (error.code, message, range)
@@ -103,10 +111,11 @@ fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
 
     let mut errors = parsed.errors().to_vec();
     errors.extend(validate(&file, &root));
+    let printer = Printer::new(&parsed, text);
     for error in &errors {
         check_anchors(error, &file, text)?;
-        let _ = error.code.message_in(&error.args, &parsed);
-        let fix = error.code.fix_in(&error.args, &parsed);
+        let _ = printer.message(error);
+        let fix = printer.fix(error);
         check_attribute_advice(error, &fix)?;
     }
     check_not_silent(entry, &root, &errors)?;

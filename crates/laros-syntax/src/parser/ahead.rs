@@ -75,6 +75,8 @@ fn place(lexed: &Lexed, at: usize) -> Ahead {
 pub(super) struct CodeTokens {
     /// The byte offset it's read up to.
     pub(super) at: usize,
+    /// Where the code before the last token ends, with a string that stands there.
+    before: usize,
     /// Where it ends at the latest, when that's before the text does.
     end: Option<usize>,
     /// The strings and the holes open there, innermost last.
@@ -105,6 +107,7 @@ impl CodeTokens {
     pub(super) const fn from(at: usize) -> Self {
         Self {
             at,
+            before: at,
             end: None,
             open: Vec::new(),
         }
@@ -114,6 +117,7 @@ impl CodeTokens {
     pub(super) const fn within(at: usize, end: usize) -> Self {
         Self {
             at,
+            before: at,
             end: Some(end),
             open: Vec::new(),
         }
@@ -129,6 +133,7 @@ impl CodeTokens {
             };
             let hole_end = hole_end.filter(|&at| self.end.is_none_or(|end| at < end));
             let token = token_before(p, mode, self.at, hole_end.or(self.end));
+            self.before = self.at;
             if let Some(at) = hole_end.filter(|_| token.kind == SyntaxKind::EOF) {
                 self.open.pop();
                 self.at = at;
@@ -218,46 +223,76 @@ pub(super) fn code_at(p: &Parser<'_>, at: usize) -> Ahead {
 /// Where the value that starts at byte `at` of a header ends: before a `)` or a `]` that closes
 /// around it, a brace, a `;`, a `:`, or its line's end. `at` itself for one with a bracket left open
 /// there, or longer than a message may need.
+///
+/// A string is read whole, so the lines of a `"""` one don't end the value. So is a `{ }` between
+/// brackets, which is never a block's. A comment after the value isn't part of it, and may have lines
+/// of its own. **So what follows is always code**, never the inside of a string or a comment.
 pub(super) fn end_on_line(p: &Parser<'_>, at: usize) -> usize {
     /// In bytes, since a string can be one token and hold any text.
     const LONGEST: usize = 256;
-    let rest = &p.text()[at..];
-    let line = rest.bytes().take(LONGEST).position(|byte| byte == b'\n');
-    let is_whole = line.is_some() || rest.len() <= LONGEST;
-    let mut len = line.unwrap_or(rest.len().min(LONGEST));
-    while !rest.is_char_boundary(len) {
-        len -= 1;
+    let text = p.text();
+    let mut limit = text.len().min(at + LONGEST);
+    while !text.is_char_boundary(limit) {
+        limit -= 1;
     }
-    let mut tokens = CodeTokens::within(at, at + len);
+    let mut tokens = CodeTokens::within(at, limit);
     let mut open = 0usize;
-    let mut holes = 0usize;
+    let mut braces = 0usize;
     loop {
         let token = tokens.next(p);
         match token.kind {
+            _ if token.break_before => break,
             SyntaxKind::DOLLAR_L_BRACE => {
                 open += 1;
-                holes += 1;
+                braces += 1;
             }
-            SyntaxKind::R_BRACE if holes > 0 => {
+            SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE if open > 0 => {
+                open += 1;
+                braces += 1;
+            }
+            SyntaxKind::R_BRACE if braces > 0 => {
                 open = open.saturating_sub(1);
-                holes -= 1;
+                braces -= 1;
             }
             SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => open += 1,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET if open > 0 => open -= 1,
-            SyntaxKind::EOF if !is_whole => return at,
+            // The last token may go on after it.
+            SyntaxKind::EOF if tokens.before == limit && limit < text.len() => return at,
+            // A map's, or a statement's in a lambda.
+            SyntaxKind::COLON if open > 0 => {}
+            SyntaxKind::SEMI if braces > 0 => {}
             SyntaxKind::EOF
             | SyntaxKind::R_PAREN
             | SyntaxKind::R_BRACKET
             | SyntaxKind::L_BRACE
             | SyntaxKind::R_BRACE
             | SyntaxKind::SEMI
-            | SyntaxKind::COLON => {
-                let value = p.text()[at..token.start].trim_end();
-                return if open == 0 { at + value.len() } else { at };
-            }
+            | SyntaxKind::COLON => break,
             _ => {}
         }
     }
+    if open == 0 {
+        after_stray_characters(p, tokens.before)
+    } else {
+        at
+    }
+}
+
+/// Where the characters end that follow byte `at` on its line and that no code has, like the `$` of
+/// `if a $ {`. They belong to what's before them, which then isn't right as it stands.
+fn after_stray_characters(p: &Parser<'_>, at: usize) -> usize {
+    p.count_step(Step::Look);
+    let mut end = at;
+    let mut after = at;
+    for piece in &p.lex_text(Mode::Code, at, None).trivia {
+        after += usize::from(piece.len);
+        match piece.kind {
+            SyntaxKind::NEWLINE => break,
+            SyntaxKind::ERROR_CHAR => end = after,
+            _ => {}
+        }
+    }
+    end
 }
 
 impl Ahead {

@@ -1,5 +1,6 @@
 //! The patterns of a `match`'s arms (Language specification → Patterns → Pattern forms).
 
+use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
@@ -143,7 +144,10 @@ fn parse_string_pattern(p: &mut Parser<'_>) -> CompletedMarker {
         if !p.found_mistake_since(before) {
             p.error_at(Code::S143, hole, []);
         } else if !p.text()[hole].ends_with('}') {
-            p.amend_first_error_since(before, Code::S021, Code::S143, []);
+            let sign = TextRange::at(hole.start(), TextSize::of("${"));
+            if let Some(left_open) = p.error_since(before, Code::S021, sign) {
+                p.replace_error(left_open, Code::S143, sign, []);
+            }
         }
     }
     m.complete(p, SyntaxKind::LITERAL_PAT)

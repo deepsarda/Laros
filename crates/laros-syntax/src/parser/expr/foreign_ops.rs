@@ -12,7 +12,9 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::called_class::{before_question, without_new};
-use crate::parser::expr::code_to_write::{code_in, quote_code, write_form_in_advice};
+use crate::parser::expr::code_to_write::{
+    code_in, needs_parens_behind_not, quote_code, write_form_in_advice,
+};
 use crate::parser::expr::foreign_infix::{follows_no_name, infix_word_at, write_instead};
 use crate::parser::expr::new_by_target::{NewByTarget, new_by_target_at};
 use crate::parser::expr::new_class::{ReplacedClass, replaced_class_at};
@@ -161,7 +163,7 @@ impl OpenPrefix {
     fn report(&self, p: &mut Parser<'_>, value: CompletedMarker, operand: TextRange) {
         let kind = value.kind(p);
         let quote = quote_code(p, operand);
-        let is_compound = matches!(kind, SyntaxKind::BIN_EXPR | SyntaxKind::IS_EXPR);
+        let is_compound = needs_parens_behind_not(kind);
         let (fix, replacement) = match self.word {
             PrefixWord::New => (without_new(p, kind, operand, self.operand), None),
             PrefixWord::Typeof => {
@@ -193,8 +195,11 @@ impl OpenPrefix {
     fn negated(&self, p: &mut Parser<'_>, tested: TextRange) -> Arg {
         let other_form = test_in_another_form(p, tested);
         let tested = other_form.unwrap_or(tested);
-        let opposite =
-            other_form.and_then(|test| opposite_in_laros(Tokens::of(&p.pieces_in(test.into()))));
+        let opposite = other_form.and_then(|test| {
+            opposite_in_laros(Tokens::of(&p.pieces_in(test.into())), |code| {
+                p.takes_not(code)
+            })
+        });
         let code = match &opposite {
             Some(opposite) => opposite.code.clone(),
             None => format!("!({})", code_in(p, tested)),

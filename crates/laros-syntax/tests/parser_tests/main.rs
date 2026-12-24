@@ -11,6 +11,7 @@
 
 mod advice;
 mod around;
+mod correct_holes;
 mod declarations;
 mod design_doc_snapshots;
 mod edits;

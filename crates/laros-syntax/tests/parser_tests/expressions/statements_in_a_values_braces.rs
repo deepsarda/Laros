@@ -214,40 +214,44 @@ fn a_count_in_a_values_braces_is_one_error_that_writes_a_lambda_with_an_assignme
 
 /// The error at `word`, a statement of JavaScript's that starts at `start`. What Laros has for it is a
 /// statement too, which the same braces couldn't hold either, so the advice has its lambda.
-fn no_such_word(start: usize, word: &str) -> Diag {
-    let right = if word == "throw" {
-        "() => { return Err(…) }"
-    } else {
-        "() => { match (…) { Ok(value) => …; Err(error) => … } }"
-    };
+fn no_such_word(start: usize, word: &str, right: &str) -> Diag {
     diag(
         Code::S159,
         start..start + word.len(),
         word,
         &format!("Laros has no `{word}`"),
-        &format!("Write `{right}` instead."),
+        &format!("Write `() => {{ {right} }}` instead."),
     )
 }
 
+/// An object that another language makes to throw it is a `…`: Laros throws none.
 #[test]
 fn a_throw_or_a_try_in_a_values_braces_is_one_error_at_the_word() {
     let mut wrong = Vec::new();
+    let by_result = "match (…) { Ok(value) => …; Err(error) => … }";
     let rows = [
-        ("throw", "{ throw e }"),
-        ("throw", "{ throw new Error(\"a\") }"),
-        ("throw", "{ throw new HttpError(404, \"a: b\") }"),
-        ("try", "{ try { a() } catch (e) { b(e) } }"),
-        ("try", "{ try { a() } catch { b() } }"),
+        ("throw", "{ throw e }", "return Err(e)"),
+        ("throw", "{ throw \"a: b\" }", "return Err(\"a: b\")"),
+        ("throw", "{ throw new Error(\"a\") }", "return Err(…)"),
+        ("throw", "{ throw Error(\"a\") }", "return Err(…)"),
+        (
+            "throw",
+            "{ throw new HttpError(404, \"a: b\") }",
+            "return Err(…)",
+        ),
+        ("try", "{ try { a() } catch (e) { b(e) } }", by_result),
+        ("try", "{ try { a() } catch { b() } }", by_result),
         (
             "try",
             "{\n    try {\n      a()\n    } catch (e) {\n      b(e)\n    }\n  }",
+            by_result,
         ),
     ];
     for place in every_place() {
-        for (word, written) in rows {
+        for (word, written, right) in rows {
             let at = written.find(word).expect("the word");
             wrong.extend(differs(place, written, "() => { a() }", |start| {
-                no_such_word(start + at, word)
+                no_such_word(start + at, word, right)
             }));
         }
     }

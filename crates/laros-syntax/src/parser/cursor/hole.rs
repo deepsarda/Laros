@@ -12,6 +12,10 @@
 //! may well stand on the next line, so "missing" and "never closed" would be wrong of them. A
 //! hole whose code had another error before its line ended has had its one error.
 //!
+//! **One with a `"""` string in it that's closed on a line below is read as a whole**
+//! ([`string_below`](super::string_below)), up to the end of its `}`'s line. That it isn't on one line is its
+//! mistake then.
+//!
 //! **One left open may end before that**, after its value, where the text around it goes on to its quote
 //! ([`hole_quote`](super::hole_quote)). Its `}` is missing there, and so that's what its error says
 //! (`S021`).
@@ -156,8 +160,13 @@ impl Parser<'_> {
     }
 
     /// Enters a one-line hole, whose opening token was just read: the text ends before byte `end`, or
-    /// with the hole's line.
+    /// with the hole's line. For one that's closed [on a line below](super::string_below), that's the line
+    /// of its `}`.
     pub(crate) fn enter_hole(&mut self, end: Option<usize>) -> OuterEnd {
+        let own_end = end.unwrap_or_else(|| match self.close_of_hole_below(self.offset) {
+            Some(close) => self.end_of_line_at(close),
+            None => self.end_of_line().min(self.text_end()),
+        });
         self.holes.push(OpenHole {
             code: self.offset,
             in_string: false,
@@ -166,20 +175,23 @@ impl Parser<'_> {
             end: self.hole_end,
             within_line: end.is_some(),
         };
-        if outer.end.is_none() || outer.within_line {
-            self.hole_end = Some(end.unwrap_or_else(|| self.end_of_line()));
-            self.drop_lookahead();
-        }
+        self.end_text_at(Some(own_end));
         outer
     }
 
-    /// Leaves a hole, giving back the text around it. When that's another hole, its line is the one
-    /// the cursor came to: a string inside it may have gone on below
+    /// Leaves a hole, giving back the text around it. When that's another hole, it ends with the line that
+    /// the cursor came to, if that's further down than its own: a string inside it may have gone on below
     /// ([`Self::skip_to_late_close`]).
     pub(crate) fn leave_hole(&mut self, outer: OuterEnd) {
         self.holes.pop();
-        if outer.within_line || (outer.end.is_none() && self.hole_end.is_some()) {
-            self.hole_end = outer.end;
+        let own_end = self.hole_end.filter(|_| !outer.within_line);
+        self.end_text_at(outer.end.map(|end| own_end.map_or(end, |own| own.max(end))));
+    }
+
+    /// Has the text end at byte `end`, or where the file does.
+    fn end_text_at(&mut self, end: Option<usize>) {
+        if self.hole_end != end {
+            self.hole_end = end;
             self.drop_lookahead();
         }
     }
@@ -216,6 +228,15 @@ impl Parser<'_> {
         if !self.reports_error_since(before, open.start()) {
             let (code, args) = self.error_of_cut_hole(open);
             self.error_at(code, open, args);
+        }
+    }
+
+    /// Reports the hole opened at `open`, whose `}` was read, when that stands [on a line
+    /// below](super::string_below): unless something in it, since `before`, had an error already.
+    pub(crate) fn report_hole_over_lines(&mut self, open: TextRange, before: Checkpoint) {
+        let is_over_lines = self.close_of_hole_below(open.end().into()).is_some();
+        if is_over_lines && !self.reports_error_since(before, open.start()) {
+            self.error_at(Code::S046, open, [self.quote(open)]);
         }
     }
 

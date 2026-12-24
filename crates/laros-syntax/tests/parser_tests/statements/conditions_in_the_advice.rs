@@ -13,20 +13,20 @@ use crate::around::{around, assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// A statement of another language: its word, and where it stands (`§`).
-struct Statement {
-    place: (Entry, &'static str),
+pub(super) struct Statement {
+    pub(super) place: (Entry, &'static str),
     word: &'static str,
     /// The whole statement, with `§` for its condition.
-    written: &'static str,
+    pub(super) written: &'static str,
     /// What Laros has instead, with `§` for the condition and `¤` for what the block holds.
     right: &'static str,
     /// What the block holds there.
     block: &'static str,
     /// Whether `right` has the opposite of the condition.
-    opposite: bool,
+    pub(super) opposite: bool,
 }
 
-const BODY: (Entry, &str) = (Entry::Body, "§\ny = 2\n");
+pub(super) const BODY: (Entry, &str) = (Entry::Body, "§\ny = 2\n");
 const BELOW_AN_IF: (Entry, &str) = (Entry::Body, "if (z) { f() } § else { h() }\ny = 2\n");
 const MARKUP: (Entry, &str) = (Entry::Content, "<ul>§</ul>\n<b>c</b>\n");
 const MARKUP_BELOW_AN_IF: (Entry, &str) = (
@@ -35,7 +35,7 @@ const MARKUP_BELOW_AN_IF: (Entry, &str) = (
 );
 
 /// One that is what it's meant as but for its word: `else if` and its like.
-const fn same(
+pub(super) const fn same(
     place: (Entry, &'static str),
     word: &'static str,
     written: &'static str,
@@ -70,7 +70,7 @@ const ELSE_IF: &str = "else if (§) { ¤ }";
 const LI: &str = "<li>a</li>";
 
 /// The ones that are an `if` or a `while` with another word.
-const IFS_AND_LOOPS: [Statement; 11] = [
+pub(super) const IFS_AND_LOOPS: [Statement; 11] = [
     same(BELOW_AN_IF, "elif", "elif (§) { g() }", ELSE_IF, "g()"),
     same(BELOW_AN_IF, "elsif", "elsif (§) { g() }", ELSE_IF, "g()"),
     same(BELOW_AN_IF, "elseif", "elseif (§) { g() }", ELSE_IF, "g()"),
@@ -121,7 +121,7 @@ const IFS_AND_LOOPS: [Statement; 11] = [
 ];
 
 /// The ones whose block changes too.
-const OTHERS: [Statement; 6] = [
+pub(super) const OTHERS: [Statement; 8] = [
     same(
         BODY,
         "switch",
@@ -164,10 +164,27 @@ const OTHERS: [Statement; 6] = [
         "while (true) { ¤; if (§) { break } }",
         "g()",
     ),
+    // It runs until the condition holds, so that's what ends it.
+    same(
+        BODY,
+        "do",
+        "do { g() } until (§)",
+        "while (true) { ¤; if (§) { break } }",
+        "g()",
+    ),
+    same(
+        BODY,
+        "do",
+        "do {\n  g()\n}\nuntil (§)",
+        "while (true) { ¤; if (§) { break } }",
+        "g()",
+    ),
 ];
 
-/// A condition as it's written, the one that Laros has, and its opposite.
-const CONDITIONS: [(&str, &str, &str); 12] = [
+/// A condition as it's written, the one that Laros has, and its opposite. A `!` is of the one value behind
+/// it, so only an operator between two values needs parentheses for it, and a `not` is of all that's
+/// compared behind it: Python and Ruby read `not a == b` as `not (a == b)`.
+const CONDITIONS: [(&str, &str, &str); 37] = [
     ("a", "a", "!a"),
     ("a.b", "a.b", "!a.b"),
     ("!a", "!a", "a"),
@@ -180,11 +197,36 @@ const CONDITIONS: [(&str, &str, &str); 12] = [
     ("a and not b", "a && !b", "!(a && !b)"),
     ("a and (b or c)", "a && (b || c)", "!(a && (b || c))"),
     ("a <> b", "a != b", "!(a != b)"),
+    ("a === b", "a == b", "!(a == b)"),
+    ("a !== b", "a != b", "!(a != b)"),
+    ("a == 'x'", "a == \"x\"", "!(a == \"x\")"),
+    ("a\n    and b", "a && b", "!(a && b)"),
+    ("g()", "g()", "!g()"),
+    ("xs[0]", "xs[0]", "!xs[0]"),
+    ("(a)", "(a)", "!(a)"),
+    ("a.b.c()", "a.b.c()", "!a.b.c()"),
+    ("a?.b()", "a?.b()", "!a?.b()"),
+    ("await f()", "await f()", "!await f()"),
+    ("a is Circle", "a is Circle", "!(a is Circle)"),
+    ("a ?? b", "a ?? b", "!(a ?? b)"),
+    ("if (a) b else c", "if (a) b else c", "!(if (a) b else c)"),
+    ("!g()", "!g()", "g()"),
+    ("!!a", "!!a", "!a"),
+    ("!(a == b)", "!(a == b)", "a == b"),
+    ("!a && b", "!a && b", "!(!a && b)"),
+    ("!(a) && (b)", "!(a) && (b)", "!(!(a) && (b))"),
+    ("(a) == (b)", "(a) == (b)", "!((a) == (b))"),
+    ("(a) and (b)", "(a) && (b)", "!((a) && (b))"),
+    ("not a == b", "!(a == b)", "a == b"),
+    ("not a and b", "!a && b", "!(!a && b)"),
+    ("not a or b", "!a || b", "!(!a || b)"),
+    ("not (a and b)", "!(a && b)", "a && b"),
+    ("a and not b == c", "a && !(b == c)", "!(a && !(b == c))"),
 ];
 
 impl Statement {
     /// The error at its word, which starts at `start`, where `condition` stands in the advice.
-    fn error(&self, start: usize, condition: &str) -> Diag {
+    pub(super) fn error(&self, start: usize, condition: &str) -> Diag {
         let advice = self.right.replace('¤', "…").replace('§', condition);
         diag(
             Code::S159,
@@ -196,7 +238,7 @@ impl Statement {
     }
 
     /// Its advice with `condition`, and the block's own code in place of the `…`.
-    fn advice_filled_in(&self, condition: &str) -> String {
+    pub(super) fn advice_filled_in(&self, condition: &str) -> String {
         self.right.replace('¤', self.block).replace('§', condition)
     }
 }
@@ -204,8 +246,15 @@ impl Statement {
 #[test]
 fn the_advice_has_the_statements_own_condition_with_laros_operators_and_can_be_written() {
     let mut wrong = Vec::new();
+    let mut all = 0;
     for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
+        // In markup, such a word is one only with its `{` "on one line".
+        let on_one_line = ["@unless", "@switch"].contains(&statement.word);
         for (condition, right, turned) in CONDITIONS {
+            if on_one_line && condition.contains('\n') {
+                continue;
+            }
+            all += 1;
             let meant = if statement.opposite { turned } else { right };
             wrong.extend(differs(
                 statement.place,
@@ -215,31 +264,54 @@ fn the_advice_has_the_statements_own_condition_with_laros_operators_and_can_be_w
             ));
         }
     }
-    let all = (IFS_AND_LOOPS.len() + OTHERS.len()) * CONDITIONS.len();
     assert_none(&wrong, all);
 }
 
+/// A mistake in a condition: its code, its sign, and what the error says there.
+type Mistake = (&'static str, Code, &'static str, &'static str, &'static str);
+
+/// A `match` compares a value with its arms, so an assignment there may be meant as one.
+const IN_A_MATCH: Mistake = (
+    "a = b",
+    Code::S173,
+    "=",
+    "an assignment has no value of its own, so nothing can use it here",
+    "Write a = b on a line of its own, and use `a` here.",
+);
+
+const IN_A_TEST: Mistake = (
+    "a = b",
+    Code::S173,
+    "=",
+    "`=` gives a variable a value. It doesn't compare",
+    "Write a == b.",
+);
+
+const ANYWHERE: [Mistake; 2] = [
+    (
+        "a & 1",
+        Code::S058,
+        "&",
+        "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
+        "Use functions in `math` for bitwise operations, or `&&` for boolean AND.",
+    ),
+    (
+        "a, b",
+        Code::S020,
+        ",",
+        "expected `)`, found `,`",
+        "Add `)` here.",
+    ),
+];
+
 #[test]
 fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
-    let mistakes = [
-        (
-            "a = b",
-            Code::S173,
-            "=",
-            "`=` gives a variable a value. It doesn't compare",
-            "Write a == b.",
-        ),
-        (
-            "a & 1",
-            Code::S058,
-            "&",
-            "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
-            "Use functions in `math` for bitwise operations, or `&&` for boolean AND.",
-        ),
-    ];
     let mut wrong = Vec::new();
-    for statement in &IFS_AND_LOOPS {
-        for (condition, code, sign, message, fix) in mistakes {
+    let mut all = 0;
+    for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
+        let is_match = statement.right.contains("match");
+        let assigned = if is_match { IN_A_MATCH } else { IN_A_TEST };
+        for (condition, code, sign, message, fix) in [assigned].into_iter().chain(ANYWHERE) {
             let (entry, text) = statement.place;
             let written = statement.written.replace('§', condition);
             let input = text.replace('§', &written);
@@ -258,9 +330,10 @@ fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
             if checked.diags != expected || !same {
                 wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.diags));
             }
+            all += 1;
         }
     }
-    assert_none(&wrong, IFS_AND_LOOPS.len() * mistakes.len());
+    assert_none(&wrong, all);
 }
 
 /// The trees: each condition stands whole in its statement, with the words of other languages in it.

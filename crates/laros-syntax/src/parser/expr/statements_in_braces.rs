@@ -126,26 +126,24 @@ fn amend_own_error(
     from: Checkpoint,
 ) -> bool {
     let assigns = matches!(sign, Sign::Assignment { .. } | Sign::ColonEq { .. });
-    let own = p.mistakes_since(from).next();
-    match own {
-        Some(Code::S055) => {
+    match p.first_mistake_since(from) {
+        Some((own, Code::S055)) => {
             let is_right = p.codes_since(from.errors()).all(|code| code == Code::S055);
             let block = is_right.then(|| with_ones_added(p, braces)).flatten();
             if block.is_none() && assigns {
                 return false;
             }
             let advice = write_instead(&lambda(block.as_deref()));
-            p.amend_advice_since(from, Code::S055, |_| Some(advice));
+            p.amend_advice(own, |_| Some(advice));
             true
         }
-        Some(Code::S159) => {
-            if let Sign::Word(word) = sign {
+        Some((_, Code::S159)) => {
+            if let Sign::Word(word) = sign
+                && let Some(own) = p.error_since(from, Code::S159, word)
+            {
                 let before = usize::from(word.start()) != first.start;
                 let after = has_another_after(p, word);
-                p.amend_advice_since(from, Code::S159, |error| {
-                    if error.anchor.direct_range()? != word {
-                        return None;
-                    }
+                p.amend_advice(own, |error| {
                     let Arg::Note(
                         note @ (NoteId::WriteInstead | NoteId::WriteInsteadOrInAText),
                         args,
@@ -251,9 +249,8 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
         Sign::ColonEq { op, .. } => {
             // The statement's own error is right only where that may stand. This one takes its place,
             // with no edit.
-            if p.codes_since(from.errors()).next() == Some(Code::S149) {
-                p.amend_first_error_since(from, Code::S149, Code::S173, no_value());
-                p.widen_error(from.errors(), op, no_value());
+            if let Some(own) = p.error_since(from, Code::S149, op) {
+                p.replace_error(own, Code::S173, op, no_value());
             }
         }
         // Its error is the operator's own.

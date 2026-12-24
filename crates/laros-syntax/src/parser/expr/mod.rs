@@ -61,18 +61,21 @@ use crate::parser::{CompletedMarker, Nest, Parser, decls};
 pub(crate) use self::args::{parse_arg_list, parse_arg_list_inner};
 pub(crate) use self::arms::{
     directly_in_arms, parse_match_arm_block, parse_match_arm_list, parse_match_expr,
-    parse_match_header, parse_match_stmt,
+    parse_match_header, parse_match_stmt, parse_match_with_foreign_arms, read_matched_value,
 };
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
 pub(super) use self::brace_scan::BraceScans;
-pub(super) use self::code_to_write::quote_operand;
+pub(super) use self::code_to_write::{
+    code_ahead, needs_parens_behind_not, quote_operand, shown_on_its_line,
+};
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::{at_assign_op, at_foreign_word, bump_assign_op};
 pub(super) use self::own_names::{OwnNames, is_name_of_file, is_type_of_file};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
 pub(super) use self::spare_braces::SpareBraces;
+pub(super) use self::statement_signs::start_with_statement;
 pub(crate) use self::strings::{parse_string, parse_string_expr};
 pub(super) use self::ternary::QuestionScans;
 pub(crate) use self::ternary::at_ternary_after_type;

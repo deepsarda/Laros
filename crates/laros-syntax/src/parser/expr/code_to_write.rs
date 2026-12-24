@@ -126,7 +126,7 @@ pub(super) fn on_its_line(p: &Parser<'_>, span: TextRange) -> Option<String> {
 
 /// The code in `span`, which the parser hasn't read yet. `None` where a part of it has a mistake that it
 /// would still have in the advice.
-pub(super) fn code_ahead(p: &Parser<'_>, span: TextRange) -> Option<String> {
+pub(in crate::parser) fn code_ahead(p: &Parser<'_>, span: TextRange) -> Option<String> {
     let mut code = Written::default();
     let mut at = usize::from(span.start());
     while at < usize::from(span.end()) && !code.is_cut {
@@ -153,7 +153,7 @@ pub(super) fn code_ahead(p: &Parser<'_>, span: TextRange) -> Option<String> {
 }
 
 /// [`on_its_line`] of code that isn't in the file like this.
-pub(super) fn shown_on_its_line(code: &str) -> Option<String> {
+pub(in crate::parser) fn shown_on_its_line(code: &str) -> Option<String> {
     let code = on_one_line(enough_to_show(code));
     (!code.contains('\n')).then_some(code)
 }
@@ -213,6 +213,20 @@ const fn is_operand(kind: SyntaxKind) -> bool {
             | SyntaxKind::RECORD_EXPR
             | SyntaxKind::BRACES_EXPR
             | SyntaxKind::EMPTY_BRACES_EXPR
+    )
+}
+
+/// Whether a value of `kind` needs parentheses for a `!` before it to be of all of it: one with an
+/// operator or a word between two values, and an `if … else`, where nobody would see how far the `!`
+/// goes. A call, a `( … )` or another `!` needs none: `!done()`.
+pub(in crate::parser) const fn needs_parens_behind_not(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::BIN_EXPR
+            | SyntaxKind::IS_EXPR
+            | SyntaxKind::RATE_EXPR
+            | SyntaxKind::IF_EXPR
+            | SyntaxKind::LAMBDA_EXPR
     )
 }
 

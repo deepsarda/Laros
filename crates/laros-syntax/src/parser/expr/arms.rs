@@ -4,12 +4,13 @@
 //! line is one mistake, whatever it's made of, and so is another statement after the `=>`: those go
 //! in braces. The next arm starts on the next line, or after an `=>` further on in this one.
 
-use laros_base::TextRange;
+use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
+use crate::parser::cursor::Ctx;
 use crate::parser::expr::code_to_write::quote_code;
 use crate::parser::expr::foreign_arms::{self, parse_after_pattern, parse_arm_from_word};
 use crate::parser::expr::if_expr::parse_arm_if;
@@ -32,6 +33,12 @@ pub(crate) fn parse_match_expr(p: &mut Parser<'_>) -> CompletedMarker {
     stmt::in_value(p, |p| parse_match(p, StmtList::Code))
 }
 
+/// [`parse_match_expr`] of another language's `switch`, whose arms aren't Laros's either. The error at
+/// that word stands for them, and not for what's wrong with the value in its parentheses.
+pub(crate) fn parse_match_with_foreign_arms(p: &mut Parser<'_>) -> CompletedMarker {
+    stmt::in_value(p, |p| parse_match_as(p, StmtList::Code, Ctx::quiet))
+}
+
 /// `match (value) { arms }` that starts a statement of a `list`. In code it's a value like any
 /// other, so more of one may follow, as in `match (a) { … }.run()` (Language specification →
 /// Statements → Grammar).
@@ -49,33 +56,44 @@ pub(crate) fn parse_match_stmt(p: &mut Parser<'_>, list: StmtList) -> CompletedM
 
 /// `match (value) { arms }`, whose arms hold what a block of a `list` does.
 fn parse_match(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
+    parse_match_as(p, list, |ctx| ctx)
+}
+
+/// [`parse_match`], with its arms read in the context that `of_arms` makes of the one around it.
+fn parse_match_as(p: &mut Parser<'_>, list: StmtList, of_arms: fn(Ctx) -> Ctx) -> CompletedMarker {
     let m = p.start();
     eat_stray_at(p);
     p.bump(); // `match`
     let header = parse_match_header(p, "match");
-    if header == HeaderEnd::Broken && !p.at(SyntaxKind::L_BRACE) {
-        // The `{` missing here is part of the header's one mistake, and its arms aren't.
-        if at_colon_for_brace(p) {
-            skip_colon(p, true);
+    let ctx = of_arms(p.ctx());
+    p.with_ctx(ctx, |p| {
+        if header == HeaderEnd::Broken && !p.at(SyntaxKind::L_BRACE) {
+            // The `{` missing here is part of the header's one mistake, and its arms aren't.
+            if at_colon_for_brace(p) {
+                skip_colon(p, true);
+            }
+            parse_unopened_arms(p, list);
+        } else {
+            let arms = match list {
+                StmtList::UiBody => parse_showing_arms,
+                StmtList::Code | StmtList::Insertion => parse_code_arms,
+            };
+            stmt::parse_body_after(p, header, arms);
         }
-        parse_unopened_arms(p, list);
-    } else {
-        let arms = match list {
-            StmtList::UiBody => parse_showing_arms,
-            StmtList::Code | StmtList::Insertion => parse_code_arms,
-        };
-        stmt::parse_body_after(p, header, arms);
-    }
+    });
     m.complete(p, SyntaxKind::MATCH_EXPR)
 }
 
 /// `(value)` of a `match` or an `@match`; `keyword` is which.
 pub(crate) fn parse_match_header(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
-    p.keyword_paren_header(keyword, |p| {
-        if !stmt::at_unclosed_header_end(p) {
-            expect_expr_in(p, Code::S087, [Arg::Text("match".into())]);
-        }
-    })
+    p.keyword_paren_header(keyword, read_matched_value)
+}
+
+/// The value in the header of a `match`.
+pub(crate) fn read_matched_value(p: &mut Parser<'_>) {
+    if !stmt::at_unclosed_header_end(p) {
+        expect_expr_in(p, Code::S087, [Arg::Text("match".into())]);
+    }
 }
 
 /// `{ arms }` of an `@match`, whose arms produce markup.
@@ -476,7 +494,10 @@ fn parse_arm_value(p: &mut Parser<'_>, head: Option<TextRange>) -> Option<Comple
         quote_code(p, inner)
     };
     let head = quote_code(p, head);
-    p.amend_first_error_since(before, Code::S062, Code::S023, [head, inner]);
+    let sign = TextRange::at(span.start(), TextSize::of("@{"));
+    if let Some(own) = p.error_since(before, Code::S062, sign) {
+        p.replace_error(own, Code::S023, sign, [head, inner]);
+    }
     value
 }
 

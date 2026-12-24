@@ -5,6 +5,7 @@
 //! constructs around the cursor set, changes only through [`Parser::with_ctx`]; errors are
 //! recorded through `errors`; nodes are opened through [`Marker`].
 
+mod amend;
 mod broken_string;
 mod bump;
 mod context;
@@ -25,6 +26,7 @@ mod progress;
 mod quiet;
 mod reach;
 mod steps;
+mod string_below;
 mod tokens;
 
 use std::collections::VecDeque;
@@ -45,6 +47,7 @@ use crate::parser::parts::BracketScans;
 use crate::parser::stmt::{ConstantScans, EarlyReturn, LastReturn};
 use crate::parser::type_scan::TypeScans;
 
+pub(in crate::parser) use amend::ErrorId;
 pub(crate) use broken_string::SwallowedElse;
 use broken_string::{BrokenString, SwallowedBrackets};
 pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBody};
@@ -74,7 +77,8 @@ pub(crate) struct Parser<'a> {
     file: &'a FilePath,
     text: &'a str,
     offset: usize,
-    /// In a one-line hole, where its line ends: nothing is [read](Self::lex_text) further.
+    /// In a one-line hole, where the line ends that it's closed on, or cut at: nothing is
+    /// [read](Self::lex_text) further.
     hole_end: Option<usize>,
     /// The one-line holes open around the cursor, innermost last.
     holes: Vec<OpenHole>,

@@ -33,6 +33,7 @@
 
 mod attribute_advice;
 mod broken_lines;
+mod clause_on_the_next_line;
 mod generated;
 mod growth;
 mod invariants;
@@ -41,9 +42,11 @@ mod known_failures;
 mod line_breaks;
 mod literals;
 mod mutated;
+mod printed;
 mod renamed;
 mod required;
 mod silent;
+mod stray_character_before_an_operator;
 mod tree_shape;
 mod well_formed;
 mod words_after;

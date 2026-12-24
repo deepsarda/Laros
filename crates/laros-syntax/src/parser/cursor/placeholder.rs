@@ -68,7 +68,7 @@ impl Parser<'_> {
     pub(super) fn report_placeholder(&mut self, range: TextRange) {
         let instead = [note(NoteId::RealCodeOrTodo)];
         let error = Diagnostic::new(Code::S068, self.anchor(range), instead);
-        self.errors.push_from_token(error);
+        self.errors.push_from_token(error, range.start().into());
     }
 
     /// Takes the `...` at the cursor, which isn't Laros, with the value it spreads if it's a
@@ -92,13 +92,13 @@ impl Parser<'_> {
         in_laros: Option<&str>,
     ) -> CompletedMarker {
         let spreads = self.spread_at(0);
-        let dots = self.current_range();
+        let (dots, before) = (self.current_range(), self.checkpoint());
         let m = self.start();
         self.bump(); // `...`, reported in a file
         if self.allow_placeholders {
             self.report_placeholder(dots);
         }
-        let reported = self.recorded_errors() - 1;
+        let reported = self.error_since(before, Code::S068, dots);
         if spreads {
             let value = expr::parse_expr(self);
             let goes_on = matches!(instead, NoteId::SpreadInList | NoteId::SpreadInBraces);
@@ -107,7 +107,7 @@ impl Parser<'_> {
                 (None, Some(value)) if goes_on => expr::quote_operand(self, value),
                 (None, value) => value.and_then(|value| Some(self.quote(value.span(self)?))),
             };
-            if let (Some(whole), Some(value)) = (m.span(self), value) {
+            if let (Some(whole), Some(value), Some(reported)) = (m.span(self), value, reported) {
                 let fix = Arg::Note(instead, [value].into());
                 self.widen_error(reported, whole, [fix]);
             }

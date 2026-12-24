@@ -279,6 +279,22 @@ fn a_mistake_inside_the_arguments_of_an_unknown_type_is_an_error_too() {
 }
 
 /// `HashMap` and its like are nobody's own names, so the advice shows what they take.
+/// The advice to write `Ordr` leads to a name that's found nowhere.
+#[test]
+fn an_unknown_type_that_the_advice_for_another_languages_type_keeps_has_its_own_error() {
+    for (written, name, laros) in [
+        ("Readonly<«Ordr»>", "Readonly", "Ordr"),
+        ("Readonly<«Ordr», Vec<int>>", "Readonly", "Ordr"),
+        ("Vec<Readonly<«Ordr»>>", "Vec", "List<Ordr>"),
+    ] {
+        println!("{written}");
+        assert_errors(
+            &[(PATH, &format!("function void f(«{written}» a) {{ }}\n"))],
+            &[write_instead(name, laros), no_type("Ordr")],
+        );
+    }
+}
+
 #[test]
 fn a_collection_with_no_arguments_is_told_an_example() {
     for (name, laros) in [

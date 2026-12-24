@@ -43,7 +43,8 @@ SOURCE_FILE@0..126
                       NAME@26..32 "switch"
                     WHITESPACE@32..33 " "
                     L_PAREN@33..34 "("
-                    NAME@34..35 "a"
+                    PATH_EXPR@34..35
+                      NAME@34..35 "a"
                     R_PAREN@35..36 ")"
                     WHITESPACE@36..37 " "
                     L_BRACE@37..38 "{"

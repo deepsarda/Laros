@@ -100,12 +100,19 @@ impl Angles {
 
 /// Whether the braces at the cursor, which aren't empty, hold entries.
 pub(super) fn hold_entries(p: &mut Parser<'_>) -> bool {
-    held_at_cursor(p) != Held::Statements
+    let open = p.current_token_start();
+    hold_entries_at(p, open)
+}
+
+/// [`hold_entries`] for the braces at byte `open`, at the cursor or ahead of it.
+pub(super) fn hold_entries_at(p: &mut Parser<'_>, open: usize) -> bool {
+    held_at(p, open) != Held::Statements
 }
 
 /// Whether the braces at the cursor, which aren't empty, start with a map's first key.
 pub(super) fn start_with_key(p: &mut Parser<'_>) -> bool {
-    held_at_cursor(p) == Held::Key
+    let open = p.current_token_start();
+    held_at(p, open) == Held::Key
 }
 
 /// Whether the braces at the cursor start with an `if` that is a map's first key.
@@ -113,8 +120,7 @@ pub(super) fn start_with_if_as_key(p: &mut Parser<'_>) -> bool {
     p.nth(1) == SyntaxKind::KW_IF && start_with_key(p)
 }
 
-fn held_at_cursor(p: &mut Parser<'_>) -> Held {
-    let open = p.current_token_start();
+fn held_at(p: &mut Parser<'_>, open: usize) -> Held {
     let braces = p.code_from(open);
     if !p.brace_scans.0.contains_key(&braces) {
         scan(p, open);

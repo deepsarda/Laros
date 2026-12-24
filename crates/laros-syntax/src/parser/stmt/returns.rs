@@ -11,7 +11,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{code_at, end_on_line};
-use crate::parser::cursor::{CodeOf, MarkupBody};
+use crate::parser::cursor::{CodeOf, ErrorId, MarkupBody};
 use crate::parser::loop_text::{InLaros, list_to_search};
 use crate::parser::stmt::choice_in_words::{at_choice_to_return, shows_after};
 use crate::parser::stmt::return_in_code::arent_last;
@@ -35,8 +35,7 @@ pub(super) enum EarlyIn {
 #[derive(Debug, Clone, Copy)]
 pub(in crate::parser) struct EarlyReturn {
     word: TextRange,
-    /// Where its error stands among the recorded ones.
-    error: usize,
+    error: ErrorId,
     stands_in: EarlyIn,
     /// Whether its error says only to remove it.
     is_plain: bool,
@@ -56,11 +55,11 @@ enum HeldBy {
 }
 
 impl EarlyReturn {
-    /// The one at `word`, whose error, just recorded, stands at `error`.
+    /// The one at `word`, whose `error` was just recorded.
     pub(super) const fn after_response(
         p: &Parser<'_>,
         word: TextRange,
-        error: usize,
+        error: ErrorId,
         what_to_do: &'static str,
     ) -> Self {
         Self {
@@ -188,15 +187,15 @@ pub(super) fn parse_returned(p: &mut Parser<'_>, list: StmtList) -> Option<Compl
 /// Reads the `return` at the cursor, among the statements of a `list` that shows markup, and what stands
 /// after it, as the statement it's meant to be.
 pub(super) fn parse_return_of_markup(p: &mut Parser<'_>, list: StmtList) {
-    let (word, error) = (p.current_range(), p.recorded_errors());
+    let (word, before) = (p.current_range(), p.checkpoint());
     let lacks_braces = is_body_without_braces(p);
     report_return(p);
-    let is_reported = p.recorded_errors() > error;
+    let error = p.error_since(before, Code::S180, word);
     let shows_nothing = nothing_after(p);
     if !skip_return(p, shows_nothing) {
         return;
     }
-    let Some(value) = parse_returned(p, list).filter(|_| is_reported) else {
+    let Some((value, error)) = parse_returned(p, list).zip(error) else {
         return;
     };
     let Some(instead) = if_instead(p, value, error) else {
@@ -278,7 +277,7 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
     };
     let is_plain = more.is_none();
     let args = [note(what), more.unwrap_or_else(remove_return)];
-    let error = p.recorded_errors();
+    let before = p.checkpoint();
     // In the markup's own blocks, what else shows isn't a statement.
     let is_in_element = !p.open_elements.is_empty();
     if is_plain && !is_in_element && at_markup(p, 1) {
@@ -286,7 +285,8 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
     } else {
         p.error_at(Code::S180, word, args);
     }
-    if !is_in_element && p.recorded_errors() > error {
+    let error = p.error_since(before, Code::S180, word);
+    if let Some(error) = error.filter(|_| !is_in_element) {
         p.early_returns.push(EarlyReturn {
             word,
             error,

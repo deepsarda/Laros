@@ -106,6 +106,70 @@ fn a_path_joined_by_two_colons_is_one_error_in_every_place_of_a_value() {
     assert_none(&wrong, VALUES.len() * paths.len());
 }
 
+/// Places inside an index.
+const INDEXES: [(Entry, &str); 7] = [
+    (Entry::Body, "x = xs[§]\ny = 1\n"),
+    (Entry::Body, "x = f(xs[§].name, 1)\ny = 1\n"),
+    (Entry::Body, "xs[§] = 1\ny = 1\n"),
+    (Entry::Body, "x = xs[f(§)]\ny = 1\n"),
+    (Entry::Body, "x = xs[n + ys[§]]\ny = 1\n"),
+    (Entry::Body, "x = \"a ${xs[§]} b\"\ny = 1\n"),
+    (Entry::Content, "<p>@{xs[§]}</p>\n"),
+];
+
+/// In Python, `xs[a::b]` takes every `b`th item from `a` on, and `xs[a.b]` would be other code that has no
+/// error. So that's a guess, and "`laros fix` leaves it to you" (Statements → Statements of other
+/// languages). No slice starts with a type.
+#[test]
+fn a_joint_in_an_index_has_an_edit_only_after_a_types_name() {
+    let mut wrong = Vec::new();
+    let paths = [
+        ("a::b", false),
+        ("_a1::b2", false),
+        ("a::b::c", false),
+        ("Plan::Free", true),
+        ("Plan::from", true),
+    ];
+    for place in INDEXES {
+        for (path, has_edit) in paths {
+            let laros = path.replace("::", ".");
+            wrong.extend(differs(place, path, &laros, |start| {
+                let error = no_colons(start, path);
+                if has_edit {
+                    return error;
+                }
+                Diag {
+                    safe: None,
+                    over: None,
+                    ..error
+                }
+            }));
+        }
+    }
+    assert_none(&wrong, INDEXES.len() * paths.len());
+}
+
+/// Beside an index, or as the list that's looked into, it's no slice.
+#[test]
+fn a_joint_beside_an_index_keeps_its_edit() {
+    let places = [
+        (Entry::Body, "x = [§]\ny = 1\n"),
+        (Entry::Body, "x = [xs[0], §]\ny = 1\n"),
+        (Entry::Body, "x = xs[0] + §\ny = 1\n"),
+        (Entry::Body, "x = §[n]\ny = 1\n"),
+        (Entry::Body, "f(xs[n], §)\ny = 1\n"),
+        (Entry::Content, "<p>@{xs[n]} @{§}</p>\n"),
+    ];
+    let mut wrong = Vec::new();
+    for place in places {
+        for path in ["a::b", "Plan::Free"] {
+            let laros = path.replace("::", ".");
+            wrong.extend(differs(place, path, &laros, |start| no_colons(start, path)));
+        }
+    }
+    assert_none(&wrong, places.len() * 2);
+}
+
 #[test]
 fn a_type_joined_by_two_colons_is_one_error_in_every_place_of_a_type() {
     let mut wrong = Vec::new();

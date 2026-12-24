@@ -81,29 +81,47 @@ fn is_before_body(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
 /// statement: a `{`, or the `:` that Python writes for one after a condition.
 fn has_value_and_body(p: &Parser<'_>, at: usize, keyword: &str) -> bool {
     let end = end_on_line(p, at);
+    // The braces after one of these are its own, as in `a ?? match (b) { … }`.
+    let choices = [SyntaxKind::KW_IF, SyntaxKind::KW_ELSE, SyntaxKind::KW_MATCH];
     let value = p.text()[at..end].trim();
-    if value.is_empty() || holds_a_choice(p, at, end) {
+    if value.is_empty() || holds(p, at, end, &choices) {
         return false;
     }
     let body = code_at(p, end);
     match body.kind {
         SyntaxKind::L_BRACE => !opens_a_record(p, value, body),
-        // Python has no `?`: after one, as in `a ? b : c`, the `:` is a value's.
         SyntaxKind::COLON => {
-            matches!(keyword, "if" | "while") && !body.break_before && !value.contains('?')
+            // Python has no `?`: after one, as in `a ? b : c`, the `:` is a value's.
+            let questions = [
+                SyntaxKind::QUESTION,
+                SyntaxKind::QUESTION_DOT,
+                SyntaxKind::QUESTION_QUESTION,
+            ];
+            matches!(keyword, "if" | "while")
+                && !body.break_before
+                && !holds(p, at, end, &questions)
         }
         _ => false,
     }
 }
 
-/// Whether an `if` or a `match` stands in the code from byte `at` to byte `end`: the braces after it
-/// are its own, as in `a ?? match (b) { … }`.
-fn holds_a_choice(p: &Parser<'_>, at: usize, end: usize) -> bool {
+/// Whether a token of one of `kinds` stands in the code from byte `at` to byte `end`, between no
+/// brackets there.
+fn holds(p: &Parser<'_>, at: usize, end: usize, kinds: &[SyntaxKind]) -> bool {
     let mut code = CodeTokens::within(at, end);
+    let mut open = 0usize;
     loop {
         match code.next(p).kind {
-            SyntaxKind::KW_IF | SyntaxKind::KW_ELSE | SyntaxKind::KW_MATCH => return true,
             SyntaxKind::EOF => return false,
+            SyntaxKind::L_PAREN
+            | SyntaxKind::L_BRACKET
+            | SyntaxKind::L_BRACE
+            | SyntaxKind::AT_BRACE
+            | SyntaxKind::DOLLAR_L_BRACE => open += 1,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
+                open = open.saturating_sub(1);
+            }
+            kind if open == 0 && kinds.contains(&kind) => return true,
             _ => {}
         }
     }
@@ -156,12 +174,12 @@ pub(in crate::parser) fn read_past_parens(
     if at_two_tokens(p) {
         operator = operator.cover(p.nth_range(1));
     }
-    let before = p.recorded_errors();
+    let (at_operator, before) = (p.checkpoint(), p.recorded_errors());
     let found = quoted(p.quote(operator));
     let args = |header: &InLaros| [token("{"), found.clone(), header.write_instead(keyword)];
     let rest = p.start();
     p.error_at(Code::S020, operator, args(&InLaros::unknown()));
-    let is_recorded = p.recorded_errors() == before + 1;
+    let recorded = p.error_since(at_operator, Code::S020, operator);
     let mut is_whole = true;
     let ctx = if holds_condition(keyword) {
         p.ctx().condition(p.nest.len())
@@ -177,9 +195,9 @@ pub(in crate::parser) fn read_past_parens(
     let own = p
         .header_before_word(TextRange::empty(own.start()))
         .unwrap_or(own.into());
-    if is_recorded {
+    if let Some(recorded) = recorded {
         let shown = p.header_to_show(keyword, own.clone(), is_right && !has_mistake_inside);
-        p.widen_error(before, operator, args(&shown.laros));
+        p.widen_error(recorded, operator, args(&shown.laros));
         if shown.is_rewritten {
             p.make_part_of_error([
                 range_usize(own.start, operator.start().into()),
