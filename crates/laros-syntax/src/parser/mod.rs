@@ -56,6 +56,7 @@ pub use foreign::{TypeInLaros, TypeTokens, WrittenOut, foreign_type, type_in_lar
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest, WithoutParens};
 pub(crate) use recovery::ListItemEnd;
+pub use stmt::starting_value_example;
 
 /// Maximum nesting depth of brackets, blocks, type arguments, elements, and holes
 /// (Language specification → Lexical structure → Source text; Compiler → 10. The front end → The

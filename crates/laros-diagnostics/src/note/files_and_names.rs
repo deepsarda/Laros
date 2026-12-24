@@ -406,6 +406,8 @@ macro_rules! file_and_name_notes {
             UseBang => "`!`, like `!done`",
             /// For `typeof(a)`.
             UseIs => "`is` to test the type of a value, like `x is string`",
+            /// For C#'s `new()` where no type is written beside it.
+            UseTheTypeAndItsFields => "the type and its fields, like `… { … }`, or `[]` for a list",
             /// For `this` outside an `impl`, where nothing in scope has the name after it.
             UseEachValueByName => "each value by its own name, like `title` for `this.title`",
             /// For `props` in a component, where no parameter has the name after it.

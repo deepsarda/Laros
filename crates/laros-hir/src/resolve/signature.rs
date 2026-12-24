@@ -53,19 +53,19 @@ fn resolve(
         item: item.clone(),
         part: BodyPart::Signature,
     };
-    let entries = &body.signature_entries;
+    let (entries, types) = (&body.signature_entries, &body.signature_types);
     let mut ctx = ResolveCtx::new(at, body, file_scope, file_kind, project);
     ctx.with_own_type_params(|ctx| {
         ctx.in_scope(|ctx| {
             ctx.resolve_signature_types(item.kind);
-            ctx.under_clauses(&body.signature_types.clauses, |ctx| {
+            ctx.under_clauses(&types.clauses, |ctx| {
                 ctx.seeing_parameters(&body.params, |ctx| {
                     ctx.resolve_attributes(&entries.attr_args);
                     for entry in &entries.param_attr_args {
                         ctx.resolve_attribute(&entry.attr, &entry.args);
                     }
                 });
-                ctx.resolve_defaults(&body.params, &entries.param_defaults);
+                ctx.resolve_defaults((&body.params, &types.params), &entries.param_defaults);
             });
             // Fields, a union's members and `env` entries aren't names in scope, so the arguments
             // of their attributes see the file's scope only.
@@ -78,7 +78,7 @@ fn resolve(
             for entry in &entries.env_attr_args {
                 ctx.resolve_attribute(&entry.attr, &entry.args);
             }
-            ctx.resolve_defaults(&body.fields, &entries.field_defaults);
+            ctx.resolve_defaults((&body.fields, &types.fields), &entries.field_defaults);
         });
     });
     ctx.out
@@ -159,10 +159,14 @@ impl ResolveCtx<'_> {
         }
     }
 
-    /// Each of `defaults` sees the `members` (parameters, or fields) written before its own,
+    /// Each of `defaults` sees the `members` (parameters, or fields, of these `types`) written before its own,
     /// inside the scopes around them. A name found in none of those gets a second look among
     /// its own and later ones, which are upcoming here ([`Self::report_default_reading_later`]).
-    pub(super) fn resolve_defaults(&mut self, members: &[LocalId], defaults: &[(LocalId, ExprId)]) {
+    pub(super) fn resolve_defaults(
+        &mut self,
+        (members, types): (&[LocalId], &[TypeRefId]),
+        defaults: &[(LocalId, ExprId)],
+    ) {
         if defaults.is_empty() {
             return;
         }
@@ -172,9 +176,10 @@ impl ResolveCtx<'_> {
             }
             // Both lists are in written order.
             let mut defaults = defaults.iter().peekable();
-            for &member in members {
+            for (nth, &member) in members.iter().enumerate() {
                 if let Some(&(_, default)) = defaults.next_if(|&&(owner, _)| owner == member) {
                     ctx.scopes.enter_default_of(member);
+                    ctx.first_value = types.get(nth).map(|&ty| (default, ty));
                     ctx.resolve_expr(default);
                 }
                 ctx.bring_into_scope(member);

@@ -6,7 +6,7 @@ use laros_diagnostics::Code;
 use super::Piece::Write;
 use super::{COMPONENT, FILE, IN_A_COMPONENT, Place, Row, STATEMENT, VALUE, row};
 
-const SERVER: Place = (
+pub(super) const SERVER: Place = (
     "lib/a.server.lr",
     "function void go(string s) {\n  log.info(§)\n}\n",
 );

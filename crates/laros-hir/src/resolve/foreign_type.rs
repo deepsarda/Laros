@@ -257,7 +257,7 @@ impl ResolveCtx<'_> {
 }
 
 /// `path` as it's written, with its dots.
-fn written(path: &Path) -> Cow<'_, str> {
+pub(super) fn written(path: &Path) -> Cow<'_, str> {
     match path.segments.as_slice() {
         [name] => name.as_str().into(),
         names => {

@@ -15,19 +15,18 @@ use crate::parser::expr::foreign_infix::ends_value;
 
 /// What a `typeof a` is compared with, ahead of the cursor.
 #[derive(Debug, Clone, Copy)]
-struct Compared<'a> {
+pub(in crate::parser) struct Compared<'a> {
     /// The operator and the type's name.
-    at: TextRange,
+    pub(in crate::parser) at: TextRange,
     negated: bool,
     /// The name, without its quotes.
     name: &'a str,
 }
 
 impl<'a> Compared<'a> {
-    /// The comparison that goes on at the cursor, if one with a string alone does.
-    fn at(p: &mut Parser<'a>) -> Option<Self> {
-        let cursor = p.current_token_start();
-        let operator = code_at(p, cursor);
+    /// The comparison that goes on at byte `at`, behind the value, if one with a string alone does.
+    pub(in crate::parser) fn at(p: &Parser<'a>, at: usize) -> Option<Self> {
+        let operator = code_at(p, at);
         let negated = match operator.kind {
             SyntaxKind::EQ_EQ | SyntaxKind::REFUSED_EQ_EQ_EQ => false,
             SyntaxKind::BANG_EQ | SyntaxKind::REFUSED_BANG_EQ_EQ => true,
@@ -55,7 +54,7 @@ impl<'a> Compared<'a> {
 
     /// The same test of `value` in Laros. `None` for a name that says less than Laros's types do, like
     /// `"object"`.
-    fn test_of(self, value: &str) -> Option<String> {
+    pub(in crate::parser) fn test_of(self, value: &str) -> Option<String> {
         let name = self.name;
         match name {
             "string" | "number" | "boolean" if self.negated => {
@@ -77,7 +76,8 @@ pub(super) fn test_instead(
     operand: TextRange,
     kind: SyntaxKind,
 ) -> Arg {
-    let compared = Compared::at(p);
+    let cursor = p.current_token_start();
+    let compared = Compared::at(p, cursor);
     p.make_part_of_error(compared.map(|compared| compared.at));
     let test = compared.and_then(|compared| {
         let test = compared.test_of(&operand_in(p, operand, kind))?;

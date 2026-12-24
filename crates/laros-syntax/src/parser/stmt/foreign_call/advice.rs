@@ -7,14 +7,16 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::name_case::{name_of_value, right_name};
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::decls::type_given_by;
+use crate::parser::decls::{UNTOLD, type_given_by};
 use crate::parser::foreign::{is_element, written_in};
-use crate::parser::parts::{end_of_brackets, end_of_part};
+use crate::parser::parts::{end_of_brackets, end_of_part, type_of_field};
 use crate::parser::stmt::foreign_call::require::import_for;
 use crate::parser::stmt::foreign_call::state::{
     State, argument_at, lambda_body, value_in_laros_at,
 };
-use crate::parser::stmt::foreign_call::{Declared, ForeignCall, Function};
+use crate::parser::stmt::foreign_call::{
+    Declared, ForeignCall, ForeignValue, Function, ValueInWords, WithGivenValue, WithoutValue,
+};
 use crate::parser::{Parser, note};
 
 /// The one error for a declaration.
@@ -50,6 +52,8 @@ pub(super) enum Says {
     AtTheTop,
     /// What the form is, which is an example of it.
     What(NoteId),
+    /// That it needs a type, and has this value.
+    TypeAndValue(String),
 }
 
 impl Form {
@@ -65,6 +69,10 @@ impl Form {
                 let args = [note(what), Arg::Text(self.written.into())];
                 Arg::Note(NoteId::WriteOneLike, args.into())
             }
+            Says::TypeAndValue(value) => {
+                let args = [value, self.written].map(|text| Arg::Text(text.into()));
+                Arg::Note(NoteId::WriteItsTypeAndValue, args.into())
+            }
         }
     }
 }
@@ -72,8 +80,16 @@ impl Form {
 /// The form of `declaration` in Laros, where the code tells all of it.
 pub(in crate::parser::stmt) fn form_of<'a>(
     p: &mut Parser<'a>,
-    declaration: &ForeignCall<'a>,
+    declaration: &ForeignValue<'a>,
 ) -> Option<Form> {
+    match declaration {
+        ForeignValue::OfAnotherForm(declaration) => another_form_of(p, declaration),
+        ForeignValue::Given(declaration) => Some(with_value(p, declaration)),
+        ForeignValue::Nothing(_) | ForeignValue::InWords(_) => None,
+    }
+}
+
+fn another_form_of<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) -> Option<Form> {
     match declaration.function {
         Function::UseState | Function::UseReducer => state(p, declaration),
         Function::UseRef | Function::Ref => kept_value(p, declaration),
@@ -86,16 +102,52 @@ pub(in crate::parser::stmt) fn form_of<'a>(
 }
 
 /// The error for `declaration`. It stands at the `const` and writes out all of the declaration in
-/// Laros. Where the code doesn't tell that, it says what Laros has for the function, and stands at
-/// the function unless Laros has a word of that name.
-pub(super) fn advice_for<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) -> Advice {
-    if let Some(form) = form_of(p, declaration) {
-        return Advice {
-            at: p.current_range(),
-            copied: form.copied,
-            instead: form.into_advice(),
-        };
+/// Laros. Where the code doesn't tell that, or there's none to write, it says what Laros has for the
+/// function, and stands at the function unless Laros has a word of that name.
+pub(super) fn advice_for<'a>(p: &mut Parser<'a>, declaration: &ForeignValue<'a>) -> Advice {
+    let form = match declaration {
+        ForeignValue::OfAnotherForm(declaration) => match another_form_of(p, declaration) {
+            Some(form) => form,
+            None => return in_words(p, declaration),
+        },
+        ForeignValue::Given(declaration) => with_value(p, declaration),
+        ForeignValue::Nothing(WithoutValue {
+            statement, called, ..
+        }) => {
+            let statement = note(statement.in_laros());
+            return Advice {
+                at: called.name,
+                instead: Arg::Note(NoteId::WriteOnlyItsStatement, [statement].into()),
+                copied: None,
+            };
+        }
+        ForeignValue::InWords(ValueInWords {
+            words,
+            name,
+            ty,
+            instead,
+            ..
+        }) => {
+            let ty = ty.and_then(|ty| type_of_field(p, ty, name));
+            let ty = ty.map_or_else(|| UNTOLD.to_owned(), |(ty, _)| ty);
+            let declared = format!("{words}{ty} {}", name_of_value(name));
+            let args = [Arg::Text(declared.into()), note(*instead)];
+            return Advice {
+                at: p.current_range(),
+                instead: Arg::Note(NoteId::WriteItsTypeAndUse, args.into()),
+                copied: None,
+            };
+        }
+    };
+    Advice {
+        at: p.current_range(),
+        copied: form.copied,
+        instead: form.into_advice(),
     }
+}
+
+/// [`advice_for`] a `declaration` whose code doesn't tell its form in Laros.
+fn in_words<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) -> Advice {
     let in_words = match declaration.function {
         Function::UseState | Function::UseReducer => NoteId::UseMut,
         Function::UseRef | Function::Ref => NoteId::UseRefOrMut,
@@ -139,6 +191,30 @@ pub(super) fn left_out_of(p: &mut Parser<'_>, declaration: &ForeignCall<'_>) -> 
         }
     };
     Some(range_usize(from, call.end))
+}
+
+/// `number n = xs.length` for `const n = len(xs)`. Where the code doesn't tell the value, an example of
+/// one stands there.
+fn with_value<'a>(p: &mut Parser<'a>, declaration: &WithGivenValue<'a>) -> Form {
+    let WithGivenValue {
+        words,
+        name,
+        ty: written_type,
+        value,
+    } = *declaration;
+    let told = value.in_laros(p);
+    let copied = told.is_some().then(|| value.range());
+    let code = told.unwrap_or_else(|| value.gives.example());
+    let ty = written_type.and_then(|ty| type_of_field(p, ty, name));
+    let (ty, code) = value.gives.declared_as(ty.map(|(ty, _)| ty), code);
+    Form {
+        written: format!("{words}{ty} {} = {code}", name_of_value(name)),
+        says: match written_type {
+            Some(_) => Says::Nothing,
+            None => Says::TypeAndValue(code),
+        },
+        copied,
+    }
 }
 
 /// `mut number count = 0` for `const [count, setCount] = useState(0)`.

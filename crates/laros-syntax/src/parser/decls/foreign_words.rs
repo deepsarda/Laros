@@ -16,7 +16,7 @@ use crate::parser::decls::react;
 use crate::parser::decls::script_function::header_after_name;
 use crate::parser::decls::strings::at_string;
 use crate::parser::decls::two_imports::two_imports_at;
-use crate::parser::decls::words_before::{is_taken_before_function, words_before_any};
+use crate::parser::decls::words_before::words_before_any;
 use crate::parser::foreign::{Form, report_word, report_word_as, type_at};
 use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::TypeNames;
@@ -41,6 +41,7 @@ pub(super) fn refuse_default(p: &mut Parser<'_>, export: TextRange) -> bool {
         let example = format!("export {}", declaration_at(p, 1));
         refuse_word(p, written, NoteId::ExportAlone, example);
     }
+    p.note_refused_words();
     true
 }
 
@@ -78,13 +79,8 @@ pub(super) fn refuse_export_list(p: &mut Parser<'_>, export: TextRange) -> bool 
 
 /// Whether the error for a word before the function at the cursor writes out how the function
 /// starts: one like `async` or `private`, or an `export default`.
-pub(super) fn is_start_written(p: &mut Parser<'_>) -> bool {
-    let Some(word) = p.last_token_range() else {
-        return false;
-    };
-    let before = &p.text()[..usize::from(word.start())];
-    let is_default = &p.text()[word] == "default" && before.trim_end().ends_with("export");
-    is_default || is_taken_before_function(p, word)
+pub(super) fn is_start_written(p: &Parser<'_>) -> bool {
+    p.after_refused_words()
 }
 
 /// Takes an `async` at the cursor straight after a `function`, where a return type or the name

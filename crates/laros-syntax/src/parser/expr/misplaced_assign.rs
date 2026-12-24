@@ -16,6 +16,7 @@ use crate::parser::expr::assign_ops::{
     AssignOp, Operation, at_assign_op, take_assign_op, worked_out,
 };
 use crate::parser::expr::code_to_write::{LEFT_OUT, part_in, quote_code};
+use crate::parser::expr::new_map::IndexedEntry;
 use crate::parser::expr::operators::COMPARISON;
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_expr_bp};
 use crate::parser::expr::{
@@ -59,12 +60,19 @@ impl Named {
             Self::Field | Self::FieldOfNew => true,
             Self::MapEntry if is_constant(name.kind(p)) => true,
             Self::FieldInBraces | Self::MapEntry => {
-                let has_next = p.at(SyntaxKind::COMMA)
-                    && !matches!(p.nth(1), SyntaxKind::R_BRACE | SyntaxKind::EOF);
-                has_next || name.span(p).is_some_and(|name| p.is_after_comma(name))
+                let name = name.span(p);
+                name.is_some_and(|name| is_beside_a_comma(p, name))
             }
         }
     }
+}
+
+/// Whether a `,` stands before or behind the entry that starts at `first` and goes on up to the cursor, with
+/// another entry beyond it.
+fn is_beside_a_comma(p: &mut Parser<'_>, first: TextRange) -> bool {
+    let has_next =
+        p.at(SyntaxKind::COMMA) && !matches!(p.nth(1), SyntaxKind::R_BRACE | SyntaxKind::EOF);
+    has_next || p.is_after_comma(first)
 }
 
 /// What a misplaced `=` stands for.
@@ -409,5 +417,26 @@ fn report(
         p.error_with_changes(Code::S173, op, args, name.into_iter().chain([colon]));
     } else {
         p.error_at(Code::S173, op, args);
+    }
+}
+
+/// Reports the `=` of `entry`, C#'s `["a"] = 1`: its key stands in Laros without the `[ ]`, `"a": 1`. The edit
+/// removes them, on [the same terms](Named::takes_only_a_colon) as it writes the `:`.
+pub(super) fn report_indexed_entry(p: &mut Parser<'_>, entry: &IndexedEntry) {
+    let Some(value) = entry.value.span(p) else {
+        return;
+    };
+    let sides = [entry.key.at, value].map(|side| quote_code(p, side));
+    let args = [
+        note(NoteId::MapEntryTakesAColon),
+        Arg::Note(NoteId::WriteAColon, sides.into()),
+    ];
+    let [open, close] = entry.brackets;
+    if is_constant(entry.key.node.kind(p)) || is_beside_a_comma(p, open) {
+        let changes = [(open, ""), (close, ""), (entry.sign, ":")];
+        let changes = changes.map(|(at, text)| (at, text.to_owned()));
+        p.error_with_changes(Code::S173, entry.sign, args, changes);
+    } else {
+        p.error_at(Code::S173, entry.sign, args);
     }
 }

@@ -1,0 +1,167 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (161 bytes, trailing-lf) ===
+x = new Page<int> { Value = 1 }
+x = new Page<List<int>>() { Value = [1] }.value
+Pair<number, string> p = new Pair<int, string>
+{
+  First = 2,
+  Second = "a",
+};
+=== OUTPUT ===
+SOURCE_FILE@0..161
+  ASSIGN_STMT@0..31
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    ERROR@4..7
+      NAME@4..7 "new"
+    WHITESPACE@7..8 " "
+    RECORD_EXPR@8..31
+      NAME_TYPE@8..17
+        NAME@8..12 "Page"
+        ERROR@12..17
+          LT@12..13 "<"
+          NAME@13..16 "int"
+          GT@16..17 ">"
+      WHITESPACE@17..18 " "
+      L_BRACE@18..19 "{"
+      WHITESPACE@19..20 " "
+      RECORD_FIELD@20..29
+        NAME_REF@20..25
+          NAME@20..25 "Value"
+        WHITESPACE@25..26 " "
+        COLON@26..27 "="
+        WHITESPACE@27..28 " "
+        LITERAL_EXPR@28..29
+          NUMBER@28..29 "1"
+      WHITESPACE@29..30 " "
+      R_BRACE@30..31 "}"
+  NEWLINE@31..32 "\n"
+  ASSIGN_STMT@32..79
+    PATH_EXPR@32..33
+      NAME@32..33 "x"
+    WHITESPACE@33..34 " "
+    EQ@34..35 "="
+    WHITESPACE@35..36 " "
+    ERROR@36..39
+      NAME@36..39 "new"
+    WHITESPACE@39..40 " "
+    FIELD_EXPR@40..79
+      RECORD_EXPR@40..73
+        NAME_TYPE@40..55
+          NAME@40..44 "Page"
+          ERROR@44..55
+            LT@44..45 "<"
+            NAME@45..49 "List"
+            LT@49..50 "<"
+            NAME@50..53 "int"
+            GT@53..54 ">"
+            GT@54..55 ">"
+        ERROR@55..57
+          ARG_LIST@55..57
+            L_PAREN@55..56 "("
+            R_PAREN@56..57 ")"
+        WHITESPACE@57..58 " "
+        L_BRACE@58..59 "{"
+        WHITESPACE@59..60 " "
+        RECORD_FIELD@60..71
+          NAME_REF@60..65
+            NAME@60..65 "Value"
+          WHITESPACE@65..66 " "
+          COLON@66..67 "="
+          WHITESPACE@67..68 " "
+          LIST_EXPR@68..71
+            L_BRACKET@68..69 "["
+            LITERAL_EXPR@69..70
+              NUMBER@69..70 "1"
+            R_BRACKET@70..71 "]"
+        WHITESPACE@71..72 " "
+        R_BRACE@72..73 "}"
+      DOT@73..74 "."
+      NAME@74..79 "value"
+  NEWLINE@79..80 "\n"
+  VALUE_DECL@80..159
+    NAME_TYPE@80..100
+      NAME@80..84 "Pair"
+      TYPE_ARG_LIST@84..100
+        LT@84..85 "<"
+        NAME_TYPE@85..91
+          KW_NUMBER@85..91 "number"
+        COMMA@91..92 ","
+        WHITESPACE@92..93 " "
+        NAME_TYPE@93..99
+          KW_STRING@93..99 "string"
+        GT@99..100 ">"
+    WHITESPACE@100..101 " "
+    NAME_DEF@101..102
+      NAME@101..102 "p"
+    WHITESPACE@102..103 " "
+    EQ@103..104 "="
+    WHITESPACE@104..105 " "
+    ERROR@105..108
+      NAME@105..108 "new"
+    WHITESPACE@108..109 " "
+    RECORD_EXPR@109..159
+      NAME_TYPE@109..126
+        NAME@109..113 "Pair"
+        ERROR@113..126
+          LT@113..114 "<"
+          NAME@114..117 "int"
+          COMMA@117..118 ","
+          WHITESPACE@118..119 " "
+          KW_STRING@119..125 "string"
+          GT@125..126 ">"
+      NEWLINE@126..127 "\n"
+      L_BRACE@127..128 "{"
+      NEWLINE@128..129 "\n"
+      WHITESPACE@129..131 "  "
+      RECORD_FIELD@131..140
+        NAME_REF@131..136
+          NAME@131..136 "First"
+        WHITESPACE@136..137 " "
+        COLON@137..138 "="
+        WHITESPACE@138..139 " "
+        LITERAL_EXPR@139..140
+          NUMBER@139..140 "2"
+      COMMA@140..141 ","
+      NEWLINE@141..142 "\n"
+      WHITESPACE@142..144 "  "
+      RECORD_FIELD@144..156
+        NAME_REF@144..150
+          NAME@144..150 "Second"
+        WHITESPACE@150..151 " "
+        COLON@151..152 "="
+        WHITESPACE@152..153 " "
+        STRING_EXPR@153..156
+          STRING_OPEN@153..154 "\""
+          STRING_TEXT@154..155 "a"
+          STRING_CLOSE@155..156 "\""
+      COMMA@156..157 ","
+      NEWLINE@157..158 "\n"
+      R_BRACE@158..159 "}"
+  SEMI@159..160 ";"
+  NEWLINE@160..161 "\n"
+=== DIAGNOSTICS ===
+S149@4..7 "new": Laros has no `new`
+    fix: Write `Page { … }` instead.
+S173@26..27 "=": a field takes `:`, not `=`
+    fix: Write value: 1.
+    safe: "value :" over 20..27
+S149@36..39 "new": Laros has no `new`
+    fix: Write `Page { … }.value` instead.
+S173@66..67 "=": a field takes `:`, not `=`
+    fix: Write value: [1].
+    safe: "value :" over 60..67
+S149@105..108 "new": Laros has no `new`
+    fix: Write `Pair { … }` instead.
+S173@137..138 "=": a field takes `:`, not `=`
+    fix: Write first: 2.
+    safe: "first :" over 131..138
+S173@151..152 "=": a field takes `:`, not `=`
+    fix: Write second: "a".
+    safe: "second :" over 144..152

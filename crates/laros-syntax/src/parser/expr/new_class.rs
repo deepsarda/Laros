@@ -10,8 +10,9 @@
 //! declares is never called**: it's written out as `Todo { … }`, or by its name alone when it has no
 //! fields (Language specification → Expressions → Type names as values).
 //!
-//! The lists and sets of C# and Java are here too where they're made with no items: `new List<string>()`,
-//! `new ArrayList<>()` and `new int[2]`. [Those with items](super::new_list) are read as what they hold.
+//! The lists, the sets and the maps of C# and Java are here too where they're made with no items: `new
+//! List<string>()`, `new ArrayList<>()`, `new Dictionary<string, int>()` and `new int[2]`. [Those with
+//! items](super::new_list) are read as what they hold.
 
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
@@ -94,6 +95,7 @@ pub(super) fn replaced_class_at<'a>(p: &mut Parser<'a>) -> Option<ReplacedClass<
     let class = match Collection::of_class(p, name) {
         Some(Collection::List) if name != "Array" => "List",
         Some(Collection::Set) => "Set",
+        Some(Collection::Map) => "Map",
         _ => name,
     };
     let is_laros_class = matches!(class, "Map" | "Set" | "List");
@@ -113,6 +115,13 @@ pub(super) fn replaced_class_at<'a>(p: &mut Parser<'a>) -> Option<ReplacedClass<
     let is_named_otherwise = class != name;
     if let Some(made) = made.as_mut().filter(|_| is_named_otherwise) {
         made.write_types_in_laros(p, range);
+    }
+    if class == "Map" && is_named_otherwise {
+        // `Map.from` takes a list of entries, and another language's class another map.
+        made = made.filter(|made| made.is_empty(p));
+        if let Some(made) = &mut made {
+            made.args.clear(); // how many entries it has room for
+        }
     }
     let params = made
         .as_ref()
@@ -180,7 +189,7 @@ impl ReplacedClass<'_> {
             instead: Instead::Told(advice),
             params: None,
             spread: None,
-            drops_type_args: false,
+            drops_type_args: true,
         }
     }
 

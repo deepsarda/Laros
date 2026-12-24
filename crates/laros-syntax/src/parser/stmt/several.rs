@@ -24,7 +24,7 @@ use crate::parser::parts::{
     after_type, end_of_value, is_type_of_file, skip_type, type_of_field, type_with_any_left_out,
 };
 use crate::parser::stmt::foreign_call::{
-    StartingValue, foreign_call_of, form_of, parse_call_of, value_in_laros_at,
+    StartingValue, foreign_value_of, form_of, parse_value_of, value_in_laros_at,
 };
 use crate::parser::stmt::{ValueSite, ends_line, starting_value_example};
 use crate::parser::{Checkpoint, CompletedMarker, Parser, decls};
@@ -159,11 +159,19 @@ pub(super) fn several_at<'a>(p: &mut Parser<'a>, site: ValueSite) -> Option<Seve
     if !is_declaring_word(p, 0) || p.nth(1) != SyntaxKind::NAME {
         return None;
     }
-    // A file's top level holds only constants.
-    let changes = site == ValueSite::Body && p.current_text() != "const";
-    let words = if changes { "mut " } else { "" };
+    let words = words_for(p, site);
     let word = p.current_range();
     several_from(p, words, Some(word), None, 1)
+}
+
+/// What stands before the type of what the `const`, `let` or `var` at the cursor declares. A file's top
+/// level holds only constants.
+pub(super) fn words_for(p: &mut Parser<'_>, site: ValueSite) -> &'static str {
+    if site == ValueSite::Body && p.current_text() != "const" {
+        "mut "
+    } else {
+        ""
+    }
 }
 
 /// The names that `pair`, at the cursor and out of Laros's order or with another language's type,
@@ -292,8 +300,8 @@ impl First {
         let Some(item) = self.item(p) else {
             return false;
         };
-        if let Some(call) = foreign_call_of(p, item) {
-            return form_of(p, &call).is_some();
+        if let Some(value) = foreign_value_of(p, item, self.words) {
+            return form_of(p, &value).is_some();
         }
         item.value.is_some_and(|value| {
             is_foreign_null(&p.text()[value.start..value.end])
@@ -373,8 +381,8 @@ impl<'a> Shared<'a> {
             return format!("{prefix}{} {{ … }}", decls::header_of(p, &function));
         }
         let name = &name_of_value(&p.text()[item.name]);
-        if let Some(call) = foreign_call_of(p, item) {
-            return match form_of(p, &call) {
+        if let Some(value) = foreign_value_of(p, item, words) {
+            return match form_of(p, &value) {
                 Some(form) => form.written,
                 None => format!("{prefix}{words}{0} {name} = {0}", decls::UNTOLD),
             };
@@ -413,11 +421,11 @@ impl<'a> Shared<'a> {
             return;
         }
         let value = p.start();
-        if let Some(call) = foreign_call_of(p, item) {
-            let copied = form_of(p, &call).and_then(|form| form.copied);
+        if let Some(foreign) = foreign_value_of(p, item, self.words) {
+            let copied = form_of(p, &foreign).and_then(|form| form.copied);
             parse_name_and_type(p);
             value.complete(p, SyntaxKind::VALUE_DECL);
-            parse_call_of(p, call, copied);
+            parse_value_of(p, foreign, copied);
             return;
         }
         let starting = item.value.map(|first| starting_value(p, item, first));
@@ -439,8 +447,8 @@ impl<'a> Shared<'a> {
 
 /// The value of `item`, where the advice writes it another way than it's written: `"x"` for `'x'`.
 fn value_written_anew<'a>(p: &mut Parser<'a>, item: Item<'a>) -> Option<TextRange> {
-    if let Some(call) = foreign_call_of(p, item) {
-        return form_of(p, &call)?.copied;
+    if let Some(value) = foreign_value_of(p, item, "") {
+        return form_of(p, &value)?.copied;
     }
     let value = starting_value(p, item, item.value?);
     value

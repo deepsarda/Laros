@@ -6,7 +6,6 @@
 //! its own error is about them too. A name is such a word only with a declaration after it on its
 //! line, so a value called `static` reads like any other.
 
-use laros_base::TextRange;
 use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
@@ -81,10 +80,15 @@ pub(super) fn refuse_words_before_item(p: &mut Parser<'_>) {
     refuse_words(p, count);
 }
 
-/// Whether `word`, the last token before the cursor, is one that [`refuse_words_before_function`]
-/// took, whose error writes out how the function starts.
-pub(super) fn is_taken_before_function(p: &mut Parser<'_>, word: TextRange) -> bool {
-    is_word_before_a_declaration(&p.text()[word]) && !p.current_break_before()
+/// Takes the words at the cursor before a `function` on their line where a value goes, as in
+/// `x = async function () { }`, and returns whether there were any. They're part of the function's own
+/// error.
+pub(crate) fn skip_words_before_function(p: &mut Parser<'_>) -> bool {
+    let count = words_before_function(p);
+    if count > 0 {
+        take_words(p, count);
+    }
+    count > 0
 }
 
 /// How many words of other languages stand from lookahead token `start` before one that `declares`,
@@ -125,6 +129,12 @@ fn refuse_words(p: &mut Parser<'_>, count: usize) {
     };
     let example = declaration_at(p, count);
     report_word(p, written, instead, example);
+    take_words(p, count);
+    p.note_refused_words();
+}
+
+/// Takes `count` words at the cursor in one error node.
+fn take_words(p: &mut Parser<'_>, count: usize) {
     let err = p.start();
     for _ in 0..count {
         p.bump();

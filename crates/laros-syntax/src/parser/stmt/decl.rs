@@ -376,7 +376,8 @@ fn is_item_assigned(p: &mut Parser<'_>, open: usize) -> bool {
 
 /// The empty value of the type written `ty`, for the fix of a declaration that has none (Language
 /// specification → Declarations → Values). Only some types have one.
-pub(crate) fn starting_value_example(ty: &str, nullable: bool) -> Option<&'static str> {
+#[must_use]
+pub fn starting_value_example(ty: &str, nullable: bool) -> Option<&'static str> {
     if nullable {
         return Some("null");
     }

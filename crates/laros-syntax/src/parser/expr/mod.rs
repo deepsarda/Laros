@@ -31,6 +31,7 @@ mod mixed_nullish;
 mod new_by_target;
 mod new_class;
 mod new_list;
+mod new_map;
 mod null_signs;
 mod number;
 mod operators;
@@ -79,7 +80,8 @@ pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
 pub(super) use self::brace_scan::BraceScans;
 pub(super) use self::code_to_write::{
-    needs_parens_behind_not, quote_code, quote_operand, shown_on_its_line,
+    is_operand, literal_in_laros, needs_parens_behind_not, quote_code, quote_operand,
+    shown_on_its_line,
 };
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
@@ -94,8 +96,9 @@ pub(super) use self::steps::ReadStep;
 pub(crate) use self::strings::{parse_string, parse_string_expr};
 pub(super) use self::ternary::QuestionScans;
 pub(crate) use self::ternary::at_ternary_after_type;
-pub(super) use self::unread_code::code_ahead;
+pub(super) use self::typeof_test::Compared;
 pub(crate) use self::unread_code::value_in_laros;
+pub(super) use self::unread_code::{UnreadValue, code_ahead};
 pub(super) use self::without_repeats::SetForList;
 
 /// Whether an expression starts at the cursor: a prefix operator, or a primary

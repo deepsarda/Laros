@@ -13,7 +13,7 @@ use crate::parser::expr::{
     timer,
 };
 use crate::parser::stmt::stray_at_keyword;
-use crate::parser::{CompletedMarker, Nest, Parser, markup, stmt};
+use crate::parser::{CompletedMarker, Nest, Parser, decls, markup, parts, stmt};
 
 /// Whether a primary expression starts at the cursor: exactly when [`parse_primary`]
 /// parses one, which debug builds check on every call.
@@ -194,6 +194,10 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
             m.complete(p, SyntaxKind::INSERTION_EXPR)
         })),
         SyntaxKind::NAME => {
+            if decls::skip_words_before_function(p) {
+                return Some(parse_js_function_expr(p));
+            }
+
             if timer::at_timer_word(p) {
                 return Some(timer::parse_timer_or_call(p));
             }
@@ -220,9 +224,9 @@ pub(crate) fn parse_path_expr(p: &mut Parser<'_>) -> CompletedMarker {
 }
 
 /// JavaScript's function expression where a value goes, `function (a) { … }` (`S096`): one
-/// error at `function`, and one error node through its parameters and its block, so what
-/// stands around it reads on (Compiler → 10. The front end → The parser → Recovery, rule 1).
-/// A statement's `function` declares a function, and never comes here.
+/// error at `function`, and one error node through its parameters, TypeScript's return type and its
+/// block, so what stands around it reads on (Compiler → 10. The front end → The parser → Recovery,
+/// rule 1). A statement's `function` declares a function, and never comes here.
 fn parse_js_function_expr(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
     let keyword = p.current_range();
@@ -242,8 +246,20 @@ fn parse_js_function_expr(p: &mut Parser<'_>) -> CompletedMarker {
     if p.at(SyntaxKind::L_PAREN) {
         p.skip_construct();
     }
+    if at_type_before_block(p) {
+        parts::skip_type(p);
+    }
     if p.at(SyntaxKind::L_BRACE) {
         p.skip_construct();
     }
     m.complete(p, SyntaxKind::ERROR)
+}
+
+/// Whether a type stands at the cursor behind a `:`, with the `{` of a function's block after it. The `:`
+/// of `a ? function () { } : b` has none.
+fn at_type_before_block(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::COLON) && {
+        let ty = p.current_range().end().into();
+        parts::end_of_type(p, ty).next.kind == SyntaxKind::L_BRACE
+    }
 }

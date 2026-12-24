@@ -14,9 +14,24 @@ const IN_AN_IMPL: Place = (
     "record Todo { string title }\nimpl Todo { function void go() { log.info(§) } }\n",
 );
 
+/// The value of a newtype's constant.
+const EMAIL: Place = (LR, "newtype Email(string)\nEmail email = §\n");
+
+/// Statements of functions that give a record and a list.
+const GIVES_A_POINT: Place = (
+    LR,
+    "record Point { number x; number y }\nfunction Point first() {\n  §\n}\n",
+);
+const GIVES_A_LIST: Place = (LR, "function List<string> all() {\n  §\n}\n");
+
 /// `F008`, for a value.
 const fn value(mistake: &'static str, pieces: &'static [Piece]) -> Row {
     row(Code::F008, VALUE, mistake, pieces)
+}
+
+/// `F008`, for a declaration.
+const fn declared(mistake: &'static str, pieces: &'static [Piece]) -> Row {
+    row(Code::F008, STATEMENT, mistake, pieces)
 }
 
 /// `F056`, for a call in a component.
@@ -189,6 +204,61 @@ pub(super) const ROWS: &[Row] = &[
             EFFECT,
             Write("mount", IN_A_COMPONENT, "mount number first = b"),
         ],
+    ),
+    // C#'s `new()`, for the type that stands before the name, or with none beside it.
+    value(
+        "new()",
+        &[
+            Write("… { … }", VALUE, "Point { x: 1, y: 2 }"),
+            Write("[]", VALUE, "[]"),
+        ],
+    ),
+    row(
+        Code::F008,
+        GIVES_A_POINT,
+        "return new()",
+        &[
+            Write("… { … }", GIVES_A_POINT, "return Point { x: 1, y: 2 }"),
+            Write("[]", GIVES_A_LIST, "return []"),
+        ],
+    ),
+    declared(
+        "Point start = new()",
+        &[Write(
+            "Point { … }",
+            STATEMENT,
+            "Point start = Point { x: 1, y: 2 }",
+        )],
+    ),
+    declared(
+        "List<string> names = new()",
+        &[Write("[]", STATEMENT, "List<string> names = []")],
+    ),
+    declared(
+        "Map<string, number> ages = new()",
+        &[Write("{}", STATEMENT, "Map<string, number> ages = {}")],
+    ),
+    declared(
+        "Set<string> tags = new()",
+        &[Write("Set()", STATEMENT, "Set<string> tags = Set()")],
+    ),
+    declared(
+        "string title = new()",
+        &[Write("\"\"", STATEMENT, "string title = \"\"")],
+    ),
+    declared(
+        "number count = new()",
+        &[Write("0", STATEMENT, "number count = 0")],
+    ),
+    declared(
+        "boolean open = new()",
+        &[Write("false", STATEMENT, "boolean open = false")],
+    ),
+    row(
+        Code::F008,
+        EMAIL,
+        "new(\"a@b.c\")",
+        &[Write("Email(…)", EMAIL, "Email(\"a@b.c\")")],
     ),
     value(
         "require(\"x\")",

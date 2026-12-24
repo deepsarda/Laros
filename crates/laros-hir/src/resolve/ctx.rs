@@ -357,6 +357,8 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) caseless: Option<(ExprId, Place)>,
     /// The variables whose first value is being resolved: a use of one there is `F055`.
     pub(super) in_first_value_of: BTreeSet<LocalId>,
+    /// The first value resolved last that a type is declared for, and that type.
+    pub(super) first_value: Option<(ExprId, TypeRefId)>,
     /// The value resolved last that stands on its own, and how it does.
     pub(super) standing_alone: Option<(ExprId, Alone)>,
     /// What the file's names offer one found nowhere, once there's such a name.
@@ -401,6 +403,7 @@ impl<'a> ResolveCtx<'a> {
             db_file_name_part: None,
             caseless: None,
             in_first_value_of: BTreeSet::new(),
+            first_value: None,
             standing_alone: None,
             names_of_file: OnceCell::new(),
             names_compared: 0,

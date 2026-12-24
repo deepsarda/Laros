@@ -70,6 +70,6 @@ pub(crate) use self::types::{
     parse_type_node, parse_type_of_value,
 };
 pub(crate) use self::words_before::{
-    MOST_WORDS, refuse_words_before_function, words_before_constant, words_before_declaration,
-    words_before_function,
+    MOST_WORDS, refuse_words_before_function, skip_words_before_function, words_before_constant,
+    words_before_declaration, words_before_function,
 };

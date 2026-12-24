@@ -38,8 +38,10 @@ fn an_edit_writes_a_space_where_it_would_become_one_word_or_operator_with_the_co
         ("y = x<>=1\n", "y = x!= =1\n"),
         ("y = 1@if (a) 2 else 3\n", "y = 1 if (a) 2 else 3\n"),
         ("\"\"not f()\n", "\"\" ! f()\n"),
-        // A `>` may close a type's arguments, so only what stands before it tells that `>=` is one sign.
+        // A `>` and an `=` that touch read as `>=`, also where the `>` closes type arguments.
         ("x>:=1\n", "x> =1\n"),
+        ("f<string>:=1\n", "f<string> =1\n"),
+        ("f<t>:=1\n", "f<t> =1\n"),
     ]);
     // "So the rest keeps its own error."
     for (text, sign, at) in [("y = x!= =1\n", "!=", 8), ("x> =1\n", ">", 3)] {
@@ -66,8 +68,7 @@ fn an_edit_beside_code_that_it_cant_join_keeps_the_writers_spacing() {
         ("y = not f()\n", "y = ! f()\n"),
         ("y = [not f()]\n", "y = [! f()]\n"),
         ("x> :=1\n", "x> =1\n"),
-        // These `>` close type arguments, and an `=` after one stays a sign of its own.
-        ("f<string>:=1\n", "f<string>=1\n"),
+        // A name stands between the `>` and the `=`.
         (
             "Map<string, List<T>> m:={}\n",
             "Map<string, List<T>> m={}\n",

@@ -9,9 +9,11 @@ mod code_in_the_advice;
 mod lines_and_open_brackets;
 mod lists_and_sets_with_items;
 mod lists_without_repeats;
+mod maps_with_entries;
 mod names_of_the_file;
 mod objects_with_fields;
 mod places;
+mod records_with_type_arguments;
 mod records_written_out;
 mod without_a_type;
 

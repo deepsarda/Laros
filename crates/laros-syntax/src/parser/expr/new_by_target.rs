@@ -16,7 +16,6 @@ use crate::parser::expr::new_list::Collection;
 use crate::parser::expr::parse_arg_list;
 use crate::parser::expr::postfix::parse_postfix_chain;
 use crate::parser::expr::record_map::parse_record_fields;
-use crate::parser::foreign::{TypeInLaros, type_in_laros};
 use crate::parser::{CompletedMarker, Parser};
 
 /// The object that a `new()` at the cursor makes.
@@ -35,7 +34,11 @@ pub(super) struct Declared<'a> {
     is_array: bool,
 }
 
-impl Declared<'_> {
+impl<'a> Declared<'a> {
+    pub(super) const fn class(self) -> &'a str {
+        self.class
+    }
+
     /// What it is in Laros, if it holds items.
     pub(super) fn collection(self, p: &mut Parser<'_>) -> Option<Collection> {
         if self.is_array {
@@ -43,15 +46,6 @@ impl Declared<'_> {
         } else {
             Collection::of_class(p, self.class)
         }
-    }
-
-    /// Whether it's a map, by Laros's name or another language's.
-    fn is_map(self) -> bool {
-        self.class == "Map"
-            || matches!(
-                type_in_laros(self.class),
-                Some(TypeInLaros::Named { name: "Map", .. })
-            )
     }
 }
 
@@ -62,7 +56,8 @@ pub(super) fn new_by_target_at<'a>(p: &mut Parser<'a>) -> Option<NewByTarget<'a>
     }
     let declared = type_declared_before(p);
     let end = p.nth_range(0).end().into();
-    let is_record = declared.is_none_or(|ty| !ty.is_map() && !ty.is_array);
+    let is_record =
+        declared.is_none_or(|ty| !ty.is_array && ty.collection(p) != Some(Collection::Map));
     (is_record && has_fields_behind(p, end)).then(|| NewByTarget {
         class: declared.map_or(LEFT_OUT, |ty| ty.class),
     })

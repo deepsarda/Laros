@@ -26,6 +26,15 @@ pub(super) struct Made<'a> {
 }
 
 impl<'a> Made<'a> {
+    /// Whether it's made with nothing, or with how many items it has room for, as in C# and Java.
+    pub(super) fn is_empty(&self, p: &Parser<'_>) -> bool {
+        match *self.args.as_slice() {
+            [] => true,
+            [size] => literal(p, size).is_some_and(|size| !size.starts_with('"')),
+            _ => false,
+        }
+    }
+
     /// What stands behind the name that ends at byte `at`. `None` where nothing closes its `<` or its
     /// `(`.
     pub(super) fn after_name(p: &mut Parser<'a>, at: usize) -> Option<Self> {
@@ -122,13 +131,7 @@ pub(super) fn code_instead(
         "Set" => Some(set_instead(p, made)),
         "RegExp" => regex_instead(p, &made?.args),
         // A number is how many items it has room for. Any other argument is a list to copy.
-        "List" => match made?.args.as_slice() {
-            [] => Some("[]".to_owned()),
-            &[size] if literal(p, size).is_some_and(|size| !size.starts_with('"')) => {
-                Some("[]".to_owned())
-            }
-            _ => None,
-        },
+        "List" => made?.is_empty(p).then(|| "[]".to_owned()),
         // One argument is how many items it has room for.
         "Array" => match made?.args.as_slice() {
             [_] => None,

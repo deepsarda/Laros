@@ -15,6 +15,7 @@ use std::sync::Arc;
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{Arg, Diagnostic, NoteId};
 
+use crate::body::Body;
 use crate::declared::{as_renamed, is_named_capitalized};
 use crate::exports::FileExports;
 use crate::item_tree::{ItemKey, ItemKind};
@@ -214,6 +215,13 @@ pub trait ProjectNames {
     /// ([`provided_names`](crate::provided_names)): asked for only at a name that would otherwise
     /// be an error.
     fn provided_names(&self) -> Arc<BTreeSet<Name>>;
+
+    /// The signature body of the declaration whose body this is, where the type of a constant stands:
+    /// asked for only at C#'s `new()`, which takes the place of a value of that type. `None` when it
+    /// isn't known.
+    fn signature(&self) -> Option<Arc<Body>> {
+        None
+    }
 
     /// What the names of the file, whose scope is `scope`, offer one that's found nowhere. It's
     /// the same for each body of the file, so a project that keeps its answers makes it once.

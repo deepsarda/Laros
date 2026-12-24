@@ -50,8 +50,8 @@ pub use literal::{
     DurationUnit, Literal, NumberBits, SizeUnit, decode_percent_token, normalize_markup_text,
 };
 pub use resolve::{
-    BodyResolution, NamesToOffer, ProjectMember, Resolution, ResolveAnchor, provided_names,
-    resolve_body, resolve_body_in_project, resolve_signature_body,
+    BodyResolution, NamesToOffer, ProjectMember, Resolution, ResolveAnchor, calls_of_statements,
+    provided_names, resolve_body, resolve_body_in_project, resolve_signature_body,
     resolve_signature_body_in_project,
 };
 pub use scope::{

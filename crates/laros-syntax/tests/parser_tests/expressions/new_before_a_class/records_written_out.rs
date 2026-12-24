@@ -269,8 +269,8 @@ fn a_record_beside_another_mistake_is_written_without_it() {
     );
 }
 
-/// "A record literal names the type and sets fields by name" (Types → Records), so what to write has no
-/// type arguments. They have an error of their own, which says where they go.
+/// "A record is built by its name alone" (Types → Generics, rule 5), so what to write has no type arguments,
+/// and they're part of the one mistake.
 #[test]
 fn a_record_with_type_arguments_is_written_without_them() {
     let input = concat!(
@@ -278,20 +278,6 @@ fn a_record_with_type_arguments_is_written_without_them() {
         "x = new Pair<number> { left: 1 }.left\n",
         "x = new a.Pair<number, string> { left: 1 }.f()[0]\n",
     );
-    let type_args = |written: &str, nth: usize, name: &str| {
-        diag(
-            Code::S113,
-            at(input, written, nth),
-            written,
-            &format!(
-                "a record is built by its name alone, so `{written}` can't stand between `{name}` and \
-                 its fields"
-            ),
-            &format!(
-                "Declare the value with its type instead, like `{name}{written} value = {name} {{ … }}`."
-            ),
-        )
-    };
     assert_parse(
         "new_before_a_record_with_type_arguments",
         Entry::Body,
@@ -300,9 +286,6 @@ fn a_record_with_type_arguments_is_written_without_them() {
             no_new(input, 0, Write("Pair { left: 1 }")),
             no_new(input, 1, Write("Pair { left: 1 }.left")),
             no_new(input, 2, Write("a.Pair { left: 1 }.f()[0]")),
-            type_args("<number>", 0, "Pair"),
-            type_args("<number>", 1, "Pair"),
-            type_args("<number, string>", 0, "a.Pair"),
         ],
     );
 }

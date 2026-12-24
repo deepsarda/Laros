@@ -83,19 +83,20 @@ fn joins(file: &FilePath, left: &str, right: &str) -> bool {
 }
 
 /// Whether the parser takes the last of the tokens `left` and the first of `right` as one sign where they
-/// touch, as it does with `>` and `=`: the lexer keeps those apart, since a `>` may close type arguments.
+/// touch, as it does with `>` and `=`. The lexer keeps those apart, since a `>` may close type arguments.
+/// Only the parser can tell whether it does: `f<string>=1` has some, and `f<t>=1` is two comparisons. So
+/// every `>` counts as a sign here, and a space behind one that closes some is right too.
 fn are_one_sign(left: &[Lexed], right: &[Lexed]) -> bool {
     let (Some(&(last, _)), Some(&(first, _))) = (left.last(), right.first()) else {
         return false;
     };
-    let closes_type = left.iter().any(|&(kind, _)| kind == SyntaxKind::LT);
-    match (last, first) {
-        (SyntaxKind::GT, SyntaxKind::EQ | SyntaxKind::GT) => !closes_type,
-        (SyntaxKind::LT, SyntaxKind::LT)
-        | (SyntaxKind::MINUS, SyntaxKind::GT)
-        | (SyntaxKind::COLON, SyntaxKind::EQ) => true,
-        _ => false,
-    }
+    matches!(
+        (last, first),
+        (SyntaxKind::GT, SyntaxKind::EQ | SyntaxKind::GT)
+            | (SyntaxKind::LT, SyntaxKind::LT)
+            | (SyntaxKind::MINUS, SyntaxKind::GT)
+            | (SyntaxKind::COLON, SyntaxKind::EQ)
+    )
 }
 
 /// The end of `text` that what's written behind it may join.

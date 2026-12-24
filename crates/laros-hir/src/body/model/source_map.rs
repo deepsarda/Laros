@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use laros_base::{Idx, TextRange};
 use laros_diagnostics::BodyNode;
 use laros_syntax::ast::{self, AstNode, NameType};
-use laros_syntax::{SyntaxNode, SyntaxNodePtr};
+use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxNodePtr};
 
 use crate::body::lower_expr::field_name_token;
 use crate::body::lower_pat::case_segments;
@@ -149,6 +149,38 @@ impl BodySourceMap {
         };
         ptr.map(|p| p.text_range())
     }
+
+    /// Where each lambda that the call `call` is given has what stands before its body, in the tree
+    /// under `root`, the one this map was lowered from.
+    #[must_use]
+    pub fn lambda_heads(&self, root: &SyntaxNode, call: ExprId) -> Vec<TextRange> {
+        let node = self
+            .expr_map
+            .get(&call)
+            .and_then(|ptr| ptr.try_to_node(root));
+        let args = node
+            .and_then(ast::CallExpr::cast)
+            .and_then(|call| call.arg_list());
+        args.iter()
+            .flat_map(ast::ArgList::args)
+            .filter_map(|arg| head_of_lambda(&arg))
+            .collect()
+    }
+}
+
+/// What stands before the body of the lambda that is `arg`: its parameters, and an `async` before
+/// them. JavaScript's `function (x) { … }` is one error node, whose one error is about its form, so
+/// that's all of it.
+fn head_of_lambda(arg: &ast::Arg) -> Option<TextRange> {
+    let start = arg.syntax().text_range().start();
+    let value = arg.syntax().children().last()?;
+    if value.kind() == SyntaxKind::ERROR {
+        let is_function = value.first_token()?.kind() == SyntaxKind::KW_FUNCTION;
+        return is_function.then(|| value.text_range());
+    }
+    let body = ast::LambdaExpr::cast(value)?.syntax().children().last()?;
+    (body.kind() != SyntaxKind::PARAM_LIST)
+        .then(|| TextRange::new(start, body.text_range().start()))
 }
 
 /// The range of the `segment`th part of the named type `ty`, read from the same

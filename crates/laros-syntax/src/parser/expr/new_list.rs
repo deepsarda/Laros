@@ -1,7 +1,8 @@
-//! A list or a set that C# and Java make with `new` and their items in braces (`S149`): `new List<string> {
-//! "a", "b" }`, with a `( )` before the braces or without, `new[] { 1, 2 }`, `new string[] { "a" }` and
-//! `new HashSet<string> { "a" }`. Laros writes a list out, `["a", "b"]`, and makes a set with a call,
-//! `Set("a", "b")` (Language specification → Expressions → Literals).
+//! A list, a set or a map that C# and Java make with `new` and their items in braces (`S149`): `new
+//! List<string> { "a", "b" }`, with a `( )` before the braces or without, `new[] { 1, 2 }`, `new string[] {
+//! "a" }`, `new HashSet<string> { "a" }` and `new Dictionary<string, int> { ["a"] = 1 }`. Laros writes a list
+//! and [a map](super::new_map) out, `["a", "b"]` and `{ "a": 1 }`, and makes a set with a call, `Set("a", "b")`
+//! (Language specification → Expressions → Literals).
 //!
 //! **All that stands before the braces is one error**, in one error node: the `new`, the class with its
 //! type arguments, its `[ ]` and its `( )`. The braces are read as the list's or the call's brackets, so
@@ -17,10 +18,11 @@ use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::called_class::{after_type_args, end_of_class_name, is_in_a_value};
 use crate::parser::expr::code_to_write::code_since;
 use crate::parser::expr::foreign_infix::{starts_right_side, write_instead};
-use crate::parser::expr::new_by_target::type_declared_before;
+use crate::parser::expr::new_by_target::{Declared, type_declared_before};
+use crate::parser::expr::new_map::{at_entries_of_csharp, holds_entries, parse_entry};
 use crate::parser::expr::own_names::is_name_of_file;
 use crate::parser::expr::postfix::parse_postfix_chain;
-use crate::parser::expr::record_map::parse_list_items;
+use crate::parser::expr::record_map::{parse_brace_expr, parse_list_items};
 use crate::parser::expr::{parse_arg_list, parse_expr};
 use crate::parser::foreign::{TypeInLaros, type_in_laros};
 use crate::parser::parts::{end_of_brackets, end_of_unit};
@@ -31,6 +33,7 @@ use crate::parser::{CompletedMarker, Nest, Parser};
 pub(super) enum Collection {
     List,
     Set,
+    Map,
 }
 
 impl Collection {
@@ -43,6 +46,7 @@ impl Collection {
         let collection = match laros {
             "List" => Self::List,
             "Set" => Self::Set,
+            "Map" => Self::Map,
             _ => return None,
         };
         (!is_name_of_file(p, name)).then_some(collection)
@@ -53,11 +57,12 @@ impl Collection {
         match self {
             Self::List => ("", ["[", "]"], "[ … ]"),
             Self::Set => ("Set", ["(", ")"], "Set( … )"),
+            Self::Map => ("", ["{ ", " }"], "{ … }"),
         }
     }
 }
 
-/// A list or a set at a `new`, with its items.
+/// A list, a set or a map at a `new`, with its items.
 #[derive(Debug)]
 pub(super) struct NewList {
     makes: Collection,
@@ -65,11 +70,11 @@ pub(super) struct NewList {
     is_array: bool,
     /// Where the braces with its items open.
     open: usize,
-    /// Whether its `( )` holds a list that's copied first, and not just how many items it has room for.
+    /// Whether its `( )` holds another that's copied first, and not just how many items it has room for.
     copies: bool,
 }
 
-/// The list or the set that the `new` at the cursor makes, if its items stand in braces.
+/// The list, the set or the map that the `new` at the cursor makes, if its items stand in braces.
 pub(super) fn new_list_at(p: &mut Parser<'_>) -> Option<NewList> {
     let new = p.nth_range(0);
     let first = code_at(p, new.end().into());
@@ -77,26 +82,22 @@ pub(super) fn new_list_at(p: &mut Parser<'_>) -> Option<NewList> {
         return None;
     }
     let text = p.text();
-    let mut is_told = true;
-    let (mut makes, mut behind) = match first.kind {
-        SyntaxKind::L_BRACKET => (None, first),
+    let (class, mut makes, mut behind) = match first.kind {
+        SyntaxKind::L_BRACKET => (None, None, first),
         // `new() { … }` makes what's declared.
         SyntaxKind::L_PAREN => {
             let declared = type_declared_before(p);
-            is_told = declared.is_some();
-            let makes = match declared {
-                Some(declared) => declared.collection(p),
-                None => Some(Collection::List),
-            };
-            (makes, first)
+            let makes = declared.and_then(|declared| declared.collection(p));
+            (declared.map(Declared::class), makes, first)
         }
         SyntaxKind::NAME
         | SyntaxKind::KW_STRING
         | SyntaxKind::KW_NUMBER
         | SyntaxKind::KW_BOOLEAN => {
             let name = end_of_class_name(p, first.start);
-            let makes = Collection::of_class(p, &text[first.start..name]);
-            (makes, after_type_args(p, name))
+            let class = &text[first.start..name];
+            let makes = Collection::of_class(p, class);
+            (Some(class), makes, after_type_args(p, name))
         }
         _ => return None,
     };
@@ -117,11 +118,29 @@ pub(super) fn new_list_at(p: &mut Parser<'_>) -> Option<NewList> {
         copies = !matches!(given.kind, SyntaxKind::R_PAREN | SyntaxKind::NUMBER);
         behind = code_at(p, end);
     }
-    let makes = makes.filter(|_| is_array || !is_nullable)?;
-    let holds_items = behind.kind == SyntaxKind::L_BRACE
-        && holds_items(p, behind, is_array, is_told)
-        && is_in_a_value(p, behind);
-    holds_items.then_some(NewList {
+    if behind.kind != SyntaxKind::L_BRACE || (is_nullable && !is_array) {
+        return None;
+    }
+    let makes = match makes {
+        Some(Collection::Map) if holds_entries(p, behind, true) => Collection::Map,
+        Some(items @ (Collection::List | Collection::Set))
+            if holds_items(p, behind, is_array, true) =>
+        {
+            items
+        }
+        // What's in them tells what a class makes that isn't known, or that isn't written there.
+        None if class.is_none_or(|class| !is_name_of_file(p, class)) => {
+            if holds_items(p, behind, false, false) {
+                Collection::List
+            } else if holds_entries(p, behind, false) {
+                Collection::Map
+            } else {
+                return None;
+            }
+        }
+        _ => return None,
+    };
+    is_in_a_value(p, behind).then_some(NewList {
         makes,
         is_array,
         open: behind.start,
@@ -163,7 +182,7 @@ fn holds_items(p: &mut Parser<'_>, open: Ahead, is_array: bool, is_told: bool) -
 }
 
 impl NewList {
-    /// Reads the `new` at the cursor, the list or the set, and what goes on after it.
+    /// Reads the `new` at the cursor, what it makes, and what goes on after it.
     pub(super) fn parse(self, p: &mut Parser<'_>) -> CompletedMarker {
         let (class, [open, close], left_out) = self.makes.written();
         let before = p.checkpoint();
@@ -175,23 +194,42 @@ impl NewList {
             let head = TextRange::new(head.start(), p.current_range().start());
             p.write_in_advice(head, class);
         }
-        let value = if self.makes == Collection::List {
-            parse_items(p, [open, close], |p| parse_item(p, self.is_array));
-            value.complete(p, SyntaxKind::LIST_EXPR)
-        } else {
-            let args = p.start();
-            parse_items(p, [open, close], |p| {
-                let arg = p.start();
-                let is_there = parse_expr(p).is_some();
-                if is_there {
-                    arg.complete(p, SyntaxKind::ARG);
-                } else {
-                    arg.abandon(p);
+        let value = match self.makes {
+            Collection::List => {
+                parse_items(p, [open, close], |p| parse_item(p, self.is_array));
+                value.complete(p, SyntaxKind::LIST_EXPR)
+            }
+            Collection::Set => {
+                let args = p.start();
+                parse_items(p, [open, close], |p| {
+                    let arg = p.start();
+                    let is_there = parse_expr(p).is_some();
+                    if is_there {
+                        arg.complete(p, SyntaxKind::ARG);
+                    } else {
+                        arg.abandon(p);
+                    }
+                    is_there
+                });
+                args.complete(p, SyntaxKind::ARG_LIST);
+                value.complete(p, SyntaxKind::CALL_EXPR)
+            }
+            Collection::Map if at_entries_of_csharp(p) => {
+                parse_items(p, [open, close], parse_entry);
+                value.complete(p, SyntaxKind::MAP_EXPR)
+            }
+            // They're written as in Laros, with no entry or with a `:` in each.
+            Collection::Map => {
+                value.abandon(p);
+                let braces = p.checkpoint();
+                let map = parse_brace_expr(p);
+                if map.kind(p) == SyntaxKind::EMPTY_BRACES_EXPR
+                    && let Some(braces) = p.span_since(braces)
+                {
+                    p.write_in_advice(braces, "{}");
                 }
-                is_there
-            });
-            args.complete(p, SyntaxKind::ARG_LIST);
-            value.complete(p, SyntaxKind::CALL_EXPR)
+                map
+            }
         };
         let made = code_since(p, before);
         let value = parse_postfix_chain(p, value);

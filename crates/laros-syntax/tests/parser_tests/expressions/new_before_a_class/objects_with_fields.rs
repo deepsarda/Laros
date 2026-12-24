@@ -245,22 +245,12 @@ fn arguments_before_the_fields_are_told_to_go_into_them_by_name() {
     assert_none(&wrong, PLACES.len() * rows.len());
 }
 
-/// Type arguments have the error they have in a record without the `new`.
+/// "A record is built by its name alone" (Types → Generics, rule 5), so they're part of what's wrong there.
 #[test]
-fn type_arguments_before_the_fields_are_an_error_beside_the_new() {
+fn type_arguments_before_the_fields_are_part_of_the_one_mistake_at_the_new() {
     let input = "x = new Pair<number>() { left: 1 }\ny = 1\n";
-    let type_args = diag(
-        Code::S113,
-        at(input, "<number>", 0),
-        "<number>",
-        "a record is built by its name alone, so `<number>` can't stand between `Pair` and its fields",
-        "Declare the value with its type instead, like `Pair<number> value = Pair { … }`.",
-    );
     let checked = check(Entry::Body, input);
-    assert_eq!(
-        checked.diags,
-        [no_new(input, 0, Write("Pair { left: 1 }")), type_args]
-    );
+    assert_eq!(checked.diags, [no_new(input, 0, Write("Pair { left: 1 }"))]);
 }
 
 /// What stands behind the `new …()` here is the block, the arms or the value that a header has, or a

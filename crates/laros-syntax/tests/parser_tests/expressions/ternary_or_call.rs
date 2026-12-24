@@ -173,6 +173,43 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
     assert_parse("ternaries", Entry::Body, input, &expected);
 }
 
+/// The `:` after the parentheses is the ternary's when a plain name follows it, and the type of a
+/// lambda's result when a type does.
+#[test]
+fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
+    let no_type = |input: &str, name: &str, like: &str| {
+        diag(
+            Code::S103,
+            at(input, name, 0),
+            name,
+            &format!("`{name}` has no type"),
+            &format!("Write it before the name, like `{like}`."),
+        )
+    };
+    for input in ["x = a ? (b) : c => d\n", "f(a ? (b) : c => d, 2)\ny = 2\n"] {
+        let ternary = diag(
+            Code::S059,
+            at(input, "?", 0),
+            "?",
+            "`? :` is JavaScript's, and Laros has no such operator",
+            // The lambda has a mistake of its own, so the advice doesn't copy it.
+            "Write if (a) b else ….",
+        );
+        assert_eq!(
+            check(Entry::Body, input).diags,
+            [ternary, no_type(input, "c", "(string c)")],
+            "{input:?}"
+        );
+    }
+    let lambda = "x = (b): Todo => d\n";
+    assert_eq!(
+        check(Entry::Body, lambda).diags,
+        [no_type(lambda, "b", "string b")]
+    );
+    let right = "x = if (a) (b) else (string c) => d\n";
+    assert_eq!(check(Entry::Body, right).diags, []);
+}
+
 /// The `:` that counts stands outside each string, whatever the string and its `${ }` hold, and may
 /// start a line.
 #[test]

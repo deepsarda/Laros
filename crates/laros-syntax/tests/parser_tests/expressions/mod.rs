@@ -50,6 +50,7 @@ mod lambdas_with_a_thin_arrow;
 mod lambdas_without_an_arrow;
 mod laros_operators_in_advice;
 mod literals;
+mod map_keys_in_brackets;
 mod map_or_block;
 mod maps_written_as_json;
 mod match_arm_separators;

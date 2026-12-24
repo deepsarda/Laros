@@ -72,6 +72,7 @@ impl ResolveCtx<'_> {
             // With something after it, that has to change as well.
             (None, InLaros::Code(code)) => (quoted(code), (next == Next::Other).then_some(code)),
             (None, InLaros::Note(note)) => (Arg::Note(note, Box::new([])), None),
+            (None, InLaros::New) => (self.instead_of_new(at), None),
             (None, InLaros::This) if self.in_impl() => {
                 let member = next.member().filter(|member| !member.is_missing());
                 let member = member.map(|member| format!("self.{member}"));
@@ -283,7 +284,7 @@ const fn binds_less_than_is(op: BinaryOp) -> bool {
 }
 
 /// `code` as a message writes it.
-fn quoted(code: &str) -> Arg {
+pub(super) fn quoted(code: &str) -> Arg {
     Arg::Note(NoteId::Quoted, Box::new([Arg::Text(code.into())]))
 }
 

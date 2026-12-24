@@ -6,7 +6,8 @@
 use laros_diagnostics::Code;
 
 use super::missing;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::reads_as::without_trivia;
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// `S102`: the `void` that ends `before` is the type of `name`.
 fn void_type(input: &str, before: &str, name: &str) -> Diag {
@@ -258,6 +259,45 @@ fn a_return_type_after_the_parameters_is_one_error() {
             type_after(input, ": List<number>", 0, "function List<number> g"),
         ],
     );
+}
+
+/// "A declaration below an unfinished one is kept whole" (Compiler → 10. The front end → The parser →
+/// Recovery).
+#[test]
+fn a_return_type_that_breaks_off_ends_above_the_next_declaration() {
+    let below = "record R { string s }\n";
+    for unfinished in [": A |", ": A &"] {
+        let input = format!("function f(){unfinished}\n{below}");
+        let refused = if unfinished == ": A &" {
+            diag(
+                Code::S153,
+                at(&input, unfinished, 0),
+                unfinished,
+                "`A &` isn't a type: Laros doesn't make one type out of another",
+                "Declare a record with the fields it has.",
+            )
+        } else {
+            type_after(&input, unfinished, 0, "function … f")
+        };
+        let no_body = diag(
+            Code::S100,
+            at(&input, "f", 1),
+            "f",
+            "`f` has no body",
+            "Write its body after its header, between `{` and `}`.",
+        );
+        let checked = check(Entry::File, &input);
+        assert_eq!(checked.diags, [no_body, refused], "{input:?}");
+        let record = check(Entry::File, below).root().last_child();
+        assert_eq!(
+            checked
+                .root()
+                .last_child()
+                .map(|node| without_trivia(&node)),
+            record.map(|node| without_trivia(&node)),
+            "{input:?}"
+        );
+    }
 }
 
 #[test]

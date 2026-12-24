@@ -30,6 +30,8 @@ pub(crate) enum InLaros {
     /// For `this`: the value a method was called on is `self` in an `impl`. Anywhere else, a
     /// function is called on no value, and what's written after the `this.` has its own name.
     This,
+    /// For C#'s `new()`: a value of the type that's declared for it.
+    New,
     /// For `props`: in a component, what's written after the `props.` is a parameter's own name.
     /// Anywhere else it's an ordinary name.
     Props,
@@ -48,7 +50,7 @@ enum MeantWhere {
     Element,
 }
 
-use InLaros::{Code, Note, Props, This};
+use InLaros::{Code, New, Note, Props, This};
 use MeantWhere::{Anywhere, Called, Element, Tag};
 
 /// The names people bring along from React, sorted by name (byte order).
@@ -72,6 +74,7 @@ const NAMES_OF_REACT: &[(&str, MeantWhere, NoteId)] = &[
 const NAMES_FROM_ELSEWHERE: &[(&str, MeantWhere, InLaros)] = &[
     ("f", Tag, Note(NoteId::UseStringWithHoles)),
     ("len", Called, Note(NoteId::UseLength)),
+    ("new", Called, New),
     ("nil", Anywhere, Code("null")),
     ("not", Called, Note(NoteId::UseBang)),
     ("onMount", Called, Note(NoteId::UseEffectOrMount)),

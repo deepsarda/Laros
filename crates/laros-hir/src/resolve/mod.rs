@@ -7,6 +7,7 @@
 mod anchor;
 mod attribute;
 mod call_graph;
+mod called_statement;
 mod ctx;
 mod expr;
 mod field_name;
@@ -20,6 +21,7 @@ mod misnamed_db_file;
 mod misspelled_keyword;
 mod model;
 mod nearest;
+mod new_by_type;
 mod pat;
 mod provided;
 mod replaced_name;
@@ -39,6 +41,7 @@ use crate::std_lib::StdScope;
 use ctx::ResolveCtx;
 use misspelled_keyword::Leaves;
 
+pub use called_statement::calls_of_statements;
 pub(crate) use kept::kept_bodies;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
 pub use nearest::NamesToOffer;

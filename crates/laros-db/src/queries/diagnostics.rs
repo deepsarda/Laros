@@ -3,11 +3,15 @@
 
 use std::sync::Arc;
 
-use laros_base::BadUtf8;
+use laros_base::{BadUtf8, TextRange};
 use laros_diagnostics::{
-    Anchor, Arg, BodyPart, BodyRef, Code, CommandKind, Diagnostic, PlacedDiagnostic, place_all,
+    Anchor, Arg, BodyPart, BodyRef, Code, CommandKind, Diagnostic, Locate, PlacedDiagnostic,
+    place_all,
 };
-use laros_hir::{Body, BodyResolution, ProjectModules, collections_named_elsewhere};
+use laros_hir::{
+    Body, BodyResolution, BodySourceMap, ProjectModules, calls_of_statements,
+    collections_named_elsewhere,
+};
 
 use crate::Db;
 use crate::inputs::{ItemId, SourceFile};
@@ -15,14 +19,17 @@ use crate::laros_file::{self as laros, laros_files};
 use crate::locate::DbLocate;
 
 use super::hir::{
-    body, body_resolution, file_items, file_scope, signature_body, signature_resolution,
+    body, body_resolution, body_source_map, file_items, file_scope, signature_body,
+    signature_body_source_map, signature_resolution,
 };
 use super::project::project_modules;
-use super::syntax::{file_kind, validate};
+use super::syntax::{file_kind, parse, validate};
 
 /// Collects every front-end diagnostic of `file`, unplaced, in stage order: how its bytes read
 /// (`S001`), `file_kind`, `validate` (lexer, parser and structural checks), `file_scope`, then
 /// each declaration's `body` (`S030`), `body_resolution` and `signature_resolution`.
+///
+/// No error stands in [the head of a lambda](heads_of_replaced_lambdas) that goes with another one.
 ///
 /// Each stage's anchors name their nodes by id, so this list backdates across edits that move
 /// code without changing it; [`crate::DbLocate`] places them when they're printed.
@@ -72,7 +79,48 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
             &mut out,
         );
     }
+
+    // The head of a lambda that no function takes goes with the call.
+    let heads = heads_of_replaced_lambdas(db, file);
+    if !heads.is_empty() {
+        let locate = DbLocate::new(db);
+        let is_in_one = |error: &Diagnostic| {
+            let range = locate.range(&error.anchor);
+            range.is_some_and(|range| heads.iter().any(|head| head.contains_range(range)))
+        };
+        out.retain(|error| !is_in_one(error));
+    }
     out.into()
+}
+
+/// Where the lambdas in `file` that are given to a call which a statement stands for have what
+/// stands before their bodies ([`calls_of_statements`]). The error about the call covers that, so it
+/// has none of its own. In a file with no such call, nothing here reads where code stands.
+fn heads_of_replaced_lambdas(db: &dyn Db, file: SourceFile) -> Vec<TextRange> {
+    let mut heads = Vec::new();
+    let mut add =
+        |body: &Body, resolution: &BodyResolution, map: &dyn Fn() -> Arc<BodySourceMap>| {
+            let calls = calls_of_statements(body, resolution);
+            if calls.is_empty() {
+                return;
+            }
+            let (root, map) = (parse(db, file).syntax(), map());
+            for call in calls {
+                heads.extend(map.lambda_heads(&root, call));
+            }
+        };
+    for item in file_items(db, file).all_items() {
+        let item = ItemId::new(db, item.key.clone());
+        add(&body(db, item), &body_resolution(db, item), &|| {
+            body_source_map(db, item)
+        });
+        add(
+            &signature_body(db, item),
+            &signature_resolution(db, item),
+            &|| signature_body_source_map(db, item),
+        );
+    }
+    heads
 }
 
 /// `S001` for a file that isn't valid UTF-8, at the whole file: its first bad byte, written as

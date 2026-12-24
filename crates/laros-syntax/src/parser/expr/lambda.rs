@@ -288,27 +288,18 @@ fn arrow_at(p: &mut Parser<'_>, n: usize) -> Option<usize> {
     }
 }
 
-/// Takes JavaScript's `async` at the cursor, if a lambda or a `function` follows it on its line, as
-/// an error node. Before a lambda it's an error of its own. A `function` there has its own.
+/// Takes JavaScript's `async` at the cursor, if a lambda follows it on its line, as an error node with
+/// one error.
 pub(super) fn skip_async(p: &mut Parser<'_>) {
-    let at_lambda = head_after_async(p).is_some();
-    if !at_lambda && !at_async_function(p) {
+    if head_after_async(p).is_none() {
         return;
     }
-    if at_lambda {
-        let word = p.current_range();
-        let args = [p.quote(word), note(NoteId::LambdaWithoutAsync)];
-        p.error_at(Code::S149, word, args);
-    }
+    let word = p.current_range();
+    let args = [p.quote(word), note(NoteId::LambdaWithoutAsync)];
+    p.error_at(Code::S149, word, args);
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
-}
-
-/// Whether JavaScript's `async function (…) {` stands at the cursor, where a value goes, with a name or without.
-/// Above a line with a function, `async` is a name like any other.
-fn at_async_function(p: &mut Parser<'_>) -> bool {
-    p.at_contextual_kw("async") && !p.nth_break_before(1) && p.nth(1) == SyntaxKind::KW_FUNCTION
 }
 
 /// Whether `async` and a lambda stand at the cursor, where a statement or an arm's value starts.

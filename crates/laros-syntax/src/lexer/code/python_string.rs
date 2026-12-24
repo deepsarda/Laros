@@ -8,6 +8,8 @@
 use std::iter::Peekable;
 use std::str::CharIndices;
 
+use laros_base::FilePath;
+
 use crate::lexer::code::js_string::{
     Part, Unconvertible, encode, hex_digits, scan_js_string, skip_code,
 };
@@ -80,6 +82,13 @@ pub(super) fn to_laros_string(inner: Src<'_>, prefix: Prefix) -> Result<String, 
         });
     }
     Ok(encode(&parts))
+}
+
+/// The Laros string with the value of Python's `f"hi {name}"`, whose text between its quotes is
+/// `inside`. `None` where it can't be carried over for certain.
+pub(crate) fn format_string_in_laros(file: &FilePath, inside: &str) -> Option<String> {
+    let inner = Src { file, text: inside };
+    to_laros_string(inner, Prefix::Format).ok()
 }
 
 /// The code in the `{…}` at byte `at` of `inner`, where Laros [reads it the same way](reads_alike).

@@ -48,6 +48,8 @@ pub(super) struct Errors {
     last_token_error: Option<(TextRange, usize)>,
     /// How many tokens were consumed when the last one ended an operator Laros has none of.
     pub(super) refused_operator: Option<usize>,
+    /// How many were when the last one ended the words before a declaration that Laros has none of.
+    refused_words: Option<usize>,
     /// The text ended inside an opening, reported at it: an error at the end of the file
     /// after that says the same again.
     ended_inside_opening: bool,
@@ -276,6 +278,18 @@ impl Parser<'_> {
         }
         let error = Diagnostic::new(code, self.anchor(range), args);
         self.record(error);
+    }
+
+    /// Records that the token consumed last ends the words before a declaration that Laros has none
+    /// of, like `private static`, which have their own error.
+    pub(crate) fn note_refused_words(&mut self) {
+        self.errors.refused_words = Some(self.consumed.count());
+    }
+
+    /// Whether the token consumed last ends [such words](Self::note_refused_words). A value may have the
+    /// same name, `a + async`, and no error: only what was reported tells.
+    pub(crate) fn after_refused_words(&self) -> bool {
+        self.errors.refused_words == Some(self.consumed.count())
     }
 
     /// Finds a mistake at the token at `range` and records none, since an error before it stands for

@@ -13,7 +13,7 @@ use crate::SyntaxKind;
 use crate::parser::foreign::{Stands, is_declaring_word};
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::decl::ValueSite;
-use crate::parser::stmt::foreign_call::{foreign_call_at, parse_foreign_call};
+use crate::parser::stmt::foreign_call::{foreign_value_at, parse_foreign_value};
 use crate::parser::stmt::foreign_type::{foreign_type_at, parse_foreign_type};
 use crate::parser::stmt::{
     StmtList, decl, foreign_function, misread, parse_foreign_function, several,
@@ -52,8 +52,8 @@ pub(super) fn parse_in_list(
         decls::parse_constant_function(p, words, function);
         return Some(SyntaxKind::FUNCTION_DECL);
     }
-    if let Some(declaration) = foreign_call_at(p) {
-        parse_foreign_call(p, declaration);
+    if let Some(declaration) = foreign_value_at(p, site) {
+        parse_foreign_value(p, declaration);
         return Some(SyntaxKind::ERROR);
     }
     if let Some(value) = parts_value_at(p, words) {
@@ -83,7 +83,7 @@ pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
         || several::several_at(p, ValueSite::Body).is_some()
         || is_constant_of_javascript_at(p, 0)
         || decls::words_before_constant(p) > 0
-        || foreign_call_at(p).is_some()
+        || foreign_value_at(p, ValueSite::Body).is_some()
         || (!misread::is_another_statement(p, ValueSite::Body)
             && (foreign_function::at_statement(p).is_some()
                 || misread::misread_at(p, ValueSite::Body, StmtList::Code).is_some()))

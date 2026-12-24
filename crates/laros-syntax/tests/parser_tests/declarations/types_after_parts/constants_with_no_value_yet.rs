@@ -92,6 +92,49 @@ fn a_value_taken_apart_with_no_equals_sign_yet_is_one_error_and_what_is_below_st
     assert_none(&wrong, all);
 }
 
+/// Whether the `=` below a bracket that's left open in the type is the declaration's can't be told, so
+/// the advice is the one that's right for any value.
+#[test]
+fn a_type_with_a_bracket_left_open_before_the_value_is_part_of_the_one_error() {
+    let mut wrong = Vec::new();
+    let types = [
+        "Map<string, { a: string>",
+        "Props<{ a: string",
+        "{ a: string",
+        "[A, B",
+        "(a: string",
+    ];
+    let belows = [
+        (Entry::File, "record R { string s }\n"),
+        (Entry::Body, "number y = 2\ng(y)\n"),
+    ];
+    for (entry, below) in belows {
+        let alone: Vec<_> = check(entry, below)
+            .root()
+            .children()
+            .map(|node| without_trivia(&node))
+            .collect();
+        for ty in types {
+            let line = format!("const {{ x, y: z }}: {ty} = t");
+            let input = format!("{line}\n{below}");
+            let checked = check(entry, &input);
+            let children = checked.root().children().skip(1);
+            let stays: Vec<_> = children.map(|node| without_trivia(&node)).collect();
+            let declared = declared_in(&checked.root(), &(0..line.len()));
+            if checked.diags != [has_no(0, "const", "{")]
+                || declared != ["x", "z"]
+                || stays != alone
+            {
+                wrong.push(format!(
+                    "{input:?}\n  declares {declared:?}\n  {:?}",
+                    checked.diags
+                ));
+            }
+        }
+    }
+    assert_none(&wrong, belows.len() * types.len());
+}
+
 #[test]
 fn the_trees_of_values_taken_apart_with_no_equals_sign_yet() {
     let input = concat!(

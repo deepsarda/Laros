@@ -91,7 +91,7 @@ const OVER_LINES: [&str; 9] = [
 ];
 
 /// Types that start with a word of TypeScript's, or hold one, and a conditional type.
-const WITH_WORDS: [&str; 19] = [
+const WITH_WORDS: [&str; 20] = [
     "React.ComponentProps<typeof Button>",
     "React.ComponentProps<\"button\"> & VariantProps<typeof buttonVariants> & { a?: boolean }",
     "typeof defaults",
@@ -105,6 +105,7 @@ const WITH_WORDS: [&str; 19] = [
     "readonly { a: string }[]",
     "A extends B ? { a: string } : C",
     "A extends { b: infer T } ? T : () => { a: string }",
+    "A extends List<infer T> ? { a: T } : B",
     "unique symbol",
     "(a: A) => a is { b: string }",
     "(a: A) => asserts a",
@@ -114,13 +115,15 @@ const WITH_WORDS: [&str; 19] = [
 ];
 
 /// Functions among a type's arguments, and those that start with a word or with type parameters.
-const FUNCTIONS_INSIDE: [&str; 9] = [
+const FUNCTIONS_INSIDE: [&str; 10] = [
     "Props<() => void>",
     "Props<(a: { b: string }) => { c: string }>",
     "Map<string, () => { a: string }>",
     "Props<A, () => B, { c: string }>",
     "A | (() => { b: string })",
     "new () => { a: string }",
+    // After `new` the parentheses hold parameters, though one has a type's name.
+    "new (Todo) => { a: string }",
     "abstract new (a: A) => { b: string }",
     "<T>(a: T) => T",
     "<T extends { a: string }, U = {}>(a: T) => { b: U }",

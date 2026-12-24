@@ -62,15 +62,17 @@ pub(super) fn parse_uncalled_type_args(
 }
 
 /// Whether an object with its fields goes on after the class whose name ends at byte `at`, as C# writes
-/// one and Laros's record literal doesn't: after a `( )`, as in `new Todo() { Title = "a" }`, or on the
-/// next line. It's read as the literal all the same.
+/// one and Laros's record literal doesn't: after a `( )`, as in `new Todo() { Title = "a" }`, after type
+/// arguments, as in `new Page<int> { Value = 1 }`, or on the next line. It's read as the literal all the same.
 ///
-/// Nothing valid has a `{` behind a call on its line. **On the next line, only a field's name tells**: any
-/// other braces there are a statement's. And a header's braces are its body, though a `)` may be missing
-/// before them.
+/// Nothing valid has a `{` behind a call or type arguments on its line. **On the next line, only a field's
+/// name tells**: any other braces there are a statement's. And a header's braces are its body, though a `)`
+/// may be missing before them.
 pub(super) fn has_fields_behind(p: &mut Parser<'_>, at: usize) -> bool {
     let (call, open) = braces_behind(p, at);
-    if open.kind != SyntaxKind::L_BRACE || (call.is_none() && !open.break_before) {
+    let has_type_args = open.kind == SyntaxKind::L_BRACE && code_at(p, at).kind == SyntaxKind::LT;
+    let is_after_name = call.is_none() && !has_type_args && !open.break_before;
+    if open.kind != SyntaxKind::L_BRACE || is_after_name {
         return false;
     }
     let first = code_at(p, open.end);
@@ -298,6 +300,28 @@ pub(super) fn end_of_class_name(p: &Parser<'_>, at: usize) -> usize {
         }
         end = code_at(p, dot.end).end;
     }
+}
+
+/// Reads the class at the cursor, whose object with its fields a `new` makes. **Its type arguments are part of
+/// the `new`'s one mistake**: a record is built by its name alone (Language specification → Types →
+/// Generics, rule 5), so what to write has none.
+pub(super) fn parse_class_of_object(p: &mut Parser<'_>) {
+    let start = p.current_token_start();
+    let name = end_of_class_name(p, start);
+    if code_at(p, name).kind != SyntaxKind::LT {
+        decls::parse_type(p);
+        return;
+    }
+    let class = p.start();
+    while !p.at(SyntaxKind::LT) && !p.at(SyntaxKind::EOF) {
+        p.bump(); // the name
+    }
+    let before = p.checkpoint();
+    let refused = p.start();
+    p.skip_type_args();
+    refused.complete(p, SyntaxKind::ERROR);
+    p.leave_out_of_advice(before);
+    class.complete(p, SyntaxKind::NAME_TYPE);
 }
 
 /// The token behind the class whose name ends at byte `at`, and behind its type arguments, if it has

@@ -528,6 +528,14 @@ macro_rules! syntax_notes {
             /// For a declaration whose form in Laros the code doesn't tell (`S156`): `{0}` is what
             /// Laros has for the function that gives its value.
             UseInstead => "Use {0}.",
+            /// For `const n = len(xs)` (`S156`), whose value's type its function tells: the value in
+            /// Laros, and the declaration.
+            WriteItsTypeAndValue => "Write its type, and `{0}`, like `{1}`.",
+            /// For `const response = fetch(url)` (`S156`): a declaration with no value, and what Laros has
+            /// for the function.
+            WriteItsTypeAndUse => "Write its type, like `{0}`, and use {1}.",
+            /// For `const t = useEffect(…)` (`S156`): `{0}` is what Laros has for the function.
+            WriteOnlyItsStatement => "Write only its statement: {0}.",
             /// What a tag named with a `:` or a `.` was meant to be named.
             WriteOneName => "Write one name, like <{0}>.",
             /// For `const { data, error } = load()` (`S156`), whose value is to run once.

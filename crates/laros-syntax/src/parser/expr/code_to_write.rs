@@ -148,7 +148,7 @@ pub(super) fn on_its_line(p: &Parser<'_>, span: TextRange) -> Option<String> {
 }
 
 /// The number or the string at `span`, one token, as Laros writes it. It may stand ahead of the cursor.
-pub(super) fn literal_in_laros(p: &Parser<'_>, span: TextRange) -> Option<String> {
+pub(in crate::parser) fn literal_in_laros(p: &Parser<'_>, span: TextRange) -> Option<String> {
     let lexed = p.lex_text(Mode::Code, span.start().into(), Some(span.end().into()));
     let mended: Option<Vec<NotCopied>> = lexed.errors.iter().map(NotCopied::token).collect();
     let instead = mended?.pop().and_then(|token| token.instead);
@@ -222,7 +222,7 @@ pub(super) fn operand_in(p: &Parser<'_>, span: TextRange, kind: SyntaxKind) -> S
 
 /// Whether a `.` behind a node of `kind` goes on with all of it. Behind the `?` of a `TRY_EXPR` it
 /// would make a `?.`.
-pub(super) const fn is_operand(kind: SyntaxKind) -> bool {
+pub(in crate::parser) const fn is_operand(kind: SyntaxKind) -> bool {
     matches!(
         kind,
         SyntaxKind::PATH_EXPR

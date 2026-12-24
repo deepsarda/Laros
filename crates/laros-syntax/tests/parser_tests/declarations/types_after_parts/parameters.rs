@@ -103,7 +103,9 @@ fn a_return_type_after_the_list_is_no_second_error_and_the_arrow_after_it_is_the
     let mut wrong = Vec::new();
     let mut all = 0;
     for place in places {
-        for ty in types() {
+        // A type's name alone in parentheses is no parameter, so the `=>` after it isn't its own.
+        // One that may be left out is.
+        for ty in types().chain(["(Todo)", "(a?: string) => void"]) {
             for (parts, names) in PARTS {
                 for parameter in [parts.to_owned(), format!("{parts}: Todo")] {
                     let written = format!("({parameter}): {ty}");

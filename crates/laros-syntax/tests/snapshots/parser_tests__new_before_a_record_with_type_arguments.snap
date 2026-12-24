@@ -20,10 +20,9 @@ SOURCE_FILE@0..121
     RECORD_EXPR@8..32
       NAME_TYPE@8..20
         NAME@8..12 "Pair"
-        TYPE_ARG_LIST@12..20
+        ERROR@12..20
           LT@12..13 "<"
-          NAME_TYPE@13..19
-            KW_NUMBER@13..19 "number"
+          KW_NUMBER@13..19 "number"
           GT@19..20 ">"
       WHITESPACE@20..21 " "
       L_BRACE@21..22 "{"
@@ -51,10 +50,9 @@ SOURCE_FILE@0..121
       RECORD_EXPR@41..65
         NAME_TYPE@41..53
           NAME@41..45 "Pair"
-          TYPE_ARG_LIST@45..53
+          ERROR@45..53
             LT@45..46 "<"
-            NAME_TYPE@46..52
-              KW_NUMBER@46..52 "number"
+            KW_NUMBER@46..52 "number"
             GT@52..53 ">"
         WHITESPACE@53..54 " "
         L_BRACE@54..55 "{"
@@ -88,14 +86,12 @@ SOURCE_FILE@0..121
               NAME@79..80 "a"
               DOT@80..81 "."
               NAME@81..85 "Pair"
-              TYPE_ARG_LIST@85..101
+              ERROR@85..101
                 LT@85..86 "<"
-                NAME_TYPE@86..92
-                  KW_NUMBER@86..92 "number"
+                KW_NUMBER@86..92 "number"
                 COMMA@92..93 ","
                 WHITESPACE@93..94 " "
-                NAME_TYPE@94..100
-                  KW_STRING@94..100 "string"
+                KW_STRING@94..100 "string"
                 GT@100..101 ">"
             WHITESPACE@101..102 " "
             L_BRACE@102..103 "{"
@@ -126,9 +122,3 @@ S149@37..40 "new": Laros has no `new`
     fix: Write `Pair { left: 1 }.left` instead.
 S149@75..78 "new": Laros has no `new`
     fix: Write `a.Pair { left: 1 }.f()[0]` instead.
-S113@12..20 "<number>": a record is built by its name alone, so `<number>` can't stand between `Pair` and its fields
-    fix: Declare the value with its type instead, like `Pair<number> value = Pair { … }`.
-S113@45..53 "<number>": a record is built by its name alone, so `<number>` can't stand between `Pair` and its fields
-    fix: Declare the value with its type instead, like `Pair<number> value = Pair { … }`.
-S113@85..101 "<number, string>": a record is built by its name alone, so `<number, string>` can't stand between `a.Pair` and its fields
-    fix: Declare the value with its type instead, like `a.Pair<number, string> value = a.Pair { … }`.

@@ -179,6 +179,10 @@ impl ProjectNames for ProjectOf<'_> {
         provided_names(self.db, self.item)
     }
 
+    fn signature(&self) -> Option<Arc<Body>> {
+        Some(signature_body(self.db, self.item))
+    }
+
     fn names_to_offer(&self, _scope: &FileScope) -> Arc<NamesToOffer> {
         names_to_offer(self.db, self.file.source())
     }

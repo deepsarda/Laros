@@ -1,7 +1,8 @@
 //! Block, statement and inner-body name resolution.
 
 use crate::body::{
-    BlockId, BlockRole, ElseBranch, Expr, ExprId, InnerBodyId, LocalId, Stmt, StmtId, ValueKind,
+    BlockId, BlockRole, ElseBranch, Expr, ExprId, InnerBodyId, LocalId, Stmt, StmtId, TypeRefId,
+    ValueKind,
 };
 
 use super::ResolveAnchor;
@@ -37,7 +38,7 @@ impl<'a> ResolveCtx<'a> {
                     ..ctx.enclosing
                 };
                 ctx.with_enclosing(enclosing, |ctx| {
-                    ctx.resolve_value(*kind, *local, *init);
+                    ctx.resolve_value(*kind, *ty, *local, *init);
                 });
                 ctx.declare_local(*local);
             } else if let Stmt::Function(ib_id) = stmt {
@@ -138,7 +139,7 @@ impl<'a> ResolveCtx<'a> {
                 self.resolve_attributes(attr_args);
                 self.resolve_type_ref(*ty);
                 if let Some(init_expr) = init {
-                    self.resolve_value(*kind, *local, *init_expr);
+                    self.resolve_value(*kind, *ty, *local, *init_expr);
                 }
                 self.declare_local(*local);
             }
@@ -158,6 +159,7 @@ impl<'a> ResolveCtx<'a> {
                 let later = self.enclosing.runs_later();
                 self.resolve_type_ref(*ty);
                 self.with_enclosing(later, |ctx| {
+                    ctx.first_value = Some((*init, *ty));
                     ctx.resolve_first_value(*local, |ctx| ctx.resolve_expr(*init));
                 });
                 self.declare_local(*local);
@@ -298,8 +300,9 @@ impl<'a> ResolveCtx<'a> {
         }
     }
 
-    /// Resolves `init`, the first value of `local`, a value of `kind`.
-    fn resolve_value(&mut self, kind: ValueKind, local: LocalId, init: ExprId) {
+    /// Resolves `init`, the first value of `local`, a value of `kind` and of the type `ty`.
+    fn resolve_value(&mut self, kind: ValueKind, ty: TypeRefId, local: LocalId, init: ExprId) {
+        self.first_value = Some((init, ty));
         self.resolve_first_value(local, |ctx| {
             if kind == ValueKind::Const {
                 ctx.resolve_first_value_of_constant(local, init);
@@ -371,14 +374,14 @@ impl<'a> ResolveCtx<'a> {
                 ctx.resolve_type_ref(param_ty);
             }
             ctx.resolve_clauses(&ib.clauses, Some(&ib.type_params));
-            let params: Vec<LocalId> = ib.params.iter().map(|&(local, _)| local).collect();
+            let (params, types): (Vec<LocalId>, Vec<TypeRefId>) = ib.params.iter().copied().unzip();
             if let Some(name) = &ib.name {
                 let named = params.iter().map(|&param| (param, name));
                 ctx.function_of_param.extend(named);
             }
             ctx.under_clauses(&ib.clauses, |ctx| {
                 ctx.seeing_parameters(&params, |ctx| ctx.resolve_attributes(&ib.attr_args));
-                ctx.resolve_defaults(&params, &ib.param_defaults);
+                ctx.resolve_defaults((&params, &types), &ib.param_defaults);
                 ctx.in_scope(|ctx| {
                     for &param in &params {
                         ctx.declare_local(param);

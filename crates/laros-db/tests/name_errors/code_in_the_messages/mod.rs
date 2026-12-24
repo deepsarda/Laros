@@ -236,11 +236,14 @@ fn every_message_for_a_name_of_another_language_writes_code_that_is_right() {
 }
 
 /// The notes that say it for a call as a declaration's value, where it's more than one declaration.
-const OF_A_VALUE: [NoteId; 4] = [
+const OF_A_VALUE: [NoteId; 7] = [
     NoteId::WriteItAndItsUses,
     NoteId::ReadItFromAStore,
     NoteId::WriteAtTheTop,
     NoteId::UseInstead,
+    NoteId::WriteItsTypeAndValue,
+    NoteId::WriteItsTypeAndUse,
+    NoteId::WriteOnlyItsStatement,
 ];
 
 #[test]

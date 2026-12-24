@@ -3,7 +3,9 @@
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::expr::called_class::parse_class_of_object;
 use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
+use crate::parser::expr::new_map::parse_indexed_entry;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::shorthand::{Shorthand, at_name_alone};
 use crate::parser::expr::{
@@ -273,7 +275,10 @@ fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
 }
 
 /// `key: value`, one entry of a map literal.
-fn parse_map_entry(p: &mut Parser<'_>) {
+pub(super) fn parse_map_entry(p: &mut Parser<'_>) {
+    if parse_indexed_entry(p) {
+        return;
+    }
     let m = p.start();
     let before = p.checkpoint();
     let key = p.ctx().map_key(p.nest.len());
@@ -369,7 +374,11 @@ fn parse_braces(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
 pub(super) fn parse_record_expr(p: &mut Parser<'_>, mut named: Named) -> CompletedMarker {
     let m = p.start();
     let before = p.checkpoint();
-    decls::parse_type(p);
+    if named == Named::FieldOfNew {
+        parse_class_of_object(p);
+    } else {
+        decls::parse_type(p);
+    }
     if named == Named::Field
         && let Some(ty) = p.span_since(before)
         && is_named_as_a_function(&p.text()[ty])
