@@ -80,17 +80,31 @@ const STATEMENTS: [(Entry, &str); 5] = [
     ),
 ];
 
-const FOR_A_VALUE: &str = "Write if (c) a else b.";
-const FOR_A_STATEMENT: &str = "Write if (c) { a } else { b }.";
+/// `test` in the parentheses of an `if`: "`if (done) 1 else 2`" for `(done) ? 1 : 2`, without a second pair.
+fn in_parentheses(test: &str) -> String {
+    if test.starts_with('(') {
+        test.to_owned()
+    } else {
+        format!("({test})")
+    }
+}
 
-/// The error at the `?` that starts at `start`.
-fn no_ternary(start: usize, fix: &str) -> Diag {
+/// A value as a branch of an `if`: "`if (done) 1 else 2`" for `(done) ? 1 : 2`, without the parentheses.
+fn branch(value: &str) -> &str {
+    let inside = value
+        .strip_prefix('(')
+        .and_then(|rest| rest.strip_suffix(')'));
+    inside.unwrap_or(value)
+}
+
+/// The error at the `?` that starts at `start`, whose advice writes `right`.
+fn no_ternary(start: usize, right: &str) -> Diag {
     diag(
         Code::S059,
         start..start + 1,
         "?",
-        "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-        fix,
+        "`? :` is JavaScript's, and Laros has no such operator",
+        &format!("Write {right}."),
     )
 }
 
@@ -99,12 +113,12 @@ fn no_ternary(start: usize, fix: &str) -> Diag {
 fn wrong_with(
     place: (Entry, &str),
     (test, [question, colon], [a, b]): (&str, [&str; 2], [&str; 2]),
-    (right, fix): (&str, &str),
+    right: &str,
 ) -> Option<String> {
     let blank = question.find('?').expect("a question mark");
     let written = format!("{test}{question}{a}{colon}{b}");
     differs(place, &written, right, |start| {
-        no_ternary(start + test.len() + blank, fix)
+        no_ternary(start + test.len() + blank, right)
     })
 }
 
@@ -125,12 +139,13 @@ fn a_ternary_after_a_type_test_is_one_error_at_its_question_mark() {
             for test in tests {
                 for (a, b) in values {
                     all += 1;
-                    let right = format!("if ({test}) {a} else {b}");
-                    wrong.extend(wrong_with(
-                        place,
-                        (test, [question, colon], [a, b]),
-                        (&right, FOR_A_VALUE),
-                    ));
+                    let right = format!(
+                        "if {} {} else {}",
+                        in_parentheses(test),
+                        branch(a),
+                        branch(b)
+                    );
+                    wrong.extend(wrong_with(place, (test, [question, colon], [a, b]), &right));
                 }
             }
         }
@@ -158,11 +173,16 @@ fn a_ternary_over_lines_in_a_field_or_an_entry_is_one_error_at_its_question_mark
         for (question, colon) in OVER_LINES {
             for test in tests {
                 for (a, b) in &VALUES[..5] {
-                    let right = format!("if ({test}) {a} else {b}");
+                    let right = format!(
+                        "if {} {} else {}",
+                        in_parentheses(test),
+                        branch(a),
+                        branch(b)
+                    );
                     wrong.extend(wrong_with(
                         (Entry::Body, text),
                         (test, [question, colon], [a, b]),
-                        (&right, FOR_A_VALUE),
+                        &right,
                     ));
                 }
             }
@@ -182,14 +202,14 @@ fn a_ternary_after_a_type_test_as_a_statement_is_told_an_if_with_braces() {
                 if test.starts_with(['!', '(']) {
                     continue;
                 }
-                for (a, b) in [("save()", "stop()"), ("x.save(k: 1)", "null")] {
+                // A `null` does nothing, so a statement needs no `else` for it.
+                for (a, b, rest) in [
+                    ("save()", "stop()", " else { stop() }"),
+                    ("x.save(k: 1)", "null", ""),
+                ] {
                     all += 1;
-                    let right = format!("if ({test}) {{ {a} }} else {{ stop() }}");
-                    wrong.extend(wrong_with(
-                        place,
-                        (test, [question, colon], [a, b]),
-                        (&right, FOR_A_STATEMENT),
-                    ));
+                    let right = format!("if ({test}) {{ {a} }}{rest}");
+                    wrong.extend(wrong_with(place, (test, [question, colon], [a, b]), &right));
                 }
             }
         }
@@ -197,7 +217,7 @@ fn a_ternary_after_a_type_test_as_a_statement_is_told_an_if_with_braces() {
     assert_none(&wrong, all);
 }
 
-/// Each `?` of a chain is a mistake of its own, and so is a test that isn't written as Laros's:
+/// A chain is one mistake, whose advice writes all of it, and beside it so is a test that isn't written as Laros's:
 /// "`x is null` … is `x == null`", and "`x is not Admin` is `!(x is Admin)`" (Expressions → is, rule
 /// 1).
 #[test]
@@ -213,7 +233,7 @@ fn the_tree_of_ternaries_after_type_tests() {
         "x is Admin ? save() : stop()\n",
         "f = if (x is Admin) 1 else 2\n",
     );
-    let question = |nth, fix| no_ternary(at(input, "?", nth).start, fix);
+    let question = |nth, right| no_ternary(at(input, "?", nth).start, right);
     let no = |written: &str, fix: &str| {
         diag(
             Code::S149,
@@ -228,15 +248,14 @@ fn the_tree_of_ternaries_after_type_tests() {
         Entry::Body,
         input,
         &[
-            question(0, FOR_A_VALUE),
-            question(1, FOR_A_VALUE),
-            question(2, FOR_A_VALUE),
-            question(3, FOR_A_VALUE),
+            question(0, "if (x is Admin) \"a\" else \"b\""),
+            question(1, "if (x is Admin) 1 else if (x is lib.User) 2 else 3"),
+            question(3, "if (x is List<Todo>) 1 else 2"),
             no("is null", "x == null"),
-            question(4, FOR_A_VALUE),
+            question(4, "if (x == null) 1 else 2"),
             no("is not Admin", "!(x is Admin)"),
-            question(5, FOR_A_VALUE),
-            question(6, FOR_A_STATEMENT),
+            question(5, "if (!(x is Admin)) 1 else 2"),
+            question(6, "if (x is Admin) { save() } else { stop() }"),
         ],
     );
 }

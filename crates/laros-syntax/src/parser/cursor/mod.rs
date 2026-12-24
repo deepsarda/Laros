@@ -38,7 +38,9 @@ use crate::SyntaxKind;
 use crate::lexer::Mode;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
-use crate::parser::expr::{BraceScans, ElementEnds, OwnNames, QuestionScans, SpareBraces};
+use crate::parser::expr::{
+    BraceScans, ElementEnds, OwnNames, QuestionScans, ReadOperation, ReadStep, SpareBraces,
+};
 use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
@@ -53,7 +55,6 @@ use broken_string::{BrokenString, SwallowedBrackets};
 pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBody};
 pub(crate) use error_args::{either, expected_found, is_junk, note, quoted, token};
 use errors::Errors;
-pub(super) use errors::is_whole_comment;
 use hole::OpenHole;
 pub(crate) use hole::{HoleEnd, OuterEnd};
 use hole_quote::LeftOpenHoles;
@@ -146,6 +147,10 @@ pub(crate) struct Parser<'a> {
     pub(super) constant_scans: ConstantScans,
     /// The scans after a `?` made so far.
     pub(super) question_scans: QuestionScans,
+    /// The `++` or the `--` that was read last, with what it changes.
+    pub(super) last_step: Option<ReadStep>,
+    /// The operator between two values that was read last, of those that only JavaScript has.
+    pub(super) last_operation: Option<ReadOperation>,
     /// The `"` found last below a quoted attribute value's line.
     pub(super) quote_below: QuoteBelow,
     /// What was found of the closes that no bracket of their kind waits for.
@@ -218,6 +223,8 @@ impl<'a> Parser<'a> {
             element_ends: ElementEnds::default(),
             constant_scans: ConstantScans::default(),
             question_scans: QuestionScans::default(),
+            last_step: None,
+            last_operation: None,
             quote_below: QuoteBelow::default(),
             odd_closes: OddCloses::default(),
             reads_closes_as_written: false,

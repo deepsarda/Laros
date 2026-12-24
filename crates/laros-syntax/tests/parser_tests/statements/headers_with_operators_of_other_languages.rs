@@ -258,7 +258,6 @@ fn a_header_with_is_not_is_one_error_that_writes_the_test_of_laros() {
 /// the advice can't write the condition. An operator with an error of its own keeps it.
 #[test]
 fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
-    let of_math = "Use functions in `math` for bitwise operations";
     let own = |op: &'static str, code: Code, message: &str, fix: String| {
         Some((op, code, format!("`{op}` is JavaScript's{message}"), fix))
     };
@@ -269,7 +268,7 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
                 "&",
                 Code::S058,
                 " bitwise AND operator, which Laros doesn't have",
-                format!("{of_math}, or `&&` for boolean AND."),
+                "Write math.bitAnd(a, 4).".to_owned(),
             ),
         ),
         (
@@ -278,7 +277,7 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
                 "^",
                 Code::S057,
                 " bitwise XOR operator, which Laros doesn't have",
-                format!("{of_math}."),
+                "Write math.bitXor(a, 4).".to_owned(),
             ),
         ),
         (
@@ -287,7 +286,7 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
                 "**",
                 Code::S056,
                 ", and Laros has no exponent operator",
-                "Write math.pow(a, b).".to_owned(),
+                "Write math.pow(a, 2).".to_owned(),
             ),
         ),
         ("a | 4", None),

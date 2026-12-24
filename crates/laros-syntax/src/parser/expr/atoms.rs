@@ -9,7 +9,8 @@ use crate::parser::expr::number::parse_number;
 use crate::parser::expr::statements_in_braces::parse_statements_in_braces;
 use crate::parser::expr::without_repeats::{list_of_set_at, spread_set_at};
 use crate::parser::expr::{
-    expect_expr_after, parse_expr, parse_match_expr, parse_string_expr, record_map, timer,
+    expect_expr_after, in_value_of, parse_expr, parse_match_expr, parse_string_expr, record_map,
+    timer,
 };
 use crate::parser::stmt::stray_at_keyword;
 use crate::parser::{CompletedMarker, Nest, Parser, markup, stmt};
@@ -86,7 +87,7 @@ fn parse_spread(p: &mut Parser<'_>) -> CompletedMarker {
         return p.refuse_spread(instead, None);
     };
     // `[...new Set(tags), tag]`: joined to the others is the list without its repeats.
-    let spread = p.refuse_spread(instead, Some(&set.in_laros));
+    let spread = p.refuse_spread(instead, Some(&set));
     p.make_part_of_error([set.new]);
     spread
 }
@@ -159,7 +160,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
                 && !p.at(SyntaxKind::COMMA)
                 && !p.current_break_before()
             {
-                let _ = parse_expr(p);
+                in_value_of(p, "raise", parse_expr);
             }
             Some(m.complete(p, SyntaxKind::RAISE_EXPR))
         }

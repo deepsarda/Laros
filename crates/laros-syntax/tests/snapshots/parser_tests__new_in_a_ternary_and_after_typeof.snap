@@ -82,13 +82,13 @@ SOURCE_FILE@0..75
       R_BRACE@73..74 "}"
   NEWLINE@74..75 "\n"
 === DIAGNOSTICS ===
-S059@6..7 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@6..7 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (c) {} else Set.from(xs).
 S149@8..11 "new": Laros has no `new`
     fix: Write `{}` instead.
 S149@20..23 "new": Laros has no `new`
     fix: Write `Set.from(xs)` instead.
 S149@36..42 "typeof": Laros has no `typeof`
-    fix: To test the type of a value, use `is`, like: new Date() is string
+    fix: To test the type of a value, use `is`, like: … is string
 S149@43..46 "new": Laros has no `new`
     fix: Use `time.now()` and the date types.

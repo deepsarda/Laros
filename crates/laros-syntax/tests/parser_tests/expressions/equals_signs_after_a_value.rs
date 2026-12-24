@@ -346,7 +346,8 @@ fn an_equals_sign_after_a_member_in_braces_has_an_edit_only_beside_another_entry
     assert_none(&wrong, all);
 }
 
-/// `**` in either side is a mistake of its own.
+/// `**` in either side is a mistake of its own, and the advice for the `=` has Laros's form of it: the
+/// two errors would undo each other's advice otherwise.
 #[test]
 fn a_mistake_in_either_side_of_the_equals_sign_is_still_an_error() {
     let no_power = |input: &str| {
@@ -355,7 +356,7 @@ fn a_mistake_in_either_side_of_the_equals_sign_is_still_an_error() {
             at(input, "**", 0),
             "**",
             "`**` is JavaScript's, and Laros has no exponent operator",
-            "Write math.pow(a, b).",
+            "Write math.pow(c, 2).",
         )
     };
     for (meant, text, left, right) in [
@@ -370,10 +371,14 @@ fn a_mistake_in_either_side_of_the_equals_sign_is_still_an_error() {
     ] {
         let start = text.find('§').expect("a place for the `=`");
         let input = text.replace('§', &format!("{left} = {right}"));
-        let mut expected = [
-            no_assignment(meant, start, left, "=", right),
-            no_power(&input),
-        ];
+        let [told_left, told_right] =
+            [left, right].map(|side| side.replace("c ** 2", "math.pow(c, 2)"));
+        let equals = start + left.len() + 1;
+        let equals_sign = Diag {
+            at: equals..equals + 1,
+            ..no_assignment(meant, start, &told_left, "=", &told_right)
+        };
+        let mut expected = [equals_sign, no_power(&input)];
         expected.sort_by_key(|error| error.at.start);
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }

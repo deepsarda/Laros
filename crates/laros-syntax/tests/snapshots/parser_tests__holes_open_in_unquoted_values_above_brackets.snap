@@ -247,22 +247,21 @@ SOURCE_FILE@0..254
             INSERTION_EXPR@226..241
               AT_BRACE@226..228 "@{"
               ERROR@228..241
-                EXPR_STMT@228..241
-                  BIN_EXPR@228..241
-                    ERROR@228..235
-                      PATH_EXPR@228..229
-                        NAME@228..229 "a"
-                      WHITESPACE@229..230 " "
-                      QUESTION@230..231 "?"
-                      WHITESPACE@231..232 " "
-                      PATH_EXPR@232..233
-                        NAME@232..233 "b"
-                      WHITESPACE@233..234 " "
-                      COLON@234..235 ":"
-                    WHITESPACE@235..236 " "
-                    GT@236..237 ">"
-                    PATH_EXPR@237..241
-                      NAME@237..241 "text"
+                EXPR_STMT@228..235
+                  ERROR@228..235
+                    PATH_EXPR@228..229
+                      NAME@228..229 "a"
+                    WHITESPACE@229..230 " "
+                    QUESTION@230..231 "?"
+                    WHITESPACE@231..232 " "
+                    PATH_EXPR@232..233
+                      NAME@232..233 "b"
+                    WHITESPACE@233..234 " "
+                    COLON@234..235 ":"
+                WHITESPACE@235..236 " "
+                ERROR@236..241
+                  GT@236..237 ">"
+                  NAME@237..241 "text"
       CONTENT@241..241
       END_TAG@241..245
         LT_SLASH@241..243 "</"

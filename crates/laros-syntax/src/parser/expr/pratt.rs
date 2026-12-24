@@ -3,62 +3,85 @@
 //! Its method).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
+use crate::parser::expr::assign_ops::at_assign_op;
 use crate::parser::expr::called_class::{
     at_object_with_fields, at_uncalled_class, parse_uncalled_class,
 };
 use crate::parser::expr::condition_decl::{declaration_at, parse_declaration};
-use crate::parser::expr::foreign_infix::{
-    ForeignInfix, bump_as_counterpart, foreign_infix_at, parse_unlike,
-};
+use crate::parser::expr::foreign_infix::{ForeignInfix, foreign_infix_at, parse_unlike};
 use crate::parser::expr::foreign_ops::{
-    OpenPrefix, at_assign_op, bump_prefix_word, new_value_at, prefix_word_at,
+    OpenPrefix, bump_prefix_word, new_value_at, prefix_word_at,
 };
 use crate::parser::expr::if_after_value::{at_if_after_value, parse_if_after_value};
 use crate::parser::expr::is_test::parse_is_test;
 use crate::parser::expr::misplaced_assign::{
     Named, at_declared, parse_as_comparison, parse_declared,
 };
+use crate::parser::expr::mixed_nullish::{Mixed, refuse_mix};
+use crate::parser::expr::operators::{
+    COMPARISON, bump_infix_op, is_prefix_op, is_refused, op_display, peek_infix_op,
+};
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
 use crate::parser::expr::record_map::parse_record_expr;
+use crate::parser::expr::refused::{Powers, RefusedInfix, RefusedPrefix, Side};
+use crate::parser::expr::steps::{StepSign, Target, put_behind};
+use crate::parser::expr::ternary::{goes_on_as_ternary, parse_ternary};
+use crate::parser::expr::test_before::TestBefore;
 use crate::parser::expr::{
     directly_in_arms, foreign_arms, missing_value_after, missing_value_at_line_end,
 };
-use crate::parser::{CompletedMarker, Marker, Parser};
+use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser};
 
 /// Precedence climbing over binary operators, `is`, and refused JS infix operators
 /// (Language specification → Expressions → Precedence).
 ///
-/// Binding powers (tightest -> loosest, all left-associative):
-/// - 13: `*`, `/`, `%`, refused `**`
-/// - 11: `+`, `-`, refused `<<`, `>>`, `>>>`
-/// -  9: `<`, `<=`, `>`, `>=`, `is`
-/// -  7: `==`, `!=`, refused `===`, `!==`
-/// -  5: `&&`, refused `&`, `^`, `|`
+/// Binding powers (tightest -> loosest, all left-associative). A refused operator binds as it does in
+/// JavaScript, so that its advice has the values that it's between:
+/// - 16: refused `**`
+/// - 15: `*`, `/`, `%`
+/// - 13: `+`, `-`
+/// - 12: refused `<<`, `>>`, `>>>`
+/// - 11: `<`, `<=`, `>`, `>=`, `is`
+/// -  9: `==`, `!=`, refused `===`, `!==`
+/// -  8, 7, 6: refused `&`, `^`, `|`
+/// -  5: `&&`
 /// -  3: `||`
 /// -  1: `??`
 ///
-/// Python's `a if b else c` binds looser than any of them.
+/// JavaScript's `a ? b : c` and Python's `b if a else c` bind looser than any of them.
 pub(super) fn parse_expr_bp(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
     let from = p.checkpoint();
     let read = parse_operators(p, min_bp)?;
-    Some(if min_bp == 0 && at_if_after_value(p) {
-        parse_if_after_value(p, read, from)
+    Some(if min_bp == 0 {
+        parse_rest_of_choice(p, read, from)
     } else {
         read
     })
 }
 
-/// [`parse_expr_bp`] up to an `if` that goes on with the value as Python's.
+/// Another language's choice between two values, where one goes on after `read`, a whole expression read
+/// since `from`. Gives back `read` itself when none does.
+pub(super) fn parse_rest_of_choice(
+    p: &mut Parser<'_>,
+    read: ReadExpr,
+    from: Checkpoint,
+) -> ReadExpr {
+    if goes_on_as_ternary(p, read) {
+        parse_ternary(p, read)
+    } else if at_if_after_value(p) {
+        parse_if_after_value(p, read, from)
+    } else {
+        read
+    }
+}
+
+/// [`parse_expr_bp`] up to a `?` or an `if` that goes on with the value as another language's.
 pub(super) fn parse_operators(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
     let lhs = parse_prefix_and_postfix(p, min_bp)?;
     Some(parse_infix_chain(p, lhs, min_bp))
 }
-
-/// The binding power of `==` and `!=`.
-pub(super) const COMPARISON: u8 = 7;
 
 /// An expression just read.
 #[derive(Debug, Clone, Copy)]
@@ -69,8 +92,10 @@ pub(super) struct ReadExpr {
     pub(super) last: Option<CompletedMarker>,
     /// Whether it ends with a [`name := value`](parse_declared), which has its error.
     pub(super) declares: bool,
+    /// Whether it ends with a type, as `a is Todo` does.
+    pub(super) ends_with_type: bool,
     /// Its operator, for a binary node.
-    op: Option<TopOp>,
+    pub(super) op: Option<TopOp>,
 }
 
 impl ReadExpr {
@@ -85,7 +110,16 @@ impl ReadExpr {
             whole,
             last,
             declares: false,
+            ends_with_type: false,
             op: None,
+        }
+    }
+
+    /// `whole`, a node that ends with a type.
+    pub(super) const fn ending_with_type(whole: CompletedMarker) -> Self {
+        Self {
+            ends_with_type: true,
+            ..Self::operand(whole)
         }
     }
 
@@ -111,7 +145,12 @@ impl ReadExpr {
 /// Reads on after `lhs`, a whole primary expression, with what an expression may hold after one:
 /// members, calls and operators. Gives back `lhs` itself when nothing of the kind follows.
 pub(super) fn parse_rest_of_expr(p: &mut Parser<'_>, lhs: CompletedMarker) -> CompletedMarker {
-    parse_rest_of_operand(p, lhs, 0).whole
+    let read = parse_rest_of_operand(p, lhs, 0);
+    if goes_on_as_ternary(p, read) {
+        parse_ternary(p, read).whole
+    } else {
+        read.whole
+    }
 }
 
 /// The same for an operand of an operator that binds as tight as `bp`: with the operators after it
@@ -130,9 +169,13 @@ pub(super) fn parse_rest_of_operand(
 fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExpr {
     let mut lhs = first;
     let mut compared = false;
+    let mut powers = Powers::default();
 
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
+        if !p.at(SyntaxKind::REFUSED_STAR_STAR) {
+            powers.write_out(p);
+        }
         if p.statement_ends_at_line_break(false) || p.at_tag_on_line_below() {
             break;
         }
@@ -174,31 +217,56 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
         }
 
         let op_range = p.current_range();
+        let left = if is_refused(op_kind) {
+            Side::of(p, left_operand(p, lhs, op_kind))
+        } else {
+            None
+        };
+        let left_of_nullish = if op_kind == SyntaxKind::QUESTION_QUESTION {
+            Mixed::of(p, lhs)
+        } else {
+            None
+        };
+        let test = TestBefore::of(p, lhs.whole, op_kind);
         let wrap = lhs.whole.precede(p);
         bump_infix_op(p, op_kind);
+        let refused = left.map(|left| RefusedInfix::read(p, op_kind, op_range, left));
 
         let rhs = parse_right_side(p, op_display(op_kind), bp);
-
-        // `??` mixed with `&&` or `||` without parentheses: one error at the side's
-        // operator; the tree stays as parsed (Language specification → Expressions → Precedence;
-        // Compiler → 10. The front end → The parser → Where a statement ends).
-        if op_kind == SyntaxKind::QUESTION_QUESTION {
-            if let Some(side) = lhs.op.filter(TopOp::is_logical) {
-                report_mixed_nullish(p, side, MixedSide::Left);
+        if let Some((test, rhs)) = test.zip(rhs) {
+            put_behind(p, test, rhs.whole);
+        }
+        if let Some(refused) = refused {
+            if op_kind == SyntaxKind::REFUSED_STAR_STAR {
+                powers.push(p, refused, rhs);
+            } else {
+                refused.write_out(p, rhs);
             }
-            if let Some(side) = rhs.and_then(|rhs| rhs.op).filter(TopOp::is_logical) {
-                report_mixed_nullish(p, side, MixedSide::Right);
-            }
+        }
+        if let Some(left) = left_of_nullish {
+            refuse_mix(p, left, rhs.and_then(|rhs| Mixed::of(p, rhs)));
         }
 
         let op = TopOp {
             kind: op_kind,
             range: op_range,
+            joins_logical: [Some(lhs), rhs]
+                .map(|side| side.and_then(|side| side.op).is_some_and(TopOp::is_logical)),
         };
         lhs = binary(wrap.complete(p, SyntaxKind::BIN_EXPR), rhs, Some(op));
     }
+    powers.write_out(p);
 
     lhs
+}
+
+/// What stands on the left of `op`, after `lhs`. In `-a ** 2` that's the `a`: a sign before it is the
+/// whole power's.
+fn left_operand(p: &Parser<'_>, lhs: ReadExpr, op: SyntaxKind) -> ReadExpr {
+    let has_sign = op == SyntaxKind::REFUSED_STAR_STAR
+        && lhs.whole.kind(p) == SyntaxKind::PREFIX_EXPR
+        && lhs.whole.own_token(p) == Some(SyntaxKind::MINUS);
+    lhs.last.filter(|_| has_sign).map_or(lhs, ReadExpr::operand)
 }
 
 /// The right side of the operator `op`, which was just taken and binds as tight as `bp`. One that's
@@ -220,6 +288,7 @@ pub(super) fn binary(whole: CompletedMarker, rhs: Option<ReadExpr>, op: Option<T
         whole,
         last: rhs.and_then(|rhs| rhs.last),
         declares: rhs.is_some_and(|rhs| rhs.declares),
+        ends_with_type: rhs.is_some_and(|rhs| rhs.ends_with_type),
         op,
     }
 }
@@ -227,33 +296,17 @@ pub(super) fn binary(whole: CompletedMarker, rhs: Option<ReadExpr>, op: Option<T
 /// The operator of a binary node just completed, outside parentheses.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct TopOp {
-    kind: SyntaxKind,
-    range: TextRange,
+    pub(super) kind: SyntaxKind,
+    pub(super) range: TextRange,
+    /// Whether the value on each side of it is one of `&&` or `||` itself.
+    pub(super) joins_logical: [bool; 2],
 }
 
 impl TopOp {
-    fn is_logical(&self) -> bool {
+    /// Whether it's `&&` or `||`.
+    pub(super) const fn is_logical(self) -> bool {
         matches!(self.kind, SyntaxKind::AMP_AMP | SyntaxKind::PIPE_PIPE)
     }
-}
-
-/// Which side of a `??` holds the `&&` or `||` node.
-#[derive(Debug, Clone, Copy)]
-enum MixedSide {
-    /// `a || b ?? c`.
-    Left,
-    /// `a ?? b || c`.
-    Right,
-}
-
-/// Reports the mix. The error writes both ways out, so it shows Laros's operator where the code has
-/// another language's word for it.
-fn report_mixed_nullish(p: &mut Parser<'_>, side: TopOp, which: MixedSide) {
-    let code = match which {
-        MixedSide::Right => Code::S018,
-        MixedSide::Left => Code::S086,
-    };
-    p.error_at(code, side.range, [Arg::Text(op_display(side.kind).into())]);
 }
 
 /// After "a value is missing after …": the run of binary operators standing there on the
@@ -291,133 +344,8 @@ fn unlike_infix_at(p: &mut Parser<'_>) -> Option<ForeignInfix> {
     foreign_infix_at(p).filter(|op| op.counterpart().is_none())
 }
 
-/// The infix operator at the cursor and its binding power. `>` `=` that touch are `>=`, one token
-/// once bumped. Another language's that has the same meaning is the operator it stands for.
-pub(super) fn peek_infix_op(p: &mut Parser<'_>) -> Option<(SyntaxKind, u8)> {
-    let foreign = foreign_infix_at(p);
-    let kind = match foreign {
-        Some(foreign) => foreign.counterpart()?,
-        None => p.current(),
-    };
-    let kind = match kind {
-        SyntaxKind::LT if p.at_tag_after_tag() || p.at_any_closing_tag() => return None,
-        SyntaxKind::GT if p.nth(1) == SyntaxKind::EQ && p.nth_is_contiguous_with_prev(1) => {
-            SyntaxKind::GT_EQ
-        }
-        kind => kind,
-    };
-    Some((kind, binding_power(kind)?))
-}
-
-/// How tight the infix operator `kind` binds, or `None` for a token that is none.
-pub(super) const fn binding_power(kind: SyntaxKind) -> Option<u8> {
-    Some(match kind {
-        SyntaxKind::STAR
-        | SyntaxKind::SLASH
-        | SyntaxKind::PERCENT
-        | SyntaxKind::REFUSED_STAR_STAR => 13,
-        SyntaxKind::PLUS | SyntaxKind::MINUS => 11,
-        SyntaxKind::LT
-        | SyntaxKind::LT_EQ
-        | SyntaxKind::GT
-        | SyntaxKind::GT_EQ
-        | SyntaxKind::KW_IS => 9,
-        SyntaxKind::EQ_EQ
-        | SyntaxKind::BANG_EQ
-        | SyntaxKind::REFUSED_EQ_EQ_EQ
-        | SyntaxKind::REFUSED_BANG_EQ_EQ => 7,
-        SyntaxKind::AMP_AMP | SyntaxKind::REFUSED_BIT_AND => 5,
-        SyntaxKind::PIPE_PIPE | SyntaxKind::REFUSED_BIT_XOR => 3,
-        SyntaxKind::QUESTION_QUESTION => 1,
-        _ => return None,
-    })
-}
-
-/// Whether `kind` is an operator between two values.
-pub(super) const fn is_infix_op(kind: SyntaxKind) -> bool {
-    binding_power(kind).is_some()
-}
-
-/// The Laros operator a refused JavaScript one is read as in the tree, where there's one
-/// with the same meaning: `===` is `==`, `!==` is `!=`, and `x++` is `x +` with its operand
-/// missing (Compiler → 10. The front end → The lexers → Errors the lexer finds). Later stages see
-/// the Laros operator, so the line gives no second error. The others (`**`, `&`, `^`, `~`) have
-/// none and stay as they are, an operator no type has.
-pub(super) fn laros_counterpart(kind: SyntaxKind) -> Option<SyntaxKind> {
-    match kind {
-        SyntaxKind::REFUSED_EQ_EQ_EQ => Some(SyntaxKind::EQ_EQ),
-        SyntaxKind::REFUSED_BANG_EQ_EQ => Some(SyntaxKind::BANG_EQ),
-        SyntaxKind::REFUSED_PLUS_PLUS => Some(SyntaxKind::PLUS),
-        SyntaxKind::REFUSED_MINUS_MINUS => Some(SyntaxKind::MINUS),
-        _ => None,
-    }
-}
-
-/// Bumps the operator [`peek_infix_op`] found as the one token the tree holds for it.
-pub(super) fn bump_infix_op(p: &mut Parser<'_>, kind: SyntaxKind) {
-    if kind == SyntaxKind::GT_EQ {
-        p.bump_joined(SyntaxKind::GT_EQ, 2);
-    } else if foreign_infix_at(p).is_some() {
-        bump_as_counterpart(p, kind);
-    } else {
-        p.bump_remap(laros_counterpart(kind));
-        if is_refused(kind) {
-            p.note_refused_operator();
-        }
-    }
-}
-
-/// Whether `kind` is an operator that only JavaScript has, whose token has its error.
-const fn is_refused(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::REFUSED_EQ_EQ_EQ
-            | SyntaxKind::REFUSED_BANG_EQ_EQ
-            | SyntaxKind::REFUSED_STAR_STAR
-            | SyntaxKind::REFUSED_BIT_AND
-            | SyntaxKind::REFUSED_BIT_XOR
-            | SyntaxKind::REFUSED_BIT_NOT
-            | SyntaxKind::REFUSED_PLUS_PLUS
-            | SyntaxKind::REFUSED_MINUS_MINUS
-    )
-}
-
-/// The text of the infix operator `kind`.
-pub(super) fn op_display(kind: SyntaxKind) -> &'static str {
-    match kind {
-        SyntaxKind::PLUS => "+",
-        SyntaxKind::MINUS => "-",
-        SyntaxKind::STAR | SyntaxKind::REFUSED_STAR_STAR => "*",
-        SyntaxKind::SLASH => "/",
-        SyntaxKind::PERCENT => "%",
-        SyntaxKind::LT => "<",
-        SyntaxKind::LT_EQ => "<=",
-        SyntaxKind::GT => ">",
-        SyntaxKind::GT_EQ => ">=",
-        SyntaxKind::EQ_EQ | SyntaxKind::REFUSED_EQ_EQ_EQ => "==",
-        SyntaxKind::BANG_EQ | SyntaxKind::REFUSED_BANG_EQ_EQ => "!=",
-        SyntaxKind::AMP_AMP | SyntaxKind::REFUSED_BIT_AND => "&&",
-        SyntaxKind::PIPE_PIPE | SyntaxKind::REFUSED_BIT_XOR => "||",
-        SyntaxKind::QUESTION_QUESTION => "??",
-        _ => "operator",
-    }
-}
-
-/// Parses unary prefix operators (`!`, `-`, `await`, refused `~`) iteratively
-/// (Compiler → 10. The front end → The parser → Recovery), then primary + postfix chain
-/// iteratively. Whether `kind` is a prefix operator, a refused one included.
-pub(super) const fn is_prefix_op(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::BANG
-            | SyntaxKind::MINUS
-            | SyntaxKind::KW_AWAIT
-            | SyntaxKind::REFUSED_BIT_NOT
-            | SyntaxKind::REFUSED_PLUS_PLUS
-            | SyntaxKind::REFUSED_MINUS_MINUS
-    )
-}
-
+/// Reads the operators before a value (`!`, `-`, `await`, refused `~`) in a loop (Compiler → 10. The front
+/// end → The parser → Recovery), then the value and what goes on after it.
 fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
     let mut opened = Vec::new();
     // `new Date` and its like, which is an operand itself, with what goes on after it.
@@ -432,13 +360,19 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
         }
         if is_prefix_op(p.current()) {
             let m = p.start();
-            let kind = p.current();
+            let (kind, at) = (p.current(), p.current_range());
             last_op = p.current_text();
             p.bump();
             if is_refused(kind) {
                 p.note_refused_operator();
             }
-            opened.push(Opened::Operator(m));
+            opened.push(match kind {
+                SyntaxKind::REFUSED_BIT_NOT => Opened::Not(m, RefusedPrefix::read(p, at)),
+                SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS => {
+                    Opened::Step(m, StepSign::read(p, kind, at))
+                }
+                _ => Opened::Operator(m),
+            });
         } else if let Some(value) = new_value_at(p) {
             made = Some(value);
             break;
@@ -453,6 +387,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     let mut expr = None;
     let mut last = None;
     let mut declares = false;
+    let mut ends_with_type = false;
     if opened.is_empty() && made.is_none() {
         // A declaration's value goes on to the condition's end, so nothing binds tighter to it.
         if min_bp < COMPARISON
@@ -490,6 +425,18 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     for prefix in opened.into_iter().rev() {
         expr = match prefix {
             Opened::Operator(m) => Some(m.complete(p, SyntaxKind::PREFIX_EXPR)),
+            Opened::Not(m, sign) => {
+                if let Some(value) = expr {
+                    sign.write_out(p, value);
+                }
+                Some(m.complete(p, SyntaxKind::PREFIX_EXPR))
+            }
+            Opened::Step(m, sign) => {
+                if let Some(target) = expr.and_then(|value| Target::of(p, value)) {
+                    sign.write_out(p, target);
+                }
+                Some(m.complete(p, SyntaxKind::PREFIX_EXPR))
+            }
             Opened::Word(word) => {
                 // `not a == b` is `!(a == b)`: Python's binds looser than a comparison.
                 if word.takes_comparison() {
@@ -498,6 +445,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
                     });
                     expr = read.map(|read| read.whole);
                     last = read.and_then(|read| read.last);
+                    ends_with_type = read.is_some_and(|read| read.ends_with_type);
                 }
                 word.close(p, expr)
             }
@@ -505,6 +453,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     }
     expr.map(|whole| ReadExpr {
         declares,
+        ends_with_type,
         ..ReadExpr::ending_with(whole, last)
     })
 }
@@ -523,6 +472,10 @@ fn parse_operand(p: &mut Parser<'_>) -> Option<ReadExpr> {
 enum Opened {
     /// A prefix operator.
     Operator(Marker),
+    /// `~`.
+    Not(Marker, RefusedPrefix),
+    /// `++` or `--`.
+    Step(Marker, StepSign),
     /// Another language's word, like `new`.
     Word(OpenPrefix),
 }

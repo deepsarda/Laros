@@ -325,9 +325,13 @@ fn advice_for_choice(p: &mut Parser<'_>) -> Option<NoteId> {
     if is_if_with_a_value(p, start) {
         return Some(NoteId::RemoveReturnAndAddBraces);
     }
-    if shows_after(p, start, &["&&"]) {
+    if shows_after(p, start, &[SyntaxKind::AMP_AMP]) {
         Some(NoteId::PutTheMarkupInAnIf)
-    } else if shows_after(p, start, &["?", "??"]) {
+    } else if shows_after(
+        p,
+        start,
+        &[SyntaxKind::QUESTION, SyntaxKind::QUESTION_QUESTION],
+    ) {
         Some(NoteId::RemoveReturnAndAddBraces)
     } else {
         None

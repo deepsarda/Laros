@@ -27,4 +27,4 @@ SOURCE_FILE@0..18
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
 S149@2..4 "^=": Laros has no `^=`
-    fix: Write the whole assignment, like x = math.bitXor(x, y).
+    fix: Write z = math.bitXor(z, …).

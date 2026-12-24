@@ -4,10 +4,12 @@ use std::collections::VecDeque;
 use std::iter::successors;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{Arg, Code, MessageLine};
 
 use super::Errors;
+use crate::lexer::refused::LEFT_OUT;
 use crate::lexer::syntax_anchor;
+use crate::parser::value_in_laros;
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 /// The target of `assign`, a statement's or a lambda's body: a name, then its fields and items,
@@ -47,8 +49,9 @@ pub(super) fn validate_assignment(
                     return;
                 };
                 if tokens(&part).any(|token| token.kind() == SyntaxKind::QUESTION_DOT) {
-                    if let Some(owner) = code_range(&owner) {
-                        let args = [quote(errors, whole), quote(errors, owner)];
+                    if let Some(code) = code_range(&owner) {
+                        let in_laros = Arg::Text(in_laros(errors, &owner, code).into());
+                        let args = [quote(errors, whole), quote(errors, code), in_laros];
                         errors.push(Code::S155, whole, args);
                     }
                     return;
@@ -179,6 +182,17 @@ fn code_range(node: &SyntaxNode) -> Option<TextRange> {
     let last = successors(node.last_token(), SyntaxToken::prev_token).find(is_code)?;
     let (start, end) = (first.text_range().start(), last.text_range().end());
     (start < end).then(|| TextRange::new(start, end)) // else it holds no code, and they're outside it
+}
+
+/// The value `node`, whose code stands at `code`, as advice writes it.
+fn in_laros(errors: &Errors<'_>, node: &SyntaxNode, code: TextRange) -> String {
+    /// The bytes that the most characters take which a message shows. A target may hold thousands of
+    /// others, and none of them reads more than this again.
+    const MOST_SHOWN: usize = 4 * MessageLine::Fix.most_chars();
+    if usize::from(code.len()) > MOST_SHOWN {
+        return LEFT_OUT.to_owned();
+    }
+    value_in_laros(errors.file, &node.text().to_string())
 }
 
 fn quote(errors: &Errors<'_>, range: TextRange) -> Arg {

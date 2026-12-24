@@ -4,7 +4,8 @@
 //! **A unit apart from its number, or in words, is one error that writes the literal** (Language
 //! specification → Lexical structure → Literals → Unit literals, rule 1): `30 s` and `30 seconds` are
 //! `30s`, and `5 per minute` is `5 per 1m`. A rate that ends with its `per`, or whose duration has no
-//! unit, is one error too, and there only the reader knows what's meant.
+//! unit, is one error too, and there only the reader knows what's meant. **A number that's wrong itself**,
+//! like `2_`, has an error of its own: what to write has a `…` for it, and there's no edit.
 
 use std::num::IntErrorKind;
 
@@ -13,8 +14,9 @@ use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::lexer::{SaidUnit, Unit};
+use crate::parser::expr::code_to_write::{LEFT_OUT, literal_in_laros};
 use crate::parser::expr::foreign_infix::is_infix_word;
-use crate::parser::expr::pratt::is_infix_op;
+use crate::parser::expr::operators::is_infix_op;
 use crate::parser::{CompletedMarker, Parser};
 
 /// Reads the number at the cursor, with its unit or the rest of its rate.
@@ -35,14 +37,42 @@ pub(super) fn parse_number(p: &mut Parser<'_>) -> CompletedMarker {
 enum AfterPer {
     /// A duration: `1m`.
     Duration,
-    /// A duration as it's said, in so many tokens: `minute`, or `10 minutes`. `literal` is the same in
-    /// Laros.
-    Said { tokens: usize, literal: String },
+    /// A duration as it's said, in so many tokens: `minute`, or `10 minutes`.
+    Said { tokens: usize, duration: Literal },
     /// Something in place of one, in so many tokens, that tells no unit: `1`, or `window`. `like` is a
     /// duration as it may be meant.
     NoUnit { tokens: usize, like: String },
     /// Nothing.
     Nothing,
+}
+
+/// A number and its unit, as Laros writes the two.
+#[derive(Debug)]
+struct Literal {
+    code: String,
+    /// The number isn't wrong itself. A `…` stands for one that is.
+    is_right: bool,
+}
+
+impl Literal {
+    /// The one of the number at lookahead token `n`, in `unit`.
+    fn of(p: &mut Parser<'_>, n: usize, unit: SaidUnit) -> Self {
+        let number = number_at(p, n);
+        let code = number.map_or_else(
+            || format!("{LEFT_OUT}{}", unit.unit.suffix()),
+            |number| unit.literal(number),
+        );
+        Self {
+            code,
+            is_right: number.is_some(),
+        }
+    }
+}
+
+/// The number at lookahead token `n`, unless it's wrong itself.
+fn number_at<'t>(p: &mut Parser<'t>, n: usize) -> Option<&'t str> {
+    let range = p.nth_range(n);
+    literal_in_laros(p, range).map(|_| &p.text()[range])
 }
 
 /// What the rate at the cursor's number has behind its `per`, if a rate stands there. `per` is a name
@@ -80,7 +110,10 @@ fn rate_at(p: &mut Parser<'_>) -> Option<AfterPer> {
         SyntaxKind::NAME => match duration_unit_at(p, 2) {
             Some(unit) => AfterPer::Said {
                 tokens: 3,
-                literal: unit.literal("1"),
+                duration: Literal {
+                    code: unit.literal("1"),
+                    is_right: true,
+                },
             },
             None => no_unit(3, "1m"),
         },
@@ -91,9 +124,9 @@ fn rate_at(p: &mut Parser<'_>) -> Option<AfterPer> {
             match duration_unit_at(p, 3).filter(|_| has_word) {
                 Some(unit) => AfterPer::Said {
                     tokens,
-                    literal: unit.literal(p.nth_text(2)),
+                    duration: Literal::of(p, 2, unit),
                 },
-                None => no_unit(tokens, &format!("{}m", p.nth_text(2))),
+                None => no_unit(tokens, &format!("{}m", number_at(p, 2).unwrap_or("1"))),
             }
         }
         SyntaxKind::NUMBER | SyntaxKind::SIZE_LIT | SyntaxKind::PERCENT_LIT => no_unit(3, "1m"),
@@ -109,7 +142,7 @@ fn duration_unit_at(p: &mut Parser<'_>, n: usize) -> Option<SaidUnit> {
 /// Reads the rate at the cursor's number. One that isn't written as in Laros is an error node, as it's
 /// no value.
 fn parse_rate(p: &mut Parser<'_>, after_per: AfterPer) -> CompletedMarker {
-    let count = Count::of(p.current_text());
+    let count = Count::at_cursor(p);
     let (tokens, kind) = match after_per {
         AfterPer::Duration => {
             if let Count::Prefixed(decimal) = count {
@@ -119,23 +152,8 @@ fn parse_rate(p: &mut Parser<'_>, after_per: AfterPer) -> CompletedMarker {
             }
             (3, SyntaxKind::RATE_EXPR)
         }
-        AfterPer::Said { tokens, literal } => {
-            match count {
-                Count::Decimal(count) => {
-                    let whole = p.current_range().cover(p.nth_range(tokens - 1));
-                    let rate = format!("{count} per {literal}");
-                    let args = [
-                        no_duration(p, whole),
-                        write(NoteId::WriteTheWholeRate, &rate),
-                    ];
-                    p.error_with_fix(Code::S141, whole, args, rate);
-                }
-                Count::Prefixed(decimal) => {
-                    let duration = Arg::Text(enough_to_show(&literal).into());
-                    report_prefixed_count(p, decimal, duration);
-                }
-                Count::Broken => {}
-            }
+        AfterPer::Said { tokens, duration } => {
+            report_said_duration(p, count, tokens, &duration);
             (tokens, SyntaxKind::ERROR)
         }
         AfterPer::NoUnit { tokens, like } => {
@@ -143,7 +161,7 @@ fn parse_rate(p: &mut Parser<'_>, after_per: AfterPer) -> CompletedMarker {
             let count = match count {
                 Count::Decimal(count) => count.to_owned(),
                 Count::Prefixed(decimal) => decimal,
-                Count::Broken => "…".to_owned(),
+                Count::Broken => LEFT_OUT.to_owned(),
             };
             let rate = format!("{count} per {like}");
             let args = [
@@ -164,6 +182,30 @@ fn parse_rate(p: &mut Parser<'_>, after_per: AfterPer) -> CompletedMarker {
         report_missing_duration(p);
     }
     rate
+}
+
+/// Reports the rate at the cursor, of so many `tokens`, whose `duration` isn't written as in Laros.
+fn report_said_duration(p: &mut Parser<'_>, count: Count<'_>, tokens: usize, duration: &Literal) {
+    let count = match count {
+        Count::Prefixed(decimal) => {
+            let duration = Arg::Text(enough_to_show(&duration.code).into());
+            report_prefixed_count(p, decimal, duration);
+            return;
+        }
+        Count::Decimal(count) => Some(count),
+        Count::Broken => None,
+    };
+    let whole = p.current_range().cover(p.nth_range(tokens - 1));
+    let rate = format!("{} per {}", count.unwrap_or(LEFT_OUT), duration.code);
+    let args = [
+        no_duration(p, whole),
+        write(NoteId::WriteTheWholeRate, &rate),
+    ];
+    if count.is_some() && duration.is_right {
+        p.error_with_fix(Code::S141, whole, args, rate);
+    } else {
+        p.error_at(Code::S141, whole, args);
+    }
 }
 
 /// What `S141` says of `rate`, which has no duration behind its `per`.
@@ -202,17 +244,18 @@ enum Count<'t> {
 }
 
 impl<'t> Count<'t> {
-    fn of(number: &'t str) -> Self {
+    fn at_cursor(p: &mut Parser<'t>) -> Self {
+        let number = p.current_text();
         let radix = match number.get(..2) {
             Some("0x") => 16,
             Some("0b") => 2,
             Some("0o") => 8,
-            _ => return Self::Decimal(number),
+            _ => return number_at(p, 0).map_or(Self::Broken, Self::Decimal),
         };
         match u128::from_str_radix(&number[2..].replace('_', ""), radix) {
             Ok(value) => Self::Prefixed(value.to_string()),
             Err(error) if *error.kind() == IntErrorKind::PosOverflow => {
-                Self::Prefixed("…".to_owned())
+                Self::Prefixed(LEFT_OUT.to_owned())
             }
             Err(_) => Self::Broken,
         }
@@ -278,9 +321,16 @@ fn is_value_over_at(p: &mut Parser<'_>, n: usize) -> bool {
 /// neither is a value of its own.
 fn parse_number_apart_from_unit(p: &mut Parser<'_>, unit: SaidUnit) -> CompletedMarker {
     let whole = p.current_range().cover(p.nth_range(1));
-    let literal = unit.literal(p.current_text());
-    let args = [p.quote(whole), Arg::Text(enough_to_show(&literal).into())];
-    p.error_with_fix(Code::S171, whole, args, literal);
+    let literal = Literal::of(p, 0, unit);
+    let args = [
+        p.quote(whole),
+        Arg::Text(enough_to_show(&literal.code).into()),
+    ];
+    if literal.is_right {
+        p.error_with_fix(Code::S171, whole, args, literal.code);
+    } else {
+        p.error_at(Code::S171, whole, args);
+    }
     let m = p.start();
     p.bump(); // number
     p.bump(); // unit

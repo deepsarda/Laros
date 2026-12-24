@@ -244,8 +244,22 @@ macro_rules! syntax_notes {
             Increment => "increment",
             /// What `--` does.
             Decrement => "decrement",
-            /// What to write for them: `{0}` is `+=` or `-=`.
-            WriteXAndOne => "Write x {0} 1.",
+            /// What to write for `{1}++` where its value is used: `{0}` is the assignment.
+            AssignBelow => "Write {0} on a line of its own, below this one, and use `{1}` here.",
+            /// The same for `++{1}`, whose value is the new one, and wherever nothing runs below the line,
+            /// or not each time.
+            AssignOnTheLineAbove => "Write {0} on a line of its own, above this one, and use `{1}` here.",
+            /// The same in the header of a `while`, which tests `{1}`.
+            AssignFirstInTheLoop => "Write {0} as the first line of the loop's block, and use `{1}` here.",
+            /// The same for a `while` that tests nothing else, as in `while (i--)`: `{0}` is the test.
+            WriteTheLoop => "Write while ({0}) {{ … }}, with `{1}` as the first line of the loop's block.",
+            /// The same in markup, which only shows values: `{0}` is what's shown.
+            AssignWhereItChanges => "Use `{0}` here, and write {1} where it changes, like in an `on:` handler.",
+            /// The same in a lambda whose body is one value.
+            AssignInTheLambda => "Give the lambda a body in braces, and write {0} on a line of its own in it.",
+            /// The same where any other line may change what the code does: a condition decides whether the
+            /// `++` runs, or its statement has the variable once more, as in `f(i++, i)`.
+            AssignOnItsOwn => "Write {0} as a statement of its own: an assignment has no value.",
             /// `^`'s kind.
             BitwiseXor => "bitwise XOR",
             /// `~`'s kind.
@@ -256,6 +270,9 @@ macro_rules! syntax_notes {
             And => "AND",
             /// `|`'s, as a bitwise and a boolean operator.
             Or => "OR",
+            /// What to write for `&` or `|` between values that may be either: the call `{0}`, or the test
+            /// `{1}` by the boolean operator.
+            WriteTheCallOrTheTest => "Write {0} for whole numbers, or {1} for booleans.",
 
             // What an unquoted `url(…)` can't hold (Language specification → Styles → Syntax, rule 7).
 
@@ -552,31 +569,16 @@ macro_rules! syntax_notes {
             TestTheLiteral => "Write {0}.{1}({2}).",
             /// `not in`, between the same.
             TestTheLiteralForNone => "Write !{0}.{1}({2}).",
-            /// `in`, before the list `{0}` and after the value `{1}`.
+            /// `in`, before the list `{0}`, or before nothing, and after the value `{1}`.
             TestWhatHasIt => "Write {0}.has({1}). In a text, write {0}.includes({1}).",
-            /// `not in`, before the list `{0}` and after the value `{1}`.
+            /// `not in`, between the same.
             TestThatNoneHas => "Write !{0}.has({1}). In a text, write !{0}.includes({1}).",
-            /// `in`, after the value `{0}` and with no list after it.
-            TestWhatListHasIt => "Write list.has({0}). In a text, write text.includes({0}).",
-            /// `not in`, after the value `{0}` and with no list after it.
-            TestThatNoListHas => "Write !list.has({0}). In a text, write !text.includes({0}).",
             /// `{0}`, where the code it's written into needs it whole.
             InParentheses => "({0})",
             /// `async`, before a lambda.
             LambdaWithoutAsync => "Write the lambda without it: one that waits needs no word for it.",
-            /// `??=` and the like, written out as `{0}`.
-            AssignInFull => "Write the whole assignment, like x = {0}.",
             /// `~=`, which in some languages is `!=`.
             CompareOrAssign => "To compare, write `!=`. To change a value, write `=`.",
-
-            // What to write for JavaScript's `c ? a : b` (`S059`).
-
-            /// As a value.
-            WriteAnIf => "Write if (c) a else b.",
-            /// As a statement.
-            WriteAnIfStatement => "Write if (c) { a } else { b }.",
-            /// As either, where what it chooses holds markup.
-            WriteAnIfWithMarkup => "Write if (c) { <p>a</p> } else { <b>b</b> }.",
 
             // What a `=` can't do where it stands, and what's written there (`S173`). `{0}` is the
             // left side.
@@ -595,8 +597,9 @@ macro_rules! syntax_notes {
             WriteAComparison => "Write {0} == {1}.",
             /// `{1}` is the right side.
             WriteAColon => "Write {0}: {1}.",
-            /// In a map's braces that were meant as a block: `{0}` is what runs those statements.
-            WriteTheStatements => "Write {0}.",
+            /// `{0}` is what was meant: a function that runs the statements in a map's braces, the call
+            /// that works a value out, or an assignment in full.
+            WriteTheCode => "Write {0}.",
             /// In an argument's braces that hold only `{0} = …`, where the value has a mistake of its own:
             /// they were meant as a block, or as a package's object.
             AssignInALambdaOrWriteAField => "Write () => {{ {0} = … }} to give `{0}` a value, or {0}: … for a field.",
@@ -606,12 +609,6 @@ macro_rules! syntax_notes {
             ReturnOrMoveIntoTheLoop => "Return from the function, or move the {0} into the loop.",
             /// `{1}` is the operator, `=` or `+=`, and `{2}` the right side.
             AssignAbove => "Write {0} {1} {2} on a line of its own, and use `{0}` here.",
-            /// `+=` and its kin, where the left side can't be assigned to: `{1}` is the operator that
-            /// works the value out, and `{2}` the right side.
-            WriteTheValue => "Write {0} {1} {2}.",
-            /// The same, where a function `{0}` works it out, from the left side `{1}` and the right
-            /// side `{2}`.
-            WriteTheCall => "Write {0}({1}, {2}).",
             /// `:=`, which declares a name in other languages: `{0}` is its type, `{1}` the name and
             /// `{2}` its value.
             DeclareAbove => "Write `{0} {1} = {2}` on a line of its own, and use `{1}` here.",

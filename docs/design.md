@@ -7500,7 +7500,7 @@ Each word is listed with the grammar rule that uses it, so the list can be check
 | `import` | `ImportDecl`, in **Modules** |
 | `export`, `expose` | `Declaration`, in **Declarations** |
 
-One exception: a reserved word **may** be the member name directly after `.` or `?.`, as in `done.for(todo.id)`. Only a member name can follow a dot, so the word can't be read as a keyword there. You still can't **declare** a member with a reserved name. The members that have one are built in, like `for` on an action, or come from an npm package. **As a map's key, such a word stands in quotes**, like every key that's text: for `{ function: tool }` the error says "Write "function": tool.", not to choose another name.
+One exception: a reserved word **may** be the member name directly after `.` or `?.`, as in `done.for(todo.id)`. Only a member name can follow a dot, so the word can't be read as a keyword there. You still can't **declare** a member with a reserved name. The members that have one are built in, like `for` on an action, or come from an npm package. **As a map's key, such a word stands in quotes**, like every key that's text: for `{ function: tool }` the error says "Write "function": tool.", not to choose another name. A word that's a value by itself is a key as it stands: `{ true: "yes", false: "no" }` is a `Map<boolean, string>`.
 
 #### Contextual keywords
 
@@ -7644,7 +7644,7 @@ error: this `${` is never closed.
        Close it with `}` where its code ends.
 ```
 
-The second is for a hole whose code goes on below its line: it ends after an operator, a `,` or an open bracket, or its `}` stands further down. The third is for one whose code is complete on its line, with only the `}` missing. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
+The second is for a hole whose code goes on below its line: it ends after an operator, a `,` or an open bracket, or its `}` stands further down. The third is for one whose code is complete on its line, with only the `}` missing, and for one that the string's own `"` cuts off, as in `"hi ${a + "`. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
 
 ```
 error: strings use double quotes, and 'Saved' uses single ones.

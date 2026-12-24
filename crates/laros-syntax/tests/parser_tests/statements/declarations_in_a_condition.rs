@@ -130,7 +130,7 @@ fn a_mistake_in_the_value_of_a_declaration_in_a_condition_is_still_an_error() {
                 at(input, "**", 0),
                 "**",
                 "`**` is JavaScript's, and Laros has no exponent operator",
-                "Write math.pow(a, b).",
+                "Write math.pow(b, 2).",
             ),
         ],
     );

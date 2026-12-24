@@ -59,7 +59,7 @@ macro_rules! syntax_codes_s150_to_s159 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` can't be assigned to: where `{1}` is `null`, there's nothing to change",
-                fix: "Test the value first, like `if ({1} != null)`, and write `.` there.",
+                fix: "Test the value first, like `if ({2} != null)`, and write `.` there.",
                 explain: "`user?.name` reads a field or gives `null`. An assignment has to have a field to change, so its target can't step through a value that may be missing. Inside `if (user != null) { … }`, the value isn't nullable, and `user.name = \"Asha\"` assigns.",
             }
             S156 {

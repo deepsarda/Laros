@@ -190,31 +190,38 @@ fn the_tree_of_a_component_with_blanks_before_its_question_marks() {
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
 }
 
-/// The error at the `nth` `?` of `input`.
-fn no_ternary(input: &str, nth: usize) -> Diag {
+/// The error at the `nth` `?` of `input`, whose advice writes `right`.
+fn no_ternary(input: &str, nth: usize, right: &str) -> Diag {
     diag(
         Code::S059,
         at(input, "?", nth),
         "?",
-        "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-        "Write if (c) { <p>a</p> } else { <b>b</b> }.",
+        "`? :` is JavaScript's, and Laros has no such operator",
+        &format!("Write {right}."),
     )
 }
 
 /// The `:` after the first value is what makes it one, on its line or on a line below.
 #[test]
 fn a_ternary_of_markup_is_one_error_also_where_its_question_mark_ends_a_line() {
-    for written in [
-        "c ? <a/> : <b/>",
-        "c ? <a/> :\n  <b/>",
-        "c ? <a/>\n  : <b/>",
-        "c ?\n  <a/> : <b/>",
-        "c ?\n  <a/> :\n  <b/>",
-        "c ?\n  <a/>\n  : <b/>",
-        "c ?\n    <a/>\n    : <b/>",
-        "c\n  ? <a/>\n  : <b/>",
-        "load() ?\n  <p>a: b</p>\n  : <b/>",
-        "load() ?\n  <p>a</p> :\n  null",
+    let short = "if (c) { <a/> } else { <b/> }";
+    for (written, right) in [
+        ("c ? <a/> : <b/>", short),
+        ("c ? <a/> :\n  <b/>", short),
+        ("c ? <a/>\n  : <b/>", short),
+        ("c ?\n  <a/> : <b/>", short),
+        ("c ?\n  <a/> :\n  <b/>", short),
+        ("c ?\n  <a/>\n  : <b/>", short),
+        ("c ?\n    <a/>\n    : <b/>", short),
+        ("c\n  ? <a/>\n  : <b/>", short),
+        (
+            "load() ?\n  <p>a: b</p>\n  : <b/>",
+            "if (load()) { <p>a: b</p> } else { <b/> }",
+        ),
+        (
+            "load() ?\n  <p>a</p> :\n  null",
+            "if (load()) { <p>a</p> } else { null }",
+        ),
     ] {
         for text in [
             "Markup m = §\ny = 2\n",
@@ -224,7 +231,7 @@ fn a_ternary_of_markup_is_one_error_also_where_its_question_mark_ends_a_line() {
             let input = text.replace('§', written);
             assert_eq!(
                 check(Entry::Body, &input).diags,
-                [no_ternary(&input, 0)],
+                [no_ternary(&input, 0, right)],
                 "{input:?}"
             );
         }
@@ -244,7 +251,7 @@ fn a_ternary_below_a_line_that_ends_with_a_blank_and_a_question_mark_is_one_erro
         "ternary_of_markup_below_a_blank_and_a_question_mark",
         Entry::Body,
         input,
-        &[no_ternary(input, 1)],
+        &[no_ternary(input, 1, "if (t.done) { <a/> } else { <b/> }")],
     );
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 4);
 }

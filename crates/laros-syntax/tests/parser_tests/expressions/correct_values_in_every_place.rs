@@ -103,7 +103,7 @@ fn is_one_value(root: &SyntaxNode, start: usize, value: &str) -> bool {
 
 /// Asserts that each of `values` has no error in any place, and is read there as one value.
 #[track_caller]
-fn assert_no_error_anywhere(values: &[&str]) {
+pub(super) fn assert_no_error_anywhere(values: &[&str]) {
     assert_no_error_where(values, |_| true);
 }
 

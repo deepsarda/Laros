@@ -6,19 +6,18 @@
 //! with nothing between them, as in `x = 1 if (b) { g() }`. So the [`else` tells](at_if_after_value),
 //! with no brace before it.
 
-use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, enough_to_show};
+use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::atoms::is_primary_start;
-use crate::parser::expr::code_to_write::code_of;
+use crate::parser::expr::choice::{Case, Form, Part, if_in_laros};
+use crate::parser::expr::code_to_write::write_whole_in_advice;
 use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::expr::pratt::{ReadExpr, parse_operators};
-use crate::parser::expr::ternary::general_form;
 use crate::parser::expr::{missing_value_after, missing_value_at_line_end};
 use crate::parser::tag_starts::TagStarts;
-use crate::parser::{Checkpoint, CompletedMarker, Parser, note, token};
+use crate::parser::{Checkpoint, Parser, token};
 
 /// Whether the `if` of Python's conditional stands at the cursor, straight after a value.
 pub(super) fn at_if_after_value(p: &mut Parser<'_>) -> bool {
@@ -69,13 +68,6 @@ pub(super) fn at_if_after_value(p: &mut Parser<'_>) -> bool {
     }
 }
 
-/// Part of what was read, for the advice to write in another place.
-#[derive(Debug, Clone, Copy)]
-struct Part {
-    text: TextRange,
-    in_parens: bool,
-}
-
 /// Reads the rest of Python's conditional at its [`if`](at_if_after_value), after `first`, the value it
 /// has when the condition holds. That one began at `from`. In `a if b else c if d else e` the last
 /// value is another one, and all of them are one mistake.
@@ -86,14 +78,14 @@ pub(super) fn parse_if_after_value(
 ) -> ReadExpr {
     let is_statement = p.in_statement();
     let word = p.current_range();
-    let mut value = part(p, first.whole);
+    let mut value = Part::of(p, first.whole);
     let whole = first.whole.precede(p);
-    let mut choices = Vec::new();
+    let mut cases = Vec::new();
     let mut has_else = true;
     while at_if_after_value(p) {
         p.bump(); // `if`
-        let condition = read_part_after(p, "if");
-        choices.push(value.zip(condition));
+        let test = read_part_after(p, "if");
+        cases.push(Case { test, value });
         value = None;
         has_else = p.eat(SyntaxKind::KW_ELSE);
         if !has_else {
@@ -102,23 +94,16 @@ pub(super) fn parse_if_after_value(
         }
         value = read_part_after(p, "else");
     }
+    let whole = whole.complete(p, SyntaxKind::ERROR);
     if has_else {
-        let advice = match in_laros(p, from, &choices, value, is_statement) {
-            Some(code) => write_instead(&code),
-            None => note(general_form(p, from, is_statement)),
-        };
+        let laros = if_in_laros(p, &cases, value, Form::of(p, from, is_statement));
         let written = Arg::Text("a if b else c".into());
-        p.error_at(Code::S159, word, [written, advice]);
+        p.error_at(Code::S159, word, [written, write_instead(&laros)]);
+        if let Some(whole) = whole.span(p) {
+            write_whole_in_advice(p, whole, word, &laros);
+        }
     }
-    ReadExpr::operand(whole.complete(p, SyntaxKind::ERROR))
-}
-
-/// `read`, straight after it.
-fn part(p: &Parser<'_>, read: CompletedMarker) -> Option<Part> {
-    Some(Part {
-        text: read.span(p)?,
-        in_parens: read.kind(p) == SyntaxKind::PAREN_EXPR,
-    })
+    ReadExpr::operand(whole)
 }
 
 /// The value after the word `after`, with its operators, or nothing and an error. An `if` after it
@@ -131,41 +116,5 @@ fn read_part_after(p: &mut Parser<'_>, after: &str) -> Option<Part> {
         missing_value_after(p, after);
         return None;
     };
-    part(p, read.whole)
-}
-
-/// `if (b) a else c`, for the value and the condition of each of `choices` and the `last` value, all
-/// read since `from`. In a statement each value is a branch, which needs braces. `None` where the code
-/// has a mistake, or a part of it has no form on one line.
-fn in_laros(
-    p: &Parser<'_>,
-    from: Checkpoint,
-    choices: &[Option<(Part, Part)>],
-    last: Option<Part>,
-    is_statement: bool,
-) -> Option<String> {
-    let branch = |value: Part| {
-        let code = code_of(p, value.text, from)?;
-        Some(if is_statement {
-            format!("{{ {code} }}")
-        } else {
-            code
-        })
-    };
-    let mut code = String::new();
-    for choice in choices {
-        let (value, condition) = (*choice)?;
-        let tested = code_of(p, condition.text, from)?;
-        let value = branch(value)?;
-        // `(b)` has the parentheses already.
-        code += &if condition.in_parens {
-            format!("if {tested} {value} else ")
-        } else {
-            format!("if ({tested}) {value} else ")
-        };
-        if enough_to_show(&code).len() < code.len() {
-            return Some(code); // A message shows no more of it.
-        }
-    }
-    Some(code + &branch(last?)?)
+    Part::of(p, read.whole)
 }

@@ -358,8 +358,8 @@ fn a_colon_after_a_name_below_a_question_mark_starts_no_entry() {
         Code::S059,
         at(input, "?", 0),
         "?",
-        "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-        "Write if (c) a else b.",
+        "`? :` is JavaScript's, and Laros has no such operator",
+        "Write if (a) … else e.",
     );
     assert_eq!(check(Entry::Body, input).diags, [expected]);
 }

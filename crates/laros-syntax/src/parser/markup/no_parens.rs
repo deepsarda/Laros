@@ -73,7 +73,7 @@ pub(super) fn header_in_parens(
     let before_then = written.before(&["then"]).and_then(Tokens::range);
     let own = before_then.or_else(|| written.range());
     match own.filter(|_| is_whole) {
-        Some(own) => p.header_or(keyword, range_usize(own.start, own.end), example),
+        Some(own) => p.unread_header_to_show(keyword, range_usize(own.start, own.end)),
         None => InLaros::unknown(),
     }
 }

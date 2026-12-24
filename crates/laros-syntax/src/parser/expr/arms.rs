@@ -9,6 +9,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::lexer::refused::StepUse;
 use crate::parser::ahead::code_at;
 use crate::parser::cursor::Ctx;
 use crate::parser::expr::code_to_write::quote_code;
@@ -19,18 +20,25 @@ use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::rest_of_arm::RestOfArm;
 use crate::parser::expr::spare_braces::take_spare_braces;
+use crate::parser::expr::steps::as_all_of;
 use crate::parser::expr::unopened_arms::{at_colon_for_brace, parse_unopened_arms, skip_colon};
 use crate::parser::expr::{
-    at_assign_op, at_statement_only, expect_expr_after, expect_expr_in, is_test_word,
+    at_assign_op, at_statement_only, expect_expr_after, expect_expr_in, in_value_of, is_test_word,
     missing_value_at_line_end,
 };
 use crate::parser::lines::{LineItems, first_line_of};
 use crate::parser::stmt::{StmtList, eat_stray_at, stray_at_keyword};
 use crate::parser::{Checkpoint, CompletedMarker, HeaderEnd, Nest, Parser, note, stmt, token};
 
-/// `match (value) { arms }` as a value, its refused `@match` form in code included.
+/// `match (value) { arms }` as a value, its refused `@match` form in code included. One that's all of an arm
+/// has a value where the `match` around it does.
 pub(crate) fn parse_match_expr(p: &mut Parser<'_>) -> CompletedMarker {
-    stmt::in_value(p, |p| parse_match(p, StmtList::Code))
+    let before = &p.text()[..p.current_token_start()];
+    let is_arm = directly_in_arms(p) && before.trim_end().ends_with("=>");
+    let ctx = p.ctx().in_arms(!is_arm || p.ctx().is_in_arms_of_value());
+    p.with_ctx(ctx, |p| {
+        stmt::in_value(p, |p| parse_match(p, StmtList::Code))
+    })
 }
 
 /// [`parse_match_expr`] of another language's `switch`, whose arms aren't Laros's either. The error at
@@ -46,7 +54,10 @@ pub(crate) fn parse_match_stmt(p: &mut Parser<'_>, list: StmtList) -> CompletedM
     let whole = match list {
         // The value of its `@{ }`.
         StmtList::Insertion => parse_match_expr(p),
-        StmtList::UiBody | StmtList::Code => parse_match(p, list),
+        StmtList::UiBody | StmtList::Code => {
+            let ctx = p.ctx().in_arms(false);
+            p.with_ctx(ctx, |p| parse_match(p, list))
+        }
     };
     match list {
         StmtList::UiBody => whole,
@@ -86,13 +97,15 @@ fn parse_match_as(p: &mut Parser<'_>, list: StmtList, of_arms: fn(Ctx) -> Ctx) -
 
 /// `(value)` of a `match` or an `@match`; `keyword` is which.
 pub(crate) fn parse_match_header(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
-    p.keyword_paren_header(keyword, read_matched_value)
+    p.keyword_paren_header(keyword, |p| read_matched_value(p, keyword))
 }
 
-/// The value in the header of a `match`.
-pub(crate) fn read_matched_value(p: &mut Parser<'_>) {
+/// The value in the header of a `match` or an `@match`; `keyword` is which.
+pub(crate) fn read_matched_value(p: &mut Parser<'_>, keyword: &str) {
     if !stmt::at_unclosed_header_end(p) {
-        expect_expr_in(p, Code::S087, [Arg::Text("match".into())]);
+        in_value_of(p, keyword, |p| {
+            expect_expr_in(p, Code::S087, [Arg::Text(keyword.into())]);
+        });
     }
 }
 
@@ -359,7 +372,11 @@ fn parse_held(p: &mut Parser<'_>, head: Option<TextRange>, arm: Checkpoint, list
             stmt::parse_text_line(p);
             return;
         }
-        _ => parse_arm_value(p, head),
+        _ => {
+            let value = parse_arm_value(p, head);
+            as_all_of(p, value.and_then(|value| value.span(p)), StepUse::Arm);
+            value
+        }
     };
     let Some(value) = value.filter(|_| !at_arm_end(p)) else {
         return;

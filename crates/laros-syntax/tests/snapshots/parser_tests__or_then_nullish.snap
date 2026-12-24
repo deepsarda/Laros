@@ -28,5 +28,5 @@ SOURCE_FILE@0..16
         NAME@14..15 "z"
   NEWLINE@15..16 "\n"
 === DIAGNOSTICS ===
-S086@6..8 "||": `??` and `||` can't be mixed without parentheses: a || b ?? c could mean two things
-    fix: Write (a || b) ?? c, or a || (b ?? c).
+S086@6..8 "||": `??` and `||` can't be mixed without parentheses: x || y ?? z could mean two things
+    fix: Write (x || y) ?? z, or x || (y ?? z).

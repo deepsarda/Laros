@@ -17,7 +17,9 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::closes::{continues_value, is_close};
 use crate::parser::expr::atoms::parse_primary;
-use crate::parser::expr::code_to_write::{LEFT_OUT, code_of_unit, on_its_line, quote_code};
+use crate::parser::expr::code_to_write::{
+    LEFT_OUT, code_in, code_of_unit, on_its_line, quote_code,
+};
 use crate::parser::expr::foreign_infix::{starts_right_side, write_instead};
 use crate::parser::expr::postfix::{parse_field_suffix, parse_postfix_chain};
 use crate::parser::expr::record_map::at_record_expr;
@@ -153,8 +155,13 @@ pub(super) fn without_new(
     let rest = code_between(p, class.end().into(), end, before);
     let call = if is_called { "" } else { "()" };
     let after = Arg::Text(format!("{call}{rest}").into());
-    let class = quote_code(p, class);
-    Arg::Note(NoteId::CallTheClassName, [class, after].into())
+    let quoted = quote_code(p, class);
+    if !is_called {
+        // All other advice calls it too.
+        let called = format!("{}{call}", code_in(p, class));
+        p.write_in_advice(class, &called);
+    }
+    Arg::Note(NoteId::CallTheClassName, [quoted, after].into())
 }
 
 /// What to write for the object that `made` starts with, whose `new` ends at byte `at` and has no class
@@ -198,9 +205,9 @@ fn what_is_in(p: &Parser<'_>, brackets: TextRange) -> Option<TextRange> {
     (!text.is_empty()).then(|| range_usize(first, first + text.len()))
 }
 
-/// Where the value in `made` ends, or the part of it before its first `?`: that of an error passed up,
-/// or of JavaScript's `c ? a : b`. The `?` stays there, whatever the value is. And before that, where the
-/// first [sign](is_null_sign) stands that Laros has none of.
+/// Where the value in `made` ends, or the part of it before its first `?`, which passes an error up and
+/// stays there, whatever the value is. And before that, where the first [sign](is_null_sign) stands that
+/// Laros has none of.
 ///
 /// Behind each `new` of `new new Foo` stands all of the rest, so it's read only as far as a message
 /// shows it.
@@ -227,12 +234,6 @@ fn first_sign_and_end(p: &mut Parser<'_>, made: TextRange) -> (Option<usize>, us
         };
         end = type_args.map_or_else(|| end_of_unit(p, token), |close| close.end);
     }
-}
-
-/// The value in `value`, or the part of it [before its first `?`](first_sign_and_end).
-pub(super) fn before_question(p: &mut Parser<'_>, value: TextRange) -> TextRange {
-    let (_, end) = first_sign_and_end(p, value);
-    range_usize(value.start().into(), end)
 }
 
 /// Whether `token`, in a chain behind a value, is a sign for one that may be `null` which Laros doesn't

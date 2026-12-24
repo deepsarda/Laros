@@ -11,16 +11,15 @@ use crate::SyntaxKind;
 use crate::parser::expr::after_tested_type::{
     AfterType, Tested, at_further_type, read_after_type, test_for_type, test_for_value,
 };
+use crate::parser::expr::assign_ops::at_assign_op;
 use crate::parser::expr::atoms::parse_primary;
 use crate::parser::expr::code_to_write::{code_in, quote_code, write_form_in_advice};
 use crate::parser::expr::foreign_infix::{
-    ForeignInfix, at_type_after_word, ends_value, foreign_infix_at, parse_unlike,
+    ForeignInfix, at_type_after_word, ends_value, foreign_infix_at, parse_membership, parse_unlike,
+    starts_right_side,
 };
-use crate::parser::expr::foreign_ops::at_assign_op;
-use crate::parser::expr::pratt::{
-    ReadExpr, binary, bump_infix_op, is_infix_op, parse_rest_of_operand,
-};
-use crate::parser::expr::ternary::parse_ternary_after_type;
+use crate::parser::expr::operators::{bump_infix_op, is_infix_op};
+use crate::parser::expr::pratt::{ReadExpr, binary, parse_rest_of_operand};
 use crate::parser::expr::{line_end_before_no_type, missing_type_after};
 use crate::parser::{Marker, Parser, decls};
 
@@ -40,6 +39,10 @@ pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8, min_bp
     let to_repeat = Tested::new(p, tested, min_bp);
     if p.at(SyntaxKind::KW_IS) {
         let negated = p.nth_is_contextual_kw(1, "not") && !p.nth_break_before(1);
+        let words = 1 + usize::from(negated);
+        if at_membership(p, words) {
+            return parse_membership(p, tested, negated, words + 1);
+        }
         match target_after_is(p, negated) {
             Some(Target::Type) if negated => return parse_negated(p, tested, to_repeat),
             Some(Target::Type) | None => {}
@@ -68,7 +71,7 @@ pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8, min_bp
         to_repeat.report(p, &after, false, written, of_word);
     }
     let test = test.complete(p, SyntaxKind::IS_EXPR);
-    parse_ternary_after_type(p, test)
+    ReadExpr::ending_with_type(test)
 }
 
 /// What follows the missing type of `test`. In `a is | Square` that's the type before the `|`, and what
@@ -89,6 +92,15 @@ fn parse_rest_without_type(p: &mut Parser<'_>, test: Marker) -> ReadExpr {
     });
     p.report_unless_said(swallowed, true);
     read
+}
+
+/// Whether the `in` of `a is in list` stands at lookahead token `n`, behind the `is` on its line.
+fn at_membership(p: &mut Parser<'_>, n: usize) -> bool {
+    if !p.nth_is_contextual_kw(n, "in") || p.nth_break_before(n) {
+        return false;
+    }
+    let next = p.nth(n + 1);
+    p.nth_break_before(n + 1) || starts_right_side(next) || ends_value(next)
 }
 
 /// What the `is` at the cursor tests for, after its `not` if it's `negated`. `None` is a value only
@@ -171,7 +183,7 @@ fn parse_comparison(
             to_repeat.report(p, &after, negated, written, None);
         }
         let comparison = comparison.complete(p, SyntaxKind::BIN_EXPR);
-        return parse_ternary_after_type(p, comparison);
+        return ReadExpr::ending_with_type(comparison);
     }
     // The advice is about the literal alone, whatever goes on with it: `x is null ? 1 : 2`.
     let right = match value {
@@ -216,7 +228,7 @@ fn parse_negated(p: &mut Parser<'_>, tested: ReadExpr, to_repeat: Tested) -> Rea
         });
     }
     let test = test.complete(p, SyntaxKind::IS_EXPR);
-    parse_ternary_after_type(p, test)
+    ReadExpr::ending_with_type(test)
 }
 
 /// Reports the type that's missing after the `is` just taken, and returns whether it is: the line

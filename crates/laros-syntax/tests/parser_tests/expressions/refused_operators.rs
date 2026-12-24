@@ -8,13 +8,13 @@ use crate::{Entry, assert_parse, at, diag};
 #[test]
 fn shift_bitwise_and_increment_operators_are_each_one_error() {
     let input = "x = a << b\ny = a >> b\nz = a >>> b\nw = a * b | c\nu = ++x\nv = --y\n";
-    let shift = |op: &str, nth| {
+    let shift = |op: &str, function: &str| {
         diag(
             Code::S057,
-            at(input, op, nth),
+            at(input, op, 0),
             op,
             &format!("`{op}` is JavaScript's shift operator, which Laros doesn't have"),
-            "Use functions in `math` for bitwise operations.",
+            &format!("Write math.{function}(a, b)."),
         )
     };
     assert_parse(
@@ -22,29 +22,29 @@ fn shift_bitwise_and_increment_operators_are_each_one_error() {
         Entry::Body,
         input,
         &[
-            shift("<<", 0),
-            shift(">>", 0),
-            shift(">>>", 0),
+            shift("<<", "shiftLeft"),
+            shift(">>", "shiftRight"),
+            shift(">>>", "shiftRightUnsigned"),
             diag(
                 Code::S058,
                 at(input, "|", 0),
                 "|",
                 "`|` is JavaScript's bitwise OR operator, which Laros doesn't have",
-                "Use functions in `math` for bitwise operations, or `||` for boolean OR.",
+                "Write math.bitOr(a * b, c) for whole numbers, or a * b || c for booleans.",
             ),
             diag(
                 Code::S055,
                 at(input, "++", 0),
                 "++",
                 "`++` is JavaScript's, and Laros has no increment",
-                "Write x += 1.",
+                "Write x += 1 on a line of its own, above this one, and use `x` here.",
             ),
             diag(
                 Code::S055,
                 at(input, "--", 0),
                 "--",
                 "`--` is JavaScript's, and Laros has no decrement",
-                "Write x -= 1.",
+                "Write y -= 1 on a line of its own, above this one, and use `y` here.",
             ),
         ],
     );

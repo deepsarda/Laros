@@ -117,4 +117,4 @@ SOURCE_FILE@0..124
 S055@78..80 "++": `++` is JavaScript's, and Laros has no increment
     fix: Write `() => { a += 1; b -= 1 }` instead.
 S055@82..84 "--": `--` is JavaScript's, and Laros has no decrement
-    fix: Write x -= 1.
+    fix: Write b -= 1.

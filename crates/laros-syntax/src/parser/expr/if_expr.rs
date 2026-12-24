@@ -13,7 +13,7 @@ use crate::parser::cursor::SwallowedElse;
 use crate::parser::expr::foreign_arms::at_else_arm;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::{
-    ReadValue, expect_after, expect_in, parse_expr, parse_value_or_target, pratt,
+    ReadValue, expect_after, expect_in, parse_branch_of_arm, parse_expr, pratt,
 };
 use crate::parser::stmt::{
     Bodies, Branch, StmtList, Then, WithoutIf, at_else_if_of_value, eat_stray_at, eat_then,
@@ -45,7 +45,7 @@ pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
 pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
     // A branch that's an assignment without its braces is reported for those.
     let last_outside = p.last_returns.len();
-    let chain = Chain::parse(p, list, parse_value_or_target);
+    let chain = Chain::parse(p, list, parse_branch_of_arm);
     if !chain.has_else {
         stmt::arent_last(p, last_outside);
     }

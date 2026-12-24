@@ -251,3 +251,35 @@ fn a_failure_of_whole_inputs_shows_its_shortest_case_and_no_cut_one() {
     );
     assert!(!report.contains("minimized input"), "{report}");
 }
+
+/// Seven inputs of a list, the one at 4 with `needle` in it.
+fn a_list_with(needle: &str) -> Vec<Input> {
+    let text = |index| if index == 4 { needle } else { "a" };
+    (0..7)
+        .map(|index| Input::one("file", text(index)))
+        .collect()
+}
+
+#[test]
+fn each_input_of_a_list_is_checked_once() {
+    let check = |input: &Input| {
+        let is_the_other = input.files[0].1 == "b";
+        Ok(vec![if is_the_other { "the other" } else { "any" }])
+    };
+    let summary = Fuzz::fixed("list", 0, 0).run_each(a_list_with("b"), check);
+    let exercised = BTreeMap::from([("any", 6), ("the other", 1)]);
+    assert_eq!((summary.cases, summary.exercised), (7, exercised));
+}
+
+#[test]
+fn a_failing_input_of_a_list_is_reported_by_its_place_there() {
+    let report = panic_message(|| {
+        Fuzz::fixed("list", 0, 0).run_each(a_list_with("b\né3"), |input| {
+            assert!(!input.files[0].1.contains("é3"), "found the needle");
+            Ok(vec![])
+        });
+    });
+    assert!(report.contains("in 1 case(s): [4]"), "{report}");
+    assert!(report.contains("LAROS_FUZZ_CASE=4 "), "{report}");
+    assert!(report.contains("&[(\"file\", \"é3\")]"), "{report}");
+}

@@ -11,9 +11,9 @@ use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
+use crate::parser::expr::assign_ops::at_assign_op;
 use crate::parser::expr::code_to_write::{LEFT_OUT, on_its_line};
 use crate::parser::expr::foreign_infix::write_instead;
-use crate::parser::expr::foreign_ops::at_assign_op;
 use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, quoted, token};
 
 /// Whether a field stands at the cursor by its name alone.

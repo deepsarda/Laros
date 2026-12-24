@@ -34,6 +34,6 @@ SOURCE_FILE@0..20
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
 S149@2..5 "??=": Laros has no `??=`
-    fix: Write the whole assignment, like x = x ?? y.
+    fix: Write z = z ?? f(1).
 S149@13..17 ">>>=": Laros has no `>>>=`
-    fix: Write the whole assignment, like x = math.shiftRightUnsigned(x, y).
+    fix: Write z = math.shiftRightUnsigned(z, 2).

@@ -160,3 +160,32 @@ fn records_tests_lambdas_comparisons_and_cases_as_laros_writes_them_have_no_erro
     );
     assert_no_errors(&[("components/a.component.lr", file)]);
 }
+
+/// `async` is no keyword, so a value may have the name, and a line that ends with it is over: what's
+/// below it declares a function (Lexical structure → Operators and punctuation).
+#[test]
+fn a_value_called_async_above_a_function_has_no_error() {
+    let constants = concat!(
+        "number async = 1\n",
+        "number z = async\n",
+        "function number f() { return z }\n",
+        "export number y = async\n",
+        "export function number g() { return f() + y }\n",
+    );
+    let parameters = concat!(
+        "function number g(number async) {\n",
+        "  number x = async\n",
+        "  function number h() { return x }\n",
+        "  return h()\n",
+        "}\n",
+        "component A(number async) {\n",
+        "  number w = async\n",
+        "  function number h() { return w }\n",
+        "  <p>@{h() + g(1)}</p>\n",
+        "}\n",
+    );
+    assert_no_errors(&[
+        ("lib/a.lr", constants),
+        ("components/a.component.lr", parameters),
+    ]);
+}

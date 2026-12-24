@@ -53,7 +53,7 @@ word! {
     typeof_before_a_value: "x = typeof c", "typeof",
         "To test the type of a value, use `is`, like: c is string";
     typeof_in_a_comparison: "if (typeof c.d == \"string\") { e() }", "typeof",
-        "To test the type of a value, use `is`, like: c.d is string";
+        "Write c.d is string.";
 
     instanceof_in_a_value: "x = c instanceof Foo", "instanceof",
         "Write `is` instead.", safe "is";

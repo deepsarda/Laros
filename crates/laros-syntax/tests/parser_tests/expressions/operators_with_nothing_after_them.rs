@@ -14,15 +14,23 @@ use crate::statements::values_missing_at_a_lines_end::{
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Each operator between two values, and its error after `a` when nothing follows it. "The Laros
-/// form shows where the value goes", and where it's the first word of the form, a name stands for
-/// it.
+/// form shows where the value goes": "a side that's missing is `…`".
 pub(super) fn operators_alone() -> Vec<(&'static str, Diag)> {
     operators()
         .into_iter()
         .map(|(op, _, error)| {
             let fix = match op {
-                "in" => "Write list.has(a). In a text, write text.includes(a).",
-                "not in" => "Write !list.has(a). In a text, write !text.includes(a).",
+                "in" => "Write ….has(a). In a text, write ….includes(a).",
+                "not in" => "Write !….has(a). In a text, write !….includes(a).",
+                "===" => "Write a == ….",
+                "!==" => "Write a != ….",
+                "**" => "Write math.pow(a, …).",
+                "&" => "Write math.bitAnd(a, …) for whole numbers, or a && … for booleans.",
+                "|" => "Write math.bitOr(a, …) for whole numbers, or a || … for booleans.",
+                "^" => "Write math.bitXor(a, …).",
+                "<<" => "Write math.shiftLeft(a, …).",
+                ">>" => "Write math.shiftRight(a, …).",
+                ">>>" => "Write math.shiftRightUnsigned(a, …).",
                 "as" => {
                     "Remove `as` where the value has that type. To test whether it does, use `is` or `match`."
                 }
@@ -178,19 +186,19 @@ fn a_prefix_operator_laros_has_none_of_with_no_value_is_one_error() {
             "~",
             Code::S057,
             "`~` is JavaScript's bitwise NOT operator, which Laros doesn't have",
-            "Use functions in `math` for bitwise operations.",
+            "Write math.bitNot(…).",
         ),
         (
             "++",
             Code::S055,
             "`++` is JavaScript's, and Laros has no increment",
-            "Write x += 1.",
+            "Write … += 1.",
         ),
         (
             "--",
             Code::S055,
             "`--` is JavaScript's, and Laros has no decrement",
-            "Write x -= 1.",
+            "Write … -= 1.",
         ),
     ] {
         for (entry, text) in PLACES {
@@ -291,21 +299,21 @@ fn the_trees_of_operators_of_other_languages_with_nothing_after_them() {
                 "in",
                 0,
                 "Laros has no `in`",
-                "Write list.has(a). In a text, write text.includes(a).",
+                "Write ….has(a). In a text, write ….includes(a).",
             ),
             error("and", 0, "Laros has no `and`", "Write `&&` instead.").safe("&&"),
             error(
                 "not in",
                 0,
                 "Laros has no `not in`",
-                "Write !list.has(a.b). In a text, write !text.includes(a.b).",
+                "Write !….has(a.b). In a text, write !….includes(a.b).",
             ),
             diag(
                 Code::S014,
                 at(input, "===", 0),
                 "===",
                 "`===` is JavaScript's. Laros's `==` always compares values",
-                "Write a == b.",
+                "Write a == ….",
             )
             .safe("=="),
             error("<>", 0, "Laros has no `<>`", "Write `!=` instead.").safe("!="),

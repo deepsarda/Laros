@@ -242,14 +242,15 @@ fn a_name_or_fields_behind_one_of_the_types_are_the_one_error() {
     assert_none(&wrong, rows.len() * 2);
 }
 
-/// JavaScript's `|`, at byte `start`.
-fn no_bar(start: usize) -> Diag {
+/// JavaScript's `|`, at byte `start` between `s is Circle` and `value`: "the logical operator alone where a
+/// side can only be a `boolean`, like … an `is`".
+fn no_bar(start: usize, value: &str) -> Diag {
     diag(
         Code::S058,
         start..start + 1,
         "|",
         "`|` is JavaScript's bitwise OR operator, which Laros doesn't have",
-        "Use functions in `math` for bitwise operations, or `||` for boolean OR.",
+        &format!("Write s is Circle || {value}."),
     )
 }
 
@@ -274,7 +275,7 @@ fn a_bar_before_a_value_is_javascripts_operator() {
         let written = format!("s is Circle | {value}");
         let place = (Entry::Body, "x = §\nz = 1\n");
         wrong.extend(differs(place, &written, "(c)", |start| {
-            no_bar(start + "s is Circle ".len())
+            no_bar(start + "s is Circle ".len(), value)
         }));
     }
     assert_none(&wrong, values.len());
@@ -286,7 +287,7 @@ fn a_declaration_below_a_bar_is_no_second_type() {
     for declaration in ["Todo t = a", "Square square = a", "List<Todo> l = []"] {
         let input = format!("x = s is Circle |\n{declaration}\n");
         let checked = check(Entry::Body, &input);
-        assert_eq!(checked.diags, [no_bar(at(&input, "|", 0).start)]);
+        assert_eq!(checked.diags, [no_bar(at(&input, "|", 0).start, "…")]);
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input:?}");
     }
 }

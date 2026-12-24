@@ -132,7 +132,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` is JavaScript's. Laros's `{1}` always compares values",
-                fix: "Write a {1} b.",
+                fix: "Write {2}.",
                 explain: "Laros has no `===` or `!==`: its `==` and `!=` always compare values.",
             }
             S015 {
@@ -167,8 +167,8 @@ macro_rules! syntax_codes_s001_to_s046 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "`??` and `{0}` can't be mixed without parentheses: a ?? b {0} c could mean two things",
-                fix: "Write a ?? (b {0} c), or (a ?? b) {0} c.",
+                text: "`??` and `{0}` can't be mixed without parentheses: {1} could mean two things",
+                fix: "Write {2}, or {3}.",
                 explain: "Laros requires explicit parentheses when combining `??` with `&&` or `||`.",
             }
             S019 {

@@ -87,15 +87,15 @@ fn a_new_before_a_question_mark_leaves_it_and_what_follows_out_of_the_advice() {
         "x = new Todo { title: \"b\" }.done ? 1 : 2\n",
         "x = new Foo<string?>(1)?\n",
     );
-    let ternary = |nth: usize| {
+    let ternary = |nth: usize, test: &str| {
         let mut sign = at(input, " ? ", nth);
         sign = sign.start + 1..sign.end - 1;
         diag(
             Code::S059,
             sign,
             "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
+            "`? :` is JavaScript's, and Laros has no such operator",
+            &format!("Write if ({test}) 1 else 2."),
         )
     };
     assert_parse(
@@ -104,13 +104,13 @@ fn a_new_before_a_question_mark_leaves_it_and_what_follows_out_of_the_advice() {
         input,
         &[
             no_new(input, 0, Call("Foo()")),
-            ternary(0),
+            ternary(0, "Foo()"),
             no_new(input, 1, Call("Foo<string?>()")),
-            ternary(1),
+            ternary(1, "Foo<string?>()"),
             no_new(input, 2, Call("Foo(1).a")),
-            ternary(2),
+            ternary(2, "Foo(1).a"),
             no_new(input, 3, Write("Todo { title: \"b\" }.done")),
-            ternary(3),
+            ternary(3, "Todo { title: \"b\" }.done"),
             no_new(input, 4, Call("Foo<string?>(1)")),
         ],
     );

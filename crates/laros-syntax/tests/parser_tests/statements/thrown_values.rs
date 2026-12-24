@@ -48,6 +48,8 @@ fn a_thrown_value_stands_in_the_advice_as_laros_writes_it() {
         ("a ?? b", "a ?? b"),
         ("a and b", "a && b"),
         ("a === b", "a == b"),
+        ("a ? b : c", "if (a) b else c"),
+        ("a & 1", "math.bitAnd(a, 1)"),
     ];
     let mut wrong = Vec::new();
     for place in PLACES {
@@ -89,51 +91,32 @@ fn an_object_made_to_be_thrown_is_dots_in_the_advice_and_no_second_error() {
 
 #[test]
 fn a_mistake_in_a_thrown_value_is_dots_in_the_advice_and_keeps_its_own_error() {
-    let mistakes = [
-        (
-            "a ? b : c",
-            Code::S059,
-            "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
-        ),
-        (
-            "a & 1",
-            Code::S058,
-            "&",
-            "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
-            "Use functions in `math` for bitwise operations, or `&&` for boolean AND.",
-        ),
-        (
-            "a = b",
-            Code::S173,
-            "=",
-            "an assignment has no value of its own, so nothing can use it here",
-            "Write a = b on a line of its own, and use `a` here.",
-        ),
-    ];
+    let written = "throw a = b";
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
-        for (value, code, sign, message, fix) in mistakes {
-            let written = format!("throw {value}");
-            let input = text.replace('§', &written);
-            let start = text.find('§').expect("a place for the statement");
-            let own = start + written.find(sign).expect("the mistake");
-            let expected = [
-                no_throw(start, "…"),
-                diag(code, own..own + sign.len(), sign, message, fix),
-            ];
-            let checked = check(entry, &input);
-            let right = "return Err(e)";
-            let meant = check(entry, &text.replace('§', right));
-            let same = around(&checked.root(), &(start..start + written.len()))
-                == around(&meant.root(), &(start..start + right.len()));
-            if checked.diags != expected || !same {
-                wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.diags));
-            }
+        let input = text.replace('§', written);
+        let start = text.find('§').expect("a place for the statement");
+        let equals = start + "throw a ".len();
+        let expected = [
+            no_throw(start, "…"),
+            diag(
+                Code::S173,
+                equals..equals + 1,
+                "=",
+                "an assignment has no value of its own, so nothing can use it here",
+                "Write a = b on a line of its own, and use `a` here.",
+            ),
+        ];
+        let checked = check(entry, &input);
+        let right = "return Err(e)";
+        let meant = check(entry, &text.replace('§', right));
+        let same = around(&checked.root(), &(start..start + written.len()))
+            == around(&meant.root(), &(start..start + right.len()));
+        if checked.diags != expected || !same {
+            wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.diags));
         }
     }
-    assert_none(&wrong, PLACES.len() * mistakes.len());
+    assert_none(&wrong, PLACES.len());
 }
 
 /// "These words aren't keywords, so a function of yours may have one as its name."

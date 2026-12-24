@@ -5,10 +5,11 @@ mod joined_names;
 mod js_string;
 mod python_code;
 mod python_string;
+pub(crate) mod refused;
 mod scan;
 mod tagging_value;
 
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::Diagnostic;
 use logos::Logos;
 
 use crate::SyntaxKind;
@@ -58,9 +59,10 @@ pub(super) enum CodeToken {
     #[token("&&=")]
     #[token("||=")]
     RefusedAssign,
-    #[token("===")]
+    // With one `=` too many it's the same slip, and `==` stands for the whole.
+    #[regex("===+")]
     RefusedEqEqEq,
-    #[token("!==")]
+    #[regex("!==+")]
     RefusedBangEqEq,
     #[token("**")]
     RefusedStarStar,
@@ -170,9 +172,6 @@ pub(super) fn map_simple_code_token(
     len: usize,
 ) -> Option<(SyntaxKind, Option<Diagnostic>)> {
     let end = offset + len;
-    let op = || src.quote(offset, end);
-    let note = |id| Arg::Note(id, [].into());
-    let write_x = |op: &str| Arg::Note(NoteId::WriteXAndOne, [Arg::Text(op.into())].into());
     let kind = match tok {
         CodeToken::MultilineQuote => SyntaxKind::MULTILINE_STRING_OPEN,
         CodeToken::Quote => SyntaxKind::STRING_OPEN,
@@ -216,59 +215,14 @@ pub(super) fn map_simple_code_token(
         // Reported where it assigns, as `<<=` is, which only the parser can tell from a `<`.
         CodeToken::RefusedAssign => SyntaxKind::REFUSED_ASSIGN,
 
-        // The refused JavaScript operators (Language specification → Lexical structure → Operators
-        // and punctuation): one error each, whose fix is the table's right column.
-        CodeToken::RefusedEqEqEq => {
-            let args = [op(), Arg::Text("==".into())];
-            let err = src.fixable_error(Code::S014, (offset, end), args, "==");
-            return Some((SyntaxKind::REFUSED_EQ_EQ_EQ, Some(err)));
-        }
-        CodeToken::RefusedBangEqEq => {
-            let args = [op(), Arg::Text("!=".into())];
-            let err = src.fixable_error(Code::S014, (offset, end), args, "!=");
-            return Some((SyntaxKind::REFUSED_BANG_EQ_EQ, Some(err)));
-        }
-        CodeToken::RefusedStarStar => {
-            return Some((
-                SyntaxKind::REFUSED_STAR_STAR,
-                Some(src.error(Code::S056, offset, end, [])),
-            ));
-        }
-        CodeToken::RefusedPlusPlus => {
-            let args = [op(), note(NoteId::Increment), write_x("+=")];
-            return Some((
-                SyntaxKind::REFUSED_PLUS_PLUS,
-                Some(src.error(Code::S055, offset, end, args)),
-            ));
-        }
-        CodeToken::RefusedMinusMinus => {
-            let args = [op(), note(NoteId::Decrement), write_x("-=")];
-            return Some((
-                SyntaxKind::REFUSED_MINUS_MINUS,
-                Some(src.error(Code::S055, offset, end, args)),
-            ));
-        }
-        CodeToken::RefusedBitAnd => {
-            let args = [op(), note(NoteId::And)];
-            return Some((
-                SyntaxKind::REFUSED_BIT_AND,
-                Some(src.error(Code::S058, offset, end, args)),
-            ));
-        }
-        CodeToken::RefusedBitXor => {
-            let args = [op(), note(NoteId::BitwiseXor)];
-            return Some((
-                SyntaxKind::REFUSED_BIT_XOR,
-                Some(src.error(Code::S057, offset, end, args)),
-            ));
-        }
-        CodeToken::RefusedBitNot => {
-            let args = [op(), note(NoteId::BitwiseNot)];
-            return Some((
-                SyntaxKind::REFUSED_BIT_NOT,
-                Some(src.error(Code::S057, offset, end, args)),
-            ));
-        }
+        CodeToken::RefusedEqEqEq => SyntaxKind::REFUSED_EQ_EQ_EQ,
+        CodeToken::RefusedBangEqEq => SyntaxKind::REFUSED_BANG_EQ_EQ,
+        CodeToken::RefusedStarStar => SyntaxKind::REFUSED_STAR_STAR,
+        CodeToken::RefusedPlusPlus => SyntaxKind::REFUSED_PLUS_PLUS,
+        CodeToken::RefusedMinusMinus => SyntaxKind::REFUSED_MINUS_MINUS,
+        CodeToken::RefusedBitAnd => SyntaxKind::REFUSED_BIT_AND,
+        CodeToken::RefusedBitXor => SyntaxKind::REFUSED_BIT_XOR,
+        CodeToken::RefusedBitNot => SyntaxKind::REFUSED_BIT_NOT,
 
         CodeToken::Whitespace
         | CodeToken::Newline
@@ -282,5 +236,5 @@ pub(super) fn map_simple_code_token(
         | CodeToken::DotDigit
         | CodeToken::Name => return None,
     };
-    Some((kind, None))
+    Some((kind, refused::error_of(src, kind, (offset, end))))
 }

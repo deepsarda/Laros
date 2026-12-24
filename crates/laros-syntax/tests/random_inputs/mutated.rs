@@ -19,7 +19,7 @@ use crate::invariants::ENTRIES;
 /// Cases per run, sized for a few seconds in a debug build. `LAROS_FUZZ_CASES` overrides it.
 const CASES: usize = 5_000;
 
-const fn label(entry: Entry) -> &'static str {
+pub(crate) const fn label(entry: Entry) -> &'static str {
     match entry {
         Entry::File => "file",
         Entry::Body => "body",

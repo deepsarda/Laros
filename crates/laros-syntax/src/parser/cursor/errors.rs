@@ -190,7 +190,7 @@ const fn said_at_a_token(code: Code) -> bool {
 /// Whether `error` is about a comment as JavaScript writes one, and where that comment ends is known.
 /// It reads as the `<!-- -->` it should be, so the code around it has no mistake for it. An `S003` with
 /// no edit is a `//` whose end is a guess.
-pub(in crate::parser) const fn is_whole_comment(error: &Diagnostic) -> bool {
+const fn is_whole_comment(error: &Diagnostic) -> bool {
     match error.code {
         Code::S003 => error.edit.is_some(),
         Code::S042 => true,
@@ -416,17 +416,6 @@ impl Parser<'_> {
         since.iter().map(|rec| rec.error.code)
     }
 
-    /// Where the last error of `code` stands among those recorded from the one at `index` on.
-    pub(in crate::parser) fn last_range_since(
-        &self,
-        index: usize,
-        code: Code,
-    ) -> Option<TextRange> {
-        let since = self.errors.list.get(index..).unwrap_or_default();
-        let last = since.iter().rfind(|rec| rec.error.code == code)?;
-        Some(last.range)
-    }
-
     /// [`Self::codes_since`] `cp`, without those of the blanks and the comments between the tokens.
     pub(in crate::parser) fn mistakes_since(&self, cp: Checkpoint) -> impl Iterator<Item = Code> {
         let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
@@ -443,6 +432,13 @@ impl Parser<'_> {
         let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
         let mistakes = since.iter().filter(|rec| !is_whole_comment(&rec.error));
         mistakes.map(|rec| (rec.range, &rec.error))
+    }
+
+    /// The text of each of the last `most` errors that's about a mistake, the last one first.
+    pub(super) fn last_mistakes(&self, most: usize) -> impl Iterator<Item = TextRange> + '_ {
+        let last = self.errors.list.iter().rev().take(most);
+        let mistakes = last.filter(|rec| !is_whole_comment(&rec.error));
+        mistakes.map(|rec| rec.range)
     }
 
     /// The error that the token at `range`, the one consumed last, reported on its own.

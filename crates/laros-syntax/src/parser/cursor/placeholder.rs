@@ -23,7 +23,8 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::{CompletedMarker, Nest, Parser, expr, note};
+use crate::parser::expr::{self, SetForList};
+use crate::parser::{CompletedMarker, Nest, Parser, note};
 
 impl Parser<'_> {
     /// Whether lookahead token `n` is a placeholder. Never in a command's parse.
@@ -86,10 +87,10 @@ impl Parser<'_> {
     /// [`Self::refuse_placeholder`] where a value goes. `instead` says what to write in place of a
     /// spread there, with a hole for the value it spreads: for its code, [as an
     /// operand](expr::quote_operand) where a method follows it, or for `in_laros` where that's no code of Laros's.
-    pub(crate) fn refuse_spread(
+    pub(in crate::parser) fn refuse_spread(
         &mut self,
         instead: NoteId,
-        in_laros: Option<&str>,
+        set: Option<&SetForList<'_>>,
     ) -> CompletedMarker {
         let spreads = self.spread_at(0);
         let (dots, before) = (self.current_range(), self.checkpoint());
@@ -102,10 +103,12 @@ impl Parser<'_> {
         if spreads {
             let value = expr::parse_expr(self);
             let goes_on = matches!(instead, NoteId::SpreadInList | NoteId::SpreadInBraces);
-            let value = match (in_laros, value) {
-                (Some(in_laros), _) => Some(Arg::Text(in_laros.into())),
+            let value = match (set, value) {
+                (Some(set), _) => Some(Arg::Text(set.in_laros(self).into())),
                 (None, Some(value)) if goes_on => expr::quote_operand(self, value),
-                (None, value) => value.and_then(|value| Some(self.quote(value.span(self)?))),
+                (None, value) => {
+                    value.and_then(|value| Some(expr::quote_code(self, value.span(self)?)))
+                }
             };
             if let (Some(whole), Some(value), Some(reported)) = (m.span(self), value, reported) {
                 let fix = Arg::Note(instead, [value].into());

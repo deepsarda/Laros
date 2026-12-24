@@ -15,6 +15,7 @@ mod correct_holes;
 mod declarations;
 mod design_doc_snapshots;
 mod edits;
+mod edits_beside_other_code;
 mod expressions;
 mod import_names;
 mod long_quotes;

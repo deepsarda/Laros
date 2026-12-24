@@ -8,10 +8,9 @@ use crate::lexer::type_args_start;
 use crate::parser::expr::arrow_member::{ArrowMembers, at_arrow_member};
 use crate::parser::expr::foreign_infix::{at_elvis, at_not_equal, starts_right_side};
 use crate::parser::expr::null_signs::{NullSigns, at_chained_bracket, at_claim};
-use crate::parser::expr::pratt::laros_counterpart;
-use crate::parser::expr::ternary::{
-    at_colon, at_ternary, parse_after_colon, parse_question, parse_ternary,
-};
+use crate::parser::expr::operators::laros_counterpart;
+use crate::parser::expr::steps::{StepSign, Target};
+use crate::parser::expr::ternary::{at_colon, at_ternary, note_choice, parse_question};
 use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list, parse_string_expr};
 use crate::parser::nesting::close_text;
 use crate::parser::{
@@ -104,29 +103,31 @@ fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) 
                 }
             }
             SyntaxKind::QUESTION if !at_elvis(p) => {
+                // The value is all, or a part, of what a choice tests.
                 if at_ternary(p) {
-                    // The condition ends here.
-                    signs.report(p);
-                    arrows.report(p);
-                    lhs = parse_ternary(p, lhs);
-                } else {
-                    let (tried, read) = parse_question(p, lhs);
-                    lhs = tried;
-                    question = Some(read);
+                    break;
                 }
+                let (tried, read) = parse_question(p, lhs);
+                lhs = tried;
+                question = Some(read);
             }
             // On the line below, one before a value is that value's: `++b`.
             SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS
                 if !p.current_break_before() || !starts_right_side(p.nth(1)) =>
             {
-                // The lexer reported it (`S014`). `x++` is read as `x +` with its operand
-                // missing (Compiler → 10. The front end → The lexers → Errors the lexer finds), so
-                // the tree stays valid.
+                // `x++` is read as `x +` with its operand missing (Compiler → 10. The front end →
+                // The lexers → Errors the lexer finds), so the tree stays valid.
                 signs.report(p);
                 arrows.report(p);
+                let target = Target::of(p, lhs);
                 let wrap = lhs.precede(p);
-                let counterpart = laros_counterpart(p.current());
-                p.bump_remap(counterpart);
+                let (kind, at) = (p.current(), p.current_range());
+                p.bump_remap(laros_counterpart(kind));
+                // Nothing has to follow, unlike the `+` it's read as.
+                p.last_token_can_end_stmt = true;
+                if let Some(target) = target {
+                    StepSign::read(p, kind, at).write_out(p, target);
+                }
                 lhs = wrap.complete(p, SyntaxKind::BIN_EXPR);
             }
             _ => break,
@@ -137,7 +138,7 @@ fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) 
     if let Some(question) = question
         && at_colon(p, lhs, question)
     {
-        lhs = parse_after_colon(p, lhs, question);
+        note_choice(p, question);
     }
     lhs
 }

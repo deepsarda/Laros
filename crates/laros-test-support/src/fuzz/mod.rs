@@ -9,6 +9,8 @@
 //!   then well formed, or roughened with spice, dropped closers and cuts.
 //! - [`mutate()`] edits real text: the spec's examples and the snapshots' sources
 //!   ([`corpus`]).
+//! - [`test_texts`] are the strings of the compiler's own tests: each mistake that somebody thought
+//!   of, also those of other languages, and the places that a test puts them in.
 //! - [`Fuzz`] runs a check over many cases; [`assert_passes`] runs it on one fixed input;
 //!   [`in_time`] is for a test's own list of texts. Work that never finishes ends the process in
 //!   all three, after its report: it might take all of the machine's memory.
@@ -29,6 +31,7 @@ mod processor_time;
 mod rng;
 mod runner;
 mod smooth_words;
+mod test_texts;
 #[cfg(test)]
 mod tests;
 mod words;
@@ -37,6 +40,7 @@ pub use corpus::{Example, Origin, corpus, snapshot_sources, spec_examples};
 pub use mutate::{mutate, mutation_count, tokens};
 pub use rng::{Rng, seed_of};
 pub use runner::{CASE_STACK, Fuzz, Summary, assert_passes, in_time, is_long_run};
+pub use test_texts::{PLACE, TestTexts, test_texts};
 
 /// One input of a property test: one or more texts, each with a label, which is a file's
 /// path, or the parser entry the text goes through.

@@ -87,7 +87,8 @@ pub(crate) fn check_input(input: &Input) -> Result<Exercised, Failure> {
     Ok(exercised)
 }
 
-fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
+/// Checks every property of the parse of `text`, read through `entry`.
+pub(crate) fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
     let file = file();
     let parsed = parse(entry, &file, text);
     let root = parsed.syntax();

@@ -113,43 +113,43 @@ SOURCE_FILE@0..222
             WHITESPACE@110..111 " "
             COLON@111..112 ":"
             WHITESPACE@112..113 " "
-            BIN_EXPR@113..141
-              PATH_EXPR@113..114
-                NAME@113..114 "n"
-              WHITESPACE@114..115 " "
-              EQ_EQ@115..117 "=="
-              WHITESPACE@117..118 " "
-              ERROR@118..141
+            ERROR@113..141
+              BIN_EXPR@113..119
+                PATH_EXPR@113..114
+                  NAME@113..114 "n"
+                WHITESPACE@114..115 " "
+                EQ_EQ@115..117 "=="
+                WHITESPACE@117..118 " "
                 LITERAL_EXPR@118..119
                   NUMBER@118..119 "1"
-                WHITESPACE@119..120 " "
-                QUESTION@120..121 "?"
-                WHITESPACE@121..122 " "
-                ELEMENT@122..130
-                  START_TAG@122..125
-                    LT@122..123 "<"
-                    TAG_NAME@123..124 "p"
-                    GT@124..125 ">"
-                  CONTENT@125..126
-                    MARKUP_TEXT@125..126 "y"
-                  END_TAG@126..130
-                    LT_SLASH@126..128 "</"
-                    TAG_NAME@128..129 "p"
-                    GT@129..130 ">"
-                WHITESPACE@130..131 " "
-                COLON@131..132 ":"
-                WHITESPACE@132..133 " "
-                ELEMENT@133..141
-                  START_TAG@133..136
-                    LT@133..134 "<"
-                    TAG_NAME@134..135 "b"
-                    GT@135..136 ">"
-                  CONTENT@136..137
-                    MARKUP_TEXT@136..137 "z"
-                  END_TAG@137..141
-                    LT_SLASH@137..139 "</"
-                    TAG_NAME@139..140 "b"
-                    GT@140..141 ">"
+              WHITESPACE@119..120 " "
+              QUESTION@120..121 "?"
+              WHITESPACE@121..122 " "
+              ELEMENT@122..130
+                START_TAG@122..125
+                  LT@122..123 "<"
+                  TAG_NAME@123..124 "p"
+                  GT@124..125 ">"
+                CONTENT@125..126
+                  MARKUP_TEXT@125..126 "y"
+                END_TAG@126..130
+                  LT_SLASH@126..128 "</"
+                  TAG_NAME@128..129 "p"
+                  GT@129..130 ">"
+              WHITESPACE@130..131 " "
+              COLON@131..132 ":"
+              WHITESPACE@132..133 " "
+              ELEMENT@133..141
+                START_TAG@133..136
+                  LT@133..134 "<"
+                  TAG_NAME@134..135 "b"
+                  GT@135..136 ">"
+                CONTENT@136..137
+                  MARKUP_TEXT@136..137 "z"
+                END_TAG@137..141
+                  LT_SLASH@137..139 "</"
+                  TAG_NAME@139..140 "b"
+                  GT@140..141 ">"
           NEWLINE@141..142 "\n"
           WHITESPACE@142..144 "  "
           R_PAREN@144..145 ")"

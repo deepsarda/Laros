@@ -58,5 +58,5 @@ SOURCE_FILE@0..55
 === DIAGNOSTICS ===
 S103@9..10 "f": `f` has no return type
     fix: Write it before the name, like `function Markup? f()`.
-S059@35..36 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) { <p>a</p> } else { <b>b</b> }.
+S059@35..36 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (a) { <b>x</b> } else { null }.

@@ -4,8 +4,10 @@ use crate::SyntaxKind;
 use crate::lexer::Mode;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at, is_left_open, token_at};
+use crate::parser::parts::end_of_short_braces;
 
-/// How many tokens are read ahead for a `)`: past that, the parentheses are a call's.
+/// How many tokens are read ahead for a `)`, a `{ … }` being one of them: past that, the parentheses
+/// are a call's.
 const LONGEST_PARENS: usize = 64;
 
 /// The tokens from one of the lookahead on, a closed string being one of them: a `STRING_CLOSE`.
@@ -31,6 +33,11 @@ impl TokensAhead {
         Self {
             next: Next::Token(first),
         }
+    }
+
+    /// The tokens from byte `at` on.
+    pub(super) const fn at(at: usize) -> Self {
+        Self { next: Next::At(at) }
     }
 
     pub(super) fn next(&mut self, p: &mut Parser<'_>) -> Ahead {
@@ -72,16 +79,27 @@ pub(super) fn is_word(p: &Parser<'_>, token: Ahead, word: &str) -> bool {
     token.kind == SyntaxKind::NAME && &p.text()[token.start..token.end] == word
 }
 
-/// The token that closes the parentheses around lookahead token `first`, and those after it.
+/// The token that closes the parentheses around lookahead token `first`, and those after it. The braces
+/// of a map or a lambda in them are stepped over, where they're [short](end_of_short_braces), and no
+/// block's stand there.
+///
+/// Past the quote of a string left open, a `)` may still be the one, as in `switch ("x) {`. A `{` there
+/// is the string's text, and ends the search.
 pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<(Ahead, TokensAhead)> {
     let mut tokens = TokensAhead::from(first);
     let mut depth = 0usize;
+    let mut in_open_string = false;
     for _ in 0..LONGEST_PARENS {
         let token = tokens.next(p);
         match token.kind {
             SyntaxKind::L_PAREN => depth += 1,
             SyntaxKind::R_PAREN if depth == 0 => return Some((token, tokens)),
             SyntaxKind::R_PAREN => depth -= 1,
+            // A closed one is a `STRING_CLOSE`.
+            SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN => in_open_string = true,
+            SyntaxKind::L_BRACE if !in_open_string => {
+                tokens = TokensAhead::at(end_of_short_braces(p, token.start)?);
+            }
             SyntaxKind::EOF | SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
             _ => {}
         }
@@ -98,7 +116,7 @@ pub(super) fn close_of(p: &mut Parser<'_>, open: usize) -> Option<(Ahead, Tokens
 }
 
 /// The number of the lookahead token that closes the parentheses at lookahead token `open`. `None` also
-/// where a string before it leaves the lookahead without that token.
+/// where a string or braces before it leave the lookahead without that token.
 pub(crate) fn close_of_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> {
     let (close, _) = close_of(p, open)?;
     let n = p.nth_at_offset(close.start);

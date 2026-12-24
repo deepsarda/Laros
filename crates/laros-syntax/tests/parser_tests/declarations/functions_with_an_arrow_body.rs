@@ -174,7 +174,7 @@ fn a_mistake_in_the_value_after_an_arrow_is_still_an_error() {
         at(input, "**", 0),
         "**",
         "`**` is JavaScript's, and Laros has no exponent operator",
-        "Write math.pow(a, b).",
+        "Write math.pow(a, 2).",
     );
     let arrow = no_block(at(input, "=>", 0).start, "=>", "{ return … }");
     assert_parse(

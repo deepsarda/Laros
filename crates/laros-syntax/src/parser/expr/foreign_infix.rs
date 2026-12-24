@@ -6,19 +6,18 @@
 //! the end of a statement and the start of one all ask it, so each is the same one error wherever a
 //! value can go on. The tokens that only JavaScript has, like `===` and `&`, are the lexer's to tell.
 
-use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::lexer::refused::{Operand, code_of, operator_args};
 use crate::parser::expr::code_to_write::{
-    code_in, operand_in, quote_code, quote_operand_at, write_form_in_advice,
+    LEFT_OUT, code_in, operand_in, quote_code, quote_operand_at, write_form_in_advice,
 };
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
-use crate::parser::expr::ternary::parse_ternary_after_type;
-use crate::parser::expr::{at_line_without_type, atoms, pratt};
+use crate::parser::expr::refused::{RefusedInfix, Side};
+use crate::parser::expr::{at_line_without_type, atoms, operators};
 use crate::parser::foreign::laros_name_of;
-use crate::parser::loop_text::Tokens;
-use crate::parser::{CompletedMarker, Parser, decls, note};
+use crate::parser::{Parser, decls};
 
 /// An operator of another language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,13 +43,12 @@ impl ForeignInfix {
         }
     }
 
-    /// How tight one that Laros has nothing alike for binds: `|` as `||`'s neighbour `&&`, a shift
-    /// as `+`, and the rest compare.
+    /// How tight one that Laros has nothing alike for binds, [among Laros's](operators::binding_power).
     pub(super) const fn binding_power(self) -> u8 {
         match self {
-            Self::Bitwise(1) => 5,
-            Self::Bitwise(_) => 11,
-            _ => 9,
+            Self::Bitwise(1) => 6,
+            Self::Bitwise(_) => 12,
+            _ => 11,
         }
     }
 }
@@ -134,7 +132,7 @@ fn word_at(p: &mut Parser<'_>, n: usize, may_be_last: bool) -> Option<ForeignInf
     } else if line_ends {
         may_be_last
     } else {
-        has_right || (may_be_last && (ends_value(next) || pratt::is_infix_op(next)))
+        has_right || (may_be_last && (ends_value(next) || operators::is_infix_op(next)))
     };
     told.then_some(word)
 }
@@ -181,7 +179,7 @@ fn touches(p: &mut Parser<'_>, n: usize, kind: SyntaxKind) -> bool {
 }
 
 pub(super) fn starts_right_side(kind: SyntaxKind) -> bool {
-    pratt::is_prefix_op(kind) || atoms::is_primary_start(kind)
+    operators::is_prefix_op(kind) || atoms::is_primary_start(kind)
 }
 
 /// Whether a token of `kind` starts a value and goes on with no name before it.
@@ -241,7 +239,9 @@ pub(crate) fn write_instead(laros: &str) -> Arg {
 pub(super) fn parse_unlike(p: &mut Parser<'_>, left: ReadExpr, op: ForeignInfix) -> ReadExpr {
     match op {
         ForeignInfix::Cast => parse_cast(p, left),
-        ForeignInfix::Membership { negated } => parse_membership(p, left, negated),
+        ForeignInfix::Membership { negated } => {
+            parse_membership(p, left, negated, 1 + usize::from(negated))
+        }
         _ => parse_bitwise(p, left, op),
     }
 }
@@ -265,27 +265,29 @@ fn parse_cast(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
     if let Some(written) = p.span_since(before) {
         let fix = Arg::Note(NoteId::NoCast, [p.quote(written)].into());
         p.error_at(Code::S149, word, [p.quote(word), fix]);
-        p.write_in_advice(written, "");
+        p.write_form_in_advice(written, word, "");
     }
-    let cast = cast.complete(p, SyntaxKind::ERROR);
-    parse_ternary_after_type(p, cast)
+    ReadExpr::ending_with_type(cast.complete(p, SyntaxKind::ERROR))
 }
 
-/// `a in b` or `a not in b`: a `BIN_EXPR` with the words in an error node, so both sides are known
-/// and what they give isn't.
-fn parse_membership(p: &mut Parser<'_>, left: ReadExpr, negated: bool) -> ReadExpr {
+/// `a in b` or `a not in b`, whose operator is that many `words`: a `BIN_EXPR` with the words in an error
+/// node, so both sides are known and what they give isn't.
+pub(super) fn parse_membership(
+    p: &mut Parser<'_>,
+    left: ReadExpr,
+    negated: bool,
+    words: usize,
+) -> ReadExpr {
     let value = left.whole.span(p);
     let test = left.whole.precede(p);
     let before = p.checkpoint();
-    let words = p.start();
-    p.bump();
-    if negated {
+    let operator = p.start();
+    for _ in 0..words {
         p.bump();
     }
-    words.complete(p, SyntaxKind::ERROR);
+    operator.complete(p, SyntaxKind::ERROR);
     p.note_refused_operator();
     let op = p.span_since(before);
-    let errors = p.recorded_errors();
     let right = parse_right_side(
         p,
         "in",
@@ -293,9 +295,8 @@ fn parse_membership(p: &mut Parser<'_>, left: ReadExpr, negated: bool) -> ReadEx
     );
     if let (Some(tested), Some(op)) = (value, op) {
         let value = quote_code(p, tested);
-        let searched = right.and_then(|right| searched(p, right.whole, errors));
+        let searched = right.and_then(|right| Some((right.whole.span(p)?, right.whole.kind(p))));
         let method = searched.and_then(|(_, kind)| method_of_literal(kind));
-        let list = searched.map(|(list, kind)| quote_operand_at(p, list, kind));
         let whole = searched.map_or(op, |(list, _)| tested.cover(list));
         write_form_in_advice(p, whole, op, |p| {
             let (list, kind) = searched?;
@@ -303,43 +304,29 @@ fn parse_membership(p: &mut Parser<'_>, left: ReadExpr, negated: bool) -> ReadEx
             let [list, value] = [operand_in(p, list, kind), code_in(p, tested)];
             Some(format!("{not}{list}.{}({value})", method.unwrap_or("has")))
         });
-        let method = method.map(|method| Arg::Text(method.into()));
-        let fix = match (list, method, negated) {
-            (Some(list), Some(method), false) => {
-                Arg::Note(NoteId::TestTheLiteral, [list, method, value].into())
-            }
-            (Some(list), Some(method), true) => {
-                Arg::Note(NoteId::TestTheLiteralForNone, [list, method, value].into())
-            }
-            (Some(list), None, false) => Arg::Note(NoteId::TestWhatHasIt, [list, value].into()),
-            (Some(list), None, true) => Arg::Note(NoteId::TestThatNoneHas, [list, value].into()),
-            (None, _, false) => Arg::Note(NoteId::TestWhatListHasIt, [value].into()),
-            (None, _, true) => Arg::Note(NoteId::TestThatNoListHas, [value].into()),
+        let list = match searched {
+            Some((list, kind)) => quote_operand_at(p, list, kind),
+            None => Arg::Text(LEFT_OUT.into()),
+        };
+        let fix = if let Some(method) = method {
+            let parts = [list, Arg::Text(method.into()), value];
+            let note = if negated {
+                NoteId::TestTheLiteralForNone
+            } else {
+                NoteId::TestTheLiteral
+            };
+            Arg::Note(note, parts.into())
+        } else {
+            let note = if negated {
+                NoteId::TestThatNoneHas
+            } else {
+                NoteId::TestWhatHasIt
+            };
+            Arg::Note(note, [list, value].into())
         };
         p.error_at(Code::S149, op, [p.quote(op), fix]);
     }
     binary(test.complete(p, SyntaxKind::BIN_EXPR), right, None)
-}
-
-/// Where the value stands that an `in` searches, and what kind of value it is. That's `right`, read
-/// since the error at `index`, without JavaScript's `? :` that was [read](super::ternary) as part of it.
-fn searched(
-    p: &Parser<'_>,
-    right: CompletedMarker,
-    index: usize,
-) -> Option<(TextRange, SyntaxKind)> {
-    /// More than a message shows, in bytes. A longer value isn't read again.
-    const LONGEST: usize = 256;
-    let all = right.span(p)?;
-    let question = p.last_range_since(index, Code::S059);
-    let list = question.and_then(|question| {
-        let list = p.text()[TextRange::new(all.start(), question.start())].trim_end();
-        let range = TextRange::at(all.start(), TextSize::of(list));
-        // In brackets or in a string, the choice is only a part of the value.
-        let is_whole = list.len() <= LONGEST && Tokens::of(&p.pieces_in(range.into())).is_closed();
-        is_whole.then(|| (range, p.kind_of_inserted(list).unwrap_or(SyntaxKind::ERROR)))
-    });
-    Some(list.unwrap_or((all, right.kind(p))))
 }
 
 /// The method that searches a value of `kind`, when that's a literal: of a list or of a text. Any other
@@ -352,38 +339,33 @@ const fn method_of_literal(kind: SyntaxKind) -> Option<&'static str> {
     }
 }
 
-/// `a << b` or `a | b`, a function of `math` in Laros.
-fn parse_bitwise(p: &mut Parser<'_>, left: ReadExpr, op: ForeignInfix) -> ReadExpr {
+/// `a << b` or `a | b`, a function of `math` in Laros. Its own tokens aren't the lexer's to tell, so it's
+/// reported here.
+fn parse_bitwise(p: &mut Parser<'_>, left: ReadExpr, infix: ForeignInfix) -> ReadExpr {
+    let op = match infix {
+        ForeignInfix::Bitwise(1) => SyntaxKind::PIPE,
+        ForeignInfix::Bitwise(3) => SyntaxKind::REFUSED_USHR,
+        _ if p.at(SyntaxKind::LT) => SyntaxKind::REFUSED_SHL,
+        _ => SyntaxKind::REFUSED_SHR,
+    };
+    let side = Side::of(p, left);
     let whole = left.whole.precede(p);
     let before = p.checkpoint();
-    let (code, which) = match op {
-        ForeignInfix::Bitwise(1) => {
-            p.bump();
-            (Code::S058, NoteId::Or)
-        }
-        ForeignInfix::Bitwise(3) => {
-            p.bump_joined(SyntaxKind::REFUSED_USHR, 3);
-            (Code::S057, NoteId::Shift)
-        }
-        _ => {
-            let is_left = p.at(SyntaxKind::LT);
-            let kind = if is_left {
-                SyntaxKind::REFUSED_SHL
-            } else {
-                SyntaxKind::REFUSED_SHR
-            };
-            p.bump_joined(kind, 2);
-            (Code::S057, NoteId::Shift)
-        }
-    };
-    if let Some(range) = p.span_since(before) {
-        report_bitwise(p, code, range, which);
+    match infix {
+        ForeignInfix::Bitwise(tokens) if tokens > 1 => p.bump_joined(op, tokens),
+        _ => p.bump(),
     }
+    let refused = p.span_since(before).zip(side).map(|(at, side)| {
+        if let Some(code) = code_of(op) {
+            let args = operator_args(op, p.quote(at), &Operand::default());
+            p.error_at(code, at, args);
+        }
+        RefusedInfix::read(p, op, at, side)
+    });
     p.note_refused_operator();
-    let right = parse_right_side(p, "operator", op.binding_power());
+    let right = parse_right_side(p, "operator", infix.binding_power());
+    if let Some(refused) = refused {
+        refused.write_out(p, right);
+    }
     binary(whole.complete(p, SyntaxKind::BIN_EXPR), right, None)
-}
-
-fn report_bitwise(p: &mut Parser<'_>, code: Code, range: TextRange, which: NoteId) {
-    p.error_at(code, range, [p.quote(range), note(which)]);
 }

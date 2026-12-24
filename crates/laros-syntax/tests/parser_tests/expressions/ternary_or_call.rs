@@ -94,12 +94,13 @@ fn a_member_named_like_a_keyword_above_another_field_is_no_ternary() {
 fn a_member_named_like_a_keyword_is_a_ternarys_value_too() {
     for value in ["[1].is : b", "a.match : b", "(1).if : b", "a.else :\n    b"] {
         let input = format!("x = Todo {{\n  a: c ? {value}\n  d: 2\n}}\ny = 2\n");
+        let (first, _) = value.split_once(" :").expect("the colon");
         let expected = diag(
             Code::S059,
             at(&input, "?", 0),
             "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
+            "`? :` is JavaScript's, and Laros has no such operator",
+            &format!("Write if (c) {first} else b."),
         );
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
     }
@@ -149,14 +150,23 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
         "x = c ? -a : b\n",
         "g()\n",
     );
-    let expected: Vec<_> = (0..5)
-        .map(|nth| {
+    let rights = [
+        "if (c) a else b",
+        "if (c) a else b",
+        "if (c) a else b",
+        "if (c) f(id: 1) else [b]",
+        "if (c) -a else b",
+    ];
+    let expected: Vec<_> = rights
+        .into_iter()
+        .enumerate()
+        .map(|(nth, right)| {
             diag(
                 Code::S059,
                 at(input, "?", nth),
                 "?",
-                "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-                "Write if (c) a else b.",
+                "`? :` is JavaScript's, and Laros has no such operator",
+                &format!("Write {right}."),
             )
         })
         .collect();
@@ -167,34 +177,39 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
 /// start a line.
 #[test]
 fn a_ternary_with_colons_in_its_strings_or_over_lines_is_one_error() {
-    for (name, input) in [
+    for (name, input, right) in [
         (
             "ternary_with_a_hole_in_its_string",
             "x = c ? \"a ${b} : e\" : d\ny = 2\n",
+            "if (c) \"a ${b} : e\" else d",
         ),
         (
             "ternary_with_a_map_in_its_strings_hole",
             "x = c ? \"a ${f({ \"k\": 1 })}\" : d\ny = 2\n",
+            "if (c) \"a ${f({ \"k\": 1 })}\" else d",
         ),
         (
             "ternary_with_a_string_over_lines",
             "x = c ? \"\"\"\n  a : ${b}\n  \"\"\" : d\ny = 2\n",
+            "if (c) … else d",
         ),
         (
             "ternary_with_its_parts_on_lines_of_their_own",
             "x = c\n  ? a\n  : b\ny = 2\n",
+            "if (c) a else b",
         ),
         (
             "ternary_with_its_colon_on_the_next_line",
             "x = c ? a\n  : b\ny = 2\n",
+            "if (c) a else b",
         ),
     ] {
         let expected = [diag(
             Code::S059,
             at(input, "?", 0),
             "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
+            "`? :` is JavaScript's, and Laros has no such operator",
+            &format!("Write {right}."),
         )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
@@ -213,8 +228,8 @@ fn a_ternary_below_a_line_that_ends_with_a_question_mark_is_one_error() {
             Code::S059,
             at(input, "?", 1),
             "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
+            "`? :` is JavaScript's, and Laros has no such operator",
+            "Write if (c) -a else b.",
         )],
     );
 }
@@ -235,8 +250,8 @@ fn a_ternary_between_elements_is_one_error_in_an_insertion_and_in_code() {
             Code::S059,
             at(input, "?", nth),
             "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) { <p>a</p> } else { <b>b</b> }.",
+            "`? :` is JavaScript's, and Laros has no such operator",
+            "Write if (c) { <b>a</b> } else { <i>d</i> }.",
         )
     };
     let checked = assert_parse(

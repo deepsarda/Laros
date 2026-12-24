@@ -43,12 +43,12 @@ pub(super) fn report_borrowed_word(p: &mut Parser<'_>) -> bool {
 /// The advice to write an `else if` with the condition at `header`, in place of a word that Laros has
 /// not.
 pub(in crate::parser) fn else_if_instead(p: &mut Parser<'_>, header: Option<TextRange>) -> Arg {
-    shown(p, "if", header, "b").write_instead("else if")
+    shown(p, "if", header).write_instead("else if")
 }
 
 /// The advice to write an `else if` with the condition at `header`, for an `else` that lacks its `if`.
 pub(in crate::parser) fn else_with_if(p: &mut Parser<'_>, header: TextRange) -> Arg {
-    let laros = shown(p, "if", Some(header), "b");
+    let laros = shown(p, "if", Some(header));
     let line = format!("else if ({}) {{ … }}", laros.code);
     laros.with_texts(&line, NoteId::WriteIt, NoteId::WriteItOrInAText)
 }
@@ -60,22 +60,20 @@ pub(in crate::parser) fn match_instead(
     keyword: &str,
     header: Option<TextRange>,
 ) -> Arg {
-    shown(p, keyword, header, "x").write_instead(keyword)
+    shown(p, keyword, header).write_instead(keyword)
 }
 
-/// What stands at `header`, for the advice of another language's word to write a `keyword` with it, or
-/// `example` where that's nothing. What's wrong there [is left to that advice](Parser::leave_header_to_word)
-/// where it shows it all.
+/// What stands at `header`, for the advice of another language's word to write a `keyword` with it.
+/// What's wrong there [is left to that advice](Parser::leave_header_to_word) where it shows it all.
 pub(in crate::parser) fn shown(
     p: &mut Parser<'_>,
     keyword: &str,
     header: Option<TextRange>,
-    example: &str,
 ) -> InLaros {
     let Some(header) = header else {
         return InLaros::unknown();
     };
-    let laros = p.header_or(keyword, header, example);
+    let laros = p.unread_header_to_show(keyword, header);
     p.leave_header_to_word(header, &laros);
     laros
 }
@@ -83,12 +81,9 @@ pub(in crate::parser) fn shown(
 /// The condition that's true where the one at `header` isn't, [shown](shown) in the same way.
 pub(in crate::parser) fn opposite(p: &mut Parser<'_>, header: Option<TextRange>) -> InLaros {
     let unknown = || InLaros::from(format!("!({})", InLaros::unknown().code));
-    let Some(header) = header else {
+    let Some(header) = header.filter(|header| !header.is_empty()) else {
         return unknown();
     };
-    if header.is_empty() {
-        return "!a".to_owned().into();
-    }
     let pieces = p.pieces_in(header.into());
     let laros = opposite_in_laros(Tokens::of(&pieces), |code| p.takes_not(code));
     let Some(laros) = laros.filter(|laros| p.kind_of_inserted(&laros.code).is_some()) else {

@@ -96,7 +96,7 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 text: "`**` is JavaScript's, and Laros has no exponent operator",
-                fix: "Write math.pow(a, b).",
+                fix: "Write {0}.",
                 explain: "Laros has no `**`: `math.pow` raises a number to a power.",
             }
             S057 {
@@ -105,7 +105,7 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` is JavaScript's {1} operator, which Laros doesn't have",
-                fix: "Use functions in `math` for bitwise operations.",
+                fix: "Write {2}.",
                 explain: "Laros has no `^`, `~`, `<<`, `>>` or `>>>`: functions in `math` do what they do.",
             }
             S058 {
@@ -114,7 +114,7 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` is JavaScript's bitwise {1} operator, which Laros doesn't have",
-                fix: "Use functions in `math` for bitwise operations, or `{0}{0}` for boolean {1}.",
+                fix: "{2}",
                 explain: "Laros has no bitwise `&` or `|`: functions in `math` do what they do, and `&&` and `||` are the boolean operators.",
             }
             S059 {
@@ -122,8 +122,8 @@ macro_rules! syntax_codes_s047_to_s092 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-                fix: "{0}",
+                text: "`? :` is JavaScript's, and Laros has no such operator",
+                fix: "Write {0}.",
                 explain: "Laros has no `? :`: an `if` with an `else` is a value. As a statement, its branches need braces: `if (c) { a } else { b }`.",
             }
             S060 {
@@ -338,8 +338,8 @@ macro_rules! syntax_codes_s047_to_s092 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "`??` and `{0}` can't be mixed without parentheses: a {0} b ?? c could mean two things",
-                fix: "Write (a {0} b) ?? c, or a {0} (b ?? c).",
+                text: "`??` and `{0}` can't be mixed without parentheses: {1} could mean two things",
+                fix: "Write {2}, or {3}.",
                 explain: "Laros requires explicit parentheses when combining `??` with `&&` or `||`.",
             }
             S087 {

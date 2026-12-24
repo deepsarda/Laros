@@ -19,11 +19,12 @@ const QUOTES_NOTHING: &str = concat!(
     "}\n",
 );
 
-/// Two of JavaScript's operators (`S014`), each quoted as it's written.
+/// JavaScript's `++` and `--` (`S055`), each quoted as it's written.
 const QUOTES_CODE: &str = concat!(
-    "function boolean g(number a) {\n",
-    "  log.info(a !== 3)\n",
-    "  return 1 === 2\n",
+    "function void g() {\n",
+    "  number a = 1\n",
+    "  a++\n",
+    "  a--\n",
     "}\n",
 );
 
@@ -75,15 +76,18 @@ fn errors_that_quote_nothing(above: u32) -> Vec<Printed> {
 
 /// The errors of [`QUOTES_CODE`], with `above` lines written over it.
 fn errors_that_quote_code(above: u32) -> Vec<Printed> {
-    let operator = |line, column, written: &str, instead: &str| {
+    let count = |line, written: &str, what: &str, sign: &str| {
         (
-            "S014",
-            (above + line, column),
-            format!("`{written}` is JavaScript's. Laros's `{instead}` always compares values"),
-            format!("Write a {instead} b."),
+            "S055",
+            (above + line, 4),
+            format!("`{written}` is JavaScript's, and Laros has no {what}"),
+            format!("Write a {sign} 1."),
         )
     };
-    vec![operator(2, 14, "!==", "!="), operator(3, 12, "===", "==")]
+    vec![
+        count(3, "++", "increment", "+="),
+        count(4, "--", "decrement", "-="),
+    ]
 }
 
 #[test]

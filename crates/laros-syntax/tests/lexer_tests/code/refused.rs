@@ -65,7 +65,7 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
             at(input, "===", 0),
             "===",
             "`===` is JavaScript's. Laros's `==` always compares values",
-            "Write a == b.",
+            "Write … == ….",
         )
         .safe("=="),
         ldiag(
@@ -73,7 +73,7 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
             at(input, "!==", 0),
             "!==",
             "`!==` is JavaScript's. Laros's `!=` always compares values",
-            "Write a != b.",
+            "Write … != ….",
         )
         .safe("!="),
         ldiag(
@@ -81,42 +81,42 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
             at(input, "**", 0),
             "**",
             "`**` is JavaScript's, and Laros has no exponent operator",
-            "Write math.pow(a, b).",
+            "Write math.pow(…, …).",
         ),
         ldiag(
             Code::S055,
             at(input, "++", 0),
             "++",
             "`++` is JavaScript's, and Laros has no increment",
-            "Write x += 1.",
+            "Write … += 1.",
         ),
         ldiag(
             Code::S055,
             at(input, "--", 0),
             "--",
             "`--` is JavaScript's, and Laros has no decrement",
-            "Write x -= 1.",
+            "Write … -= 1.",
         ),
         ldiag(
             Code::S058,
             at(input, "&", 0),
             "&",
             "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
-            "Use functions in `math` for bitwise operations, or `&&` for boolean AND.",
+            "Write math.bitAnd(…, …) for whole numbers, or … && … for booleans.",
         ),
         ldiag(
             Code::S057,
             at(input, "^", 0),
             "^",
             "`^` is JavaScript's bitwise XOR operator, which Laros doesn't have",
-            "Use functions in `math` for bitwise operations.",
+            "Write math.bitXor(…, …).",
         ),
         ldiag(
             Code::S057,
             at(input, "~", 0),
             "~",
             "`~` is JavaScript's bitwise NOT operator, which Laros doesn't have",
-            "Use functions in `math` for bitwise operations.",
+            "Write math.bitNot(…).",
         ),
         ldiag(
             Code::S006,

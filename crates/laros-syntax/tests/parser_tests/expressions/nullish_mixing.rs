@@ -17,8 +17,8 @@ fn nullish_then_or_is_one_error_at_the_or() {
             Code::S018,
             at(input, "||", 0),
             "||",
-            "`??` and `||` can't be mixed without parentheses: a ?? b || c could mean two things",
-            "Write a ?? (b || c), or (a ?? b) || c.",
+            "`??` and `||` can't be mixed without parentheses: x ?? y || z could mean two things",
+            "Write x ?? (y || z), or (x ?? y) || z.",
         )],
     );
 }
@@ -34,8 +34,8 @@ fn or_then_nullish_is_one_error_at_the_or() {
             Code::S086,
             at(input, "||", 0),
             "||",
-            "`??` and `||` can't be mixed without parentheses: a || b ?? c could mean two things",
-            "Write (a || b) ?? c, or a || (b ?? c).",
+            "`??` and `||` can't be mixed without parentheses: x || y ?? z could mean two things",
+            "Write (x || y) ?? z, or x || (y ?? z).",
         )],
     );
 }
@@ -51,8 +51,8 @@ fn nullish_then_and_is_one_error_at_the_and() {
             Code::S018,
             at(input, "&&", 0),
             "&&",
-            "`??` and `&&` can't be mixed without parentheses: a ?? b && c could mean two things",
-            "Write a ?? (b && c), or (a ?? b) && c.",
+            "`??` and `&&` can't be mixed without parentheses: x ?? y && z could mean two things",
+            "Write x ?? (y && z), or (x ?? y) && z.",
         )],
     );
 }
@@ -68,8 +68,8 @@ fn and_then_nullish_is_one_error_at_the_and() {
             Code::S086,
             at(input, "&&", 0),
             "&&",
-            "`??` and `&&` can't be mixed without parentheses: a && b ?? c could mean two things",
-            "Write (a && b) ?? c, or a && (b ?? c).",
+            "`??` and `&&` can't be mixed without parentheses: x && y ?? z could mean two things",
+            "Write (x && y) ?? z, or x && (y ?? z).",
         )],
     );
 }

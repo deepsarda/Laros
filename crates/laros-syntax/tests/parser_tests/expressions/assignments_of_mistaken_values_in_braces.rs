@@ -10,9 +10,18 @@ use super::statements_in_an_arguments_braces::PLACES;
 use crate::around::assert_none;
 use crate::{Diag, Entry, check, diag};
 
-/// Values with one mistake each.
-const VALUES: [&str; 9] = [
-    "i++", "a.b--", "c ** 2", "y!", "a->b", "(a) => a", "1 +", "f(1", "[1, 2",
+/// Values with one mistake each, and what stands for them in an advice: Laros's form, or nothing. A count
+/// needs a line of its own beside the value, which no advice for the braces shows.
+const VALUES: [(&str, Option<&str>); 9] = [
+    ("i++", None),
+    ("a.b--", None),
+    ("c ** 2", Some("math.pow(c, 2)")),
+    ("y!", None),
+    ("a->b", Some("a.b")),
+    ("(a) => a", None),
+    ("1 +", None),
+    ("f(1", None),
+    ("[1, 2", None),
 ];
 
 /// The error at the `=` in `{ x = … }`, which starts at `start`. It has no automatic fix.
@@ -46,18 +55,24 @@ fn an_assignment_of_a_mistaken_value_in_an_arguments_braces_is_never_made_an_ent
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
         let start = text.find('§').expect("a place");
-        for value in VALUES {
+        for (value, right) in VALUES {
             // `x = ` is one longer than `x: `.
             let as_a_field = text.replace('§', &format!("{{ x: {value} }}"));
-            let mistake = mistake_in(entry, &as_a_field, value, 1);
-            let fix = if text.contains("on:") {
-                "Write () => { … }."
-            } else {
-                "Write () => { x = … } to give `x` a value, or x: … for a field."
+            let mut mistake = mistake_in(entry, &as_a_field, value, 1);
+            // The statement in the braces reads as a lambda's, where a count has a line of its own, in
+            // markup too.
+            if mistake.code == Code::S055 {
+                let as_a_lambda = text.replace('§', &format!("() => {{ x = {value} }}"));
+                mistake.fix = mistake_in(entry, &as_a_lambda, value, 0).fix;
+            }
+            let fix = match right {
+                Some(right) if text.contains("on:") => format!("Write () => {{ x = {right} }}."),
+                None if text.contains("on:") => "Write () => { … }.".to_owned(),
+                _ => "Write () => { x = … } to give `x` a value, or x: … for a field.".to_owned(),
             };
             let input = text.replace('§', &format!("{{ x = {value} }}"));
             let checked = check(entry, &input);
-            if checked.diags != [no_value(start, fix), mistake] {
+            if checked.diags != [no_value(start, &fix), mistake] {
                 wrong.push(format!("{input:?}\n  {:?}", checked.diags));
             }
         }
@@ -69,10 +84,11 @@ fn an_assignment_of_a_mistaken_value_in_an_arguments_braces_is_never_made_an_ent
 #[test]
 fn an_assignment_of_a_mistaken_value_beside_another_statement_is_told_to_write_a_lambda() {
     let mut wrong = Vec::new();
-    let values = ["i++", "a.b--", "c ** 2", "y!", "a->b", "(a) => a"];
+    // The rest leaves the braces open.
+    let values = &VALUES[..6];
     for (entry, text) in PLACES {
         let start = text.find('§').expect("a place");
-        for value in values {
+        for (value, right) in values {
             // What's in the braces is right in a lambda, but for the value's own mistake.
             let braces = format!("{{ x = {value}; save() }}");
             let input = text.replace('§', &braces);
@@ -87,10 +103,48 @@ fn an_assignment_of_a_mistaken_value_beside_another_statement_is_told_to_write_a
                 ..mistake.clone()
             };
             let checked = check(entry, &input);
-            if checked.diags != [no_value(start, "Write () => { … }."), mistake] {
+            let fix = right.map_or("Write () => { … }.".to_owned(), |right| {
+                format!("Write () => {{ x = {right}; save() }}.")
+            });
+            if checked.diags != [no_value(start, &fix), mistake] {
                 wrong.push(format!("{input:?}\n  {:?}", checked.diags));
             }
         }
     }
     assert_none(&wrong, PLACES.len() * values.len());
+}
+
+/// The same outside of braces, where one more error writes the value: a count that it left out without a
+/// word would be lost.
+#[test]
+fn an_assignment_of_a_used_count_as_a_value_leaves_the_count_out_of_its_advice() {
+    let no_value = "an assignment has no value of its own, so nothing can use it here";
+    let no_equals = "a named argument takes `:`, not `=`";
+    for (value, right) in &VALUES[..3] {
+        let right = right.unwrap_or("…");
+        for (text, equals, message, fix) in [
+            (
+                format!("x = y = {value}\nz = 1\n"),
+                "x = y ".len(),
+                no_value,
+                format!("Write y = {right} on a line of its own, and use `y` here."),
+            ),
+            (
+                format!("f(c, b = {value})\nz = 1\n"),
+                "f(c, b ".len(),
+                no_equals,
+                format!("Write b: {right}."),
+            ),
+        ] {
+            let found = check(Entry::Body, &text).diags;
+            let [assignment, own] = &found[..] else {
+                panic!("two mistakes: {text:?}\n  {found:?}");
+            };
+            let expected = diag(Code::S173, equals..equals + 1, "=", message, &fix);
+            assert_eq!(*assignment, expected, "{text:?}");
+            // The value's own error is the one it has alone.
+            let alone = mistake_in(Entry::Body, &format!("x = {value}\nz = 1\n"), value, 0);
+            assert_eq!((own.code, &own.fix), (alone.code, &alone.fix), "{text:?}");
+        }
+    }
 }

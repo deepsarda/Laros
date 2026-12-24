@@ -526,13 +526,14 @@ fn parse_expr_or_assign_stmt(p: &mut Parser<'_>, list: StmtList) {
     let from = p.checkpoint();
     let m = p.start();
     let lhs = expr::parse_expr_or_target(p);
+    let target = p.span_since(from);
     if lhs.is_some() {
-        let target = p.span_since(from);
         refuse_colon_of_statement(p, stands, target);
     }
     if lhs.is_some() && expr::at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
-        let op_text = expr::bump_assign_op(p);
-        decl::parse_stmt_value(p, op_text);
+        let op = expr::bump_assign_op(p);
+        let value = decl::parse_stmt_value(p, op.text);
+        expr::write_assignment_out(p, op, target, value);
         m.complete(p, SyntaxKind::ASSIGN_STMT);
     } else {
         // Nothing that starts a value took no token: the list reports what stands here.

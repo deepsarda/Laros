@@ -17,10 +17,12 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::called_class::{
     after_type_args, has_fields_behind, parse_uncalled_type_args,
 };
+use crate::parser::expr::code_to_write::{LEFT_OUT, write_whole_in_advice};
 use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::expr::foreign_ops::{PrefixWord, prefix_word_at};
 use crate::parser::expr::made_with::{Made, code_instead, only_spread, params_of};
@@ -32,11 +34,22 @@ use crate::parser::parts::end_of_brackets;
 use crate::parser::{CompletedMarker, Parser, note};
 use crate::replaced_globals::{Replacement, replaced_js_global};
 
+/// What to write for a class.
+#[derive(Debug)]
+enum Instead<'a> {
+    /// Told already, with nothing of what the object is made with.
+    Told(Arg),
+    /// The code for what `class` is made with. It's written out once that was read.
+    Code {
+        class: &'a str,
+        made: Option<Made<'a>>,
+    },
+}
+
 /// A class behind the `new` at the cursor that isn't called in Laros.
 #[derive(Debug)]
-pub(super) struct ReplacedClass {
-    /// What to write instead.
-    advice: Arg,
+pub(super) struct ReplacedClass<'a> {
+    instead: Instead<'a>,
     /// The parameters of the function that a promise is made with. The function goes with the
     /// promise, so nothing is said of them.
     params: Option<TextRange>,
@@ -49,7 +62,7 @@ pub(super) struct ReplacedClass {
 
 /// The class behind the `new` at the cursor, if it's a record of the file's own, or if Laros has
 /// something else for it and it isn't the file's own.
-pub(super) fn replaced_class_at(p: &mut Parser<'_>) -> Option<ReplacedClass> {
+pub(super) fn replaced_class_at<'a>(p: &mut Parser<'a>) -> Option<ReplacedClass<'a>> {
     if prefix_word_at(p) != Some(PrefixWord::New) {
         return None;
     }
@@ -110,23 +123,25 @@ pub(super) fn replaced_class_at(p: &mut Parser<'_>) -> Option<ReplacedClass> {
         .as_ref()
         .filter(|_| is_laros_class)
         .and_then(|made| only_spread(p, made));
-    let advice = match (code_instead(p, class, made.as_ref()), replacement) {
-        (Some(code), _) => write_instead(&code),
-        (None, Some(Replacement::Use(instead))) => use_instead(note(instead)),
-        (None, Some(Replacement::UseMember(instead))) => {
+    let has_code = code_instead(p, class, made.as_ref()).is_some();
+    let instead = match replacement {
+        _ if has_code => Instead::Code { class, made },
+        Some(Replacement::Use(instead)) => Instead::Told(use_instead(note(instead))),
+        Some(Replacement::UseMember(instead)) => {
             let member = Arg::Text(member.unwrap_or_default().into());
-            use_instead(Arg::Note(instead, [member].into()))
+            Instead::Told(use_instead(Arg::Note(instead, [member].into())))
         }
-        (None, Some(Replacement::Nothing)) => {
-            Arg::Note(NoteId::WriteItWithout, [Arg::Text(name.into())].into())
+        Some(Replacement::Nothing) => {
+            let name = Arg::Text(name.into());
+            Instead::Told(Arg::Note(NoteId::WriteItWithout, [name].into()))
         }
-        (None, None) => return None,
+        None => return None,
     };
     Some(ReplacedClass {
+        instead,
         params,
         spread,
         drops_type_args: is_named_otherwise,
-        ..ReplacedClass::advising(advice)
     })
 }
 
@@ -158,11 +173,11 @@ fn member_at<'a>(p: &Parser<'a>, at: usize) -> Option<&'a str> {
         .then(|| &p.text()[name.start..name.end])
 }
 
-impl ReplacedClass {
+impl ReplacedClass<'_> {
     /// One of which only what to write is said.
     const fn advising(advice: Arg) -> Self {
         Self {
-            advice,
+            instead: Instead::Told(advice),
             params: None,
             spread: None,
             drops_type_args: false,
@@ -182,8 +197,19 @@ impl ReplacedClass {
         let class = m.complete(p, SyntaxKind::ERROR);
         let class = parse_uncalled_type_args(p, class);
         let value = parse_postfix_chain(p, class);
-        let args = [p.quote(word), self.advice];
-        p.error_at(Code::S149, word, args);
+        let advice = match self.instead {
+            Instead::Told(advice) => advice,
+            Instead::Code { class, made } => {
+                let code = code_instead(p, class, made.as_ref());
+                let code = code.unwrap_or_else(|| LEFT_OUT.to_owned());
+                if let Some(made) = made {
+                    let whole = range_usize(word.start().into(), made.end);
+                    write_whole_in_advice(p, whole, word, &code);
+                }
+                write_instead(&code)
+            }
+        };
+        p.error_at(Code::S149, word, [p.quote(word), advice]);
         p.make_part_of_error(self.params);
         if let Some(dots) = self.spread {
             p.drop_as_said(from, Code::S068, dots);

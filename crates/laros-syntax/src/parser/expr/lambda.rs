@@ -17,8 +17,8 @@ use crate::parser::expr::arrow_member::reads_member;
 use crate::parser::expr::atoms::is_primary_start;
 use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line, quote_code};
 use crate::parser::expr::{
-    at_assign_op, at_expr_start, bump_assign_op, expect_expr_after, expect_expr_or_target_after,
-    parse_expr, parse_expr_or_target, record_map, write_instead,
+    at_assign_op, at_expr_start, bump_assign_op, expect_body_after, expect_expr_after, parse_expr,
+    parse_expr_or_target, record_map, write_assignment_out, write_instead,
 };
 use crate::parser::foreign::{
     After, Form, Pair, Place, close_of_type_args, pair_at, parse_type_in_a_mistake,
@@ -305,12 +305,10 @@ pub(super) fn skip_async(p: &mut Parser<'_>) {
     err.complete(p, SyntaxKind::ERROR);
 }
 
-/// Whether JavaScript's `async function (…) {` stands at the cursor, which has no name.
+/// Whether JavaScript's `async function (…) {` stands at the cursor, where a value goes, with a name or without.
+/// Above a line with a function, `async` is a name like any other.
 fn at_async_function(p: &mut Parser<'_>) -> bool {
-    p.at_contextual_kw("async")
-        && !p.nth_break_before(1)
-        && p.nth(1) == SyntaxKind::KW_FUNCTION
-        && p.nth(2) == SyntaxKind::L_PAREN
+    p.at_contextual_kw("async") && !p.nth_break_before(1) && p.nth(1) == SyntaxKind::KW_FUNCTION
 }
 
 /// Whether `async` and a lambda stand at the cursor, where a statement or an arm's value starts.
@@ -462,15 +460,18 @@ fn parse_body(p: &mut Parser<'_>) {
     }
     let body = p.start();
     // On the line below it's the body too, which no other value there could be.
+    let from = p.checkpoint();
     let _ = if at_assignment(p) {
         parse_expr_or_target(p)
     } else {
-        expect_expr_or_target_after(p, "=>")
+        expect_body_after(p, "=>")
     };
+    let target = p.span_since(from);
     refuse_colon_of_assignment(p);
     if at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
         let op = bump_assign_op(p);
-        let _ = expect_expr_after(p, op);
+        let value = expect_expr_after(p, op.text);
+        write_assignment_out(p, op, target, value);
         body.complete(p, SyntaxKind::ASSIGN_STMT);
     } else {
         body.abandon(p);

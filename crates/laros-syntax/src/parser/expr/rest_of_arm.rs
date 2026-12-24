@@ -17,10 +17,10 @@ use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::expr::arms::{arm_starts_at, directly_in_arms};
+use crate::parser::expr::assign_ops::at_assign_op;
 use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line};
 use crate::parser::expr::foreign_arms;
 use crate::parser::expr::foreign_infix::write_instead;
-use crate::parser::expr::foreign_ops::at_assign_op;
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{self, StmtList};

@@ -226,32 +226,31 @@ impl Choice {
         })
     }
 
-    /// A `? :` is an error node, read right after the last operand of its test: `a && b ? c : d` is
-    /// the `&&` of `a` and `b ? c : d`. A `(` after its `?` is read as a call's: `b ? (c) : d` holds
-    /// the call of `b?` with `c`.
+    /// A `? :` is an error node over all of it, whose first child is what it tests: `a && b` in
+    /// `a && b ? c : d`. A `(` after its `?` may be read as a call's, before the `:` tells otherwise: then
+    /// that child ends with the call of `b?`, whose arguments are the first value.
     fn of_ternary(value: &SyntaxNode) -> Option<Self> {
-        let mut last = value.clone();
-        while matches!(last.kind(), SyntaxKind::BIN_EXPR | SyntaxKind::PREFIX_EXPR) {
-            last = last.last_child()?;
-        }
-        if last.kind() != SyntaxKind::ERROR {
+        if value.kind() != SyntaxKind::ERROR {
             return None;
         }
-        let colon = token_of(&last, SyntaxKind::COLON);
+        let colon = token_of(value, SyntaxKind::COLON);
         let is_past = |node: &SyntaxNode, mark: TextRange| node.text_range().start() > mark.start();
-        let (question, then) = if let Some(question) = token_of(&last, SyntaxKind::QUESTION) {
-            let then = last.children().find(|node| is_past(node, question))?;
+        let (question, then) = if let Some(question) = token_of(value, SyntaxKind::QUESTION) {
+            let then = value.children().find(|node| is_past(node, question))?;
             (question, then)
         } else {
-            let call = child_of(&last, SyntaxKind::CALL_EXPR)?;
-            let tried = child_of(&call, SyntaxKind::TRY_EXPR)?;
+            let mut last = value.first_child()?;
+            while matches!(last.kind(), SyntaxKind::BIN_EXPR | SyntaxKind::PREFIX_EXPR) {
+                last = last.last_child()?;
+            }
+            let tried = child_of(&last, SyntaxKind::TRY_EXPR)?;
             let question = token_of(&tried, SyntaxKind::QUESTION)?;
-            (question, child_of(&call, SyntaxKind::ARG_LIST)?)
+            (question, child_of(&last, SyntaxKind::ARG_LIST)?)
         };
         if colon.is_some_and(|colon| is_past(&then, colon)) {
             return None; // `a ?: b`
         }
-        let other = colon.and_then(|colon| last.children().find(|node| is_past(node, colon)));
+        let other = colon.and_then(|colon| value.children().find(|node| is_past(node, colon)));
         Some(Self {
             test: TextRange::new(value.text_range().start(), question.start()),
             mark: Some(question),

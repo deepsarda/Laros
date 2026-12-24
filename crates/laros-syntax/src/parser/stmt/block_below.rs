@@ -68,8 +68,10 @@ fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
         }
         after_name = is_name;
         match token.kind {
-            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => depth += 1,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET => depth = depth.saturating_sub(1),
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => depth += 1,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
+                depth = depth.saturating_sub(1);
+            }
             _ => {}
         }
     }

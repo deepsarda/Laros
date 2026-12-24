@@ -131,25 +131,25 @@ SOURCE_FILE@0..216
     WHITESPACE@110..111 " "
     EQ@111..112 "="
     WHITESPACE@112..113 " "
-    BIN_EXPR@113..130
-      PATH_EXPR@113..114
-        NAME@113..114 "x"
-      WHITESPACE@114..115 " "
-      EQ_EQ@115..117 "is"
-      WHITESPACE@117..118 " "
-      ERROR@118..130
+    ERROR@113..130
+      BIN_EXPR@113..122
+        PATH_EXPR@113..114
+          NAME@113..114 "x"
+        WHITESPACE@114..115 " "
+        EQ_EQ@115..117 "is"
+        WHITESPACE@117..118 " "
         NULL_EXPR@118..122
           KW_NULL@118..122 "null"
-        WHITESPACE@122..123 " "
-        QUESTION@123..124 "?"
-        WHITESPACE@124..125 " "
-        LITERAL_EXPR@125..126
-          NUMBER@125..126 "1"
-        WHITESPACE@126..127 " "
-        COLON@127..128 ":"
-        WHITESPACE@128..129 " "
-        LITERAL_EXPR@129..130
-          NUMBER@129..130 "2"
+      WHITESPACE@122..123 " "
+      QUESTION@123..124 "?"
+      WHITESPACE@124..125 " "
+      LITERAL_EXPR@125..126
+        NUMBER@125..126 "1"
+      WHITESPACE@126..127 " "
+      COLON@127..128 ":"
+      WHITESPACE@128..129 " "
+      LITERAL_EXPR@129..130
+        NUMBER@129..130 "2"
   NEWLINE@130..131 "\n"
   ASSIGN_STMT@131..157
     PATH_EXPR@131..132
@@ -239,21 +239,19 @@ SOURCE_FILE@0..216
           NUMBER@214..215 "2"
   NEWLINE@215..216 "\n"
 === DIAGNOSTICS ===
-S059@22..23 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
-S059@49..50 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
-S059@69..70 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
-S059@99..100 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@22..23 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (x is Admin) "a" else "b".
+S059@49..50 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (x is Admin) 1 else if (x is lib.User) 2 else 3.
+S059@99..100 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (x is List<Todo>) 1 else 2.
 S149@115..122 "is null": Laros has no `is null`
     fix: Write `x == null`.
-S059@123..124 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@123..124 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (x == null) 1 else 2.
 S149@137..149 "is not Admin": Laros has no `is not Admin`
     fix: Write `!(x is Admin)`.
-S059@150..151 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
-S059@169..170 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) { a } else { b }.
+S059@150..151 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (!(x is Admin)) 1 else 2.
+S059@169..170 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (x is Admin) { save() } else { stop() }.

@@ -19,7 +19,7 @@ pub(super) struct Statement {
     /// The whole statement, with `§` for its condition.
     pub(super) written: &'static str,
     /// What Laros has instead, with `§` for the condition and `¤` for what the block holds.
-    right: &'static str,
+    pub(super) right: &'static str,
     /// What the block holds there.
     block: &'static str,
     /// Whether `right` has the opposite of the condition.
@@ -293,7 +293,7 @@ const ANYWHERE: [Mistake; 2] = [
         Code::S058,
         "&",
         "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
-        "Use functions in `math` for bitwise operations, or `&&` for boolean AND.",
+        "Write math.bitAnd(a, 1).",
     ),
     (
         "a, b",

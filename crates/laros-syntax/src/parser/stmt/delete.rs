@@ -7,6 +7,7 @@ use std::ops::Range;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
 use crate::parser::stmt::{StmtList, ends_line};
@@ -106,30 +107,35 @@ fn advice_at(p: &mut Parser<'_>, list: StmtList) -> Option<Arg> {
         Last::Item(index) => (NoteId::RemoveAtThePosition, Some(index)),
         Last::Entry(index) => (NoteId::RemoveTheEntry, Some(index)),
     };
-    let text = |range: Range<usize>| Arg::Text(p.text()[range].trim().into());
-    let args = [Some(start..end), index].into_iter().flatten().map(text);
+    let args = [Some(start..end), index].into_iter().flatten();
+    let args = args.map(|part| Arg::Text(in_laros(p, part).into()));
     Some(Arg::Note(advice, args.collect()))
+}
+
+/// The code in `range`, which is skipped, as Laros writes it.
+fn in_laros(p: &Parser<'_>, range: Range<usize>) -> String {
+    p.value_in_laros(range_usize(range.start, range.end))
 }
 
 /// `if (a != null) { a.b = null }` for `a?.b`: `whole` is what's deleted or holds what is, which is
 /// `last` in it, and a `?.` stands where each of `nullable` ends.
 fn test_for_null(p: &Parser<'_>, whole: Range<usize>, nullable: &[usize], last: Last) -> Arg {
-    let text = |range: Range<usize>| p.text()[range].trim();
     let first_end = nullable.first().copied().unwrap_or(whole.end);
-    let tested = text(whole.start..first_end);
+    let tested = in_laros(p, whole.start..first_end);
     // With more than one, each value on the way is to be tested in its turn.
     let removes = if nullable.len() > 1 {
         "…".to_owned()
     } else {
-        let after = text(first_end..whole.end);
+        // Only fields stand behind the `?.`.
+        let after = p.text()[first_end..whole.end].trim();
         let target = format!("{tested}{}", after.replacen("?.", ".", 1));
         match last {
             Last::Field => format!("{target} = null"),
-            Last::Item(index) => format!("{target}.removeAt({})", text(index)),
-            Last::Entry(index) => format!("{target}.remove({})", text(index)),
+            Last::Item(index) => format!("{target}.removeAt({})", in_laros(p, index)),
+            Last::Entry(index) => format!("{target}.remove({})", in_laros(p, index)),
         }
     };
-    let args = [tested, removes.as_str()].map(|code| Arg::Text(code.into()));
+    let args = [tested, removes].map(|code| Arg::Text(code.into()));
     Arg::Note(NoteId::TestForNullFirst, args.into())
 }
 

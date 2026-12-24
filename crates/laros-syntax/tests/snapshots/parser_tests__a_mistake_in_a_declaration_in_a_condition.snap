@@ -64,4 +64,4 @@ SOURCE_FILE@0..37
 S176@4..21 "let a = f(b ** 2)": a condition can't declare a variable
     fix: Declare `a` on the line above, and test it here.
 S056@16..18 "**": `**` is JavaScript's, and Laros has no exponent operator
-    fix: Write math.pow(a, b).
+    fix: Write math.pow(b, 2).

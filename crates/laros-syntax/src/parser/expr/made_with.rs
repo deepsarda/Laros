@@ -10,7 +10,7 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::expr::code_to_write::{LEFT_OUT, code_ahead, on_any_lines};
+use crate::parser::expr::code_to_write::{LEFT_OUT, code_in, literal_in_laros};
 use crate::parser::expr::without_repeats::{is_operand, starts_set_at};
 use crate::parser::foreign::{close_of_type_args, in_laros};
 use crate::parser::parts::{end_of_brackets, end_of_unit};
@@ -111,7 +111,7 @@ fn items_of(p: &mut Parser<'_>, part: TextRange) -> Option<Vec<TextRange>> {
 }
 
 /// The code that makes in Laros what `new name` makes with `made`, where that can be told. `made` is
-/// `None` where it can't be read.
+/// `None` where it can't be read. Before `made` was read, it only tells whether there's such code.
 pub(super) fn code_instead(
     p: &mut Parser<'_>,
     name: &str,
@@ -169,6 +169,8 @@ pub(super) fn given_as(p: &mut Parser<'_>, list: TextRange) -> Given {
     let spread = items.iter().find_map(|&item| spread_in(p, item));
     match (spread, items.len()) {
         (None, _) => Given::Items(items),
+        // All of `[...new Set(a)]` is `a.distinct()`.
+        (Some(value), 1) if starts_set_at(p, value.start().into()) => Given::Whole(Some(list)),
         (Some(value), 1) if !value.is_empty() => Given::Whole(Some(value)),
         (Some(_), _) => Given::Whole(None),
     }
@@ -176,7 +178,7 @@ pub(super) fn given_as(p: &mut Parser<'_>, list: TextRange) -> Given {
 
 /// `Set.from(list)`, or `Map.from(list)`.
 fn made_from(p: &Parser<'_>, class: &str, list: Option<TextRange>) -> String {
-    let list = list.map_or_else(|| "…".to_owned(), |list| code_of(p, list));
+    let list = list.map_or_else(|| LEFT_OUT.to_owned(), |list| code_of(p, list));
     format!("{class}.from({list})")
 }
 
@@ -343,7 +345,7 @@ fn literal(p: &Parser<'_>, part: TextRange) -> Option<String> {
     let token = code_at(p, part.start().into());
     let is_literal = matches!(token.kind, SyntaxKind::STRING_CLOSE | SyntaxKind::NUMBER)
         && token.end == usize::from(part.end());
-    is_literal.then(|| code_ahead(p, part)).flatten()
+    is_literal.then(|| literal_in_laros(p, part)).flatten()
 }
 
 /// The code of `parts`, with a `,` between two.
@@ -352,10 +354,17 @@ pub(super) fn joined(p: &Parser<'_>, parts: &[TextRange]) -> String {
     parts.join(", ")
 }
 
-/// The code of `part` on one line, as far as a message shows it, with its strings in Laros's quotes.
+/// The code of `part` on one line, as far as a message shows it. `…` for one that isn't read yet: only
+/// then is it known how Laros writes it.
 pub(super) fn code_of(p: &Parser<'_>, part: TextRange) -> String {
-    let code = code_ahead(p, part);
-    code.map_or_else(|| LEFT_OUT.to_owned(), |code| on_any_lines(&code))
+    let is_read = p
+        .last_token_range()
+        .is_some_and(|last| last.end() >= part.end());
+    if is_read {
+        code_in(p, part)
+    } else {
+        LEFT_OUT.to_owned()
+    }
 }
 
 /// The parameters of `function`, a function that's all of an argument, with the word before them.

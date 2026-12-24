@@ -101,14 +101,14 @@ SOURCE_FILE@0..64
   NEWLINE@63..64 "\n"
 === DIAGNOSTICS ===
 S057@6..8 "<<": `<<` is JavaScript's shift operator, which Laros doesn't have
-    fix: Use functions in `math` for bitwise operations.
+    fix: Write math.shiftLeft(a, b).
 S057@17..19 ">>": `>>` is JavaScript's shift operator, which Laros doesn't have
-    fix: Use functions in `math` for bitwise operations.
+    fix: Write math.shiftRight(a, b).
 S057@28..31 ">>>": `>>>` is JavaScript's shift operator, which Laros doesn't have
-    fix: Use functions in `math` for bitwise operations.
+    fix: Write math.shiftRightUnsigned(a, b).
 S058@44..45 "|": `|` is JavaScript's bitwise OR operator, which Laros doesn't have
-    fix: Use functions in `math` for bitwise operations, or `||` for boolean OR.
+    fix: Write math.bitOr(a * b, c) for whole numbers, or a * b || c for booleans.
 S055@52..54 "++": `++` is JavaScript's, and Laros has no increment
-    fix: Write x += 1.
+    fix: Write x += 1 on a line of its own, above this one, and use `x` here.
 S055@60..62 "--": `--` is JavaScript's, and Laros has no decrement
-    fix: Write x -= 1.
+    fix: Write y -= 1 on a line of its own, above this one, and use `y` here.

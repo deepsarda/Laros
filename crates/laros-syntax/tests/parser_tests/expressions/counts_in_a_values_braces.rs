@@ -24,7 +24,7 @@ const IN_FRONT: [(&str, &str); 6] = [
     ("{¦++n}", "{n += 1}"),
 ];
 
-const IN_A_STATEMENT: [(&str, &str); 7] = [
+const IN_A_STATEMENT: [(&str, &str); 8] = [
     ("{ if (a) { n¦++ } }", "{ if (a) { n += 1 } }"),
     (
         "{ if (a) { ¦++n } else { save() } }",
@@ -44,6 +44,11 @@ const IN_A_STATEMENT: [(&str, &str); 7] = [
         "{ n += 1; if (n > 3) { save() } }",
     ),
     ("{n¦++}", "{n += 1}"),
+    // An arm holds an assignment only in braces.
+    (
+        "{ match (s) { A => n¦++; _ => save() } }",
+        "{ match (s) { A => { n += 1 }; _ => save() } }",
+    ),
 ];
 
 /// The place of the `¦` in `marked`, the operator behind it, and the text without the sign.
@@ -84,18 +89,13 @@ fn a_count_below_an_assignment_in_an_arguments_braces_is_the_one_error() {
 }
 
 /// An assignment has no value, so `a[i++]` isn't `a[i += 1]`: what's meant takes two statements, in an
-/// order that only the reader knows. Over lines the block stays as it was written, and so does a
-/// `match` in it.
+/// order that only the reader knows. Over lines the block stays as it was written.
 #[test]
 fn a_count_whose_value_is_used_or_that_stands_over_lines_leaves_the_block_out() {
     let mut wrong = Vec::new();
     let rows = [
         ("{ return n¦++ }", "() => { return n }"),
         ("{ n¦++ + 1 }", "() => { n += 1 }"),
-        (
-            "{ match (s) { A => n¦++; _ => save() } }",
-            "() => { match (s) { A => { n += 1 }; _ => save() } }",
-        ),
         (
             "{ if (n¦++ > 3) { save() } }",
             "() => { if (n > 3) { save() } }",
@@ -164,7 +164,7 @@ fn the_tree_of_two_counts_in_an_arguments_braces_has_both_in_a_lambda() {
                 at(input, "--", 0),
                 "--",
                 "`--` is JavaScript's, and Laros has no decrement",
-                "Write x -= 1.",
+                "Write b -= 1.",
             ),
         ],
     );

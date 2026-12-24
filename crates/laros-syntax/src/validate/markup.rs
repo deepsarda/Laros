@@ -3,12 +3,12 @@
 
 use std::collections::BTreeSet;
 
-use laros_base::TextRange;
+use laros_base::{FilePath, TextRange};
 use laros_diagnostics::{Arg, Code};
 
 use super::Errors;
 use crate::ast::{self, AstNode};
-use crate::parser::{CATCH_NAMES, is_boundary};
+use crate::parser::{CATCH_NAMES, is_boundary, value_in_laros};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 /// Checks `node`, if it's one of markup's: a tag's attributes (`S129`), an insertion (`S125`), an
@@ -95,7 +95,7 @@ fn validate_for_key(markup_for: &ast::MarkupFor, errors: &mut Errors<'_>) {
     // The error of a `@foreach` has shown a `key`.
     let is_said = keyword.text() == "@foreach";
     if whole && !is_said && markup_for.for_key().is_none() {
-        let fix = keyed_for(ty.syntax(), item.syntax(), list.syntax());
+        let fix = keyed_for(errors.file, ty.syntax(), item.syntax(), list.syntax());
         errors.push(Code::S126, keyword.text_range(), [Arg::Text(fix.into())]);
     }
 }
@@ -104,12 +104,15 @@ fn validate_for_key(markup_for: &ast::MarkupFor, errors: &mut Errors<'_>) {
 /// itself to tell it by, and its `id` when its type has a name that may stand for a record. What
 /// tells the items of any other type apart is for the person to say. With a header of several
 /// lines, the spec's own example.
-fn keyed_for(ty: &SyntaxNode, item: &SyntaxNode, list: &SyntaxNode) -> String {
+fn keyed_for(file: &FilePath, ty: &SyntaxNode, item: &SyntaxNode, list: &SyntaxNode) -> String {
     let [ty, item, list] = [ty, item, list].map(|node| node.text().to_string());
-    let header = format!("{ty} {item} of {list}");
-    if header.contains(['\n', '\r']) {
+    if [&ty, &item, &list]
+        .iter()
+        .any(|part| part.contains(['\n', '\r']))
+    {
         return "@for (Todo t of todos; key t.id) { … }".to_owned();
     }
+    let header = format!("{ty} {item} of {}", value_in_laros(file, &list));
     let key = if matches!(ty.as_str(), "string" | "number" | "boolean") {
         item
     } else if ty.contains(['?', '<', '(']) {

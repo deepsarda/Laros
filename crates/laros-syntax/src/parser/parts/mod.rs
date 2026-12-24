@@ -36,7 +36,8 @@ use crate::parser::{Marker, Nest, Parser, decls, note};
 pub(super) use self::advice::{on_one_line, read_each_on_its_own};
 pub(super) use self::ahead::{
     BracketScans, PartEnd, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
-    end_of_unit, end_of_value, list_follows, opens_at, type_follows, value_after,
+    end_of_short_braces, end_of_unit, end_of_value, list_follows, opens_at, type_follows,
+    value_after,
 };
 pub(super) use self::loop_advice::loop_instead;
 pub(super) use self::prop_types::{

@@ -35,7 +35,8 @@ pub use settings::is_long_run;
 pub(crate) use thread_of_case::on_case_thread;
 pub use thread_of_case::{CASE_STACK, assert_passes};
 
-type Generate = dyn Fn(&mut Rng) -> Input + Send + Sync;
+/// Makes the input of the case at an index.
+type Generate = dyn Fn(usize, &mut Rng) -> Input + Send + Sync;
 type Check = dyn Fn(&Input) -> Result<Exercised, Failure> + Send + Sync;
 
 /// A property test over generated inputs: its name, its seed and its case count.
@@ -131,8 +132,27 @@ impl Fuzz {
         generate: impl Fn(&mut Rng) -> Input + Send + Sync + 'static,
         check: impl Fn(&Input) -> Result<Exercised, Failure> + Send + Sync + 'static,
     ) -> Summary {
-        let generate: Arc<Generate> = Arc::new(generate);
-        let check: Arc<Check> = Arc::new(check);
+        self.run_cases(Arc::new(move |_, rng| generate(rng)), Arc::new(check))
+    }
+
+    /// [`Self::run`] on a list: case 17 is `inputs[17]`, and each runs once. A seed or a number of
+    /// cases from the environment changes nothing here, since nothing is left to chance.
+    ///
+    /// # Panics
+    /// Panics as [`Self::run`] does, and if `inputs` is empty.
+    pub fn run_each(
+        mut self,
+        inputs: Vec<Input>,
+        check: impl Fn(&Input) -> Result<Exercised, Failure> + Send + Sync + 'static,
+    ) -> Summary {
+        assert!(!inputs.is_empty(), "`{}` has nothing to check", self.name);
+        self.cases = inputs.len();
+        // A list may be shorter than the sample that a slow case is compared with.
+        let input = move |index: usize, _: &mut Rng| inputs[index % inputs.len()].clone();
+        self.run_cases(Arc::new(input), Arc::new(check))
+    }
+
+    fn run_cases(&self, generate: Arc<Generate>, check: Arc<Check>) -> Summary {
         let start = Instant::now();
         let indices: Vec<usize> = match self.only {
             Some(index) => vec![index],
@@ -251,7 +271,7 @@ impl Fuzz {
 
     /// The input of case `index`: a pure function of the seed and the index.
     fn input(&self, index: usize, generate: &Arc<Generate>) -> Input {
-        generate(&mut self.rng(index))
+        generate(index, &mut self.rng(index))
     }
 
     /// What the input of case `index` is drawn with.

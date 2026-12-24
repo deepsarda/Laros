@@ -53,15 +53,14 @@ impl Parser<'_> {
         }
     }
 
-    /// [`Self::header_to_show`] of a `header` that may hold any mistake, or `example` where there's none.
-    pub(in crate::parser) fn header_or(
+    /// [`Self::header_to_show`] of a `header` that may hold any mistake, or nothing at all.
+    pub(in crate::parser) fn unread_header_to_show(
         &self,
         keyword: &str,
         header: TextRange,
-        example: &str,
     ) -> InLaros {
         if header.is_empty() {
-            return example.to_owned().into();
+            return InLaros::unknown();
         }
         let is_right = self.kind_of_inserted(&self.text()[header]).is_some();
         self.header_to_show(keyword, header.into(), is_right).laros
@@ -79,9 +78,8 @@ impl Parser<'_> {
     pub(in crate::parser) fn leave_header_to_word(&mut self, header: TextRange, laros: &InLaros) {
         let is_shown =
             !laros.is_unknown() && laros.code.chars().count() <= MessageLine::Fix.most_chars();
-        // What's copied as it stands has no mistake that the advice mends, and an example stands where
-        // nothing does.
-        if is_shown && !header.is_empty() && laros.code != self.text()[header] {
+        // What's copied as it stands has no mistake that the advice mends.
+        if is_shown && laros.code != self.text()[header] {
             self.make_part_of_error([header]);
         }
     }

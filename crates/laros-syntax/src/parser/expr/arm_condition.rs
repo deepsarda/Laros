@@ -11,9 +11,10 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::closes::continues_value;
-use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, with_operators};
+use crate::parser::expr::code_to_write::LEFT_OUT;
 use crate::parser::expr::foreign_arms::is_sign;
-use crate::parser::expr::pratt::is_infix_op;
+use crate::parser::expr::foreign_infix::starts_right_side;
+use crate::parser::expr::operators::is_infix_op;
 use crate::parser::parts::{end_of_brackets, end_of_unit};
 
 /// The condition of an arm.
@@ -40,10 +41,11 @@ impl Condition {
             p.skip_construct();
         }
         m.complete(p, SyntaxKind::ERROR);
-        // It was skipped, so no word in it has an error.
-        let test = code_since(p, from)
-            .and_then(|test| with_operators(p, p.span_since(from)?, test))
-            .unwrap_or_else(|| LEFT_OUT.to_owned());
+        // It was skipped, so nothing else is told of it.
+        let test = p.span_since(from).map_or_else(
+            || LEFT_OUT.to_owned(),
+            |condition| p.value_in_laros(condition),
+        );
         // `(a) || (b)` needs its own.
         let first = code_at(p, first);
         let in_parens = first.kind == SyntaxKind::L_PAREN
@@ -67,12 +69,22 @@ pub(super) fn end_of_condition(p: &mut Parser<'_>, word: Ahead) -> Option<usize>
     }
     let mut at = word.end;
     let mut after_operator = false;
+    // The `?` of JavaScript's `a ? b : c` that have no `:` yet.
+    let mut choices = 0usize;
     loop {
         let token = code_at(p, at);
         if token.break_before && !after_operator && !continues_value(token.kind, true) {
             return None;
         }
         match token.kind {
+            SyntaxKind::COLON if choices > 0 => {
+                choices -= 1;
+                at = token.end;
+            }
+            SyntaxKind::QUESTION if at_choice(p, token) => {
+                choices += 1;
+                at = token.end;
+            }
             kind if kind == SyntaxKind::FAT_ARROW || is_sign(p, token) => {
                 return (at != word.end).then_some(token.start);
             }
@@ -89,4 +101,10 @@ pub(super) fn end_of_condition(p: &mut Parser<'_>, word: Ahead) -> Option<usize>
         }
         after_operator = is_infix_op(token.kind);
     }
+}
+
+/// Whether the `?` at `question` is JavaScript's, of `a ? b : c` or of `a ?: b`. Laros's own ends a value.
+fn at_choice(p: &mut Parser<'_>, question: Ahead) -> bool {
+    let next = code_at(p, question.end);
+    starts_right_side(next.kind) || (next.kind == SyntaxKind::COLON && next.start == question.end)
 }

@@ -69,9 +69,11 @@ impl Parser<'_> {
         let end = start + usize::from(len);
         self.events.push(Event::Trivia { kind, len });
         if kind == SyntaxKind::COMMENT {
+            let at = range_usize(start, end);
             self.consumed.not_copied.push(NotCopied {
-                at: range_usize(start, end),
+                at,
                 instead: None,
+                mistake: Some(at),
             });
         }
         end
@@ -114,6 +116,11 @@ impl Parser<'_> {
     pub(crate) fn last_token_range(&self) -> Option<TextRange> {
         let start = self.consumed.starts.last()?;
         Some(range_usize(usize::from(*start), self.consumed.last_end))
+    }
+
+    /// Whether what was read ends at `end` with a token that something has to follow, like a `+`.
+    pub(in crate::parser) fn breaks_off_at(&self, end: TextSize) -> bool {
+        !self.last_token_can_end_stmt && usize::from(end) == self.consumed.last_end
     }
 
     /// Where the token starts that has `after` others consumed after it, if there's one.

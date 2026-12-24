@@ -144,14 +144,14 @@ SOURCE_FILE@0..107
   NEWLINE@106..107 "\n"
 === DIAGNOSTICS ===
 S149@6..8 "in": Laros has no `in`
-    fix: Write list.has(a). In a text, write text.includes(a).
+    fix: Write ….has(a). In a text, write ….includes(a).
 S149@15..18 "and": Laros has no `and`
     fix: Write `&&` instead.
     safe: "&&"
 S149@36..42 "not in": Laros has no `not in`
-    fix: Write !list.has(a.b). In a text, write !text.includes(a.b).
+    fix: Write !….has(a.b). In a text, write !….includes(a.b).
 S014@59..62 "===": `===` is JavaScript's. Laros's `==` always compares values
-    fix: Write a == b.
+    fix: Write a == ….
     safe: "=="
 S149@66..68 "<>": Laros has no `<>`
     fix: Write `!=` instead.

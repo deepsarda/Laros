@@ -196,16 +196,17 @@ fn a_name_before_an_operator_of_another_language_is_an_error_beside_the_operator
             "{text:?}"
         );
     }
-    for text in [
-        "x = s is Circle c ? 1 : 2\ny = 1\n",
-        "if (s is Circle c ? a : b) { g() }\n",
+    // The test has a mistake of its own that no form of Laros stands for.
+    for (text, right) in [
+        ("x = s is Circle c ? 1 : 2\ny = 1\n", "if (…) 1 else 2"),
+        ("if (s is Circle c ? a : b) { g() }\n", "if (…) a else b"),
     ] {
         let ternary = diag(
             Code::S059,
             at(text, "?", 0),
             "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
+            "`? :` is JavaScript's, and Laros has no such operator",
+            &format!("Write {right}."),
         );
         let name = at(text, " c ", 0).start + 1;
         assert_eq!(

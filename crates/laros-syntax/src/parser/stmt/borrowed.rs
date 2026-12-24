@@ -302,7 +302,7 @@ fn parse_last_test(p: &mut Parser<'_>, word: TextRange, from: Checkpoint) {
         let ends = if p.at(SyntaxKind::KW_WHILE) {
             opposite(p, Some(tested))
         } else {
-            shown(p, "if", Some(tested), "a")
+            shown(p, "if", Some(tested))
         };
         let line = format!("while (true) {{ …; if ({}) {{ break }} }}", ends.code);
         let advice = ends.with_texts(&line, NoteId::WriteInstead, NoteId::WriteInsteadOrInAText);
@@ -370,7 +370,7 @@ pub(super) fn parse_borrowed_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
         ReadAs::Switch => {
             let m = p.start();
             refuse_word(p);
-            let _ = control::parse_header_of_word(p, "match", read_matched_value);
+            let _ = control::parse_header_of_word(p, "match", |p| read_matched_value(p, "match"));
             while !matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::EOF)
                 && !p.current_break_before()
                 && !p.at_enclosing_close_bracket()

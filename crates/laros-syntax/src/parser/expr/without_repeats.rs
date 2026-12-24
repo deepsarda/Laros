@@ -11,6 +11,7 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::args::parse_arg_list;
 use crate::parser::expr::called_class::parse_uncalled_type_args;
+use crate::parser::expr::code_to_write::{LEFT_OUT, write_whole_in_advice};
 use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::expr::made_with::{Given, Made, code_of, given_as, joined, only_spread};
 use crate::parser::expr::own_names::is_name_of_file;
@@ -20,23 +21,21 @@ use crate::parser::{CompletedMarker, Nest, Parser};
 
 /// `new Set(tags)` where its items make a list.
 #[derive(Debug)]
-pub(super) struct SetForList {
+pub(in crate::parser) struct SetForList<'a> {
     /// The word `new`.
     pub(super) new: TextRange,
-    /// The list in Laros, `tags.distinct()`.
-    pub(super) in_laros: String,
+    /// What it's made with.
+    made: Made<'a>,
     /// Where the `...` starts of the list that it's made from, when that holds nothing else.
     spread: Option<TextSize>,
-    /// Where the set's code ends.
-    end: usize,
 }
 
 /// The set that the `...` at the cursor spreads, if that's all it spreads.
-pub(super) fn spread_set_at(p: &mut Parser<'_>) -> Option<SetForList> {
+pub(super) fn spread_set_at<'a>(p: &mut Parser<'a>) -> Option<SetForList<'a>> {
     let at = p.nth_offset(1);
     let set = set_at(p, at)?;
     matches!(
-        code_at(p, set.end).kind,
+        code_at(p, set.made.end).kind,
         SyntaxKind::COMMA | SyntaxKind::R_BRACKET | SyntaxKind::R_PAREN
     )
     .then_some(set)
@@ -54,7 +53,7 @@ pub(super) fn starts_set_at(p: &mut Parser<'_>, at: usize) -> bool {
 }
 
 /// The `new Set(tags)` that starts at byte `at`.
-fn set_at(p: &mut Parser<'_>, at: usize) -> Option<SetForList> {
+fn set_at<'a>(p: &mut Parser<'a>, at: usize) -> Option<SetForList<'a>> {
     if !starts_set_at(p, at) {
         return None;
     }
@@ -63,26 +62,27 @@ fn set_at(p: &mut Parser<'_>, at: usize) -> Option<SetForList> {
     let made = Made::after_name(p, class.end)?;
     Some(SetForList {
         new: range_usize(new.start, new.end),
-        in_laros: without_repeats(p, &made),
         spread: only_spread(p, &made),
-        end: made.end,
+        made,
     })
 }
 
-/// The list of what a set `made` so holds, in Laros.
-fn without_repeats(p: &mut Parser<'_>, made: &Made<'_>) -> String {
-    let Some(&list) = made.args.first() else {
-        return "[]".to_owned();
-    };
-    match given_as(p, list) {
-        Given::Items(items) if items.is_empty() => "[]".to_owned(),
-        Given::Items(items) => format!("[{}].distinct()", joined(p, &items)),
-        Given::Whole(Some(list)) if is_operand(p, list) => {
-            format!("{}.distinct()", code_of(p, list))
-        }
-        Given::Whole(list) => {
-            let list = list.map_or_else(|| "…".to_owned(), |list| code_of(p, list));
-            format!("({list}).distinct()")
+impl SetForList<'_> {
+    /// The list of what the set holds, in Laros, once the set was read: `tags.distinct()`.
+    pub(in crate::parser) fn in_laros(&self, p: &mut Parser<'_>) -> String {
+        let Some(&list) = self.made.args.first() else {
+            return "[]".to_owned();
+        };
+        match given_as(p, list) {
+            Given::Items(items) if items.is_empty() => "[]".to_owned(),
+            Given::Items(items) => format!("[{}].distinct()", joined(p, &items)),
+            Given::Whole(Some(list)) if is_operand(p, list) => {
+                format!("{}.distinct()", code_of(p, list))
+            }
+            Given::Whole(list) => {
+                let list = list.map_or_else(|| LEFT_OUT.to_owned(), |list| code_of(p, list));
+                format!("({list}).distinct()")
+            }
         }
     }
 }
@@ -116,13 +116,13 @@ pub(super) fn is_operand(p: &mut Parser<'_>, value: TextRange) -> bool {
 
 /// A list made of nothing but a set's items.
 #[derive(Debug)]
-pub(super) struct ListOfSet {
-    set: SetForList,
+pub(super) struct ListOfSet<'a> {
+    set: SetForList<'a>,
     whole: TextRange,
 }
 
 /// The list at the cursor, if it's one made of nothing but a set's items.
-pub(super) fn list_of_set_at(p: &mut Parser<'_>) -> Option<ListOfSet> {
+pub(super) fn list_of_set_at<'a>(p: &mut Parser<'a>) -> Option<ListOfSet<'a>> {
     let (value, closes) = if p.at(SyntaxKind::L_BRACKET) {
         if p.nth(1) != SyntaxKind::PLACEHOLDER {
             return None;
@@ -143,7 +143,7 @@ pub(super) fn list_of_set_at(p: &mut Parser<'_>) -> Option<ListOfSet> {
     let start = p.nth_offset(0);
     let value = p.nth_offset(value);
     let set = set_at(p, value)?;
-    let mut close = code_at(p, set.end);
+    let mut close = code_at(p, set.made.end);
     if close.kind == SyntaxKind::COMMA {
         close = code_at(p, close.end);
     }
@@ -153,7 +153,7 @@ pub(super) fn list_of_set_at(p: &mut Parser<'_>) -> Option<ListOfSet> {
     })
 }
 
-impl ListOfSet {
+impl ListOfSet<'_> {
     /// Reads the list at the cursor. What stands before the set's `(` is an error node, so what's
     /// in the `( )` is all that names are looked up in.
     pub(super) fn parse(self, p: &mut Parser<'_>) -> CompletedMarker {
@@ -169,7 +169,9 @@ impl ListOfSet {
             parse_arg_list(p);
             call.complete(p, SyntaxKind::CALL_EXPR)
         };
-        let args = [p.quote(self.whole), write_instead(&self.set.in_laros)];
+        let in_laros = self.set.in_laros(p);
+        write_whole_in_advice(p, self.whole, self.whole, &in_laros);
+        let args = [p.quote(self.whole), write_instead(&in_laros)];
         p.error_at(Code::S149, self.whole, args);
         p.make_part_of_error([self.set.new]);
         if let Some(dots) = self.set.spread {

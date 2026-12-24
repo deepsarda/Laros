@@ -423,6 +423,7 @@ fn a_new_promise_is_one_error_with_the_header_of_its_function() {
 }
 
 /// Each class is a mistake, and one in the other's `( )` keeps its own error.
+/// JavaScript's `Date` has no one form in Laros, so the advice around it shows `…` for it.
 #[test]
 fn a_new_inside_another_is_an_error_of_its_own() {
     let input = concat!(
@@ -436,13 +437,13 @@ fn a_new_inside_another_is_an_error_of_its_own() {
         Entry::Body,
         input,
         &[
-            no_new(input, 0, Write("Set.from(new Set(xs))")),
+            no_new(input, 0, Write("Set.from(Set.from(xs))")),
             no_new(input, 1, Write("Set.from(xs)")),
-            no_new(input, 2, Write("Set.from(new Map<string, number>())")),
+            no_new(input, 2, Write("Set.from({})")),
             no_new(input, 3, Write("{}")),
-            no_new(input, 4, Write("{ \"a\": new Date() }")),
+            no_new(input, 4, Write("{ \"a\": … }")),
             no_new(input, 5, DATE),
-            no_new(input, 6, Call("Foo(new Set([1, 2]))")),
+            no_new(input, 6, Call("Foo(Set(1, 2))")),
             no_new(input, 7, Write("Set(1, 2)")),
         ],
     );

@@ -10,7 +10,7 @@ use crate::around::{assert_none, differs};
 use crate::{Entry, assert_parse, at};
 
 /// What stands after a `return`, and the `if` that shows the same.
-type Choice = (&'static str, &'static str);
+type Choice<'a> = (&'a str, &'a str);
 
 /// The advice in the body of a `for`, where the word stopped the loop at its first item (rule 8).
 const IN_A_LOOP: &str = "Remove `return`: without it, every item shows. To show only one, find it \
@@ -20,13 +20,13 @@ const IN_A_LOOP: &str = "Remove `return`: without it, every item shows. To show 
 /// and in the first of them however the `return` is laid out. The `if` parses there with no error, and
 /// [shows what the choice does](assert_shows_the_same).
 #[track_caller]
-pub(super) fn assert_writes_the_if(files: &[(&str, &str)], choices: &[Choice]) {
+pub(super) fn assert_writes_the_if(files: &[(&str, &str)], choices: &[Choice<'_>]) {
     assert_writes_the_if_and(files, choices, "");
 }
 
 /// [`assert_writes_the_if`], where `more` stands behind the `if` in each advice.
 #[track_caller]
-pub(super) fn assert_writes_the_if_and(files: &[(&str, &str)], choices: &[Choice], more: &str) {
+pub(super) fn assert_writes_the_if_and(files: &[(&str, &str)], choices: &[Choice<'_>], more: &str) {
     let layouts: [fn(&str) -> String; 4] = [
         |choice| format!("return {choice}"),
         |choice| format!("return {choice};"),

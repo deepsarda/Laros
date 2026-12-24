@@ -12,10 +12,14 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Each operator, its right side after an `a`, and its error.
 pub(super) fn operators() -> Vec<(&'static str, &'static str, Diag)> {
-    let bitwise = |op: &'static str, name: &str, fix: &str| {
+    let bitwise = |op: &'static str, name: &str, function: &str| {
         let message = format!("`{op}` is JavaScript's {name} operator, which Laros doesn't have");
-        let fix = format!("Use functions in `math` for bitwise operations{fix}.");
-        let code = if fix.contains(',') {
+        let fix = if matches!(op, "&" | "|") {
+            format!("Write math.{function}(a, b) for whole numbers, or a {op}{op} b for booleans.")
+        } else {
+            format!("Write math.{function}(a, b).")
+        };
+        let code = if matches!(op, "&" | "|") {
             Code::S058
         } else {
             Code::S057
@@ -38,12 +42,12 @@ pub(super) fn operators() -> Vec<(&'static str, &'static str, Diag)> {
     };
     let power = "`**` is JavaScript's, and Laros has no exponent operator";
     vec![
-        bitwise("<<", "shift", ""),
-        bitwise(">>", "shift", ""),
-        bitwise(">>>", "shift", ""),
-        bitwise("^", "bitwise XOR", ""),
-        bitwise("&", "bitwise AND", ", or `&&` for boolean AND"),
-        bitwise("|", "bitwise OR", ", or `||` for boolean OR"),
+        bitwise("<<", "shift", "shiftLeft"),
+        bitwise(">>", "shift", "shiftRight"),
+        bitwise(">>>", "shift", "shiftRightUnsigned"),
+        bitwise("^", "bitwise XOR", "bitXor"),
+        bitwise("&", "bitwise AND", "bitAnd"),
+        bitwise("|", "bitwise OR", "bitOr"),
         (
             "**",
             "b",

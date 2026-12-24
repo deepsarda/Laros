@@ -62,4 +62,4 @@ SOURCE_FILE@0..44
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
 S149@8..14 "typeof": Laros has no `typeof`
-    fix: To test the type of a value, use `is`, like: c.d is string
+    fix: Write c.d is string.

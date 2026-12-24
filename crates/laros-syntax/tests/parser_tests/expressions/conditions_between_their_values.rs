@@ -57,7 +57,7 @@ const VALUES: [(&str, &str, &str, &str); 12] = [
     ("\" if \"", "a.has(\" else \")", "\"b\"", "if (a.has(\" else \")) \" if \" else \"b\""),
     ("a", "b is Admin", "c", "if (b is Admin) a else c"),
     ("f(id: 1)", "a[0] == 1", "g(id: 2)", "if (a[0] == 1) f(id: 1) else g(id: 2)"),
-    ("<p>a</p>", "b", "<i>c</i>", "if (b) <p>a</p> else <i>c</i>"),
+    ("<p>a</p>", "b", "<i>c</i>", "if (b) { <p>a</p> } else { <i>c</i> }"),
 ];
 
 /// The error at the `if`, which starts at `start`. The specification has the code to write, and

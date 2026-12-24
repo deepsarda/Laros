@@ -32,22 +32,6 @@ pub(super) fn operator_in_laros<'p>(piece: &'p Piece<'_>) -> &'p str {
     }
 }
 
-impl Tokens<'_, '_> {
-    /// Whether markup stands after one of Laros's `operators` outside brackets, whatever language that's
-    /// written in: `&&` is Python's `and` too. The markup may be in parentheses, and start below its `(`.
-    pub(crate) fn has_markup_after(self, operators: &[&str]) -> bool {
-        self.outside_brackets().any(|(at, piece)| {
-            let (_, after) = self.around(at);
-            let mut shown = after.0.iter().skip_while(|piece| piece.text() == "(");
-            let is_markup = match shown.next() {
-                Some(first) => first.text().starts_with('<'),
-                None => !after.is_empty(),
-            };
-            is_markup && operators.contains(&operator_in_laros(piece))
-        })
-    }
-}
-
 /// Adds `tokens` to `written` with Laros's operators. `None` where Laros has no operator for one, where
 /// an `is` tests for [more than one type](Several), and where a string or what an operator needs lacks
 /// its end.

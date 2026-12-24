@@ -250,18 +250,6 @@ impl<'p, 'a> Tokens<'p, 'a> {
         before.unwrap_or(self)
     }
 
-    /// Whether each bracket and each string that opens in it closes in it.
-    pub(crate) fn is_closed(self) -> bool {
-        let count = |brackets: [&str; 3]| {
-            let pieces = self.0.iter();
-            pieces
-                .filter(|piece| brackets.contains(&piece.text()))
-                .count()
-        };
-        let is_open_text = |piece: &Piece<'_>| piece.kind == Kind::OpenText;
-        count(["(", "[", "{"]) == count([")", "]", "}"]) && !self.0.iter().any(is_open_text)
-    }
-
     /// What it is, on one line.
     pub(crate) fn written(self) -> String {
         let mut written = String::with_capacity(self.len());

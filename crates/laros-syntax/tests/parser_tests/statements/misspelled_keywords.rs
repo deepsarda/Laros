@@ -341,10 +341,25 @@ fn a_word_too_far_from_every_keyword_gets_no_guess() {
 /// `**` in what follows is a mistake of its own.
 #[test]
 fn a_mistake_in_what_follows_a_misspelled_keyword_is_still_an_error() {
-    for (input, word, keyword) in [
-        ("retrun a ** 2\nz = 1\n", "retrun", "return"),
-        ("whlie (a ** 2) { b() }\nz = 1\n", "whlie", "while"),
-        ("fi (a) { b(c ** 2) }\nz = 1\n", "fi", "if"),
+    for (input, word, keyword, power) in [
+        (
+            "retrun a ** 2\nz = 1\n",
+            "retrun",
+            "return",
+            "math.pow(a, 2)",
+        ),
+        (
+            "whlie (a ** 2) { b() }\nz = 1\n",
+            "whlie",
+            "while",
+            "math.pow(a, 2)",
+        ),
+        (
+            "fi (a) { b(c ** 2) }\nz = 1\n",
+            "fi",
+            "if",
+            "math.pow(c, 2)",
+        ),
     ] {
         let expected = [
             misspelled(0, word, keyword),
@@ -353,7 +368,7 @@ fn a_mistake_in_what_follows_a_misspelled_keyword_is_still_an_error() {
                 at(input, "**", 0),
                 "**",
                 "`**` is JavaScript's, and Laros has no exponent operator",
-                "Write math.pow(a, b).",
+                &format!("Write {power}."),
             ),
         ];
         assert_eq!(check(Entry::Body, input).diags, expected, "{input:?}");

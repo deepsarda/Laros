@@ -7,7 +7,7 @@ use crate::SyntaxKind;
 use crate::parser::expr::atoms::at_primary_start;
 use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::record_map::at_header_body;
-use crate::parser::expr::{parse_expr, pratt};
+use crate::parser::expr::{operators, parse_expr};
 use crate::parser::{
     CompletedMarker, ListItemEnd, Nest, Parser, decls, expected_found, is_junk, note, quoted, token,
 };
@@ -104,7 +104,7 @@ fn skip_missing_args(p: &mut Parser<'_>) {
             || p.at_enclosing_close_bracket()
             || matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW)
             || at_primary_start(p)
-            || pratt::is_prefix_op(p.current())
+            || operators::is_prefix_op(p.current())
         {
             break;
         }

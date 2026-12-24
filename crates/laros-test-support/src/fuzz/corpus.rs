@@ -39,7 +39,7 @@ pub fn corpus() -> &'static [Example] {
     })
 }
 
-fn workspace_root() -> PathBuf {
+pub(super) fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
@@ -104,7 +104,7 @@ pub fn snapshot_sources() -> Vec<Example> {
         .collect()
 }
 
-fn sorted_dir(dir: &Path) -> Vec<PathBuf> {
+pub(super) fn sorted_dir(dir: &Path) -> Vec<PathBuf> {
     let mut entries: Vec<PathBuf> = fs::read_dir(dir)
         .map(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect())
         .unwrap_or_default();

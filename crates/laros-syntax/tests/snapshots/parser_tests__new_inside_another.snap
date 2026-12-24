@@ -142,18 +142,18 @@ SOURCE_FILE@0..126
   NEWLINE@125..126 "\n"
 === DIAGNOSTICS ===
 S149@4..7 "new": Laros has no `new`
-    fix: Write `Set.from(new Set(xs))` instead.
+    fix: Write `Set.from(Set.from(xs))` instead.
 S149@12..15 "new": Laros has no `new`
     fix: Write `Set.from(xs)` instead.
 S149@29..32 "new": Laros has no `new`
-    fix: Write `Set.from(new Map<string, number>())` instead.
+    fix: Write `Set.from({})` instead.
 S149@37..40 "new": Laros has no `new`
     fix: Write `{}` instead.
 S149@68..71 "new": Laros has no `new`
-    fix: Write `{ "a": new Date() }` instead.
+    fix: Write `{ "a": … }` instead.
 S149@83..86 "new": Laros has no `new`
     fix: Use `time.now()` and the date types.
 S149@101..104 "new": Laros has no `new`
-    fix: Call the class's name: Foo(new Set([1, 2])).
+    fix: Call the class's name: Foo(Set(1, 2)).
 S149@109..112 "new": Laros has no `new`
     fix: Write `Set(1, 2)` instead.

@@ -23,7 +23,8 @@ use crate::parser::expr::foreign_infix::{
     ForeignInfix, ends_value, foreign_infix_at, is_infix_word,
 };
 use crate::parser::expr::null_signs::is_path;
-use crate::parser::expr::pratt::{ReadExpr, binding_power, is_infix_op, peek_infix_op};
+use crate::parser::expr::operators::{binding_power, is_infix_op, peek_infix_op};
+use crate::parser::expr::pratt::ReadExpr;
 use crate::parser::expr::{at_cleanup, record_map, write_instead};
 use crate::parser::parts::end_of_unit;
 use crate::parser::{Checkpoint, Nest, Parser, decls};

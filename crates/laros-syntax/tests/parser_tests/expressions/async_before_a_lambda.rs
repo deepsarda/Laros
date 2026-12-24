@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -121,6 +122,66 @@ fn async_with_no_lambda_after_it_on_its_line_is_a_name() {
         "async_as_a_value",
         Entry::Body,
         "x = async (a)\nx = async(a, b)\nx = async\n(number a) => a\nasync\nasync = async + 1\n",
+        &[],
+    );
+}
+
+/// The error of JavaScript's `function` in the `§` of a place, whose `async` starts at `start`.
+fn no_function(start: usize) -> Diag {
+    let word = start + "async ".len();
+    diag(
+        Code::S096,
+        word..word + "function".len(),
+        "function",
+        "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
+        "Write a lambda, like () => { … }, with a type before each parameter.",
+    )
+}
+
+/// A name or a result's type changes nothing about it: only where a statement starts does a `function`
+/// declare one.
+#[test]
+fn async_before_a_function_with_a_name_is_one_error_with_it_wherever_a_value_goes() {
+    let functions = [
+        "async function f() { }",
+        "async function () { }",
+        "async function f() { return 1 }",
+        "async function f(a, b) { g(a) }",
+        "async function number f(number a) { return a }",
+        "async function f() {\n    await g()\n    return 1\n  }",
+    ];
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    for (entry, place) in PLACES {
+        // Where a statement starts, in a `@{ }` too, a `function` with a name declares it.
+        let starts_one = ["§\ny = 1\n", "a()\n§\ny = 1\n"].contains(&place);
+        if starts_one || matches!(entry, Entry::Content) {
+            continue;
+        }
+        for function in functions {
+            all += 1;
+            wrong.extend(differs((entry, place), function, "() => 1", no_function));
+        }
+    }
+    assert_none(&wrong, all);
+}
+
+/// Above a line with a function, `async` is the name of a value.
+#[test]
+fn async_at_the_end_of_a_line_above_a_function_is_a_name() {
+    assert_parse(
+        "async_above_a_function",
+        Entry::File,
+        concat!(
+            "number async = 1\n",
+            "number z = async\n",
+            "function number f() { return 1 }\n",
+            "List<number> l = [\n  async\n]\n",
+            "function number g() {\n",
+            "  number y = async\n",
+            "  function number h() { return y }\n",
+            "  return async\n",
+            "}\n",
+        ),
         &[],
     );
 }

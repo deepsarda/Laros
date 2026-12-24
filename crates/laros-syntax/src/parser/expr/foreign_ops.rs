@@ -1,6 +1,6 @@
-//! Words of other languages that stand before a value, and their assignments, which Laros has none
-//! of (`S149`): JavaScript's `new`, `typeof` and a lambda's `async`, Python's `not`, and `^=` and
-//! `??=` (Language specification → Lexical structure → Operators and punctuation).
+//! Words of other languages that stand before a value, which Laros has none of (`S149`): JavaScript's
+//! `new`, `typeof` and a lambda's `async`, and Python's `not` (Language specification → Lexical
+//! structure → Operators and punctuation).
 //!
 //! Each word is an ordinary name in Laros, so it's read as an operator only where no valid code has
 //! a name: before a value on its line. There it's one error, and where Laros has an operator that
@@ -10,8 +10,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::ahead::code_at;
-use crate::parser::expr::called_class::{before_question, without_new};
+use crate::parser::expr::called_class::without_new;
 use crate::parser::expr::code_to_write::{
     code_in, needs_parens_behind_not, quote_code, write_form_in_advice,
 };
@@ -19,10 +18,10 @@ use crate::parser::expr::foreign_infix::{follows_no_name, infix_word_at, write_i
 use crate::parser::expr::new_by_target::{NewByTarget, new_by_target_at};
 use crate::parser::expr::new_class::{ReplacedClass, replaced_class_at};
 use crate::parser::expr::new_list::{NewList, new_list_at};
-use crate::parser::expr::pratt::op_display;
-use crate::parser::expr::{at_cleanup, lambda, quote_operand};
+use crate::parser::expr::typeof_test::test_instead;
+use crate::parser::expr::{at_cleanup, lambda};
 use crate::parser::loop_text::{Tokens, opposite_in_laros};
-use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser, note};
+use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser};
 
 /// A word that stands before a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,7 +59,7 @@ pub(super) fn prefix_word_at(p: &mut Parser<'_>) -> Option<PrefixWord> {
 #[derive(Debug)]
 pub(super) enum NewValue<'a> {
     /// A class that Laros has something else for.
-    Class(ReplacedClass),
+    Class(ReplacedClass<'a>),
     /// A list or a set with its items in braces.
     List(NewList),
     /// An object whose class stands before its name.
@@ -85,10 +84,25 @@ impl NewValue<'_> {
     /// Reads the `new` at the cursor, what it makes, and what goes on after that.
     pub(super) fn parse(self, p: &mut Parser<'_>) -> CompletedMarker {
         match self {
-            Self::Class(class) => class.parse(p),
+            Self::Class(class) => {
+                let value = class.parse(p);
+                if let Some(span) = value.span(p) {
+                    leave_gap_without_form(p, span);
+                }
+                value
+            }
             Self::List(list) => list.parse(p),
             Self::ByTarget(object) => object.parse(p),
         }
+    }
+}
+
+/// Has all advice around `made`, an object of a class that Laros replaces, write a `…` for it, unless its own
+/// error says what the code is: for a `new Date()` that depends on what it's for.
+fn leave_gap_without_form(p: &mut Parser<'_>, made: TextRange) {
+    let written = p.not_copied_in(made).first();
+    if written.is_none_or(|part| part.at.start() != made.start()) {
+        p.write_gap_in_advice(made);
     }
 }
 
@@ -111,7 +125,8 @@ pub(super) fn bump_prefix_word(p: &mut Parser<'_>, word: PrefixWord) -> OpenPref
     if word == PrefixWord::Not {
         // With the blank behind it, which the `!` doesn't need.
         let value = p.current_range().start();
-        p.write_in_advice(TextRange::new(at.start(), value.max(at.end())), "!");
+        let with_blank = TextRange::new(at.start(), value.max(at.end()));
+        p.write_form_in_advice(with_blank, at, "!");
     }
     let node = if word == PrefixWord::New {
         m.complete(p, SyntaxKind::ERROR);
@@ -162,21 +177,13 @@ impl OpenPrefix {
     /// Reports the word before `value`, which stands at `operand`.
     fn report(&self, p: &mut Parser<'_>, value: CompletedMarker, operand: TextRange) {
         let kind = value.kind(p);
-        let quote = quote_code(p, operand);
         let is_compound = needs_parens_behind_not(kind);
         let (fix, replacement) = match self.word {
             PrefixWord::New => (without_new(p, kind, operand, self.operand), None),
-            PrefixWord::Typeof => {
-                // JavaScript's `typeof a ? b : c` tests `a`.
-                let value = if kind == SyntaxKind::ERROR {
-                    let tested = before_question(p, operand);
-                    quote_code(p, tested)
-                } else {
-                    quote_operand(p, value).unwrap_or(quote)
-                };
-                (Arg::Note(NoteId::TestTheTypeWithIs, [value].into()), None)
-            }
+            PrefixWord::Typeof => (test_instead(p, self.at, operand, kind), None),
             PrefixWord::Not if is_compound => (self.negated(p, operand), None),
+            // The `...` has an error that writes all of `...not a` another way.
+            PrefixWord::Not if self.is_spread(p) => (write_instead("!"), None),
             PrefixWord::Not => (write_instead("!"), Some("!")),
         };
         let args = [p.quote(self.at), fix];
@@ -189,17 +196,24 @@ impl OpenPrefix {
 }
 
 impl OpenPrefix {
+    /// Whether the word stands behind JavaScript's `...`.
+    fn is_spread(&self, p: &Parser<'_>) -> bool {
+        p.text()[..usize::from(self.at.start())]
+            .trim_end()
+            .ends_with("...")
+    }
+
     /// The advice for this `not` before the test at `tested`: the opposite of one that Laros [writes
-    /// another way](test_in_another_form), like `!l.has(a)` for `not a in l`, and any other in
+    /// another way](is_in_another_form), like `!l.has(a)` for `not a in l`, and any other in
     /// parentheses. All other advice writes it so too.
     fn negated(&self, p: &mut Parser<'_>, tested: TextRange) -> Arg {
-        let other_form = test_in_another_form(p, tested);
-        let tested = other_form.unwrap_or(tested);
-        let opposite = other_form.and_then(|test| {
-            opposite_in_laros(Tokens::of(&p.pieces_in(test.into())), |code| {
+        let opposite = if is_in_another_form(p, tested) {
+            opposite_in_laros(Tokens::of(&p.pieces_in(tested.into())), |code| {
                 p.takes_not(code)
             })
-        });
+        } else {
+            None
+        };
         let code = match &opposite {
             Some(opposite) => opposite.code.clone(),
             None => format!("!({})", code_in(p, tested)),
@@ -214,15 +228,10 @@ impl OpenPrefix {
     }
 }
 
-/// The test at the start of `code`, which was read, where advice writes another form for it and it's all
-/// there is, but for a `?` behind it that goes on with it, `a in l ? b : c`.
-fn test_in_another_form(p: &mut Parser<'_>, code: TextRange) -> Option<TextRange> {
-    let first = p.not_copied_in(code).first()?;
-    let test = first.at;
-    let is_form = test.start() == code.start() && first.instead.is_some();
-    let is_all =
-        test.end() == code.end() || code_at(p, test.end().into()).kind == SyntaxKind::QUESTION;
-    (is_form && is_all).then_some(test)
+/// Whether `code`, which was read, is a test that advice writes another form for.
+fn is_in_another_form(p: &Parser<'_>, code: TextRange) -> bool {
+    let first = p.not_copied_in(code).first();
+    first.is_some_and(|first| first.at == code && first.instead.is_some())
 }
 
 /// Whether what stands at the cursor, where a statement or an arm's value starts, is one of these
@@ -235,125 +244,4 @@ pub(crate) fn at_foreign_word(p: &mut Parser<'_>) -> bool {
         return p.nth(2) != SyntaxKind::EQ || p.nth_break_before(2);
     }
     p.at(SyntaxKind::NAME) && !p.nth_break_before(1) && infix_word_at(p, 1).is_some()
-}
-
-/// Whether an assignment's operator starts at lookahead token `n`: `=`, `+=` and the like, or one
-/// that Laros has none of, as `^=`.
-pub(crate) fn at_assign_op(p: &mut Parser<'_>, n: usize) -> bool {
-    match p.nth(n) {
-        SyntaxKind::EQ
-        | SyntaxKind::PLUS_EQ
-        | SyntaxKind::MINUS_EQ
-        | SyntaxKind::STAR_EQ
-        | SyntaxKind::SLASH_EQ
-        | SyntaxKind::PERCENT_EQ
-        | SyntaxKind::REFUSED_ASSIGN => true,
-        _ => shift_assign_len(p, n).is_some(),
-    }
-}
-
-/// How many tokens the `<<=`, `>>=` or `>>>=` at lookahead token `n` is. The lexer can't join them,
-/// since a `>` may close type arguments.
-fn shift_assign_len(p: &mut Parser<'_>, n: usize) -> Option<usize> {
-    let mut touches = |at: usize, kind| p.nth(at) == kind && p.nth_is_contiguous_with_prev(at);
-    if touches(n + 1, SyntaxKind::LT_EQ) {
-        return (p.nth(n) == SyntaxKind::LT).then_some(2);
-    }
-    if !touches(n + 1, SyntaxKind::GT) {
-        return None;
-    }
-    let len = if touches(n + 2, SyntaxKind::GT) { 4 } else { 3 };
-    (touches(n + len - 1, SyntaxKind::EQ) && p.nth(n) == SyntaxKind::GT).then_some(len)
-}
-
-/// An assignment's operator, as one token.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct AssignOp<'a> {
-    pub(super) text: &'a str,
-    /// Where it stands.
-    pub(super) range: Option<TextRange>,
-    /// Whether Laros has none of it, which is [still to be reported](refuse_assign_op).
-    pub(super) is_refused: bool,
-}
-
-/// How the value that an assignment like `x += y` gives `x` is worked out from `x` and `y`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Operation {
-    /// By this operator between them.
-    Operator(SyntaxKind),
-    /// By a call of this function with both.
-    Function(&'static str),
-}
-
-impl AssignOp<'_> {
-    /// `None` for `=` and `:=`, which work nothing out, and for `~=`, which is no language's
-    /// assignment.
-    pub(super) fn operation(self) -> Option<Operation> {
-        Some(match self.text {
-            "+=" => Operation::Operator(SyntaxKind::PLUS),
-            "-=" => Operation::Operator(SyntaxKind::MINUS),
-            "*=" => Operation::Operator(SyntaxKind::STAR),
-            "/=" => Operation::Operator(SyntaxKind::SLASH),
-            "%=" => Operation::Operator(SyntaxKind::PERCENT),
-            "??=" => Operation::Operator(SyntaxKind::QUESTION_QUESTION),
-            "&&=" => Operation::Operator(SyntaxKind::AMP_AMP),
-            "||=" => Operation::Operator(SyntaxKind::PIPE_PIPE),
-            "**=" => Operation::Function("math.pow"),
-            "&=" => Operation::Function("math.bitAnd"),
-            "|=" => Operation::Function("math.bitOr"),
-            "^=" => Operation::Function("math.bitXor"),
-            "<<=" => Operation::Function("math.shiftLeft"),
-            ">>=" => Operation::Function("math.shiftRight"),
-            ">>>=" => Operation::Function("math.shiftRightUnsigned"),
-            _ => return None,
-        })
-    }
-}
-
-/// Takes the assignment's operator at the cursor, as one token, and gives back its text. One that
-/// Laros has none of is reported.
-pub(crate) fn bump_assign_op<'a>(p: &mut Parser<'a>) -> &'a str {
-    let op = take_assign_op(p);
-    refuse_assign_op(p, op);
-    op.text
-}
-
-/// [`bump_assign_op`], which leaves the report to the caller.
-pub(super) fn take_assign_op<'a>(p: &mut Parser<'a>) -> AssignOp<'a> {
-    let before = p.checkpoint();
-    let shift = shift_assign_len(p, 0);
-    let is_refused = shift.is_some() || p.at(SyntaxKind::REFUSED_ASSIGN);
-    let first = p.current_text();
-    if let Some(len) = shift {
-        p.bump_joined(SyntaxKind::REFUSED_ASSIGN, len);
-    } else {
-        p.bump();
-    }
-    if is_refused {
-        p.note_refused_operator();
-    }
-    let range = p.span_since(before);
-    AssignOp {
-        text: range.map_or(first, |range| &p.text()[range]),
-        range,
-        is_refused,
-    }
-}
-
-/// Reports `op`, if Laros has none of it.
-pub(super) fn refuse_assign_op(p: &mut Parser<'_>, op: AssignOp<'_>) {
-    let Some(range) = op.range.filter(|_| op.is_refused) else {
-        return;
-    };
-    let in_full = match op.operation() {
-        Some(Operation::Operator(operator)) => Some(format!("x {} y", op_display(operator))),
-        Some(Operation::Function(function)) => Some(format!("{function}(x, y)")),
-        None => None,
-    };
-    let fix = match in_full {
-        Some(in_full) => Arg::Note(NoteId::AssignInFull, [Arg::Text(in_full.into())].into()),
-        // `~=` is some languages' `!=`.
-        None => note(NoteId::CompareOrAssign),
-    };
-    p.error_at(Code::S149, range, [p.quote(range), fix]);
 }

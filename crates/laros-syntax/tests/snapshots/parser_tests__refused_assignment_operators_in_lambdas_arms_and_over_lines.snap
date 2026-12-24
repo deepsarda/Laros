@@ -116,10 +116,10 @@ SOURCE_FILE@0..81
   NEWLINE@80..81 "\n"
 === DIAGNOSTICS ===
 S149@12..15 "??=": Laros has no `??=`
-    fix: Write the whole assignment, like x = x ?? y.
+    fix: Write t.u = t.u ?? g(1).
 S149@44..46 "^=": Laros has no `^=`
-    fix: Write the whole assignment, like x = math.bitXor(x, y).
+    fix: Write b = math.bitXor(b, 2).
 S149@57..60 "<<=": Laros has no `<<=`
-    fix: Write the whole assignment, like x = math.shiftLeft(x, y).
+    fix: Write d = math.shiftLeft(d, 1).
 S149@69..72 "&&=": Laros has no `&&=`
-    fix: Write the whole assignment, like x = x && y.
+    fix: Write z = z && 2.

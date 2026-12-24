@@ -82,10 +82,37 @@ broken! {
         S065 at "*", "a value is missing after `+`", "Write the value, or remove the `+`.";
     a_stray_operator_in_each_pair_of_parens: "(* ", "1", ")", levels 1,
         S065 at "*", "a value is missing after `(`", "Write the value, or remove the `(`.";
-    a_ternary_in_each_ternary: "(a ? b : ", "1", ")", levels 1,
-        S059 at "?", "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-        "Write if (c) a else b.";
     a_string_left_open_in_each_call_before_a_lambda: "f(\"abc, () => {\n", "g", "\n})", levels 2,
         S007 at "\"", "this string isn't closed before the end of its line",
         "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.";
+}
+
+/// The advice for each writes the ones in it too, so what's nested deeper than it shows is a `…`: a
+/// thousand of them are no advice of a thousand `if`s.
+#[test]
+fn a_ternary_in_each_ternary() {
+    on_small_stack(|| {
+        let (open, times) = ("(a ? b : ", DEEPEST);
+        let before = "x = ";
+        let nested = format!("{}1{}", open.repeat(times), ")".repeat(times));
+        let input = format!("{before}{nested}\ny = 1\n");
+        let found = check(Entry::Body, &input).diags;
+        assert_eq!(found.len(), times);
+        for (nth, error) in found.iter().enumerate() {
+            let start = before.len() + nth * open.len() + "(a ".len();
+            let shown = error.fix.strip_prefix("Write ").unwrap_or_default();
+            let deepest = shown.trim_start_matches("if (a) b else ");
+            let levels = shown.matches("if (a)").count();
+            assert!(
+                (1..=5).contains(&levels) && ["….", "1."].contains(&deepest),
+                "{shown:?}"
+            );
+            // All of the ones below it, where they're few.
+            let below = times - nth;
+            assert_eq!(deepest == "1.", below <= 5 && levels == below, "{shown:?}");
+            let message = "`? :` is JavaScript's, and Laros has no such operator";
+            let expected = diag(Code::S059, start..start + 1, "?", message, &error.fix);
+            assert_eq!(*error, expected);
+        }
+    });
 }

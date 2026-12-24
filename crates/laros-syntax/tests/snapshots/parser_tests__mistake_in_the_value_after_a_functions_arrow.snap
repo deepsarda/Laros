@@ -55,4 +55,4 @@ SOURCE_FILE@0..51
 S020@28..30 "=>": expected `{`, found `=>`
     fix: Write `{ return … }`.
 S056@33..35 "**": `**` is JavaScript's, and Laros has no exponent operator
-    fix: Write math.pow(a, b).
+    fix: Write math.pow(a, 2).

@@ -169,19 +169,19 @@ SOURCE_FILE@0..140
 === DIAGNOSTICS ===
 S149@4..7 "new": Laros has no `new`
     fix: Call the class's name: Foo().
-S059@12..13 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@12..13 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (Foo()) 1 else 2.
 S149@24..27 "new": Laros has no `new`
     fix: Call the class's name: Foo<string?>().
-S059@41..42 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@41..42 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (Foo<string?>()) 1 else 2.
 S149@53..56 "new": Laros has no `new`
     fix: Call the class's name: Foo(1).a.
-S059@66..67 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@66..67 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (Foo(1).a) 1 else 2.
 S149@78..81 "new": Laros has no `new`
     fix: Write `Todo { title: "b" }.done` instead.
-S059@107..108 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@107..108 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (Todo { title: "b" }.done) 1 else 2.
 S149@119..122 "new": Laros has no `new`
     fix: Call the class's name: Foo<string?>(1).

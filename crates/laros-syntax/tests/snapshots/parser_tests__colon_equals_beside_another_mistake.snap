@@ -212,8 +212,8 @@ S176@24..34 "y := b = 1": a condition can't declare a variable
     fix: Declare `y` on the line above, and test it here.
 S173@31..32 "=": an assignment has no value of its own, so nothing can use it here
     fix: Write b = 1 on a line of its own, and use `b` here.
-S059@50..51 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@50..51 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (c) … else 2.
 S173@54..56 ":=": an assignment has no value of its own, so nothing can use it here
     fix: Write `number y = 1` on a line of its own, and use `y` here.
 S173@69..71 ":=": an assignment has no value of its own, so nothing can use it here

@@ -72,6 +72,15 @@ fn the_loop_that_the_error_of_another_languages_loop_writes_works() {
             ("for todo in user.todos", "for (Todo todo of user.todos)"),
             ("foreach (Todo todo in todos)", todos),
             ("foreach (todos as todo)", todos),
+            // The function's own braces aren't the block's.
+            (
+                "foreach (todos.filter((Todo t) => { return t.done }) as todo)",
+                "for (Todo todo of todos.filter((Todo t) => { return t.done }))",
+            ),
+            (
+                "foreach (Todo todo in todos.filter((Todo t) => { return t.done }))",
+                "for (Todo todo of todos.filter((Todo t) => { return t.done }))",
+            ),
             ("for (Todo todo : todos)", todos),
             (
                 "for todo in todos.filter((Todo t) => t.done)",

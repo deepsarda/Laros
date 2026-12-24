@@ -434,7 +434,7 @@ mod tests {
             (Code::F015, 3),
             (Code::F020, 3),
             (Code::F014, 4),
-            (Code::S018, 1),
+            (Code::S018, 4),
             (Code::S025, 6),
         ];
         for (code, count) in cases {

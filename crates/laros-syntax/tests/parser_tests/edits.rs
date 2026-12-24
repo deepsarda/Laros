@@ -38,7 +38,7 @@ pub(crate) fn assert_edits_mend(entry: Entry, input: &str, diags: &[Diag]) {
         for diag in check_as_written(entry, &text).diags {
             let was_there = |before: &&Diag| {
                 before.code == diag.code
-                    && edit.moves(before.at.start, diag.at.start)
+                    && edit.moves_start(before.at.start, diag.at.start)
                     && edit.moves(before.at.end, diag.at.end)
             };
             if let Some(found) = left.iter().position(was_there) {
@@ -83,13 +83,21 @@ impl<'a> Edit<'a> {
         }
     }
 
+    /// [`moves`](Self::moves) for where an error starts: one at the code that the edit replaces starts
+    /// after the one space that the edit writes to stand apart.
+    fn moves_start(&self, before: usize, after: usize) -> bool {
+        let space = usize::from(self.written.starts_with(' '));
+        self.moves(before, after) || (before == self.replaced.start && after == before + space)
+    }
+
     /// Whether `shown`, an error of the `text` with this edit made, is one that the error of `code`,
     /// whose edit this is, hid before.
     fn hid(&self, code: Code, text: &str, shown: &Diag) -> bool {
         let end = self.replaced.start + self.written.len();
         let between = &text[end.min(shown.at.start)..end.max(shown.at.start)];
         let nothing_after = ["value", "type"]
-            .map(|what| format!("a {what} is missing after `{}`", self.written))
+            // An edit may write a space beside its operator.
+            .map(|what| format!("a {what} is missing after `{}`", self.written.trim()))
             .contains(&shown.message);
         if shown.code == Code::S065 && nothing_after {
             return shown.at.start >= end && between.trim().is_empty();

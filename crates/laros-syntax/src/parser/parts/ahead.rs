@@ -26,6 +26,8 @@ pub(in crate::parser) struct BracketScans {
     /// Where the brackets read so far end, by where each opens: after its close, or, for one that
     /// none closes, where the reading of it stopped.
     ends: BTreeMap<CodeFrom, Result<usize, usize>>,
+    /// Where the [short](end_of_short_braces) braces read so far end, by where each opens.
+    short_ends: BTreeMap<CodeFrom, Option<usize>>,
     /// Where the types read so far end, by where each starts.
     pub(super) type_ends: BTreeMap<CodeFrom, PartEnd>,
     /// Where the values of declarations read so far end, by where each starts.
@@ -288,6 +290,39 @@ fn after_brackets(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
 /// hole that ends with it.
 pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Option<usize> {
     end_or_stop(p, open).ok()
+}
+
+/// Where the braces that open at byte `open` end, if they're short enough for a header: a map's or a
+/// lambda's in `unless (f({ a: 1 })) {`.
+///
+/// It's asked at the start of any statement with parentheses, so what's never closed there, like the
+/// `<p ` of `a({ "k": "${<p `, must not have the rest of the file read for each such line. An element's
+/// text is read as code, which only a look ahead without that limit can tell.
+pub(in crate::parser) fn end_of_short_braces(p: &mut Parser<'_>, open: usize) -> Option<usize> {
+    /// In bytes.
+    const LONGEST: usize = 1_000;
+    let from = p.code_from(open);
+    if let Some(&end) = p.bracket_scans.short_ends.get(&from) {
+        return end;
+    }
+    let limit = p.text().floor_char_boundary(open + LONGEST);
+    let mut code = CodeTokens::within(open, limit);
+    let mut depth = 0_usize;
+    let end = loop {
+        match code.next(p).kind {
+            SyntaxKind::EOF => break None,
+            kind if close_of(kind).is_some() => depth += 1,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    break Some(code.at);
+                }
+            }
+            _ => {}
+        }
+    };
+    p.bracket_scans.short_ends.insert(from, end);
+    end
 }
 
 /// [`end_of_brackets`], or, for those that never close, where the close of another bracket or the end

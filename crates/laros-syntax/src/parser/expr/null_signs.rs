@@ -11,10 +11,10 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
+use crate::parser::expr::assign_ops::at_assign_op;
 use crate::parser::expr::atoms::is_primary_start;
 use crate::parser::expr::code_to_write::{LEFT_OUT, code_of, code_since};
 use crate::parser::expr::foreign_infix::write_instead;
-use crate::parser::expr::foreign_ops::at_assign_op;
 use crate::parser::expr::parse_arg_list;
 use crate::parser::expr::postfix::parse_index_suffix;
 use crate::parser::{Checkpoint, CompletedMarker, Parser};

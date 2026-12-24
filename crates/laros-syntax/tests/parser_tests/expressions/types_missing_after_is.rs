@@ -11,7 +11,7 @@ use crate::around::{assert_none, differs};
 use crate::statements::values_missing_at_a_lines_end::{
     DECLARATIONS_OF_A_FILE, STATEMENTS_OF_A_BODY,
 };
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Statements that start with no word of their own. A call, a member and an item of a list aren't
 /// types: a type's own name, after any file's name and a `.`, starts with an uppercase letter.
@@ -114,6 +114,39 @@ fn an_is_with_no_type_before_an_operator_is_one_error_over_the_operator() {
             wrong.extend(differs((entry, text), &written, &right, |start| {
                 no_type_before(start + "a is ".len(), op)
             }));
+        }
+    }
+    assert_none(&wrong, all);
+}
+
+/// Between two types behind an `is`, a `|` has an error of its own, `a is Circle | Square`. With none
+/// before it, that type is what's missing, whatever stands after it.
+#[test]
+fn an_is_before_a_bar_is_one_error_about_its_type() {
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    let bar = |start: usize| no_type_before(start + "a is ".len(), "|");
+    for place in PLACES {
+        for written in [
+            "a is |",
+            "a is | b",
+            "a is | Circle",
+            "a is | Circle | Square",
+        ] {
+            all += 1;
+            wrong.extend(differs(place, written, "a", bar));
+        }
+    }
+    for below in STATEMENTS_OF_A_BODY {
+        all += 1;
+        let place = format!("x = §\n{below}");
+        wrong.extend(differs((Entry::Body, &place), "a is |", "a", bar));
+    }
+    for below in ["Circle\n", "Circle && b\n", "| Square\n"] {
+        all += 1;
+        let input = format!("boolean x = a is |\n{below}y = 1\n");
+        let diags = check(Entry::Body, &input).diags;
+        if diags != [bar("boolean x = ".len())] {
+            wrong.push(format!("{input:?}\n  {diags:?}"));
         }
     }
     assert_none(&wrong, all);

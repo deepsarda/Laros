@@ -54,4 +54,4 @@ SOURCE_FILE@0..45
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
 S149@24..27 "??=": Laros has no `??=`
-    fix: Write the whole assignment, like x = x ?? y.
+    fix: Write page.title = page.title ?? "a".

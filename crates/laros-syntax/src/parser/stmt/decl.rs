@@ -15,7 +15,7 @@ use crate::parser::stmt::misplaced::{
 };
 use crate::parser::stmt::several::First;
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, Parser, decls, expr, note};
+use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, expr, note};
 
 /// Where a value declaration stands. In a body it may take a modifier; a file's top level
 /// holds only constants, so a modifier word there is no declaration's (Language
@@ -289,9 +289,11 @@ fn skip_type_args_below(p: &mut Parser<'_>) {
 /// The value of a statement after its `=`, `after`. One that stops at its line's end has its error
 /// there when the next line is a statement of its own: that line isn't its value (Compiler → 10.
 /// The front end → The parser → Recovery, rule 3).
-pub(super) fn parse_stmt_value(p: &mut Parser<'_>, after: &str) {
-    if !expr::missing_value_at_line_end(p, after) {
-        expr::expect_stmt_value_after(p, after);
+pub(super) fn parse_stmt_value(p: &mut Parser<'_>, after: &str) -> Option<CompletedMarker> {
+    if expr::missing_value_at_line_end(p, after) {
+        None
+    } else {
+        expr::expect_stmt_value_after(p, after)
     }
 }
 

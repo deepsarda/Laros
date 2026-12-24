@@ -11,14 +11,13 @@
 //! `count++` for its value, so braces with one of those are a function's there too.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::expr::code_to_write::{code_of, is_over_lines, shown_on_its_line};
+use crate::parser::expr::code_to_write::{code_of, is_over_lines, on_its_line, shown_on_its_line};
 use crate::parser::expr::foreign_infix::write_instead;
-use crate::parser::expr::one_added::with_ones_added;
 use crate::parser::expr::statement_signs::{Runs, Sign, runs_at, sign_of_statements};
 use crate::parser::parts::{end_of_unit, type_to_write};
 use crate::parser::{Checkpoint, CompletedMarker, Parser, note, quoted, stmt, token};
@@ -128,8 +127,8 @@ fn amend_own_error(
     let assigns = matches!(sign, Sign::Assignment { .. } | Sign::ColonEq { .. });
     match p.first_mistake_since(from) {
         Some((own, Code::S055)) => {
-            let is_right = p.codes_since(from.errors()).all(|code| code == Code::S055);
-            let block = is_right.then(|| with_ones_added(p, braces)).flatten();
+            let is_right = p.told_since(from).all(|(_, error)| is_step_alone(error));
+            let block = is_right.then(|| on_its_line(p, braces)).flatten();
             if block.is_none() && assigns {
                 return false;
             }
@@ -166,6 +165,12 @@ fn amend_own_error(
         }
         _ => false,
     }
+}
+
+/// Whether `error` is that of a `++` which is a statement, so that it has a form in a block.
+fn is_step_alone(error: &Diagnostic) -> bool {
+    let is_statement = matches!(error.args.last(), Some(Arg::Note(NoteId::WriteTheCode, _)));
+    error.code == Code::S055 && is_statement
 }
 
 /// Whether what was read since `from` has mistakes of `code` and no other.
@@ -228,7 +233,7 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
     let no_value = || {
         let write = code.as_deref().map_or_else(
             || note(NoteId::WriteWithoutTheBraces),
-            |code| Arg::Note(NoteId::WriteTheStatements, [Arg::Text(code.into())].into()),
+            |code| Arg::Note(NoteId::WriteTheCode, [Arg::Text(code.into())].into()),
         );
         [note(NoteId::AssignmentHasNoValue), write]
     };

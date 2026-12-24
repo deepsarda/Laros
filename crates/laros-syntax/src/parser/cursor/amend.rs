@@ -81,6 +81,20 @@ impl Parser<'_> {
         }
     }
 
+    /// The error recorded last, when it's one of `code` about the text at `range`. The one about a value
+    /// that's missing may be about the same text.
+    pub(in crate::parser) fn last_error_at(&self, code: Code, range: TextRange) -> Option<ErrorId> {
+        let at = self.errors.list.len().checked_sub(1)?;
+        let last = &self.errors.list[at];
+        (last.error.code == code && last.range == range).then_some(ErrorId(at))
+    }
+
+    /// Gives `error` other `args` to print, now that more of the code is read. What its edit writes stays
+    /// right.
+    pub(in crate::parser) fn write_args(&mut self, error: ErrorId, args: impl Into<Box<[Arg]>>) {
+        self.errors.list[error.0].error.args = args.into();
+    }
+
     /// Takes the edit off each error of a `::` recorded since `cp`, where the name before it is no type's.
     /// In an index that's most likely a slice with a step, `xs[a::b]`, and `xs[a.b]` means something else.
     pub(in crate::parser) fn drop_edits_of_joints(&mut self, cp: Checkpoint) {

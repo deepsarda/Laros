@@ -21,7 +21,7 @@ use smallvec::SmallVec;
 use crate::SyntaxKind;
 
 pub(crate) use address::is_address;
-pub(crate) use code::{closes_refused_string, from_its_quote, type_args_start};
+pub(crate) use code::{closes_refused_string, from_its_quote, refused, type_args_start};
 pub(crate) use markup::{
     AtKeyword, BareHeader, CommentEnd, ELSE_IFS, bare_header, else_if_word, ends_at_keyword,
     one_word_else_if, quoted_word_end, refused_comment_end, starts_at_keyword, starts_tag,

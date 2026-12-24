@@ -45,5 +45,5 @@ SOURCE_FILE@0..31
       NUMBER@29..30 "2"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S059@6..7 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
+S059@6..7 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (c) "a ${b} : e" else d.

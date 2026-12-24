@@ -18,22 +18,33 @@
 use std::collections::BTreeMap;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
+use crate::lexer::refused::StepUse;
 use crate::parser::ahead::{CodeTokens, is_tag_after_lt, token_at};
-use crate::parser::expr::pratt::{self, ReadExpr};
-use crate::parser::expr::{at_cleanup, atoms, parse_expr};
+use crate::parser::expr::choice::{Case, Form, Part, if_in_laros};
+use crate::parser::expr::code_to_write::write_whole_in_advice;
+use crate::parser::expr::misplaced_assign::refuse_assignments;
+use crate::parser::expr::operators::is_prefix_op;
+use crate::parser::expr::pratt::{ReadExpr, parse_rest_of_choice};
+use crate::parser::expr::steps::as_all_of;
+use crate::parser::expr::{
+    at_cleanup, at_line_of_its_own, atoms, parse_expr, read_value_before_choice,
+};
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::tag_starts::{TagStarts, opens_element};
-use crate::parser::{Checkpoint, CodeFrom, CompletedMarker, Nest, Parser, note};
+use crate::parser::{CodeFrom, CompletedMarker, Marker, Nest, Parser};
 
 /// What was read ahead for the `?`s of the text.
 #[derive(Debug, Default)]
 pub(in crate::parser) struct QuestionScans {
     /// What stands after each `?` that a scan read.
     found: BTreeMap<CodeFrom, Found>,
+    /// The last `?` that was read as an error's, with a call after it, and turned out to be
+    /// JavaScript's: where it is, and where its `:` starts.
+    read_as_call: Option<(TextRange, usize)>,
 }
 
 /// What a scan found after a `?`.
@@ -82,7 +93,7 @@ pub(super) fn at_ternary(p: &mut Parser<'_>) -> bool {
         next,
         SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::MINUS | SyntaxKind::LT
     );
-    if !goes_on && !atoms::is_primary_start(next) && !pratt::is_prefix_op(next) {
+    if !goes_on && !atoms::is_primary_start(next) && !is_prefix_op(next) {
         return false;
     }
     if at_cleanup(p, 1) {
@@ -141,23 +152,11 @@ pub(crate) fn at_ternary_after_type(p: &mut Parser<'_>) -> bool {
     at_paren || at_ternary(p)
 }
 
-/// `test`, which ends with a type, or the conditional whose condition it is, when one [goes
-/// on](at_ternary_after_type) at the cursor.
-pub(super) fn parse_ternary_after_type(p: &mut Parser<'_>, test: CompletedMarker) -> ReadExpr {
-    ReadExpr::operand(if at_ternary_after_type(p) {
-        parse_ternary(p, test)
-    } else {
-        test
-    })
-}
-
 /// A `?` after a value, read as the one that passes an error up.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Question {
     range: TextRange,
     after_blank: bool,
-    /// Where the value after it starts.
-    after: Checkpoint,
 }
 
 /// Takes the `?` at the cursor after `value`, as the one that passes an error up.
@@ -165,14 +164,12 @@ pub(super) fn parse_question(
     p: &mut Parser<'_>,
     value: CompletedMarker,
 ) -> (CompletedMarker, Question) {
-    let (range, after_blank) = (p.current_range(), p.blank_before_current());
+    let question = Question {
+        range: p.current_range(),
+        after_blank: p.blank_before_current(),
+    };
     let wrap = value.precede(p);
     p.bump();
-    let question = Question {
-        range,
-        after_blank,
-        after: p.checkpoint(),
-    };
     (wrap.complete(p, SyntaxKind::TRY_EXPR), question)
 }
 
@@ -185,54 +182,105 @@ pub(super) fn at_colon(p: &mut Parser<'_>, value: CompletedMarker, question: Que
         && (question.after_blank || !p.in_map_key())
 }
 
-/// Reads the rest of JavaScript's conditional at [its `:`](at_colon), after `read`, which holds all
-/// before it.
-pub(super) fn parse_after_colon(
+/// Keeps that the `:` at the cursor is [that of `question`](at_colon), for whoever read all before it.
+pub(super) fn note_choice(p: &mut Parser<'_>, question: Question) {
+    p.question_scans.read_as_call = Some((question.range, p.current_token_start()));
+}
+
+/// The `?` that was read as an error's, when the `:` at the cursor is [its own](note_choice).
+fn question_of_colon(p: &mut Parser<'_>) -> Option<TextRange> {
+    let (question, colon) = p.question_scans.read_as_call?;
+    (colon == p.current_token_start()).then_some(question)
+}
+
+/// Whether `read`, a whole expression, is what JavaScript's conditional at the cursor tests.
+pub(super) fn goes_on_as_ternary(p: &mut Parser<'_>, read: ReadExpr) -> bool {
+    question_of_colon(p).is_some()
+        || if read.ends_with_type {
+            at_ternary_after_type(p)
+        } else {
+            at_ternary(p)
+        }
+}
+
+/// Reads JavaScript's conditional after the test `first`, [at the cursor](goes_on_as_ternary): an error
+/// node over all of it, with the next one in it where one follows the `:`, as in `a ? b : c ? d : e`.
+/// However many there are, they're one choice, with one error at the first `?`.
+pub(super) fn parse_ternary(p: &mut Parser<'_>, first: ReadExpr) -> ReadExpr {
+    let is_statement = p.in_statement();
+    let start = p.checkpoint();
+    let mut opened = Vec::new();
+    let mut cases = Vec::new();
+    let mut mark = None;
+    let mut tested = first;
+    let last = loop {
+        let (question, case) = parse_case(p, tested, &mut opened, is_statement);
+        cases.push(case);
+        mark.get_or_insert(question);
+        // Behind a `:` at a line's end, the next statement is no value of it.
+        if !p.eat(SyntaxKind::COLON) || at_line_of_its_own(p) {
+            break None;
+        }
+        let from = p.checkpoint();
+        let Some(read) = read_value_before_choice(p) else {
+            break None;
+        };
+        if goes_on_as_ternary(p, read) {
+            tested = read;
+            continue;
+        }
+        let read = parse_rest_of_choice(p, read, from);
+        let value = refuse_assignments(p, read);
+        break branch(p, value, is_statement);
+    };
+    let form = Form::of(p, start, is_statement);
+    let laros = if_in_laros(p, &cases, last, form);
+    if let Some(mark) = mark {
+        p.error_at(Code::S059, mark, [Arg::Text(laros.as_str().into())]);
+    }
+    let mut whole = first.whole;
+    while let Some(outer) = opened.pop() {
+        whole = outer.complete(p, SyntaxKind::ERROR);
+    }
+    if let (Some(mark), Some(whole)) = (mark, whole.span(p)) {
+        write_whole_in_advice(p, whole, mark, &laros);
+    }
+    ReadExpr::operand(whole)
+}
+
+/// Reads the `?` at the cursor and the value after it, up to the `:`, in a node that starts with
+/// `tested`, which is added to those `opened`. Gives back where the `?` stands too.
+fn parse_case(
     p: &mut Parser<'_>,
-    read: CompletedMarker,
-    question: Question,
-) -> CompletedMarker {
-    let whole = read.precede(p);
-    p.bump(); // `:`
-    let _ = parse_expr(p);
-    report(p, question.range, question.after);
-    whole.complete(p, SyntaxKind::ERROR)
-}
-
-/// Reads JavaScript's conditional after its condition, `lhs`, at the `?`: one error there, and one
-/// error node over all of it.
-pub(super) fn parse_ternary(p: &mut Parser<'_>, lhs: CompletedMarker) -> CompletedMarker {
+    tested: ReadExpr,
+    opened: &mut Vec<Marker>,
+    is_statement: bool,
+) -> (TextRange, Case) {
+    if let (Some(question), Some(read)) = (question_of_colon(p), tested.whole.span(p)) {
+        // The value was read as the arguments of a call.
+        opened.push(tested.whole.precede(p));
+        let test = TextRange::new(read.start(), question.start());
+        let value = TextRange::new(question.end(), read.end());
+        let [test, value] = [test, value].map(|part| Some(Part::in_range(p, part)));
+        return (question, Case { test, value });
+    }
+    let test = Part::of(p, tested.whole);
     let question = p.current_range();
-    let whole = lhs.precede(p);
+    opened.push(tested.whole.precede(p));
     p.bump(); // `?`
-    let after = p.checkpoint();
     let before_colon = p.ctx().map_key(p.nest.len());
-    let _ = p.with_ctx(before_colon, parse_expr);
-    if p.eat(SyntaxKind::COLON) {
-        let _ = parse_expr(p);
-    }
-    report(p, question, after);
-    whole.complete(p, SyntaxKind::ERROR)
+    let value = p.with_ctx(before_colon, parse_expr);
+    let value = value.and_then(|value| branch(p, value, is_statement));
+    (question, Case { test, value })
 }
 
-/// Reports the conditional at its `question`, once what it chooses from is read, from `after` on.
-/// The branches of an `if` that is a statement need braces. One that chooses markup is mostly a
-/// body's, and as a value it may have them.
-fn report(p: &mut Parser<'_>, question: TextRange, after: Checkpoint) {
-    let advice = general_form(p, after, p.in_statement());
-    p.error_at(Code::S059, question, [note(advice)]);
-}
-
-/// The form of an `if` in Laros, for a choice of another language's whose values were read since
-/// `after`: as a statement, or as a value.
-pub(super) fn general_form(p: &Parser<'_>, after: Checkpoint, is_statement: bool) -> NoteId {
-    if p.read_element_since(after) {
-        NoteId::WriteAnIfWithMarkup
-    } else if is_statement {
-        NoteId::WriteAnIfStatement
-    } else {
-        NoteId::WriteAnIf
+/// `value`, straight after it was read as one of what a choice gives. In a statement a `++` that's all of it is
+/// one too.
+fn branch(p: &mut Parser<'_>, value: CompletedMarker, is_statement: bool) -> Option<Part> {
+    if is_statement {
+        as_all_of(p, value.span(p), StepUse::Statement);
     }
+    Part::of(p, value)
 }
 
 /// What stands after the `?` at the cursor.

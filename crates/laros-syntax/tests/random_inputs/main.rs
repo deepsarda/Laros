@@ -22,6 +22,11 @@
 //! file and through every entry (`well_formed`), and parsing takes time linear in the text, over
 //! each construct nested and repeated (`growth`).
 //!
+//! What the compiler's own tests are about, too: each of their texts inside something that nothing
+//! closes (`inside_something_unfinished`), and mixed at random, in each other's places
+//! (`mixed_texts`). On the same mixes, each edit that an error suggests mends that error, and leaves
+//! the code beside it as it was (`suggested_edits`).
+//!
 //! A word that's a keyword in some places is a name everywhere else. The same text keeps its tree
 //! when its names become such words (`renamed`), and it often holds one directly after a value, a
 //! `?`, a block, an element or a lambda (`words_after`, which counts them). Not random at all:
@@ -36,17 +41,20 @@ mod broken_lines;
 mod clause_on_the_next_line;
 mod generated;
 mod growth;
+mod inside_something_unfinished;
 mod invariants;
 mod keywords_as_names;
 mod known_failures;
 mod line_breaks;
 mod literals;
+mod mixed_texts;
 mod mutated;
 mod printed;
 mod renamed;
 mod required;
 mod silent;
 mod stray_character_before_an_operator;
+mod suggested_edits;
 mod tree_shape;
 mod well_formed;
 mod words_after;

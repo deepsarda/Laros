@@ -8,6 +8,7 @@
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Change, Code, Diagnostic, Place};
 
+use crate::lexer::refused::LEFT_OUT;
 use crate::parser::{Checkpoint, Parser};
 
 /// A part of the code that advice doesn't copy as it stands.
@@ -16,9 +17,17 @@ pub(in crate::parser) struct NotCopied {
     pub(in crate::parser) at: TextRange,
     /// What advice has in its place, if anything.
     pub(in crate::parser) instead: Option<String>,
+    /// The text that the error is about which the code has no more then. `None` where nothing that Laros
+    /// has says the same, so that the mistake stays one of the code around it.
+    pub(super) mistake: Option<TextRange>,
 }
 
 impl NotCopied {
+    /// Whether the code has the mistake at `at` no more, as advice writes it.
+    pub(in crate::parser) fn is_about(&self, at: TextRange) -> bool {
+        self.mistake == Some(at)
+    }
+
     /// The token that `error` is about, as Laros writes it, where that's its one mistake: a string in
     /// other quotes, or a `===`. `None` for any other mistake.
     pub(in crate::parser) fn token(error: &Diagnostic) -> Option<Self> {
@@ -34,9 +43,11 @@ impl NotCopied {
         else {
             return None;
         };
+        let at = at.direct_range()?;
         Some(Self {
-            at: at.direct_range()?,
+            at,
             instead: Some(text.clone()),
+            mistake: Some(at),
         })
     }
 }
@@ -60,11 +71,49 @@ impl Parser<'_> {
     /// Has all advice write `laros`, or nothing where that's empty, for the code at `at`, which was
     /// consumed: another language's, that a mistake of its own is about.
     pub(in crate::parser) fn write_in_advice(&mut self, at: TextRange, laros: &str) {
-        // What's in it may be quoted alone.
-        let inside = self.first_not_copied(at.start());
-        let instead = (!laros.is_empty()).then(|| laros.to_owned());
-        let part = NotCopied { at, instead };
+        self.write_form_in_advice(at, at, laros);
+    }
+
+    /// [`Self::write_in_advice`] for a mistake whose error is about `mistake`, the operator in `at`.
+    pub(in crate::parser) fn write_form_in_advice(
+        &mut self,
+        at: TextRange,
+        mistake: TextRange,
+        laros: &str,
+    ) {
+        self.insert_not_copied(NotCopied {
+            at,
+            instead: (!laros.is_empty()).then(|| laros.to_owned()),
+            mistake: Some(mistake),
+        });
+    }
+
+    /// Has all advice write a `…` for the code at `at`, which was consumed, or for more of the code around it.
+    /// Its own error says what it becomes, and code that left that out would do something else.
+    pub(in crate::parser) fn write_gap_in_advice(&mut self, at: TextRange) {
+        self.insert_not_copied(NotCopied {
+            at,
+            instead: Some(LEFT_OUT.to_owned()),
+            mistake: None,
+        });
+    }
+
+    /// Puts `part` before what's in it, which may be quoted alone.
+    fn insert_not_copied(&mut self, part: NotCopied) {
+        let inside = self.first_not_copied(part.at.start());
         self.consumed.not_copied.insert(inside, part);
+    }
+
+    /// Whether advice that shows the code in `range`, which was just read, would have a mistake of that
+    /// code too. Of thousands of mistakes the last ones tell.
+    pub(in crate::parser) fn has_mistake_in_advice(&self, range: TextRange) -> bool {
+        /// More than the code has that a message shows.
+        const MOST_LOOKED_AT: usize = 300;
+        let written = self.not_copied_in(range);
+        let mut inside = self
+            .last_mistakes(MOST_LOOKED_AT)
+            .filter(|&mistake| range.contains_range(mistake));
+        inside.any(|mistake| !written.iter().any(|part| part.is_about(mistake)))
     }
 
     /// The parts of the code in `range` that advice doesn't copy, in text order. What stands in one of

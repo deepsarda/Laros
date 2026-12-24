@@ -125,15 +125,15 @@ fn a_new_in_a_ternary_or_after_a_typeof_is_an_error_beside_theirs() {
         Code::S059,
         at(input, "?", 0),
         "?",
-        "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-        "Write if (c) a else b.",
+        "`? :` is JavaScript's, and Laros has no such operator",
+        "Write if (c) {} else Set.from(xs).",
     );
     let type_of = diag(
         Code::S149,
         at(input, "typeof", 0),
         "typeof",
         "Laros has no `typeof`",
-        "To test the type of a value, use `is`, like: new Date() is string",
+        "To test the type of a value, use `is`, like: … is string",
     );
     assert_parse(
         "new_in_a_ternary_and_after_typeof",
