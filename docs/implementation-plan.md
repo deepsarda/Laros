@@ -1,0 +1,228 @@
+# Laros — Technical Implementation Plan
+
+This plan turns [the design document](./design.md) into a repository layout, rules for the agents who work on it, and an order to build Laros in. It was written on 2026-12-12, before the repository existed, and is kept as it was, apart from the status below, the links and the settled decisions at the end.
+
+## Status
+
+| Phase | State |
+| :--- | :--- |
+| **0: Foundation and harness** | Done |
+| **1: Front end and incremental core** | Built. In review and fixes: it ends with a full review that finds nothing blocking or important |
+| **2 to 7** | Not started |
+
+**What has changed since the plan was written:**
+- **Reading saved package files (`PackageFile`, `package_exports`)** moved from phase 1 to phase 2, because it needs the types.
+- **`miette` isn't used.** Diagnostics are printed by `laros-diagnostics` itself.
+- **From phase 2 on, a review covers what changed and the code around it,** not the whole project.
+- **`laros-docs`** was added: it reads the design document for `xtask` and the tests.
+
+---
+
+## 1. Environment & Prerequisites Check
+
+Observed on this Windows workstation during inspection:
+
+| Tool | Current State | Action Needed on Approval |
+| :--- | :--- | :--- |
+| **Rust / Cargo** | `rustc 1.100.1` & `cargo 1.100.1` installed at `%USERPROFILE%\.cargo\bin` (not on default shell `PATH`) | Ensure `%USERPROFILE%\.cargo\bin` is referenced/on `PATH`; add `rust-toolchain.toml` |
+| **Git** | `git 2.54.0` installed; global git config not found/set | Configure repo-local or global `user.name` / `user.email`, init `main` branch |
+| **GitHub CLI (`gh`)** | Not installed | Install via `winget install GitHub.cli` + `gh auth login`, OR configure remote URL directly |
+| **Node.js** | `v24.15.0` installed (design doc targets **Node 26+** for built-in `Temporal` on server) | Fine for Phase 0–5 (Rust compiler); upgrade to Node 26+ before Phase 6 server runtime |
+| **pnpm** | Not installed; PowerShell policy blocks `.ps1` shims | Enable `corepack` / install `pnpm` (v11 per doc) when starting JS runtime workspace |
+| **cargo-insta** | Not yet checked/installed | Install `cargo-insta` for snapshot review workflow |
+
+---
+
+## 2. Repository, GitHub & CI Setup (Phase 0A)
+
+### Git & GitHub
+1. Initialize git repository on branch `main`.
+2. Add `.gitignore` (Rust `target/`, Node `node_modules/`, `dist/`, `.snap.new`, IDE/OS artifacts) and `.gitattributes` (enforce LF line endings so lossless CST/byte-offset tests and snapshots are identical across Windows/macOS/Linux).
+3. Organize documentation: keep the design document at `docs/design.md` so the doc-example extractor has a stable path.
+4. Create the GitHub repository, push initial commit, and configure:
+   - `.github/workflows/ci.yml`:
+     - `cargo fmt --all -- --check`
+     - `cargo clippy --workspace --all-targets -- -D warnings`
+     - `INSTA_UPDATE=no cargo test --workspace` (per design doc: CI never mutates snapshots)
+     - License/notice check stub (per *Technology we reuse → Rules for reused tools*)
+   - `.github/pull_request_template.md` aligned with our senior-engineer review checklist.
+
+---
+
+## 3. `AGENTS.md`, Skills & Review Agents (Phase 0B)
+
+### Root `AGENTS.md` (Always-On Project Rules)
+Kept concise (well under the 24 KB limit) and authoritative:
+
+1. **Compiler & Architecture Invariants (from Design Doc)**
+   - **Lossless CST**: `tree.text() == source_text` byte-for-byte; every byte belongs to exactly one token or trivia.
+   - **Position-Free IR**: `ItemTree`, `Body` (HIR), types, facts, and lowering passes NEVER store byte offsets/spans; only `BodySourceMap` and emitters map origins to positions (ensures Salsa backdating works on comments/whitespace edits).
+   - **Analysis Never Fails; Lowering Never Errors**: Broken code always produces a tree, error nodes, and `Unknown` types without cascading follow-on errors. The per-declaration gate guarantees lowering never sees error nodes.
+   - **Determinism**: Zero reliance on `HashMap` iteration order or thread scheduling in emitted code, diagnostics, or IDs.
+   - **Tool Isolation (Rule 2)**: Each reused external crate (`oxc`, `lightningcss`, `html5ever`, `salsa`, etc.) sits behind a single dedicated wrapper crate/module with pinned versions and Laros-owned fixed defaults.
+   - **Design Doc Authority**: *"Where the text and its intent disagree, the intent wins, and the text is a bug."* Never blindly implement a logical contradiction — surface it.
+
+2. **Extremely High-Quality Testing Rules**
+   - **No Shallow Assertions**: Never write tests that only check `is_ok()`, `is_err()`, substring matches, or a single child node.
+   - **Parser / CST Tests**:
+     - MUST assert the **entire** syntax tree structure (every node kind, every token, every piece of trivia, every error node, and exact byte ranges) via full-tree snapshot assertions (`insta`) or exact structural equality.
+     - MUST assert the lossless round-trip invariant (`syntax.text() == input`) on every valid AND malformed input.
+     - MUST assert exact syntax diagnostics (count, code, span, message) — zero unexpected extra errors, especially for error recovery cases.
+   - **HIR / Type / Graph / Lowering Tests**:
+     - Assert the complete lowered representation, resolved targets, inferred types, fact tables, or emitted code — not spot-checked fields.
+     - Include **Salsa firewall tests** (recording Salsa events to prove edits backdate where expected).
+     - Test edge cases, malformed inputs, nested mode switches, unicode/BOM/CRLF handling, and deeply nested recursion (`stacker`).
+   - **Reusable Conformance Suites**: Wire upstream test suites alongside ported/reused logic (`html5lib-tests`, CommonMark spec, Biome a11y tests, WPT URL tests, idiomorph tests).
+
+3. **Mandatory Senior-Engineer Review Workflow**
+   - Every non-trivial change must pass independent review by our specialized review subagents before being considered done.
+   - Reviewers do **not** read diffs in isolation — they inspect full modified files, callers, callees, surrounding modules, and tests.
+
+### Workspace Skills & Custom Review Subagents (`.agents/`)
+Installed directly in the repository (`.agents/skills/` and workspace plugin `.agents/plugins/laros-review/`) so they are version-controlled and automatically discovered:
+
+| Component | Path | Purpose |
+| :--- | :--- | :--- |
+| **Spec Lookup Skill** | `.agents/skills/laros-spec-lookup/SKILL.md` | Fast indexed lookup into the 42k-line design doc (table of contents + section ranges + checking Roadmap *Known gaps* / *Open questions* / *Settle while building* before coding). |
+| **Compiler Testing Skill** | `.agents/skills/laros-compiler-testing/SKILL.md` | Exact workflow for `datatest-stable` + `insta`, full-tree CST formatting/assertions, Salsa firewall tests, doc-example extraction, and `INSTA_UPDATE=no` verification. |
+| **Ungrammar Codegen Skill** | `.agents/skills/laros-ungrammar-codegen/SKILL.md` | Updating `laros.ungram`, running `cargo xtask codegen`, and asserting 1:1 parity between `SyntaxKind` and AST node types. |
+| **Logic & Architecture Reviewer** *(subagent)* | `.agents/plugins/laros-review/agents/laros-logic-reviewer.md` | **Senior/Principal Engineer review.** Reads full surrounding files, callers, and data flow (never diff-only). Evaluates from **first-principles logic rather than rubber-stamping the spec**: asks *"Would I implement this this way?"*, hunts invariant violations, subtle recovery/Salsa/cycle bugs, complexity traps, and flags spec contradictions. |
+| **Code Quality & Extensibility Reviewer** *(subagent)* | `.agents/plugins/laros-review/agents/laros-quality-reviewer.md` | Audits **code quality, extensibility, and maintainability**: module/crate boundaries, Rule 2 wrapper isolation, type-driven invariants, idiomatic Rust/TS, API clarity, avoiding patches/special-casing across features, and future-phase readiness. |
+| **Test Rigor Reviewer** *(subagent)* | `.agents/plugins/laros-review/agents/laros-test-reviewer.md` | Specifically audits test suites for weak assertions, single-node parser checks, missing error-recovery / boundary / round-trip / firewall cases, and false-confidence tests. |
+
+### Optional Marketplace Plugin Recommendation
+- **Context7** (`antigravity-plugins-partners/plugin/context7`) — strongly recommended for pulling up-to-date docs for fast-moving crates (`salsa` 0.28, `rowan` 0.17, `oxc`, `lightningcss`, `html5ever`, `napi-rs`, `vite` 8, `nitro` v3). (You can add it via the Marketplace card in chat.)
+
+---
+
+## 4. Monorepo & Crate Architecture
+
+Structured to mirror the design doc's exact pipeline stages and Rule 2 (single wrapper crate per external tool):
+
+```text
+Laros/
+├── AGENTS.md                        # Always-on rules: invariants, test rigor, review gates
+├── Cargo.toml                       # Rust workspace (resolver = "2")
+├── rust-toolchain.toml              # Pinned Rust toolchain
+├── package.json / pnpm-workspace.yaml
+├── docs/
+│   └── design.md                    # Laros design doc (source for doc-example tests)
+├── .agents/
+│   ├── skills/
+│   │   ├── laros-spec-lookup/
+│   │   ├── laros-compiler-testing/
+│   │   └── laros-ungrammar-codegen/
+│   └── plugins/
+│       └── laros-review/
+│           ├── plugin.json
+│           └── agents/
+│               ├── laros-logic-reviewer.md
+│               ├── laros-quality-reviewer.md
+│               └── laros-test-reviewer.md
+├── crates/
+│   ├── laros-base/                  # FilePath, Name, TextSize/TextRange, stable hashes, arena types
+│   ├── laros-diagnostics/           # Diagnostic model, codes, anchors, chains, edits, miette + line-index
+│   ├── laros-syntax/                # 7-mode logos lexers, resilient event parser, rowan CST, laros.ungram + generated ast
+│   ├── laros-hir/                   # ItemTree, file_kind, file_scope, name resolution, position-free Body arenas, source maps
+│   ├── laros-types/                 # Type inference, generics, narrowing, Result/?, match check (rustc_pattern_analysis), npm/binding translator
+│   ├── laros-parse-back/            # html5ever wrapper & template parse-back + layout-fit checks
+│   ├── laros-css/                   # Isolated Lightning CSS wrapper crate (Rule 2)
+│   ├── laros-oxc/                   # Isolated Oxc parser/codegen/sourcemap wrapper crate (Rule 2)
+│   ├── laros-styles/                # Scoped CSS, cascade layers, Svelte css-prune warnings, content collections (saphyr/markdown-rs/temporal_rs), Biome 37 a11y rules
+│   ├── laros-graph/                 # Body graphs, Salsa fixed-point summaries, fact engine, keys, part skeletons, route graphs, page plan, server schedule, HTML markers/ids
+│   ├── laros-lower/                 # Gate + 6 lowering passes (core, parts, sequence, server, browser, modules) + 4 emitters (Server JS, Browser JS, HTML, CSS) + codecs
+│   ├── laros-db/                    # Salsa 0.28.7 database, inputs, durability, driver, incremental event tracking
+│   ├── laros-fmt/                   # Formatter (tiny_pretty + Malva + markup_fmt)
+│   ├── laros-fix/                   # Ruff-style multi-round non-overlapping edit applier
+│   ├── laros-lsp/                   # Language server (lsp-server + gen-lsp-types + notify)
+│   ├── laros-cli/                   # Rust CLI entry (`check`, `fmt`, `fix`, `inspect`, `explain`, `lsp`, manifest)
+│   ├── laros-napi/                  # napi-rs bridge loaded by Node/Vite/Vitest
+│   └── xtask/                       # Dev tasks: ungrammar AST codegen, design-doc example extractor, names-table generator
+├── packages/                        # Node/TS workspace (Phase 6–7)
+│   ├── laros/                       # Main npm package: bin, native loader, Vite 8 plugin, Nitro v3 presets
+│   ├── runtime-server/              # Server runtime ($read, $db, $action, H3/srvx, copies, splicing, sessions, outbox/leases)
+│   ├── runtime-browser/             # Browser runtime (attach, alien-signals, ported dom-expressions, event-dispatch, idiomorph, router, live, writes, device, sw)
+│   └── runtime-test/                # Test world (Vitest 5, MSW 3, jsdom, axe-core, fake-indexeddb, Playwright, privacy.compare)
+└── tests/                           # Integration, firewall, doc-example, and test-app suites (datatest-stable + insta)
+```
+
+---
+
+## 5. Phased Implementation Roadmap
+
+Each phase ends with a runnable, strictly tested vertical slice reviewed by all three review subagents before advancing.
+
+```mermaid
+flowchart LR
+    P0["Phase 0: Repo, AGENTS.md, Skills & Harness"] --> P1["Phase 1: Front End (Lex/Parse/CST/HIR)"]
+    P1 --> P2["Phase 2: Types, Match & Parse-Back"]
+    P2 --> P3["Phase 3: Graph, Facts & Page Plan"]
+    P2 --> P4["Phase 4: Styles, Content & A11y"]
+    P3 --> P5["Phase 5: Lowering & 4 Emitters"]
+    P4 --> P5
+    P5 --> P6["Phase 6: Runtimes, Vite/Nitro & HMR"]
+    P6 --> P7["Phase 7: Tooling (fmt/fix/LSP/test/add/new)"]
+```
+
+### Phase 0 — Foundation & Harness
+- Git/GitHub repo, CI workflow, Cargo workspace skeleton, `AGENTS.md`, `.agents/` skills & review plugin.
+- `xtask`: `ungrammar` AST codegen + design-doc example extractor (parsing untagged Laros fences + `<!-- error -->` / `<!-- syntax error -->` / expected message fences).
+- Shared test harness helpers (`datatest-stable` + `insta` full-tree printer + lossless invariant checker).
+
+### Phase 1 — Front End & Incremental Core (`laros-base`, `laros-diagnostics`, `laros-syntax`, `laros-hir`, `laros-db`)
+- **Lexing**: All 7 `logos` modes (`Code`, `Tag`, `AttrText`, `Content`, `String`, `Css`, `DesignToken`), trivia attachment, `break_before`, nested `<!-- -->`, BOM, UTF-8 recovery, number-like/unit validation, CSS `url(...)`, refused JS operators (`===`, `++`, etc.).
+- **Parsing**: Resilient event-driven recursive descent + precedence climbing (`??` vs `&&`/`||` guard), statement line-break rules, bounded lookaheads (no lookahead across mode switches), recovery sets + second-pass indentation recovery, `stacker::maybe_grow`, 4 test-only entry points.
+- **Typed AST & Validation**: `laros.ungram`, generated `ast` views, `validate(file)` (`head` first, `style` last, etc.), 1:1 `SyntaxKind` parity test.
+- **Name Resolution & HIR**: `file_kind` (case-exact against `FileList`), `ItemTree` (position-free), `file_exports`, `file_scope`, `project_modules` (`db`/`content`/`env`), scope trees, position-free `Body` arenas + `BodySourceMap`, `body_kinds`, `style_css`.
+- **Salsa DB**: `laros-db` inputs (`SourceFile`, `FileList`, `PackageFile`), durability tiers, firewall tests proving comment/whitespace edits backdate before HIR/type-check.
+
+### Phase 2 — Type Checking, Match Exhaustiveness & Parse-Back (`laros-types`, `laros-parse-back`, `laros-oxc`)
+- Interned type representation (`Unknown` error suppression, built-in types, `Result`, `Async`, `Stream`, `Pii`, `Password`, records, unions, newtypes, generics, interfaces).
+- Bidirectional checking, generic inference, narrowing (`is`, `null`, `Result`), `fits` conversions, import-cycle detection.
+- Match exhaustiveness via `ra-ap-rustc_pattern_analysis`.
+- `laros-oxc` wrapper for reading `bindings/*.ts` exports + `.laros/npm/*.json` package translator.
+- `laros-parse-back` (`html5ever`) for markup rules 9 & 10, cross-component `misfits`/`fit_checks`, and `layout_fit`, verified with `html5lib-tests`.
+- **Milestone**: `laros check` runs end-to-end on analysis stages 1–4 against extracted doc examples!
+
+### Phase 3 — The Graph, Fact Engine & Page Plan (`laros-graph`)
+- Body graphs (nodes + links) and fact engine (Contexts, `Runs on`, `Knows`, `Reads`/`Writes`/Tags, `Raises`/`Fails`, `Needs`, sensitive data labels `Pii`/`Password`/`@masked`, authority/owners).
+- Salsa fixed-point iteration for mutually recursive summaries.
+- Keys, signed-out views, part skeletons, route table, route graphs, node IDs, awaited regions.
+- Page plan: copies (shared / signed-out / signed-in), two answers per part (ships? who fills first?), cuts, pre-flush sets, transport/headers/CSP, tag refresh graph, trip counts & savers, pins, server body schedule, HTML markers/ids.
+- **Milestone**: `laros inspect` renders full placement plans and chains; graph diagnostics pass doc examples.
+
+### Phase 4 — Styles, Content Collections & Accessibility (`laros-css`, `laros-styles`)
+- Isolated `laros-css` wrapper over `lightningcss`: scoped CSS, cascade layers, checked CSS variables, Svelte `css-prune` unused/overlapping selector warnings.
+- Content collections (`saphyr-parser` frontmatter + `temporal_rs` dates + `markdown-rs` body/link/image checks).
+- Ported Biome 37 HTML accessibility rules + Biome rule test suite.
+
+### Phase 5 — Lowering & Four Emitters (`laros-lower`)
+- Per-declaration gate (`lowerable`).
+- 6 pure per-declaration passes: `core` → `parts` (static HTML + holes + DOM walk) → `sequence` (server schedule) → `server_form` → `browser_form` → `modules`.
+- 4 emitters: Server JS (`laros-oxc`), Browser JS (`laros-oxc`), unified HTML emitter (shared by server string-builder & browser templates), CSS emitter.
+- Type codecs (JSON encode/decode + validation), front doors, browser stubs, bundle input/entry calculation.
+- **Milestone**: Deterministic byte-for-byte codegen snapshots for the Guide's Todo app & Product page.
+
+### Phase 6 — Runtimes, Bundling, Dev Server & Deploy Targets (`packages/`, `laros-napi`)
+- *Pre-requisite*: Resolve Roadmap Open Questions #3 & #4 before browser runtime, and #1 & #2 before Vercel/Custom targets.
+- `laros-napi` native bridge + Vite 8/Rolldown virtual-module plugin + Nitro v3/H3 v2/srvx server integration.
+- Server runtime: page path, streaming/placeholders (Marko technique), kept copies & hole splicing, `$db`, `$read`, `$action`, idempotency leases, sessions/cookies, security checks (`Sec-Fetch-*`, CSP hashes, allowlist, rate limits), `Node`/`Vercel`/`Static` targets.
+- Browser runtime: inline early-click bootstrap (ported Angular event dispatch), `attach` without hydration, `core` (`alien-signals` + ported `dom-expressions`), `idiomorph` morphing, `live`/`async`/`frames`, Navigation API `router`, `writes` outbox, `device` (`idb` + Web Crypto), single Serwist service worker.
+- Bundle self-tests (no server module in browser, no HTML-only render code shipped, CSP hash integrity, API-list check), `laros.manifest.json` comparison, build report, and `laros dev` state-preserving HMR.
+
+### Phase 7 — Developer Tooling (`laros-fmt`, `laros-fix`, `laros-lsp`, `laros test`, `laros add`, `laros new`)
+- `laros fmt` (`tiny_pretty` + `Malva` + `markup_fmt`) with idempotency & meaning-preservation tests.
+- `laros fix` (Ruff-style multi-round non-overlapping fix loop).
+- `laros lsp` (`lsp-server` + `gen-lsp-types` + `notify`) with live diagnostics, hover plan rows, go-to-def, rename, quick fixes.
+- `laros test` (Vitest 5 + MSW 3 + jsdom + Testing Library + axe-core + fake-indexeddb + Playwright `--e2e` + `privacy.compare`).
+- `laros add` (nypm + patched TypeScript 6 type extractor + place scanner) & `laros new` starter templates.
+- 8-platform `@napi-rs/cli` release packaging & 50 ms rebuild benchmark.
+
+---
+
+## 6. Decisions, all settled
+
+1. **GitHub repository**: `deepsarda/Laros`.
+2. **Design document**: `docs/design.md`.
+3. **License**: MIT.
+4. **Order**: phase 0 first, then phase 1.
