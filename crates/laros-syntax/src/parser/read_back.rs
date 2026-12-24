@@ -71,9 +71,14 @@ impl Parser<'_> {
     /// error before it, which writes that header with Laros's.
     pub(in crate::parser) fn leave_operators_to_advice(&mut self, from: Checkpoint, keyword: &str) {
         let header = self.span_since(from);
-        let Some(header) = header.filter(|_| self.found_mistake_since(from)) else {
-            return;
-        };
+        if let Some(header) = header.filter(|_| self.found_mistake_since(from)) {
+            self.leave_operators_in(header, keyword);
+        }
+    }
+
+    /// [`Self::leave_operators_to_advice`] for the `header`, which may still be ahead. Where the error
+    /// that writes it stands at its `(`, it's what the parentheses hold, or that error would go too.
+    pub(in crate::parser) fn leave_operators_in(&mut self, header: TextRange, keyword: &str) {
         let shown = self.header_to_show(keyword, header.into(), false);
         if shown.is_rewritten {
             self.make_part_of_error([header]);

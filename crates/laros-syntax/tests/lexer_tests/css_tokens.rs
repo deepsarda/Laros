@@ -96,8 +96,8 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::CSS_TEXT, "background:", false),
             triv(SyntaxKind::WHITESPACE, " "),
-            tok(SyntaxKind::CSS_BAD_URL, "url(a(b)", false),
-            tok(SyntaxKind::CSS_TEXT, ");", false),
+            tok(SyntaxKind::CSS_BAD_URL, "url(a(b))", false),
+            tok(SyntaxKind::CSS_TEXT, ";", false),
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::CSS_R_BRACE, "}", false),
             triv(SyntaxKind::WHITESPACE, " "),
@@ -112,7 +112,7 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
         [
             unclosed_url(at(css, "url(bg.png;", 0), "url(bg.png;", "url(bg.png)"),
             bad_url(at(css, "url(a b.png)", 0), "url(a b.png)", "a space", "url(\"a b.png\")"),
-            // The token ends at the first `)`, as in CSS, and the error has the whole address.
+            // Up to the `)` that closes the `url(`, though CSS ends the address at the first one.
             bad_url(at(css, "url(a(b))", 0), "url(a(b))", "a `(`", "url(\"a(b)\")"),
             ldiag(
                 Code::S003,

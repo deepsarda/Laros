@@ -6,6 +6,7 @@
 
 mod joined;
 mod names;
+mod optional;
 mod pieces;
 mod refused;
 mod tokens;
@@ -22,6 +23,7 @@ use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::is_type_of_file;
 use crate::parser::foreign::laros_type::joined::join;
+use crate::parser::foreign::laros_type::optional::read_optional;
 use crate::parser::foreign::laros_type::refused::RefusedType;
 use crate::parser::foreign::laros_type::writer::Writer;
 use crate::parser::foreign::names::may_be_foreign;
@@ -246,6 +248,7 @@ fn write(p: &Parser<'_>, written: TextRange, any: AnyValue, refused: &[RefusedTy
         tokens.push(token);
         at = token.end;
     }
+    read_optional(p, &mut tokens);
     let joined = join(&mut tokens);
     let own = own_types(p, &tokens);
     let mut writer = Writer::new(p.text(), tokens, any, refused, own);

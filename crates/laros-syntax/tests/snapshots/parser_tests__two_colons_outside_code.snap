@@ -1,0 +1,120 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (232 bytes, trailing-lf) ===
+<!-- Like Plan::Free. -->
+component C() {
+  <!-- Plan::Free -->
+  <p class="a::b" title="Plan::Free">Plan::Free std::string</p>
+  <p>@{"Plan::Free"}</p>
+  style {
+    p::before { color: red }
+    a:hover::after { color: red }
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..232
+  COMMENT@0..25 "<!-- Like Plan::Free. -->"
+  NEWLINE@25..26 "\n"
+  COMPONENT_DECL@26..231
+    NAME@26..35 "component"
+    WHITESPACE@35..36 " "
+    NAME_DEF@36..37
+      NAME@36..37 "C"
+    PARAM_LIST@37..39
+      L_PAREN@37..38 "("
+      R_PAREN@38..39 ")"
+    WHITESPACE@39..40 " "
+    BLOCK@40..231
+      L_BRACE@40..41 "{"
+      NEWLINE@41..42 "\n"
+      WHITESPACE@42..44 "  "
+      COMMENT@44..63 "<!-- Plan::Free -->"
+      NEWLINE@63..64 "\n"
+      WHITESPACE@64..66 "  "
+      EXPR_STMT@66..127
+        ELEMENT@66..127
+          START_TAG@66..101
+            LT@66..67 "<"
+            TAG_NAME@67..68 "p"
+            WHITESPACE@68..69 " "
+            TAG_ATTRIBUTE@69..81
+              ATTR_NAME@69..74 "class"
+              EQ@74..75 "="
+              ATTR_VALUE_STR@75..81
+                STRING_OPEN@75..76 "\""
+                ATTR_TEXT@76..80 "a::b"
+                STRING_CLOSE@80..81 "\""
+            WHITESPACE@81..82 " "
+            TAG_ATTRIBUTE@82..100
+              ATTR_NAME@82..87 "title"
+              EQ@87..88 "="
+              ATTR_VALUE_STR@88..100
+                STRING_OPEN@88..89 "\""
+                ATTR_TEXT@89..99 "Plan::Free"
+                STRING_CLOSE@99..100 "\""
+            GT@100..101 ">"
+          CONTENT@101..123
+            MARKUP_TEXT@101..123 "Plan::Free std::string"
+          END_TAG@123..127
+            LT_SLASH@123..125 "</"
+            TAG_NAME@125..126 "p"
+            GT@126..127 ">"
+      NEWLINE@127..128 "\n"
+      WHITESPACE@128..130 "  "
+      EXPR_STMT@130..152
+        ELEMENT@130..152
+          START_TAG@130..133
+            LT@130..131 "<"
+            TAG_NAME@131..132 "p"
+            GT@132..133 ">"
+          CONTENT@133..148
+            INSERTION_EXPR@133..148
+              AT_BRACE@133..135 "@{"
+              EXPR_STMT@135..147
+                STRING_EXPR@135..147
+                  STRING_OPEN@135..136 "\""
+                  STRING_TEXT@136..146 "Plan::Free"
+                  STRING_CLOSE@146..147 "\""
+              R_BRACE@147..148 "}"
+          END_TAG@148..152
+            LT_SLASH@148..150 "</"
+            TAG_NAME@150..151 "p"
+            GT@151..152 ">"
+      NEWLINE@152..153 "\n"
+      WHITESPACE@153..155 "  "
+      STYLE_BLOCK@155..229
+        NAME@155..160 "style"
+        WHITESPACE@160..161 " "
+        L_BRACE@161..162 "{"
+        NEWLINE@162..163 "\n"
+        WHITESPACE@163..167 "    "
+        CSS_TEXT@167..176 "p::before"
+        WHITESPACE@176..177 " "
+        CSS_L_BRACE@177..178 "{"
+        WHITESPACE@178..179 " "
+        CSS_TEXT@179..185 "color:"
+        WHITESPACE@185..186 " "
+        CSS_TEXT@186..189 "red"
+        WHITESPACE@189..190 " "
+        CSS_R_BRACE@190..191 "}"
+        NEWLINE@191..192 "\n"
+        WHITESPACE@192..196 "    "
+        CSS_TEXT@196..210 "a:hover::after"
+        WHITESPACE@210..211 " "
+        CSS_L_BRACE@211..212 "{"
+        WHITESPACE@212..213 " "
+        CSS_TEXT@213..219 "color:"
+        WHITESPACE@219..220 " "
+        CSS_TEXT@220..223 "red"
+        WHITESPACE@223..224 " "
+        CSS_R_BRACE@224..225 "}"
+        NEWLINE@225..226 "\n"
+        WHITESPACE@226..228 "  "
+        R_BRACE@228..229 "}"
+      NEWLINE@229..230 "\n"
+      R_BRACE@230..231 "}"
+  NEWLINE@231..232 "\n"
+=== DIAGNOSTICS ===
+(none)

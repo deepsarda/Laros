@@ -1,0 +1,59 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (42 bytes, trailing-lf) ===
+if (s instanceof Circle c) { g(c) }
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..42
+  IF_STMT@0..35
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..26
+      L_PAREN@3..4 "("
+      IS_EXPR@4..25
+        PATH_EXPR@4..5
+          NAME@4..5 "s"
+        WHITESPACE@5..6 " "
+        KW_IS@6..16 "instanceof"
+        WHITESPACE@16..17 " "
+        NAME_TYPE@17..23
+          NAME@17..23 "Circle"
+        WHITESPACE@23..24 " "
+        ERROR@24..25
+          NAME_DEF@24..25
+            NAME@24..25 "c"
+      R_PAREN@25..26 ")"
+    WHITESPACE@26..27 " "
+    BLOCK@27..35
+      L_BRACE@27..28 "{"
+      WHITESPACE@28..29 " "
+      EXPR_STMT@29..33
+        CALL_EXPR@29..33
+          PATH_EXPR@29..30
+            NAME@29..30 "g"
+          ARG_LIST@30..33
+            L_PAREN@30..31 "("
+            ARG@31..32
+              PATH_EXPR@31..32
+                NAME@31..32 "c"
+            R_PAREN@32..33 ")"
+      WHITESPACE@33..34 " "
+      R_BRACE@34..35 "}"
+  NEWLINE@35..36 "\n"
+  ASSIGN_STMT@36..41
+    PATH_EXPR@36..37
+      NAME@36..37 "z"
+    WHITESPACE@37..38 " "
+    EQ@38..39 "="
+    WHITESPACE@39..40 " "
+    LITERAL_EXPR@40..41
+      NUMBER@40..41 "1"
+  NEWLINE@41..42 "\n"
+=== DIAGNOSTICS ===
+S149@6..16 "instanceof": Laros has no `instanceof`
+    fix: Write `is` instead.
+    safe: "is"
+S170@24..25 "c": a pattern can't follow `is`
+    fix: To look inside a case, use `match`. To compare with a whole value, use `==`.

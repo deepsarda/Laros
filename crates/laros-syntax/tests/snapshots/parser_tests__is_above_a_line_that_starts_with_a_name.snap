@@ -1,0 +1,113 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (85 bytes, trailing-lf) ===
+x = s is Circle
+c = 1
+x = s is Circle
+c.f()
+x = s is Circle
+c()
+x = s is Circle; c()
+=== OUTPUT ===
+SOURCE_FILE@0..85
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IS_EXPR@4..15
+      PATH_EXPR@4..5
+        NAME@4..5 "s"
+      WHITESPACE@5..6 " "
+      KW_IS@6..8 "is"
+      WHITESPACE@8..9 " "
+      NAME_TYPE@9..15
+        NAME@9..15 "Circle"
+  NEWLINE@15..16 "\n"
+  ASSIGN_STMT@16..21
+    PATH_EXPR@16..17
+      NAME@16..17 "c"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    LITERAL_EXPR@20..21
+      NUMBER@20..21 "1"
+  NEWLINE@21..22 "\n"
+  ASSIGN_STMT@22..37
+    PATH_EXPR@22..23
+      NAME@22..23 "x"
+    WHITESPACE@23..24 " "
+    EQ@24..25 "="
+    WHITESPACE@25..26 " "
+    IS_EXPR@26..37
+      PATH_EXPR@26..27
+        NAME@26..27 "s"
+      WHITESPACE@27..28 " "
+      KW_IS@28..30 "is"
+      WHITESPACE@30..31 " "
+      NAME_TYPE@31..37
+        NAME@31..37 "Circle"
+  NEWLINE@37..38 "\n"
+  EXPR_STMT@38..43
+    CALL_EXPR@38..43
+      FIELD_EXPR@38..41
+        PATH_EXPR@38..39
+          NAME@38..39 "c"
+        DOT@39..40 "."
+        NAME@40..41 "f"
+      ARG_LIST@41..43
+        L_PAREN@41..42 "("
+        R_PAREN@42..43 ")"
+  NEWLINE@43..44 "\n"
+  ASSIGN_STMT@44..59
+    PATH_EXPR@44..45
+      NAME@44..45 "x"
+    WHITESPACE@45..46 " "
+    EQ@46..47 "="
+    WHITESPACE@47..48 " "
+    IS_EXPR@48..59
+      PATH_EXPR@48..49
+        NAME@48..49 "s"
+      WHITESPACE@49..50 " "
+      KW_IS@50..52 "is"
+      WHITESPACE@52..53 " "
+      NAME_TYPE@53..59
+        NAME@53..59 "Circle"
+  NEWLINE@59..60 "\n"
+  EXPR_STMT@60..63
+    CALL_EXPR@60..63
+      PATH_EXPR@60..61
+        NAME@60..61 "c"
+      ARG_LIST@61..63
+        L_PAREN@61..62 "("
+        R_PAREN@62..63 ")"
+  NEWLINE@63..64 "\n"
+  ASSIGN_STMT@64..79
+    PATH_EXPR@64..65
+      NAME@64..65 "x"
+    WHITESPACE@65..66 " "
+    EQ@66..67 "="
+    WHITESPACE@67..68 " "
+    IS_EXPR@68..79
+      PATH_EXPR@68..69
+        NAME@68..69 "s"
+      WHITESPACE@69..70 " "
+      KW_IS@70..72 "is"
+      WHITESPACE@72..73 " "
+      NAME_TYPE@73..79
+        NAME@73..79 "Circle"
+  SEMI@79..80 ";"
+  WHITESPACE@80..81 " "
+  EXPR_STMT@81..84
+    CALL_EXPR@81..84
+      PATH_EXPR@81..82
+        NAME@81..82 "c"
+      ARG_LIST@82..84
+        L_PAREN@82..83 "("
+        R_PAREN@83..84 ")"
+  NEWLINE@84..85 "\n"
+=== DIAGNOSTICS ===
+(none)

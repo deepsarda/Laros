@@ -1,0 +1,584 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (716 bytes, trailing-lf) ===
+component A(List<Track> tracks, Track track, number index) {
+  mut number i = index
+  Track first = track(track, index)
+  track.play()
+  <ul>@for (Track t of tracks; key t.id) { <li>@{t.name}</li> }</ul>
+  <ul>@for (Track track of tracks; key track.id) { <li>@{track.name}</li> }</ul>
+  <ul>@for (Track track of tracks; key track(track)) { <li>a</li> }</ul>
+  <ul>
+    @for (number i of List.range(0, tracks.length); key i) {
+      <li>@{tracks[i].name}</li>
+    }
+  </ul>
+  <ul>@for (number index of List.range(0, 3); key tracks[index].id) { <li>b</li> }</ul>
+}
+function void f(List<Track> tracks, Track track) {
+  for (Track t of tracks) { t.play() }
+  for (Track track of tracks; key track.id) { track.play() }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..716
+  COMPONENT_DECL@0..562
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..58
+      L_PAREN@11..12 "("
+      PARAM@12..30
+        NAME_TYPE@12..23
+          NAME@12..16 "List"
+          TYPE_ARG_LIST@16..23
+            LT@16..17 "<"
+            NAME_TYPE@17..22
+              NAME@17..22 "Track"
+            GT@22..23 ">"
+        WHITESPACE@23..24 " "
+        NAME_DEF@24..30
+          NAME@24..30 "tracks"
+      COMMA@30..31 ","
+      WHITESPACE@31..32 " "
+      PARAM@32..43
+        NAME_TYPE@32..37
+          NAME@32..37 "Track"
+        WHITESPACE@37..38 " "
+        NAME_DEF@38..43
+          NAME@38..43 "track"
+      COMMA@43..44 ","
+      WHITESPACE@44..45 " "
+      PARAM@45..57
+        NAME_TYPE@45..51
+          KW_NUMBER@45..51 "number"
+        WHITESPACE@51..52 " "
+        NAME_DEF@52..57
+          NAME@52..57 "index"
+      R_PAREN@57..58 ")"
+    WHITESPACE@58..59 " "
+    BLOCK@59..562
+      L_BRACE@59..60 "{"
+      NEWLINE@60..61 "\n"
+      WHITESPACE@61..63 "  "
+      VALUE_DECL@63..83
+        KW_MUT@63..66 "mut"
+        WHITESPACE@66..67 " "
+        NAME_TYPE@67..73
+          KW_NUMBER@67..73 "number"
+        WHITESPACE@73..74 " "
+        NAME_DEF@74..75
+          NAME@74..75 "i"
+        WHITESPACE@75..76 " "
+        EQ@76..77 "="
+        WHITESPACE@77..78 " "
+        PATH_EXPR@78..83
+          NAME@78..83 "index"
+      NEWLINE@83..84 "\n"
+      WHITESPACE@84..86 "  "
+      VALUE_DECL@86..119
+        NAME_TYPE@86..91
+          NAME@86..91 "Track"
+        WHITESPACE@91..92 " "
+        NAME_DEF@92..97
+          NAME@92..97 "first"
+        WHITESPACE@97..98 " "
+        EQ@98..99 "="
+        WHITESPACE@99..100 " "
+        CALL_EXPR@100..119
+          PATH_EXPR@100..105
+            NAME@100..105 "track"
+          ARG_LIST@105..119
+            L_PAREN@105..106 "("
+            ARG@106..111
+              PATH_EXPR@106..111
+                NAME@106..111 "track"
+            COMMA@111..112 ","
+            WHITESPACE@112..113 " "
+            ARG@113..118
+              PATH_EXPR@113..118
+                NAME@113..118 "index"
+            R_PAREN@118..119 ")"
+      NEWLINE@119..120 "\n"
+      WHITESPACE@120..122 "  "
+      EXPR_STMT@122..134
+        CALL_EXPR@122..134
+          FIELD_EXPR@122..132
+            PATH_EXPR@122..127
+              NAME@122..127 "track"
+            DOT@127..128 "."
+            NAME@128..132 "play"
+          ARG_LIST@132..134
+            L_PAREN@132..133 "("
+            R_PAREN@133..134 ")"
+      NEWLINE@134..135 "\n"
+      WHITESPACE@135..137 "  "
+      EXPR_STMT@137..203
+        ELEMENT@137..203
+          START_TAG@137..141
+            LT@137..138 "<"
+            TAG_NAME@138..140 "ul"
+            GT@140..141 ">"
+          CONTENT@141..198
+            MARKUP_FOR@141..198
+              AT_FOR@141..145 "@for"
+              WHITESPACE@145..146 " "
+              L_PAREN@146..147 "("
+              NAME_TYPE@147..152
+                NAME@147..152 "Track"
+              WHITESPACE@152..153 " "
+              NAME_DEF@153..154
+                NAME@153..154 "t"
+              WHITESPACE@154..155 " "
+              NAME@155..157 "of"
+              WHITESPACE@157..158 " "
+              PATH_EXPR@158..164
+                NAME@158..164 "tracks"
+              FOR_KEY@164..174
+                SEMI@164..165 ";"
+                WHITESPACE@165..166 " "
+                NAME@166..169 "key"
+                WHITESPACE@169..170 " "
+                FIELD_EXPR@170..174
+                  PATH_EXPR@170..171
+                    NAME@170..171 "t"
+                  DOT@171..172 "."
+                  NAME@172..174 "id"
+              R_PAREN@174..175 ")"
+              WHITESPACE@175..176 " "
+              BLOCK@176..198
+                L_BRACE@176..177 "{"
+                WHITESPACE@177..178 " "
+                EXPR_STMT@178..196
+                  ELEMENT@178..196
+                    START_TAG@178..182
+                      LT@178..179 "<"
+                      TAG_NAME@179..181 "li"
+                      GT@181..182 ">"
+                    CONTENT@182..191
+                      INSERTION_EXPR@182..191
+                        AT_BRACE@182..184 "@{"
+                        EXPR_STMT@184..190
+                          FIELD_EXPR@184..190
+                            PATH_EXPR@184..185
+                              NAME@184..185 "t"
+                            DOT@185..186 "."
+                            NAME@186..190 "name"
+                        R_BRACE@190..191 "}"
+                    END_TAG@191..196
+                      LT_SLASH@191..193 "</"
+                      TAG_NAME@193..195 "li"
+                      GT@195..196 ">"
+                WHITESPACE@196..197 " "
+                R_BRACE@197..198 "}"
+          END_TAG@198..203
+            LT_SLASH@198..200 "</"
+            TAG_NAME@200..202 "ul"
+            GT@202..203 ">"
+      NEWLINE@203..204 "\n"
+      WHITESPACE@204..206 "  "
+      EXPR_STMT@206..284
+        ELEMENT@206..284
+          START_TAG@206..210
+            LT@206..207 "<"
+            TAG_NAME@207..209 "ul"
+            GT@209..210 ">"
+          CONTENT@210..279
+            MARKUP_FOR@210..279
+              AT_FOR@210..214 "@for"
+              WHITESPACE@214..215 " "
+              L_PAREN@215..216 "("
+              NAME_TYPE@216..221
+                NAME@216..221 "Track"
+              WHITESPACE@221..222 " "
+              NAME_DEF@222..227
+                NAME@222..227 "track"
+              WHITESPACE@227..228 " "
+              NAME@228..230 "of"
+              WHITESPACE@230..231 " "
+              PATH_EXPR@231..237
+                NAME@231..237 "tracks"
+              FOR_KEY@237..251
+                SEMI@237..238 ";"
+                WHITESPACE@238..239 " "
+                NAME@239..242 "key"
+                WHITESPACE@242..243 " "
+                FIELD_EXPR@243..251
+                  PATH_EXPR@243..248
+                    NAME@243..248 "track"
+                  DOT@248..249 "."
+                  NAME@249..251 "id"
+              R_PAREN@251..252 ")"
+              WHITESPACE@252..253 " "
+              BLOCK@253..279
+                L_BRACE@253..254 "{"
+                WHITESPACE@254..255 " "
+                EXPR_STMT@255..277
+                  ELEMENT@255..277
+                    START_TAG@255..259
+                      LT@255..256 "<"
+                      TAG_NAME@256..258 "li"
+                      GT@258..259 ">"
+                    CONTENT@259..272
+                      INSERTION_EXPR@259..272
+                        AT_BRACE@259..261 "@{"
+                        EXPR_STMT@261..271
+                          FIELD_EXPR@261..271
+                            PATH_EXPR@261..266
+                              NAME@261..266 "track"
+                            DOT@266..267 "."
+                            NAME@267..271 "name"
+                        R_BRACE@271..272 "}"
+                    END_TAG@272..277
+                      LT_SLASH@272..274 "</"
+                      TAG_NAME@274..276 "li"
+                      GT@276..277 ">"
+                WHITESPACE@277..278 " "
+                R_BRACE@278..279 "}"
+          END_TAG@279..284
+            LT_SLASH@279..281 "</"
+            TAG_NAME@281..283 "ul"
+            GT@283..284 ">"
+      NEWLINE@284..285 "\n"
+      WHITESPACE@285..287 "  "
+      EXPR_STMT@287..357
+        ELEMENT@287..357
+          START_TAG@287..291
+            LT@287..288 "<"
+            TAG_NAME@288..290 "ul"
+            GT@290..291 ">"
+          CONTENT@291..352
+            MARKUP_FOR@291..352
+              AT_FOR@291..295 "@for"
+              WHITESPACE@295..296 " "
+              L_PAREN@296..297 "("
+              NAME_TYPE@297..302
+                NAME@297..302 "Track"
+              WHITESPACE@302..303 " "
+              NAME_DEF@303..308
+                NAME@303..308 "track"
+              WHITESPACE@308..309 " "
+              NAME@309..311 "of"
+              WHITESPACE@311..312 " "
+              PATH_EXPR@312..318
+                NAME@312..318 "tracks"
+              FOR_KEY@318..336
+                SEMI@318..319 ";"
+                WHITESPACE@319..320 " "
+                NAME@320..323 "key"
+                WHITESPACE@323..324 " "
+                CALL_EXPR@324..336
+                  PATH_EXPR@324..329
+                    NAME@324..329 "track"
+                  ARG_LIST@329..336
+                    L_PAREN@329..330 "("
+                    ARG@330..335
+                      PATH_EXPR@330..335
+                        NAME@330..335 "track"
+                    R_PAREN@335..336 ")"
+              R_PAREN@336..337 ")"
+              WHITESPACE@337..338 " "
+              BLOCK@338..352
+                L_BRACE@338..339 "{"
+                WHITESPACE@339..340 " "
+                EXPR_STMT@340..350
+                  ELEMENT@340..350
+                    START_TAG@340..344
+                      LT@340..341 "<"
+                      TAG_NAME@341..343 "li"
+                      GT@343..344 ">"
+                    CONTENT@344..345
+                      MARKUP_TEXT@344..345 "a"
+                    END_TAG@345..350
+                      LT_SLASH@345..347 "</"
+                      TAG_NAME@347..349 "li"
+                      GT@349..350 ">"
+                WHITESPACE@350..351 " "
+                R_BRACE@351..352 "}"
+          END_TAG@352..357
+            LT_SLASH@352..354 "</"
+            TAG_NAME@354..356 "ul"
+            GT@356..357 ">"
+      NEWLINE@357..358 "\n"
+      WHITESPACE@358..360 "  "
+      EXPR_STMT@360..472
+        ELEMENT@360..472
+          START_TAG@360..364
+            LT@360..361 "<"
+            TAG_NAME@361..363 "ul"
+            GT@363..364 ">"
+          CONTENT@364..467
+            MARKUP_TEXT@364..369 "\n    "
+            MARKUP_FOR@369..464
+              AT_FOR@369..373 "@for"
+              WHITESPACE@373..374 " "
+              L_PAREN@374..375 "("
+              NAME_TYPE@375..381
+                KW_NUMBER@375..381 "number"
+              WHITESPACE@381..382 " "
+              NAME_DEF@382..383
+                NAME@382..383 "i"
+              WHITESPACE@383..384 " "
+              NAME@384..386 "of"
+              WHITESPACE@386..387 " "
+              CALL_EXPR@387..415
+                FIELD_EXPR@387..397
+                  PATH_EXPR@387..391
+                    NAME@387..391 "List"
+                  DOT@391..392 "."
+                  NAME@392..397 "range"
+                ARG_LIST@397..415
+                  L_PAREN@397..398 "("
+                  ARG@398..399
+                    LITERAL_EXPR@398..399
+                      NUMBER@398..399 "0"
+                  COMMA@399..400 ","
+                  WHITESPACE@400..401 " "
+                  ARG@401..414
+                    FIELD_EXPR@401..414
+                      PATH_EXPR@401..407
+                        NAME@401..407 "tracks"
+                      DOT@407..408 "."
+                      NAME@408..414 "length"
+                  R_PAREN@414..415 ")"
+              FOR_KEY@415..422
+                SEMI@415..416 ";"
+                WHITESPACE@416..417 " "
+                NAME@417..420 "key"
+                WHITESPACE@420..421 " "
+                PATH_EXPR@421..422
+                  NAME@421..422 "i"
+              R_PAREN@422..423 ")"
+              WHITESPACE@423..424 " "
+              BLOCK@424..464
+                L_BRACE@424..425 "{"
+                NEWLINE@425..426 "\n"
+                WHITESPACE@426..432 "      "
+                EXPR_STMT@432..458
+                  ELEMENT@432..458
+                    START_TAG@432..436
+                      LT@432..433 "<"
+                      TAG_NAME@433..435 "li"
+                      GT@435..436 ">"
+                    CONTENT@436..453
+                      INSERTION_EXPR@436..453
+                        AT_BRACE@436..438 "@{"
+                        EXPR_STMT@438..452
+                          FIELD_EXPR@438..452
+                            INDEX_EXPR@438..447
+                              PATH_EXPR@438..444
+                                NAME@438..444 "tracks"
+                              L_BRACKET@444..445 "["
+                              PATH_EXPR@445..446
+                                NAME@445..446 "i"
+                              R_BRACKET@446..447 "]"
+                            DOT@447..448 "."
+                            NAME@448..452 "name"
+                        R_BRACE@452..453 "}"
+                    END_TAG@453..458
+                      LT_SLASH@453..455 "</"
+                      TAG_NAME@455..457 "li"
+                      GT@457..458 ">"
+                NEWLINE@458..459 "\n"
+                WHITESPACE@459..463 "    "
+                R_BRACE@463..464 "}"
+            MARKUP_TEXT@464..467 "\n  "
+          END_TAG@467..472
+            LT_SLASH@467..469 "</"
+            TAG_NAME@469..471 "ul"
+            GT@471..472 ">"
+      NEWLINE@472..473 "\n"
+      WHITESPACE@473..475 "  "
+      EXPR_STMT@475..560
+        ELEMENT@475..560
+          START_TAG@475..479
+            LT@475..476 "<"
+            TAG_NAME@476..478 "ul"
+            GT@478..479 ">"
+          CONTENT@479..555
+            MARKUP_FOR@479..555
+              AT_FOR@479..483 "@for"
+              WHITESPACE@483..484 " "
+              L_PAREN@484..485 "("
+              NAME_TYPE@485..491
+                KW_NUMBER@485..491 "number"
+              WHITESPACE@491..492 " "
+              NAME_DEF@492..497
+                NAME@492..497 "index"
+              WHITESPACE@497..498 " "
+              NAME@498..500 "of"
+              WHITESPACE@500..501 " "
+              CALL_EXPR@501..517
+                FIELD_EXPR@501..511
+                  PATH_EXPR@501..505
+                    NAME@501..505 "List"
+                  DOT@505..506 "."
+                  NAME@506..511 "range"
+                ARG_LIST@511..517
+                  L_PAREN@511..512 "("
+                  ARG@512..513
+                    LITERAL_EXPR@512..513
+                      NUMBER@512..513 "0"
+                  COMMA@513..514 ","
+                  WHITESPACE@514..515 " "
+                  ARG@515..516
+                    LITERAL_EXPR@515..516
+                      NUMBER@515..516 "3"
+                  R_PAREN@516..517 ")"
+              FOR_KEY@517..539
+                SEMI@517..518 ";"
+                WHITESPACE@518..519 " "
+                NAME@519..522 "key"
+                WHITESPACE@522..523 " "
+                FIELD_EXPR@523..539
+                  INDEX_EXPR@523..536
+                    PATH_EXPR@523..529
+                      NAME@523..529 "tracks"
+                    L_BRACKET@529..530 "["
+                    PATH_EXPR@530..535
+                      NAME@530..535 "index"
+                    R_BRACKET@535..536 "]"
+                  DOT@536..537 "."
+                  NAME@537..539 "id"
+              R_PAREN@539..540 ")"
+              WHITESPACE@540..541 " "
+              BLOCK@541..555
+                L_BRACE@541..542 "{"
+                WHITESPACE@542..543 " "
+                EXPR_STMT@543..553
+                  ELEMENT@543..553
+                    START_TAG@543..547
+                      LT@543..544 "<"
+                      TAG_NAME@544..546 "li"
+                      GT@546..547 ">"
+                    CONTENT@547..548
+                      MARKUP_TEXT@547..548 "b"
+                    END_TAG@548..553
+                      LT_SLASH@548..550 "</"
+                      TAG_NAME@550..552 "li"
+                      GT@552..553 ">"
+                WHITESPACE@553..554 " "
+                R_BRACE@554..555 "}"
+          END_TAG@555..560
+            LT_SLASH@555..557 "</"
+            TAG_NAME@557..559 "ul"
+            GT@559..560 ">"
+      NEWLINE@560..561 "\n"
+      R_BRACE@561..562 "}"
+  NEWLINE@562..563 "\n"
+  FUNCTION_DECL@563..715
+    KW_FUNCTION@563..571 "function"
+    WHITESPACE@571..572 " "
+    NAME_TYPE@572..576
+      KW_VOID@572..576 "void"
+    WHITESPACE@576..577 " "
+    NAME_DEF@577..578
+      NAME@577..578 "f"
+    PARAM_LIST@578..611
+      L_PAREN@578..579 "("
+      PARAM@579..597
+        NAME_TYPE@579..590
+          NAME@579..583 "List"
+          TYPE_ARG_LIST@583..590
+            LT@583..584 "<"
+            NAME_TYPE@584..589
+              NAME@584..589 "Track"
+            GT@589..590 ">"
+        WHITESPACE@590..591 " "
+        NAME_DEF@591..597
+          NAME@591..597 "tracks"
+      COMMA@597..598 ","
+      WHITESPACE@598..599 " "
+      PARAM@599..610
+        NAME_TYPE@599..604
+          NAME@599..604 "Track"
+        WHITESPACE@604..605 " "
+        NAME_DEF@605..610
+          NAME@605..610 "track"
+      R_PAREN@610..611 ")"
+    WHITESPACE@611..612 " "
+    BLOCK@612..715
+      L_BRACE@612..613 "{"
+      NEWLINE@613..614 "\n"
+      WHITESPACE@614..616 "  "
+      FOR_STMT@616..652
+        KW_FOR@616..619 "for"
+        WHITESPACE@619..620 " "
+        L_PAREN@620..621 "("
+        NAME_TYPE@621..626
+          NAME@621..626 "Track"
+        WHITESPACE@626..627 " "
+        NAME_DEF@627..628
+          NAME@627..628 "t"
+        WHITESPACE@628..629 " "
+        NAME@629..631 "of"
+        WHITESPACE@631..632 " "
+        PATH_EXPR@632..638
+          NAME@632..638 "tracks"
+        R_PAREN@638..639 ")"
+        WHITESPACE@639..640 " "
+        BLOCK@640..652
+          L_BRACE@640..641 "{"
+          WHITESPACE@641..642 " "
+          EXPR_STMT@642..650
+            CALL_EXPR@642..650
+              FIELD_EXPR@642..648
+                PATH_EXPR@642..643
+                  NAME@642..643 "t"
+                DOT@643..644 "."
+                NAME@644..648 "play"
+              ARG_LIST@648..650
+                L_PAREN@648..649 "("
+                R_PAREN@649..650 ")"
+          WHITESPACE@650..651 " "
+          R_BRACE@651..652 "}"
+      NEWLINE@652..653 "\n"
+      WHITESPACE@653..655 "  "
+      FOR_STMT@655..713
+        KW_FOR@655..658 "for"
+        WHITESPACE@658..659 " "
+        L_PAREN@659..660 "("
+        NAME_TYPE@660..665
+          NAME@660..665 "Track"
+        WHITESPACE@665..666 " "
+        NAME_DEF@666..671
+          NAME@666..671 "track"
+        WHITESPACE@671..672 " "
+        NAME@672..674 "of"
+        WHITESPACE@674..675 " "
+        PATH_EXPR@675..681
+          NAME@675..681 "tracks"
+        FOR_KEY@681..695
+          SEMI@681..682 ";"
+          WHITESPACE@682..683 " "
+          NAME@683..686 "key"
+          WHITESPACE@686..687 " "
+          FIELD_EXPR@687..695
+            PATH_EXPR@687..692
+              NAME@687..692 "track"
+            DOT@692..693 "."
+            NAME@693..695 "id"
+        R_PAREN@695..696 ")"
+        WHITESPACE@696..697 " "
+        BLOCK@697..713
+          L_BRACE@697..698 "{"
+          WHITESPACE@698..699 " "
+          EXPR_STMT@699..711
+            CALL_EXPR@699..711
+              FIELD_EXPR@699..709
+                PATH_EXPR@699..704
+                  NAME@699..704 "track"
+                DOT@704..705 "."
+                NAME@705..709 "play"
+              ARG_LIST@709..711
+                L_PAREN@709..710 "("
+                R_PAREN@710..711 ")"
+          WHITESPACE@711..712 " "
+          R_BRACE@712..713 "}"
+      NEWLINE@713..714 "\n"
+      R_BRACE@714..715 "}"
+  NEWLINE@715..716 "\n"
+=== DIAGNOSTICS ===
+(none)

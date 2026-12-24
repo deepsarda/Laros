@@ -16,15 +16,18 @@ pub(super) enum Meant {
     Comparison,
     Argument,
     Field,
+    /// A field alone in braces with no record's name before them, `{ a = 1 }`: "Lone braces … may be
+    /// meant as a block, since other languages write functions so".
+    LoneField,
     MapEntry,
     /// A value, which an assignment has none of.
     Value,
 }
 
-use Meant::{Argument, Comparison, Field, MapEntry, Value};
+use Meant::{Argument, Comparison, Field, LoneField, MapEntry, Value};
 
 /// Texts with `§` where the `=` and its two sides stand.
-pub(super) const PLACES: [(Meant, Entry, &str); 62] = [
+pub(super) const PLACES: [(Meant, Entry, &str); 69] = [
     (Comparison, Entry::Body, "if (§) { d() }\nz = 1\n"),
     (
         Comparison,
@@ -126,7 +129,14 @@ pub(super) const PLACES: [(Meant, Entry, &str); 62] = [
     ),
     (Field, Entry::Body, "f(Todo { § }, 1)\nz = 1\n"),
     (Field, Entry::Body, "return Todo { § }\n"),
-    (Field, Entry::Body, "x = { § }\nz = 1\n"),
+    (Field, Entry::Body, "x = { c: 1, § }\nz = 1\n"),
+    (Field, Entry::Body, "x = { §, c: 1 }\nz = 1\n"),
+    (LoneField, Entry::Body, "x = { § }\nz = 1\n"),
+    (LoneField, Entry::Body, "x = { §, }\nz = 1\n"),
+    (LoneField, Entry::Body, "return { § }\n"),
+    (LoneField, Entry::Body, "x = ({ § })\nz = 1\n"),
+    (LoneField, Entry::Body, "Todo x = { § }\nz = 1\n"),
+    (LoneField, Entry::Body, "x = [{ § }, c]\nz = 1\n"),
     (MapEntry, Entry::Body, "x = { § }\nz = 1\n"),
     (MapEntry, Entry::Body, "x = { \"c\": 1, § }\nz = 1\n"),
     (MapEntry, Entry::Body, "x = { §, \"c\": 1 }\nz = 1\n"),
@@ -176,7 +186,7 @@ pub(super) fn sides(meant: Meant) -> &'static [(&'static str, &'static str)] {
             ("a + 1", "-b"),
         ],
         // A parameter's or a field's name is one word.
-        Argument | Field => &[
+        Argument | Field | LoneField => &[
             ("a", "1"),
             ("title", "\"Tea\""),
             ("a", "b.c"),
@@ -194,21 +204,22 @@ pub(super) fn no_assignment(meant: Meant, start: usize, left: &str, op: &str, ri
     let message = match meant {
         Comparison => "`=` gives a variable a value. It doesn't compare",
         Argument => "a named argument takes `:`, not `=`",
-        Field => "a field takes `:`, not `=`",
+        Field | LoneField => "a field takes `:`, not `=`",
         MapEntry => "a map's entry takes `:`, not `=`",
         Value => "an assignment has no value of its own, so nothing can use it here",
     };
     let fix = match meant {
         Comparison => format!("Write {left} == {right}."),
-        Argument | Field | MapEntry => format!("Write {left}: {right}."),
+        Argument | Field | LoneField | MapEntry => format!("Write {left}: {right}."),
         Value => format!("Write {left} {op} {right} on a line of its own, and use `{left}` here."),
     };
     let at = start + left.len() + 1;
     let error = diag(Code::S173, at..at + op.len(), op, message, &fix);
-    // Before a field's or an entry's value nothing else can be meant, so `laros fix` writes it.
+    // "`laros fix` writes the `:` of a field or a map's entry where nothing else can be meant: after a
+    // record's name, beside another entry, or after a key that's no variable".
     match meant {
         Field | MapEntry => error.safe(":"),
-        Comparison | Argument | Value => error,
+        Comparison | Argument | LoneField | Value => error,
     }
 }
 
@@ -216,7 +227,7 @@ pub(super) fn no_assignment(meant: Meant, start: usize, left: &str, op: &str, ri
 pub(super) fn repaired(meant: Meant, left: &str, right: &str) -> String {
     match meant {
         Comparison => format!("{left} == {right}"),
-        Argument | Field | MapEntry => format!("{left}: {right}"),
+        Argument | Field | LoneField | MapEntry => format!("{left}: {right}"),
         Value => left.to_owned(),
     }
 }
@@ -292,6 +303,43 @@ fn an_equals_sign_after_a_member_in_an_argument_is_an_assignment_in_a_values_pla
                 &format!("{left} = 1"),
                 left,
                 |start| no_assignment(Value, start, left, "=", "1"),
+            ));
+        }
+    }
+    assert_none(&wrong, all);
+}
+
+/// A member or an item can be given a value too, so alone in braces it "may be meant as a block", and
+/// "the edit is left to you". Beside another entry it's a map's key.
+#[test]
+fn an_equals_sign_after_a_member_in_braces_has_an_edit_only_beside_another_entry() {
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    for (text, has_edit) in [
+        ("x = { § }\nz = 1\n", false),
+        ("x = { §, }\nz = 1\n", false),
+        ("return { § }\n", false),
+        ("x = { c: 1, § }\nz = 1\n", true),
+        ("x = { §, c: 1 }\nz = 1\n", true),
+    ] {
+        for left in ["a.b", "a[0]"] {
+            all += 1;
+            let error = |start| {
+                let error = no_assignment(MapEntry, start, left, "=", "1");
+                if has_edit {
+                    error
+                } else {
+                    Diag {
+                        safe: None,
+                        ..error
+                    }
+                }
+            };
+            let written = format!("{left} = 1");
+            wrong.extend(differs(
+                (Entry::Body, text),
+                &written,
+                &format!("{left}: 1"),
+                error,
             ));
         }
     }

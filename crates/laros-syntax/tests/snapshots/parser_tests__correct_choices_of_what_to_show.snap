@@ -1,0 +1,164 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (147 bytes, trailing-lf) ===
+component Card(Shape a, Set<Shape> l) {
+  if (a is Circle || a == null) { <p>x</p> }
+  <div>@if (!l.has(a)) { <p>y</p> } else { <b>z</b> }</div>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..147
+  COMPONENT_DECL@0..146
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..37
+      L_PAREN@14..15 "("
+      PARAM@15..22
+        NAME_TYPE@15..20
+          NAME@15..20 "Shape"
+        WHITESPACE@20..21 " "
+        NAME_DEF@21..22
+          NAME@21..22 "a"
+      COMMA@22..23 ","
+      WHITESPACE@23..24 " "
+      PARAM@24..36
+        NAME_TYPE@24..34
+          NAME@24..27 "Set"
+          TYPE_ARG_LIST@27..34
+            LT@27..28 "<"
+            NAME_TYPE@28..33
+              NAME@28..33 "Shape"
+            GT@33..34 ">"
+        WHITESPACE@34..35 " "
+        NAME_DEF@35..36
+          NAME@35..36 "l"
+      R_PAREN@36..37 ")"
+    WHITESPACE@37..38 " "
+    BLOCK@38..146
+      L_BRACE@38..39 "{"
+      NEWLINE@39..40 "\n"
+      WHITESPACE@40..42 "  "
+      IF_STMT@42..84
+        KW_IF@42..44 "if"
+        WHITESPACE@44..45 " "
+        CONDITION@45..71
+          L_PAREN@45..46 "("
+          BIN_EXPR@46..70
+            IS_EXPR@46..57
+              PATH_EXPR@46..47
+                NAME@46..47 "a"
+              WHITESPACE@47..48 " "
+              KW_IS@48..50 "is"
+              WHITESPACE@50..51 " "
+              NAME_TYPE@51..57
+                NAME@51..57 "Circle"
+            WHITESPACE@57..58 " "
+            PIPE_PIPE@58..60 "||"
+            WHITESPACE@60..61 " "
+            BIN_EXPR@61..70
+              PATH_EXPR@61..62
+                NAME@61..62 "a"
+              WHITESPACE@62..63 " "
+              EQ_EQ@63..65 "=="
+              WHITESPACE@65..66 " "
+              NULL_EXPR@66..70
+                KW_NULL@66..70 "null"
+          R_PAREN@70..71 ")"
+        WHITESPACE@71..72 " "
+        BLOCK@72..84
+          L_BRACE@72..73 "{"
+          WHITESPACE@73..74 " "
+          EXPR_STMT@74..82
+            ELEMENT@74..82
+              START_TAG@74..77
+                LT@74..75 "<"
+                TAG_NAME@75..76 "p"
+                GT@76..77 ">"
+              CONTENT@77..78
+                MARKUP_TEXT@77..78 "x"
+              END_TAG@78..82
+                LT_SLASH@78..80 "</"
+                TAG_NAME@80..81 "p"
+                GT@81..82 ">"
+          WHITESPACE@82..83 " "
+          R_BRACE@83..84 "}"
+      NEWLINE@84..85 "\n"
+      WHITESPACE@85..87 "  "
+      EXPR_STMT@87..144
+        ELEMENT@87..144
+          START_TAG@87..92
+            LT@87..88 "<"
+            TAG_NAME@88..91 "div"
+            GT@91..92 ">"
+          CONTENT@92..138
+            MARKUP_IF@92..138
+              AT_IF@92..95 "@if"
+              WHITESPACE@95..96 " "
+              CONDITION@96..107
+                L_PAREN@96..97 "("
+                PREFIX_EXPR@97..106
+                  BANG@97..98 "!"
+                  CALL_EXPR@98..106
+                    FIELD_EXPR@98..103
+                      PATH_EXPR@98..99
+                        NAME@98..99 "l"
+                      DOT@99..100 "."
+                      NAME@100..103 "has"
+                    ARG_LIST@103..106
+                      L_PAREN@103..104 "("
+                      ARG@104..105
+                        PATH_EXPR@104..105
+                          NAME@104..105 "a"
+                      R_PAREN@105..106 ")"
+                R_PAREN@106..107 ")"
+              WHITESPACE@107..108 " "
+              BLOCK@108..120
+                L_BRACE@108..109 "{"
+                WHITESPACE@109..110 " "
+                EXPR_STMT@110..118
+                  ELEMENT@110..118
+                    START_TAG@110..113
+                      LT@110..111 "<"
+                      TAG_NAME@111..112 "p"
+                      GT@112..113 ">"
+                    CONTENT@113..114
+                      MARKUP_TEXT@113..114 "y"
+                    END_TAG@114..118
+                      LT_SLASH@114..116 "</"
+                      TAG_NAME@116..117 "p"
+                      GT@117..118 ">"
+                WHITESPACE@118..119 " "
+                R_BRACE@119..120 "}"
+              WHITESPACE@120..121 " "
+              ELSE_BRANCH@121..138
+                KW_ELSE@121..125 "else"
+                WHITESPACE@125..126 " "
+                BLOCK@126..138
+                  L_BRACE@126..127 "{"
+                  WHITESPACE@127..128 " "
+                  EXPR_STMT@128..136
+                    ELEMENT@128..136
+                      START_TAG@128..131
+                        LT@128..129 "<"
+                        TAG_NAME@129..130 "b"
+                        GT@130..131 ">"
+                      CONTENT@131..132
+                        MARKUP_TEXT@131..132 "z"
+                      END_TAG@132..136
+                        LT_SLASH@132..134 "</"
+                        TAG_NAME@134..135 "b"
+                        GT@135..136 ">"
+                  WHITESPACE@136..137 " "
+                  R_BRACE@137..138 "}"
+          END_TAG@138..144
+            LT_SLASH@138..140 "</"
+            TAG_NAME@140..143 "div"
+            GT@143..144 ">"
+      NEWLINE@144..145 "\n"
+      R_BRACE@145..146 "}"
+  NEWLINE@146..147 "\n"
+=== DIAGNOSTICS ===
+(none)

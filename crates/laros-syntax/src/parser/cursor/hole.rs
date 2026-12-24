@@ -11,14 +11,18 @@
 //! (`S046`): the value after a `+`, a header's `(`, a bracket's close or an element's closing tag
 //! may well stand on the next line, so "missing" and "never closed" would be wrong of them. A
 //! hole whose code had another error before its line ended has had its one error.
+//!
+//! **One left open may end before that**, after its value, where the text around it goes on to its quote
+//! ([`hole_quote`](super::hole_quote)). Its `}` is missing there, and so that's what its error says
+//! (`S021`).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, Diagnostic};
+use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, leave_comments_end_open, ts};
+use crate::lexer::{Lexed, leave_comments_end_open, range_usize, ts};
 use crate::parser::event::Event;
-use crate::parser::{Checkpoint, Parser};
+use crate::parser::{Checkpoint, Parser, note};
 
 /// How a hole ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,15 +34,19 @@ pub(crate) enum HoleEnd {
     /// Before another attribute, or the `/>`, of the start tag whose attribute it is: no code holds
     /// one, so its `}` never comes, and the tag goes on.
     TagGoesOn,
-    /// Before its `}` for another reason: the file ended, or a closing tag, which only the
-    /// markup around the hole can hold, stands in its code.
+    /// Before its `}` for another reason: the file ended, or what stands there is of the text around
+    /// the hole: a closing tag, or [what follows its value](Parser::end_of_hole_left_open).
     Open,
 }
 
 /// Where the text the cursor could read ended before it entered a hole.
 #[derive(Debug, Clone, Copy)]
 #[must_use = "leaving the hole gives it back"]
-pub(crate) struct OuterEnd(Option<usize>);
+pub(crate) struct OuterEnd {
+    end: Option<usize>,
+    /// The hole ends before its line does.
+    within_line: bool,
+}
 
 /// A one-line hole open around the cursor.
 #[derive(Debug, Clone, Copy)]
@@ -111,7 +119,7 @@ pub(super) fn find_unescaped(text: &str, quote: &str) -> Option<usize> {
 impl Parser<'_> {
     /// Reads the code of a one-line hole with `code`, from after its opening token.
     pub(crate) fn one_line_hole<R>(&mut self, code: impl FnOnce(&mut Self) -> R) -> R {
-        let outer = self.enter_hole();
+        let outer = self.enter_hole(None);
         let result = code(self);
         self.leave_hole(outer);
         result
@@ -120,18 +128,20 @@ impl Parser<'_> {
     /// [`Self::one_line_hole`] of a hole left open before byte `end`, where text starts that's
     /// certainly none of its code. The text around the hole goes on there.
     pub(crate) fn hole_before<R>(&mut self, end: usize, code: impl FnOnce(&mut Self) -> R) -> R {
-        let outer = self.hole_end;
-        self.holes.push(OpenHole {
-            code: self.offset,
-            in_string: false,
-        });
-        self.hole_end = Some(end);
-        self.drop_lookahead();
+        let outer = self.enter_hole(Some(end));
         let result = code(self);
-        self.holes.pop();
-        self.hole_end = outer;
-        self.drop_lookahead();
+        self.leave_hole(outer);
         result
+    }
+
+    /// [`Self::hole_before`] of a hole [left open](Self::end_of_hole_left_open) whose value ends before byte
+    /// `end`. The missing `}` is its one error, which the caller reports, so whatever else is wrong in
+    /// the value isn't.
+    pub(crate) fn hole_left_open(&mut self, end: usize, code: impl FnOnce(&mut Self)) {
+        let (start, before) = (self.offset, self.checkpoint());
+        let ((), swallowed) = self.quietly(|p| p.hole_before(end, code));
+        self.report_unless_said(swallowed, true);
+        self.cover_beside_comments(range_usize(start, self.offset), before);
     }
 
     /// [`Self::one_line_hole`] of a one-line string, whose `}` may stand on a later line
@@ -145,18 +155,22 @@ impl Parser<'_> {
         })
     }
 
-    /// Enters a one-line hole, whose opening token was just read: the text ends with its line.
-    pub(crate) fn enter_hole(&mut self) -> OuterEnd {
+    /// Enters a one-line hole, whose opening token was just read: the text ends before byte `end`, or
+    /// with the hole's line.
+    pub(crate) fn enter_hole(&mut self, end: Option<usize>) -> OuterEnd {
         self.holes.push(OpenHole {
             code: self.offset,
             in_string: false,
         });
-        let outer = self.hole_end;
-        if outer.is_none() {
-            self.hole_end = Some(self.end_of_line());
+        let outer = OuterEnd {
+            end: self.hole_end,
+            within_line: end.is_some(),
+        };
+        if outer.end.is_none() || outer.within_line {
+            self.hole_end = Some(end.unwrap_or_else(|| self.end_of_line()));
             self.drop_lookahead();
         }
-        OuterEnd(outer)
+        outer
     }
 
     /// Leaves a hole, giving back the text around it. When that's another hole, its line is the one
@@ -164,8 +178,8 @@ impl Parser<'_> {
     /// ([`Self::skip_to_late_close`]).
     pub(crate) fn leave_hole(&mut self, outer: OuterEnd) {
         self.holes.pop();
-        if outer.0.is_none() && self.hole_end.is_some() {
-            self.hole_end = None;
+        if outer.within_line || (outer.end.is_none() && self.hole_end.is_some()) {
+            self.hole_end = outer.end;
             self.drop_lookahead();
         }
     }
@@ -190,7 +204,7 @@ impl Parser<'_> {
         ends
     }
 
-    /// Reports the hole opened at `open` as not closed on its line, unless something in it, since
+    /// Reports the hole opened at `open`, which ended before its `}`, unless something in it, since
     /// `before`, had an error already: one mistake, one message. An error that's dropped with the
     /// text it's in, which was skipped, is none, and neither is that of a comment whose end is known.
     pub(crate) fn report_cut_hole(&mut self, open: TextRange, before: Checkpoint) {
@@ -200,7 +214,19 @@ impl Parser<'_> {
             self.note_text_end_inside_opening();
         }
         if !self.reports_error_since(before, open.start()) {
-            self.error_at(Code::S046, open, [self.quote(open)]);
+            let (code, args) = self.error_of_cut_hole(open);
+            self.error_at(code, open, args);
+        }
+    }
+
+    /// The error of the hole opened at `open`, which ended before its `}`, with the error's arguments:
+    /// that this `}` is missing, or that it isn't on the hole's line.
+    pub(super) fn error_of_cut_hole(&self, open: TextRange) -> (Code, Vec<Arg>) {
+        let is_left_open = self.end_of_hole_left_open(open.end().into()).is_some();
+        if is_left_open {
+            (Code::S021, vec![self.quote(open), note(NoteId::CloseHole)])
+        } else {
+            (Code::S046, vec![self.quote(open)])
         }
     }
 

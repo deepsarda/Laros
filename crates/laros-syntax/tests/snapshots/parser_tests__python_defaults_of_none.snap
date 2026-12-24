@@ -1,0 +1,105 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (125 bytes, trailing-lf) ===
+async def load(a: str = None):
+    return a
+record R {
+  name: str = None
+  User? owner = null
+}
+title: Optional[str] = None
+=== OUTPUT ===
+SOURCE_FILE@0..125
+  ERROR@0..43
+    NAME@0..5 "async"
+    WHITESPACE@5..6 " "
+    NAME@6..9 "def"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "load"
+    L_PAREN@14..15 "("
+    NAME@15..16 "a"
+    COLON@16..17 ":"
+    WHITESPACE@17..18 " "
+    NAME@18..21 "str"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    NAME@24..28 "None"
+    R_PAREN@28..29 ")"
+    COLON@29..30 ":"
+    NEWLINE@30..31 "\n"
+    WHITESPACE@31..35 "    "
+    KW_RETURN@35..41 "return"
+    WHITESPACE@41..42 " "
+    NAME@42..43 "a"
+  NEWLINE@43..44 "\n"
+  RECORD_DECL@44..96
+    NAME@44..50 "record"
+    WHITESPACE@50..51 " "
+    NAME_DEF@51..52
+      NAME@51..52 "R"
+    WHITESPACE@52..53 " "
+    L_BRACE@53..54 "{"
+    NEWLINE@54..55 "\n"
+    WHITESPACE@55..57 "  "
+    FIELD_DECL@57..73
+      NAME_DEF@57..61
+        NAME@57..61 "name"
+      ERROR@61..62
+        COLON@61..62 ":"
+      WHITESPACE@62..63 " "
+      ERROR@63..66
+        NAME_TYPE@63..66
+          NAME@63..66 "str"
+      WHITESPACE@66..67 " "
+      EQ@67..68 "="
+      WHITESPACE@68..69 " "
+      PATH_EXPR@69..73
+        NAME@69..73 "None"
+    NEWLINE@73..74 "\n"
+    WHITESPACE@74..76 "  "
+    FIELD_DECL@76..94
+      NULLABLE_TYPE@76..81
+        NAME_TYPE@76..80
+          NAME@76..80 "User"
+        QUESTION@80..81 "?"
+      WHITESPACE@81..82 " "
+      NAME_DEF@82..87
+        NAME@82..87 "owner"
+      WHITESPACE@87..88 " "
+      EQ@88..89 "="
+      WHITESPACE@89..90 " "
+      NULL_EXPR@90..94
+        KW_NULL@90..94 "null"
+    NEWLINE@94..95 "\n"
+    R_BRACE@95..96 "}"
+  NEWLINE@96..97 "\n"
+  VALUE_DECL@97..124
+    NAME_DEF@97..102
+      NAME@97..102 "title"
+    ERROR@102..103
+      COLON@102..103 ":"
+    WHITESPACE@103..104 " "
+    ERROR@104..117
+      NAME_TYPE@104..112
+        NAME@104..112 "Optional"
+      L_BRACKET@112..113 "["
+      NAME_TYPE@113..116
+        NAME@113..116 "str"
+      R_BRACKET@116..117 "]"
+    WHITESPACE@117..118 " "
+    EQ@118..119 "="
+    WHITESPACE@119..120 " "
+    PATH_EXPR@120..124
+      NAME@120..124 "None"
+  NEWLINE@124..125 "\n"
+=== DIAGNOSTICS ===
+S156@0..9 "async def": Laros has no `async def`
+    fix: Write a function, like function … load(string? a = null) { … }.
+S104@57..66 "name: str": `name: str` is in TypeScript's order: in Laros the type comes first
+    fix: Write `string? name = null`.
+S104@97..117 "title: Optional[str]": `title: Optional[str]` is in TypeScript's order: in Laros the type comes first
+    fix: Write `string? title = null`.

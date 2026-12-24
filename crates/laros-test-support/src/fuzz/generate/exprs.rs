@@ -5,6 +5,7 @@
 use super::Writer;
 use super::statements::{Arms, Ctx};
 use super::type_lists::{ends_in_misplaced_types, types_before_a_name};
+use crate::fuzz::smooth_words::RESERVED_WORDS;
 use crate::fuzz::words::REFUSED_OPS;
 
 impl Writer<'_> {
@@ -29,6 +30,10 @@ impl Writer<'_> {
             20 => self.map(inner),
             21 => self.leaves(inner),
             22 if self.rng.one_in(3) => self.timer(inner),
+            22 => {
+                let rate = self.pick(&["10 per 1m", "0.5 per 200ms"]);
+                self.text(rate);
+            }
             _ => self.string_literal(inner),
         }
     }
@@ -124,7 +129,7 @@ impl Writer<'_> {
         for _ in 0..self.rng.between(1, 3) {
             if self.rng.one_in(8) {
                 self.text(" is ");
-                self.ty_with_no_question_mark(1);
+                self.ty(1);
                 if ops == NULLISH {
                     return;
                 }
@@ -179,9 +184,9 @@ impl Writer<'_> {
     }
 
     fn unary(&mut self, depth: u32) {
-        let op = self.pick(&["!", "-", "await ", "- ", "!!"]);
+        let op = self.pick(&["!", "-", "await ", "- ", "!!", "!await ", "-await "]);
         self.text(op);
-        if !op.starts_with('-') {
+        if !op.starts_with('-') || op.ends_with("await ") {
             return self.operand(depth);
         }
         // Two `-` in a row are JavaScript's `--`, so what follows never starts with one.
@@ -221,7 +226,19 @@ impl Writer<'_> {
             1 => self.list(depth.min(1)),
             2 => self.paren(depth),
             3 => {
-                let base = self.pick(&["Theme", "Viewer", "Link", "db.todos", "number"]);
+                let base = self.pick(&[
+                    "Theme",
+                    "Viewer",
+                    "Link",
+                    "db.todos",
+                    "number",
+                    "string",
+                    "boolean",
+                    "\"a, b\"",
+                    "10m",
+                    "Point { x: 1 }",
+                    "Plan.Pro",
+                ]);
                 self.text(base);
                 self.text(".");
                 let member = self.value_name();
@@ -276,7 +293,7 @@ impl Writer<'_> {
         let dot = self.pick(dots);
         self.text(dot);
         let name = if self.rng.one_in(10) {
-            self.pick(&["for", "match", "is", "if", "string"])
+            self.pick(RESERVED_WORDS)
         } else {
             self.value_name()
         };
@@ -303,7 +320,7 @@ impl Writer<'_> {
         self.text("(");
         let count = self.rng.below(3);
         self.comma_list(count, |w, _| {
-            w.ty(1);
+            w.ty_or_function_type(1);
             w.text(" ");
             let name = w.value_name();
             w.text(name);
@@ -343,8 +360,13 @@ impl Writer<'_> {
     }
 
     pub(super) fn record_literal(&mut self, depth: u32) {
-        let ty = self.type_name();
-        self.text(ty);
+        if self.rng.one_in(10) {
+            let ty = self.pick(&["Stripe.Charge", "stripe.checkout.Session"]);
+            self.text(ty);
+        } else {
+            let ty = self.type_name();
+            self.text(ty);
+        }
         self.text(" ");
         self.fields(depth, 0);
     }
@@ -363,12 +385,7 @@ impl Writer<'_> {
             }
         };
         if self.rng.one_in(4) {
-            self.block(|w| {
-                for i in 0..count {
-                    w.start_line(i == 0);
-                    field(w);
-                }
-            });
+            self.fields_block(count, field);
         } else {
             self.text("{ ");
             self.comma_list(count, |w, _| field(w));
@@ -379,7 +396,14 @@ impl Writer<'_> {
     pub(super) fn list(&mut self, depth: u32) {
         self.text("[");
         let count = self.rng.below(4);
-        self.comma_list(count, |w, _| w.expr(depth));
+        self.comma_list(count, |w, _| {
+            if w.rng.one_in(20) {
+                // Only where no block may stand.
+                w.text("{}");
+            } else {
+                w.expr(depth);
+            }
+        });
         self.close("]");
     }
 
@@ -388,7 +412,22 @@ impl Writer<'_> {
         self.text("{ ");
         let count = self.rng.between(1, 3);
         self.comma_list(count, |w, _| {
-            let key = w.pick(&["\"a\"", "\"Asha\"", "1", "mode", "\"function\""]);
+            // Any expression is a key: the first `:` says that these braces hold a map.
+            let key = w.pick(&[
+                "\"a\"",
+                "\"Asha\"",
+                "1",
+                "mode",
+                "\"function\"",
+                "\"${mode}\"",
+                "p.id",
+                "UserId(\"u1\")",
+                "(a + b)",
+                "Plan.Pro",
+                "-1",
+                "10m",
+                "true",
+            ]);
             w.text(key);
             w.text(": ");
             w.expr(depth);
@@ -396,10 +435,13 @@ impl Writer<'_> {
         self.close(" }");
     }
 
-    /// `raise e` or `notFound`: a value that leaves.
+    /// `raise e`, a `raise` that passes on what a `Failed` arm matched, or `notFound`: a value that
+    /// leaves.
     fn leaves(&mut self, depth: u32) {
         if self.rng.one_in(2) {
             self.text("notFound");
+        } else if self.rng.one_in(6) {
+            self.text("raise");
         } else {
             self.text("raise ");
             self.expr(depth);
@@ -408,8 +450,18 @@ impl Writer<'_> {
 
     /// `after(3s) { ... }`, `every(1m) { ... }` or `everyFrame(Duration step) { ... }`.
     pub(super) fn timer(&mut self, depth: u32) {
-        let head = self.pick(&["after(3s) ", "every(1m) ", "everyFrame(Duration step) "]);
+        let head = self.pick(&[
+            "after(3s) ",
+            "every(1m) ",
+            "everyFrame(Duration step) ",
+            "every(",
+        ]);
         self.text(head);
+        if head.ends_with('(') {
+            self.expr(depth.min(1));
+            self.close(")");
+            self.text(" ");
+        }
         self.scope_block(depth, Ctx::Function);
     }
 
@@ -435,7 +487,10 @@ impl Writer<'_> {
                     "Plan.Pro",
                     "Pending",
                     "Set()",
+                    "Set<Todo>()",
+                    "Map<string, number>()",
                     "(10 per 1m)",
+                    "(1_000 per 0.5h)",
                 ]);
                 self.text(case);
             }

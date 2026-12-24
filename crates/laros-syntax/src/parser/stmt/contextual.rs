@@ -6,6 +6,7 @@ use crate::parser::Parser;
 use crate::parser::foreign::{After, Form, Pair, Place, pair_at, type_in_code_at};
 use crate::parser::stmt::{
     body_blocks, decl, ends_line, parse_block_after_response, parse_keyword_value_stmt,
+    ref_and_mount,
 };
 
 /// A statement that starts with a contextual keyword: which one stands at the cursor.
@@ -26,23 +27,40 @@ pub(in crate::parser) enum ContextualStmt {
 
 /// The statement a contextual keyword at the cursor starts, if it starts one there.
 pub(in crate::parser) fn contextual_stmt_at(p: &mut Parser<'_>) -> Option<ContextualStmt> {
-    if !p.at(SyntaxKind::NAME) {
+    contextual_stmt_from(p, 0)
+}
+
+/// [`contextual_stmt_at`] lookahead token `n`.
+pub(in crate::parser) fn contextual_stmt_from(
+    p: &mut Parser<'_>,
+    n: usize,
+) -> Option<ContextualStmt> {
+    if p.nth(n) != SyntaxKind::NAME {
         return None;
     }
-    let same_line = !p.nth_break_before(1);
-    let stmt = match p.current_text() {
-        "head" if p.nth(1) == SyntaxKind::L_BRACE => ContextualStmt::Head,
-        "style" if p.nth(1) == SyntaxKind::L_BRACE => ContextualStmt::Style,
-        "derived" | "source" if same_line && at_declared_type(p, 1) => ContextualStmt::Value,
-        "url" | "local" if same_line && p.nth(1) == SyntaxKind::KW_MUT => ContextualStmt::Value,
-        "ref" if same_line && (at_declared_type(p, 1) || foreign_ref_at(p, 1).is_some()) => {
+    let after = n + 1;
+    let same_line = !p.nth_break_before(after);
+    let stmt = match p.nth_text(n) {
+        "head" if p.nth(after) == SyntaxKind::L_BRACE => ContextualStmt::Head,
+        "style" if p.nth(after) == SyntaxKind::L_BRACE => ContextualStmt::Style,
+        "derived" | "source" if same_line && at_declared_type(p, after) => ContextualStmt::Value,
+        "url" | "local" if same_line && p.nth(after) == SyntaxKind::KW_MUT => ContextualStmt::Value,
+        "ref"
+            if same_line && (at_declared_type(p, after) || foreign_ref_at(p, after).is_some()) =>
+        {
             ContextualStmt::Ref
         }
-        "mount" if same_line && (at_declared_type(p, 1) || foreign_mount_at(p, 1).is_some()) => {
+        "mount"
+            if same_line
+                && (at_declared_type(p, after) || foreign_mount_at(p, after).is_some()) =>
+        {
             ContextualStmt::Mount
         }
-        "effect" if p.nth(1) == SyntaxKind::L_BRACE => ContextualStmt::Effect,
-        "after" if p.nth_is_contextual_kw(1, "response") && p.nth(2) == SyntaxKind::L_BRACE => {
+        "effect" if p.nth(after) == SyntaxKind::L_BRACE => ContextualStmt::Effect,
+        "after"
+            if p.nth_is_contextual_kw(after, "response")
+                && p.nth(after + 1) == SyntaxKind::L_BRACE =>
+        {
             ContextualStmt::AfterResponse
         }
         // Keywords only at the start of a test's statements (Language specification →
@@ -106,8 +124,8 @@ pub(super) fn parse_contextual_stmt(p: &mut Parser<'_>) -> bool {
         ContextualStmt::Head => body_blocks::parse_head_block(p),
         ContextualStmt::Style => body_blocks::parse_style_block(p),
         ContextualStmt::Value => decl::parse_value_decl(p),
-        ContextualStmt::Ref => decl::parse_ref_decl(p),
-        ContextualStmt::Mount => decl::parse_mount_decl(p),
+        ContextualStmt::Ref => ref_and_mount::parse_ref_decl(p),
+        ContextualStmt::Mount => ref_and_mount::parse_mount_decl(p),
         ContextualStmt::Effect => decl::parse_effect_decl(p),
         ContextualStmt::AfterResponse => {
             let m = p.start();

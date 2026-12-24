@@ -84,6 +84,11 @@ pub(crate) fn advises(
     }
 }
 
+/// Whether `code` is one node of the tree `root`, with nothing beside it that takes a part of it.
+pub(crate) fn holds_whole(root: &SyntaxNode, code: &str) -> bool {
+    root.descendants().any(|node| node.text() == code)
+}
+
 /// Asserts that none of `all` texts is `wrong`, and lists the ones that are.
 #[track_caller]
 pub(crate) fn assert_none(wrong: &[String], all: usize) {

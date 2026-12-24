@@ -63,11 +63,7 @@ pub(super) fn advice_there(
         Some(ty) => !(ty.holds_anything || ty.has_example) && ty.lacks.is_none(),
         None => value.is_some_and(|value| type_of_value_at(p, value).is_told),
     };
-    let declaration = if example.contains(" = ") {
-        example.to_owned()
-    } else {
-        format!("{example}{}", or_left_out(short_value(p, pair)))
-    };
+    let declaration = with_value(p, pair, example);
     if stands == Stands::InAnInsertion {
         let advice = if is_exact {
             NoteId::WriteAboveTheMarkup
@@ -86,6 +82,15 @@ pub(super) fn advice_there(
         (false, false) => NoteId::PutInBracesWithType,
     };
     Some(written_in(advice, declaration))
+}
+
+/// `example`, which writes `pair` up to its name or with its value, with one either way.
+pub(super) fn with_value(p: &mut Parser<'_>, pair: Pair, example: &str) -> String {
+    if example.contains(" = ") {
+        example.to_owned()
+    } else {
+        format!("{example}{}", or_left_out(short_value(p, pair)))
+    }
 }
 
 /// The ` = value` of a statement in a message, or that one goes there.

@@ -116,6 +116,63 @@ fn names_alone_with_semicolons_are_one_error_that_writes_each_with_its_value() {
     assert_none(&wrong, PLACES.len() * WITH_SEMICOLONS.len());
 }
 
+/// A `;` may stand after the last field too, and it goes away with the line's end.
+#[test]
+fn names_alone_on_lines_with_a_semicolon_after_each_are_the_same_one_error() {
+    let mut wrong = Vec::new();
+    for place in PLACES {
+        for (marked, right) in [
+            ("{\n    id¦;\n    title;\n  }", "{ id: id; title: title }"),
+            ("{ id¦; title; }", "{ id: id; title: title }"),
+            (
+                "{\n    id: 1;\n    title¦;\n    done;\n  }",
+                "{ id: 1; title: title; done: done }",
+            ),
+        ] {
+            let (written, at, found) = unmarked(marked);
+            let right = if is_of_a_record(place.1) {
+                right.to_owned()
+            } else {
+                right.replace(';', ",")
+            };
+            wrong.extend(misleads(place, Slip::whole(&written, &right), |start| {
+                no_colon(start + at, found, &right)
+            }));
+        }
+    }
+    assert_none(&wrong, PLACES.len() * 3);
+}
+
+/// Where another entry's key is quoted, the braces are a map's, whose bare key would be the variable's
+/// value: "`MapEntry = Expression ":" Expression`" (Expressions → Grammar). What's meant is the name
+/// itself, so the advice quotes it too.
+#[test]
+fn a_name_alone_beside_a_quoted_key_is_one_error_that_quotes_it() {
+    let mut wrong = Vec::new();
+    let in_a_map = PLACES.into_iter().filter(|(_, text)| !is_of_a_record(text));
+    let braces = [
+        ("{ \"a-b\": 1, id ¦}", "{ \"a-b\": 1, \"id\": id }"),
+        (
+            "{\n    \"a-b\": 1\n    id\n  ¦}",
+            "{ \"a-b\": 1, \"id\": id }",
+        ),
+        ("{ id¦, \"a-b\": 1 }", "{ \"id\": id, \"a-b\": 1 }"),
+        (
+            "{ \"a-b\": 1, id¦, title }",
+            "{ \"a-b\": 1, \"id\": id, \"title\": title }",
+        ),
+    ];
+    for place in in_a_map.clone() {
+        for (marked, right) in braces {
+            let (written, at, found) = unmarked(marked);
+            wrong.extend(misleads(place, Slip::whole(&written, right), |start| {
+                no_colon(start + at, found, right)
+            }));
+        }
+    }
+    assert_none(&wrong, in_a_map.count() * braces.len());
+}
+
 /// Each name is a field of its own, and none is another one's value.
 #[test]
 fn the_tree_of_names_alone_on_lines_has_a_field_for_each() {

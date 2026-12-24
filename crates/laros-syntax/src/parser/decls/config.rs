@@ -11,7 +11,7 @@ use crate::parser::decls::lists::{Lines, parse_fields};
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::decls::{parse_attributes, parse_name_ref};
-use crate::parser::foreign::{at_colon_eq, report_colon_eq};
+use crate::parser::foreign::{Place, Takes, at_colon_eq, report_colon_eq};
 use crate::parser::{Checkpoint, Parser, either, expr, note, stmt};
 
 pub(super) fn parse_config_decl(p: &mut Parser<'_>) -> SyntaxKind {
@@ -106,7 +106,7 @@ pub(super) fn parse_env_vars(p: &mut Parser<'_>) {
         if p.at_contextual_kw("public") && p.nth(1) != SyntaxKind::EQ {
             p.bump_remap(Some(SyntaxKind::PUBLIC_KW));
         }
-        parse_typed_name(p, false);
+        parse_typed_name(p, Place::WithDefault(Takes::TextForm), false);
         let has_value = p.eat(SyntaxKind::EQ);
         if has_value {
             expr::expect_expr_after(p, "=");

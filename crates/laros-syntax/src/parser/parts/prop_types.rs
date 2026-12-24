@@ -18,6 +18,7 @@ use crate::parser::decls::UNTOLD;
 use crate::parser::expr::OwnNames;
 use crate::parser::foreign::{Form, LarosType, TypeAt, in_upper_camel_case, type_at};
 use crate::parser::parts::ahead::{end_of_brackets, end_of_field, end_of_unit};
+use crate::parser::parts::props::DefaultValue;
 use crate::parser::parts::type_end::end_of_type;
 use crate::parser::type_scan::TypeNames;
 
@@ -110,12 +111,13 @@ impl<'a> PropTypes<'a> {
             .map(|field| &*field.name)
     }
 
-    /// The type of the prop `name`. One with a default value is never `null` for the lack of one.
-    pub(super) fn of(&self, name: &str, has_default: bool) -> PropType {
+    /// The type of the prop `name`. One with a `default` is `null` where that is, and never for the
+    /// lack of a value.
+    pub(super) fn of(&self, name: &str, default: Option<&DefaultValue>) -> PropType {
         let mut fields = self.fields.iter().flat_map(|fields| fields.iter());
         match fields.find(|field| &*field.name == name) {
             Some(field) => match &field.ty {
-                Some((_, or_null)) if field.optional && !has_default => {
+                Some((_, or_null)) if default.map_or(field.optional, DefaultValue::is_null) => {
                     PropType::Written(or_null.clone())
                 }
                 Some((ty, _)) => PropType::Written(ty.clone()),

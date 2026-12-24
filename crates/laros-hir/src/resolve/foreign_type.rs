@@ -11,6 +11,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use laros_syntax::{TypeInLaros, TypeTokens, foreign_type};
 
 use crate::body::{Path, TypeRef, TypeRefId};
+use crate::file_kind::FileKind;
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
@@ -48,9 +49,7 @@ impl ResolveCtx<'_> {
         let meant = self.meant(ty, has_question);
         let fix = match self.in_laros(meant) {
             Some(TypeInLaros::AnyValue) => Arg::Note(NoteId::NoTypeForAnyValue, [].into()),
-            Some(TypeInLaros::MadeOfAnother) => {
-                Arg::Note(NoteId::DeclareRecordWithItsFields, [].into())
-            }
+            Some(TypeInLaros::MadeOfAnother) => self.what_to_declare(ty),
             Some(TypeInLaros::OfReact) => {
                 self.silence(meant);
                 Arg::Note(NoteId::NoTypeOfReact, [].into())
@@ -73,10 +72,34 @@ impl ResolveCtx<'_> {
                 None => return true,
             },
         };
-        self.written_out.insert(meant);
+        // One that stays as it is still has to be found: the `Ordr` of `Readonly<Ordr>`.
+        if self.in_laros(meant).is_some() {
+            self.written_out.insert(meant);
+        }
         let name = self.path_of(ty).map(written).unwrap_or_default();
         self.report(Code::F034, at, vec![Arg::Name(Name::new(&name)), fix]);
         true
+    }
+
+    /// The advice for the type `ty`, which another language makes out of a record's fields. A record
+    /// has no text form, so an environment variable is none (API reference → 5.2 The text-form rule),
+    /// and two kinds of files have no types of their own (Language specification → Modules → File
+    /// kinds).
+    fn what_to_declare(&self, ty: TypeRefId) -> Arg {
+        let body = self.body;
+        let is_variable = body.signature_types.env.iter().any(|&whole| {
+            whole == ty || matches!(body.types[whole], TypeRef::Nullable(inner) if inner == ty)
+        });
+        if is_variable {
+            let like = Arg::Text("string".into());
+            return Arg::Note(NoteId::WriteTypeWithTextForm, [like].into());
+        }
+        let advice = if matches!(self.file_kind, FileKind::Tokens | FileKind::Config) {
+            NoteId::DeclareRecordInAnotherFile
+        } else {
+            NoteId::DeclareRecordWithItsFields
+        };
+        Arg::Note(advice, [].into())
     }
 
     /// What Laros has for the type `ty`, when its name is another language's and no type of
@@ -149,13 +172,7 @@ impl ResolveCtx<'_> {
         if laros.lacks_a_part {
             return None;
         }
-        let note = if laros.has_example {
-            NoteId::WriteTypeAsIn
-        } else {
-            NoteId::WriteType
-        };
-        let text = Arg::Ty(laros.text(has_question).into());
-        Some(Arg::Note(note, [text].into()))
+        Some(laros.advice(has_question))
     }
 
     /// Notes that another language's names in the type `ty` are part of a mistake around it, which

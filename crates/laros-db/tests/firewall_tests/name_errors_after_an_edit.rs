@@ -385,6 +385,9 @@ fn a_held_error_of_a_bare_key_that_changed_runs_what_reads_the_resolution() {
             (READER, &["file_item_source_map", "file_scope"]),
             (READER, &["names_to_offer"]),
             ("f", &["lowered_body_pair", "body_resolution", "body_kinds"]),
+            // `colr` may be a name that a clause of `f` gives it. Its signature is lowered again to
+            // tell, and comes out equal.
+            ("f", &["lowered_signature_body_pair"]),
         ])
     );
     assert_eq!(shown(&db, &found), [held(&after, "colrs")]);

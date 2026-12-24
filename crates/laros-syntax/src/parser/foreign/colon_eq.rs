@@ -13,7 +13,7 @@ use crate::parser::foreign::pair::Pair;
 use crate::parser::foreign::report::{
     edit_as_advised, short_value, short_value_after, what_to_write, written_in,
 };
-use crate::parser::foreign::stands::{Stands, or_left_out};
+use crate::parser::foreign::stands::{Stands, or_left_out, with_value};
 use crate::parser::foreign::type_at::tokens_range;
 use crate::parser::foreign::value_type::type_of_value_at;
 use crate::parser::{Parser, expr, note};
@@ -88,15 +88,16 @@ pub(super) fn report_colon_value(
         p.error_at(Code::S149, operator, [written, fix]);
         return;
     }
-    let value = short_value(p, pair);
     let fix = if ty.is_some() || type_of_value_at(p, pair.name + 3).is_told {
-        what_to_write(ty, format!("{example}{}", or_left_out(value)))
+        let declaration = with_value(p, pair, example);
+        what_to_write(ty, declaration)
     } else {
+        let value = short_value(p, pair);
         let example = Arg::Text(format!("{example}{value}").into());
         Arg::Note(NoteId::WriteOneLike, [note(NoteId::AType), example].into())
     };
-    // With a `=` alone it's right only with a type that's written as in Laros.
-    let is_told = ty.is_some_and(|ty| !ty.changed);
+    // With a `=` alone it's right only with a type and a value that are written as in Laros.
+    let is_told = ty.is_some_and(|ty| !ty.changed) && !example.contains(" = ");
     let args = [written, fix];
     let edit = if is_told {
         edit_as_advised(p, pair, operator, "=")

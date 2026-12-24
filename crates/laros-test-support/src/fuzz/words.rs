@@ -81,7 +81,10 @@ pub(super) const TAGS: &[&str] = &[
     "Theme", "Counter",
 ];
 
-pub(super) const VOID_TAGS: &[&str] = &["br", "img", "input", "hr", "meta", "link"];
+pub(super) const VOID_TAGS: &[&str] = &[
+    "br", "img", "input", "hr", "meta", "link", "area", "base", "col", "embed", "source", "track",
+    "wbr",
+];
 
 pub(super) const ATTRS: &[&str] = &[
     "class=\"card\"",

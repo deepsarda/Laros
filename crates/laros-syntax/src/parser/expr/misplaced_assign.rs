@@ -11,6 +11,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::name_case::right_name;
 use crate::parser::expr::code_to_write::quote_code;
 use crate::parser::expr::foreign_ops::{
     AssignOp, Operation, at_assign_op, refuse_assign_op, take_assign_op,
@@ -29,15 +30,53 @@ use crate::parser::{CompletedMarker, Parser, note};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Named {
     Argument,
+    /// A field of a record, whose name stands before its braces.
     Field,
+    /// A field of an object that a `new` makes, as in C#, where its name starts uppercase.
+    FieldOfNew,
+    /// A field in braces with no record's name before them, `{ n = 1 }`. In Kotlin and Swift that's a
+    /// function which assigns.
+    FieldInBraces,
+    /// An entry of a map, whose braces may be such a function's too.
     MapEntry,
+}
+
+impl Named {
+    /// What `written` is called in Laros, for a message about the `=` after it. **Only C#'s `=` tells
+    /// that its capital is C#'s too**: with a `:`, a field is named as its record has it, which may be a
+    /// package's.
+    fn name_in_laros(self, written: &str) -> Option<String> {
+        let is_renamed = self == Self::FieldOfNew;
+        is_renamed.then(|| right_name(written, false)).flatten()
+    }
+
+    /// Whether nothing but a `:` can be meant by a `=` between `name` and the value above the cursor, so
+    /// that `laros fix` may write it. **Where an assignment can, it would be gone without a word.** A `,`
+    /// between two entries tells that they're no statements, and so does a key that no language assigns
+    /// to.
+    fn takes_only_a_colon(self, p: &mut Parser<'_>, name: CompletedMarker) -> bool {
+        match self {
+            Self::Argument => false,
+            Self::Field | Self::FieldOfNew => true,
+            Self::MapEntry if is_constant(name.kind(p)) => true,
+            Self::FieldInBraces | Self::MapEntry => {
+                let has_next = p.at(SyntaxKind::COMMA)
+                    && !matches!(p.nth(1), SyntaxKind::R_BRACE | SyntaxKind::EOF);
+                has_next || name.span(p).is_some_and(|name| p.is_after_comma(name))
+            }
+        }
+    }
 }
 
 /// What a misplaced `=` stands for.
 #[derive(Debug, Clone, Copy)]
 enum Meant<'a> {
     Comparison,
-    Colon(Named),
+    Colon {
+        named: Named,
+        /// [Nothing else](Named::takes_only_a_colon) can be meant.
+        is_sure: bool,
+    },
     /// An assignment by this operator, whose value is wanted here.
     Assignment(&'a str),
     /// What a `+=` or its kin works out, after what can't be given a value.
@@ -242,6 +281,14 @@ const fn is_literal(kind: SyntaxKind) -> bool {
     )
 }
 
+/// Whether a node of `kind` is a value that no language assigns to: `1`, `-1` and `"a"`.
+const fn is_constant(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::LITERAL_EXPR | SyntaxKind::STRING_EXPR | SyntaxKind::PREFIX_EXPR
+    )
+}
+
 /// Whether an assignment may give `target` a value: a variable, or a member or an item of one, as
 /// `a.b[0]` is. None can step through a value that may be missing, as `a?.b` does (Language
 /// specification → Statements → Assignment, rule 6).
@@ -309,7 +356,8 @@ pub(super) fn parse_named_value(p: &mut Parser<'_>, name: Option<CompletedMarker
     let op = p.span_since(before);
     let sides = left.zip(expect_expr_after(p, written));
     if let Some((op, sides)) = op.zip(sides) {
-        report(p, Meant::Colon(named), op, sides);
+        let is_sure = name.is_some_and(|name| named.takes_only_a_colon(p, name));
+        report(p, Meant::Colon { named, is_sure }, op, sides);
     }
 }
 
@@ -340,16 +388,23 @@ fn report(
     let Some(right) = sides.1.span(p) else {
         return;
     };
-    let [left, right] = [sides.0, right].map(|side| quote_code(p, side));
+    let renamed = match meant {
+        Meant::Colon { named, .. } => named.name_in_laros(&p.text()[sides.0]),
+        _ => None,
+    };
+    let [mut left, right] = [sides.0, right].map(|side| quote_code(p, side));
+    if let Some(name) = &renamed {
+        left = Arg::Text(name.as_str().into());
+    }
     let (text, fix) = match meant {
         Meant::Comparison => (
             NoteId::AssignmentComparesNothing,
             Arg::Note(NoteId::WriteAComparison, [left, right].into()),
         ),
-        Meant::Colon(named) => {
+        Meant::Colon { named, .. } => {
             let text = match named {
                 Named::Argument => NoteId::ArgumentTakesAColon,
-                Named::Field => NoteId::FieldTakesAColon,
+                Named::Field | Named::FieldOfNew | Named::FieldInBraces => NoteId::FieldTakesAColon,
                 Named::MapEntry => NoteId::MapEntryTakesAColon,
             };
             (text, Arg::Note(NoteId::WriteAColon, [left, right].into()))
@@ -378,9 +433,10 @@ fn report(
         }
     };
     let args = [note(text), fix];
-    // In a field and an entry nothing else can be meant. An argument may be an assignment.
-    if matches!(meant, Meant::Colon(Named::Field | Named::MapEntry)) {
-        p.error_with_fix(Code::S173, op, args, ":");
+    if let Meant::Colon { is_sure: true, .. } = meant {
+        let name = renamed.map(|name| (sides.0, name));
+        let colon = (op, ":".to_owned());
+        p.error_with_changes(Code::S173, op, args, name.into_iter().chain([colon]));
     } else {
         p.error_at(Code::S173, op, args);
     }

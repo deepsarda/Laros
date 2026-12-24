@@ -9,9 +9,10 @@ use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::cursor::{Ctx, SwallowedElse};
 use crate::parser::stmt::bodies::Bodies;
+use crate::parser::stmt::missing_if::WithoutIf;
 use crate::parser::stmt::past_parens::are_around_a_part;
 use crate::parser::stmt::{
-    StmtList, arent_last, borrowed, in_while, misspelled, parse_block_inner,
+    StmtList, arent_last, borrowed, in_while, misspelled, parens, parse_block_inner,
 };
 use crate::parser::{HeaderEnd, Parser, WithoutParens, expr};
 
@@ -87,7 +88,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
             open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
             continue;
         }
-        misspelled::read_misspelled_else(p, false);
+        let is_said = misspelled::read_misspelled_else(p, false);
         if !at_else(p) {
             arent_last(p, last_outside);
             break;
@@ -95,7 +96,16 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
         let else_m = p.start();
         eat_stray_at(p);
         p.bump(); // `else`
+        if parens::parens_then_brace(p, 1) {
+            misspelled::read_misspelled_word(p, "if");
+        }
         open_markers.push((else_m, SyntaxKind::ELSE_BRANCH));
+        if let Some(without_if) = WithoutIf::at(p) {
+            if !is_said {
+                without_if.report(p);
+            }
+            continue;
+        }
         if !p.at(SyntaxKind::KW_IF) && stray_at_keyword(p) != Some(SyntaxKind::KW_IF) {
             bodies.parse(p);
             break;
@@ -107,7 +117,8 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
     }
 }
 
-/// The `if` at the cursor, or another language's word for it, which is one error, and its condition.
+/// The `if` at the cursor, or another language's word for it, which is one error, and its condition. An
+/// `if` that's [missing](WithoutIf) after an `else` has its error already.
 pub(crate) fn parse_if_header(p: &mut Parser<'_>) -> HeaderEnd {
     let is_own = p.eat(SyntaxKind::KW_IF);
     if !is_own {
@@ -182,6 +193,8 @@ pub(super) fn parse_orphan_else(p: &mut Parser<'_>, list: StmtList) {
     p.bump(); // `else`
     if p.at(SyntaxKind::KW_IF) || stray_at_keyword(p) == Some(SyntaxKind::KW_IF) {
         parse_if_stmt(p, list);
+    } else if WithoutIf::at(p).is_some() {
+        parse_if_stmt(p, list); // the `if` is missing too, and that `else` is the one error
     } else if p.at(SyntaxKind::L_BRACE) {
         parse_block_inner(p, list);
     }

@@ -4,15 +4,14 @@
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::decls::attributes::token_after_attributes;
+use crate::parser::decls::at_type_start;
 use crate::parser::decls::header::skip_words_before;
 use crate::parser::decls::items::parse_name_to_write;
-use crate::parser::decls::names::{parse_new_name, why_no_name};
-use crate::parser::decls::params::{ParamSite, parse_param_list};
-use crate::parser::decls::strings::{at_string, skip_string_left_open, string_left_open_at};
-use crate::parser::decls::{at_type_start, dispatch, parse_attributes, parse_type};
-use crate::parser::foreign::{fills_a_message, in_upper_camel_case, union_example, written_in};
+use crate::parser::decls::strings::{at_string, string_left_open_at};
+use crate::parser::decls::union_member::{Member, parse_member, parse_union_member};
+use crate::parser::foreign::{
+    at_foreign_null, fills_a_message, in_upper_camel_case, union_example, written_in,
+};
 use crate::parser::stmt::{close_of_parens, ends_line, enum_cases};
 use crate::parser::{Checkpoint, Nest, Parser, note, quoted, token};
 
@@ -28,32 +27,49 @@ pub(super) fn parse_union_decl(p: &mut Parser<'_>) -> SyntaxKind {
 }
 
 /// Reads the members after the `=` of the union called `name`. One that's a value, as in
-/// TypeScript's `"open" | "closed"`, is an error node, and the first has the error for them all,
-/// which gives each a name.
+/// TypeScript's `"open" | "closed" | null`, is an error node, and the first has the error for them
+/// all, which gives each a name. A `null` gets none: no member is one, and the union's own type is
+/// made nullable where it's used (Language specification → Types → Unions → What can be a member,
+/// rule 2).
 fn parse_members(p: &mut Parser<'_>, name: Option<&str>) {
     p.eat(SyntaxKind::PIPE);
     let mut cases: Vec<String> = Vec::new();
     let mut first_value = None;
+    let (mut has_member, mut has_null, mut has_other_value) = (false, false, false);
+    // The function type straight before the first `null`, which it may return.
+    let mut function = None;
     loop {
         let from = p.checkpoint();
-        let is_value = at_value(p);
+        let is_null = at_null(p);
+        let is_value = is_null || at_value(p);
+        let mut kind = None;
         if is_value {
             let err = p.start();
             p.skip_construct();
             err.complete(p, SyntaxKind::ERROR);
         } else {
-            parse_union_member(p);
+            let member = parse_union_member(p);
+            refuse_nullable(p, member, name);
+            kind = member.kind;
         }
         let read = p.span_since(from);
         if is_value {
             first_value = first_value.or(read);
         }
+        let case = match read {
+            _ if is_null => None,
+            Some(value) if is_value => in_upper_camel_case(&p.text()[value]),
+            _ => text_to_write(p, from),
+        };
+        if !has_null && !is_null {
+            function = case
+                .clone()
+                .filter(|_| kind == Some(SyntaxKind::FUNCTION_TYPE));
+        }
+        has_member |= !is_value;
+        has_null |= is_null;
+        has_other_value |= is_value && !is_null;
         if !fills_a_message(&cases) {
-            let case = if is_value {
-                read.and_then(|value| in_upper_camel_case(&p.text()[value]))
-            } else {
-                text_to_write(p, from)
-            };
             cases.extend(case.filter(|case| !cases.contains(case)));
         }
         if !p.eat(SyntaxKind::PIPE) {
@@ -63,20 +79,60 @@ fn parse_members(p: &mut Parser<'_>, name: Option<&str>) {
     // With no name, that's the one error.
     if let (Some(name), Some(value)) = (name, first_value) {
         let example = Arg::Text(union_example(name, &cases).into());
-        let fix = Arg::Note(NoteId::WriteOneLike, [note(NoteId::AUnion), example].into());
+        let nullable = Arg::Text(format!("{name}?").into());
+        let fix = if !has_null {
+            Arg::Note(NoteId::WriteOneLike, [note(NoteId::AUnion), example].into())
+        } else if has_other_value || !has_member {
+            Arg::Note(NoteId::WriteUnionAndItsNullable, [example, nullable].into())
+        } else if let Some(function) = function.and_then(|function| returning_null(&function)) {
+            let function = Arg::Text(function.into());
+            Arg::Note(NoteId::NullOfAFunctionOrUnion, [function, nullable].into())
+        } else {
+            Arg::Note(NoteId::WriteUnionsNullable, [nullable].into())
+        };
         let found = quoted(p.quote(value));
         p.error_at(Code::S020, value, [note(NoteId::AUnionMember), found, fix]);
     }
 }
 
-/// Whether a value stands at the cursor, where a member goes: a string, `true`, `false` or `null`.
-/// A number there has the error of a name that starts with a digit.
+/// Reports the `?` of `member`, one of the union called `name`: that goes on the union's own type.
+fn refuse_nullable(p: &mut Parser<'_>, member: Member, name: Option<&str>) {
+    // With no name, that's the one error.
+    let (Some(name), Some(nullable)) = (name, member.nullable) else {
+        return;
+    };
+    let unions = Arg::Text(format!("{name}?").into());
+    let fix = Arg::Note(NoteId::WriteUnionNullableInstead, [unions].into());
+    let found = quoted(p.quote(nullable));
+    p.error_at(
+        Code::S020,
+        nullable,
+        [note(NoteId::AUnionMember), found, fix],
+    );
+}
+
+/// The member `function`, `type () => string`, whose result may be `null` too. `None` where its
+/// result takes no `?`.
+fn returning_null(function: &str) -> Option<String> {
+    let result = function.rsplit("=>").next()?.trim();
+    (result != "void" && !result.ends_with('?')).then(|| format!("{function}?"))
+}
+
+/// Whether `null` stands at the cursor, where a member goes, or JavaScript's `undefined`.
+fn at_null(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::KW_NULL)
+        || (at_foreign_null(p, 0)
+            && (matches!(
+                p.nth(1),
+                SyntaxKind::PIPE | SyntaxKind::SEMI | SyntaxKind::EOF
+            ) || p.nth_break_before(1)))
+}
+
+/// Whether a value stands at the cursor, where a member goes: a string, `true` or `false`. A number
+/// there has the error of a name that starts with a digit.
 fn at_value(p: &mut Parser<'_>) -> bool {
     match p.current() {
-        SyntaxKind::MULTILINE_STRING_OPEN
-        | SyntaxKind::KW_TRUE
-        | SyntaxKind::KW_FALSE
-        | SyntaxKind::KW_NULL => true,
+        SyntaxKind::MULTILINE_STRING_OPEN | SyntaxKind::KW_TRUE | SyntaxKind::KW_FALSE => true,
         _ => at_string(p, 0) && !string_left_open_at(p, 0),
     }
 }
@@ -124,7 +180,8 @@ enum List {
 fn list_without_eq_at(p: &mut Parser<'_>) -> Option<List> {
     match p.current() {
         SyntaxKind::COLON => {
-            let holds_type = !p.nth_break_before(1) && p.scan_type_lookahead(1).is_some();
+            let type_at = 1 + usize::from(p.nth_is_contextual_kw(1, "type"));
+            let holds_type = !p.nth_break_before(1) && p.scan_type_lookahead(type_at).is_some();
             holds_type.then_some(List::Colon)
         }
         SyntaxKind::L_BRACE if p.nth(1) == SyntaxKind::R_BRACE => None,
@@ -218,9 +275,12 @@ fn parse_list_without_eq(p: &mut Parser<'_>, list: List, name: Option<&str>) {
         List::Colon => {
             bump_as_error(p); // `:`
             let from = p.checkpoint();
-            parse_union_member(p);
-            while p.eat(SyntaxKind::PIPE) {
-                parse_union_member(p);
+            loop {
+                let member = parse_union_member(p);
+                refuse_nullable(p, member, name);
+                if !p.eat(SyntaxKind::PIPE) {
+                    break;
+                }
             }
             let cases = text_to_write(p, from).into_iter().collect::<Vec<_>>();
             written_in(NoteId::WriteType, union_example(called, &cases))
@@ -253,159 +313,20 @@ fn parse_cases(p: &mut Parser<'_>, separates: impl Fn(SyntaxKind) -> bool) -> Ve
 }
 
 /// The text read since `from`, as a message writes it. What a case holds is left out where it has
-/// a mistake of its own, or stands on more than one line.
+/// a mistake of its own, or stands on more than one line. `None` for any other member with one: its
+/// text, like `(a: string) => string`, is no example.
 fn text_to_write(p: &Parser<'_>, from: Checkpoint) -> Option<String> {
     let text = &p.text()[p.span_since(from)?];
     if !p.found_mistake_since(from) && !text.contains(['\n', '\r']) {
         return Some(text.to_owned());
     }
     let (name, _) = text.split_once('(')?;
-    Some(format!("{name}(…)"))
+    let is_name = name.chars().all(|c| c.is_alphanumeric() || c == '_');
+    (is_name && !name.is_empty()).then(|| format!("{name}(…)"))
 }
 
 fn bump_as_error(p: &mut Parser<'_>) {
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
-}
-
-/// What goes on with a union after a member's first name.
-const GOES_ON_WITH_MEMBER: [SyntaxKind; 5] = [
-    SyntaxKind::PIPE,
-    SyntaxKind::L_PAREN,
-    SyntaxKind::LT,
-    SyntaxKind::DOT,
-    SyntaxKind::SEMI,
-];
-
-/// Whether the item below the union stands at the cursor, where a member goes: `record R { … }`,
-/// `number n = 1`, or `page.title = "x"`, whose field is no type's name. Its attributes are its own.
-fn at_item_below_union(p: &mut Parser<'_>) -> bool {
-    if !p.current_break_before() || at_type_member(p) {
-        return false;
-    }
-    if p.at(SyntaxKind::AT) {
-        return token_after_attributes(p).is_some_and(|token| starts_item(p, token));
-    }
-    let sets_a_field =
-        |p: &mut Parser<'_>| p.nth(1) == SyntaxKind::DOT && p.scan_type_lookahead(0).is_none();
-    dispatch::at_item_below(p, &GOES_ON_WITH_MEMBER)
-        || p.is_type_then_value_ident()
-        || (p.at(SyntaxKind::NAME) && sets_a_field(p))
-}
-
-/// Whether the `type` before a member that's a type stands at the cursor, and no module of that name:
-/// `type User`, and not `type.User`.
-fn at_type_word(p: &mut Parser<'_>) -> bool {
-    p.at_contextual_kw("type") && p.nth(1) != SyntaxKind::DOT
-}
-
-/// Whether `type User` stands at the cursor, a member that's a type. TypeScript's `type User = …`
-/// is a declaration.
-fn at_type_member(p: &mut Parser<'_>) -> bool {
-    let is_type = at_type_word(p) && !p.nth_break_before(1);
-    if !is_type || p.nth(1) == SyntaxKind::EQ {
-        return false;
-    }
-    let after = p.scan_type_lookahead(1).unwrap_or(2);
-    p.nth(after) != SyntaxKind::EQ
-}
-
-/// Whether `token`, the first after some attributes, starts an item, and no member of a union: a
-/// word only an item starts with, or a type or a word with what no member has after it on its line.
-fn starts_item(p: &Parser<'_>, token: Ahead) -> bool {
-    let mut next = code_at(p, token.end);
-    match token.kind {
-        SyntaxKind::KW_FUNCTION | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE => return true,
-        SyntaxKind::NAME
-            if &p.text()[token.start..token.end] == "type" && next.kind != SyntaxKind::DOT =>
-        {
-            return false;
-        }
-        SyntaxKind::NAME
-        | SyntaxKind::KW_STRING
-        | SyntaxKind::KW_NUMBER
-        | SyntaxKind::KW_BOOLEAN => {}
-        _ => return false,
-    }
-    if next.kind == SyntaxKind::DOT {
-        let name = code_at(p, next.end); // `stripe.Event`
-        next = code_at(p, name.end);
-    }
-    if next.kind == SyntaxKind::LT {
-        next = after_type_args(p, next);
-    }
-    if next.kind == SyntaxKind::QUESTION {
-        next = code_at(p, next.end);
-    }
-    !next.break_before && next.kind != SyntaxKind::EOF && !GOES_ON_WITH_MEMBER.contains(&next.kind)
-}
-
-/// The token after the type arguments that `open`, a `<`, starts, or the one no type has in it.
-fn after_type_args(p: &Parser<'_>, open: Ahead) -> Ahead {
-    let mut depth = 0usize;
-    let mut token = open;
-    loop {
-        match token.kind {
-            SyntaxKind::LT => depth += 1,
-            SyntaxKind::GT => depth -= 1,
-            SyntaxKind::NAME
-            | SyntaxKind::DOT
-            | SyntaxKind::COMMA
-            | SyntaxKind::QUESTION
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-            | SyntaxKind::KW_VOID
-            | SyntaxKind::KW_NEVER => {}
-            _ => return token,
-        }
-        token = code_at(p, token.end);
-        if depth == 0 {
-            return token;
-        }
-    }
-}
-
-/// One member of a union, or, in an example, the placeholder for one left out.
-fn parse_union_member(p: &mut Parser<'_>) {
-    if p.eat_placeholder_item() {
-        return;
-    }
-    if at_item_below_union(p) {
-        p.error_expected_here(note(NoteId::AUnionMember));
-        return;
-    }
-    parse_member(p);
-}
-
-/// The member at the cursor.
-fn parse_member(p: &mut Parser<'_>) {
-    let m = p.start();
-    parse_attributes(p);
-    let at_keyword = matches!(
-        p.current(),
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-    );
-    if at_type_word(p) {
-        p.bump();
-        let member = p.ctx().union_member(p.nest.len());
-        p.with_ctx(member, parse_type);
-    } else if at_keyword {
-        parse_type(p);
-    } else if p.at(SyntaxKind::NAME)
-        && (p.nth(1) == SyntaxKind::DOT || (p.nth(1) == SyntaxKind::LT && !p.nth_break_before(1)))
-    {
-        parse_type(p); // `pkg.Type`, `List<T>`
-    } else if p.at(SyntaxKind::NAME) || why_no_name(p, 0).is_some() {
-        // A case, `Circle(number r)`.
-        let case = parse_new_name(p);
-        if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
-            parse_param_list(p, ParamSite::Case, case);
-        }
-    } else if !skip_string_left_open(p) {
-        p.error_expected_here(note(NoteId::AUnionMember));
-    }
-    // A member that took no token is none: its error stands at the token.
-    m.complete_unless_empty(p, SyntaxKind::UNION_MEMBER);
 }

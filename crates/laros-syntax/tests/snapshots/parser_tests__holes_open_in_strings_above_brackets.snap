@@ -28,15 +28,12 @@ SOURCE_FILE@0..203
     WHITESPACE@10..11 " "
     STRING_EXPR@11..19
       STRING_OPEN@11..12 "\""
-      STRING_INTERP@12..19
+      STRING_INTERP@12..15
         DOLLAR_L_BRACE@12..14 "${"
         PATH_EXPR@14..15
           NAME@14..15 "f"
-        WHITESPACE@15..16 " "
-        ERROR@16..19
-          NAME@16..17 "b"
-          EQ@17..18 "="
-          STRING_OPEN@18..19 "\""
+      STRING_TEXT@15..18 " b="
+      STRING_CLOSE@18..19 "\""
   NEWLINE@19..20 "\n"
   EXPR_STMT@20..32
     BRACES_EXPR@20..32
@@ -63,17 +60,12 @@ SOURCE_FILE@0..203
     WHITESPACE@43..44 " "
     STRING_EXPR@44..56
       STRING_OPEN@44..45 "\""
-      STRING_INTERP@45..56
+      STRING_INTERP@45..50
         DOLLAR_L_BRACE@45..47 "${"
         PATH_EXPR@47..50
           NAME@47..50 "let"
-        WHITESPACE@50..51 " "
-        ERROR@51..56
-          NAME@51..52 "a"
-          COLON@52..53 ":"
-          WHITESPACE@53..54 " "
-          TAGGED_STRING_NAME@54..55 "T"
-          STRING_OPEN@55..56 "\""
+      STRING_TEXT@50..55 " a: T"
+      STRING_CLOSE@55..56 "\""
   NEWLINE@56..57 "\n"
   EXPR_STMT@57..64
     LIST_EXPR@57..64
@@ -93,25 +85,12 @@ SOURCE_FILE@0..203
     WHITESPACE@75..76 " "
     STRING_EXPR@76..98
       STRING_OPEN@76..77 "\""
-      STRING_INTERP@77..98
+      STRING_INTERP@77..84
         DOLLAR_L_BRACE@77..79 "${"
         PATH_EXPR@79..84
           NAME@79..84 "const"
-        WHITESPACE@84..85 " "
-        ERROR@85..98
-          NAME@85..86 "a"
-          WHITESPACE@86..87 " "
-          EQ@87..88 "="
-          WHITESPACE@88..89 " "
-          NUMBER@89..90 "1"
-          COMMA@90..91 ","
-          WHITESPACE@91..92 " "
-          NAME@92..93 "b"
-          WHITESPACE@93..94 " "
-          EQ@94..95 "="
-          WHITESPACE@95..96 " "
-          NUMBER@96..97 "2"
-          STRING_OPEN@97..98 "\""
+      STRING_TEXT@84..97 " a = 1, b = 2"
+      STRING_CLOSE@97..98 "\""
   NEWLINE@98..99 "\n"
   EXPR_STMT@99..106
     PAREN_EXPR@99..106
@@ -131,17 +110,16 @@ SOURCE_FILE@0..203
     WHITESPACE@117..118 " "
     STRING_EXPR@118..128
       STRING_OPEN@118..119 "\""
-      STRING_INTERP@119..128
+      STRING_INTERP@119..126
         DOLLAR_L_BRACE@119..121 "${"
-        LAMBDA_EXPR@121..128
+        LAMBDA_EXPR@121..126
           PARAM_LIST@121..123
             L_PAREN@121..122 "("
             R_PAREN@122..123 ")"
           WHITESPACE@123..124 " "
           FAT_ARROW@124..126 "=>"
-          WHITESPACE@126..127 " "
-          STRING_EXPR@127..128
-            STRING_OPEN@127..128 "\""
+      STRING_TEXT@126..127 " "
+      STRING_CLOSE@127..128 "\""
   NEWLINE@128..129 "\n"
   EXPR_STMT@129..141
     BRACES_EXPR@129..141
@@ -168,21 +146,12 @@ SOURCE_FILE@0..203
     WHITESPACE@152..153 " "
     STRING_EXPR@153..165
       STRING_OPEN@153..154 "\""
-      STRING_INTERP@154..165
+      STRING_INTERP@154..157
         DOLLAR_L_BRACE@154..156 "${"
-        ERROR@156..165
-          PATH_EXPR@156..157
-            NAME@156..157 "a"
-          WHITESPACE@157..158 " "
-          QUESTION@158..159 "?"
-          WHITESPACE@159..160 " "
-          PATH_EXPR@160..161
-            NAME@160..161 "b"
-          WHITESPACE@161..162 " "
-          COLON@162..163 ":"
-          WHITESPACE@163..164 " "
-          STRING_EXPR@164..165
-            STRING_OPEN@164..165 "\""
+        PATH_EXPR@156..157
+          NAME@156..157 "a"
+      STRING_TEXT@157..164 " ? b : "
+      STRING_CLOSE@164..165 "\""
   NEWLINE@165..166 "\n"
   EXPR_STMT@166..173
     LIST_EXPR@166..173
@@ -202,17 +171,15 @@ SOURCE_FILE@0..203
     WHITESPACE@184..185 " "
     STRING_EXPR@185..194
       STRING_OPEN@185..186 "\""
-      STRING_INTERP@186..194
+      STRING_INTERP@186..191
         DOLLAR_L_BRACE@186..188 "${"
         PAREN_EXPR@188..191
           L_PAREN@188..189 "("
           PATH_EXPR@189..190
             NAME@189..190 "a"
           R_PAREN@190..191 ")"
-        ERROR@191..194
-          COLON@191..192 ":"
-          WHITESPACE@192..193 " "
-          STRING_OPEN@193..194 "\""
+      STRING_TEXT@191..193 ": "
+      STRING_CLOSE@193..194 "\""
   NEWLINE@194..195 "\n"
   EXPR_STMT@195..202
     PAREN_EXPR@195..202
@@ -222,17 +189,15 @@ SOURCE_FILE@0..203
       R_PAREN@201..202 ")"
   NEWLINE@202..203 "\n"
 === DIAGNOSTICS ===
-S020@16..17 "b": expected `}`, found `b`
-    fix: Add `}` here.
-S020@51..52 "a": expected `}`, found `a`
-    fix: Add `}` here.
-S020@85..86 "a": expected `}`, found `a`
-    fix: Add `}` here.
-S007@127..128 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S059@158..159 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
-    fix: Write if (c) a else b.
-S007@164..165 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S020@191..192 ":": expected `}`, found `:`
-    fix: Add `}` here.
+S021@12..14 "${": this `${` is never closed
+    fix: Close it with `}` where its code ends.
+S021@45..47 "${": this `${` is never closed
+    fix: Close it with `}` where its code ends.
+S021@77..79 "${": this `${` is never closed
+    fix: Close it with `}` where its code ends.
+S021@119..121 "${": this `${` is never closed
+    fix: Close it with `}` where its code ends.
+S021@154..156 "${": this `${` is never closed
+    fix: Close it with `}` where its code ends.
+S021@186..188 "${": this `${` is never closed
+    fix: Close it with `}` where its code ends.

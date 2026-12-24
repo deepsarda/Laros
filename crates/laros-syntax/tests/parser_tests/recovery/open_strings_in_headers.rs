@@ -278,9 +278,9 @@ fn in_a_function(statement: &str) -> String {
 }
 
 /// A call takes no block, so the one after an open string there is broken text of that one mistake.
-/// An `effect` takes no parentheses, so with them the one mistake is the whole form, `effect(…) { … }`:
-/// writing `effect { … }` leaves the open string out too (API reference → 3.10 JavaScript globals
-/// and what replaces them).
+/// An `effect` takes no parentheses either, but "what a broken string swallowed ends at that line too,
+/// with no error of its own" (Compiler → 10. The front end → The parser → Recovery, rule 3): so the
+/// string is the one mistake, and the block below stays the effect's.
 #[test]
 fn a_string_left_open_before_a_block_that_nothing_takes_is_one_error() {
     let input = in_a_function("save(\"x) {");
@@ -305,13 +305,7 @@ fn a_string_left_open_before_a_block_that_nothing_takes_is_one_error() {
         "effect_with_an_open_string",
         Entry::File,
         input,
-        &[diag(
-            Code::S159,
-            at(input, "effect (\"x) {", 0),
-            "effect (\"x) {",
-            "Laros has no `effect(…) { … }`",
-            "Write `effect { … }` instead.",
-        )],
+        &[left_open(input, 0)],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
 }

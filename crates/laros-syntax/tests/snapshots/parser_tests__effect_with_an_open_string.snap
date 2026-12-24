@@ -29,9 +29,12 @@ SOURCE_FILE@0..79
         NAME@18..24 "effect"
         WHITESPACE@24..25 " "
         ERROR@25..31
-          L_PAREN@25..26 "("
-          STRING_OPEN@26..27 "\""
-          STRING_TEXT@27..31 "x) {"
+          ARG_LIST@25..31
+            L_PAREN@25..26 "("
+            ARG@26..31
+              STRING_EXPR@26..31
+                STRING_OPEN@26..27 "\""
+                STRING_TEXT@27..31 "x) {"
         NEWLINE@31..32 "\n"
         WHITESPACE@32..36 "    "
         BLOCK@36..43
@@ -80,5 +83,5 @@ SOURCE_FILE@0..79
       R_BRACE@77..78 "}"
   NEWLINE@78..79 "\n"
 === DIAGNOSTICS ===
-S159@18..31 "effect (\"x) {": Laros has no `effect(…) { … }`
-    fix: Write `effect { … }` instead.
+S007@26..27 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

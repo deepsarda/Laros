@@ -1,0 +1,141 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (127 bytes, trailing-lf) ===
+x = [Plan::Free, Plan::Pro]
+match (p) {
+  Plan::Free | Plan::Pro => a::b::c(1)
+  Plan::Team(n) => n
+}
+List<std::string> l = []
+=== OUTPUT ===
+SOURCE_FILE@0..127
+  ASSIGN_STMT@0..27
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..27
+      L_BRACKET@4..5 "["
+      FIELD_EXPR@5..15
+        PATH_EXPR@5..9
+          NAME@5..9 "Plan"
+        DOT@9..11 "::"
+        NAME@11..15 "Free"
+      COMMA@15..16 ","
+      WHITESPACE@16..17 " "
+      FIELD_EXPR@17..26
+        PATH_EXPR@17..21
+          NAME@17..21 "Plan"
+        DOT@21..23 "::"
+        NAME@23..26 "Pro"
+      R_BRACKET@26..27 "]"
+  NEWLINE@27..28 "\n"
+  EXPR_STMT@28..101
+    MATCH_EXPR@28..101
+      KW_MATCH@28..33 "match"
+      WHITESPACE@33..34 " "
+      L_PAREN@34..35 "("
+      PATH_EXPR@35..36
+        NAME@35..36 "p"
+      R_PAREN@36..37 ")"
+      WHITESPACE@37..38 " "
+      L_BRACE@38..39 "{"
+      NEWLINE@39..40 "\n"
+      WHITESPACE@40..42 "  "
+      MATCH_ARM@42..78
+        OR_PAT@42..64
+          CASE_PAT@42..52
+            NAME@42..46 "Plan"
+            DOT@46..48 "::"
+            NAME_REF@48..52
+              NAME@48..52 "Free"
+          WHITESPACE@52..53 " "
+          PIPE@53..54 "|"
+          WHITESPACE@54..55 " "
+          CASE_PAT@55..64
+            NAME@55..59 "Plan"
+            DOT@59..61 "::"
+            NAME_REF@61..64
+              NAME@61..64 "Pro"
+        WHITESPACE@64..65 " "
+        FAT_ARROW@65..67 "=>"
+        WHITESPACE@67..68 " "
+        CALL_EXPR@68..78
+          FIELD_EXPR@68..75
+            FIELD_EXPR@68..72
+              PATH_EXPR@68..69
+                NAME@68..69 "a"
+              DOT@69..71 "::"
+              NAME@71..72 "b"
+            DOT@72..74 "::"
+            NAME@74..75 "c"
+          ARG_LIST@75..78
+            L_PAREN@75..76 "("
+            ARG@76..77
+              LITERAL_EXPR@76..77
+                NUMBER@76..77 "1"
+            R_PAREN@77..78 ")"
+      NEWLINE@78..79 "\n"
+      WHITESPACE@79..81 "  "
+      MATCH_ARM@81..99
+        CASE_PAT@81..94
+          NAME@81..85 "Plan"
+          DOT@85..87 "::"
+          NAME_REF@87..91
+            NAME@87..91 "Team"
+          L_PAREN@91..92 "("
+          BIND_PAT@92..93
+            NAME@92..93 "n"
+          R_PAREN@93..94 ")"
+        WHITESPACE@94..95 " "
+        FAT_ARROW@95..97 "=>"
+        WHITESPACE@97..98 " "
+        PATH_EXPR@98..99
+          NAME@98..99 "n"
+      NEWLINE@99..100 "\n"
+      R_BRACE@100..101 "}"
+  NEWLINE@101..102 "\n"
+  VALUE_DECL@102..126
+    NAME_TYPE@102..119
+      NAME@102..106 "List"
+      TYPE_ARG_LIST@106..119
+        LT@106..107 "<"
+        ERROR_CHAR@107..112 "std::"
+        NAME_TYPE@112..118
+          KW_STRING@112..118 "string"
+        GT@118..119 ">"
+    WHITESPACE@119..120 " "
+    NAME_DEF@120..121
+      NAME@120..121 "l"
+    WHITESPACE@121..122 " "
+    EQ@122..123 "="
+    WHITESPACE@123..124 " "
+    LIST_EXPR@124..126
+      L_BRACKET@124..125 "["
+      R_BRACKET@125..126 "]"
+  NEWLINE@126..127 "\n"
+=== DIAGNOSTICS ===
+S149@9..11 "::": Laros has no `::`
+    fix: Write `Plan.Free` instead.
+    safe: "."
+S149@21..23 "::": Laros has no `::`
+    fix: Write `Plan.Pro` instead.
+    safe: "."
+S149@46..48 "::": Laros has no `::`
+    fix: Write `Plan.Free` instead.
+    safe: "."
+S149@59..61 "::": Laros has no `::`
+    fix: Write `Plan.Pro` instead.
+    safe: "."
+S149@69..71 "::": Laros has no `::`
+    fix: Write `a.b.c` instead.
+    safe: ".b." over 69..74
+S149@85..87 "::": Laros has no `::`
+    fix: Write `Plan.Team` instead.
+    safe: "."
+S149@107..112 "std::": Laros has no `std::`
+    fix: Write `string` instead.
+    safe: ""

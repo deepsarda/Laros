@@ -15,8 +15,10 @@ use crate::parser::{Nest, Parser, stmt};
 /// What braces stand as whose statements may have been meant to run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Runs {
-    /// A function, which an event's attribute or a call takes.
-    AsFunction,
+    /// The function that an event's attribute takes.
+    AsHandler,
+    /// An argument: a function that the call takes, or an object of JavaScript's.
+    AsArgument,
     /// A value, and nothing says of what kind.
     AsValue,
     /// Statements among those around the braces.
@@ -26,8 +28,12 @@ pub(super) enum Runs {
 /// What shows that braces hold statements, where an entry would have its `:`.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Sign {
-    /// The `=` or the `+=` of an assignment.
-    Assignment(TextRange),
+    /// The `=` or the `+=` of an assignment. A name alone before a `=` is its `name`, which may be a
+    /// field's too.
+    Assignment {
+        op: TextRange,
+        name: Option<TextRange>,
+    },
     /// The `:=` of Go and Python, after its target.
     ColonEq { op: TextRange, target: TextRange },
     /// JavaScript's `++` or `--`, which assigns too.
@@ -46,8 +52,10 @@ pub(super) fn runs_at(p: &mut Parser<'_>) -> Runs {
         p.current_break_before() || before.is_empty() || before.ends_with(['{', '}', ';']);
     if p.in_statement() && starts_statement {
         Runs::InPlace
-    } else if is_of_event(before) || is_argument(p, before) {
-        Runs::AsFunction
+    } else if is_of_event(before) {
+        Runs::AsHandler
+    } else if is_argument(p, before) {
+        Runs::AsArgument
     } else {
         Runs::AsValue
     }
@@ -69,8 +77,9 @@ fn is_of_event(before: &str) -> bool {
         .is_some_and(|event| event.starts_with(|c: char| c == ':' || c.is_ascii_uppercase()))
 }
 
-/// Whether the value at the cursor, with the text `before` it, is all of an argument so far. The `(`
-/// of a call touches what it calls.
+/// Whether the value at the cursor, with the text `before` it, is all of an argument so far, behind its
+/// name too, with the `:` or [the `=`](super::misplaced_assign) that some write there. The `(` of a call
+/// touches what it calls.
 fn is_argument(p: &Parser<'_>, before: &str) -> bool {
     let Some(open) = p.nest.last().filter(|open| open.nest == Nest::Paren) else {
         return false;
@@ -78,7 +87,11 @@ fn is_argument(p: &Parser<'_>, before: &str) -> bool {
     let called = &p.text()[..usize::from(open.at.start())];
     let is_call = called.ends_with(|c: char| c.is_ascii_alphanumeric() || "_)]>".contains(c))
         && !called.ends_with("=>");
-    is_call && before.ends_with(['(', ',', ':'])
+    let of_name = |c: char| c.is_alphanumeric() || c == '_';
+    let argument = before.strip_suffix('=').map_or(before, |name| {
+        name.trim_end().trim_end_matches(of_name).trim_end()
+    });
+    is_call && (before.ends_with(':') || argument.ends_with(['(', ',']))
 }
 
 /// The word that starts the statement at `first`, a token in the braces at the cursor that starts an
@@ -157,10 +170,10 @@ fn is_value_of_if(p: &mut Parser<'_>, word: Ahead) -> bool {
 pub(super) fn sign_of_statements(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<Sign> {
     let mut item = first;
     loop {
-        let (sign, end) = sign_of_item(p, item)?;
+        let (sign, end) = sign_of_item(p, item, runs)?;
         let is_statement_only = matches!(sign, Some(Sign::Step | Sign::Word(_)));
         match runs {
-            Runs::AsFunction => return sign,
+            Runs::AsHandler | Runs::AsArgument => return sign,
             // What it lacks is said of the statement in them.
             Runs::InPlace => return sign.filter(|_| !is_statement_only),
             Runs::AsValue if is_statement_only => return sign,
@@ -180,14 +193,19 @@ pub(super) fn sign_of_statements(p: &mut Parser<'_>, first: Ahead, runs: Runs) -
 /// What the item that starts at `first`, in the braces at the cursor, shows of them, with the token that
 /// ends it: it starts with [a word that only a statement does](word_of_statement), it assigns, or it's a
 /// call or a `match` and nothing else. `None` for a field or an entry, one with something missing too:
-/// after any item with no such word, a `,` makes it one, since no statement has one after it.
-fn sign_of_item(p: &mut Parser<'_>, first: Ahead) -> Option<(Option<Sign>, Ahead)> {
+/// after any item with no such word, a `,` makes it one, since no statement has one after it. Only in
+/// braces that stand as a statement, which no field can, it's JavaScript's between two assignments.
+///
+/// **An assignment is one whatever its value looks like**, with a mistake in it too: `n = i++` and
+/// `f = (a) => a`.
+fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<Sign>, Ahead)> {
     if let Some(word) = word_of_statement(p, first) {
         return Some((Some(word), first));
     }
     let may_start = matches!(
         first.kind,
         SyntaxKind::NAME
+            | SyntaxKind::KW_SELF
             | SyntaxKind::KW_AWAIT
             | SyntaxKind::KW_MATCH
             | SyntaxKind::REFUSED_PLUS_PLUS
@@ -208,12 +226,15 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead) -> Option<(Option<Sign>, Ahead
     loop {
         let range = range_usize(token.start, token.end);
         let before = tags.last();
+        let assigns = assignment.is_some();
         let ends = matches!(token.kind, SyntaxKind::R_BRACE | SyntaxKind::SEMI)
-            || (token.start != first.start && token.starts_another(before));
+            || (token.start != first.start && token.starts_another(before))
+            || (assigns && ends_open_braces(token.kind));
         if ends {
             // In `{ a = }` the missing value is the mistake.
-            let has_value = before.can_end_statement() || matches!(assignment, Some(Sign::Step));
-            if assignment.is_some() && !has_value {
+            if let Some(Sign::Assignment { op, .. } | Sign::ColonEq { op, .. }) = assignment
+                && usize::from(op.end()) == target_end
+            {
                 return None;
             }
             let whole = if first.kind == SyntaxKind::KW_MATCH {
@@ -230,13 +251,16 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead) -> Option<(Option<Sign>, Ahead
             | SyntaxKind::STAR_EQ
             | SyntaxKind::SLASH_EQ
             | SyntaxKind::PERCENT_EQ => {
-                assignment.get_or_insert(Sign::Assignment(range));
+                let is_name = first.kind == SyntaxKind::NAME && first.end == target_end;
+                let name = (is_name && token.kind == SyntaxKind::EQ)
+                    .then(|| range_usize(first.start, first.end));
+                assignment.get_or_insert(Sign::Assignment { op: range, name });
             }
             SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS => {
                 assignment.get_or_insert(Sign::Step);
             }
             // A `:=`, or a conditional of JavaScript's that's what a variable is given.
-            SyntaxKind::COLON if assignment.is_some() => {}
+            SyntaxKind::COLON if assigns => {}
             SyntaxKind::COLON => {
                 let equals = code_at(p, token.end);
                 if equals.kind != SyntaxKind::EQ || equals.start != token.end {
@@ -247,12 +271,11 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead) -> Option<(Option<Sign>, Ahead
                     target: range_usize(first.start, target_end),
                 });
             }
-            SyntaxKind::COMMA
-            | SyntaxKind::FAT_ARROW
-            | SyntaxKind::R_PAREN
-            | SyntaxKind::R_BRACKET
-            | SyntaxKind::STRING_OPEN
-            | SyntaxKind::EOF => return None,
+            // The value is a lambda, or a string left open.
+            SyntaxKind::FAT_ARROW | SyntaxKind::STRING_OPEN if assigns => {}
+            SyntaxKind::COMMA if assigns && runs == Runs::InPlace => {}
+            SyntaxKind::COMMA | SyntaxKind::FAT_ARROW | SyntaxKind::STRING_OPEN => return None,
+            kind if ends_open_braces(kind) => return None,
             _ => {}
         }
         is_whole = match token.kind {
@@ -271,4 +294,12 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead) -> Option<(Option<Sign>, Ahead
         target_end = p.pass_unit(token, &mut tags);
         token = code_at(p, target_end);
     }
+}
+
+/// Whether a token of `kind` among the statements of braces shows that they were left open.
+const fn ends_open_braces(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::EOF
+    )
 }

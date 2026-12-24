@@ -321,9 +321,9 @@ fn refuse_type_params(p: &mut Parser<'_>, name: TextRange, open: Option<usize>) 
     let (start, end) = match open {
         Some(open) => (Some(open), decls::end_of_type_params(p, open)),
         None => {
-            let (names, end) = decls::type_params_after(p, name);
+            let (names, next) = decls::type_params_after(p, name);
             let after = usize::from(name.end());
-            ((!names.is_empty()).then_some(after), Some(end))
+            ((!names.is_empty()).then_some(after), Some(next.start))
         }
     };
     let (Some(start), Some(end)) = (start, end) else {
@@ -362,7 +362,7 @@ fn is_function_cut_in_two(p: &mut Parser<'_>, start: usize, end: usize) -> bool 
 /// body, it ends where any declaration does.
 fn skip_rest(p: &mut Parser<'_>, name: TextRange) {
     let end_of_where = decls::end_of_where(p, name);
-    let open = decls::type_params_after(p, name).1;
+    let open = decls::type_params_after(p, name).1.start;
     skip_to(p, open);
     misplaced::skip_brackets(p);
     let ctx = p.ctx().quiet();

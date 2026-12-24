@@ -71,7 +71,43 @@ struct Known {
     is_it: fn(&Gap) -> bool,
 }
 
-const KNOWN: &[Known] = &[];
+const KNOWN: &[Known] = &[
+    Known {
+        reason: "a key goes on in a `(`, a `[` or a `-` on the next line, in a map's second entry",
+        does: Break::Continues,
+        example: "number a = { x: 1, f\n(1): 2 }\n",
+        is_it: goes_on_with_a_key,
+    },
+    Known {
+        reason: "the same in a map's first entry, where a block could stand too",
+        does: Break::Continues,
+        example: "number a = if (b) c else { f\n(1): 2 }\n",
+        is_it: goes_on_with_a_key_where_a_block_could_stand,
+    },
+];
+
+fn goes_on_with_a_key(gap: &Gap) -> bool {
+    entry_of_the_key(gap).is_some_and(|entry| entry.prev_sibling().is_some())
+}
+
+fn goes_on_with_a_key_where_a_block_could_stand(gap: &Gap) -> bool {
+    let block_or_map = [K::IF_EXPR, K::ELSE_BRANCH, K::LAMBDA_EXPR, K::MATCH_ARM];
+    let map = entry_of_the_key(gap).and_then(|entry| entry.parent());
+    let around = map.and_then(|map| map.parent());
+    around.is_some_and(|node| block_or_map.contains(&node.kind()))
+}
+
+/// The entry of a map whose key goes on after `gap`, with a token that could start a line of its
+/// own.
+fn entry_of_the_key(gap: &Gap) -> Option<SyntaxNode> {
+    let could_start_a_line = matches!(gap.after.kind(), K::L_PAREN | K::L_BRACKET | K::MINUS);
+    let mut nodes = gap.after.parent_ancestors();
+    let key = nodes.find(|node| {
+        let entry = node.parent();
+        node.prev_sibling().is_none() && entry.is_some_and(|it| it.kind() == K::MAP_ENTRY)
+    });
+    key.filter(|_| could_start_a_line)?.parent()
+}
 
 fn check(input: &Input) -> Result<Exercised, Failure> {
     let mut exercised = Vec::new();
@@ -286,6 +322,23 @@ fn a_value_goes_on_over_lines_up_to_its_else() {
         (
             "number a = match (b) { _ => if (c) d ^- 1 else e }\n",
             Break::Ends,
+        ),
+        // Where the line above leaves the arm's value open, the `-` is part of it.
+        (
+            "number a = match (b) { _ => if (c) ^- 1 else e }\n",
+            Break::Continues,
+        ),
+        (
+            "number a = match (b) { _ => if (c) d + ^- 1 else e }\n",
+            Break::Continues,
+        ),
+        (
+            "number a = match (b) { _ => if (c) (T x) => ^- 1 else e }\n",
+            Break::Continues,
+        ),
+        (
+            "number a = match (b) { _ => if (c) if (d) e else ^- 1 else f }\n",
+            Break::Continues,
         ),
         (
             "number a = match (b) { _ => [if (c) d ^- 1 else e] }\n",

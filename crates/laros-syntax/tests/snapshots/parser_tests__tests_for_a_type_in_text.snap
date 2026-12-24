@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (121 bytes, trailing-lf) ===
+<p title="s is Circle | Square">s is Circle c, s is Circle | Square</p>
+<p>@{"s is Circle c"} <!-- s is Circle c --></p>
+=== OUTPUT ===
+SOURCE_FILE@0..121
+  ELEMENT@0..71
+    START_TAG@0..32
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..31
+        ATTR_NAME@3..8 "title"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..31
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..30 "s is Circle | Square"
+          STRING_CLOSE@30..31 "\""
+      GT@31..32 ">"
+    CONTENT@32..67
+      MARKUP_TEXT@32..67 "s is Circle c, s is Circle | Square"
+    END_TAG@67..71
+      LT_SLASH@67..69 "</"
+      TAG_NAME@69..70 "p"
+      GT@70..71 ">"
+  MARKUP_TEXT@71..72 "\n"
+  ELEMENT@72..120
+    START_TAG@72..75
+      LT@72..73 "<"
+      TAG_NAME@73..74 "p"
+      GT@74..75 ">"
+    CONTENT@75..94
+      INSERTION_EXPR@75..93
+        AT_BRACE@75..77 "@{"
+        EXPR_STMT@77..92
+          STRING_EXPR@77..92
+            STRING_OPEN@77..78 "\""
+            STRING_TEXT@78..91 "s is Circle c"
+            STRING_CLOSE@91..92 "\""
+        R_BRACE@92..93 "}"
+      MARKUP_TEXT@93..94 " "
+    COMMENT@94..116 "<!-- s is Circle c -->"
+    END_TAG@116..120
+      LT_SLASH@116..118 "</"
+      TAG_NAME@118..119 "p"
+      GT@119..120 ">"
+  MARKUP_TEXT@120..121 "\n"
+=== DIAGNOSTICS ===
+(none)

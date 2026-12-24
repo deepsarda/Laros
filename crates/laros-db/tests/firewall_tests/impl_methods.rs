@@ -222,7 +222,7 @@ fn an_edit_of_the_names_the_head_refuses_resolves_every_method_again() {
     );
     // The `impl` holds the head, so its own two bodies are resolved again too. Each method's
     // errors are placed through its maps. `T` is the file's first unknown name, so what the file
-    // offers for one is made now, once.
+    // offers for one is made now, once, and each block that writes it asks for its clauses' names.
     let resolved: &[&str] = &[
         "body",
         "body_resolution",
@@ -242,9 +242,11 @@ fn an_edit_of_the_names_the_head_refuses_resolves_every_method_again() {
             ("first", LOWERED),
             ("first", resolved),
             ("first", mapped),
+            ("first", &["provided_names"]),
             ("last", LOWERED),
             ("last", resolved),
             ("last", mapped),
+            ("last", &["provided_names"]),
         ])
     );
 }

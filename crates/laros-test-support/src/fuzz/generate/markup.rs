@@ -11,11 +11,17 @@ impl Writer<'_> {
     pub(super) fn element(&mut self, depth: u32) {
         if depth == 0 || self.overfull() || self.rng.one_in(5) {
             let void = self.rng.one_in(2);
-            let tag = if void { self.pick(VOID_TAGS) } else { "Card" };
+            let tag = if void {
+                self.pick(VOID_TAGS)
+            } else {
+                self.pick(&["Card", "Card", "div", "is-land", "Theme"])
+            };
             self.text("<");
             self.text(tag);
             self.attrs(tag, 0);
-            self.close(if void { ">" } else { " />" });
+            // A void tag may close itself too, and so may any other.
+            let closed_by_itself = !void || self.rng.one_in(4);
+            self.close(if closed_by_itself { " />" } else { ">" });
             return;
         }
         let tag = self.pick(self.vocabulary(TAGS, SMOOTH_TAGS));
@@ -61,7 +67,13 @@ impl Writer<'_> {
                 self.text(name);
                 if self.rng.one_in(2) {
                     self.text("=\"a ");
-                    self.on_one_line(|w| w.insertion(depth));
+                    for _ in 0..self.rng.between(1, 2) {
+                        self.on_one_line(|w| w.insertion(depth));
+                        if !self.is_on_one_line() && self.rng.one_in(3) {
+                            // A value in quotes may span lines.
+                            self.newline();
+                        }
+                    }
                     self.close("\"");
                 } else {
                     self.text("=");
@@ -83,6 +95,9 @@ impl Writer<'_> {
                 self.text(" ");
             }
             self.text(attr);
+        }
+        if !self.is_on_one_line() && self.rng.one_in(20) {
+            self.newline();
         }
     }
 
@@ -193,7 +208,12 @@ impl Writer<'_> {
 
     /// `@catch (err, ctx) { ... }`, the last child of a `<Boundary>`.
     fn catch_block(&mut self, depth: u32) {
-        self.text("@catch (err, ctx) ");
+        let head = self.pick(&[
+            "@catch (err, ctx) ",
+            "@catch (err, ctx) ",
+            "@catch(e, _ctx) ",
+        ]);
+        self.text(head);
         self.statement_block(depth, Ctx::Branch);
     }
 
@@ -202,18 +222,18 @@ impl Writer<'_> {
         self.text("head ");
         let count = self.rng.between(1, 3);
         let field = |w: &mut Self| {
+            if w.rng.one_in(6) {
+                let tag = w.pick(&["meta", "link", "script"]);
+                w.text(tag);
+                return w.args(depth.min(1));
+            }
             let field = w.pick(&["title", "description", "image", "canonical", "lang"]);
             w.text(field);
             w.text(": ");
             w.expr(depth.min(1));
         };
         if self.rng.one_in(2) {
-            self.block(|w| {
-                for i in 0..count {
-                    w.start_line(i == 0);
-                    field(w);
-                }
-            });
+            self.fields_block(count, field);
         } else {
             self.text("{ ");
             self.comma_list(count, |w, _| field(w));

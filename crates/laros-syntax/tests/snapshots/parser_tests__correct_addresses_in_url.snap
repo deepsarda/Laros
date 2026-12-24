@@ -1,0 +1,117 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (224 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  style {
+    p { background: url(/photo\(1\).png) no-repeat, url( a.png ); }
+    i { background: url("a (1).png"), var(--hero, url(b.png)); }
+    b { color: red; }
+  }
+}
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..224
+  COMPONENT_DECL@0..197
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..197
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      STYLE_BLOCK@29..195
+        NAME@29..34 "style"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        NEWLINE@36..37 "\n"
+        WHITESPACE@37..41 "    "
+        CSS_TEXT@41..42 "p"
+        WHITESPACE@42..43 " "
+        CSS_L_BRACE@43..44 "{"
+        WHITESPACE@44..45 " "
+        CSS_TEXT@45..56 "background:"
+        WHITESPACE@56..57 " "
+        CSS_URL@57..77 "url(/photo\\(1\\).png)"
+        WHITESPACE@77..78 " "
+        CSS_TEXT@78..88 "no-repeat,"
+        WHITESPACE@88..89 " "
+        CSS_URL@89..101 "url( a.png )"
+        CSS_TEXT@101..102 ";"
+        WHITESPACE@102..103 " "
+        CSS_R_BRACE@103..104 "}"
+        NEWLINE@104..105 "\n"
+        WHITESPACE@105..109 "    "
+        CSS_TEXT@109..110 "i"
+        WHITESPACE@110..111 " "
+        CSS_L_BRACE@111..112 "{"
+        WHITESPACE@112..113 " "
+        CSS_TEXT@113..124 "background:"
+        WHITESPACE@124..125 " "
+        CSS_TEXT@125..129 "url("
+        CSS_STRING@129..140 "\"a (1).png\""
+        CSS_TEXT@140..142 "),"
+        WHITESPACE@142..143 " "
+        CSS_TEXT@143..154 "var(--hero,"
+        WHITESPACE@154..155 " "
+        CSS_URL@155..165 "url(b.png)"
+        CSS_TEXT@165..167 ");"
+        WHITESPACE@167..168 " "
+        CSS_R_BRACE@168..169 "}"
+        NEWLINE@169..170 "\n"
+        WHITESPACE@170..174 "    "
+        CSS_TEXT@174..175 "b"
+        WHITESPACE@175..176 " "
+        CSS_L_BRACE@176..177 "{"
+        WHITESPACE@177..178 " "
+        CSS_TEXT@178..184 "color:"
+        WHITESPACE@184..185 " "
+        CSS_TEXT@185..189 "red;"
+        WHITESPACE@189..190 " "
+        CSS_R_BRACE@190..191 "}"
+        NEWLINE@191..192 "\n"
+        WHITESPACE@192..194 "  "
+        R_BRACE@194..195 "}"
+      NEWLINE@195..196 "\n"
+      R_BRACE@196..197 "}"
+  NEWLINE@197..198 "\n"
+  RECORD_DECL@198..223
+    NAME@198..204 "record"
+    WHITESPACE@204..205 " "
+    NAME_DEF@205..210
+      NAME@205..210 "Below"
+    WHITESPACE@210..211 " "
+    L_BRACE@211..212 "{"
+    WHITESPACE@212..213 " "
+    FIELD_DECL@213..221
+      NAME_TYPE@213..219
+        KW_STRING@213..219 "string"
+      WHITESPACE@219..220 " "
+      NAME_DEF@220..221
+        NAME@220..221 "s"
+    WHITESPACE@221..222 " "
+    R_BRACE@222..223 "}"
+  NEWLINE@223..224 "\n"
+=== DIAGNOSTICS ===
+(none)

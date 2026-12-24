@@ -43,8 +43,14 @@ fn no_paren(start: usize, word: &str, condition: &str, first: &str) -> Diag {
 /// Asserts that each condition, with its first word, is one error whose advice writes the other one.
 #[track_caller]
 fn assert_written(rows: &[(String, String, &str)]) {
+    assert_written_in(&HEADERS, rows);
+}
+
+/// [`assert_written`], in some of the headers.
+#[track_caller]
+fn assert_written_in(headers: &[(&str, Entry, &str)], rows: &[(String, String, &str)]) {
     let mut wrong = Vec::new();
-    for (word, entry, text) in HEADERS {
+    for &(word, entry, text) in headers {
         for (written, laros, first) in rows {
             let right = format!("({laros})");
             wrong.extend(differs((entry, text), written, &right, |start| {
@@ -52,7 +58,7 @@ fn assert_written(rows: &[(String, String, &str)]) {
             }));
         }
     }
-    assert_none(&wrong, HEADERS.len() * rows.len());
+    assert_none(&wrong, headers.len() * rows.len());
 }
 
 /// Another language's operators between two values, with Laros's.
@@ -224,6 +230,30 @@ fn a_header_with_a_value_named_like_an_operator_is_written_as_it_is() {
     assert_written(&rows);
 }
 
+/// "`x is not null`, and with `None`, `undefined` or `nil`, is `x != null`; and `x is not Admin` is `!(x
+/// is Admin)`" (Expressions → is, rule 1), so the advice writes the whole condition. A `match` takes no
+/// condition.
+#[test]
+fn a_header_with_is_not_is_one_error_that_writes_the_test_of_laros() {
+    let rows = [
+        ("a is not null", "a != null", "a"),
+        ("a is not None", "a != null", "a"),
+        ("a is not undefined", "a != null", "a"),
+        ("a is not nil", "a != null", "a"),
+        ("a.b[0] is not null", "a.b[0] != null", "a"),
+        ("a is not Todo", "!(a is Todo)", "a"),
+        ("a is not Todo and b", "!(a is Todo) && b", "a"),
+        ("b or a is not Todo", "b || !(a is Todo)", "b"),
+        (
+            "a is not null || a is not Todo",
+            "a != null || !(a is Todo)",
+            "a",
+        ),
+    ];
+    let rows = rows.map(|(written, laros, first)| (written.to_owned(), laros.to_owned(), first));
+    assert_written_in(&HEADERS[..5], &rows);
+}
+
 /// Laros has a function in `math` for some of these, and for `as` a test that depends on the types, so
 /// the advice can't write the condition. An operator with an error of its own keeps it.
 #[test]
@@ -264,8 +294,6 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
         ("a << 2", None),
         ("a as Todo", None),
         ("a as Todo == b", None),
-        ("a is not null", None),
-        ("a is not Todo and b", None),
         ("a and", None),
         ("a or", None),
         ("a in", None),

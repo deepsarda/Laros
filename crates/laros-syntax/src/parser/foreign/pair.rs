@@ -2,11 +2,14 @@
 //!
 //! It's told by the line's first few words and at most two types, so what isn't one costs little.
 
+use laros_base::TextRange;
+
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::{holds_anything, is_foreign_null};
 use crate::parser::foreign::type_at::{Form, TypeAt, type_at, type_in_code_at, whole_type_at};
+use crate::parser::foreign::undeclared::Takes;
 use crate::parser::foreign::value_type::told_by_value;
 use crate::parser::stmt::{ValueSite, ends_line};
 use crate::parser::type_scan::{LtBelow, TypeNames};
@@ -24,8 +27,26 @@ pub(crate) enum Place {
     Item,
     /// After `ref` or `mount`, which are names too.
     AfterWord,
-    /// Where nothing else can stand: a parameter, a field, a cookie.
+    /// Where nothing else can stand, and a value may follow: a parameter, a field. The type is one
+    /// that the place takes.
+    WithDefault(Takes),
+    /// Where nothing else can stand, nor a value: a cookie, a case's field.
     Alone,
+}
+
+impl Place {
+    /// Whether nothing but a type and a name can stand there.
+    const fn is_alone(self) -> bool {
+        matches!(self, Self::WithDefault(_) | Self::Alone)
+    }
+
+    /// Which types may stand there.
+    pub(crate) const fn takes(self) -> Takes {
+        match self {
+            Self::WithDefault(takes) => takes,
+            Self::Value(_) | Self::Item | Self::AfterWord | Self::Alone => Takes::AnyType,
+        }
+    }
 }
 
 /// A word before a declaration's type.
@@ -152,7 +173,7 @@ impl Pair {
         }
         let value = self.value(p);
         let laros = told_by_value(p, ty, laros, value);
-        Some(if self.is_optional(p) {
+        Some(if self.is_optional(p) || self.is_none(p, &laros) {
             laros.allowing_null()
         } else {
             laros
@@ -165,10 +186,17 @@ impl Pair {
         let has_question = matches!(self.after, After::Type(_) | After::BrokenType)
             && p.nth(self.name + 1) == SyntaxKind::QUESTION;
         has_question
-            || self.value(p).is_some_and(|value| {
-                (p.nth(value) == SyntaxKind::KW_NULL || at_foreign_null(p, value))
-                    && ends_line(p, value + 1)
+            || self.one_token_value(p).is_some_and(|value| {
+                let value = &p.text()[value];
+                value == "null" || is_foreign_null(value)
             })
+    }
+
+    /// Its value, where that's one token.
+    pub(super) fn one_token_value(self, p: &mut Parser<'_>) -> Option<TextRange> {
+        let value = self.value(p)?;
+        let ends = ends_line(p, value + 1) || p.nth(value + 1) == SyntaxKind::COMMA;
+        ends.then(|| p.nth_range(value))
     }
 
     /// The lookahead token that its value starts with, if it has one.
@@ -227,7 +255,7 @@ pub(crate) fn pair_at(p: &mut Parser<'_>, start: usize, place: Place) -> Option<
             }
             (words, None, start + words)
         }
-        Place::Item | Place::AfterWord | Place::Alone => {
+        Place::Item | Place::AfterWord | Place::WithDefault(_) | Place::Alone => {
             let declares = (0..words).find(|&n| is_declaring_word(p, start + n))?;
             let at = start + declares + 1;
             // `const foo a`. With no `of` after them, the second is the list: `const item items`.
@@ -305,7 +333,7 @@ fn type_before_name(
     place: Place,
 ) -> Option<TypeAt> {
     let at = start + words;
-    if place == Place::Alone {
+    if place.is_alone() {
         return type_at(p, at, TypeNames::Foreign);
     }
     let ty = type_in_code_at(p, at)?;
@@ -415,12 +443,12 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
     if p.nth(ty - 1) != SyntaxKind::COLON {
         return After::Other;
     }
-    if p.nth(ty) == SyntaxKind::EQ && !optional && (is_value || place == Place::Alone) {
+    if p.nth(ty) == SyntaxKind::EQ && !optional && (is_value || place.is_alone()) {
         return After::ColonValue;
     }
     // Any name is a type after a `:` where only a type can be.
     let names = match place {
-        Place::Alone | Place::Item => TypeNames::Any,
+        Place::WithDefault(_) | Place::Alone | Place::Item => TypeNames::Any,
         Place::Value(_) | Place::AfterWord => TypeNames::Foreign,
     };
     let lt_below = if is_value {
@@ -435,7 +463,7 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
             After::Other
         }
         Some(ty) => After::Type(ty),
-        None if place == Place::Alone && starts_type(p.nth(ty)) => After::BrokenType,
+        None if place.is_alone() && starts_type(p.nth(ty)) => After::BrokenType,
         None => After::Other,
     }
 }

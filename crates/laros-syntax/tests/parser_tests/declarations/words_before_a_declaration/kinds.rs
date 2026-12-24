@@ -9,7 +9,7 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// One of each kind, and how the advice writes it: up to its name, and with `…` for what a
 /// declaration with no name holds. `messages` ships later, and has an error for that.
-const DECLARATIONS: [(&str, &str); 18] = [
+const DECLARATIONS: [(&str, &str); 20] = [
     ("function void save() { a() }", "function void save()"),
     (
         "function string label() { return \"a\" }",
@@ -17,6 +17,8 @@ const DECLARATIONS: [(&str, &str); 18] = [
     ),
     ("union Shape = Circle(number r) | Square", "union Shape"),
     ("newtype Id(string)", "newtype Id"),
+    ("record Row { string a }", "record Row"),
+    ("interface Named { function void g() }", "interface Named"),
     ("impl Row { function void h() { } }", "impl Row"),
     ("impl Named for Row { function void g() { } }", "impl Named"),
     ("store Saved { mut number a = 1 }", "store Saved"),

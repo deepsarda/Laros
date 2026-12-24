@@ -3,7 +3,7 @@
 //! Its method).
 
 use laros_base::TextRange;
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::parser::expr::called_class::{
@@ -14,12 +14,13 @@ use crate::parser::expr::foreign_infix::{
     ForeignInfix, bump_as_counterpart, foreign_infix_at, parse_unlike,
 };
 use crate::parser::expr::foreign_ops::{
-    OpenPrefix, at_assign_op, bump_prefix_word, prefix_word_at,
+    OpenPrefix, at_assign_op, bump_prefix_word, new_value_at, prefix_word_at,
 };
 use crate::parser::expr::if_after_value::{at_if_after_value, parse_if_after_value};
 use crate::parser::expr::is_test::parse_is_test;
-use crate::parser::expr::misplaced_assign::{at_declared, parse_as_comparison, parse_declared};
-use crate::parser::expr::new_class::replaced_class_at;
+use crate::parser::expr::misplaced_assign::{
+    Named, at_declared, parse_as_comparison, parse_declared,
+};
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
 use crate::parser::expr::record_map::parse_record_expr;
 use crate::parser::expr::{
@@ -245,12 +246,14 @@ enum MixedSide {
     Right,
 }
 
+/// Reports the mix. The error writes both ways out, so it shows Laros's operator where the code has
+/// another language's word for it.
 fn report_mixed_nullish(p: &mut Parser<'_>, side: TopOp, which: MixedSide) {
     let code = match which {
         MixedSide::Right => Code::S018,
         MixedSide::Left => Code::S086,
     };
-    p.error_at(code, side.range, [p.quote(side.range)]);
+    p.error_at(code, side.range, [Arg::Text(op_display(side.kind).into())]);
 }
 
 /// After "a value is missing after …": the run of binary operators standing there on the
@@ -417,8 +420,8 @@ pub(super) const fn is_prefix_op(kind: SyntaxKind) -> bool {
 
 fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
     let mut opened = Vec::new();
-    // `new Date`, which is an operand itself, with what goes on after it.
-    let mut class = None;
+    // `new Date` and its like, which is an operand itself, with what goes on after it.
+    let mut made = None;
     let mut last_op = "";
     let mut missing = false;
     loop {
@@ -436,8 +439,8 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
                 p.note_refused_operator();
             }
             opened.push(Opened::Operator(m));
-        } else if let Some(replaced) = replaced_class_at(p) {
-            class = Some(replaced);
+        } else if let Some(value) = new_value_at(p) {
+            made = Some(value);
             break;
         } else if let Some(word) = prefix_word_at(p) {
             last_op = p.current_text();
@@ -450,7 +453,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     let mut expr = None;
     let mut last = None;
     let mut declares = false;
-    if opened.is_empty() && class.is_none() {
+    if opened.is_empty() && made.is_none() {
         // A declaration's value goes on to the condition's end, so nothing binds tighter to it.
         if min_bp < COMPARISON
             && let Some(pair) = declaration_at(p)
@@ -465,10 +468,10 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
         };
     } else if !missing {
         let after_new = matches!(opened.last(), Some(Opened::Word(word)) if word.is_new());
-        let read = match class {
-            Some(class) => Some(ReadExpr::operand(class.parse(p))),
+        let read = match made {
+            Some(value) => Some(ReadExpr::operand(value.parse(p))),
             None if after_new && at_object_with_fields(p) => {
-                let record = parse_record_expr(p);
+                let record = parse_record_expr(p, Named::FieldOfNew);
                 Some(ReadExpr::operand(parse_postfix_chain(p, record)))
             }
             None if after_new && at_uncalled_class(p) => {

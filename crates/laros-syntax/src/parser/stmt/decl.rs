@@ -1,12 +1,11 @@
-//! Local declarations: values (with their modifiers), `ref`, `mount`, `effect`, and a
-//! test's `mock`.
+//! Local declarations: values (with their modifiers), `effect`, and a test's `mock`.
 
 use laros_base::{Name, TextRange};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
-use crate::parser::foreign::{Place, at_colon_eq, in_laros, pair_at, parse_pair, type_in_code_at};
+use crate::parser::foreign::{at_colon_eq, in_laros, type_in_code_at};
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::contextual::at_declared_type;
 use crate::parser::stmt::contextual_stmt_at;
@@ -16,7 +15,7 @@ use crate::parser::stmt::misplaced::{
 };
 use crate::parser::stmt::several::First;
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Parser, decls, expected_found, expr, note};
+use crate::parser::{Checkpoint, Parser, decls, expr, note};
 
 /// Where a value declaration stands. In a body it may take a modifier; a file's top level
 /// holds only constants, so a modifier word there is no declaration's (Language
@@ -192,13 +191,13 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
     // A keyword in the name's place is reported as one, and its value still reads; its
     // error stands for the declaration, whose fix couldn't name it.
     let keyword_name = p.at_keyword_as_name();
-    let name = p.at(SyntaxKind::NAME).then(|| p.current_text());
+    let is_named = p.at(SyntaxKind::NAME);
     let before_name = p.checkpoint();
     decls::parse_name_def(p);
     // So does the value after what's no name, like `_`.
-    let has_name = name.is_some() || keyword_name || p.consumed_since(before_name);
+    let has_name = is_named || keyword_name || p.consumed_since(before_name);
     let first = match (&ty, type_span) {
-        (Some(ty), Some(written_ty)) if name.is_some() => Some(First {
+        (Some(ty), Some(written_ty)) if is_named => Some(First {
             before,
             words,
             ty: ty.node,
@@ -218,11 +217,11 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
         }
         return first;
     }
-    let Some(name) = name else {
+    if !is_named {
         // The name's own error is the one: the rest of the line is part of it.
         p.recover_rest_of_statement();
         return None;
-    };
+    }
     if first.is_some_and(|first| first.has_others(p)) {
         return first; // their one error gives each a value
     }
@@ -230,29 +229,7 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
     // when the URL doesn't hold it (Language specification → Declarations → Values).
     let nullable = ty.is_some_and(|ty| ty.node.kind(p) == SyntaxKind::NULLABLE_TYPE);
     if !(is_wrong || (words == URL_MUT && nullable)) {
-        let laros = type_span.map(|ty| in_laros(p, ty));
-        let example = laros
-            .as_ref()
-            .and_then(|ty| starting_value_example(&ty.text, nullable));
-        let decl = p.span_since(decl_start);
-        let written = name;
-        let name = Arg::Name(Name::new(name));
-        match (example, decl) {
-            (Some(value), Some(decl)) if !p.text()[decl].contains(['\n', '\r']) => {
-                let decl = match laros {
-                    Some(ty) if ty.changed => {
-                        Arg::Text(format!("{words}{} {written}", ty.text).into())
-                    }
-                    _ => p.quote(decl),
-                };
-                p.error_at(
-                    Code::S032,
-                    name_range,
-                    [name, decl, Arg::Text(value.into())],
-                );
-            }
-            _ => p.error_at(Code::S085, name_range, [name]),
-        }
+        report_no_value(p, decl_start, words, type_span, nullable);
     }
     let more_is_part = match site {
         ValueSite::Body => !(words == URL_MUT && nullable),
@@ -264,6 +241,36 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
         p.recover_rest_of_statement();
     }
     None
+}
+
+/// Reports the declaration that starts at `decl` and stops after its name, the token before the
+/// cursor, where its `= value` belongs. `words` stand before its type, `ty`.
+pub(super) fn report_no_value(
+    p: &mut Parser<'_>,
+    decl: Checkpoint,
+    words: &str,
+    ty: Option<TextRange>,
+    nullable: bool,
+) {
+    let (Some(decl), Some(at)) = (p.span_since(decl), p.last_token_range()) else {
+        return;
+    };
+    let laros = ty.map(|ty| in_laros(p, ty));
+    let example = laros
+        .as_ref()
+        .and_then(|ty| starting_value_example(&ty.text, nullable));
+    let written = &p.text()[at];
+    let name = Arg::Name(Name::new(written));
+    match example {
+        Some(value) if !p.text()[decl].contains(['\n', '\r']) => {
+            let decl = match laros {
+                Some(ty) if ty.changed => Arg::Text(format!("{words}{} {written}", ty.text).into()),
+                _ => p.quote(decl),
+            };
+            p.error_at(Code::S032, at, [name, decl, Arg::Text(value.into())]);
+        }
+        _ => p.error_at(Code::S085, at, [name]),
+    }
 }
 
 /// The type arguments at the cursor, on the line below their type's name, as one error at their `<`:
@@ -381,50 +388,6 @@ pub(crate) fn starting_value_example(ty: &str, nullable: bool) -> Option<&'stati
         ty if ty.starts_with("Set<") => Some("Set()"),
         _ => None,
     }
-}
-
-pub(super) fn parse_ref_decl(p: &mut Parser<'_>) {
-    let m = p.start();
-    p.bump(); // `ref`
-    parse_type_and_name(p);
-    m.complete(p, SyntaxKind::REF_DECL);
-}
-
-pub(super) fn parse_mount_decl(p: &mut Parser<'_>) {
-    let m = p.start();
-    p.bump(); // `mount`
-    if parse_type_and_name(p) {
-        if p.expect(SyntaxKind::EQ, "=") {
-            parse_stmt_value(p, "=");
-        }
-        parse_cleanup_clause(p);
-    }
-    m.complete(p, SyntaxKind::MOUNT_DECL);
-}
-
-/// The type of a `ref` or a `mount`, and its name. The line may end between the two, and then so
-/// does the declaration: it returns `false`, and the next line is a statement of its own (Language
-/// specification → Lexical structure → Statements and line breaks).
-fn parse_type_and_name(p: &mut Parser<'_>) -> bool {
-    if let Some(pair) = pair_at(p, 0, Place::AfterWord)
-        && !pair.is_in_order(p)
-    {
-        parse_pair(p, pair);
-        return true;
-    }
-    let from = p.checkpoint();
-    let _ = decls::parse_type_of_value(p, "");
-    if !p.statement_ends_at_line_break(false) {
-        decls::parse_name_def(p);
-        return true;
-    }
-    if !p.found_mistake_since(from)
-        && let Some(ty) = p.span_since(from)
-    {
-        let missing = expected_found(note(NoteId::AName), note(NoteId::ALineBreak), false);
-        p.error_at(Code::S020, TextRange::empty(ty.end()), missing);
-    }
-    false
 }
 
 pub(super) fn parse_effect_decl(p: &mut Parser<'_>) {

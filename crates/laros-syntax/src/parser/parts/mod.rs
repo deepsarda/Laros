@@ -43,7 +43,7 @@ pub(super) use self::prop_types::{
     PropTypes, is_type_of_file, type_of_field, type_with_any_left_out,
 };
 pub(super) use self::props::{
-    Params, Prop, default_in, params_for_props, props_at, types_after, value_to_write,
+    DefaultValue, Params, Prop, default_in, params_for_props, props_at, types_after, value_to_write,
 };
 pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
 pub(super) use self::value_type::{

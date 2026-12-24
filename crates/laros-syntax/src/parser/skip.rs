@@ -7,177 +7,18 @@
 //! comment and `'` as a quote), and an over-deep construct ends at its true matching
 //! close, wherever that is.
 
-use std::collections::BTreeMap;
-
 use laros_base::TextRange;
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize};
 use crate::parser::ahead::is_left_open;
-use crate::parser::markup::{ElseWord, QuotedValue, ValuePart, else_after_block};
-use crate::parser::{OuterEnd, Parser, stmt};
+use crate::parser::markup::{ElseWord, ValuePart, else_after_block};
+use crate::parser::{Parser, stmt};
 
+use frames::{CODE_IN_BRACES, CODE_IN_BRACKETS, CODE_IN_PARENS, Frame, Open, Step};
+
+mod frames;
 mod markup;
-
-/// One construct open inside the skipped region.
-#[derive(Debug)]
-enum Frame {
-    /// Code inside brackets, ending at `close`.
-    Code { close: SyntaxKind },
-    /// The code of a one-line hole, a string's `${ }` or the `@{ }` of a quoted attribute
-    /// value, ending at its `}` or with its line.
-    Hole,
-    /// The code of JSX's `{ }` in a tag, ending at its `}` or at a line break directly in it
-    /// ([`Parser::finish_jsx_line`]): brackets inside, like a handler's body, may span lines.
-    JsxBraces,
-    /// What follows `@for`, `@match` or `@catch` in content: code up to and including its block.
-    Control,
-    /// What follows `@if` in content, or the `if` of an `else if`: code up to and including its
-    /// block, and then, with `after_block`, the `else` that may continue it.
-    If { after_block: bool },
-    /// An `else` that continues an `@if`, or one more after the last, or the refused `@else` of
-    /// content (`stray`): its block, or an `if`.
-    Else { stray: bool },
-    /// `style` in code, before its `{`.
-    StyleHead,
-    /// A style block's CSS, `depth` braces deep.
-    Css { depth: usize },
-    /// A string's contents.
-    Str { multi: bool },
-    /// A start tag's attributes; `name` is the tag's name once read.
-    Tag { name: Option<String> },
-    /// A quoted attribute value.
-    AttrText(QuotedValue),
-    /// An element's content, ending at `</name>`.
-    Content { name: String },
-    /// A list of type arguments or type parameters after its `<`, ending at `>`.
-    Angle,
-    /// A closing tag after its `</`.
-    EndTag,
-}
-
-impl Frame {
-    const fn mode(&self) -> Mode {
-        match self {
-            Self::Code { .. }
-            | Self::Hole
-            | Self::JsxBraces
-            | Self::Control
-            | Self::If { .. }
-            | Self::Else { .. }
-            | Self::StyleHead
-            | Self::Angle => Mode::Code,
-            Self::Css { .. } => Mode::Css,
-            Self::Str { multi: false } => Mode::StringSingle,
-            Self::Str { multi: true } => Mode::StringMulti,
-            Self::Tag { .. } | Self::EndTag => Mode::Tag,
-            Self::AttrText(_) => Mode::AttrText,
-            Self::Content { .. } => Mode::Content,
-        }
-    }
-
-    /// The bracket that closes this frame's code, if it's code inside brackets.
-    const fn close(&self) -> Option<SyntaxKind> {
-        match self {
-            Self::Code { close } => Some(*close),
-            Self::Hole | Self::JsxBraces => Some(SyntaxKind::R_BRACE),
-            _ => None,
-        }
-    }
-
-    /// The kind of the text around a one-line hole, in a string or a quoted value, and the
-    /// quote that closes it.
-    const fn text_around_hole(&self) -> Option<(SyntaxKind, &'static str)> {
-        match self {
-            Self::Str { multi: false } => Some((SyntaxKind::STRING_TEXT, "\"")),
-            Self::Str { multi: true } => Some((SyntaxKind::STRING_TEXT, "\"\"\"")),
-            Self::AttrText(_) => Some((SyntaxKind::ATTR_TEXT, "\"")),
-            _ => None,
-        }
-    }
-}
-
-/// The constructs open in the skipped region, innermost last, with where each starts, and where
-/// the text around each one-line hole among them ends.
-#[derive(Debug, Default)]
-struct Open {
-    frames: Vec<Frame>,
-    starts: Vec<usize>,
-    holes: Vec<OuterEnd>,
-    /// How many of `frames` each bracket closes, and how many a closing tag of each name does.
-    /// The skipper goes as deep as the text does, so a close that closes none of them must not
-    /// walk them all.
-    brackets: BTreeMap<SyntaxKind, usize>,
-    elements: BTreeMap<String, usize>,
-}
-
-impl Open {
-    fn push(&mut self, frame: Frame, start: usize) {
-        if let Some(close) = frame.close() {
-            *self.brackets.entry(close).or_default() += 1;
-        }
-        if let Frame::Content { name } = &frame {
-            *self.elements.entry(name.clone()).or_default() += 1;
-        }
-        self.frames.push(frame);
-        self.starts.push(start);
-    }
-
-    /// Ends the innermost construct, and gives it back with where it starts.
-    fn pop(&mut self) -> Option<(Frame, usize)> {
-        let (frame, start) = (self.frames.pop()?, self.starts.pop()?);
-        if let Some(count) = frame.close().and_then(|c| self.brackets.get_mut(&c)) {
-            *count -= 1;
-        }
-        if let Frame::Content { name } = &frame
-            && let Some(count) = self.elements.get_mut(name)
-        {
-            *count -= 1;
-        }
-        Some((frame, start))
-    }
-
-    /// Whether the bracket `close` closes one of the constructs.
-    fn has_bracket(&self, close: SyntaxKind) -> bool {
-        self.brackets.get(&close).is_some_and(|&count| count > 0)
-    }
-
-    /// Whether `</name>` closes one of the constructs.
-    fn has_element(&self, name: &str) -> bool {
-        self.elements.get(name).is_some_and(|&count| count > 0)
-    }
-}
-
-const CODE_IN_PARENS: Frame = Frame::Code {
-    close: SyntaxKind::R_PAREN,
-};
-const CODE_IN_BRACKETS: Frame = Frame::Code {
-    close: SyntaxKind::R_BRACKET,
-};
-const CODE_IN_BRACES: Frame = Frame::Code {
-    close: SyntaxKind::R_BRACE,
-};
-
-/// What one step of the skipper decided about the current token.
-#[derive(Debug)]
-enum Step {
-    /// Consume it.
-    Consume,
-    /// Consume the text of a quoted value from the cursor up to this byte.
-    TextTo(usize),
-    /// Consume it, inside a new frame.
-    Push(Frame),
-    /// Consume it, and replace the innermost frame.
-    Replace(Frame),
-    /// Replace the innermost frame without consuming it.
-    ReplaceOnly(Frame),
-    /// Consume it, closing the innermost frame.
-    Pop,
-    /// Close the innermost frame without consuming it.
-    PopOnly,
-    /// Stop skipping, leaving it for the code around the construct.
-    Stop,
-}
 
 impl Parser<'_> {
     /// Consumes the construct that opens at the current token, through its matching
@@ -329,7 +170,8 @@ impl Parser<'_> {
         let start = self.current_token_start();
         self.bump();
         if matches!(frame, Frame::Hole) {
-            open.holes.push(self.enter_hole());
+            let end = self.end_of_hole_left_open(self.offset());
+            open.holes.push(self.enter_hole(end));
         }
         open.push(frame, start);
     }
@@ -347,8 +189,11 @@ impl Parser<'_> {
 
     /// Goes on after the hole opened at byte `hole`, cut at its line, with the text around it: from
     /// its `}` on a later line, when the string's quote follows it there, and otherwise from the
-    /// line's end.
+    /// line's end. After one [left open](Self::end_of_hole_left_open), the text goes on where its value ends.
     fn skip_after_cut_hole(&mut self, open: &Open, hole: usize) {
+        if self.end_of_hole_left_open(hole + "${".len()).is_some() {
+            return;
+        }
         let around = open.frames.last();
         if matches!(around, Some(Frame::Str { multi: false }))
             && let Some(close) = self.late_hole_close(hole + "${".len())
@@ -455,14 +300,15 @@ impl Parser<'_> {
     fn skip_step(&mut self, open: &mut Open) -> Step {
         // Before any token is read: what follows the block may be text, not code.
         if let Some(Frame::If { after_block: true }) = open.frames.last() {
-            return match else_after_block(self) {
-                Some(ElseWord::Else) => Step::Replace(Frame::Else { stray: false }),
-                Some(ElseWord::ElseIf { .. }) => {
-                    self.eat(SyntaxKind::AT);
-                    Step::Replace(Frame::If { after_block: false })
-                }
-                None => Step::PopOnly,
+            let Some(word) = else_after_block(self) else {
+                return Step::PopOnly;
             };
+            self.eat(SyntaxKind::AT);
+            return Step::Replace(if matches!(word, ElseWord::ElseIf { .. }) {
+                Frame::If { after_block: false }
+            } else {
+                Frame::Else { stray: false }
+            });
         }
         // Nor here: a comment may take every line below with it.
         if matches!(open.frames.last(), Some(Frame::JsxBraces)) && self.finish_jsx_line() {
@@ -503,6 +349,9 @@ impl Parser<'_> {
                     Step::Push(CODE_IN_BRACES)
                 }
                 SyntaxKind::KW_IF => Step::Replace(Frame::If { after_block: false }),
+                SyntaxKind::L_PAREN if !*stray && stmt::WithoutIf::at(self).is_some() => {
+                    Step::Replace(Frame::If { after_block: false })
+                }
                 // The word of an `@else`, and the refused `@` of an `else @if`.
                 SyntaxKind::KW_ELSE => Step::Consume,
                 SyntaxKind::AT if stmt::stray_at_keyword(self).is_some() => Step::Consume,

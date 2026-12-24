@@ -48,7 +48,8 @@ impl Parser<'_> {
             return;
         }
         let error = if self.text()[open].starts_with(['$', '@']) {
-            Diagnostic::new(Code::S046, self.anchor(open), [self.quote(open)])
+            let (code, args) = self.error_of_cut_hole(open);
+            Diagnostic::new(code, self.anchor(open), args)
         } else if let Some(wrong_quotes) = self.last_token_error(open) {
             wrong_quotes
         } else {

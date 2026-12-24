@@ -13,7 +13,7 @@ This plan turns [the design document](./design.md) into a repository layout, rul
 **What has changed since the plan was written:**
 - **Reading saved package files (`PackageFile`, `package_exports`)** moved from phase 1 to phase 2, because it needs the types.
 - **`miette` isn't used.** Diagnostics are printed by `laros-diagnostics` itself.
-- **From phase 2 on, a review covers what changed and the code around it,** not the whole project.
+- **From phase 2 on, a review covers what changed and the code around it,** not the whole project. Each phase then ends with one full review of everything, repeated until it finds nothing blocking or important.
 - **`laros-docs`** was added: it reads the design document for `xtask` and the tests.
 
 ---

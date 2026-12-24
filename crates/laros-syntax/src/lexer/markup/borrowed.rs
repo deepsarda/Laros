@@ -18,7 +18,7 @@ const WORDS: [(&str, SyntaxKind); 4] = [
 ];
 
 /// `else if` as other languages write it, in one word.
-const ELSE_IFS: [&str; 3] = ["elseif", "elsif", "elif"];
+pub(crate) const ELSE_IFS: [&str; 3] = ["elseif", "elsif", "elif"];
 
 /// The word of another language that starts a construct in `rest`, the text after an `@`, and the
 /// token that word is read as.

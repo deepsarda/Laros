@@ -12,7 +12,8 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::cursor::{CodeOf, MarkupBody};
-use crate::parser::loop_text::list_to_search;
+use crate::parser::loop_text::{InLaros, list_to_search};
+use crate::parser::stmt::choice_in_words::{at_choice_to_return, shows_after};
 use crate::parser::stmt::return_in_code::arent_last;
 use crate::parser::stmt::returned_choice::if_instead;
 use crate::parser::stmt::{
@@ -174,7 +175,7 @@ const fn shows_nothing(kind: SyntaxKind) -> bool {
 /// Reads what stands after a `return` that's skipped. Returns the statement.
 pub(super) fn parse_returned(p: &mut Parser<'_>, list: StmtList) -> Option<CompletedMarker> {
     let at = p.current_token_start();
-    let is_value = is_if_with_a_value(p, at);
+    let is_value = is_if_with_a_value(p, at) || at_choice_to_return(p);
     p.node_of(|p| {
         if is_value {
             parse_expr_or_assign_stmt(p, list);
@@ -201,25 +202,41 @@ pub(super) fn parse_return_of_markup(p: &mut Parser<'_>, list: StmtList) {
     let Some(instead) = if_instead(p, value, error) else {
         return;
     };
-    p.make_part_of_error(instead.questions);
+    p.make_part_of_error(instead.parts);
     let ctx = p.ctx();
-    let Some(MarkupBody::Of(what)) = ctx.markup_body().filter(|_| ctx.loop_header().is_none())
-    else {
-        return; // a loop shows more than its first item, whatever the `if` is
+    let Some(MarkupBody::Of(what)) = ctx.markup_body() else {
+        return;
     };
-    p.make_part_of_error(instead.tests);
-    let written = if lacks_braces {
-        format!("{{ {} }}", instead.written)
-    } else {
-        instead.written
+    let early = p.early_returns.last_mut();
+    let early = early.filter(|early| early.error == error);
+    let advice = match instead.written {
+        // It's a `return null`, which skips nothing that would show.
+        None => {
+            if early.is_some() {
+                p.early_returns.pop();
+            }
+            note(NoteId::PutTheMarkupInAnIf)
+        }
+        // A loop shows more than its first item, whatever the `if` is.
+        Some(_) if ctx.loop_header().is_some() => return,
+        Some(written) => {
+            if let Some(early) = early {
+                early.is_plain = false;
+            }
+            write_the_if(&written, lacks_braces)
+        }
     };
-    let advice = Arg::Note(NoteId::WriteTheIf, [Arg::Text(written.into())].into());
     p.widen_error(error, word, [note(what), advice]);
-    if let Some(early) = p.early_returns.last_mut()
-        && early.error == error
-    {
-        early.is_plain = false;
-    }
+}
+
+/// The advice to write the `if` that shows the same, in braces where the `return` lacks them.
+fn write_the_if(written: &InLaros, lacks_braces: bool) -> Arg {
+    let line = if lacks_braces {
+        format!("{{ {} }}", written.code)
+    } else {
+        written.code.clone()
+    };
+    written.with_texts(&line, NoteId::WriteTheIf, NoteId::WriteTheIfOrInAText)
 }
 
 /// Takes the `return` at the cursor in an error node, with the tokens after it that show `nothing`.
@@ -298,7 +315,8 @@ fn find_the_item(p: &Parser<'_>, header: TextRange) -> Arg {
 
 /// The advice for a `return` at the cursor whose value chooses what to show, as in React: `a && <p>…`,
 /// `a ? <p>… : <p>…` and `if (a) <p>… else <p>…`. In a body, a block does that. Once the value is
-/// read, [`if_instead`] writes the whole `if` for the last two.
+/// read, [`if_instead`] writes the whole `if` for the last two, and for a test in the words of another
+/// language.
 fn advice_for_choice(p: &mut Parser<'_>) -> Option<NoteId> {
     if at_markup(p, 1) {
         return None;
@@ -307,33 +325,13 @@ fn advice_for_choice(p: &mut Parser<'_>) -> Option<NoteId> {
     if is_if_with_a_value(p, start) {
         return Some(NoteId::RemoveReturnAndAddBraces);
     }
-    let line = own_line(&p.text()[start..]).trim();
-    let value = line.strip_prefix('(').unwrap_or(line);
-    let shows_after = |operator: &str| {
-        value.match_indices(operator).any(|(at, _)| {
-            let before = &value[..at];
-            let after = value[at + operator.len()..].trim_start();
-            // The markup may start on the line below its `(`.
-            let is_shown = after == "(" || after.trim_start_matches('(').starts_with('<');
-            is_shown && before.matches('(').count() == before.matches(')').count()
-        })
-    };
-    if shows_after("&&") {
+    if shows_after(p, start, &["&&"]) {
         Some(NoteId::PutTheMarkupInAnIf)
-    } else if shows_after("?") {
+    } else if shows_after(p, start, &["?", "??"]) {
         Some(NoteId::RemoveReturnAndAddBraces)
     } else {
         None
     }
-}
-
-/// The start of `text` up to the end of its line, or what a message may need of a longer one.
-fn own_line(text: &str) -> &str {
-    const LONGEST: usize = 256;
-    let end = text
-        .char_indices()
-        .find(|&(at, c)| c == '\n' || at >= LONGEST);
-    end.map_or(text, |(at, _)| &text[..at])
 }
 
 /// Whether an `if` stands at byte `at` whose header has a value after it in place of a block.

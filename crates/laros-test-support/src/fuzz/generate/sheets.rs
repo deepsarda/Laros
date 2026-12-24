@@ -2,7 +2,9 @@
 //! (Language specification → Styles, and Declarations → Other declarations).
 
 use super::Writer;
-use crate::fuzz::smooth_words::{SMOOTH_CSS_VALUES, SMOOTH_TOKEN_VALUES};
+use crate::fuzz::smooth_words::{
+    AtRule, SMOOTH_AT_RULES, SMOOTH_CSS_SELECTORS, SMOOTH_CSS_VALUES, SMOOTH_TOKEN_VALUES,
+};
 use crate::fuzz::words::{CSS_PROPERTIES, CSS_SELECTORS, CSS_VALUES, TOKEN_VALUES};
 
 impl Writer<'_> {
@@ -18,23 +20,46 @@ impl Writer<'_> {
 
     fn css_rule(&mut self, depth: u32) {
         match self.rng.below(9) {
-            0 if depth > 0 => {
-                self.text("@media (max-width: 600px) ");
-                self.block(|w| {
-                    w.newline();
-                    w.css_rule(depth - 1);
-                });
-            }
+            0 if depth > 0 => self.at_rule(depth - 1),
             1 => self.comment(),
             2 if self.rough(1) => self.text("// not a comment"),
             3 if self.rough(1) => self.text("/* nor this */"),
             _ => {
-                let selector = self.pick(CSS_SELECTORS);
+                let selectors = if self.rng.one_in(3) {
+                    SMOOTH_CSS_SELECTORS
+                } else {
+                    CSS_SELECTORS
+                };
+                let selector = self.pick(selectors);
                 self.text(selector);
                 self.text(" ");
-                self.block(|w| w.css_declarations(depth));
+                self.block(|w| {
+                    if !w.rng.one_in(12) {
+                        w.css_declarations(depth);
+                    }
+                });
             }
         }
+    }
+
+    fn at_rule(&mut self, depth: u32) {
+        let (head, holds) = *self.rng.pick(SMOOTH_AT_RULES);
+        self.text(head);
+        self.text(" ");
+        self.block(|w| match holds {
+            AtRule::Rules => {
+                w.newline();
+                w.css_rule(depth);
+            }
+            AtRule::Frames => {
+                for frame in ["from ", "50%, 60% ", "to "] {
+                    w.newline();
+                    w.text(frame);
+                    w.block(|w| w.css_declarations(0));
+                }
+            }
+            AtRule::Declarations => w.css_declarations(0),
+        });
     }
 
     fn css_declarations(&mut self, depth: u32) {
@@ -92,12 +117,7 @@ impl Writer<'_> {
         };
         let count = self.rng.between(1, 3);
         if self.rng.one_in(3) {
-            self.block(|w| {
-                for i in 0..count {
-                    w.start_line(i == 0);
-                    token(w);
-                }
-            });
+            self.fields_block(count, token);
         } else {
             self.text("{ ");
             self.comma_list(count, |w, _| token(w));
@@ -110,12 +130,17 @@ impl Writer<'_> {
         self.block(|w| w.config_entries(depth));
     }
 
-    /// The entries of a `config` block, each on its own line.
+    /// The entries of a `config` block, each on its own line or after a comma.
     pub(super) fn config_entries(&mut self, depth: u32) {
         for i in 0..self.rng.between(1, 4) {
-            self.start_line(i == 0);
+            if i > 0 && self.rng.one_in(8) {
+                self.text(",");
+                self.space_or_break();
+            } else {
+                self.start_line(i == 0);
+            }
             self.comment_above(8);
-            match self.rng.below(6) {
+            match self.rng.below(8) {
                 0 => self.text("name: \"shop\""),
                 1 => self.text("target: Static"),
                 2 => {
@@ -136,8 +161,28 @@ impl Writer<'_> {
                         w.expr(depth.min(1));
                     });
                 }
-                _ => {
+                5 => {
+                    self.text("\"a-b/c\": ");
+                    self.expr(depth.min(1));
+                }
+                6 if depth > 0 => {
                     let name = self.value_name();
+                    self.text(name);
+                    self.text(" ");
+                    let count = self.rng.below(3);
+                    self.fields_block(count, |w| {
+                        let name = w.value_name();
+                        w.text(name);
+                        if w.rng.one_in(4) {
+                            w.text(" { deep: 1 }");
+                        } else {
+                            w.text(": ");
+                            w.expr(depth.min(1));
+                        }
+                    });
+                }
+                _ => {
+                    let name = self.any_name();
                     self.text(name);
                     self.text(": ");
                     self.expr(depth.min(1));

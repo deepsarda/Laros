@@ -20,9 +20,6 @@ use crate::parser::stmt::misplaced;
 use crate::parser::stmt::type_instead::{WrittenType, type_instead};
 use crate::parser::{Parser, decls};
 
-/// How many words before the one that declares a type are read, like `public abstract`.
-const MOST_WORDS: usize = 4;
-
 /// A type's declaration, told ahead by lookahead tokens.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ForeignType {
@@ -46,9 +43,9 @@ enum Declares {
     Class,
     /// `abstract class`, whose functions other types have.
     AbstractClass,
-    /// `public record`, as Java and C# write one.
+    /// `public record Point(int x)`, as Java and C# write one.
     Record,
-    /// `trait`, `protocol`, or `public interface`.
+    /// `trait`, `protocol`, or `public interface Shape : IOther`.
     Interface,
 }
 
@@ -68,7 +65,9 @@ pub(crate) fn at_foreign_type(p: &mut Parser<'_>) -> bool {
 fn foreign_type_from(p: &mut Parser<'_>, first: usize) -> Option<ForeignType> {
     let mut word = first;
     let mut is_abstract = false;
-    while word < first + MOST_WORDS && is_word(p, word) && is_word_before_a_types(p.nth_text(word))
+    while word < first + decls::MOST_WORDS
+        && is_word(p, word)
+        && is_word_before_a_types(p.nth_text(word))
     {
         is_abstract |= p.nth_text(word) == "abstract";
         word += 1;
@@ -84,16 +83,25 @@ fn foreign_type_from(p: &mut Parser<'_>, first: usize) -> Option<ForeignType> {
     let after = word + 2;
     let (declares, is_declared) = match p.nth_text(word) {
         "type" => return type_of_words_at(p, first, word),
-        "enum" => (Declares::Enum, is_block_or_types(p, after)),
-        "class" | "struct" if is_enum => (Declares::Enum, is_block_or_types(p, after)),
+        "enum" => (Declares::Enum, goes_on(p, after)),
+        "class" | "struct" if is_enum => (Declares::Enum, goes_on(p, after)),
         "class" if is_abstract => (Declares::AbstractClass, goes_on(p, after)),
         "class" | "struct" => (Declares::Class, goes_on(p, after)),
         "trait" | "protocol" => (Declares::Interface, goes_on(p, after)),
-        "interface" if word > first => (Declares::Interface, goes_on(p, after)),
-        "record" if word > first => (Declares::Record, goes_on(p, after)),
+        // With only its braces after its name it's Laros's own, and the words before it are its
+        // mistake.
+        "record" if word > first => {
+            let name = p.nth_range(word + 1);
+            let has_fields = decls::fields_after(p, name).is_some();
+            (Declares::Record, has_fields || has_heritage(p, name))
+        }
+        "interface" if word > first => {
+            let name = p.nth_range(word + 1);
+            (Declares::Interface, has_heritage(p, name))
+        }
         _ => return None,
     };
-    let is_laros = matches!(p.nth_text(word), "interface" | "record");
+    let is_laros = matches!(p.nth_text(word), "record" | "interface");
     is_declared.then_some(ForeignType {
         first,
         declares,
@@ -127,6 +135,13 @@ fn type_of_words_at(p: &mut Parser<'_>, first: usize, word: usize) -> Option<For
         word,
         refused: word + 1,
     })
+}
+
+/// Whether the type named at `name` goes on with the types that it extends, or with the bounds of its
+/// type parameters: `public interface Shape : IOther`. No type of Laros's has any.
+fn has_heritage(p: &mut Parser<'_>, name: TextRange) -> bool {
+    let after = decls::type_params_after(p, name).1.start;
+    decls::end_of_heritage(p, after).is_some()
 }
 
 /// Whether lookahead token `n` is a name with another token after it on its line.
@@ -266,42 +281,135 @@ fn record_instead(p: &mut Parser<'_>, ty: ForeignType) -> String {
 
 /// `union Color = Red | Green` for the `enum` called `name`, with its own names.
 fn enum_example(p: &mut Parser<'_>, name: TextRange) -> String {
-    let (types, after) = decls::type_params_after(p, name);
-    let open = decls::end_of_heritage(p, after).unwrap_or(after);
-    let first = code_at(p, open).end;
-    let cases = enum_cases(p, first);
+    let (types, next) = decls::type_params_after(p, name);
+    let cases = start_of_block(p, next)
+        .map(|block| enum_cases(p, block))
+        .unwrap_or_default();
     let head = format!("{}{types}", type_name(p, name));
     union_example(&head, &cases)
 }
 
+/// The tokens of another language's `enum`. Rust's `'a` opens no string.
+struct EnumTokens {
+    at: usize,
+    /// Whether a lifetime may stand there: after the `&` of `&'a str`, or the `<` of `Cow<'a, str>`.
+    may_be_lifetime: bool,
+}
+
+impl EnumTokens {
+    const fn from(at: usize) -> Self {
+        Self {
+            at,
+            may_be_lifetime: false,
+        }
+    }
+
+    fn next(&mut self, p: &Parser<'_>) -> Ahead {
+        let token = code_at(p, self.at);
+        let text = &p.text()[token.start..token.end];
+        let is_quote = text.starts_with('\'')
+            && (self.may_be_lifetime || token.kind == SyntaxKind::STRING_OPEN);
+        self.at = if is_quote { token.start + 1 } else { token.end };
+        self.may_be_lifetime = matches!(text, "&" | "<");
+        token
+    }
+
+    /// Reads past the close of the bracket read last. `None` where nothing closes it before the next
+    /// declaration.
+    fn pass_brackets(&mut self, p: &Parser<'_>) -> Option<()> {
+        let mut depth = 1usize;
+        while depth > 0 {
+            let token = self.next(p);
+            match token.kind {
+                SyntaxKind::EOF => return None,
+                _ if starts_enum(p, token) => return None,
+                SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => depth += 1,
+                SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => depth -= 1,
+                _ => {}
+            }
+        }
+        Some(())
+    }
+}
+
+/// Whether `token` starts the next declaration with cases, so that no text is read for two of them.
+fn starts_enum(p: &Parser<'_>, token: Ahead) -> bool {
+    matches!(&p.text()[token.start..token.end], "enum" | "union")
+}
+
+/// Where the block of an `enum` starts, after its `{`. `token` follows its name and type parameters.
+/// What it extends and the bounds of those may stand between, on lines of their own, however the
+/// other language writes them: `where T: Fn(Red) -> Blue,`. `None` where it has no block.
+fn start_of_block(p: &Parser<'_>, mut token: Ahead) -> Option<usize> {
+    let mut tokens = EnumTokens::from(token.end);
+    let mut goes_on = false;
+    loop {
+        let joins = matches!(
+            &p.text()[token.start..token.end],
+            "where" | "extends" | "implements" | "," | ":" | "+" | "&"
+        );
+        match token.kind {
+            SyntaxKind::L_BRACE => return Some(token.end),
+            _ if token.break_before && !(goes_on || joins) => return None,
+            SyntaxKind::EOF | SyntaxKind::SEMI | SyntaxKind::R_BRACE => return None,
+            _ if starts_enum(p, token) => return None,
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => tokens.pass_brackets(p)?,
+            _ => {}
+        }
+        goes_on = joins;
+        token = tokens.next(p);
+    }
+}
+
 /// The names of an `enum`'s members, which start at byte `at`, as a union names them, or as many of
 /// them as a message has room for.
-pub(crate) fn enum_cases(p: &Parser<'_>, mut at: usize) -> Vec<String> {
+pub(crate) fn enum_cases(p: &Parser<'_>, at: usize) -> Vec<String> {
     let mut cases = Vec::new();
-    // Past the name, each member may be given a value: `Red = "red"`.
-    while !fills_a_message(&cases) {
-        let member = code_at(p, at);
+    let mut next = Some(at);
+    while let Some(at) = next.filter(|_| !fills_a_message(&cases)) {
+        let first = code_at(p, at);
+        let member = named_by_case(p, first).unwrap_or(first);
         let Some(case) = case_name(p, member) else {
             break;
         };
         cases.push(case);
-        let mut read_to = member.end;
-        let mut token = code_at(p, read_to);
-        while !matches!(
-            token.kind,
-            SyntaxKind::COMMA | SyntaxKind::R_BRACE | SyntaxKind::EOF
-        ) && !p.text()[read_to..token.start].contains('\n')
-        {
-            // The token is read with the blanks after it, as a string may go on over lines.
-            read_to = token.start;
-            token = code_at(p, token.end);
-        }
-        if token.kind != SyntaxKind::COMMA {
-            break;
-        }
-        at = token.end;
+        next = next_member(p, member.end);
     }
     cases
+}
+
+/// The name after `word`, where that's the `case` that Swift and PHP write before their members:
+/// `case north, south`.
+fn named_by_case(p: &Parser<'_>, word: Ahead) -> Option<Ahead> {
+    if &p.text()[word.start..word.end] != "case" {
+        return None;
+    }
+    let name = code_at(p, word.end);
+    (!name.break_before && case_name(p, name).is_some()).then_some(name)
+}
+
+/// Where the member after the one whose name ends at byte `at` starts. Past its name, each may hold
+/// values or be given one: `Circle(r: number)`, `Red = "red"`.
+fn next_member(p: &Parser<'_>, at: usize) -> Option<usize> {
+    let mut tokens = EnumTokens::from(at);
+    loop {
+        let token = tokens.next(p);
+        match token.kind {
+            SyntaxKind::COMMA => return Some(token.end),
+            SyntaxKind::R_BRACE | SyntaxKind::EOF => return None,
+            SyntaxKind::SEMI => {
+                let next = code_at(p, token.end);
+                return named_by_case(p, next).map(|_| next.start);
+            }
+            _ if token.break_before => return named_by_case(p, token).map(|_| token.start),
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => {
+                tokens.pass_brackets(p)?;
+            }
+            // A string left open goes on over lines.
+            _ if p.text()[token.start..token.end].contains('\n') => return None,
+            _ => {}
+        }
+    }
 }
 
 /// `token` as a union names a member: a name or a string's words, starting uppercase, or a type of

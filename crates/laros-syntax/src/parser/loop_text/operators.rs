@@ -2,6 +2,7 @@
 //! `===` and SQL's `<>` (Language specification → Lexical structure → Operators and punctuation).
 
 use super::pieces::{Kind, Piece, Tokens};
+use super::tested_types::{Several, len_of_type};
 
 /// The longest test that's read, in bytes: a message writes out no longer one.
 pub(super) const LONGEST: usize = 256;
@@ -31,9 +32,29 @@ pub(super) fn operator_in_laros<'p>(piece: &'p Piece<'_>) -> &'p str {
     }
 }
 
-/// Adds `tokens` to `written` with Laros's operators. `None` where Laros has no operator for one, and
-/// where a string or what an operator needs lacks its end.
+impl Tokens<'_, '_> {
+    /// Whether markup stands after one of Laros's `operators` outside brackets, whatever language that's
+    /// written in: `&&` is Python's `and` too. The markup may be in parentheses, and start below its `(`.
+    pub(crate) fn has_markup_after(self, operators: &[&str]) -> bool {
+        self.outside_brackets().any(|(at, piece)| {
+            let (_, after) = self.around(at);
+            let mut shown = after.0.iter().skip_while(|piece| piece.text() == "(");
+            let is_markup = match shown.next() {
+                Some(first) => first.text().starts_with('<'),
+                None => !after.is_empty(),
+            };
+            is_markup && operators.contains(&operator_in_laros(piece))
+        })
+    }
+}
+
+/// Adds `tokens` to `written` with Laros's operators. `None` where Laros has no operator for one, where
+/// an `is` tests for [more than one type](Several), and where a string or what an operator needs lacks
+/// its end.
 pub(super) fn write_tokens(tokens: Tokens<'_, '_>, written: &mut String) -> Option<()> {
+    if Several::are_in(tokens) {
+        return None;
+    }
     let pieces = tokens.0;
     // What the last token written was, when a value may go on from it.
     let mut ends_value = false;
@@ -74,6 +95,15 @@ pub(super) fn write_tokens(tokens: Tokens<'_, '_>, written: &mut String) -> Opti
         // After an operator, a value starts.
         ends_value = !is_replaced && piece.ends_value();
         is_after_is = laros == "is";
+        // The `<` and the `>` of a type compare nothing.
+        let ty = Tokens(&pieces[at..]);
+        if is_after_is && let Some(len) = len_of_type(ty) {
+            written.push_str(ty.0[0].blanks());
+            written.push_str(&Tokens(&ty.0[..len]).written());
+            at += len;
+            ends_value = true;
+            is_after_is = false;
+        }
     }
     Some(())
 }

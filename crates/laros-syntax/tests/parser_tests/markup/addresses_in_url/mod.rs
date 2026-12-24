@@ -1,16 +1,20 @@
 //! An address without its quotes in the `url(…)` of a `style` block: "a space, a quote or a `(` is
-//! invalid CSS (rule 5): an address with one goes in quotes. The advice takes the address up to the
-//! `)` that closes the `url(` on its line, though CSS ends it at the first `)`" (Language
+//! invalid CSS (rule 5): an address with one goes in quotes. The whole address is that one error, up to
+//! the `)` that closes the `url(` on its line, though CSS ends it at the first `)`: nothing in it is
+//! read as CSS. Where no `)` on the line closes the `url(`, it ends at the first one" (Language
 //! specification → Styles → Syntax, rule 7).
 
 mod brackets;
+mod correct_addresses;
+mod data_images;
 mod properties;
 
+use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 use laros_syntax::SyntaxKind::{CSS_L_BRACE, CSS_R_BRACE, CSS_TEXT};
 
 use crate::around::around;
-use crate::{Diag, Entry, at, check};
+use crate::{Diag, Entry, at, check, diag};
 
 /// A file whose `style` block holds `rule`, with another rule and a declaration below it.
 fn styled(rule: &str) -> String {
@@ -67,4 +71,19 @@ fn assert_value(value: &str, tokens: &[(SyntaxKind, &str)], expected: impl FnOnc
         around(&meant.root(), &(place.start..place.start + right.len())),
         "{input}"
     );
+}
+
+/// The error of `whole`, an address that holds `what` and is longer than a message shows. Its advice
+/// writes `quoted`.
+fn long_url(start: usize, whole: &str, what: &str, quoted: &str) -> Diag {
+    diag(
+        Code::S060,
+        start..start + whole.len(),
+        whole,
+        &format!(
+            "{}… holds {what}, which an address outside quotes can't",
+            &whole[..100]
+        ),
+        &format!("Put the address in quotes: {quoted}."),
+    )
 }

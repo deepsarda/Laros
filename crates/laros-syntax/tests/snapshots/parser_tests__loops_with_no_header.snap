@@ -104,8 +104,8 @@ SOURCE_FILE@0..69
   NEWLINE@68..69 "\n"
 === DIAGNOSTICS ===
 S159@0..2 "do": Laros has no `do`
-    fix: Write `while (…) { … }` instead.
+    fix: Write `while (true) { …; if (!a) { break } }` instead.
 S159@21..23 "do": Laros has no `do`
-    fix: Write `while (…) { … }` instead.
+    fix: Write `while (true) { … }` instead.
 S159@52..56 "loop": Laros has no `loop`
     fix: Write `while (true) { … }` instead.

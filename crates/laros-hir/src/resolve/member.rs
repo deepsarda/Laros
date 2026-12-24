@@ -133,7 +133,11 @@ impl ResolveCtx<'_> {
                 return None;
             };
             let holder = if let Expr::Path(path) = &self.body.exprs[*base] {
-                self.resolve_path(*base, Next::Member(name), PathUse::Refer);
+                let next = Next::Member {
+                    name,
+                    dotted: field,
+                };
+                self.resolve_path(*base, next, PathUse::Refer);
                 let found = self.out.expr_resolutions.get(*base);
                 let (head, found) = path.segments.first().zip(found)?;
                 if self.is_refused(head) {

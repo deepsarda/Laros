@@ -9,7 +9,11 @@ use laros_diagnostics::{Arg, Code, Diagnostic, Edit, NoteId};
 use laros_syntax::SyntaxKind;
 
 use crate::body::{BinaryOp, Expr, ExprId, StrPart};
-use crate::std_lib::{InLaros, Replacement, WrittenAs, name_from_elsewhere, replaced_js_global};
+use crate::item_tree::ItemKind;
+use crate::std_lib::{
+    InLaros, Replacement, WrittenAs, name_from_elsewhere, name_of_react, own_word_called,
+    replaced_js_global,
+};
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
@@ -54,19 +58,30 @@ impl ResolveCtx<'_> {
         let written = match next {
             Next::Arguments => WrittenAs::Called,
             Next::Text(_) => WrittenAs::Tag,
-            Next::Member(_) | Next::Other => WrittenAs::Value,
+            Next::Member { .. } | Next::Other => WrittenAs::Value,
         };
         let Some(in_laros) = name_from_elsewhere(name.as_str(), written) else {
             return false;
         };
         let rewritten = match next {
             Next::Text(parts) => with_laros_holes(parts),
-            Next::Arguments | Next::Member(_) | Next::Other => None,
+            Next::Arguments | Next::Member { .. } | Next::Other => None,
         };
-        let instead = match (rewritten, in_laros) {
-            (Some(text), _) => quoted(&text),
-            (None, InLaros::Code(code)) => quoted(code),
-            (None, InLaros::Note(note)) => Arg::Note(note, Box::new([])),
+        let (instead, replacement) = match (rewritten, in_laros) {
+            (Some(text), _) => (quoted(&text), None),
+            // With something after it, that has to change as well.
+            (None, InLaros::Code(code)) => (quoted(code), (next == Next::Other).then_some(code)),
+            (None, InLaros::Note(note)) => (Arg::Note(note, Box::new([])), None),
+            (None, InLaros::This) if self.in_impl() => {
+                let member = next.member().filter(|member| !member.is_missing());
+                let member = member.map(|member| format!("self.{member}"));
+                (quoted(member.as_deref().unwrap_or("self")), Some("self"))
+            }
+            (None, InLaros::This) => (self.own_name(next, NoteId::UseEachValueByName), None),
+            (None, InLaros::Props) if self.is_component() => {
+                (self.own_name(next, NoteId::UseEachParameterByName), None)
+            }
+            (None, InLaros::Props) => return false,
         };
         let anchor = self.anchor(at);
         let mut error = Diagnostic::new(
@@ -74,13 +89,96 @@ impl ResolveCtx<'_> {
             anchor.clone(),
             [Arg::Name(name.clone()), instead],
         );
-        // With something after it, that has to change as well.
-        if let InLaros::Code(code) = in_laros
-            && next == Next::Other
-        {
+        if let Some(code) = replacement {
             error = error.with_edit(Edit::safe_replace(anchor, code));
         }
         self.out.diagnostics.push(error);
+        true
+    }
+
+    /// Reports a member of `React` where that's found nowhere, `name` at `at` being `React`, and
+    /// says whether it is one. A name of React's that Laros has something for gets the error it
+    /// gets by itself, at the whole `React.useState`. For any other, Laros has no React.
+    pub(super) fn report_member_of_react(
+        &mut self,
+        name: &Name,
+        next: Next<'_>,
+        at: ResolveAnchor,
+    ) -> bool {
+        let Next::Member {
+            name: member,
+            dotted,
+        } = next
+        else {
+            return false;
+        };
+        if !is_react(name) || self.names_own_case(name) {
+            return false;
+        }
+        if let Some(note) = name_of_react(member.as_str()) {
+            let instead = Arg::Note(note, Box::new([]));
+            let args = vec![Arg::Name(member.clone()), instead];
+            self.report(Code::F008, ResolveAnchor::Expr(dotted), args);
+        } else {
+            self.report_react(at);
+        }
+        true
+    }
+
+    /// Reports the `React` at `at`, before a member that Laros has nothing for.
+    fn report_react(&mut self, at: ResolveAnchor) {
+        let instead = Arg::Note(NoteId::UseStateAndMarkup, Box::new([]));
+        let args = vec![Arg::Text(REACT.into()), instead];
+        self.report(Code::F008, at, args);
+    }
+
+    /// Reports the element `name` at `at` when it's one that people bring along from React, like
+    /// `<Fragment>`, and says whether it is.
+    pub(super) fn report_element_from_elsewhere(&mut self, name: &Name, at: ResolveAnchor) -> bool {
+        let in_laros = name_from_elsewhere(name.as_str(), WrittenAs::Element);
+        let Some(InLaros::Note(note)) = in_laros else {
+            return false;
+        };
+        let instead = Arg::Note(note, Box::new([]));
+        self.report(Code::F008, at, vec![Arg::Name(name.clone()), instead]);
+        true
+    }
+
+    /// What to write for the `title` of `this.title` or `props.title`: that name alone, where one
+    /// that's in scope or in the body around has it, or what `otherwise` says.
+    fn own_name(&self, next: Next<'_>, otherwise: NoteId) -> Arg {
+        let member = next.member().filter(|&member| {
+            self.scopes.declared(member).is_some() || self.root.all.contains_key(member)
+        });
+        member.map_or_else(
+            || Arg::Note(otherwise, Box::new([])),
+            |member| quoted(member.as_str()),
+        )
+    }
+
+    /// Whether this body is a component's, a page's or a layout's, whose parameters React's
+    /// `props` holds.
+    const fn is_component(&self) -> bool {
+        matches!(
+            self.at.item.kind,
+            ItemKind::Component | ItemKind::Page | ItemKind::Layout
+        )
+    }
+
+    /// Reports `name` at `at` when it's one of Laros's own words, called as a function, and says
+    /// whether it is: `effect(() => { … })` is `effect { … }`.
+    pub(super) fn report_own_word_called(
+        &mut self,
+        name: &Name,
+        next: Next<'_>,
+        at: ResolveAnchor,
+    ) -> bool {
+        let called = (next == Next::Arguments).then(|| own_word_called(name.as_str()));
+        let Some(instead) = called.flatten() else {
+            return false;
+        };
+        let args = vec![Arg::Name(name.clone()), Arg::Note(instead, Box::new([]))];
+        self.report(Code::F056, at, args);
         true
     }
 
@@ -152,6 +250,14 @@ impl ResolveCtx<'_> {
             };
         }
     }
+}
+
+/// The name that React's own names are written after: `React.useState`.
+const REACT: &str = "React";
+
+/// Whether `name` is the one that React's own names are written after.
+fn is_react(name: &Name) -> bool {
+    name.as_str() == REACT
 }
 
 /// Whether `op` binds less tightly than `is` (Expressions → Precedence), so that a value it makes

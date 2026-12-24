@@ -29,24 +29,14 @@ fn assert_reads(value: &str, url: &str, property: &str, tokens: &[(SyntaxKind, &
 
 #[test]
 fn a_property_read_in_url_is_one_error_that_says_where_the_url_goes() {
-    for (url, property, first, rest) in [
-        ("url(var(--hero))", "--hero", "url(var(--hero)", ");"),
-        (
-            "url(VAR( --hero, /a.png))",
-            "--hero",
-            "url(VAR( --hero, /a.png)",
-            ");",
-        ),
-        (
-            "url(/img/var(--name).png)",
-            "--name",
-            "url(/img/var(--name)",
-            ".png);",
-        ),
-        ("url( var(--a_b-1) )", "--a_b-1", "url( var(--a_b-1)", ");"),
-        ("URL(var(--Hero))", "--Hero", "URL(var(--Hero)", ");"),
+    for (url, property) in [
+        ("url(var(--hero))", "--hero"),
+        ("url(VAR( --hero, /a.png))", "--hero"),
+        ("url(/img/var(--name).png)", "--name"),
+        ("url( var(--a_b-1) )", "--a_b-1"),
+        ("URL(var(--Hero))", "--Hero"),
     ] {
-        let tokens = [(CSS_BAD_URL, first), (CSS_TEXT, rest)];
+        let tokens = [(CSS_BAD_URL, url), (CSS_TEXT, ";")];
         assert_reads(&format!("{url};"), url, property, &tokens);
     }
 }
@@ -86,15 +76,9 @@ fn a_property_read_in_a_url_left_open_at_its_line_is_the_same_error() {
 /// None of these reads a property, so quotes are all that the address lacks.
 #[test]
 fn a_bracket_that_reads_no_property_only_needs_quotes() {
-    for (address, first) in [
-        ("my-var(--x)", "url(my-var(--x)"),
-        ("var(1)", "url(var(1)"),
-        ("var(--)", "url(var(--)"),
-        ("var(-x)", "url(var(-x)"),
-        ("var (--x)", "url(var (--x)"),
-    ] {
+    for address in ["my-var(--x)", "var(1)", "var(--)", "var(-x)", "var (--x)"] {
         let url = format!("url({address})");
-        let tokens = [(CSS_BAD_URL, first), (CSS_TEXT, ");")];
+        let tokens = [(CSS_BAD_URL, url.as_str()), (CSS_TEXT, ";")];
         assert_value(&format!("{url};"), &tokens, |start| {
             diag(
                 Code::S060,

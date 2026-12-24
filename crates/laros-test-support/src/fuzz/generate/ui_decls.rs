@@ -11,8 +11,12 @@ impl Writer<'_> {
         match self.rng.below(12) {
             0..=5 => self.state(depth),
             6 => {
-                let ty = self.pick(&["ref dom.HTMLInputElement? ", "ref dom.HTMLElement "]);
-                self.text(ty);
+                let head = self.pick(&[
+                    "ref dom.HTMLInputElement? ",
+                    "ref dom.HTMLElement ",
+                    "ref Chart? ",
+                ]);
+                self.text(head);
                 let name = self.value_name();
                 self.text(name);
             }
@@ -81,6 +85,9 @@ impl Writer<'_> {
         self.text(" ");
         let name = self.type_name();
         self.text(name);
+        if keyword == "component" {
+            self.type_params();
+        }
         if keyword == "layout" && !self.rough(3) {
             self.text("(Markup children)");
         } else {

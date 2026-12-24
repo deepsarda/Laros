@@ -168,8 +168,8 @@ fn is_silent(before: &str, name: &str, after: &str) -> bool {
         || after.starts_with(": ")
         // `Email("a")` may be a case.
         || name == "Email" && after.starts_with('(')
-        // `uses Cart` has the error.
-        || name == "Cart" && after.starts_with('.')
+        // `uses Cart` has the error, and `uses cart` too.
+        || matches!(name, "Cart" | "cart") && after.starts_with('.')
         // `<card />` is an element of the page.
         || name == "card" && after.starts_with(" />")
 }

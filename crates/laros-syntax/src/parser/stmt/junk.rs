@@ -12,6 +12,7 @@ use crate::lexer::{Mode, is_address, range_usize, tag_name_len};
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, is_left_open, token_at};
 use crate::parser::lines::first_line_of;
+use crate::parser::stmt::choice_in_words::at_choice;
 use crate::parser::stmt::misplaced::starts_value;
 use crate::parser::stmt::{StmtList, at_stmt_start, contextual_stmt_at};
 
@@ -210,8 +211,14 @@ pub(crate) fn ends_line(p: &mut Parser<'_>, n: usize) -> bool {
 /// Whether a line of text stands at the cursor, where a block that produces markup holds code
 /// (Compiler → The front end → The parser → Where the grammar alone can't choose; Language
 /// specification → Markup → Text, rule 2): two names where no declaration starts, or a word and
-/// what no statement goes on with, like a tag, an `@{ }`, a `,` or an `&amp;`.
+/// what no statement goes on with, like a tag, an `@{ }`, a `,` or an `&amp;`. **A test in the words
+/// of another language [chooses](at_choice)**, so it's no text: `a and b ? c : d`.
 pub(crate) fn at_text_line(p: &mut Parser<'_>) -> bool {
+    starts_like_text(p) && !at_choice(p)
+}
+
+/// Whether the first words at the cursor are those of [a line of text](at_text_line).
+fn starts_like_text(p: &mut Parser<'_>) -> bool {
     if ends_line(p, 1) {
         return false;
     }
@@ -333,7 +340,7 @@ pub(super) fn at_text_after_element(p: &mut Parser<'_>) -> bool {
         SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::BANG
     ) || at_leftover_words(p)
         || at_address(p)
-        || at_text_line(p)
+        || starts_like_text(p)
 }
 
 /// The text at the cursor, up to its line's end, as one error node with one error over it, so

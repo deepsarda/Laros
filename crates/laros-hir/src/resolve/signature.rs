@@ -58,11 +58,14 @@ fn resolve(
     ctx.with_own_type_params(|ctx| {
         ctx.in_scope(|ctx| {
             ctx.resolve_signature_types(item.kind);
-            ctx.seeing_parameters(&body.params, |ctx| {
-                ctx.resolve_attributes(&entries.attr_args);
-                for entry in &entries.param_attr_args {
-                    ctx.resolve_attribute(&entry.attr, &entry.args);
-                }
+            ctx.under_clauses(&body.signature_types.clauses, |ctx| {
+                ctx.seeing_parameters(&body.params, |ctx| {
+                    ctx.resolve_attributes(&entries.attr_args);
+                    for entry in &entries.param_attr_args {
+                        ctx.resolve_attribute(&entry.attr, &entry.args);
+                    }
+                });
+                ctx.resolve_defaults(&body.params, &entries.param_defaults);
             });
             // Fields, a union's members and `env` entries aren't names in scope, so the arguments
             // of their attributes see the file's scope only.
@@ -75,7 +78,6 @@ fn resolve(
             for entry in &entries.env_attr_args {
                 ctx.resolve_attribute(&entry.attr, &entry.args);
             }
-            ctx.resolve_defaults(&body.params, &entries.param_defaults);
             ctx.resolve_defaults(&body.fields, &entries.field_defaults);
         });
     });

@@ -137,7 +137,7 @@ impl LowerCtx {
     pub(super) fn alloc_pat(&mut self, pat: Pat, node: Option<&SyntaxNode>) -> PatId {
         let id = self.body.pats.alloc(pat);
         if let Some(n) = node {
-            self.source_map.pat_map.insert(id, SyntaxNodePtr::new(n));
+            self.source_map.record_pat(id, SyntaxNodePtr::new(n));
         }
         id
     }
@@ -161,7 +161,7 @@ impl LowerCtx {
     pub(super) fn alloc_local(&mut self, local: Local, node: Option<&SyntaxNode>) -> LocalId {
         let id = self.body.locals.alloc(local);
         if let Some(n) = node {
-            self.source_map.local_map.insert(id, SyntaxNodePtr::new(n));
+            self.source_map.record_local(id, SyntaxNodePtr::new(n));
         }
         id
     }

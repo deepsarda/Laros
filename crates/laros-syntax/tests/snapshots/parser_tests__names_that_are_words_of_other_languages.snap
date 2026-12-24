@@ -1,0 +1,146 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (134 bytes, trailing-lf) ===
+g({ try: 1, loop: 2, do: 3, throw: 4, switch: 5, unless: 6, until: 7, foreach: 8 })
+x = Todo { try: 1, loop: 2 }
+x = { throw: throw }
+=== OUTPUT ===
+SOURCE_FILE@0..134
+  EXPR_STMT@0..83
+    CALL_EXPR@0..83
+      PATH_EXPR@0..1
+        NAME@0..1 "g"
+      ARG_LIST@1..83
+        L_PAREN@1..2 "("
+        ARG@2..82
+          BRACES_EXPR@2..82
+            L_BRACE@2..3 "{"
+            WHITESPACE@3..4 " "
+            RECORD_FIELD@4..10
+              NAME_REF@4..7
+                NAME@4..7 "try"
+              COLON@7..8 ":"
+              WHITESPACE@8..9 " "
+              LITERAL_EXPR@9..10
+                NUMBER@9..10 "1"
+            COMMA@10..11 ","
+            WHITESPACE@11..12 " "
+            RECORD_FIELD@12..19
+              NAME_REF@12..16
+                NAME@12..16 "loop"
+              COLON@16..17 ":"
+              WHITESPACE@17..18 " "
+              LITERAL_EXPR@18..19
+                NUMBER@18..19 "2"
+            COMMA@19..20 ","
+            WHITESPACE@20..21 " "
+            RECORD_FIELD@21..26
+              NAME_REF@21..23
+                NAME@21..23 "do"
+              COLON@23..24 ":"
+              WHITESPACE@24..25 " "
+              LITERAL_EXPR@25..26
+                NUMBER@25..26 "3"
+            COMMA@26..27 ","
+            WHITESPACE@27..28 " "
+            RECORD_FIELD@28..36
+              NAME_REF@28..33
+                NAME@28..33 "throw"
+              COLON@33..34 ":"
+              WHITESPACE@34..35 " "
+              LITERAL_EXPR@35..36
+                NUMBER@35..36 "4"
+            COMMA@36..37 ","
+            WHITESPACE@37..38 " "
+            RECORD_FIELD@38..47
+              NAME_REF@38..44
+                NAME@38..44 "switch"
+              COLON@44..45 ":"
+              WHITESPACE@45..46 " "
+              LITERAL_EXPR@46..47
+                NUMBER@46..47 "5"
+            COMMA@47..48 ","
+            WHITESPACE@48..49 " "
+            RECORD_FIELD@49..58
+              NAME_REF@49..55
+                NAME@49..55 "unless"
+              COLON@55..56 ":"
+              WHITESPACE@56..57 " "
+              LITERAL_EXPR@57..58
+                NUMBER@57..58 "6"
+            COMMA@58..59 ","
+            WHITESPACE@59..60 " "
+            RECORD_FIELD@60..68
+              NAME_REF@60..65
+                NAME@60..65 "until"
+              COLON@65..66 ":"
+              WHITESPACE@66..67 " "
+              LITERAL_EXPR@67..68
+                NUMBER@67..68 "7"
+            COMMA@68..69 ","
+            WHITESPACE@69..70 " "
+            RECORD_FIELD@70..80
+              NAME_REF@70..77
+                NAME@70..77 "foreach"
+              COLON@77..78 ":"
+              WHITESPACE@78..79 " "
+              LITERAL_EXPR@79..80
+                NUMBER@79..80 "8"
+            WHITESPACE@80..81 " "
+            R_BRACE@81..82 "}"
+        R_PAREN@82..83 ")"
+  NEWLINE@83..84 "\n"
+  ASSIGN_STMT@84..112
+    PATH_EXPR@84..85
+      NAME@84..85 "x"
+    WHITESPACE@85..86 " "
+    EQ@86..87 "="
+    WHITESPACE@87..88 " "
+    RECORD_EXPR@88..112
+      NAME_TYPE@88..92
+        NAME@88..92 "Todo"
+      WHITESPACE@92..93 " "
+      L_BRACE@93..94 "{"
+      WHITESPACE@94..95 " "
+      RECORD_FIELD@95..101
+        NAME_REF@95..98
+          NAME@95..98 "try"
+        COLON@98..99 ":"
+        WHITESPACE@99..100 " "
+        LITERAL_EXPR@100..101
+          NUMBER@100..101 "1"
+      COMMA@101..102 ","
+      WHITESPACE@102..103 " "
+      RECORD_FIELD@103..110
+        NAME_REF@103..107
+          NAME@103..107 "loop"
+        COLON@107..108 ":"
+        WHITESPACE@108..109 " "
+        LITERAL_EXPR@109..110
+          NUMBER@109..110 "2"
+      WHITESPACE@110..111 " "
+      R_BRACE@111..112 "}"
+  NEWLINE@112..113 "\n"
+  ASSIGN_STMT@113..133
+    PATH_EXPR@113..114
+      NAME@113..114 "x"
+    WHITESPACE@114..115 " "
+    EQ@115..116 "="
+    WHITESPACE@116..117 " "
+    BRACES_EXPR@117..133
+      L_BRACE@117..118 "{"
+      WHITESPACE@118..119 " "
+      RECORD_FIELD@119..131
+        NAME_REF@119..124
+          NAME@119..124 "throw"
+        COLON@124..125 ":"
+        WHITESPACE@125..126 " "
+        PATH_EXPR@126..131
+          NAME@126..131 "throw"
+      WHITESPACE@131..132 " "
+      R_BRACE@132..133 "}"
+  NEWLINE@133..134 "\n"
+=== DIAGNOSTICS ===
+(none)

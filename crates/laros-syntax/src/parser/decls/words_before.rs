@@ -16,16 +16,19 @@ use crate::parser::decls::foreign_words::declaration_at;
 use crate::parser::foreign::{is_declaring_word, is_word_before_a_declaration, report_word};
 use crate::parser::stmt;
 
-/// How many words before a declaration are read with it.
-const MOST_WORDS: usize = 4;
+/// How many words before a declaration are read with it: more than anyone writes. Each is looked at
+/// from every one before it, so without a limit a long line of nothing but them would take the
+/// square of its length.
+pub(crate) const MOST_WORDS: usize = 16;
 
 /// How many words of other languages stand at the cursor before a `function`, on its line.
 pub(crate) fn words_before_function(p: &mut Parser<'_>) -> usize {
     words_before(p, 0, is_function_at)
 }
 
-/// How many stand before a declaration that only a file's top level holds. A type with such words
-/// can be another language's, like `public record Point(int x)`, whose error is about all of it.
+/// How many stand before a declaration that only a file's top level holds. A record with such words
+/// is another language's where its fields stand in parentheses, `public record Point(int x)`, and
+/// the one error is about all of it.
 pub(crate) fn words_before_declaration(p: &mut Parser<'_>) -> usize {
     let count = words_before(p, 0, is_declaration_at);
     if count > 0 && stmt::at_foreign_type(p) {
@@ -38,6 +41,13 @@ pub(crate) fn words_before_declaration(p: &mut Parser<'_>) -> usize {
 /// one they're [read with it](crate::parser::foreign::pair_at).
 pub(crate) fn words_before_constant(p: &mut Parser<'_>) -> usize {
     words_before(p, 0, stmt::is_constant_of_javascript_at)
+}
+
+/// How many stand before a value that only a body or a store declares: `private mut number n = 1`.
+pub(super) fn words_before_value_of_a_body(p: &mut Parser<'_>) -> usize {
+    words_before(p, 0, |p, n| {
+        p.nth(n) == SyntaxKind::KW_MUT || stmt::contextual_stmt_from(p, n).is_some()
+    })
 }
 
 /// How many stand at lookahead token `n` before what keeps a function in JavaScript: a `function`,

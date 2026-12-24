@@ -482,6 +482,15 @@ macro_rules! file_and_name_codes {
                 fix: "Give `{0}` a first value that doesn't need it.",
                 explain: "A variable is declared once its first value is worked out, so that value can't read it.",
             }
+            F056 {
+                meaning: "a word of Laros's own, called as a function, like `effect(() => { … })`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "`{0}` isn't a function",
+                fix: "{1}",
+                explain: "`effect`, `mount`, `after`, `every`, `everyFrame`, `derived` and `ref` are words of the language, and none is a function. An `effect` and a timer have their code in a block: `effect { … }`, `after(500ms) { … }`, `every(5s) { … }`, `everyFrame (Duration step) { … }`. A `mount` declares a value that's made once in the browser, like `mount Chart chart = newChart(canvas)`, and code that runs once and keeps nothing is an `effect` that reads no state. A `derived` value is declared with what it's worked out from, like `derived number total = a + b`, and a `ref` with the type of its element, like `ref dom.HTMLDivElement box`. A function of one of these names that the file declares or imports is the file's own.",
+            }
         }
     };
 }

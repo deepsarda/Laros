@@ -93,7 +93,8 @@ fn an_edit_inside_a_block_resolves_no_signature_type_again() {
 }
 
 /// A type the block writes itself is the block's: naming nothing there, it's the block's error,
-/// and the signature's types aren't resolved again.
+/// and the signature's types aren't resolved again. The block asks what its clauses give it, since
+/// it had no name found nowhere before.
 #[test]
 fn a_type_a_block_writes_is_resolved_with_the_block_alone() {
     let mut db = LarosDb::with_event_logging();
@@ -121,6 +122,7 @@ fn a_type_a_block_writes_is_resolved_with_the_block_alone() {
                     "lowered_body_pair",
                     "body",
                     "body_resolution",
+                    "provided_names",
                     "lowered_signature_body_pair",
                 ],
             ),

@@ -1,0 +1,64 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (91 bytes, trailing-lf) ===
+<React.Fragment key="a">
+  <React.Fragment>b</React.Fragment>
+  <p>c</p>
+</React.Fragment>
+=== OUTPUT ===
+SOURCE_FILE@0..91
+  ELEMENT@0..90
+    START_TAG@0..24
+      LT@0..1 "<"
+      ERROR@1..15
+        TAG_NAME@1..15 "React.Fragment"
+      WHITESPACE@15..16 " "
+      TAG_ATTRIBUTE@16..23
+        ATTR_NAME@16..19 "key"
+        EQ@19..20 "="
+        ATTR_VALUE_STR@20..23
+          STRING_OPEN@20..21 "\""
+          ATTR_TEXT@21..22 "a"
+          STRING_CLOSE@22..23 "\""
+      GT@23..24 ">"
+    CONTENT@24..73
+      MARKUP_TEXT@24..27 "\n  "
+      ELEMENT@27..61
+        START_TAG@27..43
+          LT@27..28 "<"
+          ERROR@28..42
+            TAG_NAME@28..42 "React.Fragment"
+          GT@42..43 ">"
+        CONTENT@43..44
+          MARKUP_TEXT@43..44 "b"
+        END_TAG@44..61
+          LT_SLASH@44..46 "</"
+          ERROR@46..60
+            TAG_NAME@46..60 "React.Fragment"
+          GT@60..61 ">"
+      MARKUP_TEXT@61..64 "\n  "
+      ELEMENT@64..72
+        START_TAG@64..67
+          LT@64..65 "<"
+          TAG_NAME@65..66 "p"
+          GT@66..67 ">"
+        CONTENT@67..68
+          MARKUP_TEXT@67..68 "c"
+        END_TAG@68..72
+          LT_SLASH@68..70 "</"
+          TAG_NAME@70..71 "p"
+          GT@71..72 ">"
+      MARKUP_TEXT@72..73 "\n"
+    END_TAG@73..90
+      LT_SLASH@73..75 "</"
+      ERROR@75..89
+        TAG_NAME@75..89 "React.Fragment"
+      GT@89..90 ">"
+  MARKUP_TEXT@90..91 "\n"
+=== DIAGNOSTICS ===
+S121@1..15 "React.Fragment": `React.Fragment` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
+    fix: Use what's inside it by itself: markup holds any number of children side by side.
+S121@28..42 "React.Fragment": `React.Fragment` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
+    fix: Use what's inside it by itself: markup holds any number of children side by side.

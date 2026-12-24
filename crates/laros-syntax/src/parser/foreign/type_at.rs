@@ -5,10 +5,12 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
+use crate::parser::expr::is_type_of_file;
 use crate::parser::foreign::laros_name_of;
 use crate::parser::foreign::laros_type::{
     LarosType, in_laros, in_laros_by_its_end, in_laros_leaving_any_out,
 };
+use crate::parser::foreign::none::is_optional_type;
 use crate::parser::parts::{end_of_brackets, end_of_type};
 use crate::parser::type_scan::{LtBelow, TypeNames};
 
@@ -279,6 +281,9 @@ fn read_type_at(
             form: Form::Void,
         });
     }
+    if let Some(ty) = optional_at(p, n, names, lt_below) {
+        return Some(ty);
+    }
     let scanned = p.scan_type_named(n, names, lt_below)?;
     let mut end = scanned.end;
     while matches!(
@@ -304,6 +309,28 @@ fn read_type_at(
         start: n,
         end,
         form,
+    })
+}
+
+/// The `Optional[str]` at lookahead token `n`, as Python and Scala write a type or nothing.
+fn optional_at(
+    p: &mut Parser<'_>,
+    n: usize,
+    names: TypeNames,
+    lt_below: LtBelow,
+) -> Option<TypeAt> {
+    let is_one = p.nth(n) == SyntaxKind::NAME
+        && p.nth(n + 1) == SyntaxKind::L_BRACKET
+        && is_optional_type(p.nth_text(n));
+    let word = p.nth_range(n);
+    if !is_one || is_type_of_file(p, &p.text()[word]) {
+        return None;
+    }
+    let inside = p.scan_type_named(n + 2, names, lt_below)?;
+    (p.nth(inside.end) == SyntaxKind::R_BRACKET).then_some(TypeAt {
+        start: n,
+        end: inside.end + 1,
+        form: Form::TypeScript,
     })
 }
 

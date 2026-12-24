@@ -11,7 +11,7 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::closes::continues_value;
-use crate::parser::expr::code_to_write::{LEFT_OUT, code_since};
+use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, with_operators};
 use crate::parser::expr::foreign_arms::is_sign;
 use crate::parser::expr::pratt::is_infix_op;
 use crate::parser::parts::{end_of_brackets, end_of_unit};
@@ -40,7 +40,10 @@ impl Condition {
             p.skip_construct();
         }
         m.complete(p, SyntaxKind::ERROR);
-        let test = code_since(p, from).unwrap_or_else(|| LEFT_OUT.to_owned());
+        // It was skipped, so no word in it has an error.
+        let test = code_since(p, from)
+            .and_then(|test| with_operators(p, p.span_since(from)?, test))
+            .unwrap_or_else(|| LEFT_OUT.to_owned());
         // `(a) || (b)` needs its own.
         let first = code_at(p, first);
         let in_parens = first.kind == SyntaxKind::L_PAREN

@@ -13,8 +13,9 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::arms::directly_in_arms;
+use crate::parser::expr::arrow_member::reads_member;
 use crate::parser::expr::atoms::is_primary_start;
-use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line};
+use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line, quote_code};
 use crate::parser::expr::{
     at_assign_op, at_expr_start, bump_assign_op, expect_expr_after, expect_expr_or_target_after,
     parse_expr, parse_expr_or_target, record_map, write_instead,
@@ -79,13 +80,11 @@ fn head_from(p: &mut Parser<'_>, n: usize) -> Option<Head> {
 }
 
 /// Whether the name at lookahead token `n` is a parameter with no parentheses: an arrow follows it.
-/// Another language's arrow that touches it reads a member, as PHP's does, unless a block follows.
+/// Another language's arrow that touches it may [read a member](reads_member) instead, as PHP's does.
 fn at_bare_param(p: &mut Parser<'_>, n: usize) -> bool {
     match arrow_on_line(p, n + 1) {
         Some(Arrow::Laros) => true,
-        Some(Arrow::Foreign) => {
-            !p.nth_is_contiguous_with_prev(n + 1) || p.nth(n + 3) == SyntaxKind::L_BRACE
-        }
+        Some(Arrow::Foreign) => !p.nth_is_contiguous_with_prev(n + 1) || !reads_member(p, n),
         None => false,
     }
 }
@@ -507,12 +506,12 @@ fn parse_body_without_arrow(p: &mut Parser<'_>, params: Option<TextRange>) {
     };
     let whole = params.cover(body);
     let shown = if first_line_of(p.text(), whole) == whole {
-        p.quote(body)
+        quote_code(p, body)
     } else if p.text()[body].starts_with('{') {
         Arg::Text("{ … }".into())
     } else {
         Arg::Text("…".into())
     };
-    let args = [p.quote(first), p.quote(params), shown];
+    let args = [p.quote(first), quote_code(p, params), shown];
     p.error_at(Code::S145, first, args);
 }

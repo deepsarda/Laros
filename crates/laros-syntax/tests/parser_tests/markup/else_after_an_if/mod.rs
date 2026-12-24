@@ -8,4 +8,25 @@ mod after_the_last_else;
 mod at_else;
 mod broken;
 mod continues;
+mod correct_words;
+mod misspelled;
 mod stays_text;
+mod without_its_if;
+
+use crate::reads_as::without_trivia;
+use crate::{Entry, check};
+
+/// What's wrong with `word` in the `§` of `text`, if anything, where it's text: there's an error, or
+/// the tree isn't the one that a word of nothing but `x` has there.
+pub(super) fn not_text(text: &str, word: &str) -> Option<String> {
+    let any_word = "x".repeat(word.len());
+    let written = check(Entry::Content, &text.replace('§', word));
+    let meant = check(Entry::Content, &text.replace('§', &any_word));
+    assert_eq!(meant.diags, [], "{text:?}");
+    let as_text: Vec<String> = without_trivia(&meant.root())
+        .iter()
+        .map(|line| line.replace(&any_word, word))
+        .collect();
+    let is_text = written.diags.is_empty() && without_trivia(&written.root()) == as_text;
+    (!is_text).then(|| format!("{word} in {text:?}\n  {:?}", written.diags))
+}

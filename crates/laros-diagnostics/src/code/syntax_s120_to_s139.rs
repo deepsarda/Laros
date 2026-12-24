@@ -23,8 +23,8 @@ macro_rules! syntax_codes_s120_to_s139 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` can't name a tag: a tag's name is made of letters, digits, `_` and `-`",
-                fix: "Write one name, like <{1}>.",
-                explain: "A tag names an element or a component with one name: `<rect>`, `<my-widget>`, `<CardHeader>`. It has no namespace before a `:`, and no part after a `.`.",
+                fix: "{1}",
+                explain: "A tag names an element or a component with one name: `<rect>`, `<my-widget>`, `<CardHeader>`. It has no namespace before a `:`, and no part after a `.`. React's `<React.Fragment>` needs nothing in its place: markup holds any number of children side by side.",
             }
             S122 {
                 meaning: "closing tag that misspells or leaves out the name of the element it closes",

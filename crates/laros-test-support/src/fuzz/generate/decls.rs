@@ -25,23 +25,44 @@ impl Writer<'_> {
             self.text(generic);
             self.text("<");
             let count = if self.rng.one_in(3) { 2 } else { 1 };
-            self.comma_list(count, |w, _| w.ty(depth - 1));
+            self.comma_list(count, |w, _| w.type_argument(depth - 1));
             self.close(">");
         } else {
-            self.text("Stripe.Checkout.Session");
+            let dotted = self.pick(&[
+                "Stripe.Checkout.Session",
+                "stripe.Page<Todo>",
+                "dom.HTMLCanvasElement",
+            ]);
+            self.text(dotted);
+        }
+    }
+
+    /// A type argument: `void` is one too, and so is a function's type.
+    fn type_argument(&mut self, depth: u32) {
+        if self.rng.one_in(12) {
+            self.text("void");
+        } else {
+            self.ty_or_function_type(depth);
         }
     }
 
     /// A type as a parameter, a field or a type argument may write it: a function's type too,
-    /// in parentheses when the function may be missing.
-    fn ty_or_function_type(&mut self, depth: u32) {
-        match self.rng.below(20) {
-            0 => self.function_type(),
-            1 => {
+    /// in parentheses when the function may be missing, or any other type in them.
+    pub(super) fn ty_or_function_type(&mut self, depth: u32) {
+        match self.rng.below(40) {
+            0 | 1 => self.function_type(),
+            2 | 3 => {
                 self.text("(");
                 self.function_type();
                 self.close(")");
                 self.text("?");
+            }
+            4 => {
+                self.text("(");
+                self.ty_with_no_question_mark(depth);
+                // One `?` at most: in the parentheses, or after them.
+                let end = self.pick(&[")", "?)", ")?"]);
+                self.close(end);
             }
             _ => self.ty(depth),
         }
@@ -50,7 +71,7 @@ impl Writer<'_> {
     fn function_type(&mut self) {
         self.text("(");
         let count = self.rng.below(3);
-        self.comma_list(count, |w, _| w.ty(1));
+        self.comma_list(count, |w, _| w.ty_or_function_type(1));
         self.close(")");
         self.text(" => ");
         self.return_type();
@@ -60,7 +81,7 @@ impl Writer<'_> {
         if self.rng.one_in(3) {
             self.text("void");
         } else {
-            self.ty(2);
+            self.ty_or_function_type(2);
         }
     }
 
@@ -76,7 +97,12 @@ impl Writer<'_> {
                 w.text(" ");
                 let name = w.value_name();
                 w.text(name);
-                return w.typed_names(1);
+                // A signature's own parameters are any parameters: one of them may be a signature.
+                return if w.rng.one_in(4) && !w.overfull() {
+                    w.params(0);
+                } else {
+                    w.typed_names(1);
+                };
             }
             w.ty_or_function_type(depth.min(2));
             w.text(" ");
@@ -91,7 +117,7 @@ impl Writer<'_> {
     }
 
     /// `(T a, U b)`, of at least `least` names.
-    fn typed_names(&mut self, least: usize) {
+    pub(super) fn typed_names(&mut self, least: usize) {
         self.text("(");
         let count = self.rng.between(least, least + 1);
         self.comma_list(count, |w, _| {
@@ -103,9 +129,49 @@ impl Writer<'_> {
         self.close(")");
     }
 
-    fn type_params(&mut self) {
+    /// `(@email T a, U b)`, the fields of a union's case: unlike a function's parameters, they take
+    /// attributes.
+    fn case_fields(&mut self) {
+        self.text("(");
+        let count = self.rng.between(1, 2);
+        self.comma_list(count, |w, _| w.field(12, 1));
+        self.close(")");
+    }
+
+    /// A field's type and name, with attributes before them one time in `attributes_one_in`.
+    fn field(&mut self, attributes_one_in: usize, depth: u32) {
+        let start = self.out.len();
+        self.field_attributes(attributes_one_in);
+        if self.out.len() > start {
+            // Never a function's type: the `(` after `@email` would open its arguments.
+            self.ty(depth);
+        } else {
+            self.ty_or_function_type(depth);
+        }
+        self.text(" ");
+        let name = self.value_name();
+        self.text(name);
+    }
+
+    /// Now and then the attributes of a field, each before its type or on a line of its own.
+    fn field_attributes(&mut self, one_in: usize) {
+        if !self.rng.one_in(one_in) {
+            return;
+        }
+        for _ in 0..self.rng.between(1, 2) {
+            let attribute = self.pick(&["@email", "@length(min: 1, max: 80)", "@named(\"at\")"]);
+            self.text(attribute);
+            if self.rng.one_in(3) {
+                self.newline();
+            } else {
+                self.text(" ");
+            }
+        }
+    }
+
+    pub(super) fn type_params(&mut self) {
         if self.rng.one_in(8) {
-            let params = self.pick(&["<T>", "<T, U>"]);
+            let params = self.pick(&["<T>", "<T, U>", "<Key, Value2,>"]);
             self.text(params);
         }
     }
@@ -118,6 +184,11 @@ impl Writer<'_> {
             "uses Viewer?, Theme",
             "reports ReportProgress",
             "where T is Comparable",
+            "where T is Comparable, U is lib.Named",
+            "requires Viewer?, Session",
+            "reports List<Progress>?",
+            "requires auth.Viewer",
+            "uses lib.Theme?, Theme",
         ];
         for _ in 0..self.rng.below(6).saturating_sub(3) {
             self.space_or_break();
@@ -167,23 +238,33 @@ impl Writer<'_> {
         self.record_fields();
     }
 
+    /// `{ ... }` around `count` items of a list whose separators are commas and line breaks alike
+    /// (`Fields(X)`): one kind in the whole block, or both.
+    pub(super) fn fields_block(&mut self, count: usize, mut item: impl FnMut(&mut Self)) {
+        let commas = *self.rng.pick(&[0, 0, 1, 2]);
+        self.block(|w| {
+            for i in 0..count {
+                if i > 0 && (commas == 2 || commas == 1 && w.rng.one_in(2)) {
+                    w.text(",");
+                    w.space_or_break();
+                } else {
+                    w.start_line(i == 0);
+                }
+                item(w);
+            }
+            if count > 0 && commas == 2 && w.rng.one_in(3) {
+                w.text(",");
+                w.ends_with_a_comma();
+            }
+        });
+    }
+
     /// The fields of a record or a collection.
     pub(super) fn record_fields(&mut self) {
         let count = self.rng.below(5);
-        self.lines_block(count, |w| {
+        self.fields_block(count, |w| {
             w.comment_above(6);
-            if w.rng.one_in(8) {
-                let attribute =
-                    w.pick(&["@email ", "@length(min: 1, max: 80) ", "@named(\"at\") "]);
-                w.text(attribute);
-                // Never a function's type: the `(` after `@email` would open its arguments.
-                w.ty(2);
-            } else {
-                w.ty_or_function_type(2);
-            }
-            w.text(" ");
-            let field = w.value_name();
-            w.text(field);
+            w.field(8, 2);
             if w.rng.one_in(5) {
                 w.text(" = ");
                 w.expr(1);
@@ -198,17 +279,19 @@ impl Writer<'_> {
         self.type_params();
         self.text(" =");
         let on_lines = self.rng.one_in(3) && !self.is_on_one_line();
+        let leading_bar = self.rng.one_in(10);
         for i in 0..self.rng.between(1, 4) {
             if on_lines {
                 self.indent += 1;
                 self.newline();
                 self.indent -= 1;
                 self.text("| ");
-            } else if i > 0 {
+            } else if i > 0 || leading_bar {
                 self.text(" | ");
             } else {
                 self.text(" ");
             }
+            self.field_attributes(20);
             self.union_member();
         }
     }
@@ -217,16 +300,29 @@ impl Writer<'_> {
         match self.rng.below(8) {
             0 => {
                 self.text("type ");
-                let ty = self.type_name();
-                self.text(ty);
+                if self.rng.one_in(3) {
+                    let ty = self.pick(&["Paged<Todo>", "Stripe.Event", "stripe.Page<Todo>"]);
+                    self.text(ty);
+                } else {
+                    let ty = self.type_name();
+                    self.text(ty);
+                }
             }
             1 | 2 => {
                 let case = self.case_name();
                 self.text(case);
-                self.typed_names(1);
+                self.case_fields();
             }
             3 => {
-                let member = self.pick(&["string", "number", "List<Todo>", "Stripe.Charge"]);
+                let member = self.pick(&[
+                    "string",
+                    "number",
+                    "boolean",
+                    "List<Todo>",
+                    "Map<string, Todo?>",
+                    "Stripe.Charge",
+                    "stripe.Page<Todo>",
+                ]);
                 self.text(member);
             }
             _ => {
@@ -241,7 +337,7 @@ impl Writer<'_> {
         let name = self.type_name();
         self.text(name);
         self.text("(");
-        self.ty(1);
+        self.ty_or_function_type(1);
         self.close(")");
     }
 
@@ -250,16 +346,29 @@ impl Writer<'_> {
             "interface Comparable ",
             "impl Comparable for Version ",
             "impl Customer ",
+            "impl lib.Named for Customer ",
+            "impl Comparable for lib.Version ",
         ]);
         self.text(head);
-        let count = self.rng.between(1, 2);
+        let count = self.rng.below(3);
         self.lines_block(count, |w| {
             if head.starts_with("interface") {
-                // A signature has no type parameters.
+                // A signature has no type parameters. `Self` stands only here (Interfaces, rule 1).
+                if w.rng.one_in(3) {
+                    let signature = w.pick(&[
+                        "function boolean same(Self other)",
+                        "function Self next(Self? last, List<Self> rest)",
+                        "function Self? parent()",
+                    ]);
+                    return w.text(signature);
+                }
                 w.function_name();
                 w.params(0);
             } else {
                 w.comment_above(8);
+                if w.rng.one_in(6) {
+                    w.attributes();
+                }
                 w.function(depth.saturating_sub(1));
             }
         });
@@ -268,7 +377,7 @@ impl Writer<'_> {
     /// `head T x = value`, where `head` is nothing or a modifier.
     pub(super) fn value_decl(&mut self, head: &str, depth: u32) {
         self.text(head);
-        self.ty(2);
+        self.ty_or_function_type(2);
         self.text(" ");
         let name = self.any_name();
         self.text(name);

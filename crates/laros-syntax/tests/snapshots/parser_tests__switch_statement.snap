@@ -73,4 +73,4 @@ SOURCE_FILE@0..82
   NEWLINE@81..82 "\n"
 === DIAGNOSTICS ===
 S159@0..6 "switch": Laros has no `switch`
-    fix: Write `match (…) { … }` instead.
+    fix: Write `match (a) { … }` instead.

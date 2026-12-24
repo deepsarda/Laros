@@ -1,0 +1,105 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (79 bytes, trailing-lf) ===
+x = ["hi ${x.y}", "${sql"a"}${b}", "c"]
+f("a ${g("b ${c}")}", "\${d", "$ {e}")
+=== OUTPUT ===
+SOURCE_FILE@0..79
+  ASSIGN_STMT@0..39
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..39
+      L_BRACKET@4..5 "["
+      STRING_EXPR@5..16
+        STRING_OPEN@5..6 "\""
+        STRING_TEXT@6..9 "hi "
+        STRING_INTERP@9..15
+          DOLLAR_L_BRACE@9..11 "${"
+          FIELD_EXPR@11..14
+            PATH_EXPR@11..12
+              NAME@11..12 "x"
+            DOT@12..13 "."
+            NAME@13..14 "y"
+          R_BRACE@14..15 "}"
+        STRING_CLOSE@15..16 "\""
+      COMMA@16..17 ","
+      WHITESPACE@17..18 " "
+      STRING_EXPR@18..33
+        STRING_OPEN@18..19 "\""
+        STRING_INTERP@19..28
+          DOLLAR_L_BRACE@19..21 "${"
+          TAGGED_STRING_EXPR@21..27
+            TAGGED_STRING_NAME@21..24 "sql"
+            STRING_EXPR@24..27
+              STRING_OPEN@24..25 "\""
+              STRING_TEXT@25..26 "a"
+              STRING_CLOSE@26..27 "\""
+          R_BRACE@27..28 "}"
+        STRING_INTERP@28..32
+          DOLLAR_L_BRACE@28..30 "${"
+          PATH_EXPR@30..31
+            NAME@30..31 "b"
+          R_BRACE@31..32 "}"
+        STRING_CLOSE@32..33 "\""
+      COMMA@33..34 ","
+      WHITESPACE@34..35 " "
+      STRING_EXPR@35..38
+        STRING_OPEN@35..36 "\""
+        STRING_TEXT@36..37 "c"
+        STRING_CLOSE@37..38 "\""
+      R_BRACKET@38..39 "]"
+  NEWLINE@39..40 "\n"
+  EXPR_STMT@40..78
+    CALL_EXPR@40..78
+      PATH_EXPR@40..41
+        NAME@40..41 "f"
+      ARG_LIST@41..78
+        L_PAREN@41..42 "("
+        ARG@42..60
+          STRING_EXPR@42..60
+            STRING_OPEN@42..43 "\""
+            STRING_TEXT@43..45 "a "
+            STRING_INTERP@45..59
+              DOLLAR_L_BRACE@45..47 "${"
+              CALL_EXPR@47..58
+                PATH_EXPR@47..48
+                  NAME@47..48 "g"
+                ARG_LIST@48..58
+                  L_PAREN@48..49 "("
+                  ARG@49..57
+                    STRING_EXPR@49..57
+                      STRING_OPEN@49..50 "\""
+                      STRING_TEXT@50..52 "b "
+                      STRING_INTERP@52..56
+                        DOLLAR_L_BRACE@52..54 "${"
+                        PATH_EXPR@54..55
+                          NAME@54..55 "c"
+                        R_BRACE@55..56 "}"
+                      STRING_CLOSE@56..57 "\""
+                  R_PAREN@57..58 ")"
+              R_BRACE@58..59 "}"
+            STRING_CLOSE@59..60 "\""
+        COMMA@60..61 ","
+        WHITESPACE@61..62 " "
+        ARG@62..68
+          STRING_EXPR@62..68
+            STRING_OPEN@62..63 "\""
+            STRING_ESCAPE@63..65 "\\$"
+            STRING_TEXT@65..67 "{d"
+            STRING_CLOSE@67..68 "\""
+        COMMA@68..69 ","
+        WHITESPACE@69..70 " "
+        ARG@70..77
+          STRING_EXPR@70..77
+            STRING_OPEN@70..71 "\""
+            STRING_TEXT@71..76 "$ {e}"
+            STRING_CLOSE@76..77 "\""
+        R_PAREN@77..78 ")"
+  NEWLINE@78..79 "\n"
+=== DIAGNOSTICS ===
+(none)

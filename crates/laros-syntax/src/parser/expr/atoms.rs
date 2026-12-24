@@ -4,6 +4,7 @@ use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::expr::if_expr::parse_if_expr;
+use crate::parser::expr::misplaced_assign::Named;
 use crate::parser::expr::number::parse_number;
 use crate::parser::expr::statements_in_braces::parse_statements_in_braces;
 use crate::parser::expr::without_repeats::{list_of_set_at, spread_set_at};
@@ -100,6 +101,11 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     if let Some(list) = list_of_set_at(p) {
         return Some(list.parse(p));
     }
+    // From here on, a misspelled `iff` is the `if` it's meant to be.
+    stmt::read_misspelled_keyword_of_value(p);
+    if let Some(value) = stmt::parse_switch_of_value(p) {
+        return Some(value);
+    }
     match p.current() {
         SyntaxKind::PLACEHOLDER if p.spread_at(0) => Some(parse_spread(p)),
         // Literals
@@ -191,15 +197,8 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
                 return Some(timer::parse_timer_or_call(p));
             }
 
-            // Record literal: `TypeName { ... }`, `Box<number> { ... }`, or `pkg.User { ... }`
-            // (any valid `Type` followed by `{` on the same line, or on the next one where that
-            // goes on with it).
-            if let Some(after_ty) = p.scan_type_lookahead(0)
-                && p.nth(after_ty) == SyntaxKind::L_BRACE
-                && (!p.nth_break_before(after_ty) || record_map::fields_go_on_below(p, after_ty))
-                && !p.in_bare_header()
-            {
-                return Some(record_map::parse_record_expr(p));
+            if record_map::at_record_expr(p) {
+                return Some(record_map::parse_record_expr(p, Named::Field));
             }
 
             Some(parse_path_expr(p))

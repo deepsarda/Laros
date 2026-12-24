@@ -83,6 +83,105 @@ fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
     }
 }
 
+/// The error of `async` writes the header out where something in it has to change, and "what the
+/// advice already writes is no error of its own" (Declarations → The order of parts).
+#[test]
+fn a_default_of_undefined_that_the_advice_for_async_writes_as_null_adds_no_error() {
+    let no_async = |header: &str| {
+        let fix = format!(
+            "Write the function without it: one that waits needs no word for it, like {header}."
+        );
+        error(Code::S156, "Laros has no `async`", &fix)
+    };
+    for name in ["undefined", "nil"] {
+        for (path, place, header, result) in [
+            (PATH, "«async» function ‹ { return a }\n", "a = §", "…?"),
+            (
+                PATH,
+                "export «async» function ‹ { return a }\n",
+                "a = §",
+                "…?",
+            ),
+            (PATH, "function «async» ‹ { return a }\n", "a = §", "…?"),
+            (
+                PATH,
+                "«async» function ‹ { return a }\n",
+                "string? a = §",
+                "string?",
+            ),
+            (
+                PATH,
+                "function void go() {\n  «async» function ‹ { return a }\n  g()\n}\n",
+                "a = §",
+                "…?",
+            ),
+            (
+                PATH,
+                "record R { string id }\nimpl R {\n  «async» function ‹ { return a }\n}\n",
+                "a = §",
+                "…?",
+            ),
+            (
+                PATH,
+                "interface R {\n  «async» function ‹\n}\n",
+                "a = §",
+                "void",
+            ),
+            (
+                "lib/a.component.lr",
+                "component A() {\n  «async» function ‹ { return a }\n  <p>a</p>\n}\n",
+                "a = §",
+                "…?",
+            ),
+        ] {
+            let file = place.replace('‹', &format!("g({})", header.replace('§', name)));
+            println!("{file}");
+            let ty = result.replace("void", "…?");
+            let expected = no_async(&format!("function {result} g({ty} a = null)"));
+            assert_errors(&[(path, &file)], &[expected]);
+        }
+    }
+}
+
+/// Where the function has its result's type, the advice needs no parameter, so it writes none.
+#[test]
+fn a_default_of_undefined_that_no_advice_writes_keeps_its_error() {
+    for name in ["undefined", "nil"] {
+        println!("{name}");
+        let file = format!(
+            "«async» function string g(string? a = «{name}») {{ return \"a\" }}\n\
+             function string? h(string? a = «{name}») {{ return a }}\n"
+        );
+        let no_async = error(
+            Code::S156,
+            "Laros has no `async`",
+            "Write the function without it: one that waits needs no word for it, like function string g().",
+        );
+        assert_errors(
+            &[(PATH, &file)],
+            &[no_async, use_null(name), use_null(name)],
+        );
+    }
+}
+
+/// The advice for `<T extends …>` writes the whole header too.
+#[test]
+fn a_default_of_undefined_that_the_advice_for_a_bound_writes_as_null_adds_no_error() {
+    for name in ["undefined", "nil"] {
+        println!("{name}");
+        let file = format!(
+            "record Foo {{ string id }}\n\
+             function T g<T «extends Foo»>(T? a = {name}) {{ return a.orBug(\"\") }}\n"
+        );
+        let bound = error(
+            Code::S020,
+            "expected `>`, found `extends Foo`",
+            "Write `function T g<T>(T? a = null) where T is Foo`.",
+        );
+        assert_errors(&[(PATH, &file)], &[bound]);
+    }
+}
+
 /// The advice of each of these is about something else, and leaves the value as it stands.
 #[test]
 fn an_undefined_that_the_first_errors_advice_leaves_is_a_second_error() {

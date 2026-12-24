@@ -57,12 +57,12 @@ const BELOW: [&str; 5] = [
     "; number n = 1; save(n)",
 ];
 
-fn every_place() -> impl Iterator<Item = (Entry, &'static str)> {
+pub(super) fn every_place() -> impl Iterator<Item = (Entry, &'static str)> {
     PLACES.into_iter().chain(VALUES)
 }
 
 /// The error at the `word` that a statement starts with, at `start`: no entry of a map does.
-fn no_map_entry(start: usize, word: &str, lambda: &str) -> Diag {
+pub(super) fn no_map_entry(start: usize, word: &str, lambda: &str) -> Diag {
     diag(
         Code::S020,
         start..start + word.len(),
@@ -181,7 +181,7 @@ const COUNTS: [(&str, &str, &str); 5] = [
 ];
 
 /// The error at `op`, which starts at `start`.
-fn no_such_operator(start: usize, op: &str, lambda: &str) -> Diag {
+pub(super) fn no_such_operator(start: usize, op: &str, lambda: &str) -> Diag {
     let what = if op == "++" { "increment" } else { "decrement" };
     diag(
         Code::S055,

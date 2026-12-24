@@ -1,5 +1,6 @@
 //! The code table's S rows S180 to S189 — Syntax: a `return` where there's none, imports, names that
-//! share a declaration, addresses without quotes or in a `url(…)`, and strings of several lines.
+//! share a declaration, addresses without quotes or in a `url(…)`, and strings in backticks over several
+//! lines or behind a value.
 //!
 //! One link of the chain `code/mod.rs` calls `define_codes!` through: this file's rows are
 //! appended to the rows before them, in table order, and handed to the next macro named.
@@ -69,8 +70,26 @@ macro_rules! syntax_codes_s180_to_s189 {
                 lint: None,
                 count_in_text: false,
                 text: "a string over several lines stands between `\"\"\"`, and this one between backticks",
-                fix: "Write `\"\"\"` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.{0}{1}{2}",
+                fix: "Write {0}: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.{1}{2}{3}",
                 explain: "In JavaScript, a string in backticks may go on over several lines. In Laros a string in `\"` ends on its line, and one over several lines stands between `\"\"\"`, with its text on the lines between them. The text leaves out the indentation that all its lines and the last `\"\"\"` share, so it can be indented like the code around it: to keep some, put the last `\"\"\"` further left. In JavaScript that indentation is part of the text, so `laros fix` leaves the string to you.",
+            }
+            S187 {
+                meaning: "string in backticks behind a member or a call, like ``styled.button`color: red` ``",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "strings use double quotes, and {0} uses backticks",
+                fix: "Write a call, {1}: only a single name tags a string.",
+                explain: "In JavaScript any value can tag a string, as in ``styled.button`color: red` ``. In Laros only a single name does, as in `sql\"select 1\"`, so behind a member or a call the string is an argument: `styled.button(\"color: red\")`. JavaScript hands a tag the text and the values in it apart, and a call hands over one string, so `laros fix` leaves it to you.",
+            }
+            S188 {
+                meaning: "`self` in a function's list of parameters, like `function string label(self)`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "`{0}` isn't written as a parameter",
+                fix: "Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.",
+                explain: "Inside an `impl`, `self` is the value the method was called on, as in `function string label() { return self.name }`. It's in no list of parameters, as it is in Python and Rust, and a call gives none. A function outside an `impl` is called on no value: what it works on is a parameter with a type and a name, like `Todo todo`.",
             }
         }
     };

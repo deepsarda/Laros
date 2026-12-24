@@ -8,29 +8,39 @@
 //! the whole list of its errors: one more, one fewer, or one at another place fails.
 
 mod addresses_without_their_quotes;
+mod advice_for_defaults_and_enums;
 mod advice_for_types_and_headers;
 mod advice_put_into_the_program;
 mod bare_keys_beside_quoted_ones;
 mod bodies_with_very_many_unknown_names;
+mod capitalized_names_where_no_case_can_stand;
 mod class_components_of_react;
 mod colon_equals_in_a_values_place;
 mod components_written_as_in_react;
 mod config_values;
+mod correct_code_like_another_languages;
+mod correct_code_like_names_from_elsewhere;
+mod correct_defaults_unions_and_values;
 mod declarations_behind_words_of_other_languages;
 mod declarations_with_a_slip;
 mod declarations_without_a_value;
+mod edits_that_write_the_declaration;
 mod empty_import_names;
 mod first_letters_in_other_files;
 mod first_letters_of_names;
+mod fragments_of_react;
 mod generic_types_of_other_languages;
+mod holes_left_open_before_a_quote;
 mod import_lists_without_a_comma;
 mod import_paths;
 mod import_paths_between_folders;
+mod imports_of_a_misnamed_file;
 mod imports_of_scripts;
 mod js_names;
 mod lists_of_many_names;
 mod loops_of_other_languages;
 mod loops_taken_apart;
+mod loops_with_track_and_index;
 mod lost_names;
 mod misnamed_and_used_above;
 mod misnamed_database_files;
@@ -38,39 +48,50 @@ mod misspelled_keywords_alone;
 mod names_a_lost_one_cannot_be;
 mod names_as_they_will_be;
 mod names_behind_a_tested_type;
+mod names_behind_an_else_without_its_if;
 mod names_beside_a_type_after_parts;
 mod names_beside_a_type_in_a_loop;
 mod names_declared_as_in_react;
 mod names_declared_twice;
+mod names_for_a_tested_value;
 mod names_from_elsewhere;
+mod names_like_a_misspelled_keyword;
 mod names_of_fields;
+mod names_written_after_react;
 mod new_before_a_class;
 mod project_members;
+mod provided_values_of_a_missing_type;
 mod refused_declarations;
 mod refused_type_parameters;
 mod repeated_names;
 mod rest_parameters;
 mod returns_in_a_body_of_markup;
 mod setup_statements;
+mod several_names_exported_in_one;
 mod several_variables_in_one_declaration;
 mod stores_named_in_clauses;
 mod strings_with_an_f_before_them;
 mod tests_against_undefined;
+mod this_and_props_of_react;
+mod this_before_a_member;
 mod type_in_an_import_list;
 mod type_parameters_declared_around;
 mod types_and_names_alone_in_a_body;
 mod types_and_names_in_every_place;
 mod types_of_other_languages;
 mod types_of_other_languages_before_a_value;
+mod types_of_react_and_the_browser;
 mod types_that_hold_others;
 mod types_through_star;
 mod undeclared_names_in_every_place;
 mod undefined_as_a_variables_value;
 mod unions_with_no_members;
+mod unknown_types_inside_types_of_other_languages;
 mod values_taken_apart;
 mod values_through_star;
 mod variables_declared_in_a_condition;
 mod what_a_refused_dotted_name_resolves_to;
+mod words_of_laros_called_as_functions;
 
 use std::ops::Range;
 
@@ -88,6 +109,8 @@ pub struct Expected {
     rewrite: Option<String>,
     /// The text behind the mark that `rewrite` replaces too.
     and_after: String,
+    /// The path `laros fix` gives the file, for an error at a file whose name is the mistake.
+    rename: Option<String>,
 }
 
 pub fn error(code: Code, message: &str, fix: &str) -> Expected {
@@ -97,6 +120,7 @@ pub fn error(code: Code, message: &str, fix: &str) -> Expected {
         fix: String::from(fix),
         rewrite: None,
         and_after: String::new(),
+        rename: None,
     }
 }
 
@@ -117,6 +141,14 @@ impl Expected {
         }
     }
 
+    /// `laros fix` renames the file it's at to `path`.
+    pub fn renamed_to(self, path: &str) -> Self {
+        Self {
+            rename: Some(String::from(path)),
+            ..self
+        }
+    }
+
     /// What it says at `at`, a mark of the file `text`.
     #[track_caller]
     fn said_at(&self, text: &str, at: &Range<u32>) -> String {
@@ -128,6 +160,7 @@ impl Expected {
         );
         let end = at.end + u32::try_from(self.and_after.len()).expect("a short text");
         let over = (end != at.end).then_some(at.start..end);
+        assert_eq!(self.rename, None);
         let rewrite = self.rewrite.as_deref().map(|text| (text, over));
         said(self.code, &self.message, &self.fix, rewrite)
     }
@@ -135,7 +168,8 @@ impl Expected {
     /// What it says at a file as a whole, where there's nothing to rewrite.
     fn said_of_a_file(&self) -> String {
         assert_eq!(self.rewrite, None);
-        said(self.code, &self.message, &self.fix, None)
+        let words = said(self.code, &self.message, &self.fix, None);
+        with_rename(words, self.rename.as_deref())
     }
 }
 
@@ -282,9 +316,12 @@ pub fn assert_undeclared(files: &[(&str, &str)]) {
             let name = marked.strip_prefix('<').unwrap_or(marked);
             let end = name.find(|c: char| !c.is_alphanumeric() && c != '_');
             let name = &name[..end.unwrap_or(name.len())];
-            // A value's or a tag's, a type's, and a dotted type's.
+            // A value's or a tag's, the same for a name that React or another language has and for a
+            // word of Laros's own that's called, a type's, and a dotted type's.
             let as_each_kind = [
                 format!("F007: `{name}` isn't declared"),
+                format!("F008: Laros has no `{name}`"),
+                format!("F056: `{name}` isn't a function"),
                 format!("F034: no type named {name} is declared or imported"),
                 format!("F036: no module named {name} is imported"),
             ];
@@ -354,7 +391,16 @@ fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
     };
     assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code);
     let at = (!matches!(d.anchor, Anchor::File(_))).then(|| bytes(&d.anchor));
-    let rewrite = d.edit.as_ref().map(|edit| match edit {
+    let rename = d.edit.as_ref().and_then(|edit| match &edit.changes[..] {
+        [Change::Rename { file, to }] => {
+            assert!(edit.safe, "the edit isn't safe: {edit:?}");
+            assert_eq!(Some(file), d.anchor.file());
+            Some(to.as_str())
+        }
+        _ => None,
+    });
+    let text_edit = d.edit.as_ref().filter(|_| rename.is_none());
+    let rewrite = text_edit.map(|edit| match edit {
         Edit {
             changes,
             safe: true,
@@ -377,7 +423,8 @@ fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
     let message = d.code.message_in(&d.args, &locate);
     let fix = d.code.fix_in(&d.args, &locate);
     let file = d.anchor.file().expect("an error in a file");
-    (file.to_string(), at, said(d.code, &message, &fix, rewrite))
+    let words = said(d.code, &message, &fix, rewrite);
+    (file.to_string(), at, with_rename(words, rename))
 }
 
 /// An error's words, and what `laros fix` writes: its text, and where, when that isn't the error's
@@ -395,6 +442,14 @@ fn said(
         format!(" [writes {text}{over}]")
     });
     format!("{code:?}: {message}\n{fix}{rewrite}")
+}
+
+/// `words`, and the path that `laros fix` gives the file, if any.
+fn with_rename(words: String, rename: Option<&str>) -> String {
+    match rename {
+        Some(path) => format!("{words} [renames it to {path}]"),
+        None => words,
+    }
 }
 
 /// `marked` without its marks, and the range each of them marks, in the order they open.

@@ -6,16 +6,19 @@
 //! the end of a statement and the start of one all ask it, so each is the same one error wherever a
 //! value can go on. The tokens that only JavaScript has, like `===` and `&`, are the lexer's to tell.
 
-use laros_base::TextRange;
+use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::expr::code_to_write::{quote_code, quote_operand};
+use crate::parser::expr::code_to_write::{
+    code_in, operand_in, quote_code, quote_operand_at, write_form_in_advice,
+};
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
 use crate::parser::expr::ternary::parse_ternary_after_type;
 use crate::parser::expr::{at_line_without_type, atoms, pratt};
 use crate::parser::foreign::laros_name_of;
-use crate::parser::{Parser, decls, note};
+use crate::parser::loop_text::Tokens;
+use crate::parser::{CompletedMarker, Parser, decls, note};
 
 /// An operator of another language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,7 +211,7 @@ const fn starts_type(kind: SyntaxKind) -> bool {
 }
 
 /// Takes the word or the sign at the cursor, which stands for `operator`, as that token, and reports
-/// it.
+/// it. All other advice writes Laros's.
 pub(super) fn bump_as_counterpart(p: &mut Parser<'_>, operator: SyntaxKind) {
     let before = p.checkpoint();
     if p.at(SyntaxKind::NAME) {
@@ -225,6 +228,7 @@ pub(super) fn bump_as_counterpart(p: &mut Parser<'_>, operator: SyntaxKind) {
     };
     if let Some(at) = p.span_since(before) {
         p.error_with_fix(Code::S149, at, [p.quote(at), write_instead(laros)], laros);
+        p.write_in_advice(at, laros);
     }
     p.note_refused_operator();
 }
@@ -261,6 +265,7 @@ fn parse_cast(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
     if let Some(written) = p.span_since(before) {
         let fix = Arg::Note(NoteId::NoCast, [p.quote(written)].into());
         p.error_at(Code::S149, word, [p.quote(word), fix]);
+        p.write_in_advice(written, "");
     }
     let cast = cast.complete(p, SyntaxKind::ERROR);
     parse_ternary_after_type(p, cast)
@@ -280,15 +285,24 @@ fn parse_membership(p: &mut Parser<'_>, left: ReadExpr, negated: bool) -> ReadEx
     words.complete(p, SyntaxKind::ERROR);
     p.note_refused_operator();
     let op = p.span_since(before);
+    let errors = p.recorded_errors();
     let right = parse_right_side(
         p,
         "in",
         ForeignInfix::Membership { negated }.binding_power(),
     );
-    if let (Some(value), Some(op)) = (value, op) {
-        let value = quote_code(p, value);
-        let list = right.and_then(|right| quote_operand(p, right.whole));
-        let method = right.and_then(|right| method_of_literal(right.whole.kind(p)));
+    if let (Some(tested), Some(op)) = (value, op) {
+        let value = quote_code(p, tested);
+        let searched = right.and_then(|right| searched(p, right.whole, errors));
+        let method = searched.and_then(|(_, kind)| method_of_literal(kind));
+        let list = searched.map(|(list, kind)| quote_operand_at(p, list, kind));
+        let whole = searched.map_or(op, |(list, _)| tested.cover(list));
+        write_form_in_advice(p, whole, op, |p| {
+            let (list, kind) = searched?;
+            let not = if negated { "!" } else { "" };
+            let [list, value] = [operand_in(p, list, kind), code_in(p, tested)];
+            Some(format!("{not}{list}.{}({value})", method.unwrap_or("has")))
+        });
         let method = method.map(|method| Arg::Text(method.into()));
         let fix = match (list, method, negated) {
             (Some(list), Some(method), false) => {
@@ -305,6 +319,27 @@ fn parse_membership(p: &mut Parser<'_>, left: ReadExpr, negated: bool) -> ReadEx
         p.error_at(Code::S149, op, [p.quote(op), fix]);
     }
     binary(test.complete(p, SyntaxKind::BIN_EXPR), right, None)
+}
+
+/// Where the value stands that an `in` searches, and what kind of value it is. That's `right`, read
+/// since the error at `index`, without JavaScript's `? :` that was [read](super::ternary) as part of it.
+fn searched(
+    p: &Parser<'_>,
+    right: CompletedMarker,
+    index: usize,
+) -> Option<(TextRange, SyntaxKind)> {
+    /// More than a message shows, in bytes. A longer value isn't read again.
+    const LONGEST: usize = 256;
+    let all = right.span(p)?;
+    let question = p.last_range_since(index, Code::S059);
+    let list = question.and_then(|question| {
+        let list = p.text()[TextRange::new(all.start(), question.start())].trim_end();
+        let range = TextRange::at(all.start(), TextSize::of(list));
+        // In brackets or in a string, the choice is only a part of the value.
+        let is_whole = list.len() <= LONGEST && Tokens::of(&p.pieces_in(range.into())).is_closed();
+        is_whole.then(|| (range, p.kind_of_inserted(list).unwrap_or(SyntaxKind::ERROR)))
+    });
+    Some(list.unwrap_or((all, right.kind(p))))
 }
 
 /// The method that searches a value of `kind`, when that's a literal: of a list or of a text. Any other

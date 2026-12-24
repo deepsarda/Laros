@@ -52,6 +52,15 @@ pub(super) fn attributes_at(text: &str, start: usize) -> Attributes {
     Attributes { end, in_a_tag }
 }
 
+/// Whether an attribute with a value starts `text`.
+pub(super) fn starts_attribute(text: &str) -> bool {
+    let after_name = text.trim_start_matches(is_name_char);
+    after_name.len() < text.len()
+        && ["=\"", "=@{"]
+            .iter()
+            .any(|value| after_name.starts_with(value))
+}
+
 /// Where the attribute's name starts that ends `code`, if one can stand there: at the start of the
 /// code, or after white space.
 pub(super) fn name_at_end(code: &str) -> Option<usize> {

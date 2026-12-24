@@ -1,13 +1,13 @@
 //! A refused `return` whose value is one thing to show or another, as React writes it: `return done
 //! ? <p>a</p> : <b>b</b>`, or the same with an `if` that has values. In a body an `if` with blocks
 //! says that, so the error writes it out (Language specification → Components, pages and layouts →
-//! The body, rule 8).
+//! The body, rule 8). It does the same for `a and <p>x</p>`, whose test isn't Laros's yet.
 
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::Code;
 
 use crate::parser::ahead::code_at;
-use crate::parser::loop_text::test_at;
+use crate::parser::loop_text::{InLaros, test_at, test_both_ways_at};
 use crate::parser::{CompletedMarker, Parser};
 use crate::{SyntaxKind, SyntaxNode};
 
@@ -17,22 +17,21 @@ const MAX_IFS: usize = 3;
 /// The most characters of the person's own markup that a message writes out.
 const MAX_MARKUP_CHARS: usize = 40;
 
-/// What stands for code that a message doesn't write out.
+/// What stands for markup that a message doesn't write out.
 const LEFT_OUT: &str = "…";
 
 /// A choice that a refused `return` makes, for its error.
 pub(super) struct Instead {
-    /// The `if` that shows the same.
-    pub(super) written: String,
-    /// The `?` of each `? :`, which is part of the one mistake.
-    pub(super) questions: Vec<TextRange>,
-    /// The tests that `written` has with Laros's operators, whatever they were written with.
-    pub(super) tests: Vec<TextRange>,
+    /// The `if` that shows the same. `None` when it shows nothing, whatever its tests say.
+    pub(super) written: Option<InLaros>,
+    /// What's part of the one mistake: the `?` of each `? :`, and each test that's written with Laros's
+    /// operators in the `if`, whatever they were written with.
+    pub(super) parts: Vec<TextRange>,
 }
 
 /// What shows the same as `value`, the statement read last, after the `return` whose error is the one
-/// recorded at `error`. `None` when it's no choice, or one with no markup in it. The `else` that an
-/// `if` may lack is part of that error then.
+/// recorded at `error`. `None` when it's no choice, or one that shows something but no markup. The
+/// `else` that an `if` may lack is part of that error then.
 pub(super) fn if_instead(
     p: &mut Parser<'_>,
     value: CompletedMarker,
@@ -43,10 +42,8 @@ pub(super) fn if_instead(
     }
     let (stmt, start) = value.tree(p)?;
     let chosen = stmt.first_child()?;
-    let (questions, shows_markup) = parts_of(chosen.clone());
-    if !shows_markup {
-        return None;
-    }
+    Choice::of(&without_brackets(chosen.clone())?)?;
+    let (marks, shows_markup) = parts_of(chosen.clone());
     let reader: &Parser<'_> = p;
     let mut writer = Writer {
         p: reader,
@@ -54,37 +51,37 @@ pub(super) fn if_instead(
         text: &reader.text()[usize::from(start)..],
         ifs_left: MAX_IFS,
         tests: Vec::new(),
+        for_texts: Vec::new(),
     };
-    let Shown::If(written) = writer.shown(Some(chosen.clone())) else {
-        return None;
+    let written = match writer.shown(Some(chosen.clone())) {
+        Shown::Nothing => None,
+        Shown::If(code) if shows_markup => Some(InLaros {
+            code,
+            for_texts: writer.for_texts,
+        }),
+        Shown::If(_) | Shown::This(_) => return None,
     };
-    let in_file = |ranges: Vec<TextRange>| -> Vec<TextRange> {
-        ranges.into_iter().map(|range| range + start).collect()
-    };
-    let tests = in_file(writer.tests);
+    let parts = marks.into_iter().chain(writer.tests);
+    let parts = parts.map(|range| range + start).collect();
     if lacks_else(&chosen) {
         value.restate(p, SyntaxKind::ERROR); // `validate` asks for none there
     }
-    Some(Instead {
-        written,
-        questions: in_file(questions),
-        tests,
-    })
+    Some(Instead { written, parts })
 }
 
-/// Whether the statement `value` may be such a choice: an `if` starts it, or a `? :` stands in it.
-/// Not with another refused `return` in it, whose own error has this advice: so however they nest,
-/// no text is read again for one of them.
+/// Whether the statement `value` may be such a choice: an `if` starts it, misspelled or not, or a `? :`
+/// or a word that's no operator of Laros's stands in it. Not with another refused `return` in it, whose own error has this
+/// advice: so however they nest, no text is read again for one of them.
 fn may_choose(p: &Parser<'_>, value: CompletedMarker, error: usize) -> bool {
-    let mut has_ternary = false;
+    let mut has_mark = false;
     for code in p.codes_since(error + 1) {
         match code {
             Code::S180 => return false,
-            Code::S059 => has_ternary = true,
+            Code::S059 | Code::S149 | Code::S159 => has_mark = true,
             _ => {}
         }
     }
-    has_ternary || value.span(p).is_some_and(|text| starts_with_if(p, text))
+    has_mark || value.span(p).is_some_and(|text| starts_with_if(p, text))
 }
 
 /// Whether the code in `text` starts with an `if`, in parentheses or not.
@@ -112,23 +109,24 @@ fn lacks_else(value: &SyntaxNode) -> bool {
     false
 }
 
-/// The `?` of each `? :` that `value` chooses by, and whether any of what it chooses from is markup.
+/// The [mark](Choice::mark) of each choice that `value` makes, and whether any of what it chooses from
+/// is markup.
 fn parts_of(value: SyntaxNode) -> (Vec<TextRange>, bool) {
-    let (mut questions, mut shows_markup) = (Vec::new(), false);
+    let (mut marks, mut shows_markup) = (Vec::new(), false);
     let mut waiting = vec![value];
     while let Some(value) = waiting.pop() {
         let Some(value) = without_brackets(value) else {
             continue;
         };
         if let Some(choice) = Choice::of(&value) {
-            questions.extend(choice.question);
+            marks.extend(choice.mark);
             waiting.extend(choice.then);
             waiting.extend(choice.other);
         } else {
             shows_markup |= value.kind() == SyntaxKind::ELEMENT;
         }
     }
-    (questions, shows_markup)
+    (marks, shows_markup)
 }
 
 /// The value alone in the parentheses or in the block that `value` is, or `value` itself. `None` for
@@ -160,12 +158,18 @@ fn child_of(node: &SyntaxNode, kind: SyntaxKind) -> Option<SyntaxNode> {
     node.children().find(|child| child.kind() == kind)
 }
 
+fn token_of(node: &SyntaxNode, kind: SyntaxKind) -> Option<TextRange> {
+    let mut parts = node.children_with_tokens();
+    let token = parts.find(|part| part.kind() == kind)?;
+    Some(token.text_range())
+}
+
 /// A value that's one of two by a test.
 struct Choice {
     /// Where the test stands.
     test: TextRange,
-    /// The `?` of a `? :`.
-    question: Option<TextRange>,
+    /// The `?` of a `? :`, the `&&` before markup, or an `if` that's misspelled.
+    mark: Option<TextRange>,
     then: Option<SyntaxNode>,
     other: Option<SyntaxNode>,
 }
@@ -175,12 +179,33 @@ impl Choice {
         if value.kind() == SyntaxKind::IF_EXPR {
             Self::of_if(value)
         } else {
-            Self::of_ternary(value)
+            Self::of_ternary(value).or_else(|| Self::of_and(value))
         }
+    }
+
+    /// `a && <p>x</p>`, however the `&&` is written: nothing, or the markup.
+    fn of_and(value: &SyntaxNode) -> Option<Self> {
+        if value.kind() != SyntaxKind::BIN_EXPR {
+            return None;
+        }
+        let and = token_of(value, SyntaxKind::AMP_AMP)?;
+        let then = value.last_child()?;
+        let is_markup = without_brackets(then.clone())?.kind() == SyntaxKind::ELEMENT;
+        is_markup.then(|| Self {
+            test: TextRange::new(value.text_range().start(), and.start()),
+            mark: Some(and),
+            then: Some(then),
+            other: None,
+        })
     }
 
     fn of_if(value: &SyntaxNode) -> Option<Self> {
         let condition = child_of(value, SyntaxKind::CONDITION)?;
+        let mut tokens = value
+            .children_with_tokens()
+            .filter_map(|part| part.into_token());
+        let word = tokens.find(|token| token.kind() == SyntaxKind::KW_IF);
+        let misspelled = word.filter(|word| word.text() != "if");
         // An error node with no node in it is a word or a mark of another language: `elif`, `then`.
         let is_word =
             |node: &SyntaxNode| node.kind() == SyntaxKind::ERROR && node.first_child().is_none();
@@ -188,9 +213,12 @@ impl Choice {
             !matches!(node.kind(), SyntaxKind::CONDITION | SyntaxKind::ELSE_BRANCH)
                 && !is_word(node)
         };
+        // With words behind the value that Laros can't read, that value isn't the whole test.
+        let test = condition.first_child()?.text_range();
+        let test = test.cover(condition.last_child()?.text_range());
         Some(Self {
-            test: condition.first_child()?.text_range(),
-            question: None,
+            test,
+            mark: misspelled.map(|word| word.text_range()),
             then: Some(value.children().find(is_branch)?),
             other: child_of(value, SyntaxKind::ELSE_BRANCH).and_then(|other| other.first_child()),
         })
@@ -207,21 +235,15 @@ impl Choice {
         if last.kind() != SyntaxKind::ERROR {
             return None;
         }
-        let token = |node: &SyntaxNode, kind| {
-            let mut parts = node.children_with_tokens();
-            parts
-                .find(|part| part.kind() == kind)
-                .map(|part| part.text_range())
-        };
-        let colon = token(&last, SyntaxKind::COLON);
+        let colon = token_of(&last, SyntaxKind::COLON);
         let is_past = |node: &SyntaxNode, mark: TextRange| node.text_range().start() > mark.start();
-        let (question, then) = if let Some(question) = token(&last, SyntaxKind::QUESTION) {
+        let (question, then) = if let Some(question) = token_of(&last, SyntaxKind::QUESTION) {
             let then = last.children().find(|node| is_past(node, question))?;
             (question, then)
         } else {
             let call = child_of(&last, SyntaxKind::CALL_EXPR)?;
             let tried = child_of(&call, SyntaxKind::TRY_EXPR)?;
-            let question = token(&tried, SyntaxKind::QUESTION)?;
+            let question = token_of(&tried, SyntaxKind::QUESTION)?;
             (question, child_of(&call, SyntaxKind::ARG_LIST)?)
         };
         if colon.is_some_and(|colon| is_past(&then, colon)) {
@@ -230,7 +252,7 @@ impl Choice {
         let other = colon.and_then(|colon| last.children().find(|node| is_past(node, colon)));
         Some(Self {
             test: TextRange::new(value.text_range().start(), question.start()),
-            question: Some(question),
+            mark: Some(question),
             then: Some(then),
             other,
         })
@@ -264,6 +286,8 @@ struct Writer<'p, 'a> {
     ifs_left: usize,
     /// The tests written out so far.
     tests: Vec<TextRange>,
+    /// The calls in them that a text has another one for: see [`InLaros`].
+    for_texts: Vec<String>,
 }
 
 impl Writer<'_, '_> {
@@ -287,27 +311,25 @@ impl Writer<'_, '_> {
         }
         self.ifs_left -= 1;
         let test = Test::of(self.p, choice.test + self.start);
-        if test.kind.is_some() {
+        if test.is_known {
             self.tests.push(choice.test);
         }
+        let texts_before = self.for_texts.len();
         let then = self.shown(choice.then);
         let other = self.shown(choice.other);
-        Shown::If(match (then, other) {
+        let (test, sides) = match (then, other) {
             (Shown::Nothing, Shown::Nothing) => return Shown::Nothing,
-            (Shown::Nothing, other) => {
-                format!("if ({}) {}", test.negated(self.p), other.in_braces())
-            }
-            (then, Shown::Nothing) => format!("if ({}) {}", test.text, then.in_braces()),
-            (then, Shown::If(next)) => {
-                format!("if ({}) {} else {next}", test.text, then.in_braces())
-            }
-            (then, other @ Shown::This(_)) => format!(
-                "if ({}) {} else {}",
-                test.text,
-                then.in_braces(),
-                other.in_braces()
+            (Shown::Nothing, other) => (test.is_not, other.in_braces()),
+            (then, Shown::Nothing) => (test.is, then.in_braces()),
+            (then, Shown::If(next)) => (test.is, format!("{} else {next}", then.in_braces())),
+            (then, other @ Shown::This(_)) => (
+                test.is,
+                format!("{} else {}", then.in_braces(), other.in_braces()),
             ),
-        })
+        };
+        self.for_texts
+            .splice(texts_before..texts_before, test.for_texts);
+        Shown::If(format!("if ({}) {sides}", test.code))
     }
 
     /// Whether a message writes `markup` out: it's short, on one line, and has no mistake.
@@ -320,61 +342,65 @@ impl Writer<'_, '_> {
 
 /// The test of a choice, as Laros writes it.
 struct Test {
-    text: String,
-    /// What value it is. `None` when the text is only [`LEFT_OUT`].
-    kind: Option<SyntaxKind>,
+    is: InLaros,
+    /// The test that's true when `is` isn't.
+    is_not: InLaros,
+    /// Whether they're more than a `…`.
+    is_known: bool,
 }
 
 impl Test {
     /// The test at `written`, which is left out when Laros may write it some other way.
     fn of(p: &Parser<'_>, written: TextRange) -> Self {
-        let test = test_at(p, written.into());
-        let test = test.and_then(|test| Self::without_parens(p, &test));
-        test.unwrap_or_else(|| Self {
-            text: LEFT_OUT.to_owned(),
-            kind: None,
-        })
-    }
-
-    /// The test `text`, which is Laros's, without the parentheses around it.
-    fn without_parens(p: &Parser<'_>, mut text: &str) -> Option<Self> {
-        loop {
-            let kind = p.kind_of_inserted(text)?;
-            let inside = text
-                .strip_prefix('(')
-                .and_then(|text| text.strip_suffix(')'));
-            match inside.filter(|_| kind == SyntaxKind::PAREN_EXPR) {
-                Some(inside) => text = inside.trim(),
-                None => {
-                    return Some(Self {
-                        text: text.to_owned(),
-                        kind: Some(kind),
-                    });
-                }
+        let both = test_both_ways_at(p, written.into()).and_then(|[mut is, mut is_not]| {
+            for test in [&mut is, &mut is_not] {
+                test.code = without_parens(p, &test.code)?.0.to_owned();
             }
+            Some((is, is_not))
+        });
+        let both = both.or_else(|| {
+            let test = test_at(p, written.into())?;
+            let (test, kind) = without_parens(p, &test)?;
+            Some((test.to_owned().into(), negated(p, test, kind).into()))
+        });
+        let is_known = both.is_some();
+        let left_out = || (InLaros::unknown(), InLaros::unknown());
+        let (is, is_not) = both.unwrap_or_else(left_out);
+        Self {
+            is,
+            is_not,
+            is_known,
         }
     }
+}
 
-    /// The test that's true when this one isn't.
-    fn negated(&self, p: &Parser<'_>) -> String {
-        let text = &self.text;
-        match self.kind {
-            None => text.clone(),
-            Some(SyntaxKind::PREFIX_EXPR) if text.starts_with('!') => {
-                let positive = Self::without_parens(p, &text[1..]);
-                positive.map_or_else(|| format!("!({text})"), |positive| positive.text)
-            }
-            Some(SyntaxKind::BIN_EXPR) => {
-                other_comparison(p, text).unwrap_or_else(|| format!("!({text})"))
-            }
-            Some(
-                SyntaxKind::PATH_EXPR
-                | SyntaxKind::FIELD_EXPR
-                | SyntaxKind::CALL_EXPR
-                | SyntaxKind::INDEX_EXPR,
-            ) => format!("!{text}"),
-            Some(_) => format!("!({text})"),
+/// The test `text`, which is Laros's, without the parentheses around it, and what value it is.
+fn without_parens<'t>(p: &Parser<'_>, mut text: &'t str) -> Option<(&'t str, SyntaxKind)> {
+    loop {
+        let kind = p.kind_of_inserted(text)?;
+        let inside = text
+            .strip_prefix('(')
+            .and_then(|text| text.strip_suffix(')'));
+        match inside.filter(|_| kind == SyntaxKind::PAREN_EXPR) {
+            Some(inside) => text = inside.trim(),
+            None => return Some((text, kind)),
         }
+    }
+}
+
+/// The test that's true when `test`, a value of `kind`, isn't.
+fn negated(p: &Parser<'_>, test: &str, kind: SyntaxKind) -> String {
+    match kind {
+        SyntaxKind::PREFIX_EXPR if test.starts_with('!') => {
+            let positive = without_parens(p, &test[1..]);
+            positive.map_or_else(|| format!("!({test})"), |(positive, _)| positive.to_owned())
+        }
+        SyntaxKind::BIN_EXPR => other_comparison(p, test).unwrap_or_else(|| format!("!({test})")),
+        SyntaxKind::PATH_EXPR
+        | SyntaxKind::FIELD_EXPR
+        | SyntaxKind::CALL_EXPR
+        | SyntaxKind::INDEX_EXPR => format!("!{test}"),
+        _ => format!("!({test})"),
     }
 }
 

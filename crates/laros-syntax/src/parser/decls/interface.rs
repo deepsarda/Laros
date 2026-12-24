@@ -320,7 +320,7 @@ pub(super) fn parse_field_among_functions(
         report_field(p, field.range, &field, fix);
     }
     let ctx = p.ctx().quiet();
-    let _ = p.with_ctx(ctx, |p| parse_typed_name(p, false));
+    let _ = p.with_ctx(ctx, |p| parse_typed_name(p, Place::Alone, false));
     p.eat(SyntaxKind::COMMA);
     true
 }

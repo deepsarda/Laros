@@ -1,0 +1,41 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (71 bytes, trailing-lf) ===
+<p title="<React.Fragment>">a</p><Fragments>React.Fragment</Fragments>
+=== OUTPUT ===
+SOURCE_FILE@0..71
+  ELEMENT@0..33
+    START_TAG@0..28
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..27
+        ATTR_NAME@3..8 "title"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..27
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..26 "<React.Fragment>"
+          STRING_CLOSE@26..27 "\""
+      GT@27..28 ">"
+    CONTENT@28..29
+      MARKUP_TEXT@28..29 "a"
+    END_TAG@29..33
+      LT_SLASH@29..31 "</"
+      TAG_NAME@31..32 "p"
+      GT@32..33 ">"
+  ELEMENT@33..70
+    START_TAG@33..44
+      LT@33..34 "<"
+      TAG_NAME@34..43 "Fragments"
+      GT@43..44 ">"
+    CONTENT@44..58
+      MARKUP_TEXT@44..58 "React.Fragment"
+    END_TAG@58..70
+      LT_SLASH@58..60 "</"
+      TAG_NAME@60..69 "Fragments"
+      GT@69..70 ">"
+  MARKUP_TEXT@70..71 "\n"
+=== DIAGNOSTICS ===
+(none)

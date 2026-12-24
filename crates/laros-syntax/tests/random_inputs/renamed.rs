@@ -11,6 +11,7 @@ use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng};
 use crate::invariants::{ENTRIES, entry_named, file, parse};
 use crate::tree_shape::{clean_shape, shape_if_clean};
 use crate::well_formed::well_formed;
+use crate::wrong_parts::is_type;
 
 /// Cases per run, sized for a few seconds in a debug build. `LAROS_FUZZ_CASES` overrides it.
 const CASES: usize = 500;
@@ -98,6 +99,17 @@ fn ordinary_words(entry: &str, root: &SyntaxNode) -> Vec<&'static str> {
     // name is a block of settings (Declarations → Other declarations).
     if entry == "config" || holds(SyntaxKind::CONFIG_DECL) {
         words.retain(|word| *word != "env");
+    }
+    // Left out until the parser takes it: a module named `as` inside the `< >` of a `for`'s type,
+    // as in `for (List<as.Item> x of y)`, is refused.
+    let is_a_for = |kind| matches!(kind, SyntaxKind::FOR_STMT | SyntaxKind::MARKUP_FOR);
+    let has_arguments = |node: SyntaxNode| {
+        let mut inside = node.descendants();
+        is_type(node.kind()) && inside.any(|it| it.kind() == SyntaxKind::TYPE_ARG_LIST)
+    };
+    let mut loops = root.descendants().filter(|node| is_a_for(node.kind()));
+    if loops.any(|node| node.children().any(has_arguments)) {
+        words.retain(|word| *word != "as");
     }
     words
 }

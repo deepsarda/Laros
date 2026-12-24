@@ -199,26 +199,38 @@ fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
     }
 }
 
-/// The text `laros fix` writes for an error, and the bytes it replaces, when it has an edit: one safe
-/// replacement in the error's file. A test has no way to expect another one, so none goes unseen.
+/// The text `laros fix` writes for an error, and the bytes it replaces, when it has an edit: safe
+/// replacements in the error's file. Several of them, one behind another, are one from the first to the
+/// last, with what stands between them as it was. A test has no way to expect any other edit, so none
+/// goes unseen.
 fn safe_replacement(input: &str, error: &Diagnostic) -> Option<(String, Range<usize>)> {
     let edit = error.edit.as_ref()?;
     assert!(edit.safe, "{:?}'s edit isn't safe", error.code);
-    let [
-        Change::Text {
+    let mut whole: Option<(String, Range<usize>)> = None;
+    for change in &edit.changes {
+        let Change::Text {
             at,
             place: Place::Replace,
             text,
-        },
-    ] = &edit.changes[..]
-    else {
-        panic!("{:?}'s edit is not one replacement", error.code)
-    };
-    assert_eq!(at.file(), error.anchor.file());
-    let range = at.direct_range().expect("an edit's text");
-    let (start, end) = (usize::from(range.start()), usize::from(range.end()));
-    assert_span_in_bounds(input, start, end);
-    Some((text.clone(), start..end))
+        } = change
+        else {
+            panic!("{:?}'s edit is no replacement: {change:?}", error.code)
+        };
+        assert_eq!(at.file(), error.anchor.file());
+        let range = at.direct_range().expect("an edit's text");
+        let (start, end) = (usize::from(range.start()), usize::from(range.end()));
+        assert_span_in_bounds(input, start, end);
+        whole = Some(match whole {
+            None => (text.clone(), start..end),
+            Some((written, over)) => {
+                assert!(over.end <= start, "{:?}'s edits are in order", error.code);
+                let between = &input[over.end..start];
+                (format!("{written}{between}{text}"), over.start..end)
+            }
+        });
+    }
+    assert!(whole.is_some(), "{:?}'s edit changes nothing", error.code);
+    whole
 }
 
 /// Asserts, in one pass with no recursion (so it runs on trees of any depth), that the tokens

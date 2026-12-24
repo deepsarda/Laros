@@ -152,8 +152,8 @@ SOURCE_FILE@0..101
   NEWLINE@100..101 "\n"
 === DIAGNOSTICS ===
 S159@15..19 "elif": Laros has no `elif`
-    fix: Write `else if (…) { … }` instead.
+    fix: Write `else if (b) { … }` instead.
 S159@60..65 "elsif": Laros has no `elsif`
-    fix: Write `else if (…) { … }` instead.
+    fix: Write `else if (b) { … }` instead.
 S159@78..84 "elseif": Laros has no `elseif`
-    fix: Write `else if (…) { … }` instead.
+    fix: Write `else if (c) { … }` instead.

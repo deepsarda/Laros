@@ -266,23 +266,74 @@ fn a_declarations_item_and_both_its_bodies_keep_the_place_of_each_lost_parameter
             if list.written.is_empty() && head.starts_with("tag") {
                 continue;
             }
-            let src = [head, list.written, tail].concat();
-            let Lowered {
-                item,
-                block,
-                signature,
-                ..
-            } = lowered(path, &src, inside, list.codes);
-            assert_eq!(
-                params_of(&item.signature),
-                in_the_item_tree(list.places),
-                "{src}"
-            );
-            for body in [&block, &signature] {
-                let params = of_the_declaration(body, &signature);
-                assert_eq!(params, in_a_body(list.places), "{src}");
-            }
+            assert_places_in(path, (head, tail), inside, list);
         }
+    }
+}
+
+/// Asserts that the item and both bodies of the declaration `head` and `tail` write around `list`, or
+/// of the first function in it where `inside` is set, have the places of the list and no other.
+#[track_caller]
+fn assert_places_in(path: &str, (head, tail): (&str, &str), inside: bool, list: &List) {
+    let src = [head, list.written, tail].concat();
+    let Lowered {
+        item,
+        block,
+        signature,
+    } = lowered(path, &src, inside, list.codes);
+    assert_eq!(
+        params_of(&item.signature),
+        in_the_item_tree(list.places),
+        "{src}"
+    );
+    for body in [&block, &signature] {
+        let params = of_the_declaration(body, &signature);
+        assert_eq!(params, in_a_body(list.places), "{src}");
+    }
+}
+
+/// "It isn't written as a parameter, since a method has it without one" (Language specification →
+/// Types → Interfaces, rule 2): no call gives one, so what a call does give is compared with the
+/// parameters beside it.
+#[test]
+fn a_self_among_a_functions_parameters_takes_no_place() {
+    let lists = [
+        list("self", &[Code::S188], &[]),
+        list("&mut self", &[Code::S188], &[]),
+        list("self,", &[Code::S188], &[]),
+        list("self, number n", &[Code::S188], &[Kept("number", "n")]),
+        list("self: R, number n", &[Code::S188], &[Kept("number", "n")]),
+        list(
+            "number a, &self, string b",
+            &[Code::S188],
+            &[Kept("number", "a"), Kept("string", "b")],
+        ),
+        list(
+            "self, { x }, self",
+            &[Code::S188, Code::S108, Code::S188],
+            &[Lost(&["x"])],
+        ),
+    ];
+    for list in &lists {
+        for (around, inside) in [
+            (("function void f(", ") { }\n"), false),
+            (
+                ("record R { }\nimpl R { function void f(", ") { } }\n"),
+                true,
+            ),
+            (("interface I { function void f(", ") }\n"), true),
+        ] {
+            assert_places_in("lib/a.lr", around, inside, list);
+        }
+        let written = list.written;
+        let src = format!("function void f() {{ function void g({written}) {{ }} }}\n");
+        let block = lowered("lib/a.lr", &src, false, list.codes).block;
+        assert_eq!(block.inner.len(), 1, "{src}");
+        assert_eq!(
+            of_the_inner_body(&block, 0),
+            in_a_body(list.places),
+            "{src}"
+        );
     }
 }
 

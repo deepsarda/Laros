@@ -4,8 +4,8 @@
 //!
 //! **Three things in it aren't copied as they stand.** A comment never reaches a message (the same
 //! section, rule 1), and nor does what the mistake around it has too much, as the `( )` of C#'s
-//! `new Todo() { … }`. A string in another language's quotes, which `laros fix` mends, is right in the
-//! advice already.
+//! `new Todo() { … }`. What another language writes some other way is Laros's in the advice already: a
+//! string in other quotes, an `and`, and [a whole test](write_form_in_advice) like `a not in list`.
 
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, Diagnostic, NoteId, enough_to_show};
@@ -14,6 +14,7 @@ use crate::SyntaxKind;
 use crate::lexer::Mode;
 use crate::parser::ahead::code_at;
 use crate::parser::cursor::{NotCopied, is_whole_comment};
+use crate::parser::loop_text::{Tokens, header_in_laros};
 use crate::parser::parts::on_one_line;
 use crate::parser::{Checkpoint, CompletedMarker, Parser};
 
@@ -40,24 +41,81 @@ pub(super) fn code_of_unit(p: &Parser<'_>, unit: TextRange, before: Checkpoint) 
     without_mistakes(p, unit, told.map(|(_, error)| error))
 }
 
+/// How many mistakes in code are looked through for one that its advice would have too. No message shows
+/// code that has more, and the ones that thousands of brackets hold would be counted for each pair.
+const MISTAKES_LOOKED_AT: usize = 300;
+
 /// The code in `span`, which has `mistakes`: `None` where the advice would have one too.
 fn without_mistakes<'a>(
     p: &Parser<'_>,
     span: TextRange,
     mut mistakes: impl Iterator<Item = &'a Diagnostic>,
 ) -> Option<String> {
-    let is_right = mistakes.all(|error| NotCopied::string(error).is_some());
-    if is_right { on_its_line(p, span) } else { None }
+    let is_right = mistakes
+        .by_ref()
+        .take(MISTAKES_LOOKED_AT)
+        .all(|error| NotCopied::token(error).is_some());
+    if is_right && mistakes.next().is_none() {
+        on_its_line(p, span)
+    } else {
+        None
+    }
 }
 
-/// The code in `span`, which was read, as the advice for a mistake beside it quotes it. Any other
-/// mistake in it than a string's quotes stays there as it's written, and has an error of its own.
+/// The code in `span`, which was read, as the advice for a mistake beside it quotes it. A mistake in it
+/// that Laros has no other form for stays there as it's written, and has an error of its own.
 pub(super) fn quote_code(p: &Parser<'_>, span: TextRange) -> Arg {
     if p.not_copied_in(span).is_empty() {
         p.quote(span)
     } else {
-        Arg::Text(on_any_lines(&rewritten(p, span)).into())
+        Arg::Text(code_in(p, span).into())
     }
+}
+
+/// [`quote_code`] as a part of more code.
+pub(super) fn code_in(p: &Parser<'_>, span: TextRange) -> String {
+    on_any_lines(&rewritten(p, span))
+}
+
+/// Has all advice that shows the code around `whole`, which was read, show what `in_laros` gives for it:
+/// another language's test, which Laros writes in another order. Where it gives nothing, a `…` stands for
+/// the `operator` in it.
+///
+/// So one does in a test that's longer than what a message shows, whose form nobody would see. In a chain
+/// of thousands, `a in b in c`, each would hold the form of the one before.
+pub(super) fn write_form_in_advice(
+    p: &mut Parser<'_>,
+    whole: TextRange,
+    operator: TextRange,
+    in_laros: impl FnOnce(&Parser<'_>) -> Option<String>,
+) {
+    let text = &p.text()[whole];
+    let is_shown = enough_to_show(text).len() == text.len();
+    match is_shown.then(|| in_laros(p)).flatten() {
+        Some(laros) => p.write_in_advice(whole, &laros),
+        None => p.write_in_advice(operator, LEFT_OUT),
+    }
+}
+
+/// `code`, which is what stands in `span`, with Laros's operators for the words of other languages in it
+/// that no error is about yet: `a && b` for `a and b`. `None` where Laros may write a part of it some
+/// other way.
+pub(super) fn with_operators(p: &Parser<'_>, span: TextRange, code: String) -> Option<String> {
+    const WORDS: [&str; 6] = ["and", "or", "not", "in", "is", "instanceof"];
+    let start = usize::from(span.start());
+    let shown = enough_to_show(&p.text()[span]).len();
+    let pieces = p.pieces_in(start..start + shown);
+    // `a.in` is a member.
+    let is_member = |nth: usize| nth > 0 && matches!(pieces[nth - 1].text(), "." | "?.");
+    let words = (0..pieces.len()).filter(|&nth| WORDS.contains(&pieces[nth].text()));
+    let (members, operators): (Vec<_>, Vec<_>) = words.partition(|&nth| is_member(nth));
+    if operators.is_empty() {
+        return Some(code);
+    }
+    let is_whole = shown == usize::from(span.len()) && members.is_empty();
+    let laros = header_in_laros("if", Tokens::of(&pieces)).filter(|_| is_whole)?;
+    // No message shows a comment.
+    (!laros.code.contains("<!--")).then_some(laros.code)
 }
 
 /// The code in `span` as it's written, or its form where it goes on over lines, `f( … )`. `None` where
@@ -66,8 +124,8 @@ pub(super) fn on_its_line(p: &Parser<'_>, span: TextRange) -> Option<String> {
     shown_on_its_line(&rewritten(p, span))
 }
 
-/// The code in `span`, which the parser hasn't read yet. `None` where a token in it has a mistake that
-/// it would still have in the advice.
+/// The code in `span`, which the parser hasn't read yet. `None` where a part of it has a mistake that it
+/// would still have in the advice.
 pub(super) fn code_ahead(p: &Parser<'_>, span: TextRange) -> Option<String> {
     let mut code = Written::default();
     let mut at = usize::from(span.start());
@@ -85,13 +143,13 @@ pub(super) fn code_ahead(p: &Parser<'_>, span: TextRange) -> Option<String> {
         let token = code_at(p, at);
         let end = token.end.min(span.end().into());
         let mistakes = lexed.errors.iter().filter(|error| !is_whole_comment(error));
-        let mended: Option<Vec<NotCopied>> = mistakes.map(NotCopied::string).collect();
-        let string = mended?.pop().and_then(|string| string.instead);
-        code.push(string.as_deref().unwrap_or(&p.text()[at..end]));
+        let mended: Option<Vec<NotCopied>> = mistakes.map(NotCopied::token).collect();
+        let instead = mended?.pop().and_then(|token| token.instead);
+        code.push(instead.as_deref().unwrap_or(&p.text()[at..end]));
         // Behind the last token only blanks and comments are left.
         at = end.max(at + 1);
     }
-    Some(code.text)
+    with_operators(p, span, code.text)
 }
 
 /// [`on_its_line`] of code that isn't in the file like this.
@@ -110,12 +168,27 @@ pub(super) fn on_any_lines(code: &str) -> String {
 /// `value` as the advice [quotes](quote_code) it where something goes on with it, like a `.has(…)` behind
 /// it: in parentheses, unless it's a single operand. Behind `a ?? b` the `.has(…)` would be of `b` alone.
 pub(in crate::parser) fn quote_operand(p: &Parser<'_>, value: CompletedMarker) -> Option<Arg> {
-    let quoted = quote_code(p, value.span(p)?);
-    Some(if is_operand(value.kind(p)) {
+    Some(quote_operand_at(p, value.span(p)?, value.kind(p)))
+}
+
+/// [`quote_operand`] of the value of `kind` at `span`.
+pub(super) fn quote_operand_at(p: &Parser<'_>, span: TextRange, kind: SyntaxKind) -> Arg {
+    let quoted = quote_code(p, span);
+    if is_operand(kind) {
         quoted
     } else {
         Arg::Note(NoteId::InParentheses, [quoted].into())
-    })
+    }
+}
+
+/// [`quote_operand_at`] as a part of more code.
+pub(super) fn operand_in(p: &Parser<'_>, span: TextRange, kind: SyntaxKind) -> String {
+    let code = code_in(p, span);
+    if is_operand(kind) {
+        code
+    } else {
+        format!("({code})")
+    }
 }
 
 /// Whether a `.` behind a node of `kind` goes on with all of it. Behind the `?` of a `TRY_EXPR` it

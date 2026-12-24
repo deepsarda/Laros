@@ -1,9 +1,11 @@
-//! Code mode: the token stream, comments, numbers and what code refuses.
+//! Code mode: the token stream, comments, numbers, what code refuses, and
+//! two colons between names.
 
 mod escapes_of_javascript_strings;
 mod numbers;
 mod python_strings;
 mod refused;
+mod two_colons;
 
 use laros_diagnostics::Code;
 use laros_syntax::{Mode, SyntaxKind};

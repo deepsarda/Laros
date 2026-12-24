@@ -68,7 +68,8 @@ pub(super) const BODIES: [(&str, &str); 14] = [
 ];
 
 const REMOVE: &str = "Remove `return`.";
-const NOTHING: &str = "To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.";
+pub(super) const NOTHING: &str =
+    "To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.";
 
 /// The one error at the `return` that starts at `start`, in the body of `whose`.
 pub(super) fn no_return(start: usize, whose: &str, fix: &str) -> Diag {

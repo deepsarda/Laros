@@ -142,7 +142,10 @@ impl ElementEnds {
                     SyntaxKind::STRING_CLOSE => {
                         open.pop();
                     }
-                    SyntaxKind::AT_BRACE => open.push(Part::IN_BRACES),
+                    SyntaxKind::AT_BRACE => match p.end_of_hole_left_open(token.end) {
+                        Some(end) => return Some(end),
+                        None => open.push(Part::IN_BRACES),
+                    },
                     _ => {}
                 }
                 Some(token.end)

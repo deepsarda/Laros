@@ -373,50 +373,138 @@ fn timed_run(path: &'static str, src: &str, expected: usize) -> Duration {
         .expect("a large input overflowed or panicked")
 }
 
-/// Asserts that every stage over `make(n)` takes time linear in `n`, from `n` to `4n`: each
-/// doubling takes under three times as long, where linear work takes twice as long and work
-/// that grows with the square of the size four times. Each size's time is the shortest of five
-/// runs, and a doubling that looks too slow is measured again, up to three times, keeping the
-/// shortest time of each size: a busy machine slows some runs, rarely the shortest of many,
-/// while work that grows with the square of the size is too slow every time.
-fn assert_linear(what: &str, path: &'static str, n: usize, make: impl Fn(usize) -> String) {
-    let sizes = [n, 2 * n, 4 * n];
-    let sources: Vec<String> = sizes.iter().map(|&size| make(size)).collect();
-    let mut best = [Duration::MAX; 3];
-    let measure = |i: usize, best: &mut [Duration; 3]| {
-        for _ in 0..5 {
-            best[i] = best[i].min(timed_run(path, &sources[i], 0));
-        }
-    };
-    for i in 0..3 {
-        measure(i, &mut best);
+/// How many times larger the larger of two inputs is.
+const GROWTH: usize = 4;
+
+/// How many pairs of sizes are compared, each [`GROWTH`] times the one before.
+const STEPS: u32 = 3;
+
+/// The most a [`Turn::ratio`] may be. It's 1 for linear work, and [`GROWTH`] for work that grows
+/// with the square of the size.
+const MOST: f64 = 2.0;
+
+/// How many turns are taken at first, and at least when those look slow and it's timed again.
+const FEWEST_TURNS: usize = 3;
+
+/// How many turns are taken again, unless they've taken as long as [`SURE_AFTER`]: slow work takes
+/// long, and shows in a few turns.
+const MOST_TURNS: usize = 11;
+const SURE_AFTER: Duration = Duration::from_secs(5);
+
+/// The time of [`GROWTH`] runs on the smaller input, and of the one run on the larger just after
+/// them. Linear work takes as long on both, so a machine that's busy for long slows both alike, and
+/// one that gets busy in between spoils this turn alone.
+#[derive(Debug, Clone, Copy)]
+struct Turn {
+    small: Duration,
+    large: Duration,
+}
+
+impl Turn {
+    /// How many times longer the larger input took than linear work would have.
+    fn ratio(&self) -> f64 {
+        self.large.as_secs_f64() / self.small.as_secs_f64().max(1e-6)
     }
-    for doubling in 0..2 {
-        let ratio = |best: &[Duration; 3]| {
-            best[doubling + 1].as_secs_f64() / best[doubling].as_secs_f64().max(1e-6)
-        };
-        for _ in 0..2 {
-            if ratio(&best) < 3.0 {
-                break;
-            }
-            measure(doubling, &mut best);
-            measure(doubling + 1, &mut best);
+}
+
+/// The turn with the middle ratio, of work that `time` takes the time of at a size, `n` or
+/// [`GROWTH`] times that. Work that looks slow is timed again, with more turns: other programs may
+/// be why, while work that grows with the square of the size is slow every time.
+fn middle_turn(n: usize, mut time: impl FnMut(usize) -> Duration) -> Turn {
+    let mut middle_of = |most: usize| {
+        let mut turns = Vec::new();
+        let mut spent = Duration::ZERO;
+        while turns.len() < FEWEST_TURNS || turns.len() < most && spent < SURE_AFTER {
+            let turn = Turn {
+                small: (0..GROWTH).map(|_| time(n)).sum(),
+                large: time(n * GROWTH),
+            };
+            spent += turn.small + turn.large;
+            turns.push(turn);
         }
-        assert!(
-            ratio(&best) < 3.0,
-            "{what}: {:?} at size {} and {:?} at size {}, {:.1} times as long",
-            best[doubling],
-            sizes[doubling],
-            best[doubling + 1],
-            sizes[doubling + 1],
-            ratio(&best)
+        turns.sort_by(|a, b| a.ratio().total_cmp(&b.ratio()));
+        turns[turns.len() / 2]
+    };
+    let turn = middle_of(FEWEST_TURNS);
+    if turn.ratio() <= MOST {
+        turn
+    } else {
+        middle_of(MOST_TURNS)
+    }
+}
+
+/// Asserts that every stage over `make(size)` takes time linear in the size, up to `most`: over an
+/// input [`GROWTH`] times as large, no more than [`MOST`] times what as many runs over the smaller one
+/// take.
+///
+/// It goes up to the largest size in [`STEPS`], so that slow work fails within seconds. Work that grows
+/// with the square would take minutes on the largest input, but shows on a small one. What has passed
+/// the step before can only be a few times slower than linear work on the next one.
+fn assert_linear(what: &str, path: &'static str, most: usize, make: impl Fn(usize) -> String) {
+    for step in (1..=STEPS).rev() {
+        let n = most / GROWTH.pow(step);
+        let (small, large) = (make(n), make(n * GROWTH));
+        let turn = middle_turn(n, |size| {
+            let src = if size == n { &small } else { &large };
+            timed_run(path, src, 0)
+        });
+        println!(
+            "{what}: {:.2} times as long as linear work up to size {}",
+            turn.ratio(),
+            n * GROWTH
         );
+        assert!(
+            turn.ratio() <= MOST,
+            "{what}: {:.1} times as long as linear work, {:?} at size {} and {:?} for {GROWTH} runs at \
+             size {n}",
+            turn.ratio(),
+            turn.large,
+            n * GROWTH,
+            turn.small
+        );
+    }
+}
+
+/// The middle ratio of work that takes `step` times its size to the power of `power`, on a machine
+/// that's busy from the work's run number `from` to before number `to`, and then 4.2 times as slow.
+fn ratio_beside_load(step: Duration, power: u32, (from, to): (usize, usize)) -> f64 {
+    let mut runs = 0..;
+    let turn = middle_turn(10, |size| {
+        let run = runs.next().expect("another run");
+        let steps = u32::try_from(size).expect("a small size").pow(power);
+        let alone = step * steps;
+        if (from..to).contains(&run) {
+            alone * 42 / 10
+        } else {
+            alone
+        }
+    });
+    turn.ratio()
+}
+
+/// No clock is read here: the times are made up. When one size was timed after the other, load that
+/// started in between made linear work look like work that grows with the square.
+#[test]
+fn linear_work_is_told_from_quadratic_work_whenever_other_programs_start_or_stop() {
+    let runs = (FEWEST_TURNS + MOST_TURNS) * (GROWTH + 1);
+    // Work that's done at once, and work that takes so long that few turns are taken again.
+    for step in [Duration::from_micros(1), Duration::from_secs(1)] {
+        for from in 0..=runs {
+            for to in from..=runs {
+                let load = (from, to);
+                let [linear, quadratic] = [1, 2].map(|power| ratio_beside_load(step, power, load));
+                assert!(
+                    linear <= MOST && MOST < quadratic,
+                    "{linear} and {quadratic} beside load in runs {from}..{to} of {step:?}"
+                );
+            }
+        }
     }
 }
 
 #[test]
 fn a_lambda_chain_takes_time_linear_in_its_depth() {
-    assert_linear("a lambda chain", "lib/deep.lr", N / 4, lambda_chain);
+    assert_linear("a lambda chain", "lib/deep.lr", N, lambda_chain);
 }
 
 /// A component whose `k` initializers each call the first of `k` functions that call each
@@ -447,7 +535,7 @@ fn the_initializer_order_check_takes_time_linear_in_the_body() {
     assert_linear(
         "K initializers over K chained functions",
         "components/c.component.lr",
-        2_000,
+        8_000,
         initializers_over_a_call_chain,
     );
 }

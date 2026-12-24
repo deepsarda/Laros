@@ -24,12 +24,15 @@ pub(super) enum End {
     LambdaBlock,
 }
 
-const ENDS: [End; 6] = [
+/// Each end, and twice the two that come up least on their own.
+const ENDS: [End; 8] = [
     End::Plain,
     End::QuestionMark,
     End::Brace,
     End::Element,
     End::Lambda,
+    End::Lambda,
+    End::LambdaBlock,
     End::LambdaBlock,
 ];
 
@@ -217,8 +220,13 @@ impl Writer<'_> {
     }
 
     /// `cleanup { … }`, after a `mount`'s value or an `effect`'s block, with at least one statement,
-    /// often an element.
+    /// often an element. Not after a value that ends in a `raise` alone, which would take the
+    /// `cleanup` for its error: such a `raise` stands only in a `Failed` arm, so no program that
+    /// compiles has one there.
     pub(super) fn cleanup_clause(&mut self, depth: u32) {
+        if self.roughness.is_smooth() && self.out.ends_with("raise") {
+            return;
+        }
         self.space_or_line_before_else();
         self.text("cleanup ");
         let in_loop = std::mem::replace(&mut self.in_loop, false);

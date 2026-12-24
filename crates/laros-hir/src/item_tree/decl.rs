@@ -10,11 +10,24 @@ use super::{canonical_tokens, extract_plain_string_text, first_identifier_text};
 
 /// Whether the declaration `node` is written `export` or `expose`. The grammar names these
 /// keywords without a typed accessor, so the declaration's own tokens are read.
+///
+/// Another language's `export` may stand before several names, as in `export number a = 1, b = 2`.
+/// That's an error node around a declaration of each, with the word before them all.
 pub(super) fn extract_shared(node: &SyntaxNode) -> Shared {
-    for tok in node
-        .children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-    {
+    let own = shared_by(node.children_with_tokens());
+    if own != Shared::None {
+        return own;
+    }
+    let around = node.parent().filter(|it| it.kind() == SyntaxKind::ERROR);
+    around.map_or(Shared::None, |around| {
+        let elements = around.children_with_tokens();
+        shared_by(elements.take_while(|it| !ast::Item::can_cast(it.kind())))
+    })
+}
+
+/// The first `export` or `expose` among `elements`.
+fn shared_by(elements: impl Iterator<Item = SyntaxElement>) -> Shared {
+    for tok in elements.filter_map(SyntaxElement::into_token) {
         if tok.kind() == SyntaxKind::KW_EXPORT {
             return Shared::Export;
         }

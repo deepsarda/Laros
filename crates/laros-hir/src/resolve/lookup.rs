@@ -35,8 +35,8 @@ pub(super) enum Namespace<'n> {
 /// What's written after a value's name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Next<'n> {
-    /// `.` and this name, like `max` in `Math.max`.
-    Member(&'n Name),
+    /// `.` and the name `name`, like `max` in `Math.max`, which is the expression `dotted`.
+    Member { name: &'n Name, dotted: ExprId },
     /// The arguments of a call, or the name stands where only a function can: it's the target
     /// of a `mock`.
     Arguments,
@@ -46,14 +46,15 @@ pub(super) enum Next<'n> {
     Other,
 }
 
-/// Where a value's name stands, as far as that rules out a union's case whatever is written after
-/// the name.
+/// Where a value's name stands, as far as that rules out a union's case whatever its [`Next`] is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Place {
     /// Anywhere else: a case can stand there.
     Any,
     /// The tag of a `@reads` or a `@writes`: only a `tag` can.
     Tag,
+    /// Before a `[`: a case holds no items.
+    Indexed,
     /// What an assignment sets, what a `mock` replaces, or what a setup statement starts with. A
     /// case of the file's own there is a mistake with a message of its own, whatever its name.
     Target,
@@ -65,13 +66,13 @@ impl<'n> Next<'n> {
     const fn may_follow_a_case(self) -> bool {
         match self {
             Self::Arguments | Self::Other => true,
-            Self::Member(_) | Self::Text(_) => false,
+            Self::Member { .. } | Self::Text(_) => false,
         }
     }
 
     pub(super) const fn member(self) -> Option<&'n Name> {
         match self {
-            Self::Member(name) => Some(name),
+            Self::Member { name, .. } => Some(name),
             Self::Arguments | Self::Text(_) | Self::Other => None,
         }
     }
@@ -239,7 +240,9 @@ impl ResolveCtx<'_> {
     /// imports has a case of that name, or one of Laros's own does and the name stands alone, as
     /// in `logLevel: Error` (Modules → Replaced JavaScript built-ins, rule 2). A value's name from
     /// React or from another language has its own as well ([`Self::report_name_from_elsewhere`]),
-    /// and so has `undefined` after `is`.
+    /// and so has `undefined` after `is`, and a word of Laros's own that's called as a function
+    /// ([`Self::report_own_word_called`]). `React` before a `.` is React itself, which no import
+    /// brings to Laros ([`Self::report_member_of_react`]).
     /// Otherwise a capitalized value waits as a case does where one can stand
     /// ([`may_be_a_case`]). So does a case of a union the file declares or imports, wherever it
     /// stands: it's declared, so where no case can stand, as before the `.` of `Circle.area()`,
@@ -248,8 +251,8 @@ impl ResolveCtx<'_> {
     /// unknown first part of a dotted type, which names a module, `F036`; anything else is the
     /// one "isn't declared" error (`F007`). Each names the nearest name of the same kind, when
     /// one is close enough. But a name a declaration in scope may have lost to an error
-    /// ([`Self::may_be_lost`]) gets no error of its own, and neither does a value that a clause
-    /// names, whose error is there ([`Self::is_missing_in_a_clause`]).
+    /// ([`Self::may_be_lost`]) gets no error of its own, and neither does one that a clause
+    /// names, whatever it's used as: its error is there ([`Self::is_missing_in_a_clause`]).
     fn report_unresolved(
         &mut self,
         name: &Name,
@@ -270,6 +273,17 @@ impl ResolveCtx<'_> {
         if self.is_known_case(name, namespace) {
             return Resolution::CaseWaiting;
         }
+        // One that waits as a case does has no error to leave to a clause.
+        let may_be_a_case = match namespace {
+            Namespace::Value { next, place } => may_be_a_case(name, next, place),
+            Namespace::CasePattern { .. }
+            | Namespace::Component
+            | Namespace::Type
+            | Namespace::IsTarget { .. } => false,
+        };
+        if !may_be_a_case && self.is_missing_in_a_clause(name) {
+            return Resolution::Unknown;
+        }
         if let Namespace::IsTarget { tested } = namespace
             && self.report_test_from_elsewhere(name, tested, anchor)
         {
@@ -289,15 +303,18 @@ impl ResolveCtx<'_> {
             return Resolution::Unknown;
         }
         if let Namespace::Value { next, .. } = namespace
-            && self.report_name_from_elsewhere(name, next, anchor)
+            && (self.report_member_of_react(name, next, anchor)
+                || self.report_name_from_elsewhere(name, next, anchor)
+                || self.report_own_word_called(name, next, anchor))
         {
+            return Resolution::Unknown;
+        }
+        if namespace == Namespace::Component && self.report_element_from_elsewhere(name, anchor) {
             return Resolution::Unknown;
         }
         let written = Arg::Name(name.clone());
         let (code, args, at) = match namespace {
-            Namespace::Value { next, place }
-                if may_be_a_case(name, next, place) || self.names_own_case(name) =>
-            {
+            Namespace::Value { .. } if may_be_a_case || self.names_own_case(name) => {
                 return Resolution::CaseWaiting;
             }
             // The first part of a dotted type is a module, never a type (Types → Writing
@@ -309,9 +326,6 @@ impl ResolveCtx<'_> {
             Namespace::Type | Namespace::IsTarget { .. } => {
                 let fix = Arg::Note(NoteId::ImportTheType, Box::new([written.clone()]));
                 (Code::F034, vec![written, fix], anchor)
-            }
-            Namespace::Value { .. } if self.is_missing_in_a_clause(name) => {
-                return Resolution::Unknown;
             }
             Namespace::Value { .. } | Namespace::CasePattern { .. } | Namespace::Component => {
                 (Code::F007, vec![written], anchor)
@@ -352,7 +366,7 @@ impl ResolveCtx<'_> {
                             || self.names_own_case(name))
                 }
                 Place::Target => self.names_own_case(name),
-                Place::Any | Place::Tag => false,
+                Place::Any | Place::Tag | Place::Indexed => false,
             },
             Namespace::CasePattern { qualified: false } | Namespace::IsTarget { .. } => {
                 !is_decided && self.names_own_case(name)

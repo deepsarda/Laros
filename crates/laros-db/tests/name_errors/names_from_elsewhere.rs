@@ -18,8 +18,9 @@ enum Meant {
 
 use Meant::{Anywhere, Called};
 
-/// The table's names, and what each one's advice says to use. The tag `f` has tests of its own.
-const NAMES: [(&str, Meant, &str); 20] = [
+/// The table's names, and what each one's advice says to use. The tag `f` has tests of its own, and so
+/// have `this`, `props` and `Fragment`, whose advice goes by where they stand.
+const NAMES: [(&str, Meant, &str); 24] = [
     (
         "useState",
         Anywhere,
@@ -60,6 +61,22 @@ const NAMES: [(&str, Meant, &str); 20] = [
     ("range", Called, "`List.range(0, n)`"),
     ("str", Called, "`\"${x}\"`"),
     ("require", Called, "an `import` at the top of the file"),
+    ("not", Called, "`!`, like `!done`"),
+    (
+        "typeof",
+        Called,
+        "`is` to test the type of a value, like `x is string`",
+    ),
+    (
+        "onMount",
+        Called,
+        "`effect { … }`, or `mount` for what's made once",
+    ),
+    (
+        "super",
+        Anywhere,
+        "a union of the types, or a record inside a record: nothing inherits",
+    ),
 ];
 
 fn no(name: &str, instead: &str) -> Expected {

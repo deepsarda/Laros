@@ -56,6 +56,22 @@ fn a_misnamed_database_file_has_the_one_error_wherever_its_used() {
     }
 }
 
+/// By the name it's to have, too, so nothing has to change once it's renamed.
+#[test]
+fn a_misnamed_database_files_types_are_imported_by_the_name_its_to_have() {
+    let importer = concat!(
+        "import { Item } from \"~/db/orderItems\"\n",
+        "import { Item as B } from \"../db/orderItems\"\n",
+        "function string f(Item i, B b) { return i.id + b.id }\n",
+    );
+    assert_errors_and_misnamed(
+        &[(ORDER_ITEMS, ITEMS), ("lib/use.server.lr", importer)],
+        (ORDER_ITEMS, &order_items()),
+        &[],
+    );
+    assert_no_errors(&[("db/orderItems.lr", ITEMS), ("lib/use.server.lr", importer)]);
+}
+
 /// Its types are imported by the path of the file as it is, and a test in the folder isn't
 /// reached by a name at all.
 #[test]

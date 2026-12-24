@@ -28,7 +28,8 @@ impl ParamPlace {
 }
 
 /// What stands at each place of `list`, in written order. A `,` too many, as in `(, number n)`, has
-/// its error and no place, and what's left over after a parameter is part of its place. A
+/// its error and no place, and so has a `self`, which no call gives. What's left over after a
+/// parameter is part of its place. A
 /// declaration with no list has no places.
 pub(crate) fn param_places(list: Option<&ast::ParamList>) -> Vec<ParamPlace> {
     let mut places = Vec::new();
@@ -45,7 +46,7 @@ pub(crate) fn param_places(list: Option<&ast::ParamList>) -> Vec<ParamPlace> {
             has_param = false;
         } else if let Some(node) = element.into_node() {
             if node.kind() == SyntaxKind::ERROR {
-                if !has_param && !holds_only_commas(&node) {
+                if !has_param && !is_no_place(&node) {
                     lost.get_or_insert_default().extend(refused_names(&node));
                 }
             } else if let Some(param) = ast::Param::cast(node) {
@@ -58,7 +59,9 @@ pub(crate) fn param_places(list: Option<&ast::ParamList>) -> Vec<ParamPlace> {
     places
 }
 
-fn holds_only_commas(error: &SyntaxNode) -> bool {
-    let mut elements = error.children_with_tokens();
-    elements.all(|element| element.kind() == SyntaxKind::COMMA || element.kind().is_trivia())
+/// Whether `error` stands for no parameter: it holds a `self`, or nothing but `,`s.
+fn is_no_place(error: &SyntaxNode) -> bool {
+    let kinds = || error.children_with_tokens().map(|element| element.kind());
+    kinds().any(|kind| kind == SyntaxKind::KW_SELF)
+        || kinds().all(|kind| kind == SyntaxKind::COMMA || kind.is_trivia())
 }

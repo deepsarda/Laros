@@ -3,7 +3,7 @@
 use crate::SyntaxKind;
 use crate::lexer::Mode;
 use crate::parser::Parser;
-use crate::parser::ahead::{Ahead, code_at, token_at};
+use crate::parser::ahead::{Ahead, code_at, is_left_open, token_at};
 
 /// How many tokens are read ahead for a `)`: past that, the parentheses are a call's.
 const LONGEST_PARENS: usize = 64;
@@ -114,6 +114,31 @@ pub(super) fn next_after(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
 /// The token after the parentheses at lookahead token `open`, on the `)`'s line.
 pub(super) fn after_parens(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
     next_after(p, open).filter(|after| !after.break_before)
+}
+
+/// Whether a string in the parentheses at lookahead token `open` is left open, so that its text up to
+/// the line's end holds their `)` and what's after it.
+pub(super) fn hold_open_string(p: &mut Parser<'_>, open: usize) -> bool {
+    if p.nth(open) != SyntaxKind::L_PAREN {
+        return false;
+    }
+    let mut tokens = TokensAhead::from(open + 1);
+    let mut depth = 0usize;
+    for _ in 0..LONGEST_PARENS {
+        let token = tokens.next(p);
+        match token.kind {
+            // A closed one is a `STRING_CLOSE`.
+            SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN => return true,
+            SyntaxKind::BAD_STRING if is_left_open(&p.text()[token.start..token.end]) => {
+                return true;
+            }
+            SyntaxKind::L_PAREN => depth += 1,
+            SyntaxKind::R_PAREN if depth > 0 => depth -= 1,
+            SyntaxKind::R_PAREN | SyntaxKind::EOF => return false,
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether `( … ) {` stands at lookahead token `open`, with the `{` on the `)`'s line.

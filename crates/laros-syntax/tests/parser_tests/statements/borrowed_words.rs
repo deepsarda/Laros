@@ -19,7 +19,6 @@ fn has_no(input: &str, word: &str, nth: usize, instead: &str) -> Diag {
     )
 }
 
-const ELSE_IF: &str = "else if (…) { … }";
 const TRY: &str = "match (…) { Ok(value) => …; Err(error) => … }";
 
 #[test]
@@ -34,9 +33,9 @@ fn another_languages_else_if_goes_on_with_its_chain() {
         Entry::Body,
         input,
         &[
-            has_no(input, "elif", 0, ELSE_IF),
-            has_no(input, "elsif", 0, ELSE_IF),
-            has_no(input, "elseif", 0, ELSE_IF),
+            has_no(input, "elif", 0, "else if (b) { … }"),
+            has_no(input, "elsif", 0, "else if (b) { … }"),
+            has_no(input, "elseif", 0, "else if (c) { … }"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), 4);
@@ -55,8 +54,8 @@ fn another_languages_word_for_an_if_or_a_loop_reads_as_one() {
         Entry::Body,
         input,
         &[
-            has_no(input, "unless", 0, "if (!(…)) { … }"),
-            has_no(input, "until", 0, "while (!(…)) { … }"),
+            has_no(input, "unless", 0, "if (!a) { … }"),
+            has_no(input, "until", 0, "while (!a) { … }"),
             has_no(input, "foreach", 0, "for (Task t of l) { … }"),
         ],
     );
@@ -76,8 +75,8 @@ fn a_loop_with_no_header_is_one_error_and_its_block_is_read() {
         Entry::Body,
         input,
         &[
-            has_no(input, "do", 0, "while (…) { … }"),
-            has_no(input, "do", 1, "while (…) { … }"),
+            has_no(input, "do", 0, "while (true) { …; if (!a) { break } }"),
+            has_no(input, "do", 1, "while (true) { … }"),
             has_no(input, "loop", 0, "while (true) { … }"),
         ],
     );
@@ -94,7 +93,7 @@ fn a_switch_is_one_error_whatever_its_cases_hold() {
         "switch_statement",
         Entry::Body,
         input,
-        &[has_no(input, "switch", 0, "match (…) { … }")],
+        &[has_no(input, "switch", 0, "match (a) { … }")],
     );
 }
 
@@ -188,7 +187,7 @@ fn another_languages_else_if_still_being_typed_is_an_error_beside_its_open_paren
         Entry::Body,
         input,
         &[
-            has_no(input, "elif", 0, ELSE_IF),
+            has_no(input, "elif", 0, "else if (…) { … }"),
             diag(
                 Code::S021,
                 at(input, "(", 2),

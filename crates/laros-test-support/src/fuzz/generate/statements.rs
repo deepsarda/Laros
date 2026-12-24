@@ -112,7 +112,7 @@ impl Writer<'_> {
             return self.out_of_place(depth, ctx);
         }
         let inner = depth.saturating_sub(1);
-        if self.rng.one_in(4) {
+        if self.rng.one_in(3) {
             return self.statement_with_a_word_after(inner, ctx);
         }
         match ctx {
@@ -156,6 +156,9 @@ impl Writer<'_> {
     fn code_statement(&mut self, depth: u32, ctx: Ctx) {
         match self.rng.below(20) {
             0..=4 => {
+                if self.rng.one_in(15) {
+                    self.allow();
+                }
                 let head = self.pick(&["", "", "mut "]);
                 self.value_decl(head, depth);
             }
@@ -292,7 +295,7 @@ impl Writer<'_> {
     /// `(T x of items; key x.id) `, its key only when `keyed`.
     pub(super) fn for_header(&mut self, depth: u32, keyed: bool) {
         self.text("(");
-        self.ty(1);
+        self.ty_or_function_type(1);
         self.text(" ");
         let name = self.value_name();
         self.text(name);
@@ -338,8 +341,10 @@ impl Writer<'_> {
             (Arms::Values, 0) => self.value_block(inner),
             (Arms::Statements, 0) => self.statement_block(depth, Ctx::Function),
             (Arms::Statements, 1) => self.for_statement(inner, Ctx::Function),
+            (Arms::Statements, 2) => self.if_statement(inner, Ctx::Function),
             (Arms::TestStatements, 0) => self.statement_block(depth, Ctx::Test),
             (Arms::TestStatements, 1) => self.for_statement(inner, Ctx::Test),
+            (Arms::TestStatements, 2) => self.if_statement(inner, Ctx::Test),
             (Arms::Markup, 0) => self.statement_block(depth, Ctx::Branch),
             (Arms::Markup, 1) => self.for_statement(inner, Ctx::Branch),
             (Arms::Markup, 2) => self.if_statement(inner, Ctx::Branch),
@@ -349,14 +354,21 @@ impl Writer<'_> {
         }
     }
 
-    /// A pattern: one alternative, or cases that bind nothing with `|` between them.
+    /// A pattern: one alternative, or cases and values that bind nothing with `|` between them.
     fn pattern(&mut self, depth: u32) {
+        const VALUES: &[&str] = &[
+            "\"a\"", "\"\"", "1", "-1.5", "10m", "true", "null", "Plan.Pro",
+        ];
         if self.rng.one_in(6) {
             for i in 0..self.rng.between(2, 3) {
                 if i > 0 {
                     self.text(" | ");
                 }
-                let case = self.case_name();
+                let case = if self.rng.one_in(3) {
+                    self.pick(VALUES)
+                } else {
+                    self.case_name()
+                };
                 self.text(case);
             }
             return;
@@ -373,15 +385,17 @@ impl Writer<'_> {
             }
             2..=4 if depth > 0 => {
                 if self.rng.one_in(6) {
-                    let ty = self.type_name();
-                    self.text(ty);
-                    self.text(".");
+                    let union = self.pick(&["Plan.", "Shape.", "stripe.Event."]);
+                    self.text(union);
                 }
                 let case = self.case_name();
                 self.text(case);
+                if self.rng.one_in(6) {
+                    return;
+                }
                 self.text("(");
-                let count = self.rng.between(1, 2);
-                self.comma_list(count, |w, _| w.single_pattern(depth - 1));
+                let count = self.rng.below(3);
+                self.comma_list(count, |w, _| w.pattern(depth - 1));
                 self.close(")");
             }
             5 | 6 => {
@@ -399,7 +413,8 @@ impl Writer<'_> {
                 self.text(name);
             }
             8 => {
-                let literal = self.pick(&["\"a\"", "\"\"", "true", "false", "null", "-1"]);
+                let literal =
+                    self.pick(&["\"a\"", "\"\"", "true", "false", "null", "-1", "-0.5e3"]);
                 self.text(literal);
             }
             _ => {

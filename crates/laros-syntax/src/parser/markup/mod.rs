@@ -13,6 +13,7 @@ mod control;
 mod if_chain;
 mod insertion;
 mod insertion_end;
+mod misspelled_else;
 mod next_attribute;
 mod no_parens;
 mod open_element;
@@ -28,6 +29,9 @@ use crate::parser::{CompletedMarker, Nest, Parser};
 
 pub(crate) use self::bare_value::ClosedBrackets;
 pub(super) use self::bare_value::{BareValue, at_root_path};
+pub(super) use self::borrowed::{
+    else_if_instead, else_with_if, match_instead, opposite, parens_after, parens_before_block,
+};
 use self::closing::{
     Closes, parse_end_tag, parse_stray_closing_tag_in_content, report_unclosed_element, what_closes,
 };
@@ -37,7 +41,7 @@ pub(super) use self::if_chain::{ElseWord, else_after_block};
 use self::insertion::{InsertionIn, parse_insertion};
 pub(super) use self::no_parens::report_no_parens;
 pub(crate) use self::open_element::{LateCloses, OpenElement};
-pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart};
+pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart, may_end_quoted_value};
 use self::tag::parse_start_tag;
 pub(super) use self::tag::{TagEnd, unfinished_at};
 pub(crate) use self::tag_in_code::{CutBrackets, parse_closing_tag_in_code};

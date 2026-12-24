@@ -1,0 +1,142 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (119 bytes, trailing-lf) ===
+component A(number a) {
+  effect(a) { g(1) }
+  mount () {
+    h()
+  }
+  effect { g(2) } cleanup() { h() }
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..119
+  COMPONENT_DECL@0..118
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..21
+      L_PAREN@11..12 "("
+      PARAM@12..20
+        NAME_TYPE@12..18
+          KW_NUMBER@12..18 "number"
+        WHITESPACE@18..19 " "
+        NAME_DEF@19..20
+          NAME@19..20 "a"
+      R_PAREN@20..21 ")"
+    WHITESPACE@21..22 " "
+    BLOCK@22..118
+      L_BRACE@22..23 "{"
+      NEWLINE@23..24 "\n"
+      WHITESPACE@24..26 "  "
+      EFFECT_DECL@26..44
+        NAME@26..32 "effect"
+        ERROR@32..35
+          L_PAREN@32..33 "("
+          NAME@33..34 "a"
+          R_PAREN@34..35 ")"
+        WHITESPACE@35..36 " "
+        BLOCK@36..44
+          L_BRACE@36..37 "{"
+          WHITESPACE@37..38 " "
+          EXPR_STMT@38..42
+            CALL_EXPR@38..42
+              PATH_EXPR@38..39
+                NAME@38..39 "g"
+              ARG_LIST@39..42
+                L_PAREN@39..40 "("
+                ARG@40..41
+                  LITERAL_EXPR@40..41
+                    NUMBER@40..41 "1"
+                R_PAREN@41..42 ")"
+          WHITESPACE@42..43 " "
+          R_BRACE@43..44 "}"
+      NEWLINE@44..45 "\n"
+      WHITESPACE@45..47 "  "
+      ERROR@47..69
+        NAME@47..52 "mount"
+        WHITESPACE@52..53 " "
+        ERROR@53..55
+          L_PAREN@53..54 "("
+          R_PAREN@54..55 ")"
+        WHITESPACE@55..56 " "
+        BLOCK@56..69
+          L_BRACE@56..57 "{"
+          NEWLINE@57..58 "\n"
+          WHITESPACE@58..62 "    "
+          EXPR_STMT@62..65
+            CALL_EXPR@62..65
+              PATH_EXPR@62..63
+                NAME@62..63 "h"
+              ARG_LIST@63..65
+                L_PAREN@63..64 "("
+                R_PAREN@64..65 ")"
+          NEWLINE@65..66 "\n"
+          WHITESPACE@66..68 "  "
+          R_BRACE@68..69 "}"
+      NEWLINE@69..70 "\n"
+      WHITESPACE@70..72 "  "
+      EFFECT_DECL@72..105
+        NAME@72..78 "effect"
+        WHITESPACE@78..79 " "
+        BLOCK@79..87
+          L_BRACE@79..80 "{"
+          WHITESPACE@80..81 " "
+          EXPR_STMT@81..85
+            CALL_EXPR@81..85
+              PATH_EXPR@81..82
+                NAME@81..82 "g"
+              ARG_LIST@82..85
+                L_PAREN@82..83 "("
+                ARG@83..84
+                  LITERAL_EXPR@83..84
+                    NUMBER@83..84 "2"
+                R_PAREN@84..85 ")"
+          WHITESPACE@85..86 " "
+          R_BRACE@86..87 "}"
+        WHITESPACE@87..88 " "
+        CLEANUP_CLAUSE@88..105
+          NAME@88..95 "cleanup"
+          ERROR@95..97
+            L_PAREN@95..96 "("
+            R_PAREN@96..97 ")"
+          WHITESPACE@97..98 " "
+          BLOCK@98..105
+            L_BRACE@98..99 "{"
+            WHITESPACE@99..100 " "
+            EXPR_STMT@100..103
+              CALL_EXPR@100..103
+                PATH_EXPR@100..101
+                  NAME@100..101 "h"
+                ARG_LIST@101..103
+                  L_PAREN@101..102 "("
+                  R_PAREN@102..103 ")"
+            WHITESPACE@103..104 " "
+            R_BRACE@104..105 "}"
+      NEWLINE@105..106 "\n"
+      WHITESPACE@106..108 "  "
+      EXPR_STMT@108..116
+        ELEMENT@108..116
+          START_TAG@108..111
+            LT@108..109 "<"
+            TAG_NAME@109..110 "p"
+            GT@110..111 ">"
+          CONTENT@111..112
+            MARKUP_TEXT@111..112 "a"
+          END_TAG@112..116
+            LT_SLASH@112..114 "</"
+            TAG_NAME@114..115 "p"
+            GT@115..116 ">"
+      NEWLINE@116..117 "\n"
+      R_BRACE@117..118 "}"
+  NEWLINE@118..119 "\n"
+=== DIAGNOSTICS ===
+S159@26..35 "effect(a)": Laros has no `effect(…) { … }`
+    fix: Write `effect { … }` instead.
+S159@47..55 "mount ()": Laros has no `mount() { … }`
+    fix: Write `effect { … }` instead.
+S159@88..97 "cleanup()": Laros has no `cleanup() { … }`
+    fix: Write `cleanup { … }` instead.

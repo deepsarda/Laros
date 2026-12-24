@@ -10,6 +10,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
+use crate::parser::expr::code_to_write::quote_code;
 use crate::parser::expr::foreign_arms::{self, parse_after_pattern, parse_arm_from_word};
 use crate::parser::expr::if_expr::parse_arm_if;
 use crate::parser::expr::patterns::parse_pattern;
@@ -436,7 +437,7 @@ fn parse_statement_without_braces(p: &mut Parser<'_>, list: StmtList) {
 fn report_statement(p: &mut Parser<'_>, from: Checkpoint) {
     if let Some(statement) = p.span_since(from) {
         let first_line = first_line_of(p.text(), statement);
-        let quoted = p.quote(first_line);
+        let quoted = quote_code(p, first_line);
         p.error_over(Code::S146, first_line, [quoted]);
     }
 }
@@ -472,9 +473,9 @@ fn parse_arm_value(p: &mut Parser<'_>, head: Option<TextRange>) -> Option<Comple
     let inner = if p.text()[inner].trim().is_empty() {
         Arg::Text("…".into())
     } else {
-        p.quote(inner)
+        quote_code(p, inner)
     };
-    let head = p.quote(head);
+    let head = quote_code(p, head);
     p.amend_first_error_since(before, Code::S062, Code::S023, [head, inner]);
     value
 }

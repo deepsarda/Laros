@@ -11,7 +11,7 @@ use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::types::{DeclaredType, parse_type_before_name, parse_type_of_value};
 use crate::parser::decls::{at_type_start, parse_name_def, parse_return_type};
 use crate::parser::foreign::{
-    Place, in_laros, pair_at, parse_pair, refuse_declaring_word, report_no_type,
+    Place, Takes, in_laros, pair_at, parse_pair, refuse_declaring_word, report_no_type,
     void_before_name_at,
 };
 use crate::parser::{Parser, note};
@@ -44,10 +44,15 @@ impl TypedName {
     }
 }
 
-/// Parses a type and a name, and returns them if there's a name. `then_params` where the pair may
+/// Parses the type and the name that stand in `place`, and returns them if there's a name.
+/// `then_params` where the pair may
 /// go on as a function's signature, `void changed(number v)`, whose return type may be `void`.
-pub(super) fn parse_typed_name(p: &mut Parser<'_>, then_params: bool) -> Option<TypedName> {
-    if let Some(pair) = pair_at(p, 0, Place::Alone)
+pub(super) fn parse_typed_name(
+    p: &mut Parser<'_>,
+    place: Place,
+    then_params: bool,
+) -> Option<TypedName> {
+    if let Some(pair) = pair_at(p, 0, place)
         && !pair.is_in_order(p)
     {
         let read = parse_pair(p, pair);
@@ -75,17 +80,18 @@ pub(super) fn parse_typed_name(p: &mut Parser<'_>, then_params: bool) -> Option<
         let _ = parse_type_of_value(p, "");
         return parse_new_name(p).map(TypedName::with_no_type);
     }
-    parse_type_and_name(p)
+    parse_type_and_name(p, place.takes())
 }
 
-/// The return type or type at the cursor, and the name after it, returned if there's a name.
-pub(super) fn parse_type_and_name(p: &mut Parser<'_>) -> Option<TypedName> {
+/// The return type or type at the cursor, one that the place `takes`, and the name after it, returned if
+/// there's a name.
+pub(super) fn parse_type_and_name(p: &mut Parser<'_>, takes: Takes) -> Option<TypedName> {
     let from = p.checkpoint();
     let laros = if p.at(SyntaxKind::KW_VOID) {
         parse_return_type(p);
         None
     } else {
-        parse_type_before_name(p, "").and_then(|DeclaredType { laros, .. }| laros)
+        parse_type_before_name(p, "", takes).and_then(|DeclaredType { laros, .. }| laros)
     };
     if p.consumed_since(from) && p.at_broken_string_end() {
         return None; // the name is in the string left open, never on the line below it

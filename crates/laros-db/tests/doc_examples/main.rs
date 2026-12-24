@@ -24,7 +24,7 @@ use std::path::Path;
 
 /// How many whole files the document printed when this was last raised. Fewer means that
 /// examples went out of the check: find out why, and lower it only if they left the document.
-const WHOLE_FILES: usize = 191;
+const WHOLE_FILES: usize = 190;
 
 #[test]
 fn every_whole_file_of_the_design_doc_has_the_name_errors_it_is_meant_to() {

@@ -71,8 +71,15 @@ fn too_many(start: usize, second: &str, arm: &str) -> Diag {
 #[test]
 fn an_arm_of_several_lines_without_braces_is_one_error_that_writes_them() {
     let mut wrong = Vec::new();
-    // The first statement stands on the line of the `=>`, or on one of its own as the others.
-    let layouts = [(" ", "\n      "), ("\n      ", "\n      "), (" ", "\n\n  ")];
+    // The first statement stands on the line of the `=>`, or on one of its own as the others. These
+    // may stand left of their arm, or of the whole `match`: "indentation has no meaning in Laros"
+    // (Compiler → 10. The front end → The parser → Recovery, rule 4), and nothing here is left open.
+    let layouts = [
+        (" ", "\n      "),
+        ("\n      ", "\n      "),
+        (" ", "\n\n  "),
+        (" ", "\n"),
+    ];
     for place in PLACES {
         for pattern in PATTERNS {
             for statements in STATEMENTS {
@@ -172,6 +179,30 @@ fn a_pattern_or_the_rest_of_a_value_below_an_arm_has_no_error() {
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 13);
 }
 
+/// A `=>` on the line below its pattern "only ever continues what came before it" (Language
+/// specification → Lexical structure → Statements and line breaks, rule 2), and inside a case's
+/// parentheses "a line break never ends a statement" (rule 3).
+#[test]
+fn a_pattern_over_lines_and_its_arrow_below_it_have_no_error() {
+    let input = concat!(
+        "match (s) {\n",
+        "  A => a()\n",
+        "  number n\n",
+        "    => n\n",
+        "  E(\n",
+        "    b,\n",
+        "    c,\n",
+        "  ) => f(b, c)\n",
+        "  B\n",
+        "  | C\n",
+        "  => 1\n",
+        "  _ => for (number i of l) { b(i) }\n",
+        "}\n",
+    );
+    let checked = assert_parse("patterns_over_lines", Entry::Body, input, &[]);
+    assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 5);
+}
+
 /// With a `=>` after it, what looks like a call is a case in lowercase, as it is under any other arm.
 #[test]
 fn a_lowercase_case_below_an_arm_is_no_call() {
@@ -202,5 +233,25 @@ fn a_pattern_still_being_typed_below_an_arm_lacks_its_arrow() {
             "Add `=>` here.",
         );
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
+    }
+}
+
+/// The last one meets the `match`'s `}`, which isn't its to take.
+#[test]
+fn a_pattern_still_being_typed_as_the_last_arm_lacks_its_arrow() {
+    for pattern in ["B", "B(n)", "b", "\"b\"", "User u"] {
+        for end in ["\n", " "] {
+            let input = format!("x = match (s) {{\n  A => a()\n  {pattern}{end}}}\ny = 2\n");
+            let expected = diag(
+                Code::S020,
+                at(&input, "}", 0),
+                "}",
+                "expected `=>`, found `}`",
+                "Add `=>` here.",
+            );
+            let checked = check(Entry::Body, &input);
+            assert_eq!(checked.diags, [expected], "{input:?}");
+            assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
+        }
     }
 }

@@ -1,0 +1,174 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (209 bytes, trailing-lf) ===
+function boolean iff(boolean a) { return a }
+function number f(boolean iff, number evry, (string) => number swich) {
+  if (iff) { g(evry) }
+  boolean fi = iff(evry > 1)
+  return if (fi) swich("a") else evry
+}
+=== OUTPUT ===
+SOURCE_FILE@0..209
+  FUNCTION_DECL@0..44
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..16
+      KW_BOOLEAN@9..16 "boolean"
+    WHITESPACE@16..17 " "
+    NAME_DEF@17..20
+      NAME@17..20 "iff"
+    PARAM_LIST@20..31
+      L_PAREN@20..21 "("
+      PARAM@21..30
+        NAME_TYPE@21..28
+          KW_BOOLEAN@21..28 "boolean"
+        WHITESPACE@28..29 " "
+        NAME_DEF@29..30
+          NAME@29..30 "a"
+      R_PAREN@30..31 ")"
+    WHITESPACE@31..32 " "
+    BLOCK@32..44
+      L_BRACE@32..33 "{"
+      WHITESPACE@33..34 " "
+      RETURN_STMT@34..42
+        KW_RETURN@34..40 "return"
+        WHITESPACE@40..41 " "
+        PATH_EXPR@41..42
+          NAME@41..42 "a"
+      WHITESPACE@42..43 " "
+      R_BRACE@43..44 "}"
+  NEWLINE@44..45 "\n"
+  FUNCTION_DECL@45..208
+    KW_FUNCTION@45..53 "function"
+    WHITESPACE@53..54 " "
+    NAME_TYPE@54..60
+      KW_NUMBER@54..60 "number"
+    WHITESPACE@60..61 " "
+    NAME_DEF@61..62
+      NAME@61..62 "f"
+    PARAM_LIST@62..114
+      L_PAREN@62..63 "("
+      PARAM@63..74
+        NAME_TYPE@63..70
+          KW_BOOLEAN@63..70 "boolean"
+        WHITESPACE@70..71 " "
+        NAME_DEF@71..74
+          NAME@71..74 "iff"
+      COMMA@74..75 ","
+      WHITESPACE@75..76 " "
+      PARAM@76..87
+        NAME_TYPE@76..82
+          KW_NUMBER@76..82 "number"
+        WHITESPACE@82..83 " "
+        NAME_DEF@83..87
+          NAME@83..87 "evry"
+      COMMA@87..88 ","
+      WHITESPACE@88..89 " "
+      PARAM@89..113
+        FUNCTION_TYPE@89..107
+          L_PAREN@89..90 "("
+          NAME_TYPE@90..96
+            KW_STRING@90..96 "string"
+          R_PAREN@96..97 ")"
+          WHITESPACE@97..98 " "
+          FAT_ARROW@98..100 "=>"
+          WHITESPACE@100..101 " "
+          NAME_TYPE@101..107
+            KW_NUMBER@101..107 "number"
+        WHITESPACE@107..108 " "
+        NAME_DEF@108..113
+          NAME@108..113 "swich"
+      R_PAREN@113..114 ")"
+    WHITESPACE@114..115 " "
+    BLOCK@115..208
+      L_BRACE@115..116 "{"
+      NEWLINE@116..117 "\n"
+      WHITESPACE@117..119 "  "
+      IF_STMT@119..139
+        KW_IF@119..121 "if"
+        WHITESPACE@121..122 " "
+        CONDITION@122..127
+          L_PAREN@122..123 "("
+          PATH_EXPR@123..126
+            NAME@123..126 "iff"
+          R_PAREN@126..127 ")"
+        WHITESPACE@127..128 " "
+        BLOCK@128..139
+          L_BRACE@128..129 "{"
+          WHITESPACE@129..130 " "
+          EXPR_STMT@130..137
+            CALL_EXPR@130..137
+              PATH_EXPR@130..131
+                NAME@130..131 "g"
+              ARG_LIST@131..137
+                L_PAREN@131..132 "("
+                ARG@132..136
+                  PATH_EXPR@132..136
+                    NAME@132..136 "evry"
+                R_PAREN@136..137 ")"
+          WHITESPACE@137..138 " "
+          R_BRACE@138..139 "}"
+      NEWLINE@139..140 "\n"
+      WHITESPACE@140..142 "  "
+      VALUE_DECL@142..168
+        NAME_TYPE@142..149
+          KW_BOOLEAN@142..149 "boolean"
+        WHITESPACE@149..150 " "
+        NAME_DEF@150..152
+          NAME@150..152 "fi"
+        WHITESPACE@152..153 " "
+        EQ@153..154 "="
+        WHITESPACE@154..155 " "
+        CALL_EXPR@155..168
+          PATH_EXPR@155..158
+            NAME@155..158 "iff"
+          ARG_LIST@158..168
+            L_PAREN@158..159 "("
+            ARG@159..167
+              BIN_EXPR@159..167
+                PATH_EXPR@159..163
+                  NAME@159..163 "evry"
+                WHITESPACE@163..164 " "
+                GT@164..165 ">"
+                WHITESPACE@165..166 " "
+                LITERAL_EXPR@166..167
+                  NUMBER@166..167 "1"
+            R_PAREN@167..168 ")"
+      NEWLINE@168..169 "\n"
+      WHITESPACE@169..171 "  "
+      RETURN_STMT@171..206
+        KW_RETURN@171..177 "return"
+        WHITESPACE@177..178 " "
+        IF_EXPR@178..206
+          KW_IF@178..180 "if"
+          WHITESPACE@180..181 " "
+          CONDITION@181..185
+            L_PAREN@181..182 "("
+            PATH_EXPR@182..184
+              NAME@182..184 "fi"
+            R_PAREN@184..185 ")"
+          WHITESPACE@185..186 " "
+          CALL_EXPR@186..196
+            PATH_EXPR@186..191
+              NAME@186..191 "swich"
+            ARG_LIST@191..196
+              L_PAREN@191..192 "("
+              ARG@192..195
+                STRING_EXPR@192..195
+                  STRING_OPEN@192..193 "\""
+                  STRING_TEXT@193..194 "a"
+                  STRING_CLOSE@194..195 "\""
+              R_PAREN@195..196 ")"
+          WHITESPACE@196..197 " "
+          ELSE_BRANCH@197..206
+            KW_ELSE@197..201 "else"
+            WHITESPACE@201..202 " "
+            PATH_EXPR@202..206
+              NAME@202..206 "evry"
+      NEWLINE@206..207 "\n"
+      R_BRACE@207..208 "}"
+  NEWLINE@208..209 "\n"
+=== DIAGNOSTICS ===
+(none)

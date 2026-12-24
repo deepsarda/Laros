@@ -17,7 +17,7 @@ use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::args::parse_arg_list;
 use crate::parser::expr::atoms::parse_primary;
-use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line};
+use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line, write_form_in_advice};
 use crate::parser::expr::foreign_infix::{
     ForeignInfix, ends_value, foreign_infix_at, is_infix_word,
 };
@@ -169,6 +169,7 @@ fn further_target_at(p: &mut Parser<'_>) -> Option<Target> {
     if !joins {
         return None;
     }
+    let mut ends_with_question = false;
     let (target, end) = match p.nth(1) {
         SyntaxKind::NAME if matches!(p.nth_text(1), "undefined" | "nil") => {
             (Target::Null, p.nth_offset(2))
@@ -176,7 +177,11 @@ fn further_target_at(p: &mut Parser<'_>) -> Option<Target> {
         SyntaxKind::NAME
         | SyntaxKind::KW_STRING
         | SyntaxKind::KW_NUMBER
-        | SyntaxKind::KW_BOOLEAN => (Target::Type, end_of_type(p)?),
+        | SyntaxKind::KW_BOOLEAN => {
+            let end = end_of_type(p)?;
+            ends_with_question = p.nth(end - 1) == SyntaxKind::QUESTION;
+            (Target::Type, p.nth_offset(end))
+        }
         SyntaxKind::KW_NULL
         | SyntaxKind::NUMBER
         | SyntaxKind::DURATION_LIT
@@ -198,13 +203,17 @@ fn further_target_at(p: &mut Parser<'_>) -> Option<Target> {
     {
         return None;
     }
-    // In `a is Admin | Plan.Free == plan` it's the operand of another operator.
+    // In `a is Admin | Plan.Free == plan` it's the operand of another operator. What follows a `?` is
+    // what JavaScript's chooses: `a is Circle | Square ? <p>Hi</p> : null`.
     let is_operand = next.kind == SyntaxKind::DOT
-        || (!next.break_before && binding_power(next.kind) > binding_power(SyntaxKind::AMP_AMP));
+        || (!next.break_before
+            && !ends_with_question
+            && binding_power(next.kind) > binding_power(SyntaxKind::AMP_AMP));
     (!is_operand).then_some(target)
 }
 
-/// Where the type at lookahead token 1 ends. `None` for the name of a value, which starts lowercase.
+/// The lookahead token behind the type at token 1. `None` for the name of a value, which starts
+/// lowercase.
 fn end_of_type(p: &mut Parser<'_>) -> Option<usize> {
     let mut name = 1;
     while p.nth(name) == SyntaxKind::NAME && p.nth(name + 1) == SyntaxKind::DOT {
@@ -213,8 +222,7 @@ fn end_of_type(p: &mut Parser<'_>) -> Option<usize> {
     if p.nth(name) == SyntaxKind::NAME && !starts_uppercase(p.nth_text(name)) {
         return None;
     }
-    let end = p.scan_type_lookahead(1)?;
-    Some(p.nth_offset(end))
+    p.scan_type_lookahead(1)
 }
 
 fn starts_uppercase(name: &str) -> bool {
@@ -287,7 +295,15 @@ impl Tested {
             p.error_at(Code::S170, pattern, []);
             return;
         }
-        let args = [p.quote(written), self.write_out(p, &after.tests, negated)];
+        let (code, repeats) = self.write_out(p, &after.tests, negated);
+        let whole = self.at.map_or(written, |value| value.cover(written));
+        write_form_in_advice(p, whole, written, |_| repeats.then(|| code.clone()));
+        let advice = if repeats {
+            write_instead(&code)
+        } else {
+            Arg::Note(NoteId::NameAndWrite, [Arg::Text(code.into())].into())
+        };
+        let args = [p.quote(written), advice];
         if let Some(index) = of_word {
             p.widen_error(index, written, args);
         } else {
@@ -295,8 +311,9 @@ impl Tested {
         }
     }
 
-    /// The advice to write `tests` out, each of this value. The cursor is behind the last one.
-    fn write_out(self, p: &mut Parser<'_>, tests: &[String], negated: bool) -> Arg {
+    /// The `tests` written out, each of this value, and whether it's this value that they repeat, or a
+    /// name to give it first. The cursor is behind the last one.
+    fn write_out(self, p: &mut Parser<'_>, tests: &[String], negated: bool) -> (String, bool) {
         // Any other value than a name or a path of fields would run once for each test.
         let path = self.at.and_then(|at| on_its_line(p, at));
         let path = path.filter(|code| is_path(code));
@@ -317,11 +334,7 @@ impl Tested {
         } else if self.is_beside_operator(p) {
             code = format!("({code})");
         }
-        if path.is_some() {
-            write_instead(&code)
-        } else {
-            Arg::Note(NoteId::NameAndWrite, [Arg::Text(code.into())].into())
-        }
+        (code, path.is_some())
     }
 
     /// Whether an operator on either side would take one of several tests joined by `||`, or doesn't

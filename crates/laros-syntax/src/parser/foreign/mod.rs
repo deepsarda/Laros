@@ -20,11 +20,13 @@ mod colon_eq;
 mod examples;
 mod laros_type;
 mod names;
+mod none;
 mod pair;
 mod read;
 mod report;
 mod stands;
 mod type_at;
+mod undeclared;
 mod value_type;
 
 pub(crate) use self::call::{NamedCall, call_at, close_of_type_args};
@@ -39,6 +41,7 @@ pub(crate) use self::names::{
     is_element, is_foreign_function_word, is_foreign_null, is_word_before_a_declaration,
     is_word_before_a_types, laros_name_in_type, laros_name_of,
 };
+pub(crate) use self::none::{is_foreign_none, is_none_of};
 pub(crate) use self::pair::{
     After, Pair, Place, Word, at_foreign_null, has_value, is_declaring_word, pair_at,
 };
@@ -48,12 +51,13 @@ pub(crate) use self::read::{
     void_before_name_at,
 };
 pub(crate) use self::report::{
-    quote_line, report_no_type, report_type_after, report_undeclared, report_word, report_word_as,
-    value_in_laros, what_to_write, words_before, written_in,
+    quote_line, report_no_type, report_type_after, report_word, report_word_as, value_in_laros,
+    what_to_write, words_before, written_in,
 };
 pub(crate) use self::stands::Stands;
 pub(crate) use self::type_at::{
     Form, TypeAt, is_foreign_word, tokens_range, type_at, type_in_code_at, whole_type_at,
 };
+pub(crate) use self::undeclared::{Takes, report_undeclared};
 pub(crate) use self::value_type::told_by_body;
 pub(crate) use crate::name_case::in_upper_camel_case;

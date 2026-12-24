@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, no_type};
+use crate::{Expected, assert_errors, error, expected_found, no_type};
 
 /// The error at the name of a declaration whose type has no value to show, like `Hello`.
 fn no_value(name: &str) -> Expected {
@@ -103,6 +103,23 @@ fn a_declaration_with_its_value_reports_its_unknown_type() {
             no_type("Hello"),
         ],
     );
+}
+
+/// "The type of a declaration that stops before its `=` … says so itself, and a name in it that's
+/// found nowhere has no error of its own" (Compiler → 10. The front end → Bodies). A `ref` has no
+/// `=` to miss.
+#[test]
+fn a_mount_without_its_equals_sign_has_no_error_for_its_unknown_type_and_a_ref_has() {
+    let body = |declaration: &str| format!("component C() {{\n  {declaration}\n  <p>a</p>\n}}\n");
+    for (declaration, expected) in [
+        ("mount Hello a «1»", expected_found("`=`", "1")),
+        ("mount List<Hello> a «1»", expected_found("`=`", "1")),
+        ("mount «Hello» a = 1", no_type("Hello")),
+        ("ref «Hello» a", no_type("Hello")),
+    ] {
+        println!("{declaration}");
+        assert_errors(&[("lib/a.component.lr", &body(declaration))], &[expected]);
+    }
 }
 
 /// The advice has a value, "since what the advice writes has to compile", and it's "`…` where the

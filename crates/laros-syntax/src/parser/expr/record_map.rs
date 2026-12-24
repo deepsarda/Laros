@@ -21,31 +21,41 @@ pub(super) fn parse_list_expr(p: &mut Parser<'_>) -> CompletedMarker {
     p.nested_node(Nest::Bracket, |p| {
         let m = p.start();
         p.bump(); // `[`
-        let mut end = ListItemEnd::End;
-        while !p.at(SyntaxKind::R_BRACKET) && !p.at(SyntaxKind::EOF) {
-            if p.take_closing_tags_for_item() {
-                continue;
-            }
-            if p.at(SyntaxKind::COMMA) {
-                p.skip_extra_commas(NoteId::AListItem);
-                continue;
-            }
-            let item = p.checkpoint();
-            if parse_expr(p).is_none() {
-                if p.at_enclosing_close_bracket() || at_header_body(p) {
-                    break;
-                }
-                p.error_bump_expected(note(NoteId::AListItem));
-                continue;
-            }
-            end = p.finish_list_item(item, SyntaxKind::R_BRACKET);
-            if end != ListItemEnd::Next {
-                break;
-            }
-        }
-        p.close_list(end);
+        parse_list_items(p, SyntaxKind::R_BRACKET, |p| parse_expr(p).is_some());
         m.complete(p, SyntaxKind::LIST_EXPR)
     })
+}
+
+/// The items of a list, from after its opening bracket through its `close`. `read` reads one, and
+/// says whether there was one.
+pub(super) fn parse_list_items(
+    p: &mut Parser<'_>,
+    close: SyntaxKind,
+    mut read: impl FnMut(&mut Parser<'_>) -> bool,
+) {
+    let mut end = ListItemEnd::End;
+    while !p.at(close) && !p.at(SyntaxKind::EOF) {
+        if p.take_closing_tags_for_item() {
+            continue;
+        }
+        if p.at(SyntaxKind::COMMA) {
+            p.skip_extra_commas(NoteId::AListItem);
+            continue;
+        }
+        let item = p.checkpoint();
+        if !read(p) {
+            if p.at_enclosing_close_bracket() || at_header_body(p) {
+                break;
+            }
+            p.error_bump_expected(note(NoteId::AListItem));
+            continue;
+        }
+        end = p.finish_list_item(item, close);
+        if end != ListItemEnd::Next {
+            break;
+        }
+    }
+    p.close_list(end);
 }
 
 /// Whether the braces at the cursor hold no entry: `{}`, or `{ ... }`, whose entries are left
@@ -167,7 +177,7 @@ fn parse_entries(
             } else if at_keyword_as_field(p)
                 || (!is_map && (at_named_field(p) || (!fields.is_empty() && !at_map_key(p))))
             {
-                fields.extend(parse_record_field(p));
+                fields.extend(parse_record_field(p, Named::FieldInBraces));
             } else {
                 parse_map_entry(p);
                 is_map = true;
@@ -245,9 +255,9 @@ struct Field {
     name: Option<CompletedMarker>,
 }
 
-/// `name: value`, one field of a record literal or of named braces: `None` when nothing of it stands
-/// there.
-fn parse_record_field(p: &mut Parser<'_>) -> Option<Field> {
+/// `name: value`, one field of a record literal or of named braces, as `named` says: `None` when
+/// nothing of it stands there.
+fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
     let m = p.start();
     let name = if at_keyword_as_field(p) {
         let keyword = p.current_range();
@@ -257,7 +267,7 @@ fn parse_record_field(p: &mut Parser<'_>) -> Option<Field> {
     } else {
         p.node_of(decls::parse_name_ref)
     };
-    parse_named_value(p, name, Named::Field);
+    parse_named_value(p, name, named);
     let node = m.complete_unless_empty(p, SyntaxKind::RECORD_FIELD)?;
     Some(Field { node, name })
 }
@@ -352,10 +362,20 @@ fn parse_braces(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
 
 /// `Type { name: value, … }`: fields are `Fields(FieldInit)`, each ended by `,`, `;` or a
 /// line break (Language specification → How to read this specification → Grammar notation; Language
-/// specification → Expressions → Grammar).
-pub(super) fn parse_record_expr(p: &mut Parser<'_>) -> CompletedMarker {
+/// specification → Expressions → Grammar). `named` says whether a `new` stands before it.
+///
+/// Behind a name with a lowercase first letter, as no record has one, the braces may be the function that
+/// Kotlin and Swift write behind a call: `list.forEach { n = 1 }`.
+pub(super) fn parse_record_expr(p: &mut Parser<'_>, mut named: Named) -> CompletedMarker {
     let m = p.start();
+    let before = p.checkpoint();
     decls::parse_type(p);
+    if named == Named::Field
+        && let Some(ty) = p.span_since(before)
+        && is_named_as_a_function(&p.text()[ty])
+    {
+        named = Named::FieldInBraces;
+    }
     // The `( )` of C#'s `new Todo() { … }`, which the error of its `new` leaves out.
     if p.at(SyntaxKind::L_PAREN) {
         let before = p.checkpoint();
@@ -364,9 +384,25 @@ pub(super) fn parse_record_expr(p: &mut Parser<'_>) -> CompletedMarker {
         call.complete(p, SyntaxKind::ERROR);
         p.leave_out_of_advice(before);
     }
+    parse_record_fields(p, m, named)
+}
+
+/// Whether `ty`, what stands before a record's braces, is named as a function is: `list.forEach`.
+fn is_named_as_a_function(ty: &str) -> bool {
+    let name = ty.split_once('<').map_or(ty, |(name, _)| name);
+    let last = name.rsplit('.').next().unwrap_or(name);
+    last.trim_start().starts_with(char::is_lowercase)
+}
+
+/// The braces of `record`, a record literal whose type was read, with its fields.
+pub(super) fn parse_record_fields(
+    p: &mut Parser<'_>,
+    record: Marker,
+    named: Named,
+) -> CompletedMarker {
     if !p.at(SyntaxKind::L_BRACE) {
         p.error_expected(token("{"));
-        return m.complete(p, SyntaxKind::RECORD_EXPR);
+        return record.complete(p, SyntaxKind::RECORD_EXPR);
     }
     let mut names = Shorthand::new(true);
     let _ = p.nested(Nest::Fields, |p| {
@@ -379,11 +415,23 @@ pub(super) fn parse_record_expr(p: &mut Parser<'_>) -> CompletedMarker {
             if p.spread_at(0) {
                 p.refuse_spread(NoteId::SpreadInBraces, None);
             } else {
-                parse_record_field(p);
+                parse_record_field(p, named);
             }
             names.add(p, field);
         });
     });
     names.report(p, false);
-    m.complete(p, SyntaxKind::RECORD_EXPR)
+    record.complete(p, SyntaxKind::RECORD_EXPR)
+}
+
+/// Whether a record literal starts at the cursor: `TypeName { … }`, `Box<number> { … }` or
+/// `pkg.User { … }`. That's any valid type with a `{` after it on its line, or on the next one where
+/// that [goes on with it](fields_go_on_below).
+pub(super) fn at_record_expr(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::NAME)
+        && p.scan_type_lookahead(0).is_some_and(|after_ty| {
+            p.nth(after_ty) == SyntaxKind::L_BRACE
+                && (!p.nth_break_before(after_ty) || fields_go_on_below(p, after_ty))
+        })
+        && !p.in_bare_header()
 }

@@ -81,7 +81,7 @@ fn words_before_a_function_are_one_error_wherever_a_function_stands() {
 }
 
 #[test]
-fn a_word_or_two_before_a_function_of_a_store_are_one_error() {
+fn words_before_a_function_of_a_store_are_one_error() {
     let mut wrong = Vec::new();
     let stores = [
         "store S {\n  § function void g() { a() }\n  mut number n = 1\n}\n",
@@ -89,15 +89,14 @@ fn a_word_or_two_before_a_function_of_a_store_are_one_error() {
         "store S { mut number n = 1; § function void g() { n = 2 } }\n",
         "store S {\n  @allow(\"x\")\n  § function void g() { a() }\n}\n",
     ];
-    let words = ["private", "public static"];
     for text in stores {
-        for words in words {
+        for words in WORDS {
             wrong.extend(differs((Entry::File, text), words, "", |start| {
                 no_words(start, words, "function void g()")
             }));
         }
     }
-    assert_none(&wrong, stores.len() * words.len());
+    assert_none(&wrong, stores.len() * WORDS.len());
 }
 
 /// Texts with `§` for the words before a declaration that only a file's top level holds.

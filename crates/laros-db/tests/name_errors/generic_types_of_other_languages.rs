@@ -78,7 +78,7 @@ const PLACES: [&str; 9] = [
 
 /// Asserts that `written` in every place is `expected` alone.
 #[track_caller]
-fn assert_one_error(written: &str, expected: &Expected) {
+pub(crate) fn assert_one_error(written: &str, expected: &Expected) {
     for place in PLACES {
         let file = format!(
             "{}record User {{ string name; string id }}\n",
@@ -186,6 +186,31 @@ fn a_readonly_type_with_too_many_arguments_is_told_the_first_of_them() {
         ("Readonly<User?, string, number>", "User?"),
         ("Readonly<Vec<int>, User>", "List<number>"),
         ("Vec<Readonly<User, string>>", "List<User>"),
+    ] {
+        assert_one_error(written, &write_instead(name_of(written), laros));
+    }
+}
+
+/// "What the advice already writes is no error of its own", and neither is what it leaves out,
+/// however deep the mistake is.
+#[test]
+fn a_mistake_in_what_the_advice_leaves_out_adds_no_error() {
+    for (written, laros) in [
+        ("Readonly<User, Vec<int>>", "User"),
+        ("Readonly<User, Ordr>", "User"),
+        ("Readonly<User, Partial<int>, Vec<Ordr>>", "User"),
+        (
+            "Readonly<Vec<int>, List<Map<str, Vec<Ordr>>>>",
+            "List<number>",
+        ),
+        ("Vec<Readonly<User, Vec<int>>>", "List<User>"),
+        (
+            "Record<str, Readonly<User?, List<Ordr>>>",
+            "Map<string, User?>",
+        ),
+        // Nobody's own name, with a type more than Laros's takes.
+        ("ArrayList<User, Ordr>", "List<User>"),
+        ("HashMap<String, User, Vec<Ordr>>", "Map<string, User>"),
     ] {
         assert_one_error(written, &write_instead(name_of(written), laros));
     }

@@ -6,8 +6,14 @@ use super::Writer;
 impl Writer<'_> {
     pub(super) fn string_literal(&mut self, depth: u32) {
         if self.rng.one_in(12) {
-            self.text("sql");
+            let function = self.pick(&["sql", "sql", "gql", "css2", "t"]);
+            self.text(function);
         }
+        self.plain_string(depth);
+    }
+
+    /// A string of one line or of several, with no function's name before it.
+    pub(super) fn plain_string(&mut self, depth: u32) {
         if !self.is_on_one_line() && self.rng.one_in(5) {
             self.multi_line_string(depth);
         } else {
@@ -17,7 +23,7 @@ impl Writer<'_> {
         }
     }
 
-    /// The text of a string of one line. The code of a hole stays on that line.
+    /// The text of a line of a string, with holes.
     fn string_parts(&mut self, depth: u32) {
         for _ in 0..self.rng.below(5) {
             match self.rng.below(6) {
@@ -35,6 +41,8 @@ impl Writer<'_> {
         }
     }
 
+    /// `${ value }`, whose code stays on its line in a string of several lines too (Strings, rule
+    /// 5).
     fn string_hole(&mut self, depth: u32) {
         self.text("${");
         self.on_one_line(|w| w.expr(depth.saturating_sub(1)));
@@ -45,7 +53,13 @@ impl Writer<'_> {
     /// so all of them share it.
     fn multi_line_string(&mut self, depth: u32) {
         self.text("\"\"\"");
+        if self.rng.one_in(6) {
+            self.text(" \t");
+        }
         for _ in 0..self.rng.below(4) {
+            if self.rng.one_in(8) {
+                self.blank_line();
+            }
             self.newline();
             if self.rng.one_in(4) {
                 self.text("\"quoted\" and \"\" inside ");

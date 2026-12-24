@@ -11,7 +11,7 @@ use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::script_function::skip_to;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::expr::at_ternary_after_type;
-use crate::parser::foreign::{self, Form, TypeAt, parse_refused_type, refused_in_laros, type_at};
+use crate::parser::foreign::{self, Form, Takes, parse_refused_type, refused_in_laros, type_at};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, either, note, token};
 
@@ -46,7 +46,7 @@ pub(crate) fn parse_tested_type(p: &mut Parser<'_>) {
 /// A type where one is declared, returning its node, or `None` where no type could start. No
 /// value follows it, so a `??` after it is a second `?`, and a `[]` or a `| null` is TypeScript's.
 pub(crate) fn parse_type_node(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    parse_declared_type(p, None).map(|ty| ty.node)
+    parse_declared_type(p, None, Takes::AnyType).map(|ty| ty.node)
 }
 
 /// A declaration's type that was read.
@@ -58,17 +58,24 @@ pub(crate) struct DeclaredType {
 
 /// [`parse_type_node`] for the type of a name after it, with the `words` that the declaration keeps
 /// before both, like `mut `: a type written as in another language has one error, which may write
-/// out all of the declaration.
-pub(crate) fn parse_type_before_name(p: &mut Parser<'_>, words: &str) -> Option<DeclaredType> {
-    parse_declared_type(p, Some(words))
+/// out all of the declaration. Its place `takes` some types.
+pub(crate) fn parse_type_before_name(
+    p: &mut Parser<'_>,
+    words: &str,
+    takes: Takes,
+) -> Option<DeclaredType> {
+    parse_declared_type(p, Some(words), takes)
 }
 
-fn parse_declared_type(p: &mut Parser<'_>, words: Option<&str>) -> Option<DeclaredType> {
+fn parse_declared_type(
+    p: &mut Parser<'_>,
+    words: Option<&str>,
+    takes: Takes,
+) -> Option<DeclaredType> {
     if let Some(ty) = type_at(p, 0, TypeNames::Foreign)
         && ty.form == Form::TypeScript
-        && let Some(ty) = mistake_in(p, ty)
     {
-        let (node, laros) = parse_refused_type(p, ty, words);
+        let (node, laros) = parse_refused_type(p, ty, words, takes);
         return Some(DeclaredType {
             node,
             laros: Some(laros.text),
@@ -82,35 +89,6 @@ fn parse_declared_type(p: &mut Parser<'_>, words: Option<&str>) -> Option<Declar
     Some(DeclaredType { node, laros: None })
 }
 
-/// The part of `ty`, a type written as in TypeScript, that is one mistake. In a union's member a `|`
-/// outside its brackets is the union's, so the type ends before it: `union Lazy = type () => string |
-/// Loaded`. `None` when what stands before that one is no mistake here.
-fn mistake_in(p: &mut Parser<'_>, ty: TypeAt) -> Option<TypeAt> {
-    if !p.in_union_member() {
-        return Some(ty);
-    }
-    let mut depth = 0usize;
-    let mut is_typescript = false;
-    for n in ty.start..ty.end {
-        match p.nth(n) {
-            SyntaxKind::PIPE if depth == 0 => {
-                return is_typescript.then_some(TypeAt { end: n, ..ty });
-            }
-            SyntaxKind::REFUSED_BIT_AND => is_typescript |= depth == 0,
-            SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET => {
-                is_typescript |= depth == 0;
-                depth += 1;
-            }
-            SyntaxKind::L_PAREN | SyntaxKind::LT => depth += 1,
-            SyntaxKind::R_PAREN | SyntaxKind::GT | SyntaxKind::R_BRACE | SyntaxKind::R_BRACKET => {
-                depth = depth.saturating_sub(1)
-            }
-            _ => {}
-        }
-    }
-    Some(ty)
-}
-
 /// The type of a declaration that never returns nothing, or the `void` in its place, with its error:
 /// a value's type is never `void` (Language specification → Types → Writing types, rule 4). The name
 /// is declared all the same, so whatever uses it below gives nothing more.
@@ -119,11 +97,11 @@ pub(crate) fn parse_type_of_value(p: &mut Parser<'_>, words: &str) -> Option<Dec
         foreign::parse_void_before_name(p, void);
         return None;
     }
-    parse_type_before_name(p, words)
+    parse_type_before_name(p, words, Takes::AnyType)
 }
 
 /// Whether a `?` stands after a type, on its line.
-fn at_question(p: &mut Parser<'_>) -> bool {
+pub(super) fn at_question(p: &mut Parser<'_>) -> bool {
     matches!(
         p.current(),
         SyntaxKind::QUESTION | SyntaxKind::QUESTION_QUESTION

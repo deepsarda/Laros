@@ -85,12 +85,14 @@ pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextR
 /// Strings), and one cut there has its one error, so the string it cuts short gets none of its
 /// own (Compiler → 10. The front end → The lexers → How one mode is built; Compiler → 10. The
 /// front end → The parser → Recovery). In a one-line string, one whose `}` stands on a later line
-/// with the string's quote after it takes the lines between, and the string goes on there.
+/// with the string's quote after it takes the lines between, and the string goes on there. After one
+/// [left open](Parser::end_of_hole_left_open), it goes on where the hole's value ends.
 fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     let interp = p.start();
     let hole_range = p.current_range();
     let before = p.checkpoint();
     p.bump(); // `${`
+    let end = p.end_of_hole_left_open(p.offset());
     let code = |p: &mut Parser<'_>| {
         p.switch_mode(Mode::Code);
         expect_expr_after(p, "${");
@@ -99,16 +101,24 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
         }
         p.eat(SyntaxKind::R_BRACE)
     };
-    let closed = if in_multi {
-        p.one_line_hole(code)
-    } else {
-        p.string_hole(code)
+    let closed = match end {
+        Some(end) => {
+            p.hole_left_open(end, |p| {
+                code(p);
+            });
+            false
+        }
+        None if in_multi => p.one_line_hole(code),
+        None => p.string_hole(code),
     };
     let mut closed_late = false;
     if !closed {
         p.report_cut_hole(hole_range, before);
         let code = usize::from(hole_range.end());
-        if !in_multi && let Some(close) = p.late_hole_close(code) {
+        if !in_multi
+            && end.is_none()
+            && let Some(close) = p.late_hole_close(code)
+        {
             p.skip_to_late_close(close);
             closed_late = p.eat(SyntaxKind::R_BRACE);
         }
@@ -116,6 +126,8 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     interp.complete(p, SyntaxKind::STRING_INTERP);
     if closed || closed_late {
         HoleEnd::Closed
+    } else if end.is_some() {
+        HoleEnd::Open
     } else {
         HoleEnd::CutAtLine
     }

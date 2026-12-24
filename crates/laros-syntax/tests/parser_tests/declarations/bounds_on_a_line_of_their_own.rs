@@ -83,7 +83,7 @@ const CLASSES: [Written; 14] = [
 ];
 
 /// Records, interfaces and unions.
-const OTHERS: [Written; 10] = [
+const OTHERS: [Written; 20] = [
     // C#
     (
         "public",
@@ -135,6 +135,58 @@ const OTHERS: [Written; 10] = [
         "enum",
         " Shape<T>¶where¶T: Into<Red>,¶Blue: From<T>,¶{\n  Circle,\n  Square,\n}",
         "a union, like union Shape<T> = Circle | Square.",
+    ),
+    (
+        "enum",
+        " Shape<T>¶where¶T: Fn(Red) -> Blue,¶{\n  Circle, Square\n}",
+        "a union, like union Shape<T> = Circle | Square.",
+    ),
+    (
+        "enum",
+        " Shape<T>¶where¶T: Iterator<Item = Red>,¶{\n  Circle, Square\n}",
+        "a union, like union Shape<T> = Circle | Square.",
+    ),
+    (
+        "enum",
+        " Shape<F>¶where¶F: Fn(),¶{ A, B }",
+        "a union, like union Shape<F> = A | B.",
+    ),
+    (
+        "enum",
+        " Shape<T>¶where¶T: 'static + Named,\n{ A(T), B { x: T } }",
+        "a union, like union Shape<T> = A | B.",
+    ),
+    // Swift, which writes a `case` before its cases.
+    (
+        "enum",
+        " Shape<T>¶where T: Named {\n  case circle, square\n}",
+        "a union, like union Shape<T> = Circle | Square.",
+    ),
+    (
+        "enum",
+        " Shape<T>¶where T: Named {\n  case circle\n  case square\n}",
+        "a union, like union Shape<T> = Circle | Square.",
+    ),
+    (
+        "enum",
+        " Shape<T: Named>¶{\n  case circle, square\n}",
+        "a union, like union Shape<T> = Circle | Square.",
+    ),
+    (
+        "enum",
+        " Shape:¶Named¶{ case circle }",
+        "a union, like union Shape = Circle.",
+    ),
+    (
+        "enum",
+        " Shape: String¶{\n  case circle = \"c\"\n  case square\n}",
+        "a union, like union Shape = Circle | Square.",
+    ),
+    // C#
+    (
+        "enum",
+        " Shape¶: byte¶{ Circle, Square }",
+        "a union, like union Shape = Circle | Square.",
     ),
 ];
 

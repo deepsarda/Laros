@@ -1,0 +1,84 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (67 bytes, trailing-lf) ===
+<a href="/@{b}" title="@{f("x")} @{sql"y"}" class="a@b">"@{c}"</a>
+=== OUTPUT ===
+SOURCE_FILE@0..67
+  ELEMENT@0..66
+    START_TAG@0..56
+      LT@0..1 "<"
+      TAG_NAME@1..2 "a"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..15
+        ATTR_NAME@3..7 "href"
+        EQ@7..8 "="
+        ATTR_VALUE_STR@8..15
+          STRING_OPEN@8..9 "\""
+          ATTR_TEXT@9..10 "/"
+          INSERTION_EXPR@10..14
+            AT_BRACE@10..12 "@{"
+            EXPR_STMT@12..13
+              PATH_EXPR@12..13
+                NAME@12..13 "b"
+            R_BRACE@13..14 "}"
+          STRING_CLOSE@14..15 "\""
+      WHITESPACE@15..16 " "
+      TAG_ATTRIBUTE@16..43
+        ATTR_NAME@16..21 "title"
+        EQ@21..22 "="
+        ATTR_VALUE_STR@22..43
+          STRING_OPEN@22..23 "\""
+          INSERTION_EXPR@23..32
+            AT_BRACE@23..25 "@{"
+            EXPR_STMT@25..31
+              CALL_EXPR@25..31
+                PATH_EXPR@25..26
+                  NAME@25..26 "f"
+                ARG_LIST@26..31
+                  L_PAREN@26..27 "("
+                  ARG@27..30
+                    STRING_EXPR@27..30
+                      STRING_OPEN@27..28 "\""
+                      STRING_TEXT@28..29 "x"
+                      STRING_CLOSE@29..30 "\""
+                  R_PAREN@30..31 ")"
+            R_BRACE@31..32 "}"
+          ATTR_TEXT@32..33 " "
+          INSERTION_EXPR@33..42
+            AT_BRACE@33..35 "@{"
+            EXPR_STMT@35..41
+              TAGGED_STRING_EXPR@35..41
+                TAGGED_STRING_NAME@35..38 "sql"
+                STRING_EXPR@38..41
+                  STRING_OPEN@38..39 "\""
+                  STRING_TEXT@39..40 "y"
+                  STRING_CLOSE@40..41 "\""
+            R_BRACE@41..42 "}"
+          STRING_CLOSE@42..43 "\""
+      WHITESPACE@43..44 " "
+      TAG_ATTRIBUTE@44..55
+        ATTR_NAME@44..49 "class"
+        EQ@49..50 "="
+        ATTR_VALUE_STR@50..55
+          STRING_OPEN@50..51 "\""
+          ATTR_TEXT@51..54 "a@b"
+          STRING_CLOSE@54..55 "\""
+      GT@55..56 ">"
+    CONTENT@56..62
+      MARKUP_TEXT@56..57 "\""
+      INSERTION_EXPR@57..61
+        AT_BRACE@57..59 "@{"
+        EXPR_STMT@59..60
+          PATH_EXPR@59..60
+            NAME@59..60 "c"
+        R_BRACE@60..61 "}"
+      MARKUP_TEXT@61..62 "\""
+    END_TAG@62..66
+      LT_SLASH@62..64 "</"
+      TAG_NAME@64..65 "a"
+      GT@65..66 ">"
+  MARKUP_TEXT@66..67 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -14,6 +14,7 @@ use crate::parser::foreign::report::{
 };
 use crate::parser::foreign::stands::Stands;
 use crate::parser::foreign::type_at::{Form, TypeAt, type_at, whole_type_at};
+use crate::parser::foreign::undeclared::Takes;
 use crate::parser::foreign::value_type::{told_by_body, told_by_value};
 use crate::parser::stmt::ValueSite;
 use crate::parser::type_scan::{LtBelow, TypeNames};
@@ -46,7 +47,7 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
     // A type with a mistake of its own has that one alone, unless a word before is wrong too.
     if pair.after != After::BrokenType || pair.words > 0 {
         let to_write = match pair.place {
-            Place::Alone | Place::AfterWord => p.text()[name].to_owned(),
+            Place::WithDefault(_) | Place::Alone | Place::AfterWord => p.text()[name].to_owned(),
             Place::Value(_) | Place::Item => name_to_write(p, pair.name),
         };
         report_pair(p, pair, in_laros.as_ref(), &to_write, stands);
@@ -204,11 +205,12 @@ pub(crate) fn parse_type_in_a_mistake(p: &mut Parser<'_>) -> Option<LarosType> {
 
 /// Reads the type `ty` at the cursor, which no value has in Laros however it's written, with its
 /// one error. Where it's a declaration's, `words` are the ones before it that stay, like `mut `, for
-/// a message that writes out all of the declaration.
+/// a message that writes out all of the declaration, and its place `takes` some types.
 pub(crate) fn parse_refused_type(
     p: &mut Parser<'_>,
     ty: TypeAt,
     words: Option<&str>,
+    takes: Takes,
 ) -> (CompletedMarker, LarosType) {
     let mut laros = ty.in_laros(p);
     let written = ty.range(p);
@@ -223,7 +225,7 @@ pub(crate) fn parse_refused_type(
     let declaration = words
         .filter(|_| has_name)
         .map(|words| format!("{words}{} {}", laros.text, p.nth_text(ty.end)));
-    report_type(p, written, &laros, declaration);
+    report_type(p, written, &laros, declaration, takes);
     (parse_as_error(p, ty), laros)
 }
 

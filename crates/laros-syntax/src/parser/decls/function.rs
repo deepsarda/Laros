@@ -28,8 +28,8 @@ use crate::parser::decls::{
     parse_type_node, value_as_body,
 };
 use crate::parser::foreign::{
-    Form, in_laros, parse_type_in_a_mistake, quote_line, report_type_after, type_at, whole_type_at,
-    written_in,
+    Form, Takes, in_laros, parse_type_in_a_mistake, quote_line, report_type_after, type_at,
+    whole_type_at, written_in,
 };
 use crate::parser::parts::{end_of_brackets, end_of_type};
 use crate::parser::stmt::ends_line;
@@ -72,9 +72,12 @@ enum Written {
 }
 
 impl Written {
-    /// What such an error writes of the header at the cursor.
+    /// What such an error writes of the header at the cursor. It writes nothing of the lines below
+    /// the `function`.
     fn at_cursor(p: &mut Parser<'_>) -> Self {
-        if at_name_with_no_return_type(p) {
+        if p.current_break_before() {
+            Self::Nothing
+        } else if at_name_with_no_return_type(p) {
             let name = p.current_range();
             match declared_at(p, name) {
                 Some(_) => Self::Header,
@@ -136,7 +139,7 @@ fn parse_parts_of_head(
     } else if returns_nothing_yet || no_name_either {
         parse_new_name(p)
     } else {
-        let typed = read_unless_said(p, is_start_said, parse_type_and_name);
+        let typed = read_unless_said(p, is_start_said, |p| parse_type_and_name(p, Takes::AnyType));
         typed.map(|typed| typed.name)
     };
     let is_start_right = !returns_nothing_yet && !p.found_mistake_since(from);
@@ -231,7 +234,7 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
                     ty.text.clone()
                 };
                 let order = format!("function {returned} {}", &p.text()[name]);
-                report_type_after(p, whole, &ty, order);
+                report_type_after(p, whole, &ty, order, Takes::AnyType);
             }
             return;
         }

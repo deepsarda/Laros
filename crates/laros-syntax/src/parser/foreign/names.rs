@@ -158,8 +158,8 @@ impl TypeInLaros {
 /// written in another language's order, and name resolution where a name is found nowhere. A type of
 /// the program's own may have the name too, and is meant then.
 ///
-/// `first_arg` is the path of its first type argument, if it has one: a program may have a
-/// `ChangeEvent` of its own, but only React's takes an element.
+/// `first_arg` is the path of its first type argument, if it has one: a program may miss a `Dispatch`
+/// or a `ClickEventHandler` of its own, but only React's takes a `SetStateAction` or an element.
 #[must_use]
 pub fn foreign_type(path: &str, first_arg: Option<&str>) -> Option<TypeInLaros> {
     type_in_laros(path)
@@ -209,20 +209,17 @@ fn type_of_react(path: &str, first_arg: Option<&str>) -> Option<TypeInLaros> {
         "KeyboardEvent" => "dom.KeyboardEvent",
         "MouseEvent" => "dom.MouseEvent",
         "PointerEvent" => "dom.PointerEvent",
-        "SubmitEvent" => "dom.SubmitEvent",
-        "SyntheticEvent" => "dom.Event",
+        "FormEvent" | "SubmitEvent" => "dom.SubmitEvent",
+        "ChangeEvent" | "SyntheticEvent" => "dom.Event",
         "ToggleEvent" => "dom.ToggleEvent",
         "TouchEvent" => "dom.TouchEvent",
         "TransitionEvent" => "dom.TransitionEvent",
         "UIEvent" => "dom.UIEvent",
         "WheelEvent" => "dom.WheelEvent",
-        "ChangeEvent" if is_reacts || takes_element => "dom.Event",
-        "FormEvent" if is_reacts || takes_element => "dom.SubmitEvent",
         _ => {
             let is_untold = is_reacts
                 || is_reacts_alone(name)
                 || match name {
-                    "FC" | "VFC" => first_arg.is_some(),
                     "Dispatch" => first_arg == Some("SetStateAction"),
                     _ => takes_element && name.ends_with("EventHandler"),
                 };
@@ -240,7 +237,7 @@ fn is_markup(name: &str) -> bool {
     )
 }
 
-/// Whether `name` is a type of React's that no program would call one of its own.
+/// Whether `name` is a type of React's, whatever follows it, where the program has none of that name.
 fn is_reacts_alone(name: &str) -> bool {
     name.ends_with("HTMLAttributes")
         || matches!(
@@ -249,6 +246,7 @@ fn is_reacts_alone(name: &str) -> bool {
                 | "ComponentProps"
                 | "ComponentPropsWithRef"
                 | "ComponentPropsWithoutRef"
+                | "FC"
                 | "ForwardedRef"
                 | "FunctionComponent"
                 | "JSXElementConstructor"
@@ -256,6 +254,7 @@ fn is_reacts_alone(name: &str) -> bool {
                 | "PropsWithChildren"
                 | "RefObject"
                 | "SetStateAction"
+                | "VFC"
         )
 }
 

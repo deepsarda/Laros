@@ -43,6 +43,8 @@ pub(super) struct Writer<'r> {
     /// Whether what's being written stands in a `test`, where `assert`, `mock` and `provide` are
     /// no names.
     pub(super) in_test: bool,
+    /// Whether the block being written holds a list of lines (`Lines(X)`), so a `;` may end it.
+    holds_lines: bool,
 }
 
 impl<'r> Writer<'r> {
@@ -67,6 +69,7 @@ impl<'r> Writer<'r> {
             in_loop: false,
             in_after_response: false,
             in_test: false,
+            holds_lines: false,
         }
     }
 
@@ -146,17 +149,48 @@ impl<'r> Writer<'r> {
     }
 
     /// What starts one item of a list of lines (`Lines(X)`): a line break, and on one line a `;`
-    /// before every item but the first.
+    /// before every item but the first. Over lines, an item now and then ends with a `;`, a comment
+    /// or a blank line too.
     pub(super) fn start_line(&mut self, first: bool) {
-        if self.is_on_one_line() && !first {
+        self.holds_lines = true;
+        if !first && (self.is_on_one_line() || self.may_end_with_a_semicolon(20)) {
             self.text(";");
         }
+        if !self.is_on_one_line() {
+            if self.rng.one_in(30) {
+                self.text(" <!-- at the line's end -->");
+            }
+            if self.rng.one_in(12) {
+                self.blank_line();
+            }
+        }
         self.newline();
+    }
+
+    /// The block being written ends with a `,`, so no `;` comes after it.
+    pub(super) const fn ends_with_a_comma(&mut self) {
+        self.holds_lines = false;
+    }
+
+    /// Now and then, whether the item just written gets a `;`. A comment on its own is no item, and
+    /// after it the `;` would end nothing.
+    fn may_end_with_a_semicolon(&mut self, one_in: usize) -> bool {
+        self.rng.one_in(one_in) && !self.out.ends_with("-->")
+    }
+
+    /// A line break with no indentation after it.
+    pub(super) fn blank_line(&mut self) {
+        let indent = std::mem::take(&mut self.indent);
+        self.newline();
+        self.indent = indent;
     }
 
     /// Where a line may break inside a statement: after a `,`, an `=`, or an operator. Now and
     /// then a break and one more level of indentation, else one space.
     pub(super) fn space_or_break(&mut self) {
+        if self.rng.one_in(60) {
+            self.text(" <!-- in between -->");
+        }
         if !self.is_on_one_line() && self.rng.one_in(12) {
             self.indent += 1;
             self.newline();
@@ -192,7 +226,11 @@ impl<'r> Writer<'r> {
         let on_one_line = self.rng.one_in(8);
         self.one_line += u32::from(on_one_line);
         self.indent += 1;
+        let around = std::mem::replace(&mut self.holds_lines, false);
         write(self);
+        if std::mem::replace(&mut self.holds_lines, around) && self.may_end_with_a_semicolon(15) {
+            self.text(";");
+        }
         self.indent -= 1;
         self.newline();
         self.close("}");
@@ -247,6 +285,16 @@ impl<'r> Writer<'r> {
             } else {
                 self.newline();
             }
+        }
+    }
+
+    /// `@allow`, which any declaration takes, on the declaration's line or its own.
+    pub(super) fn allow(&mut self) {
+        self.text("@allow(longName, \"kept for later\")");
+        if self.rng.one_in(2) {
+            self.text(" ");
+        } else {
+            self.newline();
         }
     }
 

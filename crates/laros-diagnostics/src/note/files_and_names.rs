@@ -251,6 +251,9 @@ macro_rules! file_and_name_notes {
             NoTypeForAnyValue => "Laros has no type for any value, so write the type it holds.",
             /// A type that another language makes out of a record's fields, like `Partial<T>`.
             DeclareRecordWithItsFields => "Declare a record with the fields it has.",
+            /// `DeclareRecordWithItsFields`, in a file that may have no types of its own, like
+            /// `app.config.lr`.
+            DeclareRecordInAnotherFile => "In another file, declare a record with the fields it has, and import it.",
             /// `NoTypeForAnyValue`, where the declaration has another mistake too: `{0}` is
             /// one with neither.
             NoTypeForAnyValueBefore => "Laros has no type for any value, so write the type it holds before the name, like `{0}`.",
@@ -333,7 +336,7 @@ macro_rules! file_and_name_notes {
             /// For `performance`.
             UseElapsed => "`time.elapsed()`",
             /// For `requestAnimationFrame`.
-            UseEveryFrame => "`everyFrame { ... }` to run code on every frame",
+            UseEveryFrame => "`everyFrame (Duration step) { ... }` to run code on every frame",
             /// For `setInterval`.
             UseEvery => "`every(...) { ... }` to run code again and again",
             /// For `setTimeout`.
@@ -399,8 +402,39 @@ macro_rules! file_and_name_notes {
             /// The same, where the tested value stands in brackets that it needs here too:
             /// `(x ?? 1) is undefined`.
             UseComparisonOfBrackets => "`({0}) == {1}`",
+            /// For `not(a)`.
+            UseBang => "`!`, like `!done`",
+            /// For `typeof(a)`.
+            UseIs => "`is` to test the type of a value, like `x is string`",
+            /// For `this` outside an `impl`, where nothing in scope has the name after it.
+            UseEachValueByName => "each value by its own name, like `title` for `this.title`",
+            /// For `props` in a component, where no parameter has the name after it.
+            UseEachParameterByName => "each parameter by its own name, like `title` for `props.title`",
+            /// For a member of `React` that Laros has nothing else for.
+            UseStateAndMarkup => "Laros's own state and markup, like `mut number count = 0` and `<p>@{{count}}</p>`",
+            /// For `<Fragment>`.
+            UseWhatIsInside => "what's inside it by itself: markup holds any number of children side by side",
+            /// For `super`.
+            UseNoInheritance => "a union of the types, or a record inside a record: nothing inherits",
             /// For `require("x")`.
             UseAnImport => "an `import` at the top of the file",
+
+            // What to write where a word of Laros's own is called as a function.
+
+            /// For `effect(() => { … })`.
+            EffectBlock => "Write its code in a block: `effect { … }`.",
+            /// For `mount(() => { … })`.
+            EffectBlockOrMount => "Write `effect { … }` instead, or `mount T name = …` for a value that's made once.",
+            /// For `after(500ms, () => { … })`.
+            AfterBlock => "Write its code in a block: `after(500ms) { … }`.",
+            /// For `every(5s, () => { … })`.
+            EveryBlock => "Write its code in a block: `every(5s) { … }`.",
+            /// For `everyFrame(() => { … })`.
+            EveryFrameBlock => "Write its code in a block: `everyFrame (Duration step) { … }`.",
+            /// For `derived(() => a + b)`.
+            WriteADerivedValue => "Write `derived number total = a + b`.",
+            /// For `ref(0)`.
+            WriteMutOrRef => "Write `mut number count = 0` for a value, or `ref dom.HTMLDivElement box` for an element.",
         }
     };
 }

@@ -83,7 +83,8 @@ pub const TEST_WORDS: [&str; 3] = ["assert", "mock", "provide"];
 
 pub(super) const SMOOTH_NUMBERS: &[&str] = &[
     "0", "1", "42", "1.5", "0.5", "1_000", "10m", "1s", "200ms", "3h", "30d", "5MB", "10pct",
-    "1e10", "2.5e-3", "0xff", "0b1010", "0o755",
+    "1e10", "1E5", "1e+5", "2.5e-3", "0xff", "0xFF_FF", "0b1010", "0b1_0", "0o755", "1.5m", "1d",
+    "1B", "2kB", "1GB", "0.5pct",
 ];
 
 /// Types with no type arguments and no `?`.
@@ -98,10 +99,27 @@ pub(super) const SMOOTH_SIMPLE_TYPES: &[&str] = &[
     "Item",
     "Post",
     "PlainDate",
+    "never",
+    "T",
+    "Http2",
+    "Line_Item",
+    "stripe.Charge",
 ];
 
 pub(super) const SMOOTH_TYPE_NAMES: &[&str] = &[
-    "Todo", "Item", "Post", "Product", "Shape", "Plan", "Cart", "Card", "Counter", "Version",
+    "Todo",
+    "Item",
+    "Post",
+    "Product",
+    "Shape",
+    "Plan",
+    "Cart",
+    "Card",
+    "Counter",
+    "Version",
+    "T",
+    "Http2",
+    "Line_Item",
 ];
 
 pub(super) const SMOOTH_CASES: &[&str] =
@@ -134,6 +152,13 @@ pub(super) const SMOOTH_TAGS: &[&str] = &[
     "Theme",
     "Counter",
     "my-element",
+    // A name with a `-` whose first part is a reserved word, or a contextual one.
+    "is-land",
+    "number-flow",
+    "for-each",
+    "if-then",
+    "style-guide",
+    "my_tag",
 ];
 
 pub(super) const SMOOTH_ATTRS: &[&str] = &[
@@ -155,6 +180,12 @@ pub(super) const SMOOTH_ATTRS: &[&str] = &[
     "start=@{1}",
     "title=\"a $\"",
     "name=\"\"",
+    "for=\"title\"",
+    "is=\"my-element\"",
+    "match",
+    "my_attribute=\"1\"",
+    "xlink:href=\"#a\"",
+    "content=\"@{title}: @{count}/@{total}\"",
 ];
 
 /// Words of markup text. A `<`, and an `@` before something that reads as code, are written as
@@ -183,6 +214,13 @@ pub(super) const SMOOTH_TEXT_WORDS: &[&str] = &[
     "or else",
 ];
 
+/// Every reserved word: each may name a member, after a `.`.
+pub(super) const RESERVED_WORDS: &[&str] = &[
+    "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
+    "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing", "null",
+    "number", "raise", "return", "Self", "self", "string", "true", "void", "while",
+];
+
 pub(super) const SMOOTH_CSS_VALUES: &[&str] = &[
     "red",
     "var(--color-text)",
@@ -198,7 +236,46 @@ pub(super) const SMOOTH_CSS_VALUES: &[&str] = &[
     "grid",
     "repeat(3, 1fr)",
     "0",
+    "0 !important",
+    "\"}\"",
+    "\"\\\"{\"",
+    "url(a\\)b.png)",
 ];
+
+/// Selectors with escapes, brackets and strings, where a brace or a quote doesn't count.
+pub(super) const SMOOTH_CSS_SELECTORS: &[&str] = &[
+    ".content-\\[\\'x\\'\\]",
+    ".md\\:flex",
+    ".w-1\\/2:hover",
+    ".\\{a",
+    "[data-a=\"}\"]",
+    "a[href^='{']",
+    "&:hover",
+    "& > li:not(:last-child)",
+    "p::before",
+    "a, b ~ c",
+    ":is(h1, h2) + p",
+];
+
+/// Rules that start with an `@`, and what each holds.
+pub(super) const SMOOTH_AT_RULES: &[(&str, AtRule)] = &[
+    ("@media (max-width: 600px)", AtRule::Rules),
+    ("@media (400px <= width <= 700px)", AtRule::Rules),
+    ("@container card (min-width: 400px)", AtRule::Rules),
+    ("@supports not (display: grid)", AtRule::Rules),
+    ("@starting-style", AtRule::Rules),
+    ("@keyframes spin", AtRule::Frames),
+    ("@font-face", AtRule::Declarations),
+];
+
+/// What the braces of an at-rule hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum AtRule {
+    Rules,
+    /// `from { … } 50% { … } to { … }`
+    Frames,
+    Declarations,
+}
 
 pub(super) const SMOOTH_TOKEN_VALUES: &[&str] = &[
     "4px",
@@ -208,6 +285,8 @@ pub(super) const SMOOTH_TOKEN_VALUES: &[&str] = &[
     "200ms",
     "1.5",
     "\"Inter, sans-serif\"",
+    "50%",
+    "1.5fr",
     "0",
 ];
 
@@ -220,6 +299,7 @@ pub(super) const SMOOTH_ESCAPES: &[&str] = &[
     "\\\\",
     "\\$",
     "\\u{1F600}",
+    "\\u{A}",
 ];
 
 pub(super) const SMOOTH_ATTRIBUTES: &[&str] = &[
@@ -228,12 +308,14 @@ pub(super) const SMOOTH_ATTRIBUTES: &[&str] = &[
     "@allow(noUnusedValue, \"kept for later\")",
     "@schedule(\"0 * * * *\", zone: \"Europe/Berlin\")",
     "@reads(Todos(owner), Catalog)",
+    "@reads()",
     "@writes(Catalog)",
     "@get",
     "@rateLimit(10 per 1m, by: Ip)",
 ];
 
-/// Words of a string: anything but `"`, `\` and `$`.
+/// Words of a string: anything but `"` and `\`. A `$` counts only before a `{`, where it opens a
+/// hole, as before `{x}`.
 pub(super) const SMOOTH_STRING_WORDS: &[&str] = &[
     "Hello",
     "world",
@@ -247,4 +329,6 @@ pub(super) const SMOOTH_STRING_WORDS: &[&str] = &[
     "<!-- text -->",
     "{x}",
     "@{y}",
+    "$",
+    "$5",
 ];

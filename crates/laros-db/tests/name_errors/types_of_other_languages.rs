@@ -223,13 +223,6 @@ fn a_mistake_in_an_array_that_its_fix_leaves_is_an_error_too() {
         &[("lib/a.lr", "function void f(«Array<«Ordr»>» a) { }\n")],
         &[write_instead("Array", "List<Ordr>"), no_type("Ordr")],
     );
-    assert_errors(
-        &[(
-            "lib/a.lr",
-            "function void f(«Array<«Promise<int>»>» a) { }\n",
-        )],
-        &[write_instead("Array", "List<…>"), promise()],
-    );
 }
 
 fn promise() -> Expected {
@@ -238,6 +231,24 @@ fn promise() -> Expected {
         "Laros has no `Promise`",
         "Use line order in server code, browser functions and worker functions, and an `Async` in components.",
     )
+}
+
+/// Laros has no name for a promise, so the one advice says what to write for both.
+#[test]
+fn an_array_of_promises_is_one_error_that_names_both() {
+    let expected = error(
+        Code::F034,
+        "no type named Array is declared or imported",
+        "Write `List<…>`, and for `Promise` use line order in server code, browser functions and worker \
+         functions, and an `Async` in components.",
+    );
+    for marked in [
+        "function void f(«Array<Promise<int>>» a) { }\n",
+        "function void f(List<«Array<Promise<string>>»> a) { }\n",
+        "record R { «Array<Promise<int>>» a }\n",
+    ] {
+        assert_errors(&[("lib/a.lr", marked)], std::slice::from_ref(&expected));
+    }
 }
 
 #[test]

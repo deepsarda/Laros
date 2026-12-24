@@ -173,6 +173,14 @@ macro_rules! syntax_notes {
             /// ends".
             OrBetweenTripleQuotes => ", or between `\"\"\"` if its text has several lines",
 
+            // What stands in the place of a string's backticks when it has several lines (`S186`),
+            // after "Write".
+
+            /// The quotes alone.
+            TripleQuotesForBackticks => "`\"\"\"` for each backtick",
+            /// The quotes and a call around them, behind a value that tags no string.
+            TripleQuotesInACall => "a call, with `(\"\"\"` for the first backtick and `\"\"\")` for the last, since only a single name tags a string",
+
             // What else to change in a string in backticks over several lines (`S186`), after the
             // sentence about its quotes.
 
@@ -267,6 +275,8 @@ macro_rules! syntax_notes {
             ParensAroundCondition => "the parentheses around its condition",
             /// The `else`'s that continues an `@if`.
             ItsBraces => "its braces",
+            /// The `if`'s that an `else` with a condition lacks.
+            ItsIf => "its `if`",
             /// `@for`'s.
             ParensAroundHeader => "the parentheses around its header",
             /// `@match`'s.
@@ -367,6 +377,9 @@ macro_rules! syntax_notes {
             PutTheLinesBelowInTheirBranch => "{0}, and put the lines below into the branch they belong to.",
             /// Before one thing or another: `{0}` is the `if` that shows the same.
             WriteTheIf => "Write {0}.",
+            /// The same, where `{0}` holds a call for another language's `in`: `{1}` is that call for
+            /// a text.
+            WriteTheIfOrInAText => "Write {0}. In a text, write {1}.",
 
             // What stands in place of another language's statement, or of a word spelled wrong
             // (`S159`).
@@ -480,9 +493,14 @@ macro_rules! syntax_notes {
             PipesJoinTypesInUnions => "`|` joins types only where a `union` is declared",
             /// Why `Pick<User, \"id\">` is no type (`S153`).
             NoTypeOutOfAnother => "Laros doesn't make one type out of another",
-            /// For a union written where a type goes (`S153`): its declaration, and what to write
-            /// there.
+            /// For a union, a record or a tuple written where a type goes (`S153`, `S172`): its
+            /// declaration, and what to write there.
             DeclareItLike => "Declare it at the file's top level, like `{0}`, and write `{1}` here.",
+            /// `DeclareItLike`, in a file that may have no types of its own, like `app.config.lr`.
+            DeclareItInAnotherFile => "Declare it in another file, like `{0}`, import it, and write `{1}` here.",
+            /// For a type of an environment variable that text can't be read as, like a record
+            /// (`S153`, `S172`): `{0}` is one that it can.
+            WriteTypeWithTextForm => "An environment variable holds text, so write one type that has a text form, like `{0}`.",
             /// For `let a = 1, b = 2` (`S156`): the declaration of each name but the last, joined by
             /// `` `, ` ``, and the last one's.
             WriteEachDeclaration => "Write a declaration for each: `{0}` and `{1}`.",
@@ -493,6 +511,8 @@ macro_rules! syntax_notes {
             /// For a declaration whose form in Laros the code doesn't tell (`S156`): `{0}` is what
             /// Laros has for the function that gives its value.
             UseInstead => "Use {0}.",
+            /// What a tag named with a `:` or a `.` was meant to be named.
+            WriteOneName => "Write one name, like <{0}>.",
             /// For `const { data, error } = load()` (`S156`), whose value is to run once.
             NameTheRecordFirst => "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
             /// For `const [a, b] = load()` (`S156`), whose value is to run once.
@@ -577,6 +597,9 @@ macro_rules! syntax_notes {
             WriteAColon => "Write {0}: {1}.",
             /// In a map's braces that were meant as a block: `{0}` is what runs those statements.
             WriteTheStatements => "Write {0}.",
+            /// In an argument's braces that hold only `{0} = …`, where the value has a mistake of its own:
+            /// they were meant as a block, or as a package's object.
+            AssignInALambdaOrWriteAField => "Write () => {{ {0} = … }} to give `{0}` a value, or {0}: … for a field.",
             /// In a statement's place, where those go on over lines or have a mistake.
             WriteWithoutTheBraces => "Write what's in the braces without them.",
             /// The same for a `break` or a `continue`, `{0}`, whose loop a function's edge cuts off.

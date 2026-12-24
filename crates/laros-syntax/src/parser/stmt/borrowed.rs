@@ -6,19 +6,21 @@
 //! Statements → Statements of other languages). A person's own name may be a letter away from one
 //! too, so it's a misspelling only with parentheses and a block after it, as no name has them.
 
-use laros_diagnostics::{Arg, Code};
+use laros_base::TextRange;
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::parser::Parser;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::expr::write_instead;
-use crate::parser::loop_text::{InLaros, LoopStart, advice_for};
+use crate::parser::loop_text::{LoopStart, advice_for};
+use crate::parser::markup::{else_if_instead, match_instead, opposite, parens_after};
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::for_loop::{end_after_key, parse_for_stmt_in};
 use crate::parser::stmt::parens::{after_parens, is_word, parens_then_brace};
 use crate::parser::stmt::past_parens::are_around_a_part;
 use crate::parser::stmt::{StmtList, control, in_while, misplaced, misspelled, parse_block_inner};
+use crate::parser::{Checkpoint, Parser};
 
 /// What a statement of another language is read as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,28 +53,45 @@ impl ReadAs {
     }
 }
 
+/// What Laros writes in place of a word. Its header is the person's own, with Laros's operators.
+#[derive(Debug, Clone, Copy)]
+enum Instead {
+    /// This, whatever follows the word.
+    Line(&'static str),
+    /// An `else if`.
+    ElseIf,
+    /// The statement of this keyword, with the opposite of the word's condition.
+    Opposite(&'static str),
+    /// A `match` of the word's value.
+    Match,
+}
+
 /// A word, what Laros writes instead, and what it's read as.
-type Word = (&'static str, &'static str, ReadAs);
+type Word = (&'static str, Instead, ReadAs);
 
 /// What Laros has in place of a `try` and its `catch`.
-const MATCH_ON_RESULT: &str = "match (…) { Ok(value) => …; Err(error) => … }";
+const MATCH_ON_RESULT: Instead = Instead::Line("match (…) { Ok(value) => …; Err(error) => … }");
 
-/// What Laros has in place of an `else if` in one word.
-const ELSE_IF: &str = "else if (…) { … }";
+/// What Laros has in place of a loop with no header, which a `break` leaves.
+const ENDLESS_WHILE: Instead = Instead::Line("while (true) { … }");
 
 const WORDS: [Word; 12] = [
-    ("elif", ELSE_IF, ReadAs::If),
-    ("elsif", ELSE_IF, ReadAs::If),
-    ("elseif", ELSE_IF, ReadAs::If),
-    ("unless", "if (!(…)) { … }", ReadAs::If),
-    ("until", "while (!(…)) { … }", ReadAs::While),
-    ("foreach", "for (Task task of tasks) { … }", ReadAs::For),
-    ("do", "while (…) { … }", ReadAs::Loop),
-    ("loop", "while (true) { … }", ReadAs::Loop),
-    ("switch", "match (…) { … }", ReadAs::Switch),
+    ("elif", Instead::ElseIf, ReadAs::If),
+    ("elsif", Instead::ElseIf, ReadAs::If),
+    ("elseif", Instead::ElseIf, ReadAs::If),
+    ("unless", Instead::Opposite("if"), ReadAs::If),
+    ("until", Instead::Opposite("while"), ReadAs::While),
+    (
+        "foreach",
+        Instead::Line("for (Task task of tasks) { … }"),
+        ReadAs::For,
+    ),
+    ("do", ENDLESS_WHILE, ReadAs::Loop),
+    ("loop", ENDLESS_WHILE, ReadAs::Loop),
+    ("switch", Instead::Match, ReadAs::Switch),
     ("try", MATCH_ON_RESULT, ReadAs::Try),
     ("catch", MATCH_ON_RESULT, ReadAs::Catch),
-    ("throw", "return Err(…)", ReadAs::Line),
+    ("throw", Instead::Line("return Err(…)"), ReadAs::Line),
 ];
 
 /// The word of the table at the cursor, or the one that's misspelled there.
@@ -219,29 +238,58 @@ pub(super) fn refuse_word(p: &mut Parser<'_>) {
     let Some((_, instead, _)) = word_at(p) else {
         return;
     };
-    // An `elif a in xs {` or an `elif (a) in xs {` has no other error to write its condition.
-    let own = (instead == ELSE_IF).then(|| bare_condition(p)).flatten();
-    let advice = own.map_or_else(
-        || write_instead(instead),
-        |own| own.write_instead("else if"),
-    );
     let err = p.start();
-    let word = Arg::Text(p.current_text().into());
-    p.error_here(Code::S159, [word, advice]);
+    report_instead(p, instead);
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
 }
 
-/// The condition after the word at the cursor, as Laros writes it, when it has no parentheses around
-/// it and its block after it.
-fn bare_condition(p: &mut Parser<'_>) -> Option<InLaros> {
+/// Reports the word at the cursor, and writes what Laros has `instead` with what the word's header
+/// holds. That's one mistake with another language's operators there.
+fn report_instead(p: &mut Parser<'_>, instead: Instead) {
+    let header = header_after_word(p);
+    let (keyword, advice) = match instead {
+        Instead::Line(line) => (None, write_instead(line)),
+        Instead::ElseIf => (Some("if"), else_if_instead(p, header)),
+        Instead::Opposite(keyword) => {
+            let advice = opposite(p, header).write_instead(keyword);
+            (Some(keyword), advice)
+        }
+        Instead::Match => (Some("match"), match_instead(p, "match", header)),
+    };
+    let word = Arg::Text(p.current_text().into());
+    p.error_here(Code::S159, [word, advice]);
+    if let (Some(keyword), Some(header)) = (keyword, header) {
+        p.leave_operators_in(header, keyword);
+    }
+}
+
+/// What stands in the header after the word at the cursor: in its parentheses, or before its block
+/// where none are around all of it.
+fn header_after_word(p: &mut Parser<'_>) -> Option<TextRange> {
     if p.nth(1) == SyntaxKind::L_PAREN && !are_around_a_part(p, 1) {
-        return None;
+        let word = p.current_range();
+        let (inside, _) = parens_after(p, word.end().into())?;
+        return Some(inside);
     }
     at_bare_header(p)?;
     let start = usize::from(p.nth_range(1).start());
-    let header = range_usize(start, end_on_line(p, start));
-    Some(p.header_or("if", header, "…"))
+    Some(range_usize(start, end_on_line(p, start)))
+}
+
+/// Has the error of the `do` at `word`, reported since `from`, write the condition of the `while` at
+/// the cursor, which ends it. The block runs before the condition is tested, so it's the last line of
+/// a loop that a `break` leaves.
+fn write_last_test(p: &mut Parser<'_>, word: TextRange, from: Checkpoint) {
+    let Some(header) = header_after_word(p) else {
+        return;
+    };
+    let ends = opposite(p, Some(header));
+    let line = format!("while (true) {{ …; if ({}) {{ break }} }}", ends.code);
+    let advice = ends.with_texts(&line, NoteId::WriteInstead, NoteId::WriteInsteadOrInAText);
+    p.amend_advice_since(from, Code::S159, |error| {
+        (error.anchor.direct_range()? == word).then_some(advice)
+    });
 }
 
 /// [`refuse_word`] for one that starts a loop as `start` does: what to write has the names in the
@@ -266,6 +314,15 @@ pub(super) fn report_word(p: &mut Parser<'_>, written: &str, instead: &str) {
     );
 }
 
+/// Reports the `switch` at the cursor, or a misspelling of it. `None` when the word is none.
+pub(super) fn report_switch(p: &mut Parser<'_>) -> Option<()> {
+    let Some((_, instead, ReadAs::Switch)) = word_at(p) else {
+        return None;
+    };
+    report_instead(p, instead);
+    Some(())
+}
+
 /// Parses the statement of another language at the cursor, in a list of kind `list`, if one
 /// starts there.
 pub(super) fn parse_borrowed_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
@@ -278,10 +335,12 @@ pub(super) fn parse_borrowed_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
         ReadAs::For => parse_for_stmt_in(p, list.of_branch()),
         ReadAs::Loop => {
             let m = p.start();
+            let (word, from) = (p.current_range(), p.checkpoint());
             refuse_word(p);
             in_while(p, |p| parse_block_inner(p, StmtList::Code));
             if p.at(SyntaxKind::KW_WHILE) && !at_header_and_block(p) {
-                // `while (…)` ends a `do`, whose own error, said above, has the loop written anew.
+                // `while (…)` ends a `do`, whose own error has the loop written anew.
+                write_last_test(p, word, from);
                 p.bump();
                 let ctx = p.ctx().quiet();
                 p.with_ctx(ctx, |p| {

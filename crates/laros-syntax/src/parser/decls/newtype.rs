@@ -10,7 +10,8 @@ use crate::parser::decls::items::parse_name_alone;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::{dispatch, parse_type_node};
 use crate::parser::foreign::{
-    LarosType, parse_type_in_a_mistake, report_undeclared, type_at, what_to_write, written_in,
+    LarosType, Takes, parse_type_in_a_mistake, report_undeclared, type_at, what_to_write,
+    written_in,
 };
 use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::TypeNames;
@@ -114,7 +115,7 @@ fn report_base(
         return;
     }
     if let Some(ty) = &base
-        && report_undeclared(p, whole, ty, right.clone())
+        && report_undeclared(p, whole, ty, right.clone(), Takes::AnyType)
     {
         return; // `List<string | number>`
     }

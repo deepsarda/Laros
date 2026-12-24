@@ -1,0 +1,125 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (154 bytes, trailing-lf) ===
+record Above { A a }
+enum Color: String {
+  case red = "r"
+  case green
+}
+enum Shape
+record User { B b }
+enum Level { Low, High }
+union Below = Up | Down
+=== OUTPUT ===
+SOURCE_FILE@0..154
+  RECORD_DECL@0..20
+    NAME@0..6 "record"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..12
+      NAME@7..12 "Above"
+    WHITESPACE@12..13 " "
+    L_BRACE@13..14 "{"
+    WHITESPACE@14..15 " "
+    FIELD_DECL@15..18
+      NAME_TYPE@15..16
+        NAME@15..16 "A"
+      WHITESPACE@16..17 " "
+      NAME_DEF@17..18
+        NAME@17..18 "a"
+    WHITESPACE@18..19 " "
+    R_BRACE@19..20 "}"
+  NEWLINE@20..21 "\n"
+  ERROR@21..73
+    NAME@21..25 "enum"
+    WHITESPACE@25..26 " "
+    NAME_DEF@26..31
+      NAME@26..31 "Color"
+    COLON@31..32 ":"
+    WHITESPACE@32..33 " "
+    NAME@33..39 "String"
+    WHITESPACE@39..40 " "
+    L_BRACE@40..41 "{"
+    NEWLINE@41..42 "\n"
+    WHITESPACE@42..44 "  "
+    NAME@44..48 "case"
+    WHITESPACE@48..49 " "
+    NAME@49..52 "red"
+    WHITESPACE@52..53 " "
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    STRING_OPEN@55..56 "\""
+    STRING_TEXT@56..57 "r"
+    STRING_CLOSE@57..58 "\""
+    NEWLINE@58..59 "\n"
+    WHITESPACE@59..61 "  "
+    NAME@61..65 "case"
+    WHITESPACE@65..66 " "
+    NAME@66..71 "green"
+    NEWLINE@71..72 "\n"
+    R_BRACE@72..73 "}"
+  NEWLINE@73..74 "\n"
+  ERROR@74..84
+    NAME@74..78 "enum"
+    WHITESPACE@78..79 " "
+    NAME_DEF@79..84
+      NAME@79..84 "Shape"
+  NEWLINE@84..85 "\n"
+  RECORD_DECL@85..104
+    NAME@85..91 "record"
+    WHITESPACE@91..92 " "
+    NAME_DEF@92..96
+      NAME@92..96 "User"
+    WHITESPACE@96..97 " "
+    L_BRACE@97..98 "{"
+    WHITESPACE@98..99 " "
+    FIELD_DECL@99..102
+      NAME_TYPE@99..100
+        NAME@99..100 "B"
+      WHITESPACE@100..101 " "
+      NAME_DEF@101..102
+        NAME@101..102 "b"
+    WHITESPACE@102..103 " "
+    R_BRACE@103..104 "}"
+  NEWLINE@104..105 "\n"
+  ERROR@105..129
+    NAME@105..109 "enum"
+    WHITESPACE@109..110 " "
+    NAME_DEF@110..115
+      NAME@110..115 "Level"
+    WHITESPACE@115..116 " "
+    L_BRACE@116..117 "{"
+    WHITESPACE@117..118 " "
+    NAME@118..121 "Low"
+    COMMA@121..122 ","
+    WHITESPACE@122..123 " "
+    NAME@123..127 "High"
+    WHITESPACE@127..128 " "
+    R_BRACE@128..129 "}"
+  NEWLINE@129..130 "\n"
+  UNION_DECL@130..153
+    NAME@130..135 "union"
+    WHITESPACE@135..136 " "
+    NAME_DEF@136..141
+      NAME@136..141 "Below"
+    WHITESPACE@141..142 " "
+    EQ@142..143 "="
+    WHITESPACE@143..144 " "
+    UNION_MEMBER@144..146
+      NAME_DEF@144..146
+        NAME@144..146 "Up"
+    WHITESPACE@146..147 " "
+    PIPE@147..148 "|"
+    WHITESPACE@148..149 " "
+    UNION_MEMBER@149..153
+      NAME_DEF@149..153
+        NAME@149..153 "Down"
+  NEWLINE@153..154 "\n"
+=== DIAGNOSTICS ===
+S156@21..25 "enum": Laros has no `enum`
+    fix: Write a union, like union Color = Red | Green.
+S156@74..78 "enum": Laros has no `enum`
+    fix: Write a union, like union Shape = First | Second.
+S156@105..109 "enum": Laros has no `enum`
+    fix: Write a union, like union Level = Low | High.

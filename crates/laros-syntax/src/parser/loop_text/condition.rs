@@ -5,6 +5,7 @@ use std::ops::Range;
 use crate::parser::Parser;
 
 use super::MAX_LIST_CHARS;
+use super::membership::{InLaros, both_ways_in_laros};
 use super::numbers::{UNKNOWN, bound};
 use super::operators::{operator_in_laros, operators_in_laros};
 use super::pieces::{Kind, Tokens};
@@ -31,6 +32,14 @@ pub(super) fn while_line(test: &str) -> String {
 /// [`test_in_laros`] of the code at `written`.
 pub(crate) fn test_at(p: &Parser<'_>, written: Range<usize>) -> Option<String> {
     test_in_laros(p, Tokens::of(&p.pieces_in(written)))
+}
+
+/// [`both_ways_in_laros`] of the code at `written`.
+pub(crate) fn test_both_ways_at(p: &Parser<'_>, written: Range<usize>) -> Option<[InLaros; 2]> {
+    let both = both_ways_in_laros(Tokens::of(&p.pieces_in(written)))?;
+    both.iter()
+        .all(|test| is_shown(p, &test.code))
+        .then_some(both)
 }
 
 /// `written`, a test, as Laros writes it: `i < todos.length` for Go's `i < len(todos)`. `None` when
@@ -79,13 +88,16 @@ fn is_shown(p: &Parser<'_>, code: &str) -> bool {
 
 /// Whether `test` starts with a type and what it holds, `List<string>`, or what's written of that so
 /// far, `(List<string`: a comparison has a space before its `<`. A constant may have none, as in
-/// `MAX<3`, but no type holds a number.
+/// `MAX<3`, but no type holds a number. A type behind an `is` is part of a test.
 fn opens_type_args(test: Tokens<'_, '_>) -> bool {
     let Some(open) = test.0.iter().position(|piece| piece.text() == "<") else {
         return false;
     };
-    let ty = open.checked_sub(1).map(|before| test.0[before].text());
-    let is_type = ty.is_some_and(|ty| ty.starts_with(|c: char| c.is_ascii_uppercase()));
+    let text_at = |back: usize| Some(test.0[open.checked_sub(back)?].text());
+    let is_type = text_at(1).is_some_and(|ty| ty.starts_with(|c: char| c.is_ascii_uppercase()));
+    if matches!(text_at(2), Some("is" | "instanceof")) {
+        return false;
+    }
     let is_number = |text: &str| text.starts_with(|c: char| c.is_ascii_digit());
     let held = test.0.get(open + 1);
     is_type

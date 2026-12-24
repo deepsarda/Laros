@@ -33,7 +33,7 @@ macro_rules! syntax_codes_s170_to_s179 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` isn't a type: a record is declared, and has a name",
-                fix: "Declare it at the file's top level, like `{1}`, and write `{2}` here.",
+                fix: "{1}",
                 explain: "A type is a name, so what a value holds is written once, where its record is declared, and every message, page and file calls it by that name. Two values that go together are a record too: each has a name of its own, which says more than its place in a list.",
             }
             S173 {

@@ -12,7 +12,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::expr::args::parse_arg_list;
 use crate::parser::expr::called_class::parse_uncalled_type_args;
 use crate::parser::expr::foreign_infix::write_instead;
-use crate::parser::expr::new_class::{Given, Made, code_of, given_as, joined, only_spread};
+use crate::parser::expr::made_with::{Given, Made, code_of, given_as, joined, only_spread};
 use crate::parser::expr::own_names::is_name_of_file;
 use crate::parser::expr::postfix::parse_postfix_chain;
 use crate::parser::parts::end_of_unit;
@@ -91,6 +91,7 @@ fn without_repeats(p: &mut Parser<'_>, made: &Made<'_>) -> String {
 /// brackets.
 pub(super) fn is_operand(p: &mut Parser<'_>, value: TextRange) -> bool {
     let mut at = usize::from(value.start());
+    let mut is_behind_name = false;
     while at < usize::from(value.end()) {
         let token = code_at(p, at);
         let goes_on = matches!(
@@ -102,9 +103,12 @@ pub(super) fn is_operand(p: &mut Parser<'_>, value: TextRange) -> bool {
                 | SyntaxKind::L_PAREN
                 | SyntaxKind::L_BRACKET
         );
-        if !goes_on {
+        // Between two names stands a word of another language, `a and b`.
+        let is_name = token.kind == SyntaxKind::NAME;
+        if !goes_on || (is_name && is_behind_name) {
             return false;
         }
+        is_behind_name = is_name;
         at = end_of_unit(p, token);
     }
     true

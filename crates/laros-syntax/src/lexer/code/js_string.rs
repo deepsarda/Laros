@@ -53,7 +53,7 @@ pub(super) fn scan_js_string(bytes: &[u8], start: usize) -> (usize, bool) {
                 b'\\' if i + 1 < bytes.len() && !line_break_at(bytes, i + 1) => i += 2,
                 b if b == delim => return (i + 1, true),
                 b'$' if delim == b'`' && bytes.get(i + 1) == Some(&b'{') => {
-                    i = skip_code(bytes, i + 2);
+                    i = skip_code(bytes, i + 2).0;
                 }
                 _ => i += 1,
             }
@@ -63,8 +63,8 @@ pub(super) fn scan_js_string(bytes: &[u8], start: usize) -> (usize, bool) {
 }
 
 /// Past the `}` that closes the code at `start`, which stands in a string's `${…}`, or to its line's
-/// end.
-pub(super) fn skip_code(bytes: &[u8], start: usize) -> usize {
+/// end, and whether a `}` closes it.
+pub(super) fn skip_code(bytes: &[u8], start: usize) -> (usize, bool) {
     let mut depth = 0usize;
     let mut i = start;
     while i < bytes.len() && !line_break_at(bytes, i) {
@@ -73,7 +73,7 @@ pub(super) fn skip_code(bytes: &[u8], start: usize) -> usize {
                 depth += 1;
                 i += 1;
             }
-            b'}' if depth == 0 => return i + 1,
+            b'}' if depth == 0 => return (i + 1, true),
             b'}' => {
                 depth -= 1;
                 i += 1;
@@ -82,7 +82,7 @@ pub(super) fn skip_code(bytes: &[u8], start: usize) -> usize {
             _ => i += 1,
         }
     }
-    i
+    (i, false)
 }
 
 /// Where the string that the typographic quote at byte `start` opens ends, and whether a quote ends
@@ -105,7 +105,7 @@ pub(super) fn scan_typographic_string(text: &str, start: usize) -> Option<(usize
     let mut holds_text = false;
     while at < bytes.len() && !line_break_at(bytes, at) {
         if bytes[at..].starts_with(b"${") {
-            at = skip_code(bytes, at + 2);
+            at = skip_code(bytes, at + 2).0;
             holds_text = true;
             continue;
         }

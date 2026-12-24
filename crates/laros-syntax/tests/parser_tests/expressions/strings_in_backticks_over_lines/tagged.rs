@@ -6,7 +6,7 @@ use laros_diagnostics::Code;
 
 use super::{on_one_line, over_lines};
 use crate::around::{assert_none, differs};
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// Places with `§` right after the name that tags a string.
 const PLACES: [(Entry, &str); 6] = [
@@ -51,7 +51,21 @@ fn a_tagged_string_in_backticks_over_several_lines_is_one_error() {
     assert_none(&wrong, PLACES.len() * 3);
 }
 
-/// JavaScript lets a member tag a string too. The name before the string stays a name.
+/// The error of `string`, which starts at byte `start` behind a member. "Only a single name tags a
+/// string. Behind a member, a call, an index or type arguments the string is an argument", so the advice
+/// is that call (Language specification → Lexical structure → Literals → Strings → Tagged strings, rule 1).
+fn over_lines_behind_a_member(start: usize, string: &str) -> Diag {
+    let fix = over_lines(start, string, "").fix.replace(
+        "Write `\"\"\"` for each backtick",
+        "Write a call, with `(\"\"\"` for the first backtick and `\"\"\")` for the last, since only a single name tags a string",
+    );
+    Diag {
+        fix,
+        ..over_lines(start, string, "")
+    }
+}
+
+/// The name before each string stays a name.
 #[test]
 fn the_tree_of_strings_over_several_lines_tagged_by_a_name_and_by_a_member() {
     let input = concat!(
@@ -63,8 +77,11 @@ fn the_tree_of_strings_over_several_lines_tagged_by_a_name_and_by_a_member() {
         "`\n",
         "log.info(\"x\")\n",
     );
-    let expected = ["`\n  select ${id}\n`", "`\n  color: red;\n`"]
-        .map(|string| over_lines(at(input, string, 0).start, string, ""));
+    let [by_a_name, by_a_member] = ["`\n  select ${id}\n`", "`\n  color: red;\n`"];
+    let expected = [
+        over_lines(at(input, by_a_name, 0).start, by_a_name, ""),
+        over_lines_behind_a_member(at(input, by_a_member, 0).start, by_a_member),
+    ];
     assert_parse(
         "tagged_strings_in_backticks_over_several_lines",
         Entry::Body,

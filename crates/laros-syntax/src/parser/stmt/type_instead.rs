@@ -29,10 +29,10 @@ impl WrittenType {
     /// The one whose name is lookahead token `name`.
     pub(super) fn at(p: &mut Parser<'_>, name: usize) -> Self {
         let written = p.nth_range(name);
-        let (types, types_end) = decls::type_params_after(p, written);
+        let (types, next) = decls::type_params_after(p, written);
         let mut value = name + 1;
         // Type parameters may have a `=` and braces of their own, as in `<T extends { id: string }>`.
-        while p.nth(value) != SyntaxKind::EOF && p.nth_offset(value) < types_end {
+        while p.nth(value) != SyntaxKind::EOF && p.nth_offset(value) < next.start {
             value += 1;
         }
         while p.nth(value) != SyntaxKind::EQ && !ends_line(p, value) {
@@ -102,14 +102,18 @@ pub(super) fn type_instead(p: &mut Parser<'_>, written: &WrittenType) -> (NoteId
     {
         return (NoteId::ARecord, tuple.named(&head));
     }
+    let cases = cases_joined_by_pipes(p, start);
+    // One of them may well be called so.
+    let has_none = cases.iter().flatten().any(|case| case == "None");
     let is_one_value = p.text()[start..].starts_with(['"', '\'']);
     if let Some(ty) = whole.as_ref().filter(|ty| ty.is_nullable && !ty.is_untold)
         && !ty.needs_declaration()
         && !is_one_value
+        && !has_none
     {
         return made_of(&ty.text); // `string | null`
     }
-    if let Some(cases) = cases_joined_by_pipes(p, start) {
+    if let Some(cases) = cases {
         return (NoteId::AUnion, union_example(&head, &cases));
     }
     if whole

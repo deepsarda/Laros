@@ -1,0 +1,125 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (118 bytes, trailing-lf) ===
+if (s is Circle | ui.Square && b) { g() }
+x = s is not Circle or null
+x = f(s) instanceof Circle | List<string>
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..118
+  IF_STMT@0..41
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..33
+      L_PAREN@3..4 "("
+      BIN_EXPR@4..32
+        IS_EXPR@4..27
+          PATH_EXPR@4..5
+            NAME@4..5 "s"
+          WHITESPACE@5..6 " "
+          KW_IS@6..8 "is"
+          WHITESPACE@8..9 " "
+          NAME_TYPE@9..15
+            NAME@9..15 "Circle"
+          WHITESPACE@15..16 " "
+          ERROR@16..27
+            PIPE@16..17 "|"
+            WHITESPACE@17..18 " "
+            NAME_TYPE@18..27
+              NAME@18..20 "ui"
+              DOT@20..21 "."
+              NAME@21..27 "Square"
+        WHITESPACE@27..28 " "
+        AMP_AMP@28..30 "&&"
+        WHITESPACE@30..31 " "
+        PATH_EXPR@31..32
+          NAME@31..32 "b"
+      R_PAREN@32..33 ")"
+    WHITESPACE@33..34 " "
+    BLOCK@34..41
+      L_BRACE@34..35 "{"
+      WHITESPACE@35..36 " "
+      EXPR_STMT@36..39
+        CALL_EXPR@36..39
+          PATH_EXPR@36..37
+            NAME@36..37 "g"
+          ARG_LIST@37..39
+            L_PAREN@37..38 "("
+            R_PAREN@38..39 ")"
+      WHITESPACE@39..40 " "
+      R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+  ASSIGN_STMT@42..69
+    PATH_EXPR@42..43
+      NAME@42..43 "x"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    IS_EXPR@46..69
+      PATH_EXPR@46..47
+        NAME@46..47 "s"
+      WHITESPACE@47..48 " "
+      KW_IS@48..50 "is"
+      WHITESPACE@50..51 " "
+      BANG@51..54 "not"
+      WHITESPACE@54..55 " "
+      NAME_TYPE@55..61
+        NAME@55..61 "Circle"
+      WHITESPACE@61..62 " "
+      ERROR@62..69
+        NAME@62..64 "or"
+        WHITESPACE@64..65 " "
+        NULL_EXPR@65..69
+          KW_NULL@65..69 "null"
+  NEWLINE@69..70 "\n"
+  ASSIGN_STMT@70..111
+    PATH_EXPR@70..71
+      NAME@70..71 "x"
+    WHITESPACE@71..72 " "
+    EQ@72..73 "="
+    WHITESPACE@73..74 " "
+    IS_EXPR@74..111
+      CALL_EXPR@74..78
+        PATH_EXPR@74..75
+          NAME@74..75 "f"
+        ARG_LIST@75..78
+          L_PAREN@75..76 "("
+          ARG@76..77
+            PATH_EXPR@76..77
+              NAME@76..77 "s"
+          R_PAREN@77..78 ")"
+      WHITESPACE@78..79 " "
+      KW_IS@79..89 "instanceof"
+      WHITESPACE@89..90 " "
+      NAME_TYPE@90..96
+        NAME@90..96 "Circle"
+      WHITESPACE@96..97 " "
+      ERROR@97..111
+        PIPE@97..98 "|"
+        WHITESPACE@98..99 " "
+        NAME_TYPE@99..111
+          NAME@99..103 "List"
+          TYPE_ARG_LIST@103..111
+            LT@103..104 "<"
+            NAME_TYPE@104..110
+              KW_STRING@104..110 "string"
+            GT@110..111 ">"
+  NEWLINE@111..112 "\n"
+  ASSIGN_STMT@112..117
+    PATH_EXPR@112..113
+      NAME@112..113 "z"
+    WHITESPACE@113..114 " "
+    EQ@114..115 "="
+    WHITESPACE@115..116 " "
+    LITERAL_EXPR@116..117
+      NUMBER@116..117 "1"
+  NEWLINE@117..118 "\n"
+=== DIAGNOSTICS ===
+S149@6..27 "is Circle | ui.Square": Laros has no `is Circle | ui.Square`
+    fix: Write `(s is Circle || s is ui.Square)` instead.
+S149@48..69 "is not Circle or null": Laros has no `is not Circle or null`
+    fix: Write `!(s is Circle || s == null)` instead.
+S149@79..111 "instanceof Circle | List<string>": Laros has no `instanceof Circle | List<string>`
+    fix: Give it a name first, like `value`, and write `value is Circle || value is List<string>`.

@@ -143,6 +143,20 @@ pub(super) const ROWS: &[Row] = &[
         "`QUOTE` is a text, and its quotes are missing",
         "Write \"https://example.com/NAME\".",
     ),
+    row(
+        Code::S048,
+        File,
+        "x = «DIGITSmin»\n",
+        "`QUOTE` isn't a number. `min` isn't a unit",
+        "A duration ends in `ms`, `s`, `m`, `h` or `d`. Write `DIGITSm`.",
+    ),
+    row(
+        Code::S187,
+        File,
+        "Button a = styled.button«`NAME`»\n",
+        "strings use double quotes, and QUOTE uses backticks",
+        "Write a call, styled.button(\"NAME\"): only a single name tags a string.",
+    ),
 ];
 
 #[test]

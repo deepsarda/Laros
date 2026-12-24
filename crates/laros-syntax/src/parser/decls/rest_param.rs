@@ -10,7 +10,8 @@ use crate::SyntaxKind;
 use crate::parser::decls::params::parse_param_end;
 use crate::parser::decls::parse_name_def;
 use crate::parser::foreign::{
-    Form, LarosType, parse_type_in_a_mistake, report_undeclared, type_at, whole_type_at, written_in,
+    Form, LarosType, Takes, parse_type_in_a_mistake, report_undeclared, type_at, whole_type_at,
+    written_in,
 };
 use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{Parser, parts};
@@ -58,7 +59,7 @@ pub(super) fn parse_rest_param(p: &mut Parser<'_>) {
         None => "List<string>".to_owned(),
     };
     let list = format!("{list} {}", name.unwrap_or(NO_NAME));
-    if ty.is_some_and(|ty| report_undeclared(p, whole, &ty, list.clone())) {
+    if ty.is_some_and(|ty| report_undeclared(p, whole, &ty, list.clone(), Takes::AnyType)) {
         return;
     }
     let fix: Arg = written_in(NoteId::TakeAList, list);

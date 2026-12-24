@@ -5,7 +5,9 @@
 
 use laros_diagnostics::Code;
 
-use super::equals_signs_after_a_value::Meant::{Argument, Comparison, Field, MapEntry, Value};
+use super::equals_signs_after_a_value::Meant::{
+    Argument, Comparison, Field, LoneField, MapEntry, Value,
+};
 use super::equals_signs_after_a_value::{Meant, PLACES, no_assignment, repaired, sides};
 use crate::around::{assert_none, differs};
 use crate::statements::declarations_in_a_condition::no_declaration;
@@ -175,25 +177,28 @@ fn a_colon_equals_in_a_block_that_gives_a_value_is_told_to_declare_its_variable(
     assert_none(&wrong, places.len() * declarations.len());
 }
 
-/// Behind a `=` or a `return` and in a list, braces can only be a map or a record, and so can those
-/// with a field before the `:=`, wherever they stand. Alone in an argument's braces, a `:=` may be
-/// meant for a lambda's body (`statements_in_an_arguments_braces`).
+/// Behind a `=` or a `return` and in a list, braces hold fields in Laros, and so do those with a field
+/// beside the `:=`, wherever they stand. Only the second kind has an edit: "Lone braces … may be meant
+/// as a block". Alone in an argument's braces, the advice is a lambda
+/// (`statements_in_an_arguments_braces`).
 #[test]
 fn a_colon_equals_in_braces_that_hold_fields_is_told_to_write_a_colon() {
     let mut wrong = Vec::new();
     let places = [
-        "x = { § }\nz = 1\n",
-        "Map<string, number> x = { § }\nz = 1\n",
-        "return { § }\n",
-        "x = [{ § }, b]\nz = 1\n",
-        "f({ c: 1, § })\nz = 1\n",
-        "while (f({ c: 1, § })) { g() }\nz = 1\n",
-        "x = if (c) f({ c: 1, § }) else d\nz = 1\n",
-        "if (f(Todo { § })) { g() }\nz = 1\n",
+        (LoneField, "x = { § }\nz = 1\n"),
+        (LoneField, "Map<string, number> x = { § }\nz = 1\n"),
+        (LoneField, "return { § }\n"),
+        (LoneField, "x = [{ § }, b]\nz = 1\n"),
+        (Field, "x = { c: 1, § }\nz = 1\n"),
+        (Field, "return { §, c: 1 }\n"),
+        (Field, "f({ c: 1, § })\nz = 1\n"),
+        (Field, "while (f({ c: 1, § })) { g() }\nz = 1\n"),
+        (Field, "x = if (c) f({ c: 1, § }) else d\nz = 1\n"),
+        (Field, "if (f(Todo { § })) { g() }\nz = 1\n"),
     ];
-    for text in places {
+    for (meant, text) in places {
         wrong.extend(differs((Entry::Body, text), "y := 2", "y: 2", |start| {
-            no_colon_equals(Field, start, "y", "2")
+            no_colon_equals(meant, start, "y", "2")
         }));
     }
     assert_none(&wrong, places.len());

@@ -26,6 +26,7 @@ mod names_to_offer;
 mod placement;
 mod programs_that_differ;
 mod project_names;
+mod provided_names;
 mod signature_types;
 
 use std::collections::BTreeMap;

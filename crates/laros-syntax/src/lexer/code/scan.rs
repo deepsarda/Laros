@@ -5,11 +5,12 @@ use logos::Logos;
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
-use crate::lexer::address::{IN_CODE, address_end, address_in_code};
+use crate::lexer::address::{Place, address_end, address_in_code};
 use crate::lexer::code::backticks;
 use crate::lexer::code::joined_names::{self, JOINT, joins_names};
 use crate::lexer::code::js_string::{self, Unconvertible};
 use crate::lexer::code::python_string::{self, Prefix};
+use crate::lexer::code::tagging_value::value_before;
 use crate::lexer::code::{CodeToken, map_simple_code_token};
 use crate::lexer::name::{NameChars, scan_name};
 use crate::lexer::{
@@ -179,7 +180,7 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
 
                 let kw = SyntaxKind::from_keyword(raw_str);
                 if kw == SyntaxKind::NAME
-                    && let Some(end) = address_end(text, offset + raw_len, &IN_CODE)
+                    && let Some(end) = address_end(text, offset + raw_len, Place::Code)
                 {
                     errors.push(address_in_code(src, (offset, end)));
                     return Lexed {
@@ -381,15 +382,50 @@ fn scan_single_quoted_string(src: Src<'_>, start: usize) -> (usize, Diagnostic) 
     (end - start, error)
 }
 
-/// A string in backticks, over several lines too: its length, and its one error.
+/// A string in backticks, over several lines too: its length, and its one error. A `${` left open at
+/// its end is that error, as in any other string (Language specification → Lexical structure →
+/// Literals → Strings, rule 5).
 fn scan_backtick_string(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
     let (end, closed) = backticks::string_end(src.text, start);
-    if src.text[start..end].contains('\n') {
-        return (end - start, backticks::error_over_lines(src, start, end));
+    let range = (start, end);
+    if !closed {
+        let error = refused_string(src, range, NoteId::Backticks, None);
+        return (end - start, error);
     }
-    let fixed = closed.then(|| js_string::to_laros_string(&src.text[start + 1..end - 1], true));
-    let error = refused_string(src, (start, end), NoteId::Backticks, fixed);
+    let inner = &src.text[start + 1..end - 1];
+    let tagged_by = value_before(src.text, start);
+    let error = if let Some(hole) = backticks::hole_left_open(inner) {
+        let open = start + 1 + hole;
+        let open = (open, open + "${".len());
+        let args = [
+            src.quote(open.0, open.1),
+            Arg::Note(NoteId::CloseHole, [].into()),
+        ];
+        src.error(Code::S021, open.0, open.1, args)
+    } else if inner.contains('\n') {
+        backticks::error_over_lines(src, range, tagged_by.is_some())
+    } else {
+        let fixed = js_string::to_laros_string(inner, true);
+        match tagged_by {
+            Some(value) => tagged_by_value(src, range, &value, fixed.ok()),
+            None => refused_string(src, range, NoteId::Backticks, Some(fixed)),
+        }
+    };
     (end - start, error)
+}
+
+/// The one error of the string in backticks at `range` that `value` tags, whose advice is a call. In
+/// Laros it's the string `fixed`, if its text carries over for certain. It has no edit: a call hands
+/// the function its text another way than JavaScript's tag does.
+fn tagged_by_value(
+    src: Src<'_>,
+    (start, end): (usize, usize),
+    value: &str,
+    fixed: Option<String>,
+) -> Diagnostic {
+    let string = fixed.unwrap_or_else(|| "\"…\"".to_owned());
+    let call = Arg::Text(format!("{value}({string})").into());
+    src.error(Code::S187, start, end, [src.quote(start, end), call])
 }
 
 /// Python's string in single quotes at `start`, with the `prefix` it starts with: its length, and

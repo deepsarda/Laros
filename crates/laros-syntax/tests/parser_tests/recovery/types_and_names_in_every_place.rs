@@ -43,6 +43,10 @@ const EVERY_PLACE: &str = concat!(
     "config { env { §dd } }\n",
 );
 
+/// The place that takes no type of yours but a union of texts: "An `env` entry holds text"
+/// (Language specification → Declarations → Scope).
+const ENV_ENTRY: &str = "dd";
+
 /// The two places that take only a type first: what a function returns, and a pattern.
 const TYPE_FIRST: &str = "function §ee() {\n  return match (v) { §ff => ff }\n}\n";
 
@@ -104,15 +108,23 @@ fn a_union_after_its_name_in_every_place_leaves_the_name_and_what_is_around_it()
         .map(|(at, name)| {
             let written = &input[at.clone()];
             let words = written.split(name.as_str()).next().unwrap_or_default();
+            let fix = if name == ENV_ENTRY {
+                format!(
+                    "An environment variable holds text, so write one type that has a text form, \
+                     like `string {name}`."
+                )
+            } else {
+                format!(
+                    "Declare it at the file's top level, like `union Value = string | number`, \
+                     and write `{words}Value {name}` here."
+                )
+            };
             diag(
                 Code::S153,
                 at.clone(),
                 written,
                 "`string | number` isn't a type: `|` joins types only where a `union` is declared",
-                &format!(
-                    "Declare it at the file's top level, like `union Value = string | number`, \
-                     and write `{words}Value {name}` here."
-                ),
+                &fix,
             )
         })
         .collect();

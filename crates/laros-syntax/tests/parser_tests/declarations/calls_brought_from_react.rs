@@ -178,7 +178,7 @@ const PLACES: [(Entry, &str); 6] = [
 ];
 
 /// The error at the word that starts at `start`.
-fn no_word(start: usize, word: &str, fix: &str) -> Diag {
+pub(super) fn no_word(start: usize, word: &str, fix: &str) -> Diag {
     let message = format!("Laros has no `{word}`");
     diag(Code::S156, start..start + word.len(), word, &message, fix)
 }
@@ -187,7 +187,7 @@ fn no_word(start: usize, word: &str, fix: &str) -> Diag {
 /// where it starts, its word and its row, and that what's around it reads as around a declaration
 /// of Laros.
 #[track_caller]
-fn assert_one_error(written: &[String], expected: impl Fn(usize, &str, usize) -> Diag) {
+pub(super) fn assert_one_error(written: &[String], expected: impl Fn(usize, &str, usize) -> Diag) {
     let mut wrong = Vec::new();
     for place in PLACES {
         for word in WORDS {

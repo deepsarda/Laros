@@ -68,22 +68,17 @@ fn a_jsx_spread_in_a_tag_is_one_error() {
 }
 
 /// The spec's worked case (Compiler → 10. The front end → The lexers → How one mode is built, "A
-/// failing case of the mode switch"): "one error, at a real place". The hole, the value, the tag
-/// and the `<p>` end at that line, and the `}` below closes the component.
+/// failing case of the mode switch"): "one error, at a real place". "The hole ends before the quote",
+/// which closes the value, so `Hi` is text, the `</p>` closes the `<p>`, and the `}` below closes the
+/// component.
 #[test]
-fn a_hole_left_open_in_a_quoted_value_is_its_strings_one_error() {
+fn a_hole_left_open_in_a_quoted_value_is_one_error_and_ends_before_its_quote() {
     let input = "component C(string b) {\n  <p class=\"a @{b\">Hi</p>\n}\n";
     assert_parse(
         "attribute_hole_left_open",
         Entry::File,
         input,
-        &[diag(
-            Code::S007,
-            at(input, "\">Hi", 0).start..at(input, "\">Hi", 0).start + 1,
-            "\"",
-            "this string isn't closed before the end of its line",
-            "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-        )],
+        &[left_open(input, "@{", 0, "`}` where its code ends")],
     );
 }
 

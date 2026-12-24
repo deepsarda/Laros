@@ -1,11 +1,12 @@
 //! The provided values a declaration's clauses name (Effects and contexts → Clauses): `Viewer` of
 //! `requires Viewer` is a value in the body too. When the clause's type is found nowhere, its
-//! error is the one, and each `Viewer.userId` in the code the clause is for is `Unknown` with no
-//! error of its own.
+//! error is the one, and each use of the name in the code the clause is for, as the value of
+//! `Viewer.userId` or as the type of `Viewer v`, is `Unknown` with no error of its own.
 
 use std::collections::BTreeSet;
 
 use laros_base::Name;
+use laros_diagnostics::BodyPart;
 
 use crate::body::{Body, ClauseTypes, TypeRef, TypeRefId};
 
@@ -45,20 +46,34 @@ fn provided_name(body: &Body, mut ty: TypeRefId) -> Option<&Name> {
     }
 }
 
-impl ResolveCtx<'_> {
-    /// Whether `name`, found nowhere, is one that a clause of the declaration, or of a function
-    /// around the code, names: the clause has the error. A type parameter is found there, and a
-    /// provided value has its type's name, so it starts with a capital letter.
+impl<'a> ResolveCtx<'a> {
+    /// Resolves with `resolve` the code that `clauses` are for: a declaration's defaults and its
+    /// attributes' arguments, and the block of a function in a body too. The types beside a clause
+    /// in its signature are no code (Compiler → 10. The front end → Bodies): a missing one has
+    /// its error there as well.
+    pub(super) fn under_clauses(
+        &mut self,
+        clauses: &'a [ClauseTypes],
+        resolve: impl FnOnce(&mut Self),
+    ) {
+        self.clauses_around.push(clauses);
+        resolve(self);
+        self.clauses_around.pop();
+    }
+
+    /// Whether `name`, found nowhere, is one that a clause the code is under names, whatever its
+    /// first letter: the clause has the error. A type parameter is found there. A declaration's
+    /// block is under the clauses of its signature, which is another body.
     pub(super) fn is_missing_in_a_clause(&self, name: &Name) -> bool {
-        if !name.is_capitalized() || self.is_type_param(name) {
+        if self.is_type_param(name) {
             return false;
         }
-        let around = self.clauses_around.iter().copied();
-        around
-            .chain([self.body.signature_types.clauses.as_slice()])
+        self.clauses_around
+            .iter()
             .any(|clauses| provided_by(self.body, clauses).any(|provided| provided == name))
-            || self
-                .project
-                .is_some_and(|project| project.provided_names().contains(name))
+            || (self.at.part == BodyPart::Block
+                && self
+                    .project
+                    .is_some_and(|project| project.provided_names().contains(name)))
     }
 }

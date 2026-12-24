@@ -66,7 +66,7 @@ impl DeclWord {
 
     /// Whether it's written before a name and then parameters or a body, so that both can stand
     /// there without the name.
-    const fn takes_name_then_more(self) -> bool {
+    pub(super) const fn takes_name_then_more(self) -> bool {
         matches!(
             self,
             Self::Component

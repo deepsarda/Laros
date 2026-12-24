@@ -266,15 +266,6 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
         &[(F034, "UserId Viewer")],
         ORDINARY_APP,
     ),
-    LeftOut::of(
-        "routes/team/page.lr",
-        "10.8 Trips: how many times a click waits for the network",
-        &[
-            (F034, "InviteError Invite Teammate"),
-            (F007, "findPerson addToTeam"),
-        ],
-        "all five are team.server.lr's, printed above it",
-    ),
     LeftOut::second(
         "team.server.lr",
         "10.8 Trips: how many times a click waits for the network",

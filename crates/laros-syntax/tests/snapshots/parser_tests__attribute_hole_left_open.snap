@@ -29,27 +29,32 @@ SOURCE_FILE@0..52
       WHITESPACE@24..26 "  "
       EXPR_STMT@26..49
         ELEMENT@26..49
-          START_TAG@26..49
+          START_TAG@26..43
             LT@26..27 "<"
             TAG_NAME@27..28 "p"
             WHITESPACE@28..29 " "
-            TAG_ATTRIBUTE@29..49
+            TAG_ATTRIBUTE@29..42
               ATTR_NAME@29..34 "class"
               EQ@34..35 "="
-              ATTR_VALUE_STR@35..49
+              ATTR_VALUE_STR@35..42
                 STRING_OPEN@35..36 "\""
                 ATTR_TEXT@36..38 "a "
-                INSERTION_EXPR@38..49
+                INSERTION_EXPR@38..41
                   AT_BRACE@38..40 "@{"
-                  EXPR_STMT@40..49
-                    TAGGED_STRING_EXPR@40..49
-                      TAGGED_STRING_NAME@40..41 "b"
-                      STRING_EXPR@41..49
-                        STRING_OPEN@41..42 "\""
-                        STRING_TEXT@42..49 ">Hi</p>"
+                  EXPR_STMT@40..41
+                    PATH_EXPR@40..41
+                      NAME@40..41 "b"
+                STRING_CLOSE@41..42 "\""
+            GT@42..43 ">"
+          CONTENT@43..45
+            MARKUP_TEXT@43..45 "Hi"
+          END_TAG@45..49
+            LT_SLASH@45..47 "</"
+            TAG_NAME@47..48 "p"
+            GT@48..49 ">"
       NEWLINE@49..50 "\n"
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S007@41..42 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S021@38..40 "@{": this `@{` is never closed
+    fix: Close it with `}` where its code ends.

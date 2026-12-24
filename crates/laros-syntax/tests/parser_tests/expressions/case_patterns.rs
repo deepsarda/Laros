@@ -102,7 +102,7 @@ fn a_union_with_a_keyword_or_nothing_after_its_dot_is_one_error_and_the_arm_stay
     );
 }
 
-/// The error at the first `${` hole of a pattern's string.
+/// The error at the first `hole` of a pattern's string, from its `${` to its `}` if it has one.
 fn works_out(input: &str, hole: &str, nth: usize) -> Diag {
     diag(
         Code::S143,
@@ -145,10 +145,12 @@ fn a_hole_in_a_patterns_string_is_one_error_at_the_first() {
     );
 }
 
-/// The string never closed is the one mistake. In single quotes `${` is text, and the string
-/// that `laros fix` writes says so.
+/// "A hole left open ends before the quote of the text around it", and "the one error is at the `${`"
+/// (Language specification → Lexical structure → Literals → Strings, rule 5). It says that a pattern's
+/// string holds none, as of a closed one: with a `}` the hole would still be an error. In single quotes
+/// `${` is text, and the string that `laros fix` writes says so.
 #[test]
-fn a_broken_string_in_a_pattern_has_its_own_error_and_none_for_its_hole() {
+fn a_hole_left_open_in_a_patterns_string_is_its_one_error() {
     let input = concat!(
         "number n = match (s) {\n",
         "  \"a${b\" => 1\n",
@@ -161,13 +163,7 @@ fn a_broken_string_in_a_pattern_has_its_own_error_and_none_for_its_hole() {
         Entry::Body,
         input,
         &[
-            diag(
-                Code::S007,
-                at(input, "\"", 1),
-                "\"",
-                "this string isn't closed before the end of its line",
-                "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-            ),
+            works_out(input, "${", 0),
             diag(
                 Code::S006,
                 at(input, "'a${b}'", 0),

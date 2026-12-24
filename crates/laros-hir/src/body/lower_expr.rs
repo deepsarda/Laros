@@ -229,7 +229,7 @@ impl LowerCtx {
         let arg = timer
             .expr()
             .map(|e| self.lower_expr(e.syntax(), BlockRole::Value));
-        // `everyFrame(number dt)`; `after` and `every` take a value instead.
+        // `everyFrame (Duration step)`; `after` and `every` take a value instead.
         let param = match (timer.ty(), timer.name_def()) {
             (None, None) => None,
             (ty, name) => {

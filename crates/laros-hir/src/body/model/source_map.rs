@@ -14,8 +14,9 @@ use crate::body::lower_pat::case_segments;
 
 use super::{BlockId, ElementId, ExprId, InnerBodyId, LocalId, PatId, StmtId, StyleId, TypeRefId};
 
-/// Side table mapping every [`Body`](super::Body) arena ID to its CST [`SyntaxNodePtr`], and an
-/// expression's or an element's pointer back to its ID (Compiler → 10. The front end → Bodies).
+/// Side table mapping every [`Body`](super::Body) arena ID to its CST [`SyntaxNodePtr`], and the
+/// pointer of an expression, a pattern, an element or a name the body declares back to its ID
+/// (Compiler → 10. The front end → Bodies).
 ///
 /// Kept completely separate from [`Body`](super::Body) so comment/whitespace edits only change
 /// `BodySourceMap`, while `Body` backdates cleanly!
@@ -35,8 +36,12 @@ pub struct BodySourceMap {
     expr_tokens: BTreeMap<ExprId, TextRange>,
     /// [`Self::expr_map`] read backwards; a node several expressions share names the first.
     expr_by_ptr: BTreeMap<SyntaxNodePtr, ExprId>,
+    /// [`Self::pat_map`] read backwards.
+    pat_by_ptr: BTreeMap<SyntaxNodePtr, PatId>,
     /// [`Self::element_map`] read backwards.
     element_by_ptr: BTreeMap<SyntaxNodePtr, ElementId>,
+    /// [`Self::local_map`] read backwards.
+    local_by_ptr: BTreeMap<SyntaxNodePtr, LocalId>,
 }
 
 impl BodySourceMap {
@@ -44,6 +49,20 @@ impl BodySourceMap {
     #[must_use]
     pub fn expr_for_ptr(&self, ptr: SyntaxNodePtr) -> Option<ExprId> {
         self.expr_by_ptr.get(&ptr).copied()
+    }
+
+    /// The pattern lowered from the node `ptr` names. An argument that broke off, as in
+    /// `Failed( =>`, is recorded at its case's node, which is the case.
+    #[must_use]
+    pub fn pat_for_ptr(&self, ptr: SyntaxNodePtr) -> Option<PatId> {
+        self.pat_by_ptr.get(&ptr).copied()
+    }
+
+    /// The parameter, the variable, the inner function or the other name that the body declares
+    /// at the node `ptr` names: its name's own node, or the pattern that is one name alone.
+    #[must_use]
+    pub fn local_for_ptr(&self, ptr: SyntaxNodePtr) -> Option<LocalId> {
+        self.local_by_ptr.get(&ptr).copied()
     }
 
     /// The element lowered from the node `ptr` names.
@@ -62,6 +81,19 @@ impl BodySourceMap {
     /// there at `range`.
     pub(in crate::body) fn record_expr_token(&mut self, id: ExprId, range: TextRange) {
         self.expr_tokens.insert(id, range);
+    }
+
+    /// Records that `id` was lowered from `ptr`'s node, both ways. A pattern is recorded after its
+    /// arguments, so of two at one node it's the later.
+    pub(in crate::body) fn record_pat(&mut self, id: PatId, ptr: SyntaxNodePtr) {
+        self.pat_map.insert(id, ptr);
+        self.pat_by_ptr.insert(ptr, id);
+    }
+
+    /// Records that `id` is declared at `ptr`'s node, both ways.
+    pub(in crate::body) fn record_local(&mut self, id: LocalId, ptr: SyntaxNodePtr) {
+        self.local_map.insert(id, ptr);
+        self.local_by_ptr.entry(ptr).or_insert(id);
     }
 
     /// Records that `id` was lowered from `ptr`'s node, both ways.

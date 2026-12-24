@@ -11,8 +11,9 @@ use crate::parser::cursor::SwallowedElse;
 use crate::parser::stmt::{self, Branch, eat_then, parse_condition};
 use crate::parser::{Parser, note};
 
-use super::borrowed::{else_if_instead, parens_before_block, report_borrowed_word};
+use super::borrowed::{else_if_instead, else_with_if, parens_before_block, report_borrowed_word};
 use super::control::{parse_markup_body, skip_comment_for_block};
+use super::misspelled_else::misspelled_else_at;
 use super::no_parens::{header_after, header_in_parens, report_if_no_parens};
 
 /// How an `if` of the chain is written.
@@ -24,8 +25,8 @@ enum IfHead {
     Code,
     /// The `if` of an `else if` without its parentheses, which [`eat_else`] has reported.
     Bare,
-    /// The `elseif` or `@elseif` of another language, which [`eat_else`] has taken whole and
-    /// reported.
+    /// The `elseif` or `@elseif` of another language, or an `else` that lacks its `if`, which
+    /// [`eat_else`] has taken whole and reported: the header is next.
     OneWord,
     /// In the text of a string left open in the block before it, with its header.
     Swallowed,
@@ -36,11 +37,17 @@ enum IfHead {
 pub(in crate::parser) enum ElseWord {
     /// `else`, whatever follows it.
     Else,
-    /// Another language's `elseif`, with its parentheses and its block after it.
+    /// Another language's `elseif`, with its parentheses and its block after it, or a misspelling of
+    /// one.
     ElseIf {
         /// What the parentheses hold, where that can be read.
         header: Option<TextRange>,
     },
+    /// A misspelling of `else`, with its block after it, or with an `if` and that one's block.
+    Misspelled,
+    /// Another language's `elseif` with a block after it and no parentheses, which is read as an
+    /// `else`.
+    ElseIfAlone,
 }
 
 /// What follows an `else` that continues an `@if`.
@@ -188,8 +195,8 @@ fn parse_extra_else(p: &mut Parser<'_>, word: ElseWord) -> bool {
 /// The `else` is the `@if`'s however far left it stands, so the second parse finds it on a line
 /// that ends an element left open around them too ([`Parser::raw_token`]).
 ///
-/// An `elseif (b) {` or `@elseif (b) {`, one word, goes on with it too. Without its parentheses or
-/// its block it's text, as any other word is.
+/// An `elseif (b) {` or `@elseif (b) {`, one word, goes on with it too, and so does a misspelling,
+/// `esle {` ([`misspelled_else_at`]). Without its block each is text, as any other word is.
 pub(in crate::parser) fn else_after_block(p: &mut Parser<'_>) -> Option<ElseWord> {
     let start = p.blanks_end(p.offset());
     let after = &p.text_in_reach()[start..];
@@ -201,7 +208,12 @@ pub(in crate::parser) fn else_after_block(p: &mut Parser<'_>) -> Option<ElseWord
         let header = parens_before_block(p, start + usize::from(has_at) + name.len());
         let is_read = p.raw_token(usize::from(has_at)).0 == SyntaxKind::NAME;
         let is_whole = on_line.is_some() || header.is_some();
-        return (is_read && is_whole).then_some(ElseWord::ElseIf { header });
+        if is_read && is_whole {
+            return Some(ElseWord::ElseIf { header });
+        }
+    }
+    if let Some(misspelled) = misspelled_else_at(p, start) {
+        return Some(misspelled);
     }
     let after_word = word.strip_prefix("else")?;
     let is_else = match p.raw_token(0).0 {
@@ -213,22 +225,26 @@ pub(in crate::parser) fn else_after_block(p: &mut Parser<'_>) -> Option<ElseWord
 }
 
 /// Eats the `word` that [`else_after_block`] found, and reports the one thing wrong with it: that
-/// it's another language's (`S159`), the braces or parentheses it lacks (`S025`, whose fix writes no
-/// `@` either), or else its `@` (`S034`).
+/// it's another language's or misspelled (`S159`), the braces or parentheses it lacks (`S025`, whose
+/// fix writes no `@` either), or else its `@` (`S034`).
 fn eat_else(p: &mut Parser<'_>, word: ElseWord) -> AfterElse {
-    let stray_at = (p.raw_token(0).0 == SyntaxKind::AT).then(|| p.current_range());
-    if let ElseWord::ElseIf { header } = word {
-        let name = p.nth_range(usize::from(stray_at.is_some()));
-        let written = stray_at.map_or(name, |at| at.cover(name));
-        let args = [p.quote(written), else_if_instead(p, header)];
-        p.error_at(Code::S159, written, args);
-        let err = p.start();
-        if stray_at.is_some() {
-            p.bump(); // `@`
+    let mut stray_at = (p.raw_token(0).0 == SyntaxKind::AT).then(|| p.current_range());
+    match word {
+        ElseWord::Else => {}
+        ElseWord::Misspelled => {
+            stmt::read_as_keyword(p, stray_at.is_some(), "else");
+            if stray_at.take().is_some() {
+                p.bump(); // that error is about the `@` too
+            }
         }
-        p.bump(); // `elseif`
-        err.complete(p, SyntaxKind::ERROR);
-        return AfterElse::If(IfHead::OneWord);
+        ElseWord::ElseIf { header } => {
+            refuse_else_if_word(p, header);
+            return AfterElse::If(IfHead::OneWord);
+        }
+        ElseWord::ElseIfAlone => {
+            refuse_else_if_word(p, None);
+            return AfterElse::Block;
+        }
     }
     if stray_at.is_some() {
         p.bump(); // `@`
@@ -242,6 +258,10 @@ fn eat_else(p: &mut Parser<'_>, word: ElseWord) -> AfterElse {
             stmt::report_stray_at(p, at, keyword);
         }
         return AfterElse::Block;
+    }
+    if let Some(without_if) = stmt::WithoutIf::at(p) {
+        report_no_if(p, written, without_if.condition);
+        return AfterElse::If(IfHead::OneWord);
     }
     let if_at = usize::from(stmt::stray_at_keyword(p).is_some());
     if p.nth(if_at) != SyntaxKind::KW_IF {
@@ -263,6 +283,21 @@ fn eat_else(p: &mut Parser<'_>, word: ElseWord) -> AfterElse {
     AfterElse::If(IfHead::Code)
 }
 
+/// Takes the `elseif` or `@elseif` of another language at the cursor, with its error, which writes
+/// the condition at `header`.
+fn refuse_else_if_word(p: &mut Parser<'_>, header: Option<TextRange>) {
+    let has_at = p.raw_token(0).0 == SyntaxKind::AT;
+    let written = p.current_range().cover(p.nth_range(usize::from(has_at)));
+    let args = [p.quote(written), else_if_instead(p, header)];
+    p.error_at(Code::S159, written, args);
+    let err = p.start();
+    if has_at {
+        p.bump();
+    }
+    p.bump(); // `elseif`
+    err.complete(p, SyntaxKind::ERROR);
+}
+
 /// Whether a `<!--` never closed takes all that follows byte `end`. What was written there may be in
 /// it, so its error is the one.
 fn is_hidden_after(p: &Parser<'_>, end: TextSize) -> bool {
@@ -279,6 +314,14 @@ fn report_missing_braces(p: &mut Parser<'_>, written: TextRange) {
     let quoted_end = written.end() + ts(quoted_after_else(&p.text()[written.end().into()..]));
     let advice = Arg::Note(NoteId::WriteIt, [Arg::Text("else { … }".into())].into());
     report_no_construct(p, written, quoted_end, "", NoteId::ItsBraces, advice);
+}
+
+/// `S025` for the `else` or `@else` at `written`, just consumed, with the parentheses around
+/// `condition` and a block after it, and no `if` before them.
+fn report_no_if(p: &mut Parser<'_>, written: TextRange, condition: TextRange) {
+    let quoted_end = written.end() + ts(quoted_after_else(&p.text()[written.end().into()..]));
+    let advice = else_with_if(p, condition);
+    report_no_construct(p, written, quoted_end, " if", NoteId::ItsIf, advice);
 }
 
 /// `S025` for the `else` or `@else` at `written`, just consumed, whose `if`, lookahead token

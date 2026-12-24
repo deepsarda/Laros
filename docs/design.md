@@ -1215,6 +1215,10 @@ function string greet(string name) {
 ```
 <!-- routes/page.lr -->
 import { greet } from "~/greetings"
+
+page Home() {
+  <h1>@{greet("Ada")}</h1>
+}
 ```
 
 - A path is either relative to the current file, like `./greetings`, or starts at the project root, like `~/greetings`.
@@ -7618,7 +7622,7 @@ tagged_string = identifier ( string_lit | multiline_lit ) /* one token: nothing 
 2. `${expr}` inserts the value of `expr`, which must be a **text value** (**Types**, under **Using one type where another is expected**). Anything else needs an explicit conversion, like `format.date(d)`. A `boolean` too: write `if (done) "yes" else "no"`, so the words `true` and `false` never reach a page by accident. **A value labeled `Pii` labels the whole string**: `"Hi ${user.email}"` is a `Pii<string>`. See **Types**, under **Labels**.
 3. Joining strings with `+` is a compile error. Use `${}`.
 4. `\u{...}` takes **1 to 6** hex digits. The number must be a Unicode scalar value: at most `10FFFF`, and not a surrogate, `D800` to `DFFF`. Anything else is a compile error. A surrogate on its own isn't a character, and can't be encoded as UTF-8.
-5. An ordinary string sits on **one line**, and so does the code inside a `${ }`, in both kinds of string. A line break before the closing `"` or `}` is a compile error, so a quote or a brace left open is reported on its own line and doesn't swallow the code after it. Write `\n` for a line break in the text, use a `"""` string, or compute a long expression into a constant first.
+5. An ordinary string sits on **one line**, and so does the code inside a `${ }`, in both kinds of string. A line break before the closing `"` or `}` is a compile error, so a quote or a brace left open is reported on its own line and doesn't swallow the code after it. Write `\n` for a line break in the text, use a `"""` string, or compute a long expression into a constant first. **A hole left open ends before the quote of the text around it.** No string starts right after a finished value: a name, a literal, a `)`, a `]` or a `}`. So when a `${ }` or an `@{ }` isn't closed on its line, the first quote after one belongs to the text around the hole. The one error is at the `${` or the `@{`, and what follows the quote reads as usual. After an operator, a `(` or a `,`, a quote starts a string, and a hole that's closed on its line reads as it's written, a tagged string in it too.
 
 | Escape | Means |
 | --- | --- |
@@ -7635,9 +7639,12 @@ error: this string isn't closed before the end of its line.
 
 error: this `${` isn't closed on its line.
        Put the expression on one line, or compute it into a constant first.
+
+error: this `${` is never closed.
+       Close it with `}` where its code ends.
 ```
 
-Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
+The second is for a hole that goes on over several lines, and the third for one that ends before a quote. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
 
 ```
 error: strings use double quotes, and 'Saved' uses single ones.
@@ -7650,14 +7657,14 @@ error: \q isn't an escape.
        Write \\q for a backslash and a q. The escapes are \\, \", \$, \n, \r, \t, \0 and \u{…}.
 ```
 
-The first names backticks too (`` `Saved` ``), and a string in backticks over several lines has an error of its own:
+Rule 1's names backticks too (`` `Saved` ``), and a string in backticks over several lines has an error of its own:
 
 ```
 error: a string over several lines stands between `"""`, and this one between backticks.
        Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
 ```
 
-The second gives its reason for each kind of mistake: no digit, more than six, a value past `10FFFF`, or a surrogate.
+Rule 4's gives its reason for each kind of mistake: no digit, more than six, a value past `10FFFF`, or a surrogate.
 
 ##### Multi-line strings
 
@@ -7726,7 +7733,7 @@ error: `input` is a string, and a PlainDate is expected. Only a string literal i
 
 A name written directly before a string literal, with no space, **tags** it: `sql"select * from posts where id = ${id}"`. The name and the string are one token, `tagged_string`, so a name at the end of one line and a string on the next are two.
 
-1. The name is a function from an npm package whose first parameter is a `TemplateStringsArray`. Any other name there is a compile error.
+1. The name is a function from an npm package whose first parameter is a `TemplateStringsArray`. Any other name there is a compile error. **Only a single name tags a string.** Behind a member, a call, an index or type arguments the string is an argument: `styled.button("…")`, `css<Props>("…")`. JavaScript's string in backticks there is one error whose advice is that call, and `laros fix` leaves it alone.
 2. **Each `${}` value is handed to the function apart from the text**, never joined into it. That's what makes the line above a query with a parameter and not text with an id pasted in.
 3. **The string may be a `"""` string**, for text of several lines, like a query: `sql"""`, the lines, then the closing `"""`. Each `${}` is still handed over apart from the text.
 4. A tagged string is a call into a package, so it follows every rule of one. See **Expressions**, under **Calls**, and API reference → **7.3 npm packages and JavaScript**.
@@ -7781,18 +7788,22 @@ RateLit      = decimal_lit "per" duration_lit .
 | `&=`, `\|=`, `^=`, `<<=`, `>>=`, `>>>=`, `**=` | The same functions, with `=`: `flags = math.bitAnd(flags, 4)` |
 | `&&=`, `\|\|=`, `??=` | `=` with the operator: `name = name ?? ""` |
 
-Each of them is one compile error, whose fix is the table's right column:
+Each of them is one compile error, whose fix is the table's right column, **written with the code's own names and values**, never with stand-ins like `a` and `x`. For `count === 3`, `count++` and `done ? "yes" : "no"`:
 
 ```
 error: `===` is JavaScript's. Laros's `==` always compares values.
-       Write a == b.
+       Write count == 3.
 
 error: `++` is JavaScript's, and Laros has no increment.
-       Write x += 1.
+       Write count += 1.
 
-error: `c ? a : b` is JavaScript's, and Laros has no ? : operator.
-       Write if (c) a else b.
+error: `? :` is JavaScript's, and Laros has no such operator.
+       Write if (done) "yes" else "no".
 ```
+
+**A `++` or a `--` whose value is used**, as in `g(i++)`, has to become two lines, since an assignment has no value: "Write i += 1 on a line of its own, below this one, and use `i` here." For `++i` it's the line above. A lambda's body may be the assignment itself, so for `() => count++` it's just "Write count += 1." **Where nothing runs below the line, or not each time**, the advice says where it goes instead: for `return i++` and `raise Late(i++)`, and in the header of an `if`, a `match` or a `for`, "Write i += 1 on a line of its own, above this one, and use `i - 1` here." In a `while`'s header it goes into the loop: for `while (i++ < 3)`, "Write i += 1 as the first line of the loop's block, and use `i` here", for `while (++i < 3)` the same with `i + 1`, since JavaScript counts before it tests, and for `while (i--)`, `while (i > 0) { … }` with `i -= 1` as that first line. **Markup only shows values**, so for `<p>@{i++}</p>` it's "Use `i` here, and write i += 1 where it changes, like in an `on:` handler." In an `on:` attribute, `on:click=@{i++}`, it's "Write () => i += 1."
+
+**`&` and `|` are often meant as `&&` and `||`.** The advice is the function alone, `math.bitAnd(flags, 4)`, where a side is a number that's written out, the logical operator alone where a side can only be a `boolean`, like a comparison, a `!a`, a `true` or an `is`, and otherwise both: "Write math.bitAnd(a, b) for whole numbers, or a && b for booleans." A side that's missing is `…`. The same goes for `&=` and `|=`: `flags = math.bitAnd(flags, 4)`, `done = done && ready == 1`, or both.
 
 **Some languages write an operator as a word, or with other characters.** None of the words is a keyword, so a value or a function of yours may have the name. Where one stands as the operator, it's one compile error there:
 
@@ -8364,6 +8375,7 @@ Everything else that generic code does with a `T` is allowed. A `Card<T>` that h
 2. A nullable function type needs parentheses: `((number) => void)?`.
 3. Functions can't be compared with `==`.
 4. **A built-in's parameter may list alternatives with `or`**, like `string or Bytes data`: the built-in has one form per alternative. A function of yours can't.
+5. **A function type holds its parameters' types, and no names for them.** `(number b) => number g` is one compile error at the name, wherever a type can stand: "Write `(number) => number g`." It's one error for several names, at the first.
 
 ### Interfaces
 
@@ -8995,17 +9007,17 @@ expose function List<Post> listPosts() { ... }
 | `private function void save()`, `public static function …`, `pub`, `internal`, `default` and other such words, before any declaration | The declaration without them. It's one error over the words, and the declaration counts as declared. Laros has no word that hides a declaration: which files may import it is in **Modules**, under **What a module shares** |
 | `let a = 1, b = 2`, `let a, b`, and with `const` or `var` | A declaration for each, on a line of its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as declared |
 | `int a = 1, b = 2`, `mut number a = 1, b = 2`, as in Java, C# and C | The same, with the type on each line. Again it's one error, over the whole line, and every name counts as declared: "a declaration declares one name, and this one declares several", with "Write a declaration for each: `number a = 1` and `number b = 2`." `int a, b` with no values is the same error, in a component's or a page's body too. What the advice already puts right, like the quotes of `'x'`, isn't an error beside it |
-| `export const a = 1, b = 2` | The same, with `export` on each line |
+| `export const a = 1, b = 2` | The same, with `export` on each line where the file takes one (**Modules**, under **What a module shares**, rule 2) |
 | `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async` | `function number add(number a, number b) { return a + b }`: one error over the header, with the whole header in Laros. A return type that isn't written, and that the value doesn't tell, is `…` |
 | `const [count, setCount] = useState(0)` | `mut number count = 0`, and `count = …` where the program calls `setCount(…)`. Both names count as declared |
-| `export default page Home()` | `export` alone: `export page Home()` |
-| `export { a, b }`, `export * from "./x"` | `export` where each name is declared |
+| `export default page Home()` | The declaration without it: `page Home()`. For a function in a server, client or worker file, `export` alone: `export function void load()` |
+| `export { a, b }`, `export * from "./x"`, and `export default Card` by itself | Nothing: an import names the file that declares what it takes. In a server, client or worker file, `export` where each name is declared |
 | `import type { A } from "./x"` | `import` alone: `import { A } from "./x"` |
 | `const { id, title } = t`, `const [a, b] = t`, and with `let` or `var` | Each field or item on its own: `string id = t.id`, `string? a = t[0]`. A value that isn't a name or a field of one, like `load()`, gets a type and a name first, so it runs once |
 
 **Nothing is taken apart where it's declared.** A `{ title }` or `[a, b]` in a parameter's place, in a function, a component or a lambda, is one error over it, with its default values, its nested braces and the type after it: `component Card({ title = "x" }: Props)` and `todos.map(({ id }) => id)`. Its advice is a parameter with a type and a name, whose fields the body reads, like `point.x`, or its items, like `items[0]`. **In a component, each name in it is a prop, so its advice is a parameter for each**: `component Card(string title = "x")`. A type that isn't written comes from the default value. Where there's none, it's `Markup` for `children`, a function for a name like `onSave`, as `void onSave()`, and `string` for any other; but where the props have a type by name, like `Props`, nothing is guessed, and the advice says to take the types from there. A `...rest` is left out. The names in it count as declared, so their uses give no error of their own.
 
-**A component written as in React is one error over its header**, whose advice is the component's header in Laros, with a parameter for each prop: `export default function Card({ title }) { return <p>@{title}</p> }` and `const Card = ({ title }) => <p>@{title}</p>` both get `component Card(string title) { … }`, with `export` where it's written. That's a function, or a `const`, `let` or `var` with a lambda, whose name starts with an uppercase letter, and whose body gives markup or whose file is a component's, a page's or a layout's. One with a type before its name, like `function number Total()`, is a function of Laros with a name that starts wrong. In a page's file the advice is `page Home() { … }`, and in a layout's `layout Frame(Markup children) { … }`. Its name isn't to be renamed, it lacks no return type, and its `return` before the markup is part of the same error: a component's markup stands in its body, with no `return`. Where the body reads `props.title`, the advice adds that it's `title` in Laros.
+**A component written as in React is one error over its header**, whose advice is the component's header in Laros, with a parameter for each prop: `export default function Card({ title }) { return <p>@{title}</p> }` and `const Card = ({ title }) => <p>@{title}</p>` both get `component Card(string title) { … }`, and so does one given to `memo(…)` or `forwardRef(…)`, with `React.` or without it. The `ref` that `forwardRef` hands on is no prop, and using it adds no error. Around the name of a component, as in `const Fancy = memo(Card)`, it's one error too: "Use `Card` by itself." For `export default memo(Card)`, the line goes. The advice never has an `export`, since no file of components, pages or layouts takes one. That's a function, or a `const`, `let` or `var` with a lambda, whose name starts with an uppercase letter, and whose body gives markup or whose file is a component's, a page's or a layout's. One with a type before its name, like `function number Total()`, is a function of Laros with a name that starts wrong. In a page's file the advice is `page Home() { … }`, and in a layout's `layout Frame(Markup children) { … }`. Its name isn't to be renamed, it lacks no return type, and its `return` before the markup is part of the same error: a component's markup stands in its body, with no `return`. Where the body reads `props.title`, the advice adds that it's `title` in Laros.
 
 ```
 error: Laros has no `enum`.
@@ -9361,7 +9373,7 @@ page ProductPage(ProductId id) {
           Move `taxRate` above `total`.
    ```
 5. `head` sets the page's metadata. An entry is a field, like `title: post.title`, or a `meta(...)` or `link(...)` line, and a page's `head` overrides its layouts'. Every field and line is in API reference → **13.2 The head and the document**. **A `head` may use any value declared in the body below it**, a `derived` value from a read included: the compiler computes it after the declarations, and still sends it first, because everything `head` depends on is settled before the first byte. See The graph → **Pages: copies and the two answers**.
-6. A `page.lr` file declares exactly one page, and a `layout.lr` file exactly one layout.
+6. A `page.lr` file declares exactly one page, and a `layout.lr` file exactly one layout. What else may stand beside it is in **Modules**, under **File kinds**.
 7. **What a body has once stays outside every branch and row.** State (`mut`, `derived`, `source`, `url mut`, `local mut`), `mount`, `effect` and `ref` are declared directly in the body, never inside an `if`, a `match` arm or a `for` row. A branch or a row declares constants only. A row that needs state of its own becomes a component.
    - **The one exception is a `ref`'s element**, which may sit under an `if` or a `match` arm. The `ref` is still declared in the body, and its type is nullable. See **ref, mount and effect**.
    - **A layout puts `children` exactly once, outside every branch**: see **Markup**, under **Slots**.
@@ -9571,7 +9583,7 @@ error: the default of `start` reads `end`, a field of Slot written after it.
        Move `end` before `start`, or work the value out in a function.
 ```
 
-**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Declare a record with the fields it has." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types, and for `User & Address`, wherever a type can stand and with the name before it or after it. **The browser's types are in `dom`**: `HTMLDivElement` gets `dom.HTMLDivElement`, and `MouseEvent` gets `dom.MouseEvent`. **React's types**, with `React.` or without it, get `Markup` for `ReactNode`, `ReactElement` and `JSX.Element`, `dom.Event` for `ChangeEvent`, `dom.SubmitEvent` for `FormEvent`, and the event of the same name in `dom` for the others, each without its type argument. For the rest of them, like `React.FC` and `CSSProperties`, the advice is "Laros has none of React's types, so write the type it holds." For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
+**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Declare a record with the fields it has." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types, and for `User & Address`, wherever a type can stand and with the name before it or after it. **In `app.config.lr` and `tokens.lr`, which hold no types**, advice never says to declare one there. An `env` entry holds text, so it's told: "An environment variable holds text, so write one type that has a text form, like `string`." A union of texts, like `"dev" | "prod"`, is one that `env` can have: "Declare it in another file, like `union Value = Dev | Prod`, import it, and write `Value` here." **The browser's types are in `dom`**: `HTMLDivElement` gets `dom.HTMLDivElement`, and `MouseEvent` gets `dom.MouseEvent`. **React's types**, with `React.` or without it, get `Markup` for `ReactNode`, `ReactElement` and `JSX.Element`, `dom.Event` for `ChangeEvent`, `dom.SubmitEvent` for `FormEvent`, and the event of the same name in `dom` for the others, each without its type argument. For the rest of them, like `React.FC` and `CSSProperties`, the advice is "Laros has none of React's types, so write the type it holds." For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
 
 ```
 error: no type named int is declared or imported.
@@ -9682,7 +9694,7 @@ Operators follow **JavaScript's precedence**. From the tightest binding to the l
    | `x = y = 1`, `return a = b`, `(a = b)`, `[a = 1]` | The assignment on a line of its own, and then its variable: `y = 1`, `x = y` |
    | `if (let user = find())`, `while (string line = next())` | The declaration on the line above, and a test of its variable: `if (user != null)` |
 
-   **A `:=` there gives the same error**, and after a plain name its advice is a declaration, as `:=` declares in other languages: for `return x := 1`, `number x = 1` on a line of its own, and then `x`. The name counts as declared, so neither it nor its uses add an error. `+=` and its kin give the error of `x = y = 1` wherever they stand like this. **After something that can't be assigned**, like `f()` or `a?.b`, that advice would only lead to the next error. So `=` and `:=` get the comparison there, `f() == 2`, and `+=` and its kin the value they would have worked out, `f() + 2`. Parentheses keep the right side together there: `f() *= b + 1` is `f() * (b + 1)`. `laros fix` writes the `:` of a field or a map's entry, since nothing else can be meant there, and leaves the others to you. An `=` in `@{ }` gives the error of **Markup** → **Inserting values** instead, since code in markup changes nothing. See **Statements**.
+   **A `:=` there gives the same error**, and after a plain name its advice is a declaration, as `:=` declares in other languages: for `return x := 1`, `number x = 1` on a line of its own, and then `x`. The name counts as declared, so neither it nor its uses add an error. `+=` and its kin give the error of `x = y = 1` wherever they stand like this. **After something that can't be assigned**, like `f()` or `a?.b`, that advice would only lead to the next error. So `=` and `:=` get the comparison there, `f() == 2`, and `+=` and its kin the value they would have worked out, `f() + 2`. Parentheses keep the right side together there: `f() *= b + 1` is `f() * (b + 1)`. `laros fix` writes the `:` of a field or a map's entry where nothing else can be meant: after a record's name, beside another entry, or after a key that's no variable, like `"tea"`. **Lone braces, as in `x = { a = 1 }`, may be meant as a block**, since other languages write functions so. The advice there is still `a: 1`, but the edit is left to you, and so are all the others. Where only a block could hold what's written, as in `save({ x = i++ })`, the advice names both: "Write () => { x = … } to give `x` a value, or x: … for a field." An `=` in `@{ }` gives the error of **Markup** → **Inserting values** instead, since code in markup changes nothing. See **Statements**.
 3. The grammar's `Binary` rule is flat. This table decides how operators group.
 4. `is` sits at level 5. On its right goes a type or a union case, never a value. See **is**.
 5. An `if`, a `match`, a `raise` or a `notFound` is an operand like any other: `count + if (extra) 1 else 0`, and `found ?? notFound`. A branch extends as far as an expression can, so in `if (extra) 1 else 0 + 1` the `+ 1` belongs to the `else` branch. Parentheses change that.
@@ -9947,6 +9959,7 @@ List<number> doubled = [1, 2, 3].map((number n) => n * 2)
 
 1. Every parameter is a **type and a name**, and nothing else: no default, and no signature form. **A type and a lowercase name straight after a `(`, with a `,` or the `)` after them, are always a lambda's**, so `(High < low > b)` is two comparisons, and `(High < Low > b)` is the parameter `b` of a lambda with no `=>`, an error.
 2. The body is one expression, one assignment, or a block whose value is its last statement. A lambda whose body is an assignment, like `() => count += 1`, returns nothing. Whether a `{` after `=>` opens a block or a map is in **Literals**.
+   Python's `lambda v: v + 1` is one compile error, with the lambda in Laros: "Write (… v) => v + 1, with the type of `v`."
 3. A lambda can read the names around it. Inside a component, it always sees the **current** value of state. What it may assign is in **Statements**, under **Assignment**.
 4. A lambda takes the **context** of where it's passed. A lambda given to `.filter` can't write state, and one given to `on:click` can. A lambda that isn't handed straight to a call, like one put in a record or returned, is kept, and must be pure. See **Effects and contexts**. Whether its calls are waited for is in **Calls**, rule 6.
 5. **Its return type comes from where it's given, and otherwise from its body:**
@@ -10251,7 +10264,7 @@ TimerExpr  = ( "after" | "every" ) "(" Expression ")" Block
 
 ### Statements of other languages
 
-These words aren't keywords, so a function of yours may have one as its name. Where one starts a statement in its own language's form, it's one compile error, and what the statement holds adds none:
+These words aren't keywords, so a function of yours may have one as its name. Where one starts a statement in its own language's form, it's one compile error, and what the statement holds adds none. The advice has the statement's own condition, `match (a) { … }` for `switch (a)`, with Laros's operators in it, and shows `…` for one that has another mistake, which keeps its own error. The block's `{` may stand on the next line, as in C# and PHP, with the same one error:
 
 | You write | Write |
 | --- | --- |
@@ -10270,22 +10283,23 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `for (let i = 0; i < 10; i += 2)`, `for (;;)`: any other count | The counter above, and a `while` that changes it at the end of its block, and before each `continue`, which would skip that line: `mut number i = 0`, `while (i < 10) { … }` and `i += 2`. The advice always says both. With no condition it's `while (true) { … }`. **Where the loop shows markup**, which a `while` can't, make a list of the numbers first: `@for (number i of numbers; key i) { … }`. With no condition it gets the advice for `@while` there |
 | `for x in xs.filter(done)`, `for x in xs[0..3]` | What's looped over stays as it's written: `for (string x of xs.filter(done))`. A slice is `xs.take(3)`, or `xs.skip(1).take(2)` |
 | `foreach (…)`, `foreach (tasks as task)`, `foreach (tasks as i => task)` | `for (Task task of tasks)`; with an index or a key, as for `.entries()` |
-| `do { … } while (a)`, `loop { … }` | `while (true) { … }`, left with `break` |
+| `do { … } while (a)`, `loop { … }` | `while (true) { …; if (!a) { break } }`, and `while (true) { … }`, left with `break` |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
 | `if a { … }`, `while a { … }`, `if (a || b) && c { … }` | `if (a) { … }`, `while (a) { … }`, `if ((a || b) && c) { … }`: the parentheses go around the whole condition. Python's `if a:` and `if (a or b) and c:` above an indented block are the same one error, and the block is read |
 | `if a in xs { … }`, `if a not in xs { … }`, as in Python | `if (xs.has(a)) { … }`, `if (!xs.has(a)) { … }`. In a text it's `includes`, and the advice names both, unless `xs` is written out: a list's literal gets `has` alone, and a text's gets `includes` alone |
-| `elif (a)` | `else if (a)` |
+| `elif (a) { … }`, `elseif (a) { … }`, and `else (a) { … }`, which lacks its `if` | `else if (a) { … }`, and the block is that one's. As a value, `else (a)` with no block on its line is right: `if (b) 1 else (a)` |
 | `if (a) then b else c` | `if (a) b else c`, for a value; `if (a) { … }` for a statement |
 | `delete a.b` | `a.b = null` for a field that can be `null`, and `prices.remove(key)` for a map's entry |
 | `delete a?.b` | `if (a != null) { a.b = null }` |
 | `delete todos[0]` | `todos.removeAt(0)` |
+| `effect(() => { … })`, `effect(…) { … }`, and `mount`, `after`, `every` and `everyFrame` called like it | `effect { … }`: its code stands in a block, and `after` and `every` take their time in parentheses, `after(500ms) { … }`, and `everyFrame` a name for the time since the last frame, `everyFrame (Duration step) { … }` |
 | `retry(3) { save() }`, a call with a block after it | `retry(3, () => { save() })`: a function takes a block as a lambda, between its parentheses |
 
 **A misspelled keyword that starts a statement or a declaration**, like `retrun a` or `whlie (a)`, is one compile error too, which names the keyword: "Did you mean `return`?" It's a guess, so `laros fix` leaves it to you. **A name with parentheses and a block after it** is checked the same way, against the words that take both, in Laros and in this table: `evry(5s) { … }` gets "Did you mean `every`?", and `swich (a) { … }` gets the error of `switch`, with the word as it's written. A name that's near none of them is a call with a block, as in the table.
 
 ```
 error: Laros has no `switch`.
-       Write `match (…) { … }` instead.
+       Write `match (x) { … }` instead.
 ```
 
 ### Blocks and their values
@@ -11058,7 +11072,7 @@ Inside markup, `@` switches to code **before these constructs only**:
 | `@catch (err, ctx) { }` | An error boundary's fallback, inside `<Boundary>` |
 
 1. Their bodies are **code**, so a tag inside one switches to markup again.
-2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. `elseif`, `elsif` and `elif` there, with parentheses and a `{` after them, are an error as well: "Write `else if (…) { … }` instead." The same goes for an `else` straight after the block of the chain's last `else`: it has nothing to continue, and is an error too. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
+2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. **A misspelling of `else` there, or another language's word for it**, like `esle`, `Else` or `elif`, is an error as well, and is read as the `else`, if a `{` follows it, or an `if (…)` or a `(…)` and then a `{`: "Did you mean `else`?", or with a condition "Write `else if (…) { … }` instead." With anything else after it, it's text. An `else` straight after the block of the chain's last `else` is an error too: it has nothing to continue. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
 3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces, line breaks and comments allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: in `@@{`, before a keyword with its construct, as in `@@if (`, and before a keyword followed by whitespace, as in `@@if x`. **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {`, `@elsif (…) {` and `@elif (…) {` get what Laros has instead: `@for (Todo todo of todos; key todo.id) { … }`, for `@while` too, `@match (x) { … }`, `@if (!a) { … }`, and `else if (b) { … }`. Without the `{` they're text, like `@watch (new)`.
 4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
 5. Braces on their own are text in markup.
@@ -11424,6 +11438,8 @@ ConstDecl    = Type identifier "=" Expression .
 | `name=@{expr}` | The value of `expr`. What it may be depends on the attribute's kind, below |
 | `name` | `true`, for boolean attributes like `disabled` |
 
+**An `@{` left open in a value ends before the value's closing `"`**, with its one error at the `@{` (**Lexical structure**, under **Strings**, rule 5), so the attributes after it are read.
+
 **A value in quotes may span lines**, as an SVG path or a long `class` does, and its line breaks are part of it, each as `\n`. **One that's never closed is one error, and ends at its line.** The next `"` tells the two apart, by where it stands:
 
 - **On the value's own line**, it closes the value: `class="a"id="b"` is two attributes. The one exception is a `"` straight after a `=` with neither white space, a comment, `/>` nor `>` after it, as in `class="a id="b"` and `class="a href="/about"`: that one opens the next value, so the first was left open. In `href="/search?q="` it closes.
@@ -11639,7 +11655,7 @@ error: :root can't go in a component's style block: the block is scoped to Badge
        Put rules for the whole page in app.css, or in the root layout's style block.
 ```
 
-7. **A `url(` left open ends at its line.** An unquoted `url(` with no `)` before the end of its line ends there, with one error, so the block's closing `}` is never swallowed and the rest of the block still reads. It's the one place a `style` block reads differently from CSS, which would read a broken `url(` on to the next `)` anywhere after it. Inside a `url(` that is closed, a space, a quote or a `(` is invalid CSS (rule 5): an address with one goes in quotes. The advice takes the address up to the `)` that closes the `url(` on its line, though CSS ends it at the first `)`. A `var(…)` in it is an error of its own, because CSS reads none there: the property has to hold the whole `url("…")`.
+7. **A `url(` left open ends at its line.** An unquoted `url(` with no `)` before the end of its line ends there, with one error, so the block's closing `}` is never swallowed and the rest of the block still reads. It's the one place a `style` block reads differently from CSS, which would read a broken `url(` on to the next `)` anywhere after it. Inside a `url(` that is closed, a space, a quote or a `(` is invalid CSS (rule 5): an address with one goes in quotes. **The whole address is that one error**, up to the `)` that closes the `url(` on its line, though CSS ends it at the first `)`: nothing in it is read as CSS. Where no `)` on the line closes the `url(`, it ends at the first one. A `var(…)` in it is an error of its own, because CSS reads none there: the property has to hold the whole `url("…")`.
 
 ```
 component Hero() {
@@ -12464,13 +12480,20 @@ error: clean is private to todos.server.lr, so other files can't import it.
 ```
 
 1. **Names are imported.** A tag, a provided type, a record and a function each reach another file by an import, like any name. Only the standard library is in scope with none.
-2. **`expose` appears only in server files. `export` appears in server files, client files and worker files**, with one meaning: callable from the files allowed to call that kind. See API reference → **5.1 Declaring an endpoint**.
+2. **`expose` appears only in server files. `export` appears in server files, client files and worker files**, with one meaning: callable from the files allowed to call that kind. See API reference → **5.1 Declaring an endpoint**. **Anywhere else, either word is a compile error**: such a file shares every declaration, with no word for it.
 3. Everything else in a server file is private to that file.
 4. **A page imports a server file's exposed functions, with one exception.** The function a page names in `@shared(paths: ...)` runs at build and never in the browser, so it needn't be exposed: the page imports it as an `export`ed function.
 5. **Only database files may call the database packages** the config file lists in `db { packages }`. A database file is a plain `.lr` file directly inside `db/`. It holds database calls only: besides those packages it may use the binding files that call them (**Binding files**, below), other `db/` functions, Node modules, `log` and `env`. A call to `http`, or into a package a destination names, is written where it's used, outside `db/`. A package's types import anywhere.
 6. A `db/` function can't read a provided value, itself or through a function it calls. One marked `@reads` also can't read the clock or a random value, so its result depends only on its parameters and the data it reads. Each is a compile error that names what was read. A `db/` function that calls a package function which reads the clock, like a check of a signed link, is marked `@clock`, so a held read can't outlive what it checked. See API reference → **7.3 npm packages and JavaScript**.
 7. **A method isn't a `db/` function**, even when its type is declared in `db/`, like `isOverdue` on `Todo`. A method never carries `@reads` or `@writes`. So it can't call a database package, a service package, or `http.get` and the rest, itself: each of those calls needs the attribute on the function that makes it. To get data, a method calls a `db/` function, as `db.<file>.<function>(...)?`, and has that function's reads, writes and tags.
 8. **A file's top-level constant may be made by a package call that doesn't wait**, like the client a package makes: `Stripe stripe = Stripe(env.stripeKey)`, and a browser or worker file may hold setup statements. See **Declarations**, under **Constants** and **The order of parts**.
+
+Rule 2's error, in an ordinary file:
+
+```
+error: an ordinary file takes no `export`.
+       Remove it: other files can import `greet` without it.
+```
 
 Rule 7 has two errors:
 
@@ -12518,6 +12541,35 @@ A file's name, and for database code its folder, decides what it may contain. Ev
 | `tokens.lr` | Design tokens and themes. One file, at the project root |
 | `app.config.lr` | The `config` block. One file, at the project root |
 | `*.lr` | Any other code: types, plain functions and constants |
+
+**What a file may have at its top level.** The next table says what each kind of file must have and may also have. Anything else there is a compile error at the declaration, and so is a second one where the table says one. A file that lacks what it must have is an error at the file. *Types* are records, unions, newtypes, interfaces and `impl` blocks:
+
+| File | Must have | May also have |
+| --- | --- | --- |
+| `page.lr`, `not-found.lr`, `forbidden.lr` | One page | Components, functions, constants, types |
+| `layout.lr` | One layout | The same |
+| `*.component.lr` | | Components, functions, constants, types |
+| `*.store.lr` | | Stores, functions, constants, types |
+| `*.server.lr`, `route.server.lr` | | Functions, constants, types, tags, sessions, cookies, metrics |
+| `db/*.lr` | | Functions, constants, types, tags |
+| `*.client.lr`, `*.worker.lr`, `*.lr` | | Functions, constants, types |
+| `*.content.lr` | | Collections, functions, constants, types |
+| `*.test.lr` | | Components, stores, functions, constants, types |
+| `tokens.lr` | | One `tokens` block, themes |
+| `app.config.lr` | One `config` block | |
+
+```
+error: `Home` is a page, and an ordinary file takes none.
+       Move it to a page.lr under routes/.
+
+error: `About` is a page, and the file has one already, at routes/page.lr:3.
+       Move it to the page.lr of another folder, or make it a component.
+
+error: routes/page.lr is the file of a page, and declares none.
+       Write `page Home() { … }` in it, or give the file another name.
+```
+
+The last one waits until the file has no syntax error and no declaration of the wrong kind, since either may be the page that's missing. **In `app.config.lr` everything stands in its `config` block**, so what other tools write in their config files is one error, whose advice is that block: `export default { … }`, `export default defineConfig({ … })`, `module.exports = { … }`, an `env { … }` by itself, and settings with no block around them, like `port: 3000`. It says "Write the settings in `config { … }`." In `tokens.lr` it's the `tokens` block, in the same way. Which files may hold setup statements is in **Declarations**, under **The order of parts**.
 
 A `test` block may stand in any file. `messages.lr`, the file of an app's messages, comes with translations, which are *later*: its name is reserved, and its design is in API reference → **20.4 Translations *(later)***.
 
@@ -14257,7 +14309,7 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `window`, `document` and every browser global | `dom.window`, `dom.document`, `dom.…` (chapter 12) | yes |
 | `BigInt`, `Symbol`, `Proxy`, `Reflect`, `WeakMap`, `WeakRef`, `globalThis`, `queueMicrotask`, `eval`, `Function` | none | |
 
-**The names people bring along from React and from other languages** get the same error, "Laros has no `useState`", with what to write. As with the names above, one that your file declares or imports is yours. **Where a call of one is the value of a `const`, a `let` or a `var`, both together are one error**, whose advice is the Laros form: `const fs = require("fs")` gets the `import`, and `const box = useRef(null)` the `ref`. It goes by the name alone, even where the file has a function of its own called that, since such a line is an error in any case. The values `undefined` and `nil` there add none either, since the declaration's advice already writes `null`.
+**The names people bring along from React and from other languages** get the same error, "Laros has no `useState`", with what to write. As with the names above, one that your file declares or imports is yours. **Where a call of one is the value of a `const`, a `let` or a `var`, both together are one error**, whose advice is the Laros form: `const fs = require("fs")` gets the `import`, `const box = useRef(null)` the `ref`, and `const n = len(xs)` gets "Write its type, and `xs.length`, like `number n = xs.length`." One that gives no value, like `useEffect` or `onMount`, is told to write its statement, and nothing about a type. It goes by the name alone, even where the file has a function of its own called that, since such a line is an error in any case. The values `undefined` and `nil` there add none either, since the declaration's advice already writes `null`.
 
 | Name | Laros |
 | --- | --- |
@@ -14277,6 +14329,7 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `require("x")` | an `import` at the top of the file |
 | `not(x)` | `!x` |
 | `typeof(x)` | `x is string` |
+| `new()`, `new("a")`, as in C# | the type and its fields, `User { … }`, or `[]` for a list, by the type that's declared there |
 | `onMount(…)` | `effect { … }`, or `mount` for what's made once (chapter 12) |
 | `this` | `self` in an `impl`. Elsewhere the value's own name: `title` for `this.title` |
 | `props`, in a component, a page or a layout | the parameter's own name: `title` for `props.title` |
@@ -14633,7 +14686,8 @@ Then the lease is taken (a store that can't be reached, or refuses it: `GaveUp(U
 
 ```
 error: listPosts is exposed, and nothing says who may call it. Add @public, or requires with a provider that can turn callers away.
-error: expose makes a browser endpoint, and only a .server.lr file holds them. Move the function into a server file.
+error: an ordinary file takes no `expose`.
+       Move the function to a .server.lr file.
 ```
 
 #### `export`
@@ -17354,7 +17408,7 @@ expose function Result<void, InviteError> addToTeam(UserId who) requires Viewer 
 ```
 
 ```
-<!-- routes/team/page.lr: in the page's body. Invite, Teammate and InviteError are team.server.lr's, above -->
+<!-- routes/team/page.lr, an excerpt: in the page's body. Invite, Teammate and InviteError are team.server.lr's, above -->
 function Result<string?, InviteError> inviteByName(Invite input) {
   Teammate? t = findPerson(input)?                                           <!-- trip 1 -->
   if (t is Teammate) {
@@ -28645,14 +28699,15 @@ It makes a logos lexer over `&text[offset..]` for that mode's enum, and asks it 
 }
 ```
 
-Attribute text gives `a ` and `@{`, and the parser asks Code mode for the hole. **In code, a name directly before a quote is one token, a tagged string** (Language specification → **Lexical structure**, under **Tagged strings**), so Code mode gives `b">Hi</p>` as one token, whose text runs to the line's end with no closing `"`. What follows, step by step:
+Attribute text gives `a ` and `@{`, and the parser asks Code mode for the hole. In code, a name directly before a quote is one token, a tagged string (Language specification → **Lexical structure**, under **Tagged strings**), so `b">Hi</p>` could be one. **But the hole isn't closed on its line, and no string starts right after a finished value there** (Strings rule 5), so the quote belongs to the text around the hole. What follows, step by step:
 
-1. **One error, the string's**: Strings rule 5's "this string isn't closed before the end of its line", at its `"`.
-2. **The hole ends at its line** (Strings rule 5), with no error of its own: its missing `}` is the same slip. **A tagged string whose text broke off at its line is made into the name alone** when the body is made: a name and a quote that never closes is almost always a hole missing its `}`, so the hole holds `b`, which type checking reads as the `string` it is, and the tag gets no "not a package function" error.
-3. **The quoted value and the start tag end at that line too** (**Recovery**, item 3, below): the string swallowed their `"` and `>`, so each ends with no error of its own.
-4. **The `<p>` element ends at that line as well, with no error of its own**: its `</p>` is inside the string, so that's the same slip. The next lines are read as if it had closed, and the `}` below closes the component. A `</p>` written on a later line still closes the element, since the string didn't swallow that one.
+1. **One error, at the `@{`**: "this `@{` is never closed", with "Close it with `}` where its code ends."
+2. **The hole ends before the quote** and holds `b`, which type checking reads as the `string` it is.
+3. **The quote closes the value, and the `>` the start tag**, as they would with the `}` in its place. So `Hi` is text, the `</p>` closes the element, and the `}` below closes the component.
 
-**One error, at a real place**, and nothing else in the file is reported: add the `}` and it goes. The lexer can't do better without a rule of the language, like "a `"` inside a hole in an attribute value always ends the value", which Laros doesn't have.
+**One error, at a real place**, and nothing else in the file is reported: add the `}` and it goes.
+
+**In a page's text there's no quote around the hole**, so that rule doesn't help. `<p>@{b">Hi</p>` gives the string's error, "this string isn't closed before the end of its line", at its `"`. The hole and the `<p>` end at that line too, with no error of their own, since the string swallowed their `}` and `</p>`: it's the same slip. **A tagged string whose text broke off at its line is made into the name alone** when the body is made: a name and a quote that never closes is almost always a hole missing its `}`, so the hole holds `b`, and gets no "not a package function" error. A `</p>` written on a later line still closes the element, since the string didn't swallow that one.
 
 *In the example*, the `<input …/>` line is read in four modes. Each row is one token, and what stands in brackets is the trivia before it:
 
@@ -28732,8 +28787,8 @@ Two errors, one per mistake. The condition is an ordinary comparison, so type ch
 | **It starts at the name `url`, in any letter case, directly followed by `(`**, where no name character (a letter, a digit, `_` or `-`) stands just before `url` | `url(bg.png)`, `URL(bg.png)` | One url token |
 | A name that only ends in `url` isn't it | `my-url(x)`, `--url(x)` | A CSS function, read as ordinary CSS |
 | **A quote after the `(` and its spaces makes it a function holding a CSS string** | `url( "a b.png" )` | A function and a string, which the string rule reads |
-| **It ends at the first `)` that isn't escaped**, and a backslash escapes the character after it | `url(a\)b.png)` | One token, holding `a)b.png` |
-| A `"`, a `'` or a `(` inside it, or a space followed by anything but `)`, is an error, as CSS says | `url(a b.png)` | One url token up to its `)`, with one error |
+| **A right one ends at the first `)` that isn't escaped**, and a backslash escapes the character after it | `url(a\)b.png)` | One token, holding `a)b.png` |
+| A `"`, a `'` or a `(` inside it, or a space followed by anything but `)`, is an error, as CSS says | `url(a b.png)` | One url token up to the `)` that closes the `url(` on its line, or up to the first `)` where none does, with one error |
 | **A line break ends it, with one error**, so the block's `}` is never swallowed: Language specification → **Styles**, under **Syntax**, rule 7, which states the rule and prints the message. It's the one place Laros reads differently from CSS | `background: url(bg.png;` then `}` on the next line | A url token up to the line's end, the error, and the `}` closes the style block |
 
 Lightning CSS reads the same text later and would report the broken url again. `style_css` keeps the ranges where the lexer already reported an error, and a CSS error inside one of them is dropped, so one mistake stays one message (**Diagnostics**, under **What stops a flood of follow-on errors**).
@@ -29028,6 +29083,7 @@ The productions accept both blocks anywhere in the body, so the tree holds them 
 | `file_kind(file)` | The kind, from the path alone (Language specification → **Modules**, under **File kinds**), with the errors for a kind in the wrong folder | Yes |
 | `file_items(file)` | Each top-level declaration: kind, name, `export` or `expose`, attribute names, signature as written. The imports, as written. **No bodies, positions or comments** | **Yes** |
 | `file_exports(file)` | Each name the file's kind shares (Language specification → **Modules**, under **What a module shares**), with its kind | Yes, and after a signature's edit too |
+| `misplaced_items(file)` | The declarations its kind doesn't take, a second one where one is allowed, one it must have and lacks, and an `export` or `expose` where none stands (Language specification → **Modules**, under **File kinds**) | Yes |
 | `docs(item)` | The documentation comment above a declaration | Kept apart, so editing one rebuilds only hover |
 
 `file_items` gives an **item tree**:

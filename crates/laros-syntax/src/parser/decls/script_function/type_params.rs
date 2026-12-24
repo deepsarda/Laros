@@ -354,11 +354,11 @@ pub(in crate::parser::decls) fn after_type_params<'a>(
     read.unwrap_or_else(|| (TypeParams::default(), next))
 }
 
-/// The type parameters after `name`, as Laros writes them, `<T, U>`, or nothing, and the byte that
-/// they end at.
-pub(crate) fn type_params_after(p: &mut Parser<'_>, name: TextRange) -> (String, usize) {
+/// The type parameters after `name`, as Laros writes them, `<T, U>`, or nothing, and the token that
+/// follows them.
+pub(crate) fn type_params_after(p: &mut Parser<'_>, name: TextRange) -> (String, Ahead) {
     let (params, next) = after_type_params(p, name);
-    (params.names(), next.start)
+    (params.names(), next)
 }
 
 /// Where the token stands that follows the type parameters which open at byte `open`.

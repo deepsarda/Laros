@@ -4,6 +4,8 @@
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::lexer::type_args_start;
+use crate::parser::expr::arrow_member::{ArrowMembers, at_arrow_member};
 use crate::parser::expr::foreign_infix::{at_elvis, at_not_equal, starts_right_side};
 use crate::parser::expr::null_signs::{NullSigns, at_chained_bracket, at_claim};
 use crate::parser::expr::pratt::laros_counterpart;
@@ -30,19 +32,26 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, lhs: CompletedMarker) -> C
 }
 
 /// The postfix operations after `lhs`, read since `start`, in a loop: `.field`, `?.field`,
-/// `<TypeArgs>(args)`, `(args)`, `[index]`, `?`, refused `++`/`--`, and [`!`, `?.[index]` and
-/// `?.(args)`](NullSigns). Inside brackets a `(` or a `[` on the line below goes on too, since no line
-/// break ends anything there (Language specification → Lexical structure → Statements and line breaks,
-/// rule 3).
+/// `<TypeArgs>(args)`, `(args)`, `[index]`, `?`, refused `++`/`--`, [`!`, `?.[index]` and
+/// `?.(args)`](NullSigns), and [`->field`](ArrowMembers). Inside brackets a `(` or a `[` on the line
+/// below goes on too, since no line break ends anything there (Language specification → Lexical
+/// structure → Statements and line breaks, rule 3).
 fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) -> CompletedMarker {
     let mut question = None;
     let mut signs = NullSigns::new(start);
+    let mut arrows = ArrowMembers::default();
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
         match p.current() {
             SyntaxKind::BANG if at_claim(p, lhs) => lhs = signs.parse_claim(p, lhs),
             SyntaxKind::QUESTION_DOT if at_chained_bracket(p) => lhs = signs.parse_chained(p, lhs),
             SyntaxKind::DOT => lhs = parse_field_suffix(p, lhs),
+            SyntaxKind::MINUS | SyntaxKind::QUESTION if at_arrow_member(p, lhs) => {
+                if p.at(SyntaxKind::QUESTION) {
+                    signs.note_optional_member();
+                }
+                lhs = arrows.parse_member(p, lhs);
+            }
             SyntaxKind::QUESTION_DOT => {
                 signs.note_optional_member();
                 lhs = parse_field_suffix(p, lhs);
@@ -69,6 +78,19 @@ fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) 
                 parse_arg_list(p);
                 lhs = wrap.complete(p, SyntaxKind::CALL_EXPR);
             }
+            SyntaxKind::LT if at_type_args_of_string(p) => {
+                let wrap = lhs.precede(p);
+                decls::parse_type_arg_list(p, None);
+                if p.at(SyntaxKind::BAD_STRING) {
+                    take_refused_string(p);
+                }
+                lhs = wrap.complete(p, SyntaxKind::CALL_EXPR);
+            }
+            SyntaxKind::BAD_STRING if at_string_of_call(p) => {
+                let wrap = lhs.precede(p);
+                take_refused_string(p);
+                lhs = wrap.complete(p, SyntaxKind::CALL_EXPR);
+            }
             SyntaxKind::L_PAREN if !p.statement_ends_at_line_break(false) => {
                 let wrap = lhs.precede(p);
                 parse_arg_list(p);
@@ -83,7 +105,9 @@ fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) 
             }
             SyntaxKind::QUESTION if !at_elvis(p) => {
                 if at_ternary(p) {
-                    signs.report(p); // the condition ends here
+                    // The condition ends here.
+                    signs.report(p);
+                    arrows.report(p);
                     lhs = parse_ternary(p, lhs);
                 } else {
                     let (tried, read) = parse_question(p, lhs);
@@ -99,6 +123,7 @@ fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) 
                 // missing (Compiler → 10. The front end → The lexers → Errors the lexer finds), so
                 // the tree stays valid.
                 signs.report(p);
+                arrows.report(p);
                 let wrap = lhs.precede(p);
                 let counterpart = laros_counterpart(p.current());
                 p.bump_remap(counterpart);
@@ -108,6 +133,7 @@ fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) 
         }
     }
     signs.report(p);
+    arrows.report(p);
     if let Some(question) = question
         && at_colon(p, lhs, question)
     {
@@ -132,6 +158,30 @@ fn at_call_type_args(p: &mut Parser<'_>) -> bool {
             && !at_element_closed_on_line(p))
 }
 
+/// Whether the string at the cursor is one in backticks straight behind a call or an index, which tags
+/// it in JavaScript: ``styled(Link)`…` ``.
+fn at_string_of_call(p: &mut Parser<'_>) -> bool {
+    let start = usize::from(p.current_range().start());
+    let (before, string) = p.text().split_at(start);
+    before.ends_with([')', ']']) && string.starts_with('`')
+}
+
+/// Whether the `<` at the cursor opens type arguments with a string in backticks straight behind them,
+/// as in TypeScript's ``styled.h1<Props>`…` ``. The string's one error says to write a call, which is
+/// what the two are read as.
+fn at_type_args_of_string(p: &mut Parser<'_>) -> bool {
+    /// How far the backtick is looked for, in bytes.
+    const MOST_AHEAD: usize = 1_000;
+    let start = usize::from(p.current_range().start());
+    if p.text()[..start].ends_with(char::is_whitespace) {
+        return false;
+    }
+    let ahead = &p.text().as_bytes()[start..];
+    let ahead = &ahead[..ahead.len().min(MOST_AHEAD)];
+    let closing = ahead.windows(2).position(|pair| pair == b">`");
+    closing.is_some_and(|at| type_args_start(&p.text()[..=start + at]) == Some(start))
+}
+
 /// Whether the closing tag of the name after the `<` at the cursor stands on its line, as in
 /// `<Card>(note)</Card>`: an element then, though a `(` follows the `>` as it does type arguments.
 fn at_element_closed_on_line(p: &mut Parser<'_>) -> bool {
@@ -147,6 +197,12 @@ fn at_element_closed_on_line(p: &mut Parser<'_>) -> bool {
 pub(crate) fn parse_field_suffix(p: &mut Parser<'_>, lhs: CompletedMarker) -> CompletedMarker {
     let wrap = lhs.precede(p);
     p.bump();
+    parse_member_name(p);
+    wrap.complete(p, SyntaxKind::FIELD_EXPR)
+}
+
+/// The name of the member that the `.` or `?.` before the cursor reads.
+pub(super) fn parse_member_name(p: &mut Parser<'_>) {
     if p.at_item_below_dot() {
         p.error_expected_here(note(NoteId::AMemberName));
     } else if p.at_member_name() {
@@ -160,7 +216,6 @@ pub(crate) fn parse_field_suffix(p: &mut Parser<'_>, lhs: CompletedMarker) -> Co
         p.error_expected_here(note(NoteId::AMemberName));
         wrap_stray_member_dots(p);
     }
-    wrap.complete(p, SyntaxKind::FIELD_EXPR)
 }
 
 /// A member's name with a string straight behind it. The lexer calls that a tagged string, but only a
@@ -171,11 +226,17 @@ pub(crate) fn parse_field_suffix(p: &mut Parser<'_>, lhs: CompletedMarker) -> Co
 fn take_member_touching_string(p: &mut Parser<'_>) {
     p.bump_remap(Some(SyntaxKind::NAME));
     if p.at(SyntaxKind::BAD_STRING) || decls::string_left_open_at(p, 0) {
-        let string = p.start();
-        parse_string_expr(p);
-        string.complete(p, SyntaxKind::ERROR);
+        take_refused_string(p);
     }
     p.last_token_can_end_stmt = true;
+}
+
+/// The string at the cursor, which tags what's before it as none can in Laros: an error node, whose
+/// error is the string's own.
+fn take_refused_string(p: &mut Parser<'_>) {
+    let string = p.start();
+    parse_string_expr(p);
+    string.complete(p, SyntaxKind::ERROR);
 }
 
 /// After "expected a member name" at a `.` or `?.`: the run of them standing there on the

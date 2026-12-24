@@ -43,6 +43,10 @@ impl ResolveCtx<'_> {
                 self.resolve_field(expr_id, None);
             }
             Expr::Index { base, index } => {
+                // What an assignment sets has a place of its own, `Viewer[0].name = "Ana"` too.
+                if self.caseless.is_none_or(|(at, _)| at != *base) {
+                    self.caseless = Some((*base, Place::Indexed));
+                }
                 self.resolve_expr(*base);
                 self.resolve_expr(*index);
             }

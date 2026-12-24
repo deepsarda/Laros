@@ -1,0 +1,152 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (120 bytes, trailing-lf) ===
+x = if (a) 1 else (b)
+if (if (c) d else (e)) { g() } else if ((h)) { i() }
+f = if (a) g else (number n) => { return n }
+=== OUTPUT ===
+SOURCE_FILE@0..120
+  ASSIGN_STMT@0..21
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..21
+      KW_IF@4..6 "if"
+      WHITESPACE@6..7 " "
+      CONDITION@7..10
+        L_PAREN@7..8 "("
+        PATH_EXPR@8..9
+          NAME@8..9 "a"
+        R_PAREN@9..10 ")"
+      WHITESPACE@10..11 " "
+      LITERAL_EXPR@11..12
+        NUMBER@11..12 "1"
+      WHITESPACE@12..13 " "
+      ELSE_BRANCH@13..21
+        KW_ELSE@13..17 "else"
+        WHITESPACE@17..18 " "
+        PAREN_EXPR@18..21
+          L_PAREN@18..19 "("
+          PATH_EXPR@19..20
+            NAME@19..20 "b"
+          R_PAREN@20..21 ")"
+  NEWLINE@21..22 "\n"
+  IF_STMT@22..74
+    KW_IF@22..24 "if"
+    WHITESPACE@24..25 " "
+    CONDITION@25..44
+      L_PAREN@25..26 "("
+      IF_EXPR@26..43
+        KW_IF@26..28 "if"
+        WHITESPACE@28..29 " "
+        CONDITION@29..32
+          L_PAREN@29..30 "("
+          PATH_EXPR@30..31
+            NAME@30..31 "c"
+          R_PAREN@31..32 ")"
+        WHITESPACE@32..33 " "
+        PATH_EXPR@33..34
+          NAME@33..34 "d"
+        WHITESPACE@34..35 " "
+        ELSE_BRANCH@35..43
+          KW_ELSE@35..39 "else"
+          WHITESPACE@39..40 " "
+          PAREN_EXPR@40..43
+            L_PAREN@40..41 "("
+            PATH_EXPR@41..42
+              NAME@41..42 "e"
+            R_PAREN@42..43 ")"
+      R_PAREN@43..44 ")"
+    WHITESPACE@44..45 " "
+    BLOCK@45..52
+      L_BRACE@45..46 "{"
+      WHITESPACE@46..47 " "
+      EXPR_STMT@47..50
+        CALL_EXPR@47..50
+          PATH_EXPR@47..48
+            NAME@47..48 "g"
+          ARG_LIST@48..50
+            L_PAREN@48..49 "("
+            R_PAREN@49..50 ")"
+      WHITESPACE@50..51 " "
+      R_BRACE@51..52 "}"
+    WHITESPACE@52..53 " "
+    ELSE_BRANCH@53..74
+      KW_ELSE@53..57 "else"
+      WHITESPACE@57..58 " "
+      IF_STMT@58..74
+        KW_IF@58..60 "if"
+        WHITESPACE@60..61 " "
+        CONDITION@61..66
+          L_PAREN@61..62 "("
+          PAREN_EXPR@62..65
+            L_PAREN@62..63 "("
+            PATH_EXPR@63..64
+              NAME@63..64 "h"
+            R_PAREN@64..65 ")"
+          R_PAREN@65..66 ")"
+        WHITESPACE@66..67 " "
+        BLOCK@67..74
+          L_BRACE@67..68 "{"
+          WHITESPACE@68..69 " "
+          EXPR_STMT@69..72
+            CALL_EXPR@69..72
+              PATH_EXPR@69..70
+                NAME@69..70 "i"
+              ARG_LIST@70..72
+                L_PAREN@70..71 "("
+                R_PAREN@71..72 ")"
+          WHITESPACE@72..73 " "
+          R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+  ASSIGN_STMT@75..119
+    PATH_EXPR@75..76
+      NAME@75..76 "f"
+    WHITESPACE@76..77 " "
+    EQ@77..78 "="
+    WHITESPACE@78..79 " "
+    IF_EXPR@79..119
+      KW_IF@79..81 "if"
+      WHITESPACE@81..82 " "
+      CONDITION@82..85
+        L_PAREN@82..83 "("
+        PATH_EXPR@83..84
+          NAME@83..84 "a"
+        R_PAREN@84..85 ")"
+      WHITESPACE@85..86 " "
+      PATH_EXPR@86..87
+        NAME@86..87 "g"
+      WHITESPACE@87..88 " "
+      ELSE_BRANCH@88..119
+        KW_ELSE@88..92 "else"
+        WHITESPACE@92..93 " "
+        LAMBDA_EXPR@93..119
+          PARAM_LIST@93..103
+            L_PAREN@93..94 "("
+            PARAM@94..102
+              NAME_TYPE@94..100
+                KW_NUMBER@94..100 "number"
+              WHITESPACE@100..101 " "
+              NAME_DEF@101..102
+                NAME@101..102 "n"
+            R_PAREN@102..103 ")"
+          WHITESPACE@103..104 " "
+          FAT_ARROW@104..106 "=>"
+          WHITESPACE@106..107 " "
+          BLOCK@107..119
+            L_BRACE@107..108 "{"
+            WHITESPACE@108..109 " "
+            RETURN_STMT@109..117
+              KW_RETURN@109..115 "return"
+              WHITESPACE@115..116 " "
+              PATH_EXPR@116..117
+                NAME@116..117 "n"
+            WHITESPACE@117..118 " "
+            R_BRACE@118..119 "}"
+  NEWLINE@119..120 "\n"
+=== DIAGNOSTICS ===
+(none)

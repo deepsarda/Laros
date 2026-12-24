@@ -51,7 +51,7 @@ pub(super) fn scan_python_string(bytes: &[u8], quote: usize, prefix: Prefix) -> 
             b'\'' => return (i + 1, true),
             // `{{` is a brace of the text.
             b'{' if bytes.get(i + 1) == Some(&b'{') => i += 2,
-            b'{' => i = skip_code(bytes, i + 1),
+            b'{' => i = skip_code(bytes, i + 1).0,
             _ => i += 1,
         }
     }

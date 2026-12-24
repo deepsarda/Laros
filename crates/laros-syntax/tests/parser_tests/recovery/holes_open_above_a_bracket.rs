@@ -224,23 +224,17 @@ fn a_hole_open_after_text_in_a_string_reads_apart_from_the_bracket_below() {
 
 /// The error for the `nth` `@{` of `input`, which nothing closes.
 fn never_closed(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S021,
-        at(input, "@{", nth),
-        "@{",
-        "this `@{` is never closed",
-        "Close it with `}` where its code ends.",
-    )
+    left_open(input, "@{", nth)
 }
 
-/// The error for the `quote` that opens a string in a hole, where the value around it should close.
-fn open_string(quote: Range<usize>) -> Diag {
+/// The error for the `nth` `opener` of `input`, which nothing closes.
+fn left_open(input: &str, opener: &str, nth: usize) -> Diag {
     diag(
-        Code::S007,
-        quote,
-        "\"",
-        "this string isn't closed before the end of its line",
-        "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
+        Code::S021,
+        at(input, opener, nth),
+        opener,
+        &format!("this `{opener}` is never closed"),
+        "Close it with `}` where its code ends.",
     )
 }
 
@@ -349,10 +343,12 @@ string e = <p title=@{a ? b : >text</p>
     );
 }
 
-/// The quote cuts the type of `let a: T` off, so its advice has `…` in the type's place.
+/// The hole ends at its line, and its text, which may have mistakes too, adds no error to the hole's.
 #[test]
-fn holes_open_in_quoted_values_cost_no_line_below() {
+fn holes_open_in_quoted_values_each_cost_one_error_and_no_line_below() {
     let input = "\
+string a = <p title=\"@{f b=\">text</p>
+{ below: 1 }
 string b = <p title=\"@{let a: T\">text</p>
 [below]
 string c = <p title=\"@{const a = 1, b = 2\">text</p>
@@ -362,36 +358,7 @@ string d = <p title=\"@{() => \">text</p>
 string e = <p title=\"@{a ? b : \">text</p>
 [below]
 ";
-    let quote_after = |code: &str| {
-        let end = at(input, code, 0).end;
-        open_string(end..end + 1)
-    };
-    let expected = [
-        diag(
-            Code::S156,
-            at(input, "let", 0),
-            "let",
-            "Laros has no `let`",
-            "Write it above the markup with its type, like `mut … a = …`, and use `a` here.",
-        ),
-        diag(
-            Code::S156,
-            at(input, "const a = 1, b = 2", 0),
-            "const a = 1, b = 2",
-            "Laros has no `const`",
-            "Write a declaration for each: `number a = 1` and `… b = …`.",
-        ),
-        quote_after("const a = 1, b = 2"),
-        quote_after("() => "),
-        diag(
-            Code::S059,
-            at(input, "?", 0),
-            "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
-        ),
-        quote_after("a ? b : "),
-    ];
+    let expected: Vec<Diag> = (0..5).map(|nth| never_closed(input, nth)).collect();
     assert_parse(
         "holes_open_in_quoted_values_above_brackets",
         Entry::Body,
@@ -401,7 +368,7 @@ string e = <p title=\"@{a ? b : \">text</p>
 }
 
 #[test]
-fn holes_open_in_strings_cost_no_line_below() {
+fn holes_open_in_strings_each_cost_one_error_and_no_line_below() {
     let input = "\
 string a = \"${f b=\"
 { below: 1 }
@@ -416,35 +383,7 @@ string e = \"${a ? b : \"
 string g = \"${(a): \"
 (below)
 ";
-    let expected_close = |before: &str, found: &str| {
-        let start = at(input, before, 0).end;
-        diag(
-            Code::S020,
-            start..start + found.len(),
-            found,
-            &format!("expected `}}`, found `{found}`"),
-            "Add `}` here.",
-        )
-    };
-    let quote_after = |code: &str| {
-        let end = at(input, code, 0).end;
-        open_string(end..end + 1)
-    };
-    let expected = [
-        expected_close("${f ", "b"),
-        expected_close("${let ", "a"),
-        expected_close("${const ", "a"),
-        quote_after("${() => "),
-        diag(
-            Code::S059,
-            at(input, "?", 0),
-            "?",
-            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
-            "Write if (c) a else b.",
-        ),
-        quote_after("${a ? b : "),
-        expected_close("${(a)", ":"),
-    ];
+    let expected: Vec<Diag> = (0..6).map(|nth| left_open(input, "${", nth)).collect();
     assert_parse(
         "holes_open_in_strings_above_brackets",
         Entry::Body,

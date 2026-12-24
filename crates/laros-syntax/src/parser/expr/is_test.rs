@@ -12,6 +12,7 @@ use crate::parser::expr::after_tested_type::{
     AfterType, Tested, at_further_type, read_after_type, test_for_type, test_for_value,
 };
 use crate::parser::expr::atoms::parse_primary;
+use crate::parser::expr::code_to_write::{code_in, quote_code, write_form_in_advice};
 use crate::parser::expr::foreign_infix::{at_type_after_word, ends_value};
 use crate::parser::expr::foreign_ops::at_assign_op;
 use crate::parser::expr::pratt::{
@@ -151,17 +152,20 @@ fn parse_comparison(
         if let Some(written) = p.span_since(before) {
             to_repeat.report(p, &after, negated, written, None);
         }
-        return ReadExpr::operand(comparison.complete(p, SyntaxKind::BIN_EXPR));
+        let comparison = comparison.complete(p, SyntaxKind::BIN_EXPR);
+        return parse_ternary_after_type(p, comparison);
     }
     // The advice is about the literal alone, whatever goes on with it: `x is null ? 1 : 2`.
     let right = match value {
-        Target::Named(_, in_laros) => Some(Arg::Text(in_laros.into())),
+        Target::Named(_, in_laros) => Some(in_laros.to_owned()),
         _ => literal
             .and_then(|literal| literal.span(p))
-            .map(|literal| p.quote(literal)),
+            .map(|literal| code_in(p, literal)),
     };
     if let (Some(left), Some(right), Some(test)) = (left, right, p.span_since(before)) {
-        let sides = [p.quote(left), Arg::Text(written.into()), right];
+        p.write_in_advice(test, &format!("{written} {right}"));
+        let [written, right] = [written, &right].map(|code| Arg::Text(code.into()));
+        let sides = [quote_code(p, left), written, right];
         let fix = Arg::Note(NoteId::CompareInstead, sides.into());
         p.error_at(Code::S149, test, [p.quote(test), fix]);
     }
@@ -185,8 +189,13 @@ fn parse_negated(p: &mut Parser<'_>, tested: ReadExpr, to_repeat: Tested) -> Rea
     if let Some((after, written)) = after.filter(AfterType::has_more_types).zip(written) {
         to_repeat.report(p, &after, true, written, None);
     } else if let (Some(value), Some(ty), Some(written)) = (value, ty, written) {
-        let fix = Arg::Note(NoteId::NegateTheTest, [p.quote(value), p.quote(ty)].into());
+        let parts = [value, ty].map(|part| quote_code(p, part));
+        let fix = Arg::Note(NoteId::NegateTheTest, parts.into());
         p.error_at(Code::S149, written, [p.quote(written), fix]);
+        write_form_in_advice(p, value.cover(written), written, |p| {
+            let [value, ty] = [value, ty].map(|part| code_in(p, part));
+            Some(format!("!({value} is {ty})"))
+        });
     }
     let test = test.complete(p, SyntaxKind::IS_EXPR);
     parse_ternary_after_type(p, test)

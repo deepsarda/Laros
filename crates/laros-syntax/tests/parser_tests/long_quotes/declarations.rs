@@ -140,6 +140,13 @@ pub(super) const ROWS: &[Row] = &[
         "`QUOTE` is a component, written as in React",
         "Write `component TYPENAME(… title) { … }`, with each prop's type from `Props`, its markup in the body and no `return`.",
     ),
+    row(
+        Code::S188,
+        File,
+        "impl R {\n  function void f(«self: TYPE», number n) { }\n}\n",
+        "`QUOTE` isn't written as a parameter",
+        "Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.",
+    ),
 ];
 
 #[test]

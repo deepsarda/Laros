@@ -9,7 +9,7 @@ use crate::name_case::{name_of_value, right_name};
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::type_given_by;
 use crate::parser::foreign::{is_element, written_in};
-use crate::parser::parts::end_of_part;
+use crate::parser::parts::{end_of_brackets, end_of_part};
 use crate::parser::stmt::foreign_call::require::import_for;
 use crate::parser::stmt::foreign_call::state::{
     State, argument_at, lambda_body, value_in_laros_at,
@@ -76,8 +76,8 @@ pub(in crate::parser::stmt) fn form_of<'a>(
 ) -> Option<Form> {
     match declaration.function {
         Function::UseState | Function::UseReducer => state(p, declaration),
-        Function::UseRef => kept_value(p, declaration),
-        Function::UseMemo => derived(p, declaration),
+        Function::UseRef | Function::Ref => kept_value(p, declaration),
+        Function::UseMemo | Function::Derived => derived(p, declaration),
         Function::CreateContext => store(declaration),
         Function::Require => import_for(p, declaration),
         // One that's given a lambda is a function of the program's own, which is read as such.
@@ -86,7 +86,8 @@ pub(in crate::parser::stmt) fn form_of<'a>(
 }
 
 /// The error for `declaration`. It stands at the `const` and writes out all of the declaration in
-/// Laros, or, where the code doesn't tell that, at the function and says what Laros has for it.
+/// Laros. Where the code doesn't tell that, it says what Laros has for the function, and stands at
+/// the function unless Laros has a word of that name.
 pub(super) fn advice_for<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) -> Advice {
     if let Some(form) = form_of(p, declaration) {
         return Advice {
@@ -97,8 +98,8 @@ pub(super) fn advice_for<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) 
     }
     let in_words = match declaration.function {
         Function::UseState | Function::UseReducer => NoteId::UseMut,
-        Function::UseRef => NoteId::UseRefOrMut,
-        Function::UseMemo => NoteId::UseDerived,
+        Function::UseRef | Function::Ref => NoteId::UseRefOrMut,
+        Function::UseMemo | Function::Derived => NoteId::UseDerived,
         Function::UseCallback => NoteId::UseTheFunction,
         Function::UseContext | Function::CreateContext => NoteId::UseAStore,
         Function::Require => NoteId::UseAnImport,
@@ -107,8 +108,13 @@ pub(super) fn advice_for<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) 
         (Function::UseContext, Some(store)) => written_in(NoteId::ReadItFromAStore, store),
         _ => Arg::Note(NoteId::UseInstead, [note(in_words)].into()),
     };
+    let at = if declaration.function.is_own_word() {
+        p.current_range()
+    } else {
+        declaration.call.name
+    };
     Advice {
-        at: declaration.call.name,
+        at,
         instead,
         copied: None,
     }
@@ -120,14 +126,14 @@ pub(super) fn left_out_of(p: &mut Parser<'_>, declaration: &ForeignCall<'_>) -> 
     let call = declaration.call;
     let from = match declaration.function {
         Function::UseState | Function::UseReducer => return None,
-        Function::UseRef => {
+        Function::UseRef | Function::Ref => {
             let type_args = &p.text()[call.type_args?];
             element_type(type_args)?;
             call.open.end
         }
         Function::CreateContext | Function::UseContext | Function::Require => call.open.end,
         // The values that a change of makes it run again.
-        Function::UseMemo | Function::UseCallback => {
+        Function::UseMemo | Function::UseCallback | Function::Derived => {
             let first = call.first_argument(p)?;
             end_of_part(p, first.start).last
         }
@@ -178,11 +184,17 @@ fn kept_value<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) -> Option<F
         copied = value.copied;
         format!("mut {} {own_name} = {}", value.ty, value.text)
     };
+    // React keeps the value in `current`, and Vue in `value`.
+    let kept_in = if declaration.function == Function::Ref {
+        "value"
+    } else {
+        "current"
+    };
     Some(Form {
         written,
         says: Says::Uses {
             new: own_name,
-            old: format!("{name}.current"),
+            old: format!("{name}.{kept_in}"),
         },
         copied,
     })
@@ -198,14 +210,19 @@ fn element_type(written: &str) -> Option<&str> {
     types.next().is_none().then_some(element)
 }
 
-/// `derived number total = …` for `const total = useMemo(() => a + b, [a, b])`.
+/// `derived number total = …` for `const total = useMemo(() => a + b, [a, b])`. Laros's own word may
+/// be given the value itself: `derived(a + b)`.
 fn derived<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) -> Option<Form> {
     let Declared::One { name, ty } = declaration.declared else {
         return None;
     };
     let name = &name_of_value(name);
     let first = declaration.call.first_argument(p)?;
-    let body = lambda_body(p, first)?;
+    let body = match lambda_body(p, first) {
+        Some(body) => body,
+        None if declaration.function == Function::Derived => value_alone(p, first)?,
+        None => return None,
+    };
     let text = p.text();
     let written_type = declaration.call.type_args.map(|args| &text[args]).or(ty);
     let mut copied = None;
@@ -222,6 +239,18 @@ fn derived<'a>(p: &mut Parser<'a>, declaration: &ForeignCall<'a>) -> Option<Form
         says: Says::Nothing,
         copied,
     })
+}
+
+/// The argument that starts with `first`, when it's the only one and no lambda.
+fn value_alone(p: &mut Parser<'_>, first: Ahead) -> Option<Ahead> {
+    let head_end = if first.kind == SyntaxKind::L_PAREN {
+        end_of_brackets(p, first.start)?
+    } else {
+        first.end
+    };
+    let is_lambda = code_at(p, head_end).kind == SyntaxKind::FAT_ARROW;
+    let next = end_of_part(p, first.start).next;
+    (!is_lambda && next.kind == SyntaxKind::R_PAREN).then_some(first)
 }
 
 /// `store Theme { … }` for `const ThemeContext = createContext("light")`.

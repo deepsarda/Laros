@@ -133,15 +133,18 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
 }
 
 /// A string to compare with, which holds no `${ }`: one error at its first, unless the string has
-/// one already (Language specification → Patterns → Pattern forms).
+/// one already (Language specification → Patterns → Pattern forms). When that one is the missing `}` of
+/// the hole, closing it would only lead here.
 fn parse_string_pattern(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
     let before = p.checkpoint();
     let (_, first_hole) = parse_string(p);
-    if let Some(hole) = first_hole
-        && !p.found_mistake_since(before)
-    {
-        p.error_at(Code::S143, hole, []);
+    if let Some(hole) = first_hole {
+        if !p.found_mistake_since(before) {
+            p.error_at(Code::S143, hole, []);
+        } else if !p.text()[hole].ends_with('}') {
+            p.amend_first_error_since(before, Code::S021, Code::S143, []);
+        }
     }
     m.complete(p, SyntaxKind::LITERAL_PAT)
 }

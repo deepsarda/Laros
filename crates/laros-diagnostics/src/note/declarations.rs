@@ -103,6 +103,20 @@ macro_rules! declaration_notes {
             /// For what is no statement there either, like `enum` alone or `Shape for Circle` (`S072`).
             RemoveItOrDeclare => "Remove it, or make it a declaration, like `function void load() { … }`.",
 
+            // What to write where a union has `null` for a member (`S020`), which its own type
+            // allows, where it's used, with a `?`.
+
+            /// `{0}` is the union's type with its `?`.
+            WriteUnionsNullable => "Leave it out, and write `{0}` where a value may be `null`.",
+            /// The same, where the member before it is a function: `{0}` is that one, whose result
+            /// may be `null`, and `{1}` the union's type with its `?`.
+            NullOfAFunctionOrUnion => "If the function returns it, write `{0}`. Otherwise leave it out, and write `{1}` where a value may be `null`.",
+            /// The same, where the other members are no members either: `{0}` is the union with a
+            /// case for each.
+            WriteUnionAndItsNullable => "Write a union, like {0}, and `{1}` where a value may be `null`.",
+            /// For the `?` of a member, `type string?`: `{0}` is the union's type with its own.
+            WriteUnionNullableInstead => "Leave out the `?`, and write `{0}` where a value may be `null`.",
+
             /// The fix for an attribute after `export`: `{0}` is the attribute, and `{1}` the word
             /// it stands after.
             WriteItBefore => "Write `{0}` before `{1}`.",

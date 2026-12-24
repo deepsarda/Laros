@@ -7,6 +7,11 @@
 //! So each one found is [judged by what stands around it](judge), and where that says nothing, by the
 //! one after it: they open and close in turn.
 //!
+//! A `${` left open would take that backtick into its code. So where no `}` closes one, it ends before
+//! the first backtick on its line that stands [right after a finished value](backtick_after_code),
+//! where a tagged string is all that could start, and [its `}`](hole_left_open) is the one mistake to
+//! report.
+//!
 //! A search stops at [`MOST_LINES`], [`MOST_UNDECIDED`] and [`MOST_IN_HOLES`]. Without the last two,
 //! code with a backtick on every line would take time that grows with the square of its length.
 
@@ -14,8 +19,10 @@ use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
 use crate::lexer::Src;
 use crate::lexer::code::js_string::{is_code_to_rewrite, scan_js_string, skip_code};
+use crate::lexer::code::tagging_value::type_args_start;
+use crate::lexer::line_break_at;
 
-/// How many lines a string in backticks may have.
+/// How many lines below its own the backtick may stand that closes a string.
 const MOST_LINES: usize = 500;
 
 /// How many backticks in a row may leave open what they do.
@@ -34,10 +41,72 @@ pub(super) fn string_end(text: &str, start: usize) -> (usize, bool) {
     let before = &text[..start];
     let on_line = before.trim_end_matches([' ', '\t', '\u{feff}']);
     let is_first_on_line = on_line.is_empty() || on_line.ends_with('\n');
-    if !is_first_on_line && !may_start_value(before) && name_before(before).is_none() {
+    // A call tags one too, as in styled(Link)`, and so do type arguments. Behind a call, a backtick may
+    // also be one too many, so only one with its text on the next line starts a string.
+    let is_tagged_by_value = type_args_start(before).is_some()
+        || (before.ends_with([')', ']']) && ends_line(&text[start + 1..]));
+    if !is_first_on_line
+        && !is_tagged_by_value
+        && !may_start_value(before)
+        && name_before(before).is_none()
+    {
         return on_its_line;
     }
     close_below(text, start).map_or(on_its_line, |close| (close + 1, true))
+}
+
+/// Where the `${` stands that takes the end of a string in backticks into its code, by the string's
+/// `inner` text: the last one, when no `}` closes it.
+pub(super) fn hole_left_open(inner: &str) -> Option<usize> {
+    let bytes = inner.as_bytes();
+    let mut search = Search::new(inner);
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at..].starts_with(b"${") {
+            let (end, closed) = search.hole_end(at + 2);
+            if !closed && end == bytes.len() {
+                return Some(at);
+            }
+            at = end;
+        } else {
+            at += 1 + usize::from(bytes[at] == b'\\');
+        }
+    }
+    None
+}
+
+/// The first backtick after a finished value in the code at byte `code`, on its line.
+fn backtick_after_code(text: &str, code: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut at = code;
+    while at < bytes.len() && !line_break_at(bytes, at) {
+        match bytes[at] {
+            b'`' if ends_value(&text[..at]) => return Some(at),
+            b'\'' | b'"' | b'`' => {
+                let (end, closed) = scan_js_string(bytes, at);
+                if !closed {
+                    return None;
+                }
+                at = end;
+            }
+            _ => at += 1,
+        }
+    }
+    None
+}
+
+/// Whether a finished value ends `before`: a name, a literal or a closing bracket.
+fn ends_value(before: &str) -> bool {
+    let ends = |c: char| {
+        c.is_alphanumeric() || matches!(c, '_' | '$' | ')' | ']' | '}' | '"' | '\'' | '`')
+    };
+    !may_start_value(before) && before.trim_end().ends_with(ends)
+}
+
+/// Whether nothing but spaces stands in `behind` before its first line break.
+fn ends_line(behind: &str) -> bool {
+    let after_blanks = behind.trim_start_matches([' ', '\t']);
+    after_blanks.is_empty() || after_blanks.starts_with(['\n', '\r'])
 }
 
 /// The backtick below that closes the string whose own stands at byte `start`.
@@ -54,7 +123,12 @@ fn close_below(text: &str, start: usize) -> Option<usize> {
             return first.filter(|_| !closes && !search.gave_up);
         };
         first = first.or(Some(backtick));
-        match judge(text, backtick) {
+        let role = if search.ends_hole == Some(backtick) {
+            Some(Role::Closes)
+        } else {
+            judge(text, backtick)
+        };
+        match role {
             Some(Role::Closes) => return first.filter(|_| closes),
             Some(Role::Opens) => return first.filter(|_| !closes),
             None => at = backtick + 1,
@@ -84,8 +158,7 @@ fn judge(text: &str, at: usize) -> Option<Role> {
     let is_word_apart = !code_goes_on && after_blanks.len() < behind.len();
     let before = &text[..at];
     // The text of a tagged string most often starts on the next line: sql`.
-    let ends_line = after_blanks.is_empty() || after_blanks.starts_with(['\n', '\r']);
-    let is_tagged = ends_line && name_before(before).is_some_and(may_start_value);
+    let is_tagged = ends_line(behind) && name_before(before).is_some_and(may_start_value);
     match (code_goes_on, is_tagged || may_start_value(before)) {
         (true, false) => Some(Role::Closes),
         // A word may go on after a closed string too: `a` as string.
@@ -136,6 +209,8 @@ struct Search<'a> {
     /// Whether the code of a `${…}` is read over several lines too. Once one is left open, no more:
     /// each would be read to the end of the text.
     long_holes: bool,
+    /// The backtick before which the last `${` with no `}` ended.
+    ends_hole: Option<usize>,
 }
 
 impl<'a> Search<'a> {
@@ -146,6 +221,7 @@ impl<'a> Search<'a> {
             in_holes: MOST_IN_HOLES,
             gave_up: false,
             long_holes: true,
+            ends_hole: None,
         }
     }
 
@@ -155,26 +231,32 @@ impl<'a> Search<'a> {
         while at < bytes.len() {
             match bytes[at] {
                 b'`' => return Some(at),
-                b'$' if bytes.get(at + 1) == Some(&b'{') => at = self.hole_end(at + 2),
+                b'$' if bytes.get(at + 1) == Some(&b'{') => at = self.hole_end(at + 2).0,
                 _ => at = self.past(at)?,
             }
         }
         None
     }
 
-    /// Past the `}` of the `${…}` whose code starts at byte `code`, or to its line's end when it has
-    /// none.
-    fn hole_end(&mut self, code: usize) -> usize {
+    /// Past the `}` of the `${…}` whose code starts at byte `code`, and whether it has one. One
+    /// without ends before the [backtick after its code](backtick_after_code), or at its line's end.
+    fn hole_end(&mut self, code: usize) -> (usize, bool) {
         if self.long_holes {
             let lines = self.lines;
             if let Some(end) = self.past_code(code) {
-                return end;
+                return (end, true);
             }
             self.lines = lines;
             self.gave_up = false;
             self.long_holes = false;
         }
-        skip_code(self.text.as_bytes(), code)
+        let (end, closed) = skip_code(self.text.as_bytes(), code);
+        // With too many strings in it to read them all, its `}` may stand below.
+        if closed || self.in_holes == 0 {
+            return (end, closed);
+        }
+        self.ends_hole = backtick_after_code(self.text, code);
+        (self.ends_hole.unwrap_or(end), false)
     }
 
     /// Past the `}` that closes the code at byte `at`, over as many lines as it has.
@@ -232,8 +314,13 @@ impl<'a> Search<'a> {
 ///
 /// It has no edit: a `"""` string leaves out the indentation that its lines share, and the line
 /// breaks beside its quotes, so the text would be another. Which one is meant is for the writer to
-/// say, and most often it's the one without.
-pub(super) fn error_over_lines(src: Src<'_>, start: usize, end: usize) -> Diagnostic {
+/// say, and most often it's the one without. Behind a value that tags no string in Laros,
+/// `in_a_call`, the advice is a call.
+pub(super) fn error_over_lines(
+    src: Src<'_>,
+    (start, end): (usize, usize),
+    in_a_call: bool,
+) -> Diagnostic {
     let needs = Needs::of(&src.text[start + 1..end - 1]);
     let also = |is_needed: bool, note| {
         if is_needed {
@@ -242,7 +329,13 @@ pub(super) fn error_over_lines(src: Src<'_>, start: usize, end: usize) -> Diagno
             Arg::Text("".into())
         }
     };
+    let quotes = if in_a_call {
+        NoteId::TripleQuotesInACall
+    } else {
+        NoteId::TripleQuotesForBackticks
+    };
     let args = [
+        Arg::Note(quotes, [].into()),
         also(needs.code, NoteId::AndTheCodeInHoles),
         also(needs.escapes, NoteId::AndItsEscapes),
         also(needs.quotes, NoteId::AndItsTripleQuotes),
@@ -274,9 +367,9 @@ impl Needs {
                 at += 1 + escaped.chars().next().map_or(0, char::len_utf8);
             } else if rest.starts_with("${") {
                 let code = at + 2;
-                at = search.hole_end(code);
-                // One left open has no `}`.
-                let code = inner[code..at].strip_suffix('}');
+                let closed;
+                (at, closed) = search.hole_end(code);
+                let code = inner[code..at].strip_suffix('}').filter(|_| closed);
                 needs.code |=
                     code.is_none_or(|code| is_code_to_rewrite(code) || code.contains('\n'));
             } else if rest.starts_with("\"\"\"") {

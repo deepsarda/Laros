@@ -9,11 +9,12 @@ use crate::parser::ahead::code_at;
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::rest_param::{at_rest_param, parse_rest_param};
 use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
+use crate::parser::decls::self_param::eat_self_param;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::{TypedName, parse_typed_name};
 use crate::parser::decls::{parse_attributes, parse_name_def};
 use crate::parser::foreign::{
-    at_foreign_null, fills_a_message, list_to_write, parse_covered_value, type_at,
+    Place, Takes, at_foreign_null, fills_a_message, list_to_write, parse_covered_value, type_at,
 };
 use crate::parser::parts::Params;
 use crate::parser::type_scan::TypeNames;
@@ -232,6 +233,9 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
         skip_string_left_open(p);
         return;
     }
+    if matches!(site, ParamSite::Function | ParamSite::FunctionWrittenOut) && eat_self_param(p) {
+        return;
+    }
     let m = p.start();
     if parts::at_param(p) {
         let advice = site
@@ -252,7 +256,11 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
             return;
         }
     }
-    let typed = parse_typed_name(p, true);
+    let place = match site.plain_pair() {
+        Some(_) => Place::Alone,
+        None => Place::WithDefault(Takes::AnyType),
+    };
+    let typed = parse_typed_name(p, place, true);
     let at_more = matches!(p.current(), SyntaxKind::L_PAREN | SyntaxKind::EQ);
     match site.plain_pair() {
         Some(pair) if at_more => refuse_more_than_a_pair(p, pair, typed.as_ref()),

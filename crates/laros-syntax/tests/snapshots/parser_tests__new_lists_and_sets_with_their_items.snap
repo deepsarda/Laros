@@ -1,0 +1,252 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (239 bytes, trailing-lf) ===
+List<string> l = new List<string>
+{
+  "a",
+  'b',
+}
+x = new List<Todo>() { new Todo { title: "a" }, new Todo("b") }
+x = new int[][] { { 1, 2 }, { 3 } }
+for (string s of new HashSet<string> { "a" }) { g(s) }
+x = new List<string>(a) { "b" }
+=== OUTPUT ===
+SOURCE_FILE@0..239
+  VALUE_DECL@0..51
+    NAME_TYPE@0..12
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..12
+        LT@4..5 "<"
+        NAME_TYPE@5..11
+          KW_STRING@5..11 "string"
+        GT@11..12 ">"
+    WHITESPACE@12..13 " "
+    NAME_DEF@13..14
+      NAME@13..14 "l"
+    WHITESPACE@14..15 " "
+    EQ@15..16 "="
+    WHITESPACE@16..17 " "
+    LIST_EXPR@17..51
+      ERROR@17..33
+        NAME@17..20 "new"
+        WHITESPACE@20..21 " "
+        NAME@21..25 "List"
+        LT@25..26 "<"
+        KW_STRING@26..32 "string"
+        GT@32..33 ">"
+      NEWLINE@33..34 "\n"
+      L_BRACE@34..35 "{"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      STRING_EXPR@38..41
+        STRING_OPEN@38..39 "\""
+        STRING_TEXT@39..40 "a"
+        STRING_CLOSE@40..41 "\""
+      COMMA@41..42 ","
+      NEWLINE@42..43 "\n"
+      WHITESPACE@43..45 "  "
+      STRING_EXPR@45..48
+        BAD_STRING@45..48 "'b'"
+      COMMA@48..49 ","
+      NEWLINE@49..50 "\n"
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+  ASSIGN_STMT@52..115
+    PATH_EXPR@52..53
+      NAME@52..53 "x"
+    WHITESPACE@53..54 " "
+    EQ@54..55 "="
+    WHITESPACE@55..56 " "
+    LIST_EXPR@56..115
+      ERROR@56..72
+        NAME@56..59 "new"
+        WHITESPACE@59..60 " "
+        NAME@60..64 "List"
+        LT@64..65 "<"
+        NAME@65..69 "Todo"
+        GT@69..70 ">"
+        ARG_LIST@70..72
+          L_PAREN@70..71 "("
+          R_PAREN@71..72 ")"
+      WHITESPACE@72..73 " "
+      L_BRACE@73..74 "{"
+      WHITESPACE@74..75 " "
+      ERROR@75..78
+        NAME@75..78 "new"
+      WHITESPACE@78..79 " "
+      RECORD_EXPR@79..98
+        NAME_TYPE@79..83
+          NAME@79..83 "Todo"
+        WHITESPACE@83..84 " "
+        L_BRACE@84..85 "{"
+        WHITESPACE@85..86 " "
+        RECORD_FIELD@86..96
+          NAME_REF@86..91
+            NAME@86..91 "title"
+          COLON@91..92 ":"
+          WHITESPACE@92..93 " "
+          STRING_EXPR@93..96
+            STRING_OPEN@93..94 "\""
+            STRING_TEXT@94..95 "a"
+            STRING_CLOSE@95..96 "\""
+        WHITESPACE@96..97 " "
+        R_BRACE@97..98 "}"
+      COMMA@98..99 ","
+      WHITESPACE@99..100 " "
+      ERROR@100..103
+        NAME@100..103 "new"
+      WHITESPACE@103..104 " "
+      CALL_EXPR@104..113
+        PATH_EXPR@104..108
+          NAME@104..108 "Todo"
+        ARG_LIST@108..113
+          L_PAREN@108..109 "("
+          ARG@109..112
+            STRING_EXPR@109..112
+              STRING_OPEN@109..110 "\""
+              STRING_TEXT@110..111 "b"
+              STRING_CLOSE@111..112 "\""
+          R_PAREN@112..113 ")"
+      WHITESPACE@113..114 " "
+      R_BRACE@114..115 "}"
+  NEWLINE@115..116 "\n"
+  ASSIGN_STMT@116..151
+    PATH_EXPR@116..117
+      NAME@116..117 "x"
+    WHITESPACE@117..118 " "
+    EQ@118..119 "="
+    WHITESPACE@119..120 " "
+    LIST_EXPR@120..151
+      ERROR@120..131
+        NAME@120..123 "new"
+        WHITESPACE@123..124 " "
+        NAME@124..127 "int"
+        L_BRACKET@127..128 "["
+        R_BRACKET@128..129 "]"
+        L_BRACKET@129..130 "["
+        R_BRACKET@130..131 "]"
+      WHITESPACE@131..132 " "
+      L_BRACE@132..133 "{"
+      WHITESPACE@133..134 " "
+      LIST_EXPR@134..142
+        L_BRACE@134..135 "{"
+        WHITESPACE@135..136 " "
+        LITERAL_EXPR@136..137
+          NUMBER@136..137 "1"
+        COMMA@137..138 ","
+        WHITESPACE@138..139 " "
+        LITERAL_EXPR@139..140
+          NUMBER@139..140 "2"
+        WHITESPACE@140..141 " "
+        R_BRACE@141..142 "}"
+      COMMA@142..143 ","
+      WHITESPACE@143..144 " "
+      LIST_EXPR@144..149
+        L_BRACE@144..145 "{"
+        WHITESPACE@145..146 " "
+        LITERAL_EXPR@146..147
+          NUMBER@146..147 "3"
+        WHITESPACE@147..148 " "
+        R_BRACE@148..149 "}"
+      WHITESPACE@149..150 " "
+      R_BRACE@150..151 "}"
+  NEWLINE@151..152 "\n"
+  FOR_STMT@152..206
+    KW_FOR@152..155 "for"
+    WHITESPACE@155..156 " "
+    L_PAREN@156..157 "("
+    NAME_TYPE@157..163
+      KW_STRING@157..163 "string"
+    WHITESPACE@163..164 " "
+    NAME_DEF@164..165
+      NAME@164..165 "s"
+    WHITESPACE@165..166 " "
+    NAME@166..168 "of"
+    WHITESPACE@168..169 " "
+    CALL_EXPR@169..196
+      ERROR@169..188
+        NAME@169..172 "new"
+        WHITESPACE@172..173 " "
+        NAME@173..180 "HashSet"
+        LT@180..181 "<"
+        KW_STRING@181..187 "string"
+        GT@187..188 ">"
+      WHITESPACE@188..189 " "
+      ARG_LIST@189..196
+        L_BRACE@189..190 "{"
+        WHITESPACE@190..191 " "
+        ARG@191..194
+          STRING_EXPR@191..194
+            STRING_OPEN@191..192 "\""
+            STRING_TEXT@192..193 "a"
+            STRING_CLOSE@193..194 "\""
+        WHITESPACE@194..195 " "
+        R_BRACE@195..196 "}"
+    R_PAREN@196..197 ")"
+    WHITESPACE@197..198 " "
+    BLOCK@198..206
+      L_BRACE@198..199 "{"
+      WHITESPACE@199..200 " "
+      EXPR_STMT@200..204
+        CALL_EXPR@200..204
+          PATH_EXPR@200..201
+            NAME@200..201 "g"
+          ARG_LIST@201..204
+            L_PAREN@201..202 "("
+            ARG@202..203
+              PATH_EXPR@202..203
+                NAME@202..203 "s"
+            R_PAREN@203..204 ")"
+      WHITESPACE@204..205 " "
+      R_BRACE@205..206 "}"
+  NEWLINE@206..207 "\n"
+  ASSIGN_STMT@207..238
+    PATH_EXPR@207..208
+      NAME@207..208 "x"
+    WHITESPACE@208..209 " "
+    EQ@209..210 "="
+    WHITESPACE@210..211 " "
+    LIST_EXPR@211..238
+      ERROR@211..230
+        NAME@211..214 "new"
+        WHITESPACE@214..215 " "
+        NAME@215..219 "List"
+        LT@219..220 "<"
+        KW_STRING@220..226 "string"
+        GT@226..227 ">"
+        ARG_LIST@227..230
+          L_PAREN@227..228 "("
+          ARG@228..229
+            PATH_EXPR@228..229
+              NAME@228..229 "a"
+          R_PAREN@229..230 ")"
+      WHITESPACE@230..231 " "
+      L_BRACE@231..232 "{"
+      WHITESPACE@232..233 " "
+      STRING_EXPR@233..236
+        STRING_OPEN@233..234 "\""
+        STRING_TEXT@234..235 "b"
+        STRING_CLOSE@235..236 "\""
+      WHITESPACE@236..237 " "
+      R_BRACE@237..238 "}"
+  NEWLINE@238..239 "\n"
+=== DIAGNOSTICS ===
+S149@17..20 "new": Laros has no `new`
+    fix: Write `[ … ]` instead.
+S006@45..48 "'b'": strings use double quotes, and 'b' uses single ones
+    fix: Write "b". laros fix writes it.
+    safe: "\"b\""
+S149@56..59 "new": Laros has no `new`
+    fix: Write `[ … ]` instead.
+S149@75..78 "new": Laros has no `new`
+    fix: Write `Todo { title: "a" }` instead.
+S149@100..103 "new": Laros has no `new`
+    fix: Call the class's name: Todo("b").
+S149@120..123 "new": Laros has no `new`
+    fix: Write `[[1, 2], [3]]` instead.
+S149@169..172 "new": Laros has no `new`
+    fix: Write `Set("a")` instead.
+S149@211..214 "new": Laros has no `new`
+    fix: Write `[ … ]` instead.

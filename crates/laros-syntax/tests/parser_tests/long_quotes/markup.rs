@@ -49,6 +49,13 @@ pub(super) const ROWS: &[Row] = &[
         "Write `else { … }`. To show the text \"else\", write `@{\"else\"}`.",
     ),
     row(
+        Code::S025,
+        Body,
+        "<p>@if (a) { b } «⟦else⟧ (NAME)» { c }</p>\n",
+        "`QUOTE` looks like an else if without its `if`",
+        "Write `else if (NAME) { … }`. To show the text \"else\", write `@{\"else\"}`.",
+    ),
+    row(
         Code::S031,
         Body,
         "<h1>@{ «x = CALLS»; x }</h1>\n",

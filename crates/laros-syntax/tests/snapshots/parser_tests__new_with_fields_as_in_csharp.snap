@@ -1,0 +1,170 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (130 bytes, trailing-lf) ===
+Todo t = new Todo() { Title = "b", Done = true }
+x = new Todo { Title = "c", n: 1 }.n
+f(new ui.Todo() { Tags = [1, 2] }, 1)
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..130
+  VALUE_DECL@0..48
+    NAME_TYPE@0..4
+      NAME@0..4 "Todo"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "t"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    ERROR@9..12
+      NAME@9..12 "new"
+    WHITESPACE@12..13 " "
+    RECORD_EXPR@13..48
+      NAME_TYPE@13..17
+        NAME@13..17 "Todo"
+      ERROR@17..19
+        ARG_LIST@17..19
+          L_PAREN@17..18 "("
+          R_PAREN@18..19 ")"
+      WHITESPACE@19..20 " "
+      L_BRACE@20..21 "{"
+      WHITESPACE@21..22 " "
+      RECORD_FIELD@22..33
+        NAME_REF@22..27
+          NAME@22..27 "Title"
+        WHITESPACE@27..28 " "
+        COLON@28..29 "="
+        WHITESPACE@29..30 " "
+        STRING_EXPR@30..33
+          STRING_OPEN@30..31 "\""
+          STRING_TEXT@31..32 "b"
+          STRING_CLOSE@32..33 "\""
+      COMMA@33..34 ","
+      WHITESPACE@34..35 " "
+      RECORD_FIELD@35..46
+        NAME_REF@35..39
+          NAME@35..39 "Done"
+        WHITESPACE@39..40 " "
+        COLON@40..41 "="
+        WHITESPACE@41..42 " "
+        LITERAL_EXPR@42..46
+          KW_TRUE@42..46 "true"
+      WHITESPACE@46..47 " "
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  ASSIGN_STMT@49..85
+    PATH_EXPR@49..50
+      NAME@49..50 "x"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    ERROR@53..56
+      NAME@53..56 "new"
+    WHITESPACE@56..57 " "
+    FIELD_EXPR@57..85
+      RECORD_EXPR@57..83
+        NAME_TYPE@57..61
+          NAME@57..61 "Todo"
+        WHITESPACE@61..62 " "
+        L_BRACE@62..63 "{"
+        WHITESPACE@63..64 " "
+        RECORD_FIELD@64..75
+          NAME_REF@64..69
+            NAME@64..69 "Title"
+          WHITESPACE@69..70 " "
+          COLON@70..71 "="
+          WHITESPACE@71..72 " "
+          STRING_EXPR@72..75
+            STRING_OPEN@72..73 "\""
+            STRING_TEXT@73..74 "c"
+            STRING_CLOSE@74..75 "\""
+        COMMA@75..76 ","
+        WHITESPACE@76..77 " "
+        RECORD_FIELD@77..81
+          NAME_REF@77..78
+            NAME@77..78 "n"
+          COLON@78..79 ":"
+          WHITESPACE@79..80 " "
+          LITERAL_EXPR@80..81
+            NUMBER@80..81 "1"
+        WHITESPACE@81..82 " "
+        R_BRACE@82..83 "}"
+      DOT@83..84 "."
+      NAME@84..85 "n"
+  NEWLINE@85..86 "\n"
+  EXPR_STMT@86..123
+    CALL_EXPR@86..123
+      PATH_EXPR@86..87
+        NAME@86..87 "f"
+      ARG_LIST@87..123
+        L_PAREN@87..88 "("
+        ARG@88..119
+          ERROR@88..91
+            NAME@88..91 "new"
+          WHITESPACE@91..92 " "
+          RECORD_EXPR@92..119
+            NAME_TYPE@92..99
+              NAME@92..94 "ui"
+              DOT@94..95 "."
+              NAME@95..99 "Todo"
+            ERROR@99..101
+              ARG_LIST@99..101
+                L_PAREN@99..100 "("
+                R_PAREN@100..101 ")"
+            WHITESPACE@101..102 " "
+            L_BRACE@102..103 "{"
+            WHITESPACE@103..104 " "
+            RECORD_FIELD@104..117
+              NAME_REF@104..108
+                NAME@104..108 "Tags"
+              WHITESPACE@108..109 " "
+              COLON@109..110 "="
+              WHITESPACE@110..111 " "
+              LIST_EXPR@111..117
+                L_BRACKET@111..112 "["
+                LITERAL_EXPR@112..113
+                  NUMBER@112..113 "1"
+                COMMA@113..114 ","
+                WHITESPACE@114..115 " "
+                LITERAL_EXPR@115..116
+                  NUMBER@115..116 "2"
+                R_BRACKET@116..117 "]"
+            WHITESPACE@117..118 " "
+            R_BRACE@118..119 "}"
+        COMMA@119..120 ","
+        WHITESPACE@120..121 " "
+        ARG@121..122
+          LITERAL_EXPR@121..122
+            NUMBER@121..122 "1"
+        R_PAREN@122..123 ")"
+  NEWLINE@123..124 "\n"
+  ASSIGN_STMT@124..129
+    PATH_EXPR@124..125
+      NAME@124..125 "z"
+    WHITESPACE@125..126 " "
+    EQ@126..127 "="
+    WHITESPACE@127..128 " "
+    LITERAL_EXPR@128..129
+      NUMBER@128..129 "1"
+  NEWLINE@129..130 "\n"
+=== DIAGNOSTICS ===
+S149@9..12 "new": Laros has no `new`
+    fix: Write `Todo { … }` instead.
+S173@28..29 "=": a field takes `:`, not `=`
+    fix: Write title: "b".
+    safe: "title :" over 22..29
+S173@40..41 "=": a field takes `:`, not `=`
+    fix: Write done: true.
+    safe: "done :" over 35..41
+S149@53..56 "new": Laros has no `new`
+    fix: Write `Todo { … }.n` instead.
+S173@70..71 "=": a field takes `:`, not `=`
+    fix: Write title: "c".
+    safe: "title :" over 64..71
+S149@88..91 "new": Laros has no `new`
+    fix: Write `ui.Todo { … }` instead.
+S173@109..110 "=": a field takes `:`, not `=`
+    fix: Write tags: [1, 2].
+    safe: "tags :" over 104..110

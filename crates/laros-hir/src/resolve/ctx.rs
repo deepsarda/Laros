@@ -325,7 +325,7 @@ pub(super) struct ResolveCtx<'a> {
     /// The function each parameter of a named one around the code belongs to: the body lists a
     /// function's parameters, and nothing in it leads from a parameter back.
     pub(super) function_of_param: BTreeMap<LocalId, &'a Name>,
-    /// The clauses of each function around the code, in this body.
+    /// The clauses in this body that the code is under ([`Self::under_clauses`]).
     pub(super) clauses_around: Vec<&'a [ClauseTypes]>,
     /// The type parameters in scope, one non-empty list per generic declaration around.
     pub(super) type_params: Vec<TypeParams<'a>>,
@@ -350,8 +350,10 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) db_file_name: Option<WrittenSoFar>,
     /// The path that is a part of such a name, like the `items` of `db.order-items.all()`.
     pub(super) db_file_name_part: Option<ExprId>,
-    /// The name that stands where no union's case can although nothing after it says so, and what
-    /// that place is.
+    /// The name that stands where no union's case can although its [`Next`] doesn't say so, and
+    /// what that place is.
+    ///
+    /// [`Next`]: super::lookup::Next
     pub(super) caseless: Option<(ExprId, Place)>,
     /// The variables whose first value is being resolved: a use of one there is `F055`.
     pub(super) in_first_value_of: BTreeSet<LocalId>,

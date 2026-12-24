@@ -16,8 +16,8 @@ use crate::parser::expr::{
     ReadValue, expect_after, expect_in, parse_expr, parse_value_or_target, pratt,
 };
 use crate::parser::stmt::{
-    Bodies, Branch, StmtList, Then, at_else_if_of_value, eat_stray_at, eat_then, parse_if_header,
-    read_misspelled_else, stray_at_keyword,
+    Bodies, Branch, StmtList, Then, WithoutIf, at_else_if_of_value, eat_stray_at, eat_then,
+    parse_if_header, read_misspelled_else, stray_at_keyword,
 };
 use crate::parser::{
     CompletedMarker, HeaderEnd, Marker, Parser, expected_found, note, quoted, stmt, token,
@@ -231,7 +231,7 @@ impl Chain {
                 continue;
             }
             p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::KW_ELSE);
-            read_misspelled_else(p, true);
+            let is_else_said = read_misspelled_else(p, true);
             if !at_keyword(p, SyntaxKind::KW_ELSE) || at_else_arm(p) {
                 break if_m;
             }
@@ -239,6 +239,13 @@ impl Chain {
             eat_stray_at(p);
             p.bump(); // `else`
             if at_keyword(p, SyntaxKind::KW_IF) {
+                open.push((if_m, else_m));
+                continue;
+            }
+            if let Some(without_if) = WithoutIf::in_value_at(p) {
+                if !is_else_said {
+                    without_if.report(p);
+                }
                 open.push((if_m, else_m));
                 continue;
             }

@@ -53,6 +53,9 @@ pub(super) enum LtBelow {
 struct Asked {
     names: TypeNames,
     lt_below: LtBelow,
+    /// Whether it's a member of a union, whose next one a `|` outside the type's brackets starts:
+    /// `union Lazy = type () => string | Loaded`.
+    in_union_member: bool,
 }
 
 /// A type read ahead.
@@ -136,10 +139,24 @@ impl Reading {
         self.typescript |= self.parts.is_empty();
     }
 
+    /// Whether it's outside every bracket of the type asked about.
+    fn is_outside_brackets(&self) -> bool {
+        self.parts.iter().all(|part| part.kind == PartKind::Result)
+    }
+
     /// Whether the type may end with its line here, for an element below it.
     fn may_end_with_line(&self) -> bool {
-        self.asked.lt_below == LtBelow::Element
-            && self.parts.iter().all(|part| part.kind == PartKind::Result)
+        self.asked.lt_below == LtBelow::Element && self.is_outside_brackets()
+    }
+
+    /// Whether a token of `kind`, after a type here, joins another with it, as TypeScript's `|` and
+    /// `&` do.
+    fn joins_types(&self, kind: SyntaxKind) -> bool {
+        match kind {
+            SyntaxKind::PIPE => !(self.asked.in_union_member && self.is_outside_brackets()),
+            SyntaxKind::REFUSED_BIT_AND => true,
+            _ => false,
+        }
     }
 }
 
@@ -169,6 +186,7 @@ impl Parser<'_> {
         let asked = Asked {
             names,
             lt_below: LtBelow::TypeArgs,
+            in_union_member: self.in_union_member(),
         };
         let scanned = self.scan(i + 1, asked, vec![list])?;
         Some(scanned.end)
@@ -189,7 +207,12 @@ impl Parser<'_> {
         names: TypeNames,
         lt_below: LtBelow,
     ) -> Option<Scanned> {
-        self.scan(i, Asked { names, lt_below }, Vec::new())
+        let asked = Asked {
+            names,
+            lt_below,
+            in_union_member: self.in_union_member(),
+        };
+        self.scan(i, asked, Vec::new())
     }
 
     /// Reads on from lookahead index `i`, where a type starts inside `parts`, to the end of the
@@ -438,8 +461,7 @@ impl Parser<'_> {
             return (end, Step::Ended);
         }
         let (mut takes_question, mut after_list) = (!question, false);
-        let joins = |kind| matches!(kind, SyntaxKind::PIPE | SyntaxKind::REFUSED_BIT_AND);
-        while !self.nth_break_before(end) || joins(self.nth(end)) {
+        while !self.nth_break_before(end) || reading.joins_types(self.nth(end)) {
             match self.nth(end) {
                 SyntaxKind::QUESTION if takes_question => {
                     takes_question = false;
@@ -455,7 +477,7 @@ impl Parser<'_> {
                     (takes_question, after_list) = (true, true);
                     end += 2;
                 }
-                kind if joins(kind) && !self.nth_break_before(end + 1) => {
+                kind if reading.joins_types(kind) && !self.nth_break_before(end + 1) => {
                     reading.note_typescript();
                     return (end + 1, Step::Type);
                 }

@@ -14,6 +14,7 @@
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::decls::words_before::words_before_value_of_a_body;
 use crate::parser::foreign::refuse_colon_of_assignment;
 use crate::parser::{Marker, Parser, expr, note, stmt};
 
@@ -89,9 +90,10 @@ pub(super) fn what_to_do_instead(p: &mut Parser<'_>) -> Arg {
     })
 }
 
-/// Whether what stands at the cursor reads as a statement. A name alone on its line, or with a word
-/// or a `:` after it, is no value: most likely a declaration starts there, whose word isn't Laros's
-/// or isn't all typed yet.
+/// Whether what stands at the cursor reads as a statement, like `derived number total = a + b`, with
+/// the words of other languages before it or not. A name alone on its line, or with a word that's no
+/// operator or a `:` after it, is no value: most likely a declaration starts there, whose word isn't
+/// Laros's or isn't all typed yet.
 fn at_statement(p: &mut Parser<'_>) -> bool {
     if !p.at(SyntaxKind::NAME) {
         let starts_constant = matches!(
@@ -100,7 +102,11 @@ fn at_statement(p: &mut Parser<'_>) -> bool {
         );
         return !starts_constant && stmt::at_stmt_start(p);
     }
+    let declares = stmt::contextual_stmt_at(p).is_some() || words_before_value_of_a_body(p) > 0;
     let next = p.nth(1);
+    if declares || next == SyntaxKind::KW_IS || expr::is_infix_word(p, 1) {
+        return true;
+    }
     let is_alone = p.nth_break_before(1) && !p.continues_value_at(1);
     !(is_alone
         || next.is_reserved_keyword()

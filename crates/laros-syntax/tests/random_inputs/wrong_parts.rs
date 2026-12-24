@@ -111,7 +111,7 @@ fn stands_loose(token: &SyntaxToken) -> bool {
     let Some(node) = token.parent() else {
         return false;
     };
-    let is_config = || node.children().any(|item| item.kind() == K::CONFIG_ENTRY);
+    let is_config = || node.children().any(|item| is_setting(item.kind()));
     let own: &[K] = match node.kind() {
         K::BLOCK => &[K::L_BRACE, K::R_BRACE, K::SEMI],
         K::INSERTION_EXPR => &[K::AT_BRACE, K::R_BRACE, K::SEMI],
@@ -123,6 +123,11 @@ fn stands_loose(token: &SyntaxToken) -> bool {
         _ => return false,
     };
     !kind.is_trivia() && !own.contains(&kind)
+}
+
+/// Whether `kind` is an entry of the `config`.
+const fn is_setting(kind: K) -> bool {
+    matches!(kind, K::CONFIG_ENTRY | K::ENV_BLOCK)
 }
 
 /// Whether `text` is one `<!-- -->` comment, with every comment opened inside it closed.
@@ -306,7 +311,7 @@ impl Separators {
         ];
         if node.kind() != K::SOURCE_FILE || is_markup.into_iter().any(holds) {
             None
-        } else if holds(K::CONFIG_ENTRY) {
+        } else if node.children().any(|item| is_setting(item.kind())) {
             Some(Self::Fields)
         } else {
             Some(Self::Lines)

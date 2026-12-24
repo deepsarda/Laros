@@ -24,7 +24,7 @@
 //! Until then the list only grows, in the order found: a [`Checkpoint`] names a place in it.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, NoteId};
+use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Edit, NoteId, Place};
 
 use crate::SyntaxKind;
 use crate::lexer::syntax_anchor;
@@ -323,8 +323,27 @@ impl Parser<'_> {
         replaced: TextRange,
         replacement: impl Into<String>,
     ) {
+        self.error_with_changes(code, range, args, [(replaced, replacement.into())]);
+    }
+
+    /// [`Self::error_with_fix`] that writes each of the `changes`, in text order, in place of its range.
+    pub(crate) fn error_with_changes(
+        &mut self,
+        code: Code,
+        range: TextRange,
+        args: impl Into<Box<[Arg]>>,
+        changes: impl IntoIterator<Item = (TextRange, String)>,
+    ) {
         self.errors.found += 1;
-        let edit = Edit::safe_replace(self.anchor(replaced), replacement);
+        let changes = changes.into_iter().map(|(replaced, text)| Change::Text {
+            at: self.anchor(replaced),
+            place: Place::Replace,
+            text,
+        });
+        let edit = Edit {
+            changes: changes.collect(),
+            safe: true,
+        };
         self.record(Diagnostic::new(code, self.anchor(range), args).with_edit(edit));
     }
 
@@ -337,6 +356,20 @@ impl Parser<'_> {
     /// tokens reports on its own is dropped when the parse finishes.
     pub(crate) fn cover(&mut self, range: TextRange) {
         self.errors.covered.push(range);
+    }
+
+    /// [`Self::cover`]s `text`, read since `cp`, but for each comment in it whose end is known: its error is
+    /// about it alone.
+    pub(super) fn cover_beside_comments(&mut self, text: TextRange, cp: Checkpoint) {
+        let mut from = text.start();
+        for found in &self.errors.list[cp.errors()..] {
+            if is_whole_comment(&found.error) {
+                let before = TextRange::new(from, found.range.start());
+                self.errors.covered.push(before);
+                from = found.range.end();
+            }
+        }
+        self.cover(TextRange::new(from, text.end()));
     }
 
     /// Marks the text of each of `ranges` as part of the mistake just reported: every error
@@ -386,6 +419,17 @@ impl Parser<'_> {
     pub(in crate::parser) fn codes_since(&self, index: usize) -> impl Iterator<Item = Code> + '_ {
         let since = self.errors.list.get(index..).unwrap_or_default();
         since.iter().map(|rec| rec.error.code)
+    }
+
+    /// Where the last error of `code` stands among those recorded from the one at `index` on.
+    pub(in crate::parser) fn last_range_since(
+        &self,
+        index: usize,
+        code: Code,
+    ) -> Option<TextRange> {
+        let since = self.errors.list.get(index..).unwrap_or_default();
+        let last = since.iter().rfind(|rec| rec.error.code == code)?;
+        Some(last.range)
     }
 
     /// [`Self::codes_since`] `cp`, without a [whole comment's](is_whole_comment).

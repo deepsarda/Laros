@@ -1,0 +1,179 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (259 bytes, trailing-lf) ===
+impl Version {
+  function string name(self) { return self.name }
+  function number plus(&mut self, number a) { return self.major + a }
+  function number less(number a, self: Version) { return self.major - a }
+}
+interface Named { function string name(&self) }
+=== OUTPUT ===
+SOURCE_FILE@0..259
+  IMPL_DECL@0..210
+    NAME@0..4 "impl"
+    WHITESPACE@4..5 " "
+    NAME_TYPE@5..12
+      NAME@5..12 "Version"
+    WHITESPACE@12..13 " "
+    L_BRACE@13..14 "{"
+    NEWLINE@14..15 "\n"
+    WHITESPACE@15..17 "  "
+    FUNCTION_DECL@17..64
+      KW_FUNCTION@17..25 "function"
+      WHITESPACE@25..26 " "
+      NAME_TYPE@26..32
+        KW_STRING@26..32 "string"
+      WHITESPACE@32..33 " "
+      NAME_DEF@33..37
+        NAME@33..37 "name"
+      PARAM_LIST@37..43
+        L_PAREN@37..38 "("
+        ERROR@38..42
+          KW_SELF@38..42 "self"
+        R_PAREN@42..43 ")"
+      WHITESPACE@43..44 " "
+      BLOCK@44..64
+        L_BRACE@44..45 "{"
+        WHITESPACE@45..46 " "
+        RETURN_STMT@46..62
+          KW_RETURN@46..52 "return"
+          WHITESPACE@52..53 " "
+          FIELD_EXPR@53..62
+            SELF_EXPR@53..57
+              KW_SELF@53..57 "self"
+            DOT@57..58 "."
+            NAME@58..62 "name"
+        WHITESPACE@62..63 " "
+        R_BRACE@63..64 "}"
+    NEWLINE@64..65 "\n"
+    WHITESPACE@65..67 "  "
+    FUNCTION_DECL@67..134
+      KW_FUNCTION@67..75 "function"
+      WHITESPACE@75..76 " "
+      NAME_TYPE@76..82
+        KW_NUMBER@76..82 "number"
+      WHITESPACE@82..83 " "
+      NAME_DEF@83..87
+        NAME@83..87 "plus"
+      PARAM_LIST@87..108
+        L_PAREN@87..88 "("
+        ERROR@88..97
+          REFUSED_BIT_AND@88..89 "&"
+          KW_MUT@89..92 "mut"
+          WHITESPACE@92..93 " "
+          KW_SELF@93..97 "self"
+        COMMA@97..98 ","
+        WHITESPACE@98..99 " "
+        PARAM@99..107
+          NAME_TYPE@99..105
+            KW_NUMBER@99..105 "number"
+          WHITESPACE@105..106 " "
+          NAME_DEF@106..107
+            NAME@106..107 "a"
+        R_PAREN@107..108 ")"
+      WHITESPACE@108..109 " "
+      BLOCK@109..134
+        L_BRACE@109..110 "{"
+        WHITESPACE@110..111 " "
+        RETURN_STMT@111..132
+          KW_RETURN@111..117 "return"
+          WHITESPACE@117..118 " "
+          BIN_EXPR@118..132
+            FIELD_EXPR@118..128
+              SELF_EXPR@118..122
+                KW_SELF@118..122 "self"
+              DOT@122..123 "."
+              NAME@123..128 "major"
+            WHITESPACE@128..129 " "
+            PLUS@129..130 "+"
+            WHITESPACE@130..131 " "
+            PATH_EXPR@131..132
+              NAME@131..132 "a"
+        WHITESPACE@132..133 " "
+        R_BRACE@133..134 "}"
+    NEWLINE@134..135 "\n"
+    WHITESPACE@135..137 "  "
+    FUNCTION_DECL@137..208
+      KW_FUNCTION@137..145 "function"
+      WHITESPACE@145..146 " "
+      NAME_TYPE@146..152
+        KW_NUMBER@146..152 "number"
+      WHITESPACE@152..153 " "
+      NAME_DEF@153..157
+        NAME@153..157 "less"
+      PARAM_LIST@157..182
+        L_PAREN@157..158 "("
+        PARAM@158..166
+          NAME_TYPE@158..164
+            KW_NUMBER@158..164 "number"
+          WHITESPACE@164..165 " "
+          NAME_DEF@165..166
+            NAME@165..166 "a"
+        COMMA@166..167 ","
+        WHITESPACE@167..168 " "
+        ERROR@168..181
+          KW_SELF@168..172 "self"
+          COLON@172..173 ":"
+          WHITESPACE@173..174 " "
+          NAME_TYPE@174..181
+            NAME@174..181 "Version"
+        R_PAREN@181..182 ")"
+      WHITESPACE@182..183 " "
+      BLOCK@183..208
+        L_BRACE@183..184 "{"
+        WHITESPACE@184..185 " "
+        RETURN_STMT@185..206
+          KW_RETURN@185..191 "return"
+          WHITESPACE@191..192 " "
+          BIN_EXPR@192..206
+            FIELD_EXPR@192..202
+              SELF_EXPR@192..196
+                KW_SELF@192..196 "self"
+              DOT@196..197 "."
+              NAME@197..202 "major"
+            WHITESPACE@202..203 " "
+            MINUS@203..204 "-"
+            WHITESPACE@204..205 " "
+            PATH_EXPR@205..206
+              NAME@205..206 "a"
+        WHITESPACE@206..207 " "
+        R_BRACE@207..208 "}"
+    NEWLINE@208..209 "\n"
+    R_BRACE@209..210 "}"
+  NEWLINE@210..211 "\n"
+  INTERFACE_DECL@211..258
+    NAME@211..220 "interface"
+    WHITESPACE@220..221 " "
+    NAME_DEF@221..226
+      NAME@221..226 "Named"
+    WHITESPACE@226..227 " "
+    L_BRACE@227..228 "{"
+    WHITESPACE@228..229 " "
+    FUNCTION_DECL@229..256
+      KW_FUNCTION@229..237 "function"
+      WHITESPACE@237..238 " "
+      NAME_TYPE@238..244
+        KW_STRING@238..244 "string"
+      WHITESPACE@244..245 " "
+      NAME_DEF@245..249
+        NAME@245..249 "name"
+      PARAM_LIST@249..256
+        L_PAREN@249..250 "("
+        ERROR@250..255
+          REFUSED_BIT_AND@250..251 "&"
+          KW_SELF@251..255 "self"
+        R_PAREN@255..256 ")"
+    WHITESPACE@256..257 " "
+    R_BRACE@257..258 "}"
+  NEWLINE@258..259 "\n"
+=== DIAGNOSTICS ===
+S188@38..42 "self": `self` isn't written as a parameter
+    fix: Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
+S188@88..97 "&mut self": `&mut self` isn't written as a parameter
+    fix: Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
+S188@168..181 "self: Version": `self: Version` isn't written as a parameter
+    fix: Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
+S188@250..255 "&self": `&self` isn't written as a parameter
+    fix: Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.

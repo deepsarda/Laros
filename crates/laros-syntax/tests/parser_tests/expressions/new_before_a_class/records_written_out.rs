@@ -262,9 +262,9 @@ fn a_record_beside_another_mistake_is_written_without_it() {
                 equals - 1..equals,
                 "=",
                 "a field takes `:`, not `=`",
-                "Write Title: \"b\".",
+                "Write title: \"b\".",
             )
-            .safe(":"),
+            .safe_over(equals - "Title =".len()..equals, "title :"),
         ],
     );
 }

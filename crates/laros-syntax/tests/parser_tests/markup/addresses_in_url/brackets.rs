@@ -4,7 +4,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind::{CSS_BAD_URL, CSS_TEXT};
 
-use super::{assert_value, styled};
+use super::{assert_value, long_url, styled};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -21,49 +21,22 @@ fn bad_url(start: usize, url: &str, what: &str, quoted: &str) -> Diag {
     )
 }
 
-/// CSS ends the address at its first `)`, and so does the token: what's left of it is text, with no
-/// error of its own.
 #[test]
 fn an_address_with_brackets_is_one_error_over_all_of_it() {
-    for (url, first, rest, quoted) in [
-        (
-            "url(/img/photo(1).png)",
-            "url(/img/photo(1)",
-            ".png);",
-            "url(\"/img/photo(1).png\")",
-        ),
-        ("url(a(b))", "url(a(b)", ");", "url(\"a(b)\")"),
-        (
-            "url(a(1)b(2).png)",
-            "url(a(1)",
-            "b(2).png);",
-            "url(\"a(1)b(2).png\")",
-        ),
-        (
-            "url(a((b)c).png)",
-            "url(a((b)",
-            "c).png);",
-            "url(\"a((b)c).png\")",
-        ),
+    for (url, quoted) in [
+        ("url(/img/photo(1).png)", "url(\"/img/photo(1).png\")"),
+        ("url(a(b))", "url(\"a(b)\")"),
+        ("url(a(1)b(2).png)", "url(\"a(1)b(2).png\")"),
+        ("url(a((b)c).png)", "url(\"a((b)c).png\")"),
         // The spaces around an address are no part of it.
-        ("url( /x(1) )", "url( /x(1)", ");", "url(\"/x(1)\")"),
-        (
-            "URL(/photo(1).png)",
-            "URL(/photo(1)",
-            ".png);",
-            "URL(\"/photo(1).png\")",
-        ),
+        ("url( /x(1) )", "url(\"/x(1)\")"),
+        ("URL(/photo(1).png)", "URL(\"/photo(1).png\")"),
         // A `\` takes the `(` behind it into the address, in quotes too.
-        (
-            "url(/photo\\((1).png)",
-            "url(/photo\\((1)",
-            ".png);",
-            "url(\"/photo\\((1).png\")",
-        ),
+        ("url(/photo\\((1).png)", "url(\"/photo\\((1).png\")"),
     ] {
         assert_value(
             &format!("{url};"),
-            &[(CSS_BAD_URL, first), (CSS_TEXT, rest)],
+            &[(CSS_BAD_URL, url), (CSS_TEXT, ";")],
             |start| bad_url(start, url, A_BRACKET, quoted),
         );
     }
@@ -72,26 +45,26 @@ fn an_address_with_brackets_is_one_error_over_all_of_it() {
 #[test]
 fn an_address_with_brackets_is_one_error_among_other_values() {
     let url = "url(/a(1).png)";
-    let first = (CSS_BAD_URL, "url(/a(1)");
+    let whole = (CSS_BAD_URL, url);
     let error = |start| bad_url(start, url, A_BRACKET, "url(\"/a(1).png\")");
     let text = |text| (CSS_TEXT, text);
-    assert_value(url, &[first, text(".png)")], error);
+    assert_value(url, &[whole], error);
     assert_value(
         &format!("{url} no-repeat;"),
-        &[first, text(".png)"), text("no-repeat;")],
+        &[whole, text("no-repeat;")],
         error,
     );
     assert_value(
         &format!("none, {url}, none;"),
-        &[text("none,"), first, text(".png),"), text("none;")],
+        &[text("none,"), whole, text(","), text("none;")],
         error,
     );
     assert_value(
         &format!("image-set({url} 1x);"),
-        &[text("image-set("), first, text(".png)"), text("1x);")],
+        &[text("image-set("), whole, text("1x);")],
         error,
     );
-    assert_value(&format!("{url};\n"), &[first, text(".png);")], error);
+    assert_value(&format!("{url};\n"), &[whole, text(";")], error);
 }
 
 /// With one `(` too many, the last `)` is the one that closes the `url(`.
@@ -143,7 +116,7 @@ fn an_address_with_a_space_or_a_quote_is_one_error_over_all_of_it() {
     }
 }
 
-/// "It ends at the first `)` that isn't escaped" (Compiler → 10. The front end → The lexers →
+/// "A right one ends at the first `)` that isn't escaped" (Compiler → 10. The front end → The lexers →
 /// Strings, and CSS).
 #[test]
 fn an_address_with_escaped_brackets_is_right() {
@@ -153,35 +126,67 @@ fn an_address_with_escaped_brackets_is_right() {
     }
 }
 
-/// The `)` that closes the `url(` is looked for up to 301 characters from the first one. Where it's
-/// further, the error is over the token alone, and leaves the address out.
 #[test]
-fn the_closing_bracket_is_looked_for_in_301_characters() {
-    for (between, is_found) in [(298, true), (299, true), (300, false), (5_000, false)] {
-        let (first, rest) = ("url(a(b)", "c".repeat(between));
-        let (whole, tail) = (format!("{first}{rest})"), format!("{rest});"));
-        let message = "holds a `(`, which an address outside quotes can't";
-        let input = styled(&format!("p {{ background: {whole}; }}"));
-        let start = at(&input, first, 0).start;
-        let expected = if is_found {
-            let shown = "c".repeat(100 - first.len());
-            // The code to write is cut at 300 characters, as in every advice.
-            let written = "c".repeat(300 - "url(\"a(b)".len());
-            diag(
-                Code::S060,
-                start..start + whole.len(),
-                &whole,
-                &format!("{first}{shown}… {message}"),
-                &format!("Put the address in quotes: url(\"a(b){written}…."),
-            )
-        } else {
-            bad_url(start, first, A_BRACKET, "url(\"…\")")
-        };
+fn a_long_address_with_brackets_is_one_error_over_all_of_it() {
+    for more in [300, 5_000] {
+        let whole = format!("url(a(b){})", "c".repeat(more));
+        // The code to write is cut at 300 characters, as in every advice.
+        let written = "c".repeat(300 - "url(\"a(b)".len());
         assert_value(
             &format!("{whole};"),
-            &[(CSS_BAD_URL, first), (CSS_TEXT, &tail)],
-            |_| expected,
+            &[(CSS_BAD_URL, &whole), (CSS_TEXT, ";")],
+            |start| long_url(start, &whole, A_BRACKET, &format!("url(\"a(b){written}…")),
         );
+    }
+}
+
+/// Where a `)` is missing, the end that was meant is looked for up to 301 characters from the first `)`.
+/// Where it's further, the error is over the token alone, and leaves the address out.
+#[test]
+fn the_end_of_an_address_that_lacks_a_bracket_is_looked_for_in_301_characters() {
+    for (more, is_found) in [(298, true), (299, true), (300, false), (5_000, false)] {
+        let (first, rest) = ("url(a(b)", "c".repeat(more));
+        let whole = format!("{first}{rest}");
+        assert_value(
+            &format!("{whole};"),
+            &[(CSS_BAD_URL, first), (CSS_TEXT, &format!("{rest};"))],
+            |start| {
+                if !is_found {
+                    return bad_url(start, first, A_BRACKET, "url(\"…\")");
+                }
+                // The code to write is cut at 300 characters, as in every advice.
+                let written = "c".repeat(300 - "url(\"a(b)".len());
+                long_url(start, &whole, A_BRACKET, &format!("url(\"a(b){written}…"))
+            },
+        );
+    }
+}
+
+/// Behind the first `)`, the one that closes the `url(` is looked for past 64 open `(` and no more: a
+/// line may hold very many. Behind more, the address ends at its first `)`, as in CSS, and the rest is
+/// text of the value. The error is over the whole address where that's near, as where a `)` is missing.
+#[test]
+fn the_closing_bracket_is_looked_for_past_64_open_ones() {
+    let first = "url((a)";
+    let after_first = |open: usize| format!("{}b{})", "(".repeat(open), ")".repeat(open));
+    for (open, is_one_token, is_near) in [(64, true, true), (65, false, true), (200, false, false)]
+    {
+        let rest = after_first(open);
+        let whole = format!("{first}{rest}");
+        let tail = format!("{rest};");
+        let tokens = if is_one_token {
+            [(CSS_BAD_URL, whole.as_str()), (CSS_TEXT, ";")]
+        } else {
+            [(CSS_BAD_URL, first), (CSS_TEXT, tail.as_str())]
+        };
+        assert_value(&format!("{whole};"), &tokens, |start| {
+            if is_near {
+                let address = &whole["url(".len()..whole.len() - 1];
+                long_url(start, &whole, A_BRACKET, &format!("url(\"{address}\")"))
+            } else {
+                bad_url(start, first, A_BRACKET, "url(\"…\")")
+            }
+        });
     }
 }
 

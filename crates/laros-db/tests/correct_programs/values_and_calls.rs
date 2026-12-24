@@ -1,0 +1,218 @@
+//! Records, maps, lambdas, comparisons and calls that look like another language's.
+
+use crate::assert_correct;
+
+/// A record stands where C# writes `new`, and a lambda may assign, with braces or without.
+#[test]
+fn records_lists_and_lambdas_in_every_place_have_no_error() {
+    assert_correct(&[(
+        "lib/a.lr",
+        r#"record Tag { string name }
+record Todo { string title, boolean done, List<Tag> tags }
+record Handler { (() => void) run, ((number) => number) twice }
+function void take(Todo todo) {}
+function void takes(Todo a, number n, Todo b) {}
+function void run(() => void go) {}
+function void each(List<number> l, (number) => void go) {}
+function number pick(number a, number b, boolean c) { return a }
+function void f(Todo todo, List<Todo> todos, List<number> xs, number a, number b, number c, Map<string, number> m, string? maybe) {
+  take(Todo { title: "a", done: true, tags: [] })
+  take(Todo {
+    title: "a"
+    done: true
+    tags: [Tag { name: "x" }, Tag { name: "y" }]
+  })
+  take(Todo { title: "a", done: true, tags: [], })
+  take(todo: Todo { title: "a", done: a < b, tags: [Tag { name: "x" }] })
+  takes(Todo { title: "a", done: true, tags: [] }, 1, Todo { title: "b", done: !true, tags: [] })
+  takes(a: Todo { title: "a", done: true, tags: [] }, n: 1, b: Todo { title: "b", done: false, tags: [] })
+  takes(
+    Todo { title: "a", done: true, tags: [] },
+    a + 1,
+    Todo { title: "b", done: false, tags: [] },
+  )
+  log.info(Todo { title: "a", done: true, tags: [] }.title)
+  log.info((Todo { title: "a", done: true, tags: [] }).title)
+  Todo made = Todo { title: "a", done: a > b, tags: [] }
+  mut Todo other = Todo { title: "a", done: a < b && b > c, tags: [] }
+  other = Todo { title: "b", done: true, tags: [] }
+  List<Todo> all = [Todo { title: "a", done: true, tags: [] }, made, other]
+  Map<string, Todo> named = { "a": Todo { title: "a", done: true, tags: [] }, "b": made }
+  Map<string, () => void> actions = { "a": () => log.info("a"), "b": () => { log.info("b") } }
+  if (todo == Todo { title: "a", done: true, tags: [] }) { log.info("same") }
+  mut number n = 0
+  run(() => n = 1)
+  run(() => { n = 1 })
+  run(() => { n = 1; log.info("x") })
+  run(() => {
+    n = 1
+    n += 1
+  })
+  run(go: () => n = 1)
+  run(go: () => { n = a })
+  run(go: () => {
+    n = a
+    run(() => { n = b })
+  })
+  run(() => {})
+  run(() => log.info("a"))
+  run(() => run(() => n = 2))
+  each(xs, (number x) => n = x)
+  each(xs, (number x) => { n = x })
+  each(l: xs, go: (number x) => { n = x * 2 })
+  Handler h = Handler { run: () => log.info("x"), twice: (number x) => x * 2 }
+  Handler k = Handler {
+    run: () => { log.info("x") }
+    twice: (number x) => { x * 2 }
+  }
+  List<number> d = xs.map((number x) => x * 2).filter((number x) => x > 1 && x < 9)
+  List<Todo> made2 = xs.map((number x) => Todo { title: "a", done: x > 1, tags: [] })
+  List<Map<string, number>> maps = xs.map((number x) => { "a": x })
+  List<string> titles = todos.filter((Todo t) => t.done).map((Todo t) => t.title)
+  log.info(made, all, named, actions, h, k, d, made2, maps, titles)
+}
+"#,
+    )]);
+}
+
+/// `g(a < b, c > (d))` compares twice: `a` isn't a generic function.
+#[test]
+fn comparisons_beside_brackets_and_commas_have_no_error() {
+    assert_correct(&[(
+        "lib/a.lr",
+        r#"function boolean g(boolean x, boolean y) { return x }
+function number one(boolean x) { return 1 }
+function void f(number a, number b, number c, number d, List<number> l) {
+  boolean p = a < b
+  boolean q = a < b && c > d
+  boolean r = (a < b) == (c > d)
+  boolean s = g(a < b, c > d)
+  boolean t = g(a < b, c > (d))
+  boolean u = g(a<b, c>d)
+  boolean v = g(x: a < b, y: c > d)
+  boolean w = a < -b || a > -c
+  boolean x = a - 1 > b
+  boolean y = a -1 >b
+  boolean z = a > b - 1 && b > 1
+  boolean aa = l[0] == a || a <= b && b >= c
+  List<boolean> many = [a < b, c > d, a<b, c>d]
+  Map<string, boolean> m = { "a": a < b, "b": c > d }
+  if (a < b) { log.info("a") }
+  if (a<b && c>d) { log.info("a") }
+  if (a < b || c > d) { log.info("a") } else if (a > b) { log.info("b") } else { log.info("c") }
+  while (a > b) { log.info("x") }
+  number e = if (a < b) c else d
+  number k = if (a > b) a - b else -b
+  number minus = a - -b
+  number i = one(a < b) - one(c > d)
+  number j = a-b
+  number n = a -b
+  log.info(p, q, r, s, t, u, v, w, x, y, z, aa, many, m, e, k, minus, i, j, n)
+}
+"#,
+    )]);
+}
+
+/// A named argument's `:` stands beside comparisons, texts that hold a `:`, and lambdas.
+#[test]
+fn named_arguments_have_no_error() {
+    assert_correct(&[(
+        "lib/a.lr",
+        r#"union Size = Small | Large
+record Box { number w, string label }
+function number area(number w, number h = 1, string label = "", boolean on = false, List<number> xs = [], (() => void)? then = null) { return w }
+function void f(number a, number b, number w) {
+  number c = area(w: 1)
+  number d = area(w: a, h: b)
+  number e = area(w: w, h: w)
+  number g = area(a, h: b, label: "x: y = z")
+  number i = area(a, on: a < b, xs: [a, b])
+  number j = area(a, xs: xs2(n: 1))
+  number k = area(w: area(w: 1, h: 2), h: area(w: 2))
+  number l = area(
+    w: 1,
+    h: 2,
+  )
+  number m = area(1, then: () => { log.info("a") })
+  number n = area(1, then: () => log.info("a"), h: 2)
+  number o = area(w: if (a > b) a else b, h: -a)
+  number p = area(w: (a), on: !(a > b), h: a - b)
+  number q = area(1, on: a == b)
+  number r = area(1, on: a != b && a <= b)
+  log.info(c, d, e, g, i, j, k, l, m, n, o, p, q, r)
+}
+function List<number> xs2(number n) { return [n] }
+"#,
+    )]);
+}
+
+#[test]
+fn generic_types_indexes_and_minus_signs_have_no_error() {
+    assert_correct(&[(
+        "lib/a.lr",
+        r#"record Todo { string title }
+function void f(List<number> xs, number a, number b, (number) => number g, List<List<number>> grid, List<Todo> todos) {
+  Set<string> s = Set<string>()
+  Set<string> s2 = Set("a", "b")
+  Set<number> s3 = Set.from(xs)
+  List<number> l = []
+  List<number> r = List.range(0, xs.length - 1)
+  number c = g(a)
+  number d = g(g(a) - 1)
+  number e = grid[a][b]
+  number h = grid[a - 1][b + 1] - grid[0][0]
+  number i = (a - b) * (a + b)
+  number j = -(a) - (-b)
+  number k = xs[xs.length - 1]
+  number m = xs.map((number x) => x - 1)[0]
+  (number) => number twice = (number x) => x * 2
+  () => void nothing2 = () => {}
+  List<(number) => number> fs = [(number x) => x, twice, (number x) => { x }]
+  List<string> titles = [Todo { title: "a" }.title, "b"]
+  List<List<number>> nested = [[1, 2], [a, b], []]
+  string t = "${a > b} ${if (a > b) "x" else "y"} ${Todo { title: "a" }.title}"
+  string u = "a -> b, a => b, not a in b, { x = 1 }, new Todo()"
+  log.info(s, s2, s3, l, r, c, d, e, h, i, j, k, m, nothing2, fs, titles, nested, t, u, todos)
+}
+"#,
+    )]);
+}
+
+#[test]
+fn lambdas_and_braces_as_arguments_have_no_error() {
+    assert_correct(&[(
+        "lib/a.lr",
+        r#"record Opts { (() => void) done, List<number> xs }
+function void go(Opts o) {}
+function void two((() => void) a, (() => void) b) {}
+function void many(Map<string, List<number>> m, (number, number) => number f2) {}
+function void f(number a, number b) {
+  mut number n = 0
+  go(Opts { done: () => n = 1, xs: [1, 2] })
+  go(Opts { done: () => { n = 1 }, xs: [] })
+  go(Opts {
+    done: () => {
+      n = a
+    }
+    xs: [a, b]
+  })
+  two(() => n = 1, () => n = 2)
+  two(() => { n = 1 }, () => { n = 2 })
+  two(a: () => n = 1, b: () => { n = 2 })
+  two(
+    () => {
+      n = 1
+    },
+    () => {
+      n = 2
+    },
+  )
+  many({ "a": [1, 2], "b": [] }, (number x, number y) => x - y)
+  many(m: { "a": [a - 1] }, f2: (number x, number y) => { x - y })
+  many({}, (number x, number y) => if (x > y) x else y)
+  after (1s) { n = 1 }
+  every (1s) { n = n + 1 }
+}
+"#,
+    )]);
+}

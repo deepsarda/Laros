@@ -1,6 +1,6 @@
 //! What advice doesn't copy as it stands, of the code that it quotes (Compiler → 12. Diagnostics → How
-//! a message's text is put together): a comment, a string in another language's quotes, and what the
-//! mistake around it has too much.
+//! a message's text is put together): a comment, a string in another language's quotes, a `===`, and what
+//! the mistake around it has too much, or writes as Laros doesn't.
 //!
 //! Each is kept as its text is consumed, in text order. So the parts of some code are found by where it
 //! stands, however many there are elsewhere.
@@ -19,10 +19,11 @@ pub(in crate::parser) struct NotCopied {
 }
 
 impl NotCopied {
-    /// The string that `error` is about, as Laros writes it, where that's its one mistake: other quotes,
-    /// which have this error of their own. `None` for any other mistake.
-    pub(in crate::parser) fn string(error: &Diagnostic) -> Option<Self> {
-        let edit = error.edit.as_ref().filter(|_| error.code == Code::S006)?;
+    /// The token that `error` is about, as Laros writes it, where that's its one mistake: a string in
+    /// other quotes, or a `===`. `None` for any other mistake.
+    pub(in crate::parser) fn token(error: &Diagnostic) -> Option<Self> {
+        let is_other_spelling = matches!(error.code, Code::S006 | Code::S014);
+        let edit = error.edit.as_ref().filter(|_| is_other_spelling)?;
         let [
             Change::Text {
                 at,
@@ -43,7 +44,7 @@ impl NotCopied {
 impl Parser<'_> {
     /// Records `error`, which the lexer found in what's consumed now.
     pub(super) fn record_token_error(&mut self, error: Diagnostic) {
-        self.consumed.not_copied.extend(NotCopied::string(&error));
+        self.consumed.not_copied.extend(NotCopied::token(&error));
         self.errors.push_from_token(error);
     }
 
@@ -51,12 +52,18 @@ impl Parser<'_> {
     /// that no advice may tell to write again.
     pub(in crate::parser) fn leave_out_of_advice(&mut self, cp: Checkpoint) {
         if let Some(at) = self.span_since(cp) {
-            // What's in it may be quoted alone.
-            let inside = self.first_not_copied(at.start());
-            let instead = None;
-            let part = NotCopied { at, instead };
-            self.consumed.not_copied.insert(inside, part);
+            self.write_in_advice(at, "");
         }
+    }
+
+    /// Has all advice write `laros`, or nothing where that's empty, for the code at `at`, which was
+    /// consumed: another language's, that a mistake of its own is about.
+    pub(in crate::parser) fn write_in_advice(&mut self, at: TextRange, laros: &str) {
+        // What's in it may be quoted alone.
+        let inside = self.first_not_copied(at.start());
+        let instead = (!laros.is_empty()).then(|| laros.to_owned());
+        let part = NotCopied { at, instead };
+        self.consumed.not_copied.insert(inside, part);
     }
 
     /// The parts of the code in `range` that advice doesn't copy, in text order. What stands in one of

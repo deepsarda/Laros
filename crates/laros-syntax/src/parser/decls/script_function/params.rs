@@ -8,9 +8,9 @@ use crate::name_case::{name_of_value, right_name};
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::UNTOLD;
-use crate::parser::foreign::list_to_write;
+use crate::parser::foreign::{is_foreign_none, is_none_of, list_to_write};
 use crate::parser::parts::{
-    PartEnd, default_in, end_of_brackets, end_of_part, end_of_type, type_of_field,
+    DefaultValue, PartEnd, default_in, end_of_brackets, end_of_part, end_of_type, type_of_field,
 };
 
 /// The longest parameter a message copies as it's written, in bytes.
@@ -335,6 +335,7 @@ fn name_first_at(p: &mut Parser<'_>, name: Ahead) -> Option<(Param, usize)> {
         next = code_at(p, next.end);
     }
     let mut ty = None;
+    let from = next.end;
     if next.kind == SyntaxKind::COLON {
         let (written, type_end) = type_after(p, next, name)?;
         ty = written;
@@ -343,8 +344,14 @@ fn name_first_at(p: &mut Parser<'_>, name: Ahead) -> Option<(Param, usize)> {
     }
     match next.kind {
         SyntaxKind::EQ => {
-            let ty = ty.map(|(ty, _)| ty);
-            Some(with_default(p, name, ty, next))
+            let written = p.text().get(from..end).unwrap_or_default();
+            Some(with_default(
+                p,
+                name,
+                ty,
+                next,
+                NoneIn::AnyFunction(written),
+            ))
         }
         SyntaxKind::COMMA | SyntaxKind::R_PAREN => {
             let ty = ty.map(|(ty, or_null)| if optional { or_null } else { ty });
@@ -368,30 +375,65 @@ fn type_first_at(p: &mut Parser<'_>, first: Ahead) -> Option<(Param, usize)> {
         return is_short.then(|| (Param::AsWritten(written.to_owned()), end));
     }
     let called = &p.text()[name.start..name.end];
-    let ty = type_of_field(p, &p.text()[first.start..last], called).map(|(ty, _)| ty);
+    let ty = type_of_field(p, &p.text()[first.start..last], called);
     if after.kind == SyntaxKind::EQ {
-        return Some(with_default(p, name, ty, after));
+        let written = &p.text()[first.start..last];
+        let none = NoneIn::AnyFunction(written);
+        return Some(with_default(p, name, ty, after, none));
     }
+    let ty = ty.map(|(ty, _)| ty);
     Some((named(p, name, ty, String::new()), name.end))
 }
 
+/// Where a default value stands that may be a `None`, which is `null` in some languages and may be
+/// a case of a union in Laros.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum NoneIn<'a> {
+    /// In a function as another language writes one, `def f(a: str = None)`.
+    ForeignFunction,
+    /// In one that may be Laros's own but for its header, after a type that's written so.
+    AnyFunction(&'a str),
+}
+
+impl NoneIn<'_> {
+    /// Whether `value`, the default of a parameter of type `ty`, is such a `null`.
+    fn is_null(self, p: &Parser<'_>, value: &str, ty: &Written) -> bool {
+        match (self, ty) {
+            (Self::ForeignFunction, _) => is_foreign_none(p, value),
+            (Self::AnyFunction(written), Some((laros, _))) => is_none_of(p, value, written, laros),
+            (Self::AnyFunction(_), None) => false,
+        }
+    }
+}
+
 /// The parameter `name` of type `ty`, whose default value stands after `eq`, which shows its type
-/// where none is written.
+/// where none is written. Where it's `null`, or a `none` that is, the type allows that, as
+/// TypeScript's and Python's may without a word: `a: string = undefined`.
 pub(super) fn with_default(
     p: &mut Parser<'_>,
     name: Ahead,
-    ty: Option<String>,
+    ty: Written,
     eq: Ahead,
+    none: NoneIn<'_>,
 ) -> (Param, usize) {
     let value = code_at(p, eq.end);
     let end = end_of_part(p, value.start).last;
-    let default = default_in(p, value, end);
-    let ty = ty.or_else(|| Some(default.ty.text).filter(|ty| ty != UNTOLD));
+    let written = p.text().get(value.start..end).unwrap_or_default();
+    let default = if none.is_null(p, written, &ty) {
+        DefaultValue::null()
+    } else {
+        default_in(p, value, end)
+    };
+    let ty = match ty {
+        Some((_, or_null)) if default.is_null() => Some(or_null),
+        Some((ty, _)) => Some(ty),
+        None => Some(default.ty.text).filter(|ty| ty != UNTOLD),
+    };
     (named(p, name, ty, default.text), end)
 }
 
 /// A type in Laros, and the same type when `null` is allowed too.
-type Written = Option<(String, String)>;
+pub(super) type Written = Option<(String, String)>;
 
 /// The type after `colon`, for what's called as the text of `name` says, and where it ends.
 fn type_after(p: &mut Parser<'_>, colon: Ahead, name: Ahead) -> Option<(Written, PartEnd)> {

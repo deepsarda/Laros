@@ -7,6 +7,7 @@
 
 use crate::parser::Parser;
 use crate::parser::markup::insertion_end::insertion_end;
+use crate::parser::markup::next_attribute::starts_attribute;
 
 /// A quoted value whose `"` was read. The grammar and the skipper ask it for each
 /// [part](Self::part), so both end it at the same place.
@@ -112,6 +113,12 @@ pub(super) fn follows_a_value(rest: &str) -> bool {
             .any(|next| rest.starts_with(next))
 }
 
+/// Whether `rest`, what follows a `"`, may follow the one that closes an attribute's value: more of the
+/// tag, or another attribute right after it, whose blank is missing.
+pub(in crate::parser) fn may_end_quoted_value(rest: &str) -> bool {
+    rest.is_empty() || follows_a_value(rest) || starts_attribute(rest)
+}
+
 /// The first `"` below a line, outside the code of an `@{ }`, as the last search found it. Each
 /// value left open asks for it, and so does each line of a value that spans lines, so one found is
 /// kept: the search is the same from every place between where it started and the `"`.
@@ -166,7 +173,10 @@ impl Parser<'_> {
                 let line_end = self.end_of_line_at(at);
                 match insertion_end(self, at, line_end) {
                     Some(end) => at = end,
-                    None => left_open_to = line_end,
+                    None => match self.end_of_hole_left_open(at) {
+                        Some(end) => at = end,
+                        None => left_open_to = line_end,
+                    },
                 }
             }
         }

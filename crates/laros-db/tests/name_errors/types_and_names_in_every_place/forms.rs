@@ -8,7 +8,7 @@ pub(super) struct Form {
     pub(super) written: &'static str,
     pub(super) slip: Slip,
     /// The type and the name as Laros writes them. For a type that has no name in Laros, or that
-    /// isn't written, it's one it may hold.
+    /// isn't written, it's one it may hold. `Value` is the one to declare.
     pub(super) right: &'static str,
     /// Whether `any`, `unknown` or `object` is in it, which "there's no such name" for.
     pub(super) holds_anything: bool,
@@ -57,6 +57,12 @@ impl Form {
     /// Whether it's a word and a name alone, like `const a`, so no type is written in it.
     pub(super) fn names_no_type(&self) -> bool {
         matches!(self.slip, Slip::Word(word) if self.written.trim_start_matches(word) == " a")
+    }
+
+    /// Whether it joins texts alone, as `"x" | "y"` does. The union declared for it holds no data, so
+    /// it has a text form (API reference → 5.2 The text-form rule).
+    pub(super) fn joins_texts(&self) -> bool {
+        matches!(self.slip, Slip::Joined(types, _) if types.starts_with('"'))
     }
 
     const fn of_anything(self) -> Self {

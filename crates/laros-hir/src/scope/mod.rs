@@ -211,9 +211,9 @@ pub trait ProjectNames {
     fn own_cases(&self) -> Arc<BTreeSet<Name>>;
 
     /// The names that the clauses of the declaration whose body this is give it as values
-    /// ([`provided_names`](crate::provided_names)): asked for only at a capitalized name of
-    /// a value that would otherwise be an error.
-    fn provided_names(&self) -> BTreeSet<Name>;
+    /// ([`provided_names`](crate::provided_names)): asked for only at a name that would otherwise
+    /// be an error.
+    fn provided_names(&self) -> Arc<BTreeSet<Name>>;
 
     /// What the names of the file, whose scope is `scope`, offer one that's found nowhere. It's
     /// the same for each body of the file, so a project that keeps its answers makes it once.
@@ -237,7 +237,7 @@ impl ProjectNames for ProjectModules {
         Arc::default()
     }
 
-    fn provided_names(&self) -> BTreeSet<Name> {
-        BTreeSet::new()
+    fn provided_names(&self) -> Arc<BTreeSet<Name>> {
+        Arc::default()
     }
 }

@@ -5,6 +5,7 @@ mod bare_for;
 mod bodies;
 mod body_blocks;
 mod borrowed;
+mod choice_in_words;
 mod contextual;
 mod control;
 mod decl;
@@ -17,13 +18,16 @@ mod foreign_function;
 mod foreign_loop;
 mod foreign_type;
 mod junk;
+mod keyword_of_value;
 mod leading_minus;
 mod loop_key;
 mod misplaced;
 mod misread;
+mod missing_if;
 mod misspelled;
 mod parens;
 pub(super) mod past_parens;
+mod ref_and_mount;
 mod return_in_code;
 mod returned_choice;
 mod returns;
@@ -49,7 +53,9 @@ use crate::parser::{Nest, Parser, decls, expr, markup, note, token};
 pub(crate) use bodies::Bodies;
 pub(crate) use borrowed::at_else_if_of_value;
 pub(super) use borrowed::is_borrowed_word;
-pub(super) use contextual::{ContextualStmt, at_word_before_type, contextual_stmt_at};
+pub(super) use contextual::{
+    ContextualStmt, at_word_before_type, contextual_stmt_at, contextual_stmt_from,
+};
 pub(crate) use control::{
     at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, parse_if_header,
     report_stray_at, stray_at_keyword,
@@ -65,10 +71,13 @@ pub(crate) use foreign_decl::{is_constant_of_javascript_at, parse_foreign_declar
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
 pub(crate) use foreign_type::{at_foreign_type, enum_cases, parse_type_exported_by_default};
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
+pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword_of_value};
 pub(crate) use leading_minus::refuse_minus_below;
 pub(crate) use misplaced::{bump_through_name, skip_brackets, skip_declaration};
+pub(crate) use missing_if::WithoutIf;
 pub(crate) use misspelled::{
-    KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
+    KeywordPlace, misspells_else, misspells_else_if, read_as_keyword, read_misspelled_else,
+    read_misspelled_keyword, read_misspelled_word,
 };
 pub(crate) use parens::close_of_parens;
 pub(super) use return_in_code::{LastReturn, arent_last, in_value, skip_return_before_value};

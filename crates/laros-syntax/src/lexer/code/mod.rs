@@ -6,6 +6,7 @@ mod js_string;
 mod python_code;
 mod python_string;
 mod scan;
+mod tagging_value;
 
 use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 use logos::Logos;
@@ -15,6 +16,7 @@ use crate::lexer::Src;
 
 pub(crate) use js_string::{closes_refused_string, from_its_quote};
 pub(crate) use scan::lex_code;
+pub(crate) use tagging_value::type_args_start;
 
 #[derive(Logos, Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum CodeToken {

@@ -165,10 +165,14 @@ impl Parser<'_> {
             at = match token.kind {
                 SyntaxKind::EOF => return None,
                 SyntaxKind::STRING_CLOSE => return Some(RestOfString::Closed(token.end)),
-                SyntaxKind::DOLLAR_L_BRACE => match self.hole_close_after(token.end, 0, line_end) {
-                    Some(close) => close + "}".len(),
-                    None => return Some(RestOfString::Cut(token.end)),
-                },
+                SyntaxKind::DOLLAR_L_BRACE => {
+                    let close = self.hole_close_after(token.end, 0, line_end);
+                    let after = close.map(|close| close + "}".len());
+                    match after.or_else(|| self.end_of_hole_left_open(token.end)) {
+                        Some(after) => after,
+                        None => return Some(RestOfString::Cut(token.end)),
+                    }
+                }
                 _ => token.end,
             };
         }

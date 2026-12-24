@@ -4,10 +4,14 @@ use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::lexer::Src;
-use crate::lexer::address::{IN_URL, address_len, quoted_url};
+use crate::lexer::address::quoted_url;
 
 /// How long `url(` is, in any letter case.
 const OPENING_LEN: usize = "url(".len();
+
+/// How many `(` an address may have open where the `)` around it is still looked for. On a line of
+/// many a `url(a(b)` that no `)` closes, each would be read to the line's end otherwise.
+const MOST_OPEN: usize = 64;
 
 /// Checks Compiler → 10. The front end → The lexers → Strings, and CSS:
 /// - Case-insensitive `url(` not preceded by a CSS ident char (`[a-zA-Z0-9_-]`)
@@ -85,34 +89,65 @@ fn unquoted_url_fault(address: &[u8]) -> Option<UrlFault> {
 /// Scans an unquoted CSS `url(…)` token (Language specification → Styles → Syntax, rule 7):
 /// `CSS_URL`, `CSS_BAD_URL` for one that closes holding a fault, or `CSS_UNCLOSED_URL` for one
 /// that reaches its line's end (or the file's) with no `)` and ends there.
+///
+/// **One with a fault is all of the address as it was meant**, up to the `)` that closes the `url(`,
+/// where CSS ends it at the first `)`. An SVG or a `/photo(1) John's.png` in it is no CSS, and read
+/// as some, its quotes and braces would break the block. Where no `)` on the line closes the `url(`,
+/// the first one ends the token, as in CSS. But the `)` in an attribute of an SVG,
+/// `<path transform='rotate(45)'/>`, is no end of an address.
 pub(super) fn scan_unquoted_css_url(
     src: Src<'_>,
     start: usize,
 ) -> (SyntaxKind, usize, Option<Diagnostic>) {
     let text = src.text;
     let bytes = text.as_bytes();
-    let mut i = start + OPENING_LEN;
+    let from = start + OPENING_LEN;
+    let mut i = from;
+    let mut open = 0usize;
+    let mut has_close = false;
 
-    while i < bytes.len() {
+    while i < bytes.len() && (open <= MOST_OPEN || !has_close) {
         match bytes[i] {
             b'\n' | b'\r' => break,
-            b')' => {
+            b'(' => {
+                open += 1;
+                i += 1;
+            }
+            b')' if open == 0 => {
                 let len = i + 1 - start;
-                return match unquoted_url_fault(&bytes[start + OPENING_LEN..i]) {
+                return match unquoted_url_fault(&bytes[from..i]) {
                     None => (SyntaxKind::CSS_URL, len, None),
                     Some(fault) => {
-                        let err = bad_url(src, start, i, fault);
+                        let err = bad_url(src, (start, i + 1), Some(&text[from..i]), fault);
                         (SyntaxKind::CSS_BAD_URL, len, Some(err))
                     }
                 };
+            }
+            b')' => {
+                open -= 1;
+                has_close = true;
+                i += 1;
             }
             b'\\' if i + 1 < bytes.len() && !matches!(bytes[i + 1], b'\n' | b'\r') => i += 2,
             _ => i += 1,
         }
     }
 
+    // A `(` in the address took the `)` that was meant for the `url(`.
+    let first_close = has_close.then(|| find_in_address(&text[from..i], &[')']));
+    if let Some(close) = first_close.flatten().map(|close| from + close) {
+        let (address, end) = match meant_address(text, from, close) {
+            Some((address, end)) => (Some(address), end),
+            None => (None, close + 1),
+        };
+        let fault = unquoted_url_fault(&bytes[from..close]).unwrap_or(UrlFault::OpenParen);
+        let err = bad_url(src, (start, end), address, fault);
+        return (SyntaxKind::CSS_BAD_URL, close + 1 - start, Some(err));
+    }
+
     // No `)` before the line's end: the `url(` ends there, so the block's `}` on a later
     // line is never swallowed.
+    let i = i + text[i..].find(['\n', '\r']).unwrap_or(text.len() - i);
     let (opening, rest) = text[start..i].split_at(OPENING_LEN);
     let address = unclosed_address(rest);
     let err = reads_property(src, (start, i), address).unwrap_or_else(|| {
@@ -122,62 +157,43 @@ pub(super) fn scan_unquoted_css_url(
     (SyntaxKind::CSS_UNCLOSED_URL, i - start, Some(err))
 }
 
-/// The one error of the `url(` at byte `start`, whose token ends with the `)` at byte `close` and
-/// holds `fault`. It's over the whole address as it was meant, `url(/photo(1).png)`: the rest of it,
-/// behind the token, is left over from this mistake.
-fn bad_url(src: Src<'_>, start: usize, close: usize, fault: UrlFault) -> Diagnostic {
+/// The one error of the closed `url(…)` over `range`, whose `address` holds `fault`. It has no
+/// `address` where that's longer than a message shows.
+fn bad_url(
+    src: Src<'_>,
+    range: (usize, usize),
+    address: Option<&str>,
+    fault: UrlFault,
+) -> Diagnostic {
+    let (start, end) = range;
     let from = start + OPENING_LEN;
-    let meant = MeantUrl::at(src.text, from, close);
-    let (address, end) = match meant {
-        Some(MeantUrl { address_end, end }) => (&src.text[from..address_end], end),
-        None => (&src.text[from..close], close + 1),
-    };
-    if let Some(error) = reads_property(src, (start, end), address) {
+    let written = address.unwrap_or(&src.text[from..end]);
+    if let Some(error) = reads_property(src, range, written) {
         return error;
     }
-    let address = if meant.is_some() { address } else { "…" };
+    let shown = address.map_or("…", enough_to_show);
     let args = [
         src.quote(start, end),
         Arg::Note(fault.note(), [].into()),
-        Arg::Text(quoted_url(&src.text[start..from], address).into()),
+        Arg::Text(quoted_url(&src.text[start..from], shown).into()),
     ];
     src.error(Code::S060, start, end, args)
 }
 
-/// A `url(…)` as it was meant, where the token ends early, at the first `)` of a `/photo(1).png`.
-#[derive(Clone, Copy)]
-struct MeantUrl {
-    address_end: usize,
-    /// Past the `)` around the address, if it has one.
-    end: usize,
-}
-
-impl MeantUrl {
-    /// The one whose address starts at byte `from`, and whose first `)` is at byte `close`. `None`
-    /// when it goes on for longer than a message shows: a text may have a `url(` every few letters,
-    /// so none looks far.
-    fn at(text: &str, from: usize, close: usize) -> Option<Self> {
-        let seen = close + enough_to_show(&text[close..]).len();
-        let end = from + address_len(&text[from..seen], &IN_URL);
-        if text[end..seen].starts_with(')') {
-            return Some(Self {
-                address_end: end,
-                end: end + 1,
-            });
-        }
-        if end == seen && seen < text.len() {
-            return None;
-        }
-        // One `)` is missing on this line. The address ends where its text does, and a `)` there is
-        // the one around it: `url(a(b);`, but `url(photo(1).png;`.
-        let rest = &text[close..end];
-        let rest = &rest[..rest.find([' ', '\t', ',', ';', '}']).unwrap_or(rest.len())];
-        let end = close + rest.len();
-        Some(Self {
-            address_end: end - usize::from(rest.ends_with(')')),
-            end,
-        })
-    }
+/// The address from byte `from` as it was meant, where one `)` is missing on its line and the first
+/// stands at byte `close`, and where the text of the mistake ends. It goes on to a space or to what
+/// ends its declaration, and a `)` there is the one around it: `url(a(b);`, but `url(photo(1).png;`.
+/// `None` when that's further than a message shows: a text may have a `url(` every few letters, so
+/// none looks far.
+fn meant_address(text: &str, from: usize, close: usize) -> Option<(&str, usize)> {
+    let rest = &text[close..];
+    let seen = enough_to_show(rest);
+    let len = seen
+        .find([' ', '\t', ',', ';', '}', '\n', '\r'])
+        .or_else(|| (seen.len() == rest.len()).then_some(rest.len()))?;
+    let end = close + len;
+    let address = &text[from..end];
+    Some((address.strip_suffix(')').unwrap_or(address), end))
 }
 
 /// The error of a `url(` over `range` whose `address` reads a property, as in `url(var(--hero))`. CSS
@@ -206,24 +222,36 @@ fn property_read(address: &str) -> Option<&str> {
     })
 }
 
-/// The address of a `url(` that never closed, in the `rest` of its line. It ends before the first
-/// unescaped `;` or `}`, which end the declaration or the rule around it: `url(bg.png;` was
-/// `url(bg.png);`.
+/// The address of a `url(` that never closed, in the `rest` of its line. It ends before the first `;` or
+/// `}`, which end the declaration or the rule around it: `url(bg.png;` was `url(bg.png);`.
 fn unclosed_address(rest: &str) -> &str {
-    let bytes = rest.as_bytes();
-    let mut end = bytes.len();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        match bytes[i] {
-            b';' | b'}' => {
-                end = i;
-                break;
-            }
-            b'\\' => i += 2,
-            _ => i += 1,
+    let end = find_in_address(rest, &[';', '}']);
+    &rest[..end.unwrap_or(rest.len())]
+}
+
+/// Where the first of `ends` stands in the text of an address, neither escaped nor in an attribute's value,
+/// as an SVG has them: `<svg style='a{b:c}'/>`.
+fn find_in_address(text: &str, ends: &[char]) -> Option<usize> {
+    let is_stop = |c| matches!(c, '\\' | '\'' | '"') || ends.contains(&c);
+    let mut at = 0;
+    while let Some(next) = text[at..].find(is_stop) {
+        at += next;
+        let mut after = text[at..].chars();
+        let stop = after.next()?;
+        if ends.contains(&stop) {
+            return Some(at);
         }
+        let after = after.as_str();
+        let passed = if stop == '\\' {
+            after.chars().next().map_or(0, char::len_utf8)
+        } else if text[..at].ends_with('=') {
+            after.find(stop).map_or(0, |close| close + 1)
+        } else {
+            0
+        };
+        at += 1 + passed;
     }
-    &rest[..end]
+    None
 }
 
 /// `address` in a closed `url(…)`, and in quotes if it needs them, so the fix is valid CSS.

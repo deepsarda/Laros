@@ -371,22 +371,22 @@ impl<'a> ResolveCtx<'a> {
                 ctx.resolve_type_ref(param_ty);
             }
             ctx.resolve_clauses(&ib.clauses, Some(&ib.type_params));
-            ctx.clauses_around.push(&ib.clauses);
             let params: Vec<LocalId> = ib.params.iter().map(|&(local, _)| local).collect();
             if let Some(name) = &ib.name {
                 let named = params.iter().map(|&param| (param, name));
                 ctx.function_of_param.extend(named);
             }
-            ctx.seeing_parameters(&params, |ctx| ctx.resolve_attributes(&ib.attr_args));
-            ctx.resolve_defaults(&params, &ib.param_defaults);
-            ctx.in_scope(|ctx| {
-                for &param in &params {
-                    ctx.declare_local(param);
-                }
-                let leaves = ctx.leaves_in_function(ib_id);
-                ctx.leaving(leaves, |ctx| ctx.resolve_nested_block(ib.block));
+            ctx.under_clauses(&ib.clauses, |ctx| {
+                ctx.seeing_parameters(&params, |ctx| ctx.resolve_attributes(&ib.attr_args));
+                ctx.resolve_defaults(&params, &ib.param_defaults);
+                ctx.in_scope(|ctx| {
+                    for &param in &params {
+                        ctx.declare_local(param);
+                    }
+                    let leaves = ctx.leaves_in_function(ib_id);
+                    ctx.leaving(leaves, |ctx| ctx.resolve_nested_block(ib.block));
+                });
             });
-            ctx.clauses_around.pop();
         });
     }
 }

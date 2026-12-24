@@ -10,8 +10,10 @@
 use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 
 use crate::SyntaxKind;
+use crate::lexer::ELSE_IFS;
 use crate::parser::closes::continues_value;
 use crate::parser::foreign::{laros_name_of, type_in_code_at};
+use crate::parser::markup::{else_if_instead, parens_before_block};
 use crate::parser::stmt::parens::{self, TokensAhead};
 use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, return_in_code};
 use crate::parser::{Parser, expr};
@@ -30,7 +32,7 @@ pub(crate) enum KeywordPlace {
 /// What follows a keyword where it starts its statement or its declaration, by which it's told from
 /// a name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Follow {
+pub(super) enum Follow {
     /// A value.
     Value,
     /// `( value ) {`
@@ -136,7 +138,7 @@ const KEYWORDS: [(&str, Follow); 48] = [
 /// Reads the word at the cursor as the keyword it misspells, with its one error, if it stands at
 /// `place` where only that keyword can.
 pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
-    if !p.at(SyntaxKind::NAME) || p.nth_break_before(1) || !is_apart_from_next(p) {
+    if !p.at(SyntaxKind::NAME) || p.nth_break_before(1) || !is_apart_from_next(p, 0) {
         return;
     }
     // Most names go on as no keyword does: `a.b`, `a = b`, `a(b)`.
@@ -184,23 +186,48 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
 }
 
 /// Reads the word at the cursor, after the block of an `if` or the value of one, as the `else` it
-/// misspells, with its one error.
-pub(crate) fn read_misspelled_else(p: &mut Parser<'_>, after_value: bool) {
-    if !p.at(SyntaxKind::NAME) || p.nth_break_before(1) || !is_apart_from_next(p) {
-        return;
+/// misspells, with its one error, or the word after an `@` there. Before parentheses and a block it's
+/// meant for an `else if`, which that error writes: returns whether it does.
+pub(crate) fn read_misspelled_else(p: &mut Parser<'_>, after_value: bool) -> bool {
+    let has_at = p.at(SyntaxKind::AT) && p.nth_is_contiguous_with_prev(1);
+    let n = usize::from(has_at);
+    if p.nth(n) != SyntaxKind::NAME || p.nth_break_before(n + 1) || !is_apart_from_next(p, n) {
+        return false;
     }
-    let written = p.current_text();
-    if !may_misspell(written) || nearest(written, ["else"]).is_none() {
-        return;
+    let is_else = misspells_else(p.nth_text(n));
+    // One with no `@` is told as another language's word is.
+    if !is_else && !(has_at && misspells_else_if(p.nth_text(n))) {
+        return false;
     }
-    let next = p.nth(1);
+    let next = p.nth(n + 1);
+    if next == SyntaxKind::L_PAREN && (!after_value || parens::parens_then_brace(p, n + 1)) {
+        let after = p.nth_range(n).end();
+        let condition = parens_before_block(p, after.into());
+        if let Some(condition) = condition {
+            let advice = else_if_instead(p, Some(condition));
+            read_with_advice(p, has_at, "else", advice);
+            p.leave_operators_in(condition, "if");
+            return true;
+        }
+    }
     let goes_on = matches!(next, SyntaxKind::L_BRACE | SyntaxKind::KW_IF)
         || (after_value
-            && (starts_value_after_word(p, 1)
+            && (starts_value_after_word(p, n + 1)
                 || (next == SyntaxKind::L_PAREN && !p.current_break_before())));
-    if goes_on {
-        read_as(p, "else");
+    if is_else && goes_on {
+        read_as_keyword(p, has_at, "else");
     }
+    false
+}
+
+/// Whether `written` is a misspelling of `else`.
+pub(crate) fn misspells_else(written: &str) -> bool {
+    may_misspell(written) && nearest(written, ["else"]).is_some()
+}
+
+/// Whether `written` is a misspelling of another language's `else if` in one word: `elseIf`.
+pub(crate) fn misspells_else_if(written: &str) -> bool {
+    may_misspell(written) && nearest(written, ELSE_IFS).is_some()
 }
 
 /// Reads the word at the cursor as the contextual `keyword` that must stand there, if it's one of
@@ -228,16 +255,27 @@ pub(super) fn read_misspelled_at_keyword(p: &mut Parser<'_>) {
     let Some(keyword) = meant.filter(|_| !is_other) else {
         return;
     };
-    let whole = p.current_range().cover(p.nth_range(1));
-    let written = Arg::Text(p.text()[whole].into());
-    p.error_at(Code::S159, whole, [written, did_you_mean(keyword)]);
-    p.read_word_as(1, keyword);
+    read_as_keyword(p, true, keyword);
 }
 
-fn read_as(p: &mut Parser<'_>, keyword: &'static str) {
-    let written = Arg::Text(p.current_text().into());
-    p.error_here(Code::S159, [written, did_you_mean(keyword)]);
-    p.read_word_as(0, keyword);
+/// Reads the word at the cursor as the `keyword` it misspells, with its one error.
+pub(super) fn read_as(p: &mut Parser<'_>, keyword: &'static str) {
+    read_as_keyword(p, false, keyword);
+}
+
+/// Reads the word at the cursor as `keyword`, or, where it `has_at`, the word after the `@` there.
+/// The keyword takes no `@`, so the one error is about both.
+pub(crate) fn read_as_keyword(p: &mut Parser<'_>, has_at: bool, keyword: &'static str) {
+    read_with_advice(p, has_at, keyword, did_you_mean(keyword));
+}
+
+/// [`read_as_keyword`], with the error's `advice`.
+fn read_with_advice(p: &mut Parser<'_>, has_at: bool, keyword: &'static str, advice: Arg) {
+    let n = usize::from(has_at);
+    let whole = p.current_range().cover(p.nth_range(n));
+    let written = Arg::Text(p.text()[whole].into());
+    p.error_at(Code::S159, whole, [written, advice]);
+    p.read_word_as(n, keyword);
 }
 
 fn did_you_mean(keyword: &str) -> Arg {
@@ -249,7 +287,7 @@ fn did_you_mean(keyword: &str) -> Arg {
 
 /// Whether `written` can be a misspelling at all: not a keyword itself, nor a word of another
 /// language that's no misspelling, though it's a letter away from one of Laros's.
-fn may_misspell(written: &str) -> bool {
+pub(super) fn may_misspell(written: &str) -> bool {
     written.len() > 1
         && written != "def"
         && !borrowed::is_borrowed_word(written)
@@ -291,17 +329,17 @@ fn stands_at(p: &Parser<'_>, keyword: &str, place: KeywordPlace) -> bool {
     }
 }
 
-/// Whether only blanks and comments stand between the word at the cursor and the next token. A
+/// Whether only blanks and comments stand between the word at lookahead token `n` and the next token. A
 /// character that no code holds, like a zero-width space, cuts a word in two, and has its own error.
-fn is_apart_from_next(p: &mut Parser<'_>) -> bool {
-    let between = p.current_range().end()..p.nth_range(1).start();
+pub(super) fn is_apart_from_next(p: &mut Parser<'_>, n: usize) -> bool {
+    let between = p.nth_range(n).end()..p.nth_range(n + 1).start();
     let between = &p.text()[usize::from(between.start)..usize::from(between.end)];
     between.is_empty() || between.contains([' ', '\t', '<'])
 }
 
 /// Whether what stands after the word at the cursor is what `keyword` has there, as `follow` says,
 /// and goes on from no name.
-fn follows(p: &mut Parser<'_>, keyword: &str, follow: Follow) -> bool {
+pub(super) fn follows(p: &mut Parser<'_>, keyword: &str, follow: Follow) -> bool {
     let next = p.nth(1);
     let is_type = p
         .current_text()
@@ -418,7 +456,7 @@ fn holds_item_of_list(p: &mut Parser<'_>) -> bool {
 
 /// Whether the block after the word at the cursor and its parentheses starts with an arm of a
 /// `match`: a pattern on one line, then `=>`.
-fn is_before_arm(p: &mut Parser<'_>) -> bool {
+pub(super) fn is_before_arm(p: &mut Parser<'_>) -> bool {
     const LONGEST_PATTERN: usize = 32;
     let Some((_, mut tokens)) = parens::close_of(p, 1) else {
         return false;

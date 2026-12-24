@@ -7,6 +7,7 @@ use crate::parser::Parser;
 use crate::parser::decls::dispatch::{self, DeclWord};
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::strings::at_string;
+use crate::parser::decls::words_before::MOST_WORDS;
 use crate::parser::foreign::type_at;
 use crate::parser::type_scan::TypeNames;
 
@@ -27,9 +28,6 @@ pub(crate) fn bump_through_names(p: &mut Parser<'_>) {
         parse_name_def(p);
     }
 }
-
-/// How many words before a type or a name are read as the declaration's, as in `abstract class A`.
-const MOST_WORDS: usize = 4;
 
 /// The lookahead index of the name that the declaration at the cursor declares, on its line: after
 /// its words, as in `record Item` and `enum Color`, or after its type.

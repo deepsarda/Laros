@@ -80,16 +80,21 @@ impl<'a> Writer<'a> {
                 self.pass_type_args();
             }
             TypeInLaros::Global { instead, ty: None } => {
-                self.write_untold(token);
-                self.pass_type_args();
                 let name = self.text_of(token).to_owned();
-                self.lacks.get_or_insert(Lacked::Global { name, instead });
+                self.write_lacked(token, Lacked::Global { name, instead });
             }
-            TypeInLaros::OfReact => {
-                self.write_untold(token);
-                self.pass_type_args();
-                self.lacks.get_or_insert(Lacked::OfReact);
-            }
+            TypeInLaros::OfReact => self.write_lacked(token, Lacked::OfReact),
+        }
+    }
+
+    /// Writes a `…` for the type that `token` starts, which Laros has none for. An advice tells of the
+    /// first one, so nothing more is wrong with that.
+    fn write_lacked(&mut self, token: Ahead, lacked: Lacked) {
+        self.write_untold(token);
+        self.pass_type_args();
+        if self.lacks.is_none() {
+            self.mended.push(self.range_from(token));
+            self.lacks = Some(lacked);
         }
     }
 

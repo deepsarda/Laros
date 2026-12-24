@@ -47,7 +47,7 @@ pub(super) fn own_name(p: &Parser<'_>, name: &str) -> Option<OwnName> {
 }
 
 /// Whether the file declares or imports `name`.
-pub(super) fn is_name_of_file(p: &Parser<'_>, name: &str) -> bool {
+pub(in crate::parser) fn is_name_of_file(p: &Parser<'_>, name: &str) -> bool {
     own_name(p, name).is_some()
 }
 

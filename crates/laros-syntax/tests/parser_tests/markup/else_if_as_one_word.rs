@@ -1,12 +1,12 @@
-//! "`elseif`, `elsif` and `elif` there", straight after the block of an `@if`, "with parentheses and
-//! a `{` after them, are an error as well: "Write `else if (…) { … }` instead."" (Language
-//! specification → Markup → Back to code with @, rule 2). The chain goes on after one, and anywhere else
-//! the word is text.
+//! `elseif`, `elsif` and `elif` straight after the block of an `@if`, with a condition and a `{`:
+//! "another language's word for it … is an error as well, and is read as the `else`", and "with a
+//! condition "Write `else if (…) { … }` instead."" (Language specification → Markup → Modes → Back to
+//! code with @, rule 2). The chain goes on after one, and anywhere else the word is text.
 
 use laros_diagnostics::Code;
 
+use super::else_after_an_if::not_text;
 use crate::around::{assert_none, differs};
-use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 const WORDS: [&str; 3] = ["elseif", "elsif", "elif"];
@@ -102,9 +102,6 @@ fn the_word_is_text_with_no_block_after_it_and_anywhere_else() {
         "@if (a) { b } § is a word\n",
         "@if (a) { b } § (c)\n",
         "@if (a) { b } § (c) d\n",
-        "@if (a) { b } § { c }\n",
-        "@if (a) { b } §s (c) { d }\n",
-        "@if (a) { b } an§ (c) { d }\n",
         "@if (a) { b } x § (c) { d }\n",
         "@if (a) { b } <b>x</b> § (c) { d }\n",
         "@if (a) { b } @{\"§\"} (c) { d }\n",
@@ -117,18 +114,7 @@ fn the_word_is_text_with_no_block_after_it_and_anywhere_else() {
     let mut wrong = Vec::new();
     for text in texts {
         for word in WORDS {
-            let any_word = "x".repeat(word.len());
-            let written = check(Entry::Content, &text.replace('§', word));
-            let meant = check(Entry::Content, &text.replace('§', &any_word));
-            assert_eq!(meant.diags, [], "{text:?}");
-            let same = without_trivia(&written.root())
-                == without_trivia(&meant.root())
-                    .iter()
-                    .map(|line| line.replace(&any_word, word))
-                    .collect::<Vec<_>>();
-            if !written.diags.is_empty() || !same {
-                wrong.push(format!("{word} in {text:?}\n  {:?}", written.diags));
-            }
+            wrong.extend(not_text(text, word));
         }
     }
     assert_none(&wrong, texts.len() * WORDS.len());

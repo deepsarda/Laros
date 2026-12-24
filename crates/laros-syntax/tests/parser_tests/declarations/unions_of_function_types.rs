@@ -191,6 +191,11 @@ fn a_list_with_brackets_in_a_function_type_is_one_error_and_every_member_stays()
         "union Lazy = type (§) => string | Nothing\nrecord R { string s }\n",
         "union Lazy =\n  | number\n  | type () => §\n  | Loaded(string text)\nrecord R { string s }\n",
         "union Lazy = type () => () => § | Nothing\nrecord R { string s }\n",
+        "union Lazy = type § | Nothing\nrecord R { string s }\n",
+        "union Lazy = Nothing | type § | type () => string\nrecord R { string s }\n",
+        "union Lazy = type () => § | type () => string\nrecord R { string s }\n",
+        "union Lazy = type () => § | type User\nrecord R { string s }\n",
+        "union Lazy = type () => § | @named(\"a\") type User\nrecord R { string s }\n",
     ];
     for text in unions {
         wrong.extend(differs(

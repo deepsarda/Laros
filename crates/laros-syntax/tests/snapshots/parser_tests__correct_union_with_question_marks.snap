@@ -1,0 +1,77 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (84 bytes, trailing-lf) ===
+union Lazy = type () => string? | List<User?> | Loaded(string? text)
+Lazy? x = null
+=== OUTPUT ===
+SOURCE_FILE@0..84
+  UNION_DECL@0..68
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..10
+      NAME@6..10 "Lazy"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    UNION_MEMBER@13..31
+      NAME@13..17 "type"
+      WHITESPACE@17..18 " "
+      FUNCTION_TYPE@18..31
+        L_PAREN@18..19 "("
+        R_PAREN@19..20 ")"
+        WHITESPACE@20..21 " "
+        FAT_ARROW@21..23 "=>"
+        WHITESPACE@23..24 " "
+        NULLABLE_TYPE@24..31
+          NAME_TYPE@24..30
+            KW_STRING@24..30 "string"
+          QUESTION@30..31 "?"
+    WHITESPACE@31..32 " "
+    PIPE@32..33 "|"
+    WHITESPACE@33..34 " "
+    UNION_MEMBER@34..45
+      NAME_TYPE@34..45
+        NAME@34..38 "List"
+        TYPE_ARG_LIST@38..45
+          LT@38..39 "<"
+          NULLABLE_TYPE@39..44
+            NAME_TYPE@39..43
+              NAME@39..43 "User"
+            QUESTION@43..44 "?"
+          GT@44..45 ">"
+    WHITESPACE@45..46 " "
+    PIPE@46..47 "|"
+    WHITESPACE@47..48 " "
+    UNION_MEMBER@48..68
+      NAME_DEF@48..54
+        NAME@48..54 "Loaded"
+      PARAM_LIST@54..68
+        L_PAREN@54..55 "("
+        PARAM@55..67
+          NULLABLE_TYPE@55..62
+            NAME_TYPE@55..61
+              KW_STRING@55..61 "string"
+            QUESTION@61..62 "?"
+          WHITESPACE@62..63 " "
+          NAME_DEF@63..67
+            NAME@63..67 "text"
+        R_PAREN@67..68 ")"
+  NEWLINE@68..69 "\n"
+  VALUE_DECL@69..83
+    NULLABLE_TYPE@69..74
+      NAME_TYPE@69..73
+        NAME@69..73 "Lazy"
+      QUESTION@73..74 "?"
+    WHITESPACE@74..75 " "
+    NAME_DEF@75..76
+      NAME@75..76 "x"
+    WHITESPACE@76..77 " "
+    EQ@77..78 "="
+    WHITESPACE@78..79 " "
+    NULL_EXPR@79..83
+      KW_NULL@79..83 "null"
+  NEWLINE@83..84 "\n"
+=== DIAGNOSTICS ===
+(none)

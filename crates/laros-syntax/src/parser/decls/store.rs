@@ -41,6 +41,9 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
         // the mistake, not its place, and so is one whose name can't be a value's.
         let item = lines.start(p);
         stmt::read_misspelled_keyword(p, stmt::KeywordPlace::Declaration);
+        // Before a value is looked for, whose type `protected` could be: `protected static final
+        // function void g() { … }`.
+        refuse_words_before_function(p);
         let member = p.start();
         let unread = if let Some(kind) = stmt::parse_foreign_declaration(p, ValueSite::Body) {
             member.complete(p, kind);
@@ -55,7 +58,6 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
             continue;
         };
         member.abandon(p);
-        refuse_words_before_function(p);
         if at_member(p) {
             let from = p.checkpoint();
             let is_function = p.at(SyntaxKind::KW_FUNCTION)

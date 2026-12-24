@@ -14,7 +14,7 @@ use self::at_keyword::check_at_keyword;
 pub(crate) use self::at_keyword::{
     AtKeyword, BareHeader, bare_header, ends_at_keyword, starts_at_keyword,
 };
-pub(crate) use self::borrowed::{else_if_word, one_word_else_if};
+pub(crate) use self::borrowed::{ELSE_IFS, else_if_word, one_word_else_if};
 pub(crate) use self::tag::{
     CommentEnd, lex_tag, quoted_word_end, refused_comment_end, tag_name_len,
 };

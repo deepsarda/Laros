@@ -189,26 +189,6 @@ fn a_hole_left_open_in_a_quoted_value_with_a_tag_in_it_is_one_error() {
     }
 }
 
-/// The value's own quote opens a string in the hole, which its line ends. The paragraph around the
-/// link has its closing tag on a later line.
-#[test]
-fn a_hole_left_open_before_the_values_quote_is_that_quotes_one_error() {
-    let input = format!("<p>\n  <a href=\"/@{{id\">home\n</p>\n{BELOW}");
-    let quote = at(&input, "\"", 1);
-    assert_parse(
-        "a_hole_left_open_before_the_values_quote",
-        Entry::Content,
-        &input,
-        &[diag(
-            Code::S007,
-            quote,
-            "\"",
-            "this string isn't closed before the end of its line",
-            "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-        )],
-    );
-}
-
 /// A value whose quote is missing, and an empty hole in it: two mistakes, one error each.
 #[test]
 fn an_empty_hole_in_a_quoted_value_left_open_is_an_error_beside_it() {

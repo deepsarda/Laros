@@ -95,6 +95,14 @@ impl Parser<'_> {
     /// Records that the string opened at `open` ended with its line, at the cursor. Its error is
     /// reported.
     pub(crate) fn note_broken_string(&mut self, open: TextRange) {
+        // In a hole left open before its line's end, the string ends with the hole's value, and the text
+        // around the hole goes on.
+        if self
+            .hole_end
+            .is_some_and(|end| end < self.end_of_line_at(end))
+        {
+            return;
+        }
         let (start, end) = (usize::from(open.start()), self.offset);
         let line = self.next_line(start);
         let line_start = self.line_starts[line.saturating_sub(1)];

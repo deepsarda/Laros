@@ -93,19 +93,21 @@ fn a_second_value_in_a_multi_line_strings_hole_is_one_error() {
     );
 }
 
+/// "A hole left open ends before the quote of the text around it" (Language specification → Lexical
+/// structure → Literals → Strings, rule 5), so the string closes.
 #[test]
-fn a_hole_whose_value_opens_a_string_is_only_that_strings_error() {
+fn a_hole_left_open_before_its_strings_quote_is_one_error() {
     let input = "x = \"${a\"\n";
     assert_parse(
-        "hole_opening_a_string",
+        "hole_left_open_before_its_strings_quote",
         Entry::Body,
         input,
         &[diag(
-            Code::S007,
-            8..9,
-            "\"",
-            "this string isn't closed before the end of its line",
-            "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
+            Code::S021,
+            at(input, "${", 0),
+            "${",
+            "this `${` is never closed",
+            "Close it with `}` where its code ends.",
         )],
     );
 }

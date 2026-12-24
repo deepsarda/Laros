@@ -21,6 +21,7 @@ use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_l
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
 use crate::parser::decls::{parse_attributes, take_word_touching_string};
+use crate::parser::foreign::{Place, Takes};
 use crate::parser::{Parser, expr, note, stmt, token};
 
 /// `component`, `page` or `layout`.
@@ -137,7 +138,7 @@ pub(super) fn parse_field(p: &mut Parser<'_>) {
     parse_attributes(p);
     // `void changed(number v)`, on one line: the next one can start with a function type's `(`.
     let signature = p.nth(2) == SyntaxKind::L_PAREN && !p.nth_break_before(2);
-    let typed = parse_typed_name(p, signature);
+    let typed = parse_typed_name(p, Place::WithDefault(Takes::AnyType), signature);
     if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
         refuse_more_than_a_pair(p, NoteId::AField, typed.as_ref());
     } else if p.eat(SyntaxKind::EQ) {
@@ -216,7 +217,7 @@ pub(super) fn parse_named_value_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> Sy
     if refuse_declaration_as_type(p) {
         return kind;
     }
-    let typed = parse_typed_name(p, false);
+    let typed = parse_typed_name(p, Place::Alone, false);
     if p.at(SyntaxKind::EQ) && !p.current_break_before() {
         let pair = if kind == SyntaxKind::COOKIE_DECL {
             NoteId::ACookie

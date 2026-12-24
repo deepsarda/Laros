@@ -2,7 +2,7 @@
 //! done = true })`. The braces there are a map's, so nothing in them can run, and what was meant is
 //! a lambda whose body is that block: `() => { open = true }` (Language specification → Expressions
 //! → Lambdas). It's one error, which writes the whole lambda. `laros fix` writes the `:` of a field
-//! or an entry only "since nothing else can be meant there" (Expressions, rule 2), and here an
+//! or an entry only "where nothing else can be meant" (Expressions, rule 2), and here an
 //! assignment can: with a `:` it would be gone without a word. So there's no automatic fix.
 
 use laros_diagnostics::Code;
@@ -187,6 +187,88 @@ fn a_call_in_braces_is_one_error_that_writes_a_lambda() {
         }
     }
     assert_none(&wrong, PLACES.len() * calls.len());
+}
+
+/// The `;` tells that the braces are a block, so the lambda holds what follows it too. A member may
+/// have a keyword's name (Expressions → Member access and indexing, rule 4), and it's a call all the
+/// same.
+#[test]
+fn a_call_and_what_follows_it_in_braces_are_one_error_that_writes_them_all() {
+    let mut wrong = Vec::new();
+    let blocks = [
+        "{ save(); close() }",
+        "{ e.preventDefault(); save(1, 2); close() }",
+        "{ x.break(); save() }",
+        "{ save(); n = 1 }",
+        "{ save(); number n = 1; close(n) }",
+        "{ save(); }",
+    ];
+    for place in PLACES {
+        for written in blocks {
+            let lambda = format!("() => {written}");
+            let semicolon = written.find(';').expect("the end of the call");
+            wrong.extend(misleads(place, Slip::whole(written, &lambda), |start| {
+                diag(
+                    Code::S020,
+                    start + semicolon..start + semicolon + 1,
+                    ";",
+                    "expected `:`, found `;`",
+                    &format!("Write `{lambda}` instead."),
+                )
+            }));
+        }
+    }
+    assert_none(&wrong, PLACES.len() * blocks.len());
+}
+
+/// A declaration with a type is no entry whose key is the type.
+#[test]
+fn a_declaration_in_braces_is_one_error_that_writes_a_lambda() {
+    let mut wrong = Vec::new();
+    let blocks = [
+        "{ number n = 1 }",
+        "{ number n = 1; save(n) }",
+        "{ mut number n = 1; n += 1 }",
+        "{ Todo t = Todo { id: 1 }; save(t) }",
+        "{ List<number> l = [1, 2]; save(l) }",
+    ];
+    for place in PLACES {
+        for written in blocks {
+            let lambda = format!("() => {written}");
+            let equals = written.find('=').expect("the declaration's sign");
+            wrong.extend(misleads(place, Slip::whole(written, &lambda), |start| {
+                no_value(start + equals, "=", &lambda)
+            }));
+        }
+    }
+    assert_none(&wrong, PLACES.len() * blocks.len());
+}
+
+/// Each pair of braces is a mistake of its own. The outer one's lambda would hold the inner one's
+/// mistake, so it's left out there.
+#[test]
+fn braces_in_braces_are_an_error_each() {
+    let mut wrong = Vec::new();
+    let inner = "() => { save() }";
+    for (entry, text) in PLACES {
+        let input = text.replace('§', "{ g({ save() }) }");
+        let start = text.find('§').expect("a place");
+        let expected = [
+            no_entry(start + "{ g(".len(), "{ save() }", inner),
+            diag(
+                Code::S020,
+                start + "{ g({ save() }) ".len()..start + "{ g({ save() }) }".len(),
+                "}",
+                "expected `:`, found `}`",
+                "Write `() => { … }` instead.",
+            ),
+        ];
+        let checked = check(entry, &input);
+        if checked.diags != expected {
+            wrong.push(format!("{input:?}\n  {:?}", checked.diags));
+        }
+    }
+    assert_none(&wrong, PLACES.len());
 }
 
 /// A block is no statement of its own (Statements → Grammar, `Statement`), so what's in the braces

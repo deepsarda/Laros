@@ -158,5 +158,5 @@ S065@97..98 "}": a value is missing after `:`
 S149@109..112 "new": Laros has no `new`
     fix: Write `Todo { … }.Title` instead.
 S173@126..127 "=": a field takes `:`, not `=`
-    fix: Write Title: "b".
-    safe: ":"
+    fix: Write title: "b".
+    safe: "title :" over 120..127

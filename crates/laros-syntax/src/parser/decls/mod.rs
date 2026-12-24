@@ -26,6 +26,7 @@ mod react;
 mod refused;
 mod rest_param;
 mod script_function;
+mod self_param;
 mod setup;
 mod store;
 mod strings;
@@ -34,6 +35,7 @@ mod two_imports;
 mod typed_name;
 mod types;
 mod union;
+mod union_member;
 mod value_as_body;
 mod words_before;
 
@@ -68,6 +70,6 @@ pub(crate) use self::types::{
     parse_type_node, parse_type_of_value,
 };
 pub(crate) use self::words_before::{
-    refuse_words_before_function, words_before_constant, words_before_declaration,
+    MOST_WORDS, refuse_words_before_function, words_before_constant, words_before_declaration,
     words_before_function,
 };

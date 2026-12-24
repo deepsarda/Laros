@@ -1,5 +1,6 @@
 //! A value declared with what a function of React's or of Node's gives: `const [count, setCount] =
-//! useState(0)`, `const box = useRef(null)`, `const fs = require("fs")` (Language specification →
+//! useState(0)`, `const box = useRef(null)`, `const fs = require("fs")`. Or with one of Laros's own
+//! words, called as if it were a function: `const count = ref(0)` (Language specification →
 //! Declarations → The order of parts; API reference → 3.10 JavaScript globals and what replaces
 //! them).
 //!
@@ -36,6 +37,10 @@ enum Function {
     UseContext,
     CreateContext,
     Require,
+    /// Laros's own `derived`, called.
+    Derived,
+    /// Laros's own `ref`, called as in Vue.
+    Ref,
 }
 
 impl Function {
@@ -49,8 +54,15 @@ impl Function {
             "useContext" => Self::UseContext,
             "createContext" => Self::CreateContext,
             "require" => Self::Require,
+            "derived" => Self::Derived,
+            "ref" => Self::Ref,
             _ => return None,
         })
+    }
+
+    /// Whether it's one of Laros's own words, so an error can't say that Laros has none.
+    const fn is_own_word(self) -> bool {
+        matches!(self, Self::Derived | Self::Ref)
     }
 }
 

@@ -4,7 +4,8 @@
 //! `if` has the other side alone, and its test is turned round where the first one is `null`. An
 //! advice that says the opposite of the code is worse than none, so each is written out here.
 
-use super::returns_in_a_body_of_markup::{BODIES, no_return};
+use super::returns_in_a_body_of_markup::{BODIES, NOTHING, no_return};
+use super::what_a_choice_shows::assert_shows_the_same;
 use crate::around::{assert_none, differs};
 use crate::{Entry, assert_parse, at};
 
@@ -16,15 +17,25 @@ const IN_A_LOOP: &str = "Remove `return`: without it, every item shows. To show 
                          first, like l.find(…).";
 
 /// Asserts that a `return` of each of `choices` is one error that writes its `if`, in each of `files`,
-/// and in the first of them however the `return` is laid out.
+/// and in the first of them however the `return` is laid out. The `if` parses there with no error, and
+/// [shows what the choice does](assert_shows_the_same).
 #[track_caller]
-fn assert_writes_the_if(files: &[(&str, &str)], choices: &[Choice]) {
+pub(super) fn assert_writes_the_if(files: &[(&str, &str)], choices: &[Choice]) {
+    assert_writes_the_if_and(files, choices, "");
+}
+
+/// [`assert_writes_the_if`], where `more` stands behind the `if` in each advice.
+#[track_caller]
+pub(super) fn assert_writes_the_if_and(files: &[(&str, &str)], choices: &[Choice], more: &str) {
     let layouts: [fn(&str) -> String; 4] = [
         |choice| format!("return {choice}"),
         |choice| format!("return {choice};"),
         |choice| format!("return ({choice})"),
         |choice| format!("return (\n    {choice}\n  );"),
     ];
+    for (choice, meant) in choices {
+        assert_shows_the_same(choice, meant);
+    }
     let mut wrong = Vec::new();
     for (nth, (whose, file)) in files.iter().enumerate() {
         let layouts = if nth == 0 {
@@ -36,7 +47,7 @@ fn assert_writes_the_if(files: &[(&str, &str)], choices: &[Choice]) {
             let fix = if file.contains("for (") {
                 IN_A_LOOP.to_owned()
             } else {
-                format!("Write {meant}.")
+                format!("Write {meant}.{more}")
             };
             for layout in layouts {
                 let written = layout(choice);
@@ -51,7 +62,7 @@ fn assert_writes_the_if(files: &[(&str, &str)], choices: &[Choice]) {
 }
 
 /// The bodies with no loop around the `return`.
-fn bodies_without_a_for() -> Vec<(&'static str, &'static str)> {
+pub(super) fn bodies_without_a_for() -> Vec<(&'static str, &'static str)> {
     let mut bodies = BODIES.to_vec();
     bodies.retain(|(_, file)| !file.contains("for ("));
     bodies
@@ -71,6 +82,36 @@ fn a_choice_whose_second_side_is_null_writes_the_if_with_its_test_as_it_is() {
                 "a is Admin ? <p>x</p> : null",
                 "if (a is Admin) { <p>x</p> }",
             ),
+        ],
+    );
+}
+
+#[test]
+fn a_choice_between_two_markups_writes_both_sides_whatever_the_test() {
+    assert_writes_the_if(
+        &BODIES,
+        &[
+            (
+                "a && b ? <p>x</p> : <b>y</b>",
+                "if (a && b) { <p>x</p> } else { <b>y</b> }",
+            ),
+            (
+                "!a ? <p>x</p> : <b>y</b>",
+                "if (!a) { <p>x</p> } else { <b>y</b> }",
+            ),
+            (
+                "n > 0 ? <p>x</p> : <b>y</b>",
+                "if (n > 0) { <p>x</p> } else { <b>y</b> }",
+            ),
+            (
+                "a is Admin ? <p>x</p> : <b>y</b>",
+                "if (a is Admin) { <p>x</p> } else { <b>y</b> }",
+            ),
+            (
+                "f(1) ? <p>x</p> : <b>y</b>",
+                "if (f(1)) { <p>x</p> } else { <b>y</b> }",
+            ),
+            ("f(1) ? <p>x</p> : null", "if (f(1)) { <p>x</p> }"),
         ],
     );
 }
@@ -178,6 +219,7 @@ fn a_chain_of_more_than_three_choices_writes_three_ifs_and_leaves_out_the_rest()
     let whole = format!("{three} else if (d) {{ <i>w</i> }} else {{ <i>v</i> }}");
     let fix = format!("Write {three} else {{ … }}.");
     let written = format!("return {choice}");
+    assert_shows_the_same(choice, &whole);
     let wrong = differs((Entry::File, file), &written, &whole, |start| {
         no_return(start, "a component", &fix)
     });
@@ -210,6 +252,26 @@ fn a_chain_with_a_null_in_it_writes_nothing_for_that_side() {
             ("a ? (b ? null : null) : <p>x</p>", "if (!a) { <p>x</p> }"),
         ],
     );
+}
+
+/// Whatever the test is, it shows nothing, as `return null` does.
+#[test]
+fn a_choice_between_null_and_null_is_the_one_error_of_a_return_of_null() {
+    let mut wrong = Vec::new();
+    let returns = [
+        "return a ? null : null",
+        "return a ? null : null;",
+        "return (a ? null : null)",
+        "return a && b ? null : null",
+    ];
+    for (whose, file) in BODIES {
+        for written in returns {
+            wrong.extend(differs((Entry::File, file), written, "<p>a</p>", |start| {
+                no_return(start, whose, NOTHING)
+            }));
+        }
+    }
+    assert_none(&wrong, BODIES.len() * returns.len());
 }
 
 #[test]
@@ -267,6 +329,7 @@ fn a_return_that_chooses_in_a_branch_without_braces_writes_the_if_in_braces() {
     ];
     let file = "component Card(boolean b) {\n  §\n}\nnumber n = 1\n";
     for (choice, meant) in choices {
+        assert_shows_the_same(choice, meant);
         for before in ["if (b) ", "if (b) { <p>c</p> } else "] {
             let written = format!("{before}return {choice}");
             let right = format!("{before}{{ {meant} }}");

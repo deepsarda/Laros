@@ -22,8 +22,15 @@ impl Writer<'_> {
         if !matches!(shape, Shape::Tokens | Shape::Config) {
             for _ in 0..self.rng.below(4) {
                 self.import();
+                if self.rng.one_in(12) {
+                    self.text(";");
+                }
                 self.newline();
             }
+        }
+        // A file may hold its imports alone, or nothing.
+        if !matches!(shape, Shape::Tokens | Shape::Config) && self.rng.one_in(40) {
+            return;
         }
         // A page's file declares one page, a layout's one layout, and the config file one
         // `config` block: what follows them is code.
@@ -79,7 +86,11 @@ impl Writer<'_> {
         self.text("import ");
         match self.rng.below(6) {
             0 => {
-                let name = self.type_name();
+                let name = if self.rng.one_in(2) {
+                    self.type_name()
+                } else {
+                    self.value_name()
+                };
                 self.text(name);
             }
             1 => {
@@ -169,6 +180,10 @@ impl Writer<'_> {
 
     fn ordinary_item(&mut self) {
         let kind = self.rng.below(12);
+        // Any declaration takes attributes. A component writes its own.
+        if kind < 10 && self.rng.one_in(10) {
+            self.allow();
+        }
         // What `export` may stand before: a function, a type or a value.
         if kind <= 6 && self.rng.one_in(4) {
             self.text("export ");
@@ -194,9 +209,16 @@ impl Writer<'_> {
 
     /// The declarations of a server file, a `db/` file and a content file that aren't code.
     fn server_decl(&mut self) {
+        // `messages` ships later, so it's an error for now (Other declarations, rule 9).
+        if self.rough(6) {
+            return self.messages();
+        }
         let decl = self.pick(&[
             "tag Catalog",
             "tag Todos(@owner UserId owner)",
+            "tag Todos(@owner UserId owner, string list)",
+            "session Auth.Session",
+            "cookie Theme? theme",
             "@maxAge(30d, renew: 1d) session SessionData",
             "@maxAge(365d) cookie Currency currency",
             "metric Counter<CheckoutLabels> checkouts",
@@ -206,6 +228,24 @@ impl Writer<'_> {
         if decl.starts_with("collection") {
             self.record_fields();
         }
+    }
+
+    /// `messages { ... }`: each message a name, its parameters, and its text.
+    fn messages(&mut self) {
+        self.text("messages ");
+        let count = self.rng.below(4);
+        self.block(|w| {
+            for i in 0..count {
+                w.start_line(i == 0);
+                w.comment_above(8);
+                let name = w.value_name();
+                w.text(name);
+                w.typed_names(0);
+                w.text(" =");
+                w.space_or_break();
+                w.plain_string(1);
+            }
+        });
     }
 
     /// A call into a package, with calls on what it gives, or the setting of a field of its object,

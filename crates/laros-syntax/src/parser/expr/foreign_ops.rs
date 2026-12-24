@@ -10,10 +10,16 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::ahead::code_at;
 use crate::parser::expr::called_class::{before_question, without_new};
+use crate::parser::expr::code_to_write::{code_in, quote_code, write_form_in_advice};
 use crate::parser::expr::foreign_infix::{follows_no_name, infix_word_at, write_instead};
+use crate::parser::expr::new_by_target::{NewByTarget, new_by_target_at};
+use crate::parser::expr::new_class::{ReplacedClass, replaced_class_at};
+use crate::parser::expr::new_list::{NewList, new_list_at};
 use crate::parser::expr::pratt::op_display;
 use crate::parser::expr::{at_cleanup, lambda, quote_operand};
+use crate::parser::loop_text::{Tokens, opposite_in_laros};
 use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser, note};
 
 /// A word that stands before a value.
@@ -48,6 +54,42 @@ pub(super) fn prefix_word_at(p: &mut Parser<'_>) -> Option<PrefixWord> {
     (starts_operand && !p.nth_break_before(1)).then_some(word)
 }
 
+/// What the `new` at the cursor makes, where Laros writes more than the word another way.
+#[derive(Debug)]
+pub(super) enum NewValue<'a> {
+    /// A class that Laros has something else for.
+    Class(ReplacedClass),
+    /// A list or a set with its items in braces.
+    List(NewList),
+    /// An object whose class stands before its name.
+    ByTarget(NewByTarget<'a>),
+}
+
+/// The [value](NewValue) that starts with a `new` at the cursor, if one does.
+pub(super) fn new_value_at<'a>(p: &mut Parser<'a>) -> Option<NewValue<'a>> {
+    if !p.at_contextual_kw("new") {
+        return None;
+    }
+    if let Some(list) = new_list_at(p) {
+        Some(NewValue::List(list))
+    } else if let Some(object) = new_by_target_at(p) {
+        Some(NewValue::ByTarget(object))
+    } else {
+        replaced_class_at(p).map(NewValue::Class)
+    }
+}
+
+impl NewValue<'_> {
+    /// Reads the `new` at the cursor, what it makes, and what goes on after that.
+    pub(super) fn parse(self, p: &mut Parser<'_>) -> CompletedMarker {
+        match self {
+            Self::Class(class) => class.parse(p),
+            Self::List(list) => list.parse(p),
+            Self::ByTarget(object) => object.parse(p),
+        }
+    }
+}
+
 /// A word read before its value, whose node holds both.
 #[derive(Debug)]
 pub(super) struct OpenPrefix {
@@ -64,6 +106,11 @@ pub(super) fn bump_prefix_word(p: &mut Parser<'_>, word: PrefixWord) -> OpenPref
     let m = p.start();
     // `not c` is read as `!c`. `new` is a node of its own, so the call after it stays whole.
     p.bump_remap((word == PrefixWord::Not).then_some(SyntaxKind::BANG));
+    if word == PrefixWord::Not {
+        // With the blank behind it, which the `!` doesn't need.
+        let value = p.current_range().start();
+        p.write_in_advice(TextRange::new(at.start(), value.max(at.end())), "!");
+    }
     let node = if word == PrefixWord::New {
         m.complete(p, SyntaxKind::ERROR);
         None
@@ -113,7 +160,7 @@ impl OpenPrefix {
     /// Reports the word before `value`, which stands at `operand`.
     fn report(&self, p: &mut Parser<'_>, value: CompletedMarker, operand: TextRange) {
         let kind = value.kind(p);
-        let quote = p.quote(operand);
+        let quote = quote_code(p, operand);
         let is_compound = matches!(kind, SyntaxKind::BIN_EXPR | SyntaxKind::IS_EXPR);
         let (fix, replacement) = match self.word {
             PrefixWord::New => (without_new(p, kind, operand, self.operand), None),
@@ -121,15 +168,13 @@ impl OpenPrefix {
                 // JavaScript's `typeof a ? b : c` tests `a`.
                 let value = if kind == SyntaxKind::ERROR {
                     let tested = before_question(p, operand);
-                    p.quote(tested)
+                    quote_code(p, tested)
                 } else {
                     quote_operand(p, value).unwrap_or(quote)
                 };
                 (Arg::Note(NoteId::TestTheTypeWithIs, [value].into()), None)
             }
-            PrefixWord::Not if is_compound => {
-                (Arg::Note(NoteId::NotInParens, [quote].into()), None)
-            }
+            PrefixWord::Not if is_compound => (self.negated(p, operand), None),
             PrefixWord::Not => (write_instead("!"), Some("!")),
         };
         let args = [p.quote(self.at), fix];
@@ -139,6 +184,40 @@ impl OpenPrefix {
             p.error_at(Code::S149, self.at, args);
         }
     }
+}
+
+impl OpenPrefix {
+    /// The advice for this `not` before the test at `tested`: the opposite of one that Laros [writes
+    /// another way](test_in_another_form), like `!l.has(a)` for `not a in l`, and any other in
+    /// parentheses. All other advice writes it so too.
+    fn negated(&self, p: &mut Parser<'_>, tested: TextRange) -> Arg {
+        let other_form = test_in_another_form(p, tested);
+        let tested = other_form.unwrap_or(tested);
+        let opposite =
+            other_form.and_then(|test| opposite_in_laros(Tokens::of(&p.pieces_in(test.into()))));
+        let code = match &opposite {
+            Some(opposite) => opposite.code.clone(),
+            None => format!("!({})", code_in(p, tested)),
+        };
+        write_form_in_advice(p, self.at.cover(tested), self.at, |_| Some(code));
+        match opposite {
+            Some(opposite) => {
+                opposite.with_texts(&opposite.code, NoteId::WriteIt, NoteId::WriteItOrInAText)
+            }
+            None => Arg::Note(NoteId::NotInParens, [quote_code(p, tested)].into()),
+        }
+    }
+}
+
+/// The test at the start of `code`, which was read, where advice writes another form for it and it's all
+/// there is, but for a `?` behind it that goes on with it, `a in l ? b : c`.
+fn test_in_another_form(p: &mut Parser<'_>, code: TextRange) -> Option<TextRange> {
+    let first = p.not_copied_in(code).first()?;
+    let test = first.at;
+    let is_form = test.start() == code.start() && first.instead.is_some();
+    let is_all =
+        test.end() == code.end() || code_at(p, test.end().into()).kind == SyntaxKind::QUESTION;
+    (is_form && is_all).then_some(test)
 }
 
 /// Whether what stands at the cursor, where a statement or an arm's value starts, is one of these

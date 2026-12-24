@@ -2,8 +2,7 @@
 //! operator reads as the Laros one its fix names where there is one (Compiler → 10. The front
 //! end → The lexers → Errors the lexer finds, "A failing line, end to end"),
 //! a JSX attribute value is a missing value, and a tagged string that broke off at its line is
-//! the name alone (The lexers → How one mode is built, "A failing case of the mode switch", step
-//! 2). None of them adds a body diagnostic: the
+//! the name alone (The lexers → How one mode is built, "A failing case of the mode switch"). None of them adds a body diagnostic: the
 //! syntax error is the one.
 
 use std::ops::Range;
@@ -11,8 +10,8 @@ use std::ops::Range;
 use laros_base::{Idx, Name};
 use laros_diagnostics::Code;
 use laros_hir::{
-    Attr, AttrPart, AttrPrefix, AttrValue, BinaryOp, Body, BodyOwner, Element, Expr, Item, Path,
-    Stmt, UnaryOp, lower_body, lower_item_tree,
+    Attr, AttrPart, AttrPrefix, AttrValue, BinaryOp, Body, BodyOwner, Element, Expr, Item,
+    MarkupChild, Path, Stmt, UnaryOp, lower_body, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
@@ -201,35 +200,56 @@ fn a_value_in_bare_braces_is_a_missing_value() {
     assert_eq!(body.diagnostics, []);
 }
 
-/// The worked case of Compiler → 10. The front end → The lexers → How one mode is built, "A
-/// failing case of the mode switch": the hole holds `b`, which type checking
-/// reads as the `string` it is, and the tag gets no "not a package function" error. The string
-/// left open swallowed the `</p>`, so the `<p>` ends with it and has no error of its own.
+/// In a page's text there's no quote around the hole, so the `"` behind `b` opens a tagged string, which
+/// its line ends: "a name and a quote that never closes is almost always a hole missing its `}`, so the
+/// hole holds `b`, and gets no "not a package function" error" (Compiler → 10. The front end → The
+/// lexers → How one mode is built, "A failing case of the mode switch"). The string swallowed the
+/// `</p>`, so the `<p>` ends with it and has no error of its own.
 #[test]
 fn a_tagged_string_broken_off_at_its_line_is_the_name_alone() {
+    let src = "component C(string b) {\n  <p>@{b\">Hi</p>\n}\n";
+    let (_, body, errors) = lower_first("components/c.component.lr", src);
+    let quote = at(src, "\">Hi", 0).start;
+    assert_eq!(errors, [(Code::S007, quote..quote + 1)]);
+    assert_eq!(
+        only_element(&body),
+        Element {
+            tag: Name::new("p"),
+            is_component: false,
+            self_closing: false,
+            attrs: vec![],
+            children: vec![MarkupChild::Insertion(e(0))],
+        }
+    );
+    assert_eq!(exprs(&body), [path("b")]);
+    assert_eq!(stmts(&body), [Stmt::Markup(Idx::from_raw(0))]);
+    assert_eq!(body.diagnostics, []);
+}
+
+/// The worked case itself: in an attribute's value "the hole ends before the quote and holds `b`", and
+/// "`Hi` is text".
+#[test]
+fn a_hole_left_open_in_a_quoted_value_holds_its_code_and_the_text_goes_on() {
     let src = "component C(string b) {\n  <p class=\"a @{b\">Hi</p>\n}\n";
     let (_, body, errors) = lower_first("components/c.component.lr", src);
+    assert_eq!(errors, [(Code::S021, at(src, "@{", 0))]);
     assert_eq!(
-        errors,
-        [(
-            Code::S007,
-            at(src, "\">Hi", 0).start..at(src, "\">Hi", 0).start + 1
-        )]
+        only_element(&body),
+        Element {
+            tag: Name::new("p"),
+            is_component: false,
+            self_closing: false,
+            attrs: vec![Attr {
+                prefix: AttrPrefix::Plain,
+                name: Name::new("class"),
+                value: AttrValue::TextWithHoles(vec![
+                    AttrPart::Text("a ".into()),
+                    AttrPart::Hole(e(0)),
+                ]),
+            }],
+            children: vec![MarkupChild::Text("Hi".into())],
+        }
     );
-    let element = only_element(&body);
-    assert_eq!(element.tag, Name::new("p"));
-    assert_eq!(
-        element.attrs,
-        [Attr {
-            prefix: AttrPrefix::Plain,
-            name: Name::new("class"),
-            value: AttrValue::TextWithHoles(vec![
-                AttrPart::Text("a ".into()),
-                AttrPart::Hole(e(0))
-            ]),
-        }]
-    );
-    assert_eq!(element.children, []);
     assert_eq!(exprs(&body), [path("b")]);
     assert_eq!(stmts(&body), [Stmt::Markup(Idx::from_raw(0))]);
     assert_eq!(body.diagnostics, []);

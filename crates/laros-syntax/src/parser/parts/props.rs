@@ -38,12 +38,30 @@ pub(in crate::parser) struct DefaultValue {
     pub(in crate::parser) text: String,
 }
 
+impl DefaultValue {
+    /// `null`, however it's written.
+    pub(in crate::parser) fn null() -> Self {
+        Self {
+            ty: TypeToWrite {
+                text: ValueType::Null.text(),
+                is_told: false,
+            },
+            text: " = null".to_owned(),
+        }
+    }
+
+    /// Whether it's `null`, which the type then allows.
+    pub(in crate::parser) fn is_null(&self) -> bool {
+        self.text == " = null"
+    }
+}
+
 impl<'a> Prop<'a> {
     /// The prop `name`, whose type is among `types`, if it's anywhere.
     pub(in crate::parser) fn named(name: &'a str, types: &PropTypes<'_>) -> Self {
         Self {
             name,
-            ty: types.of(name, false),
+            ty: types.of(name, None),
             parts: None,
             default: None,
         }
@@ -213,7 +231,7 @@ fn prop_at<'a>(
     let name = &p.text()[name.start..name.end];
     Some(Prop {
         name,
-        ty: types.of(name, default.is_some()),
+        ty: types.of(name, default.as_ref()),
         parts,
         default,
     })

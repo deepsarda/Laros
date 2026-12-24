@@ -4,7 +4,9 @@
 //!
 //! What was meant depends on where the braces stand. An event's attribute and an argument want a
 //! function, whose body is that block: `() => { open = true }` (Language specification → Expressions
-//! → Lambdas). A statement needs no braces around it (Language specification → Statements → Grammar).
+//! → Lambdas). An argument may be a package's object too, so where that function can't be written out, as
+//! the value has a mistake of its own, the advice has both. A statement needs no braces around it
+//! (Language specification → Statements → Grammar).
 //! Anywhere else, `x = { a = 1 }` may mean a field. No field starts with an `if` or a `return` or has a
 //! `count++` for its value, so braces with one of those are a function's there too.
 
@@ -115,7 +117,7 @@ fn report_without_its_loop(p: &mut Parser<'_>, lost: TextRange, from: Checkpoint
 /// Writes the lambda in the error that the statements in `braces`, read since `from`, have already,
 /// if it's one whose own advice is right only in a lambda: JavaScript's `++`, and another language's
 /// statement at the `sign` of them. `first` is the first token in the braces. Returns whether that's the
-/// one error they need.
+/// one error they need. In `{ n = i++ }` it isn't: the `++` stands in a value, which no lambda makes right.
 fn amend_own_error(
     p: &mut Parser<'_>,
     sign: Sign,
@@ -123,11 +125,15 @@ fn amend_own_error(
     braces: TextRange,
     from: Checkpoint,
 ) -> bool {
+    let assigns = matches!(sign, Sign::Assignment { .. } | Sign::ColonEq { .. });
     let own = p.mistakes_since(from).next();
     match own {
         Some(Code::S055) => {
             let is_right = p.codes_since(from.errors()).all(|code| code == Code::S055);
             let block = is_right.then(|| with_ones_added(p, braces)).flatten();
+            if block.is_none() && assigns {
+                return false;
+            }
             let advice = write_instead(&lambda(block.as_deref()));
             p.amend_advice_since(from, Code::S055, |_| Some(advice));
             true
@@ -140,19 +146,25 @@ fn amend_own_error(
                     if error.anchor.direct_range()? != word {
                         return None;
                     }
-                    let Arg::Note(NoteId::WriteInstead, args) = error.args.last()? else {
+                    let Arg::Note(
+                        note @ (NoteId::WriteInstead | NoteId::WriteInsteadOrInAText),
+                        args,
+                    ) = error.args.last()?
+                    else {
                         return None;
                     };
-                    let [Arg::Text(statement)] = &args[..] else {
+                    let [Arg::Text(statement), in_a_text @ ..] = &args[..] else {
                         return None;
                     };
                     let before = if before { "…; " } else { "" };
                     let after = if after { "; …" } else { "" };
                     let block = format!("{{ {before}{statement}{after} }}");
-                    Some(write_instead(&lambda(Some(&block))))
+                    let mut args = vec![Arg::Text(lambda(Some(&block)).into())];
+                    args.extend_from_slice(in_a_text);
+                    Some(Arg::Note(*note, args.into()))
                 });
             }
-            !matches!(sign, Sign::Assignment(_) | Sign::ColonEq { .. })
+            !assigns
         }
         _ => false,
     }
@@ -195,10 +207,8 @@ fn has_another_after(p: &mut Parser<'_>, word: TextRange) -> bool {
 /// Reports the statements in `braces`, read since `from`, at the `sign` of them, and writes them as
 /// what `runs` says.
 fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: Checkpoint) {
-    let shown = match runs {
-        Runs::AsFunction | Runs::AsValue => braces,
-        Runs::InPlace => inside(p, braces),
-    };
+    let in_place = runs == Runs::InPlace;
+    let shown = if in_place { inside(p, braces) } else { braces };
     let code = match sign {
         Sign::ColonEq { op, target } => {
             let value = code_at(p, op.end().into());
@@ -211,10 +221,11 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
         }
         _ => code_of(p, shown, from),
     };
-    let code = match runs {
-        Runs::AsFunction | Runs::AsValue => Some(lambda(code.as_deref())),
+    let code = if in_place {
         // Over lines, only the first statement would show.
-        Runs::InPlace => code.filter(|_| !is_over_lines(p, shown)),
+        code.filter(|_| !is_over_lines(p, shown))
+    } else {
+        Some(lambda(code.as_deref()))
     };
     let no_value = || {
         let write = code.as_deref().map_or_else(
@@ -224,7 +235,19 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
         [note(NoteId::AssignmentHasNoValue), write]
     };
     match sign {
-        Sign::Assignment(op) => p.error_at(Code::S173, op, no_value()),
+        Sign::Assignment { op, name } => {
+            let has_own_mistake = p.found_mistake_since(from) && !has_only(p, from, Code::S006);
+            let field = name.filter(|_| {
+                let is_one = !is_over_lines(p, inside(p, braces));
+                runs == Runs::AsArgument && has_own_mistake && is_one
+            });
+            let mut args = no_value();
+            if let Some(name) = field.filter(|&name| !has_another_after(p, name)) {
+                let name = [p.quote(name)].into();
+                args[1] = Arg::Note(NoteId::AssignInALambdaOrWriteAField, name);
+            }
+            p.error_at(Code::S173, op, args);
+        }
         Sign::ColonEq { op, .. } => {
             // The statement's own error is right only where that may stand. This one takes its place,
             // with no edit.

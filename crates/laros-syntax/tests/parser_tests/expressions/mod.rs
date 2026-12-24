@@ -1,14 +1,18 @@
 //! Expressions: precedence, the nullish mix, refused JavaScript operators, words and operators of
 //! other languages, contextual names, literals, rates, units apart from their number or in words,
 //! timers, a map or a block where either may follow, an `if` after an arm's `=>`, a `match`'s
-//! patterns and what stands between its arms, a lambda's parameters, type arguments at a statement's
-//! start or after a value, a `!`, a `?.[` and a `?.(` after a value, statements, names and conditions
-//! where a value goes, and arms, lambdas and values in brackets that aren't whole yet.
+//! patterns and what stands between its arms, what stands after an `is`, a lambda's parameters and its
+//! arrow, type arguments at a statement's start or after a value, a `!`, a `?.[` and a `?.(` after a
+//! value, statements, names and conditions where a value goes, advice that repeats a value, and arms,
+//! lambdas and values in brackets that aren't whole yet.
 
 mod addresses_without_their_quotes;
+mod advice_that_keeps_the_meaning;
 mod arms_of_other_languages;
 mod arms_of_several_lines;
+mod arrows_before_a_members_name;
 mod assignments_and_declarations_as_an_arm;
+mod assignments_of_mistaken_values_in_braces;
 mod assignments_through_a_question_dot;
 mod assignments_to_what_cant_be_assigned;
 mod async_before_a_lambda;
@@ -19,6 +23,11 @@ mod computed_map_keys;
 mod conditions_between_their_values;
 mod conditions_on_an_arm;
 mod contextual_names;
+mod correct_lookalikes;
+mod correct_strings_behind_a_value;
+mod correct_strings_with_holes;
+mod correct_values_in_every_place;
+mod counts_in_a_values_braces;
 mod equals_signs_after_a_value;
 mod forms_of_other_languages;
 mod function_types_in_patterns;
@@ -26,9 +35,13 @@ mod if_after_an_arms_arrow;
 mod if_value_needs_else;
 mod if_values_over_lines;
 mod indexes_with_nothing_in_them;
+mod is_with_a_name_or_fields;
+mod is_with_alternatives;
 mod lambda_parameters;
 mod lambdas_with_a_result_type;
+mod lambdas_with_a_thin_arrow;
 mod lambdas_without_an_arrow;
+mod laros_operators_in_advice;
 mod literals;
 mod map_or_block;
 mod maps_written_as_json;
@@ -37,6 +50,7 @@ mod match_arms_still_being_typed;
 mod match_without_its_brace;
 mod misplaced_type_arguments;
 mod names_alone_on_lines;
+mod names_joined_by_two_colons;
 mod names_that_stand_for_their_fields;
 mod new_before_a_class;
 mod nullish_mixing;
@@ -53,12 +67,15 @@ mod rates_in_words;
 mod refused_operators;
 mod statements_in_a_values_braces;
 mod statements_in_an_arguments_braces;
+mod statements_of_other_languages_in_braces;
+mod strings_in_backticks_behind_a_value;
 mod strings_in_backticks_over_lines;
 mod ternaries_after_a_type_test;
 mod ternaries_of_markup;
 mod ternary_or_call;
 mod timers;
 mod type_args_at_statement_start;
+mod typed_names_before_an_arrow;
 mod types_missing_after_is;
 mod units_apart_or_in_words;
 mod values_after_is;
@@ -67,4 +84,5 @@ mod values_missing_above_the_next_entry;
 mod values_that_go_on_after_a_brace;
 mod values_with_a_bang_after_them;
 mod words_of_other_languages;
+mod words_of_other_languages_in_advice;
 mod words_of_other_languages_together;

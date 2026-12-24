@@ -5,7 +5,8 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_declares, error};
+use crate::types_of_other_languages::write_instead;
+use crate::{Expected, assert_declares, assert_errors, error, no_type, unknown};
 
 /// The error for the words `written`, which says to write `instead`.
 fn has_no(written: &str, instead: &str) -> Expected {
@@ -39,12 +40,12 @@ fn a_declaration_behind_a_word_of_another_language_is_declared() {
         ),
         (
             "record Task { string id }",
-            "a record, like record Task { … }",
+            "the declaration without it, like record Task",
             "function string go(«Task» one) { return one.id }",
         ),
         (
             "interface Named { function string label() }",
-            "an interface, like interface Named { … }",
+            "the declaration without it, like interface Named",
             "record R { string s }\nimpl «Named» for R { function string label() { return self.s } }",
         ),
         (
@@ -92,4 +93,42 @@ fn a_function_kept_by_a_private_constant_is_declared() {
             "a function, like function number f() { … }",
         ),
     );
+}
+
+/// The advice writes the header alone, so a mistake in what the declaration holds is an error of its
+/// own, at its place.
+#[test]
+fn a_mistake_inside_a_declaration_behind_such_a_word_has_its_own_error() {
+    for (declaration, like, inside) in [
+        (
+            "record Task { «Ordr» id; «int» n }",
+            "record Task",
+            vec![no_type("Ordr"), write_instead("int", "number")],
+        ),
+        (
+            "interface Named { function «Ordr» label(«int» n) }",
+            "interface Named",
+            vec![no_type("Ordr"), write_instead("int", "number")],
+        ),
+        (
+            "function void save() { «nope»() }",
+            "function void save()",
+            vec![unknown("nope", None)],
+        ),
+        (
+            "newtype Email(«Ordr»)",
+            "newtype Email",
+            vec![no_type("Ordr")],
+        ),
+    ] {
+        let mut expected = vec![has_no(
+            "private",
+            &format!("the declaration without it, like {like}"),
+        )];
+        expected.extend(inside);
+        let path = "lib/a.lr";
+        assert_errors(&[(path, &format!("«private» {declaration}\n"))], &expected);
+        // Without the word, what's inside is the only mistake.
+        assert_errors(&[(path, &format!("{declaration}\n"))], &expected[1..]);
+    }
 }

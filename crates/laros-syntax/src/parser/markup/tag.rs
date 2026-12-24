@@ -32,8 +32,8 @@ pub(in crate::parser) enum TagEnd {
     Closed,
     /// At its `>`: its content follows.
     Open,
-    /// Without its `>` or, as JSX's `<>`, without a name, which is reported, where its content
-    /// starts all the same. A closing tag that never comes is part of that one mistake: a tag
+    /// Without its `>` or, as JSX's `<>`, without a name, which is reported, or as React's fragment,
+    /// which is too, where its content starts all the same. A closing tag that never comes is part of that one mistake: a tag
     /// still being typed has none. So is one after a value without quotes that holds the `/`
     /// before the `>`: `<div data=a/b/>` may well have been closed there.
     Unfinished,
@@ -78,7 +78,7 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
                 let slash_in_value =
                     before == AttrEnd::Refused && p.text()[..p.offset()].ends_with('/');
                 p.bump();
-                break if written.is_empty() || slash_in_value {
+                break if written.is_empty() || is_fragment(&written) || slash_in_value {
                     TagEnd::Unfinished
                 } else {
                     TagEnd::Open
@@ -89,7 +89,12 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
                 break TagEnd::Closed;
             }
             SyntaxKind::ATTR_NAME => {
-                before = parse_tag_attribute(p, &name);
+                let ctx = if is_fragment(&written) {
+                    p.ctx().quiet()
+                } else {
+                    p.ctx()
+                };
+                before = p.with_ctx(ctx, |p| parse_tag_attribute(p, &name));
                 if before == AttrEnd::CutAtLine {
                     break TagEnd::Unfinished;
                 }
@@ -221,7 +226,14 @@ fn parse_start_tag_name(p: &mut Parser<'_>, open: TextRange) -> String {
     let name = bump_tag_name(p);
     if !is_one_name(name) {
         let range = range_usize(start, start + name.len());
-        let fix = Arg::Text(one_name(name).into());
+        let fix = if is_fragment(name) {
+            Arg::Note(NoteId::UseInstead, [note(NoteId::UseWhatIsInside)].into())
+        } else {
+            Arg::Note(
+                NoteId::WriteOneName,
+                [Arg::Text(one_name(name).into())].into(),
+            )
+        };
         p.error_at(Code::S121, range, [p.quote(range), fix]);
     }
     name.to_owned()
@@ -244,6 +256,12 @@ pub(super) fn bump_tag_name<'a>(p: &mut Parser<'a>) -> &'a str {
     name
 }
 
+/// Whether `name` is that of React's fragment, which groups children: `<React.Fragment>`. It's no
+/// element to write another way, so its tags are the one mistake, with what they hold and lack.
+fn is_fragment(name: &str) -> bool {
+    name == "React.Fragment"
+}
+
 /// Whether `name` can name a tag: one name, with no `:` or `.` (Language specification → Markup →
 /// Tags, `tag_name`).
 fn is_one_name(name: &str) -> bool {
@@ -251,9 +269,10 @@ fn is_one_name(name: &str) -> bool {
 }
 
 /// The one name that `name` was meant to be, which is `name` itself when a tag can have it: what
-/// follows the namespace of `svg:rect`, and the parts of `Card.Header` joined, each with its first
-/// letter in upper case.
+/// follows the namespace of `svg:rect` or a `React.`, and the parts of `Card.Header` joined, each with
+/// its first letter in upper case.
 pub(super) fn one_name(name: &str) -> String {
+    let name = name.strip_prefix("React.").unwrap_or(name);
     let mut parts = name.split(':').rev();
     let last = parts.find(|part| !part.is_empty()).unwrap_or(name);
     let mut joined = String::new();

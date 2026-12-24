@@ -37,6 +37,15 @@ pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: 
         // inside parentheses too.
         return Break::Ends;
     }
+    let is_an_attributes = |token: &SyntaxToken| {
+        let parent = token.parent();
+        parent.is_some_and(|node| node.kind() == K::ATTR_ARG_LIST)
+    };
+    if after.kind() == K::L_PAREN && is_an_attributes(after) {
+        // An attribute's own parentheses open on its line, and a `(` below it starts the
+        // declaration, like a function's type.
+        return Break::Ends;
+    }
     match brackets {
         // `raise` and `return` have their value on their own line, in brackets too.
         _ if matches!(before.kind(), K::KW_RAISE | K::KW_RETURN) => return Break::Unsaid,
@@ -101,7 +110,7 @@ fn is_child_of(token: &SyntaxToken, kind: K) -> bool {
     token.parent().is_some_and(|it| it.kind() == kind)
 }
 
-/// Whether `token` is the `)` after what an `if`, a `for`, a `while` or a `match` stands on.
+/// Whether `token` is the `)` of what an `if`, a `for`, a `while` or a `match` stands on.
 fn ends_a_header(token: &SyntaxToken) -> bool {
     token.kind() == K::R_PAREN
         && [K::CONDITION, K::FOR_STMT, K::IF_EXPR, K::MATCH_EXPR]
@@ -225,6 +234,9 @@ fn can_end_a_statement(token: &SyntaxToken) -> bool {
                 | K::KW_STRING
                 | K::KW_NUMBER
                 | K::KW_BOOLEAN
+                | K::KW_VOID
+                | K::KW_NEVER
+                | K::KW_SELF_TYPE
                 | K::R_PAREN
                 | K::R_BRACKET
                 | K::R_BRACE
@@ -340,7 +352,11 @@ fn innermost(node: &SyntaxNode, before: &SyntaxToken, in_code: bool) -> Around {
             _ => {}
         }
     }
+    // Arms alone, as an example shows them, have no `match` around them.
+    let mut roots = node.ancestors().filter(|it| it.kind() == K::SOURCE_FILE);
+    let is_in_arms = roots.any(|root| root.children().any(|it| it.kind() == K::MATCH_ARM));
     match in_code {
+        true if is_before_an_else && is_in_arms => Around::BeforeElseInAnArm,
         true if is_before_an_else => Around::Free,
         true => Around::Items,
         false => Around::NoCode,

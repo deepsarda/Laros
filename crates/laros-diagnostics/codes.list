@@ -172,6 +172,8 @@ S183  an address without its quotes in code or CSS, like `https://example.com`
 S184  `return` in an `after response` block, like `after response { return }`
 S185  a `var(…)` in an unquoted CSS `url(…)`, like `url(var(--hero))`
 S186  string in backticks over several lines
+S187  string in backticks behind a member or a call, like ``styled.button`color: red` ``
+S188  `self` in a function's list of parameters, like `function string label(self)`
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired
@@ -229,6 +231,7 @@ F052  a database file whose name isn't one plain name
 F053  an import path with a script's extension, where only a Laros file or a binding file has the name
 F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file
 F055  a variable's first value that reads the variable itself
+F056  a word of Laros's own, called as a function, like `effect(() => { … })`
 
 # H — Markup and accessibility
 H002  an <img> has no alt (useAltText)

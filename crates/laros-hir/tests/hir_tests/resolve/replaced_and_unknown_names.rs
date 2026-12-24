@@ -429,7 +429,7 @@ fn every_other_replaced_global_names_its_rows_replacement() {
         (
             "requestAnimationFrame(1)",
             "requestAnimationFrame",
-            "`everyFrame { ... }` to run code on every frame",
+            "`everyFrame (Duration step) { ... }` to run code on every frame",
         ),
         ("sessionStorage.x", "sessionStorage", "a `local mut` field"),
         ("console.error(1)", "console", "`log.…`"),

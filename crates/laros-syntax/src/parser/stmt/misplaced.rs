@@ -251,10 +251,15 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
         "cleanup" if p.nth(1) == SyntaxKind::L_BRACE || at_foreign_head(p, 1) => {
             let m = p.start();
             let word = p.current_range();
-            p.error_at(Code::S077, word, [p.quote(word)]);
-            p.bump();
-            if let Some(head) = skip_foreign_head(p) {
-                p.cover(head);
+            if holds_open_string(p, 1) {
+                p.bump();
+                read_head_with_open_string(p);
+            } else {
+                p.error_at(Code::S077, word, [p.quote(word)]);
+                p.bump();
+                if let Some(head) = skip_foreign_head(p) {
+                    p.cover(head);
+                }
             }
             parse_body_of_callback(p);
             m.complete(p, SyntaxKind::ERROR);
@@ -346,9 +351,30 @@ fn skip_foreign_head(p: &mut Parser<'_>) -> Option<TextRange> {
     p.span_since(from)
 }
 
+/// Whether a string is left open in the [head](at_foreign_head) at lookahead token `n`.
+fn holds_open_string(p: &mut Parser<'_>, n: usize) -> bool {
+    let open = n + usize::from(p.nth_is_contextual_kw(n, "async"));
+    at_foreign_head(p, n) && parens::hold_open_string(p, open)
+}
+
+/// Reads the [head](at_foreign_head) at the cursor that a string is left open in. That string's error
+/// is the one, since it took what makes the head another language's (Compiler → 10. The front end →
+/// The parser → Recovery, rule 3). The block it opened is the token at the cursor from then on.
+fn read_head_with_open_string(p: &mut Parser<'_>) {
+    let err = p.start();
+    p.eat(SyntaxKind::NAME); // `async`
+    expr::parse_arg_list(p);
+    err.complete(p, SyntaxKind::ERROR);
+    let _ = p.at_swallowed_brace();
+}
+
 /// [Takes](skip_foreign_head) what stands between `word`, just consumed, and its block, with one error,
 /// which writes Laros's `instead` of the word with that block.
 pub(super) fn refuse_foreign_head(p: &mut Parser<'_>, word: TextRange, instead: &str) {
+    if holds_open_string(p, 0) {
+        read_head_with_open_string(p);
+        return;
+    }
     let shown = if at_callback(p, 0) {
         " () =>"
     } else if p.nth(1) == SyntaxKind::R_PAREN {
@@ -372,6 +398,8 @@ pub(super) fn parse_body_of_callback(p: &mut Parser<'_>) -> bool {
     let is_block = p.at(SyntaxKind::L_BRACE);
     if is_block {
         parse_block(p);
+    } else if p.eat_swallowed_block() {
+        return true; // a string left open before the `=>` took it, as in `effect("x) => {`
     } else if !ends_line(p, 0) {
         in_function(p, |p| parse_expr_or_assign_stmt(p, StmtList::Code));
     }
@@ -382,6 +410,10 @@ pub(super) fn parse_body_of_callback(p: &mut Parser<'_>) -> bool {
 /// follows.
 pub(super) fn refuse_parens(p: &mut Parser<'_>, expected: &str) {
     if !p.at(SyntaxKind::L_PAREN) || p.current_break_before() {
+        return;
+    }
+    if parens::hold_open_string(p, 0) {
+        read_head_with_open_string(p);
         return;
     }
     let err = p.start();

@@ -5,11 +5,13 @@
 use std::collections::BTreeSet;
 
 use laros_base::TextRange;
+use laros_diagnostics::Arg;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::Ahead;
 use crate::parser::foreign::laros_type::writer::Writer;
-use crate::parser::foreign::laros_type::{AnyValue, LEFT_OUT, UNTOLD};
+use crate::parser::foreign::laros_type::{AnyValue, LEFT_OUT, LarosType, UNTOLD};
+use crate::parser::foreign::report::what_type_to_write;
 
 /// A type, token by token.
 #[derive(Debug, Default)]
@@ -23,16 +25,12 @@ pub struct TypeTokens {
 /// A type as Laros writes it.
 #[derive(Debug)]
 pub struct WrittenOut {
-    /// It without a `?` of its own.
-    bare: String,
-    is_function: bool,
-    is_nullable: bool,
-    /// Whether an example stands in it for a type that only the reader knows.
-    pub has_example: bool,
+    ty: LarosType,
     /// Whether it has [a part that was left out](TypeTokens::push_left_out).
     pub lacks_a_part: bool,
     /// Where the types stand, by the places that [`TypeTokens::push_name`] gave, that it writes as
-    /// Laros's or leaves out: nothing more is wrong with them.
+    /// Laros's or leaves out, and that of the first one that Laros has nothing for, which the
+    /// [advice](Self::advice) tells of: nothing more is wrong with them.
     pub mended: Vec<TextRange>,
 }
 
@@ -116,13 +114,9 @@ impl TypeTokens {
         let mut writer = Writer::new(&self.text, self.tokens, AnyValue::AsExample, &[], self.own);
         writer.write();
         let mended = std::mem::take(&mut writer.mended);
-        let (has_example, lacks_a_part) = (writer.has_example, writer.lacks_a_part);
-        let ty = writer.finish(&self.text);
+        let lacks_a_part = writer.lacks_a_part;
         WrittenOut {
-            bare: ty.bare,
-            is_function: ty.is_function,
-            is_nullable: ty.is_nullable,
-            has_example,
+            ty: writer.finish(&self.text),
             lacks_a_part,
             mended,
         }
@@ -130,16 +124,18 @@ impl TypeTokens {
 }
 
 impl WrittenOut {
-    /// The type, where a `?` follows it or not. A type takes one `?`, and the one of
-    /// `(number) => string?` is its result's, so a function's own stands after parentheses.
+    /// The advice to write the type so, where a `?` follows it or not. A type takes one `?`, and the
+    /// one of `(number) => string?` is its result's, so a function's own stands after parentheses.
     #[must_use]
-    pub fn text(self, before_question: bool) -> String {
-        let has_question = self.is_nullable && !before_question;
-        let bare = if self.is_function && (has_question || before_question) {
-            format!("({})", self.bare)
-        } else {
-            self.bare
+    pub fn advice(&self, before_question: bool) -> Arg {
+        let bare = &self.ty.bare;
+        let has_question = self.ty.is_nullable && !before_question;
+        let text = match (self.ty.is_function, has_question) {
+            (true, true) => format!("({bare})?"),
+            (false, true) => format!("{bare}?"),
+            (true, false) if before_question => format!("({bare})"),
+            (_, false) => bare.clone(),
         };
-        if has_question { bare + "?" } else { bare }
+        what_type_to_write(&self.ty, text)
     }
 }

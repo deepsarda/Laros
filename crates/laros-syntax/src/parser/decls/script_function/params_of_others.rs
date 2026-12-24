@@ -16,7 +16,7 @@ use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::UNTOLD;
 use crate::parser::decls::script_function::of_other_languages::type_of_another;
 use crate::parser::decls::script_function::params::{
-    Param, Params, after_modifiers, for_each_part, named, param_at, with_default,
+    NoneIn, Param, Params, after_modifiers, for_each_part, named, param_at, with_default,
 };
 use crate::parser::foreign::laros_name_of;
 use crate::parser::parts::{PartEnd, end_of_part, end_of_unit};
@@ -82,13 +82,17 @@ fn part_at(p: &mut Parser<'_>, first: Ahead) -> (Part, usize) {
         return (Part::Param(param), end);
     }
     let first = after_modifiers(p, first);
+    let after = code_at(p, first.end);
+    if first.kind == SyntaxKind::NAME && after.kind == SyntaxKind::EQ {
+        let (param, end) = with_default(p, first, None, after, NoneIn::ForeignFunction);
+        return (Part::Param(param), end);
+    }
     if let Some((param, end)) = go_param_at(p, first) {
         return (Part::OfGo(param), end);
     }
     let (param, end) = param_at(p, first);
-    let after = code_at(p, first.end).kind;
-    let is_name =
-        first.kind == SyntaxKind::NAME && matches!(after, SyntaxKind::COMMA | SyntaxKind::R_PAREN);
+    let is_name = first.kind == SyntaxKind::NAME
+        && matches!(after.kind, SyntaxKind::COMMA | SyntaxKind::R_PAREN);
     let part = if is_name {
         Part::Name(param)
     } else {
@@ -147,7 +151,11 @@ fn with_type(p: &mut Parser<'_>, name: Ahead, at: usize, many: bool) -> (Param, 
         ty = Some(format!("List<{}>", ty.as_deref().unwrap_or(UNTOLD)));
     }
     if next.kind == SyntaxKind::EQ {
-        return with_default(p, name, ty, next);
+        let ty = ty.map(|ty| {
+            let or_null = format!("{}?", ty.strip_suffix('?').unwrap_or(&ty));
+            (ty, or_null)
+        });
+        return with_default(p, name, ty, next, NoneIn::ForeignFunction);
     }
     (named(p, name, ty, String::new()), last)
 }

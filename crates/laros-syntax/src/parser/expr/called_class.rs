@@ -20,6 +20,7 @@ use crate::parser::expr::atoms::parse_primary;
 use crate::parser::expr::code_to_write::{LEFT_OUT, code_of_unit, on_its_line, quote_code};
 use crate::parser::expr::foreign_infix::{starts_right_side, write_instead};
 use crate::parser::expr::postfix::{parse_field_suffix, parse_postfix_chain};
+use crate::parser::expr::record_map::at_record_expr;
 use crate::parser::foreign::close_of_type_args;
 use crate::parser::parts::{end_of_brackets, end_of_unit};
 use crate::parser::{Checkpoint, CompletedMarker, Parser, decls};
@@ -67,10 +68,7 @@ pub(super) fn parse_uncalled_type_args(
 /// before them.
 pub(super) fn has_fields_behind(p: &mut Parser<'_>, at: usize) -> bool {
     let (call, open) = braces_behind(p, at);
-    if open.kind != SyntaxKind::L_BRACE
-        || (call.is_none() && !open.break_before)
-        || p.in_bare_header()
-    {
+    if open.kind != SyntaxKind::L_BRACE || (call.is_none() && !open.break_before) {
         return false;
     }
     let first = code_at(p, open.end);
@@ -86,8 +84,14 @@ pub(super) fn has_fields_behind(p: &mut Parser<'_>, at: usize) -> bool {
         SyntaxKind::PLACEHOLDER => next == SyntaxKind::R_BRACE && !open.break_before,
         _ => false,
     };
-    if !holds_fields || !p.in_header_brackets() {
-        return holds_fields;
+    holds_fields && is_in_a_value(p, open)
+}
+
+/// Whether the braces that `open` opens, behind a `new`, are part of its value and not the body of the
+/// header around it: a value ends behind them or goes on.
+pub(super) fn is_in_a_value(p: &mut Parser<'_>, open: Ahead) -> bool {
+    if p.in_bare_header() || !p.in_header_brackets() {
+        return !p.in_bare_header();
     }
     let end = end_of_unit(p, open);
     let behind = code_at(p, end);
@@ -96,14 +100,15 @@ pub(super) fn has_fields_behind(p: &mut Parser<'_>, at: usize) -> bool {
         || (!behind.break_before && continues_value(behind.kind, false))
 }
 
-/// Whether [such an object](has_fields_behind) stands at the cursor.
+/// Whether an object with its fields stands at the cursor, as Laros writes it or [as C#
+/// does](has_fields_behind).
 pub(super) fn at_object_with_fields(p: &mut Parser<'_>) -> bool {
     if !p.at(SyntaxKind::NAME) {
         return false;
     }
     let start = p.nth_offset(0);
     let name = end_of_class_name(p, start);
-    has_fields_behind(p, name)
+    at_record_expr(p) || has_fields_behind(p, name)
 }
 
 /// The braces behind the class whose name ends at byte `at`, and its `( )` where it stands before them.
@@ -134,18 +139,10 @@ pub(super) fn without_new(
     let (sign, end) = first_sign_and_end(p, made);
     let name = end_of_class_name(p, start);
     // `new Todo { title: "a" }.title` has the literal inside. Any other `{` is behind what was made.
-    let (call, open) = braces_behind(p, name);
+    let (_, open) = braces_behind(p, name);
     if open.kind == SyntaxKind::L_BRACE && open.start < end {
         let class = on_its_line(p, range_usize(start, name));
-        let class = class.unwrap_or_else(|| LEFT_OUT.to_owned());
-        let literal = format!("{class} {}", code_between(p, open.start, end, before));
-        return match call.and_then(|call| what_is_in(p, call)) {
-            None => write_instead(&literal),
-            Some(args) => {
-                let args = [Arg::Text(literal.into()), quote_code(p, args)];
-                Arg::Note(NoteId::WriteItWithTheFieldsFor, args.into())
-            }
-        };
+        return literal_behind(p, name, class.as_deref().unwrap_or(LEFT_OUT), end, before);
     }
     let type_args = end_of_uncalled_type_args(p, name);
     // `new Foo(1).name` has its call inside.
@@ -158,6 +155,39 @@ pub(super) fn without_new(
     let after = Arg::Text(format!("{call}{rest}").into());
     let class = quote_code(p, class);
     Arg::Note(NoteId::CallTheClassName, [class, after].into())
+}
+
+/// What to write for the object that `made` starts with, whose `new` ends at byte `at` and has no class
+/// behind it, only a `( )` and its fields: the record of `class`, and what goes on after it.
+pub(super) fn literal_of(
+    p: &mut Parser<'_>,
+    at: usize,
+    class: &str,
+    made: TextRange,
+    before: Checkpoint,
+) -> Arg {
+    let (_, end) = first_sign_and_end(p, made);
+    literal_behind(p, at, class, end, before)
+}
+
+/// What to write for the record of `class` whose braces stand behind byte `at`, past a `( )` or not, and
+/// for what goes on after it up to byte `end`, all read since `before`.
+fn literal_behind(
+    p: &mut Parser<'_>,
+    at: usize,
+    class: &str,
+    end: usize,
+    before: Checkpoint,
+) -> Arg {
+    let (call, open) = braces_behind(p, at);
+    let literal = format!("{class} {}", code_between(p, open.start, end, before));
+    match call.and_then(|call| what_is_in(p, call)) {
+        None => write_instead(&literal),
+        Some(args) => {
+            let args = [Arg::Text(literal.into()), quote_code(p, args)];
+            Arg::Note(NoteId::WriteItWithTheFieldsFor, args.into())
+        }
+    }
 }
 
 /// What the brackets at `brackets` hold, if they hold anything.
@@ -258,7 +288,7 @@ fn code_of_link(p: &Parser<'_>, token: Ahead, end: usize, before: Checkpoint) ->
 }
 
 /// Where the name of a class ends that starts at byte `at`: `ui.Foo` of `ui.Foo(1)`.
-fn end_of_class_name(p: &Parser<'_>, at: usize) -> usize {
+pub(super) fn end_of_class_name(p: &Parser<'_>, at: usize) -> usize {
     let mut end = code_at(p, at).end;
     loop {
         let dot = code_at(p, end);

@@ -1,0 +1,346 @@
+//! "The advice has the statement's own condition, `match (a) { … }` for `switch (a)`, with Laros's
+//! operators in it, and shows `…` for one that has another mistake, which keeps its own error"
+//! (Language specification → Statements → Statements of other languages). Each word is tried with a
+//! plain condition, with `and`, `or` and `not`, and with a mistake in it, in code and in markup, and
+//! the advice, put in the statement's place, has no error.
+//!
+//! The last test is the other way round: the statements that the advice writes, functions of your own
+//! with these names, and page text that starts with one of them have no error.
+
+use laros_diagnostics::Code;
+
+use crate::around::{around, assert_none, differs};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
+
+/// A statement of another language: its word, and where it stands (`§`).
+struct Statement {
+    place: (Entry, &'static str),
+    word: &'static str,
+    /// The whole statement, with `§` for its condition.
+    written: &'static str,
+    /// What Laros has instead, with `§` for the condition and `¤` for what the block holds.
+    right: &'static str,
+    /// What the block holds there.
+    block: &'static str,
+    /// Whether `right` has the opposite of the condition.
+    opposite: bool,
+}
+
+const BODY: (Entry, &str) = (Entry::Body, "§\ny = 2\n");
+const BELOW_AN_IF: (Entry, &str) = (Entry::Body, "if (z) { f() } § else { h() }\ny = 2\n");
+const MARKUP: (Entry, &str) = (Entry::Content, "<ul>§</ul>\n<b>c</b>\n");
+const MARKUP_BELOW_AN_IF: (Entry, &str) = (
+    Entry::Content,
+    "<ul>@if (z) { <li>z</li> } §</ul>\n<b>c</b>\n",
+);
+
+/// One that is what it's meant as but for its word: `else if` and its like.
+const fn same(
+    place: (Entry, &'static str),
+    word: &'static str,
+    written: &'static str,
+    right: &'static str,
+    block: &'static str,
+) -> Statement {
+    Statement {
+        place,
+        word,
+        written,
+        right,
+        block,
+        opposite: false,
+    }
+}
+
+/// One whose condition is turned round: `unless` and its like.
+const fn opposite(
+    place: (Entry, &'static str),
+    word: &'static str,
+    written: &'static str,
+    right: &'static str,
+    block: &'static str,
+) -> Statement {
+    Statement {
+        opposite: true,
+        ..same(place, word, written, right, block)
+    }
+}
+
+const ELSE_IF: &str = "else if (§) { ¤ }";
+const LI: &str = "<li>a</li>";
+
+/// The ones that are an `if` or a `while` with another word.
+const IFS_AND_LOOPS: [Statement; 11] = [
+    same(BELOW_AN_IF, "elif", "elif (§) { g() }", ELSE_IF, "g()"),
+    same(BELOW_AN_IF, "elsif", "elsif (§) { g() }", ELSE_IF, "g()"),
+    same(BELOW_AN_IF, "elseif", "elseif (§) { g() }", ELSE_IF, "g()"),
+    opposite(BODY, "unless", "unless (§) { g() }", "if (§) { ¤ }", "g()"),
+    opposite(BODY, "until", "until (§) { g() }", "while (§) { ¤ }", "g()"),
+    opposite(
+        MARKUP,
+        "@unless",
+        "@unless (§) { <li>a</li> }",
+        "@if (§) { ¤ }",
+        LI,
+    ),
+    same(
+        MARKUP_BELOW_AN_IF,
+        "elif",
+        "elif (§) { <li>a</li> }",
+        ELSE_IF,
+        LI,
+    ),
+    same(
+        MARKUP_BELOW_AN_IF,
+        "elseif",
+        "elseif (§) { <li>a</li> }",
+        ELSE_IF,
+        LI,
+    ),
+    same(
+        MARKUP_BELOW_AN_IF,
+        "@elif",
+        "@elif (§) { <li>a</li> }",
+        ELSE_IF,
+        LI,
+    ),
+    same(
+        MARKUP_BELOW_AN_IF,
+        "@elsif",
+        "@elsif (§) { <li>a</li> }",
+        ELSE_IF,
+        LI,
+    ),
+    same(
+        MARKUP_BELOW_AN_IF,
+        "@elseif",
+        "@elseif (§) { <li>a</li> }",
+        ELSE_IF,
+        LI,
+    ),
+];
+
+/// The ones whose block changes too.
+const OTHERS: [Statement; 6] = [
+    same(
+        BODY,
+        "switch",
+        "switch (§) {\n  case 1: g(); break\n  default: h()\n}",
+        "match (§) { ¤ }",
+        "1 => g(); _ => h()",
+    ),
+    same(
+        BODY,
+        "swich",
+        "swich (§) { case 1: g() }",
+        "match (§) { ¤ }",
+        "1 => g(); _ => h()",
+    ),
+    same(
+        (Entry::Body, "x = §\ny = 2\n"),
+        "switch",
+        "switch (§) { case 1: 2; default: 3 }",
+        "match (§) { ¤ }",
+        "1 => 2; _ => 3",
+    ),
+    same(
+        MARKUP,
+        "@switch",
+        "@switch (§) { case 1: <li>a</li> }",
+        "@match (§) { ¤ }",
+        "1 => <li>a</li>; _ => <li>b</li>",
+    ),
+    opposite(
+        BODY,
+        "do",
+        "do { g() } while (§)",
+        "while (true) { ¤; if (§) { break } }",
+        "g()",
+    ),
+    opposite(
+        BODY,
+        "do",
+        "do {\n  g()\n}\nwhile (§)",
+        "while (true) { ¤; if (§) { break } }",
+        "g()",
+    ),
+];
+
+/// A condition as it's written, the one that Laros has, and its opposite.
+const CONDITIONS: [(&str, &str, &str); 12] = [
+    ("a", "a", "!a"),
+    ("a.b", "a.b", "!a.b"),
+    ("!a", "!a", "a"),
+    ("a == 1", "a == 1", "!(a == 1)"),
+    ("a < b", "a < b", "!(a < b)"),
+    ("a && b", "a && b", "!(a && b)"),
+    ("a and b", "a && b", "!(a && b)"),
+    ("a or b", "a || b", "!(a || b)"),
+    ("not a", "!a", "a"),
+    ("a and not b", "a && !b", "!(a && !b)"),
+    ("a and (b or c)", "a && (b || c)", "!(a && (b || c))"),
+    ("a <> b", "a != b", "!(a != b)"),
+];
+
+impl Statement {
+    /// The error at its word, which starts at `start`, where `condition` stands in the advice.
+    fn error(&self, start: usize, condition: &str) -> Diag {
+        let advice = self.right.replace('¤', "…").replace('§', condition);
+        diag(
+            Code::S159,
+            start..start + self.word.len(),
+            self.word,
+            &format!("Laros has no `{}`", self.word),
+            &format!("Write `{advice}` instead."),
+        )
+    }
+
+    /// Its advice with `condition`, and the block's own code in place of the `…`.
+    fn advice_filled_in(&self, condition: &str) -> String {
+        self.right.replace('¤', self.block).replace('§', condition)
+    }
+}
+
+#[test]
+fn the_advice_has_the_statements_own_condition_with_laros_operators_and_can_be_written() {
+    let mut wrong = Vec::new();
+    for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
+        for (condition, right, turned) in CONDITIONS {
+            let meant = if statement.opposite { turned } else { right };
+            wrong.extend(differs(
+                statement.place,
+                &statement.written.replace('§', condition),
+                &statement.advice_filled_in(meant),
+                |start| statement.error(start, meant),
+            ));
+        }
+    }
+    let all = (IFS_AND_LOOPS.len() + OTHERS.len()) * CONDITIONS.len();
+    assert_none(&wrong, all);
+}
+
+#[test]
+fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
+    let mistakes = [
+        (
+            "a = b",
+            Code::S173,
+            "=",
+            "`=` gives a variable a value. It doesn't compare",
+            "Write a == b.",
+        ),
+        (
+            "a & 1",
+            Code::S058,
+            "&",
+            "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
+            "Use functions in `math` for bitwise operations, or `&&` for boolean AND.",
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for statement in &IFS_AND_LOOPS {
+        for (condition, code, sign, message, fix) in mistakes {
+            let (entry, text) = statement.place;
+            let written = statement.written.replace('§', condition);
+            let input = text.replace('§', &written);
+            let start = text.find('§').expect("a place for the statement");
+            let own = start + written.find(sign).expect("the mistake");
+            let dots = if statement.opposite { "!(…)" } else { "…" };
+            let expected = [
+                statement.error(start, dots),
+                diag(code, own..own + sign.len(), sign, message, fix),
+            ];
+            let checked = check(entry, &input);
+            let right = statement.advice_filled_in("a == b");
+            let meant = check(entry, &text.replace('§', &right));
+            let same = around(&checked.root(), &(start..start + written.len()))
+                == around(&meant.root(), &(start..start + right.len()));
+            if checked.diags != expected || !same {
+                wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.diags));
+            }
+        }
+    }
+    assert_none(&wrong, IFS_AND_LOOPS.len() * mistakes.len());
+}
+
+/// The trees: each condition stands whole in its statement, with the words of other languages in it.
+#[test]
+fn the_trees_of_borrowed_statements_with_words_for_their_operators() {
+    let input = concat!(
+        "if (a) { f() } elif (b and not c) { g() }\n",
+        "unless (a or b) { g() }\n",
+        "until (not a) { g() }\n",
+        "unless (a = b) { g() }\n",
+        "h()\n",
+    );
+    let error = |word: &str, instead: &str| {
+        diag(
+            Code::S159,
+            at(input, word, 0),
+            word,
+            &format!("Laros has no `{word}`"),
+            &format!("Write `{instead}` instead."),
+        )
+    };
+    let second = at(input, "unless", 1);
+    assert_parse(
+        "borrowed_statements_with_words_for_operators",
+        Entry::Body,
+        input,
+        &[
+            error("elif", "else if (b && !c) { … }"),
+            error("unless", "if (!(a || b)) { … }"),
+            error("until", "while (a) { … }"),
+            diag(
+                Code::S159,
+                second,
+                "unless",
+                "Laros has no `unless`",
+                "Write `if (!(…)) { … }` instead.",
+            ),
+            diag(
+                Code::S173,
+                at(input, "=", 0),
+                "=",
+                "`=` gives a variable a value. It doesn't compare",
+                "Write a == b.",
+            ),
+        ],
+    );
+}
+
+/// "These words aren't keywords, so a function of yours may have one as its name" (Statements of other
+/// languages), and in markup "without the `{` they're text" (Markup → Modes → Back to code with @,
+/// rule 3), as a word with no `@` always is.
+#[test]
+fn laros_statements_own_functions_and_page_text_with_these_words_have_no_error() {
+    assert_parse(
+        "correct_code_like_borrowed_statements",
+        Entry::File,
+        concat!(
+            "function void loop() { }\n",
+            "function boolean unless(boolean a) { return !a }\n",
+            "function boolean until(boolean a, () => void run) {\n  run()\n  return a\n}\n",
+            "function void f(boolean a, boolean b, number n) {\n",
+            "  if (a) { loop() } else if (b) { loop() }\n",
+            "  if (!a) { loop() }\n",
+            "  while (!a) { loop() }\n",
+            "  while (true) { loop(); if (!a) { break } }\n",
+            "  match (n) { 1 => loop(); _ => unless(a) }\n",
+            "  loop()\n",
+            "  unless(a)\n",
+            "  until(a, () => { loop() })\n",
+            "  if (unless(a) && until(b, loop)) { loop() }\n",
+            "}\n",
+            "component C(boolean a) {\n",
+            "  <p>unless (a) it stops</p>\n",
+            "  <p>until (a) { b }</p>\n",
+            "  <p>switch (a) { case 1 }</p>\n",
+            "  <p>\n    loop { a }\n    do { a } while (b)\n    elif (a) { b }\n  </p>\n",
+            "  <p>@unless (a) it stops</p>\n",
+            "  <div>@if (!a) { <i>unless (a) you go</i> }</div>\n",
+            "}\n",
+        ),
+        &[],
+    );
+}

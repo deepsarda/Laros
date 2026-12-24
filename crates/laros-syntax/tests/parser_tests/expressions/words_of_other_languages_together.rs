@@ -67,9 +67,8 @@ fn and_as_a_word_beside_a_nullish_operator_is_two_errors() {
                 Code::S086,
                 at(input, "and", 0),
                 "and",
-                "`??` and `and` can't be mixed without parentheses: a and b ?? c could mean two \
-                 things",
-                "Write (a and b) ?? c, or a and (b ?? c).",
+                "`??` and `&&` can't be mixed without parentheses: a && b ?? c could mean two things",
+                "Write (a && b) ?? c, or a && (b ?? c).",
             ),
             written(input, "and", 0, "&&"),
         ],

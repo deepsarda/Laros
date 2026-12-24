@@ -89,6 +89,72 @@ fn patterns_with_commas_are_one_error_that_writes_the_arm_with_all_of_them() {
     assert_none(&wrong, all);
 }
 
+/// Swift's `case A, B:` is one arm of another language, so the error is the one at its `case`, and it
+/// writes every pattern.
+#[test]
+fn patterns_with_commas_after_a_case_are_part_of_the_one_error_at_it() {
+    let mut wrong = Vec::new();
+    // `case -1` may also be a name less one, so what it says isn't settled.
+    let after_a_case = PATTERNS
+        .into_iter()
+        .filter(|(marked, _)| !marked.starts_with('-'));
+    for place in PLACES {
+        for (marked, right) in after_a_case.clone() {
+            let (patterns, _) = unmarked(marked);
+            for sign in [" =>", " ->", ":"] {
+                for value in VALUES {
+                    let written = format!("case {patterns}{sign} {value}");
+                    let arm = format!("{right} => {value}");
+                    wrong.extend(misleads(place, Slip::whole(&written, &arm), |start| {
+                        diag(
+                            Code::S159,
+                            start..start + "case".len(),
+                            "case",
+                            "Laros has no `case`",
+                            &format!("Write `{arm}` instead."),
+                        )
+                    }));
+                }
+            }
+        }
+    }
+    let all = PLACES.len() * after_a_case.count() * 3 * VALUES.len();
+    assert_none(&wrong, all);
+}
+
+/// The list may go on below its commas, and with a condition behind it. The `if` goes behind the
+/// `=>`, as in any arm, and what it gives where the condition fails is the reader's to write.
+#[test]
+fn patterns_with_commas_over_lines_or_with_a_condition_are_one_error() {
+    let mut wrong = Vec::new();
+    let on_lines = PLACES
+        .into_iter()
+        .filter(|(_, text)| text.contains("\n  §"));
+    for place in on_lines.clone() {
+        for (marked, right) in PATTERNS {
+            let (patterns, comma) = unmarked(marked);
+            let written = format!("{} => 1", patterns.replace(", ", ",\n  "));
+            let arm = format!("{right} => 1");
+            // A comma inside a case or a string stays on its line.
+            if !patterns.contains(['(', '"']) {
+                wrong.extend(misleads(place, Slip::whole(&written, &arm), |start| {
+                    no_comma(start + comma, &arm)
+                }));
+            }
+            let written = format!("{patterns} if (n > 1) => 1");
+            let slip = Slip {
+                written: &written,
+                shown: &format!("{right} => if (n > 1) …"),
+                followed: &format!("{right} => if (n > 1) 1 else 2"),
+            };
+            wrong.extend(misleads(place, slip, |start| {
+                no_comma(start + comma, slip.shown)
+            }));
+        }
+    }
+    assert_none(&wrong, on_lines.count() * PATTERNS.len() * 2);
+}
+
 /// The first token of another language's arm that no arm of Laros has, and its advice.
 fn no_such_arm(input: &str, written: &str, wrong: &str, right: &str) -> Diag {
     let start = at(input, written, 0).start;
@@ -224,23 +290,31 @@ fn a_comma_between_two_arms_is_still_the_error_of_one() {
     }
 }
 
-/// With a comma after the arm above too, each comma has the error of what it stands between.
+/// With a comma after the arm above too, on lines or on one, each comma has the error of what it stands
+/// between.
 #[test]
 fn patterns_with_commas_below_an_arm_that_ends_with_one_are_an_error_beside_it() {
-    let input = "x = match (s) {\n  D => 1,\n  A, B => 2\n}\ny = 2\n";
-    let between_arms = diag(
-        Code::S071,
-        at(input, ",", 0),
-        ",",
-        "a comma can't stand between `match` arms: arms are items on lines",
-        "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
-    )
-    .safe("");
-    let expected = [
-        between_arms,
-        no_comma(at(input, ",", 1).start, "A | B => 2"),
-    ];
-    let checked = check(Entry::Body, input);
-    assert_eq!(checked.diags, expected);
-    assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
+    for (arms, safe) in [
+        ("\n  D => 1,\n  A, B => 2\n", ""),
+        ("\n  D => 1,\n  A, B => 2,\n", ""),
+        (" D => 1, A, B => 2 ", ";"),
+        (" D => a, A, B => 2 ", ";"),
+    ] {
+        let input = format!("x = match (s) {{{arms}}}\ny = 2\n");
+        let between_arms = diag(
+            Code::S071,
+            at(&input, ",", 0),
+            ",",
+            "a comma can't stand between `match` arms: arms are items on lines",
+            "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
+        )
+        .safe(safe);
+        let expected = [
+            between_arms,
+            no_comma(at(&input, ",", 1).start, "A | B => 2"),
+        ];
+        let checked = check(Entry::Body, &input);
+        assert_eq!(checked.diags, expected, "{input:?}");
+        assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{input:?}");
+    }
 }

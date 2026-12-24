@@ -66,6 +66,8 @@ const RESOLVED_AGAIN: &[&str] = &["body", "body_resolution"];
 
 const COLLECTED_AGAIN: &[&str] = &["front_end_diagnostics"];
 const OFFERED: &[&str] = &["names_to_offer"];
+/// A name that's found nowhere may be one that its own declaration's clauses give the body.
+const ASKED: &[&str] = &["provided_names"];
 
 type Ran<'a> = &'a [(&'a str, &'a [&'a str])];
 
@@ -117,7 +119,7 @@ fn bodies_with_an_unknown_name_share_what_the_file_offers_and_no_body_edit_makes
     edited.assert_ran(
         &src,
         &unknown(&src, &[TOTAL, TOTAL]),
-        &[ALL_NEW, &[(PATH, OFFERED)]],
+        &[ALL_NEW, &[(PATH, OFFERED), ("f", ASKED), ("h", ASKED)]],
     );
 
     // A body with no unknown name.
@@ -167,7 +169,7 @@ fn what_a_file_offers_is_made_again_once_when_one_of_its_names_changes() {
     edited.assert_ran(
         &src,
         &unknown(&src, &[TOTAL, TOTAL]),
-        &[ALL_NEW, &[(PATH, OFFERED)]],
+        &[ALL_NEW, &[(PATH, OFFERED), ("f", ASKED), ("h", ASKED)]],
     );
     let src = file("tonal", bodies);
     edited.assert_ran(
@@ -214,7 +216,7 @@ fn a_file_whose_unknown_names_are_corrected_makes_what_it_offers_no_more() {
     edited.assert_ran(
         &unknown_name,
         &unknown(&unknown_name, &[TOTAL]),
-        &[ALL_NEW, &[(PATH, OFFERED)]],
+        &[ALL_NEW, &[(PATH, OFFERED), ("f", ASKED)]],
     );
     let bodies = ["log.info(1234)", "log.info(1)", "log.info(1)"];
     edited.assert_ran(

@@ -15,8 +15,11 @@ use laros_diagnostics::Code;
 use laros_syntax::{SyntaxKind, parse_file};
 
 use self::forms::{Form, OTHERS, Slip, TYPE_FIRST};
-use self::places::{PLACES, Place};
-use crate::{Expected, compare, error, fp};
+use self::places::{CONFIG, PLACES, Place};
+use crate::{Expected, Line, compare, error, fp};
+
+/// The file with the types of a place whose own file takes none.
+const TYPES: &str = "lib/types.lr";
 
 /// A cell that isn't as the rest of its row: the place, the form, and the spec's reason.
 type Different = (&'static str, &'static str, &'static str);
@@ -31,6 +34,9 @@ const RIGHT: &[Different] = &[(
 const NO_FUNCTION: &str = "a cookie's type \"must be a type that can travel\", and a metric's is \
                            one of three (Declarations → Other declarations, rules 3 and 7)";
 
+const NO_LIST: &str = "an `env` value may be of \"any type with a text form\" and is never several \
+                       values, so it's no list (API reference → 5.2 The text-form rule)";
+
 /// The cells the table has none of, since the form's type can't be the place's, however it's
 /// written.
 const LEFT_OUT: &[Different] = &[
@@ -38,6 +44,8 @@ const LEFT_OUT: &[Different] = &[
     ("a cookie", "a: () => string", NO_FUNCTION),
     ("a metric", "() => string[] a", NO_FUNCTION),
     ("a metric", "a: () => string", NO_FUNCTION),
+    ("a setting's variable", "List<Pick<User, \"s\">> a", NO_LIST),
+    ("a setting's variable", "List<User & Admin> a", NO_LIST),
 ];
 
 /// Each form in each place.
@@ -62,8 +70,21 @@ fn is_one_of(different: &[Different], place: &Place, form: &Form) -> bool {
         .any(|(name, written, _)| *name == place.name && *written == form.written)
 }
 
+/// Whether `form` in `place` gets a type with a text form instead of its own: "An `env` entry holds
+/// text", so no type that has to be declared fits there but a union of texts (Declarations → Scope).
+fn gets_a_text_form(place: &Place, form: &Form) -> bool {
+    let made = matches!(
+        form.slip,
+        Slip::Joined(..) | Slip::Record(..) | Slip::Fields(_) | Slip::Made(_)
+    );
+    place.path == CONFIG && made && !form.joins_texts()
+}
+
 /// The form as Laros writes it in `place`: the value's words, then its type and its name.
 fn right(place: &Place, form: &Form) -> String {
+    if gets_a_text_form(place, form) {
+        return form.right.replace("Value", "string");
+    }
     let changes = if form.changes() && place.may_change {
         "mut "
     } else {
@@ -72,9 +93,35 @@ fn right(place: &Place, form: &Form) -> String {
     format!("{}{changes}{}", place.words, form.right)
 }
 
-/// The file of `place` with `written` in it, and what `form` needs beside it.
-fn file_of(place: &Place, form: &Form, written: &str) -> String {
-    format!("{}{}", place.file.replace('§', written), form.beside)
+/// The project of `place` with `written` in it, whose own file is the last. The `types` it names, one
+/// line each, stand in that file too, or in another that it imports them from if it takes none.
+fn project(place: &Place, types: &str, written: &str) -> [(&'static str, String); 2] {
+    let file = place.file.replace('§', written);
+    if place.path != CONFIG {
+        return [
+            (TYPES, String::new()),
+            (place.path, format!("{file}{types}")),
+        ];
+    }
+    let names: Vec<&str> = types
+        .lines()
+        .filter_map(|line| line.split(' ').nth(1))
+        .collect();
+    let import = if names.is_empty() {
+        String::new()
+    } else {
+        format!("import {{ {} }} from \"~/lib/types\"\n", names.join(", "))
+    };
+    [
+        (TYPES, String::from(types)),
+        (place.path, format!("{import}{file}")),
+    ]
+}
+
+/// What `errors` expects of `files`, and what the front end finds, as [`compare`] gives them.
+fn compared(files: &[(&'static str, String)], errors: &[Expected]) -> (Vec<Line>, Vec<Line>) {
+    let files: Vec<(&str, &str)> = files.iter().map(|(p, text)| (*p, text.as_str())).collect();
+    compare(&files, errors)
 }
 
 /// The form in its place with its one error's text marked, and that error.
@@ -108,6 +155,28 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
         let name = name.split('<').next().unwrap_or(name);
         let message = format!("no type named {name} is declared or imported");
         error(Code::F034, &message, fix)
+    };
+    // Of a type to declare or to make, `or` is what a place that may have it says.
+    let unless_text = |value: &str, or: String| {
+        if gets_a_text_form(place, form) {
+            format!(
+                "An environment variable holds text, so write one type that has a text form, like \
+                 `{value}`."
+            )
+        } else {
+            or
+        }
+    };
+    // Neither the project's config nor its tokens hold a type, so there it's another file's.
+    let declare_it = |like: &str, value: &str| {
+        let or = if place.path == CONFIG {
+            format!(
+                "Declare it in another file, like `{like}`, import it, and write `{value}` here."
+            )
+        } else {
+            format!("Declare it at the file's top level, like `{like}`, and write `{value}` here.")
+        };
+        unless_text(value, or)
     };
     // Of a type that has to be declared, what's marked is what the advice replaces: the type where
     // only that is wrong.
@@ -153,18 +222,13 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
             let (at, value) = declared(types);
             let message =
                 format!("`{types}` isn't a type: `|` joins types only where a `union` is declared");
-            let fix = format!(
-                "Declare it at the file's top level, like `union Value = {members}`, and write \
-                 `{value}` here."
-            );
+            let fix = declare_it(&format!("union Value = {members}"), value);
             (at, error(Code::S153, &message, &fix))
         }
         Slip::Record(ty, record) => {
             let (at, value) = declared(ty);
             let message = format!("`{ty}` isn't a type: a record is declared, and has a name");
-            let fix = format!(
-                "Declare it at the file's top level, like `{record}`, and write `{value}` here."
-            );
+            let fix = declare_it(record, value);
             (at, error(Code::S172, &message, &fix))
         }
         Slip::Word(word) => {
@@ -196,17 +260,20 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
             ),
         ),
         // After a name, what's wrong is the whole of both, as for a union.
-        Slip::Fields(ty) => (
-            if is_first { ty } else { whole.as_str() },
-            error(
-                Code::S153,
-                &format!("`{ty}` isn't a type: Laros doesn't make one type out of another"),
-                "Declare a record with the fields it has.",
-            ),
-        ),
+        Slip::Fields(ty) => {
+            let (at, value) = if is_first {
+                (ty, "string")
+            } else {
+                (whole.as_str(), right.as_str())
+            };
+            let message =
+                format!("`{ty}` isn't a type: Laros doesn't make one type out of another");
+            let fix = unless_text(value, fields_it_has());
+            (at, error(Code::S153, &message, &fix))
+        }
         Slip::Made(ty) => (
             ty,
-            no_type_named(ty, "Declare a record with the fields it has."),
+            no_type_named(ty, &unless_text("string", fields_it_has())),
         ),
         Slip::Marks(ty, marks) => (
             marks,
@@ -226,6 +293,10 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
         ),
     };
     (whole.replacen(at, &format!("«{at}»"), 1), error)
+}
+
+fn fields_it_has() -> String {
+    String::from("Declare a record with the fields it has.")
 }
 
 /// Fails with every cell in `wrong`, if there's one.
@@ -250,9 +321,8 @@ fn a_type_and_a_name_of_another_language_are_the_same_one_error_in_every_place()
             let (marked, error) = expected(place, form);
             (marked, Some(error))
         };
-        let file = file_of(place, form, &marked);
         let errors: Vec<Expected> = error.into_iter().collect();
-        let (found, expected) = compare(&[(place.path, &file)], &errors);
+        let (found, expected) = compared(&project(place, form.beside, &marked), &errors);
         if found != expected {
             wrong.push(format!(
                 "{}: {}\n  expected {expected:?}\n  found    {found:?}",
@@ -263,9 +333,10 @@ fn a_type_and_a_name_of_another_language_are_the_same_one_error_in_every_place()
     assert_none(&wrong);
 }
 
-/// The nodes around each name a file declares, and the name.
-fn names_declared(place: &Place, text: &str) -> Vec<String> {
-    parse_file(&fp(place.path), text)
+/// The nodes around each name that the file of `place` declares, and the name.
+fn names_declared(place: &Place, types: &str, written: &str) -> Vec<String> {
+    let [_, (path, text)] = project(place, types, written);
+    parse_file(&fp(path), &text)
         .syntax()
         .descendants()
         .filter(|node| node.kind() == SyntaxKind::NAME_DEF)
@@ -285,8 +356,8 @@ fn a_type_and_a_name_of_another_language_leave_every_declaration_where_it_was_me
     let mut wrong = Vec::new();
     for (place, form) in cells() {
         let whole = format!("{}{}", place.words, form.written);
-        let written = names_declared(place, &file_of(place, form, &whole));
-        let meant = names_declared(place, &file_of(place, form, &right(place, form)));
+        let written = names_declared(place, form.beside, &whole);
+        let meant = names_declared(place, form.beside, &right(place, form));
         if written != meant {
             wrong.push(format!(
                 "{}: {}\n  meant    {meant:?}\n  declared {written:?}",
@@ -302,10 +373,11 @@ fn a_type_and_a_name_of_another_language_leave_every_declaration_where_it_was_me
 fn what_the_advice_writes_has_no_error_in_any_place() {
     let mut wrong = Vec::new();
     for (place, form) in cells() {
-        let mut file = file_of(place, form, &right(place, form));
+        let mut types = String::from(form.beside);
         match form.slip {
-            Slip::Joined(_, members) => file.push_str(&format!("union Value = {members}\n")),
-            Slip::Record(_, record) => file.push_str(&format!("{record}\n")),
+            _ if gets_a_text_form(place, form) => {}
+            Slip::Joined(_, members) => types.push_str(&format!("union Value = {members}\n")),
+            Slip::Record(_, record) => types.push_str(&format!("{record}\n")),
             Slip::Order
             | Slip::Twice
             | Slip::Type(..)
@@ -318,7 +390,7 @@ fn what_the_advice_writes_has_no_error_in_any_place() {
             | Slip::Marks(..)
             | Slip::Void => {}
         }
-        let (found, _) = compare(&[(place.path, &file)], &[]);
+        let (found, _) = compared(&project(place, &types, &right(place, form)), &[]);
         if !found.is_empty() {
             wrong.push(format!("{}: {}\n  {found:?}", place.name, form.written));
         }
@@ -356,8 +428,7 @@ fn every_node_of_the_grammar_with_a_type_and_a_name_is_a_place_of_the_table() {
     let of_table: BTreeSet<String> = PLACES
         .iter()
         .map(|place| {
-            let text = place.file.replace('§', &format!("{}string a", place.words));
-            let names = names_declared(place, &text);
+            let names = names_declared(place, "", &format!("{}string a", place.words));
             let of_a = names.iter().find_map(|name| name.strip_prefix("a in "));
             let around = of_a.unwrap_or_else(|| panic!("{} declares no `a`", place.name));
             around.split(" in ").next().unwrap_or(around).to_owned()

@@ -1,0 +1,140 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (99 bytes, trailing-lf) ===
+x = f(sql"a ${b}", styled.h1<Props>("c"))
+y = styled(Link)("d")
+z = a<b && c>"d"
+f(a < b, c > "d")
+=== OUTPUT ===
+SOURCE_FILE@0..99
+  ASSIGN_STMT@0..41
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..41
+      PATH_EXPR@4..5
+        NAME@4..5 "f"
+      ARG_LIST@5..41
+        L_PAREN@5..6 "("
+        ARG@6..17
+          TAGGED_STRING_EXPR@6..17
+            TAGGED_STRING_NAME@6..9 "sql"
+            STRING_EXPR@9..17
+              STRING_OPEN@9..10 "\""
+              STRING_TEXT@10..12 "a "
+              STRING_INTERP@12..16
+                DOLLAR_L_BRACE@12..14 "${"
+                PATH_EXPR@14..15
+                  NAME@14..15 "b"
+                R_BRACE@15..16 "}"
+              STRING_CLOSE@16..17 "\""
+        COMMA@17..18 ","
+        WHITESPACE@18..19 " "
+        ARG@19..40
+          CALL_EXPR@19..40
+            FIELD_EXPR@19..28
+              PATH_EXPR@19..25
+                NAME@19..25 "styled"
+              DOT@25..26 "."
+              NAME@26..28 "h1"
+            TYPE_ARG_LIST@28..35
+              LT@28..29 "<"
+              NAME_TYPE@29..34
+                NAME@29..34 "Props"
+              GT@34..35 ">"
+            ARG_LIST@35..40
+              L_PAREN@35..36 "("
+              ARG@36..39
+                STRING_EXPR@36..39
+                  STRING_OPEN@36..37 "\""
+                  STRING_TEXT@37..38 "c"
+                  STRING_CLOSE@38..39 "\""
+              R_PAREN@39..40 ")"
+        R_PAREN@40..41 ")"
+  NEWLINE@41..42 "\n"
+  ASSIGN_STMT@42..63
+    PATH_EXPR@42..43
+      NAME@42..43 "y"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    CALL_EXPR@46..63
+      CALL_EXPR@46..58
+        PATH_EXPR@46..52
+          NAME@46..52 "styled"
+        ARG_LIST@52..58
+          L_PAREN@52..53 "("
+          ARG@53..57
+            PATH_EXPR@53..57
+              NAME@53..57 "Link"
+          R_PAREN@57..58 ")"
+      ARG_LIST@58..63
+        L_PAREN@58..59 "("
+        ARG@59..62
+          STRING_EXPR@59..62
+            STRING_OPEN@59..60 "\""
+            STRING_TEXT@60..61 "d"
+            STRING_CLOSE@61..62 "\""
+        R_PAREN@62..63 ")"
+  NEWLINE@63..64 "\n"
+  ASSIGN_STMT@64..80
+    PATH_EXPR@64..65
+      NAME@64..65 "z"
+    WHITESPACE@65..66 " "
+    EQ@66..67 "="
+    WHITESPACE@67..68 " "
+    BIN_EXPR@68..80
+      BIN_EXPR@68..71
+        PATH_EXPR@68..69
+          NAME@68..69 "a"
+        LT@69..70 "<"
+        PATH_EXPR@70..71
+          NAME@70..71 "b"
+      WHITESPACE@71..72 " "
+      AMP_AMP@72..74 "&&"
+      WHITESPACE@74..75 " "
+      BIN_EXPR@75..80
+        PATH_EXPR@75..76
+          NAME@75..76 "c"
+        GT@76..77 ">"
+        STRING_EXPR@77..80
+          STRING_OPEN@77..78 "\""
+          STRING_TEXT@78..79 "d"
+          STRING_CLOSE@79..80 "\""
+  NEWLINE@80..81 "\n"
+  EXPR_STMT@81..98
+    CALL_EXPR@81..98
+      PATH_EXPR@81..82
+        NAME@81..82 "f"
+      ARG_LIST@82..98
+        L_PAREN@82..83 "("
+        ARG@83..88
+          BIN_EXPR@83..88
+            PATH_EXPR@83..84
+              NAME@83..84 "a"
+            WHITESPACE@84..85 " "
+            LT@85..86 "<"
+            WHITESPACE@86..87 " "
+            PATH_EXPR@87..88
+              NAME@87..88 "b"
+        COMMA@88..89 ","
+        WHITESPACE@89..90 " "
+        ARG@90..97
+          BIN_EXPR@90..97
+            PATH_EXPR@90..91
+              NAME@90..91 "c"
+            WHITESPACE@91..92 " "
+            GT@92..93 ">"
+            WHITESPACE@93..94 " "
+            STRING_EXPR@94..97
+              STRING_OPEN@94..95 "\""
+              STRING_TEXT@95..96 "d"
+              STRING_CLOSE@96..97 "\""
+        R_PAREN@97..98 ")"
+  NEWLINE@98..99 "\n"
+=== DIAGNOSTICS ===
+(none)

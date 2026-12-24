@@ -840,4 +840,4 @@ S153@826..845 "bb: string | number": `string | number` isn't a type: `|` joins t
 S153@853..872 "cc: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
     fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value cc` here.
 S153@888..907 "dd: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value dd` here.
+    fix: An environment variable holds text, so write one type that has a text form, like `string dd`.
