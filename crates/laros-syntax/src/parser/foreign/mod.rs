@@ -8,7 +8,7 @@
 //! - [`type_at`] reads a type ahead, however it's written, and [`pair_at`] reads a type and a name
 //!   with what stands around them: words before, a type after.
 //! - [`in_laros`] writes a type as Laros does.
-//! - [`type_of_value_at`] is the type of a value that has none written.
+//! - [`value_type`] has the type of a declaration that says none, as its value shows it.
 //! - [`parse_refused_type`] and [`parse_pair`] read them, and say what's wrong once.
 //!
 //! A new form of another language's is one more case in the first three. What a place decides for
@@ -31,10 +31,13 @@ pub(crate) use self::call::{NamedCall, call_at, close_of_type_args};
 pub(crate) use self::colon_eq::{
     at_colon_eq, refuse_colon_of_assignment, refuse_colon_of_statement, report_colon_eq,
 };
-pub(crate) use self::examples::{MOST_PARTS, record_example, union_example};
+pub(crate) use self::examples::{fills_a_message, list_to_write, record_example, union_example};
 pub(crate) use self::laros_type::{LarosType, RefusedTypes, in_laros, refused_in_laros};
 pub use self::names::{TypeInLaros, type_in_laros};
-pub(crate) use self::names::{is_element, is_foreign_null, laros_name_in_type, laros_name_of};
+pub(crate) use self::names::{
+    is_element, is_foreign_function_word, is_foreign_null, is_word_before_a_types,
+    laros_name_in_type, laros_name_of,
+};
 pub(crate) use self::pair::{
     After, Pair, Place, Word, at_foreign_null, has_value, is_declaring_word, pair_at,
 };
@@ -48,7 +51,7 @@ pub(crate) use self::report::{
 };
 pub(crate) use self::stands::Stands;
 pub(crate) use self::type_at::{
-    Form, TypeAt, tokens_range, type_at, type_in_code_at, whole_type_at,
+    Form, TypeAt, is_foreign_word, tokens_range, type_at, type_in_code_at, whole_type_at,
 };
-pub(crate) use self::value_type::{guess_type, told_by_body, type_of_value_at};
+pub(crate) use self::value_type::told_by_body;
 pub(crate) use crate::name_case::in_upper_camel_case;

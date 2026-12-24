@@ -2,6 +2,8 @@
 
 use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxNodePtr, SyntaxToken};
 
+use crate::literal::with_line_feeds;
+
 /// The documentation of the declaration at `ptr`: the text of the one comment directly above it,
 /// on lines of its own (Language specification → Lexical structure → Comments, rule 6). The
 /// comment ends on the line before the declaration's first, and nothing else stands on the lines
@@ -18,7 +20,7 @@ pub fn docs_for_item(root: &SyntaxNode, ptr: &SyntaxNodePtr) -> Option<String> {
     }
     let comment = before_spaces(&line_break)?;
     let text = comment_text(&comment)?;
-    starts_its_line(&comment).then(|| text.to_owned())
+    starts_its_line(&comment).then(|| with_line_feeds(text).into_owned())
 }
 
 /// The token before `token`, spaces and tabs left out.

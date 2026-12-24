@@ -13,15 +13,15 @@ use laros_syntax::SyntaxKind;
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// `S156` over `written`, the type and the name of a function that starts with them. The fix writes
-/// a body where the declaration around it needs one.
-fn no_function_word(input: &str, written: &str, body: &str) -> Diag {
+/// `S156` over `written`, the type and the name of a function that starts with them. The fix has
+/// the `rest` too: its parameters, and a body where the declaration around it needs one.
+fn no_function_word(input: &str, written: &str, rest: &str) -> Diag {
     diag(
         Code::S156,
         at(input, written, 0),
         written,
         &format!("Laros has no `{written}(…)`"),
-        &format!("Write a function, like function {written}(){body}."),
+        &format!("Write a function, like function {written}{rest}."),
     )
 }
 
@@ -61,7 +61,7 @@ fn a_signature_without_function_is_one_error_over_its_line() {
         "interface_signature_without_function",
         Entry::File,
         input,
-        &[no_function_word(input, "number area", "")],
+        &[no_function_word(input, "number area", "()")],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::INTERFACE_DECL), 1);
@@ -96,7 +96,7 @@ fn a_function_without_function_in_an_impl_is_one_error_and_keeps_the_impls_brace
         "impl_function_without_function",
         Entry::File,
         input,
-        &[no_function_word(input, "number area", " { … }")],
+        &[no_function_word(input, "number area", "() { … }")],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::IMPL_DECL), 1);
@@ -107,24 +107,24 @@ fn a_function_without_function_in_an_impl_is_one_error_and_keeps_the_impls_brace
 /// so the one after it on the same line stays.
 #[test]
 fn a_signature_without_function_leaves_the_signature_after_it_on_its_line_whole() {
-    for (input, meant, skipped) in [
+    for (input, meant, params) in [
         (
             "interface I { number g() function void z() }\nrecord R { string s }\n",
             "interface I { function void z() }\nrecord R { string s }\n",
-            "number g()",
+            "()",
         ),
         (
             "interface I {\n  number g(string a) function void z()\n  function void y()\n}\n",
             "interface I {\n  function void z()\n  function void y()\n}\n",
-            "number g(string a)",
+            "(string a)",
         ),
     ] {
         assert_reads_as(
             Entry::File,
             input,
             meant,
-            &[skipped],
-            &[no_function_word(input, "number g", "")],
+            &[&format!("number g{params}")],
+            &[no_function_word(input, "number g", params)],
         );
     }
 }
@@ -138,6 +138,6 @@ fn a_function_without_function_in_an_impl_leaves_the_function_after_it_on_its_li
         input,
         meant,
         &["number g() { return 1 }"],
-        &[no_function_word(input, "number g", " { … }")],
+        &[no_function_word(input, "number g", "() { … }")],
     );
 }

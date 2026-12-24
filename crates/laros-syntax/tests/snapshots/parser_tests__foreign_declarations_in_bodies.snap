@@ -222,10 +222,10 @@ S156@80..84 "enum": Laros has no `enum`
 S156@98..103 "class": Laros has no `class`
     fix: Write a record, like record K { … } for its data, and impl K { … } for its methods.
 S156@112..114 "fn": Laros has no `fn`
-    fix: Write a function, like function number g() { … }.
+    fix: Write a function, like function void g() { … }.
 S156@153..156 "let": Laros has no `let`
     fix: Write a type, like mut number d = 3.
 S156@165..170 "const": Laros has no `const`
     fix: Write a type, like number e = 4.
 S156@179..181 "fn": Laros has no `fn`
-    fix: Write a function, like function number h() { … }.
+    fix: Write a function, like function void h() { … }.

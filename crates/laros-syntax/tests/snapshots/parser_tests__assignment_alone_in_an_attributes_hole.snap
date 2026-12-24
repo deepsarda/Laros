@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+<Card title=@{body="b"} id="c" />
+<i>z</i>
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  ELEMENT@0..33
+    START_TAG@0..33
+      LT@0..1 "<"
+      TAG_NAME@1..5 "Card"
+      WHITESPACE@5..6 " "
+      TAG_ATTRIBUTE@6..23
+        ATTR_NAME@6..11 "title"
+        EQ@11..12 "="
+        ATTR_VALUE_HOLE@12..23
+          INSERTION_EXPR@12..23
+            AT_BRACE@12..14 "@{"
+            ASSIGN_STMT@14..22
+              PATH_EXPR@14..18
+                NAME@14..18 "body"
+              EQ@18..19 "="
+              STRING_EXPR@19..22
+                STRING_OPEN@19..20 "\""
+                STRING_TEXT@20..21 "b"
+                STRING_CLOSE@21..22 "\""
+            R_BRACE@22..23 "}"
+      WHITESPACE@23..24 " "
+      TAG_ATTRIBUTE@24..30
+        ATTR_NAME@24..26 "id"
+        EQ@26..27 "="
+        ATTR_VALUE_STR@27..30
+          STRING_OPEN@27..28 "\""
+          ATTR_TEXT@28..29 "c"
+          STRING_CLOSE@29..30 "\""
+      WHITESPACE@30..31 " "
+      SLASH_GT@31..33 "/>"
+  MARKUP_TEXT@33..34 "\n"
+  ELEMENT@34..42
+    START_TAG@34..37
+      LT@34..35 "<"
+      TAG_NAME@35..36 "i"
+      GT@36..37 ">"
+    CONTENT@37..38
+      MARKUP_TEXT@37..38 "z"
+    END_TAG@38..42
+      LT_SLASH@38..40 "</"
+      TAG_NAME@40..41 "i"
+      GT@41..42 ">"
+  MARKUP_TEXT@42..43 "\n"
+=== DIAGNOSTICS ===
+S031@14..22 "body=\"b\"": a @{ } block holds constants and then its value, so `body="b"` can't stand here. Code inside markup can't change variables
+    fix: Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.

@@ -32,6 +32,7 @@ use super::StdKind::{Api, Component, Module, Type};
 use super::StdSource::{Chapter, MemberRows, Row};
 use super::StdStatus::{Later, V1};
 use super::StdVisibility::{Config, Everywhere, Tests};
+use super::keeps::Keeps;
 use super::{StdKind, StdSource, StdStatus, StdVisibility};
 
 const fn entry(
@@ -47,6 +48,14 @@ const fn entry(
         visibility,
         status,
         source,
+        keeps: Keeps::NOTHING,
+    }
+}
+
+impl StdEntry {
+    /// This entry, for a built-in that keeps functions it's handed.
+    const fn keeping(self, keeps: Keeps) -> Self {
+        Self { keeps, ..self }
     }
 }
 
@@ -186,7 +195,7 @@ pub(super) const STD_TABLE: &[StdEntry] = &[
     entry("Window", Component, Everywhere, V1, Row),
     entry("WorkerValue", Type, Everywhere, V1, Row),
     entry("ZonedDateTime", Type, Everywhere, V1, Row),
-    entry("action", Api, Everywhere, V1, Row),
+    entry("action", Api, Everywhere, V1, Row).keeping(Keeps::ACTION),
     entry("boolean", Type, Everywhere, V1, Row),
     entry("browser", Module, Tests, V1, MemberRows),
     entry("clock", Module, Tests, V1, MemberRows),
@@ -197,7 +206,7 @@ pub(super) const STD_TABLE: &[StdEntry] = &[
     entry("dom", Module, Everywhere, V1, MemberRows),
     entry("draftOf", Api, Everywhere, V1, Row),
     entry("env", Module, Everywhere, V1, MemberRows),
-    entry("formFor", Api, Everywhere, V1, Row),
+    entry("formFor", Api, Everywhere, V1, Row).keeping(Keeps::FORM_FOR),
     entry("format", Module, Everywhere, V1, MemberRows),
     entry("hreflang", Api, Everywhere, Later, Row),
     entry("html", Module, Everywhere, V1, MemberRows),

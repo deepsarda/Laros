@@ -26,7 +26,7 @@ const PROPS: [(&str, &str); 23] = [
     ("{ title = \"x\" }", "string title = \"x\""),
     ("{ title = \"x\", count = 1, }", "string title = \"x\", number count = 1"),
     ("{ count = -1, open = false }", "number count = -1, boolean open = false"),
-    ("{ tags = [] }", "List<string> tags = []"),
+    ("{ tags = [] }", "List<…> tags = []"),
     ("{\n  title,\n  count = 1,\n}", "string title, number count = 1"),
     ("{ title }: { title: string }", "string title"),
     ("{ title, count }: { title: string; count: number }", "string title, number count"),

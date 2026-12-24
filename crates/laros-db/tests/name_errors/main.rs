@@ -8,6 +8,7 @@
 //! the whole list of its errors: one more, one fewer, or one at another place fails.
 
 mod addresses_without_their_quotes;
+mod advice_for_types_and_headers;
 mod advice_put_into_the_program;
 mod bare_keys_beside_quoted_ones;
 mod bodies_with_very_many_unknown_names;
@@ -64,6 +65,7 @@ mod unions_with_no_members;
 mod values_taken_apart;
 mod values_through_star;
 mod variables_declared_in_a_condition;
+mod what_a_refused_dotted_name_resolves_to;
 
 use std::ops::Range;
 

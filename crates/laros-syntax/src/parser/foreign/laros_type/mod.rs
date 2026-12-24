@@ -102,6 +102,11 @@ impl LarosType {
     pub(crate) fn is_to_declare(&self) -> bool {
         self.declares.is_some() && self.text == NAME
     }
+
+    /// Whether the type is [one to declare](Self::is_to_declare), or `null`, and not a list of them.
+    pub(crate) fn is_one_to_declare(&self) -> bool {
+        self.declares.is_some() && self.bare == NAME
+    }
 }
 
 /// A declaration that a type written in place of its name needs.

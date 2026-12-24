@@ -39,7 +39,7 @@ impl ResolveCtx<'_> {
                         qualified: path.segments.len() > 1,
                     };
                     let res = self.resolve_global(first, namespace, ResolveAnchor::Pat(pat_id));
-                    self.check_path_members(&res, &path.segments, |segment| MemberAt {
+                    let res = self.check_path_members(res, &path.segments, |segment| MemberAt {
                         name: ResolveAnchor::PatSegment {
                             pat: pat_id,
                             segment,

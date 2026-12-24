@@ -91,6 +91,29 @@ fn a_comment_that_spans_lines_or_holds_another_is_one_documentation() {
     );
 }
 
+/// "Wherever a line break of the file is part of a text, in a string, in markup or in a comment
+/// that documents a declaration, it's `\n`" (Lexical structure → Source text). A carriage return
+/// that no line feed follows is no line break, and stays.
+#[test]
+fn a_line_break_inside_the_documentation_is_a_line_feed_whatever_the_file_uses() {
+    for written in [
+        "<!-- Lists the posts,\n     newest first.\n\n     Ten at most. -->\n",
+        "<!--\n  Lists the posts,\n     newest first.\n\n     Ten at most.\n-->\n",
+        "  <!-- Lists the posts,\n     newest first.\n\n     Ten at most. -->\n  @public\n",
+    ] {
+        let src = format!("{written}function void f() {{ }}\n");
+        let docs = "Lists the posts,\n     newest first.\n\n     Ten at most.";
+        assert_docs(&src, &[("f", Some(docs))]);
+        assert_docs(&src.replace('\n', "\r\n"), &[("f", Some(docs))]);
+        // Both in one file: only the first line ends in `\r\n`.
+        assert_docs(&src.replacen('\n', "\r\n", 1), &[("f", Some(docs))]);
+    }
+    assert_docs(
+        "<!-- One\rtwo\r\r\nthree. -->\r\nfunction void f() { }\r\n",
+        &[("f", Some("One\rtwo\r\nthree."))],
+    );
+}
+
 #[test]
 fn a_windows_line_break_and_a_byte_order_mark_change_nothing() {
     assert_docs(

@@ -10,7 +10,7 @@ use laros_test_support::fuzz::growth::{assert_linear, pairs, shapes};
 use crate::answers::Answers;
 
 /// Every stage over a project whose one file is `text`, and the database dropped.
-fn every_stage(text: &str) {
+pub(crate) fn every_stage(text: &str) {
     let path = FilePath::new("components/a.component.lr").expect("a valid path");
     let mut db = LarosDb::new();
     db.set_file(path.clone(), text);

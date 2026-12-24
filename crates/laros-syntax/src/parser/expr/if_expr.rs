@@ -15,8 +15,8 @@ use crate::parser::expr::{
     ReadValue, expect_after, expect_in, parse_expr, parse_value_or_target, pratt,
 };
 use crate::parser::stmt::{
-    Branch, StmtList, Then, eat_stray_at, eat_then, parse_condition, read_misspelled_else,
-    stray_at_keyword,
+    Bodies, Branch, StmtList, Then, at_else_if_of_value, eat_stray_at, eat_then, parse_if_header,
+    read_misspelled_else, stray_at_keyword,
 };
 use crate::parser::{
     CompletedMarker, HeaderEnd, Marker, Parser, expected_found, note, quoted, token,
@@ -117,6 +117,41 @@ impl ValueBranch {
     }
 }
 
+/// The branches of a chain, as they're read.
+struct Branches {
+    /// What the block of each holds.
+    list: StmtList,
+    /// Those that are an empty `{}`.
+    empty_braces: Vec<CompletedMarker>,
+    /// The first that isn't a block.
+    value: Option<ValueBranch>,
+}
+
+impl Branches {
+    /// Reads the branch at the cursor: its braces, or, where none stand, what `read_value` reads.
+    fn read(&mut self, p: &mut Parser<'_>, read_value: impl FnOnce(&mut Parser<'_>)) {
+        let first_token = p.current_range();
+        let before = p.checkpoint();
+        let mut entries = false;
+        if p.at(SyntaxKind::L_BRACE) {
+            let braces = parse_value_or_block(p, self.list);
+            match braces.kind(p) {
+                SyntaxKind::EMPTY_BRACES_EXPR => return self.empty_braces.push(braces),
+                SyntaxKind::BLOCK => return,
+                _ => entries = true,
+            }
+        } else {
+            read_value(p);
+        }
+        let found = match p.span_since(before) {
+            Some(braces) if entries && p.clean_since(before) => ValueBranch::Entries(braces),
+            Some(_) if !entries && p.clean_since(before) => ValueBranch::Bare(first_token),
+            _ => ValueBranch::Broken,
+        };
+        self.value.get_or_insert(found);
+    }
+}
+
 impl Chain {
     /// Reports the chain's `then`s, once it's known what its branches are.
     fn report_thens(&self, p: &mut Parser<'_>, branch: Branch) {
@@ -126,47 +161,34 @@ impl Chain {
     }
 
     /// Reads the chain at `if`, or at the `@` before it that code refuses. A branch's block holds
-    /// statements of `list`, and `read` reads one that is a value.
+    /// statements of `list`, and `read` reads one that is a value. An `else if` may be another
+    /// language's word (`elif`), and its one error stands for the rest of its header.
     fn parse(p: &mut Parser<'_>, list: StmtList, read: ReadValue) -> Self {
-        let mut empty_braces = Vec::new();
-        let mut value_branch = None;
+        let mut bodies = Bodies::of_statement_here(p, list);
+        let mut branches = Branches {
+            list,
+            empty_braces: Vec::new(),
+            value: None,
+        };
         let mut has_else = false;
         let mut thens = Vec::new();
         // Each `if` that an `else if` continues, with the `ELSE_BRANCH` that holds the next.
         let mut open: Vec<(Marker, Marker)> = Vec::new();
-        let mut branch = |p: &mut Parser<'_>, value: &dyn Fn(&mut Parser<'_>)| {
-            let first_token = p.current_range();
-            let before = p.checkpoint();
-            let mut entries = false;
-            if p.at(SyntaxKind::L_BRACE) {
-                let braces = parse_value_or_block(p, list);
-                match braces.kind(p) {
-                    SyntaxKind::EMPTY_BRACES_EXPR => return empty_braces.push(braces),
-                    SyntaxKind::BLOCK => return,
-                    _ => entries = true,
-                }
-            } else {
-                value(p);
-            }
-            let found = match p.span_since(before) {
-                Some(braces) if entries && p.clean_since(before) => ValueBranch::Entries(braces),
-                Some(_) if !entries && p.clean_since(before) => ValueBranch::Bare(first_token),
-                _ => ValueBranch::Broken,
-            };
-            value_branch.get_or_insert(found);
-        };
-
         // The word and the header of an `else if` are in the text of the string left open before
         // it.
         let mut header_swallowed = false;
         let last = loop {
             let if_m = p.start();
+            let mut is_said = false;
             let header = if std::mem::take(&mut header_swallowed) {
                 HeaderEnd::Closed
             } else {
                 eat_stray_at(p);
-                p.bump(); // `if`
-                let header = parse_condition(p, "if");
+                let is_own = p.at(SyntaxKind::KW_IF);
+                // `f(if: 1)` has no header: the word is an argument's name.
+                let has_header = p.nth(1) != SyntaxKind::COLON;
+                let header = parse_if_header(p);
+                is_said = has_header && (!is_own || header == HeaderEnd::Broken);
                 if let Some(then) = eat_then(p, Branch::Value) {
                     thens.push(then);
                     // Even a header with no `)` ends there.
@@ -175,15 +197,16 @@ impl Chain {
                     header
                 }
             };
-            if header == HeaderEnd::Closed {
+            let is_pythons = bodies.parse_after_colon(p, is_said);
+            if !is_pythons && header == HeaderEnd::Closed {
                 let ctx = p.ctx().before_else(p.nest.len());
                 p.with_ctx(ctx, |p| {
-                    branch(p, &|p| {
+                    branches.read(p, |p| {
                         expect_in(p, Code::S088, [], read);
-                    })
+                    });
                 });
-            } else {
-                branch(p, &|_| {});
+            } else if !is_pythons {
+                branches.read(p, |_| {});
             }
             if let Some(next) = p.at_swallowed_else() {
                 let else_m = p.start();
@@ -193,9 +216,13 @@ impl Chain {
                     continue;
                 }
                 has_else = true;
-                branch(p, &|_| {});
+                branches.read(p, |_| {});
                 else_m.complete(p, SyntaxKind::ELSE_BRANCH);
                 break if_m;
+            }
+            if at_else_if_of_value(p) {
+                open.push((if_m, p.start()));
+                continue;
             }
             p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::KW_ELSE);
             read_misspelled_else(p, true);
@@ -210,9 +237,11 @@ impl Chain {
                 continue;
             }
             has_else = true;
-            branch(p, &|p| {
-                expect_after(p, "else", read);
-            });
+            if !bodies.parse_after_colon(p, false) {
+                branches.read(p, |p| {
+                    expect_after(p, "else", read);
+                });
+            }
             else_m.complete(p, SyntaxKind::ELSE_BRANCH);
             break if_m;
         };
@@ -229,8 +258,8 @@ impl Chain {
         Self {
             first,
             ifs,
-            empty_braces,
-            value_branch,
+            empty_braces: branches.empty_braces,
+            value_branch: branches.value,
             has_else,
             thens,
         }

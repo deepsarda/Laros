@@ -167,14 +167,18 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
             );
             (at, error(Code::S172, &message, &fix))
         }
-        Slip::Word(word) => (
-            word,
-            error(
-                Code::S156,
-                &format!("Laros has no `{word}`"),
-                &or_its_type(format!("Write a type, like {right}.")),
-            ),
-        ),
+        Slip::Word(word) => {
+            // With no value either, the type is an example.
+            let written = if form.names_no_type() { &like } else { &right };
+            (
+                word,
+                error(
+                    Code::S156,
+                    &format!("Laros has no `{word}`"),
+                    &or_its_type(format!("Write a type, like {written}.")),
+                ),
+            )
+        }
         Slip::NoType(word) => (
             word,
             error(

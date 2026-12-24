@@ -32,11 +32,11 @@ pub(crate) use lower_shared::names_refused_in;
 pub use lower_signature::{lower_signature_body, lower_signature_body_in};
 pub use model::{
     AssignOp, Attr, AttrArgs, AttrPart, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole,
-    Body, BodyDiagnostic, BodySourceMap, CallArg, ClauseTypes, Element, ElementId, ElseBranch,
-    EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin, Local, LocalId,
-    LocalOrigin, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs, MemberTypes, ParamsOf, Pat,
-    PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart, StyleId, StyleRef,
-    TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
+    Body, BodyDiagnostic, BodySourceMap, CallArg, ClauseTypes, ConstraintTypes, Element, ElementId,
+    ElseBranch, EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin,
+    Local, LocalId, LocalOrigin, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs, MemberTypes,
+    ParamsOf, Pat, PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart, StyleId,
+    StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
 };
 pub use owner::BodyOwner;
 
@@ -123,6 +123,11 @@ pub(super) struct LowerCtx {
     pub(super) signature_types: SignatureTypes,
     pub(super) diagnostics: Vec<BodyDiagnostic>,
     pub(super) source_map: BodySourceMap,
+    /// Whether what's being lowered stands in the content of a `<pre>` or a `<textarea>`, whose
+    /// text is kept exactly as written (Language specification → Markup → Text → Whitespace in
+    /// text, rule 4). So is that of every element written there: in another element, in the
+    /// braces of an `@if`, an `@for`, an `@match` or an `@catch`, or in the code of an `@{ }`.
+    pub(super) keeps_space: bool,
 }
 
 impl LowerCtx {
@@ -149,6 +154,7 @@ impl LowerCtx {
             signature_types: SignatureTypes::default(),
             diagnostics: Vec::new(),
             source_map: BodySourceMap::default(),
+            keeps_space: false,
         }
     }
 

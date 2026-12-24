@@ -1,0 +1,171 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (160 bytes, trailing-lf) ===
+const a = new Cache<string, number>()
+const b = make<string, number>(1)
+const c = [Map<string, number>()]
+const d = 1 < 2
+const e = [a < b, c > d]
+number n = 1
+=== OUTPUT ===
+SOURCE_FILE@0..160
+  VALUE_DECL@0..37
+    ERROR@0..5
+      NAME@0..5 "const"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "a"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    ERROR@10..13
+      NAME@10..13 "new"
+    WHITESPACE@13..14 " "
+    CALL_EXPR@14..37
+      PATH_EXPR@14..19
+        NAME@14..19 "Cache"
+      TYPE_ARG_LIST@19..35
+        LT@19..20 "<"
+        NAME_TYPE@20..26
+          KW_STRING@20..26 "string"
+        COMMA@26..27 ","
+        WHITESPACE@27..28 " "
+        NAME_TYPE@28..34
+          KW_NUMBER@28..34 "number"
+        GT@34..35 ">"
+      ARG_LIST@35..37
+        L_PAREN@35..36 "("
+        R_PAREN@36..37 ")"
+  NEWLINE@37..38 "\n"
+  VALUE_DECL@38..71
+    ERROR@38..43
+      NAME@38..43 "const"
+    WHITESPACE@43..44 " "
+    NAME_DEF@44..45
+      NAME@44..45 "b"
+    WHITESPACE@45..46 " "
+    EQ@46..47 "="
+    WHITESPACE@47..48 " "
+    CALL_EXPR@48..71
+      PATH_EXPR@48..52
+        NAME@48..52 "make"
+      TYPE_ARG_LIST@52..68
+        LT@52..53 "<"
+        NAME_TYPE@53..59
+          KW_STRING@53..59 "string"
+        COMMA@59..60 ","
+        WHITESPACE@60..61 " "
+        NAME_TYPE@61..67
+          KW_NUMBER@61..67 "number"
+        GT@67..68 ">"
+      ARG_LIST@68..71
+        L_PAREN@68..69 "("
+        ARG@69..70
+          LITERAL_EXPR@69..70
+            NUMBER@69..70 "1"
+        R_PAREN@70..71 ")"
+  NEWLINE@71..72 "\n"
+  VALUE_DECL@72..105
+    ERROR@72..77
+      NAME@72..77 "const"
+    WHITESPACE@77..78 " "
+    NAME_DEF@78..79
+      NAME@78..79 "c"
+    WHITESPACE@79..80 " "
+    EQ@80..81 "="
+    WHITESPACE@81..82 " "
+    LIST_EXPR@82..105
+      L_BRACKET@82..83 "["
+      CALL_EXPR@83..104
+        PATH_EXPR@83..86
+          NAME@83..86 "Map"
+        TYPE_ARG_LIST@86..102
+          LT@86..87 "<"
+          NAME_TYPE@87..93
+            KW_STRING@87..93 "string"
+          COMMA@93..94 ","
+          WHITESPACE@94..95 " "
+          NAME_TYPE@95..101
+            KW_NUMBER@95..101 "number"
+          GT@101..102 ">"
+        ARG_LIST@102..104
+          L_PAREN@102..103 "("
+          R_PAREN@103..104 ")"
+      R_BRACKET@104..105 "]"
+  NEWLINE@105..106 "\n"
+  VALUE_DECL@106..121
+    ERROR@106..111
+      NAME@106..111 "const"
+    WHITESPACE@111..112 " "
+    NAME_DEF@112..113
+      NAME@112..113 "d"
+    WHITESPACE@113..114 " "
+    EQ@114..115 "="
+    WHITESPACE@115..116 " "
+    BIN_EXPR@116..121
+      LITERAL_EXPR@116..117
+        NUMBER@116..117 "1"
+      WHITESPACE@117..118 " "
+      LT@118..119 "<"
+      WHITESPACE@119..120 " "
+      LITERAL_EXPR@120..121
+        NUMBER@120..121 "2"
+  NEWLINE@121..122 "\n"
+  VALUE_DECL@122..146
+    ERROR@122..127
+      NAME@122..127 "const"
+    WHITESPACE@127..128 " "
+    NAME_DEF@128..129
+      NAME@128..129 "e"
+    WHITESPACE@129..130 " "
+    EQ@130..131 "="
+    WHITESPACE@131..132 " "
+    LIST_EXPR@132..146
+      L_BRACKET@132..133 "["
+      BIN_EXPR@133..138
+        PATH_EXPR@133..134
+          NAME@133..134 "a"
+        WHITESPACE@134..135 " "
+        LT@135..136 "<"
+        WHITESPACE@136..137 " "
+        PATH_EXPR@137..138
+          NAME@137..138 "b"
+      COMMA@138..139 ","
+      WHITESPACE@139..140 " "
+      BIN_EXPR@140..145
+        PATH_EXPR@140..141
+          NAME@140..141 "c"
+        WHITESPACE@141..142 " "
+        GT@142..143 ">"
+        WHITESPACE@143..144 " "
+        PATH_EXPR@144..145
+          NAME@144..145 "d"
+      R_BRACKET@145..146 "]"
+  NEWLINE@146..147 "\n"
+  VALUE_DECL@147..159
+    NAME_TYPE@147..153
+      KW_NUMBER@147..153 "number"
+    WHITESPACE@153..154 " "
+    NAME_DEF@154..155
+      NAME@154..155 "n"
+    WHITESPACE@155..156 " "
+    EQ@156..157 "="
+    WHITESPACE@157..158 " "
+    LITERAL_EXPR@158..159
+      NUMBER@158..159 "1"
+  NEWLINE@159..160 "\n"
+=== DIAGNOSTICS ===
+S156@0..5 "const": Laros has no `const`
+    fix: Write a type, like … a.
+S149@10..13 "new": Laros has no `new`
+    fix: Call the class's name: Cache<string, number>().
+S156@38..43 "const": Laros has no `const`
+    fix: Write a type, like … b.
+S156@72..77 "const": Laros has no `const`
+    fix: Write a type, like List<…> c.
+S156@106..111 "const": Laros has no `const`
+    fix: Write a type, like boolean d.
+S156@122..127 "const": Laros has no `const`
+    fix: Write a type, like List<boolean> e.

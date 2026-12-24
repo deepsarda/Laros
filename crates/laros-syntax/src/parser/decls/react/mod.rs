@@ -25,6 +25,7 @@ use crate::parser::decls::script_function::{
     ScriptFunction, constant_function_at, declared_at, end_of_function, kept_function_at,
     parse_names_alone, skip_to, type_params_of,
 };
+use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::{self, StmtList};
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{Parser, note};
@@ -71,10 +72,9 @@ pub(super) fn component_at<'a>(
         return None;
     }
     let name = &p.text()[function.name];
-    let is_routes_own = default || exported.is_name(p, name);
     Some(ReactComponent {
         site: in_file
-            .filter(|_| is_routes_own)
+            .filter(|_| default || exported.is_name(p, name))
             .unwrap_or(ParamSite::Component),
         function,
         body,
@@ -87,14 +87,46 @@ pub(super) fn component_at<'a>(
 pub(super) struct DefaultExport<'a>(OnceCell<Option<&'a str>>);
 
 impl<'a> DefaultExport<'a> {
-    fn is_name(&self, p: &Parser<'a>, name: &str) -> bool {
-        let exported = self.0.get_or_init(|| {
-            let (_, after) = p.text().split_once("export default ")?;
-            let end = after.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'));
-            Some(&after[..end.unwrap_or(after.len())])
-        });
-        *exported == Some(name)
+    fn is_name(&self, p: &mut Parser<'a>, name: &str) -> bool {
+        *self.0.get_or_init(|| exported_by_default(p)) == Some(name)
     }
+}
+
+/// The name after the first `export default` at the file's top level that has one. The file is read
+/// as code, past what its brackets and its elements hold.
+fn exported_by_default<'a>(p: &mut Parser<'a>) -> Option<&'a str> {
+    let text = p.text();
+    let mut token = code_at(p, 0);
+    let mut tags = TagStarts::default();
+    while token.kind != SyntaxKind::EOF {
+        if token.kind == SyntaxKind::KW_EXPORT {
+            let default = code_at(p, token.end);
+            let name = code_at(p, default.end);
+            if &text[default.start..default.end] == "default" && name.kind == SyntaxKind::NAME {
+                return Some(&text[name.start..name.end]);
+            }
+        }
+        let (end, last) = if let Some(end) = p.end_of_element_in_code(token, &tags) {
+            (end, SyntaxKind::SLASH_GT)
+        } else if let Some(end) = end_of_brackets_at(p, token) {
+            tags.pass(token.kind);
+            (end, SyntaxKind::R_PAREN)
+        } else {
+            (token.end, token.kind)
+        };
+        tags.pass(last);
+        token = code_at(p, end);
+    }
+    None
+}
+
+/// Where the brackets end that `token` opens, if it opens some and they close.
+fn end_of_brackets_at(p: &mut Parser<'_>, token: Ahead) -> Option<usize> {
+    let opens = matches!(
+        token.kind,
+        SyntaxKind::L_BRACE | SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET
+    );
+    opens.then(|| end_of_brackets(p, token.start)).flatten()
 }
 
 /// What a file whose name says so declares: a page, a layout or components.
@@ -218,7 +250,7 @@ pub(super) fn parse_component(p: &mut Parser<'_>, component: ReactComponent) -> 
         parse_name_def(p);
         if let Some(open) = function.type_params {
             skip_to(p, open.start);
-            parse_type_param_list(p);
+            let _ = parse_type_param_list(p);
         }
         skip_to(p, params.start);
         match props::names_alone(p, params) {
@@ -250,7 +282,7 @@ pub(super) fn parse_component(p: &mut Parser<'_>, component: ReactComponent) -> 
 fn message(p: &mut Parser<'_>, component: ReactComponent) -> [Arg; 5] {
     let name = component.function.name;
     let props = props::props_of(p, component);
-    let types = type_params_of(p, &component.function);
+    let types = type_params_of(p, &component.function).names();
     let export = if p.at(SyntaxKind::KW_EXPORT) {
         "export "
     } else {

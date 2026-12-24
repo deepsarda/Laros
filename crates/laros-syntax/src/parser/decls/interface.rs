@@ -7,11 +7,12 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::decls::body::Body;
+use crate::parser::decls::end_of_type_params;
 use crate::parser::decls::header::{Header, Lacks};
 use crate::parser::decls::items::{self, parse_name_alone, parse_name_to_write};
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::foreign::{
-    MOST_PARTS, Place, pair_at, quote_line, record_example, tokens_range, written_in,
+    Place, fills_a_message, pair_at, quote_line, record_example, tokens_range, written_in,
 };
 use crate::parser::stmt::{close_of_parens, ends_line};
 
@@ -62,8 +63,15 @@ fn field_at(p: &mut Parser<'_>, n: usize) -> Option<Field> {
 
 /// The fields of the interface at the cursor, when it holds nothing else.
 fn only_fields_at(p: &mut Parser<'_>) -> Option<Vec<Field>> {
+    // A bound may have fields too, as in `<T extends { id: string }>`.
+    let types_end = if p.nth(2) == SyntaxKind::LT {
+        let open = p.nth_offset(2);
+        end_of_type_params(p, open).unwrap_or(open)
+    } else {
+        0
+    };
     let mut n = 1;
-    while p.nth(n) != SyntaxKind::L_BRACE {
+    while p.nth(n) != SyntaxKind::L_BRACE || p.nth_offset(n) < types_end {
         if p.nth_break_before(n) || p.nth(n) == SyntaxKind::EOF {
             return None;
         }
@@ -95,12 +103,15 @@ fn after_separators(p: &mut Parser<'_>, mut n: usize) -> usize {
 fn parse_as_record(p: &mut Parser<'_>, fields: &[Field]) -> SyntaxKind {
     let from = p.checkpoint();
     let header = Header::start(p);
-    let name = parse_name_to_write(p);
+    // The error for the fields writes the name with its type parameters, without their bounds.
+    let is_named = p.at(SyntaxKind::NAME);
+    let ctx = if is_named { p.ctx().quiet() } else { p.ctx() };
+    let name = p.with_ctx(ctx, parse_name_to_write);
     header.body(p, Body::FieldsOfInterface, Lacks::Brace);
     // A name that's missing is the one error.
     if let (Some(name), Some(whole), [first, ..]) = (name, p.span_since(from), fields) {
         let written: Vec<_> = fields.iter().map(|field| field.written.clone()).collect();
-        let example = record_example(&p.text()[name], &written);
+        let example = record_example(&name, &written);
         report_field(p, whole, first, written_in(NoteId::WriteType, example));
     }
     SyntaxKind::RECORD_DECL
@@ -143,12 +154,12 @@ pub(super) fn parse_field_among_functions(
     true
 }
 
-/// The fields from the cursor to the interface's end as Laros writes them, or one more of them than
-/// a message shows.
+/// The fields from the cursor to the interface's end as Laros writes them, or as many of them as a
+/// message has room for.
 fn fields_from_here(p: &mut Parser<'_>) -> Vec<String> {
     let mut fields = Vec::new();
     let mut n = 0;
-    while fields.len() <= MOST_PARTS && !matches!(p.nth(n), SyntaxKind::R_BRACE | SyntaxKind::EOF) {
+    while !fills_a_message(&fields) && !matches!(p.nth(n), SyntaxKind::R_BRACE | SyntaxKind::EOF) {
         n = match field_at(p, n) {
             Some(field) => {
                 fields.push(field.written);

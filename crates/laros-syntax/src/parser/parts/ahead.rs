@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at};
+use crate::parser::parts::call_type_args::Callee;
 use crate::parser::parts::declaring_lines::DeclaringLines;
 use crate::parser::parts::prop_types::DeclaredTypes;
 use crate::parser::parts::type_end::{arrow_after_type, end_of_type};
@@ -179,6 +180,7 @@ pub(in crate::parser) struct PartEnd {
 /// Where the part ends that's read from byte `at` on.
 pub(in crate::parser) fn end_of_part(p: &mut Parser<'_>, mut at: usize) -> PartEnd {
     let mut last = at;
+    let mut callee = Callee::default();
     loop {
         let next = code_at(p, at);
         at = match next.kind {
@@ -188,7 +190,10 @@ pub(in crate::parser) fn end_of_part(p: &mut Parser<'_>, mut at: usize) -> PartE
             | SyntaxKind::R_PAREN
             | SyntaxKind::R_BRACKET
             | SyntaxKind::EOF => return PartEnd { last, next },
-            _ => end_of_unit(p, next),
+            _ => match callee.end_of_type_args(p, next) {
+                Some(end) => end,
+                None => end_of_unit(p, next),
+            },
         };
         last = at;
     }
@@ -200,6 +205,7 @@ pub(in crate::parser) fn end_of_part(p: &mut Parser<'_>, mut at: usize) -> PartE
 pub(in crate::parser) fn end_of_value(p: &mut Parser<'_>, first: Ahead) -> PartEnd {
     let (mut token, mut before) = (first, SyntaxKind::EQ);
     let mut tags = TagStarts::after(before);
+    let mut callee = Callee::default();
     let mut last = first.start;
     let mut starts = Vec::new();
     let end = loop {
@@ -224,14 +230,17 @@ pub(in crate::parser) fn end_of_value(p: &mut Parser<'_>, first: Ahead) -> PartE
         }
         // A `,` in an element's text ends nothing.
         let element_end = p.end_of_element_in_code(token, &tags);
-        last = element_end.unwrap_or_else(|| end_of_unit(p, token));
+        let args_end = callee.end_of_type_args(p, token);
+        last = element_end
+            .or(args_end)
+            .unwrap_or_else(|| end_of_unit(p, token));
         tags.pass(token.kind);
         before = token.kind;
         if last != token.end {
             before = if element_end.is_some() {
                 SyntaxKind::SLASH_GT
             } else {
-                SyntaxKind::R_PAREN // of the brackets it opens
+                SyntaxKind::R_PAREN // of the brackets it opens, or of type arguments
             };
             tags.pass(before);
         }

@@ -5,7 +5,7 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
-use crate::parser::foreign::MOST_PARTS;
+use crate::parser::foreign::{fills_a_message, list_to_write};
 use crate::parser::stmt::foreign_call::advice::{Form, Says, text_of};
 use crate::parser::stmt::foreign_call::{Declared, ForeignCall};
 
@@ -128,11 +128,7 @@ fn names_in(p: &Parser<'_>, open: usize) -> Option<String> {
         return None;
     }
     let mut names = Vec::new();
-    while token.kind != SyntaxKind::R_BRACE {
-        if names.len() == MOST_PARTS {
-            names.push("…".to_owned());
-            break;
-        }
+    while token.kind != SyntaxKind::R_BRACE && !fills_a_message(&names) {
         let name = code_at(p, token.end); // after the `{` or a `,`
         if name.kind == SyntaxKind::R_BRACE {
             break;
@@ -155,5 +151,5 @@ fn names_in(p: &Parser<'_>, open: usize) -> Option<String> {
             return None;
         }
     }
-    (!names.is_empty()).then(|| format!("{{ {} }}", names.join(", ")))
+    (!names.is_empty()).then(|| format!("{{ {} }}", list_to_write(&names, ", ")))
 }

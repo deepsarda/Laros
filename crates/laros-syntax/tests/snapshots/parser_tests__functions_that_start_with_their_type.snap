@@ -349,7 +349,7 @@ SOURCE_FILE@0..412
   NEWLINE@411..412 "\n"
 === DIAGNOSTICS ===
 S156@0..8 "number a": Laros has no `number a(…)`
-    fix: Write a function, like function number a() { … }.
+    fix: Write a function, like function number a(string s) { … }.
 S156@39..53 "List<string> b": Laros has no `List<string> b(…)`
     fix: Write a function, like function List<string> b() { … }.
 S156@85..91 "void c": Laros has no `void c(…)`
@@ -357,7 +357,7 @@ S156@85..91 "void c": Laros has no `void c(…)`
 S156@136..144 "number d": Laros has no `number d(…)`
     fix: Write a function, like function number d() { … }.
 S156@224..234 "boolean? f": Laros has no `boolean? f(…)`
-    fix: Write a function, like function boolean? f() { … }.
+    fix: Write a function, like function boolean? f(number x) { … }.
 S156@275..281 "void g": Laros has no `void g(…)`
     fix: Write a function, like function void g() { … }.
 S156@338..346 "number i": Laros has no `number i(…)`

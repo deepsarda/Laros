@@ -10,6 +10,15 @@ pub(super) fn is_local_path(raw: &str) -> bool {
     raw.starts_with("./") || raw.starts_with("../") || raw.starts_with("~/")
 }
 
+/// The import path `raw`, of a Laros file, with the file's `.lr`. One that ends in a `/`, a `.` or
+/// a `..` leads to a folder and names no file there, so the ending is no part of its last step:
+/// `~/..` still climbs above the project's root.
+pub(super) fn with_laros_ending(raw: &str) -> String {
+    let leads_to_a_folder = matches!(raw.rsplit(['/', '\\']).next(), Some("" | "." | ".."));
+    let step = if leads_to_a_folder { "/" } else { "" };
+    format!("{raw}{step}.lr")
+}
+
 pub(super) fn extension_of(raw: &str) -> Option<&str> {
     let last = raw.rsplit('/').next()?;
     let (_, ext) = last.rsplit_once('.')?;
@@ -85,13 +94,15 @@ pub(super) fn resolve_local_candidate(
     target_kind: LocalTarget,
     project: &dyn ProjectView,
 ) -> LocalLookup {
-    let target = if let Some(rest) = candidate_raw.strip_prefix("~/") {
-        FilePath::new(rest).ok()
-    } else {
-        importer.resolve_relative(candidate_raw).ok()
-    };
-
-    let Some(expected) = target else {
+    // A path from the root is one from the importer's folder that first climbs to the root, so a
+    // `..` in the middle is read alike in both forms: it goes up one folder from where the path is
+    // by then, and never above the root (Language specification → Modules → Imports, rule 2).
+    let from_importer = candidate_raw.strip_prefix("~/").map(|rest| {
+        let folders = importer.segments().count() - 1;
+        format!("./{}{rest}", "../".repeat(folders))
+    });
+    let written = from_importer.as_deref().unwrap_or(candidate_raw);
+    let Ok(expected) = importer.resolve_relative(written) else {
         return LocalLookup::OutsideProject;
     };
 

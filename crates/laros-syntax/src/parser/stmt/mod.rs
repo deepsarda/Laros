@@ -15,6 +15,7 @@ mod foreign_call;
 mod foreign_decl;
 mod foreign_function;
 mod foreign_loop;
+mod foreign_type;
 mod junk;
 mod leading_minus;
 mod misplaced;
@@ -42,11 +43,12 @@ use crate::parser::foreign::{Stands, refuse_colon_of_statement};
 use crate::parser::lines::LineItems;
 use crate::parser::{Nest, Parser, decls, expr, markup, note, token};
 
-pub(crate) use borrowed::close_of_parens;
+pub(crate) use bodies::Bodies;
+pub(crate) use borrowed::{at_else_if_of_value, close_of_parens};
 pub(super) use contextual::{ContextualStmt, at_word_before_type, contextual_stmt_at};
 pub(crate) use control::{
-    at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, report_stray_at,
-    stray_at_keyword,
+    at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, parse_if_header,
+    report_stray_at, stray_at_keyword,
 };
 pub(crate) use decl::{
     ValueSite, at_assignment, at_value_modifier, parse_value_decl_inner, starting_value_example,
@@ -55,8 +57,9 @@ pub(crate) use decl::{
 
 pub(crate) use for_loop::{in_loop_from, parse_for_header, parse_for_stmt, type_of_loop_item};
 pub(crate) use for_parts::{item_taken_apart, parse_for_with_parts};
-pub(crate) use foreign_decl::{enum_cases, parse_foreign_declaration};
+pub(crate) use foreign_decl::parse_foreign_declaration;
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
+pub(crate) use foreign_type::enum_cases;
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use leading_minus::refuse_minus_below;
 pub(crate) use misplaced::skip_brackets;
@@ -125,6 +128,12 @@ pub(crate) fn parse_stmts_of_body(p: &mut Parser<'_>, what: NoteId) {
     p.with_ctx(ctx, |p| {
         parse_stmt_list(p, SyntaxKind::R_BRACE, StmtList::UiBody);
     });
+}
+
+/// The one statement at the cursor that stands for the body of `what`, with no braces around it.
+pub(crate) fn parse_stmt_of_body(p: &mut Parser<'_>, what: NoteId) {
+    let ctx = p.ctx().in_markup_body(MarkupBody::Of(what));
+    p.with_ctx(ctx, |p| parse_stmt(p, StmtList::UiBody));
 }
 
 /// [`parse_body_of`] for a component written as in React, whose `return` before its markup is part

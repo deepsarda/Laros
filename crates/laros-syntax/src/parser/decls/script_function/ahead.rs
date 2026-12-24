@@ -7,6 +7,7 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
+use crate::parser::decls::script_function::type_params::type_params_at;
 use crate::parser::foreign::{call_at, is_declaring_word};
 use crate::parser::parts::{after_type, end_of_brackets, end_of_type};
 
@@ -30,8 +31,8 @@ pub(crate) struct ScriptFunction {
     pub(in crate::parser::decls) callback_end: Option<usize>,
 }
 
-/// The function called `name`, whose parameters stand after its name. `None` where they're missing
-/// or never closed.
+/// The function called `name`, whose parameters stand after its name. Its body may be a value after
+/// a `=>` or a `=`, as in C# and Kotlin. `None` where the parameters are missing or never closed.
 pub(in crate::parser::decls) fn declared_at(
     p: &mut Parser<'_>,
     name: TextRange,
@@ -44,15 +45,25 @@ pub(in crate::parser::decls) fn declared_at(
     if params.kind != SyntaxKind::L_PAREN {
         return None;
     }
-    let after = after_params(p, params)?;
+    let AfterParams { returns, next } = after_params(p, params)?;
+    let (header_end, body) = if matches!(next.kind, SyntaxKind::FAT_ARROW | SyntaxKind::EQ) {
+        let value = code_at(p, next.end);
+        (
+            next.end,
+            Some(value).filter(|&value| !starts_no_body(p, value)),
+        )
+    } else {
+        let is_block = next.kind == SyntaxKind::L_BRACE;
+        (next.start, is_block.then_some(next))
+    };
     Some(ScriptFunction {
         name,
         constant_type: None,
         type_params,
         params,
-        returns: after.returns,
-        header_end: after.next.start,
-        body: Some(after.next).filter(|body| body.kind == SyntaxKind::L_BRACE),
+        returns,
+        header_end,
+        body,
         callback_end: None,
     })
 }
@@ -199,56 +210,4 @@ pub(in crate::parser::decls) fn end_of_function(p: &mut Parser<'_>, word: Ahead)
     (body.kind == SyntaxKind::L_BRACE)
         .then(|| end_of_brackets(p, body.start))
         .flatten()
-}
-
-/// The names of the type parameters that open with `open`, and the token after them. Each may have
-/// a bound or a default as in TypeScript: `<T extends Row, U = string>`.
-fn type_params_at<'a>(p: &mut Parser<'a>, open: Ahead) -> Option<(Vec<&'a str>, Ahead)> {
-    let mut names = Vec::new();
-    let mut depth = 1usize;
-    let mut before = SyntaxKind::COMMA;
-    let mut token = code_at(p, open.end);
-    loop {
-        let mut end = token.end;
-        match token.kind {
-            SyntaxKind::GT if depth == 1 => return Some((names, code_at(p, token.end))),
-            SyntaxKind::GT => depth -= 1,
-            SyntaxKind::LT => depth += 1,
-            SyntaxKind::NAME => {
-                if depth == 1 && before == SyntaxKind::COMMA {
-                    names.push(&p.text()[token.start..token.end]);
-                }
-            }
-            SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET => end = end_of_brackets(p, token.start)?,
-            SyntaxKind::COMMA
-            | SyntaxKind::DOT
-            | SyntaxKind::PIPE
-            | SyntaxKind::EQ
-            | SyntaxKind::STRING_CLOSE
-            | SyntaxKind::KW_NULL
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN => {}
-            _ => return None,
-        }
-        before = token.kind;
-        token = code_at(p, end);
-    }
-}
-
-/// The type parameters of `function`, as Laros writes them: `<T, U>`, or nothing.
-pub(in crate::parser::decls) fn type_params_of(
-    p: &mut Parser<'_>,
-    function: &ScriptFunction,
-) -> String {
-    let names = function
-        .type_params
-        .and_then(|open| type_params_at(p, open))
-        .map(|(names, _)| names)
-        .unwrap_or_default();
-    if names.is_empty() {
-        String::new()
-    } else {
-        format!("<{}>", names.join(", "))
-    }
 }

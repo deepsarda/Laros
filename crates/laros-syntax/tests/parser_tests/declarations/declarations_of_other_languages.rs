@@ -122,17 +122,17 @@ fn the_declaration_words_of_other_languages_are_one_error_each() {
             has_no(
                 input,
                 "fn size",
-                "a function, like function number size() { … }",
+                "a function, like function number size(number a) { … }",
             ),
             has_no(
                 input,
                 "func area",
-                "a function, like function number area() { … }",
+                "a function, like function number area(number a) { … }",
             ),
             has_no(
                 input,
                 "def width",
-                "a function, like function number width() { … }",
+                "a function, like function … width(… x) { … }",
             ),
         ],
     );
@@ -194,10 +194,10 @@ fn a_foreign_declaration_in_a_body_or_a_store_is_one_error() {
             has_no(input, "type T", "a newtype, like newtype T(string)"),
             has_no(input, "enum E", "a union, like union E = A | B"),
             has_no(input, "class K", &record_and_impl("K")),
-            has_no(input, "fn g", "a function, like function number g() { … }"),
+            has_no(input, "fn g", "a function, like function void g() { … }"),
             has_no(input, "let d", "a type, like mut number d = 3"),
             has_no(input, "const e", "a type, like number e = 4"),
-            has_no(input, "fn h", "a function, like function number h() { … }"),
+            has_no(input, "fn h", "a function, like function void h() { … }"),
         ],
     );
 }
@@ -276,7 +276,7 @@ fn a_foreign_type_before_an_uppercase_name_is_two_errors() {
     );
 }
 
-/// `null` fits only a type with a `?`, so that's the type the fix writes.
+/// `null` fits only a type with a `?`, and which one it doesn't tell.
 #[test]
 fn the_fix_for_a_let_that_holds_null_writes_a_nullable_type() {
     let input = "let a = null\nstring? ok = null\n";
@@ -284,7 +284,7 @@ fn the_fix_for_a_let_that_holds_null_writes_a_nullable_type() {
         "foreign_constant_that_holds_null",
         Entry::File,
         input,
-        &[has_no(input, "let a", "a type, like string? a = null")],
+        &[has_no(input, "let a", "a type, like …? a = null")],
     );
 }
 
@@ -316,9 +316,9 @@ fn the_fix_for_a_const_that_holds_a_list_or_a_map_stops_at_the_name() {
             &[no_const(declared)],
         );
     }
-    // With no type written and none the value shows, the fix writes `string`.
+    // With no type written and none the value shows, there's nothing but a guess to write.
     let checked = check(Entry::File, "const a = {}\nnumber ok = 1\n");
-    assert_eq!(checked.diags, [no_const("string a")]);
+    assert_eq!(checked.diags, [no_const("… a")]);
     assert_eq!(
         outline(&checked.root()),
         [

@@ -176,7 +176,7 @@ fn a_stores_value_with_no_type_is_one_error_at_its_name() {
         input,
         &[
             no_type(input, at(input, "a", 0), "type", "mut number a"),
-            no_type(input, at(input, "b", 0), "type", "derived string b"),
+            no_type(input, at(input, "b", 0), "type", "derived … b"),
         ],
     );
 }

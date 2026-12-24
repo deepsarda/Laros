@@ -20,7 +20,8 @@ use crate::parser::expr::pratt::{
 use crate::parser::expr::{
     at_line_of_its_own, expect_after, expect_expr_after, missing_value_after, read_expr, read_value,
 };
-use crate::parser::foreign::{at_colon_eq, type_of_value_at};
+use crate::parser::foreign::at_colon_eq;
+use crate::parser::parts::type_to_write_for;
 use crate::parser::{CompletedMarker, Parser, note};
 
 /// What takes a `:` and a value after its name or its key.
@@ -40,9 +41,12 @@ enum Meant<'a> {
     Assignment(&'a str),
     /// What a `+=` or its kin works out, after what can't be given a value.
     Value(Operation),
-    /// The declaration of a name, by `:=`, whose value is wanted here, with its type where the value
-    /// is a literal.
-    Declaration(Option<&'static str>),
+    /// The declaration of a name, by `:=`, whose value is wanted here, with the type to write for it.
+    Declaration {
+        ty: &'a str,
+        /// Whether that's all of its type, and the value is a literal to copy.
+        is_exact: bool,
+    },
 }
 
 /// The assignments after `value`, a whole expression, each an operand of the next: `y = z = 1`. The
@@ -185,14 +189,18 @@ pub(super) fn parse_declared(p: &mut Parser<'_>) -> ReadExpr {
             break (name, p.span_since(before));
         }
     };
-    let ty = type_of_value_at(p, 0);
     let read = expect_after(p, ":=", read_expr);
     if let (Some(op), Some(read)) = (op, read)
         && !read.declares
         && !at_misplaced(p)
+        && let Some(value) = read.whole.span(p)
     {
-        let ty = ty.filter(|_| is_literal(read.whole.kind(p)));
-        report(p, Meant::Declaration(ty), op, (name, read.whole));
+        let ty = type_to_write_for(p, value);
+        let declaration = Meant::Declaration {
+            ty: &ty.text,
+            is_exact: ty.is_told && is_literal(read.whole.kind(p)),
+        };
+        report(p, declaration, op, (name, read.whole));
     }
     let innermost = opened.pop().expect("the first declaration was opened");
     let mut whole = innermost.complete(p, SyntaxKind::BIN_EXPR);
@@ -221,8 +229,8 @@ fn at_colon_assign(p: &mut Parser<'_>) -> bool {
     p.at(SyntaxKind::COLON) && p.nth(1) == SyntaxKind::EQ && p.nth_is_contiguous_with_prev(1)
 }
 
-/// Whether a node of `kind` is a literal, so its first token tells its type: `1`, `-1`, `"a"` and
-/// `[1, 2]`, but not `1 == a`. So is `!a`, whatever `a` is.
+/// Whether a node of `kind` is a literal, or one after an operator: `1`, `-1`, `"a"` and `[1, 2]`, but
+/// not `1 == a`. So is `!a`, whatever `a` is.
 const fn is_literal(kind: SyntaxKind) -> bool {
     matches!(
         kind,
@@ -358,13 +366,12 @@ fn report(
             };
             (NoteId::AssignmentHasNoValue, fix)
         }
-        Meant::Declaration(ty) => {
-            let fix = match ty {
-                Some(ty) => Arg::Note(
-                    NoteId::DeclareAbove,
-                    [Arg::Text(ty.into()), left, right].into(),
-                ),
-                None => Arg::Note(NoteId::DeclareAboveWithType, [left].into()),
+        Meant::Declaration { ty, is_exact } => {
+            let ty = Arg::Text(ty.into());
+            let fix = if is_exact {
+                Arg::Note(NoteId::DeclareAbove, [ty, left, right].into())
+            } else {
+                Arg::Note(NoteId::DeclareAboveWithType, [ty, left].into())
             };
             (NoteId::AssignmentHasNoValue, fix)
         }

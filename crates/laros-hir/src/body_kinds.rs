@@ -1,13 +1,14 @@
 //! `body_kinds`: how each body of a declaration runs, classified top-down (Compiler → 10. The
 //! front end → Queries, and what an edit rebuilds: `body_kinds`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::body::visit::{BodyVisitor, walk_body, walk_inner_body};
-use crate::body::{Body, Expr, InnerBodyId, InnerBodyOrigin};
+use crate::body::{Body, InnerBodyId, InnerBodyOrigin};
 use crate::file_kind::FileKind;
 use crate::item_tree::ItemKind;
-use crate::resolve::{BodyContext, BodyResolution, task_lambda};
+use crate::resolve::{BodyContext, BodyResolution, kept_bodies};
+use crate::std_lib::KeptAs;
 
 /// How a body or inner body runs (Compiler → 10. The front end → Bodies).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -44,21 +45,10 @@ pub fn compute_body_kinds(
         BodyKind::WaitedCalls
     };
 
-    let task_lambdas: BTreeSet<InnerBodyId> = body
-        .exprs
-        .iter()
-        .filter_map(|(_, expr)| {
-            if let Expr::Call { callee, args, .. } = expr {
-                task_lambda(body, resolution, *callee, args)
-            } else {
-                None
-            }
-        })
-        .collect();
-
+    let kept = kept_bodies(body, resolution);
     let mut collector = BodyKindCollector {
         enclosing: root,
-        task_lambdas: &task_lambdas,
+        kept: &kept,
         inner: BTreeMap::new(),
     };
     walk_body(&mut collector, body);
@@ -76,7 +66,7 @@ pub fn compute_body_kinds(
         collector
             .inner
             .entry(ib_id)
-            .or_insert_with(|| inner_kind(ib.origin, task_lambdas.contains(&ib_id), root));
+            .or_insert_with(|| inner_kind(ib.origin, kept.get(&ib_id).copied(), root));
     }
 
     BodyKinds {
@@ -85,20 +75,24 @@ pub fn compute_body_kinds(
     }
 }
 
-/// The kind of an inner body written inside a body of kind `enclosing`.
-fn inner_kind(origin: InnerBodyOrigin, is_task: bool, enclosing: BodyKind) -> BodyKind {
-    if is_task {
-        return BodyKind::WaitedCalls;
-    }
-    match origin {
-        InnerBodyOrigin::EventHandlerLambda => BodyKind::Lifetime,
-        InnerBodyOrigin::NestedFunction { .. } | InnerBodyOrigin::Lambda => enclosing,
+/// The kind of an inner body written inside a body of kind `enclosing`, `kept` saying how a
+/// built-in keeps it, when one does. A task's calls are waited for, and a handler has a lifetime,
+/// wherever they're written; any other has the kind of the body around it (Language
+/// specification → Expressions → Calls, rule 6).
+fn inner_kind(origin: InnerBodyOrigin, kept: Option<KeptAs>, enclosing: BodyKind) -> BodyKind {
+    match (kept, origin) {
+        (Some(KeptAs::Task), _) => BodyKind::WaitedCalls,
+        (Some(KeptAs::Handler), _) | (_, InnerBodyOrigin::EventHandlerLambda) => BodyKind::Lifetime,
+        (
+            Some(KeptAs::Question) | None,
+            InnerBodyOrigin::NestedFunction { .. } | InnerBodyOrigin::Lambda,
+        ) => enclosing,
     }
 }
 
 struct BodyKindCollector<'a> {
     enclosing: BodyKind,
-    task_lambdas: &'a BTreeSet<InnerBodyId>,
+    kept: &'a BTreeMap<InnerBodyId, KeptAs>,
     inner: BTreeMap<InnerBodyId, BodyKind>,
 }
 
@@ -106,7 +100,7 @@ impl BodyVisitor for BodyKindCollector<'_> {
     fn visit_inner_body(&mut self, body: &Body, ib_id: InnerBodyId) {
         let kind = inner_kind(
             body.inner[ib_id].origin,
-            self.task_lambdas.contains(&ib_id),
+            self.kept.get(&ib_id).copied(),
             self.enclosing,
         );
         self.inner.insert(ib_id, kind);

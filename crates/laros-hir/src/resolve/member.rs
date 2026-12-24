@@ -193,23 +193,29 @@ impl ResolveCtx<'_> {
     }
 
     /// Checks the parts after the head of a dotted type's or a case pattern's path, `head` being
-    /// what its head resolved to. `at` places the part at a position. What a part resolves to is
-    /// for type checking to say, since it's the path that names a type.
+    /// what its head resolved to. `at` places the part at a position. Gives back what the path
+    /// resolves to: `head`, since what the parts after it name is for type checking to say, or
+    /// [`Resolution::Unknown`] once one has its error, so that type checking adds none.
     pub(super) fn check_path_members(
         &mut self,
-        head: &Resolution,
+        head: Resolution,
         segments: &[Name],
         at: impl Fn(u32) -> MemberAt,
-    ) {
+    ) -> Resolution {
         let written = segments.first();
-        let mut holder = written.and_then(|written| Holder::of(written, head));
+        let mut holder = written.and_then(|written| Holder::of(written, &head));
         for (n, name) in (0..).zip(segments).skip(1) {
             let Some(current) = holder else {
-                return;
+                break;
             };
             let next = usize::try_from(n).ok().and_then(|n| segments.get(n + 1));
-            holder = self.member_of(&current, name, next, at(n)).holder();
+            let member = self.member_of(&current, name, next, at(n));
+            if matches!(member, Member::Project(ProjectMember::Unknown)) {
+                return Resolution::Unknown;
+            }
+            holder = member.holder();
         }
+        head
     }
 
     /// Looks `name` up in `holder`, reporting at `at` when it isn't there, or when it's a type of

@@ -11,7 +11,9 @@ use crate::exports::FileExports;
 use crate::file_kind::FileKind;
 use crate::item_tree::{Import, ImportKind, ItemTree};
 
-use super::path::{LocalTarget, classify_asset_extension, extension_of, is_local_path};
+use super::path::{
+    LocalTarget, classify_asset_extension, extension_of, is_local_path, with_laros_ending,
+};
 use super::repeated::repeated_names;
 use super::resolver::ScopeResolver;
 use super::shared_name::{FoundName, SharedName};
@@ -164,7 +166,7 @@ fn resolve_import(
     }
 
     // A Laros file: its path with `.lr`, in exact letter case first.
-    let candidate = format!("{raw_path}.lr");
+    let candidate = with_laros_ending(raw_path);
     let Some(target) =
         resolver.resolve_local_file(index, raw_path, &candidate, LocalTarget::LarosFile, kind)
     else {

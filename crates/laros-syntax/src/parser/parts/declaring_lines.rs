@@ -6,6 +6,7 @@
 
 use crate::parser::Parser;
 use crate::parser::decls::is_declaration_word;
+use crate::parser::foreign::is_word_before_a_types;
 
 /// The starts of the lines that start a declaration, past their blanks, in order.
 #[derive(Debug, Default)]
@@ -57,8 +58,14 @@ fn declares(line: &str) -> bool {
         "export" | "expose" | "function" => names || after.starts_with(['{', '*']),
         "import" => names || after.starts_with(['{', '*', '"', '\'']),
         "const" | "let" | "var" => names || after.starts_with(['{', '[']),
-        "abstract" => after.starts_with("class "), // and no type, `abstract new () => A`
         "async" | "class" | "declare" | "enum" | "mut" | "struct" | "type" => names,
+        // And no type, `abstract new () => A`.
+        word if is_word_before_a_types(word) => {
+            let mut words = after.split_ascii_whitespace();
+            words
+                .find(|word| !is_word_before_a_types(word))
+                .is_some_and(|word| matches!(word, "class" | "enum" | "interface" | "struct"))
+        }
         word if is_declaration_word(word) => names || after.starts_with(['{', '"']),
         _ => is_constant(line),
     }

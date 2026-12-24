@@ -8,7 +8,9 @@ use std::fmt::{Debug, Write as _};
 use laros_base::{Arena, Name};
 use laros_diagnostics::BodyNode;
 
-use super::model::{Body, LocalId, ParamsOf, SignatureEntries, TypeRefId};
+use super::model::{
+    Body, ClauseTypes, ConstraintTypes, LocalId, ParamsOf, SignatureEntries, TypeRefId,
+};
 
 impl Body {
     /// Produces a complete, deterministic textual dump of the entire body: its root, type
@@ -63,13 +65,21 @@ impl Body {
             let _ = writeln!(out, "returns: t{}", ty.into_raw());
         }
         for clause in &types.clauses {
-            let _ = writeln!(
-                out,
-                "clause {:?} [{}]: {}",
-                clause.keyword,
-                type_list(&clause.names),
-                type_list(&clause.types)
-            );
+            let (word, written) = match clause {
+                ClauseTypes::Requires(types) => ("Requires", type_list(types)),
+                ClauseTypes::Uses(types) => ("Uses", type_list(types)),
+                ClauseTypes::Reports(types) => ("Reports", type_list(types)),
+                ClauseTypes::Where(constraints) => {
+                    let constraints: Vec<String> = constraints
+                        .iter()
+                        .map(|ConstraintTypes { param, interface }| {
+                            format!("t{} is t{}", param.into_raw(), interface.into_raw())
+                        })
+                        .collect();
+                    ("Where", constraints.join(", "))
+                }
+            };
+            let _ = writeln!(out, "clause {word}: {written}");
         }
         for member in &types.members {
             // A member written as a type, `member t0`; a case, with its fields, `member (r: t1)`.

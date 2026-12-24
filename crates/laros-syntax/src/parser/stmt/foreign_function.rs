@@ -9,11 +9,13 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
+use crate::name_case::name_of_value;
 use crate::parser::foreign::{
-    Form, TypeAt, report_word, report_word_as, tokens_range, told_by_body, type_in_code_at,
-    written_in,
+    Form, TypeAt, is_foreign_function_word, report_word, report_word_as, tokens_range,
+    told_by_body, type_in_code_at, written_in,
 };
-use crate::parser::stmt::{self, borrowed, foreign_decl, misplaced, misspelled};
+use crate::parser::stmt::{self, borrowed, misplaced, misspelled};
 use crate::parser::{Parser, decls, note, quoted};
 
 /// How many words before the type are read as the function's, like `public static`.
@@ -28,6 +30,11 @@ pub(crate) struct ForeignFunction {
     name: usize,
     /// One of its words stands for `function`.
     has_word: bool,
+    /// The type that it's a method of, where Go names that: `func (c *Cart) total() int`.
+    of_type: Option<usize>,
+    /// The `<` of its type parameters, where Java and Kotlin have them: `fun <T> first(list:
+    /// List<T>)`.
+    types: Option<usize>,
 }
 
 /// The function at lookahead token `n` that's written as in another language: words that say
@@ -38,21 +45,40 @@ pub(crate) struct ForeignFunction {
 pub(crate) fn foreign_function_at(p: &mut Parser<'_>, n: usize) -> Option<ForeignFunction> {
     let mut at = n;
     let mut has_word = false;
+    let mut types = None;
+    let mut words = 0;
     let returns = loop {
         if let Some(ty) = return_type_at(p, at) {
             break Some(ty);
         }
         let is_function = is_word_for_function(p, at);
-        if at == n + MOST_WORDS || !(is_function || is_word(p, at)) {
+        if words == MOST_WORDS || !(is_function || is_word(p, at)) {
             return None;
         }
         has_word |= is_function;
+        words += 1;
         at += 1;
+        if types.is_none()
+            && let Some(after) = after_type_params(p, at)
+        {
+            types = Some(at);
+            at = after;
+        }
         if p.nth_break_before(at) {
             return None;
         }
-        if is_function && is_name_before_params(p, at) {
+        if is_function && is_name_after_word(p, at) {
             break None;
+        }
+        if is_function && let Some(close) = close_of_receiver(p, at) {
+            return Some(ForeignFunction {
+                start: n,
+                returns: None,
+                name: close + 1,
+                has_word,
+                of_type: Some(close - 1),
+                types,
+            });
         }
     };
     Some(ForeignFunction {
@@ -60,6 +86,8 @@ pub(crate) fn foreign_function_at(p: &mut Parser<'_>, n: usize) -> Option<Foreig
         returns,
         name: returns.map_or(at, |ty| ty.end),
         has_word,
+        of_type: None,
+        types,
     })
 }
 
@@ -75,20 +103,25 @@ pub(super) fn at_statement(p: &mut Parser<'_>) -> Option<ForeignFunction> {
             returns: None,
             name: 0,
             has_word: false,
+            of_type: None,
+            types: None,
         });
     }
     let function = stmt::foreign_function_at(p, 0)?;
-    let open = function.name + 1;
+    if function.has_word {
+        return Some(function);
+    }
+    let open = open_after_name(p, function.name)?;
     let of_language = function.returns.is_some_and(|ty| {
         is_of_language(p, ty) && (ty.start == 0 || p.nth_is_contiguous_with_prev(open))
     });
-    (function.has_word || of_language || has_body(p, open)).then_some(function)
+    (of_language || has_body(p, function.name, open)).then_some(function)
 }
 
 /// Whether a function with nothing before its name stands at the cursor: one parameter at least, with
 /// its type, and a block after the parentheses. A keyword or another language's may have both too.
 fn at_name_and_parameter(p: &mut Parser<'_>) -> bool {
-    if !is_word(p, 0) || !is_name_before_params(p, 0) {
+    if !is_word(p, 0) || open_after_name(p, 0) != Some(1) {
         return false;
     }
     let name = p.current_text();
@@ -103,15 +136,65 @@ fn at_name_and_parameter(p: &mut Parser<'_>) -> bool {
 fn return_type_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
     let ty =
         type_in_code_at(p, n).filter(|ty| ty.is_in_one_statement(p) && !ty.may_start_a_value(p))?;
-    // In `Function f()`, it's the word.
-    let is_type = !(ty.end == n + 1 && is_word_for_function(p, n));
-    (is_type && !p.nth_break_before(ty.end) && is_name_before_params(p, ty.end)).then_some(ty)
+    // In `Function f()` and `fun <T> f()`, it's the word.
+    let is_word = ty.end == n + 1
+        || (p.nth(n + 1) == SyntaxKind::LT
+            && p.nth_text(n).starts_with(|c: char| c.is_ascii_lowercase()));
+    let is_type = !(is_word && is_word_for_function(p, n));
+    (is_type && !p.nth_break_before(ty.end) && open_after_name(p, ty.end).is_some()).then_some(ty)
 }
 
-fn is_name_before_params(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n) == SyntaxKind::NAME
-        && p.nth(n + 1) == SyntaxKind::L_PAREN
-        && !p.nth_break_before(n + 1)
+/// The `(` after the function's name that lookahead token `n` is, on its line. Type parameters may
+/// stand between them.
+fn open_after_name(p: &mut Parser<'_>, n: usize) -> Option<usize> {
+    if p.nth(n) != SyntaxKind::NAME {
+        return None;
+    }
+    let open = after_type_params(p, n + 1).unwrap_or(n + 1);
+    (p.nth(open) == SyntaxKind::L_PAREN && !p.nth_break_before(open)).then_some(open)
+}
+
+/// The token after the type parameters that open at lookahead token `n`, on its line. The first one
+/// starts uppercase, as no tag of HTML does.
+fn after_type_params(p: &mut Parser<'_>, n: usize) -> Option<usize> {
+    let is_one = p.nth(n) == SyntaxKind::LT
+        && !p.nth_break_before(n)
+        && p.nth(n + 1) == SyntaxKind::NAME
+        && (p.nth_text(n + 1) == "reified"
+            || p.nth_text(n + 1)
+                .starts_with(|c: char| c.is_ascii_uppercase()));
+    if !is_one {
+        return None;
+    }
+    let open = p.nth_offset(n);
+    let end = decls::end_of_type_params(p, open)?;
+    let mut after = n + 1;
+    while p.nth_offset(after) < end {
+        after += 1;
+    }
+    Some(after)
+}
+
+/// Whether lookahead token `n`, after a word for `function`, is its name. Type parameters may follow
+/// it. Kotlin's `fun` starts a line of text too, like `fun things (to do)`, so there the `(` is
+/// written right after the name.
+fn is_name_after_word(p: &mut Parser<'_>, n: usize) -> bool {
+    if p.nth(n) != SyntaxKind::NAME {
+        return false;
+    }
+    let name = p.nth_range(n);
+    decls::opens_params_after(p, name)
+        && (p.nth_text(n - 1) != "fun" || p.nth_is_contiguous_with_prev(n + 1))
+}
+
+/// The `)` after what Go's method is called on, whose `(` is lookahead token `n`, with a type before
+/// it and the method's name after it: `func (c *Cart) total(`.
+fn close_of_receiver(p: &mut Parser<'_>, n: usize) -> Option<usize> {
+    let close = borrowed::close_of_parens(p, n)?;
+    let is_receiver = p.nth(close - 1) == SyntaxKind::NAME
+        && !p.nth_break_before(close + 1)
+        && open_after_name(p, close + 1).is_some();
+    is_receiver.then_some(close)
 }
 
 /// Whether lookahead token `n` is a lowercase name that's none of the words before a value's type.
@@ -129,7 +212,7 @@ fn is_word_for_function(p: &mut Parser<'_>, n: usize) -> bool {
         return false;
     }
     let text = p.nth_text(n);
-    matches!(text, "fn" | "func" | "def")
+    is_foreign_function_word(text)
         || text.eq_ignore_ascii_case("function")
         || (text.starts_with(|c: char| c.is_ascii_lowercase())
             && nearest_name(text, ["function"]).is_some())
@@ -149,40 +232,52 @@ fn is_of_language(p: &mut Parser<'_>, ty: TypeAt) -> bool {
         )
 }
 
-/// Whether a `{` or a `=>` follows the parentheses at lookahead token `open`.
-fn has_body(p: &mut Parser<'_>, open: usize) -> bool {
-    borrowed::close_of_parens(p, open).is_some_and(|close| {
+/// Whether a `{` or a `=>` follows the parentheses at lookahead token `open`, which come after the
+/// name at token `name`. C# may have a `where T : Named` before it.
+fn has_body(p: &mut Parser<'_>, name: usize, open: usize) -> bool {
+    let name = p.nth_range(name);
+    let is_right_after = borrowed::close_of_parens(p, open).is_some_and(|close| {
         let after = p.nth(close + 1);
         after == SyntaxKind::L_BRACE
             || (after == SyntaxKind::FAT_ARROW && !p.nth_break_before(close + 1))
-    })
+    });
+    is_right_after || decls::end_of_where(p, name).is_some()
 }
 
 /// Reads the `function` at the cursor into the node open around it, through its body if it has one,
-/// with its one error: at its words, or at its type and its name. The error's example writes
-/// `rest` after the name: `() { … }`, or `()` where a function has no body.
-pub(crate) fn parse_foreign_function(p: &mut Parser<'_>, function: ForeignFunction, rest: &str) {
+/// with its one error: at its words, or at its type and its name. The error's example writes its
+/// header in Laros, with `body` after it, where it has one.
+pub(crate) fn parse_foreign_function(p: &mut Parser<'_>, function: ForeignFunction, body: &str) {
     let ForeignFunction {
         start,
         returns,
         name,
-        has_word,
+        of_type,
+        types,
+        ..
     } = function;
+    let called = p.nth_range(name);
     let returned = match returns {
-        None if has_word => "number".to_owned(),
-        None => "void".to_owned(),
+        None => decls::returned_in_other_language(p, called),
         Some(ty) if ty.form == Form::Void => "void".to_owned(),
         Some(ty) => {
             let laros = ty.in_laros_leaving_any_out(p);
             told_by_body(p, ty, laros, name).text
         }
     };
-    let named = foreign_decl::name_or(p, name, "name");
-    let example = format!("function {returned} {named}{rest}");
+    let types_open = types.map(|open| p.nth_offset(open));
+    let params = decls::params_in_other_language(p, called, types_open);
+    let named = name_of_value(&p.text()[called]);
+    let mut example = format!("function {returned} {named}{params}{body}");
+    if let Some(ty) = of_type {
+        example = format!("impl {} {{ {example} }}", p.nth_text(ty));
+    }
     let type_start = returns.map_or(name, |ty| ty.start);
-    if type_start > start {
+    if body.is_empty() && refuse_type_params(p, called, types_open) {
+        // That's the one error.
+    } else if type_start > start {
         if !is_function_cut_in_two(p, start, type_start) {
-            let words = tokens_range(p, start, type_start);
+            let words = tokens_range(p, start, types.unwrap_or(type_start));
             report_word(p, words, NoteId::AFunction, example);
         }
     } else {
@@ -199,35 +294,50 @@ pub(crate) fn parse_foreign_function(p: &mut Parser<'_>, function: ForeignFuncti
         p.cover_since(from); // the `&` of `Foo & Bar`
     }
     decls::parse_name_def(p);
-    skip_rest(p);
+    skip_rest(p, called);
 }
 
 /// Reads a method at the cursor as TypeScript writes one, `greet(): string`, if one stands there, where
 /// only functions do, which are `expected`, and returns whether one did. Its one error writes it as
 /// Laros does, with `body` after it, where it has one.
 pub(crate) fn parse_method(p: &mut Parser<'_>, expected: NoteId, body: &str) -> bool {
-    if !is_name_before_params(p, 0) {
+    if open_after_name(p, 0).is_none() {
         return false;
     }
     let name = p.current_range();
-    let has_type =
-        borrowed::close_of_parens(p, 1).is_some_and(|close| p.nth(close + 1) == SyntaxKind::COLON);
-    let returns = if has_type {
-        decls::returned_type(p, name)
-    } else {
-        "void".to_owned()
-    };
-    let params = if p.nth(2) == SyntaxKind::R_PAREN {
-        "()"
-    } else {
-        "(…)"
-    };
-    let right = format!("function {returns} {}{params}{body}", p.current_text());
-    let found = quoted(p.quote(name));
-    let fix = written_in(NoteId::WriteType, right);
-    p.error_at(Code::S020, name, [note(expected), found, fix]);
+    if !(body.is_empty() && refuse_type_params(p, name, None)) {
+        let right = decls::header_after_name(p, name) + body;
+        let found = quoted(p.quote(name));
+        let fix = written_in(NoteId::WriteType, right);
+        p.error_at(Code::S020, name, [note(expected), found, fix]);
+    }
     decls::parse_name_def(p);
-    skip_rest(p);
+    skip_rest(p, name);
+    true
+}
+
+/// Reports the type parameters of the signature called `name`, which has none in Laros, however
+/// it's written. They open at byte `open`, or after the name. Returns whether it has some.
+fn refuse_type_params(p: &mut Parser<'_>, name: TextRange, open: Option<usize>) -> bool {
+    let (start, end) = match open {
+        Some(open) => (Some(open), decls::end_of_type_params(p, open)),
+        None => {
+            let (names, end) = decls::type_params_after(p, name);
+            let after = usize::from(name.end());
+            ((!names.is_empty()).then_some(after), Some(end))
+        }
+    };
+    let (Some(start), Some(end)) = (start, end) else {
+        return false;
+    };
+    let written = &p.text()[start..end];
+    let start = end - written.trim_start().len();
+    let end = start + written.trim().len();
+    p.error_at(
+        Code::S101,
+        range_usize(start, end),
+        [note(NoteId::TypeParameters)],
+    );
     true
 }
 
@@ -248,14 +358,20 @@ fn is_function_cut_in_two(p: &mut Parser<'_>, start: usize, end: usize) -> bool 
     end - start > 1 && word == "function"
 }
 
-/// Skips the rest of the function, from the `(` after its name: its parameters, what stands between
-/// them and its body, and the body, which may start the next line. With no body, it ends where any
-/// declaration does.
-fn skip_rest(p: &mut Parser<'_>) {
+/// Skips the rest of the function called `name`, which stands before the cursor: its parameters,
+/// what stands between them and its body, and the body, which may start the next line. With no
+/// body, it ends where any declaration does.
+fn skip_rest(p: &mut Parser<'_>, name: TextRange) {
+    let end_of_where = decls::end_of_where(p, name);
+    let open = decls::type_params_after(p, name).1;
+    skip_to(p, open);
     misplaced::skip_brackets(p);
     let ctx = p.ctx().quiet();
     if p.with_ctx(ctx, Parser::eat_swallowed_block) {
         return; // `f("x) => {`
+    }
+    if let Some(end) = end_of_where {
+        skip_to(p, end); // Rust starts a line with it
     }
     while !p.at(SyntaxKind::L_BRACE) {
         // With no body, the next function may start on this line: an `interface` holds signatures.
@@ -268,5 +384,12 @@ fn skip_rest(p: &mut Parser<'_>) {
     while p.at(SyntaxKind::L_BRACE) && !p.current_break_before() {
         // The braces before these are a type: `f(): { id: string } { … }`.
         misplaced::skip_brackets(p);
+    }
+}
+
+/// Takes what stands before byte `at`.
+fn skip_to(p: &mut Parser<'_>, at: usize) {
+    while !p.at(SyntaxKind::EOF) && p.nth_offset(0) < at {
+        p.bump_unit();
     }
 }

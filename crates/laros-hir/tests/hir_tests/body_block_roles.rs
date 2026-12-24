@@ -44,13 +44,22 @@ fn read(root: &SyntaxNode, src: &str, (body, map): &(Body, BodySourceMap)) -> (R
         let [only] = body.blocks[arm].stmts.as_slice() else {
             return None;
         };
-        let Stmt::If { then_block, .. } = body.stmts[*only] else {
+        let Stmt::If {
+            then_block,
+            else_branch: None,
+            ..
+        } = body.stmts[*only]
+        else {
             return None;
         };
         Some((*role, arm, then_block))
     });
     let (of_match, arm, branch) = matches.next().expect("the row's `match`");
-    assert_eq!(matches.next(), None, "one `match` with an `if` arm: {src}");
+    assert_eq!(
+        matches.next(),
+        None,
+        "one `match` whose arm is an `if` with no `else`: {src}"
+    );
 
     let role = |block: BlockId| body.blocks[block].role;
     let others = body
@@ -125,7 +134,7 @@ fn assert_role(path: &str, row: &str, part: Part, role: BlockRole, others: &[Blo
 
 /// [`assert_role`] for `stmts` in the block of a `void` function, whose role is the last.
 #[track_caller]
-fn in_code(stmts: &str, role: BlockRole, others: &[BlockRole]) {
+pub(crate) fn in_code(stmts: &str, role: BlockRole, others: &[BlockRole]) {
     let src = format!("function void f(number n, boolean ok, List<string> xs) {{\n  {stmts}\n}}\n");
     let others = [others, &[Unused]].concat();
     assert_role("lib/a.lr", &src, Part::Block, role, &others);
@@ -133,7 +142,7 @@ fn in_code(stmts: &str, role: BlockRole, others: &[BlockRole]) {
 
 /// [`assert_role`] for `stmts` in the body of a component, whose role is the last.
 #[track_caller]
-fn in_component(stmts: &str, role: BlockRole, others: &[BlockRole]) {
+pub(crate) fn in_component(stmts: &str, role: BlockRole, others: &[BlockRole]) {
     let src = format!("component C(number n, boolean ok, List<string> xs) {{\n  {stmts}\n}}\n");
     let others = [others, &[Markup]].concat();
     assert_role("c.component.lr", &src, Part::Block, role, &others);

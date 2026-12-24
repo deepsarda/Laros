@@ -11,7 +11,7 @@ use crate::around::{assert_none, differs};
 use crate::statements::declarations_in_a_condition::no_declaration;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// Values of a variable, with the type that a literal shows.
+/// Values of a variable, with the type that they show, if they do.
 const VALUES: [(&str, Option<&str>); 12] = [
     ("1", Some("number")),
     ("\"c\"", Some("string")),
@@ -23,14 +23,15 @@ const VALUES: [(&str, Option<&str>); 12] = [
     ("f(1)", None),
     ("b", None),
     ("b.c", None),
-    ("1 == b", None),
+    ("1 == b", Some("boolean")),
     ("1 + b", None),
 ];
 
 /// The error at the `:=` of `left := right`, which starts at `start`: a `=`'s, over both characters.
 /// What it gives a variable is that variable's declaration, which in Laros has a type: "Laros has no
 /// `:=`", `number a = 1` (Declarations → Scope, the table of types and names written as in another
-/// language). So the advice for one is that line, whole where a literal shows the type.
+/// language). So the advice for one is that line, whole where the value is a literal, and otherwise with
+/// `…` for the value, and for a type that would be a guess.
 fn no_colon_equals(meant: Meant, start: usize, left: &str, right: &str) -> Diag {
     let equals = no_assignment(meant, start, left, "=", right);
     let fix = if meant != Value || left.contains(['.', '[']) {
@@ -38,14 +39,17 @@ fn no_colon_equals(meant: Meant, start: usize, left: &str, right: &str) -> Diag 
     } else {
         let value = VALUES.iter().find(|(value, _)| *value == right);
         match value.expect("a value of the table").1 {
-            Some(ty) => {
+            Some(ty) if !right.contains("==") => {
                 format!(
                     "Write `{ty} {left} = {right}` on a line of its own, and use `{left}` here."
                 )
             }
-            None => format!(
-                "Write it on a line of its own with its type, like `string {left} = …`, and use `{left}` here."
-            ),
+            ty => {
+                let ty = ty.unwrap_or("…");
+                format!(
+                    "Write it on a line of its own with its type, like `{ty} {left} = …`, and use `{left}` here."
+                )
+            }
         }
     };
     Diag {
@@ -171,15 +175,21 @@ fn a_colon_equals_in_a_block_that_gives_a_value_is_told_to_declare_its_variable(
     assert_none(&wrong, places.len() * declarations.len());
 }
 
-/// Braces that no `=>`, condition or `else` stands before hold fields, in a condition too.
+/// Behind a `=` or a `return` and in a list, braces can only be a map or a record, and so can those
+/// with a field before the `:=`, wherever they stand. Alone in an argument's braces, a `:=` may be
+/// meant for a lambda's body (`statements_in_an_arguments_braces`).
 #[test]
 fn a_colon_equals_in_braces_that_hold_fields_is_told_to_write_a_colon() {
     let mut wrong = Vec::new();
     let places = [
         "x = { § }\nz = 1\n",
-        "if (f({ § })) { g() }\nz = 1\n",
+        "Map<string, number> x = { § }\nz = 1\n",
+        "return { § }\n",
+        "x = [{ § }, b]\nz = 1\n",
+        "f({ c: 1, § })\nz = 1\n",
         "while (f({ c: 1, § })) { g() }\nz = 1\n",
-        "x = if (c) f({ § }) else d\nz = 1\n",
+        "x = if (c) f({ c: 1, § }) else d\nz = 1\n",
+        "if (f(Todo { § })) { g() }\nz = 1\n",
     ];
     for text in places {
         wrong.extend(differs((Entry::Body, text), "y := 2", "y: 2", |start| {
@@ -300,7 +310,7 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
         "z = 1\n",
     );
     let start = |text: &str| at(input, text, 0).start;
-    // Neither value is a literal, which would show its type.
+    // Neither value shows its type.
     let with_no_type = |text: &str| no_colon_equals(Value, start(text), "y", "b");
     assert_parse(
         "colon_equals_beside_another_mistake",
@@ -335,4 +345,38 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
             },
         ],
     );
+}
+
+/// "A value missing at a line's end is one error there, after the `=` or the operator": what's
+/// written is a `:=`, and without its `=` a `:` would be left.
+#[test]
+fn a_value_missing_after_a_colon_equals_names_the_colon_equals() {
+    let mut wrong = Vec::new();
+    // What stands where the value goes is the error's place, and nothing at a line's end.
+    let texts = [
+        ("x = (y :=)\nz = 1\n", ")"),
+        ("x = [y :=]\nz = 1\n", "]"),
+        ("x = l[y :=]\nz = 1\n", "]"),
+        ("if (y :=) { g() }\nz = 1\n", ")"),
+        ("x = (f() :=)\nz = 1\n", ")"),
+        ("x = y :=\nz = 1\n", ""),
+        ("x = y = a :=\nz = 1\n", ""),
+        ("number x = y :=\nz = 1\n", ""),
+        ("return y :=\nz = 1\n", ""),
+    ];
+    for (input, found) in texts {
+        let end = at(input, ":=", 0).end;
+        let expected = diag(
+            Code::S065,
+            end..end + found.len(),
+            found,
+            "a value is missing after `:=`",
+            "Write the value, or remove the `:=`.",
+        );
+        let diags = check(Entry::Body, input).diags;
+        if diags != [expected] {
+            wrong.push(format!("{input:?}\n  {diags:?}"));
+        }
+    }
+    assert_none(&wrong, texts.len());
 }

@@ -12,6 +12,7 @@ mod brackets_in_text_beside_code;
 mod carriage_returns_in_text;
 mod casts_in_a_return;
 mod catch;
+mod closed_holes_with_attributes_in_their_code;
 mod closing_tags;
 mod closing_tags_with_a_slip;
 mod code_around_markup;

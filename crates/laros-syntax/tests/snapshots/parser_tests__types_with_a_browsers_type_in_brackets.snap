@@ -1,0 +1,268 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (310 bytes, trailing-lf) ===
+function void f(a: ChangeEvent<HTMLInputElement>, b: Map<string, HTMLElement>) { g(a, b) }
+const h = (a: Array<Array<ReactNode>>) => { g(a) }
+record P { a: Array<HTMLElement>; string ok }
+component A(a: Map<HTMLElement, string>) {
+  const [b, setB] = useState<Array<HTMLElement>>([])
+  <p>a</p>
+}
+number n = 1
+=== OUTPUT ===
+SOURCE_FILE@0..310
+  FUNCTION_DECL@0..90
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..78
+      L_PAREN@15..16 "("
+      PARAM@16..48
+        NAME_DEF@16..17
+          NAME@16..17 "a"
+        ERROR@17..18
+          COLON@17..18 ":"
+        WHITESPACE@18..19 " "
+        ERROR@19..48
+          NAME_TYPE@19..48
+            NAME@19..30 "ChangeEvent"
+            TYPE_ARG_LIST@30..48
+              LT@30..31 "<"
+              NAME_TYPE@31..47
+                NAME@31..47 "HTMLInputElement"
+              GT@47..48 ">"
+      COMMA@48..49 ","
+      WHITESPACE@49..50 " "
+      PARAM@50..77
+        NAME_DEF@50..51
+          NAME@50..51 "b"
+        ERROR@51..52
+          COLON@51..52 ":"
+        WHITESPACE@52..53 " "
+        ERROR@53..77
+          NAME_TYPE@53..77
+            NAME@53..56 "Map"
+            TYPE_ARG_LIST@56..77
+              LT@56..57 "<"
+              NAME_TYPE@57..63
+                KW_STRING@57..63 "string"
+              COMMA@63..64 ","
+              WHITESPACE@64..65 " "
+              NAME_TYPE@65..76
+                NAME@65..76 "HTMLElement"
+              GT@76..77 ">"
+      R_PAREN@77..78 ")"
+    WHITESPACE@78..79 " "
+    BLOCK@79..90
+      L_BRACE@79..80 "{"
+      WHITESPACE@80..81 " "
+      EXPR_STMT@81..88
+        CALL_EXPR@81..88
+          PATH_EXPR@81..82
+            NAME@81..82 "g"
+          ARG_LIST@82..88
+            L_PAREN@82..83 "("
+            ARG@83..84
+              PATH_EXPR@83..84
+                NAME@83..84 "a"
+            COMMA@84..85 ","
+            WHITESPACE@85..86 " "
+            ARG@86..87
+              PATH_EXPR@86..87
+                NAME@86..87 "b"
+            R_PAREN@87..88 ")"
+      WHITESPACE@88..89 " "
+      R_BRACE@89..90 "}"
+  NEWLINE@90..91 "\n"
+  FUNCTION_DECL@91..141
+    ERROR@91..96
+      NAME@91..96 "const"
+    WHITESPACE@96..97 " "
+    NAME_DEF@97..98
+      NAME@97..98 "h"
+    WHITESPACE@98..99 " "
+    ERROR@99..100
+      EQ@99..100 "="
+    WHITESPACE@100..101 " "
+    PARAM_LIST@101..129
+      L_PAREN@101..102 "("
+      PARAM@102..128
+        NAME_DEF@102..103
+          NAME@102..103 "a"
+        ERROR@103..104
+          COLON@103..104 ":"
+        WHITESPACE@104..105 " "
+        ERROR@105..128
+          NAME_TYPE@105..128
+            NAME@105..110 "Array"
+            TYPE_ARG_LIST@110..128
+              LT@110..111 "<"
+              NAME_TYPE@111..127
+                NAME@111..116 "Array"
+                TYPE_ARG_LIST@116..127
+                  LT@116..117 "<"
+                  NAME_TYPE@117..126
+                    NAME@117..126 "ReactNode"
+                  GT@126..127 ">"
+              GT@127..128 ">"
+      R_PAREN@128..129 ")"
+    WHITESPACE@129..130 " "
+    ERROR@130..132
+      FAT_ARROW@130..132 "=>"
+    WHITESPACE@132..133 " "
+    BLOCK@133..141
+      L_BRACE@133..134 "{"
+      WHITESPACE@134..135 " "
+      EXPR_STMT@135..139
+        CALL_EXPR@135..139
+          PATH_EXPR@135..136
+            NAME@135..136 "g"
+          ARG_LIST@136..139
+            L_PAREN@136..137 "("
+            ARG@137..138
+              PATH_EXPR@137..138
+                NAME@137..138 "a"
+            R_PAREN@138..139 ")"
+      WHITESPACE@139..140 " "
+      R_BRACE@140..141 "}"
+  NEWLINE@141..142 "\n"
+  RECORD_DECL@142..187
+    NAME@142..148 "record"
+    WHITESPACE@148..149 " "
+    NAME_DEF@149..150
+      NAME@149..150 "P"
+    WHITESPACE@150..151 " "
+    L_BRACE@151..152 "{"
+    WHITESPACE@152..153 " "
+    FIELD_DECL@153..174
+      NAME_DEF@153..154
+        NAME@153..154 "a"
+      ERROR@154..155
+        COLON@154..155 ":"
+      WHITESPACE@155..156 " "
+      ERROR@156..174
+        NAME_TYPE@156..174
+          NAME@156..161 "Array"
+          TYPE_ARG_LIST@161..174
+            LT@161..162 "<"
+            NAME_TYPE@162..173
+              NAME@162..173 "HTMLElement"
+            GT@173..174 ">"
+    SEMI@174..175 ";"
+    WHITESPACE@175..176 " "
+    FIELD_DECL@176..185
+      NAME_TYPE@176..182
+        KW_STRING@176..182 "string"
+      WHITESPACE@182..183 " "
+      NAME_DEF@183..185
+        NAME@183..185 "ok"
+    WHITESPACE@185..186 " "
+    R_BRACE@186..187 "}"
+  NEWLINE@187..188 "\n"
+  COMPONENT_DECL@188..296
+    NAME@188..197 "component"
+    WHITESPACE@197..198 " "
+    NAME_DEF@198..199
+      NAME@198..199 "A"
+    PARAM_LIST@199..228
+      L_PAREN@199..200 "("
+      PARAM@200..227
+        NAME_DEF@200..201
+          NAME@200..201 "a"
+        ERROR@201..202
+          COLON@201..202 ":"
+        WHITESPACE@202..203 " "
+        ERROR@203..227
+          NAME_TYPE@203..227
+            NAME@203..206 "Map"
+            TYPE_ARG_LIST@206..227
+              LT@206..207 "<"
+              NAME_TYPE@207..218
+                NAME@207..218 "HTMLElement"
+              COMMA@218..219 ","
+              WHITESPACE@219..220 " "
+              NAME_TYPE@220..226
+                KW_STRING@220..226 "string"
+              GT@226..227 ">"
+      R_PAREN@227..228 ")"
+    WHITESPACE@228..229 " "
+    BLOCK@229..296
+      L_BRACE@229..230 "{"
+      NEWLINE@230..231 "\n"
+      WHITESPACE@231..233 "  "
+      ERROR@233..283
+        NAME@233..238 "const"
+        WHITESPACE@238..239 " "
+        L_BRACKET@239..240 "["
+        VALUE_DECL@240..241
+          NAME_DEF@240..241
+            NAME@240..241 "b"
+        COMMA@241..242 ","
+        WHITESPACE@242..243 " "
+        VALUE_DECL@243..247
+          NAME_DEF@243..247
+            NAME@243..247 "setB"
+        R_BRACKET@247..248 "]"
+        WHITESPACE@248..249 " "
+        EQ@249..250 "="
+        WHITESPACE@250..251 " "
+        NAME@251..259 "useState"
+        LT@259..260 "<"
+        NAME@260..265 "Array"
+        LT@265..266 "<"
+        NAME@266..277 "HTMLElement"
+        GT@277..278 ">"
+        GT@278..279 ">"
+        L_PAREN@279..280 "("
+        LIST_EXPR@280..282
+          L_BRACKET@280..281 "["
+          R_BRACKET@281..282 "]"
+        R_PAREN@282..283 ")"
+      NEWLINE@283..284 "\n"
+      WHITESPACE@284..286 "  "
+      EXPR_STMT@286..294
+        ELEMENT@286..294
+          START_TAG@286..289
+            LT@286..287 "<"
+            TAG_NAME@287..288 "p"
+            GT@288..289 ">"
+          CONTENT@289..290
+            MARKUP_TEXT@289..290 "a"
+          END_TAG@290..294
+            LT_SLASH@290..292 "</"
+            TAG_NAME@292..293 "p"
+            GT@293..294 ">"
+      NEWLINE@294..295 "\n"
+      R_BRACE@295..296 "}"
+  NEWLINE@296..297 "\n"
+  VALUE_DECL@297..309
+    NAME_TYPE@297..303
+      KW_NUMBER@297..303 "number"
+    WHITESPACE@303..304 " "
+    NAME_DEF@304..305
+      NAME@304..305 "n"
+    WHITESPACE@305..306 " "
+    EQ@306..307 "="
+    WHITESPACE@307..308 " "
+    LITERAL_EXPR@308..309
+      NUMBER@308..309 "1"
+  NEWLINE@309..310 "\n"
+=== DIAGNOSTICS ===
+S104@16..48 "a: ChangeEvent<HTMLInputElement>": `a: ChangeEvent<HTMLInputElement>` is in TypeScript's order: in Laros the type comes first
+    fix: Write `ChangeEvent<dom.HTMLInputElement> a`.
+S104@50..77 "b: Map<string, HTMLElement>": `b: Map<string, HTMLElement>` is in TypeScript's order: in Laros the type comes first
+    fix: Write `Map<string, dom.HTMLElement> b`.
+S156@91..132 "const h = (a: Array<Array<ReactNode>>) =>": Laros has no `const`
+    fix: Write a function, like function void h(List<List<Markup>> a) { … }.
+S104@153..174 "a: Array<HTMLElement>": `a: Array<HTMLElement>` is in TypeScript's order: in Laros the type comes first
+    fix: Write `List<dom.HTMLElement> a`.
+S104@200..227 "a: Map<HTMLElement, string>": `a: Map<HTMLElement, string>` is in TypeScript's order: in Laros the type comes first
+    fix: Write `Map<dom.HTMLElement, string> a`.
+S156@233..238 "const": Laros has no `const`
+    fix: Write `mut List<dom.HTMLElement> b = []`, and `b = …` for `setB(…)`.

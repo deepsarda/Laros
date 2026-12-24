@@ -6,13 +6,16 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
+use crate::parser::decls::bounds::refuse_bounds;
 use crate::parser::decls::dispatch;
+use crate::parser::decls::fields_in_parens::parse_fields_in_parens;
 use crate::parser::decls::function::{at_type_params, parse_clauses};
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{
     ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair, remove_it,
 };
+use crate::parser::decls::script_function::after_type_params;
 use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_left_open};
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
@@ -50,20 +53,20 @@ fn parse_declared_name(p: &mut Parser<'_>) -> Option<TextRange> {
 /// The name of a declaration that takes type parameters, and those.
 fn parse_name_and_type_params(p: &mut Parser<'_>) -> Option<TextRange> {
     let name = parse_declared_name(p);
-    if at_type_params(p) {
-        parse_type_param_list(p);
+    if at_type_params(p)
+        && let Some(params) = parse_type_param_list(p)
+    {
+        refuse_bounds(p, &params, name);
     }
     name
 }
 
-/// [`parse_name_and_type_params`], returning both, for a message that writes the declaration out: the
-/// name alone, when they have a mistake of their own or stand on more than one line.
-pub(super) fn parse_name_to_write(p: &mut Parser<'_>) -> Option<TextRange> {
-    let from = p.checkpoint();
+/// [`parse_name_and_type_params`], returning both, for a message that writes the declaration out:
+/// `Page<T>`.
+pub(super) fn parse_name_to_write(p: &mut Parser<'_>) -> Option<String> {
     let name = parse_name_and_type_params(p)?;
-    let both = p.span_since(from)?;
-    let is_plain = !p.found_mistake_since(from) && !p.text()[both].contains(['\n', '\r']);
-    Some(if is_plain { both } else { name })
+    let types = after_type_params(p, name).0.names();
+    Some(format!("{}{types}", &p.text()[name]))
 }
 
 /// The name of a declaration that takes no type parameters. Any after it are one error node and
@@ -81,7 +84,7 @@ pub(super) fn parse_name_alone(p: &mut Parser<'_>, decl: NoteId) -> Option<TextR
 fn refuse_type_params(p: &mut Parser<'_>, decl: NoteId, instead: Option<NoteId>) {
     let from = p.checkpoint();
     let err = p.start();
-    parse_type_param_list(p);
+    let _ = parse_type_param_list(p);
     err.complete(p, SyntaxKind::ERROR);
     if let Some(range) = p.span_since(from)
         && !p.found_mistake_since(from)
@@ -100,8 +103,10 @@ pub(super) fn parse_store_decl(p: &mut Parser<'_>) -> SyntaxKind {
 
 pub(super) fn parse_record_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let header = Header::start(p);
-    parse_name_and_type_params(p);
-    header.body(p, Body::Fields, Lacks::Brace);
+    let name = parse_name_to_write(p);
+    if !parse_fields_in_parens(p, name.as_deref()) {
+        header.body(p, Body::Fields, Lacks::Brace);
+    }
     SyntaxKind::RECORD_DECL
 }
 

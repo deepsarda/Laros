@@ -40,6 +40,7 @@ mod answers;
 mod edits;
 mod generated;
 mod growth;
+mod growth_of_quotes;
 mod known_failures;
 mod linked;
 mod mutated;

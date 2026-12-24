@@ -5,12 +5,14 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::ahead::code_at;
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::rest_param::{at_rest_param, parse_rest_param};
+use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::{TypedName, parse_typed_name};
 use crate::parser::decls::{parse_attributes, parse_name_def};
-use crate::parser::foreign::type_at;
+use crate::parser::foreign::{fills_a_message, list_to_write, type_at};
 use crate::parser::parts::Params;
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{ListItemEnd, Nest, Parser, expr, note, parts, token};
@@ -75,9 +77,18 @@ impl ParamSite {
     }
 }
 
-/// `<T, U>` after the name being declared: at least one name.
-pub(super) fn parse_type_param_list(p: &mut Parser<'_>) {
-    let _ = p.nested(Nest::TypeArgs, |p| {
+/// `<T, U>` after the name being declared: at least one name. Where one has a bound or a default,
+/// as in other languages, it returns what's written, and the caller says what to write instead:
+/// that depends on what's declared.
+#[must_use]
+pub(super) fn parse_type_param_list<'a>(p: &mut Parser<'a>) -> Option<TypeParams<'a>> {
+    let start = p.nth_offset(0);
+    let open = code_at(p, start);
+    let written = type_params_at(p, open)
+        .map(|(written, _)| written)
+        .filter(|written| written.refused().next().is_some());
+    let mut parts = written.iter().flat_map(TypeParams::iter).peekable();
+    let read = p.nested(Nest::TypeArgs, |p| {
         let from = p.checkpoint();
         let m = p.start();
         p.bump(); // `<`
@@ -88,16 +99,24 @@ pub(super) fn parse_type_param_list(p: &mut Parser<'_>) {
                     break;
                 }
             }
+            let at = p.nth_offset(0);
+            let part = parts.next_if(|part| part.start == at);
+            if let Some(part) = part {
+                skip_to(p, part.name.start().into());
+            }
             let param = p.start();
             parse_name_def(p);
             // A parameter that took no token is none: its error stands at the token.
             param.complete_unless_empty(p, SyntaxKind::TYPE_PARAM);
+            if let Some(refused) = part.and_then(|part| part.refused) {
+                skip_to(p, refused.end().into());
+            }
             if !p.eat(SyntaxKind::COMMA) || p.at(SyntaxKind::GT) {
                 break;
             }
         }
         if !p.at(SyntaxKind::GT) && !skip_string_left_open(p) {
-            if !p.found_mistake_since(from) {
+            if written.is_none() && !p.found_mistake_since(from) {
                 p.error_expected(token(">"));
             }
             skip_to_gt(p);
@@ -105,10 +124,12 @@ pub(super) fn parse_type_param_list(p: &mut Parser<'_>) {
         p.eat(SyntaxKind::GT);
         m.complete(p, SyntaxKind::TYPE_PARAM_LIST);
     });
+    // A list nested too deep is skipped whole, with its own error.
+    read.ok().and(written)
 }
 
-/// Skips what a list of type parameters can't hold, like the bound of `<T extends Animal>`, up to
-/// its `>` on the line, or to where the header goes on.
+/// Skips what a list of type parameters can't hold, up to its `>` on the line, or to where the
+/// header goes on.
 fn skip_to_gt(p: &mut Parser<'_>) {
     let err = p.start();
     while !(matches!(
@@ -303,9 +324,6 @@ pub(super) fn refuse_more_than_a_pair(p: &mut Parser<'_>, pair: NoteId, typed: O
     p.error_at(Code::S109, range, [note(pair), note(what), fix]);
 }
 
-/// The most parameters whose types a message writes out.
-const MOST_TYPES: usize = 6;
-
 /// The pair that `typed`, with its own parameters at the cursor, is meant to be: `void
 /// changed(number v)` is `(number) => void changed`.
 fn function_type(p: &mut Parser<'_>, typed: &TypedName) -> String {
@@ -314,22 +332,22 @@ fn function_type(p: &mut Parser<'_>, typed: &TypedName) -> String {
     format!("({params}) => {} {name}", typed.type_text(p))
 }
 
-/// The types in the parameter list at the cursor, `number, string` of `(number a, string b)`, if
-/// it holds nothing else.
+/// The types in the parameter list at the cursor, `number, string` of `(number a, string b)`, or as
+/// many as a message has room for, if it holds nothing else.
 fn param_types(p: &mut Parser<'_>) -> Option<String> {
     let mut types = Vec::new();
     let mut n = 1;
-    while p.nth(n) != SyntaxKind::R_PAREN {
+    while p.nth(n) != SyntaxKind::R_PAREN && !fills_a_message(&types) {
         let ty = type_at(p, n, TypeNames::Foreign)?;
         types.push(ty.in_laros_leaving_any_out(p).text);
         n = ty.end + usize::from(p.nth(ty.end) == SyntaxKind::NAME);
         match p.nth(n) {
-            SyntaxKind::COMMA if types.len() < MOST_TYPES => n += 1,
+            SyntaxKind::COMMA => n += 1,
             SyntaxKind::R_PAREN => {}
             _ => return None,
         }
     }
-    Some(types.join(", "))
+    Some(list_to_write(&types, ", "))
 }
 
 /// The fix that removes the text in `range`.

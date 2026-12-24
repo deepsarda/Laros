@@ -9,7 +9,7 @@
 //! is right is read ahead.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Code, MessageLine, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -326,9 +326,6 @@ impl First {
     }
 }
 
-/// The most names whose declarations a message writes out. Of more, it writes the first two.
-const MOST_WRITTEN: usize = 3;
-
 impl<'a> Shared<'a> {
     /// `item`, with the type that all of them have.
     fn typed(self, item: Item<'a>) -> Item<'a> {
@@ -339,21 +336,23 @@ impl<'a> Shared<'a> {
     }
 
     /// "Write a declaration for each", with the declaration of each name: `first`, `second` and
-    /// the ones after that.
+    /// the ones after that, or a `…` for those that a message has no room for.
     fn write_each(self, p: &mut Parser<'a>, first: Item<'a>, second: Item<'a>) -> Arg {
-        let mut written = vec![self.in_laros(p, first)];
-        let mut next = Some(second);
-        while let Some(item) = next {
-            if written.len() == MOST_WRITTEN {
-                written.truncate(MOST_WRITTEN - 1);
-                written.push(decls::UNTOLD.to_owned());
+        const BETWEEN: &str = "`, `";
+        let mut others = self.in_laros(p, first);
+        let mut last = self.in_laros(p, second);
+        let mut before = second;
+        while let Some(item) = item_after(p, before) {
+            let longer = [others.as_str(), last.as_str()].join(BETWEEN);
+            if enough_to_show(&longer).chars().count() > MessageLine::Fix.most_chars() {
+                decls::UNTOLD.clone_into(&mut last);
                 break;
             }
-            written.push(self.in_laros(p, item));
-            next = item_after(p, item);
+            others = longer;
+            last = self.in_laros(p, item);
+            before = item;
         }
-        let last = written.pop().unwrap_or_default();
-        let texts = [written.join("`, `"), last].map(|text| Arg::Text(text.into()));
+        let texts = [others, last].map(|text| Arg::Text(text.into()));
         Arg::Note(NoteId::WriteEachDeclaration, texts.into())
     }
 

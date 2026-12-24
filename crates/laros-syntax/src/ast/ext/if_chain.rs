@@ -41,6 +41,8 @@ impl IfStmt {
 pub(crate) struct MissingElses {
     /// Whether a node ends inside a construct left open.
     left_open: HashMap<SyntaxNode, bool>,
+    /// Whether a node ends with a `a ? b : c` of JavaScript's.
+    conditional: HashMap<SyntaxNode, bool>,
     /// Whether a node ends where a hole around it broke off.
     cut: HashMap<SyntaxNode, bool>,
 }
@@ -49,10 +51,13 @@ impl MissingElses {
     /// Whether the `if` used as a value has no `else`: none is written after its branch, and its
     /// branch is whole. `false` when the branch is missing, or ends inside a bracket or a quote
     /// left open, or where a one-line hole broke off before its `}`: the parser reported that,
-    /// and an `else` may stand past where it could read.
+    /// and an `else` may stand past where it could read. Nor does an `if` lack one when its value
+    /// ends with JavaScript's `a ? b : c`, whose own error writes the `else`.
     pub(crate) fn lacks_else(&mut self, if_expr: &IfExpr) -> bool {
+        let value = if_expr.then_value();
         if_expr.else_branch().is_none()
-            && (if_expr.then_block().is_some() || if_expr.then_value().is_some())
+            && (if_expr.then_block().is_some() || value.is_some())
+            && value.is_none_or(|value| !self.ends_with_a_conditional(value.syntax()))
             && self.ends_whole(if_expr.syntax())
     }
 
@@ -64,25 +69,23 @@ impl MissingElses {
     /// Whether `node` ends inside a construct left open: down its last children, one whose last
     /// opening bracket or quote has no close after it.
     fn ends_left_open(&mut self, node: &SyntaxNode) -> bool {
-        let mut passed = Vec::new();
-        let mut current = Some(node.clone());
-        let found = loop {
-            let Some(node) = current else {
-                break false;
-            };
-            if let Some(&known) = self.left_open.get(&node) {
-                break known;
+        down_the_last(&mut self.left_open, node, |node| {
+            waits_for_a_close(node).then_some(true)
+        })
+    }
+
+    /// Whether `node` ends with a `a ? b : c`, an error node. In brackets or a block, it ends with
+    /// what closes those.
+    fn ends_with_a_conditional(&mut self, node: &SyntaxNode) -> bool {
+        down_the_last(&mut self.conditional, node, |node| {
+            let ends_with_a_token =
+                matches!(node.last_child_or_token(), Some(SyntaxElement::Token(_)));
+            if is_conditional(node) {
+                Some(true)
+            } else {
+                ends_with_a_token.then_some(false)
             }
-            let waits = waits_for_a_close(&node);
-            current = node.last_child();
-            passed.push(node);
-            if waits {
-                break true;
-            }
-        };
-        self.left_open
-            .extend(passed.into_iter().map(|node| (node, found)));
-        found
+        })
     }
 
     /// Whether `node` is the last thing in a one-line hole that broke off before its `}`: a
@@ -111,6 +114,41 @@ impl MissingElses {
             .extend(passed.into_iter().map(|node| (node, found)));
         found
     }
+}
+
+/// What `told` says of the first node it knows, from `node` down its last children, or `false` when
+/// it knows none. It's kept in `known` for each node passed.
+fn down_the_last(
+    known: &mut HashMap<SyntaxNode, bool>,
+    node: &SyntaxNode,
+    told: impl Fn(&SyntaxNode) -> Option<bool>,
+) -> bool {
+    let mut passed = Vec::new();
+    let mut current = Some(node.clone());
+    let found = loop {
+        let Some(node) = current else {
+            break false;
+        };
+        if let Some(&found) = known.get(&node) {
+            break found;
+        }
+        let found = told(&node);
+        current = node.last_child();
+        passed.push(node);
+        if let Some(found) = found {
+            break found;
+        }
+    };
+    known.extend(passed.into_iter().map(|node| (node, found)));
+    found
+}
+
+/// Whether `node` is the error node of a `a ? b : c`: its `:` stands after the condition in it.
+fn is_conditional(node: &SyntaxNode) -> bool {
+    let mut parts = node.children_with_tokens();
+    node.kind() == SyntaxKind::ERROR
+        && matches!(parts.next(), Some(SyntaxElement::Node(_)))
+        && parts.any(|part| part.kind() == SyntaxKind::COLON)
 }
 
 /// Whether the last opening bracket or quote directly in `node` has no close after it.

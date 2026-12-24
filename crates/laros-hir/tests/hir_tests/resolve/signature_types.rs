@@ -7,7 +7,7 @@
 
 use laros_diagnostics::Code;
 use laros_hir::{
-    BodyOwner, ClauseKeyword, ClauseTypes, MemberTypes, SignatureTypes, TypeRefId,
+    BodyOwner, ClauseTypes, ConstraintTypes, MemberTypes, SignatureTypes, TypeRefId,
     classify_file_kind, lower_body, lower_item_tree, lower_signature_body, resolve_body,
     resolve_file_scope, resolve_signature_body,
 };
@@ -226,16 +226,11 @@ fn a_functions_signature_holds_its_return_type_parameters_and_clauses_in_written
             returns: Some(t(1)),
             params: vec![t(3), t(4)],
             clauses: vec![
-                ClauseTypes {
-                    keyword: ClauseKeyword::Where,
-                    names: vec![t(5)],
-                    types: vec![t(6)],
-                },
-                ClauseTypes {
-                    keyword: ClauseKeyword::Requires,
-                    names: vec![],
-                    types: vec![t(7)],
-                },
+                ClauseTypes::Where(vec![ConstraintTypes {
+                    param: t(5),
+                    interface: t(6),
+                }]),
+                ClauseTypes::Requires(vec![t(7)]),
             ],
             ..SignatureTypes::default()
         }

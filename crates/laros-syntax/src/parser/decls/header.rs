@@ -5,6 +5,8 @@
 //!
 //! - **After words the header can't take**, `record A extends B { … }`: the words are one error
 //!   node with one error, and the body is the braces after them.
+//! - **After a `=>` or a `=`**, as C#, Dart and Kotlin write a function's: `=> a + b`. It's
+//!   [one value](value_as_body).
 //! - **On the header's line**, when what follows looks like the body's first item, as in
 //!   `color a: "#fff" }`. Where the braces would stand is a guess there, so what the body lacks
 //!   is the same slip, and isn't reported again.
@@ -19,9 +21,12 @@ use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::dispatch;
+use crate::parser::decls::script_function::returned_type;
 use crate::parser::decls::strings::{skip_string_left_open, string_left_open_at};
+use crate::parser::decls::value_as_body;
 use crate::parser::{MAX_NESTING_DEPTH, Nest, Parser, expected_found, quoted, token};
 
 /// A declaration's header, from its first word to its body.
@@ -74,6 +79,11 @@ impl Header {
         // A string left open on the next line, like `"x) {`, holds what the header lacks.
         let holds_it = !on_line && self.next_line_is_body(p) && string_left_open_at(p, 0);
         let said = self.broken || swallowed || holds_it || p.said_at_cursor();
+        if !said && body.gives_a_value() && value_as_body::at_arrow(p) {
+            let returns = body == Body::Code && !self.returns_nothing(p, lacks);
+            value_as_body::parse_value_as_body(p, body, returns);
+            return;
+        }
         let starts_on_line = on_line && body.starts_at_cursor(p);
         if starts_on_line || !on_line || at_junk_end(p) {
             if !said {
@@ -101,6 +111,19 @@ impl Header {
             let err = p.start();
             p.bump();
             err.complete(p, SyntaxKind::ERROR);
+        }
+    }
+
+    /// Whether the function that `lacks` a body gives no value: it returns `void` or `never`, or,
+    /// with no type written, its body shows none.
+    fn returns_nothing(&self, p: &mut Parser<'_>, lacks: Lacks) -> bool {
+        let Lacks::FunctionBody(name) = lacks else {
+            return false;
+        };
+        let before_name = range_usize(self.word.end().into(), name.start().into());
+        match p.text()[before_name].split_whitespace().last() {
+            Some(returned) => matches!(returned, "void" | "never"),
+            None => returned_type(p, name) == "void",
         }
     }
 

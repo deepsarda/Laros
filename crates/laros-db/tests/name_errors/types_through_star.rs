@@ -6,7 +6,7 @@ use laros_diagnostics::Code;
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
-const LIB: (&str, &str) = (
+pub(crate) const LIB: (&str, &str) = (
     "lib/lib.lr",
     concat!(
         "record Todo { string id }\n",
@@ -27,7 +27,7 @@ fn dotted(name: &str, fix: &str) -> Expected {
 }
 
 /// The error at `lib.<name>`, a type of [`LIB`] imported from beside it.
-fn lib(name: &str) -> Expected {
+pub(crate) fn lib(name: &str) -> Expected {
     dotted(
         &format!("lib.{name}"),
         &format!("Import it: import {{ {name} }} from \"./lib\"."),

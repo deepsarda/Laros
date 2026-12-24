@@ -9,36 +9,16 @@ use crate::body::{
     AttrPart, AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId,
     InnerBodyOrigin, LocalId, MarkupChild, MatchArmBody, StrPart, TypeRef, TypeRefId,
 };
-
-use super::ctx::{Enclosing, ResolveCtx};
-use super::init_order::{DeclKind, PathUse, Use};
-use super::lookup::{Namespace, Next};
-use super::member::MemberAt;
-use super::misspelled_keyword::{Alone, Leaves};
-use super::{BodyResolution, Resolution, ResolveAnchor};
 use crate::literal::Literal;
 use crate::std_lib::{CurrencyId, StdId};
 
-/// The task lambda a call hands to `action(...)` or `formFor(...)` as its first argument: it
-/// runs later, on submit, as a waited call.
-pub(crate) fn task_lambda(
-    body: &Body,
-    resolution: &BodyResolution,
-    callee: ExprId,
-    args: &[CallArg],
-) -> Option<InnerBodyId> {
-    let Some(Resolution::Std(id)) = resolution.expr_resolutions.get(callee) else {
-        return None;
-    };
-    if !id.takes_task_lambda() {
-        return None;
-    }
-    if let Expr::Lambda(ib_id) = body.exprs[args.first()?.value] {
-        Some(ib_id)
-    } else {
-        None
-    }
-}
+use super::ctx::{Enclosing, ResolveCtx};
+use super::init_order::{DeclKind, PathUse, Use};
+use super::kept::{kept_as, kept_params};
+use super::lookup::{Namespace, Next};
+use super::member::MemberAt;
+use super::misspelled_keyword::{Alone, Leaves};
+use super::{Resolution, ResolveAnchor};
 
 impl ResolveCtx<'_> {
     pub(super) fn resolve_expr(&mut self, expr_id: ExprId) {
@@ -184,7 +164,7 @@ impl ResolveCtx<'_> {
     }
 
     /// Resolves the bare key `key`, which may be a field's name instead: what's wrong with it as
-    /// a value waits for type checking ([`BodyResolution::key_errors`]).
+    /// a value waits for type checking ([`super::BodyResolution::key_errors`]).
     fn resolve_key_or_field(&mut self, key: ExprId) {
         let reported = self.out.diagnostics.len();
         self.resolve_path(key, Next::Other, PathUse::KeyOrField);
@@ -242,18 +222,17 @@ impl ResolveCtx<'_> {
         self.out.expr_resolutions.insert(expr_id, found.resolution);
     }
 
-    /// A task lambda handed to `action(...)` or `formFor(...)` runs later, on submit; every
-    /// other argument is evaluated by the call, and a lambda or function handed straight to it
-    /// may run then.
+    /// The arguments of a call of `callee`, each evaluated by the call. A lambda or a function
+    /// handed straight to it may run then, unless a built-in only keeps it, like the task of an
+    /// `action(…)`: it's a value there, as it is in a list, and runs later.
     fn resolve_call_args(&mut self, callee: ExprId, args: &[CallArg]) {
-        let task = task_lambda(self.body, &self.out, callee, args);
-        for (index, arg) in args.iter().enumerate() {
-            let enclosing = if index == 0 && task.is_some() {
-                self.enclosing.runs_later()
+        let kept = kept_params(self.body, &self.out, callee);
+        for (place, arg) in args.iter().enumerate() {
+            if kept_as(kept, place, arg).is_some() {
+                self.resolve_expr(arg.value);
             } else {
-                self.enclosing
-            };
-            self.resolve_run(arg.value, Next::Other, enclosing);
+                self.resolve_run(arg.value, Next::Other, self.enclosing);
+            }
         }
     }
 
@@ -385,7 +364,7 @@ impl ResolveCtx<'_> {
                 if let Some(first) = path.segments.first() {
                     let res =
                         self.resolve_global(first, Namespace::Type, ResolveAnchor::TypeRef(ty_id));
-                    self.check_path_members(&res, &path.segments, |segment| MemberAt {
+                    let res = self.check_path_members(res, &path.segments, |segment| MemberAt {
                         name: ResolveAnchor::TypeSegment { ty: ty_id, segment },
                         dotted: ResolveAnchor::TypePath {
                             ty: ty_id,

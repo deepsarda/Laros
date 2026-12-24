@@ -2,10 +2,12 @@
 
 mod attributes;
 mod body;
+mod bounds;
 mod config;
 mod constants;
 mod css_number;
 mod dispatch;
+mod fields_in_parens;
 mod file;
 mod foreign_words;
 mod function;
@@ -31,6 +33,7 @@ mod two_imports;
 mod typed_name;
 mod types;
 mod union;
+mod value_as_body;
 
 use self::attributes::parse_attributes;
 use self::imports::take_word_touching_string;
@@ -39,6 +42,7 @@ pub(crate) use self::attributes::parse_attribute;
 pub(crate) use self::config::parse_config_entries;
 pub(crate) use self::dispatch::at_declaration;
 pub(in crate::parser) use self::dispatch::is_declaration_word;
+pub(crate) use self::fields_in_parens::fields_after;
 pub(crate) use self::file::parse_source_file;
 pub(crate) use self::foreign_words::{is_async_before_function, refuse_async_before_function};
 pub(crate) use self::function::parse_function_decl_body;
@@ -47,9 +51,10 @@ pub(crate) use self::names::{parse_name_def, parse_name_ref, report_uppercase_co
 pub(crate) use self::params::parse_lambda_param_list;
 pub(crate) use self::refused::bump_through_names;
 pub(crate) use self::script_function::{
-    ScriptFunction, UNTOLD, ValueType, constant_function_at, header_of, kept_function_at,
-    parse_constant_function, parse_kept_function, returned_type, type_given_by, type_shown_by,
-    type_shown_by_body,
+    ScriptFunction, UNTOLD, constant_function_at, end_of_type_params, end_of_where,
+    header_after_name, header_of, kept_function_at, opens_params_after, params_in_other_language,
+    parse_constant_function, parse_kept_function, returned_in_other_language, type_given_by,
+    type_params_after, type_shown_by_body,
 };
 pub(crate) use self::setup::skip_with_lines_that_go_on;
 pub(crate) use self::types::{

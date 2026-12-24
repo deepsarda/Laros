@@ -27,10 +27,10 @@ fn assert_one_error_writes_null(name: &str) {
     for (word, mutable) in [("const", ""), ("let", "mut "), ("var", "mut ")] {
         println!("{word} x = {name}");
         let file = format!("«{word}» x = {name}\nfunction void go() {{ log.info(x) }}\n");
-        assert_errors(&[(PATH, &file)], &[has_no(word, "string? x = null")]);
+        assert_errors(&[(PATH, &file)], &[has_no(word, "…? x = null")]);
 
         let file = format!("function void go() {{\n  «{word}» x = {name}\n  log.info(x)\n}}\n");
-        let declaration = format!("{mutable}string? x = null");
+        let declaration = format!("{mutable}…? x = null");
         assert_errors(&[(PATH, &file)], &[has_no(word, &declaration)]);
     }
 }
@@ -48,9 +48,9 @@ fn a_variable_whose_value_is_undefined_or_nil_is_one_error_that_writes_null() {
 fn undefined_inside_a_variables_value_is_an_error_of_its_own() {
     for name in ["undefined", "nil"] {
         for (value, declaration) in [
-            ("(«§»)", "mut string x"),
-            ("[«§»]", "mut List<string> x"),
-            ("if (n == 1) «§» else 2", "mut string x"),
+            ("(«§»)", "mut …? x"),
+            ("[«§»]", "mut List<…> x"),
+            ("if (n == 1) «§» else 2", "mut … x"),
         ] {
             println!("let x = {value} with {name}");
             let value = value.replace('§', name);
@@ -85,7 +85,7 @@ fn undefined_before_a_member_is_an_error_of_its_own_with_no_edit() {
         let file =
             format!("function void go() {{\n  «let» x = «{name}».length\n  log.info(x)\n}}\n");
         let no_edit = error(Code::F008, &format!("Laros has no `{name}`"), "Use `null`.");
-        assert_errors(&[(PATH, &file)], &[has_no("let", "mut string? x"), no_edit]);
+        assert_errors(&[(PATH, &file)], &[has_no("let", "mut … x"), no_edit]);
     }
 }
 
@@ -104,7 +104,7 @@ fn another_name_from_elsewhere_keeps_its_error_as_a_variables_value() {
         let no = error(Code::F008, &format!("Laros has no `{name}`"), instead);
         assert_errors(
             &[(PATH, &file)],
-            &[has_no("let", &format!("mut string x = {name}")), no],
+            &[has_no("let", &format!("mut … x = {name}")), no],
         );
     }
 }
@@ -117,6 +117,6 @@ fn a_variable_whose_value_is_the_files_own_undefined_is_one_error_too() {
         "function void go(number undefined) {\n  «let» x = undefined\n  log.info(x)\n}\n",
     ] {
         println!("{file}");
-        assert_errors(&[(PATH, file)], &[has_no("let", "mut string? x = null")]);
+        assert_errors(&[(PATH, file)], &[has_no("let", "mut …? x = null")]);
     }
 }

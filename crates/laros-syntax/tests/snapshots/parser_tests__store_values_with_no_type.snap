@@ -62,4 +62,4 @@ SOURCE_FILE@0..56
 S103@16..17 "a": `a` has no type
     fix: Write it before the name, like `mut number a`.
 S103@32..33 "b": `b` has no type
-    fix: Write it before the name, like `derived string b`.
+    fix: Write it before the name, like `derived … b`.

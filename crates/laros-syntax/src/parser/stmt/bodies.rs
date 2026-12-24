@@ -15,9 +15,10 @@ use crate::parser::stmt::returns::{ReturnsAbove, at_refused_return};
 use crate::parser::stmt::{Branch, StmtList, at_stmt_start, eat_then, parse_block_inner};
 use crate::parser::{HeaderEnd, Nest, Parser, expected_found, quoted, token};
 
-/// A statement whose bodies follow headers: `if … else if … else …`, a `for` or a `while`.
+/// A statement whose bodies follow headers: `if … else if … else …`, a `for` or a `while`. Or an `if`
+/// that is a value, for the branches that [Python's `:`](Self::parse_after_colon) starts.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Bodies {
+pub(crate) struct Bodies {
     /// The statement's first word: its line's indentation is what a body's is measured against.
     word: TextRange,
     /// What each body holds.
@@ -28,7 +29,7 @@ pub(super) struct Bodies {
 
 impl Bodies {
     /// The bodies of the statement whose first word is at the cursor.
-    pub(super) fn of_statement_here(p: &mut Parser<'_>, list: StmtList) -> Self {
+    pub(crate) fn of_statement_here(p: &mut Parser<'_>, list: StmtList) -> Self {
         Self {
             word: p.current_range(),
             list,
@@ -57,6 +58,18 @@ impl Bodies {
         if header == HeaderEnd::Closed || is_python || p.at(SyntaxKind::L_BRACE) {
             self.parse(p);
         }
+    }
+
+    /// Reads the branch of an `if` that is a value where Python's `:` stands before it and an error is
+    /// told already: the one that `is_said` of its header, or of one above it. Returns whether one
+    /// does. In a map's key the `:` is the key's.
+    pub(crate) fn parse_after_colon(&mut self, p: &mut Parser<'_>, is_said: bool) -> bool {
+        let is_pythons = (is_said || self.said) && at_colon_for_brace(p) && !p.in_map_key();
+        if is_pythons {
+            self.said = true;
+            self.parse(p);
+        }
+        is_pythons
     }
 
     /// Reads the body at the cursor.

@@ -251,7 +251,7 @@ fn a_class_or_a_function_of_another_language_in_a_body_is_one_error_with_its_blo
             "Function f(int a) { b() }\ny = 2\n",
             "Function",
             "Laros has no `Function`",
-            "Write a function, like function number f() { … }.",
+            "Write a function, like function void f(number a) { … }.",
         ),
     ] {
         let expected = [diag(Code::S156, at(input, word, 0), word, message, fix)];

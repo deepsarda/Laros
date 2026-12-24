@@ -1,6 +1,8 @@
 //! What a component written as in React takes, for the message that writes out its header in Laros:
 //! its type parameters, and a parameter for each of its props.
 
+use laros_diagnostics::MessageLine;
+
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
@@ -209,11 +211,11 @@ const fn is_in_name(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
 
-/// The fields of the value called `name` that `code` reads, each once: `title` in `name.title`.
+/// The fields of the value called `name` that `code` reads, each once, or as many of them as a
+/// message has room for: `title` in `name.title`.
 fn fields_read<'a>(code: &'a str, name: &str) -> Vec<&'a str> {
-    /// How many are looked for: a message writes out fewer.
-    const MOST: usize = 16;
     let mut fields = Vec::new();
+    let mut chars = 0;
     for (at, _) in code.match_indices(name) {
         let is_part = code[..at].ends_with(|c: char| is_in_name(c) || c == '.');
         let Some(rest) = code[at + name.len()..].strip_prefix('.') else {
@@ -225,8 +227,9 @@ fn fields_read<'a>(code: &'a str, name: &str) -> Vec<&'a str> {
             && !fields.contains(&field)
         {
             fields.push(field);
+            chars += field.len();
         }
-        if fields.len() == MOST {
+        if chars > MessageLine::Fix.most_chars() {
             break;
         }
     }

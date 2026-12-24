@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::{Arg, BodyPart, BodyRef, Code, NoteId};
 
-use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin};
+use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRefId};
 use crate::file_kind::FileKind;
-use crate::item_tree::{ClauseKeyword, ItemKey, ItemKind};
+use crate::item_tree::{ItemKey, ItemKind};
 use crate::scope::{FileScope, ProjectNames};
 
 use super::ctx::ResolveCtx;
@@ -130,16 +130,30 @@ impl ResolveCtx<'_> {
     /// `where`, it's `None`, and the names constrain nothing.
     pub(super) fn resolve_clauses(&mut self, clauses: &[ClauseTypes], own: Option<&[Name]>) {
         for clause in clauses {
-            if let Some(own) = own {
-                for &constrained in &clause.names {
-                    self.resolve_constrained(constrained, own);
+            match clause {
+                ClauseTypes::Requires(types) | ClauseTypes::Reports(types) => {
+                    self.resolve_type_refs(types);
+                }
+                ClauseTypes::Uses(types) => {
+                    self.in_uses_clause = true;
+                    self.resolve_type_refs(types);
+                    self.in_uses_clause = false;
+                }
+                ClauseTypes::Where(constraints) => {
+                    for constraint in constraints {
+                        if let Some(own) = own {
+                            self.resolve_constrained(constraint.param, own);
+                        }
+                        self.resolve_type_ref(constraint.interface);
+                    }
                 }
             }
-            self.in_uses_clause = clause.keyword == ClauseKeyword::Uses;
-            for &ty in &clause.types {
-                self.resolve_type_ref(ty);
-            }
-            self.in_uses_clause = false;
+        }
+    }
+
+    fn resolve_type_refs(&mut self, types: &[TypeRefId]) {
+        for &ty in types {
+            self.resolve_type_ref(ty);
         }
     }
 

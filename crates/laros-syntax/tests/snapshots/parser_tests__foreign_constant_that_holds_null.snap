@@ -35,4 +35,4 @@ SOURCE_FILE@0..31
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
 S156@0..3 "let": Laros has no `let`
-    fix: Write a type, like string? a = null.
+    fix: Write a type, like …? a = null.

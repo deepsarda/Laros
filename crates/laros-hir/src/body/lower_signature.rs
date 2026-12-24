@@ -9,11 +9,12 @@ use super::lower_shared::{
     lacks_its_value, name_of, names_refused_in, type_param_names, types_by_place,
 };
 use super::model::{
-    AttrArgs, BlockRole, Body, BodySourceMap, ClauseTypes, EnvAttrArgs, ExprId, Local, LocalId,
-    LocalOrigin, MemberAttrArgs, MemberTypes, ParamsOf, Path, TypeRef, TypeRefId, UnionAttrArgs,
+    AttrArgs, BlockRole, Body, BodySourceMap, ClauseTypes, ConstraintTypes, EnvAttrArgs, ExprId,
+    Local, LocalId, LocalOrigin, MemberAttrArgs, MemberTypes, ParamsOf, Path, TypeRef, TypeRefId,
+    UnionAttrArgs,
 };
 use super::{BodyOwner, LowerCtx};
-use crate::item_tree::{ClauseKeyword, env_decls};
+use crate::item_tree::{constraints, env_decls};
 
 /// Lowers what stands outside a declaration's block into its position-free signature [`Body`]
 /// (Compiler → 10. The front end → Bodies), in written order: its attribute arguments; its
@@ -277,26 +278,44 @@ impl LowerCtx {
             .into_iter()
             .filter_map(|clause| {
                 // The item tree leaves out a clause with no word, and so does a body.
-                let keyword = ClauseKeyword::of(&clause)?;
-                let (mut names, mut types) = (Vec::new(), Vec::new());
-                for part in clause.syntax().children() {
-                    if ast::NameRef::can_cast(part.kind()) {
-                        let named = TypeRef::Named {
-                            path: Path::single(name_of(Some(&part))),
-                            args: Vec::new(),
-                        };
-                        names.push(self.alloc_type(named, Some(&part)));
-                    } else if ast::Type::can_cast(part.kind()) {
-                        types.push(self.lower_type(&part));
+                Some(match clause.keyword()? {
+                    ast::ClauseKeyword::Requires => {
+                        ClauseTypes::Requires(self.lower_types(clause.types()))
                     }
-                }
-                Some(ClauseTypes {
-                    keyword,
-                    names,
-                    types,
+                    ast::ClauseKeyword::Uses => ClauseTypes::Uses(self.lower_types(clause.types())),
+                    ast::ClauseKeyword::Reports => {
+                        ClauseTypes::Reports(self.lower_types(clause.types()))
+                    }
+                    ast::ClauseKeyword::Where => ClauseTypes::Where(
+                        constraints(&clause)
+                            .into_iter()
+                            .map(|(param, interface)| ConstraintTypes {
+                                param: self.lower_constrained(param),
+                                interface: self.lower_child_type(interface),
+                            })
+                            .collect(),
+                    ),
                 })
             })
             .collect()
+    }
+
+    fn lower_types(&mut self, types: impl Iterator<Item = ast::Type>) -> Vec<TypeRefId> {
+        types.map(|ty| self.lower_type(ty.syntax())).collect()
+    }
+
+    /// The name before the `is` of a constraint, a type like any other.
+    fn lower_constrained(&mut self, name: Option<ast::NameRef>) -> TypeRefId {
+        let node = name.as_ref().map(AstNode::syntax);
+        let ty = if node.is_some() {
+            TypeRef::Named {
+                path: Path::single(name_of(node)),
+                args: Vec::new(),
+            }
+        } else {
+            TypeRef::Missing
+        };
+        self.alloc_type(ty, node)
     }
 
     /// The attributes of a `tag`'s parameters. Its parameters are lowered.

@@ -65,11 +65,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
             bodies.parse(p);
         } else {
             let ctx = eat_stray_at_before_header(p);
-            let is_own = p.eat(SyntaxKind::KW_IF);
-            if !is_own {
-                borrowed::refuse_word(p);
-            }
-            let header = p.with_ctx(ctx, |p| parse_condition_of(p, is_own, "if"));
+            let header = p.with_ctx(ctx, parse_if_header);
             let header = bodies.eat_then(p, header);
             bodies.parse_after(p, header);
         }
@@ -105,6 +101,15 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
     for (m, kind) in open_markers.into_iter().rev() {
         m.complete(p, kind);
     }
+}
+
+/// The `if` at the cursor, or another language's word for it, which is one error, and its condition.
+pub(crate) fn parse_if_header(p: &mut Parser<'_>) -> HeaderEnd {
+    let is_own = p.eat(SyntaxKind::KW_IF);
+    if !is_own {
+        borrowed::refuse_word(p);
+    }
+    parse_condition_of(p, is_own, "if")
 }
 
 /// [`parse_condition`] after `keyword`, or, unless the word `is_own`, after another language's for it.

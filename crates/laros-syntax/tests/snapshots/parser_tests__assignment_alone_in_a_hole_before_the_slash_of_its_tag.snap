@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (36 bytes, trailing-lf) ===
+<Card title=@{body="b"} />
+<i>z</i>
+=== OUTPUT ===
+SOURCE_FILE@0..36
+  ELEMENT@0..26
+    START_TAG@0..26
+      LT@0..1 "<"
+      TAG_NAME@1..5 "Card"
+      WHITESPACE@5..6 " "
+      TAG_ATTRIBUTE@6..23
+        ATTR_NAME@6..11 "title"
+        EQ@11..12 "="
+        ATTR_VALUE_HOLE@12..23
+          INSERTION_EXPR@12..23
+            AT_BRACE@12..14 "@{"
+            ASSIGN_STMT@14..22
+              PATH_EXPR@14..18
+                NAME@14..18 "body"
+              EQ@18..19 "="
+              STRING_EXPR@19..22
+                STRING_OPEN@19..20 "\""
+                STRING_TEXT@20..21 "b"
+                STRING_CLOSE@21..22 "\""
+            R_BRACE@22..23 "}"
+      WHITESPACE@23..24 " "
+      SLASH_GT@24..26 "/>"
+  MARKUP_TEXT@26..27 "\n"
+  ELEMENT@27..35
+    START_TAG@27..30
+      LT@27..28 "<"
+      TAG_NAME@28..29 "i"
+      GT@29..30 ">"
+    CONTENT@30..31
+      MARKUP_TEXT@30..31 "z"
+    END_TAG@31..35
+      LT_SLASH@31..33 "</"
+      TAG_NAME@33..34 "i"
+      GT@34..35 ">"
+  MARKUP_TEXT@35..36 "\n"
+=== DIAGNOSTICS ===
+S031@14..22 "body=\"b\"": a @{ } block holds constants and then its value, so `body="b"` can't stand here. Code inside markup can't change variables
+    fix: Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.

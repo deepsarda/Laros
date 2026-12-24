@@ -1,0 +1,113 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (176 bytes, trailing-lf) ===
+data class Point(val x: Int, val y: Int)
+abstract class Shape {
+  abstract area(): number
+}
+public final class Cart extends Base {
+  private items = []
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..176
+  ERROR@0..40
+    NAME@0..4 "data"
+    WHITESPACE@4..5 " "
+    NAME@5..10 "class"
+    WHITESPACE@10..11 " "
+    NAME_DEF@11..16
+      NAME@11..16 "Point"
+    L_PAREN@16..17 "("
+    NAME@17..20 "val"
+    WHITESPACE@20..21 " "
+    NAME@21..22 "x"
+    COLON@22..23 ":"
+    WHITESPACE@23..24 " "
+    NAME@24..27 "Int"
+    COMMA@27..28 ","
+    WHITESPACE@28..29 " "
+    NAME@29..32 "val"
+    WHITESPACE@32..33 " "
+    NAME@33..34 "y"
+    COLON@34..35 ":"
+    WHITESPACE@35..36 " "
+    NAME@36..39 "Int"
+    R_PAREN@39..40 ")"
+  NEWLINE@40..41 "\n"
+  ERROR@41..91
+    NAME@41..49 "abstract"
+    WHITESPACE@49..50 " "
+    NAME@50..55 "class"
+    WHITESPACE@55..56 " "
+    NAME_DEF@56..61
+      NAME@56..61 "Shape"
+    WHITESPACE@61..62 " "
+    L_BRACE@62..63 "{"
+    NEWLINE@63..64 "\n"
+    WHITESPACE@64..66 "  "
+    NAME@66..74 "abstract"
+    WHITESPACE@74..75 " "
+    NAME@75..79 "area"
+    L_PAREN@79..80 "("
+    R_PAREN@80..81 ")"
+    COLON@81..82 ":"
+    WHITESPACE@82..83 " "
+    KW_NUMBER@83..89 "number"
+    NEWLINE@89..90 "\n"
+    R_BRACE@90..91 "}"
+  NEWLINE@91..92 "\n"
+  ERROR@92..153
+    NAME@92..98 "public"
+    WHITESPACE@98..99 " "
+    NAME@99..104 "final"
+    WHITESPACE@104..105 " "
+    NAME@105..110 "class"
+    WHITESPACE@110..111 " "
+    NAME_DEF@111..115
+      NAME@111..115 "Cart"
+    WHITESPACE@115..116 " "
+    NAME@116..123 "extends"
+    WHITESPACE@123..124 " "
+    NAME@124..128 "Base"
+    WHITESPACE@128..129 " "
+    L_BRACE@129..130 "{"
+    NEWLINE@130..131 "\n"
+    WHITESPACE@131..133 "  "
+    NAME@133..140 "private"
+    WHITESPACE@140..141 " "
+    NAME@141..146 "items"
+    WHITESPACE@146..147 " "
+    EQ@147..148 "="
+    WHITESPACE@148..149 " "
+    L_BRACKET@149..150 "["
+    R_BRACKET@150..151 "]"
+    NEWLINE@151..152 "\n"
+    R_BRACE@152..153 "}"
+  NEWLINE@153..154 "\n"
+  RECORD_DECL@154..175
+    NAME@154..160 "record"
+    WHITESPACE@160..161 " "
+    NAME_DEF@161..162
+      NAME@161..162 "R"
+    WHITESPACE@162..163 " "
+    L_BRACE@163..164 "{"
+    WHITESPACE@164..165 " "
+    FIELD_DECL@165..173
+      NAME_TYPE@165..171
+        KW_STRING@165..171 "string"
+      WHITESPACE@171..172 " "
+      NAME_DEF@172..173
+        NAME@172..173 "s"
+    WHITESPACE@173..174 " "
+    R_BRACE@174..175 "}"
+  NEWLINE@175..176 "\n"
+=== DIAGNOSTICS ===
+S156@0..10 "data class": Laros has no `data class`
+    fix: Write a record, like record Point { number x; number y }.
+S156@41..55 "abstract class": Laros has no `abstract class`
+    fix: Write an interface, like interface Shape { … } for its methods, and impl Shape for … { … } for each type that has them.
+S156@92..110 "public final class": Laros has no `public final class`
+    fix: Write a record, like record Cart { … } for its data, and impl Cart { … } for its methods.

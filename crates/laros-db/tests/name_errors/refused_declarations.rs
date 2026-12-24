@@ -62,7 +62,7 @@ fn a_use_of_a_refused_declarations_name_has_no_error() {
                 "a record, like record Point { … } for its data, and impl Point { … } for its methods",
             ),
             has_no("let", "a type, like number limit = 3"),
-            has_no("fn", "a function, like function number size() { … }"),
+            has_no("fn", "a function, like function void size() { … }"),
         ],
     );
 }
@@ -80,7 +80,7 @@ fn a_misspelled_use_of_a_refused_declarations_name_is_reported() {
         )],
         &[
             has_no("enum", "a union, like union Color = Red | Green"),
-            has_no("fn", "a function, like function number loadRows() { … }"),
+            has_no("fn", "a function, like function void loadRows() { … }"),
             no_type_near("Colr", "Color"),
             unknown("loadRow", Some("loadRows")),
         ],
@@ -108,7 +108,7 @@ fn importing_a_refused_declarations_name_has_no_error() {
         ],
         &[
             has_no("enum", "a union, like union Color = Red | Green"),
-            has_no("fn", "a function, like function number loadRows() { … }"),
+            has_no("fn", "a function, like function void loadRows() { … }"),
         ],
     );
 }
@@ -131,7 +131,7 @@ fn a_refused_declaration_in_a_body_is_declared_in_that_body_alone() {
             ),
         )],
         &[
-            has_no("fn", "a function, like function number loadRows() { … }"),
+            has_no("fn", "a function, like function void loadRows() { … }"),
             has_no("const", "a type, like number limit = 3"),
             unknown("loadRows", None),
         ],
@@ -174,7 +174,7 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
     );
     let refused = [
         has_no("enum", "a union, like union Color = Red"),
-        has_no("fn", "a function, like function number make() { … }"),
+        has_no("fn", "a function, like function void make() { … }"),
     ];
     let [color, make] = refused.clone();
     assert_errors(
@@ -234,7 +234,7 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
             ),
         ],
         &[
-            has_no("fn", "a function, like function number list() { … }"),
+            has_no("fn", "a function, like function void list() { … }"),
             declares_no(
                 Code::F044,
                 "db/todos.lr",
@@ -351,10 +351,10 @@ fn a_type_declared_in_a_store_is_declared_in_that_store_alone() {
 /// its name counts as declared: a function of a body, a store and a file.
 #[test]
 fn a_function_without_its_word_still_declares_its_name() {
-    let no_function = |written: &str, ty: &str, name: &str| {
+    let no_function = |written: &str, function: &str| {
         has_no(
             written,
-            &format!("a function, like function {ty} {name}() {{ … }}"),
+            &format!("a function, like function {function} {{ … }}"),
         )
     };
     let misspelled = |word: &str| {
@@ -386,12 +386,12 @@ fn a_function_without_its_word_still_declares_its_name() {
             ),
         )],
         &[
-            no_function("number size(…)", "number", "size"),
+            no_function("number size(…)", "number size(string s)"),
             misspelled("funtion"),
-            no_function("number total(…)", "number", "total"),
-            no_function("boolean isOpen(…)", "boolean", "isOpen"),
+            no_function("number total(…)", "number total()"),
+            no_function("boolean isOpen(…)", "boolean isOpen()"),
             misspelled("fucntion"),
-            no_function("number inner(…)", "number", "inner"),
+            no_function("number inner(…)", "number inner(number a)"),
             unknown("totl", None),
         ],
     );

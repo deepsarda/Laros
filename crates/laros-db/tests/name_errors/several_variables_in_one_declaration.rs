@@ -18,7 +18,7 @@ const SEVERAL: [(&str, &str, &str); 6] = [
     ),
     (
         "first = 1, second = 2, third = 3, fourth = 4",
-        "`¤number first = 1`, `¤number second = 2` and `…`",
+        "`¤number first = 1`, `¤number second = 2`, `¤number third = 3` and `¤number fourth = 4`",
         "second, third, fourth",
     ),
     (

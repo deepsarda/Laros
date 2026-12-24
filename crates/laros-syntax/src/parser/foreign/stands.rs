@@ -10,7 +10,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::pair::{After, Pair};
 use crate::parser::foreign::report::{short_value, words_before, written_in};
-use crate::parser::foreign::type_of_value_at;
+use crate::parser::foreign::value_type::type_of_value_at;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::StmtList;
 
@@ -61,7 +61,7 @@ pub(super) fn advice_there(
     // Whether the declaration in the advice is the one to write, and not only like it.
     let is_exact = match ty {
         Some(ty) => !ty.holds_anything,
-        None => value.is_some_and(|value| type_of_value_at(p, value).is_some()),
+        None => value.is_some_and(|value| type_of_value_at(p, value).is_told),
     };
     let declaration = if example.contains(" = ") {
         example.to_owned()

@@ -195,8 +195,8 @@ SOURCE_FILE@0..197
     R_BRACE@195..196 "}"
   NEWLINE@196..197 "\n"
 === DIAGNOSTICS ===
-S020@17..24 "extends": expected `>`, found `extends`
-    fix: Add `>` here.
+S020@17..30 "extends Named": expected `>`, found `extends Named`
+    fix: Remove `extends Named`.
 S095@64..70 "string": `string` is a keyword of the language, so it can't be a name
     fix: Choose another name.
 S020@112..113 "{": expected `>`, found `{`

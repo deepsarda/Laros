@@ -7,8 +7,8 @@
 pub(super) struct Form {
     pub(super) written: &'static str,
     pub(super) slip: Slip,
-    /// The type and the name as Laros writes them. For a type that has no name in Laros, it's one
-    /// it may hold.
+    /// The type and the name as Laros writes them. For a type that has no name in Laros, or that
+    /// isn't written, it's one it may hold.
     pub(super) right: &'static str,
     /// Whether `any`, `unknown` or `object` is in it, which "there's no such name" for.
     pub(super) holds_anything: bool,
@@ -52,6 +52,11 @@ impl Form {
     /// Whether `let` or `var` declares it, which a value that may change is.
     pub(super) fn changes(&self) -> bool {
         self.written.starts_with("let ") || self.written.starts_with("var ")
+    }
+
+    /// Whether it's a word and a name alone, like `const a`, so no type is written in it.
+    pub(super) fn names_no_type(&self) -> bool {
+        matches!(self.slip, Slip::Word(word) if self.written.trim_start_matches(word) == " a")
     }
 
     const fn of_anything(self) -> Self {

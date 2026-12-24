@@ -217,6 +217,14 @@ pub(super) fn at_else_if(p: &mut Parser<'_>) -> bool {
         && (!p.current_break_before() || at_header_and_body(p) || at_bare_header(p).is_some())
 }
 
+/// [`at_else_if`] after an `if` that's a value, whose branches may have no braces. On a line of its
+/// own, `elif (a) b` is no call: nothing goes on from one like that.
+pub(crate) fn at_else_if_of_value(p: &mut Parser<'_>) -> bool {
+    at_else_if(p)
+        || (matches!(p.current_text(), "elif" | "elsif" | "elseif")
+            && after_parens(p, 1).is_some_and(|after| misplaced::starts_value(p.nth(after))))
+}
+
 /// Skips the `@` before a word of another language that starts a statement here, or before a
 /// `while`: code takes none, whatever follows it. The word has an error of its own.
 pub(super) fn skip_at_before_word(p: &mut Parser<'_>) {

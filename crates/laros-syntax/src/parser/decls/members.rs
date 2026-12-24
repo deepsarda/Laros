@@ -48,12 +48,12 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
             continue;
         }
         // A signature has no body to write.
+        let body = if signatures { "" } else { " { … }" };
         let is_function = if let Some(function) = stmt::foreign_function_at(p, 0) {
-            let rest = if signatures { "()" } else { "() { … }" };
-            stmt::parse_foreign_function(p, function, rest);
+            stmt::parse_foreign_function(p, function, body);
             true
         } else {
-            stmt::parse_method(p, expected, if signatures { "" } else { " { … }" })
+            stmt::parse_method(p, expected, body)
         };
         if is_function {
             member.complete(p, SyntaxKind::ERROR);

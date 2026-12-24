@@ -11,7 +11,8 @@
 //!
 //! **Whether an `if` that starts braces is a map's first key**, as in `{ if (a) 1 else 2: 1 }`: at a
 //! statement's start an `if` is always a statement, whose branches are blocks (Compiler → 10. The
-//! front end → The parser → Where the grammar alone can't choose).
+//! front end → The parser → Where the grammar alone can't choose). Python's `if a:` above its block
+//! is none, though a `:` follows it: a key's `if` has an `else`.
 //!
 //! It writes no events, and reads no text twice, however the braces nest: a scan decides every
 //! brace it meets in the first item it reads, and what it found is kept.
@@ -48,6 +49,8 @@ enum Part {
         open: usize,
         whole: bool,
         angles: Angles,
+        /// It starts with an `if`, and no `else` was read since.
+        lacks_else: bool,
     },
     /// Code up to the bracket that closes it: the rest of the braces after their first item too.
     Code(SyntaxKind),
@@ -129,6 +132,7 @@ fn scan(p: &mut Parser<'_>, open: usize) {
         open,
         whole: true,
         angles: Angles::default(),
+        lacks_else: false,
     };
     let mut parts = vec![first_item(open)];
     let mut code = CodeTokens::from(open + 1);
@@ -145,9 +149,15 @@ fn scan(p: &mut Parser<'_>, open: usize) {
             open,
             whole,
             angles,
+            lacks_else,
         } = part
         {
             *whole &= !token.starts_another(after);
+            *lacks_else = if *lacks_else {
+                kind != SyntaxKind::KW_ELSE
+            } else {
+                kind == SyntaxKind::KW_IF && after == SyntaxKind::L_BRACE
+            };
             let decided = match angles.read(kind, after) {
                 None if angles.holds_comma && kind == SyntaxKind::COMMA => None,
                 None => decided_by(p, kind, after, code.at),
@@ -158,6 +168,7 @@ fn scan(p: &mut Parser<'_>, open: usize) {
                     // The `<` before that `,` is never closed, so it was less-than.
                     _ if angles.holds_comma => Held::Entries,
                     Held::Key if !*whole => Held::Entries,
+                    Held::Key if *lacks_else && ends_line(p, code.at) => Held::Statements,
                     held => held,
                 };
                 let braces = p.code_from(*open);
@@ -190,6 +201,12 @@ fn scan(p: &mut Parser<'_>, open: usize) {
             _ => {}
         }
     }
+}
+
+/// Whether a line ends at byte `at`, after the `:` of an `if` with no `else`: a key that is an `if`
+/// has one, so it's Python's, above its block.
+fn ends_line(p: &Parser<'_>, at: usize) -> bool {
+    token_at(p, Mode::Code, at).break_before
 }
 
 /// What a token of `kind`, in the first item of braces and in no bracket of the item's own,

@@ -46,6 +46,11 @@ impl Body {
         }
     }
 
+    /// Whether the braces hold code that gives a value: what a function returns, or markup.
+    pub(super) const fn gives_a_value(self) -> bool {
+        matches!(self, Self::Code | Self::Ui(_))
+    }
+
     /// Reads the braces at the cursor.
     pub(super) fn in_braces(self, p: &mut Parser<'_>) {
         match self {

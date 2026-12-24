@@ -180,8 +180,12 @@ impl Choice {
 
     fn of_if(value: &SyntaxNode) -> Option<Self> {
         let condition = child_of(value, SyntaxKind::CONDITION)?;
+        // An error node with no node in it is a word or a mark of another language: `elif`, `then`.
+        let is_word =
+            |node: &SyntaxNode| node.kind() == SyntaxKind::ERROR && node.first_child().is_none();
         let is_branch = |node: &SyntaxNode| {
             !matches!(node.kind(), SyntaxKind::CONDITION | SyntaxKind::ELSE_BRANCH)
+                && !is_word(node)
         };
         Some(Self {
             test: condition.first_child()?.text_range(),

@@ -256,6 +256,49 @@ fn a_page_or_a_layout_as_in_react_that_is_exported_below_is_what_it_is() {
     }
 }
 
+/// What a file exports is told by its code: any space may stand between the two words, a comment
+/// too, which "counts as a space" (Lexical structure → Comments, rule 1).
+#[test]
+fn an_export_default_below_with_more_than_one_space_in_it_tells_the_page() {
+    for between in ["  ", "\t", " <!-- the page --> "] {
+        println!("{between:?}");
+        let file = format!(
+            "«const Header = () =>» <h1>a</h1>\n«const Shop = () =>» <main><Header /></main>\n«export{between}default» Shop\n"
+        );
+        assert_errors(
+            &[("routes/page.lr", &file)],
+            &[
+                as_in_react("Header", "component Header()"),
+                written_as_in_react("Shop", "a page", "page Shop()", ""),
+                error(
+                    Code::S156,
+                    "Laros has no `export default`",
+                    "Write `export` where each name is declared, like export page Shop().",
+                ),
+            ],
+        );
+    }
+}
+
+/// Text in a comment or a string exports nothing.
+#[test]
+fn an_export_default_in_a_comment_or_a_string_tells_nothing() {
+    for text in [
+        "<!-- export default Header -->",
+        "<!--\n  export default Header\n-->",
+        "string note = \"export default Header\"",
+        "string note = \"\"\"\n  export default Header\n  \"\"\"",
+    ] {
+        println!("{text}");
+        let file =
+            format!("«const Header = () =>» <h1>a</h1>\n{text}\npage Shop() {{ <Header /> }}\n");
+        assert_errors(
+            &[("routes/page.lr", &file)],
+            &[as_in_react("Header", "component Header()")],
+        );
+    }
+}
+
 /// A function with its return type before its name is Laros's, so only its first letter is wrong.
 #[test]
 fn an_uppercase_function_that_returns_a_number_is_to_be_renamed() {

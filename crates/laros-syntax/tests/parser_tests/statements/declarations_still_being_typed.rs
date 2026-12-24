@@ -138,7 +138,7 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
         Entry::File,
         input,
         &[
-            has_no(input, "let", "Write a type, like string a."),
+            has_no(input, "let", "Write a type, like … a."),
             diag(
                 Code::S065,
                 end..end,

@@ -50,9 +50,10 @@ impl Writer<'_> {
         }
         let mut seen = BTreeSet::new();
         let mut distinct = Vec::new();
-        for (ty, text) in members.iter().zip(texts.into_iter().rev()) {
+        for (at, (ty, text)) in members.iter().zip(texts.into_iter().rev()).enumerate() {
             let written = match ty.kind {
                 Kind::OneValue(token) => self.text_of(self.tokens[token]).to_owned(),
+                Kind::NoMember if text == NAME => format!("{NAME} {at}"), // each is a record
                 _ => text.clone(),
             };
             if seen.insert(written) {

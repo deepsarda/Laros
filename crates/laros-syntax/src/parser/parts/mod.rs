@@ -11,14 +11,19 @@
 //! - [`advice`] and [`loop_advice`] say what to write instead, with the names that the code has, and
 //!   [`props`] writes a component's as the parameters they are, with what [`prop_types`] finds of
 //!   their types.
+//!
+//! [`value_type`] reads what a value shows of its type, for each message that writes one: a prop's
+//! default has it, and so does any other value whose declaration says none.
 
 mod advice;
 mod ahead;
+mod call_type_args;
 mod declaring_lines;
 mod loop_advice;
 mod prop_types;
 mod props;
 mod type_end;
+mod value_type;
 
 use laros_diagnostics::{Arg, Code, NoteId};
 
@@ -37,8 +42,14 @@ pub(super) use self::loop_advice::loop_instead;
 pub(super) use self::prop_types::{
     PropTypes, is_type_of_file, type_of_field, type_with_any_left_out,
 };
-pub(super) use self::props::{Params, Prop, default_in, params_for_props, props_at, types_after};
+pub(super) use self::props::{
+    Params, Prop, default_in, params_for_props, props_at, types_after, value_to_write,
+};
 pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
+pub(super) use self::value_type::{
+    MARKUP, SharedType, TypeToWrite, ValueType, type_shown_by, type_shown_with, type_to_write,
+    type_to_write_for,
+};
 
 /// What each name in the parts is in the tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

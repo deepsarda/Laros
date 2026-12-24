@@ -13,6 +13,8 @@ mod source_map;
 use laros_base::Name;
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, ast::AstNode};
 
+use crate::literal::with_line_feeds;
+
 pub(crate) use config::{ConfigPart, config_parts, env_decls};
 pub use docs::docs_for_item;
 pub use lower::lower_item_tree;
@@ -22,11 +24,11 @@ pub use model::{
 };
 pub use parts::PartRanges;
 pub use signature::{
-    CallableSig, Clause, ClauseKeyword, CollectionSig, ConfigItem, EnvEntry, Field, FunctionSig,
+    CallableSig, Clause, CollectionSig, ConfigItem, Constraint, EnvEntry, Field, FunctionSig,
     Member, Param, RecordSig, Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
     WrittenType,
 };
-pub(crate) use signature::{has_token, setting_key};
+pub(crate) use signature::{constraints, has_token, setting_key};
 pub use source_map::{ImportSource, ItemSourceMap, SpecSource};
 
 pub(crate) fn is_type_node(kind: SyntaxKind) -> bool {
@@ -62,6 +64,8 @@ pub(crate) fn extract_plain_string_text(node: &SyntaxNode) -> String {
         .unwrap_or_default()
 }
 
+/// The tokens of `node` with a space between each two: a type, or a design token's string, however
+/// its lines are laid out.
 pub(crate) fn canonical_tokens(node: &SyntaxNode) -> String {
     let mut out = String::new();
     for tok in node
@@ -74,7 +78,7 @@ pub(crate) fn canonical_tokens(node: &SyntaxNode) -> String {
         if !out.is_empty() {
             out.push(' ');
         }
-        out.push_str(tok.text());
+        out.push_str(&with_line_feeds(tok.text()));
     }
     out
 }

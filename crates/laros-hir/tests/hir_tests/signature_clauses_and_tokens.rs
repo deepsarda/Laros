@@ -5,7 +5,7 @@
 
 use laros_base::Name;
 use laros_hir::{
-    BodyOwner, CallableSig, Clause, ClauseKeyword, FunctionSig, Param, Signature, TokenEntry,
+    BodyOwner, CallableSig, Clause, Constraint, FunctionSig, Param, Signature, TokenEntry,
     TokenGroup, WrittenType, lower_item_tree, lower_signature_body,
 };
 use laros_syntax::parse_file;
@@ -46,12 +46,17 @@ fn param(ty: &str, name: &str, has_default: bool) -> Param {
     }
 }
 
-fn clause(keyword: ClauseKeyword, constrained: &[&str], types: &[&str]) -> Clause {
-    Clause {
-        keyword,
-        names: names(constrained),
-        types: types.iter().copied().map(WrittenType::new).collect(),
-    }
+fn types(types: &[&str]) -> Vec<WrittenType> {
+    types.iter().copied().map(WrittenType::new).collect()
+}
+
+/// A `where`, each constraint of it as its type parameter and that one's interface.
+fn where_clause(constraints: &[(&str, &str)]) -> Clause {
+    let constraints = constraints.iter().map(|(param, interface)| Constraint {
+        param: Name::new(param),
+        interface: Some(WrittenType::new(*interface)),
+    });
+    Clause::Where(constraints.collect())
 }
 
 /// "Clause = Constraint | "requires" TypeList | "uses" TypeList | "reports" Type"
@@ -68,14 +73,10 @@ fn a_function_keeps_every_clause_it_writes_with_all_it_names() {
         type_params: names(&["T", "U"]),
         params: vec![param("T", "first", false), param("U", "second", true)],
         clauses: vec![
-            clause(
-                ClauseKeyword::Where,
-                &["T", "U"],
-                &["Comparable", "TextForm"],
-            ),
-            clause(ClauseKeyword::Requires, &[], &["Viewer", "Admin"]),
-            clause(ClauseKeyword::Uses, &[], &["Locale", "Currency ?"]),
-            clause(ClauseKeyword::Reports, &[], &["Progress"]),
+            where_clause(&[("T", "Comparable"), ("U", "TextForm")]),
+            Clause::Requires(types(&["Viewer", "Admin"])),
+            Clause::Uses(types(&["Locale", "Currency ?"])),
+            Clause::Reports(types(&["Progress"])),
         ],
     });
     let body = r#"root: b0
@@ -84,10 +85,10 @@ params:
   l0 (first): t1
   l1 (second): t2
 returns: t0
-clause Where [t3, t5]: t4, t6
-clause Requires []: t7, t8
-clause Uses []: t9, t11
-clause Reports []: t12
+clause Where: t3 is t4, t5 is t6
+clause Requires: t7, t8
+clause Uses: t9, t11
+clause Reports: t12
 locals:
   l0: Local { name: Name("first"), origin: Param }
   l1: Local { name: Name("second"), origin: Param }
@@ -126,8 +127,8 @@ fn a_component_a_page_and_a_layout_keep_their_clauses() {
         params,
         clauses,
     };
-    let requires = clause(ClauseKeyword::Requires, &[], &["Viewer"]);
-    let uses = clause(ClauseKeyword::Uses, &[], &["Locale"]);
+    let requires = Clause::Requires(types(&["Viewer"]));
+    let uses = Clause::Uses(types(&["Locale"]));
     let children = param("Markup", "children", false);
     for (path, src, signature, clauses) in [
         (
@@ -136,24 +137,21 @@ fn a_component_a_page_and_a_layout_keep_their_clauses() {
             Signature::Component(sig(
                 &["T"],
                 vec![param("T", "item", false)],
-                vec![
-                    clause(ClauseKeyword::Where, &["T"], &["Comparable"]),
-                    uses.clone(),
-                ],
+                vec![where_clause(&[("T", "Comparable")]), uses.clone()],
             )),
-            "clause Where [t1]: t2\nclause Uses []: t3\n",
+            "clause Where: t1 is t2\nclause Uses: t3\n",
         ),
         (
             "routes/page.lr",
             "page Home() requires Viewer uses Locale { }\n",
             Signature::Page(sig(&[], vec![], vec![requires.clone(), uses.clone()])),
-            "clause Requires []: t0\nclause Uses []: t1\n",
+            "clause Requires: t0\nclause Uses: t1\n",
         ),
         (
             "routes/layout.lr",
             "layout Shell(Markup children) uses Locale requires Viewer { }\n",
             Signature::Layout(sig(&[], vec![children], vec![uses, requires])),
-            "clause Uses []: t1\nclause Requires []: t2\n",
+            "clause Uses: t1\nclause Requires: t2\n",
         ),
     ] {
         let [(kept, body)] = &signatures(path, src)[..] else {

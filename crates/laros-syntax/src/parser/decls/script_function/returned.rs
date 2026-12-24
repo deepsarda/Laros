@@ -8,9 +8,13 @@ use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::UNTOLD;
 use crate::parser::decls::script_function::ahead::end_of_function;
+use crate::parser::decls::script_function::of_other_languages::end_of_other_function;
 use crate::parser::decls::script_function::params::Params;
-use crate::parser::decls::script_function::value::{MARKUP, SharedType, ValueType, value_type};
-use crate::parser::parts::{end_of_brackets, end_of_value, type_of_field, type_with_any_left_out};
+use crate::parser::foreign::is_foreign_function_word;
+use crate::parser::parts::{
+    MARKUP, SharedType, ValueType, end_of_brackets, end_of_value, type_of_field, type_shown_with,
+    type_with_any_left_out,
+};
 use crate::parser::tag_starts::TagStarts;
 
 /// The type in `Promise<…>`, which is all of `written`: Laros waits with no word for it, so the
@@ -22,7 +26,7 @@ pub(in crate::parser::decls) fn promised(written: &str) -> Option<&str> {
 
 /// The return type `written` as in TypeScript, in Laros: `string?` for `Promise<string | null>`.
 /// `None` where it can't be told.
-fn return_type_in_laros<'a>(p: &Parser<'a>, written: &'a str) -> Option<String> {
+pub(super) fn return_type_in_laros<'a>(p: &Parser<'a>, written: &'a str) -> Option<String> {
     let written = promised(written).unwrap_or(written).trim();
     if matches!(written, "void" | "undefined") {
         return Some("void".to_owned());
@@ -57,6 +61,12 @@ pub(super) fn returned_as_written(
     }
 }
 
+/// The type that the value shows which starts with `first`, in the body of a function that has
+/// `params`.
+fn value_type(p: &mut Parser<'_>, first: Ahead, params: &Params) -> Option<ValueType> {
+    type_shown_with(p, first, &|name| params.type_of(name))
+}
+
 /// The type that the body which starts with `first` returns, or a `…` where it doesn't tell.
 /// `params` are the function's.
 pub(super) fn returned_by(p: &mut Parser<'_>, first: Ahead, params: &Params) -> String {
@@ -66,7 +76,7 @@ pub(super) fn returned_by(p: &mut Parser<'_>, first: Ahead, params: &Params) -> 
         match value_type(p, first, params) {
             Some(ValueType::Is(ty)) => Some(ty),
             Some(ValueType::Assigns) => Some("void".to_owned()),
-            Some(ValueType::Null) | None => None,
+            Some(ValueType::Null | ValueType::List) | None => None,
         }
     };
     returned.unwrap_or_else(|| UNTOLD.to_owned())
@@ -105,7 +115,7 @@ fn returned_by_block(p: &mut Parser<'_>, open: Ahead, params: &Params) -> Option
     }
     match shared.get()? {
         ValueType::Is(ty) => Some(ty),
-        ValueType::Null | ValueType::Assigns => None,
+        ValueType::Null | ValueType::List | ValueType::Assigns => None,
     }
 }
 
@@ -210,6 +220,9 @@ impl OwnCode {
         let holds = self.open.last();
         match token.kind {
             SyntaxKind::KW_FUNCTION => end_of_function(p, token),
+            SyntaxKind::NAME if is_foreign_function_word(&p.text()[token.start..token.end]) => {
+                end_of_other_function(p, token)
+            }
             SyntaxKind::FAT_ARROW if holds != Some(&Holds::Arms) => {
                 let body = code_at(p, token.end);
                 if body.kind == SyntaxKind::L_BRACE {

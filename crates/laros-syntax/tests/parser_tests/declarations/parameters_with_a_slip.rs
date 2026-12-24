@@ -38,7 +38,13 @@ fn type_parameters_with_a_bound_a_type_or_no_end_are_one_error_and_the_body_stay
         Entry::File,
         input,
         &[
-            missing(input, "`>`", "extends", 0),
+            diag(
+                Code::S020,
+                at(input, "extends Named", 0),
+                "extends Named",
+                "expected `>`, found `extends Named`",
+                "Remove `extends Named`.",
+            ),
             diag(
                 Code::S095,
                 at(input, "string", 0),

@@ -20,7 +20,7 @@ use crate::parser::parts::ahead::{PartEnd, end_of_brackets, end_of_unit, end_or_
 use crate::parser::parts::declaring_lines::{next_declaring_line, starts_declaration};
 
 /// The words that stand before a type and are part of it.
-const PREFIXES: &[&str] = &[
+pub(super) const PREFIXES: &[&str] = &[
     "abstract", "asserts", "infer", "keyof", "new", "readonly", "typeof", "unique",
 ];
 
@@ -371,7 +371,7 @@ fn type_starts_at(p: &Parser<'_>, at: usize) -> bool {
 
 /// Whether the name `word`, where a value's could stand too, is a type's: it starts uppercase, or a
 /// language has it for one of its own.
-fn is_types_name(word: &str) -> bool {
+pub(super) fn is_types_name(word: &str) -> bool {
     word.starts_with(|c: char| c.is_ascii_uppercase())
         || laros_name_in_type(word).is_some()
         || matches!(word, "bigint" | "symbol" | "this" | "undefined")

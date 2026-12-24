@@ -9,11 +9,13 @@
 //! whole, through a snapshot of the complete CST, or, for inputs too large to print, through
 //! exact node counts.
 
+mod advice;
 mod around;
 mod declarations;
 mod design_doc_snapshots;
 mod expressions;
 mod import_names;
+mod long_quotes;
 mod markup;
 mod nesting;
 mod placeholders;
@@ -173,6 +175,7 @@ fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
     let (start, end) = (usize::from(range.start()), usize::from(range.end()));
     assert_span_in_bounds(input, start, end);
     error.code.debug_assert_arg_count(error.args.len());
+    long_quotes::assert_has_a_row(error.code, &error.args, parse);
     let (safe, over) = safe_replacement(input, error).unzip();
     Diag {
         code: error.code,

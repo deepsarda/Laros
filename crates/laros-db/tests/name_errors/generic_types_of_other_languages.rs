@@ -284,7 +284,8 @@ fn a_type_of_yours_whose_declaration_has_a_mistake_is_not_renamed() {
             error(
                 Code::S156,
                 "Laros has no `class`",
-                "Write a record, like record Vec { … } for its data, and impl Vec { … } for its methods.",
+                "Write a record, like record Vec<T> { … } for its data, and function … name<T>(Vec<T> vec) \
+                 { … } for each of its methods.",
             ),
             write_instead("Array", "List<Vec<string>>"),
         ],

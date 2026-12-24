@@ -13,7 +13,7 @@ use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::foreign_words::{at_type_word, is_type_word};
 use crate::parser::decls::imports::{parse_default_import, parse_import_list, parse_whole_module};
-use crate::parser::foreign::MOST_PARTS;
+use crate::parser::foreign::list_to_write;
 
 /// Whether what two imports name starts at lookahead token `n`: a name, and after a `,` a list in
 /// braces or a `* as name`.
@@ -155,12 +155,8 @@ impl Second {
         let mut type_words = Vec::new();
         let mut names = Vec::new();
         let end = read_names(p, open, &mut names, &mut type_words);
-        if names.len() > MOST_PARTS {
-            names.truncate(MOST_PARTS);
-            names.push("…".to_owned());
-        }
         let shown = match end {
-            Some(_) => format!("{{ {} }}", names.join(", ")),
+            Some(_) => format!("{{ {} }}", list_to_write(&names, ", ")),
             None => "{ … }".to_owned(),
         };
         Self {

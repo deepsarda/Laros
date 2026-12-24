@@ -1,7 +1,6 @@
 //! `union Shape = Circle(number r) | Square`, and a union with no `=`, whose members may stand as an
 //! `enum`'s do (Language specification → Types → Unions).
 
-use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
@@ -11,9 +10,9 @@ use crate::parser::decls::header::skip_words_before;
 use crate::parser::decls::items::parse_name_to_write;
 use crate::parser::decls::names::{parse_new_name, why_no_name};
 use crate::parser::decls::params::{ParamSite, parse_param_list};
-use crate::parser::decls::strings::skip_string_left_open;
+use crate::parser::decls::strings::{at_string, skip_string_left_open, string_left_open_at};
 use crate::parser::decls::{at_type_start, dispatch, parse_attributes, parse_type};
-use crate::parser::foreign::{union_example, written_in};
+use crate::parser::foreign::{fills_a_message, in_upper_camel_case, union_example, written_in};
 use crate::parser::stmt::{close_of_parens, ends_line, enum_cases};
 use crate::parser::{Checkpoint, Nest, Parser, note, quoted, token};
 
@@ -21,15 +20,65 @@ pub(super) fn parse_union_decl(p: &mut Parser<'_>) -> SyntaxKind {
     p.bump(); // `union`
     let name = parse_name_to_write(p);
     if let Some(list) = list_without_eq_at(p) {
-        parse_list_without_eq(p, list, name);
+        parse_list_without_eq(p, list, name.as_deref());
     } else if expect_eq(p) {
-        p.eat(SyntaxKind::PIPE);
-        parse_union_member(p);
-        while p.eat(SyntaxKind::PIPE) {
-            parse_union_member(p);
-        }
+        parse_members(p, name.as_deref());
     }
     SyntaxKind::UNION_DECL
+}
+
+/// Reads the members after the `=` of the union called `name`. One that's a value, as in
+/// TypeScript's `"open" | "closed"`, is an error node, and the first has the error for them all,
+/// which gives each a name.
+fn parse_members(p: &mut Parser<'_>, name: Option<&str>) {
+    p.eat(SyntaxKind::PIPE);
+    let mut cases: Vec<String> = Vec::new();
+    let mut first_value = None;
+    loop {
+        let from = p.checkpoint();
+        let is_value = at_value(p);
+        if is_value {
+            let err = p.start();
+            p.skip_construct();
+            err.complete(p, SyntaxKind::ERROR);
+        } else {
+            parse_union_member(p);
+        }
+        let read = p.span_since(from);
+        if is_value {
+            first_value = first_value.or(read);
+        }
+        if !fills_a_message(&cases) {
+            let case = if is_value {
+                read.and_then(|value| in_upper_camel_case(&p.text()[value]))
+            } else {
+                text_to_write(p, from)
+            };
+            cases.extend(case.filter(|case| !cases.contains(case)));
+        }
+        if !p.eat(SyntaxKind::PIPE) {
+            break;
+        }
+    }
+    // With no name, that's the one error.
+    if let (Some(name), Some(value)) = (name, first_value) {
+        let example = Arg::Text(union_example(name, &cases).into());
+        let fix = Arg::Note(NoteId::WriteOneLike, [note(NoteId::AUnion), example].into());
+        let found = quoted(p.quote(value));
+        p.error_at(Code::S020, value, [note(NoteId::AUnionMember), found, fix]);
+    }
+}
+
+/// Whether a value stands at the cursor, where a member goes: a string, `true`, `false` or `null`.
+/// A number there has the error of a name that starts with a digit.
+fn at_value(p: &mut Parser<'_>) -> bool {
+    match p.current() {
+        SyntaxKind::MULTILINE_STRING_OPEN
+        | SyntaxKind::KW_TRUE
+        | SyntaxKind::KW_FALSE
+        | SyntaxKind::KW_NULL => true,
+        _ => at_string(p, 0) && !string_left_open_at(p, 0),
+    }
 }
 
 /// The `=` before a union's members, and whether they follow. Without it, one error: over the
@@ -137,9 +186,9 @@ const fn is_separator(kind: SyntaxKind) -> bool {
 
 /// Reads the members of the union called `name`, which stand as `list` says, with one error at the
 /// first token of them, which writes the union out.
-fn parse_list_without_eq(p: &mut Parser<'_>, list: List, name: Option<TextRange>) {
+fn parse_list_without_eq(p: &mut Parser<'_>, list: List, name: Option<&str>) {
     let first = p.current_range();
-    let called = name.map_or("", |name| &p.text()[name]);
+    let called = name.unwrap_or_default();
     let fix = match list {
         List::Lines => {
             let cases = parse_cases(p, |kind| {

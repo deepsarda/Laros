@@ -18,7 +18,7 @@ use laros_base::{ItemKind, Name};
 use crate::declared::right_name;
 
 pub(super) use lower::lower_signature;
-pub(crate) use lower::{has_token, setting_key};
+pub(crate) use lower::{constraints, has_token, setting_key};
 
 /// A type as written: its tokens with trivia left out, one space apart (`List < Todo >`).
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -185,22 +185,23 @@ pub struct Param {
     pub has_default: bool,
 }
 
-/// A `requires`, `uses`, `reports` or `where` clause after the parameters.
+/// A clause after the parameters, by its word.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Clause {
-    pub keyword: ClauseKeyword,
-    /// The names it constrains: `T` of `where T is Comparable`.
-    pub names: Vec<Name>,
-    pub types: Vec<WrittenType>,
+pub enum Clause {
+    Requires(Vec<WrittenType>),
+    Uses(Vec<WrittenType>),
+    Reports(Vec<WrittenType>),
+    Where(Vec<Constraint>),
 }
 
-/// The word a clause starts with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum ClauseKeyword {
-    Requires,
-    Uses,
-    Reports,
-    Where,
+/// One constraint of a `where`: `T is Comparable`. A half lost to an error is missing, and the
+/// other is still its own.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Constraint {
+    /// The type parameter it's on.
+    pub param: Name,
+    /// The interface that parameter's type must fit.
+    pub interface: Option<WrittenType>,
 }
 
 /// A record's signature: its type parameters and fields.

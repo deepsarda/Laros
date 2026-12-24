@@ -4,7 +4,6 @@
 use laros_base::Name;
 
 use super::{CallArg, ExprId, LocalId, TypeRefId};
-use crate::item_tree::ClauseKeyword;
 
 /// One attribute, as written: `@reads(Todos(owner: owner))`, or `@shared`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -125,23 +124,39 @@ impl SignatureTypes {
     }
 }
 
-/// The types of one clause: `Comparable` of `where T is Comparable`, `Viewer` of
-/// `requires Viewer`.
+/// The types of one clause, by its word: `Viewer` of `requires Viewer`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ClauseTypes {
-    pub keyword: ClauseKeyword,
-    /// The names it constrains, `T` of `where T is Comparable`: each a type of its own here,
-    /// since it names one of the function's own type parameters.
-    pub names: Vec<TypeRefId>,
-    pub types: Vec<TypeRefId>,
+pub enum ClauseTypes {
+    Requires(Vec<TypeRefId>),
+    Uses(Vec<TypeRefId>),
+    Reports(Vec<TypeRefId>),
+    Where(Vec<ConstraintTypes>),
+}
+
+/// The types of one constraint of a `where`: `T` and `Comparable` of `T is Comparable`. A half
+/// lost to an error is [`TypeRef::Missing`](super::TypeRef::Missing), and the other is still its
+/// own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ConstraintTypes {
+    /// The name it constrains: a type of its own here, since it names one of the function's own
+    /// type parameters.
+    pub param: TypeRefId,
+    /// The interface that parameter's type must fit.
+    pub interface: TypeRefId,
 }
 
 impl ClauseTypes {
     /// Every type the clause writes, in written order: `T`, `A`, `U` and `B` of
     /// `where T is A, U is B`.
     pub(crate) fn written(&self) -> impl Iterator<Item = &TypeRefId> {
-        let parts = self.names.len().max(self.types.len());
-        (0..parts).flat_map(|n| self.names.get(n).into_iter().chain(self.types.get(n)))
+        let (types, constraints): (&[TypeRefId], &[ConstraintTypes]) = match self {
+            Self::Requires(types) | Self::Uses(types) | Self::Reports(types) => (types, &[]),
+            Self::Where(constraints) => (&[], constraints),
+        };
+        let halves = constraints
+            .iter()
+            .flat_map(|constraint| [&constraint.param, &constraint.interface]);
+        types.iter().chain(halves)
     }
 }
 

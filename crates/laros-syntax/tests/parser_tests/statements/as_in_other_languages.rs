@@ -129,7 +129,7 @@ fn a_foreign_constant_in_single_quotes_is_two_errors() {
 }
 
 /// `undefined` is JavaScript's word for what `null` says here (Types → Nullable types, rule 4), so
-/// the type of one that holds it is nullable.
+/// the type of one that holds it is nullable, and the value tells no more of it.
 #[test]
 fn a_foreign_constant_that_holds_undefined_is_one_error_that_writes_null() {
     let input = "let a = undefined\nconst b = undefined\nsave()\n";
@@ -138,8 +138,8 @@ fn a_foreign_constant_that_holds_undefined_is_one_error_that_writes_null() {
         Entry::Body,
         input,
         &[
-            has_no(input, 0, "let", "mut string? a = null"),
-            has_no(input, 0, "const", "string? b = null"),
+            has_no(input, 0, "let", "mut …? a = null"),
+            has_no(input, 0, "const", "…? b = null"),
         ],
     );
 }

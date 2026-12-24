@@ -15,7 +15,7 @@ use crate::{fp, render_diag_fix, render_diag_message, syntax_range};
 
 /// The first declaration of `src`, lowered, with each of its body's diagnostics as its code,
 /// the text its node covers, its message and its fix.
-fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String, String)>) {
+pub(crate) fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String, String)>) {
     let file = fp(path);
     let parsed = parse_file(&file, src);
     assert_eq!(parsed.errors(), &[], "{src}");
@@ -44,7 +44,7 @@ fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String, String)>)
 }
 
 /// Patterns → Arms, rule 3's error, word for word, at `the_if`.
-fn needs_else(the_if: &str) -> (Code, String, String, String) {
+pub(crate) fn needs_else(the_if: &str) -> (Code, String, String, String) {
     (
         Code::S093,
         the_if.to_owned(),
@@ -54,7 +54,7 @@ fn needs_else(the_if: &str) -> (Code, String, String, String) {
 }
 
 /// The same rule's error for a `for`, at `the_for`.
-fn no_value(the_for: &str) -> (Code, String, String, String) {
+pub(crate) fn no_value(the_for: &str) -> (Code, String, String, String) {
     (
         Code::S099,
         the_for.to_owned(),

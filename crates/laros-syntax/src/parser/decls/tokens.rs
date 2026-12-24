@@ -2,7 +2,7 @@
 //! specification → Declarations → Other declarations; `DesignToken = identifier ":" ( string_lit |
 //! css_number )`).
 
-use laros_base::TextRange;
+use laros_base::{TextRange, is_invisible_char};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
@@ -12,7 +12,7 @@ use crate::parser::decls::config::skip_rest_of_broken_line;
 use crate::parser::decls::header::{Header, Lacks};
 use crate::parser::decls::items::parse_name_alone;
 use crate::parser::decls::lists::{Lines, parse_fields};
-use crate::parser::decls::{css_number, parse_name_def};
+use crate::parser::decls::{css_number, dispatch, parse_name_def};
 use crate::parser::lines::first_line_of;
 use crate::parser::{Parser, expr, note};
 
@@ -82,6 +82,9 @@ fn parse_value(p: &mut Parser<'_>) {
         p.refuse_placeholder();
         return;
     }
+    if let Some(value) = value_below(p) {
+        p.bump_trivia_before(value); // the other mode ends at a line break
+    }
     // Any other value is one token to the entry's end, so what no number is still reads whole.
     p.switch_mode(Mode::DesignToken);
     let value = p
@@ -101,6 +104,31 @@ fn parse_value(p: &mut Parser<'_>) {
     }
     p.switch_mode(Mode::Code);
     p.error_expected(note(NoteId::ADesignTokenValue));
+}
+
+/// Where a token's value starts, if one stands on a line below its `:`, and not what follows an
+/// entry without one: another entry, another group, or a declaration.
+fn value_below(p: &mut Parser<'_>) -> Option<usize> {
+    // What no code has starts a value too: the `#` of a color. A character that isn't seen is only
+    // before one.
+    let (first, is_refused) = p.first_after_blanks();
+    let start = usize::from(first.start());
+    let is_below = p.text()[p.offset()..start].contains('\n');
+    if is_refused && is_below && !p.text()[start..].starts_with(is_invisible_char) {
+        return Some(start);
+    }
+    let ends_entry = matches!(
+        p.current(),
+        SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
+    );
+    let starts_another =
+        p.at(SyntaxKind::NAME) && matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::L_BRACE);
+    let is_value = p.current_break_before()
+        && !ends_entry
+        && !starts_another
+        && !dispatch::at_top_level_recovery(p)
+        && !dispatch::at_declaration_for_type(p);
+    is_value.then(|| p.current_token_start())
 }
 
 /// A `"""` string, which a token doesn't take: one error node and one error.

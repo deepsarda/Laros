@@ -508,8 +508,9 @@ macro_rules! syntax_notes {
             /// `:=`, which declares a name in other languages: `{0}` is its type, `{1}` the name and
             /// `{2}` its value.
             DeclareAbove => "Write `{0} {1} = {2}` on a line of its own, and use `{1}` here.",
-            /// The same, where only the reader knows the type of the name `{0}`.
-            DeclareAboveWithType => "Write it on a line of its own with its type, like `string {0} = …`, and use `{0}` here.",
+            /// The same, where the value isn't copied: `{0}` is as much of its type as it shows, and
+            /// `{1}` the name.
+            DeclareAboveWithType => "Write it on a line of its own with its type, like `{0} {1} = …`, and use `{1}` here.",
         }
     };
 }

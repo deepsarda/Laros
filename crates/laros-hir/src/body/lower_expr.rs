@@ -136,7 +136,7 @@ impl LowerCtx {
                 }
             }
             ast::Expr::TryExpr(try_expr) => Expr::Try(self.lower_chain_start(try_expr.operand())),
-            ast::Expr::IfExpr(if_expr) => self.lower_if_expr(if_expr),
+            ast::Expr::IfExpr(if_expr) => self.lower_if_expr(if_expr, role),
             ast::Expr::MatchExpr(_) => return self.lower_match_expr(node, role),
             ast::Expr::LambdaExpr(lambda) => {
                 return self.lower_lambda_expr(lambda, InnerBodyOrigin::Lambda);
@@ -193,20 +193,23 @@ impl LowerCtx {
         }
     }
 
-    /// `if (c) a else b` as a value: each branch is a block or a value.
-    fn lower_if_expr(&mut self, if_expr: &ast::IfExpr) -> Expr {
+    /// `if (c) a else b` as a value: each branch is a block or a value. A branch gives the
+    /// `if`'s own value, so it has the role `role` of the `if`'s place: whether the value of
+    /// `() => if (a) { … } else { … }` is used is for the lambda's type to say (Compiler →
+    /// 10. The front end → Bodies).
+    fn lower_if_expr(&mut self, if_expr: &ast::IfExpr, role: BlockRole) -> Expr {
         let cond = self.lower_condition(if_expr.condition());
         let then_expr = match (if_expr.then_block(), if_expr.then_value()) {
-            (Some(block), _) => self.lower_block_expr(&block),
-            (None, value) => self.lower_child_expr(value, BlockRole::Value),
+            (Some(block), _) => self.lower_block_expr(&block, role),
+            (None, value) => self.lower_child_expr(value, role),
         };
         let else_branch = if_expr.else_branch();
         let else_expr = match (
             else_branch.as_ref().and_then(ast::ElseBranch::block),
             else_branch.as_ref().and_then(ast::ElseBranch::expr),
         ) {
-            (Some(block), _) => self.lower_block_expr(&block),
-            (None, value) => self.lower_child_expr(value, BlockRole::Value),
+            (Some(block), _) => self.lower_block_expr(&block, role),
+            (None, value) => self.lower_child_expr(value, role),
         };
         Expr::If {
             cond,
@@ -215,8 +218,8 @@ impl LowerCtx {
         }
     }
 
-    fn lower_block_expr(&mut self, block: &ast::Block) -> ExprId {
-        let blk = self.lower_block(block.syntax(), BlockRole::Value);
+    fn lower_block_expr(&mut self, block: &ast::Block, role: BlockRole) -> ExprId {
+        let blk = self.lower_block(block.syntax(), role);
         self.alloc_expr(Expr::Block(blk), Some(block.syntax()))
     }
 

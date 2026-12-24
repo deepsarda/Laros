@@ -5,7 +5,7 @@ use laros_syntax::ast::{self, AstNode};
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use super::{
-    CallableSig, Clause, ClauseKeyword, CollectionSig, ConfigItem, EnvEntry, Field, FunctionSig,
+    CallableSig, Clause, CollectionSig, ConfigItem, Constraint, EnvEntry, Field, FunctionSig,
     Member, Param, RecordSig, Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
     WrittenType,
 };
@@ -146,33 +146,52 @@ fn lower_field(field: &ast::FieldDecl) -> Field {
     }
 }
 
-impl ClauseKeyword {
-    /// The word `clause` starts with, as the syntax tree decodes it. `None` only for a clause
-    /// node the parser didn't make, which isn't a clause anyone wrote.
-    pub(crate) fn of(clause: &ast::Clause) -> Option<Self> {
-        Some(match clause.keyword()? {
-            ast::ClauseKeyword::Requires => Self::Requires,
-            ast::ClauseKeyword::Uses => Self::Uses,
-            ast::ClauseKeyword::Reports => Self::Reports,
-            ast::ClauseKeyword::Where => Self::Where,
-        })
-    }
-}
-
 /// The clauses of a signature, in written order.
 fn clauses(clauses: ast::AstChildren<ast::Clause>) -> Vec<Clause> {
     clauses.filter_map(|clause| lower_clause(&clause)).collect()
 }
 
+/// `None` only for a clause node the parser didn't make, which isn't a clause anyone wrote.
 fn lower_clause(clause: &ast::Clause) -> Option<Clause> {
-    Some(Clause {
-        keyword: ClauseKeyword::of(clause)?,
-        names: clause
-            .name_refs()
-            .map(|name| spelled(name.syntax()).unwrap_or_else(Name::missing))
-            .collect(),
-        types: clause.types().map(|ty| written(&ty)).collect(),
+    let types = || clause.types().map(|ty| written(&ty)).collect();
+    Some(match clause.keyword()? {
+        ast::ClauseKeyword::Requires => Clause::Requires(types()),
+        ast::ClauseKeyword::Uses => Clause::Uses(types()),
+        ast::ClauseKeyword::Reports => Clause::Reports(types()),
+        ast::ClauseKeyword::Where => {
+            let constraint = |(param, interface): (Option<ast::NameRef>, Option<ast::Type>)| {
+                let param = param.and_then(|name| spelled(name.syntax()));
+                Constraint {
+                    param: param.unwrap_or_else(Name::missing),
+                    interface: interface.map(|ty| written(&ty)),
+                }
+            };
+            Clause::Where(constraints(clause).into_iter().map(constraint).collect())
+        }
     })
+}
+
+/// The two halves of each constraint of the `where` clause `clause`, in written order: `T` and
+/// `A`, then `U` and `B`, of `where T is A, U is B`. They're read by place, between the commas, so
+/// where an error took a half, as in `where T is , U is B`, what's left is no other constraint's.
+pub(crate) fn constraints(clause: &ast::Clause) -> Vec<(Option<ast::NameRef>, Option<ast::Type>)> {
+    let mut places = vec![(None, None)];
+    for element in clause.syntax().children_with_tokens() {
+        let kind = element.kind();
+        if kind == SyntaxKind::COMMA {
+            places.push((None, None));
+        } else if let (Some(node), Some((param, interface))) =
+            (element.into_node(), places.last_mut())
+        {
+            if ast::NameRef::can_cast(kind) {
+                *param = ast::NameRef::cast(node);
+            } else if ast::Type::can_cast(kind) {
+                *interface = ast::Type::cast(node);
+            }
+        }
+    }
+    places.retain(|(param, interface)| param.is_some() || interface.is_some());
+    places
 }
 
 /// The settings and `env` entries directly under `node` (the config, or a setting), in

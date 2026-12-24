@@ -60,7 +60,7 @@ const TOLD: [(&str, &str); 19] = [
         "React.useRef<HTMLDivElement>(null)",
         "Write `ref dom.HTMLDivElement a`, and `a` for `a.current`.",
     ),
-    ("useMemo(() => b * 2, [b])", "Write `derived number a = …`."),
+    ("useMemo(() => b * 2, [b])", "Write `derived … a = …`."),
     ("useMemo(() => b + c, [b, c])", "Write `derived … a = …`."),
     (
         "useMemo<number>(() => b, [b])",
@@ -316,7 +316,7 @@ fn the_trees_of_calls_brought_from_react() {
                 2,
                 "Write `ref dom.HTMLDivElement box`, and `box` for `box.current`.",
             ),
-            word(3, "Write `derived number total = …`."),
+            word(3, "Write `derived … total = …`."),
             diag(
                 Code::S156,
                 at(input, save, 0),

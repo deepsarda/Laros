@@ -29,18 +29,19 @@ pub mod visit {
 
 pub use body::{
     AssignOp, Attr, AttrArgs, AttrPart, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole,
-    Body, BodyDiagnostic, BodyOwner, BodySourceMap, CallArg, ClauseTypes, Element, ElementId,
-    ElseBranch, EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin,
-    Local, LocalId, LocalOrigin, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs, MemberTypes,
-    ParamsOf, Pat, PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart, StyleId,
-    StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind, lower_body,
-    lower_body_in, lower_signature_body, lower_signature_body_in,
+    Body, BodyDiagnostic, BodyOwner, BodySourceMap, CallArg, ClauseTypes, ConstraintTypes, Element,
+    ElementId, ElseBranch, EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId,
+    InnerBodyOrigin, Local, LocalId, LocalOrigin, MarkupChild, MatchArm, MatchArmBody,
+    MemberAttrArgs, MemberTypes, ParamsOf, Pat, PatId, Path, SignatureEntries, SignatureTypes,
+    Stmt, StmtId, StrPart, StyleId, StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp,
+    UnionAttrArgs, ValueKind, lower_body, lower_body_in, lower_signature_body,
+    lower_signature_body_in,
 };
 pub use body_kinds::{BodyKind, BodyKinds, compute_body_kinds};
 pub use exports::{ExportEntry, ExportVisibility, FileExports, compute_file_exports};
 pub use file_kind::{FileKind, FileKindResult, classify_file_kind};
 pub use item_tree::{
-    CallableSig, Clause, ClauseKeyword, CollectionSig, ConfigItem, Container, EnvEntry, Field,
+    CallableSig, Clause, CollectionSig, ConfigItem, Constraint, Container, EnvEntry, Field,
     FunctionSig, ImplKey, Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind,
     ItemName, ItemSourceMap, ItemTree, Member, Param, PartRanges, RecordSig, Setting, SettingKey,
     Shared, Signature, SpecSource, TokenEntry, TokenGroup, UnionSig, WrittenType, docs_for_item,

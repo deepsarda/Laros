@@ -236,7 +236,7 @@ S156@62..67 "const": Laros has no `const`
 S156@110..115 "const": Laros has no `const`
     fix: Write `ref dom.HTMLDivElement box`, and `box` for `box.current`.
 S156@153..158 "const": Laros has no `const`
-    fix: Write `derived number total = …`.
+    fix: Write `derived … total = …`.
 S156@203..233 "const save = useCallback(() =>": Laros has no `const`
     fix: Write a function, like function void save() { … }.
 S156@273..283 "useContext": Laros has no `useContext`

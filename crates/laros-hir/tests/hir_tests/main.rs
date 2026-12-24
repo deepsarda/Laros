@@ -30,6 +30,7 @@ mod recovered_values;
 mod recovery_lowering;
 mod refused_names;
 mod resolve;
+mod roles_of_an_ifs_branches;
 mod scope;
 mod scope_asset_imports;
 mod scope_imports;
@@ -38,9 +39,12 @@ mod scope_written_order;
 mod signature_clauses_and_tokens;
 mod std_names_table;
 mod style_css;
+mod text_in_pre_and_textarea;
 mod types_the_parser_refuses;
 mod visit;
+mod visit_every_kind_of_node;
 mod what_each_file_shares;
+mod white_space_in_page_text;
 
 use laros_base::{FilePath, Name, TextRange};
 use laros_diagnostics::{

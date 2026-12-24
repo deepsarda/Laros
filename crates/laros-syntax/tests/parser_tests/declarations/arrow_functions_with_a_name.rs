@@ -58,12 +58,25 @@ const WRITTEN_TYPES: [Row; 7] = [
 ];
 
 /// It comes from the value, where that tells it.
-const TYPES_FROM_THE_VALUE: [Row; 18] = [
+const TYPES_FROM_THE_VALUE: [Row; 20] = [
     (
         "(a: number, b: number) =>",
         "a + b",
         "number f(number a, number b)",
         "function number f(number a, number b) { return a + b }",
+    ),
+    // Every operand is a number, by its parameter's type or as it's written.
+    (
+        "(a: number, b: number) =>",
+        "a * b",
+        "number f(number a, number b)",
+        "function number f(number a, number b) { return a * b }",
+    ),
+    (
+        "(a?: number) =>",
+        "a + 1",
+        "number f(number? a)",
+        "function number f(number? a) { return 1 }",
     ),
     (
         "async (a: number) =>",
@@ -161,7 +174,7 @@ const TYPES_FROM_THE_VALUE: [Row; 18] = [
 ];
 
 /// Nothing tells it, or the type of a parameter, so nobody is sent to a type that's a guess.
-const NOTHING_TELLS: [Row; 15] = [
+const NOTHING_TELLS: [Row; 16] = [
     ("() =>", "save()", "… f()", "function void f() { save() }"),
     (
         "(a: number) =>",
@@ -192,6 +205,13 @@ const NOTHING_TELLS: [Row; 15] = [
         "a + b",
         "… f(… a, … b)",
         "function number f(number a, number b) { return a + b }",
+    ),
+    // Two numbers, or a length of time and a number.
+    (
+        "(a, b) =>",
+        "a * b",
+        "… f(… a, … b)",
+        "function number f(number a, number b) { return a * b }",
     ),
     (
         "() =>",

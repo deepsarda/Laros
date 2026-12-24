@@ -5,6 +5,7 @@
 
 mod currency;
 mod foreign_names;
+mod keeps;
 mod table;
 
 use std::fmt;
@@ -13,7 +14,9 @@ pub use currency::CurrencyId;
 pub(crate) use foreign_names::{
     InLaros, Replacement, WrittenAs, is_laros_case, name_from_elsewhere, replaced_js_global,
 };
+pub(crate) use keeps::{KeptAs, KeptParam, is_keeping_method};
 
+use keeps::Keeps;
 use table::STD_TABLE;
 
 /// What sort of name a standard library entry is: the names table's own kinds, and `Module`
@@ -93,6 +96,8 @@ pub(crate) struct StdEntry {
     pub(crate) visibility: StdVisibility,
     pub(crate) status: StdStatus,
     pub(crate) source: StdSource,
+    /// The functions it's handed that it only keeps.
+    pub(crate) keeps: Keeps,
 }
 
 /// A standard library name: an index into the table, so comparing two is one integer
@@ -175,11 +180,9 @@ impl StdId {
             .map(|index| Self(u16::try_from(index).expect("the table's length fits u16")))
     }
 
-    /// `true` for the built-ins whose first argument is a task lambda that runs later, on
-    /// submit (`action(...)` and `formFor(...)`), rather than during the call.
-    #[must_use]
-    pub fn takes_task_lambda(self) -> bool {
-        self == Self::ACTION || self == Self::FORM_FOR
+    /// The functions a call of it is handed that it only keeps, to run later.
+    pub(crate) fn keeps(self) -> Keeps {
+        self.entry().keeps
     }
 }
 

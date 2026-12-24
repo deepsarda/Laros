@@ -7,7 +7,7 @@
 use super::equals_signs_after_a_value::Meant::{Argument, Comparison, Value};
 use super::equals_signs_after_a_value::{PLACES, no_assignment};
 use crate::around::{assert_none, differs};
-use crate::{Entry, assert_parse, at};
+use crate::{Diag, Entry, assert_parse, at};
 
 /// Values that no assignment changes.
 const NO_TARGETS: [&str; 18] = [
@@ -53,6 +53,48 @@ fn a_value_that_cant_be_assigned_is_compared_whatever_place_the_equals_sign_is_i
                     &format!("{left} {op} 2"),
                     &format!("{left} == 2"),
                     |start| no_assignment(Comparison, start, left, op, "2"),
+                ));
+            }
+        }
+    }
+    assert_none(&wrong, all);
+}
+
+/// "`+=` and its kin" get "the value they would have worked out, `f() + 2`". `x op= v` is `x op v`
+/// of all of `v`, so a sum is in parentheses after a `*`.
+#[test]
+fn a_value_that_cant_be_assigned_with_an_operator_is_told_the_value_to_write() {
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    let changes = [
+        ("+=", "2", "+ 2"),
+        ("-=", "2", "- 2"),
+        ("*=", "2", "* 2"),
+        ("/=", "2", "/ 2"),
+        ("%=", "2", "% 2"),
+        ("+=", "g(1)", "+ g(1)"),
+        ("*=", "b + 1", "* (b + 1)"),
+        ("-=", "b - 1", "- (b - 1)"),
+    ];
+    for (meant, entry, text) in PLACES {
+        let is_an_operand = ["&& §", "§ &&", "|| §"]
+            .iter()
+            .any(|part| text.contains(part));
+        if !matches!(meant, Comparison | Argument | Value) || is_an_operand {
+            continue;
+        }
+        // An `is` groups after the operator, so it has no value to work out.
+        for left in NO_TARGETS.into_iter().filter(|left| !left.contains(" is ")) {
+            for (op, right, worked_out) in changes {
+                all += 1;
+                let value = format!("{left} {worked_out}");
+                wrong.extend(differs(
+                    (entry, text),
+                    &format!("{left} {op} {right}"),
+                    &value,
+                    |start| Diag {
+                        fix: format!("Write {value}."),
+                        ..no_assignment(Value, start, left, op, right)
+                    },
                 ));
             }
         }

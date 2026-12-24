@@ -166,7 +166,7 @@ fn every_node(body: &Body) -> Vec<Node> {
 }
 
 /// Walks `body` and asserts it met every node exactly once, then gives the labels in visit order.
-fn visit_labels(body: &Body) -> Vec<String> {
+pub(super) fn visit_labels(body: &Body) -> Vec<String> {
     let recorder = record(body);
     let mut seen = recorder.nodes.clone();
     seen.sort();

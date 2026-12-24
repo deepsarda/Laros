@@ -243,7 +243,7 @@ S173@67..69 ":=": an assignment has no value of its own, so nothing can use it h
 S173@79..81 ":=": an assignment has no value of its own, so nothing can use it here
     fix: Write `number j = 1` on a line of its own, and use `j` here.
 S173@94..96 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write it on a line of its own with its type, like `string k = …`, and use `k` here.
+    fix: Write it on a line of its own with its type, like `… k = …`, and use `k` here.
 S176@123..131 "l := f()": a condition can't declare a variable
     fix: Declare `l` on the line above, and test it here.
 S173@151..153 ":=": an assignment has no value of its own, so nothing can use it here

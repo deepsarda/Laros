@@ -218,8 +218,8 @@ fn a_colon_and_an_equals_sign_after_a_declared_name_are_one_error() {
     }
 }
 
-/// With no type before the name, the advice has the one the value tells, and a type to write in its
-/// place where the value tells none. `laros fix` leaves it.
+/// With no type before the name, the advice has the one the value tells, and `…` for what it doesn't
+/// tell, so nobody is sent to a type that's a guess. `laros fix` leaves it.
 #[test]
 fn a_colon_and_an_equals_sign_after_a_name_with_no_type_show_the_type() {
     let written = [
@@ -240,11 +240,11 @@ fn a_colon_and_an_equals_sign_after_a_name_with_no_type_show_the_type() {
             "List<string> x = [\"a\"]",
             "Write `List<string> x = …`.",
         ),
-        ("x := f()", "string x = f()", "Write a type, like string x."),
+        ("x := f()", "string x = f()", "Write a type, like … x."),
         (
             "x := []",
             "List<string> x = []",
-            "Write a type, like List<string> x.",
+            "Write a type, like List<…> x.",
         ),
     ];
     let places = [

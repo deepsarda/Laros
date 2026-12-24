@@ -13,7 +13,7 @@ use crate::parser::foreign::laros_type::joined::JOINED_TYPES;
 use crate::parser::foreign::laros_type::pieces::{Bracket, Kind, Open, Piece, Written};
 use crate::parser::foreign::laros_type::refused::RefusedType;
 use crate::parser::foreign::laros_type::{
-    AnyValue, Declared, LarosType, NAME, REFUSED_TYPE, refused_at,
+    AnyValue, Declared, LarosType, NAME, REFUSED_TYPE, UNTOLD, refused_at,
 };
 
 #[derive(Debug)]
@@ -412,10 +412,9 @@ impl<'a> Writer<'a> {
         let mut text = self.take_text(first);
         if start.is_some_and(|start| self.declares_since(start)) {
             self.declares = None; // one declaration at a time
-            "string".clone_into(&mut text);
+            UNTOLD.clone_into(&mut text);
         }
-        const NAMES: [&str; 5] = ["first", "second", "third", "fourth", "fifth"];
-        let name = label.map_or(NAMES[count.min(NAMES.len() - 1)], |(name, _)| name);
+        let name = label.map_or_else(|| name_by_place(count), |(name, _)| name.into());
         self.innermost().fields.push(format!("{text} {name}"));
     }
 
@@ -472,4 +471,14 @@ impl<'a> Writer<'a> {
         });
         self.write_type(close, NAME, Kind::NoMember);
     }
+}
+
+/// The name to write for the field at index `at` of a record that stands for a tuple, whose own have
+/// none. Each has another.
+fn name_by_place(at: usize) -> Cow<'static, str> {
+    const NAMES: [&str; 8] = [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
+    ];
+    let name = NAMES.get(at).map(|&name| name.into());
+    name.unwrap_or_else(|| format!("item{}", at + 1).into())
 }

@@ -24,7 +24,7 @@ fn component(src: &str) -> (Body, BodyResolution) {
 /// calling sum, which calls rate, which reads `taxRate`, declared below (cart.component.lr:9).
 /// Move `taxRate` above `total`." The place at its end is the message's own; it prints no
 /// other.
-fn reads_below(at: ExprId, value: &str, chain: &str, later: &str) -> Full {
+pub(super) fn reads_below(at: ExprId, value: &str, chain: &str, later: &str) -> Full {
     (
         Code::F010,
         ResolveAnchor::Expr(at),

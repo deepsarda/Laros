@@ -313,7 +313,7 @@ fn a_call_from_elsewhere_that_goes_on_is_an_error_beside_the_declarations() {
             error(
                 Code::S156,
                 "Laros has no `const`",
-                "Write a type, like string count.",
+                "Write a type, like … count.",
             ),
             error(
                 Code::F008,

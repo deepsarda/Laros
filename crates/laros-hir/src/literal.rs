@@ -1,7 +1,9 @@
-//! Literal values in HIR, number decoding, and markup whitespace normalization. A literal's
-//! kind and unit, and a string's value, are read by the syntax tree's typed views
-//! (`laros_syntax::ast::{LiteralToken, StringExpr::value}`), with the lexer's one unit table.
+//! Literal values in HIR, number decoding, the line breaks of a text, and markup whitespace
+//! normalization. A literal's kind and unit, and a string's value, are read by the syntax tree's
+//! typed views (`laros_syntax::ast::{LiteralToken, StringExpr::value}`), with the lexer's one unit
+//! table.
 
+use std::borrow::Cow;
 use std::fmt;
 
 pub use laros_syntax::lexer::{DurationUnit, SizeUnit};
@@ -142,6 +144,18 @@ pub fn decode_percent_token(raw: &str) -> NumberBits {
     decode_number_token(raw.strip_suffix(suffix).unwrap_or(raw))
 }
 
+/// The text `written` of a file, each line break in it as `\n`: "line endings may be `\n` or
+/// `\r\n`, and mean the same" wherever one is part of a text (Language specification → Lexical
+/// structure → Source text). A `\r` with no `\n` after it is a character of the text. For a piece of
+/// the file, once: the text this gives may hold such a `\r` before a `\n`.
+pub(crate) fn with_line_feeds(written: &str) -> Cow<'_, str> {
+    if written.contains("\r\n") {
+        Cow::Owned(written.replace("\r\n", "\n"))
+    } else {
+        Cow::Borrowed(written)
+    }
+}
+
 /// Normalizes a single markup text run according to Laros's 4 whitespace rules
 /// (Language specification → Markup → Text → Whitespace in text):
 /// - Inside `<pre>` or `<textarea>` (`preserve_ws == true`): text is kept verbatim,
@@ -154,9 +168,8 @@ pub fn decode_percent_token(raw: &str) -> NumberBits {
 ///   - Every internal whitespace run becomes a single `" "`.
 /// - Returns `None` if the normalized text is empty.
 ///
-/// White space is spaces, tabs and line breaks, and a line break is `\n` or `\r\n`: a `\r`
-/// with no `\n` after it is a character of the text (Language specification → Lexical
-/// structure → Source text).
+/// White space is spaces, tabs and line breaks. Each line break in `raw` is a `\n`, whatever line
+/// endings the file uses, so a `\r` is a character of the text.
 #[must_use]
 pub fn normalize_markup_text(
     raw: &str,
@@ -165,30 +178,23 @@ pub fn normalize_markup_text(
     preserve_ws: bool,
 ) -> Option<String> {
     if preserve_ws {
-        let mut s = raw;
-        if at_start {
-            s = s
-                .strip_prefix("\r\n")
-                .or_else(|| s.strip_prefix('\n'))
-                .unwrap_or(s);
-        }
-        return (!s.is_empty()).then(|| s.to_owned());
+        let first_break = if at_start {
+            raw.strip_prefix('\n')
+        } else {
+            None
+        };
+        let kept = first_break.unwrap_or(raw);
+        return (!kept.is_empty()).then(|| kept.to_owned());
     }
 
+    let is_white_space = |c: char| matches!(c, ' ' | '\t' | '\n');
     let mut out = String::with_capacity(raw.len());
     let mut rest = raw;
     while !rest.is_empty() {
-        let mut run_len = 0;
-        let mut run_has_break = false;
-        while let Some((len, is_break)) = white_space_at(&rest[run_len..]) {
-            run_len += len;
-            run_has_break |= is_break;
-        }
-        if run_len == 0 {
-            let text_len = rest
-                .char_indices()
-                .find(|&(i, _)| white_space_at(&rest[i..]).is_some())
-                .map_or(rest.len(), |(i, _)| i);
+        let after_run = rest.trim_start_matches(is_white_space);
+        let run = &rest[..rest.len() - after_run.len()];
+        if run.is_empty() {
+            let text_len = rest.find(is_white_space).unwrap_or(rest.len());
             out.push_str(&rest[..text_len]);
             rest = &rest[text_len..];
             continue;
@@ -196,22 +202,12 @@ pub fn normalize_markup_text(
         // A run at the start or the end of an element's content that holds a line break is
         // indentation, and becomes nothing; every other run becomes one space.
         let at_content_edge =
-            (at_start && rest.len() == raw.len()) || (at_end && run_len == rest.len());
-        if !(at_content_edge && run_has_break) {
+            (at_start && rest.len() == raw.len()) || (at_end && after_run.is_empty());
+        if !(at_content_edge && run.contains('\n')) {
             out.push(' ');
         }
-        rest = &rest[run_len..];
+        rest = after_run;
     }
 
     (!out.is_empty()).then_some(out)
-}
-
-/// The white space `s` starts with: its length in bytes, and whether it's a line break.
-fn white_space_at(s: &str) -> Option<(usize, bool)> {
-    match s.as_bytes() {
-        [b' ' | b'\t', ..] => Some((1, false)),
-        [b'\n', ..] => Some((1, true)),
-        [b'\r', b'\n', ..] => Some((2, true)),
-        _ => None,
-    }
 }

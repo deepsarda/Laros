@@ -19,19 +19,17 @@ const EXAMPLE: &str = "string";
 /// language's.
 ///
 /// A program may well call a type of its own `Record`, `Vec` or `Pick`, and miss only its import. So
-/// such a name is another language's where its type arguments are that language's too. `HashMap` and
-/// its like are nobody's own, whatever follows them.
+/// such a name is another language's where its type arguments are that language's too. The table says
+/// which names are nobody's own, as `HashMap` is, whatever follows them.
 fn foreign_type(word: &str, written: usize) -> Option<TypeInLaros> {
     let in_laros = type_in_laros(word)?;
     let is_foreign = match in_laros {
-        TypeInLaros::AnyValue | TypeInLaros::Named { args: 0, .. } => true,
-        TypeInLaros::Named { args, .. } => {
-            let is_nobodys_own = matches!(
-                word,
-                "Array" | "ReadonlyArray" | "ArrayList" | "HashMap" | "HashSet"
-            );
-            is_nobodys_own || written == args
-        }
+        TypeInLaros::AnyValue => true,
+        TypeInLaros::Named {
+            args,
+            is_nobodys_own,
+            ..
+        } => is_nobodys_own || written == args,
         TypeInLaros::ItsArgument | TypeInLaros::MadeOfAnother => written > 0,
     };
     is_foreign.then_some(in_laros)
@@ -162,7 +160,9 @@ impl ResolveCtx<'_> {
             TypeRef::Named { path, args } => match self.in_laros(ty) {
                 Some(TypeInLaros::AnyValue) => out.push_example(),
                 Some(TypeInLaros::MadeOfAnother) => out.text.push('…'),
-                Some(TypeInLaros::Named { name, args: takes }) => {
+                Some(TypeInLaros::Named {
+                    name, args: takes, ..
+                }) => {
                     out.mended.push(ty);
                     out.mended.extend(args.iter().skip(takes));
                     out.text.push_str(name);

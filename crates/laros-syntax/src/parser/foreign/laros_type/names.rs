@@ -9,7 +9,7 @@ use crate::parser::foreign::laros_type::AnyValue;
 use crate::parser::foreign::laros_type::pieces::Kind;
 use crate::parser::foreign::laros_type::writer::Writer;
 use crate::parser::foreign::names::{
-    OfBrowser, TypeInLaros, holds_anything, laros_name_in_type, type_in_laros,
+    OfBrowser, TypeInLaros, holds_anything, type_in_laros, whole_type_in_laros,
 };
 
 impl<'a> Writer<'a> {
@@ -42,17 +42,11 @@ impl<'a> Writer<'a> {
             self.write_name_with_args(token, written);
             return;
         }
-        let laros = match &*written {
-            // The other names may be those of the program's own types.
-            "Array" | "ReadonlyArray" | "ArrayList" => Some("List<string>"),
-            "HashMap" => Some("Map<string, string>"),
-            "HashSet" => Some("Set<string>"),
-            _ if token.kind == SyntaxKind::NAME => laros_name_in_type(&written),
-            _ => None,
-        };
+        let is_name = token.kind == SyntaxKind::NAME;
+        let laros = is_name.then(|| whole_type_in_laros(&written)).flatten();
         self.changed |= laros.is_some();
         self.holds_anything |= holds_anything(&written);
-        let name = laros.map_or(written, Cow::Borrowed);
+        let name = laros.unwrap_or(written);
         let kind = match &*name {
             "string" | "number" | "boolean" => Kind::OfLanguage,
             _ if name.contains(['.', '<']) => Kind::Other,
@@ -80,7 +74,9 @@ impl<'a> Writer<'a> {
                 self.made_of_another.get_or_insert(whole);
                 return;
             }
-            Some(TypeInLaros::Named { name, args }) if args > 0 => self.meant = Some((name, args)),
+            Some(TypeInLaros::Named { name, args, .. }) if args > 0 => {
+                self.meant = Some((name, args));
+            }
             _ => {}
         }
         self.write_type(token, written, Kind::Other);
@@ -97,14 +93,15 @@ impl<'a> Writer<'a> {
         self.pass_type_args();
     }
 
-    /// Passes the type arguments that may stand at the next token.
+    /// Passes the type arguments that may stand at the next token. With none there, a `>` closes the
+    /// ones that this type is in.
     fn pass_type_args(&mut self) {
         let mut depth = 0usize;
         while let Some(next) = self.tokens.get(self.at) {
             match next.kind {
                 SyntaxKind::LT => depth += 1,
-                SyntaxKind::GT => depth = depth.saturating_sub(1),
                 _ if depth == 0 => return,
+                SyntaxKind::GT => depth -= 1,
                 _ => {}
             }
             self.at += 1;

@@ -51,7 +51,7 @@ fn the_declaration_a_colon_equals_is_told_to_write_works_on_the_line_above() {
         (
             in_a_body,
             "log.info((x := one(1)))",
-            "string x = …",
+            "… x = …",
             "number x = one(1)\n  log.info(x)",
         ),
         (
@@ -99,7 +99,7 @@ fn assert_one_error(code: &str, name: &str, others: &[crate::Expected]) {
         Code::S173,
         "an assignment has no value of its own, so nothing can use it here",
         &format!(
-            "Write it on a line of its own with its type, like `string {name} = …`, and use `{name}` here."
+            "Write it on a line of its own with its type, like `… {name} = …`, and use `{name}` here."
         ),
     )];
     expected.extend_from_slice(others);

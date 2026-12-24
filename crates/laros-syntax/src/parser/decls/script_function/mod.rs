@@ -12,9 +12,11 @@
 //! after its name.
 
 mod ahead;
+mod of_other_languages;
 mod params;
+mod params_of_others;
 mod returned;
-mod value;
+mod type_params;
 
 use laros_base::TextRange;
 use laros_diagnostics::NoteId;
@@ -35,26 +37,32 @@ use self::params::Params;
 use self::returned::{returned_as_written, returned_by};
 
 pub(crate) use self::ahead::{ScriptFunction, constant_function_at, kept_function_at};
-pub(super) use self::ahead::{declared_at, end_of_function, type_params_of};
+pub(super) use self::ahead::{declared_at, end_of_function};
+pub(crate) use self::of_other_languages::{
+    end_of_where, opens_params_after, params_in_other_language, returned_in_other_language,
+};
+pub(super) use self::params::{FieldInParens, fields_at, params_to_write};
 pub(super) use self::returned::promised;
 pub(crate) use self::returned::type_given_by;
-pub(crate) use self::value::{ValueType, type_shown_by};
+pub(super) use self::type_params::{
+    TypeParams, after_type_params, type_params_at, type_params_of, where_clause_at,
+};
+pub(crate) use self::type_params::{end_of_type_params, type_params_after};
 
 /// What an advice writes for a type that nothing tells.
 pub(crate) const UNTOLD: &str = "…";
 
-/// The header of `function` in Laros, through its parameters: `function number add(number a, number
-/// b)`. A type that nothing tells is a `…`.
+/// The header of `function` in Laros: `function number add(number a, number b)`, with a `where` for
+/// the bounds of its type parameters. A type that nothing tells is a `…`.
 pub(crate) fn header_of(p: &mut Parser<'_>, function: &ScriptFunction) -> String {
     let Signature { params, returned } = signature_of(p, function);
     let written = &p.text()[function.name];
     let name = name_of_value(written);
-    let type_params = type_params_of(p, function);
-    format!("function {returned} {name}{type_params}({})", params.text())
+    type_params_of(p, function).header(&returned, &name, &params.text())
 }
 
 /// [`header_of`] the function called `name`, with no parameters where they aren't closed.
-pub(super) fn header_after_name(p: &mut Parser<'_>, name: TextRange) -> String {
+pub(crate) fn header_after_name(p: &mut Parser<'_>, name: TextRange) -> String {
     match declared_at(p, name) {
         Some(function) => header_of(p, &function),
         None => format!("function void {}()", &p.text()[name]),
@@ -70,7 +78,7 @@ pub(crate) fn type_shown_by_body(p: &mut Parser<'_>, name: TextRange) -> Option<
 }
 
 /// The type to write for what the function called `name` returns.
-pub(crate) fn returned_type(p: &mut Parser<'_>, name: TextRange) -> String {
+pub(super) fn returned_type(p: &mut Parser<'_>, name: TextRange) -> String {
     match declared_at(p, name) {
         Some(function) => signature_of(p, &function).returned,
         None => "void".to_owned(),
@@ -88,7 +96,7 @@ fn signature_of(p: &mut Parser<'_>, function: &ScriptFunction) -> Signature {
     let mut returns = function.returns;
     if let Some(ty) = function.constant_type {
         let (types, returned) = function_type_at(p, ty).unwrap_or_default();
-        params = params.with_types_of(types);
+        params = params.with_types_of(&types);
         returns = returns.or(returned);
     }
     let returned = match (returns, function.body) {
@@ -158,7 +166,7 @@ fn parse_header(p: &mut Parser<'_>, function: &ScriptFunction) {
     parse_name_def(p);
     if let Some(open) = function.type_params {
         skip_to(p, open.start);
-        parse_type_param_list(p);
+        let _ = parse_type_param_list(p);
     }
     skip_to(p, function.params.start);
     if function.params.kind != SyntaxKind::L_PAREN {
@@ -176,15 +184,20 @@ fn parse_body(p: &mut Parser<'_>) {
         stmt::parse_block(p);
         return;
     }
-    let is_next = p.current_break_before()
-        && !stmt::at_assignment(p)
-        && (at_declaration(p) || stmt::starts_statement_only(p));
-    if is_next {
+    if at_statement_below(p) {
         return;
     }
     let block = p.start();
     laros_base::maybe_grow(|| stmt::parse_stmt(p, StmtList::Code));
     block.complete_unless_empty(p, SyntaxKind::BLOCK);
+}
+
+/// Whether the cursor starts a line as only a statement or a declaration does, so it's no
+/// function's value.
+pub(super) fn at_statement_below(p: &mut Parser<'_>) -> bool {
+    p.current_break_before()
+        && !stmt::at_assignment(p)
+        && (at_declaration(p) || stmt::starts_statement_only(p))
 }
 
 /// Reads the parameters up to byte `end`, each a name with its type after it, as `props: Props`: the

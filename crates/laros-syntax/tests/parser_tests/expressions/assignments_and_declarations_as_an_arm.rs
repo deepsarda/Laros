@@ -31,7 +31,7 @@ const OF_OTHER_LANGUAGES: [(&str, &str, &str, &str); 9] = [
     (":=", "a.b := 2", "with `=`", "a.b = 2"),
     (":=", "l[0] := 2", "with `=`", "l[0] = 2"),
     (":=", "l[0].b := true", "with `=`", "l[0].b = true"),
-    (":=", "x := f()", "with its type and `=`", "string x = …"),
+    (":=", "x := f()", "with its type and `=`", "… x = …"),
     ("let", "let x = 2", "with its type", "mut number x = 2"),
     ("var", "var x = 2", "with its type", "mut number x = 2"),
     ("const", "const x = 2", "with its type", "number x = 2"),

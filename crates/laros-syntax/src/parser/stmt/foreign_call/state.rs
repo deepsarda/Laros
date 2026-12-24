@@ -8,8 +8,10 @@ use crate::lexer::range_usize;
 use crate::name_case::name_of_value;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::decls::{UNTOLD, ValueType, type_shown_by};
-use crate::parser::parts::{default_in, end_of_part, type_of_field, type_with_any_left_out};
+use crate::parser::decls::UNTOLD;
+use crate::parser::parts::{
+    ValueType, end_of_part, type_of_field, type_shown_by, type_with_any_left_out, value_to_write,
+};
 use crate::parser::stmt::foreign_call::advice::text_of;
 use crate::parser::stmt::foreign_call::{Declared, ForeignCall, Function};
 
@@ -133,28 +135,25 @@ pub(in crate::parser::stmt) fn value_in_laros_at<'a>(
     let text = match (first, value) {
         // TypeScript's `null!` too.
         (Some(first), Some(value)) if first.kind != SyntaxKind::KW_NULL => {
-            let text = default_in(p, first, value.end().into()).text;
-            text.strip_prefix(" = ").unwrap_or(&text).to_owned()
+            value_to_write(p, first, value.end().into())
         }
         _ => NULL.to_owned(),
     };
     let is_null = text == NULL;
     let or_null = |(ty, or_null): (String, String)| if is_null { or_null } else { ty };
     let left_out = written.and_then(|written| type_with_any_left_out(p, written));
-    let told = match written {
-        Some(written) if left_out.is_none() => type_of_field(p, written, name).map(or_null),
-        _ => match first.and_then(|first| type_shown_by(p, first)) {
-            Some(ValueType::Is(ty)) => Some(ty),
-            Some(ValueType::Null | ValueType::Assigns) | None => None,
-        },
+    let shown = first.and_then(|first| type_shown_by(p, first));
+    let told = match (written, &shown) {
+        (Some(written), _) if left_out.is_none() => type_of_field(p, written, name).map(or_null),
+        (_, Some(ValueType::Is(ty))) => Some(ty.clone()),
+        _ => None,
     };
     let (is_told, is_copied) = (told.is_some(), text != UNTOLD);
-    let ty = told.unwrap_or_else(|| match (left_out, text.as_str()) {
-        (None, NULL) => "…?".to_owned(),
-        (None, "[]") => "List<…>".to_owned(),
-        (None, _) => UNTOLD.to_owned(),
-        (Some(left_out), "[]") if left_out.0 == UNTOLD => "List<…>".to_owned(),
-        (Some(left_out), _) => or_null(left_out),
+    let ty = told.unwrap_or_else(|| match (left_out, shown) {
+        (Some(left_out), _) if left_out.0 != UNTOLD => or_null(left_out),
+        _ if is_null => ValueType::Null.text(),
+        (_, Some(list @ ValueType::List)) => list.text(),
+        _ => UNTOLD.to_owned(),
     });
     StartingValue {
         ty,

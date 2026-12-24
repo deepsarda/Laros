@@ -12,6 +12,7 @@ mod expr;
 mod field_name;
 mod foreign_type;
 mod init_order;
+mod kept;
 mod lookup;
 mod lost;
 mod member;
@@ -37,7 +38,7 @@ use crate::std_lib::StdScope;
 use ctx::ResolveCtx;
 use misspelled_keyword::Leaves;
 
-pub(crate) use expr::task_lambda;
+pub(crate) use kept::kept_bodies;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
 pub use nearest::NamesToOffer;
 pub use signature::{resolve_signature_body, resolve_signature_body_in_project};

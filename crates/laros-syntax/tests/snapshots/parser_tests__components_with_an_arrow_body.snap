@@ -1,0 +1,145 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (167 bytes, trailing-lf) ===
+component Card(string title) => <p>@{title}</p>
+page Home() => <Card title="a" />
+layout Main(Markup children) => {
+  <main>@{children}</main>
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..167
+  COMPONENT_DECL@0..47
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..28
+      L_PAREN@14..15 "("
+      PARAM@15..27
+        NAME_TYPE@15..21
+          KW_STRING@15..21 "string"
+        WHITESPACE@21..22 " "
+        NAME_DEF@22..27
+          NAME@22..27 "title"
+      R_PAREN@27..28 ")"
+    WHITESPACE@28..29 " "
+    ERROR@29..31
+      FAT_ARROW@29..31 "=>"
+    WHITESPACE@31..32 " "
+    BLOCK@32..47
+      EXPR_STMT@32..47
+        ELEMENT@32..47
+          START_TAG@32..35
+            LT@32..33 "<"
+            TAG_NAME@33..34 "p"
+            GT@34..35 ">"
+          CONTENT@35..43
+            INSERTION_EXPR@35..43
+              AT_BRACE@35..37 "@{"
+              EXPR_STMT@37..42
+                PATH_EXPR@37..42
+                  NAME@37..42 "title"
+              R_BRACE@42..43 "}"
+          END_TAG@43..47
+            LT_SLASH@43..45 "</"
+            TAG_NAME@45..46 "p"
+            GT@46..47 ">"
+  NEWLINE@47..48 "\n"
+  PAGE_DECL@48..81
+    NAME@48..52 "page"
+    WHITESPACE@52..53 " "
+    NAME_DEF@53..57
+      NAME@53..57 "Home"
+    PARAM_LIST@57..59
+      L_PAREN@57..58 "("
+      R_PAREN@58..59 ")"
+    WHITESPACE@59..60 " "
+    ERROR@60..62
+      FAT_ARROW@60..62 "=>"
+    WHITESPACE@62..63 " "
+    BLOCK@63..81
+      EXPR_STMT@63..81
+        ELEMENT@63..81
+          START_TAG@63..81
+            LT@63..64 "<"
+            TAG_NAME@64..68 "Card"
+            WHITESPACE@68..69 " "
+            TAG_ATTRIBUTE@69..78
+              ATTR_NAME@69..74 "title"
+              EQ@74..75 "="
+              ATTR_VALUE_STR@75..78
+                STRING_OPEN@75..76 "\""
+                ATTR_TEXT@76..77 "a"
+                STRING_CLOSE@77..78 "\""
+            WHITESPACE@78..79 " "
+            SLASH_GT@79..81 "/>"
+  NEWLINE@81..82 "\n"
+  LAYOUT_DECL@82..144
+    NAME@82..88 "layout"
+    WHITESPACE@88..89 " "
+    NAME_DEF@89..93
+      NAME@89..93 "Main"
+    PARAM_LIST@93..110
+      L_PAREN@93..94 "("
+      PARAM@94..109
+        NAME_TYPE@94..100
+          NAME@94..100 "Markup"
+        WHITESPACE@100..101 " "
+        NAME_DEF@101..109
+          NAME@101..109 "children"
+      R_PAREN@109..110 ")"
+    WHITESPACE@110..111 " "
+    ERROR@111..113
+      FAT_ARROW@111..113 "=>"
+    WHITESPACE@113..114 " "
+    BLOCK@114..144
+      L_BRACE@114..115 "{"
+      NEWLINE@115..116 "\n"
+      WHITESPACE@116..118 "  "
+      EXPR_STMT@118..142
+        ELEMENT@118..142
+          START_TAG@118..124
+            LT@118..119 "<"
+            TAG_NAME@119..123 "main"
+            GT@123..124 ">"
+          CONTENT@124..135
+            INSERTION_EXPR@124..135
+              AT_BRACE@124..126 "@{"
+              EXPR_STMT@126..134
+                PATH_EXPR@126..134
+                  NAME@126..134 "children"
+              R_BRACE@134..135 "}"
+          END_TAG@135..142
+            LT_SLASH@135..137 "</"
+            TAG_NAME@137..141 "main"
+            GT@141..142 ">"
+      NEWLINE@142..143 "\n"
+      R_BRACE@143..144 "}"
+  NEWLINE@144..145 "\n"
+  RECORD_DECL@145..166
+    NAME@145..151 "record"
+    WHITESPACE@151..152 " "
+    NAME_DEF@152..153
+      NAME@152..153 "R"
+    WHITESPACE@153..154 " "
+    L_BRACE@154..155 "{"
+    WHITESPACE@155..156 " "
+    FIELD_DECL@156..164
+      NAME_TYPE@156..162
+        KW_STRING@156..162 "string"
+      WHITESPACE@162..163 " "
+      NAME_DEF@163..164
+        NAME@163..164 "s"
+    WHITESPACE@164..165 " "
+    R_BRACE@165..166 "}"
+  NEWLINE@166..167 "\n"
+=== DIAGNOSTICS ===
+S020@29..47 "=> <p>@{title}</p>": expected `{`, found `=> <p>@{title}</p>`
+    fix: Write `{ <p>@{title}</p> }`.
+S020@60..81 "=> <Card title=\"a\" />": expected `{`, found `=> <Card title="a" />`
+    fix: Write `{ <Card title="a" /> }`.
+S020@111..113 "=>": expected `{`, found `=>`
+    fix: Remove `=>`.

@@ -10,15 +10,15 @@ use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// `S156` at the type and the name of a function that starts with them.
-fn typed(input: &str, ty: &str, name: &str) -> Diag {
+/// `S156` at the type and the name of a function that starts with them. The fix keeps its `params`.
+fn typed(input: &str, ty: &str, name: &str, params: &str) -> Diag {
     let start = format!("{ty} {name}");
     diag(
         Code::S156,
         at(input, &start, 0),
         &start,
         &format!("Laros has no `{start}(…)`"),
-        &format!("Write a function, like function {ty} {name}() {{ … }}."),
+        &format!("Write a function, like function {ty} {name}({params}) {{ … }}."),
     )
 }
 
@@ -61,13 +61,13 @@ fn a_function_that_starts_with_its_type_is_one_error() {
         Entry::File,
         input,
         &[
-            typed(input, "number", "a"),
-            typed(input, "List<string>", "b"),
-            typed(input, "void", "c"),
-            typed(input, "number", "d"),
-            typed(input, "boolean?", "f"),
-            typed(input, "void", "g"),
-            typed(input, "number", "i"),
+            typed(input, "number", "a", "string s"),
+            typed(input, "List<string>", "b", ""),
+            typed(input, "void", "c", ""),
+            typed(input, "number", "d", ""),
+            typed(input, "boolean?", "f", "number x"),
+            typed(input, "void", "g", ""),
+            typed(input, "number", "i", ""),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);

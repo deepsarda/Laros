@@ -13,6 +13,7 @@ mod config_env_types;
 mod diagnostics;
 mod dirty_paths;
 mod edits;
+mod edits_of_a_written_type;
 mod export_order;
 mod first_letter_of_a_declaration;
 mod impl_methods;

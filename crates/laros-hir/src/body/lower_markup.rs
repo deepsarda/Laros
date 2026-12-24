@@ -6,7 +6,7 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
-use crate::literal::normalize_markup_text;
+use crate::literal::{normalize_markup_text, with_line_feeds};
 
 use super::LowerCtx;
 use super::model::{
@@ -15,14 +15,6 @@ use super::model::{
 
 impl LowerCtx {
     pub(super) fn lower_element(&mut self, elem_node: &SyntaxNode) -> ElementId {
-        self.lower_element_with_ws(elem_node, false)
-    }
-
-    fn lower_element_with_ws(
-        &mut self,
-        elem_node: &SyntaxNode,
-        inherited_preserve_ws: bool,
-    ) -> ElementId {
         laros_base::maybe_grow(|| {
             let elem = ast::Element::cast(elem_node.clone());
             let start_tag = elem.as_ref().and_then(ast::Element::start_tag);
@@ -43,18 +35,23 @@ impl LowerCtx {
                         self_closing = true;
                     }
                 }
-                for attr in st.tag_attributes() {
-                    attrs.push(self.lower_tag_attribute(&attr));
-                }
+                // An attribute's value is no content, so an element in it stands in no `<pre>`.
+                self.with_space_kept(false, |ctx| {
+                    for attr in st.tag_attributes() {
+                        attrs.push(ctx.lower_tag_attribute(&attr));
+                    }
+                });
             }
 
             let is_component = tag.is_capitalized();
             let is_pre_or_textarea = matches!(tag.as_str(), "pre" | "textarea");
-            let preserve_ws = inherited_preserve_ws || is_pre_or_textarea;
+            let keeps_space = self.keeps_space || is_pre_or_textarea;
 
             let mut children = Vec::new();
             if let Some(content) = elem.as_ref().and_then(ast::Element::content) {
-                children = self.lower_content(content.syntax(), preserve_ws, is_pre_or_textarea);
+                children = self.with_space_kept(keeps_space, |ctx| {
+                    ctx.lower_content(content.syntax(), is_pre_or_textarea)
+                });
             }
 
             let id = self.elements.alloc(Element {
@@ -68,6 +65,15 @@ impl LowerCtx {
                 .record_element(id, SyntaxNodePtr::new(elem_node));
             id
         })
+    }
+
+    /// Runs `lower` with the text of every element it lowers kept exactly as written, or not:
+    /// see [`LowerCtx::keeps_space`].
+    fn with_space_kept<T>(&mut self, keeps_space: bool, lower: impl FnOnce(&mut Self) -> T) -> T {
+        let around = std::mem::replace(&mut self.keeps_space, keeps_space);
+        let lowered = lower(self);
+        self.keeps_space = around;
+        lowered
     }
 
     fn lower_tag_attribute(&mut self, attr: &ast::TagAttribute) -> Attr {
@@ -102,10 +108,11 @@ impl LowerCtx {
                         let Some(piece) = ast::TextPiece::cast(tok) else {
                             continue;
                         };
+                        let text = with_line_feeds(piece.value()).into_owned();
                         if let Some(AttrPart::Text(last)) = parts.last_mut() {
-                            last.push_str(piece.value());
+                            last.push_str(&text);
                         } else {
-                            parts.push(AttrPart::Text(piece.value().to_owned()));
+                            parts.push(AttrPart::Text(text));
                         }
                     }
                     SyntaxElement::Node(n) if n.kind() == SyntaxKind::INSERTION_EXPR => {
@@ -144,11 +151,12 @@ impl LowerCtx {
         }
     }
 
+    /// What an element holds, in written order. `drops_first_break` is for a `<pre>` or a
+    /// `<textarea>`, where one line break straight after the tag doesn't count.
     fn lower_content(
         &mut self,
         content_node: &SyntaxNode,
-        preserve_ws: bool,
-        strip_leading_pre_newline: bool,
+        drops_first_break: bool,
     ) -> Vec<MarkupChild> {
         // First strip `COMMENT` tokens, unescape `@@` tokens, and merge adjacent `MARKUP_TEXT`
         // tokens so whitespace normalization runs on the comment-free stream (Language
@@ -166,10 +174,11 @@ impl LowerCtx {
                     let Some(piece) = ast::TextPiece::cast(tok) else {
                         continue;
                     };
+                    let text = with_line_feeds(piece.value()).into_owned();
                     if let Some(RawContentItem::Text(last)) = items.last_mut() {
-                        last.push_str(piece.value());
+                        last.push_str(&text);
                     } else {
-                        items.push(RawContentItem::Text(piece.value().to_owned()));
+                        items.push(RawContentItem::Text(text));
                     }
                 }
                 SyntaxElement::Node(n) => {
@@ -186,18 +195,14 @@ impl LowerCtx {
             let at_end = idx + 1 == total;
             match item {
                 RawContentItem::Text(raw) => {
-                    let effective_at_start = if preserve_ws {
-                        at_start && strip_leading_pre_newline
-                    } else {
-                        at_start
-                    };
+                    let at_start = at_start && (drops_first_break || !self.keeps_space);
                     if let Some(norm) =
-                        normalize_markup_text(&raw, effective_at_start, at_end, preserve_ws)
+                        normalize_markup_text(&raw, at_start, at_end, self.keeps_space)
                     {
                         children.push(MarkupChild::Text(norm));
                     }
                 }
-                RawContentItem::Node(n) => self.lower_content_node(&n, preserve_ws, &mut children),
+                RawContentItem::Node(n) => self.lower_content_node(&n, &mut children),
             }
         }
 
@@ -207,19 +212,14 @@ impl LowerCtx {
     /// What a node of an element's content makes there. An error node is transparent: each part
     /// it holds makes what it would on its own (Compiler → 4. Error nodes, rule 1), so an
     /// `@else` that follows no `@if` still gives the body its block.
-    fn lower_content_node(
-        &mut self,
-        node: &SyntaxNode,
-        preserve_ws: bool,
-        out: &mut Vec<MarkupChild>,
-    ) {
+    fn lower_content_node(&mut self, node: &SyntaxNode, out: &mut Vec<MarkupChild>) {
         #[expect(
             clippy::wildcard_enum_match_arm,
             reason = "every other node is a statement of the content, as in a block"
         )]
         match node.kind() {
             SyntaxKind::ELEMENT => {
-                let el = self.lower_element_with_ws(node, preserve_ws);
+                let el = self.lower_element(node);
                 out.push(MarkupChild::Element(el));
             }
             SyntaxKind::INSERTION_EXPR => {
@@ -228,7 +228,7 @@ impl LowerCtx {
             }
             SyntaxKind::ERROR => laros_base::maybe_grow(|| {
                 for part in node.children() {
-                    self.lower_content_node(&part, preserve_ws, out);
+                    self.lower_content_node(&part, out);
                 }
             }),
             // `@if`, `@for`, `@match` and `@catch`, and whatever code an error node holds.

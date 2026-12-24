@@ -10,7 +10,7 @@ use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, check, diag};
 
 /// What's written after the `const`, and the Laros form.
-const TOLD: [(&str, &str); 23] = [
+const TOLD: [(&str, &str); 24] = [
     // "`mut number state = 0`, and `state = reducer(state, …)` for `dispatch(…)`".
     (
         "[n, go] = useReducer(count, 0)",
@@ -58,6 +58,11 @@ const TOLD: [(&str, &str); 23] = [
     (
         "a = useRef<HTMLDivElement | undefined>(undefined)",
         "Write `ref dom.HTMLDivElement a`, and `a` for `a.current`.",
+    ),
+    // A `ref` holds an element and nothing else.
+    (
+        "a = useRef<HTMLDivElement | Chart>(null)",
+        "Write `mut …? a = null`, and `a` for `a.current`.",
     ),
     (
         "a = useRef('x')",
@@ -107,7 +112,7 @@ const TOLD: [(&str, &str); 23] = [
     ),
     (
         "{ a, b, c, d, e } = require(\"x\")",
-        "Write `import { a, b, c, d, … } from \"x\"` at the top of the file.",
+        "Write `import { a, b, c, d, e } from \"x\"` at the top of the file.",
     ),
 ];
 

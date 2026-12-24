@@ -66,7 +66,8 @@ pub(crate) fn call_at(p: &mut Parser<'_>, at: usize) -> Option<NamedCall> {
 const MOST_TYPE_TOKENS: usize = 64;
 
 /// The `>` that closes the type arguments which start with `open`. They may be of any type that
-/// TypeScript has, `ReturnType<typeof setTimeout>` too.
+/// TypeScript has, `ReturnType<typeof setTimeout>` too. An operator between values stands in none:
+/// `a < b && c > d` is two comparisons.
 pub(crate) fn close_of_type_args(p: &mut Parser<'_>, open: Ahead) -> Option<Ahead> {
     let mut depth = 0usize;
     let mut token = open;
@@ -80,6 +81,15 @@ pub(crate) fn close_of_type_args(p: &mut Parser<'_>, open: Ahead) -> Option<Ahea
                 end = end_of_brackets(p, token.start)?;
             }
             SyntaxKind::EOF
+            | SyntaxKind::AMP_AMP
+            | SyntaxKind::PIPE_PIPE
+            | SyntaxKind::PLUS
+            | SyntaxKind::STAR
+            | SyntaxKind::SLASH
+            | SyntaxKind::PERCENT
+            | SyntaxKind::EQ_EQ
+            | SyntaxKind::BANG_EQ
+            | SyntaxKind::LT_EQ
             | SyntaxKind::SEMI
             | SyntaxKind::EQ
             | SyntaxKind::R_BRACE

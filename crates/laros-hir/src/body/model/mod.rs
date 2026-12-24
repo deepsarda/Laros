@@ -15,8 +15,8 @@ mod source_map;
 
 pub use markup::{Attr, AttrPart, AttrPrefix, AttrValue, Element, MarkupChild};
 pub use signature::{
-    AttrArgs, ClauseTypes, EnvAttrArgs, MemberAttrArgs, MemberTypes, SignatureEntries,
-    SignatureTypes, UnionAttrArgs,
+    AttrArgs, ClauseTypes, ConstraintTypes, EnvAttrArgs, MemberAttrArgs, MemberTypes,
+    SignatureEntries, SignatureTypes, UnionAttrArgs,
 };
 pub use source_map::BodySourceMap;
 

@@ -3,8 +3,9 @@
 //! Exported as `laros_hir::visit`. The default traversal reaches **every** node a body holds:
 //! each statement, expression, markup element, pattern, type reference and inner body (nested
 //! function or lambda, with every type and all the code its signature writes), in written
-//! order. A visitor that overrides a hook and still wants the default recursion calls the
-//! matching `walk_*` function.
+//! order, except that a function type's parameters always come before its return type, since it
+//! can be written either way (`B changed(A a)`, `(A) => B`). A visitor that overrides a hook and
+//! still wants the default recursion calls the matching `walk_*` function.
 
 use super::model::{
     AttrPart, AttrValue, BlockId, Body, CallArg, ClauseTypes, ElementId, ElseBranch, Expr, ExprId,
@@ -386,8 +387,8 @@ pub fn walk_pat<V: BodyVisitor>(visitor: &mut V, body: &Body, pat_id: PatId) {
     });
 }
 
-/// Visits the type arguments, nullable inner type, or parameter and return types of `ty_id`
-/// (stack-guarded via `maybe_grow`).
+/// Visits the type arguments, the nullable inner type, or the parameters' types and then the
+/// return type of `ty_id` (stack-guarded via `maybe_grow`).
 pub fn walk_type_ref<V: BodyVisitor>(visitor: &mut V, body: &Body, ty_id: TypeRefId) {
     laros_base::maybe_grow(|| match &body.types[ty_id] {
         TypeRef::Named { args, .. } => {

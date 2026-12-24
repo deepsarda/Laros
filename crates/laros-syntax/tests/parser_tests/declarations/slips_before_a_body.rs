@@ -130,9 +130,9 @@ fn a_brace_left_out_after_env_is_one_error_and_its_variables_stay() {
     }
 }
 
-/// Habits from other languages: a record that extends another, one with an `=`, one with its
-/// fields in parentheses, a set of tokens with a name. "One word left over on a line is part of
-/// that line's one error."
+/// Habits from other languages: a record that extends another, one with an `=`, a set of tokens
+/// with a name. "One word left over on a line is part of that line's one error." A record with its
+/// fields in parentheses is in `records_with_parameters.rs`.
 #[test]
 fn words_where_the_brace_goes_are_one_error_over_them_and_the_body_stays() {
     for (broken, meant, words) in [
@@ -142,7 +142,6 @@ fn words_where_the_brace_goes_are_one_error_over_them_and_the_body_stays() {
             "extends P",
         ),
         ("record Q = { string a }\n", "record Q { string a }\n", "="),
-        ("record Q(string a)\n", "record Q { }\n", "(string a)"),
         (
             "impl Shape Circle { function number area() { return 1 } }\n",
             "impl Shape { function number area() { return 1 } }\n",

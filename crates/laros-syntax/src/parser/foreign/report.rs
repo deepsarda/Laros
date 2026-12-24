@@ -13,7 +13,7 @@ use crate::parser::foreign::names::{is_foreign_null, laros_name_of};
 use crate::parser::foreign::pair::{After, Pair, Place, Word, go_together};
 use crate::parser::foreign::stands::{Stands, advice_there};
 use crate::parser::foreign::type_at::{Form, tokens_range};
-use crate::parser::foreign::value_type::guess_type;
+use crate::parser::foreign::value_type::type_of_value_at;
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{ValueSite, starting_value_example, type_of_loop_item};
 use crate::parser::{Parser, note};
@@ -404,7 +404,7 @@ pub(crate) fn value_in_laros(written: &str) -> Option<String> {
 const LONGEST_VALUE: usize = 24;
 
 /// The type to write where `pair` has none: what a word before its name is called in Laros, or what
-/// its value looks like, or for a loop's item, what its list tells.
+/// its value shows, or for a loop's item, what its list tells. With no value it's an example.
 fn meant_type(p: &mut Parser<'_>, pair: Pair) -> String {
     let named = (0..pair.words).find_map(|n| laros_name_of(p.nth_text(pair.start + n)));
     if let Some(ty) = named {
@@ -417,9 +417,14 @@ fn meant_type(p: &mut Parser<'_>, pair: Pair) -> String {
             let item = p.nth_range(pair.start).start().into();
             return type_of_loop_item(p, item);
         }
-        // What's no type stands there.
-        After::Other if p.nth(pair.name + 1) == SyntaxKind::COLON => return UNTOLD.to_owned(),
-        _ => return "string".to_owned(),
+        After::Other => match (p.nth(pair.name + 1), pair.place) {
+            // What's no type stands there.
+            (SyntaxKind::COLON, _) => return UNTOLD.to_owned(),
+            // A value may, with no `=` before it.
+            (after, Place::Value(_)) if after != SyntaxKind::COMMA => pair.name + 1,
+            _ => return "string".to_owned(),
+        },
+        After::Type(_) | After::BrokenType | After::End => return "string".to_owned(),
     };
-    guess_type(p, value).to_owned()
+    type_of_value_at(p, value).text
 }
