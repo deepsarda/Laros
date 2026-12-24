@@ -30,7 +30,7 @@ Rules for the source line:
 ## What a message says
 
 1. **It's fixed text.** A message may name the word, the name or the number that's wrong. It never rewrites the reader's line in Laros: they see their own line right above it.
-2. **It shows the Laros form**, with a short example where a word alone doesn't explain it: "Write a lambda: `(number v) => v + 1`."
+2. **It shows the Laros form**, with a short example where a word alone doesn't explain it. **An example that isn't the reader's code says "like"**: "Write a lambda, like `(number v) => v + 1`." After "Write" alone stands exactly what replaces the marked part: "Write `else if`."
 3. **It's true and it's Laros.** What it tells the reader to write is valid at that place. When the compiler can't know, it says less.
 4. **It talks about the reader's mistake**, not about the parser: "`(` is never closed", not "unexpected token".
 5. **Short words.** One sentence for what's wrong, one for what to do.

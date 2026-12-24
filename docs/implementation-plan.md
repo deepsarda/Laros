@@ -190,11 +190,19 @@ flowchart LR
 
 *Everyday mistakes, first:*
 - **Joining text with `+`**, like `"Hello, " + name`: write `"Hello, ${name}"`. One of the most common habits from JavaScript.
-- **Members with another name in JavaScript or Rust**: `push`, `concat`, `slice`, `forEach`, `toUpperCase()`, `substring`, `size()`, `length()`. One table: the word, the type it belongs to, the message.
-- **In markup**: `className`, `htmlFor`, `onclick="…"`, `v-if`, and `<script>`, `<style>` or a stylesheet's `<link>`.
+- **Changing what isn't `mut`**: `count = 2` after `number count = 1`, a parameter, or a field, as in `user.name = "x"`. For a record: write `user = user.with(name: "x")`.
+- **A condition that's no boolean**: `if (name)`, `if (xs.length)`, `name || "x"`. Write `name != null`, `xs.length > 0`, `name ?? "x"`.
+- **Text where a number goes**, and the other way round: `number a = "5"`, `5 == "5"`. Name `number.parse(…)` and `"${a}"`.
+- **A member of what may be `null`**: `user.name` where `user` is a `User?`. Say how to test it first.
+- **Members with another name in JavaScript, Java or Rust**: `push`, `concat`, `slice`, `forEach`, `toUpperCase()`, `substring`, `size()`, `length()`, `toString()`, `unwrap()`, `clone()`, `iter()`, `collect()`, `len()`. One table: the word, the type it belongs to, the message. The "Replaces" column in the spec's API tables has most of them.
+- **A record called like a function**: `Point(1, 2)` or `Point(x: 1)`. Write `Point { x: 1, y: 2 }`. A union's case without fields that's called, `Free()`: write `Free`.
+- **Attributes and events from elsewhere**: `onClick=@{…}` above all (write `on:click=@{…}`), then `onChange`, `onclick="…"`, `className`, `htmlFor`, `defaultValue`, `dangerouslySetInnerHTML`, `key=` on an element, `bind:value` and `v-model` (write `field=@{name}`), `v-if`, `v-for`, `use:…`, `transition:…`. An event that doesn't exist, like `on:clik`, gets the nearest name.
+- **Markup behind `&&`**: `@{open && <p>…</p>}`. Write `@if (open) { … }`.
+- **`<script>`, `<style>`** or a stylesheet's `<link>` in markup.
 - **`Some(x)`, `None` and `True`** where the type has no such case. `x is not None` may only suggest `!= null` when the union has no `None` of its own.
 - **`Map()`** called to make an empty map: write `{}`.
-- **A value that nothing uses**: `a == b`, `number` or a call without effect, alone on a line.
+- **A value that nothing uses**: `a == b`, `number` or a call without effect, alone on a line. As the last line of a function it's a habit from Rust: write `return a + 1`.
+- **Values given to `log.info` without a name**: `log.info("total", total)`. Write `log.info("total", total: total)`.
 - **`await` in server code**, where it does nothing.
 - **Text keys without quotes** in a map, like `{ self: 1 }` or `{ notFound: 1 }`.
 
