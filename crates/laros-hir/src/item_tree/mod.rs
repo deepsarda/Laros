@@ -6,6 +6,7 @@ mod decl;
 mod docs;
 mod lower;
 mod model;
+mod param_places;
 mod parts;
 mod signature;
 mod source_map;
@@ -22,6 +23,7 @@ pub use model::{
     Container, ImplKey, Import, ImportKind, ImportSpec, Item, ItemKey, ItemKind, ItemName,
     ItemTree, Shared,
 };
+pub(crate) use param_places::{ParamPlace, param_places};
 pub use parts::PartRanges;
 pub use signature::{
     CallableSig, Clause, CollectionSig, ConfigItem, Constraint, EnvEntry, Field, FunctionSig,

@@ -6,7 +6,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
 
 const LR: &str = "lib/a.lr";
 
@@ -33,52 +33,56 @@ fn apart(written: &str) -> Expected {
 
 /// Each place of a parameter, with `§` for it and `¤` where its names are read.
 const PLACES: [(&str, &str); 6] = [
-    (LR, "function void f(«§») { log.info(¤) }\n"),
+    (LR, "function void f(§) { log.info(¤) }\n"),
     (
         LR,
-        "function void f(number n, «§») {\n  if (n > 1) { log.info(¤) }\n}\n",
+        "function void f(number n, §) {\n  if (n > 1) { log.info(¤) }\n}\n",
     ),
     (
         LR,
-        "function void f() {\n  function void g(«§») { log.info(¤) }\n  g()\n}\n",
+        "function void f() {\n  function void g(§) { log.info(¤) }\n  g()\n}\n",
     ),
     (
         LR,
-        "record R { string s }\nimpl R { function void f(«§») { log.info(self.s, ¤) } }\n",
+        "record R { string s }\nimpl R { function void f(§) { log.info(self.s, ¤) } }\n",
     ),
     (
         LR,
-        "function void f(List<string> l) { l.forEach((«§») => log.info(¤)) }\n",
+        "function void f(List<string> l) { l.forEach((§) => log.info(¤)) }\n",
     ),
     (
         LR,
-        "function void f(List<string> l) { l.forEach((«§», number n) => { log.info(n, ¤) }) }\n",
+        "function void f(List<string> l) { l.forEach((§, number n) => { log.info(n, ¤) }) }\n",
     ),
 ];
 
 #[test]
 fn the_names_of_a_parameters_parts_are_declared_where_the_parameter_would_be() {
     for (written, names) in [
-        ("{ id, title }", "id, title"),
-        ("{ id: key, title: heading }", "key, heading"),
-        ("{ id = \"x\", title: heading = \"y\" }", "id, heading"),
-        ("{ id, ...others }", "id, others"),
+        ("{ id, title }", "«id», «title»"),
+        ("{ id: key, title: heading }", "«key», «heading»"),
+        ("{ id = \"x\", title: heading = \"y\" }", "«id», «heading»"),
+        ("{ id, ...others }", "«id», «others»"),
         (
             "{ user: { name: { first }, ...others }, ids: [one, two] }",
-            "first, others, one, two",
+            "«first», «others», «one», «two»",
         ),
-        ("{ id }: Props", "id"),
-        ("{ id }: { id: string }", "id"),
-        ("{ id, title } = {}", "id, title"),
-        ("{\n  id,\n  title,\n}: Props", "id, title"),
-        ("[one, two]", "one, two"),
-        ("[, two = 1, ...others]", "two, others"),
-        ("[{ id }, [two]]: Props", "id, two"),
+        ("{ id }: Props", "«id»"),
+        ("{ id }: { id: string }", "«id»"),
+        ("{ id, title } = {}", "«id», «title»"),
+        ("{\n  id,\n  title,\n}: Props", "«id», «title»"),
+        ("[one, two]", "«one», «two»"),
+        ("[, two = 1, ...others]", "«two», «others»"),
+        ("[{ id }, [two]]: Props", "«id», «two»"),
     ] {
         for (path, place) in PLACES {
-            println!("{written} in {place}");
-            let file = place.replace('§', written).replace('¤', names);
-            assert_errors(&[(path, &file)], &[apart(written)]);
+            let marked = format!("«{written}»");
+            assert_declares(
+                (path, place),
+                (&marked, "number other"),
+                names,
+                &[apart(written)],
+            );
         }
     }
 }
@@ -96,8 +100,9 @@ fn a_name_that_a_parameters_parts_dont_declare_is_unknown() {
     ] {
         for (path, place) in PLACES {
             println!("{written} in {place}");
-            let marked = format!("«{name}»");
-            let file = place.replace('§', written).replace('¤', &marked);
+            let file = place
+                .replace('§', &format!("«{written}»"))
+                .replace('¤', &format!("«{name}»"));
             assert_errors(&[(path, &file)], &[apart(written), unknown(name, None)]);
         }
     }
@@ -126,7 +131,8 @@ fn the_names_of_a_parameters_parts_end_with_its_function() {
 }
 
 /// What it's taken apart into has no first letter to correct: `Kind` names a field of someone
-/// else's value. It's declared as it's written, and a name close to one is still unknown.
+/// else's value. It's declared as it's written, and a name close to one is still unknown. Such a name
+/// is reported only before a `.`: anywhere else it may be a case.
 #[test]
 fn a_name_in_a_parameters_parts_with_an_uppercase_letter_is_part_of_the_one_error() {
     let card = "{ title, Id = 1, ...rest }";
@@ -135,19 +141,21 @@ fn a_name_in_a_parameters_parts_with_an_uppercase_letter_is_part_of_the_one_erro
         &[
             (
                 "lib/c.lr",
-                &format!("function void f(«{card}») {{ log.info(title, Id, rest.x, «titel») }}\n"),
+                &format!(
+                    "function void f(«{card}») {{ log.info(title, Id.x, rest.x, «titel») }}\n"
+                ),
             ),
             (
                 LR,
-                &format!("function string g(«{user}») {{ return name + Role + «user» }}\n"),
+                &format!("function string g(«{user}») {{ return name + Role.x + «user» }}\n"),
             ),
             (
                 "lib/b.lr",
                 concat!(
                     "function List<string> f(List<string> xs) {\n",
-                    "  return xs.map((«{ id, Kind }») => id + Kind)\n",
+                    "  return xs.map((«{ id, Kind }») => id + Kind.x)\n",
                     "}\n",
-                    "function void h(«{ part: C }») { log.info(C, «part») }\n",
+                    "function void h(«{ part: C }») { log.info(C.x, «part») }\n",
                 ),
             ),
         ],
@@ -161,6 +169,10 @@ fn a_name_in_a_parameters_parts_with_an_uppercase_letter_is_part_of_the_one_erro
             unknown("part", None),
         ],
     );
+    assert_undeclared(&[(
+        LR,
+        "function void f() { log.info(«title», «Id».x, «rest».x, «name», «Role».x, «id», «Kind».x, «C».x) }\n",
+    )]);
 }
 
 fn has_no(word: &str, fix: &str) -> Expected {
@@ -176,7 +188,7 @@ fn the_names_of_a_constants_parts_are_declared_and_no_others() {
             "  «const» [one, two] = t\n",
             "  log.info(id, heading, one, two, «title», «wrong1»)\n",
             "}\n",
-            "function void g() { log.info(id, heading, «two») }\n",
+            "function void g() { log.info(id, heading, «one», «two») }\n",
             "function List<string> make() { return [] }\n",
         )
         .replace("const", word);
@@ -194,8 +206,10 @@ fn the_names_of_a_constants_parts_are_declared_and_no_others() {
                 ),
                 unknown("title", None),
                 unknown("wrong1", None),
+                unknown("one", None),
                 unknown("two", None),
             ],
         );
     }
+    assert_undeclared(&[(LR, "function void g() { log.info(«id», «heading») }\n")]);
 }

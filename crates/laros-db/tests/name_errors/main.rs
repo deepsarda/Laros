@@ -16,6 +16,7 @@ mod class_components_of_react;
 mod colon_equals_in_a_values_place;
 mod components_written_as_in_react;
 mod config_values;
+mod declarations_behind_words_of_other_languages;
 mod declarations_with_a_slip;
 mod declarations_without_a_value;
 mod empty_import_names;
@@ -33,8 +34,10 @@ mod loops_taken_apart;
 mod lost_names;
 mod misnamed_and_used_above;
 mod misnamed_database_files;
+mod misspelled_keywords_alone;
 mod names_a_lost_one_cannot_be;
 mod names_as_they_will_be;
+mod names_behind_a_tested_type;
 mod names_beside_a_type_after_parts;
 mod names_beside_a_type_in_a_loop;
 mod names_declared_as_in_react;
@@ -200,15 +203,7 @@ pub fn assert_errors_and_misnamed(
 /// compares them.
 #[track_caller]
 pub fn compare(files: &[(&str, &str)], expected: &[Expected]) -> (Vec<Line>, Vec<Line>) {
-    let mut db = LarosDb::default();
-    let mut marks = Vec::new();
-    for &(path, marked) in files {
-        let (text, places) = unmark(marked);
-        db.set_file(fp(path), text.as_str());
-        for at in places {
-            marks.push((path, text.clone(), at));
-        }
-    }
+    let (db, marks) = project(files);
     assert_eq!(marks.len(), expected.len(), "a mark for each error");
     let expected: Vec<Line> = marks
         .into_iter()
@@ -218,16 +213,37 @@ pub fn compare(files: &[(&str, &str)], expected: &[Expected]) -> (Vec<Line>, Vec
             (String::from(path), Some(at), said)
         })
         .collect();
+    (errors_of(&db, files), expected)
+}
 
+/// A mark of a project: its file's path and text, and the range it marks there.
+type Mark<'p> = (&'p str, String, Range<u32>);
+
+/// The project `files`, and its marks in the order they open.
+fn project<'p>(files: &[(&'p str, &str)]) -> (LarosDb, Vec<Mark<'p>>) {
+    let mut db = LarosDb::default();
+    let mut marks = Vec::new();
+    for &(path, marked) in files {
+        let (text, places) = unmark(marked);
+        db.set_file(fp(path), text.as_str());
+        for at in places {
+            marks.push((path, text.clone(), at));
+        }
+    }
+    (db, marks)
+}
+
+/// The errors of the project `files`, which `db` holds.
+fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
     let mut found: Vec<Line> = Vec::new();
     for &(path, _) in files {
         // A file that's no Laros source, like a binding file, has no errors to ask for.
         let Some(file) = db.laros_file(&fp(path)) else {
             continue;
         };
-        let mut of_file: Vec<Line> = front_end_diagnostics(&db, file)
+        let mut of_file: Vec<Line> = front_end_diagnostics(db, file)
             .iter()
-            .map(|d| line_of(&db, d))
+            .map(|d| line_of(db, d))
             .collect();
         // What order the stages report in is tested with the queries; here an error is known by
         // its place. An outer one comes before those inside it, as its mark does.
@@ -238,7 +254,88 @@ pub fn compare(files: &[(&str, &str)], expected: &[Expected]) -> (Vec<Line>, Vec
         });
         found.extend(of_file);
     }
-    (found, expected)
+    found
+}
+
+/// Asserts that each name marked in the project `files` is reported there as declared nowhere, and
+/// that the project has no other error.
+///
+/// Some names are never reported, whatever declares them: the standard library's, like `todo`, and
+/// a capitalized value's, like `MAX_SIZE`, which may be a case and waits for its type. A test whose
+/// program uses one can't tell whether its declaration counts, so it runs that program without the
+/// declaration too, with this.
+#[track_caller]
+pub fn assert_undeclared(files: &[(&str, &str)]) {
+    let (db, marks) = project(files);
+    assert_ne!(marks.len(), 0, "a name to report");
+    // What a name could have meant is told by the names beside it, so the fix isn't compared.
+    let found: Vec<Line> = errors_of(&db, files)
+        .into_iter()
+        .map(|(path, at, said)| (path, at, first_line(&said)))
+        .collect();
+    let expected: Vec<Line> = marks
+        .into_iter()
+        .enumerate()
+        .map(|(n, (path, text, at))| {
+            let marked = &text[at.start as usize..at.end as usize];
+            // The error of a tag's name is at the whole element.
+            let name = marked.strip_prefix('<').unwrap_or(marked);
+            let end = name.find(|c: char| !c.is_alphanumeric() && c != '_');
+            let name = &name[..end.unwrap_or(name.len())];
+            // A value's or a tag's, a type's, and a dotted type's.
+            let as_each_kind = [
+                format!("F007: `{name}` isn't declared"),
+                format!("F034: no type named {name} is declared or imported"),
+                format!("F036: no module named {name} is imported"),
+            ];
+            let kind = as_each_kind
+                .iter()
+                .position(|said| found.get(n).is_some_and(|(.., found)| found == said));
+            let said = as_each_kind[kind.unwrap_or(0)].clone();
+            (String::from(path), Some(at), said)
+        })
+        .collect();
+    assert_eq!(found, expected);
+}
+
+/// Asserts that `written` has the errors `expected` in the `§` of the file `text`, and that the names
+/// marked in `used`, which stands in its `¤`, are known by it alone: with `without` in its place each
+/// of them is [declared nowhere](assert_undeclared).
+#[track_caller]
+pub fn assert_declares(
+    (path, text): (&str, &str),
+    (written, without): (&str, &str),
+    used: &str,
+    expected: &[Expected],
+) {
+    let file = |declaration: &str, used: &str| text.replace('§', declaration).replace('¤', used);
+    let declared = file(written, &unmark(used).0);
+    println!("{declared}");
+    assert_errors(&[(path, &declared)], expected);
+    assert_undeclared(&[(path, &file(without, used))]);
+}
+
+/// Asserts that the project `files`, where nothing declares `name`, has `times` errors, and that each
+/// is about that name.
+#[track_caller]
+pub fn assert_reported(files: &[(&str, &str)], name: &str, times: usize) {
+    let (db, _) = project(files);
+    let found: Vec<String> = errors_of(&db, files)
+        .iter()
+        .map(|(.., said)| first_line(said))
+        .collect();
+    let names_it = |said: &String| {
+        let mut words = said.split(|c: char| !c.is_alphanumeric() && c != '_');
+        words.any(|word| word == name)
+    };
+    assert!(
+        found.len() == times && found.iter().all(names_it),
+        "{name}, {times} times in {files:?}: {found:?}"
+    );
+}
+
+fn first_line(said: &str) -> String {
+    said.lines().next().map(String::from).unwrap_or_default()
 }
 
 /// Asserts that no file of the project has an error.

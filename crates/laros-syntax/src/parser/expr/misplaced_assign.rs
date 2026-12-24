@@ -11,6 +11,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::expr::code_to_write::quote_code;
 use crate::parser::expr::foreign_ops::{
     AssignOp, Operation, at_assign_op, refuse_assign_op, take_assign_op,
 };
@@ -135,10 +136,10 @@ fn write_out(
     operation: Operation,
     (left, right): (TextRange, CompletedMarker),
 ) -> Option<Arg> {
-    let left = p.quote(left);
+    let left = quote_code(p, left);
     Some(match operation {
         Operation::Operator(operator) => {
-            let mut quoted = p.quote(right.span(p)?);
+            let mut quoted = quote_code(p, right.span(p)?);
             if !stays_together(p, right, operator) {
                 quoted = Arg::Note(NoteId::InParentheses, [quoted].into());
             }
@@ -146,7 +147,7 @@ fn write_out(
             Arg::Note(NoteId::WriteTheValue, sides.into())
         }
         Operation::Function(function) => {
-            let right = p.quote(right.span(p)?);
+            let right = quote_code(p, right.span(p)?);
             let call = [Arg::Text(function.into()), left, right];
             Arg::Note(NoteId::WriteTheCall, call.into())
         }
@@ -339,7 +340,7 @@ fn report(
     let Some(right) = sides.1.span(p) else {
         return;
     };
-    let [left, right] = [sides.0, right].map(|side| p.quote(side));
+    let [left, right] = [sides.0, right].map(|side| quote_code(p, side));
     let (text, fix) = match meant {
         Meant::Comparison => (
             NoteId::AssignmentComparesNothing,

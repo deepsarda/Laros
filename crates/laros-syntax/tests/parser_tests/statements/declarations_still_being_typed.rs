@@ -336,7 +336,7 @@ fn an_impl_that_lost_its_word_is_one_error_over_all_of_it() {
             &format!(
                 "a file's top level holds declarations and setup statements, so `{line}` can't stand here"
             ),
-            "Move it into the component or function that uses it.",
+            "Remove it, or make it a declaration, like `function void load() { … }`.",
         )],
     );
 }

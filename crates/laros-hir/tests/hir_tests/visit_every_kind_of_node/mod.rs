@@ -96,7 +96,7 @@ kinds!(EXPRS, expr, Expr:
     Missing Refused Path Lit Call Field Index ChainEnd Unary Binary Is Try If Match Lambda Block
     List Map EmptyBraces Record Braces Str Element Timer Raise NotFound Nothing Null SelfValue);
 kinds!(PATS, pat, Pat: Missing Wildcard Bind Typed Case Lit Null Or);
-kinds!(TYPE_REFS, type_ref, TypeRef: Named Nullable Function Missing);
+kinds!(TYPE_REFS, type_ref, TypeRef: Named Nullable Function Valueless Missing);
 kinds!(CLAUSES, clause, ClauseTypes: Requires Uses Reports Where);
 kinds!(ORIGINS, origin, InnerBodyOrigin: NestedFunction Lambda EventHandlerLambda);
 kinds!(ATTR_VALUES, attr_value, AttrValue: Bare Text TextWithHoles Value Missing);

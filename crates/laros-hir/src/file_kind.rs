@@ -112,6 +112,19 @@ pub struct FileKindResult {
     pub diagnostics: Vec<Diagnostic>,
 }
 
+impl FileKindResult {
+    /// The path the file is to have, when its name is right but for its letter case (`F020`).
+    pub(crate) fn renamed_to(&self) -> Option<&FilePath> {
+        let edits = self.diagnostics.iter().filter_map(|d| d.edit.as_ref());
+        edits
+            .flat_map(|edit| edit.changes.iter())
+            .find_map(|change| match change {
+                Change::Rename { to, .. } => Some(to),
+                Change::Text { .. } => None,
+            })
+    }
+}
+
 /// A kind by its whole name: the name, the kind, and the note naming what the file is ("page.lr
 /// is the file of a page").
 struct WholeName {

@@ -28,11 +28,11 @@ impl ResolveCtx<'_> {
     /// Whether `name`, found nowhere and written as `wanted`, is one an error refused to
     /// declare, or may be one that a declaration or an import it can see has lost. In the type
     /// of a declaration that lacks its value every name may be: `Hello there` may be no
-    /// declaration at all.
+    /// declaration at all. Nor is anything said of one in a type that the advice leaves out.
     pub(super) fn may_be_lost(&self, name: &Name, wanted: Wanted) -> bool {
         let lost = &self.file_scope.lost;
         // An import brings in names of every kind and spelling.
-        if self.in_valueless_type || lost.imports || self.is_refused(name) {
+        if self.in_quiet_type || lost.imports || self.is_refused(name) {
             return true;
         }
         let capitalized = name.is_capitalized();
@@ -41,7 +41,7 @@ impl ResolveCtx<'_> {
             && wanted.takes(Sort::Type)
             && self
                 .type_params_in_scope()
-                .chain(&self.body.refused_names)
+                .chain(self.refused_in_head.iter().copied())
                 .any(|param| param.is_missing() || is_to_be_called(name, [param], true));
         is_local
             || is_type_param
@@ -57,7 +57,7 @@ impl ResolveCtx<'_> {
     pub(super) fn is_refused(&self, name: &Name) -> bool {
         let of_file = &self.file_scope.lost;
         self.scopes.refuses(name)
-            || self.body.refused_names.contains(name)
+            || self.refused_in_head.contains(&name)
             || of_file.refused.contains(name)
             || of_file.to_be.contains(name)
     }

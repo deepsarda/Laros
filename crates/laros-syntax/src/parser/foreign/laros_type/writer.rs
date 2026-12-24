@@ -1,6 +1,7 @@
 //! Writes a type token by token, each once.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 use laros_base::TextRange;
 use laros_diagnostics::Code;
@@ -10,10 +11,10 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::Ahead;
 use crate::parser::foreign::examples::record_example;
 use crate::parser::foreign::laros_type::joined::JOINED_TYPES;
-use crate::parser::foreign::laros_type::pieces::{Bracket, Kind, Open, Piece, Written};
+use crate::parser::foreign::laros_type::pieces::{Bracket, Kind, Meant, Open, Piece, Written};
 use crate::parser::foreign::laros_type::refused::RefusedType;
 use crate::parser::foreign::laros_type::{
-    AnyValue, Declared, LarosType, NAME, REFUSED_TYPE, UNTOLD, refused_at,
+    AnyValue, Declared, LEFT_OUT, Lacked, LarosType, NAME, REFUSED_TYPE, UNTOLD, refused_at,
 };
 
 #[derive(Debug)]
@@ -22,6 +23,8 @@ pub(super) struct Writer<'a> {
     pub(super) tokens: Vec<Ahead>,
     /// The types that stand as one token each.
     refused: &'a [RefusedType],
+    /// Where a type of the program's own starts, whatever another language has by its name.
+    pub(super) own: BTreeSet<usize>,
     /// The next token.
     pub(super) at: usize,
     /// How many tokens stand before the one that ends the type being written.
@@ -31,31 +34,39 @@ pub(super) struct Writer<'a> {
     pub(super) open: Vec<Open<'a>>,
     /// The type just written, which a `[]` or a `?` may follow.
     pub(super) now: Option<Written>,
-    /// What Laros calls the type just written, which a `<` follows, and how many type arguments
-    /// that takes.
-    pub(super) meant: Option<(&'static str, usize)>,
+    /// What Laros calls the type just written, which a `<` follows.
+    pub(super) meant: Option<Meant>,
     pub(super) declares: Option<Declared>,
     pub(super) made_of_another: Option<TextRange>,
+    pub(super) lacks: Option<Lacked>,
     pub(super) holds_anything: bool,
     pub(super) is_untold: bool,
     pub(super) changed: bool,
+    /// Whether [an example](Self::example) stands in it for a type.
+    pub(super) has_example: bool,
+    /// Whether [a part that's left out](LEFT_OUT) is in it.
+    pub(super) lacks_a_part: bool,
+    /// Where the types stand that are written as Laros's, or left out.
+    pub(super) mended: Vec<TextRange>,
     /// What's written for a type of any value.
     pub(super) any: AnyValue,
 }
 
 impl<'a> Writer<'a> {
     /// A writer of the type that is all of `tokens`, of the file `text`. Each of `refused` that
-    /// stands in it is one of them.
+    /// stands in it is one of them. A type that starts at one of `own` is the program's.
     pub(super) fn new(
         text: &'a str,
         tokens: Vec<Ahead>,
         any: AnyValue,
         refused: &'a [RefusedType],
+        own: BTreeSet<usize>,
     ) -> Self {
         Self {
             text,
             tokens,
             refused,
+            own,
             at: 0,
             read: 0,
             pieces: Vec::new(),
@@ -64,9 +75,13 @@ impl<'a> Writer<'a> {
             meant: None,
             declares: None,
             made_of_another: None,
+            lacks: None,
             holds_anything: false,
             is_untold: false,
             changed: false,
+            has_example: false,
+            lacks_a_part: false,
+            mended: Vec::new(),
             any,
         }
     }
@@ -125,12 +140,22 @@ impl<'a> Writer<'a> {
                     self.changed = true;
                     self.end_member();
                 }
+                // `Readonly` takes one type.
+                SyntaxKind::COMMA if self.is_in_argument() => {
+                    self.pass_to_close();
+                    let end = self
+                        .tokens
+                        .get(self.at)
+                        .map_or(token.end, |close| close.start);
+                    self.mended.push(range_usize(token.start, end));
+                }
                 SyntaxKind::COMMA | SyntaxKind::SEMI => self.end_type(),
                 REFUSED_TYPE => self.write_refused(token),
-                JOINED_TYPES => {
-                    self.changed = true;
+                LEFT_OUT => {
+                    self.lacks_a_part = true;
                     self.write_untold(token);
                 }
+                JOINED_TYPES => self.write_untold(token),
                 _ => self.write_name(token),
             }
         }
@@ -158,7 +183,9 @@ impl<'a> Writer<'a> {
             text,
             declares: self.declares,
             made_of_another: self.made_of_another,
+            lacks: self.lacks,
             holds_anything: self.holds_anything,
+            has_example: self.has_example,
             is_untold: self.is_untold,
             changed: self.changed,
             bare,
@@ -336,11 +363,20 @@ impl<'a> Writer<'a> {
         true
     }
 
-    /// Whether what stands straight in a `bracket` is being written, a function's result included.
-    fn is_in(&self, bracket: Bracket) -> bool {
+    /// What's open around the type being written, but for the function whose result it is.
+    fn around(&self) -> Option<&Open<'a>> {
         let mut open = self.open.iter().rev();
         open.find(|open| open.bracket != Bracket::Result)
-            .is_some_and(|open| open.bracket == bracket)
+    }
+
+    /// Whether what stands straight in a `bracket` is being written, a function's result included.
+    fn is_in(&self, bracket: Bracket) -> bool {
+        self.around().is_some_and(|open| open.bracket == bracket)
+    }
+
+    /// Whether the type in `Readonly<…>` is being written.
+    fn is_in_argument(&self) -> bool {
+        self.around().is_some_and(|open| open.is_argument)
     }
 
     /// Makes the type just written the item of a list.
@@ -406,6 +442,11 @@ impl<'a> Writer<'a> {
             ..ty
         });
         if self.innermost().bracket != Bracket::Record {
+            let end = (self.pieces.len(), self.tokens[self.read].start);
+            let open = self.innermost();
+            if open.meant.is_some_and(|meant| meant.args == open.count) {
+                open.enough = Some(end);
+            }
             return;
         }
         let first = self.innermost().first;
@@ -442,18 +483,31 @@ impl<'a> Writer<'a> {
 
     fn close_angle(&mut self) {
         self.end_type();
-        self.push(">");
+        let close = self.tokens[self.read];
         let Some(open) = self.close() else {
             return;
         };
         self.now = open.owner;
-        // With another number of them, it's a type of the program's own.
-        if let (Some(owner), Some((name, args))) = (open.owner, open.meant)
-            && open.count == args
+        // With another number of them, it's a type of the program's own, if it can be one.
+        if let (Some(owner), Some(meant)) = (open.owner, open.meant)
+            && (meant.is_nobodys_own || open.count == meant.args)
         {
-            self.pieces[owner.first].text = name.into();
+            self.pieces[owner.first].text = meant.name.into();
             self.changed = true;
+            self.mended.push(meant.written);
+            if let Some((piece, at)) = open.enough.filter(|_| open.count > meant.args) {
+                self.pieces.truncate(piece);
+                self.mended.push(range_usize(at, close.start));
+            }
+            for at in open.count..meant.args {
+                if at > 0 {
+                    self.push(", ");
+                }
+                let example = self.example();
+                self.push(example);
+            }
         }
+        self.push(">");
     }
 
     fn close_record(&mut self, close: Ahead) {

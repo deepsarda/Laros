@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
@@ -70,6 +70,16 @@ const FORMS: [(&str, &str); 8] = [
         "export component Card(string title, number size)",
     ),
 ];
+
+/// `<Card />`, `<Row />` and `<Bar />`, and the props that a body reads, are known by those declarations
+/// alone.
+#[test]
+fn a_component_and_its_props_that_nothing_declares_are_unknown() {
+    let shown = "<p class=@{«title»} on:click=@{() => log.info(«size»)}>@{«props».title}</p>";
+    let cards = "«<Card title=\"b\" size=@{2} />» «<Row label=\"a\" />» «<Bar label=\"a\" />»";
+    let file = format!("component B() {{ <div>{shown} {cards} @{{«label»}}</div> }}\n");
+    assert_undeclared(&[(COMPONENT, &file)]);
+}
 
 #[test]
 fn the_props_and_the_name_of_a_component_as_in_react_are_declared() {
@@ -320,29 +330,33 @@ fn an_uppercase_function_that_returns_a_number_is_to_be_renamed() {
 
 /// Each place where a real component's props are read, with `§` for its parameter and `¤` for them.
 const PLACES: [&str; 2] = [
-    "component A(«§») { <button on:click=@{() => log.info(¤)}>a</button> }\n",
-    "component A(number n, «§») {\n  string all = \"${[¤]}\"\n  <p>@{all} @{n}</p>\n}\n",
+    "component A(§) { <button on:click=@{() => log.info(¤)}>a</button> }\n",
+    "component A(number n, §) {\n  string all = \"${[¤]}\"\n  <p>@{all} @{n}</p>\n}\n",
 ];
 
 #[test]
 fn the_names_of_props_taken_apart_are_declared_and_no_others() {
     for (written, names, params) in [
-        ("{ id, title }", "id, title", "string id, string title"),
+        ("{ id, title }", "«id», «title»", "string id, string title"),
         (
             "{ id = \"x\", count = 1 }",
-            "id, count",
+            "«id», «count»",
             "string id = \"x\", number count = 1",
         ),
-        ("{ title: heading }", "heading", "string title"),
-        ("{ id, ...others }", "id, others", "string id"),
-        ("{ id }: { id: number }", "id", "number id"),
+        ("{ title: heading }", "«heading»", "string title"),
+        ("{ id, ...others }", "«id», «others»", "string id"),
+        ("{ id }: { id: number }", "«id»", "number id"),
     ] {
         for place in PLACES {
-            println!("{written} in {place}");
             let apart = || props_apart(written, &format!("component A({params})"));
-            let file = place.replace('§', written).replace('¤', names);
-            assert_errors(&[(COMPONENT, &file)], &[apart()]);
-            let file = place.replace('§', written).replace('¤', "«wrong1»");
+            let marked = format!("«{written}»");
+            assert_declares(
+                (COMPONENT, place),
+                (&marked, "number other"),
+                names,
+                &[apart()],
+            );
+            let file = place.replace('§', &marked).replace('¤', "«wrong1»");
             assert_errors(&[(COMPONENT, &file)], &[apart(), unknown("wrong1", None)]);
         }
     }

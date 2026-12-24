@@ -9,12 +9,12 @@ use crate::parser::ahead::code_at;
 use crate::parser::foreign::{Place, at_colon_eq, in_laros, pair_at, parse_pair, type_in_code_at};
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::contextual::at_declared_type;
+use crate::parser::stmt::contextual_stmt_at;
 use crate::parser::stmt::foreign_decl::at_foreign_declaration;
 use crate::parser::stmt::misplaced::{
-    at_callback, parse_body_of_callback, refuse_callback, refuse_parens,
+    at_foreign_head, parse_body_of_callback, refuse_foreign_head, refuse_parens,
 };
 use crate::parser::stmt::several::First;
-use crate::parser::stmt::{contextual_stmt_at, parse_block};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Parser, decls, expected_found, expr, note};
 
@@ -431,14 +431,8 @@ pub(super) fn parse_effect_decl(p: &mut Parser<'_>) {
     let m = p.start();
     let word = p.current_range();
     p.bump(); // `effect`
-    let has_block = if at_callback(p, 0) {
-        refuse_callback(p, word, "effect");
-        parse_body_of_callback(p)
-    } else {
-        refuse_parens(p, "{");
-        parse_block(p);
-        true
-    };
+    refuse_foreign_head(p, word, "effect");
+    let has_block = parse_body_of_callback(p);
     parse_cleanup_clause(p);
     let kind = if has_block {
         SyntaxKind::EFFECT_DECL
@@ -453,11 +447,11 @@ pub(super) fn parse_cleanup_clause(p: &mut Parser<'_>) {
     if !p.at_contextual_kw("cleanup") {
         return;
     }
-    if p.nth(1) == SyntaxKind::L_BRACE || at_callback(p, 1) {
+    if p.nth(1) == SyntaxKind::L_BRACE || at_foreign_head(p, 1) {
         let cm = p.start();
         let word = p.current_range();
         p.bump();
-        refuse_callback(p, word, "cleanup");
+        refuse_foreign_head(p, word, "cleanup");
         parse_body_of_callback(p);
         cm.complete(p, SyntaxKind::CLEANUP_CLAUSE);
     }

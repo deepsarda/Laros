@@ -398,8 +398,9 @@ fn the_words_of_other_languages_are_names_anywhere_else() {
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
 }
 
-/// With no name after it, the word declares nothing: it's an expression on a line of its own,
-/// where the top level holds only declarations and setup statements.
+/// With no name after it, the word declares nothing: it's a name on a line of its own, where the top
+/// level holds only declarations and setup statements. That's no statement either, so no component or
+/// function is told to hold it.
 #[test]
 fn one_of_the_words_alone_on_its_line_is_no_declaration() {
     let input = "type\nlet\nenum\nnumber ok = 1\n";
@@ -412,7 +413,7 @@ fn one_of_the_words_alone_on_its_line_is_no_declaration() {
                 "a file's top level holds declarations and setup statements, so `{word}` can't \
                  stand here"
             ),
-            "Move it into the component or function that uses it.",
+            "Remove it, or make it a declaration, like `function void load() { … }`.",
         )
     };
     assert_parse(

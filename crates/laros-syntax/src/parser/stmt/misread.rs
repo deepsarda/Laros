@@ -9,8 +9,8 @@ use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{
-    After, Form, Pair, Place, Stands, Word, laros_name_of, name_to_write, pair_at,
-    parse_pair_of_statement,
+    After, Form, Pair, Place, Stands, Word, at_foreign_null, laros_name_of, name_to_write, pair_at,
+    parse_covered_value, parse_pair_of_statement,
 };
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
@@ -123,9 +123,13 @@ pub(super) fn parse_misread(
         name_to_write(p, pair.name);
         return decl::parse_value_decl_inner(p, site);
     }
-    parse_pair_of_statement(p, pair, stands);
+    let covers_value = parse_pair_of_statement(p, pair, stands).covers_value;
     if p.eat(SyntaxKind::EQ) {
-        decl::parse_stmt_value(p, "=");
+        if covers_value && at_foreign_null(p, 0) {
+            parse_covered_value(p);
+        } else {
+            decl::parse_stmt_value(p, "=");
+        }
     } else {
         p.recover_rest_of_statement();
     }

@@ -31,8 +31,14 @@ fn calls_and_field_settings_are_setup_statements() {
     assert_eq!(checked.count(SyntaxKind::SETUP_STMT), 5);
 }
 
+/// For a statement, or a value, that a file's top level can't hold.
+const MOVE_IT: &str = "Move it into the component or function that uses it.";
+
+/// For what no component or function can hold either.
+const DECLARE_IT: &str = "Remove it, or make it a declaration, like `function void load() { … }`.";
+
 /// The error over `line`, which is no item of a file.
-fn no_item(input: &str, line: &str) -> Diag {
+fn no_item(input: &str, line: &str, fix: &str) -> Diag {
     diag(
         Code::S072,
         at(input, line, 0),
@@ -41,27 +47,58 @@ fn no_item(input: &str, line: &str) -> Diag {
             "a file's top level holds declarations and setup statements, so `{line}` can't stand \
              here"
         ),
-        "Move it into the component or function that uses it.",
+        fix,
     )
 }
 
 macro_rules! not_a_setup_statement {
-    ($($name:ident: $text:literal;)*) => {$(
+    ($($name:ident: $text:literal, $fix:ident;)*) => {$(
         #[test]
         fn $name() {
             let input = concat!($text, "\n");
-            assert_parse(stringify!($name), Entry::File, input, &[no_item(input, $text)]);
+            assert_parse(stringify!($name), Entry::File, input, &[no_item(input, $text, $fix)]);
         }
     )*};
 }
 
 not_a_setup_statement! {
-    a_bare_name_at_the_top_level: "foo";
-    a_compound_assignment_at_the_top_level: "count += 1";
-    a_sum_at_the_top_level: "a + b";
-    a_call_with_a_question_mark_at_the_top_level: "foo()?";
-    a_generic_call_at_the_top_level: "Foo<Bar>(x)";
-    a_record_literal_at_the_top_level: "User { name: \"x\" }";
+    a_bare_name_at_the_top_level: "foo", DECLARE_IT;
+    a_compound_assignment_at_the_top_level: "count += 1", MOVE_IT;
+    a_sum_at_the_top_level: "a + b", MOVE_IT;
+    a_call_with_a_question_mark_at_the_top_level: "foo()?", MOVE_IT;
+    a_generic_call_at_the_top_level: "Foo<Bar>(x)", MOVE_IT;
+    a_record_literal_at_the_top_level: "User { name: \"x\" }", MOVE_IT;
+}
+
+/// Only a statement or a value can move into a component or a function. Words alone, a type or a sign
+/// that joins two values are none there either: most likely a declaration starts with them.
+#[test]
+fn what_no_component_could_hold_either_is_to_be_removed_or_declared() {
+    for (line, written) in [
+        ("foo bar baz", "foo bar baz"),
+        ("foo: bar", "foo: bar"),
+        ("number", "number"),
+        (", foo", ","),
+        ("|| foo", "||"),
+    ] {
+        assert_one_error_above_a_record(line, |input| no_item(input, written, DECLARE_IT));
+    }
+}
+
+#[test]
+fn a_statement_or_a_value_is_to_be_moved_to_where_one_can_stand() {
+    for (line, written) in [
+        ("if (a) { b() }", "if"),
+        ("return 1", "return"),
+        ("mut number n = 1", "mut"),
+        ("<p>a</p>", "<"),
+        ("[1, 2]", "["),
+        ("1", "1"),
+        ("foo.bar", "foo.bar"),
+        ("effect { a() }", "effect { a() }"),
+    ] {
+        assert_one_error_above_a_record(line, |input| no_item(input, written, MOVE_IT));
+    }
 }
 
 /// It's near a word that starts a declaration, which the one error names (Statements → Statements
@@ -219,7 +256,7 @@ fn a_chain_that_ends_in_no_call_or_holds_anything_else_is_one_error_over_its_lin
         "library.use(plugin).start(options) == other",
         "library.use(plugin).start(options) is Started",
     ] {
-        let kind = assert_one_error_above_a_record(line, |input| no_item(input, line));
+        let kind = assert_one_error_above_a_record(line, |input| no_item(input, line, MOVE_IT));
         assert_eq!(kind, SyntaxKind::ERROR, "{line:?}");
     }
 }

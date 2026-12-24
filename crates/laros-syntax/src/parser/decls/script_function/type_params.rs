@@ -396,7 +396,28 @@ pub(in crate::parser::decls) fn where_clause_at<'a>(
     declared: Option<TextRange>,
 ) -> Option<WhereClause<'a>> {
     let mut bounds = Vec::new();
-    let mut sign: Option<(TextRange, Cow<'static, str>)> = None;
+    let (end, sign) = read_bounds(p, at, declared, &mut bounds);
+    sign.map(|(sign, meant)| WhereClause {
+        bounds,
+        sign,
+        meant,
+        end,
+    })
+}
+
+/// Where a sign stands that isn't Laros's, and what Laros has there.
+type ForeignSign = (TextRange, Cow<'static, str>);
+
+/// Reads into `bounds` what stands after a `where` that ends at byte `at`, in any language. Returns
+/// the byte where that ends, `at` itself where no bound follows, and the first sign in it that is
+/// another language's.
+fn read_bounds<'a>(
+    p: &mut Parser<'a>,
+    at: usize,
+    declared: Option<TextRange>,
+    bounds: &mut Vec<Bound<'a>>,
+) -> (usize, Option<ForeignSign>) {
+    let mut sign: Option<ForeignSign> = None;
     let mut params = None;
     let mut end = at;
     loop {
@@ -409,7 +430,7 @@ pub(in crate::parser::decls) fn where_clause_at<'a>(
             sign.get_or_insert((range_usize(is.start, is.end), "is".into()));
         }
         let param = &p.text()[name.start..name.end];
-        let mut read = bounds_after(p, is, param, &mut bounds);
+        let mut read = bounds_after(p, is, param, bounds);
         if let Some(joint) = read.joint {
             sign.get_or_insert((joint, ",".into()));
         }
@@ -429,7 +450,7 @@ pub(in crate::parser::decls) fn where_clause_at<'a>(
                 let lacks = format!("{param} is").into();
                 sign.get_or_insert((range_usize(other.start, other.end), lacks));
             }
-            read = joined_bounds_at(p, other.start, param, &mut bounds);
+            read = joined_bounds_at(p, other.start, param, bounds);
         }
         end = read.end;
         let next = read.next;
@@ -442,12 +463,18 @@ pub(in crate::parser::decls) fn where_clause_at<'a>(
         // Rust may end the last one with a `,`, and C# has a `where` for each.
         end = next.end;
     }
-    sign.map(|(sign, meant)| WhereClause {
-        bounds,
-        sign,
-        meant,
-        end,
-    })
+    (end, sign)
+}
+
+/// Where the `where` ends that starts at byte `at`, after the header of a type. No type has one, so
+/// it may be written in Laros's way or in another: `where T : class, new() where K : struct`.
+pub(in crate::parser::decls) fn end_of_bounds(p: &mut Parser<'_>, at: usize) -> Option<usize> {
+    let word = code_at(p, at);
+    if &p.text()[word.start..word.end] != "where" {
+        return None;
+    }
+    let end = read_bounds(p, word.end, None, &mut Vec::new()).0;
+    (end > word.end).then_some(end)
 }
 
 /// The most tokens and brackets between a function's parameters and its `where` that are read.

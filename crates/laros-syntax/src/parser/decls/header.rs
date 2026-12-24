@@ -22,9 +22,11 @@ use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::parser::ahead::code_at;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::dispatch;
-use crate::parser::decls::script_function::returned_type;
+use crate::parser::decls::heritage::end_of_heritage;
+use crate::parser::decls::script_function::{returned_type, skip_to};
 use crate::parser::decls::strings::{skip_string_left_open, string_left_open_at};
 use crate::parser::decls::value_as_body;
 use crate::parser::{MAX_NESTING_DEPTH, Nest, Parser, expected_found, quoted, token};
@@ -75,6 +77,14 @@ impl Header {
             return;
         }
         p.leave_broken_string();
+        if body.is_of_a_type()
+            && let Some(end) = end_of_heritage_over_lines(p)
+        {
+            let said = self.broken || swallowed || p.said_at_cursor();
+            refuse_heritage(p, end, said);
+            body.in_braces(p);
+            return;
+        }
         let on_line = !p.current_break_before() && !p.at(SyntaxKind::EOF);
         // A string left open on the next line, like `"x) {`, holds what the header lacks.
         let holds_it = !on_line && self.next_line_is_body(p) && string_left_open_at(p, 0);
@@ -264,6 +274,27 @@ pub(super) fn skip_words_before(
     }
     skip_string_left_open(p);
     p.at(next)
+}
+
+/// Where what other languages write after a type's header ends, from the cursor on, when some of it
+/// stands below the header's line and a `{` follows it: `: Base⏎ where T : class⏎ {`. On that line
+/// alone it's like any other words.
+fn end_of_heritage_over_lines(p: &mut Parser<'_>) -> Option<usize> {
+    let at = p.nth_offset(0);
+    let end = end_of_heritage(p, at)?;
+    let is_over_lines = p.current_break_before() || p.text()[at..end].contains('\n');
+    (is_over_lines && code_at(p, end).kind == SyntaxKind::L_BRACE).then_some(end)
+}
+
+/// Takes what stands before byte `end`, after a header that can't have it, as one error node with
+/// one error, unless the header's own is `said`.
+fn refuse_heritage(p: &mut Parser<'_>, end: usize, said: bool) {
+    let words = range_usize(p.nth_offset(0), end);
+    skip_to(p, end);
+    if !said {
+        let found = quoted(p.quote(words));
+        p.error_at(Code::S020, words, expected_found(token("{"), found, true));
+    }
 }
 
 /// Whether the text a header can't use ends at the cursor: at its item's end, or at a keyword

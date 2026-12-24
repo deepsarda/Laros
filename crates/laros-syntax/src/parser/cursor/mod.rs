@@ -15,6 +15,7 @@ mod late_hole;
 mod marker;
 mod missing_value;
 mod misspelled;
+mod not_copied;
 mod partial;
 mod placeholder;
 mod progress;
@@ -45,6 +46,7 @@ use broken_string::{BrokenString, SwallowedBrackets};
 pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBody};
 pub(crate) use error_args::{either, expected_found, is_junk, note, quoted, token};
 use errors::Errors;
+pub(super) use errors::is_whole_comment;
 use hole::OpenHole;
 pub(crate) use hole::{HoleEnd, OuterEnd};
 pub(crate) use last_call::Call;
@@ -52,6 +54,7 @@ use late_hole::LateHoles;
 pub(crate) use marker::{CompletedMarker, Marker};
 pub(crate) use missing_value::missing_after;
 use misspelled::MisspelledWord;
+pub(super) use not_copied::NotCopied;
 pub(crate) use progress::Checkpoint;
 use progress::Consumed;
 pub(crate) use quiet::Swallowed;
@@ -521,14 +524,12 @@ impl<'a> Parser<'a> {
             return;
         }
 
+        let mut at = cached.trivia_start;
         for piece in &cached.lexed.trivia {
-            self.events.push(Event::Trivia {
-                kind: piece.kind,
-                len: piece.len,
-            });
+            at = self.push_trivia(*piece, at);
         }
         for err in cached.lexed.errors {
-            self.errors.push_from_token(err);
+            self.record_token_error(err);
         }
 
         let kind = remap.unwrap_or(cached.lexed.token.kind);
@@ -566,7 +567,7 @@ impl<'a> Parser<'a> {
                 "only tokens that touch are joined"
             );
             for err in cached.lexed.errors {
-                self.errors.push_from_token(err);
+                self.record_token_error(err);
             }
             let Some(Event::Token { len, .. }) = self.events.last_mut() else {
                 unreachable!("`bump_remap` just pushed the first token");

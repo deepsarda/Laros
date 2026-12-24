@@ -133,9 +133,15 @@ fn a_record_written_out_behind_a_new_stays_as_it_is() {
     let todo = "Todo { title: \"b\" }";
     let rows = [
         ("record Todo { string title }", todo),
+        (
+            "record Todo { string title }",
+            "Todo { title: \"b\" }.title",
+        ),
         ("import { Todo } from \"./todos\"", todo),
         ("string s = \"\"", todo),
+        ("import ui from \"./ui\"", "ui.Todo { title: \"b\" }.title"),
         ("record Map { number size }", "Map { size: 1 }"),
+        ("record Map { number size }", "Map { size: 1 }.size"),
     ];
     for (line, made) in rows {
         let input = format!("{line}\nfunction void f() {{\n  a = new {made}\n}}\n");

@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 
 use super::rng::Rng;
 use super::{Exercised, Failure, Input};
+use crate::threads_to_start;
 
 mod ending;
 #[cfg(test)]
@@ -47,6 +48,10 @@ type Check = dyn Fn(&Input) -> Result<Exercised, Failure> + Send + Sync;
 /// | `LAROS_FUZZ_CASES=50000` | That many cases, in every test |
 /// | `LAROS_FUZZ_CASES=20x` | 20 times each test's own number of cases: a longer run |
 /// | `LAROS_FUZZ_CASE=17` | Case 17 alone, to reproduce a failure |
+///
+/// `LAROS_TEST_PROCESSORS=3` changes nothing of that: the same cases run, on at most 3 threads
+/// instead of up to 8, so other programs wait less. It holds for each test that shares its work out
+/// among threads, which `--test-threads` doesn't limit (see [`threads_to_start`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fuzz {
     name: &'static str,
@@ -194,9 +199,8 @@ impl Fuzz {
         let next = Arc::new(AtomicUsize::new(0));
         let outcomes = Arc::new(Mutex::new(Vec::with_capacity(indices.len())));
         let indices: Arc<[usize]> = indices.into();
-        let workers = thread::available_parallelism()
-            .map_or(4, usize::from)
-            .min(8);
+        let processors = thread::available_parallelism().map_or(4, usize::from);
+        let workers = threads_to_start(processors.min(8));
         // A worker has the test's name, so what it reports says which test to run again.
         let test = thread::current().name().unwrap_or("main").to_owned();
         let handles: Vec<_> = (0..workers)

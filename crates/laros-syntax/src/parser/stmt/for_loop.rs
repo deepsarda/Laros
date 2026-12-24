@@ -3,6 +3,8 @@
 //! Headers that are no Laros at all are in [`foreign_loop`](super::foreign_loop), and items taken
 //! apart in [`for_parts`](super::for_parts).
 
+use std::ops::Range;
+
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
@@ -24,9 +26,9 @@ use crate::parser::stmt::for_parts::{item_taken_apart, parse_for_with_parts};
 use crate::parser::stmt::foreign_loop::{
     cover_between, cover_dollars, foreign_loop_at, parse_foreign_loop, report_header, shown_header,
 };
-use crate::parser::stmt::misspelled::starts_value_after_word;
+use crate::parser::stmt::loop_key::{at_key, parse_key};
 use crate::parser::stmt::past_parens::{goes_on_with, read_past_parens};
-use crate::parser::stmt::{StmtList, arent_last, at_stmt_start, borrowed, ends_line, parens};
+use crate::parser::stmt::{StmtList, arent_last, at_stmt_start, borrowed, parens};
 use crate::parser::{
     Checkpoint, HeaderEnd, Nest, Parser, WithoutParens, decls, expected_found, expr, note, token,
 };
@@ -135,77 +137,6 @@ fn parse_header(p: &mut Parser<'_>, start: LoopStart) -> HeaderEnd {
             parse_key(p);
         }
     })
-}
-
-/// Whether the key of a loop stands at the cursor, after its list: from its `;`, or without one, from
-/// a `,` in its place or the `key` alone, with a value after it.
-pub(super) fn at_key(p: &mut Parser<'_>) -> bool {
-    if p.at(SyntaxKind::SEMI) {
-        return true;
-    }
-    let word = usize::from(p.at(SyntaxKind::COMMA));
-    p.nth_is_contextual_kw(word, "key")
-        && !p.nth_break_before(word + 1)
-        && (matches!(p.nth(word + 1), SyntaxKind::EQ | SyntaxKind::COLON)
-            || starts_value_after_word(p, word + 1))
-}
-
-/// `; key item.id`, from its `;`, or from what [stands without it](at_key). Another word in the place
-/// of `key`, like Angular's `track`, is an error that writes `key`. A `=` or a `:` after it is an error
-/// as well.
-pub(super) fn parse_key(p: &mut Parser<'_>) {
-    let key = p.start();
-    if !p.eat(SyntaxKind::SEMI) {
-        let found = p.found();
-        if p.at(SyntaxKind::COMMA) {
-            let [expected, found, _] = expected_found(token(";"), found, true);
-            p.error_bump(Code::S020, [expected, found, write_instead(";")]);
-        } else {
-            p.error_here(Code::S020, expected_found(token(";"), found, false));
-        }
-    }
-    let is_own = p.at_contextual_kw("key");
-    if is_own {
-        p.bump();
-    } else if at_other_word_for_key(p) {
-        let err = p.start();
-        let [expected, found, _] = expected_found(token("key"), p.found(), true);
-        p.error_here(Code::S020, [expected, found, write_instead("key")]);
-        p.bump();
-        if at_sign_before_key(p) {
-            p.bump();
-        }
-        err.complete(p, SyntaxKind::ERROR);
-    } else {
-        p.error_expected_here(token("key"));
-        key.complete(p, SyntaxKind::FOR_KEY);
-        return;
-    }
-    if is_own && at_sign_before_key(p) {
-        let found = p.found();
-        p.error_bump(
-            Code::S020,
-            expected_found(note(NoteId::AValue), found, true),
-        );
-    }
-    expr::expect_expr_after(p, "key");
-    key.complete(p, SyntaxKind::FOR_KEY);
-}
-
-/// Whether another word than `key` stands at the cursor, before the value that's the key.
-fn at_other_word_for_key(p: &mut Parser<'_>) -> bool {
-    if !p.at(SyntaxKind::NAME) || p.nth_break_before(1) {
-        return false;
-    }
-    // Angular's `track $index`, or a `:` as in Vue. The `track` of `track.id` is the item.
-    let is_track = p.current_text() == "track"
-        && (matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::EQ) || p.nth_text(1) == "$");
-    is_track || starts_value_after_word(p, 1)
-}
-
-/// Whether a `=` or a `:` stands at the cursor, as after the `key` of a tag, with a value after it.
-fn at_sign_before_key(p: &mut Parser<'_>) -> bool {
-    matches!(p.current(), SyntaxKind::EQ | SyntaxKind::COLON) && !ends_line(p, 1)
 }
 
 /// The parentheses of the loop that `start` starts, with `inner` in them. What stands before the
@@ -352,17 +283,41 @@ fn advice_on_line(p: &mut Parser<'_>, start: LoopStart) -> Arg {
             end = end_on_line(p, list.start);
         }
     }
-    let semi = code_at(p, end);
-    let key = code_at(p, semi.end);
-    if semi.kind == SyntaxKind::SEMI && matches!(&p.text()[key.start..key.end], "key" | "track") {
-        end = end_on_line(p, semi.end);
-    }
+    let end = end_after_key(p, end);
     advice_for(p, start, from..end).unwrap_or_else(|| {
         let header = p.pieces_in(from..end);
         // Markup repeats nothing for a test.
         let test = while_instead(p, Tokens::of(&header)).filter(|_| start.lacks_parens().is_none());
         start.write(test.unwrap_or_else(|| start.example()))
     })
+}
+
+/// The code in the parentheses of the loop's header that starts at lookahead token `n`, or on its line
+/// where it lacks them, or their `)`.
+pub(super) fn header_at(p: &mut Parser<'_>, n: usize) -> Range<usize> {
+    let first = p.nth_range(n);
+    let Some((close, _)) = parens::close_of(p, n) else {
+        let has_open = p.nth(n) == SyntaxKind::L_PAREN;
+        let from = usize::from(if has_open { first.end() } else { first.start() });
+        return from..end_after_key(p, end_on_line(p, from));
+    };
+    first.end().into()..close.start
+}
+
+/// Where a header ends that has its list up to byte `end`: after its key, and what Angular declares
+/// there, on the line where each starts.
+pub(super) fn end_after_key(p: &Parser<'_>, mut end: usize) -> usize {
+    loop {
+        let semi = code_at(p, end);
+        let word = code_at(p, semi.end);
+        let goes_on = semi.kind == SyntaxKind::SEMI
+            && !word.break_before
+            && matches!(&p.text()[word.start..word.end], "key" | "track" | "let");
+        if !goes_on {
+            return end;
+        }
+        end = end_on_line(p, semi.end);
+    }
 }
 
 /// The item's type and name. A word before the type, or no type, is one error.
@@ -464,15 +419,19 @@ pub(super) fn parse_of(p: &mut Parser<'_>, said: bool) -> bool {
 /// What's left of a header with an error, up to its `)`, as one error node.
 pub(super) fn skip_rest_of_header(p: &mut Parser<'_>) {
     let err = p.start();
-    while !(matches!(
-        p.current(),
-        SyntaxKind::R_PAREN | SyntaxKind::L_BRACE | SyntaxKind::EOF
-    ) || p.at_enclosing_close_bracket()
-        || (p.current_break_before() && at_stmt_start(p) && !closes_below(p)))
-    {
+    while !at_header_end(p) {
         p.skip_construct();
     }
     err.complete_unless_empty(p, SyntaxKind::ERROR);
+}
+
+/// Whether what's left of a header with an error ends at the cursor.
+pub(super) fn at_header_end(p: &mut Parser<'_>) -> bool {
+    matches!(
+        p.current(),
+        SyntaxKind::R_PAREN | SyntaxKind::L_BRACE | SyntaxKind::EOF
+    ) || p.at_enclosing_close_bracket()
+        || (p.current_break_before() && at_stmt_start(p) && !closes_below(p))
 }
 
 /// Whether the cursor stands in a header whose `)` comes further on, with the `{` of a block after it.

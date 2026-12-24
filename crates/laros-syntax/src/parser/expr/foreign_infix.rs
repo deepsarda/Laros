@@ -10,6 +10,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::expr::code_to_write::{quote_code, quote_operand};
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
 use crate::parser::expr::ternary::parse_ternary_after_type;
 use crate::parser::expr::{at_line_without_type, atoms, pratt};
@@ -285,8 +286,8 @@ fn parse_membership(p: &mut Parser<'_>, left: ReadExpr, negated: bool) -> ReadEx
         ForeignInfix::Membership { negated }.binding_power(),
     );
     if let (Some(value), Some(op)) = (value, op) {
-        let value = p.quote(value);
-        let list = right.and_then(|right| quote_receiver(p, right));
+        let value = quote_code(p, value);
+        let list = right.and_then(|right| quote_operand(p, right.whole));
         let method = right.and_then(|right| method_of_literal(right.whole.kind(p)));
         let method = method.map(|method| Arg::Text(method.into()));
         let fix = match (list, method, negated) {
@@ -314,20 +315,6 @@ const fn method_of_literal(kind: SyntaxKind) -> Option<&'static str> {
         SyntaxKind::STRING_EXPR => Some("includes"),
         _ => None,
     }
-}
-
-/// `value` as a call on it is written: in parentheses, unless it's a single operand.
-fn quote_receiver(p: &Parser<'_>, value: ReadExpr) -> Option<Arg> {
-    let quoted = p.quote(value.whole.span(p)?);
-    let is_part = matches!(
-        value.whole.kind(p),
-        SyntaxKind::BIN_EXPR | SyntaxKind::IS_EXPR | SyntaxKind::PREFIX_EXPR
-    );
-    Some(if is_part {
-        Arg::Note(NoteId::InParentheses, [quoted].into())
-    } else {
-        quoted
-    })
 }
 
 /// `a << b` or `a | b`, a function of `math` in Laros.

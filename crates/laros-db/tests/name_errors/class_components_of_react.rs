@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error};
+use crate::{Expected, assert_errors, assert_undeclared, error};
 
 /// The error over the header of the class `name`, which is `what` and `right` in Laros. `from` is what
 /// the advice says of the props' types.
@@ -15,6 +15,15 @@ fn class_component(name: &str, what: &str, right: &str, from: &str) -> Expected 
         &format!("`{name}` is {what}, written as in React"),
         &format!("Write `{right} {{ … }}`, with {from}its markup in the body and no `return`."),
     )
+}
+
+/// So the class alone is what declares each of them below.
+#[test]
+fn a_component_with_no_class_or_other_declaration_is_unknown() {
+    assert_undeclared(&[(
+        "components/a.component.lr",
+        "component B() { <div>«<Card />» «<Row />» «<Bar />»</div> }\n",
+    )]);
 }
 
 #[test]

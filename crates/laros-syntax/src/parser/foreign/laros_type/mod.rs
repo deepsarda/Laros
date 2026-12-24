@@ -8,8 +8,11 @@ mod joined;
 mod names;
 mod pieces;
 mod refused;
+mod tokens;
 mod union;
 mod writer;
+
+use std::collections::BTreeSet;
 
 use laros_base::TextRange;
 use laros_diagnostics::Code;
@@ -17,12 +20,16 @@ use laros_diagnostics::Code;
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
+use crate::parser::expr::is_type_of_file;
 use crate::parser::foreign::laros_type::joined::join;
 use crate::parser::foreign::laros_type::refused::RefusedType;
 use crate::parser::foreign::laros_type::writer::Writer;
+use crate::parser::foreign::names::may_be_foreign;
 use crate::parser::parts::end_of_brackets;
+use crate::replaced_globals::Replacement;
 
 pub(crate) use self::refused::{RefusedTypes, refused_in_laros};
+pub use self::tokens::{TypeTokens, WrittenOut};
 
 /// A type as Laros writes it.
 #[derive(Debug, Clone)]
@@ -33,9 +40,13 @@ pub(crate) struct LarosType {
     /// The first type in it that TypeScript makes out of another's fields, `Partial<User>`. A `…`
     /// stands for it.
     pub(crate) made_of_another: Option<TextRange>,
+    /// The first type in it that Laros has none for, like `Date`. A `…` stands for it.
+    pub(crate) lacks: Option<Lacked>,
     /// Whether a type of any value was in it. Laros has none, so its text has one that could be
     /// meant.
     pub(crate) holds_anything: bool,
+    /// Whether its text has an example for a type argument that isn't there, as in `Array`.
+    pub(crate) has_example: bool,
     /// Whether a `…` stands in its text, for a type that only the reader knows.
     pub(crate) is_untold: bool,
     /// Whether it was written another way.
@@ -62,6 +73,11 @@ impl LarosType {
         self
     }
 
+    /// Whether its text is the type that's meant, with nothing left to the reader.
+    pub(crate) const fn is_told(&self) -> bool {
+        !(self.holds_anything || self.has_example || self.is_untold)
+    }
+
     /// Whether something has to be declared before a type can be written there.
     pub(crate) const fn needs_declaration(&self) -> bool {
         self.declares.is_some() || self.made_of_another.is_some()
@@ -70,7 +86,8 @@ impl LarosType {
     /// Whether only the value of a declaration tells its type: a type of any value is in it, or it's
     /// one that's not known, and nothing has to be declared.
     pub(crate) fn is_told_by_value(&self) -> bool {
-        (self.holds_anything || self.bare == UNTOLD) && !self.needs_declaration()
+        let is_open = self.holds_anything || self.has_example || self.bare == UNTOLD;
+        is_open && !self.needs_declaration()
     }
 
     /// The type `shown` by the value, which is the one meant by a type of any value in it. It
@@ -81,7 +98,9 @@ impl LarosType {
             bare: shown.trim_end_matches('?').to_owned(),
             is_nullable: shown.ends_with('?'),
             text: shown,
+            has_example: false,
             is_untold: false,
+            lacks: None,
             changed: true,
             is_function: false,
             ..self
@@ -129,8 +148,20 @@ impl Declared {
     }
 }
 
+/// A type that Laros has none for, and nothing to declare in its place.
+#[derive(Debug, Clone)]
+pub(crate) enum Lacked {
+    /// A JavaScript global, and what a use of it is told.
+    Global { name: String, instead: Replacement },
+    /// One of React's.
+    OfReact,
+}
+
 /// What an advice writes for a type that only the reader knows.
 const UNTOLD: &str = "…";
+
+/// The type that an advice has as an example, for one that only the reader knows.
+const EXAMPLE: &str = "string";
 
 /// The name a message gives a type that has none.
 const NAME: &str = "Value";
@@ -188,7 +219,9 @@ pub(super) fn in_laros_by_its_end(p: &mut Parser<'_>, written: TextRange) -> Lar
         text: bare.to_owned(),
         declares: None,
         made_of_another: (joins && !is_plain).then_some(written),
+        lacks: None,
         holds_anything: false,
+        has_example: false,
         is_untold: !is_test,
         changed: true,
         bare: bare.to_owned(),
@@ -214,11 +247,32 @@ fn write(p: &Parser<'_>, written: TextRange, any: AnyValue, refused: &[RefusedTy
         at = token.end;
     }
     let joined = join(&mut tokens);
-    let mut writer = Writer::new(p.text(), tokens, any, refused);
+    let own = own_types(p, &tokens);
+    let mut writer = Writer::new(p.text(), tokens, any, refused, own);
     writer.made_of_another = joined;
     writer.write();
     writer.finish(&p.text()[written])
 }
+
+/// Where a type of the file's own starts in `tokens` that another language has by the same name.
+fn own_types(p: &Parser<'_>, tokens: &[Ahead]) -> BTreeSet<usize> {
+    let mut before = SyntaxKind::EOF;
+    let mut own = BTreeSet::new();
+    for token in tokens {
+        if token.kind == SyntaxKind::NAME && before != SyntaxKind::DOT {
+            let name = &p.text()[token.start..token.end];
+            if may_be_foreign(name) && is_type_of_file(p, name) {
+                own.insert(token.start);
+            }
+        }
+        before = token.kind;
+    }
+    own
+}
+
+/// The kind of a token that stands for a part of a type which isn't there to be read: a node's,
+/// which no other token has.
+const LEFT_OUT: SyntaxKind = SyntaxKind::ERROR;
 
 /// The kind of a token that is all of a refused type: a node's, which no other token has.
 const REFUSED_TYPE: SyntaxKind = SyntaxKind::NULLABLE_TYPE;

@@ -169,6 +169,19 @@ macro_rules! syntax_notes {
             SingleQuotes => "single ones",
             /// `` `…` ``.
             Backticks => "backticks",
+            /// For a string in backticks that nothing closes (`S043`), after "closed where the string
+            /// ends".
+            OrBetweenTripleQuotes => ", or between `\"\"\"` if its text has several lines",
+
+            // What else to change in a string in backticks over several lines (`S186`), after the
+            // sentence about its quotes.
+
+            /// The code in its `${…}`.
+            AndTheCodeInHoles => " Write the code in each ${{…}} as Laros code, on one line.",
+            /// Escapes that mean something else in Laros.
+            AndItsEscapes => " Check its escapes: there, only \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{{…}} are escapes.",
+            /// A `"""` in its text.
+            AndItsTripleQuotes => " Write a `\"\"\"` in the text as `\\\"\"\"`.",
 
             // What makes a `\u{…}` escape name no character, after "is".
 
@@ -392,6 +405,7 @@ macro_rules! syntax_notes {
             /// `not`, `and`, `or`, `instanceof`, `<>` and `?:`, where one of Laros's has the same meaning,
             /// and `new`, before a class whose object Laros makes with the code `{0}`.
             WriteInstead => "Write `{0}` instead.",
+            WriteItWithTheFieldsFor => "Write `{0}` instead, with the fields for `{1}` in it too, by their names.",
             /// TypeScript's `!` behind the name or the field path `{0}`, which may be `null`.
             TestForNullOrBug => "Test it first, like `if ({0} != null)`, or write `{0}.orBug(\"…\")`.",
             /// The same in what's assigned to, which holds no call.
@@ -404,6 +418,9 @@ macro_rules! syntax_notes {
             TestForNullAndWrite => "Test it first, like `if ({0} != null)`, and write `{1}`.",
             /// The same behind a value that no test narrows: `{0}` is the index or the arguments.
             NameAndTestAndWrite => "Give it a name first, like `value`, test that, and write `value{0}`.",
+            /// What's written once behind a value that would run once for each test in `{0}`, where
+            /// `value` stands for it.
+            NameAndWrite => "Give it a name first, like `value`, and write `{0}`.",
             /// A condition behind an arm's pattern: `{0}` is the arm with the `if` where it goes.
             WriteTheIfAfterTheArrow => "Write the `if` after the `=>`, like `{0}`.",
             /// What stands on an arm's line behind the one thing that it holds without braces.

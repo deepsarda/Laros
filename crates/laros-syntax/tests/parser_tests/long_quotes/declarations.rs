@@ -9,7 +9,7 @@ pub(super) const ROWS: &[Row] = &[
     row(
         Code::S020,
         File,
-        "export «@NAME» public function void f() { }\n",
+        "export «@NAME» function void f() { }\n",
         "expected a declaration, found `QUOTE`",
         "Write `@NAME` before `export`.",
     ),

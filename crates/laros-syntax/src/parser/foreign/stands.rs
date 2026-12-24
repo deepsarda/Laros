@@ -60,7 +60,7 @@ pub(super) fn advice_there(
     }
     // Whether the declaration in the advice is the one to write, and not only like it.
     let is_exact = match ty {
-        Some(ty) => !ty.holds_anything,
+        Some(ty) => !(ty.holds_anything || ty.has_example) && ty.lacks.is_none(),
         None => value.is_some_and(|value| type_of_value_at(p, value).is_told),
     };
     let declaration = if example.contains(" = ") {

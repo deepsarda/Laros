@@ -18,6 +18,7 @@ mod foreign_loop;
 mod foreign_type;
 mod junk;
 mod leading_minus;
+mod loop_key;
 mod misplaced;
 mod misread;
 mod misspelled;
@@ -60,9 +61,9 @@ pub(crate) use decl::{
 
 pub(crate) use for_loop::{in_loop_from, parse_for_header, parse_for_stmt, type_of_loop_item};
 pub(crate) use for_parts::{item_taken_apart, parse_for_with_parts};
-pub(crate) use foreign_decl::parse_foreign_declaration;
+pub(crate) use foreign_decl::{is_constant_of_javascript_at, parse_foreign_declaration};
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
-pub(crate) use foreign_type::{enum_cases, parse_type_exported_by_default};
+pub(crate) use foreign_type::{at_foreign_type, enum_cases, parse_type_exported_by_default};
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use leading_minus::refuse_minus_below;
 pub(crate) use misplaced::{bump_through_name, skip_brackets, skip_declaration};
@@ -317,7 +318,7 @@ pub(super) fn parse_stmts_after(
 
 /// Whether a statement can start at the cursor: a value, a declaration's type, or a word or
 /// `@` that starts one.
-pub(super) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
+pub(crate) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
     expr::at_expr_start(p)
         || decls::at_type_start(p)
         || (p.at(SyntaxKind::KW_VOID) && foreign_decl::at_foreign_declaration(p))
@@ -453,7 +454,7 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             m.complete(p, kind);
         }
         SyntaxKind::KW_FUNCTION => parse_function(p),
-        SyntaxKind::NAME if decls::is_async_before_function(p, 0) => parse_function(p),
+        SyntaxKind::NAME if decls::words_before_function(p) > 0 => parse_function(p),
         SyntaxKind::KW_MUT => {
             if !parse_foreign_stmt(p, list) {
                 decl::parse_value_decl(p);
@@ -467,7 +468,7 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             while p.at(SyntaxKind::AT) {
                 decls::parse_attribute(p);
             }
-            decls::refuse_async_before_function(p);
+            decls::refuse_words_before_function(p);
             if p.at(SyntaxKind::KW_FUNCTION) {
                 decls::parse_function_decl_body(p);
                 m.complete(p, SyntaxKind::FUNCTION_DECL);
@@ -486,10 +487,10 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
     true
 }
 
-/// A function in a body, with the `async` that another language writes before it.
+/// A function in a body, with the words that another language writes before it, like `async`.
 fn parse_function(p: &mut Parser<'_>) {
     let m = p.start();
-    decls::refuse_async_before_function(p);
+    decls::refuse_words_before_function(p);
     decls::parse_function_decl_body(p);
     m.complete(p, SyntaxKind::FUNCTION_DECL);
 }

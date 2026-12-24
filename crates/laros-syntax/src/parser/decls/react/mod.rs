@@ -31,6 +31,7 @@ use crate::parser::decls::script_function::{
     ScriptFunction, constant_function_at, declared_at, end_of_function, kept_function_at,
     parse_names_alone, skip_to, type_params_of,
 };
+use crate::parser::decls::words_before::words_before_kept_function;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::{self, StmtList};
 use crate::parser::tag_starts::TagStarts;
@@ -55,8 +56,7 @@ pub(super) fn component_at<'a>(
     let export = usize::from(p.at(SyntaxKind::KW_EXPORT));
     let default = export == 1 && p.nth_is_contextual_kw(1, "default");
     let word = export + usize::from(default);
-    let is_async = p.nth_is_contextual_kw(word, "async");
-    let word = word + usize::from(is_async);
+    let word = word + words_before_kept_function(p, word);
     if !is_component_name(p, word + 1) {
         return None;
     }
@@ -67,7 +67,7 @@ pub(super) fn component_at<'a>(
             let name = p.nth_range(word + 1);
             declared_at(p, name)?
         }
-        SyntaxKind::NAME if !is_async => {
+        SyntaxKind::NAME => {
             constant_function_at(p, word).filter(|function| function.callback_end.is_none())?
         }
         _ => return None,

@@ -7,9 +7,10 @@ use crate::body::{
 use super::ResolveAnchor;
 use super::ctx::{Declared, Enclosing, ResolveCtx};
 use super::init_order::{RootDecls, UseSite, declared_local};
-use super::lookup::Next;
+use super::lookup::{Next, Place};
 use super::member::Holder;
 use super::misspelled_keyword::Alone;
+use super::setup::head_of;
 
 impl<'a> ResolveCtx<'a> {
     /// Resolves the root block of a component, page, layout or store body: its value
@@ -23,10 +24,10 @@ impl<'a> ResolveCtx<'a> {
             let stmt = &body.stmts[stmt_id];
             if let Stmt::Value {
                 attr_args,
+                kind,
                 ty,
                 local,
                 init: Some(init),
-                ..
             } = stmt
             {
                 ctx.resolve_attributes(attr_args);
@@ -35,7 +36,9 @@ impl<'a> ResolveCtx<'a> {
                     record: Some(UseSite::Initializer(*local)),
                     ..ctx.enclosing
                 };
-                ctx.with_enclosing(enclosing, |ctx| ctx.resolve_first_value(*local, *init));
+                ctx.with_enclosing(enclosing, |ctx| {
+                    ctx.resolve_value(*kind, *local, *init);
+                });
                 ctx.declare_local(*local);
             } else if let Stmt::Function(ib_id) = stmt {
                 let function = body.inner[*ib_id].local;
@@ -127,15 +130,15 @@ impl<'a> ResolveCtx<'a> {
         match &self.body.stmts[stmt_id] {
             Stmt::Value {
                 attr_args,
+                kind,
                 ty,
                 local,
                 init,
-                ..
             } => {
                 self.resolve_attributes(attr_args);
                 self.resolve_type_ref(*ty);
                 if let Some(init_expr) = init {
-                    self.resolve_first_value(*local, *init_expr);
+                    self.resolve_value(*kind, *local, *init_expr);
                 }
                 self.declare_local(*local);
             }
@@ -154,7 +157,9 @@ impl<'a> ResolveCtx<'a> {
                 // sees the value the `mount` made.
                 let later = self.enclosing.runs_later();
                 self.resolve_type_ref(*ty);
-                self.with_enclosing(later, |ctx| ctx.resolve_first_value(*local, *init));
+                self.with_enclosing(later, |ctx| {
+                    ctx.resolve_first_value(*local, |ctx| ctx.resolve_expr(*init));
+                });
                 self.declare_local(*local);
                 if let Some(cl) = cleanup {
                     self.with_enclosing(later, |ctx| ctx.resolve_nested_block(*cl));
@@ -190,6 +195,7 @@ impl<'a> ResolveCtx<'a> {
                 );
             }
             Stmt::Assign { target, value, .. } => {
+                self.caseless = head_of(self.body, *target).map(|(head, _)| (head, Place::Target));
                 self.resolve_expr(*target);
                 self.resolve_expr(*value);
             }
@@ -292,10 +298,21 @@ impl<'a> ResolveCtx<'a> {
         }
     }
 
-    /// Resolves `init`, the first value of `local`, which isn't declared before it's worked out.
-    fn resolve_first_value(&mut self, local: LocalId, init: ExprId) {
+    /// Resolves `init`, the first value of `local`, a value of `kind`.
+    fn resolve_value(&mut self, kind: ValueKind, local: LocalId, init: ExprId) {
+        self.resolve_first_value(local, |ctx| {
+            if kind == ValueKind::Const {
+                ctx.resolve_first_value_of_constant(local, init);
+            } else {
+                ctx.resolve_expr(init);
+            }
+        });
+    }
+
+    /// Runs `resolve` for the first value of `local`, which isn't declared before it's worked out.
+    fn resolve_first_value(&mut self, local: LocalId, resolve: impl FnOnce(&mut Self)) {
         self.in_first_value_of.insert(local);
-        self.resolve_expr(init);
+        resolve(self);
         self.in_first_value_of.remove(&local);
     }
 
@@ -318,7 +335,7 @@ impl<'a> ResolveCtx<'a> {
             // The target is a function, never a type's member, so what follows the head says
             // nothing about what it could have meant.
             let mock = ResolveAnchor::Stmt(stmt_id);
-            let found = self.lookup_value(head, Next::Arguments, mock);
+            let found = self.lookup_value(head, Next::Arguments, Place::Target, mock);
             let mut holder = Holder::of(head, &found.resolution);
             self.out.expr_resolutions.insert(at, found.resolution);
             let mut fields = fields.into_iter().rev().peekable();
@@ -336,8 +353,9 @@ impl<'a> ResolveCtx<'a> {
     /// refused in all of it.
     pub(super) fn resolve_inner_body(&mut self, ib_id: InnerBodyId) {
         self.in_scope(|ctx| {
-            if let Some(names) = ctx.body.refused_params.get(&ib_id) {
-                ctx.scopes.refuse(names);
+            let body = ctx.body;
+            for &(param, _) in &body.inner[ib_id].params {
+                ctx.scopes.refuse(body.locals[param].names_taken_apart());
             }
             ctx.resolve_function(ib_id);
         });
@@ -353,6 +371,7 @@ impl<'a> ResolveCtx<'a> {
                 ctx.resolve_type_ref(param_ty);
             }
             ctx.resolve_clauses(&ib.clauses, Some(&ib.type_params));
+            ctx.clauses_around.push(&ib.clauses);
             let params: Vec<LocalId> = ib.params.iter().map(|&(local, _)| local).collect();
             if let Some(name) = &ib.name {
                 let named = params.iter().map(|&param| (param, name));
@@ -367,6 +386,7 @@ impl<'a> ResolveCtx<'a> {
                 let leaves = ctx.leaves_in_function(ib_id);
                 ctx.leaving(leaves, |ctx| ctx.resolve_nested_block(ib.block));
             });
+            ctx.clauses_around.pop();
         });
     }
 }

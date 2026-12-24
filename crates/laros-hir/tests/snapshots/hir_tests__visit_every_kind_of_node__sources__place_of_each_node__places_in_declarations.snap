@@ -1,0 +1,275 @@
+---
+source: crates/laros-hir/tests/hir_tests/visit_every_kind_of_node/sources/place_of_each_node.rs
+expression: places
+---
+@a(b) @c(d, e) function A<B> f<T>(C? c = h, D d = i) where T is E, T is F requires G, H uses I reports J { j() }
+  {                    BLOCK                105..112  "{ j() }"
+  stmt Expr            EXPR_STMT            107..110  "j()"
+  Call                 CALL_EXPR            107..110  "j()"
+  j                    PATH_EXPR            107..108  "j"
+  local c              NAME_DEF             37..38    "c"
+  local d              NAME_DEF             46..47    "d"
+
+  signature:
+  type A               NAME_TYPE            24..28    "A<B>"
+  type B               NAME_TYPE            26..27    "B"
+  type Nullable        NULLABLE_TYPE        34..36    "C?"
+  type C               NAME_TYPE            34..35    "C"
+  type D               NAME_TYPE            44..45    "D"
+  type T               NAME_REF             59..60    "T"
+  type E               NAME_TYPE            64..65    "E"
+  type T               NAME_REF             67..68    "T"
+  type F               NAME_TYPE            72..73    "F"
+  type G               NAME_TYPE            83..84    "G"
+  type H               NAME_TYPE            86..87    "H"
+  type I               NAME_TYPE            93..94    "I"
+  type J               NAME_TYPE            103..104  "J"
+  b                    PATH_EXPR            3..4      "b"
+  d                    PATH_EXPR            9..10     "d"
+  e                    PATH_EXPR            12..13    "e"
+  h                    PATH_EXPR            41..42    "h"
+  i                    PATH_EXPR            50..51    "i"
+  {                    has no place
+  local c              NAME_DEF             37..38    "c"
+  local d              NAME_DEF             46..47    "d"
+
+@a(b) component C(A a = c, (B) => D d) { <p>@{e}</p> }
+  {                    BLOCK                39..54    "{ <p>@{e}</p> }"
+  stmt Markup          ELEMENT              41..52    "<p>@{e}</p>"
+  <p>                  ELEMENT              41..52    "<p>@{e}</p>"
+  e                    PATH_EXPR            46..47    "e"
+  local a              NAME_DEF             20..21    "a"
+  local d              NAME_DEF             36..37    "d"
+
+  signature:
+  type A               NAME_TYPE            18..19    "A"
+  type Function        FUNCTION_TYPE        27..35    "(B) => D"
+  type B               NAME_TYPE            28..29    "B"
+  type D               NAME_TYPE            34..35    "D"
+  b                    PATH_EXPR            3..4      "b"
+  c                    PATH_EXPR            24..25    "c"
+  {                    has no place
+  local a              NAME_DEF             20..21    "a"
+  local d              NAME_DEF             36..37    "d"
+
+component C(A a(B b, C<D> c), E d(F e(G f), (H) => I g)) { <p>@{j}</p> }
+  {                    BLOCK                57..72    "{ <p>@{j}</p> }"
+  stmt Markup          ELEMENT              59..70    "<p>@{j}</p>"
+  <p>                  ELEMENT              59..70    "<p>@{j}</p>"
+  j                    PATH_EXPR            64..65    "j"
+  local a              NAME_DEF             14..15    "a"
+  local d              NAME_DEF             32..33    "d"
+
+  signature:
+  type Function        PARAM                12..28    "A a(B b, C<D> c)"
+  type B               NAME_TYPE            16..17    "B"
+  type C               NAME_TYPE            21..25    "C<D>"
+  type D               NAME_TYPE            23..24    "D"
+  type A               NAME_TYPE            12..13    "A"
+  type Function        PARAM                30..55    "E d(F e(G f), (H) => I g)"
+  type Function        PARAM                34..42    "F e(G f)"
+  type G               NAME_TYPE            38..39    "G"
+  type F               NAME_TYPE            34..35    "F"
+  type Function        FUNCTION_TYPE        44..52    "(H) => I"
+  type H               NAME_TYPE            45..46    "H"
+  type I               NAME_TYPE            51..52    "I"
+  type E               NAME_TYPE            30..31    "E"
+  {                    has no place
+  local a              NAME_DEF             14..15    "a"
+  local d              NAME_DEF             32..33    "d"
+
+page P(A a) {
+  head { title: b; meta(c: d) }
+  <p>@{e}</p>
+}
+  {                    BLOCK                12..61    "{\n  head { title: b; meta(c: d) }\n  <p>@{e}</p>\n}"
+  stmt Head            HEAD_BLOCK           16..45    "head { title: b; meta(c: d) }"
+  b                    PATH_EXPR            30..31    "b"
+  Call                 CALL_EXPR            33..43    "meta(c: d)"
+  meta                 PATH_EXPR            33..37    "meta"
+  d                    PATH_EXPR            41..42    "d"
+  stmt Markup          ELEMENT              48..59    "<p>@{e}</p>"
+  <p>                  ELEMENT              48..59    "<p>@{e}</p>"
+  e                    PATH_EXPR            53..54    "e"
+  local a              NAME_DEF             9..10     "a"
+
+  signature:
+  type A               NAME_TYPE            7..8      "A"
+  {                    has no place
+  local a              NAME_DEF             9..10     "a"
+
+layout L(A a) { <p>@{b}</p> }
+  {                    BLOCK                14..29    "{ <p>@{b}</p> }"
+  stmt Markup          ELEMENT              16..27    "<p>@{b}</p>"
+  <p>                  ELEMENT              16..27    "<p>@{b}</p>"
+  b                    PATH_EXPR            21..22    "b"
+  local a              NAME_DEF             11..12    "a"
+
+  signature:
+  type A               NAME_TYPE            9..10     "A"
+  {                    has no place
+  local a              NAME_DEF             11..12    "a"
+
+store S { mut A a = b }
+  {                    BLOCK                8..23     "{ mut A a = b }"
+  stmt Value           VALUE_DECL           10..21    "mut A a = b"
+  type A               NAME_TYPE            14..15    "A"
+  b                    PATH_EXPR            20..21    "b"
+  local a              NAME_DEF             16..17    "a"
+
+  signature:
+  {                    has no place
+
+A<B> a = c
+  {                    has no place
+  stmt Expr            PATH_EXPR            9..10     "c"
+  c                    PATH_EXPR            9..10     "c"
+
+  signature:
+  type A               NAME_TYPE            0..4      "A<B>"
+  type B               NAME_TYPE            2..3      "B"
+  {                    has no place
+
+@a(b) record R { @c(d) A e = f; @g(h, i) @j B<C> k }
+  {                    has no place
+
+  signature:
+  type A               NAME_TYPE            23..24    "A"
+  type B               NAME_TYPE            44..48    "B<C>"
+  type C               NAME_TYPE            46..47    "C"
+  b                    PATH_EXPR            3..4      "b"
+  d                    PATH_EXPR            20..21    "d"
+  f                    PATH_EXPR            29..30    "f"
+  h                    PATH_EXPR            35..36    "h"
+  i                    PATH_EXPR            38..39    "i"
+  {                    has no place
+  local e              NAME_DEF             25..26    "e"
+  local k              NAME_DEF             49..50    "k"
+
+@a(b) union U = @c(d) A(@e(f) B g, C h) | type D<E> | F<G> | @i(j) H
+  {                    has no place
+
+  signature:
+  type B               NAME_TYPE            30..31    "B"
+  type C               NAME_TYPE            35..36    "C"
+  type D               NAME_TYPE            47..51    "D<E>"
+  type E               NAME_TYPE            49..50    "E"
+  type F               NAME_TYPE            54..58    "F<G>"
+  type G               NAME_TYPE            56..57    "G"
+  b                    PATH_EXPR            3..4      "b"
+  d                    PATH_EXPR            19..20    "d"
+  f                    PATH_EXPR            27..28    "f"
+  j                    PATH_EXPR            64..65    "j"
+  {                    has no place
+
+@a(b) tag T(@c(d) A e, @f(g) B h)
+  {                    has no place
+  local e              NAME_DEF             20..21    "e"
+  local h              NAME_DEF             31..32    "h"
+
+  signature:
+  type A               NAME_TYPE            18..19    "A"
+  type B               NAME_TYPE            29..30    "B"
+  b                    PATH_EXPR            3..4      "b"
+  d                    PATH_EXPR            15..16    "d"
+  g                    PATH_EXPR            26..27    "g"
+  {                    has no place
+  local e              NAME_DEF             20..21    "e"
+  local h              NAME_DEF             31..32    "h"
+
+newtype N(A<B>)
+  {                    has no place
+
+  signature:
+  type A               NAME_TYPE            10..14    "A<B>"
+  type B               NAME_TYPE            12..13    "B"
+  {                    has no place
+
+a.b = c
+  {                    has no place
+  stmt Assign          SETUP_STMT           0..7      "a.b = c"
+  .b                   FIELD_EXPR           0..3      "a.b"
+  a                    PATH_EXPR            0..1      "a"
+  c                    PATH_EXPR            6..7      "c"
+
+  signature:
+  {                    has no place
+
+impl A for B { function void f(C c) { d() } }
+  {                    has no place
+
+  signature:
+  type A               NAME_TYPE            5..6      "A"
+  type B               NAME_TYPE            11..12    "B"
+  {                    has no place
+
+collection C from "./a/*.md" { @b(c) A d = e; B<D> f }
+  {                    has no place
+
+  signature:
+  type A               NAME_TYPE            37..38    "A"
+  type B               NAME_TYPE            46..50    "B<D>"
+  type D               NAME_TYPE            48..49    "D"
+  c                    PATH_EXPR            34..35    "c"
+  e                    PATH_EXPR            43..44    "e"
+  {                    has no place
+  local d              NAME_DEF             39..40    "d"
+  local f              NAME_DEF             51..52    "f"
+
+@a(b) cookie A<B> c
+  {                    has no place
+
+  signature:
+  type A               NAME_TYPE            13..17    "A<B>"
+  type B               NAME_TYPE            15..16    "B"
+  b                    PATH_EXPR            3..4      "b"
+  {                    has no place
+
+metric A<B> c
+  {                    has no place
+
+  signature:
+  type A               NAME_TYPE            7..11     "A<B>"
+  type B               NAME_TYPE            9..10     "B"
+  {                    has no place
+
+@a(b) session A
+  {                    has no place
+
+  signature:
+  type A               NAME_TYPE            14..15    "A"
+  b                    PATH_EXPR            3..4      "b"
+  {                    has no place
+
+config {
+  a: b
+  c {
+    d: e
+    env { A f = g; @h(i) B j }
+    k { l: m }
+  }
+  env { @n(o, p) @q C r = s; D t }
+}
+  {                    has no place
+  stmt Setting         CONFIG_ENTRY         11..15    "a: b"
+  b                    PATH_EXPR            14..15    "b"
+  stmt Setting         CONFIG_ENTRY         18..80    "c {\n    d: e\n    env { A f = g; @h(i) B j }\n    k { l: m }\n  }"
+  stmt Setting         CONFIG_ENTRY         26..30    "d: e"
+  e                    PATH_EXPR            29..30    "e"
+  stmt EnvDefault      ENV_DECL             41..48    "A f = g"
+  g                    PATH_EXPR            47..48    "g"
+  stmt Setting         CONFIG_ENTRY         66..76    "k { l: m }"
+  stmt Setting         CONFIG_ENTRY         70..74    "l: m"
+  m                    PATH_EXPR            73..74    "m"
+  stmt EnvDefault      ENV_DECL             89..108   "@n(o, p) @q C r = s"
+  s                    PATH_EXPR            107..108  "s"
+
+  signature:
+  type A               NAME_TYPE            41..42    "A"
+  type B               NAME_TYPE            56..57    "B"
+  type C               NAME_TYPE            101..102  "C"
+  type D               NAME_TYPE            110..111  "D"
+  i                    PATH_EXPR            53..54    "i"
+  o                    PATH_EXPR            92..93    "o"
+  p                    PATH_EXPR            95..96    "p"
+  {                    has no place

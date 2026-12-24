@@ -270,7 +270,8 @@ fn a_string_left_open_in_a_quoted_values_hole_is_one_error_with_the_brace_below_
         at(backtick, "`){", 0),
         "`){",
         "strings use double quotes, and `){ uses backticks",
-        "Write it between double quotes, closed where the string ends.",
+        "Write it between double quotes, closed where the string ends, or between `\"\"\"` if its \
+         text has several lines.",
     );
     for (name, input, error) in [
         (

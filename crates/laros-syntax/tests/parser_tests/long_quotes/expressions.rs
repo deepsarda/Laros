@@ -107,6 +107,13 @@ pub(super) const ROWS: &[Row] = &[
     row(
         Code::S149,
         File,
+        "x = ⟦new⟧ «Todo { a: CALLS }.b»\n",
+        "Laros has no `new`",
+        "Write `QUOTE` instead.",
+    ),
+    row(
+        Code::S149,
+        File,
         "x = c «⟦as⟧ TYPE»\n",
         "Laros has no `as`",
         "Remove `QUOTE` where the value has that type. To test whether it does, use `is` or `match`.",

@@ -37,9 +37,14 @@ pub(crate) fn refused_in_laros(
     let LarosType {
         mut bare,
         is_function,
-        changed,
+        mut changed,
+        lacks,
         ..
     } = write(p, written, AnyValue::AsExample, &inside);
+    if lacks.is_some() {
+        // No type stands for that one, and its own error says what does.
+        (bare, changed) = (p.text()[written].to_owned(), false);
+    }
     bare.truncate(enough_to_show(&bare).len());
     let instead = changed.then(|| {
         if is_function {

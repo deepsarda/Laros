@@ -9,8 +9,11 @@
 //! [`fuzz`] checks properties like these on generated and mutated inputs.
 
 pub mod fuzz;
+mod processors;
 
 use std::path::Path;
+
+pub use processors::threads_to_start;
 
 /// Asserts that a reconstructed lossless tree string matches the original source
 /// text byte for byte, pinpointing the exact byte offset, line:column, and

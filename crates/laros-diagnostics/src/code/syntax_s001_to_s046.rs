@@ -393,7 +393,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "strings use double quotes, and {0} uses {1}",
-                fix: "Write it between double quotes, closed where the string ends.",
+                fix: "Write it between double quotes, closed where the string ends{2}.",
                 explain: "Laros strings use double quotes. This one also never closes, so where it was meant to end is for you to say.",
             }
             S044 {

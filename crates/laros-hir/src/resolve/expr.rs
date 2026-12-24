@@ -7,15 +7,15 @@ use laros_diagnostics::{Arg, Code};
 
 use crate::body::{
     AttrPart, AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId,
-    InnerBodyOrigin, LocalId, MarkupChild, MatchArmBody, StrPart, TypeRef, TypeRefId,
+    InnerBodyOrigin, MarkupChild, MatchArmBody, StrPart, TypeRef, TypeRefId,
 };
 use crate::literal::Literal;
 use crate::std_lib::{CurrencyId, StdId};
 
 use super::ctx::{Enclosing, ResolveCtx};
-use super::init_order::{DeclKind, PathUse, Use};
+use super::init_order::PathUse;
 use super::kept::{kept_as, kept_params};
-use super::lookup::{Namespace, Next};
+use super::lookup::{Namespace, Next, Place};
 use super::member::MemberAt;
 use super::misspelled_keyword::{Alone, Leaves};
 use super::{Resolution, ResolveAnchor};
@@ -213,7 +213,9 @@ impl ResolveCtx<'_> {
                 .insert(expr_id, Resolution::Unknown);
             return;
         }
-        let found = self.lookup_value(first, next, ResolveAnchor::Expr(expr_id));
+        let caseless = self.caseless.filter(|&(at, _)| at == expr_id);
+        let place = caseless.map_or(Place::Any, |(_, place)| place);
+        let found = self.lookup_value(first, next, place, ResolveAnchor::Expr(expr_id));
         if !found.used_before_declaration
             && let Resolution::Local(local) = found.resolution
         {
@@ -254,35 +256,12 @@ impl ResolveCtx<'_> {
     /// A lambda is resolved where it's written: inside a function of the body it sees that
     /// body's functions like the code around it (Scope, rule 2). An event handler runs on its
     /// event, later than the code around it, whatever it's handed to.
-    fn resolve_lambda(&mut self, ib_id: InnerBodyId, enclosing: Enclosing) {
+    pub(super) fn resolve_lambda(&mut self, ib_id: InnerBodyId, enclosing: Enclosing) {
         let enclosing = match self.body.inner[ib_id].origin {
             InnerBodyOrigin::EventHandlerLambda => enclosing.runs_later(),
             InnerBodyOrigin::Lambda | InnerBodyOrigin::NestedFunction { .. } => enclosing,
         };
         self.with_enclosing(enclosing, |ctx| ctx.resolve_inner_body(ib_id));
-    }
-
-    /// Records a use of one of the body's root declarations, or of a function nested in
-    /// recorded code, for the initializer-order check, when the code being resolved runs with
-    /// an initializer or a function. A value is read where it's named; a function runs only
-    /// where it's called or handed straight to a call.
-    fn record_use(&mut self, local: LocalId, at: ExprId, path_use: PathUse) {
-        let Some(site) = self.enclosing.record else {
-            return;
-        };
-        let Some(kind) = self.decl_kind(local) else {
-            return;
-        };
-        if kind == DeclKind::Function && path_use != PathUse::Run {
-            return;
-        }
-        let may_be_a_field = path_use == PathUse::KeyOrField;
-        let used = Use {
-            local,
-            at,
-            may_be_a_field,
-        };
-        self.uses.record(site, used);
     }
 
     pub(super) fn resolve_element(&mut self, el_id: ElementId) {
@@ -348,16 +327,6 @@ impl ResolveCtx<'_> {
     }
 
     pub(super) fn resolve_type_ref(&mut self, ty_id: TypeRefId) {
-        if self.in_valueless_type || !self.body.valueless_types.contains(&ty_id) {
-            self.resolve_type_parts(ty_id);
-            return;
-        }
-        self.in_valueless_type = true;
-        self.resolve_type_parts(ty_id);
-        self.in_valueless_type = false;
-    }
-
-    fn resolve_type_parts(&mut self, ty_id: TypeRefId) {
         laros_base::maybe_grow(|| match &self.body.types[ty_id] {
             TypeRef::Named { path, args } => {
                 let mut head = None;
@@ -382,6 +351,7 @@ impl ResolveCtx<'_> {
                             let res = Resolution::Currency(currency);
                             self.out.type_resolutions.insert(a, res);
                         }
+                        None if self.left_out.contains(&a) => self.resolve_type_quietly(a),
                         None => self.resolve_type_ref(a),
                     }
                 }
@@ -396,8 +366,16 @@ impl ResolveCtx<'_> {
                 }
                 self.resolve_type_ref(*ret);
             }
+            TypeRef::Valueless(inner) => self.resolve_type_quietly(*inner),
             TypeRef::Missing => {}
         });
+    }
+
+    /// Resolves the type `ty_id`, with no error for a name in it that's found nowhere.
+    fn resolve_type_quietly(&mut self, ty_id: TypeRefId) {
+        let around = std::mem::replace(&mut self.in_quiet_type, true);
+        self.resolve_type_ref(ty_id);
+        self.in_quiet_type = around;
     }
 }
 
@@ -408,6 +386,9 @@ fn bare_name(body: &Body, ty_id: TypeRefId) -> Option<&Name> {
             [name] if args.is_empty() => Some(name),
             _ => None,
         },
-        TypeRef::Nullable(_) | TypeRef::Function { .. } | TypeRef::Missing => None,
+        TypeRef::Nullable(_)
+        | TypeRef::Function { .. }
+        | TypeRef::Valueless(_)
+        | TypeRef::Missing => None,
     }
 }

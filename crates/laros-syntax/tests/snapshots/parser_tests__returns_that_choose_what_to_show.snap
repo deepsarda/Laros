@@ -1,0 +1,227 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (222 bytes, trailing-lf) ===
+component Card(boolean a, number n) {
+  return a ? null : <p>x</p>
+}
+page Home() {
+  return (
+    a ? <p>x</p> : n == 1 ? <p>y</p> : <b>z</b>
+  );
+}
+layout Frame(Markup children) {
+  return if (a) <p>x</p> else <b>y</b>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..222
+  COMPONENT_DECL@0..68
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..35
+      L_PAREN@14..15 "("
+      PARAM@15..24
+        NAME_TYPE@15..22
+          KW_BOOLEAN@15..22 "boolean"
+        WHITESPACE@22..23 " "
+        NAME_DEF@23..24
+          NAME@23..24 "a"
+      COMMA@24..25 ","
+      WHITESPACE@25..26 " "
+      PARAM@26..34
+        NAME_TYPE@26..32
+          KW_NUMBER@26..32 "number"
+        WHITESPACE@32..33 " "
+        NAME_DEF@33..34
+          NAME@33..34 "n"
+      R_PAREN@34..35 ")"
+    WHITESPACE@35..36 " "
+    BLOCK@36..68
+      L_BRACE@36..37 "{"
+      NEWLINE@37..38 "\n"
+      WHITESPACE@38..40 "  "
+      ERROR@40..46
+        KW_RETURN@40..46 "return"
+      WHITESPACE@46..47 " "
+      EXPR_STMT@47..66
+        ERROR@47..66
+          PATH_EXPR@47..48
+            NAME@47..48 "a"
+          WHITESPACE@48..49 " "
+          QUESTION@49..50 "?"
+          WHITESPACE@50..51 " "
+          NULL_EXPR@51..55
+            KW_NULL@51..55 "null"
+          WHITESPACE@55..56 " "
+          COLON@56..57 ":"
+          WHITESPACE@57..58 " "
+          ELEMENT@58..66
+            START_TAG@58..61
+              LT@58..59 "<"
+              TAG_NAME@59..60 "p"
+              GT@60..61 ">"
+            CONTENT@61..62
+              MARKUP_TEXT@61..62 "x"
+            END_TAG@62..66
+              LT_SLASH@62..64 "</"
+              TAG_NAME@64..65 "p"
+              GT@65..66 ">"
+      NEWLINE@66..67 "\n"
+      R_BRACE@67..68 "}"
+  NEWLINE@68..69 "\n"
+  PAGE_DECL@69..148
+    NAME@69..73 "page"
+    WHITESPACE@73..74 " "
+    NAME_DEF@74..78
+      NAME@74..78 "Home"
+    PARAM_LIST@78..80
+      L_PAREN@78..79 "("
+      R_PAREN@79..80 ")"
+    WHITESPACE@80..81 " "
+    BLOCK@81..148
+      L_BRACE@81..82 "{"
+      NEWLINE@82..83 "\n"
+      WHITESPACE@83..85 "  "
+      ERROR@85..91
+        KW_RETURN@85..91 "return"
+      WHITESPACE@91..92 " "
+      EXPR_STMT@92..145
+        PAREN_EXPR@92..145
+          L_PAREN@92..93 "("
+          NEWLINE@93..94 "\n"
+          WHITESPACE@94..98 "    "
+          ERROR@98..141
+            PATH_EXPR@98..99
+              NAME@98..99 "a"
+            WHITESPACE@99..100 " "
+            QUESTION@100..101 "?"
+            WHITESPACE@101..102 " "
+            ELEMENT@102..110
+              START_TAG@102..105
+                LT@102..103 "<"
+                TAG_NAME@103..104 "p"
+                GT@104..105 ">"
+              CONTENT@105..106
+                MARKUP_TEXT@105..106 "x"
+              END_TAG@106..110
+                LT_SLASH@106..108 "</"
+                TAG_NAME@108..109 "p"
+                GT@109..110 ">"
+            WHITESPACE@110..111 " "
+            COLON@111..112 ":"
+            WHITESPACE@112..113 " "
+            BIN_EXPR@113..141
+              PATH_EXPR@113..114
+                NAME@113..114 "n"
+              WHITESPACE@114..115 " "
+              EQ_EQ@115..117 "=="
+              WHITESPACE@117..118 " "
+              ERROR@118..141
+                LITERAL_EXPR@118..119
+                  NUMBER@118..119 "1"
+                WHITESPACE@119..120 " "
+                QUESTION@120..121 "?"
+                WHITESPACE@121..122 " "
+                ELEMENT@122..130
+                  START_TAG@122..125
+                    LT@122..123 "<"
+                    TAG_NAME@123..124 "p"
+                    GT@124..125 ">"
+                  CONTENT@125..126
+                    MARKUP_TEXT@125..126 "y"
+                  END_TAG@126..130
+                    LT_SLASH@126..128 "</"
+                    TAG_NAME@128..129 "p"
+                    GT@129..130 ">"
+                WHITESPACE@130..131 " "
+                COLON@131..132 ":"
+                WHITESPACE@132..133 " "
+                ELEMENT@133..141
+                  START_TAG@133..136
+                    LT@133..134 "<"
+                    TAG_NAME@134..135 "b"
+                    GT@135..136 ">"
+                  CONTENT@136..137
+                    MARKUP_TEXT@136..137 "z"
+                  END_TAG@137..141
+                    LT_SLASH@137..139 "</"
+                    TAG_NAME@139..140 "b"
+                    GT@140..141 ">"
+          NEWLINE@141..142 "\n"
+          WHITESPACE@142..144 "  "
+          R_PAREN@144..145 ")"
+      SEMI@145..146 ";"
+      NEWLINE@146..147 "\n"
+      R_BRACE@147..148 "}"
+  NEWLINE@148..149 "\n"
+  LAYOUT_DECL@149..221
+    NAME@149..155 "layout"
+    WHITESPACE@155..156 " "
+    NAME_DEF@156..161
+      NAME@156..161 "Frame"
+    PARAM_LIST@161..178
+      L_PAREN@161..162 "("
+      PARAM@162..177
+        NAME_TYPE@162..168
+          NAME@162..168 "Markup"
+        WHITESPACE@168..169 " "
+        NAME_DEF@169..177
+          NAME@169..177 "children"
+      R_PAREN@177..178 ")"
+    WHITESPACE@178..179 " "
+    BLOCK@179..221
+      L_BRACE@179..180 "{"
+      NEWLINE@180..181 "\n"
+      WHITESPACE@181..183 "  "
+      ERROR@183..189
+        KW_RETURN@183..189 "return"
+      WHITESPACE@189..190 " "
+      EXPR_STMT@190..219
+        IF_EXPR@190..219
+          KW_IF@190..192 "if"
+          WHITESPACE@192..193 " "
+          CONDITION@193..196
+            L_PAREN@193..194 "("
+            PATH_EXPR@194..195
+              NAME@194..195 "a"
+            R_PAREN@195..196 ")"
+          WHITESPACE@196..197 " "
+          ELEMENT@197..205
+            START_TAG@197..200
+              LT@197..198 "<"
+              TAG_NAME@198..199 "p"
+              GT@199..200 ">"
+            CONTENT@200..201
+              MARKUP_TEXT@200..201 "x"
+            END_TAG@201..205
+              LT_SLASH@201..203 "</"
+              TAG_NAME@203..204 "p"
+              GT@204..205 ">"
+          WHITESPACE@205..206 " "
+          ELSE_BRANCH@206..219
+            KW_ELSE@206..210 "else"
+            WHITESPACE@210..211 " "
+            ELEMENT@211..219
+              START_TAG@211..214
+                LT@211..212 "<"
+                TAG_NAME@212..213 "b"
+                GT@213..214 ">"
+              CONTENT@214..215
+                MARKUP_TEXT@214..215 "y"
+              END_TAG@215..219
+                LT_SLASH@215..217 "</"
+                TAG_NAME@217..218 "b"
+                GT@218..219 ">"
+      NEWLINE@219..220 "\n"
+      R_BRACE@220..221 "}"
+  NEWLINE@221..222 "\n"
+=== DIAGNOSTICS ===
+S180@40..46 "return": a component's body has no `return`: its markup stands in it
+    fix: Write if (!a) { <p>x</p> }.
+S180@85..91 "return": a page's body has no `return`: its markup stands in it
+    fix: Write if (a) { <p>x</p> } else if (n == 1) { <p>y</p> } else { <b>z</b> }.
+S180@183..189 "return": a layout's body has no `return`: its markup stands in it
+    fix: Write if (a) { <p>x</p> } else { <b>y</b> }.

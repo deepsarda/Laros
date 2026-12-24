@@ -1,0 +1,161 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (182 bytes, trailing-lf) ===
+private const f = () => 1
+private const { a, b } = c
+private function Card({ title }) { return <p>x</p> }
+private const n = 1
+public record Point(int x, int y)
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..182
+  FUNCTION_DECL@0..25
+    ERROR@0..13
+      NAME@0..7 "private"
+      WHITESPACE@7..8 " "
+      NAME@8..13 "const"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    WHITESPACE@15..16 " "
+    ERROR@16..17
+      EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    PARAM_LIST@18..20
+      L_PAREN@18..19 "("
+      R_PAREN@19..20 ")"
+    WHITESPACE@20..21 " "
+    ERROR@21..23
+      FAT_ARROW@21..23 "=>"
+    WHITESPACE@23..24 " "
+    BLOCK@24..25
+      EXPR_STMT@24..25
+        LITERAL_EXPR@24..25
+          NUMBER@24..25 "1"
+  NEWLINE@25..26 "\n"
+  ERROR@26..52
+    NAME@26..33 "private"
+    WHITESPACE@33..34 " "
+    NAME@34..39 "const"
+    WHITESPACE@39..40 " "
+    L_BRACE@40..41 "{"
+    WHITESPACE@41..42 " "
+    VALUE_DECL@42..43
+      NAME_DEF@42..43
+        NAME@42..43 "a"
+    COMMA@43..44 ","
+    WHITESPACE@44..45 " "
+    VALUE_DECL@45..46
+      NAME_DEF@45..46
+        NAME@45..46 "b"
+    WHITESPACE@46..47 " "
+    R_BRACE@47..48 "}"
+    WHITESPACE@48..49 " "
+    EQ@49..50 "="
+    WHITESPACE@50..51 " "
+    PATH_EXPR@51..52
+      NAME@51..52 "c"
+  NEWLINE@52..53 "\n"
+  COMPONENT_DECL@53..105
+    ERROR@53..69
+      NAME@53..60 "private"
+      WHITESPACE@60..61 " "
+      KW_FUNCTION@61..69 "function"
+    WHITESPACE@69..70 " "
+    NAME_DEF@70..74
+      NAME@70..74 "Card"
+    PARAM_LIST@74..85
+      L_PAREN@74..75 "("
+      ERROR@75..84
+        L_BRACE@75..76 "{"
+        WHITESPACE@76..77 " "
+        NAME_DEF@77..82
+          NAME@77..82 "title"
+        WHITESPACE@82..83 " "
+        R_BRACE@83..84 "}"
+      R_PAREN@84..85 ")"
+    WHITESPACE@85..86 " "
+    BLOCK@86..105
+      L_BRACE@86..87 "{"
+      WHITESPACE@87..88 " "
+      ERROR@88..94
+        KW_RETURN@88..94 "return"
+      WHITESPACE@94..95 " "
+      EXPR_STMT@95..103
+        ELEMENT@95..103
+          START_TAG@95..98
+            LT@95..96 "<"
+            TAG_NAME@96..97 "p"
+            GT@97..98 ">"
+          CONTENT@98..99
+            MARKUP_TEXT@98..99 "x"
+          END_TAG@99..103
+            LT_SLASH@99..101 "</"
+            TAG_NAME@101..102 "p"
+            GT@102..103 ">"
+      WHITESPACE@103..104 " "
+      R_BRACE@104..105 "}"
+  NEWLINE@105..106 "\n"
+  VALUE_DECL@106..125
+    ERROR@106..113
+      NAME@106..113 "private"
+    WHITESPACE@113..114 " "
+    ERROR@114..119
+      NAME@114..119 "const"
+    WHITESPACE@119..120 " "
+    NAME_DEF@120..121
+      NAME@120..121 "n"
+    WHITESPACE@121..122 " "
+    EQ@122..123 "="
+    WHITESPACE@123..124 " "
+    LITERAL_EXPR@124..125
+      NUMBER@124..125 "1"
+  NEWLINE@125..126 "\n"
+  ERROR@126..159
+    NAME@126..132 "public"
+    WHITESPACE@132..133 " "
+    NAME@133..139 "record"
+    WHITESPACE@139..140 " "
+    NAME_DEF@140..145
+      NAME@140..145 "Point"
+    L_PAREN@145..146 "("
+    NAME@146..149 "int"
+    WHITESPACE@149..150 " "
+    NAME@150..151 "x"
+    COMMA@151..152 ","
+    WHITESPACE@152..153 " "
+    NAME@153..156 "int"
+    WHITESPACE@156..157 " "
+    NAME@157..158 "y"
+    R_PAREN@158..159 ")"
+  NEWLINE@159..160 "\n"
+  RECORD_DECL@160..181
+    NAME@160..166 "record"
+    WHITESPACE@166..167 " "
+    NAME_DEF@167..168
+      NAME@167..168 "R"
+    WHITESPACE@168..169 " "
+    L_BRACE@169..170 "{"
+    WHITESPACE@170..171 " "
+    FIELD_DECL@171..179
+      NAME_TYPE@171..177
+        KW_STRING@171..177 "string"
+      WHITESPACE@177..178 " "
+      NAME_DEF@178..179
+        NAME@178..179 "s"
+    WHITESPACE@179..180 " "
+    R_BRACE@180..181 "}"
+  NEWLINE@181..182 "\n"
+=== DIAGNOSTICS ===
+S156@0..23 "private const f = () =>": Laros has no `private const`
+    fix: Write a function, like function number f() { … }.
+S156@26..39 "private const": Laros has no `private const`
+    fix: Read each field on its own, like `string a = c.a`.
+S179@53..85 "private function Card({ title })": `Card` is a component, written as in React
+    fix: Write `component Card(string title) { … }`, with its markup in the body and no `return`.
+S150@106..113 "private": `private` isn't a type, and a declaration starts with its type
+    fix: Write it like `number n`.
+S156@126..132 "public": Laros has no `public`
+    fix: Write a record, like record Point { number x; number y }.

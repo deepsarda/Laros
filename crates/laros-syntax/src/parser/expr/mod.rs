@@ -4,6 +4,7 @@
 //! front end → The parser → Its method) with iterative prefix/postfix loops and
 //! `stacker::maybe_grow` for deep nesting.
 
+mod after_tested_type;
 mod args;
 mod arm_condition;
 mod arm_patterns;
@@ -61,10 +62,11 @@ pub(crate) use self::arms::{
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
 pub(super) use self::brace_scan::BraceScans;
+pub(super) use self::code_to_write::quote_operand;
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::{at_assign_op, at_foreign_word, bump_assign_op};
-pub(super) use self::own_names::OwnNames;
+pub(super) use self::own_names::{OwnNames, is_type_of_file};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
 pub(super) use self::spare_braces::SpareBraces;
 pub(crate) use self::strings::{parse_string, parse_string_expr};

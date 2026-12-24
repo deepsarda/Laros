@@ -44,8 +44,7 @@ impl ResolveCtx<'_> {
 
     /// Reports `name` at `at` when people bring it along from React or from another language, and
     /// says whether they do. What's `next` after it tells a function of theirs, or the `f` before
-    /// a string, from a name that the program means to have and doesn't declare. One that its
-    /// declaration's error [writes in Laros](crate::body::Body::corrected_values) has none here.
+    /// a string, from a name that the program means to have and doesn't declare.
     pub(super) fn report_name_from_elsewhere(
         &mut self,
         name: &Name,
@@ -60,11 +59,6 @@ impl ResolveCtx<'_> {
         let Some(in_laros) = name_from_elsewhere(name.as_str(), written) else {
             return false;
         };
-        if let ResolveAnchor::Expr(value) = at
-            && self.body.corrected_values.contains(&value)
-        {
-            return true;
-        }
         let rewritten = match next {
             Next::Text(parts) => with_laros_holes(parts),
             Next::Arguments | Next::Member(_) | Next::Other => None,

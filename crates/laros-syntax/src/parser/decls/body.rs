@@ -46,6 +46,14 @@ impl Body {
         }
     }
 
+    /// Whether the braces are a type's, or an `impl`'s for one.
+    pub(super) const fn is_of_a_type(self) -> bool {
+        matches!(
+            self,
+            Self::Fields | Self::Signatures(_) | Self::FieldsOfInterface | Self::Functions
+        )
+    }
+
     /// Whether the braces hold code that gives a value: what a function returns, or markup.
     pub(super) const fn gives_a_value(self) -> bool {
         matches!(self, Self::Code | Self::Ui(_))

@@ -1,0 +1,54 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (56 bytes, trailing-lf) ===
+newtype N = () => string | number
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..56
+  NEWTYPE_DECL@0..33
+    NAME@0..7 "newtype"
+    WHITESPACE@7..8 " "
+    NAME_DEF@8..9
+      NAME@8..9 "N"
+    WHITESPACE@9..10 " "
+    ERROR@10..11
+      EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    ERROR@12..33
+      FUNCTION_TYPE@12..33
+        L_PAREN@12..13 "("
+        R_PAREN@13..14 ")"
+        WHITESPACE@14..15 " "
+        FAT_ARROW@15..17 "=>"
+        WHITESPACE@17..18 " "
+        ERROR@18..33
+          NAME_TYPE@18..24
+            KW_STRING@18..24 "string"
+          WHITESPACE@24..25 " "
+          PIPE@25..26 "|"
+          WHITESPACE@26..27 " "
+          NAME_TYPE@27..33
+            KW_NUMBER@27..33 "number"
+  NEWLINE@33..34 "\n"
+  RECORD_DECL@34..55
+    NAME@34..40 "record"
+    WHITESPACE@40..41 " "
+    NAME_DEF@41..42
+      NAME@41..42 "R"
+    WHITESPACE@42..43 " "
+    L_BRACE@43..44 "{"
+    WHITESPACE@44..45 " "
+    FIELD_DECL@45..53
+      NAME_TYPE@45..51
+        KW_STRING@45..51 "string"
+      WHITESPACE@51..52 " "
+      NAME_DEF@52..53
+        NAME@52..53 "s"
+    WHITESPACE@53..54 " "
+    R_BRACE@54..55 "}"
+  NEWLINE@55..56 "\n"
+=== DIAGNOSTICS ===
+S153@0..33 "newtype N = () => string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
+    fix: Declare it at the file's top level, like `union Value = string | number`, and write `newtype N(() => Value)` here.

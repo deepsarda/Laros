@@ -1,0 +1,128 @@
+---
+source: crates/laros-hir/tests/hir_tests/visit_every_kind_of_node/sources/place_of_each_node.rs
+expression: places
+---
+function void f() {
+  return match (x) { _ => y }
+}
+  {                    BLOCK                18..51    "{\n  return match (x) { _ => y }\n}"
+  stmt Return          RETURN_STMT          22..49    "return match (x) { _ => y }"
+  Match                MATCH_EXPR           29..49    "match (x) { _ => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat Wildcard         WILDCARD_PAT         41..42    "_"
+  y                    PATH_EXPR            46..47    "y"
+
+function void f() {
+  return match (x) { 1 => y }
+}
+  {                    BLOCK                18..51    "{\n  return match (x) { 1 => y }\n}"
+  stmt Return          RETURN_STMT          22..49    "return match (x) { 1 => y }"
+  Match                MATCH_EXPR           29..49    "match (x) { 1 => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat Lit              LITERAL_PAT          41..42    "1"
+  y                    PATH_EXPR            46..47    "y"
+
+function void f() {
+  return match (x) { "a" => y }
+}
+  {                    BLOCK                18..53    "{\n  return match (x) { \"a\" => y }\n}"
+  stmt Return          RETURN_STMT          22..51    "return match (x) { \"a\" => y }"
+  Match                MATCH_EXPR           29..51    "match (x) { \"a\" => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat Lit              LITERAL_PAT          41..44    "\"a\""
+  y                    PATH_EXPR            48..49    "y"
+
+function void f() {
+  return match (x) { null => y }
+}
+  {                    BLOCK                18..54    "{\n  return match (x) { null => y }\n}"
+  stmt Return          RETURN_STMT          22..52    "return match (x) { null => y }"
+  Match                MATCH_EXPR           29..52    "match (x) { null => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat Null             NULL_PAT             41..45    "null"
+  y                    PATH_EXPR            49..50    "y"
+
+function void f() {
+  return match (x) { A => y }
+}
+  {                    BLOCK                18..51    "{\n  return match (x) { A => y }\n}"
+  stmt Return          RETURN_STMT          22..49    "return match (x) { A => y }"
+  Match                MATCH_EXPR           29..49    "match (x) { A => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat A                CASE_PAT             41..42    "A"
+  y                    PATH_EXPR            46..47    "y"
+
+function void f() {
+  return match (x) { A(b, _) => y }
+}
+  {                    BLOCK                18..57    "{\n  return match (x) { A(b, _) => y }\n}"
+  stmt Return          RETURN_STMT          22..55    "return match (x) { A(b, _) => y }"
+  Match                MATCH_EXPR           29..55    "match (x) { A(b, _) => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat A                CASE_PAT             41..48    "A(b, _)"
+  pat b                BIND_PAT             43..44    "b"
+  pat Wildcard         WILDCARD_PAT         46..47    "_"
+  y                    PATH_EXPR            52..53    "y"
+  local b              BIND_PAT             43..44    "b"
+
+function void f() {
+  return match (x) { A.B(C(d), null, e) => y }
+}
+  {                    BLOCK                18..68    "{\n  return match (x) { A.B(C(d), null, e) => y }\n}"
+  stmt Return          RETURN_STMT          22..66    "return match (x) { A.B(C(d), null, e) => y }"
+  Match                MATCH_EXPR           29..66    "match (x) { A.B(C(d), null, e) => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat A.B              CASE_PAT             41..59    "A.B(C(d), null, e)"
+  pat C                CASE_PAT             45..49    "C(d)"
+  pat d                BIND_PAT             47..48    "d"
+  pat Null             NULL_PAT             51..55    "null"
+  pat e                BIND_PAT             57..58    "e"
+  y                    PATH_EXPR            63..64    "y"
+  local d              BIND_PAT             47..48    "d"
+  local e              BIND_PAT             57..58    "e"
+
+function void f() {
+  return match (x) { A<B> c => y }
+}
+  {                    BLOCK                18..56    "{\n  return match (x) { A<B> c => y }\n}"
+  stmt Return          RETURN_STMT          22..54    "return match (x) { A<B> c => y }"
+  Match                MATCH_EXPR           29..54    "match (x) { A<B> c => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat c                TYPED_PAT            41..47    "A<B> c"
+  type A               NAME_TYPE            41..45    "A<B>"
+  type B               NAME_TYPE            43..44    "B"
+  y                    PATH_EXPR            51..52    "y"
+  local c              NAME_DEF             46..47    "c"
+
+function void f() {
+  return match (x) { A c | B c => y }
+}
+  {                    BLOCK                18..59    "{\n  return match (x) { A c | B c => y }\n}"
+  stmt Return          RETURN_STMT          22..57    "return match (x) { A c | B c => y }"
+  Match                MATCH_EXPR           29..57    "match (x) { A c | B c => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat Or               OR_PAT               41..50    "A c | B c"
+  pat c                TYPED_PAT            41..44    "A c"
+  type A               NAME_TYPE            41..42    "A"
+  pat c                TYPED_PAT            47..50    "B c"
+  type B               NAME_TYPE            47..48    "B"
+  y                    PATH_EXPR            54..55    "y"
+  local c              NAME_DEF             43..44    "c"
+  local c              NAME_DEF             49..50    "c"
+
+function void f() {
+  return match (x) { A(b, 1 | null) | C => y }
+}
+  {                    BLOCK                18..68    "{\n  return match (x) { A(b, 1 | null) | C => y }\n}"
+  stmt Return          RETURN_STMT          22..66    "return match (x) { A(b, 1 | null) | C => y }"
+  Match                MATCH_EXPR           29..66    "match (x) { A(b, 1 | null) | C => y }"
+  x                    PATH_EXPR            36..37    "x"
+  pat Or               OR_PAT               41..59    "A(b, 1 | null) | C"
+  pat A                CASE_PAT             41..55    "A(b, 1 | null)"
+  pat b                BIND_PAT             43..44    "b"
+  pat Or               OR_PAT               46..54    "1 | null"
+  pat Lit              LITERAL_PAT          46..47    "1"
+  pat Null             NULL_PAT             50..54    "null"
+  pat C                CASE_PAT             58..59    "C"
+  y                    PATH_EXPR            63..64    "y"
+  local b              BIND_PAT             43..44    "b"

@@ -311,10 +311,53 @@ fn every_part_of_a_declaration_is_where_it_was_written() {
     }
 }
 
-/// A part whose name is missing is counted, so the ones after it are still found by their number.
+/// A part whose name is missing is counted, and so is a parameter lost to an error, which "keeps its
+/// place in every list" (Compiler → 10. The front end → Bodies): the ones after it are still found
+/// by their number. A `,` too many stands for no parameter.
 #[test]
-fn a_part_without_its_name_is_counted_and_has_no_place() {
+fn a_part_without_its_name_and_a_lost_parameter_are_counted_and_have_no_place() {
     for (src, codes, expected) in [
+        (
+            "function void go({ id }: Props, number n, [y], string s = \"a\", ...rest) { }\n",
+            vec![Code::S108, Code::S108, Code::S068],
+            vec![
+                (ItemPart::Name, "go"),
+                (ItemPart::Param(1), "number n"),
+                (ItemPart::Param(3), "string s = \"a\""),
+            ],
+        ),
+        (
+            "function void go(, number n, , string s) { }\n",
+            vec![Code::S020, Code::S020],
+            vec![
+                (ItemPart::Name, "go"),
+                (ItemPart::Param(0), "number n"),
+                (ItemPart::Param(1), "string s"),
+            ],
+        ),
+        (
+            "union U = A({ x }, number a, [y], string b) | B\n",
+            vec![Code::S108, Code::S108],
+            vec![
+                (ItemPart::Name, "U"),
+                (ItemPart::Member(0), "A"),
+                (ItemPart::Member(1), "B"),
+                (
+                    ItemPart::MemberField {
+                        member: 0,
+                        field: 1,
+                    },
+                    "a",
+                ),
+                (
+                    ItemPart::MemberField {
+                        member: 0,
+                        field: 3,
+                    },
+                    "b",
+                ),
+            ],
+        ),
         (
             "function void go<T, 1, U>(number a) { }\n",
             vec![Code::S107],

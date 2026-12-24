@@ -80,5 +80,5 @@ SOURCE_FILE@0..79
       R_BRACE@77..78 "}"
   NEWLINE@78..79 "\n"
 === DIAGNOSTICS ===
-S020@25..31 "(\"x) {": expected `{`, found `("x) {`
-    fix: Remove `("x) {`, or write `{` in its place.
+S159@18..31 "effect (\"x) {": Laros has no `effect(…) { … }`
+    fix: Write `effect { … }` instead.

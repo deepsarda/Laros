@@ -10,7 +10,7 @@ use super::{
     WrittenType,
 };
 use crate::item_tree::decl::{attr_names, spelled};
-use crate::item_tree::{canonical_tokens, extract_plain_string_text};
+use crate::item_tree::{ParamPlace, canonical_tokens, extract_plain_string_text, param_places};
 
 /// The signature of `item`, of its own kind.
 pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
@@ -120,18 +120,27 @@ fn type_params(list: Option<ast::TypeParamList>) -> Vec<Name> {
         .collect()
 }
 
-/// A parameter list's parameters. A parameter written as a function nests a list of its own,
-/// as deep as the parser lets brackets nest.
+/// A parameter list's parameters, a lost one at its place too. A parameter written as a function
+/// nests a list of its own, as deep as the parser lets brackets nest.
 fn params(list: Option<ast::ParamList>) -> Vec<Param> {
     laros_base::maybe_grow(|| {
-        list.into_iter()
-            .flat_map(|list| list.params())
-            .map(|param| Param {
-                attrs: attr_names(param.attributes()),
-                ty: param.ty().map(|ty| written(&ty)),
-                name: name_of(param.name_def()),
-                params: param.param_list().map(|list| params(Some(list))),
-                has_default: has_token(param.syntax(), SyntaxKind::EQ),
+        param_places(list.as_ref())
+            .into_iter()
+            .map(|place| match place {
+                ParamPlace::Written(param) => Param {
+                    attrs: attr_names(param.attributes()),
+                    ty: param.ty().map(|ty| written(&ty)),
+                    name: name_of(param.name_def()),
+                    params: param.param_list().map(|list| params(Some(list))),
+                    has_default: has_token(param.syntax(), SyntaxKind::EQ),
+                },
+                ParamPlace::Lost(_) => Param {
+                    attrs: Vec::new(),
+                    ty: None,
+                    name: Name::missing(),
+                    params: None,
+                    has_default: false,
+                },
             })
             .collect()
     })

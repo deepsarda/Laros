@@ -1,0 +1,95 @@
+//! "`private function void save()`, `public static function …`, `pub`, `internal`, `default` and other
+//! such words, before any declaration": "it's one error over the words, and the declaration counts as
+//! declared" (Language specification → Declarations → The order of parts). So the uses of
+//! its name have no error of their own.
+
+use laros_diagnostics::Code;
+
+use crate::{Expected, assert_declares, error};
+
+/// The error for the words `written`, which says to write `instead`.
+fn has_no(written: &str, instead: &str) -> Expected {
+    error(
+        Code::S156,
+        &format!("Laros has no `{written}`"),
+        &format!("Write {instead}."),
+    )
+}
+
+/// Asserts that `declaration`, with marks around what its error is about, has the one error `expected`,
+/// and that it alone declares the names marked in `used`.
+#[track_caller]
+fn assert_declared(declaration: &str, used: &str, expected: Expected) {
+    let of_a_file = ("components/a.component.lr", "§\n¤\n");
+    assert_declares(of_a_file, (declaration, ""), used, &[expected]);
+}
+
+#[test]
+fn a_declaration_behind_a_word_of_another_language_is_declared() {
+    for (declaration, instead, used) in [
+        (
+            "function void save() { }",
+            "the declaration without it, like function void save()",
+            "function void go() { «save»() }",
+        ),
+        (
+            "function number total() { return 1 }",
+            "the declaration without it, like function number total()",
+            "function number go() { return «total»() + 1 }",
+        ),
+        (
+            "record Task { string id }",
+            "a record, like record Task { … }",
+            "function string go(«Task» one) { return one.id }",
+        ),
+        (
+            "interface Named { function string label() }",
+            "an interface, like interface Named { … }",
+            "record R { string s }\nimpl «Named» for R { function string label() { return self.s } }",
+        ),
+        (
+            "newtype Email(string)",
+            "the declaration without it, like newtype Email",
+            "function «Email»? go() { return null }",
+        ),
+        (
+            "component Card() { <p>a</p> }",
+            "the declaration without it, like component Card",
+            "component Page() { <div>«<Card />»</div> }",
+        ),
+    ] {
+        for words in ["private", "public static", "pub", "internal"] {
+            let written = format!("«{words}» {declaration}");
+            assert_declared(&written, used, has_no(words, instead));
+        }
+    }
+}
+
+/// A constant starts with its type, so that's what stands in the word's place.
+#[test]
+fn a_constant_behind_a_word_of_another_language_is_declared() {
+    for word in ["private", "pub", "internal", "default"] {
+        assert_declared(
+            &format!("«{word}» number limit = 3"),
+            "function number go() { return «limit» + 1 }",
+            error(
+                Code::S150,
+                &format!("`{word}` isn't a type, and a declaration starts with its type"),
+                "Write it like `number limit`.",
+            ),
+        );
+    }
+}
+
+/// `const f = () =>` isn't Laros's either, and the one error is about it too.
+#[test]
+fn a_function_kept_by_a_private_constant_is_declared() {
+    assert_declared(
+        "«private const f = () =>» 1",
+        "function number go() { return «f»() + 1 }",
+        has_no(
+            "private const",
+            "a function, like function number f() { … }",
+        ),
+    );
+}

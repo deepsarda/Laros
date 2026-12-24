@@ -7,8 +7,8 @@ use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::shorthand::{Shorthand, at_name_alone};
 use crate::parser::expr::{
-    at_assign_op, at_expr_start, brace_scan, is_primary_start, missing_value_in, parse_expr,
-    parse_value_or_target,
+    at_assign_op, at_expr_start, brace_scan, is_primary_start, missing_value_in, parse_arg_list,
+    parse_expr, parse_value_or_target,
 };
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::LineItems;
@@ -356,6 +356,14 @@ fn parse_braces(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
 pub(super) fn parse_record_expr(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
     decls::parse_type(p);
+    // The `( )` of C#'s `new Todo() { … }`, which the error of its `new` leaves out.
+    if p.at(SyntaxKind::L_PAREN) {
+        let before = p.checkpoint();
+        let call = p.start();
+        parse_arg_list(p);
+        call.complete(p, SyntaxKind::ERROR);
+        p.leave_out_of_advice(before);
+    }
     if !p.at(SyntaxKind::L_BRACE) {
         p.error_expected(token("{"));
         return m.complete(p, SyntaxKind::RECORD_EXPR);

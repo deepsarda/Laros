@@ -262,7 +262,7 @@ impl NullSign {
 
 /// Whether `code` is a name, or a path of fields: "only a name or a field path narrows" (Language
 /// specification → Expressions → is, rule 5).
-fn is_path(code: &str) -> bool {
+pub(super) fn is_path(code: &str) -> bool {
     code.starts_with(|c: char| c.is_alphabetic() || c == '_')
         && code
             .chars()

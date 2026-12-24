@@ -1,0 +1,112 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (129 bytes, trailing-lf) ===
+tokens {
+  space {
+    sm:	8px	
+    md: .5rem
+    lg: 5.; xl: 1__0px, no: 007px
+    hex: 0x1F
+    gap: 4 rem
+    ok: 1_0px
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..129
+  TOKENS_DECL@0..128
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    TOKEN_GROUP@11..126
+      NAME_DEF@11..16
+        NAME@11..16 "space"
+      WHITESPACE@16..17 " "
+      L_BRACE@17..18 "{"
+      NEWLINE@18..19 "\n"
+      WHITESPACE@19..23 "    "
+      TOKEN_ENTRY@23..30
+        NAME_DEF@23..25
+          NAME@23..25 "sm"
+        COLON@25..26 ":"
+        WHITESPACE@26..27 "\t"
+        DESIGN_TOKEN_VALUE@27..30 "8px"
+      WHITESPACE@30..31 "\t"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..36 "    "
+      TOKEN_ENTRY@36..45
+        NAME_DEF@36..38
+          NAME@36..38 "md"
+        COLON@38..39 ":"
+        WHITESPACE@39..40 " "
+        DESIGN_TOKEN_VALUE@40..45 ".5rem"
+      NEWLINE@45..46 "\n"
+      WHITESPACE@46..50 "    "
+      TOKEN_ENTRY@50..56
+        NAME_DEF@50..52
+          NAME@50..52 "lg"
+        COLON@52..53 ":"
+        WHITESPACE@53..54 " "
+        DESIGN_TOKEN_VALUE@54..56 "5."
+      SEMI@56..57 ";"
+      WHITESPACE@57..58 " "
+      TOKEN_ENTRY@58..68
+        NAME_DEF@58..60
+          NAME@58..60 "xl"
+        COLON@60..61 ":"
+        WHITESPACE@61..62 " "
+        DESIGN_TOKEN_VALUE@62..68 "1__0px"
+      COMMA@68..69 ","
+      WHITESPACE@69..70 " "
+      TOKEN_ENTRY@70..79
+        NAME_DEF@70..72
+          NAME@70..72 "no"
+        COLON@72..73 ":"
+        WHITESPACE@73..74 " "
+        DESIGN_TOKEN_VALUE@74..79 "007px"
+      NEWLINE@79..80 "\n"
+      WHITESPACE@80..84 "    "
+      TOKEN_ENTRY@84..93
+        NAME_DEF@84..87
+          NAME@84..87 "hex"
+        COLON@87..88 ":"
+        WHITESPACE@88..89 " "
+        DESIGN_TOKEN_VALUE@89..93 "0x1F"
+      NEWLINE@93..94 "\n"
+      WHITESPACE@94..98 "    "
+      TOKEN_ENTRY@98..108
+        NAME_DEF@98..101
+          NAME@98..101 "gap"
+        COLON@101..102 ":"
+        WHITESPACE@102..103 " "
+        DESIGN_TOKEN_VALUE@103..108 "4 rem"
+      NEWLINE@108..109 "\n"
+      WHITESPACE@109..113 "    "
+      TOKEN_ENTRY@113..122
+        NAME_DEF@113..115
+          NAME@113..115 "ok"
+        COLON@115..116 ":"
+        WHITESPACE@116..117 " "
+        DESIGN_TOKEN_VALUE@117..122 "1_0px"
+      NEWLINE@122..123 "\n"
+      WHITESPACE@123..125 "  "
+      R_BRACE@125..126 "}"
+    NEWLINE@126..127 "\n"
+    R_BRACE@127..128 "}"
+  NEWLINE@128..129 "\n"
+=== DIAGNOSTICS ===
+S012@40..45 ".5rem": `.5rem` needs a digit before its decimal point
+    fix: Write `0.5rem`.
+S054@54..56 "5.": `5.` needs a digit after its decimal point
+    fix: Write `5.0`.
+S011@62..68 "1__0px": `1__0px` has a `_` that isn't between two digits
+    fix: Write `1_0px`.
+S119@74..79 "007px": `007px` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `7px`.
+S119@89..93 "0x1F": `0x1F` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `31`.
+S119@103..108 "4 rem": `4 rem` isn't a token's value, which is a string, or a number with or without a CSS unit
+    fix: Write `4rem`.

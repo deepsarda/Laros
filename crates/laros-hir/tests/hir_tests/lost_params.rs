@@ -1,25 +1,36 @@
-//! Which parameters an error took from a list, by their places in it: `f({ id }: Props, number n)`
-//! declares two parameters, the first of a type nobody knows, so `f(p, 1)` isn't one argument too
-//! many. A body keeps the places for each list it holds, since the parameters that are left don't
-//! show where the lost ones stood ("One mistake gives one message": Compiler → 12. Diagnostics →
-//! What stops a flood of follow-on errors).
+//! "A parameter lost to an error keeps its place in every list: a body's, an inner body's, a
+//! union case's and the item tree's. It has no name and its type is missing, so an argument is
+//! still compared with the parameter it's for, and one mistake gives one message. It holds the
+//! names it takes apart, like the `id` of `{ id }`" (Compiler → 10. The front end → Bodies).
+//!
+//! Each list of [`LISTS`] stands in every kind of declaration, function and lambda that has one.
 
-use std::collections::BTreeMap;
+mod whole_dumps;
 
 use laros_base::Name;
 use laros_diagnostics::Code;
 use laros_hir::{
-    Body, BodyOwner, InnerBodyId, LocalId, ParamsOf, lower_body, lower_item_tree,
+    Body, BodyOwner, InnerBodyId, Item, Local, LocalId, LocalOrigin, Member, Param, Path,
+    Signature, TypeRef, TypeRefId, UnionSig, WrittenType, lower_body, lower_item_tree,
     lower_signature_body,
 };
 use laros_syntax::parse_file;
 
 use crate::fp;
+use Place::{Kept, Lost};
 
-/// The block body and the signature body of the last declaration of `src`, or of the first
-/// function in it where `inside` is set. The file has the errors `codes`.
+/// A declaration, lowered: its item, its block body and its signature
+/// body.
+struct Lowered {
+    item: Item,
+    block: Body,
+    signature: Body,
+}
+
+/// The last declaration of `src`, or the first function in it where `inside` is set. The file has
+/// the errors `codes`.
 #[track_caller]
-fn bodies(path: &str, src: &str, inside: bool, codes: &[Code]) -> (Body, Body) {
+fn lowered(path: &str, src: &str, inside: bool, codes: &[Code]) -> Lowered {
     let file = fp(path);
     let parsed = parse_file(&file, src);
     let found: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
@@ -30,89 +41,207 @@ fn bodies(path: &str, src: &str, inside: bool, codes: &[Code]) -> (Body, Body) {
     let item = if inside { &item.inner[0] } else { item };
     let decl = map.item_ptr(&item.key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    (lower_body(&owner).0, lower_signature_body(&owner).0)
+    Lowered {
+        item: item.clone(),
+        block: lower_body(&owner).0,
+        signature: lower_signature_body(&owner).0,
+    }
 }
 
-/// A list of parameters as it's written.
+/// What stands at one place of a list.
+enum Place {
+    /// A parameter, by its type and its name.
+    Kept(&'static str, &'static str),
+    /// One lost to an error, by the names it takes apart.
+    Lost(&'static [&'static str]),
+}
+
+/// A list of parameters as it's written, with its errors.
 struct List {
     written: &'static str,
     codes: &'static [Code],
-    lost: &'static [usize],
-    left: &'static [&'static str],
+    places: &'static [Place],
 }
 
-const fn list(
-    written: &'static str,
-    codes: &'static [Code],
-    lost: &'static [usize],
-    left: &'static [&'static str],
-) -> List {
+const fn list(written: &'static str, codes: &'static [Code], places: &'static [Place]) -> List {
     List {
         written,
         codes,
-        lost,
-        left,
+        places,
     }
 }
 
 const LISTS: &[List] = &[
-    // Lost at the first place, one in the middle, and the last.
-    list("{ x }, number n", &[Code::S108], &[0], &["n"]),
     list(
-        "number a, { x }, number b",
+        "{ x }, number n",
         &[Code::S108],
-        &[1],
-        &["a", "b"],
+        &[Lost(&["x"]), Kept("number", "n")],
     ),
-    list("number a, [y]", &[Code::S108], &[1], &["a"]),
-    list("number a, { x }: Props,", &[Code::S108], &[1], &["a"]),
-    list("{ x }", &[Code::S108], &[0], &[]),
     list(
-        "[y], number a, { x = 1 }",
+        "number a, { x }: Props, string b",
+        &[Code::S108],
+        &[Kept("number", "a"), Lost(&["x"]), Kept("string", "b")],
+    ),
+    list(
+        "number a, string b, [y]",
+        &[Code::S108],
+        &[Kept("number", "a"), Kept("string", "b"), Lost(&["y"])],
+    ),
+    list(
+        "[y], number a, { x = 1, z: { v } }, string b, { id: key }: Props",
+        &[Code::S108, Code::S108, Code::S108],
+        &[
+            Lost(&["y"]),
+            Kept("number", "a"),
+            Lost(&["x", "v"]),
+            Kept("string", "b"),
+            Lost(&["key"]),
+        ],
+    ),
+    list("{ x }", &[Code::S108], &[Lost(&["x"])]),
+    list(
+        "{ x }, [x]",
         &[Code::S108, Code::S108],
-        &[0, 2],
-        &["a"],
+        &[Lost(&["x"]), Lost(&["x"])],
+    ),
+    list(
+        "number a, { },",
+        &[Code::S108],
+        &[Kept("number", "a"), Lost(&[])],
     ),
     // A `,` too many is an error with no parameter behind it.
-    list("number a, , number b", &[Code::S020], &[], &["a", "b"]),
-    list(", number b", &[Code::S020], &[], &["b"]),
-    list("number a,,", &[Code::S020], &[], &["a"]),
-    list("{ x }, , number b", &[Code::S108, Code::S020], &[0], &["b"]),
-    list("number a, number b,", &[], &[], &["a", "b"]),
-    list("", &[], &[], &[]),
+    list(
+        "number a, , string b",
+        &[Code::S020],
+        &[Kept("number", "a"), Kept("string", "b")],
+    ),
+    list(", string b", &[Code::S020], &[Kept("string", "b")]),
+    list("number a,,", &[Code::S020], &[Kept("number", "a")]),
+    list(
+        "{ x }, , string b",
+        &[Code::S108, Code::S020],
+        &[Lost(&["x"]), Kept("string", "b")],
+    ),
+    list(
+        "number a, string b,",
+        &[],
+        &[Kept("number", "a"), Kept("string", "b")],
+    ),
+    list("", &[], &[]),
 ];
 
-/// JavaScript's rest parameter, which is one error in every list.
+/// JavaScript's rest parameter is one error in every list, and takes its one name.
 const REST: &[List] = &[
-    list("...rest", &[Code::S068], &[0], &[]),
-    list("number a, ...rest", &[Code::S068], &[1], &["a"]),
+    list("...rest", &[Code::S068], &[Lost(&["rest"])]),
+    list(
+        "number a, ...rest",
+        &[Code::S068],
+        &[Kept("number", "a"), Lost(&["rest"])],
+    ),
 ];
 
-/// What's left over after a parameter is no other one. With words like these in it, `( … )` before a
-/// `=>` isn't read as a lambda's list.
+/// What's left over after a parameter is no other one, and what can't start one is one that's lost.
+/// With words like these in it, `( … )` before a `=>` isn't read as a lambda's list.
 const LEFT_OVER: &[List] = &[
-    list("number a b, number c", &[Code::S020], &[], &["a", "c"]),
-    list("number a, number b c", &[Code::S020], &[], &["a", "b"]),
+    list(
+        "number a b, string c",
+        &[Code::S020],
+        &[Kept("number", "a"), Kept("string", "c")],
+    ),
+    list(
+        "number a, string b c",
+        &[Code::S020],
+        &[Kept("number", "a"), Kept("string", "b")],
+    ),
+    list(
+        "1, string b",
+        &[Code::S020],
+        &[Lost(&[]), Kept("string", "b")],
+    ),
 ];
 
-/// What each list of a body lost, as [`Body::lost_params`] holds it: nothing for one that lost none.
-fn lost(of: &[ParamsOf], places: &[usize]) -> BTreeMap<ParamsOf, Vec<usize>> {
-    let lists = of.iter().filter(|_| !places.is_empty());
-    lists.map(|of| (*of, places.to_vec())).collect()
+fn names(names: &[&str]) -> Vec<Name> {
+    names.iter().copied().map(Name::new).collect()
 }
 
-fn names(body: &Body, locals: impl IntoIterator<Item = LocalId>) -> Vec<String> {
-    let names = locals.into_iter().map(|local| &body.locals[local].name);
-    names.map(Name::to_string).collect()
+/// `places` as a body holds them, each a local with its type.
+fn in_a_body(places: &[Place]) -> Vec<(Local, TypeRef)> {
+    let places = places.iter().map(|place| match place {
+        Kept(ty, name) => (
+            Local {
+                name: Name::new(name),
+                origin: LocalOrigin::Param,
+            },
+            TypeRef::Named {
+                path: Path::single(Name::new(ty)),
+                args: vec![],
+            },
+        ),
+        Lost(apart) => (
+            Local {
+                name: Name::missing(),
+                origin: LocalOrigin::LostParam {
+                    names: names(apart),
+                },
+            },
+            TypeRef::Missing,
+        ),
+    });
+    places.collect()
 }
 
-fn inner(n: u32) -> InnerBodyId {
-    InnerBodyId::from_raw(n)
+/// `places` as the item tree holds them, which has no use for the names that one takes apart.
+fn in_the_item_tree(places: &[Place]) -> Vec<Param> {
+    let places = places.iter().map(|place| match place {
+        Kept(ty, name) => (Some(WrittenType::new(*ty)), Name::new(name)),
+        Lost(_) => (None, Name::missing()),
+    });
+    places
+        .map(|(ty, name)| Param {
+            attrs: vec![],
+            ty,
+            name,
+            params: None,
+            has_default: false,
+        })
+        .collect()
 }
 
-/// Both bodies of a declaration hold its parameters, so both say which it lost.
+/// The parameters of a declaration that `body`, one of its two bodies, holds. "The nth parameter's
+/// type is that body's `SignatureTypes::params[n]`", the signature body's, for both.
+#[track_caller]
+fn of_the_declaration(body: &Body, signature: &Body) -> Vec<(Local, TypeRef)> {
+    let types = &signature.signature_types.params;
+    assert_eq!(body.params.len(), types.len());
+    let params = body.params.iter().zip(types);
+    params
+        .map(|(&local, &ty)| (body.locals[local].clone(), signature.types[ty].clone()))
+        .collect()
+}
+
+fn of_the_inner_body(body: &Body, n: u32) -> Vec<(Local, TypeRef)> {
+    let params: &[(LocalId, TypeRefId)] = &body.inner[InnerBodyId::from_raw(n)].params;
+    params
+        .iter()
+        .map(|&(local, ty)| (body.locals[local].clone(), body.types[ty].clone()))
+        .collect()
+}
+
+fn params_of(signature: &Signature) -> &[Param] {
+    if let Signature::Function(function) = signature {
+        &function.params
+    } else if let Signature::Component(it) | Signature::Page(it) | Signature::Layout(it) = signature
+    {
+        &it.params
+    } else if let Signature::Tag { params } = signature {
+        params
+    } else {
+        panic!("a declaration with no parameters: {signature:?}")
+    }
+}
+
 #[test]
-fn both_bodies_of_a_declaration_keep_the_places_of_its_lost_parameters() {
+fn a_declarations_item_and_both_its_bodies_keep_the_place_of_each_lost_parameter() {
     for (path, head, tail, inside) in [
         ("lib/a.lr", "function void f(", ") { }\n", false),
         (
@@ -138,20 +267,29 @@ fn both_bodies_of_a_declaration_keep_the_places_of_its_lost_parameters() {
                 continue;
             }
             let src = [head, list.written, tail].concat();
-            let (block, signature) = bodies(path, &src, inside, list.codes);
-            for body in [block, signature] {
-                let expected = lost(&[ParamsOf::Declaration], list.lost);
-                assert_eq!(body.lost_params, expected, "{src}");
-                assert_eq!(names(&body, body.params.clone()), list.left, "{src}");
+            let Lowered {
+                item,
+                block,
+                signature,
+                ..
+            } = lowered(path, &src, inside, list.codes);
+            assert_eq!(
+                params_of(&item.signature),
+                in_the_item_tree(list.places),
+                "{src}"
+            );
+            for body in [&block, &signature] {
+                let params = of_the_declaration(body, &signature);
+                assert_eq!(params, in_a_body(list.places), "{src}");
             }
         }
     }
 }
 
-/// A case's fields are written in the signature alone. Each case has its own list, and the one
-/// between them has none.
+/// A case's fields are written in the signature alone: "a field lost to an error" has no local that
+/// could hold its names, and no code that could use them.
 #[test]
-fn a_unions_signature_keeps_the_places_of_each_cases_lost_fields() {
+fn a_unions_item_and_signature_keep_the_place_of_each_cases_lost_fields() {
     for list in LISTS.iter().chain(REST).chain(LEFT_OVER) {
         // `Circle()` is an error of its own.
         if list.written.is_empty() {
@@ -160,60 +298,76 @@ fn a_unions_signature_keeps_the_places_of_each_cases_lost_fields() {
         let written = list.written;
         let src = format!("union Shape = Circle({written}) | Square | Oval({written})\n");
         let codes = [list.codes, list.codes].concat();
-        let (block, signature) = bodies("lib/a.lr", &src, false, &codes);
-        assert_eq!(block.lost_params, BTreeMap::new(), "{src}");
-        let expected = lost(&[ParamsOf::Member(0), ParamsOf::Member(2)], list.lost);
-        assert_eq!(signature.lost_params, expected, "{src}");
+        let Lowered {
+            item, signature, ..
+        } = lowered("lib/a.lr", &src, false, &codes);
+
+        let member = |name: &str, params: Option<Vec<Param>>| Member {
+            attrs: vec![],
+            ty: None,
+            name: Name::new(name),
+            params,
+        };
+        let expected = Signature::Union(UnionSig {
+            type_params: vec![],
+            members: vec![
+                member("Circle", Some(in_the_item_tree(list.places))),
+                member("Square", None),
+                member("Oval", Some(in_the_item_tree(list.places))),
+            ],
+        });
+        assert_eq!(item.signature, expected, "{src}");
+
         let members = signature.signature_types.members.iter();
-        let left: Vec<Vec<String>> = members
-            .map(|member| member.fields.iter().map(|f| f.0.to_string()).collect())
+        let fields: Vec<Vec<(Name, TypeRef)>> = members
+            .map(|member| {
+                let fields = member.fields.iter();
+                fields
+                    .map(|(name, ty)| (name.clone(), signature.types[*ty].clone()))
+                    .collect()
+            })
             .collect();
-        let of_a_case: Vec<String> = list.left.iter().copied().map(String::from).collect();
-        assert_eq!(left, [of_a_case.clone(), vec![], of_a_case], "{src}");
+        let of_a_case: Vec<(Name, TypeRef)> = in_a_body(list.places)
+            .into_iter()
+            .map(|(field, ty)| (field.name, ty))
+            .collect();
+        assert_eq!(fields, [of_a_case.clone(), vec![], of_a_case], "{src}");
     }
 }
 
 /// A function in a body and a lambda each have a list of their own, whatever the one around them
 /// lost. A lambda in a parameter's default is in the signature body.
 #[test]
-fn a_body_keeps_the_places_that_each_function_and_lambda_in_it_lost() {
+fn each_function_and_lambda_in_a_body_keeps_the_place_of_each_parameter_it_lost() {
     for list in LISTS {
-        let written = list.written;
+        let (written, places) = (list.written, list.places);
         let src = format!(
-            "function void f([z], () => void g = ({written}) => 1) {{\n\
+            "function void f([w], () => void g = ({written}) => 1) {{\n\
              \x20 function void h({written}) {{ }}\n\
              \x20 keep(({written}) => 1, (number other) => 2)\n\
              }}\n"
         );
         let codes = [&[Code::S108], list.codes, list.codes, list.codes].concat();
-        let (block, signature) = bodies("lib/a.lr", &src, false, &codes);
-        let own = lost(&[ParamsOf::Declaration], &[0]);
+        let Lowered {
+            block, signature, ..
+        } = lowered("lib/a.lr", &src, false, &codes);
+        assert_eq!(block.inner.len(), 3, "{src}");
+        for n in [0, 1] {
+            assert_eq!(of_the_inner_body(&block, n), in_a_body(places), "{src}");
+        }
+        let other = in_a_body(&[Kept("number", "other")]);
+        assert_eq!(of_the_inner_body(&block, 2), other, "{src}");
 
-        let mut in_block = lost(
-            &[ParamsOf::Inner(inner(0)), ParamsOf::Inner(inner(1))],
-            list.lost,
-        );
-        in_block.extend(own.clone());
-        assert_eq!(block.lost_params, in_block, "{src}");
-        let left: Vec<Vec<String>> = block
-            .inner
-            .iter()
-            .map(|(_, inner)| names(&block, inner.params.iter().map(|&(local, _)| local)))
-            .collect();
-        let of_a_list: Vec<String> = list.left.iter().copied().map(String::from).collect();
-        let other = vec![String::from("other")];
-        assert_eq!(left, [of_a_list.clone(), of_a_list.clone(), other], "{src}");
-
-        let mut in_signature = lost(&[ParamsOf::Inner(inner(0))], list.lost);
-        in_signature.extend(own);
-        assert_eq!(signature.lost_params, in_signature, "{src}");
-        let lambda = &signature.inner[inner(0)];
-        let left = names(&signature, lambda.params.iter().map(|&(local, _)| local));
-        assert_eq!(left, of_a_list, "{src}");
+        assert_eq!(signature.inner.len(), 1, "{src}");
+        assert_eq!(of_the_inner_body(&signature, 0), in_a_body(places), "{src}");
+        for body in [&block, &signature] {
+            let own = of_the_declaration(body, &signature);
+            assert_eq!(own[..1], in_a_body(&[Lost(&["w"])]), "{src}");
+            assert_eq!(own.len(), 2, "{src}");
+        }
     }
 }
 
-/// A rest parameter is as lost in a list inside a body as in a declaration's.
 #[test]
 fn a_function_and_a_lambda_in_a_body_keep_the_place_of_a_rest_parameter() {
     for list in REST {
@@ -222,123 +376,72 @@ fn a_function_and_a_lambda_in_a_body_keep_the_place_of_a_rest_parameter() {
             "function void f() {{ function void g({written}) {{ }}; keep(({written}) => 1) }}\n"
         );
         let codes = [list.codes, list.codes].concat();
-        let (block, signature) = bodies("lib/a.lr", &src, false, &codes);
-        let of = [ParamsOf::Inner(inner(0)), ParamsOf::Inner(inner(1))];
-        assert_eq!(block.lost_params, lost(&of, list.lost), "{src}");
-        assert_eq!(signature.lost_params, BTreeMap::new(), "{src}");
-        for (_, inner) in block.inner.iter() {
-            let left = names(&block, inner.params.iter().map(|&(local, _)| local));
-            assert_eq!(left, list.left, "{src}");
+        let block = lowered("lib/a.lr", &src, false, &codes).block;
+        assert_eq!(block.inner.len(), 2, "{src}");
+        for n in [0, 1] {
+            assert_eq!(
+                of_the_inner_body(&block, n),
+                in_a_body(list.places),
+                "{src}"
+            );
         }
     }
 }
 
 #[test]
-fn the_lambda_of_an_event_keeps_the_places_it_lost() {
-    let src = "component C() { <button on:click=@{({ x }, number n) => n}>a</button> }\n";
-    let (block, _) = bodies("lib/c.component.lr", src, false, &[Code::S108]);
-    let expected = lost(&[ParamsOf::Inner(inner(0))], &[0]);
-    assert_eq!(block.lost_params, expected);
+fn the_lambda_of_an_event_keeps_the_place_of_each_parameter_it_lost() {
+    for list in LISTS {
+        let written = list.written;
+        let src =
+            format!("component C() {{ <button on:click=@{{({written}) => 1}}>a</button> }}\n");
+        let block = lowered("lib/c.component.lr", &src, false, list.codes).block;
+        assert_eq!(block.inner.len(), 1, "{src}");
+        assert_eq!(
+            of_the_inner_body(&block, 0),
+            in_a_body(list.places),
+            "{src}"
+        );
+    }
 }
 
-/// The dump that the snapshots of bodies are made of shows them, with the parameters that are left
-/// at places of their own.
+/// `void each({ x }, number n)` is one parameter with a function type, whose own are types alone in
+/// a body, a lost one's missing, and parameters like any other in the item tree.
 #[test]
-fn a_bodys_dump_shows_the_places_of_the_lost_parameters_of_each_list() {
-    let src = "function void f(number a, { x }, number b, [y]) { keep(([z], { v }) => z) }\n";
-    let codes = [Code::S108; 4];
-    let (block, signature) = bodies("lib/a.lr", src, false, &codes);
-    let expected = r#"root: b1
-refused_names: x, y
-refused_params: in0 (z, v)
-lost_params: 1, 3
-lost_params: in0 (0, 1)
-params:
-  l0 (a)
-  l1 (b)
-locals:
-  l0: Local { name: Name("a"), origin: Param }
-  l1: Local { name: Name("b"), origin: Param }
-blocks:
-  b0: Block { stmts: [Idx(0)], role: Lambda }
-  b1: Block { stmts: [Idx(1)], role: Unused }
-stmts:
-  s0: Expr(Idx(1))
-  s1: Expr(Idx(3))
-exprs:
-  e0: Path(Path { segments: [Name("keep")] })
-  e1: Path(Path { segments: [Name("z")] })
-  e2: Lambda(Idx(0))
-  e3: Call { callee: Idx(0), type_args: [], args: [CallArg { name: None, value: Idx(2) }] }
-inner:
-  in0: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
-"#;
-    assert_eq!(block.dump(), expected);
-    let expected = r#"root: b0
-refused_names: x, y
-lost_params: 1, 3
-params:
-  l0 (a): t1
-  l1 (b): t2
-returns: t0
-locals:
-  l0: Local { name: Name("a"), origin: Param }
-  l1: Local { name: Name("b"), origin: Param }
-blocks:
-  b0: Block { stmts: [], role: Unused }
-types:
-  t0: Named { path: Path { segments: [Name("void")] }, args: [] }
-  t1: Named { path: Path { segments: [Name("number")] }, args: [] }
-  t2: Named { path: Path { segments: [Name("number")] }, args: [] }
-"#;
-    assert_eq!(signature.dump(), expected);
+fn a_parameter_written_as_a_function_keeps_the_place_of_each_one_it_lost() {
+    for list in LISTS.iter().chain(REST).chain(LEFT_OVER) {
+        let written = list.written;
+        let src = format!("function void f(void each({written})) {{ }}\n");
+        let Lowered {
+            item,
+            block,
+            signature,
+            ..
+        } = lowered("lib/a.lr", &src, false, list.codes);
+        let [each] = params_of(&item.signature) else {
+            panic!("one parameter in {src}");
+        };
+        let expected = Param {
+            attrs: vec![],
+            ty: Some(WrittenType::new("void")),
+            name: Name::new("each"),
+            params: Some(in_the_item_tree(list.places)),
+            has_default: false,
+        };
+        assert_eq!(*each, expected, "{src}");
 
-    let src = "union Shape = Square | Circle({ x }, number r)\n";
-    let (_, signature) = bodies("lib/a.lr", src, false, &[Code::S108]);
-    let expected = r#"root: b0
-lost_params: member 1 (0)
-member ()
-member (r: t0)
-blocks:
-  b0: Block { stmts: [], role: Unused }
-types:
-  t0: Named { path: Path { segments: [Name("number")] }, args: [] }
-"#;
-    assert_eq!(signature.dump(), expected);
-}
-
-/// A parameter written as a function, `void each({ x }, number n)`, is one parameter with a
-/// function type, and there a lost one is a type like the others: a missing one, at its place.
-#[test]
-fn a_parameter_written_as_a_function_has_a_missing_type_where_it_lost_one() {
-    let src = concat!(
-        "function void f(void each({ x }, number n), void last(number m, void deep([y]))) ",
-        "{ }\n",
-    );
-    let (block, signature) = bodies("lib/a.lr", src, false, &[Code::S108; 2]);
-    assert_eq!(block.lost_params, BTreeMap::new());
-    let expected = r#"root: b0
-params:
-  l0 (each): t4
-  l1 (last): t10
-returns: t0
-locals:
-  l0: Local { name: Name("each"), origin: Param }
-  l1: Local { name: Name("last"), origin: Param }
-blocks:
-  b0: Block { stmts: [], role: Unused }
-types:
-  t0: Named { path: Path { segments: [Name("void")] }, args: [] }
-  t1: Named { path: Path { segments: [Name("void")] }, args: [] }
-  t2: Missing
-  t3: Named { path: Path { segments: [Name("number")] }, args: [] }
-  t4: Function { params: [Idx(2), Idx(3)], ret: Idx(1) }
-  t5: Named { path: Path { segments: [Name("void")] }, args: [] }
-  t6: Named { path: Path { segments: [Name("number")] }, args: [] }
-  t7: Named { path: Path { segments: [Name("void")] }, args: [] }
-  t8: Missing
-  t9: Function { params: [Idx(8)], ret: Idx(7) }
-  t10: Function { params: [Idx(6), Idx(9)], ret: Idx(5) }
-"#;
-    assert_eq!(signature.dump(), expected);
+        let own = of_the_declaration(&block, &signature);
+        let [(local, TypeRef::Function { params, .. })] = own.as_slice() else {
+            panic!("one parameter of a function type in {src}, not {own:?}");
+        };
+        assert_eq!(local.origin, LocalOrigin::Param, "{src}");
+        let params: Vec<TypeRef> = params
+            .iter()
+            .map(|&ty| signature.types[ty].clone())
+            .collect();
+        let types: Vec<TypeRef> = in_a_body(list.places)
+            .into_iter()
+            .map(|(_, ty)| ty)
+            .collect();
+        assert_eq!(params, types, "{src}");
+    }
 }

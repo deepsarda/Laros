@@ -172,7 +172,8 @@ pub struct CallableSig {
 }
 
 /// One parameter: `@attr Type name = default`, or one written as a function,
-/// `void mark(boolean done)`.
+/// `void mark(boolean done)`. One lost to an error, like the `{ id }` of `f({ id }, number n)`,
+/// keeps its place in its list, with no type and no name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Param {
     pub attrs: Vec<Name>,

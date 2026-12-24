@@ -128,7 +128,7 @@ impl<'a> ResolveCtx<'a> {
     /// The name before `is` in a `where` clause is one of the function's `own` type parameters
     /// (Types → Generics, rule 2): not a type in scope, nor a type parameter of a function
     /// around it. While one of its own lost its name to an error, or is to have this one once its
-    /// first letter is right, or the name is one refused around it ([`Body::refused_names`]),
+    /// first letter is right, or the name is one refused around it ([`Self::refused_in_head`]),
     /// that error is the one.
     pub(super) fn resolve_constrained(&mut self, constrained: TypeRefId, own: &[Name]) {
         let TypeRef::Named { path, .. } = &self.body.types[constrained] else {
@@ -140,7 +140,7 @@ impl<'a> ResolveCtx<'a> {
         let resolution = if own.contains(name) {
             Resolution::TypeParam(name.clone())
         } else {
-            let mut others = own.iter().chain(&self.body.refused_names);
+            let mut others = own.iter().chain(self.refused_in_head.iter().copied());
             let has_its_error = others.any(|other| other.is_missing() || other == name)
                 || is_to_be_called(name, own, true);
             if !name.is_missing() && !has_its_error {

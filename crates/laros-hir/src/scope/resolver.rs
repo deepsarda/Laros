@@ -191,6 +191,8 @@ impl<'a> ScopeResolver<'a> {
                 .with_edit(Edit::safe_replace(at, format!("\"{suggested}\"")));
                 self.report(diagnostic);
             }
+            // Which one is meant follows from the errors of their names.
+            LocalLookup::Several => {}
             LocalLookup::Missing(..) if self.report_script(index, raw_path) => {}
             LocalLookup::Missing(expected, all_files) => {
                 let mut args = vec![

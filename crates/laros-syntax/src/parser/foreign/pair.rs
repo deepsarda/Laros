@@ -215,9 +215,15 @@ pub(crate) fn pair_at(p: &mut Parser<'_>, start: usize, place: Place) -> Option<
     }
     let (words, ty, name) = match place {
         Place::Value(_) => {
-            // Two words that say nothing are the declaration's, however many follow.
+            // Two words that say nothing are the declaration's, however many follow, unless one after
+            // them declares a value: `private const n = 1`.
             if words > 1 && word_at(p, start, place) == Some(Word::Unknown) {
-                words = 1;
+                let declares =
+                    (1..words).find(|&n| word_at(p, start + n, place) == Some(Word::Declares));
+                words = declares
+                    .map(|n| n + 1)
+                    .filter(|&n| p.nth(start + n + 1) == SyntaxKind::EQ)
+                    .unwrap_or(1);
             }
             (words, None, start + words)
         }

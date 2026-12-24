@@ -9,13 +9,16 @@ use laros_diagnostics::{Arg, Code};
 use crate::SyntaxKind;
 use crate::parser::ahead::end_on_line;
 use crate::parser::foreign::{is_declaring_word, type_in_code_at};
-use crate::parser::loop_text::{LoopStart, PairOf, Tokens, is_call_for_pairs};
+use crate::parser::loop_text::{LoopStart, PairOf, Tokens, is_call_for_pairs, tells_positions};
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::bare_for::at_word_before_list;
 use crate::parser::stmt::for_loop::{
-    parens_with_one_mistake, parse_of, skip_rest_of_header, type_before_name_at,
+    at_header_end, header_at, parens_with_one_mistake, parse_of, skip_rest_of_header,
+    type_before_name_at,
 };
-use crate::parser::stmt::foreign_loop::{has_list_first, report_header, shown_header};
+use crate::parser::stmt::foreign_loop::{
+    has_list_first, parse_as_one_mistake, report_header, shown_header,
+};
 use crate::parser::stmt::parens::close_of_parens;
 use crate::parser::{HeaderEnd, Parser, expr};
 
@@ -28,6 +31,9 @@ pub(crate) enum PartsIn {
     /// In a header without parentheses: `a, b in l`, or `(a, b) in l`, whose parentheses are the
     /// item's own.
     BareHeader,
+    /// Nowhere: it's one item, but Angular's variables tell its position too, and a `let` after the key
+    /// may declare more names: `(todo of todos; track $index; let i = $index)`.
+    WithPositions,
 }
 
 /// Whether the item in the header at the cursor is taken apart, and where it stands. Without the
@@ -38,6 +44,10 @@ pub(crate) fn item_taken_apart(p: &mut Parser<'_>) -> Option<PartsIn> {
     let in_parens = p.at(SyntaxKind::L_PAREN);
     if !in_parens && p.current_break_before() {
         return None;
+    }
+    let header = header_at(p, 0);
+    if tells_positions(p, header) {
+        return Some(PartsIn::WithPositions);
     }
     let start = usize::from(in_parens);
     let first = start + usize::from(is_declaring_word(p, start));
@@ -78,6 +88,12 @@ pub(crate) fn parse_for_with_parts(
 ) {
     let scope = p.start();
     let header = match parts_in {
+        PartsIn::WithPositions => {
+            let in_parens = p.at(SyntaxKind::L_PAREN);
+            parse_as_one_mistake(p, start, in_parens, |p| {
+                let _ = parse_parts_and_list(p, !in_parens);
+            })
+        }
         PartsIn::Header => parens_with_one_mistake(p, start, |p| {
             let (parts, swallowed) = p.quietly(|p| parse_parts_and_list(p, false));
             p.report_unless_said(swallowed, parts.is_some());
@@ -125,9 +141,27 @@ fn parse_parts_and_list(p: &mut Parser<'_>, is_bare: bool) -> Option<TextRange> 
         ty.complete(p, SyntaxKind::ERROR);
     }
     if parse_list_of_pairs(p) && !(is_bare && p.at(SyntaxKind::COLON)) {
-        skip_rest_of_header(p);
+        parse_after_list(p);
     }
     parts
+}
+
+/// What's left of the header after its list, with the names that Angular's `let i = $index, first =
+/// $first` declares there.
+fn parse_after_list(p: &mut Parser<'_>) {
+    loop {
+        let rest = p.start();
+        while !at_header_end(p) && !is_declaring_word(p, 0) {
+            p.skip_construct();
+        }
+        if at_header_end(p) {
+            rest.complete_unless_empty(p, SyntaxKind::ERROR);
+            return;
+        }
+        p.bump(); // `let`
+        rest.complete(p, SyntaxKind::ERROR);
+        parts::parse_part_list(p, Names::Values);
+    }
 }
 
 /// The list after an item taken apart, with the word before it: `of`, `in` or Go's `:= range`.

@@ -12,13 +12,14 @@ use std::sync::Arc;
 use laros_base::{Container, Name};
 use laros_diagnostics::{Anchor, Arg, BodyRef, Code, Diagnostic};
 
-use crate::body::{Body, ExprId, LocalId, TypeRefId};
+use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRefId};
 use crate::declared::{local_declared, right_name};
 use crate::file_kind::FileKind;
 use crate::scope::{FileScope, ProjectNames};
 use crate::std_lib::{StdScope, is_std_module_name};
 
 use super::init_order::{InitUses, RootDecls, UseSite};
+use super::lookup::Place;
 use super::misnamed_db_file::WrittenSoFar;
 use super::misspelled_keyword::{Alone, Leaves};
 use super::nearest::NamesToOffer;
@@ -312,6 +313,9 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) body: &'a Body,
     pub(super) file_scope: &'a FileScope,
     pub(super) file_kind: FileKind,
+    /// The names an error in the declaration's head refuses to declare, in all of this body:
+    /// [`Body::refused_names`], and those that its lost parameters take apart.
+    pub(super) refused_in_head: Vec<&'a Name>,
     /// What this body sees of the standard library.
     pub(super) std_scope: StdScope,
     /// The body this is, which every diagnostic's anchor names.
@@ -321,24 +325,34 @@ pub(super) struct ResolveCtx<'a> {
     /// The function each parameter of a named one around the code belongs to: the body lists a
     /// function's parameters, and nothing in it leads from a parameter back.
     pub(super) function_of_param: BTreeMap<LocalId, &'a Name>,
+    /// The clauses of each function around the code, in this body.
+    pub(super) clauses_around: Vec<&'a [ClauseTypes]>,
     /// The type parameters in scope, one non-empty list per generic declaration around.
     pub(super) type_params: Vec<TypeParams<'a>>,
     /// The root declarations of a component-like body (empty for any other body).
     pub(super) root: RootDecls,
     /// What each initializer and body function reads, for the initializer-order check.
     pub(super) uses: InitUses,
-    /// Whether the type being resolved is one of [`Body::valueless_types`].
-    pub(super) in_valueless_type: bool,
+    /// Whether a name found nowhere has no error in the type being resolved: it's in a
+    /// [`TypeRef::Valueless`], or one of [`Self::left_out`].
+    ///
+    /// [`TypeRef::Valueless`]: crate::body::TypeRef::Valueless
+    pub(super) in_quiet_type: bool,
     /// Whether the type being resolved is one a `uses` clause names.
     pub(super) in_uses_clause: bool,
     /// The type resolved last that has a `?` after it, which its error leaves there.
     pub(super) has_question: Option<TypeRefId>,
     /// The types inside another one whose error says how to write them as well.
     pub(super) written_out: BTreeSet<TypeRefId>,
+    /// The types inside another one whose error says to write it without them.
+    pub(super) left_out: BTreeSet<TypeRefId>,
     /// The name of a misnamed database file, as far as the code resolved last writes it.
     pub(super) db_file_name: Option<WrittenSoFar>,
     /// The path that is a part of such a name, like the `items` of `db.order-items.all()`.
     pub(super) db_file_name_part: Option<ExprId>,
+    /// The name that stands where no union's case can although nothing after it says so, and what
+    /// that place is.
+    pub(super) caseless: Option<(ExprId, Place)>,
     /// The variables whose first value is being resolved: a use of one there is `F055`.
     pub(super) in_first_value_of: BTreeSet<LocalId>,
     /// The value resolved last that stands on its own, and how it does.
@@ -360,8 +374,11 @@ impl<'a> ResolveCtx<'a> {
         file_kind: FileKind,
         project: Option<&'a dyn ProjectNames>,
     ) -> Self {
+        let params = body.params.iter();
+        let taken_apart = params.flat_map(|&param| body.locals[param].names_taken_apart());
         Self {
             body,
+            refused_in_head: body.refused_names.iter().chain(taken_apart).collect(),
             file_scope,
             file_kind,
             std_scope: BodyContext::new(at.item.kind, file_kind).std_scope,
@@ -369,15 +386,18 @@ impl<'a> ResolveCtx<'a> {
             enclosing: Enclosing::default(),
             scopes: Scopes::default(),
             function_of_param: BTreeMap::new(),
+            clauses_around: Vec::new(),
             type_params: Vec::new(),
             root: RootDecls::default(),
             uses: InitUses::default(),
-            in_valueless_type: false,
+            in_quiet_type: false,
             in_uses_clause: false,
             has_question: None,
             written_out: BTreeSet::new(),
+            left_out: BTreeSet::new(),
             db_file_name: None,
             db_file_name_part: None,
+            caseless: None,
             in_first_value_of: BTreeSet::new(),
             standing_alone: None,
             names_of_file: OnceCell::new(),
@@ -477,12 +497,23 @@ impl<'a> ResolveCtx<'a> {
         let body = self.body;
         let name = &body.locals[local].name;
         if name.is_missing() {
-            self.scopes.lose_a_name();
+            self.lose_name_of(local);
             return;
         }
         self.scopes.reached(name);
         if self.scopes.in_current(name).is_none() {
             self.scopes.declare(name.clone(), local);
+        }
+    }
+
+    /// The current scope holds `local`, whose name is missing. Any name found nowhere may be that
+    /// one, unless `local` is a lost parameter: that one says which names it takes apart.
+    fn lose_name_of(&mut self, local: LocalId) {
+        if !matches!(
+            self.body.locals[local].origin,
+            LocalOrigin::LostParam { .. }
+        ) {
+            self.scopes.lose_a_name();
         }
     }
 
@@ -502,7 +533,7 @@ impl<'a> ResolveCtx<'a> {
         let body = self.body;
         let name = &body.locals[local_id].name;
         if name.is_missing() {
-            self.scopes.lose_a_name();
+            self.lose_name_of(local_id);
             return;
         }
         if name.as_str() == "_" {

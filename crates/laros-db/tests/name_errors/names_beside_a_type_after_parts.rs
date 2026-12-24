@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
 
 const LR: &str = "lib/a.lr";
 
@@ -44,11 +44,11 @@ const READ_FIELDS: &str =
 
 /// Each place of a parameter, with `§` for it and `¤` where names are read.
 const PARAMETERS: [&str; 5] = [
-    "function void f(«§») { log.info(¤) }\n",
-    "function void f() {\n  function void g(number n, «§») { log.info(n, ¤) }\n  g(1)\n}\n",
-    "record R { string s }\nimpl R { function void f(«§») { log.info(self.s, ¤) } }\n",
-    "function void f(List<string> l) { l.forEach((«§») => log.info(¤)) }\n",
-    "function void f(List<string> l) {\n  l.forEach((«§», number n) => { log.info(n, ¤) })\n}\n",
+    "function void f(§) { log.info(¤) }\n",
+    "function void f() {\n  function void g(number n, §) { log.info(n, ¤) }\n  g(1)\n}\n",
+    "record R { string s }\nimpl R { function void f(§) { log.info(self.s, ¤) } }\n",
+    "function void f(List<string> l) { l.forEach((§) => log.info(¤)) }\n",
+    "function void f(List<string> l) {\n  l.forEach((§, number n) => { log.info(n, ¤) })\n}\n",
 ];
 
 #[test]
@@ -57,11 +57,14 @@ fn only_the_names_before_the_type_are_declared_by_a_parameter() {
         for parts in ["{ id, title: heading }", "{ 0: id, 1: heading }"] {
             let written = format!("{parts}: {ty}");
             for place in PARAMETERS {
-                println!("{written} in {place}");
-                let file = place.replace('§', &written);
-                let right = file.replace('¤', "id, heading");
-                assert_errors(&[(LR, &right)], &[apart(&written, READ_FIELDS)]);
-                let wrong = file.replace('¤', "id, «wrong1»");
+                let marked = format!("«{written}»");
+                assert_declares(
+                    (LR, place),
+                    (&marked, "number other"),
+                    "«id», «heading»",
+                    &[apart(&written, READ_FIELDS)],
+                );
+                let wrong = place.replace('§', &marked).replace('¤', "id, «wrong1»");
                 assert_errors(
                     &[(LR, &wrong)],
                     &[apart(&written, READ_FIELDS), unknown("wrong1", None)],
@@ -77,17 +80,17 @@ const WITH_PROPS: [(&str, &str, &str); 3] = [
     (
         "components/card.component.lr",
         "component Card",
-        "{ <p>@{id} @{¤}</p> }\n",
+        "{ <p>@{[¤]}</p> }\n",
     ),
     (
         "pages/index.page.lr",
         "page Home",
-        "{\n  <p>@{id}</p>\n  <p>@{¤}</p>\n}\n",
+        "{\n  <p>a</p>\n  <p>@{[¤]}</p>\n}\n",
     ),
     (
         "pages/index.layout.lr",
         "layout Frame",
-        "{ <p>@{id} @{¤}</p> }\n",
+        "{ <p>@{[¤]}</p> }\n",
     ),
 ];
 
@@ -109,12 +112,16 @@ fn only_the_names_before_the_type_are_declared_by_props() {
         ("{ 0: id, 1: heading }", "string id, string heading"),
     ] {
         for (path, header, body) in WITH_PROPS {
-            println!("{written} in {path}");
             let fix = format!("Write a parameter for each prop, like `{header}({params})`.");
-            let file = format!("{header}(«{written}») {body}");
-            let right = file.replace('¤', "heading");
-            assert_errors(&[(path, &right)], &[apart(written, &fix)]);
-            let wrong = file.replace('¤', "«wrong1»");
+            let marked = format!("«{written}»");
+            let text = format!("{header}(§) {body}");
+            assert_declares(
+                (path, &text),
+                (&marked, "number other"),
+                "«id», «heading»",
+                &[apart(written, &fix)],
+            );
+            let wrong = text.replace('§', &marked).replace('¤', "id, «wrong1»");
             assert_errors(
                 &[(path, &wrong)],
                 &[apart(written, &fix), unknown("wrong1", None)],
@@ -134,17 +141,17 @@ fn only_the_names_before_the_type_are_declared_by_a_constant() {
         )
     };
     for ty in TYPES {
-        println!("{ty}");
-        let declared = format!("{{ id, title: heading }}: {ty} = make()");
-        let make = "function List<string> make() { return [] }\n";
-        let file = format!(
-            "«const» {declared}\nfunction void f() {{ log.info(id, heading, «wrong1») }}\n{make}"
-        );
-        let body = format!(
-            "function void f() {{\n  «const» {declared}\n  log.info(id, heading, «wrong1»)\n}}\n{make}"
-        );
-        for source in [file, body] {
-            assert_errors(&[(LR, &source)], &[has_no_const(), unknown("wrong1", None)]);
+        let declaration = format!("«const» {{ id, title: heading }}: {ty} = make()");
+        for text in [
+            "§\nfunction void f() { log.info(¤, «wrong1») }\nfunction List<string> make() { return [] }\n",
+            "function void f() {\n  §\n  log.info(¤, «wrong1»)\n}\nfunction List<string> make() { return [] }\n",
+        ] {
+            assert_declares(
+                (LR, text),
+                (&declaration, ""),
+                "«id», «heading»",
+                &[has_no_const(), unknown("wrong1", None)],
+            );
         }
     }
 }
@@ -163,4 +170,5 @@ fn the_names_before_a_type_are_declared_where_the_list_is_not_closed() {
             unknown("wrong1", None),
         ],
     );
+    assert_undeclared(&[(LR, "function void f() { log.info(«id») }\n")]);
 }

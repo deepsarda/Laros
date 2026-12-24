@@ -1,6 +1,6 @@
 //! The names other languages have for types that Laros calls something else.
 
-use std::borrow::Cow;
+use crate::replaced_globals::{Replacement, replaced_js_global};
 
 /// What Laros calls the type another language calls `word`.
 pub(crate) fn laros_name_of(word: &str) -> Option<&'static str> {
@@ -26,57 +26,6 @@ fn is_sized_number(word: &str) -> bool {
             matches!(letters, "f" | "float" | "i" | "int" | "u" | "uint")
         }
         _ => false,
-    }
-}
-
-/// What Laros has for a type of React's or of the browser's, by its path as it's written.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum OfBrowser {
-    /// This one, whatever type arguments the other has.
-    Named(Cow<'static, str>),
-    /// None that its name tells.
-    Untold,
-}
-
-impl OfBrowser {
-    /// `None` where `path` names no such type. `first_arg` is the first token of its type
-    /// arguments, if it has some: a program may have a `ChangeEvent` of its own, but only React's
-    /// takes an element.
-    pub(super) fn of(path: &str, first_arg: Option<&str>) -> Option<Self> {
-        if let Some(markup) = markup_of_react(path) {
-            return Some(Self::named(markup));
-        }
-        if is_element(path) {
-            return Some(Self::Named(format!("dom.{path}").into()));
-        }
-        if path.starts_with("JSX.") {
-            return Some(Self::Untold);
-        }
-        let of_react = path.strip_prefix("React.");
-        let takes_element = first_arg.is_some_and(is_element);
-        // The DOM's events, which React wraps under the same names.
-        Some(match of_react.or_else(|| takes_element.then_some(path))? {
-            "ChangeEvent" | "SyntheticEvent" => Self::named("dom.Event"),
-            "FormEvent" => Self::named("dom.SubmitEvent"),
-            "AnimationEvent" => Self::named("dom.AnimationEvent"),
-            "ClipboardEvent" => Self::named("dom.ClipboardEvent"),
-            "CompositionEvent" => Self::named("dom.CompositionEvent"),
-            "DragEvent" => Self::named("dom.DragEvent"),
-            "FocusEvent" => Self::named("dom.FocusEvent"),
-            "KeyboardEvent" => Self::named("dom.KeyboardEvent"),
-            "MouseEvent" => Self::named("dom.MouseEvent"),
-            "PointerEvent" => Self::named("dom.PointerEvent"),
-            "TouchEvent" => Self::named("dom.TouchEvent"),
-            "TransitionEvent" => Self::named("dom.TransitionEvent"),
-            "UIEvent" => Self::named("dom.UIEvent"),
-            "WheelEvent" => Self::named("dom.WheelEvent"),
-            name if of_react.is_some() || name.ends_with("EventHandler") => Self::Untold,
-            _ => return None,
-        })
-    }
-
-    const fn named(name: &'static str) -> Self {
-        Self::Named(Cow::Borrowed(name))
     }
 }
 
@@ -111,6 +60,23 @@ pub(crate) fn is_word_before_a_types(word: &str) -> bool {
     )
 }
 
+/// Whether `word` is one that other languages write before a declaration, a function's or any other:
+/// `private static`, `async`, `override`.
+pub(crate) fn is_word_before_a_declaration(word: &str) -> bool {
+    is_word_before_a_types(word)
+        || matches!(
+            word,
+            "async"
+                | "default"
+                | "extern"
+                | "override"
+                | "readonly"
+                | "suspend"
+                | "unsafe"
+                | "virtual"
+        )
+}
+
 /// Whether `word` is what JavaScript, or Go, Swift, Ruby and Lua, have for no value: `null`.
 pub(crate) fn is_foreign_null(word: &str) -> bool {
     matches!(word, "undefined" | "nil")
@@ -121,15 +87,6 @@ pub(crate) fn is_element(word: &str) -> bool {
     word.bytes().all(|byte| byte.is_ascii_alphanumeric())
         && (word.starts_with("HTML") || word.starts_with("SVG"))
         && word.ends_with("Element")
-}
-
-/// `Markup` for the types that React has for whatever renders.
-fn markup_of_react(path: &str) -> Option<&'static str> {
-    let is_markup = matches!(
-        path.strip_prefix("React.").unwrap_or(path),
-        "ReactNode" | "ReactElement" | "ReactChild" | "ReactPortal" | "JSX.Element"
-    );
-    is_markup.then_some("Markup")
 }
 
 /// Whether `word` is a type of any value elsewhere, which Laros has none of.
@@ -149,17 +106,162 @@ pub enum TypeInLaros {
         /// other language's only with as many type arguments as that takes.
         is_nobodys_own: bool,
     },
+    /// The type of the same name in `dom`: `dom.HTMLDivElement`.
+    OfDom,
     /// Its own type argument: `Readonly<T>` is `T`.
     ItsArgument,
     /// None: it makes a type out of another one, as `Partial<T>` does.
     MadeOfAnother,
     /// None: it's the type of any value.
     AnyValue,
+    /// A JavaScript global that Laros replaces: `instead` is what a use of it is told, and `ty` the
+    /// type that's meant, where there is one.
+    Global {
+        instead: Replacement,
+        ty: Option<&'static str>,
+    },
+    /// None: it's one of React's, and its name doesn't tell which type is meant.
+    OfReact,
 }
 
-/// What Laros has for the type another language calls `word`, if it's one of those that a message
-/// says how to write (Language specification → Declarations → Scope). A type of the program's own
-/// may have the name too, and is meant then.
+impl TypeInLaros {
+    /// The type `name`, whatever type arguments the other language's has.
+    const fn named(name: &'static str) -> Self {
+        Self::Named {
+            name,
+            args: 0,
+            is_nobodys_own: true,
+        }
+    }
+
+    /// Whether the other language's type is meant where it's written with so many type arguments.
+    ///
+    /// A program may well call a type of its own `Record`, `Vec` or `Pick`, and miss only its import.
+    /// So such a name is another language's where its type arguments are that language's too. The
+    /// table says which names are nobody's own, as `HashMap` is, whatever follows them.
+    #[must_use]
+    pub const fn is_meant_with(self, written: usize) -> bool {
+        match self {
+            Self::Named {
+                args,
+                is_nobodys_own,
+                ..
+            } => is_nobodys_own || written == args,
+            Self::ItsArgument | Self::MadeOfAnother => written > 0,
+            Self::OfDom | Self::AnyValue | Self::Global { .. } | Self::OfReact => true,
+        }
+    }
+}
+
+/// What Laros has for the type written `path`, if it's one of another language's, of React's or of
+/// the browser's. This is the one table of them, for whoever reads a type: the parser where it's
+/// written in another language's order, and name resolution where a name is found nowhere. A type of
+/// the program's own may have the name too, and is meant then.
+///
+/// `first_arg` is the path of its first type argument, if it has one: a program may have a
+/// `ChangeEvent` of its own, but only React's takes an element.
+#[must_use]
+pub fn foreign_type(path: &str, first_arg: Option<&str>) -> Option<TypeInLaros> {
+    type_in_laros(path)
+        .or_else(|| type_of_react(path, first_arg))
+        .or_else(|| {
+            let global = path.split('.').next()?;
+            let ty = match path {
+                "RegExp" => Some("Regex"),
+                "URL" => Some("Url"),
+                _ => None,
+            };
+            replaced_js_global(global, None).map(|instead| TypeInLaros::Global { instead, ty })
+        })
+}
+
+/// Whether a type may be [another language's](foreign_type) whose path starts with `head`.
+pub(super) fn may_be_foreign(head: &str) -> bool {
+    /// What tells most from a type argument.
+    const ELEMENT: Option<&str> = Some("HTMLElement");
+    matches!(head, "Dispatch" | "JSX" | "React" | "ReactDOM")
+        || foreign_type(head, ELEMENT).is_some()
+}
+
+/// What Laros has for the type of React's or of the browser's written `path`.
+fn type_of_react(path: &str, first_arg: Option<&str>) -> Option<TypeInLaros> {
+    // Two that React has no type of its own for.
+    let is_browsers = matches!(path, "BeforeUnloadEvent" | "CanvasRenderingContext2D");
+    if is_browsers || is_element(path) {
+        return Some(TypeInLaros::OfDom);
+    }
+    let name = path.strip_prefix("React.").unwrap_or(path);
+    if is_markup(name) {
+        return Some(TypeInLaros::named("Markup"));
+    }
+    let is_reacts = name != path || ["JSX.", "ReactDOM."].iter().any(|of| path.starts_with(of));
+    let first_arg = first_arg.map(|arg| arg.strip_prefix("React.").unwrap_or(arg));
+    let takes_element = first_arg.is_some_and(is_element);
+    // The DOM's events, which React wraps under the same names, and its own (API reference → 12.6
+    // The `dom` module). An `Event` or a `File` may well be the program's.
+    let event = match name {
+        "AnimationEvent" => "dom.AnimationEvent",
+        "ClipboardEvent" => "dom.ClipboardEvent",
+        "CompositionEvent" => "dom.CompositionEvent",
+        "DragEvent" => "dom.DragEvent",
+        "FocusEvent" => "dom.FocusEvent",
+        "InputEvent" => "dom.InputEvent",
+        "KeyboardEvent" => "dom.KeyboardEvent",
+        "MouseEvent" => "dom.MouseEvent",
+        "PointerEvent" => "dom.PointerEvent",
+        "SubmitEvent" => "dom.SubmitEvent",
+        "SyntheticEvent" => "dom.Event",
+        "ToggleEvent" => "dom.ToggleEvent",
+        "TouchEvent" => "dom.TouchEvent",
+        "TransitionEvent" => "dom.TransitionEvent",
+        "UIEvent" => "dom.UIEvent",
+        "WheelEvent" => "dom.WheelEvent",
+        "ChangeEvent" if is_reacts || takes_element => "dom.Event",
+        "FormEvent" if is_reacts || takes_element => "dom.SubmitEvent",
+        _ => {
+            let is_untold = is_reacts
+                || is_reacts_alone(name)
+                || match name {
+                    "FC" | "VFC" => first_arg.is_some(),
+                    "Dispatch" => first_arg == Some("SetStateAction"),
+                    _ => takes_element && name.ends_with("EventHandler"),
+                };
+            return is_untold.then_some(TypeInLaros::OfReact);
+        }
+    };
+    Some(TypeInLaros::named(event))
+}
+
+/// Whether `name` is React's for whatever renders, which is `Markup`.
+fn is_markup(name: &str) -> bool {
+    matches!(
+        name,
+        "JSX.Element" | "ReactChild" | "ReactElement" | "ReactNode" | "ReactPortal"
+    )
+}
+
+/// Whether `name` is a type of React's that no program would call one of its own.
+fn is_reacts_alone(name: &str) -> bool {
+    name.ends_with("HTMLAttributes")
+        || matches!(
+            name,
+            "CSSProperties"
+                | "ComponentProps"
+                | "ComponentPropsWithRef"
+                | "ComponentPropsWithoutRef"
+                | "ForwardedRef"
+                | "FunctionComponent"
+                | "JSXElementConstructor"
+                | "MutableRefObject"
+                | "PropsWithChildren"
+                | "RefObject"
+                | "SetStateAction"
+        )
+}
+
+/// What Laros has for the type another language calls `word`, one word alone, if it's one of those
+/// that a message says how to write (Language specification → Declarations → Scope). A type of the
+/// program's own may have the name too, and is meant then.
 pub fn type_in_laros(word: &str) -> Option<TypeInLaros> {
     let (name, args, is_nobodys_own) = match word {
         "Array" | "ReadonlyArray" | "ArrayList" => ("List", 1, true),
@@ -167,7 +269,7 @@ pub fn type_in_laros(word: &str) -> Option<TypeInLaros> {
         "HashMap" => ("Map", 2, true),
         "Record" | "Dict" | "Dictionary" => ("Map", 2, false),
         "HashSet" => ("Set", 1, true),
-        "ReactNode" | "ReactElement" => (markup_of_react(word)?, 0, true),
+        "ReactNode" | "ReactElement" => ("Markup", 0, true),
         "Integer" | "Int" | "Long" | "Double" | "Float" | "Number" => ("number", 0, true),
         "String" | "Char" => ("string", 0, true),
         "Boolean" => ("boolean", 0, true),
@@ -191,18 +293,5 @@ pub(crate) fn laros_name_in_type(word: &str) -> Option<&'static str> {
         TypeInLaros::Named { name, args: 0, .. } => Some(name),
         TypeInLaros::AnyValue => Some("string"),
         _ => None,
-    }
-}
-
-/// [`laros_name_in_type`], with an example for each type argument that Laros needs there:
-/// `List<string>` for `Array`. A word that may be the name of a type of the program's own is left.
-pub(super) fn whole_type_in_laros(word: &str) -> Option<Cow<'static, str>> {
-    match type_in_laros(word) {
-        Some(TypeInLaros::Named {
-            name,
-            args: args @ 1..,
-            is_nobodys_own,
-        }) => is_nobodys_own.then(|| format!("{name}<{}>", vec!["string"; args].join(", ")).into()),
-        _ => laros_name_in_type(word).map(Cow::Borrowed),
     }
 }

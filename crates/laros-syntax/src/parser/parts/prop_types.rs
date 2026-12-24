@@ -15,6 +15,7 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::UNTOLD;
+use crate::parser::expr::OwnNames;
 use crate::parser::foreign::{Form, LarosType, TypeAt, in_upper_camel_case, type_at};
 use crate::parser::parts::ahead::{end_of_brackets, end_of_field, end_of_unit};
 use crate::parser::parts::type_end::end_of_type;
@@ -396,8 +397,7 @@ pub(in crate::parser) fn type_of_field<'a>(
     written: &'a str,
     name: &str,
 ) -> FieldType {
-    let laros = type_alone(p, written, TypeAt::in_laros)
-        .filter(|ty| !ty.holds_anything && !ty.is_untold)?;
+    let laros = type_alone(p, written, TypeAt::in_laros).filter(LarosType::is_told)?;
     // A record gets a name. A union has the type of its values, if that's one, and is left out
     // otherwise.
     let called = match &laros.declares {
@@ -420,12 +420,13 @@ pub(in crate::parser) fn type_with_any_left_out<'a>(p: &Parser<'a>, written: &'a
 
 /// The type that all of `written` is, as `in_laros` writes it. It's read on its own, since it may
 /// stand anywhere in the file, before the cursor too.
-pub(super) fn type_alone<'a>(
-    p: &Parser<'a>,
-    written: &'a str,
+pub(super) fn type_alone(
+    p: &Parser<'_>,
+    written: &str,
     in_laros: fn(TypeAt, &mut Parser<'_>) -> LarosType,
 ) -> Option<LarosType> {
     let mut alone = Parser::new(p.file(), written, false, None);
+    alone.own_names = OwnNames::known_to(p);
     let ty = type_at(&mut alone, 0, TypeNames::Foreign).filter(|ty| ty.form != Form::Void)?;
     (alone.nth(ty.end) == SyntaxKind::EOF).then(|| in_laros(ty, &mut alone))
 }

@@ -23,7 +23,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            build: light
+            config: --config .cargo/full-check.toml
+          # Unoptimized: this one tells whether deep nesting still fits its stack.
+          - os: windows-latest
+            build: plain
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -35,15 +41,17 @@ jobs:
 
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.build }}
 
       - name: Check formatting
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy ${{ matrix.config }} --workspace --all-targets -- -D warnings
 
       - name: Run workspace test suite (strict snapshots)
-        run: cargo test --workspace
+        run: cargo test ${{ matrix.config }} --workspace
 
       - name: Run xtask repository checks
         shell: bash

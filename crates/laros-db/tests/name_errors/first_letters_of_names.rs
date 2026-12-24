@@ -1,14 +1,18 @@
 //! "A name with the wrong first letter is one error, where it's declared, and it's still declared:
 //! its uses as a type, a call, a case or a tag's name give no error of their own" (Language
-//! specification → Lexical structure → Names, rule 7). Rules 4 and 5 say which names start with an uppercase letter and which with a lowercase one,
-//! and each kind they list is a line of a table here.
+//! specification → Lexical structure → Names, rule 7). Rules 4 and 5 say which names start with an
+//! uppercase letter and which with a lowercase one, and each kind they list is a line of a table here.
 //!
 //! Each line is a small project that declares the name and uses it. With the wrong name it has the
 //! one error, whose advice is the right name, and with the right one in its place it has none.
+//!
+//! Where nothing declares the name, its uses are errors, or no error would say nothing about the
+//! declaration. A capitalized value may be a case, which waits for its type, so in the lines it's
+//! read before a `.`, or is a name of JavaScript's, like `Date`.
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, assert_no_errors, compare, error};
+use crate::{Expected, assert_errors, assert_no_errors, assert_reported, compare, error};
 
 /// A project that declares a name and uses it.
 struct Declared {
@@ -45,20 +49,20 @@ const DATABASE: &str = "db/a.lr";
 /// "These names must start with an uppercase letter" (rule 4).
 #[rustfmt::skip]
 const UPPERCASE: &[Declared] = &[
-    declared("record", LR, "record «§» { string id }\nfunction List<§> all(§ one) { return [one] }\n", ["todo", "Todo"]),
+    declared("record", LR, "record «§» { string id }\nfunction List<§> all(§ one) { return [one] }\n", ["task", "Task"]),
     declared("record", LR, "record «§» { string id }\nfunction string f(§ one) { return one.id }\n", ["todo_item", "Todo_item"]),
     declared("record", LR, "record «§» { string id }\nfunction string f(§ one) { return one.id }\n", ["_todo", "Todo"]),
     declared("union", LR, "union «§» = Open | Shut\nfunction § same(§ s) { return s }\n", ["state", "State"]),
     declared("newtype", LR, "newtype «§»(string)\nfunction § make(§? e) { return e ?? §(\"a\") }\n", ["email", "Email"]),
     declared("interface", LR, "interface «§» { function string label() }\nrecord R { string s }\nimpl § for R { function string label() { return self.s } }\n", ["labeled", "Labeled"]),
     declared("collection", "recipes.content.lr", "collection «§» from \"recipes/*.md\" { string title }\nfunction List<§> all() { return content.§.all() }\n", ["recipe", "Recipe"]),
-    declared("type parameter", LR, "function § first<«§»>(List<§> items, § other) { return items.first() ?? other }\n", ["t", "T"]),
+    declared("type parameter", LR, "function § first<«§»>(List<§> items, § other) { return items.first() ?? other }\n", ["u", "U"]),
     declared("type parameter", LR, "record Box<«§»> { § value; List<§> more }\n", ["item", "Item"]),
-    declared("type parameter", LR, "union Maybe<«§»> = Some(§ value) | Nope\n", ["t", "T"]),
-    declared("type parameter", LR, "function number f() {\n  function § g<«§»>(§ a) { return a }\n  return g(1)\n}\n", ["t", "T"]),
-    declared("type parameter", COMPONENT, "component A<«§»>(List<§> l) { <p>a</p> }\n", ["t", "T"]),
-    declared("case", LR, "union Shape = «§» | Square\nfunction Shape make() { return § }\n", ["circle", "Circle"]),
-    declared("case", LR, "union Shape = «§»(number r) | Square\nfunction Shape make() { return §(2) }\n", ["circle", "Circle"]),
+    declared("type parameter", LR, "union Maybe<«§»> = Some(§ value) | Nope\n", ["u", "U"]),
+    declared("type parameter", LR, "function number f() {\n  function § g<«§»>(§ a) { return a }\n  return g(1)\n}\n", ["u", "U"]),
+    declared("type parameter", COMPONENT, "component A<«§»>(List<§> l) { <p>a</p> }\n", ["u", "U"]),
+    declared("case", LR, "union Shape = «§» | Square\nfunction Shape make() { return § }\n", ["date", "Date"]),
+    declared("case", LR, "union Shape = «§»(number r) | Square\nfunction Shape make() { return §(2) }\n", ["error", "Error"]),
     declared("case", LR, "union Shape = Square | Round | «§»\nfunction Shape make() { return Shape.§ }\n", ["circle", "Circle"]),
     declared("component", COMPONENT, "component «§»() { <p>a</p> }\ncomponent B() { <div><§ /></div> }\n", ["card", "Card"]),
     declared("page", "routes/page.lr", "page «§»() { <p>a</p> }\n", ["home", "Home"]),
@@ -71,28 +75,28 @@ const UPPERCASE: &[Declared] = &[
 /// "Every other name must start with a lowercase letter or `_`" (rule 5).
 #[rustfmt::skip]
 const LOWERCASE: &[Declared] = &[
-    declared("function", LR, "function number «§»(number n) { return n }\nfunction number twice() { return §(1) + §(2) }\n", ["Total", "total"]),
-    declared("function", SERVER, "expose function number «§»() { return 1 }\nfunction number twice() { return §() * 2 }\n", ["Total", "total"]),
-    declared("function", LR, "function number f() {\n  function number «§»() { return 1 }\n  return §()\n}\n", ["Total", "total"]),
-    declared("function", STORE, "store Cart {\n  function number «§»() { return 1 }\n  function number twice() { return §() * 2 }\n}\n", ["Total", "total"]),
+    declared("function", LR, "function number «§»(number n) { return n }\nfunction number twice() { return §(1) + §(2) }\n", ["Date", "date"]),
+    declared("function", SERVER, "expose function number «§»() { return 1 }\nfunction number twice() { return §() * 2 }\n", ["Date", "date"]),
+    declared("function", LR, "function number f() {\n  function number «§»() { return 1 }\n  return §()\n}\n", ["Date", "date"]),
+    declared("function", STORE, "store Cart {\n  function number «§»() { return 1 }\n  function number twice() { return §() * 2 }\n}\n", ["Date", "date"]),
     declared("function", LR, "record R { string s }\nimpl R { function string «§»() { return self.s } }\nfunction string f(R r) { return r.§() }\n", ["Label", "label"]),
     declared("function", LR, "interface I { function string «§»() }\n", ["Label", "label"]),
-    declared("constant", LR, "number «§» = 3\nfunction number f() { return § }\n", ["MAX_SIZE", "maxSize"]),
-    declared("function", LR, "function number «§»() { return 1 }\nfunction number twice() { return §() * 2 }\n", ["URLBase", "urlBase"]),
-    declared("constant", LR, "function number f() {\n  number «§» = 3\n  return § + §\n}\n", ["Limit", "limit"]),
-    declared("variable", LR, "function number f() {\n  mut number «§» = 0\n  § = § + 1\n  return §\n}\n", ["Count", "count"]),
-    declared("variable", LR, "function void f(List<number> l) { for (number «§» of l) { log.info(§) } }\n", ["Item", "item"]),
-    declared("variable", COMPONENT, "component A(List<number> l) { <ul>@for (number «§» of l; key §) { <li>@{§}</li> }</ul> }\n", ["Item", "item"]),
-    declared("variable", COMPONENT, "component A() {\n  ref dom.HTMLInputElement? «§»\n  <p ref=@{§}>a</p>\n}\n", ["Box", "box"]),
-    declared("variable", COMPONENT, "component A() {\n  mount number «§» = 1\n  <button on:click=@{() => log.info(§)}>a</button>\n}\n", ["Chart", "chart"]),
-    declared("variable", STORE, "store Cart {\n  mut number «§» = 0\n  function void add() { § = § + 1 }\n}\n", ["Count", "count"]),
+    declared("constant", LR, "number «§» = 3\nfunction string f() { return §.toString() }\n", ["MAX_SIZE", "maxSize"]),
+    declared("constant", LR, "string «§» = \"a\"\nfunction string f() { return §.trim() }\n", ["URLBase", "urlBase"]),
+    declared("constant", LR, "function string f() {\n  number «§» = 3\n  return §.toString() + §.toString()\n}\n", ["Limit", "limit"]),
+    declared("variable", LR, "function number f() {\n  mut number «§» = 0\n  § = § + 1\n  return §\n}\n", ["Date", "date"]),
+    declared("variable", LR, "function void f(List<number> l) { for (number «§» of l) { log.info(§.toString()) } }\n", ["Item", "item"]),
+    declared("variable", COMPONENT, "component A(List<number> l) { <ul>@for (number «§» of l; key §.toString()) { <li>@{§.toString()}</li> }</ul> }\n", ["Item", "item"]),
+    declared("variable", COMPONENT, "component A() {\n  ref dom.HTMLInputElement? «§»\n  <p ref=@{§}>a</p>\n}\n", ["Object", "object"]),
+    declared("variable", COMPONENT, "component A() {\n  mount number «§» = 1\n  <button on:click=@{() => log.info(§.toString())}>a</button>\n}\n", ["Chart", "chart"]),
+    declared("variable", STORE, "store Cart {\n  mut number «§» = 0\n  function void add() { § = § + 1 }\n}\n", ["Date", "date"]),
     declared("variable", "app.config.lr", "config {\n  env { string «§» }\n  destinations { a: Destination { url: env.§ } }\n}\n", ["RatesUrl", "ratesUrl"]),
     declared("field", LR, "record R { string «§» }\nfunction R f(R r) { return R { §: r.§ } }\n", ["Title", "title"]),
     declared("field", "recipes.content.lr", "collection Recipe from \"recipes/*.md\" { string «§» }\nfunction string f(Recipe r) { return r.§ }\n", ["Title", "title"]),
     declared("field", LR, "union Shape = Circle(number «§») | Square\nfunction Shape f() { return Circle(§: 1) }\n", ["Radius", "radius"]),
-    declared("parameter", LR, "function number f(number «§», number b = §) { return § + b }\n", ["Count", "count"]),
-    declared("parameter", COMPONENT, "component A(string «§») { <p title=\"@{§}\">@{§}</p> }\n", ["Label", "label"]),
-    declared("parameter", LR, "function List<number> f(List<number> l) { return l.map((number «§») => § + 1) }\n", ["Item", "item"]),
+    declared("parameter", LR, "function string f(number «§», string b = §.toString()) { return §.toString() + b }\n", ["Count", "count"]),
+    declared("parameter", COMPONENT, "component A(string «§») { <p title=\"@{§.trim()}\">@{§.trim()}</p> }\n", ["Label", "label"]),
+    declared("parameter", LR, "function List<string> f(List<number> l) { return l.map((number «§») => §.toString()) }\n", ["Item", "item"]),
     declared("parameter", DATABASE, "tag Todos(string «§»)\n@reads(Todos(§: \"a\"))\nfunction number all() { return 1 }\n", ["Owner", "owner"]),
     declared("cookie", SERVER, "cookie string? «§»\nfunction string? f() { return §.get() }\n", ["Visitor", "visitor"]),
     declared("metric", SERVER, "metric Counter «§»\nfunction void f() { §.add(1) }\n", ["Signups", "signups"]),
@@ -153,6 +157,45 @@ fn a_name_renamed_as_its_error_says_has_no_error() {
         let file = line.file.replace(['«', '»'], "").replace('§', line.right);
         (file, Vec::new())
     });
+}
+
+/// Whether the use of a name between `before` and `after` has no error of its own where nothing
+/// declares it.
+fn is_silent(before: &str, name: &str, after: &str) -> bool {
+    // A member of a value or a union, or an argument's name, waits for a type.
+    before.ends_with("r.")
+        || before.ends_with("Shape.")
+        || after.starts_with(": ")
+        // `Email("a")` may be a case.
+        || name == "Email" && after.starts_with('(')
+        // `uses Cart` has the error.
+        || name == "Cart" && after.starts_with('.')
+        // `<card />` is an element of the page.
+        || name == "card" && after.starts_with(" />")
+}
+
+/// So the lines above say that the declaration counts.
+#[test]
+fn a_use_of_a_name_that_nothing_declares_is_an_error() {
+    let mut all = 0;
+    let uppercase = UPPERCASE.iter().map(|line| (line, "Other"));
+    let lowercase = LOWERCASE.iter().map(|line| (line, "other"));
+    for (line, declared) in uppercase.chain(lowercase) {
+        for name in [line.wrong, line.right] {
+            let file = line.file.replacen("«§»", declared, 1);
+            let uses = file.match_indices('§').filter(|(at, sign)| {
+                let (before, after) = (&file[..*at], &file[at + sign.len()..]);
+                !is_silent(before, name, after)
+            });
+            let uses = uses.count();
+            all += uses;
+            assert_reported(&[(line.path, &file.replace('§', name))], name, uses);
+        }
+    }
+    assert!(
+        all > 2 * UPPERCASE.len() + 2 * LOWERCASE.len(),
+        "{all} uses"
+    );
 }
 
 /// The error is in the file that declares the name, and an import of it gives none.

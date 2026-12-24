@@ -17,7 +17,7 @@ SOURCE_FILE@0..45
     WHITESPACE@5..6 " "
     EQ@6..7 "="
     WHITESPACE@7..8 " "
-    PATH_EXPR@8..17
+    ERROR@8..17
       NAME@8..17 "undefined"
   NEWLINE@17..18 "\n"
   VALUE_DECL@18..37
@@ -29,7 +29,7 @@ SOURCE_FILE@0..45
     WHITESPACE@25..26 " "
     EQ@26..27 "="
     WHITESPACE@27..28 " "
-    PATH_EXPR@28..37
+    ERROR@28..37
       NAME@28..37 "undefined"
   NEWLINE@37..38 "\n"
   EXPR_STMT@38..44

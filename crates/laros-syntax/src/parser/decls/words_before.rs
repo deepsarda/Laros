@@ -1,0 +1,123 @@
+//! The words that other languages write before a declaration, where Laros has none: `private`,
+//! `static` and `async`, as in `private static function void save() { … }`.
+//!
+//! They are one error, which says to leave them out, in an error node of their own, and what they
+//! stand before is read as ever. Where that isn't Laros's either, like `private const f = () => 1`,
+//! its own error is about them too. A name is such a word only with a declaration after it on its
+//! line, so a value called `static` reads like any other.
+
+use laros_base::TextRange;
+use laros_diagnostics::NoteId;
+
+use crate::SyntaxKind;
+use crate::parser::Parser;
+use crate::parser::decls::dispatch::is_declaration_at;
+use crate::parser::decls::foreign_words::declaration_at;
+use crate::parser::foreign::{is_declaring_word, is_word_before_a_declaration, report_word};
+use crate::parser::stmt;
+
+/// How many words before a declaration are read with it.
+const MOST_WORDS: usize = 4;
+
+/// How many words of other languages stand at the cursor before a `function`, on its line.
+pub(crate) fn words_before_function(p: &mut Parser<'_>) -> usize {
+    words_before(p, 0, is_function_at)
+}
+
+/// How many stand before a declaration that only a file's top level holds. A type with such words
+/// can be another language's, like `public record Point(int x)`, whose error is about all of it.
+pub(crate) fn words_before_declaration(p: &mut Parser<'_>) -> usize {
+    let count = words_before(p, 0, is_declaration_at);
+    if count > 0 && stmt::at_foreign_type(p) {
+        return 0;
+    }
+    count
+}
+
+/// How many stand before a constant that keeps a function or takes a value apart. Before any other
+/// one they're [read with it](crate::parser::foreign::pair_at).
+pub(crate) fn words_before_constant(p: &mut Parser<'_>) -> usize {
+    words_before(p, 0, stmt::is_constant_of_javascript_at)
+}
+
+/// How many stand at lookahead token `n` before what keeps a function in JavaScript: a `function`,
+/// or a `const`, `let` or `var`.
+pub(super) fn words_before_kept_function(p: &mut Parser<'_>, n: usize) -> usize {
+    words_before(p, n, |p, n| is_function_at(p, n) || is_declaring_word(p, n))
+}
+
+/// How many stand at lookahead token `n` before any declaration that Laros has a word for.
+pub(super) fn words_before_any(p: &mut Parser<'_>, n: usize) -> usize {
+    words_before(p, n, |p, n| is_function_at(p, n) || is_declaration_at(p, n))
+}
+
+/// Takes the words at the cursor before a `function` on their line.
+pub(crate) fn refuse_words_before_function(p: &mut Parser<'_>) {
+    let count = words_before_function(p);
+    refuse_words(p, count);
+}
+
+/// Takes the words at the cursor before what a file's top level declares, or before its `export`.
+pub(super) fn refuse_words_before_item(p: &mut Parser<'_>) {
+    let mut count = words_before_declaration(p);
+    if count == 0 {
+        count = words_before(p, 0, |p, n| {
+            matches!(
+                p.nth(n),
+                SyntaxKind::KW_FUNCTION | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE
+            )
+        });
+    }
+    refuse_words(p, count);
+}
+
+/// Whether `word`, the last token before the cursor, is one that [`refuse_words_before_function`]
+/// took, whose error writes out how the function starts.
+pub(super) fn is_taken_before_function(p: &mut Parser<'_>, word: TextRange) -> bool {
+    is_word_before_a_declaration(&p.text()[word]) && !p.current_break_before()
+}
+
+/// How many words of other languages stand from lookahead token `start` before one that `declares`,
+/// all on one line, or 0.
+fn words_before(
+    p: &mut Parser<'_>,
+    start: usize,
+    declares: fn(&mut Parser<'_>, usize) -> bool,
+) -> usize {
+    for n in start..start + MOST_WORDS {
+        let is_word = p.nth(n) == SyntaxKind::NAME && is_word_before_a_declaration(p.nth_text(n));
+        if !is_word || p.nth_break_before(n + 1) {
+            break;
+        }
+        if declares(p, n + 1) {
+            return n + 1 - start;
+        }
+    }
+    0
+}
+
+fn is_function_at(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth(n) == SyntaxKind::KW_FUNCTION
+}
+
+/// Takes `count` words at the cursor with their one error, which writes the declaration after them
+/// without them.
+fn refuse_words(p: &mut Parser<'_>, count: usize) {
+    if count == 0 {
+        return;
+    }
+    let written = p.current_range().cover(p.nth_range(count - 1));
+    let waits = count == 1 && p.at_contextual_kw("async") && is_function_at(p, 1);
+    let instead = if waits {
+        NoteId::TheFunctionWithoutIt
+    } else {
+        NoteId::TheDeclarationWithoutIt
+    };
+    let example = declaration_at(p, count);
+    report_word(p, written, instead, example);
+    let err = p.start();
+    for _ in 0..count {
+        p.bump();
+    }
+    err.complete(p, SyntaxKind::ERROR);
+}

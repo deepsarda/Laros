@@ -13,13 +13,14 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at, end_on_line};
 use crate::parser::expr;
 use crate::parser::foreign::{Place, is_declaring_word, pair_at, type_in_code_at};
-use crate::parser::loop_text::{DOTS, LoopStart, Tokens, advice_for, numbers_in_laros};
+use crate::parser::loop_text::{DOTS, LoopStart, Tokens, advice_for, has_track, numbers_in_laros};
 use crate::parser::markup::report_no_parens;
 use crate::parser::parts;
 use crate::parser::stmt::bare_for::{self, at_word_before_list};
 use crate::parser::stmt::for_loop::{
-    at_key, parens_with_one_mistake, parse_item, parse_key, skip_rest_of_header,
+    header_at, parens_with_one_mistake, parse_item, skip_rest_of_header,
 };
+use crate::parser::stmt::loop_key::{at_key, parse_key};
 use crate::parser::stmt::parens::{TokensAhead, is_word};
 use crate::parser::{HeaderEnd, Parser, decls};
 
@@ -107,7 +108,14 @@ pub(super) fn foreign_loop_at(p: &mut Parser<'_>, start: usize) -> Option<Foreig
     let list = usize::from(p.nth_range(last).end());
     let is_of = p.nth_is_contextual_kw(word, "of");
     let is_colon = p.nth(word) == SyntaxKind::COLON;
+    // Angular's `todo of todos; track todo.id` has more than a type to write.
+    let is_in_laros = has_type && first == start + 1;
+    let is_angulars = in_parens && is_of && !is_in_laros && {
+        let header = header_at(p, start);
+        has_track(p, header)
+    };
     let may_be_foreign = by_range
+        || is_angulars
         || p.nth_is_contextual_kw(word, "in")
         || (is_of && (!in_parens || starts_with_dots(p, word + 1)))
         || (is_colon && in_parens && is_colon_of_list(p, first, word));
@@ -121,7 +129,7 @@ pub(super) fn foreign_loop_at(p: &mut Parser<'_>, start: usize) -> Option<Foreig
     let counts = numbers_in_laros(p, written).is_some() && (!is_of || written.holds(&DOTS));
     // One with its `)` lacks the `(` alone.
     let has_close = is_of && has_type && code_at(p, end).kind == SyntaxKind::R_PAREN;
-    let is_as_in_laros = !by_range && !is_colon && !counts;
+    let is_as_in_laros = !by_range && !is_colon && !counts && !is_angulars;
     let is_own = (in_parens || has_close) && is_as_in_laros && (has_type || is_of);
     // The advice has the type as Laros writes it, so one that may be Java's `String` isn't looked up.
     let keeps_type = !is_colon && type_in_code_at(p, first).is_some_and(|ty| ty.end == name);
@@ -245,10 +253,22 @@ pub(super) fn parse_foreign_loop(
     start: LoopStart,
     found: ForeignLoop,
 ) -> HeaderEnd {
-    if p.at(SyntaxKind::L_PAREN) && !found.has_item_in_parens() {
+    let in_parens = p.at(SyntaxKind::L_PAREN) && !found.has_item_in_parens();
+    parse_as_one_mistake(p, start, in_parens, |p| read_header(p, found))
+}
+
+/// Parses the header at the cursor with `read`, as one error over all of it, which writes the loop anew.
+/// The parentheses that it starts with are its own if it's `in_parens`.
+pub(super) fn parse_as_one_mistake(
+    p: &mut Parser<'_>,
+    start: LoopStart,
+    in_parens: bool,
+    read: impl FnOnce(&mut Parser<'_>),
+) -> HeaderEnd {
+    if in_parens {
         return parens_with_one_mistake(p, start, |p| {
             let (from, open) = (p.checkpoint(), p.last_token_range());
-            let ((), swallowed) = p.quietly(|p| read_header(p, found));
+            let ((), swallowed) = p.quietly(read);
             let header = p.span_since(from);
             p.report_unless_said(swallowed, header.is_some());
             if let Some(header) = header {
@@ -260,7 +280,7 @@ pub(super) fn parse_foreign_loop(
         });
     }
     let (from, word) = (p.checkpoint(), p.last_token_range());
-    let swallowed = p.bare_header(|p| read_header(p, found));
+    let swallowed = p.bare_header(read);
     let header = p.span_since(from);
     p.report_unless_said(swallowed, header.is_some());
     if let Some(header) = header {

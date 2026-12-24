@@ -389,7 +389,8 @@ fn parse_member(p: &mut Parser<'_>) {
     );
     if at_type_word(p) {
         p.bump();
-        parse_type(p);
+        let member = p.ctx().union_member(p.nest.len());
+        p.with_ctx(member, parse_type);
     } else if at_keyword {
         parse_type(p);
     } else if p.at(SyntaxKind::NAME)

@@ -1,0 +1,171 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (243 bytes, trailing-lf) ===
+private function string label() { return "a" }
+public static newtype Id(string)
+internal component Card() { <p>a</p> }
+export private function void save() { }
+@owner
+private static final async store Saved { mut number a = 1 }
+number below = 1
+=== OUTPUT ===
+SOURCE_FILE@0..243
+  FUNCTION_DECL@0..46
+    ERROR@0..7
+      NAME@0..7 "private"
+    WHITESPACE@7..8 " "
+    KW_FUNCTION@8..16 "function"
+    WHITESPACE@16..17 " "
+    NAME_TYPE@17..23
+      KW_STRING@17..23 "string"
+    WHITESPACE@23..24 " "
+    NAME_DEF@24..29
+      NAME@24..29 "label"
+    PARAM_LIST@29..31
+      L_PAREN@29..30 "("
+      R_PAREN@30..31 ")"
+    WHITESPACE@31..32 " "
+    BLOCK@32..46
+      L_BRACE@32..33 "{"
+      WHITESPACE@33..34 " "
+      RETURN_STMT@34..44
+        KW_RETURN@34..40 "return"
+        WHITESPACE@40..41 " "
+        STRING_EXPR@41..44
+          STRING_OPEN@41..42 "\""
+          STRING_TEXT@42..43 "a"
+          STRING_CLOSE@43..44 "\""
+      WHITESPACE@44..45 " "
+      R_BRACE@45..46 "}"
+  NEWLINE@46..47 "\n"
+  NEWTYPE_DECL@47..79
+    ERROR@47..60
+      NAME@47..53 "public"
+      WHITESPACE@53..54 " "
+      NAME@54..60 "static"
+    WHITESPACE@60..61 " "
+    NAME@61..68 "newtype"
+    WHITESPACE@68..69 " "
+    NAME_DEF@69..71
+      NAME@69..71 "Id"
+    L_PAREN@71..72 "("
+    NAME_TYPE@72..78
+      KW_STRING@72..78 "string"
+    R_PAREN@78..79 ")"
+  NEWLINE@79..80 "\n"
+  COMPONENT_DECL@80..118
+    ERROR@80..88
+      NAME@80..88 "internal"
+    WHITESPACE@88..89 " "
+    NAME@89..98 "component"
+    WHITESPACE@98..99 " "
+    NAME_DEF@99..103
+      NAME@99..103 "Card"
+    PARAM_LIST@103..105
+      L_PAREN@103..104 "("
+      R_PAREN@104..105 ")"
+    WHITESPACE@105..106 " "
+    BLOCK@106..118
+      L_BRACE@106..107 "{"
+      WHITESPACE@107..108 " "
+      EXPR_STMT@108..116
+        ELEMENT@108..116
+          START_TAG@108..111
+            LT@108..109 "<"
+            TAG_NAME@109..110 "p"
+            GT@110..111 ">"
+          CONTENT@111..112
+            MARKUP_TEXT@111..112 "a"
+          END_TAG@112..116
+            LT_SLASH@112..114 "</"
+            TAG_NAME@114..115 "p"
+            GT@115..116 ">"
+      WHITESPACE@116..117 " "
+      R_BRACE@117..118 "}"
+  NEWLINE@118..119 "\n"
+  FUNCTION_DECL@119..158
+    KW_EXPORT@119..125 "export"
+    WHITESPACE@125..126 " "
+    ERROR@126..133
+      NAME@126..133 "private"
+    WHITESPACE@133..134 " "
+    KW_FUNCTION@134..142 "function"
+    WHITESPACE@142..143 " "
+    NAME_TYPE@143..147
+      KW_VOID@143..147 "void"
+    WHITESPACE@147..148 " "
+    NAME_DEF@148..152
+      NAME@148..152 "save"
+    PARAM_LIST@152..154
+      L_PAREN@152..153 "("
+      R_PAREN@153..154 ")"
+    WHITESPACE@154..155 " "
+    BLOCK@155..158
+      L_BRACE@155..156 "{"
+      WHITESPACE@156..157 " "
+      R_BRACE@157..158 "}"
+  NEWLINE@158..159 "\n"
+  STORE_DECL@159..225
+    ATTRIBUTE@159..165
+      AT@159..160 "@"
+      NAME_REF@160..165
+        NAME@160..165 "owner"
+    NEWLINE@165..166 "\n"
+    ERROR@166..192
+      NAME@166..173 "private"
+      WHITESPACE@173..174 " "
+      NAME@174..180 "static"
+      WHITESPACE@180..181 " "
+      NAME@181..186 "final"
+      WHITESPACE@186..187 " "
+      NAME@187..192 "async"
+    WHITESPACE@192..193 " "
+    NAME@193..198 "store"
+    WHITESPACE@198..199 " "
+    NAME_DEF@199..204
+      NAME@199..204 "Saved"
+    WHITESPACE@204..205 " "
+    BLOCK@205..225
+      L_BRACE@205..206 "{"
+      WHITESPACE@206..207 " "
+      VALUE_DECL@207..223
+        KW_MUT@207..210 "mut"
+        WHITESPACE@210..211 " "
+        NAME_TYPE@211..217
+          KW_NUMBER@211..217 "number"
+        WHITESPACE@217..218 " "
+        NAME_DEF@218..219
+          NAME@218..219 "a"
+        WHITESPACE@219..220 " "
+        EQ@220..221 "="
+        WHITESPACE@221..222 " "
+        LITERAL_EXPR@222..223
+          NUMBER@222..223 "1"
+      WHITESPACE@223..224 " "
+      R_BRACE@224..225 "}"
+  NEWLINE@225..226 "\n"
+  VALUE_DECL@226..242
+    NAME_TYPE@226..232
+      KW_NUMBER@226..232 "number"
+    WHITESPACE@232..233 " "
+    NAME_DEF@233..238
+      NAME@233..238 "below"
+    WHITESPACE@238..239 " "
+    EQ@239..240 "="
+    WHITESPACE@240..241 " "
+    LITERAL_EXPR@241..242
+      NUMBER@241..242 "1"
+  NEWLINE@242..243 "\n"
+=== DIAGNOSTICS ===
+S156@0..7 "private": Laros has no `private`
+    fix: Write the declaration without it, like function string label().
+S156@47..60 "public static": Laros has no `public static`
+    fix: Write the declaration without it, like newtype Id.
+S156@80..88 "internal": Laros has no `internal`
+    fix: Write the declaration without it, like component Card.
+S156@126..133 "private": Laros has no `private`
+    fix: Write the declaration without it, like function void save().
+S156@166..192 "private static final async": Laros has no `private static final async`
+    fix: Write the declaration without it, like store Saved.

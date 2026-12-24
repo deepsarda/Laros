@@ -10,7 +10,7 @@ use crate::parser::expr::pratt::laros_counterpart;
 use crate::parser::expr::ternary::{
     at_colon, at_ternary, parse_after_colon, parse_question, parse_ternary,
 };
-use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list};
+use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list, parse_string_expr};
 use crate::parser::nesting::close_text;
 use crate::parser::{
     Checkpoint, CompletedMarker, Nest, Parser, decls, either, expected_found, note, quoted,
@@ -154,11 +154,28 @@ pub(crate) fn parse_field_suffix(p: &mut Parser<'_>, lhs: CompletedMarker) -> Co
         // Member name after `.` can always end a statement (Language specification → Lexical
         // structure → Statements and line breaks).
         p.last_token_can_end_stmt = true;
+    } else if p.at(SyntaxKind::TAGGED_STRING_NAME) {
+        take_member_touching_string(p);
     } else {
         p.error_expected_here(note(NoteId::AMemberName));
         wrap_stray_member_dots(p);
     }
     wrap.complete(p, SyntaxKind::FIELD_EXPR)
+}
+
+/// A member's name with a string straight behind it. The lexer calls that a tagged string, but only a
+/// name of its own tags one (Language specification → Lexical structure → Tagged strings, rule 1), so
+/// this is the member. A string with an error of its own is an error node behind it, and that error is
+/// the one: JavaScript's, as in ``styled.button`…` ``, and one left open, as in `"a @{x.y">`, whose hole
+/// misses its `}` (Compiler → 10. The front end → The lexers → How one mode is built).
+fn take_member_touching_string(p: &mut Parser<'_>) {
+    p.bump_remap(Some(SyntaxKind::NAME));
+    if p.at(SyntaxKind::BAD_STRING) || decls::string_left_open_at(p, 0) {
+        let string = p.start();
+        parse_string_expr(p);
+        string.complete(p, SyntaxKind::ERROR);
+    }
+    p.last_token_can_end_stmt = true;
 }
 
 /// After "expected a member name" at a `.` or `?.`: the run of them standing there on the

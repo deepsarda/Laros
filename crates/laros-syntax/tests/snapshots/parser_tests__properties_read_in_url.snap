@@ -1,0 +1,100 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (190 bytes, trailing-lf) ===
+component C() {
+  <p>x</p>
+  style {
+    .a { background: url(var(--hero)) no-repeat; }
+    .b { background: url(/img/var(--name).png;
+    }
+    .c { background: url(var(--last;
+    }
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..190
+  COMPONENT_DECL@0..189
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..189
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      EXPR_STMT@18..26
+        ELEMENT@18..26
+          START_TAG@18..21
+            LT@18..19 "<"
+            TAG_NAME@19..20 "p"
+            GT@20..21 ">"
+          CONTENT@21..22
+            MARKUP_TEXT@21..22 "x"
+          END_TAG@22..26
+            LT_SLASH@22..24 "</"
+            TAG_NAME@24..25 "p"
+            GT@25..26 ">"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      STYLE_BLOCK@29..187
+        NAME@29..34 "style"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        NEWLINE@36..37 "\n"
+        WHITESPACE@37..41 "    "
+        CSS_TEXT@41..43 ".a"
+        WHITESPACE@43..44 " "
+        CSS_L_BRACE@44..45 "{"
+        WHITESPACE@45..46 " "
+        CSS_TEXT@46..57 "background:"
+        WHITESPACE@57..58 " "
+        CSS_BAD_URL@58..73 "url(var(--hero)"
+        CSS_TEXT@73..74 ")"
+        WHITESPACE@74..75 " "
+        CSS_TEXT@75..85 "no-repeat;"
+        WHITESPACE@85..86 " "
+        CSS_R_BRACE@86..87 "}"
+        NEWLINE@87..88 "\n"
+        WHITESPACE@88..92 "    "
+        CSS_TEXT@92..94 ".b"
+        WHITESPACE@94..95 " "
+        CSS_L_BRACE@95..96 "{"
+        WHITESPACE@96..97 " "
+        CSS_TEXT@97..108 "background:"
+        WHITESPACE@108..109 " "
+        CSS_BAD_URL@109..129 "url(/img/var(--name)"
+        CSS_TEXT@129..134 ".png;"
+        NEWLINE@134..135 "\n"
+        WHITESPACE@135..139 "    "
+        CSS_R_BRACE@139..140 "}"
+        NEWLINE@140..141 "\n"
+        WHITESPACE@141..145 "    "
+        CSS_TEXT@145..147 ".c"
+        WHITESPACE@147..148 " "
+        CSS_L_BRACE@148..149 "{"
+        WHITESPACE@149..150 " "
+        CSS_TEXT@150..161 "background:"
+        WHITESPACE@161..162 " "
+        CSS_UNCLOSED_URL@162..177 "url(var(--last;"
+        NEWLINE@177..178 "\n"
+        WHITESPACE@178..182 "    "
+        CSS_R_BRACE@182..183 "}"
+        NEWLINE@183..184 "\n"
+        WHITESPACE@184..186 "  "
+        R_BRACE@186..187 "}"
+      NEWLINE@187..188 "\n"
+      R_BRACE@188..189 "}"
+  NEWLINE@189..190 "\n"
+=== DIAGNOSTICS ===
+S185@58..74 "url(var(--hero))": url(var(--hero)) doesn't read `--hero`: a url(…) takes its address as it's written
+    fix: Put the whole `url("…")` in the property, `--hero: url("…")`, and write `var(--hero)` here.
+S185@109..133 "url(/img/var(--name).png": url(/img/var(--name).png doesn't read `--name`: a url(…) takes its address as it's written
+    fix: Put the whole `url("…")` in the property, `--name: url("…")`, and write `var(--name)` here.
+S185@162..177 "url(var(--last;": url(var(--last; doesn't read `--last`: a url(…) takes its address as it's written
+    fix: Put the whole `url("…")` in the property, `--last: url("…")`, and write `var(--last)` here.

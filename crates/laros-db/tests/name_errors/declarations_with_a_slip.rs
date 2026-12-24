@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_undeclared, error, unknown};
 
 /// The name a mistake's declaration has, the declaration with its marks, and its one error.
 struct Slip {
@@ -63,13 +63,17 @@ fn slips() -> [Slip; 6] {
     ]
 }
 
-/// A function that uses the name a slip declares, as each of its kinds is used.
-fn uses(name: &str) -> &'static str {
-    match name {
-        "Email" => "function Email f(List<Email> l) { return Email(\"a\") }\n",
-        "limit" => "function number f() { return limit * 2 }\n",
-        _ => "function Shape f(Shape s) { return Circle }\n",
-    }
+/// A function that uses the name a slip declares, as each of its kinds is used. The name is known by
+/// the slip alone: with nothing to declare it, it's an error where it's marked here.
+#[track_caller]
+fn uses(name: &str) -> String {
+    let marked = match name {
+        "Email" => "function «Email» f(List<«Email»> l) { return Email(\"a\") }\n",
+        "limit" => "function number f() { return «limit» * 2 }\n",
+        _ => "function «Shape» f(«Shape» s) { return Circle }\n",
+    };
+    assert_undeclared(&[("lib/a.lr", marked)]);
+    marked.replace(['«', '»'], "")
 }
 
 #[test]

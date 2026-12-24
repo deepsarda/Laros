@@ -7,7 +7,9 @@
 //! declares nothing there**, so a commented-out `record Date { … }` doesn't count. Only where nothing
 //! closes a bracket is it read on inside.
 
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
@@ -22,29 +24,56 @@ use crate::parser::tag_starts::TagStarts;
 pub(super) enum OwnName {
     /// A record, which is written out and never called.
     Record { has_fields: bool },
+    /// A value or a function, which is no type.
+    Value,
+    /// A case of a union, which is no type either.
+    Case,
+    /// What React's package exports. Laros has its own for all of that.
+    OfReact,
     /// Anything else, or what another file declares.
     Other,
 }
 
-/// The names found: `None` before one is asked for.
+/// The names found: none before one is asked for.
 #[derive(Debug, Default)]
-pub(in crate::parser) struct OwnNames<'a>(Option<Names<'a>>);
+pub(in crate::parser) struct OwnNames<'a>(OnceCell<Rc<Names<'a>>>);
 
 type Names<'a> = BTreeMap<&'a str, OwnName>;
 
 /// What `name` stands for, if the file declares or imports it, or declares a union with a case
 /// called so.
-pub(super) fn own_name(p: &mut Parser<'_>, name: &str) -> Option<OwnName> {
-    if p.own_names.0.is_none() {
-        let names = p.with_whole_text(names_of_file);
-        p.own_names.0 = Some(names);
-    }
-    p.own_names.0.as_ref()?.get(name).copied()
+pub(super) fn own_name(p: &Parser<'_>, name: &str) -> Option<OwnName> {
+    names_of(p).get(name).copied()
 }
 
 /// Whether the file declares or imports `name`.
-pub(super) fn is_name_of_file(p: &mut Parser<'_>, name: &str) -> bool {
+pub(super) fn is_name_of_file(p: &Parser<'_>, name: &str) -> bool {
     own_name(p, name).is_some()
+}
+
+/// Whether `name` may be a type of the program's own: the file declares it, or imports it from
+/// anywhere but React.
+pub(in crate::parser) fn is_type_of_file(p: &Parser<'_>, name: &str) -> bool {
+    matches!(
+        own_name(p, name),
+        Some(OwnName::Record { .. } | OwnName::Other)
+    )
+}
+
+impl<'a> OwnNames<'a> {
+    /// The names of the file that `p` reads, for a parser of a part of its text alone.
+    pub(in crate::parser) fn known_to<'p: 'a>(p: &Parser<'p>) -> Self {
+        let names: Rc<Names<'a>> = Rc::clone(names_of(p));
+        Self(names.into())
+    }
+}
+
+fn names_of<'p, 'a>(p: &'p Parser<'a>) -> &'p Rc<Names<'a>> {
+    p.own_names.0.get_or_init(|| {
+        // One that starts over reads all of the text, wherever the cursor stands.
+        let mut whole = Parser::new(p.file(), p.text(), false, None);
+        Rc::new(names_of_file(&mut whole))
+    })
 }
 
 fn names_of_file<'a>(p: &mut Parser<'a>) -> Names<'a> {
@@ -117,11 +146,12 @@ fn add_item<'a>(p: &mut Parser<'a>, word: Ahead, names: &mut Names<'a>) -> Optio
         _ => return None,
     }
     let word_text = text_of(p, word);
+    let is_value = matches!(word_text, "const" | "let" | "var");
     let declares = match word_text {
-        // What follows is an interface, which a type of the file gets the functions of.
-        "impl" => false,
-        "class" | "const" | "enum" | "let" | "type" | "var" => true,
-        text => is_declaration_word(text),
+        // A type follows that's declared elsewhere: `cookie Currency currency`.
+        "impl" | "session" | "cookie" | "metric" => false,
+        "class" | "enum" | "type" => true,
+        text => is_value || is_declaration_word(text),
     };
     let name = code_at(p, word.end);
     if !declares || name.kind != SyntaxKind::NAME {
@@ -131,6 +161,9 @@ fn add_item<'a>(p: &mut Parser<'a>, word: Ahead, names: &mut Names<'a>) -> Optio
         OwnName::Record {
             has_fields: has_fields(p, name.end),
         }
+    } else if is_value {
+        // `const int a = 1` has a type there.
+        OwnName::Value
     } else {
         OwnName::Other
     };
@@ -142,9 +175,13 @@ fn add_item<'a>(p: &mut Parser<'a>, word: Ahead, names: &mut Names<'a>) -> Optio
     })
 }
 
-/// Adds `name`. Of two declarations, which is an error, the first counts.
+/// Adds `name`. Of two types, which is an error, the first counts. A case may have a type's name,
+/// and the type of a `const` stands where its name does in JavaScript.
 fn add<'a>(names: &mut Names<'a>, name: &'a str, kind: OwnName) {
-    names.entry(name).or_insert(kind);
+    let known = names.entry(name).or_insert(kind);
+    if matches!(*known, OwnName::Case | OwnName::Value) {
+        *known = kind;
+    }
 }
 
 /// Whether the record whose name ends at byte `at` has a field: not with `{}` after it.
@@ -166,6 +203,7 @@ fn after_type_args(p: &mut Parser<'_>, at: usize) -> Ahead {
 /// Adds the names of an import whose word ends at byte `at`, and gives where they end: `A` of
 /// `A from "./a"`, and `A` and `C` of `{ A, B as C } from "./a"`.
 fn add_imported<'a>(p: &mut Parser<'a>, mut at: usize, names: &mut Names<'a>) -> usize {
+    let mut imported = Vec::new();
     // The name read last, which is the file's unless an `as` and another follow.
     let mut last = None;
     let mut in_braces = false;
@@ -189,16 +227,36 @@ fn add_imported<'a>(p: &mut Parser<'a>, mut at: usize, names: &mut Names<'a>) ->
         } else if token.kind == SyntaxKind::NAME && goes_on {
             last = Some(text);
         } else if let Some(name) = last.take() {
-            add(names, name, OwnName::Other);
+            imported.push(name);
         }
         if token.kind == SyntaxKind::R_BRACE {
             in_braces = false;
         }
         if !goes_on {
-            return token.start;
+            let path = if text == "from" {
+                code_at(p, token.end)
+            } else {
+                token
+            };
+            let kind = if is_react(text_of(p, path)) {
+                OwnName::OfReact
+            } else {
+                OwnName::Other
+            };
+            for name in imported {
+                add(names, name, kind);
+            }
+            return at;
         }
         at = token.end;
     }
+}
+
+/// Whether the import path `written`, in its quotes, is React's package or a part of it.
+fn is_react(written: &str) -> bool {
+    let path = written.trim_matches(['"', '\'', '`']);
+    let package = path.split('/').next();
+    matches!(package, Some("react" | "react-dom"))
 }
 
 /// Adds the name of a function whose word ends at byte `at`, and gives where it ends. The type of what
@@ -222,7 +280,7 @@ fn add_function<'a>(p: &mut Parser<'a>, mut at: usize, names: &mut Names<'a>) ->
             SyntaxKind::LT => close_of_type_args(p, token).map(|close| close.end),
             SyntaxKind::L_PAREN => {
                 if let Some(name) = name {
-                    add(names, name, OwnName::Other);
+                    add(names, name, OwnName::Value);
                     None
                 } else {
                     end_of_brackets(p, token.start)
@@ -234,7 +292,7 @@ fn add_function<'a>(p: &mut Parser<'a>, mut at: usize, names: &mut Names<'a>) ->
             }
         };
         let Some(end) = end else {
-            return token.start;
+            return at;
         };
         at = end;
     }
@@ -243,29 +301,30 @@ fn add_function<'a>(p: &mut Parser<'a>, mut at: usize, names: &mut Names<'a>) ->
 /// Adds the names of the cases of a union whose name ends at byte `at`, and gives where they end:
 /// `A` and `B` of `= A(string text) | B`.
 fn add_cases<'a>(p: &mut Parser<'a>, at: usize, names: &mut Names<'a>) -> usize {
-    let equals = after_type_args(p, at);
-    if equals.kind != SyntaxKind::EQ {
-        return equals.start;
-    }
-    let mut case = code_at(p, equals.end);
-    loop {
-        if case.kind == SyntaxKind::PIPE {
-            case = code_at(p, case.end);
+    let mut end = at;
+    let mut next = after_type_args(p, at);
+    let mut joins = SyntaxKind::EQ;
+    while next.kind == joins {
+        end = next.end;
+        let mut case = code_at(p, end);
+        if joins == SyntaxKind::EQ && case.kind == SyntaxKind::PIPE {
+            end = case.end;
+            case = code_at(p, end);
         }
         if case.kind != SyntaxKind::NAME {
-            return case.start;
+            break;
         }
-        add(names, text_of(p, case), OwnName::Other);
-        let mut after = code_at(p, case.end);
-        if after.kind == SyntaxKind::L_PAREN && !after.break_before {
-            let Some(end) = end_of_brackets(p, after.start) else {
-                return after.start;
+        add(names, text_of(p, case), OwnName::Case);
+        end = case.end;
+        next = code_at(p, end);
+        if next.kind == SyntaxKind::L_PAREN && !next.break_before {
+            let Some(close) = end_of_brackets(p, next.start) else {
+                break;
             };
-            after = code_at(p, end);
+            end = close;
+            next = code_at(p, end);
         }
-        if after.kind != SyntaxKind::PIPE {
-            return after.start;
-        }
-        case = after;
+        joins = SyntaxKind::PIPE;
     }
+    end
 }

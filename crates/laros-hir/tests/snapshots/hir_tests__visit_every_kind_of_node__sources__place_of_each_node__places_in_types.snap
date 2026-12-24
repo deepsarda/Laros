@@ -1,0 +1,70 @@
+---
+source: crates/laros-hir/tests/hir_tests/visit_every_kind_of_node/sources/place_of_each_node.rs
+expression: places
+---
+function void f() {
+  A x = y
+}
+  {                    BLOCK                18..31    "{\n  A x = y\n}"
+  stmt Value           VALUE_DECL           22..29    "A x = y"
+  type A               NAME_TYPE            22..23    "A"
+  y                    PATH_EXPR            28..29    "y"
+  local x              NAME_DEF             24..25    "x"
+
+function void f() {
+  A.B x = y
+}
+  {                    BLOCK                18..33    "{\n  A.B x = y\n}"
+  stmt Value           VALUE_DECL           22..31    "A.B x = y"
+  type A.B             NAME_TYPE            22..25    "A.B"
+  y                    PATH_EXPR            30..31    "y"
+  local x              NAME_DEF             26..27    "x"
+
+function void f() {
+  A<B, C<D>> x = y
+}
+  {                    BLOCK                18..40    "{\n  A<B, C<D>> x = y\n}"
+  stmt Value           VALUE_DECL           22..38    "A<B, C<D>> x = y"
+  type A               NAME_TYPE            22..32    "A<B, C<D>>"
+  type B               NAME_TYPE            24..25    "B"
+  type C               NAME_TYPE            27..31    "C<D>"
+  type D               NAME_TYPE            29..30    "D"
+  y                    PATH_EXPR            37..38    "y"
+  local x              NAME_DEF             33..34    "x"
+
+function void f() {
+  A? x = y
+}
+  {                    BLOCK                18..32    "{\n  A? x = y\n}"
+  stmt Value           VALUE_DECL           22..30    "A? x = y"
+  type Nullable        NULLABLE_TYPE        22..24    "A?"
+  type A               NAME_TYPE            22..23    "A"
+  y                    PATH_EXPR            29..30    "y"
+  local x              NAME_DEF             25..26    "x"
+
+function void f() {
+  (A, B?) => C x = y
+}
+  {                    BLOCK                18..42    "{\n  (A, B?) => C x = y\n}"
+  stmt Value           VALUE_DECL           22..40    "(A, B?) => C x = y"
+  type Function        FUNCTION_TYPE        22..34    "(A, B?) => C"
+  type A               NAME_TYPE            23..24    "A"
+  type Nullable        NULLABLE_TYPE        26..28    "B?"
+  type B               NAME_TYPE            26..27    "B"
+  type C               NAME_TYPE            33..34    "C"
+  y                    PATH_EXPR            39..40    "y"
+  local x              NAME_DEF             35..36    "x"
+
+function void f() {
+  A<(B<C>) => D?> x = y
+}
+  {                    BLOCK                18..45    "{\n  A<(B<C>) => D?> x = y\n}"
+  stmt Value           VALUE_DECL           22..43    "A<(B<C>) => D?> x = y"
+  type A               NAME_TYPE            22..37    "A<(B<C>) => D?>"
+  type Function        FUNCTION_TYPE        24..36    "(B<C>) => D?"
+  type B               NAME_TYPE            25..29    "B<C>"
+  type C               NAME_TYPE            27..28    "C"
+  type Nullable        NULLABLE_TYPE        34..36    "D?"
+  type D               NAME_TYPE            34..35    "D"
+  y                    PATH_EXPR            42..43    "y"
+  local x              NAME_DEF             38..39    "x"

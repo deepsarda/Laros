@@ -8,6 +8,7 @@ use laros_diagnostics::{Arg, NoteId};
 use crate::parser::Parser;
 
 use super::LoopStart;
+use super::angular::loop_over_positions;
 use super::counter::count_through;
 use super::header::{Joined, split_header, without_key};
 use super::pieces::Tokens;
@@ -15,6 +16,9 @@ use super::pieces::Tokens;
 /// The advice for a loop with the header at `header`, as far as that tells its item and its list. `None`
 /// where it doesn't.
 pub(crate) fn advice_for(p: &Parser<'_>, start: LoopStart, header: Range<usize>) -> Option<Arg> {
+    if let Some(advice) = loop_over_positions(p, start, header.clone()) {
+        return Some(advice);
+    }
     let pieces = p.pieces_of_loop(header);
     let header = Tokens::of(&pieces);
     if let Some(count) = count_through(p, header) {
@@ -98,8 +102,7 @@ pub(crate) fn loop_over_pairs(start: LoopStart, list: Tokens<'_, '_>, unsaid: Pa
     let named = of.is_path().then(|| of.written());
     let by_index = || {
         let list = named.as_deref().unwrap_or("todos");
-        let line = start.line("number i", &format!("List.range(0, {list}.length)"), "i");
-        [line, format!("{list}[i]")]
+        by_position(start, list, "i", "i")
     };
     let by_entry = || {
         let entries = format!("{}.entries", named.as_deref().unwrap_or("ages"));
@@ -115,4 +118,11 @@ pub(crate) fn loop_over_pairs(start: LoopStart, list: Tokens<'_, '_>, unsaid: Pa
     };
     let args = code.into_iter().map(|code| Arg::Text(code.into()));
     Arg::Note(advice, args.collect())
+}
+
+/// The loop over the positions of `list`, each called `position`, and an item as its block reads it.
+pub(super) fn by_position(start: LoopStart, list: &str, position: &str, key: &str) -> [String; 2] {
+    let positions = format!("List.range(0, {list}.length)");
+    let line = start.line(&format!("number {position}"), &positions, key);
+    [line, format!("{list}[{position}]")]
 }

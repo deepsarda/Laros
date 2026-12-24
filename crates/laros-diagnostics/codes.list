@@ -170,6 +170,8 @@ S181  two of JavaScript's imports in one, like `import React, { useState } from 
 S182  one declaration of several names, like `int a = 1, b = 2`
 S183  an address without its quotes in code or CSS, like `https://example.com`
 S184  `return` in an `after response` block, like `after response { return }`
+S185  a `var(…)` in an unquoted CSS `url(…)`, like `url(var(--hero))`
+S186  string in backticks over several lines
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired

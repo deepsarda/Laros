@@ -5,7 +5,7 @@ use laros_base::Name;
 use laros_syntax::ast::{self, AstNode};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use crate::item_tree::{first_identifier_text, refused_names};
+use crate::item_tree::{first_identifier_text, has_token, refused_names};
 
 use super::LowerCtx;
 use super::model::{AttrArgs, BlockId, BlockRole, CallArg, Expr, ExprId, TypeRef, TypeRefId};
@@ -31,11 +31,34 @@ impl LowerCtx {
         }
     }
 
+    /// The value that `owner`, a declaration, a parameter or a field, gives after its `=`, or
+    /// `None` where it has no `=`. One lost to an error there is `Expr::Missing`, and so is the
+    /// `undefined` of `let x = undefined`, whose declaration's error already writes it as `null`.
+    pub(super) fn lower_value_after_eq(
+        &mut self,
+        owner: &SyntaxNode,
+        value: Option<ast::Expr>,
+    ) -> Option<ExprId> {
+        (value.is_some() || has_token(owner, SyntaxKind::EQ))
+            .then(|| self.lower_child_expr(value, BlockRole::Value))
+    }
+
     /// A child type, or `TypeRef::Missing` where the parser found none.
     pub(super) fn lower_child_type(&mut self, ty: Option<ast::Type>) -> TypeRefId {
         match ty {
             Some(ty) => self.lower_type(ty.syntax()),
             None => self.alloc_type(TypeRef::Missing, None),
+        }
+    }
+
+    /// The type `ty` of a declaration, as one that may be no type where that `lacks_value`: it
+    /// stops before its `=`, as [a value's](lacks_its_value) and a `mount`'s may.
+    pub(super) fn lower_type_of_value(&mut self, ty: &ast::Type, lacks_value: bool) -> TypeRefId {
+        let written = self.lower_type(ty.syntax());
+        if lacks_value {
+            self.alloc_type(TypeRef::Valueless(written), Some(ty.syntax()))
+        } else {
+            written
         }
     }
 
@@ -65,10 +88,7 @@ impl LowerCtx {
 /// Whether `decl` stops before its `=`, though it needs a value: only a `url mut` field of a
 /// nullable type starts without one (Language specification → Declarations → Values).
 pub(super) fn lacks_its_value(decl: &ast::ValueDecl) -> bool {
-    let has_eq = decl
-        .syntax()
-        .children_with_tokens()
-        .any(|element| element.kind() == SyntaxKind::EQ);
+    let has_eq = has_token(decl.syntax(), SyntaxKind::EQ);
     let needs_none = decl.modifier() == Some(ast::ValueModifier::UrlMut)
         && matches!(decl.ty(), Some(ast::Type::NullableType(_)));
     !has_eq && !needs_none
@@ -99,10 +119,12 @@ pub(super) fn type_param_names(decl: &SyntaxNode) -> Vec<Name> {
 /// `interface Box<T>` or `impl Page<T>`. One that error recovery lost is missing, as in
 /// [`type_param_names`]. After an `impl`'s type they're read as type arguments, so each type
 /// named in them counts. One that exists, like the `Todo` of `impl Page<Todo>`, resolves as it
-/// does anywhere: these names only say which unknown ones are no second error. So do those of its
-/// parameters [taken apart](names_taken_apart).
+/// does anywhere: these names only say which unknown ones are no second error. The names that a
+/// parameter takes apart are that parameter's own ([`LocalOrigin::LostParam`]).
+///
+/// [`LocalOrigin::LostParam`]: super::model::LocalOrigin::LostParam
 pub(crate) fn names_refused_in(decl: &SyntaxNode) -> Vec<Name> {
-    let mut names = names_taken_apart(decl);
+    let mut names = Vec::new();
     for error in decl
         .children()
         .filter(|node| node.kind() == SyntaxKind::ERROR)
@@ -117,53 +139,6 @@ pub(crate) fn names_refused_in(decl: &SyntaxNode) -> Vec<Name> {
         }
     }
     names
-}
-
-/// The names that the parameters of `function`, a declaration or a lambda, take apart, like the
-/// `title` and the `id` of `({ title, id })`. Nothing is taken apart where it's declared, and that's
-/// the one error: the names count as declared (Language specification → Declarations → The order of
-/// parts).
-pub(super) fn names_taken_apart(function: &SyntaxNode) -> Vec<Name> {
-    function
-        .children()
-        .filter(|child| child.kind() == SyntaxKind::PARAM_LIST)
-        .flat_map(|list| list.children())
-        .filter(|param| param.kind() == SyntaxKind::ERROR)
-        .flat_map(|param| refused_names(&param).collect::<Vec<Name>>())
-        .collect()
-}
-
-/// What stands at each place of `list`, in written order: a parameter, or `None` for one lost to
-/// an error, like the `{ id }` of `({ id }, number n)`. A `,` too many, as in `(, number n)`, has
-/// its error and no place, and what's left over after a parameter is part of its place.
-pub(super) fn param_places(list: &ast::ParamList) -> Vec<Option<ast::Param>> {
-    let mut places = Vec::new();
-    // Whether a parameter stands since the last `,`, and whether anything else does.
-    let (mut has_param, mut has_error) = (false, false);
-    for element in list.syntax().children_with_tokens() {
-        if element.kind() == SyntaxKind::COMMA {
-            if has_error && !has_param {
-                places.push(None);
-            }
-            (has_param, has_error) = (false, false);
-        } else if let Some(node) = element.into_node() {
-            if node.kind() == SyntaxKind::ERROR {
-                has_error |= !holds_only_commas(&node);
-            } else if let Some(param) = ast::Param::cast(node) {
-                places.push(Some(param));
-                has_param = true;
-            }
-        }
-    }
-    if has_error && !has_param {
-        places.push(None);
-    }
-    places
-}
-
-fn holds_only_commas(error: &SyntaxNode) -> bool {
-    let mut elements = error.children_with_tokens();
-    elements.all(|element| element.kind() == SyntaxKind::COMMA || element.kind().is_trivia())
 }
 
 /// The name of each type written in `node` with no dot, the only ones a type parameter can be.

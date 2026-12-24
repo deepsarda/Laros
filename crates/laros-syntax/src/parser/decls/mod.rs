@@ -35,19 +35,21 @@ mod typed_name;
 mod types;
 mod union;
 mod value_as_body;
+mod words_before;
 
 use self::attributes::parse_attributes;
 use self::imports::take_word_touching_string;
 
 pub(crate) use self::attributes::parse_attribute;
 pub(crate) use self::config::parse_config_entries;
-pub(crate) use self::dispatch::at_declaration;
 pub(in crate::parser) use self::dispatch::is_declaration_word;
+pub(crate) use self::dispatch::{at_declaration, is_declaration_at};
 pub(crate) use self::fields_in_parens::fields_after;
 pub(crate) use self::file::parse_source_file;
-pub(crate) use self::foreign_words::{is_async_before_function, refuse_async_before_function};
 pub(crate) use self::function::parse_function_decl_body;
-pub(crate) use self::heritage::{JoinedTypes, bump_types_after_name};
+pub(crate) use self::heritage::{
+    JoinedTypes, bump_heritage, bump_types_after_name, end_of_heritage,
+};
 pub(crate) use self::lists::parse_fields;
 pub(crate) use self::names::{parse_name_def, parse_name_ref, report_uppercase_constant};
 pub(crate) use self::params::parse_lambda_param_list;
@@ -60,7 +62,12 @@ pub(crate) use self::script_function::{
     type_params_after, type_shown_by_body,
 };
 pub(crate) use self::setup::skip_with_lines_that_go_on;
+pub(in crate::parser) use self::strings::string_left_open_at;
 pub(crate) use self::types::{
     at_type_start, parse_return_type, parse_tested_type, parse_type, parse_type_arg_list,
     parse_type_node, parse_type_of_value,
+};
+pub(crate) use self::words_before::{
+    refuse_words_before_function, words_before_constant, words_before_declaration,
+    words_before_function,
 };

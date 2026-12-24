@@ -24,7 +24,7 @@ use crate::std_lib::{StdKind, std_names};
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
-use super::lookup::Namespace;
+use super::lookup::{Namespace, Place};
 
 /// What a name found nowhere was written as, which decides what it could have meant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +35,8 @@ pub(super) enum Wanted {
     /// The head of a member in code (`numbr.parse(t)`): offered those, and types too, since a
     /// type's own members are reached through its name (`number.parse`, `Shape.Circle`).
     ValueHead,
+    /// The tag of a `@reads` or a `@writes`: offered tags.
+    Tag,
     /// A type: offered types.
     Type,
     /// A type that a `uses` clause names: offered types and stores, since a component names a
@@ -50,6 +52,8 @@ pub(super) enum Wanted {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Sort {
     Value,
+    /// A `tag`, the one thing a `@reads` or a `@writes` names.
+    Tag,
     Type,
     Component,
     /// A store: a value in code (`Theme.mode`), and an element in markup, since a store is
@@ -71,7 +75,10 @@ impl Wanted {
         anchor: ResolveAnchor,
     ) -> Self {
         match namespace {
-            Namespace::Value { next } if next.member().is_some() => Self::ValueHead,
+            Namespace::Value { next, .. } if next.member().is_some() => Self::ValueHead,
+            Namespace::Value {
+                place: Place::Tag, ..
+            } => Self::Tag,
             Namespace::Value { .. } | Namespace::CasePattern { qualified: false } => Self::Value,
             // `Shape.Circle`: the head must be a type.
             Namespace::CasePattern { qualified: true } => Self::Type,
@@ -86,12 +93,13 @@ impl Wanted {
         match self {
             Self::Value => matches!(
                 sort,
-                Sort::Value | Sort::Store | Sort::Module | Sort::Foreign
+                Sort::Value | Sort::Tag | Sort::Store | Sort::Module | Sort::Foreign
             ),
             Self::ValueHead => matches!(
                 sort,
-                Sort::Value | Sort::Store | Sort::Type | Sort::Module | Sort::Foreign
+                Sort::Value | Sort::Tag | Sort::Store | Sort::Type | Sort::Module | Sort::Foreign
             ),
+            Self::Tag => matches!(sort, Sort::Tag),
             Self::Type => matches!(sort, Sort::Type | Sort::Foreign),
             Self::Used => matches!(sort, Sort::Type | Sort::Store | Sort::Foreign),
             Self::TypeHead => matches!(sort, Sort::Module | Sort::Foreign),
@@ -201,7 +209,7 @@ impl ResolveCtx<'_> {
         let refused = self
             .scopes
             .refused_names()
-            .chain(&self.body.refused_names)
+            .chain(self.refused_in_head.iter().copied())
             .filter(|name| !name.is_missing() && wanted.takes(refused_sort(name)));
         candidates.extend(refused.cloned());
         candidates
@@ -259,11 +267,10 @@ fn binding_sort(binding: &FileBinding) -> Option<Sort> {
 /// What a declaration of `kind` is, or `None` for one that puts no name in the file's scope.
 pub(super) const fn item_sort(kind: ItemKind) -> Option<Sort> {
     match kind {
-        ItemKind::Function
-        | ItemKind::Constant
-        | ItemKind::Tag
-        | ItemKind::Cookie
-        | ItemKind::Metric => Some(Sort::Value),
+        ItemKind::Function | ItemKind::Constant | ItemKind::Cookie | ItemKind::Metric => {
+            Some(Sort::Value)
+        }
+        ItemKind::Tag => Some(Sort::Tag),
         ItemKind::Store => Some(Sort::Store),
         // A test renders a page or a layout as a tag: `render(<Todos />)`.
         ItemKind::Component | ItemKind::Page | ItemKind::Layout => Some(Sort::Component),

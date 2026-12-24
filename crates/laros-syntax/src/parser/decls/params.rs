@@ -12,7 +12,9 @@ use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at}
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::{TypedName, parse_typed_name};
 use crate::parser::decls::{parse_attributes, parse_name_def};
-use crate::parser::foreign::{fills_a_message, list_to_write, type_at};
+use crate::parser::foreign::{
+    at_foreign_null, fills_a_message, list_to_write, parse_covered_value, type_at,
+};
 use crate::parser::parts::Params;
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{ListItemEnd, Nest, Parser, expr, note, parts, token};
@@ -21,6 +23,9 @@ use crate::parser::{ListItemEnd, Nest, Parser, expr, note, parts, token};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ParamSite {
     Function,
+    /// A function whose one error writes out its parameters and their defaults, as one kept in a
+    /// constant has.
+    FunctionWrittenOut,
     Component,
     Page,
     Layout,
@@ -67,7 +72,7 @@ impl ParamSite {
     /// Whose parameter takes no attributes, as a message names it.
     const fn refuses_attributes(self) -> Option<NoteId> {
         match self {
-            Self::Function => Some(NoteId::AFunction),
+            Self::Function | Self::FunctionWrittenOut => Some(NoteId::AFunction),
             Self::Component => Some(NoteId::AComponent),
             Self::Page => Some(NoteId::APage),
             Self::Layout => Some(NoteId::ALayout),
@@ -251,6 +256,13 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
     let at_more = matches!(p.current(), SyntaxKind::L_PAREN | SyntaxKind::EQ);
     match site.plain_pair() {
         Some(pair) if at_more => refuse_more_than_a_pair(p, pair, typed.as_ref()),
+        _ if site == ParamSite::FunctionWrittenOut && at_null_default(p) => {
+            p.bump(); // `=`
+            // It's a mistake, so the error doesn't copy the parameters as they're written.
+            let value = p.current_range();
+            p.find_at_token(value);
+            parse_covered_value(p);
+        }
         _ => parse_param_end(p),
     }
     skip_string_left_open(p);
@@ -271,6 +283,14 @@ fn parameter_for_each(p: &mut Parser<'_>, word: &str, owner: Option<TextRange>) 
         ),
         None => Arg::Note(NoteId::WriteAParameterForEach, [header].into()),
     })
+}
+
+/// Whether `= undefined` or `= nil` stands at the cursor, and nothing more of the parameter: an
+/// error that writes out a function's header has such a default as `null`.
+fn at_null_default(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::EQ)
+        && at_foreign_null(p, 1)
+        && matches!(p.nth(2), SyntaxKind::COMMA | SyntaxKind::R_PAREN)
 }
 
 /// What may follow a parameter's name: its own parameters, or its value.

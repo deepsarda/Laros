@@ -2,13 +2,15 @@
 //!
 //! Python's `is` also compares, and takes a `not` after it. Neither is Laros's, and each is one
 //! error that writes the test out (`S149`): `x is not null` is `x != null`, and `x is not Admin` is
-//! `!(x is Admin)`. The tree holds what was meant, so nothing after it is read another way.
+//! `!(x is Admin)`. The tree holds what was meant, so nothing after it is read another way. What other
+//! languages write [behind the type](read_after_type) is one error too.
 
-use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::cursor::Swallowed;
+use crate::parser::expr::after_tested_type::{
+    AfterType, Tested, at_further_type, read_after_type, test_for_type, test_for_value,
+};
 use crate::parser::expr::atoms::parse_primary;
 use crate::parser::expr::foreign_infix::{at_type_after_word, ends_value};
 use crate::parser::expr::foreign_ops::at_assign_op;
@@ -16,7 +18,7 @@ use crate::parser::expr::pratt::{
     ReadExpr, binary, bump_infix_op, is_infix_op, parse_rest_of_operand,
 };
 use crate::parser::expr::ternary::parse_ternary_after_type;
-use crate::parser::expr::{line_end_before_no_type, missing_type_after, parse_arg_list};
+use crate::parser::expr::{line_end_before_no_type, missing_type_after};
 use crate::parser::{Parser, decls};
 
 /// What stands after an `is`, or an `is not`, on its line.
@@ -30,18 +32,23 @@ enum Target {
 }
 
 /// The `is` at the cursor, or the `instanceof` that stands for one, which binds as tight as `bp`,
-/// with the type that `tested` is tested for.
-pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8) -> ReadExpr {
+/// with the type that `tested` is tested for. `min_bp` is how tight the operator before `tested` binds.
+pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8, min_bp: u8) -> ReadExpr {
+    let to_repeat = Tested::new(p, tested, min_bp);
     if p.at(SyntaxKind::KW_IS) {
         let negated = p.nth_is_contextual_kw(1, "not") && !p.nth_break_before(1);
         match target_after_is(p, negated) {
-            Some(Target::Type) if negated => return parse_negated(p, tested),
+            Some(Target::Type) if negated => return parse_negated(p, tested, to_repeat),
             Some(Target::Type) | None => {}
-            Some(value) => return parse_comparison(p, tested, bp, negated, value),
+            Some(value) => return parse_comparison(p, (tested, to_repeat), bp, negated, value),
         }
     }
     let test = tested.whole.precede(p);
+    let before = p.checkpoint();
+    let error = p.recorded_errors();
     bump_infix_op(p, SyntaxKind::KW_IS);
+    // The one of `instanceof`, which is part of a wider mistake.
+    let of_word = (p.recorded_errors() > error).then_some(error);
     // A type missing after `instanceof` is part of that word's mistake.
     let has_type = if p.after_refused_operator() {
         at_type_after_word(p)
@@ -49,8 +56,13 @@ pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8) -> Rea
         !refuse_missing_type(p)
     };
     if has_type {
+        let before_type = p.checkpoint();
         decls::parse_tested_type(p);
-        refuse_fields(p);
+        if let Some(after) = read_after_type(p, |p| test_for_type(p, before_type))
+            && let Some(written) = p.span_since(before)
+        {
+            to_repeat.report(p, &after, false, written, of_word);
+        }
     }
     let test = test.complete(p, SyntaxKind::IS_EXPR);
     if has_type {
@@ -97,7 +109,7 @@ fn target_after_is(p: &mut Parser<'_>, negated: bool) -> Option<Target> {
 /// `x is null` and `x is not null`, read as the comparison that was meant, with `value`.
 fn parse_comparison(
     p: &mut Parser<'_>,
-    tested: ReadExpr,
+    (tested, to_repeat): (ReadExpr, Tested),
     bp: u8,
     negated: bool,
     value: Target,
@@ -116,6 +128,7 @@ fn parse_comparison(
         p.bump();
         not.complete(p, SyntaxKind::ERROR);
     }
+    let before_value = p.checkpoint();
     let literal = if let Target::Named(keyword, _) = value {
         let m = p.start();
         p.bump_remap(Some(keyword));
@@ -128,6 +141,18 @@ fn parse_comparison(
     } else {
         parse_primary(p)
     };
+    let first = |p: &Parser<'_>| match value {
+        Target::Named(_, in_laros) => format!("== {in_laros}"),
+        _ => test_for_value(p, before_value),
+    };
+    if at_further_type(p)
+        && let Some(after) = read_after_type(p, first)
+    {
+        if let Some(written) = p.span_since(before) {
+            to_repeat.report(p, &after, negated, written, None);
+        }
+        return ReadExpr::operand(comparison.complete(p, SyntaxKind::BIN_EXPR));
+    }
     // The advice is about the literal alone, whatever goes on with it: `x is null ? 1 : 2`.
     let right = match value {
         Target::Named(_, in_laros) => Some(Arg::Text(in_laros.into())),
@@ -145,7 +170,7 @@ fn parse_comparison(
 }
 
 /// `x is not Admin`: the test of `x is Admin`, with its `not` as the `!` that was meant.
-fn parse_negated(p: &mut Parser<'_>, tested: ReadExpr) -> ReadExpr {
+fn parse_negated(p: &mut Parser<'_>, tested: ReadExpr, to_repeat: Tested) -> ReadExpr {
     let value = tested.whole.span(p);
     let test = tested.whole.precede(p);
     let before = p.checkpoint();
@@ -154,41 +179,17 @@ fn parse_negated(p: &mut Parser<'_>, tested: ReadExpr) -> ReadExpr {
     let before_type = p.checkpoint();
     decls::parse_tested_type(p);
     let ty = p.span_since(before_type);
-    // The advice leaves the fields of a pattern out, so they're part of the one mistake.
-    let fields = bump_fields(p);
+    // The advice leaves what only a pattern has out, so that's part of the one mistake.
+    let after = read_after_type(p, |p| test_for_type(p, before_type));
     let written = p.span_since(before);
-    if let (Some(value), Some(ty), Some(written)) = (value, ty, written) {
+    if let Some((after, written)) = after.filter(AfterType::has_more_types).zip(written) {
+        to_repeat.report(p, &after, true, written, None);
+    } else if let (Some(value), Some(ty), Some(written)) = (value, ty, written) {
         let fix = Arg::Note(NoteId::NegateTheTest, [p.quote(value), p.quote(ty)].into());
         p.error_at(Code::S149, written, [p.quote(written), fix]);
     }
-    if let Some((_, swallowed)) = fields {
-        p.report_unless_said(swallowed, written.is_some());
-    }
     let test = test.complete(p, SyntaxKind::IS_EXPR);
     parse_ternary_after_type(p, test)
-}
-
-/// `is Circle(r)`: the fields after a case, which only a pattern has, are one error.
-fn refuse_fields(p: &mut Parser<'_>) {
-    if let Some((fields, swallowed)) = bump_fields(p) {
-        if let Some(fields) = fields {
-            p.error_at(Code::S170, fields, []);
-        }
-        p.report_unless_said(swallowed, fields.is_some());
-    }
-}
-
-/// Takes the fields after the case at the cursor, if it has any, as one error node: where they
-/// stand, and what else is wrong in them.
-fn bump_fields(p: &mut Parser<'_>) -> Option<(Option<TextRange>, Swallowed)> {
-    if !p.at(SyntaxKind::L_PAREN) || p.current_break_before() {
-        return None;
-    }
-    let before = p.checkpoint();
-    let m = p.start();
-    let ((), swallowed) = p.quietly(parse_arg_list);
-    m.complete(p, SyntaxKind::ERROR);
-    Some((p.span_since(before), swallowed))
 }
 
 /// Reports the type that's missing after the `is` just taken, and returns whether it is: the line

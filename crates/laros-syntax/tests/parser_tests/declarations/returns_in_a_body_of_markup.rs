@@ -4,8 +4,9 @@
 //! it is still read, so it adds none. A function, a lambda and a handler inside the body have their
 //! `return` as anywhere" (Language specification → Declarations → Components, pages and layouts,
 //! rule 8). A `return` with markup below it is in `early_returns_in_a_body_of_markup.rs`, one in a
-//! `while` in `returns_in_a_while_of_a_body.rs`, and one in a block that something takes the value of
-//! in `returns_in_blocks_used_as_a_value.rs`.
+//! `while` in `returns_in_a_while_of_a_body.rs`, one in a block that something takes the value of in
+//! `returns_in_blocks_used_as_a_value.rs`, and one of a choice in
+//! `returns_that_choose_what_to_show.rs`.
 
 use laros_diagnostics::Code;
 
@@ -13,7 +14,7 @@ use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Whose body it is, and files with `§` for a statement in it. No markup stands below it.
-const BODIES: [(&str, &str); 14] = [
+pub(super) const BODIES: [(&str, &str); 14] = [
     (
         "a component",
         "component Card() {\n  §\n}\nrecord R { string s }\n",
@@ -70,7 +71,7 @@ const REMOVE: &str = "Remove `return`.";
 const NOTHING: &str = "To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.";
 
 /// The one error at the `return` that starts at `start`, in the body of `whose`.
-fn no_return(start: usize, whose: &str, fix: &str) -> Diag {
+pub(super) fn no_return(start: usize, whose: &str, fix: &str) -> Diag {
     diag(
         Code::S180,
         start..start + "return".len(),

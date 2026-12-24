@@ -5,11 +5,13 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
+use crate::item_tree::{ParamPlace, param_places};
+
 use super::LowerCtx;
-use super::lower_shared::{name_of, names_taken_apart, param_places, type_param_names};
+use super::lower_shared::{name_of, type_param_names};
 use super::model::{
     Block, BlockId, BlockRole, Expr, ExprId, InnerBody, InnerBodyId, InnerBodyOrigin, Local,
-    LocalId, LocalOrigin, ParamsOf, Stmt, TypeRef, TypeRefId,
+    LocalId, LocalOrigin, Stmt, TypeRef, TypeRefId,
 };
 
 impl LowerCtx {
@@ -31,7 +33,7 @@ impl LowerCtx {
 
         let is_void = decl.returns_void();
         let return_type = decl.return_type().map(|t| self.lower_type(t.syntax()));
-        let params = self.lower_written_params(decl.param_list());
+        let params = self.lower_written_params(decl.param_list().as_ref());
         let clauses = self.lower_clauses(decl.clauses());
 
         let block_role = if is_void {
@@ -60,31 +62,11 @@ impl LowerCtx {
 
     /// The inner body `body`, written as `function`.
     fn alloc_inner(&mut self, function: &SyntaxNode, body: InnerBody) -> InnerBodyId {
-        let id = self.inner.alloc(body);
+        let id = self.body.inner.alloc(body);
         self.source_map
             .inner_map
             .insert(id, SyntaxNodePtr::new(function));
-        let taken_apart = names_taken_apart(function);
-        if !taken_apart.is_empty() {
-            self.refused_params.insert(id, taken_apart);
-        }
-        let list = function.children().find_map(ast::ParamList::cast);
-        self.record_lost_params(ParamsOf::Inner(id), list.as_ref());
         id
-    }
-
-    /// Records which parameters of `list` are lost to an error ([`Body::lost_params`]).
-    ///
-    /// [`Body::lost_params`]: super::Body::lost_params
-    pub(super) fn record_lost_params(&mut self, of: ParamsOf, list: Option<&ast::ParamList>) {
-        let places = list.map(param_places).unwrap_or_default();
-        let lost = places.iter().enumerate();
-        let lost: Vec<usize> = lost
-            .filter_map(|(place, param)| param.is_none().then_some(place))
-            .collect();
-        if !lost.is_empty() {
-            self.lost_params.insert(of, lost);
-        }
     }
 
     pub(super) fn lower_lambda_expr(
@@ -92,7 +74,10 @@ impl LowerCtx {
         lambda: &ast::LambdaExpr,
         origin: InnerBodyOrigin,
     ) -> ExprId {
-        let params = self.lower_lambda_params(lambda.param_list());
+        let params = param_places(lambda.param_list().as_ref())
+            .into_iter()
+            .map(|place| self.lower_param(&place))
+            .collect();
 
         // The body: a block, an assignment (`() => count += 1`), or one value. Its role is
         // `Lambda` whichever it is: a role goes by where a block sits, and whether a lambda's
@@ -136,43 +121,40 @@ impl LowerCtx {
         role: BlockRole,
         node: &SyntaxNode,
     ) -> BlockId {
-        let b = self.blocks.alloc(Block { stmts, role });
+        let b = self.body.blocks.alloc(Block { stmts, role });
         self.source_map
             .block_map
             .insert(b, SyntaxNodePtr::new(node));
         b
     }
 
-    /// A lambda's parameters, each a local with its type, in written order.
-    fn lower_lambda_params(&mut self, list: Option<ast::ParamList>) -> Vec<(LocalId, TypeRefId)> {
-        list.into_iter()
-            .flat_map(|list| list.params())
-            .map(|param| self.lower_param(&param))
-            .collect()
+    /// What stands at one place of a parameter list: a local, and its type.
+    pub(super) fn lower_param(&mut self, place: &ParamPlace) -> (LocalId, TypeRefId) {
+        let ty = self.lower_param_type(place);
+        (self.lower_param_local(place), ty)
     }
 
-    pub(super) fn lower_param(&mut self, param: &ast::Param) -> (LocalId, TypeRefId) {
-        let ty = self.lower_param_type(param);
-        (self.lower_param_local(param), ty)
+    /// A parameter's type, or a missing one for a parameter lost to an error.
+    pub(super) fn lower_param_type(&mut self, place: &ParamPlace) -> TypeRefId {
+        match place {
+            ParamPlace::Written(param) => self.lower_written_param_type(param),
+            ParamPlace::Lost(_) => self.alloc_type(TypeRef::Missing, None),
+        }
     }
 
-    /// A parameter's type: its written type, or for one written as a function,
+    /// The type of `param`: its written type, or for one written as a function,
     /// `void mark(boolean done)`, the function type it spells. That one's own parameters may
     /// be written as functions too (Language specification → Declarations → Functions): the
-    /// type of `void each(void visit(Todo todo))` is `((Todo) => void) => void`. One of them lost
-    /// to an error is a missing type at its place.
-    pub(super) fn lower_param_type(&mut self, param: &ast::Param) -> TypeRefId {
+    /// type of `void each(void visit(Todo todo))` is `((Todo) => void) => void`.
+    fn lower_written_param_type(&mut self, param: &ast::Param) -> TypeRefId {
         laros_base::maybe_grow(|| {
             let written = self.lower_child_type(param.ty());
             let Some(list) = param.param_list() else {
                 return written;
             };
-            let params: Vec<TypeRefId> = param_places(&list)
-                .into_iter()
-                .map(|inner| match inner {
-                    Some(inner) => self.lower_param_type(&inner),
-                    None => self.alloc_type(TypeRef::Missing, None),
-                })
+            let params: Vec<TypeRefId> = param_places(Some(&list))
+                .iter()
+                .map(|inner| self.lower_param_type(inner))
                 .collect();
             let function = TypeRef::Function {
                 params,
@@ -184,14 +166,21 @@ impl LowerCtx {
 
     /// A parameter's local, without its type: a declaration's block body lowers its
     /// parameters this way, since their types are its signature body's.
-    pub(super) fn lower_param_local(&mut self, param: &ast::Param) -> LocalId {
-        let name_node = param.name_def();
+    pub(super) fn lower_param_local(&mut self, place: &ParamPlace) -> LocalId {
+        let (name_node, origin) = match place {
+            ParamPlace::Written(param) => (param.name_def(), LocalOrigin::Param),
+            ParamPlace::Lost(names) => {
+                let names = names.clone();
+                (None, LocalOrigin::LostParam { names })
+            }
+        };
+        let name_node = name_node.as_ref().map(AstNode::syntax);
         self.alloc_local(
             Local {
-                name: name_of(name_node.as_ref().map(AstNode::syntax)),
-                origin: LocalOrigin::Param,
+                name: name_of(name_node),
+                origin,
             },
-            name_node.as_ref().map(AstNode::syntax),
+            name_node,
         )
     }
 }

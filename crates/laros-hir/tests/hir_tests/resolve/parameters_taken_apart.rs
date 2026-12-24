@@ -1,13 +1,15 @@
 //! "Nothing is taken apart where it's declared. A `{ title }` or `[a, b]` in a parameter's place,
 //! in a function, a component or a lambda, is one error …. The names in it count as declared, so
 //! their uses give no error of their own" (Language specification → Declarations → The order of
-//! parts). They count where a parameter would: in the function or the lambda, and nowhere after.
+//! parts). They count where a parameter would: in the function or the lambda, and nowhere after. The
+//! parameter keeps its place, and holds them (Compiler → 10. The front end → Bodies).
 
 use laros_diagnostics::Code;
 use laros_hir::{BodyOwner, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
 
 use super::marked::{Shown, errors, unmarked};
+use super::whole_file::{Found, not_declared, resolve_whole_file};
 use crate::fp;
 
 const READ_FIELDS: &str = "Write a type and a name, like `Point point`, and read its fields in \
@@ -43,10 +45,10 @@ fn assert_apart_and_unknown(path: &str, marked: &str) {
     assert_eq!(errors(path, &src), expected, "{src}");
 }
 
-/// Each function and each lambda has the names of its own parameters, and one with none taken
-/// apart isn't listed.
+/// Each function and each lambda has the names of its own parameters, on the parameter that takes
+/// them apart.
 #[test]
-fn a_body_keeps_the_names_each_function_and_lambda_in_it_takes_apart() {
+fn a_body_keeps_the_names_that_each_parameter_of_a_function_and_a_lambda_in_it_takes_apart() {
     let src = concat!(
         "function void f() {\n",
         "  function number g({ id, n: size }) { return id }\n",
@@ -54,13 +56,11 @@ fn a_body_keeps_the_names_each_function_and_lambda_in_it_takes_apart() {
         "}\n",
     );
     let body = r#"root: b3
-refused_params: in0 (id, size)
-refused_params: in1 (id)
-lost_params: in0 (0)
-lost_params: in1 (0)
 locals:
   l0: Local { name: Name("g"), origin: Function }
-  l1: Local { name: Name("r"), origin: Param }
+  l1: Local { name: Name(<missing>), origin: LostParam { names: [Name("id"), Name("size")] } }
+  l2: Local { name: Name(<missing>), origin: LostParam { names: [Name("id")] } }
+  l3: Local { name: Name("r"), origin: Param }
 blocks:
   b0: Block { stmts: [Idx(0)], role: Value }
   b1: Block { stmts: [Idx(2)], role: Lambda }
@@ -82,11 +82,13 @@ exprs:
   e6: Call { callee: Idx(1), type_args: [], args: [CallArg { name: None, value: Idx(3) }, CallArg { name: None, value: Idx(5) }] }
 types:
   t0: Named { path: Path { segments: [Name("number")] }, args: [] }
-  t1: Named { path: Path { segments: [Name("Row")] }, args: [] }
+  t1: Missing
+  t2: Missing
+  t3: Named { path: Path { segments: [Name("Row")] }, args: [] }
 inner:
-  in0: InnerBody { name: Some(Name("g")), local: Some(Idx(0)), origin: NestedFunction { is_void: false }, type_params: [], params: [], return_type: Some(Idx(0)), clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
-  in1: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(1) }
-  in2: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [(Idx(1), Idx(1))], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(2) }
+  in0: InnerBody { name: Some(Name("g")), local: Some(Idx(0)), origin: NestedFunction { is_void: false }, type_params: [], params: [(Idx(1), Idx(1))], return_type: Some(Idx(0)), clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
+  in1: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [(Idx(2), Idx(2))], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(1) }
+  in2: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [(Idx(3), Idx(3))], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(2) }
 "#;
     let file = fp("lib/a.lr");
     let parsed = parse_file(&file, src);
@@ -198,4 +200,112 @@ fn a_misspelled_use_of_a_name_taken_apart_offers_the_name() {
         unknown(after, "Check the spelling, or declare or import it."),
     ];
     assert_eq!(errors("lib/a.lr", &src), expected);
+}
+
+/// The one error of the parameter `text`, taken apart at `at`.
+fn taken_apart(at: &str, text: &str) -> Found {
+    Found {
+        code: Code::S108,
+        at: String::from(at),
+        text: String::from(text),
+        message: format!("`{text}` can't stand in for a parameter, which is a type and a name"),
+        fix: String::from(READ_FIELDS),
+    }
+}
+
+/// A declaration's own lost parameter is in both its bodies, so its names are no second error in its
+/// attributes and its defaults either, and the parameter after it is still the one its name means.
+#[test]
+fn the_names_a_declarations_own_parameter_takes_apart_are_declared_in_its_signature_too() {
+    let src = concat!(
+        "tag Rows(string id)\n",
+        "@reads(Rows(id: id))\n",
+        "function void f({ id }: Props, number n = id) {\n",
+        "  log.info(id, n, wrong)\n",
+        "}\n",
+    );
+    let file = resolve_whole_file("lib/a.lr", src);
+    assert_eq!(
+        file.errors,
+        [
+            taken_apart("3:17", "{ id }: Props"),
+            not_declared("4:19", "wrong"),
+        ]
+    );
+    assert_eq!(
+        file.names,
+        [
+            "1:10 string = std string",
+            "2:8 Rows = tag Rows",
+            "2:17 id = unknown",
+            "3:10 void = std void",
+            "3:32 number = std number",
+            "3:43 id = unknown",
+            "4:3 log = std log",
+            "4:12 id = unknown",
+            "4:16 n = local 3:39",
+            "4:19 wrong = unknown",
+        ]
+    );
+
+    let without = src.replace("{ id }: Props, ", "");
+    let file = resolve_whole_file("lib/a.lr", &without);
+    assert_eq!(
+        file.errors,
+        [
+            not_declared("2:17", "id"),
+            not_declared("3:28", "id"),
+            not_declared("4:12", "id"),
+            not_declared("4:19", "wrong"),
+        ]
+    );
+}
+
+/// The names of a method's parameter are no other method's.
+#[test]
+fn the_names_a_methods_parameter_takes_apart_are_declared_in_that_method_alone() {
+    let src = concat!(
+        "record R { string s }\n",
+        "impl R {\n",
+        "  function number first({ id }, number n = id) { return id + n }\n",
+        "  function number last(number n = id) { return id + n }\n",
+        "}\n",
+    );
+    let file = resolve_whole_file("lib/a.lr", src);
+    assert_eq!(
+        file.errors,
+        [
+            taken_apart("3:25", "{ id }"),
+            not_declared("4:35", "id"),
+            not_declared("4:48", "id"),
+        ]
+    );
+}
+
+/// A lost parameter says which names it takes apart, so any other name is as unknown beside it as
+/// without it: "one mistake gives one message", and this one is another mistake.
+#[test]
+fn a_name_that_no_lost_parameter_takes_apart_is_still_an_error() {
+    for (params, code) in [
+        ("{ id }", Code::S108),
+        ("[a]", Code::S108),
+        ("{ }", Code::S108),
+        ("...rest", Code::S068),
+    ] {
+        let head = format!("function void f({params}, number n) {{ ");
+        let src = format!("{head}log.info(wrong) }}\n");
+        let found = errors("lib/a.lr", &src);
+        let [lost, unknown] = found.as_slice() else {
+            panic!("two errors in {src}, not {found:?}");
+        };
+        assert_eq!((lost.0, lost.1.start), (code, 16), "{src}");
+        let at = head.len() + "log.info(".len();
+        let expected: Shown = (
+            Code::F007,
+            at..at + "wrong".len(),
+            String::from("`wrong` isn't declared"),
+            String::from("Check the spelling, or declare or import it."),
+        );
+        assert_eq!(*unknown, expected, "{src}");
+    }
 }

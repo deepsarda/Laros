@@ -49,7 +49,7 @@ pub(crate) use cursor::{
     expected_found, is_junk, missing_after, note, quoted, token,
 };
 pub(crate) use foreign::laros_name_in_type;
-pub use foreign::{TypeInLaros, type_in_laros};
+pub use foreign::{TypeInLaros, TypeTokens, WrittenOut, foreign_type, type_in_laros};
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest, WithoutParens};
 pub(crate) use recovery::ListItemEnd;

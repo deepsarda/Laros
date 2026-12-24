@@ -228,7 +228,7 @@ fn a_mistake_in_an_array_that_its_fix_leaves_is_an_error_too() {
             "lib/a.lr",
             "function void f(«Array<«Promise<int>»>» a) { }\n",
         )],
-        &[write_instead("Array", "List<Promise<number>>"), promise()],
+        &[write_instead("Array", "List<…>"), promise()],
     );
 }
 

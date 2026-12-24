@@ -11,7 +11,7 @@ use laros_base::{Idx, Name};
 use laros_diagnostics::Code;
 use laros_hir::{
     Body, BodyOwner, CallArg, EnvEntry, Expr, HeadEntry, Item, Literal, MatchArm, MatchArmBody,
-    NumberBits, Pat, Path, Stmt, lower_body, lower_item_tree,
+    NumberBits, Pat, Path, Signature, Stmt, lower_body, lower_item_tree, lower_signature_body,
 };
 use laros_syntax::parse_file;
 
@@ -255,4 +255,114 @@ fn an_unclosed_case_pattern_is_one_error_at_its_paren_and_lowers_with_a_missing_
         ]
     );
     assert_eq!(errors, [(Code::S081, at(src, "(", 2))]);
+}
+
+/// A value lost after its `=` is `Missing` at its place, and a declaration with no `=` has none, so
+/// the two are told apart without the source. The parser has the error of either.
+#[test]
+fn a_value_lost_after_its_equals_is_missing_and_a_declaration_with_no_equals_has_none() {
+    let src = concat!(
+        "component C() {\n",
+        "  number a =\n",
+        "  mut number b =\n",
+        "  derived number c =\n",
+        "  url mut number d =\n",
+        "  local mut number e =\n",
+        "  number f\n",
+        "  mut number g\n",
+        "  derived number h\n",
+        "  url mut number i\n",
+        "  local mut number j\n",
+        "  url mut number? k\n",
+        "  number l = 1\n",
+        "}\n",
+    );
+    let (_, body, errors) = lower_first("components/c.component.lr", src);
+    let codes: Vec<Code> = errors.iter().map(|(code, _)| *code).collect();
+    assert_eq!(codes, [[Code::S065; 5], [Code::S032; 5]].concat());
+    let values: Vec<(&str, Option<Expr>)> = body
+        .stmts
+        .iter()
+        .map(|(_, stmt)| {
+            let Stmt::Value { local, init, .. } = stmt else {
+                panic!("a value, not {stmt:?}");
+            };
+            let name = body.locals[*local].name.as_str();
+            (name, init.map(|init| body.exprs[init].clone()))
+        })
+        .collect();
+    let lost = || Some(Expr::Missing);
+    let one = Expr::Lit(Literal::Number(NumberBits::from_f64(1.0)));
+    assert_eq!(
+        values,
+        [
+            ("a", lost()),
+            ("b", lost()),
+            ("c", lost()),
+            ("d", lost()),
+            ("e", lost()),
+            ("f", None),
+            ("g", None),
+            ("h", None),
+            ("i", None),
+            ("j", None),
+            ("k", None),
+            ("l", Some(one)),
+        ]
+    );
+    assert_eq!(body.exprs.len(), 6);
+}
+
+/// The same for a default, by the parameter or the field it's of: the item tree says that one is
+/// written, and the body that holds it says it's lost.
+#[test]
+fn a_default_lost_after_its_equals_is_missing_and_is_still_its_parameters_or_fields() {
+    let list = "(number a = , number b, number c = 1, number d =)";
+    let in_a_body = format!("function void f() {{ function void g{list} {{ }} }}\n");
+    let (_, body, errors) = lower_first("lib/a.lr", &in_a_body);
+    let codes: Vec<Code> = errors.iter().map(|(code, _)| *code).collect();
+    assert_eq!(codes, [Code::S065; 2]);
+    let (_, inner) = body.inner.iter().next().expect("the function `g`");
+    let defaults: Vec<(&str, Expr)> = inner
+        .param_defaults
+        .iter()
+        .map(|&(local, default)| {
+            let name = body.locals[local].name.as_str();
+            (name, body.exprs[default].clone())
+        })
+        .collect();
+    let one = Expr::Lit(Literal::Number(NumberBits::from_f64(1.0)));
+    let expected = [("a", Expr::Missing), ("c", one), ("d", Expr::Missing)];
+    assert_eq!(defaults, expected);
+
+    let record = "record R { number a =\n number b\n number c = 1\n number d =\n }\n";
+    for src in [format!("function void f{list} {{ }}\n"), record.to_owned()] {
+        let parsed = parse_file(&fp("lib/a.lr"), &src);
+        let codes: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+        assert_eq!(codes, [Code::S065; 2], "{src}");
+        let (tree, map) = lower_item_tree(&fp("lib/a.lr"), &parsed.syntax());
+        let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
+        let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
+        let signature = &tree.items[0].signature;
+        let written: Vec<bool> = if let Signature::Function(function) = signature {
+            function.params.iter().map(|p| p.has_default).collect()
+        } else if let Signature::Record(record) = signature {
+            record.fields.iter().map(|f| f.has_default).collect()
+        } else {
+            panic!("neither a function nor a record: {signature:?}")
+        };
+        assert_eq!(written, [true, false, true, true], "{src}");
+        let (signature, _) = lower_signature_body(&owner);
+        let entries = &signature.signature_entries;
+        let defaults: Vec<(&str, Expr)> = entries
+            .param_defaults
+            .iter()
+            .chain(&entries.field_defaults)
+            .map(|&(local, default)| {
+                let name = signature.locals[local].name.as_str();
+                (name, signature.exprs[default].clone())
+            })
+            .collect();
+        assert_eq!(defaults, expected, "{src}");
+    }
 }

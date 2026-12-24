@@ -91,6 +91,13 @@ pub(super) const ROWS: &[Row] = &[
         "Leave only constants in the block, then the value it inserts.",
     ),
     row(
+        Code::S060,
+        File,
+        "component C() {\n  <p>x</p>\n  style { p { background: «url(/NAME(1).png)»; } }\n}\n",
+        "QUOTE holds a `(`, which an address outside quotes can't",
+        "Put the address in quotes: url(\"/NAME(1).png\").",
+    ),
+    row(
         Code::S097,
         File,
         "page P() {\n  head { «1 + CALLS» }\n}\n",
@@ -126,6 +133,13 @@ pub(super) const ROWS: &[Row] = &[
         "component C() {\n  <p>x</p>\n  style { p { background: «https://example.com/NAME»; } }\n}\n",
         "`QUOTE` is a text, and its quotes are missing",
         "Write url(\"https://example.com/NAME\").",
+    ),
+    row(
+        Code::S185,
+        File,
+        "component C() {\n  <p>x</p>\n  style { p { background: «url(var(‹--NAME›))»; } }\n}\n",
+        "QUOTE doesn't read `OTHER`: a url(…) takes its address as it's written",
+        "Put the whole `url(\"…\")` in the property, `OTHER: url(\"…\")`, and write `var(OTHER)` here.",
     ),
 ];
 

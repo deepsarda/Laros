@@ -2,6 +2,8 @@
 
 use std::borrow::Cow;
 
+use laros_base::TextRange;
+
 /// A part of what's written, in order.
 #[derive(Debug)]
 pub(super) struct Piece<'a> {
@@ -18,6 +20,18 @@ pub(super) struct Written {
     pub(super) kind: Kind,
     /// Whether it allows `null`. Its `?` is written once nothing more can follow it.
     pub(super) nullable: bool,
+}
+
+/// What Laros calls the type before a `<`.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Meant {
+    pub(super) name: &'static str,
+    /// How many type arguments it takes.
+    pub(super) args: usize,
+    /// Whether it's meant whatever number of them is written.
+    pub(super) is_nobodys_own: bool,
+    /// Where the other language's name stands.
+    pub(super) written: TextRange,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,8 +85,13 @@ pub(super) struct Open<'a> {
     pub(super) count: usize,
     /// The type before a `<`.
     pub(super) owner: Option<Written>,
-    /// What Laros calls that type, and how many type arguments it takes then.
-    pub(super) meant: Option<(&'static str, usize)>,
+    /// What Laros calls that type.
+    pub(super) meant: Option<Meant>,
+    /// Where the type arguments end that Laros's type takes, once more of them follow: the piece
+    /// and the place in the text.
+    pub(super) enough: Option<(usize, usize)>,
+    /// Whether these are the `< >` of `Readonly<T>`.
+    pub(super) is_argument: bool,
     /// The fields of a record.
     pub(super) fields: Vec<String>,
 }
@@ -90,6 +109,8 @@ impl Open<'_> {
             count: 0,
             owner: None,
             meant: None,
+            enough: None,
+            is_argument: false,
             fields: Vec::new(),
         }
     }

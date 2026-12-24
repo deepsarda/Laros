@@ -4,7 +4,8 @@
 //! **A parameter is a type and a name, so `(` and those two are a lambda**, and nothing past them
 //! has to be read. Written as in JavaScript or TypeScript, a lambda is told by the `=>` after its
 //! parameters instead: `n => …`, `(a, b) => …`, `(n: number) => …`. Its parameters are read as
-//! such, each with the one error it has, and its body is read as any other.
+//! such, each with the one error it has, and its body is read as any other. So are C#'s `Todo t => …`,
+//! and those with the `->` of Java, Kotlin and Rust in place of the `=>`: `(n) -> …`, `n -> …`.
 
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
@@ -13,13 +14,14 @@ use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::arms::directly_in_arms;
 use crate::parser::expr::atoms::is_primary_start;
+use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line};
 use crate::parser::expr::{
     at_assign_op, at_expr_start, bump_assign_op, expect_expr_after, expect_expr_or_target_after,
-    parse_expr, parse_expr_or_target, record_map,
+    parse_expr, parse_expr_or_target, record_map, write_instead,
 };
 use crate::parser::foreign::{
-    After, Form, Pair, Place, close_of_type_args, pair_at, refuse_colon_of_assignment,
-    report_no_type, type_at,
+    After, Form, Pair, Place, close_of_type_args, pair_at, parse_type_in_a_mistake,
+    refuse_colon_of_assignment, report_no_type, type_at,
 };
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{StmtList, at_assignment, in_function};
@@ -33,6 +35,17 @@ pub(super) enum Head {
     List,
     /// One name with no parentheses, `n => …`.
     Name,
+    /// A type and a name with no parentheses, `Todo t => …`.
+    Typed,
+}
+
+/// What stands between a lambda's parameters and its body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Arrow {
+    /// `=>`.
+    Laros,
+    /// `->`, which other languages write there. No value goes on with one.
+    Foreign,
 }
 
 /// The lambda that starts at the cursor, if one does.
@@ -53,22 +66,74 @@ fn head_after_async(p: &mut Parser<'_>) -> Option<Head> {
 fn head_from(p: &mut Parser<'_>, n: usize) -> Option<Head> {
     match p.nth(n) {
         SyntaxKind::L_PAREN => at_list(p, n).then_some(Head::List),
-        SyntaxKind::NAME | SyntaxKind::UNDERSCORE => at_bare_param(p, n).then_some(Head::Name),
+        // Where a line may start the next arm of a `match`, `n =>` and `Todo t =>` start that arm,
+        // after a value that's missing.
+        _ if p.nth_break_before(n) && directly_in_arms(p) => None,
+        SyntaxKind::NAME | SyntaxKind::UNDERSCORE if at_bare_param(p, n) => Some(Head::Name),
+        SyntaxKind::NAME
+        | SyntaxKind::KW_STRING
+        | SyntaxKind::KW_NUMBER
+        | SyntaxKind::KW_BOOLEAN => at_bare_typed_param(p, n).then_some(Head::Typed),
         _ => None,
     }
 }
 
-/// Whether the name at lookahead token `n` is a parameter with no parentheses: a `=>` follows it.
-/// Where a line may start the next arm of a `match`, `n =>` starts that arm, after a value that's
-/// missing.
+/// Whether the name at lookahead token `n` is a parameter with no parentheses: an arrow follows it.
+/// Another language's arrow that touches it reads a member, as PHP's does, unless a block follows.
 fn at_bare_param(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n + 1) == SyntaxKind::FAT_ARROW
-        && !p.nth_break_before(n + 1)
-        && !(p.nth_break_before(n) && directly_in_arms(p))
+    match arrow_on_line(p, n + 1) {
+        Some(Arrow::Laros) => true,
+        Some(Arrow::Foreign) => {
+            !p.nth_is_contiguous_with_prev(n + 1) || p.nth(n + 3) == SyntaxKind::L_BRACE
+        }
+        None => false,
+    }
 }
 
-/// Whether the `(` at lookahead token `open` starts a lambda: `()` with a `=>` or, where that's missing, a body
-/// after it; or `( Type lowercase_name (, | ) | =)`;
+/// Whether a type and a lowercase name stand from lookahead token `n`, with an arrow after them and no
+/// parentheses around them.
+fn at_bare_typed_param(p: &mut Parser<'_>, n: usize) -> bool {
+    let goes_on = matches!(
+        p.nth(n + 1),
+        SyntaxKind::NAME
+            | SyntaxKind::DOT
+            | SyntaxKind::LT
+            | SyntaxKind::L_BRACKET
+            | SyntaxKind::QUESTION
+    );
+    let Some(name) = goes_on.then(|| after_type(p, n)).flatten() else {
+        return false;
+    };
+    p.nth(name) == SyntaxKind::NAME
+        && !p.nth_break_before(name)
+        && !starts_uppercase(p.nth_text(name))
+        && arrow_on_line(p, name + 1).is_some()
+}
+
+/// The arrow at lookahead token `n`.
+fn arrow_kind_at(p: &mut Parser<'_>, n: usize) -> Option<Arrow> {
+    match p.nth(n) {
+        SyntaxKind::FAT_ARROW => Some(Arrow::Laros),
+        SyntaxKind::MINUS
+            if p.nth(n + 1) == SyntaxKind::GT && p.nth_is_contiguous_with_prev(n + 1) =>
+        {
+            Some(Arrow::Foreign)
+        }
+        _ => None,
+    }
+}
+
+/// [`arrow_kind_at`] on the line of the token before it.
+fn arrow_on_line(p: &mut Parser<'_>, n: usize) -> Option<Arrow> {
+    arrow_kind_at(p, n).filter(|_| !p.nth_break_before(n))
+}
+
+fn starts_uppercase(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_uppercase())
+}
+
+/// Whether the `(` at lookahead token `open` starts a lambda: `()` with an arrow or, where that's missing, a
+/// body after it; or `( Type lowercase_name (, | ) | =)`;
 /// or, with its first parameters left out, `(...) =>` or `(...,`, or, as JavaScript gathers them,
 /// `(...rest) =>`; or whatever may be meant for parameters, with a `=>` after its `)`. An attribute
 /// after the `(` starts one too: no value starts with it, and it's the first parameter's, which
@@ -110,9 +175,7 @@ fn at_typed_param(p: &mut Parser<'_>, n: usize) -> bool {
         return false;
     };
     p.nth(name) == SyntaxKind::NAME
-        && !p
-            .nth_text(name)
-            .starts_with(|c: char| c.is_ascii_uppercase())
+        && !starts_uppercase(p.nth_text(name))
         && matches!(
             p.nth(name + 1),
             SyntaxKind::COMMA | SyntaxKind::R_PAREN | SyntaxKind::EQ
@@ -162,7 +225,7 @@ fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
 /// type's `<` and its `>` are no type arguments as any language writes them: `Map<string number> a`.
 fn at_broken_type_args(p: &mut Parser<'_>, n: usize) -> bool {
     let is_type = p.nth(n) == SyntaxKind::NAME
-        && p.nth_text(n).starts_with(|c: char| c.is_ascii_uppercase())
+        && starts_uppercase(p.nth_text(n))
         && p.nth(n + 1) == SyntaxKind::LT
         && type_at(p, n, TypeNames::Any).is_none();
     if !is_type {
@@ -211,11 +274,13 @@ const fn is_simple_value(kind: SyntaxKind) -> bool {
     )
 }
 
-/// Where the `=>` starts after a list of parameters that ends before lookahead token `n`, straight
+/// Where the arrow starts after a list of parameters that ends before lookahead token `n`, straight
 /// there or past `: Type`, TypeScript's return type.
 fn arrow_at(p: &mut Parser<'_>, n: usize) -> Option<usize> {
+    if arrow_kind_at(p, n).is_some() {
+        return Some(p.nth_offset(n));
+    }
     match p.nth(n) {
-        SyntaxKind::FAT_ARROW => Some(p.nth_offset(n)),
         SyntaxKind::COLON => {
             let ty = p.nth_range(n).end().into();
             parts::arrow_after_type(p, ty)
@@ -258,29 +323,83 @@ pub(super) fn at_async_lambda(p: &mut Parser<'_>) -> bool {
 pub(super) fn parse_lambda(p: &mut Parser<'_>, head: Head) -> CompletedMarker {
     let m = p.start();
     let before = p.checkpoint();
-    match head {
-        Head::List => decls::parse_lambda_param_list(p),
-        Head::Name => parse_bare_param(p),
-    }
+    let typed = match head {
+        Head::List => {
+            decls::parse_lambda_param_list(p);
+            None
+        }
+        Head::Name => {
+            parse_bare_param(p);
+            None
+        }
+        Head::Typed => Some(parse_bare_typed_param(p)),
+    };
     let params = p.span_since(before);
-    p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::FAT_ARROW);
+    let are_right = !p.found_mistake_since(before);
+    p.skip_extra_closes(|p, n| arrow_kind_at(p, n).is_some());
     skip_return_type(p, before);
-    if !p.eat(SyntaxKind::FAT_ARROW) {
+    let Some(arrow) = arrow_kind_at(p, 0) else {
         // Parameters with a mistake of their own may be no lambda's: that one error is enough.
         let report = params.filter(|_| !p.found_mistake_since(before));
         in_function(p, |p| parse_body_without_arrow(p, report));
         return m.complete(p, SyntaxKind::LAMBDA_EXPR);
-    }
+    };
+    let written = bump_arrow(p, arrow);
+    let body = p.checkpoint();
     in_function(p, parse_body);
+    if let (Some(params), Some(written)) = (params, written) {
+        if let Some(param) = typed {
+            let lambda = format!("({param}) => {}", show_body(p, body));
+            let found = quoted(p.quote(params));
+            let args = [token("("), found, write_instead(&lambda)];
+            p.error_at(Code::S020, params, args);
+        } else if head == Head::List && arrow == Arrow::Foreign {
+            let params = on_its_line(p, params).filter(|_| are_right);
+            let params = params.unwrap_or_else(|| format!("({LEFT_OUT})"));
+            let body = show_body(p, body);
+            let [params, body] = [params, body].map(|code| Arg::Text(code.into()));
+            p.error_at(Code::S145, written, [p.quote(written), params, body]);
+        }
+        // The one error of a name alone shows the `=>` too.
+    }
     m.complete(p, SyntaxKind::LAMBDA_EXPR)
 }
 
-/// `n` of JavaScript's `n => …`: a parameter that lacks its type and its parentheses, as one error.
+/// Takes the `arrow` at the cursor as a `=>`, and gives back where it stands.
+fn bump_arrow(p: &mut Parser<'_>, arrow: Arrow) -> Option<TextRange> {
+    let before = p.checkpoint();
+    match arrow {
+        Arrow::Laros => p.bump(),
+        Arrow::Foreign => {
+            p.bump_joined(SyntaxKind::FAT_ARROW, 2);
+            // A body that's missing is part of its mistake.
+            p.note_refused_operator();
+        }
+    }
+    p.span_since(before)
+}
+
+/// The body read since `before`, as advice shows it.
+fn show_body(p: &Parser<'_>, before: Checkpoint) -> String {
+    code_since(p, before).unwrap_or_else(|| {
+        let is_block = p
+            .span_since(before)
+            .is_some_and(|body| p.text()[body].starts_with('{'));
+        if is_block { "{ … }" } else { LEFT_OUT }.to_owned()
+    })
+}
+
+/// `n` of JavaScript's `n => …`: a parameter that lacks its type and its parentheses, as one error. So
+/// does the one of Java's `n -> …`, whose arrow the advice for it shows too.
 fn parse_bare_param(p: &mut Parser<'_>) {
     let list = p.start();
     let param = p.start();
     if p.at(SyntaxKind::NAME) {
-        let example = format!("(string {})", p.current_text());
+        let arrow = match arrow_kind_at(p, 1) {
+            Some(Arrow::Foreign) => " => …",
+            _ => "",
+        };
+        let example = format!("(string {}){arrow}", p.current_text());
         let name = p.current_range();
         report_no_type(p, name, example);
     }
@@ -293,6 +412,20 @@ fn parse_bare_param(p: &mut Parser<'_>) {
     }
     param.complete(p, SyntaxKind::PARAM);
     list.complete(p, SyntaxKind::PARAM_LIST);
+}
+
+/// `Todo t` of C#'s `Todo t => …`: a parameter that lacks only its parentheses. Gives it back as Laros
+/// writes it, `number n` for `int n`.
+fn parse_bare_typed_param(p: &mut Parser<'_>) -> String {
+    let list = p.start();
+    let param = p.start();
+    let ty = parse_type_in_a_mistake(p);
+    let ty = ty.map_or_else(|| LEFT_OUT.to_owned(), |ty| ty.text);
+    let shown = format!("{ty} {}", p.current_text());
+    decls::parse_name_def(p);
+    param.complete(p, SyntaxKind::PARAM);
+    list.complete(p, SyntaxKind::PARAM_LIST);
+    shown
 }
 
 /// TypeScript's return type, `: number` before the `=>`, as an error node with one error, unless

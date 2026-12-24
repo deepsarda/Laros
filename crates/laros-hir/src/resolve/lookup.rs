@@ -18,8 +18,8 @@ use super::{Resolution, ResolveAnchor};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Namespace<'n> {
     /// A value: a path expression's head, a `mock` target's head. `next` is what's written after
-    /// it.
-    Value { next: Next<'n> },
+    /// it, and `place` where it stands.
+    Value { next: Next<'n>, place: Place },
     /// The head of a case pattern's path; `qualified` when more segments follow
     /// (`Shape.Circle`), so the head must be a type.
     CasePattern { qualified: bool },
@@ -46,7 +46,29 @@ pub(super) enum Next<'n> {
     Other,
 }
 
+/// Where a value's name stands, as far as that rules out a union's case whatever is written after
+/// the name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Place {
+    /// Anywhere else: a case can stand there.
+    Any,
+    /// The tag of a `@reads` or a `@writes`: only a `tag` can.
+    Tag,
+    /// What an assignment sets, what a `mock` replaces, or what a setup statement starts with. A
+    /// case of the file's own there is a mistake with a message of its own, whatever its name.
+    Target,
+}
+
 impl<'n> Next<'n> {
+    /// Whether a union's case can stand before it. Nothing is a member of a case, so before a `.`
+    /// stands the union's name (`Shape.Circle`), and before a string its tag, a function's.
+    const fn may_follow_a_case(self) -> bool {
+        match self {
+            Self::Arguments | Self::Other => true,
+            Self::Member(_) | Self::Text(_) => false,
+        }
+    }
+
     pub(super) const fn member(self) -> Option<&'n Name> {
         match self {
             Self::Member(name) => Some(name),
@@ -77,11 +99,12 @@ impl ResolveCtx<'_> {
     /// Resolves a value name: the scopes around the use (walking out), the body's functions or
     /// declarations where Scope rule 2 lets a lookup see below it, what those scopes declare
     /// later, which is an error, then the global lookup.
-    /// `next` is what's written after it.
+    /// `next` is what's written after it, and `place` where it stands.
     pub(super) fn lookup_value(
         &mut self,
         name: &Name,
         next: Next<'_>,
+        place: Place,
         anchor: ResolveAnchor,
     ) -> ValueLookup {
         if name.is_missing() {
@@ -142,7 +165,8 @@ impl ResolveCtx<'_> {
             None => {}
         }
 
-        ValueLookup::found(self.resolve_global(name, Namespace::Value { next }, anchor))
+        let namespace = Namespace::Value { next, place };
+        ValueLookup::found(self.resolve_global(name, namespace, anchor))
     }
 
     /// The lookup outside a body's own scopes: the file's scope, then the standard library
@@ -168,6 +192,11 @@ impl ResolveCtx<'_> {
                 }
             }
             Namespace::Type | Namespace::IsTarget { .. } => self.find_type(name),
+            // `T.parse(text)`: a type parameter is declared, and what's wrong with a member of one
+            // is for type checking to say.
+            Namespace::Value { next, .. } if next.member().is_some() => {
+                self.find_in_file(name).or_else(|| self.find_type(name))
+            }
             Namespace::Value { .. } | Namespace::CasePattern { .. } => self.find_in_file(name),
             Namespace::Component => self
                 .file_binding(name)
@@ -211,13 +240,16 @@ impl ResolveCtx<'_> {
     /// in `logLevel: Error` (Modules → Replaced JavaScript built-ins, rule 2). A value's name from
     /// React or from another language has its own as well ([`Self::report_name_from_elsewhere`]),
     /// and so has `undefined` after `is`.
-    /// Otherwise a capitalized value waits as a case does, and so does a lowercase name where a
-    /// union the file declares or imports has such a case: its first letter is an error where
-    /// it's declared (Lexical structure → Names, rule 7). An unknown type is `F034`, and an
+    /// Otherwise a capitalized value waits as a case does where one can stand
+    /// ([`may_be_a_case`]). So does a case of a union the file declares or imports, wherever it
+    /// stands: it's declared, so where no case can stand, as before the `.` of `Circle.area()`,
+    /// that's for type checking to say. A lowercase one is an error where it's declared (Lexical
+    /// structure → Names, rule 7). An unknown type is `F034`, and an
     /// unknown first part of a dotted type, which names a module, `F036`; anything else is the
     /// one "isn't declared" error (`F007`). Each names the nearest name of the same kind, when
     /// one is close enough. But a name a declaration in scope may have lost to an error
-    /// ([`Self::may_be_lost`]) gets no error of its own.
+    /// ([`Self::may_be_lost`]) gets no error of its own, and neither does a value that a clause
+    /// names, whose error is there ([`Self::is_missing_in_a_clause`]).
     fn report_unresolved(
         &mut self,
         name: &Name,
@@ -244,10 +276,8 @@ impl ResolveCtx<'_> {
             return Resolution::Unknown;
         }
         let member = match namespace {
-            Namespace::Value { next } => next.member(),
-            Namespace::Type | Namespace::IsTarget { .. }
-                if self.report_foreign_type(name, anchor) =>
-            {
+            Namespace::Value { next, .. } => next.member(),
+            Namespace::Type | Namespace::IsTarget { .. } if self.report_foreign_type(anchor) => {
                 return Resolution::Unknown;
             }
             Namespace::CasePattern { .. }
@@ -258,14 +288,18 @@ impl ResolveCtx<'_> {
         if self.report_replaced_js(name, member, anchor) {
             return Resolution::Unknown;
         }
-        if let Namespace::Value { next } = namespace
+        if let Namespace::Value { next, .. } = namespace
             && self.report_name_from_elsewhere(name, next, anchor)
         {
             return Resolution::Unknown;
         }
         let written = Arg::Name(name.clone());
         let (code, args, at) = match namespace {
-            Namespace::Value { .. } if name.is_capitalized() => return Resolution::CaseWaiting,
+            Namespace::Value { next, place }
+                if may_be_a_case(name, next, place) || self.names_own_case(name) =>
+            {
+                return Resolution::CaseWaiting;
+            }
             // The first part of a dotted type is a module, never a type (Types → Writing
             // types, rule 6: `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`), and the
             // error points at that part alone.
@@ -275,6 +309,9 @@ impl ResolveCtx<'_> {
             Namespace::Type | Namespace::IsTarget { .. } => {
                 let fix = Arg::Note(NoteId::ImportTheType, Box::new([written.clone()]));
                 (Code::F034, vec![written, fix], anchor)
+            }
+            Namespace::Value { .. } if self.is_missing_in_a_clause(name) => {
+                return Resolution::Unknown;
             }
             Namespace::Value { .. } | Namespace::CasePattern { .. } | Namespace::Component => {
                 (Code::F007, vec![written], anchor)
@@ -303,16 +340,20 @@ impl ResolveCtx<'_> {
     }
 
     /// Whether `name`, found nowhere, is a case of a union this file knows, where that decides
-    /// between the case and an error: a capitalized name that's no JavaScript global's waits for
-    /// its type anyway.
+    /// between the case and an error: where a case can stand, a capitalized name that's no
+    /// JavaScript global's waits for its type anyway.
     fn is_known_case(&self, name: &Name, namespace: Namespace<'_>) -> bool {
         let is_decided = name.is_capitalized() && replaced_js_global(name.as_str(), None).is_none();
         match namespace {
-            Namespace::Value { next } => {
-                !is_decided
-                    && ((next == Next::Other && is_laros_case(name.as_str()))
-                        || self.names_own_case(name))
-            }
+            Namespace::Value { next, place } => match place {
+                Place::Any if next.may_follow_a_case() => {
+                    !is_decided
+                        && ((next == Next::Other && is_laros_case(name.as_str()))
+                            || self.names_own_case(name))
+                }
+                Place::Target => self.names_own_case(name),
+                Place::Any | Place::Tag => false,
+            },
             Namespace::CasePattern { qualified: false } | Namespace::IsTarget { .. } => {
                 !is_decided && self.names_own_case(name)
             }
@@ -331,6 +372,12 @@ impl ResolveCtx<'_> {
                 .project
                 .is_some_and(|project| project.own_cases().contains(name))
     }
+}
+
+/// Whether `name`, a value's found nowhere, may be a case of a union that this file never names: a
+/// capitalized one, where a case can stand.
+fn may_be_a_case(name: &Name, next: Next<'_>, place: Place) -> bool {
+    name.is_capitalized() && next.may_follow_a_case() && place == Place::Any
 }
 
 /// The first part of the type `anchor` names, which a dotted type's head is looked up as.

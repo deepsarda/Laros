@@ -481,3 +481,6 @@ fn starts_declaration_after_word(p: &mut Parser<'_>) -> bool {
         _ => name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::EQ),
     }
 }
+
+#[cfg(test)]
+mod tests;

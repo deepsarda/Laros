@@ -84,8 +84,8 @@ impl Parser<'_> {
     }
 
     /// [`Self::refuse_placeholder`] where a value goes. `instead` says what to write in place of a
-    /// spread there, with a hole for the value it spreads: for its code, or for `in_laros` where
-    /// that's no code of Laros's.
+    /// spread there, with a hole for the value it spreads: for its code, [as an
+    /// operand](expr::quote_operand) where a method follows it, or for `in_laros` where that's no code of Laros's.
     pub(crate) fn refuse_spread(
         &mut self,
         instead: NoteId,
@@ -100,11 +100,14 @@ impl Parser<'_> {
         }
         let reported = self.recorded_errors() - 1;
         if spreads {
-            let value = self.checkpoint();
-            expr::parse_expr(self);
-            if let (Some(whole), Some(value)) = (m.span(self), self.span_since(value)) {
-                let value = in_laros
-                    .map_or_else(|| self.quote(value), |in_laros| Arg::Text(in_laros.into()));
+            let value = expr::parse_expr(self);
+            let goes_on = matches!(instead, NoteId::SpreadInList | NoteId::SpreadInBraces);
+            let value = match (in_laros, value) {
+                (Some(in_laros), _) => Some(Arg::Text(in_laros.into())),
+                (None, Some(value)) if goes_on => expr::quote_operand(self, value),
+                (None, value) => value.and_then(|value| Some(self.quote(value.span(self)?))),
+            };
+            if let (Some(whole), Some(value)) = (m.span(self), value) {
                 let fix = Arg::Note(instead, [value].into());
                 self.widen_error(reported, whole, [fix]);
             }

@@ -3,10 +3,11 @@
 
 use laros_base::Name;
 
-use crate::body::{AttrArgs, Body, CallArg, LocalId};
+use crate::body::{AttrArgs, Body, CallArg, Expr, ExprId, LocalId};
 
 use super::ctx::ResolveCtx;
 use super::field_name::bare_value_name;
+use super::lookup::Place;
 
 impl ResolveCtx<'_> {
     /// Resolves the attribute arguments of a declaration with `params`, which `resolve` goes
@@ -42,6 +43,7 @@ impl ResolveCtx<'_> {
                 if names_a_field(attr, position, arg) {
                     ctx.resolve_field_name(arg.value);
                 } else if !names_no_value(ctx.body, attr, position, arg) {
+                    ctx.caseless = tag_name(ctx.body, attr, arg).map(|tag| (tag, Place::Tag));
                     ctx.resolve_expr(arg.value);
                 }
             }
@@ -53,6 +55,20 @@ impl ResolveCtx<'_> {
 /// as in `@field(email, "…")` (Expressions → Type names as values).
 fn names_a_field(attr: &Name, position: usize, arg: &CallArg) -> bool {
     attr.as_str() == "field" && position == 0 && arg.name.is_none()
+}
+
+/// The name of the tag that `arg` is, in a `@reads` or a `@writes`: `Todos` in
+/// `@reads(Todos(owner: owner))`, or in `@writes(Todos)`.
+fn tag_name(body: &Body, attr: &Name, arg: &CallArg) -> Option<ExprId> {
+    if !matches!(attr.as_str(), "reads" | "writes") || arg.name.is_some() {
+        return None;
+    }
+    let name = if let Expr::Call { callee, .. } = &body.exprs[arg.value] {
+        *callee
+    } else {
+        arg.value
+    };
+    matches!(body.exprs[name], Expr::Path(_)).then_some(name)
 }
 
 /// Whether the argument at `position` of `@attr` is a bare name of something no scope holds.

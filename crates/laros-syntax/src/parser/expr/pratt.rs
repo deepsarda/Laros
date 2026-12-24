@@ -6,7 +6,9 @@ use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
-use crate::parser::expr::called_class::{at_uncalled_class, parse_uncalled_class};
+use crate::parser::expr::called_class::{
+    at_object_with_fields, at_uncalled_class, parse_uncalled_class,
+};
 use crate::parser::expr::condition_decl::{declaration_at, parse_declaration};
 use crate::parser::expr::foreign_infix::{
     ForeignInfix, bump_as_counterpart, foreign_infix_at, parse_unlike,
@@ -19,6 +21,7 @@ use crate::parser::expr::is_test::parse_is_test;
 use crate::parser::expr::misplaced_assign::{at_declared, parse_as_comparison, parse_declared};
 use crate::parser::expr::new_class::replaced_class_at;
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
+use crate::parser::expr::record_map::parse_record_expr;
 use crate::parser::expr::{
     directly_in_arms, foreign_arms, missing_value_after, missing_value_at_line_end,
 };
@@ -165,7 +168,7 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
             if p.current_break_before() && directly_in_arms(p) && foreign_arms::starts_at(p, 0) {
                 break;
             }
-            lhs = parse_is_test(p, lhs, bp);
+            lhs = parse_is_test(p, lhs, bp, min_bp);
             continue;
         }
 
@@ -287,7 +290,7 @@ fn unlike_infix_at(p: &mut Parser<'_>) -> Option<ForeignInfix> {
 
 /// The infix operator at the cursor and its binding power. `>` `=` that touch are `>=`, one token
 /// once bumped. Another language's that has the same meaning is the operator it stands for.
-fn peek_infix_op(p: &mut Parser<'_>) -> Option<(SyntaxKind, u8)> {
+pub(super) fn peek_infix_op(p: &mut Parser<'_>) -> Option<(SyntaxKind, u8)> {
     let foreign = foreign_infix_at(p);
     let kind = match foreign {
         Some(foreign) => foreign.counterpart()?,
@@ -464,6 +467,10 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
         let after_new = matches!(opened.last(), Some(Opened::Word(word)) if word.is_new());
         let read = match class {
             Some(class) => Some(ReadExpr::operand(class.parse(p))),
+            None if after_new && at_object_with_fields(p) => {
+                let record = parse_record_expr(p);
+                Some(ReadExpr::operand(parse_postfix_chain(p, record)))
+            }
             None if after_new && at_uncalled_class(p) => {
                 parse_uncalled_class(p).map(ReadExpr::operand)
             }

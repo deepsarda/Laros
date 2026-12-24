@@ -65,6 +65,10 @@ fn a_foreach_is_one_error_that_writes_a_for_with_a_key() {
             ("@foreach", "(todo in todos)", todos),
             ("@foreach", "($todos as $todo)", todos),
             ("@foreach", "(Todo todo of todos; key todo.id)", todos),
+            // With Angular's word for the key.
+            ("@foreach", "(todo of todos; track todo.id)", todos),
+            ("@foreach", "(todo of todos; track(todo.id))", todos),
+            ("@foreach", "(Todo todo of todos; track (todo.id))", todos),
             (
                 "@foreach",
                 "(name in names)",

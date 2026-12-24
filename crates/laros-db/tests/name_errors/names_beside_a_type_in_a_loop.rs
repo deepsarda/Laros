@@ -58,16 +58,17 @@ const ITEMS: [&str; 4] = [
     "[id, heading]",
 ];
 
-/// Loops over `posts`, with `§` for the item and `¤` where names are read, and below the loop.
+/// Loops over `posts`, with `§` for the item and `¤` where names are read. Its names are read below the
+/// loop too, where nothing declares them.
 const LOOPS: [(&str, &str, &str); 2] = [
     (
         "lib/a.lr",
-        "function void f(List<string> posts) {\n  for (§ of posts) { log.info(¤) }\n  log.info(posts, «heading»)\n}\n",
+        "function void f(List<string> posts) {\n  for (§ of posts) { log.info(id, ¤) }\n  log.info(posts, «id», «heading»)\n}\n",
         "for",
     ),
     (
         "components/a.component.lr",
-        "component A(List<string> posts) {\n  <ul>@for (§ of posts) { <li>@{id} @{¤}</li> }</ul>\n  <p>@{«heading»}</p>\n}\n",
+        "component A(List<string> posts) {\n  <ul>@for (§ of posts) { <li>@{id} @{¤}</li> }</ul>\n  <p>@{«id»} @{«heading»}</p>\n}\n",
         "@for",
     ),
 ];
@@ -105,21 +106,14 @@ fn only_the_names_before_the_type_are_declared_by_a_loop_and_only_in_its_block()
             for (path, text, word) in LOOPS {
                 println!("{item}: {ty} in {path}");
                 let file = text.replace('§', &format!("«{item}»: {ty}"));
-                let below = unknown("heading", None);
+                let below = ["id", "heading"].map(|name| unknown(name, None));
                 let right = file.replace('¤', "heading");
-                assert_errors(
-                    &[(path, &right)],
-                    &[taken_apart(item, word, to_write), below.clone()],
-                );
+                let mut expected = vec![taken_apart(item, word, to_write)];
+                expected.extend(below);
+                assert_errors(&[(path, &right)], &expected);
                 let wrong = file.replace('¤', "«wrong1»");
-                assert_errors(
-                    &[(path, &wrong)],
-                    &[
-                        taken_apart(item, word, to_write),
-                        unknown("wrong1", None),
-                        below,
-                    ],
-                );
+                expected.insert(1, unknown("wrong1", None));
+                assert_errors(&[(path, &wrong)], &expected);
             }
         }
     }

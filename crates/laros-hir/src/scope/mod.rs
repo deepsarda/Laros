@@ -210,6 +210,11 @@ pub trait ProjectNames {
     /// [`UnionSig::names_of_cases`]: crate::item_tree::UnionSig::names_of_cases
     fn own_cases(&self) -> Arc<BTreeSet<Name>>;
 
+    /// The names that the clauses of the declaration whose body this is give it as values
+    /// ([`provided_names`](crate::provided_names)): asked for only at a capitalized name of
+    /// a value that would otherwise be an error.
+    fn provided_names(&self) -> BTreeSet<Name>;
+
     /// What the names of the file, whose scope is `scope`, offer one that's found nowhere. It's
     /// the same for each body of the file, so a project that keeps its answers makes it once.
     fn names_to_offer(&self, scope: &FileScope) -> Arc<NamesToOffer> {
@@ -218,7 +223,7 @@ pub trait ProjectNames {
 }
 
 /// A project known by its modules alone: no file's own names, so a member read through
-/// `import * as` is left unchecked.
+/// `import * as` is left unchecked, and no declaration's clauses.
 impl ProjectNames for ProjectModules {
     fn modules(&self) -> Arc<ProjectModules> {
         Arc::new(self.clone())
@@ -230,5 +235,9 @@ impl ProjectNames for ProjectModules {
 
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {
         Arc::default()
+    }
+
+    fn provided_names(&self) -> BTreeSet<Name> {
+        BTreeSet::new()
     }
 }

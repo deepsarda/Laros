@@ -1,6 +1,7 @@
-//! The words TypeScript writes where Laros has none: `async` and `export default` before what's
-//! declared, and `type` before what's imported.
-//! Each is one error, in an error node, and what follows it is read as ever.
+//! The words TypeScript writes where Laros has none: `export default` before what's declared, an
+//! `async` after the `function`, and `type` before what's imported.
+//! Each is one error, in an error node, and what follows it is read as ever. The ones before a
+//! declaration, like `private`, are in [`words_before`](super::words_before).
 
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, NoteId};
@@ -15,6 +16,7 @@ use crate::parser::decls::react;
 use crate::parser::decls::script_function::header_after_name;
 use crate::parser::decls::strings::at_string;
 use crate::parser::decls::two_imports::two_imports_at;
+use crate::parser::decls::words_before::{is_taken_before_function, words_before_any};
 use crate::parser::foreign::{Form, report_word, report_word_as, type_at};
 use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::TypeNames;
@@ -74,34 +76,15 @@ pub(super) fn refuse_export_list(p: &mut Parser<'_>, export: TextRange) -> bool 
     true
 }
 
-/// Whether an `async` stands at lookahead token `n`, before a `function` on its line.
-pub(crate) fn is_async_before_function(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth_is_contextual_kw(n, "async")
-        && p.nth(n + 1) == SyntaxKind::KW_FUNCTION
-        && !p.nth_break_before(n + 1)
-}
-
-/// Takes an `async` at the cursor before a `function` on its line.
-pub(crate) fn refuse_async_before_function(p: &mut Parser<'_>) {
-    if is_async_before_function(p, 0) {
-        refuse_async(p, 2);
-    }
-}
-
 /// Whether the error for a word before the function at the cursor writes out how the function
-/// starts: an `async`, or an `export default`.
+/// starts: one like `async` or `private`, or an `export default`.
 pub(super) fn is_start_written(p: &mut Parser<'_>) -> bool {
     let Some(word) = p.last_token_range() else {
         return false;
     };
-    match &p.text()[word] {
-        "async" => !p.current_break_before(),
-        "default" => {
-            let before = &p.text()[..usize::from(word.start())];
-            before.trim_end().ends_with("export")
-        }
-        _ => false,
-    }
+    let before = &p.text()[..usize::from(word.start())];
+    let is_default = &p.text()[word] == "default" && before.trim_end().ends_with("export");
+    is_default || is_taken_before_function(p, word)
 }
 
 /// Takes an `async` at the cursor straight after a `function`, where a return type or the name
@@ -120,16 +103,11 @@ pub(super) fn refuse_async_after_function(p: &mut Parser<'_>) -> bool {
     );
     let refused = p.at_contextual_kw("async") && goes_on && !p.nth_break_before(1);
     if refused {
-        refuse_async(p, 1);
+        let example = function_at(p, 1);
+        let written = p.current_range();
+        refuse_word(p, written, NoteId::TheFunctionWithoutIt, example);
     }
     refused
-}
-
-/// Takes the `async` at the cursor, whose function's return type goes at lookahead token `head`.
-fn refuse_async(p: &mut Parser<'_>, head: usize) {
-    let example = function_at(p, head);
-    let written = p.current_range();
-    refuse_word(p, written, NoteId::TheFunctionWithoutIt, example);
 }
 
 /// Takes the `type` or the `typeof` at the cursor, after the `import` at `import` on its line: an
@@ -207,14 +185,36 @@ fn refuse_word(p: &mut Parser<'_>, written: TextRange, instead: NoteId, example:
     err.complete(p, SyntaxKind::ERROR);
 }
 
-/// The declaration at lookahead token `n`, up to its name, or an example where none stands there.
-fn declaration_at(p: &mut Parser<'_>, n: usize) -> String {
-    let n = n + usize::from(p.nth_is_contextual_kw(n, "async"));
+/// The declaration at lookahead token `n`, with its `export` and up to its name, or an example where
+/// none stands there.
+pub(super) fn declaration_at(p: &mut Parser<'_>, n: usize) -> String {
+    if !matches!(p.nth(n), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
+        return declaration_after_export(p, n);
+    }
+    let default = p.nth_is_contextual_kw(n + 1, "default");
+    let declaration = declaration_after_export(p, n + 1 + usize::from(default));
+    format!("{} {declaration}", p.nth_text(n))
+}
+
+/// [`declaration_at`] lookahead token `n`, where no `export` stands before it any more.
+fn declaration_after_export(p: &mut Parser<'_>, n: usize) -> String {
+    let n = n + words_before_any(p, n);
     if p.nth(n) == SyntaxKind::KW_FUNCTION {
         return function_at(p, n + 1);
     }
-    if dispatch::decl_word_at(p, n).is_some() && p.nth(n + 1) == SyntaxKind::NAME {
-        return tokens(p, n, n + 1).to_owned();
+    if dispatch::decl_word_at(p, n).is_some() {
+        let word = p.nth_text(n);
+        if matches!(word, "cookie" | "metric")
+            && let Some(named) = type_and_name_at(p, n + 1)
+        {
+            return format!("{word} {named}");
+        }
+        match p.nth(n + 1) {
+            SyntaxKind::NAME => return tokens(p, n, n + 1).to_owned(),
+            SyntaxKind::STRING_OPEN => return format!("{word} \"…\" {{ … }}"),
+            SyntaxKind::L_BRACE => return format!("{word} {{ … }}"),
+            _ => {}
+        }
     }
     if p.nth_is_contextual_kw(n, "class") {
         return "record … { … }".to_owned(); // one with no name

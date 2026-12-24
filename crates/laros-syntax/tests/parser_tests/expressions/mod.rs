@@ -53,6 +53,7 @@ mod rates_in_words;
 mod refused_operators;
 mod statements_in_a_values_braces;
 mod statements_in_an_arguments_braces;
+mod strings_in_backticks_over_lines;
 mod ternaries_after_a_type_test;
 mod ternaries_of_markup;
 mod ternary_or_call;

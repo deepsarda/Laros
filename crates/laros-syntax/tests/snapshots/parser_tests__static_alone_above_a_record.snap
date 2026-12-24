@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (31 bytes, trailing-lf) ===
+static
+record Row { string a }
+=== OUTPUT ===
+SOURCE_FILE@0..31
+  ERROR@0..6
+    PATH_EXPR@0..6
+      NAME@0..6 "static"
+  NEWLINE@6..7 "\n"
+  RECORD_DECL@7..30
+    NAME@7..13 "record"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..17
+      NAME@14..17 "Row"
+    WHITESPACE@17..18 " "
+    L_BRACE@18..19 "{"
+    WHITESPACE@19..20 " "
+    FIELD_DECL@20..28
+      NAME_TYPE@20..26
+        KW_STRING@20..26 "string"
+      WHITESPACE@26..27 " "
+      NAME_DEF@27..28
+        NAME@27..28 "a"
+    WHITESPACE@28..29 " "
+    R_BRACE@29..30 "}"
+  NEWLINE@30..31 "\n"
+=== DIAGNOSTICS ===
+S072@0..6 "static": a file's top level holds declarations and setup statements, so `static` can't stand here
+    fix: Remove it, or make it a declaration, like `function void load() { … }`.

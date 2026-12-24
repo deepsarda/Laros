@@ -23,7 +23,8 @@ pub(super) fn parse_misplaced(p: &mut Parser<'_>, list: StmtList) -> bool {
 
 /// Whether an item only a file's top level holds starts at the cursor: `import`, `export`,
 /// `expose`, or a declaration that a word like `record` starts. In a body that produces markup, a
-/// line of nothing but words is text, whatever its first word is.
+/// line of nothing but words is text, whatever its first word is. The words of other languages may
+/// stand before the declaration, like `private`.
 pub(super) fn at_top_level_item(p: &mut Parser<'_>, list: StmtList) -> bool {
     if matches!(
         p.current(),
@@ -34,8 +35,11 @@ pub(super) fn at_top_level_item(p: &mut Parser<'_>, list: StmtList) -> bool {
     if (p.at_contextual_kw("cookie") || p.at_contextual_kw("metric")) && !p.nth_break_before(1) {
         return name_of_cookie(p).is_some();
     }
-    decls::at_declaration(p)
-        && !(list == StmtList::UiBody && p.nth(1) == SyntaxKind::NAME && ends_words(p, 2))
+    let word = decls::words_before_declaration(p);
+    decls::is_declaration_at(p, word)
+        && !(list == StmtList::UiBody
+            && p.nth(word + 1) == SyntaxKind::NAME
+            && ends_words(p, word + 2))
 }
 
 /// Where the name stands that the `cookie` or the `metric` at the cursor declares, with its type on
@@ -63,10 +67,14 @@ fn ends_words(p: &mut Parser<'_>, n: usize) -> bool {
 /// body's own, and is read as one.
 pub(super) fn parse_top_level_item(p: &mut Parser<'_>) {
     let err = p.start();
+    // Its place is the mistake, so nothing is said of the words before it.
+    for _ in 0..decls::words_before_declaration(p) {
+        p.bump();
+    }
     let word = p.current_range();
     if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
         p.bump();
-        if foreign_decl::at_foreign_word(p) || decls::is_async_before_function(p, 0) {
+        if foreign_decl::at_foreign_word(p) || decls::words_before_function(p) > 0 {
             // That word has the one error, on the line below too, so the list always reads it.
             p.last_token_can_end_stmt = false;
         } else {
@@ -220,13 +228,13 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
             parse_block_after_response(p);
             m.complete(p, SyntaxKind::AFTER_RESPONSE_STMT);
         }
-        "effect" if at_parens_then_brace(p, 1) || at_callback(p, 1) => decl::parse_effect_decl(p),
+        "effect" if at_foreign_head(p, 1) => decl::parse_effect_decl(p),
         // A `mount` keeps the value it makes: code that runs once and keeps nothing is an `effect`.
-        "mount" if at_callback(p, 1) => {
+        "mount" if at_foreign_head(p, 1) => {
             let m = p.start();
             let word = p.current_range();
             p.bump();
-            refuse_callback(p, word, "effect");
+            refuse_foreign_head(p, word, "effect");
             parse_body_of_callback(p);
             decl::parse_cleanup_clause(p);
             m.complete(p, SyntaxKind::ERROR);
@@ -240,12 +248,12 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
             m.complete(p, SyntaxKind::ERROR);
         }
         // What it cleans up after stands before it, and takes it with it.
-        "cleanup" if p.nth(1) == SyntaxKind::L_BRACE || at_callback(p, 1) => {
+        "cleanup" if p.nth(1) == SyntaxKind::L_BRACE || at_foreign_head(p, 1) => {
             let m = p.start();
             let word = p.current_range();
             p.error_at(Code::S077, word, [p.quote(word)]);
             p.bump();
-            if let Some(head) = skip_callback_head(p) {
+            if let Some(head) = skip_foreign_head(p) {
                 p.cover(head);
             }
             parse_body_of_callback(p);
@@ -310,17 +318,23 @@ fn at_parens_then_brace(p: &mut Parser<'_>, n: usize) -> bool {
 
 /// Whether the `() =>` of a callback stands at lookahead token `n`, on the line of the word before it, as
 /// another language's `effect () => { … }` has one. It may be `async`.
-pub(super) fn at_callback(p: &mut Parser<'_>, n: usize) -> bool {
+fn at_callback(p: &mut Parser<'_>, n: usize) -> bool {
     let open = n + usize::from(p.nth_is_contextual_kw(n, "async"));
     !p.nth_break_before(n)
         && !p.nth_break_before(open)
         && parens::after_parens(p, open).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW)
 }
 
-/// Takes the `() =>` at the cursor, if [one stands there](at_callback), as an error node. Its error
-/// is the caller's.
-fn skip_callback_head(p: &mut Parser<'_>) -> Option<TextRange> {
-    if !at_callback(p, 0) {
+/// Whether a word that has only its block in Laros, like `effect`, has more before it at lookahead token
+/// `n`: a [callback's `() =>`](at_callback), or the parentheses of a call, `effect() { … }`.
+pub(super) fn at_foreign_head(p: &mut Parser<'_>, n: usize) -> bool {
+    at_callback(p, n) || at_parens_then_brace(p, n)
+}
+
+/// Takes what [stands before the block](at_foreign_head) at the cursor, if anything does, as an error
+/// node. Its error is the caller's.
+fn skip_foreign_head(p: &mut Parser<'_>) -> Option<TextRange> {
+    if !at_foreign_head(p, 0) {
         return None;
     }
     let from = p.checkpoint();
@@ -332,11 +346,18 @@ fn skip_callback_head(p: &mut Parser<'_>) -> Option<TextRange> {
     p.span_since(from)
 }
 
-/// [Takes](skip_callback_head) the `() =>` between `word`, just consumed, and its block, with one error,
+/// [Takes](skip_foreign_head) what stands between `word`, just consumed, and its block, with one error,
 /// which writes Laros's `instead` of the word with that block.
-pub(super) fn refuse_callback(p: &mut Parser<'_>, word: TextRange, instead: &str) {
-    if let Some(head) = skip_callback_head(p) {
-        let written = format!("{} () => {{ … }}", &p.text()[word]);
+pub(super) fn refuse_foreign_head(p: &mut Parser<'_>, word: TextRange, instead: &str) {
+    let shown = if at_callback(p, 0) {
+        " () =>"
+    } else if p.nth(1) == SyntaxKind::R_PAREN {
+        "()"
+    } else {
+        "(…)"
+    };
+    if let Some(head) = skip_foreign_head(p) {
+        let written = format!("{}{shown} {{ … }}", &p.text()[word]);
         let advice = write_instead(&format!("{instead} {{ … }}"));
         p.error_over(
             Code::S159,

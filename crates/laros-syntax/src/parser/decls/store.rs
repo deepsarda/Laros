@@ -11,10 +11,10 @@ use crate::SyntaxKind;
 use crate::parser::decls::attributes::token_after_attributes;
 use crate::parser::decls::constants::parse_misnamed;
 use crate::parser::decls::dispatch;
-use crate::parser::decls::foreign_words::refuse_async_before_function;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::refused::bump_through_names;
 use crate::parser::decls::strings::skip_string_left_open;
+use crate::parser::decls::words_before::{refuse_words_before_function, words_before_declaration};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{self, StmtList, ValueSite};
 use crate::parser::{Parser, note};
@@ -55,7 +55,7 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
             continue;
         };
         member.abandon(p);
-        refuse_async_before_function(p);
+        refuse_words_before_function(p);
         if at_member(p) {
             let from = p.checkpoint();
             let is_function = p.at(SyntaxKind::KW_FUNCTION)
@@ -131,7 +131,8 @@ fn report(p: &mut Parser<'_>, range: TextRange, fix: NoteId) {
 
 /// Where the line at the cursor belongs instead.
 fn fix_for(p: &mut Parser<'_>) -> NoteId {
-    if dispatch::at_declaration(p) {
+    let word = words_before_declaration(p);
+    if dispatch::is_declaration_at(p, word) {
         return NoteId::MoveOutOfTheStore;
     }
     match p.current() {

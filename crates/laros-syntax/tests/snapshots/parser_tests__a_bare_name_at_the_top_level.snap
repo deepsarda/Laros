@@ -12,4 +12,4 @@ SOURCE_FILE@0..4
   NEWLINE@3..4 "\n"
 === DIAGNOSTICS ===
 S072@0..3 "foo": a file's top level holds declarations and setup statements, so `foo` can't stand here
-    fix: Move it into the component or function that uses it.
+    fix: Remove it, or make it a declaration, like `function void load() { … }`.

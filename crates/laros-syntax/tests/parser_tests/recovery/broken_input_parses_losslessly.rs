@@ -83,8 +83,14 @@ fn a_tag_name_starting_outside_ascii_is_one_name_on_character_boundaries() {
     );
 }
 
+/// For a statement, or a value, that a file's top level can't hold.
+const MOVE_IT: &str = "Move it into the component or function that uses it.";
+
+/// For what no component or function can hold either.
+const DECLARE_IT: &str = "Remove it, or make it a declaration, like `function void load() { … }`.";
+
 /// Text a file's top level can't hold: `written`, the first line of it or its first word.
-fn not_at_the_top(input: &str, written: &str) -> Diag {
+fn not_at_the_top(input: &str, (written, fix): (&str, &str)) -> Diag {
     diag(
         Code::S072,
         at(input, written, 0),
@@ -92,7 +98,7 @@ fn not_at_the_top(input: &str, written: &str) -> Diag {
         &format!(
             "a file's top level holds declarations and setup statements, so `{written}` can't stand here"
         ),
-        "Move it into the component or function that uses it.",
+        fix,
     )
 }
 
@@ -101,21 +107,24 @@ fn not_at_the_top(input: &str, written: &str) -> Diag {
 #[test]
 fn a_brace_that_ends_the_file_is_part_of_its_lines_one_error() {
     for (input, broken) in [
-        ("after(500ms) {\n", vec!["after(500ms) {"]),
-        ("x `run(() => {\n", vec!["x `run(() => {"]),
-        ("x `if (a) {\n", vec!["x `if (a) {"]),
-        ("if (a == \"abc) {\n", vec!["if"]),
-        ("match (s) { 1 => {\n", vec!["match"]),
-        ("match (s) {\n \"abc => {\n", vec!["match"]),
+        ("after(500ms) {\n", vec![("after(500ms) {", MOVE_IT)]),
+        ("x `run(() => {\n", vec![("x `run(() => {", MOVE_IT)]),
+        ("x `if (a) {\n", vec![("x `if (a) {", MOVE_IT)]),
+        ("if (a == \"abc) {\n", vec![("if", MOVE_IT)]),
+        ("match (s) { 1 => {\n", vec![("match", MOVE_IT)]),
+        ("match (s) {\n \"abc => {\n", vec![("match", MOVE_IT)]),
         // A message of the compiler, pasted into a file.
         (
             "error: Laros has no `setTimeout`.\n       Use `after(500ms) {\n",
-            vec!["error: Laros has no `setTimeout`.", "Use `after(500ms) {"],
+            vec![
+                ("error: Laros has no `setTimeout`.", DECLARE_IT),
+                ("Use `after(500ms) {", MOVE_IT),
+            ],
         ),
     ] {
         let expected: Vec<Diag> = broken
             .iter()
-            .map(|written| not_at_the_top(input, written))
+            .map(|&line| not_at_the_top(input, line))
             .collect();
         assert_eq!(check(Entry::File, input).diags, expected, "{input}");
     }
@@ -142,7 +151,8 @@ fn a_string_left_open_before_a_brace_that_ends_the_file_is_the_one_error() {
                 at(input, string, 0),
                 string,
                 &format!("strings use double quotes, and {string} uses backticks"),
-                "Write it between double quotes, closed where the string ends.",
+                "Write it between double quotes, closed where the string ends, or between `\"\"\"` if \
+                 its text has several lines.",
             )],
             "{input}"
         );
@@ -164,7 +174,7 @@ fn a_hole_left_open_above_a_brace_that_ends_the_file_is_one_error_and_the_brace_
                 "this `${` isn't closed on its line",
                 "Put the expression on one line, or compute it into a constant first.",
             ),
-            not_at_the_top(input, "c {"),
+            not_at_the_top(input, ("c {", MOVE_IT)),
         ]
     );
 }

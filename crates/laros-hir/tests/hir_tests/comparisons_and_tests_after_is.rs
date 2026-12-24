@@ -105,8 +105,40 @@ fn a_test_that_is_not_for_a_type_is_lowered_as_the_test_under_a_bang() {
     for ty in ["Admin", "lib.User", "string", "Map<string, List<Todo>>"] {
         assert_lowered_alike(&format!("¤ is not {ty}"), &format!("!(¤ is {ty})"));
     }
-    // Fields stand in a pattern alone, and the advice leaves them out.
-    assert_lowered_alike("¤ is not Circle(r)", "!(¤ is Circle)");
+}
+
+/// Fields stand in a pattern alone, and the advice leaves them out. The names they would have given are
+/// refused, so a use of one is no second mistake.
+#[test]
+fn the_body_of_a_test_that_is_not_for_a_case_with_fields() {
+    let [body, _] = dumps(
+        "lib/a.lr",
+        "function void go(Shape x) { f(x is not Circle(r)) }\n",
+        &[Code::S149],
+    );
+    assert_eq!(
+        body,
+        concat!(
+            "root: b0\n",
+            "params:\n",
+            "  l0 (x)\n",
+            "locals:\n",
+            "  l0: Local { name: Name(\"x\"), origin: Param }\n",
+            "blocks:\n",
+            "  b0: Block { stmts: [Idx(0)], role: Unused }\n",
+            "stmts:\n",
+            "  s0: Expr(Idx(5))\n",
+            "exprs:\n",
+            "  e0: Path(Path { segments: [Name(\"f\")] })\n",
+            "  e1: Path(Path { segments: [Name(\"x\")] })\n",
+            "  e2: Is { value: Idx(1), target: Idx(0) }\n",
+            "  e3: Unary { op: Not, operand: Idx(2) }\n",
+            "  e4: Refused { names: [Name(\"r\")], value: Idx(3) }\n",
+            "  e5: Call { callee: Idx(0), type_args: [], args: [CallArg { name: None, value: Idx(4) }] }\n",
+            "types:\n",
+            "  t0: Named { path: Path { segments: [Name(\"Circle\")] }, args: [] }\n",
+        )
+    );
 }
 
 /// Written out, since two texts could be lowered alike and both wrong.

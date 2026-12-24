@@ -39,7 +39,9 @@ fn written(body: &Body, ty: TypeRefId) -> String {
     match &body.types[ty] {
         TypeRef::Named { path, .. } => path.segments[0].to_string(),
         TypeRef::Nullable(inner) => format!("{}?", written(body, *inner)),
-        ty @ (TypeRef::Function { .. } | TypeRef::Missing) => format!("{ty:?}"),
+        ty @ (TypeRef::Function { .. } | TypeRef::Valueless(_) | TypeRef::Missing) => {
+            format!("{ty:?}")
+        }
     }
 }
 

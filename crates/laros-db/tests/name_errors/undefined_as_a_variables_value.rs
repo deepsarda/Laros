@@ -42,6 +42,83 @@ fn a_variable_whose_value_is_undefined_or_nil_is_one_error_that_writes_null() {
     }
 }
 
+/// The error of `:=`, that of a type written twice, and that of a function kept in a constant each
+/// write the declaration out, its `null` too, so none leaves a second one: "one mistake gives one
+/// message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
+#[test]
+fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
+    let no_colon = |fix: &str| error(Code::S149, "Laros has no `:=`", fix);
+    let kept = |header: &str| {
+        let fix = format!("Write a function, like {header} {{ … }}.");
+        error(Code::S156, "Laros has no `const`", &fix)
+    };
+    for name in ["undefined", "nil"] {
+        for (declaration, expected) in [
+            ("c «:=» §", no_colon("Write a type, like …? c = null.")),
+            ("string c «:=» §", no_colon("Write `string? c = null`.")),
+            (
+                "«string c: string» = §",
+                error(
+                    Code::S174,
+                    "the type of `c` is written twice",
+                    "Write `string? c = null`.",
+                ),
+            ),
+            (
+                "«const c = (a = §) =>» { return a }",
+                kept("function …? c(…? a = null)"),
+            ),
+            (
+                "«const c = (number n, a: string? = §) =>» { return a }",
+                kept("function string? c(number n, string? a = null)"),
+            ),
+        ] {
+            let declaration = declaration.replace('§', name);
+            println!("{declaration}");
+            let file = format!("{declaration}\nfunction void go() {{ log.info(c) }}\n");
+            assert_errors(&[(PATH, &file)], std::slice::from_ref(&expected));
+            let file = format!("function void go() {{\n  {declaration}\n  log.info(c)\n}}\n");
+            assert_errors(&[(PATH, &file)], &[expected]);
+        }
+    }
+}
+
+/// The advice of each of these is about something else, and leaves the value as it stands.
+#[test]
+fn an_undefined_that_the_first_errors_advice_leaves_is_a_second_error() {
+    for name in ["undefined", "nil"] {
+        for (statement, first) in [
+            (
+                "«any» c := «§»",
+                error(
+                    Code::S150,
+                    "`any` isn't a type, and a declaration starts with its type",
+                    "Write it like `…? c`.",
+                ),
+            ),
+            (
+                "s.x «:=» «§»",
+                error(Code::S149, "Laros has no `:=`", "Write `=` instead.").rewritten_as("="),
+            ),
+            (
+                "«x: string» = «§»",
+                error(
+                    Code::S104,
+                    "`x: string` is in TypeScript's order: in Laros the type comes first",
+                    "Write `string? x`.",
+                ),
+            ),
+        ] {
+            let statement = statement.replace('§', name);
+            println!("{statement}");
+            let file = format!(
+                "record S {{ string? x }}\nfunction void go(S s) {{\n  {statement}\n  log.info(s)\n}}\n"
+            );
+            assert_errors(&[(PATH, &file)], &[first, use_null(name)]);
+        }
+    }
+}
+
 /// The advice shows the type alone here, so what's wrong in the value is a mistake that the reader
 /// would copy.
 #[test]
@@ -109,6 +186,23 @@ fn another_name_from_elsewhere_keeps_its_error_as_a_variables_value() {
     }
 }
 
+/// One that the program declares is its own wherever no error writes `null` for it.
+#[test]
+fn the_programs_own_undefined_or_nil_is_no_error() {
+    for name in ["undefined", "nil"] {
+        let uses = "string? a = §\n  mut string? b = (§)\n  b = §\n  log.info(a, b, § == null)";
+        let uses = uses.replace('§', name);
+        for file in [
+            format!("string? {name} = \"a\"\nfunction void go() {{\n  {uses}\n}}\n"),
+            format!("function void go(string? {name}) {{\n  {uses}\n}}\n"),
+            format!("function void go() {{\n  string? {name} = \"a\"\n  {uses}\n}}\n"),
+        ] {
+            println!("{file}");
+            assert_errors(&[(PATH, &file)], &[]);
+        }
+    }
+}
+
 /// The word `let` is wrong whatever its value is.
 #[test]
 fn a_variable_whose_value_is_the_files_own_undefined_is_one_error_too() {
@@ -119,4 +213,11 @@ fn a_variable_whose_value_is_the_files_own_undefined_is_one_error_too() {
         println!("{file}");
         assert_errors(&[(PATH, file)], &[has_no("let", "mut …? x = null")]);
     }
+    let file = "function void go(number nil) {\n  x «:=» nil\n  log.info(x)\n}\n";
+    let no_colon = error(
+        Code::S149,
+        "Laros has no `:=`",
+        "Write a type, like …? x = null.",
+    );
+    assert_errors(&[(PATH, file)], &[no_colon]);
 }

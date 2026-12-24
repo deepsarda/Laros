@@ -39,8 +39,8 @@ pub(super) enum Part<'a> {
 }
 
 /// Where the JavaScript string whose quote stands at `start` ends, and whether a closing
-/// quote ends it. Like every string, it ends at its line's end at the latest
-/// (Language specification → Lexical structure → Literals → Strings). In a backtick string, a
+/// quote ends it. It ends at its line's end at the latest (Language specification → Lexical
+/// structure → Literals → Strings): [`backticks`](super::backticks) reads on. In a backtick string, a
 /// `${…}` is skipped whole, with the braces and strings its code holds, so a backtick inside it
 /// doesn't end the string.
 pub(super) fn scan_js_string(bytes: &[u8], start: usize) -> (usize, bool) {
@@ -154,7 +154,7 @@ fn decode(inner: &str, template: bool) -> Result<Vec<Part<'_>>, Unconvertible> {
                     .find('}')
                     .ok_or(Unconvertible::Interpolation)?;
                 let code = &inner[code_start..code_start + code_len];
-                if code.trim().is_empty() || code.contains(['{', '\'', '"', '`', '\\']) {
+                if is_code_to_rewrite(code) {
                     return Err(Unconvertible::Interpolation);
                 }
                 parts.push(Part::Interpolation(code));
@@ -165,6 +165,11 @@ fn decode(inner: &str, template: bool) -> Result<Vec<Part<'_>>, Unconvertible> {
         }
     }
     Ok(parts)
+}
+
+/// Whether the `code` of a backtick string's `${…}` may not be Laros code as it's written.
+pub(super) fn is_code_to_rewrite(code: &str) -> bool {
+    code.trim().is_empty() || code.contains(['{', '\'', '"', '`', '\\'])
 }
 
 /// The part an escape stands for, read after its `\`.

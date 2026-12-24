@@ -7,10 +7,11 @@ use laros_diagnostics::ItemPart;
 use laros_syntax::SyntaxNode;
 use laros_syntax::ast::{self, AstNode};
 
-use super::{ConfigPart, config_parts};
+use super::{ConfigPart, config_parts, param_places};
 
-/// The range of each part of a declaration that is there: a type parameter with no name, say, has
-/// none. [`ItemPart::Whole`] isn't here either, since the declaration's own pointer has it.
+/// The range of each part of a declaration that is there: a type parameter with no name, say, or a
+/// parameter lost to an error, has none. [`ItemPart::Whole`] isn't here either, since the
+/// declaration's own pointer has it.
 ///
 /// All of them are found at once, because an error may stand at each: to look for every one from
 /// the declaration's start would take time quadratic in their number.
@@ -25,7 +26,11 @@ impl PartRanges {
         parts.add(children::<ast::Attribute>(decl).map(Some), ItemPart::Attr);
         parts.add(children::<ast::FieldDecl>(decl).map(Some), ItemPart::Field);
         if let Some(list) = child::<ast::ParamList>(decl) {
-            parts.add(list.params().map(Some), ItemPart::Param);
+            let params = param_places(Some(&list));
+            parts.add(
+                params.iter().map(|param| param.written().cloned()),
+                ItemPart::Param,
+            );
         }
         if let Some(list) = child::<ast::TypeParamList>(decl) {
             let names = list.type_params().map(|param| param.name_def());
@@ -62,10 +67,9 @@ impl PartRanges {
     fn add_members(&mut self, union: &ast::UnionDecl) {
         for (member, case) in (0..).zip(union.union_members()) {
             self.add([case.name_def()], |_| ItemPart::Member(member));
-            if let Some(list) = case.param_list() {
-                let names = list.params().map(|field| field.name_def());
-                self.add(names, |field| ItemPart::MemberField { member, field });
-            }
+            let fields = param_places(case.param_list().as_ref());
+            let names = fields.iter().map(|field| field.written()?.name_def());
+            self.add(names, |field| ItemPart::MemberField { member, field });
         }
     }
 

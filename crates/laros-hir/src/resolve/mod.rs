@@ -21,6 +21,7 @@ mod misspelled_keyword;
 mod model;
 mod nearest;
 mod pat;
+mod provided;
 mod replaced_name;
 mod setup;
 mod signature;
@@ -41,6 +42,7 @@ use misspelled_keyword::Leaves;
 pub(crate) use kept::kept_bodies;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
 pub use nearest::NamesToOffer;
+pub use provided::provided_names;
 pub use signature::{resolve_signature_body, resolve_signature_body_in_project};
 
 /// What a declaration's body is, as far as resolving and classifying it goes: decided once,
@@ -126,6 +128,8 @@ fn resolve(
                 ctx.leaving(Leaves::function(), |ctx| {
                     ctx.resolve_nested_block(body.root)
                 });
+            } else if item.kind == ItemKind::Setup {
+                ctx.resolve_setup_statement();
             } else {
                 ctx.resolve_nested_block(body.root);
             }
@@ -134,9 +138,6 @@ fn resolve(
 
     if context.component_body {
         ctx.check_initializer_order();
-    }
-    if item.kind == ItemKind::Setup {
-        ctx.check_setup_statement();
     }
     ctx.out
 }

@@ -1,0 +1,357 @@
+---
+source: crates/laros-hir/tests/hir_tests/visit_every_kind_of_node/sources/place_of_each_node.rs
+expression: places
+---
+function void f() {
+  return a
+}
+  {                    BLOCK                18..32    "{\n  return a\n}"
+  stmt Return          RETURN_STMT          22..30    "return a"
+  a                    PATH_EXPR            29..30    "a"
+
+function void f() {
+  return 1
+}
+  {                    BLOCK                18..32    "{\n  return 1\n}"
+  stmt Return          RETURN_STMT          22..30    "return 1"
+  Number(1)            LITERAL_EXPR         29..30    "1"
+
+function void f() {
+  return a.b
+}
+  {                    BLOCK                18..34    "{\n  return a.b\n}"
+  stmt Return          RETURN_STMT          22..32    "return a.b"
+  .b                   FIELD_EXPR           29..32    "a.b"
+  a                    PATH_EXPR            29..30    "a"
+
+function void f() {
+  return a[b]
+}
+  {                    BLOCK                18..35    "{\n  return a[b]\n}"
+  stmt Return          RETURN_STMT          22..33    "return a[b]"
+  Index                INDEX_EXPR           29..33    "a[b]"
+  a                    PATH_EXPR            29..30    "a"
+  b                    PATH_EXPR            31..32    "b"
+
+function void f() {
+  return a<B, C>(d, e: f)
+}
+  {                    BLOCK                18..47    "{\n  return a<B, C>(d, e: f)\n}"
+  stmt Return          RETURN_STMT          22..45    "return a<B, C>(d, e: f)"
+  Call                 CALL_EXPR            29..45    "a<B, C>(d, e: f)"
+  a                    PATH_EXPR            29..30    "a"
+  type B               NAME_TYPE            31..32    "B"
+  type C               NAME_TYPE            34..35    "C"
+  d                    PATH_EXPR            37..38    "d"
+  f                    PATH_EXPR            43..44    "f"
+
+function void f() {
+  return a?.b.c
+}
+  {                    BLOCK                18..37    "{\n  return a?.b.c\n}"
+  stmt Return          RETURN_STMT          22..35    "return a?.b.c"
+  .c                   FIELD_EXPR           29..35    "a?.b.c"
+  .b                   FIELD_EXPR           29..33    "a?.b"
+  a                    PATH_EXPR            29..30    "a"
+
+function void f() {
+  return (a?.b).c
+}
+  {                    BLOCK                18..39    "{\n  return (a?.b).c\n}"
+  stmt Return          RETURN_STMT          22..37    "return (a?.b).c"
+  .c                   FIELD_EXPR           29..37    "(a?.b).c"
+  ChainEnd             PAREN_EXPR           29..35    "(a?.b)"
+  .b                   FIELD_EXPR           30..34    "a?.b"
+  a                    PATH_EXPR            30..31    "a"
+
+function void f() {
+  return (a?.b)[c]
+}
+  {                    BLOCK                18..40    "{\n  return (a?.b)[c]\n}"
+  stmt Return          RETURN_STMT          22..38    "return (a?.b)[c]"
+  Index                INDEX_EXPR           29..38    "(a?.b)[c]"
+  ChainEnd             PAREN_EXPR           29..35    "(a?.b)"
+  .b                   FIELD_EXPR           30..34    "a?.b"
+  a                    PATH_EXPR            30..31    "a"
+  c                    PATH_EXPR            36..37    "c"
+
+function void f() {
+  return (a?.b)(c)
+}
+  {                    BLOCK                18..40    "{\n  return (a?.b)(c)\n}"
+  stmt Return          RETURN_STMT          22..38    "return (a?.b)(c)"
+  Call                 CALL_EXPR            29..38    "(a?.b)(c)"
+  ChainEnd             PAREN_EXPR           29..35    "(a?.b)"
+  .b                   FIELD_EXPR           30..34    "a?.b"
+  a                    PATH_EXPR            30..31    "a"
+  c                    PATH_EXPR            36..37    "c"
+
+function void f() {
+  return !a
+}
+  {                    BLOCK                18..33    "{\n  return !a\n}"
+  stmt Return          RETURN_STMT          22..31    "return !a"
+  Unary                PREFIX_EXPR          29..31    "!a"
+  a                    PATH_EXPR            30..31    "a"
+
+function void f() {
+  return a + b
+}
+  {                    BLOCK                18..36    "{\n  return a + b\n}"
+  stmt Return          RETURN_STMT          22..34    "return a + b"
+  Binary               BIN_EXPR             29..34    "a + b"
+  a                    PATH_EXPR            29..30    "a"
+  b                    PATH_EXPR            33..34    "b"
+
+function void f() {
+  return a is B<C>
+}
+  {                    BLOCK                18..40    "{\n  return a is B<C>\n}"
+  stmt Return          RETURN_STMT          22..38    "return a is B<C>"
+  Is                   IS_EXPR              29..38    "a is B<C>"
+  a                    PATH_EXPR            29..30    "a"
+  type B               NAME_TYPE            34..38    "B<C>"
+  type C               NAME_TYPE            36..37    "C"
+
+function void f() {
+  return a()?
+}
+  {                    BLOCK                18..35    "{\n  return a()?\n}"
+  stmt Return          RETURN_STMT          22..33    "return a()?"
+  Try                  TRY_EXPR             29..33    "a()?"
+  Call                 CALL_EXPR            29..32    "a()"
+  a                    PATH_EXPR            29..30    "a"
+
+function void f() {
+  return if (a) b else c
+}
+  {                    BLOCK                18..46    "{\n  return if (a) b else c\n}"
+  stmt Return          RETURN_STMT          22..44    "return if (a) b else c"
+  If                   IF_EXPR              29..44    "if (a) b else c"
+  a                    PATH_EXPR            33..34    "a"
+  b                    PATH_EXPR            36..37    "b"
+  c                    PATH_EXPR            43..44    "c"
+
+function void f() {
+  return if (a) { b } else { c }
+}
+  {                    BLOCK                18..54    "{\n  return if (a) { b } else { c }\n}"
+  stmt Return          RETURN_STMT          22..52    "return if (a) { b } else { c }"
+  If                   IF_EXPR              29..52    "if (a) { b } else { c }"
+  a                    PATH_EXPR            33..34    "a"
+  Block                BLOCK                36..41    "{ b }"
+  {                    BLOCK                36..41    "{ b }"
+  stmt Expr            EXPR_STMT            38..39    "b"
+  b                    PATH_EXPR            38..39    "b"
+  Block                BLOCK                47..52    "{ c }"
+  {                    BLOCK                47..52    "{ c }"
+  stmt Expr            EXPR_STMT            49..50    "c"
+  c                    PATH_EXPR            49..50    "c"
+
+function void f() {
+  return match (a) { B => c; D => { d }; _ => raise e }
+}
+  {                    BLOCK                18..77    "{\n  return match (a) { B => c; D => { d }; _ => raise e }\n}"
+  stmt Return          RETURN_STMT          22..75    "return match (a) { B => c; D => { d }; _ => raise e }"
+  Match                MATCH_EXPR           29..75    "match (a) { B => c; D => { d }; _ => raise e }"
+  a                    PATH_EXPR            36..37    "a"
+  pat B                CASE_PAT             41..42    "B"
+  c                    PATH_EXPR            46..47    "c"
+  pat D                CASE_PAT             49..50    "D"
+  {                    BLOCK                54..59    "{ d }"
+  stmt Expr            EXPR_STMT            56..57    "d"
+  d                    PATH_EXPR            56..57    "d"
+  pat Wildcard         WILDCARD_PAT         61..62    "_"
+  Raise                RAISE_EXPR           66..73    "raise e"
+  e                    PATH_EXPR            72..73    "e"
+
+function void f() {
+  return match (a) { B => raise }
+}
+  {                    BLOCK                18..55    "{\n  return match (a) { B => raise }\n}"
+  stmt Return          RETURN_STMT          22..53    "return match (a) { B => raise }"
+  Match                MATCH_EXPR           29..53    "match (a) { B => raise }"
+  a                    PATH_EXPR            36..37    "a"
+  pat B                CASE_PAT             41..42    "B"
+  Raise                RAISE_EXPR           46..51    "raise"
+
+function void f() {
+  return (A a, B b) => c(d)
+}
+  {                    BLOCK                18..49    "{\n  return (A a, B b) => c(d)\n}"
+  stmt Return          RETURN_STMT          22..47    "return (A a, B b) => c(d)"
+  Lambda               LAMBDA_EXPR          29..47    "(A a, B b) => c(d)"
+  lambda               LAMBDA_EXPR          29..47    "(A a, B b) => c(d)"
+  type A               NAME_TYPE            30..31    "A"
+  type B               NAME_TYPE            35..36    "B"
+  {                    CALL_EXPR            43..47    "c(d)"
+  stmt Expr            CALL_EXPR            43..47    "c(d)"
+  Call                 CALL_EXPR            43..47    "c(d)"
+  c                    PATH_EXPR            43..44    "c"
+  d                    PATH_EXPR            45..46    "d"
+  local a              NAME_DEF             32..33    "a"
+  local b              NAME_DEF             37..38    "b"
+
+function void f() {
+  return () => a = b
+}
+  {                    BLOCK                18..42    "{\n  return () => a = b\n}"
+  stmt Return          RETURN_STMT          22..40    "return () => a = b"
+  Lambda               LAMBDA_EXPR          29..40    "() => a = b"
+  lambda               LAMBDA_EXPR          29..40    "() => a = b"
+  {                    ASSIGN_STMT          35..40    "a = b"
+  stmt Assign          ASSIGN_STMT          35..40    "a = b"
+  a                    PATH_EXPR            35..36    "a"
+  b                    PATH_EXPR            39..40    "b"
+
+function void f() {
+  return () => { a() }
+}
+  {                    BLOCK                18..44    "{\n  return () => { a() }\n}"
+  stmt Return          RETURN_STMT          22..42    "return () => { a() }"
+  Lambda               LAMBDA_EXPR          29..42    "() => { a() }"
+  lambda               LAMBDA_EXPR          29..42    "() => { a() }"
+  {                    BLOCK                35..42    "{ a() }"
+  stmt Expr            EXPR_STMT            37..40    "a()"
+  Call                 CALL_EXPR            37..40    "a()"
+  a                    PATH_EXPR            37..38    "a"
+
+function void f() {
+  return [a, b]
+}
+  {                    BLOCK                18..37    "{\n  return [a, b]\n}"
+  stmt Return          RETURN_STMT          22..35    "return [a, b]"
+  List                 LIST_EXPR            29..35    "[a, b]"
+  a                    PATH_EXPR            30..31    "a"
+  b                    PATH_EXPR            33..34    "b"
+
+function void f() {
+  return { a: b, c: d }
+}
+  {                    BLOCK                18..45    "{\n  return { a: b, c: d }\n}"
+  stmt Return          RETURN_STMT          22..43    "return { a: b, c: d }"
+  Braces               BRACES_EXPR          29..43    "{ a: b, c: d }"
+  b                    PATH_EXPR            34..35    "b"
+  d                    PATH_EXPR            40..41    "d"
+
+function void f() {
+  return { "a": b, "c": d }
+}
+  {                    BLOCK                18..49    "{\n  return { \"a\": b, \"c\": d }\n}"
+  stmt Return          RETURN_STMT          22..47    "return { \"a\": b, \"c\": d }"
+  Map                  MAP_EXPR             29..47    "{ \"a\": b, \"c\": d }"
+  String("a")          STRING_EXPR          31..34    "\"a\""
+  b                    PATH_EXPR            36..37    "b"
+  String("c")          STRING_EXPR          39..42    "\"c\""
+  d                    PATH_EXPR            44..45    "d"
+
+function void f() {
+  return {}
+}
+  {                    BLOCK                18..33    "{\n  return {}\n}"
+  stmt Return          RETURN_STMT          22..31    "return {}"
+  EmptyBraces          EMPTY_BRACES_EXPR    29..31    "{}"
+
+function void f() {
+  return A { b: c, d: e }
+}
+  {                    BLOCK                18..47    "{\n  return A { b: c, d: e }\n}"
+  stmt Return          RETURN_STMT          22..45    "return A { b: c, d: e }"
+  Record               RECORD_EXPR          29..45    "A { b: c, d: e }"
+  type A               NAME_TYPE            29..30    "A"
+  c                    PATH_EXPR            36..37    "c"
+  e                    PATH_EXPR            42..43    "e"
+
+function void f() {
+  return "${a} b ${c}"
+}
+  {                    BLOCK                18..44    "{\n  return \"${a} b ${c}\"\n}"
+  stmt Return          RETURN_STMT          22..42    "return \"${a} b ${c}\""
+  Str                  STRING_EXPR          29..42    "\"${a} b ${c}\""
+  a                    PATH_EXPR            32..33    "a"
+  c                    PATH_EXPR            39..40    "c"
+
+function void f() {
+  return sql"${a} b ${c}"
+}
+  {                    BLOCK                18..47    "{\n  return sql\"${a} b ${c}\"\n}"
+  stmt Return          RETURN_STMT          22..45    "return sql\"${a} b ${c}\""
+  Str                  STRING_EXPR          32..45    "\"${a} b ${c}\""
+  sql                  TAGGED_STRING_EXPR   29..32    "sql"
+  a                    PATH_EXPR            35..36    "a"
+  c                    PATH_EXPR            42..43    "c"
+
+function void f() {
+  return <p>@{a}</p>
+}
+  {                    BLOCK                18..42    "{\n  return <p>@{a}</p>\n}"
+  stmt Return          RETURN_STMT          22..40    "return <p>@{a}</p>"
+  Element              ELEMENT              29..40    "<p>@{a}</p>"
+  <p>                  ELEMENT              29..40    "<p>@{a}</p>"
+  a                    PATH_EXPR            34..35    "a"
+
+function void f() {
+  return after(a) { b() }
+}
+  {                    BLOCK                18..47    "{\n  return after(a) { b() }\n}"
+  stmt Return          RETURN_STMT          22..45    "return after(a) { b() }"
+  Timer                TIMER_EXPR           29..45    "after(a) { b() }"
+  a                    PATH_EXPR            35..36    "a"
+  {                    BLOCK                38..45    "{ b() }"
+  stmt Expr            EXPR_STMT            40..43    "b()"
+  Call                 CALL_EXPR            40..43    "b()"
+  b                    PATH_EXPR            40..41    "b"
+
+function void f() {
+  return every(a) { b() }
+}
+  {                    BLOCK                18..47    "{\n  return every(a) { b() }\n}"
+  stmt Return          RETURN_STMT          22..45    "return every(a) { b() }"
+  Timer                TIMER_EXPR           29..45    "every(a) { b() }"
+  a                    PATH_EXPR            35..36    "a"
+  {                    BLOCK                38..45    "{ b() }"
+  stmt Expr            EXPR_STMT            40..43    "b()"
+  Call                 CALL_EXPR            40..43    "b()"
+  b                    PATH_EXPR            40..41    "b"
+
+function void f() {
+  return everyFrame(A<B> a) { b() }
+}
+  {                    BLOCK                18..57    "{\n  return everyFrame(A<B> a) { b() }\n}"
+  stmt Return          RETURN_STMT          22..55    "return everyFrame(A<B> a) { b() }"
+  Timer                TIMER_EXPR           29..55    "everyFrame(A<B> a) { b() }"
+  type A               NAME_TYPE            40..44    "A<B>"
+  type B               NAME_TYPE            42..43    "B"
+  {                    BLOCK                48..55    "{ b() }"
+  stmt Expr            EXPR_STMT            50..53    "b()"
+  Call                 CALL_EXPR            50..53    "b()"
+  b                    PATH_EXPR            50..51    "b"
+  local a              NAME_DEF             45..46    "a"
+
+function void f() {
+  return notFound
+}
+  {                    BLOCK                18..39    "{\n  return notFound\n}"
+  stmt Return          RETURN_STMT          22..37    "return notFound"
+  NotFound             NOT_FOUND_EXPR       29..37    "notFound"
+
+function void f() {
+  return nothing
+}
+  {                    BLOCK                18..38    "{\n  return nothing\n}"
+  stmt Return          RETURN_STMT          22..36    "return nothing"
+  Nothing              NOTHING_EXPR         29..36    "nothing"
+
+function void f() {
+  return null
+}
+  {                    BLOCK                18..35    "{\n  return null\n}"
+  stmt Return          RETURN_STMT          22..33    "return null"
+  Null                 NULL_EXPR            29..33    "null"
+
+function void f() {
+  return self
+}
+  {                    BLOCK                18..35    "{\n  return self\n}"
+  stmt Return          RETURN_STMT          22..33    "return self"
+  SelfValue            SELF_EXPR            29..33    "self"

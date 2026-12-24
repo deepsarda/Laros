@@ -6,7 +6,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{assert_errors, assert_no_errors, error};
+use crate::{assert_errors, assert_no_errors, assert_reported, error};
 
 /// A file, with `§` where a name declared below is used, and marks around the declaration's own.
 struct Used {
@@ -27,8 +27,8 @@ const USED_ABOVE: [Used; 4] = [
             "}\n",
         ),
         kind: "function",
-        wrong: "Total",
-        right: "total",
+        wrong: "Date",
+        right: "date",
     },
     Used {
         path: "components/a.component.lr",
@@ -40,14 +40,14 @@ const USED_ABOVE: [Used; 4] = [
             "}\n",
         ),
         kind: "function",
-        wrong: "Total",
-        right: "total",
+        wrong: "Date",
+        right: "date",
     },
     Used {
         path: "routes/page.lr",
         file: concat!(
             "page Home() {\n",
-            "  head { title: § }\n",
+            "  head { title: §.trim() }\n",
             "  string «name» = \"a\"\n",
             "  <p>a</p>\n",
             "}\n",
@@ -66,8 +66,8 @@ const USED_ABOVE: [Used; 4] = [
             "}\n",
         ),
         kind: "function",
-        wrong: "Label",
-        right: "label",
+        wrong: "Date",
+        right: "date",
     },
 ];
 
@@ -86,5 +86,16 @@ fn a_use_above_a_misnamed_declaration_has_no_error_by_either_name() {
         }
         let file = used.file.replace('§', used.right);
         assert_no_errors(&[(used.path, &file.replace("«name»", used.right))]);
+    }
+}
+
+/// So the test above says that the declaration counts.
+#[test]
+fn a_use_of_a_name_that_nothing_declares_is_an_error() {
+    for used in USED_ABOVE {
+        for name in [used.wrong, used.right] {
+            let file = used.file.replace('§', name).replace("«name»", "other");
+            assert_reported(&[(used.path, &file)], name, 1);
+        }
     }
 }

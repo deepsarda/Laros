@@ -23,6 +23,7 @@ use laros_base::FilePath;
 use laros_diagnostics::Anchor;
 use laros_docs::{BlockEvent, DocLine, read_design_doc, scan_blocks};
 use laros_syntax::{Parse, SyntaxKind, parse_body_snippet, parse_file};
+use laros_test_support::threads_to_start;
 
 /// One fenced block: the spec line its text starts on, and its text.
 struct Block {
@@ -181,7 +182,7 @@ fn check_blocks(blocks: &[Block], first: usize, step: usize) -> (usize, Vec<Viol
 fn every_sampled_prefix_of_every_spec_example_keeps_its_text_and_has_no_zero_width_node() {
     let blocks = spec_blocks();
     assert!(blocks.len() > 1_000, "found only {} blocks", blocks.len());
-    let threads = thread::available_parallelism().map_or(4, usize::from);
+    let threads = threads_to_start(thread::available_parallelism().map_or(4, usize::from));
     let (prefixes, mut found) = thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
             .map(|first| {

@@ -161,7 +161,9 @@ impl ClauseTypes {
 }
 
 /// The types of one member of a union: the member written as a type (`string`), or a case's
-/// fields (`number radius` of `Circle(number radius)`). A case with no fields has neither.
+/// fields (`number radius` of `Circle(number radius)`). A case with no fields has neither. A field
+/// lost to an error keeps its place, with a missing name and a
+/// [`TypeRef::Missing`](super::TypeRef::Missing).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MemberTypes {
     pub ty: Option<TypeRefId>,

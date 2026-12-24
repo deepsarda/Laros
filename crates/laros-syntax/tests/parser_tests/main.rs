@@ -25,6 +25,7 @@ mod recovery;
 mod reserved_keywords;
 mod source_files;
 mod statements;
+mod table_rows;
 
 use std::collections::BTreeMap;
 use std::ops::Range;

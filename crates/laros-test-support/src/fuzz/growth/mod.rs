@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use super::Failure;
 use super::processor_time::used_by_this_thread;
 use super::runner::{TIME_LIMIT, end_the_process, on_case_thread};
+use crate::threads_to_start;
 
 mod pairs;
 mod shapes;
@@ -64,6 +65,9 @@ const FEWEST_TURNS: usize = 2;
 const MOST_TURNS: usize = 15;
 const SURE_AFTER: Duration = Duration::from_secs(1);
 
+/// The same for a text that's timed [again](Timing::again).
+const SURE_AGAIN_AFTER: Duration = Duration::from_secs(5);
+
 /// Where the smaller text alone takes this long, slow work would take minutes on the larger one. So
 /// it's looked for between the smaller one and an eighth of that first.
 const LONG: Duration = Duration::from_millis(100);
@@ -84,6 +88,8 @@ struct Timing {
     small: Duration,
     /// The time of one on the larger.
     large: Duration,
+    /// Whether it's the text's second timing, which settles whether the work is linear on it.
+    is_second: bool,
 }
 
 impl Timing {
@@ -98,6 +104,7 @@ impl Timing {
             count,
             small: Duration::MAX,
             large: Duration::MAX,
+            is_second: false,
         };
         for turn in 1..=MOST_TURNS {
             timing.small = timing.small.min(mean(work, &small, of_small.max(1)));
@@ -110,15 +117,49 @@ impl Timing {
         timing
     }
 
+    /// The timing of a text that looked slow, taken again after all the others. A short run is
+    /// often undisturbed and a long one seldom is, so linear work may look slow in [`of`](Self::of).
+    /// Here a turn's runs on the smaller text read as much as its run on the larger one, just before
+    /// it, so both are disturbed about alike. The turn with the middle ratio counts.
+    fn again(shape: &Text, count: usize, work: fn(&str)) -> Self {
+        let (small, large) = (shape.text(count), shape.text(count * GROWTH));
+        let start = used_by_this_thread();
+        let mut turns = Vec::with_capacity(MOST_TURNS);
+        while turns.len() < FEWEST_TURNS
+            || turns.len() < MOST_TURNS && used_by_this_thread() - start <= SURE_AGAIN_AFTER
+        {
+            turns.push(Self {
+                shape: shape.clone(),
+                count,
+                small: mean(work, &small, GROWTH_U32),
+                large: mean(work, &large, 1),
+                is_second: true,
+            });
+        }
+        turns.sort_by(|a, b| a.ratio().total_cmp(&b.ratio()));
+        turns.swap_remove(turns.len() / 2)
+    }
+
     /// How many times longer the larger text took than linear work would have.
     fn ratio(&self) -> f64 {
         self.large.as_secs_f64() / (self.small * GROWTH_U32).as_secs_f64()
     }
 
-    fn is_linear(&self) -> bool {
+    /// The most [`ratio`](Self::ratio) may be.
+    fn most(&self) -> f64 {
         let levels = self.shape.levels * self.count;
         let gets_deeper = 0 < levels && levels < LEVELS;
-        self.ratio() <= if gets_deeper { MOST_WHILE_DEEPER } else { MOST }
+        if gets_deeper { MOST_WHILE_DEEPER } else { MOST }
+    }
+
+    fn is_linear(&self) -> bool {
+        self.ratio() <= self.most()
+    }
+
+    /// Whether a first timing isn't linear, and so little over that other programs may be why. Past
+    /// twice the most, only slow work is.
+    fn may_be_disturbed(&self) -> bool {
+        !self.is_second && !self.is_linear() && self.ratio() <= 2.0 * self.most()
     }
 }
 
@@ -149,7 +190,9 @@ pub(super) fn assert_linear_within(
     let mut grew = Vec::new();
     let mut broken = Vec::new();
     let mut most = 0.0_f64;
-    for timed in time_all(limit, name, &texts, work) {
+    let mut timings = time_all(limit, name, &texts, work);
+    time_again(limit, name, &texts, &mut timings, work);
+    for timed in timings {
         match timed {
             Ok(timing) => {
                 most = most.max(timing.ratio());
@@ -168,7 +211,12 @@ pub(super) fn assert_linear_within(
     );
     assert!(broken.is_empty(), "{name}: {broken:#?}");
     grew.sort_by(|a, b| b.ratio().total_cmp(&a.ratio()));
-    assert!(grew.is_empty(), "{}", report(name, &grew));
+    let (in_doubt, slow): (Vec<_>, Vec<_>) = grew.into_iter().partition(Timing::may_be_disturbed);
+    assert!(
+        slow.is_empty() && in_doubt.is_empty(),
+        "{}",
+        report(name, &slow, &in_doubt)
+    );
 }
 
 /// Each text's timing, in order, a few texts at a time.
@@ -180,9 +228,8 @@ fn time_all(
 ) -> Vec<Result<Timing, Failure>> {
     let next = AtomicUsize::new(0);
     let timings = Mutex::new(Vec::with_capacity(texts.len()));
-    let workers = thread::available_parallelism()
-        .map_or(2, |cores| cores.get() / 2)
-        .clamp(1, 6);
+    let half = thread::available_parallelism().map_or(2, |cores| cores.get() / 2);
+    let workers = threads_to_start(half.clamp(1, 6));
     // A worker has the test's name, which says what a text that takes long belongs to.
     let test = thread::current().name().unwrap_or("main").to_owned();
     thread::scope(|scope| {
@@ -191,7 +238,7 @@ fn time_all(
                 loop {
                     let at = next.fetch_add(1, Ordering::Relaxed);
                     let Some(&text) = texts.get(at) else { break };
-                    let timing = time(limit, name, text, work);
+                    let timing = time(limit, name, text, work, Timing::of);
                     timings.lock().expect("timings lock").push((at, timing));
                 }
             };
@@ -205,23 +252,57 @@ fn time_all(
     timings.into_iter().map(|(_, timing)| timing).collect()
 }
 
+/// Times once more, one after the other, the texts that other programs may have made look slow.
+///
+/// It ends at the first one that's slow again, and doesn't start when another text has failed
+/// already: the test fails then, whatever the rest take. So work that got slow on hundreds of texts
+/// costs one more timing, not hundreds. A text that isn't timed again stays in doubt, and the report
+/// says so.
+fn time_again(
+    limit: Duration,
+    name: &'static str,
+    texts: &[(&Text, usize)],
+    timings: &mut [Result<Timing, Failure>],
+    work: fn(&str),
+) {
+    let has_failed = |timed: &Result<Timing, Failure>| match timed {
+        Ok(timing) => !timing.is_linear() && !timing.may_be_disturbed(),
+        Err(_) => true,
+    };
+    if timings.iter().any(has_failed) {
+        return;
+    }
+    // The work has finished on each text before, so it does again, but its turns take longer.
+    let limit = limit * 5;
+    for (&text, timed) in texts.iter().zip(timings) {
+        if timed.as_ref().is_ok_and(Timing::may_be_disturbed) {
+            *timed = time(limit, name, text, work, Timing::again);
+            if !timed.as_ref().is_ok_and(Timing::is_linear) {
+                return;
+            }
+        }
+    }
+}
+
 /// The timing of `shape` written `count` times, and [`GROWTH`] times as many, on a thread of its
-/// own. If that takes longer than `limit`, the process ends with a report of the shape.
+/// own, taken by `timing_of`. If that takes longer than `limit`, the process ends with a report of
+/// the shape.
 fn time(
     limit: Duration,
     name: &'static str,
     (shape, count): (&Text, usize),
     work: fn(&str),
+    timing_of: fn(&Text, usize, fn(&str)) -> Timing,
 ) -> Result<Timing, Failure> {
     let timed = shape.clone();
     let label = format!("{name}: {} x{}", shape.name, count * GROWTH);
     let ran = on_case_thread(&label, STACK, limit, move || {
         // The first run reads code and tables in too.
         let once = mean(work, &timed.text(count), 1);
-        let shorter = (once > LONG).then(|| Timing::of(&timed, count / GROWTH, work));
+        let shorter = (once > LONG).then(|| timing_of(&timed, count / GROWTH, work));
         match shorter {
             Some(timing) if !timing.is_linear() => timing,
-            _ => Timing::of(&timed, count, work),
+            _ => timing_of(&timed, count, work),
         }
     });
     match ran {
@@ -242,24 +323,51 @@ fn mean(work: fn(&str), text: &str, runs: u32) -> Duration {
     (used_by_this_thread() - start) / runs
 }
 
-fn report(name: &str, grew: &[Timing]) -> String {
+/// What the test fails with: the texts whose work is `slow`, and those left `in_doubt`, which a
+/// reader shouldn't look into first.
+fn report(name: &str, slow: &[Timing], in_doubt: &[Timing]) -> String {
     let mut out = format!(
         "{name} doesn't take time linear in its input on {} texts. The whole text took, beside \
          {GROWTH} times what an eighth of it does:",
-        grew.len()
+        slow.len()
     );
-    for timing in grew.iter().take(REPORTED) {
+    for timing in slow.iter().take(REPORTED) {
         let _ = write!(
             out,
-            "{}\n    {:.1} times as long ({:.2?}, and {:.2?} for the eighth)",
+            "{}\n    {:.1} times as long{} ({:.2?}, and {:.2?} for the eighth)",
             timing.shape.how_to_write(timing.count),
             timing.ratio(),
+            if timing.is_second {
+                " when timed again"
+            } else {
+                ""
+            },
             timing.large,
             timing.small
         );
     }
-    if grew.len() > REPORTED {
-        let _ = write!(out, "\nand {} more", grew.len() - REPORTED);
+    if slow.len() > REPORTED {
+        let _ = write!(out, "\nand {} more", slow.len() - REPORTED);
+    }
+    if in_doubt.is_empty() {
+        return out;
+    }
+    let _ = write!(
+        out,
+        "\n{} more texts looked slow, but by so little that other programs may be why. They weren't \
+         timed again, since the test fails without them:",
+        in_doubt.len()
+    );
+    for timing in in_doubt.iter().take(REPORTED) {
+        let (shape, times) = (&timing.shape.name, timing.count * GROWTH);
+        let _ = write!(
+            out,
+            "\n- {shape}, {times} times: {:.1} times as long",
+            timing.ratio()
+        );
+    }
+    if in_doubt.len() > REPORTED {
+        let _ = write!(out, "\nand {} more", in_doubt.len() - REPORTED);
     }
     out
 }

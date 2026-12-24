@@ -11,17 +11,18 @@
 //! that starts with a name and isn't a declaration or a setup statement is one error over the whole
 //! line, never a value nothing uses.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::refuse_colon_of_assignment;
-use crate::parser::{Marker, Parser, expr};
+use crate::parser::{Marker, Parser, expr, note, stmt};
 
 /// Parses a setup statement into `m`, the file item's open node, at its target's first
 /// name. Returns the item's kind: `SETUP_STMT`, or `ERROR` for a line that doesn't follow
 /// the grammar.
 pub(super) fn parse_setup_stmt(p: &mut Parser<'_>, m: Marker) -> SyntaxKind {
     let start = p.checkpoint();
+    let instead = what_to_do_instead(p);
     let mut chain = expr::parse_path_expr(p);
     // Whether the chain has a call, and whether it ends in one.
     let mut calls = false;
@@ -72,10 +73,41 @@ pub(super) fn parse_setup_stmt(p: &mut Parser<'_>, m: Marker) -> SyntaxKind {
     skip_with_lines_that_go_on(p, Parser::skip_rest_of_line);
     err.complete_unless_empty(p, SyntaxKind::ERROR);
     if !broke_off && let Some(range) = p.span_since(start) {
-        p.error_at(Code::S072, range, [p.quote(range)]);
+        p.error_at(Code::S072, range, [p.quote(range), instead]);
     }
     m.complete(p, SyntaxKind::ERROR);
     SyntaxKind::ERROR
+}
+
+/// What to do with the code at the cursor, which can't stand at a file's top level. A component and
+/// a function hold statements, so one can move there. Anything else is no statement anywhere.
+pub(super) fn what_to_do_instead(p: &mut Parser<'_>) -> Arg {
+    note(if at_statement(p) {
+        NoteId::MoveIntoWhatUsesIt
+    } else {
+        NoteId::RemoveItOrDeclare
+    })
+}
+
+/// Whether what stands at the cursor reads as a statement. A name alone on its line, or with a word
+/// or a `:` after it, is no value: most likely a declaration starts there, whose word isn't Laros's
+/// or isn't all typed yet.
+fn at_statement(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::NAME) {
+        let starts_constant = matches!(
+            p.current(),
+            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
+        );
+        return !starts_constant && stmt::at_stmt_start(p);
+    }
+    let next = p.nth(1);
+    let is_alone = p.nth_break_before(1) && !p.continues_value_at(1);
+    !(is_alone
+        || next.is_reserved_keyword()
+        || matches!(
+            next,
+            SyntaxKind::NAME | SyntaxKind::COLON | SyntaxKind::SEMI | SyntaxKind::EOF
+        ))
 }
 
 /// Skips what's left of an item, with `skip_rest`, and the lines below that go on with it.

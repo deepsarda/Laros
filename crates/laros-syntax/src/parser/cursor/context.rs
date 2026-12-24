@@ -68,6 +68,8 @@ pub(crate) struct Ctx {
     /// The nesting depth of an expression that is a statement: at that depth, JavaScript's `? :`
     /// stands for an `if` statement.
     statement: Option<usize>,
+    /// The nesting depth of a union's member that is a type: at that depth, a `|` ends it.
+    union_member: Option<usize>,
     /// Which closing tags end the code around the cursor.
     closing_tags: ClosingTags,
     /// The body of a component, a page or a layout around the cursor. The code of a function in it
@@ -149,6 +151,14 @@ impl Ctx {
     pub(crate) const fn outside_statement(self) -> Self {
         Self {
             statement: None,
+            ..self
+        }
+    }
+
+    /// In a union's member that is a type, at nesting depth `depth`.
+    pub(crate) const fn union_member(self, depth: usize) -> Self {
+        Self {
+            union_member: Some(depth),
             ..self
         }
     }
@@ -286,6 +296,11 @@ impl Parser<'_> {
     /// Whether the cursor stands in a condition, outside any bracket of its own.
     pub(crate) fn in_condition(&self) -> bool {
         self.ctx.condition == Some(self.nest.len())
+    }
+
+    /// Whether the cursor stands in a union's member that is a type, outside any bracket of its own.
+    pub(crate) fn in_union_member(&self) -> bool {
+        self.ctx.union_member == Some(self.nest.len())
     }
 
     /// Whether the cursor stands in an expression that is a statement, outside any bracket of its

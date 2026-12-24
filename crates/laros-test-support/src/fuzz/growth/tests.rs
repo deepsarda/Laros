@@ -12,6 +12,8 @@ use crate::fuzz::Rng;
 use crate::fuzz::busy::beside_busy_threads;
 use crate::fuzz::processor_time::use_up;
 
+mod timed_again;
+
 const ROW: Shape = nest("names in a row", 0, ["<", "x# ", "|", "", ">"]);
 const NEST: Shape = nest("parentheses", 1, ["a", "(", "1", ")", "\n"]);
 

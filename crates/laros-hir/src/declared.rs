@@ -129,9 +129,9 @@ pub(crate) fn local_declared(
 ) -> Arg {
     let place = ResolveAnchor::Local(local).in_body(at);
     let owner = at.item.name.ident().cloned();
-    match body.locals[local].origin {
+    match &body.locals[local].origin {
         LocalOrigin::Field => declared_in(NoteId::FieldOf, owner.as_ref(), NoteId::AField, place),
-        LocalOrigin::Param => {
+        LocalOrigin::Param | LocalOrigin::LostParam { .. } => {
             let function = if body.params.contains(&local) {
                 owner
             } else {

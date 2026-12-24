@@ -76,7 +76,7 @@ fn loop_over_items(
 /// declared first, or that Laros has no form for.
 fn type_of_item(p: &Parser<'_>, written: &str) -> Option<String> {
     let ty = type_alone(p, written, TypeAt::in_laros)?;
-    let is_told = !ty.holds_anything && !ty.is_untold && !ty.needs_declaration();
+    let is_told = ty.is_told() && !ty.needs_declaration();
     is_told.then(|| ty.text.strip_suffix('?').unwrap_or(&ty.text).to_owned())
 }
 

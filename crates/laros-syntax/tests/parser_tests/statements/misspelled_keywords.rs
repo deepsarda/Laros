@@ -10,7 +10,7 @@ use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at `word`, which starts at `start` and is nearest to `keyword`.
-fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
+pub(super) fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
     diag(
         Code::S159,
         start..start + word.len(),
@@ -22,7 +22,7 @@ fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
 
 /// A keyword, misspellings within a third of their letters, and what may follow it. A swap of two
 /// neighbours counts as one edit (Compiler → 12. Diagnostics → A nearest name).
-type Misspelled = (
+pub(super) type Misspelled = (
     &'static str,
     &'static [&'static str],
     &'static [&'static str],
@@ -205,7 +205,7 @@ const DECLARATIONS: [Misspelled; 14] = [
 /// Asserts that every misspelling is its one error in each of `around`, whose `¶` each line stands
 /// at, and that the rest reads as with the keyword.
 #[track_caller]
-fn assert_one_error_each(words: &[Misspelled], around: &[(Entry, &str)]) {
+pub(super) fn assert_one_error_each(words: &[Misspelled], around: &[(Entry, &str)]) {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for &(keyword, misspellings, lines) in words {
         for line in lines {

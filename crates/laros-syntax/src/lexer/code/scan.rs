@@ -5,7 +5,9 @@ use logos::Logos;
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
-use crate::lexer::address::{address_end, address_in_code};
+use crate::lexer::address::{IN_CODE, address_end, address_in_code};
+use crate::lexer::code::backticks;
+use crate::lexer::code::joined_names::{self, JOINT, joins_names};
 use crate::lexer::code::js_string::{self, Unconvertible};
 use crate::lexer::code::python_string::{self, Prefix};
 use crate::lexer::code::{CodeToken, map_simple_code_token};
@@ -121,6 +123,15 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
             }
 
             // --- Non-trivia tokens ---
+            Ok(CodeToken::Name) if joined_names::is_namespace_of_type(text, offset + raw_len) => {
+                let end = offset + raw_len + JOINT.len();
+                trivia.push(Piece {
+                    kind: SyntaxKind::ERROR_CHAR,
+                    len: ts(end - offset),
+                });
+                errors.push(joined_names::error_of_namespace(src, offset, end));
+                offset = end;
+            }
             Ok(CodeToken::Name) => {
                 // Non-ASCII letters right after an ASCII start (`gr` + `öße`) are the name's.
                 if let Some((full_len, Some(error))) =
@@ -168,7 +179,7 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
 
                 let kw = SyntaxKind::from_keyword(raw_str);
                 if kw == SyntaxKind::NAME
-                    && let Some(end) = address_end(text, offset + raw_len)
+                    && let Some(end) = address_end(text, offset + raw_len, &IN_CODE)
                 {
                     errors.push(address_in_code(src, (offset, end)));
                     return Lexed {
@@ -181,8 +192,9 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                         errors,
                     };
                 }
-                // Tagged string: identifier directly followed by `"` or `"""` with no whitespace.
-                if kw == SyntaxKind::NAME && text.as_bytes().get(offset + raw_len) == Some(&b'"') {
+                // Tagged string: identifier directly followed by `"` or `"""` with no whitespace, or by
+                // JavaScript's string in backticks, whose one error is then the string's.
+                if kw == SyntaxKind::NAME && starts_tagged_string(text, offset + raw_len) {
                     return Lexed {
                         trivia,
                         token: Token {
@@ -234,8 +246,20 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                     errors,
                 };
             }
+            Ok(CodeToken::Colon) if joins_names(text, offset) => {
+                errors.extend(joined_names::error_of(src, offset));
+                return Lexed {
+                    trivia,
+                    token: Token {
+                        kind: SyntaxKind::DOT,
+                        len: ts(JOINT.len()),
+                        break_before,
+                    },
+                    errors,
+                };
+            }
             Ok(CodeToken::SingleQuote) => {
-                let (len, err) = scan_bad_string(src, offset, b'\'', NoteId::SingleQuotes);
+                let (len, err) = scan_single_quoted_string(src, offset);
                 errors.push(err);
                 return Lexed {
                     trivia,
@@ -248,7 +272,7 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                 };
             }
             Ok(CodeToken::Backtick) => {
-                let (len, err) = scan_bad_string(src, offset, b'`', NoteId::Backticks);
+                let (len, err) = scan_backtick_string(src, offset);
                 errors.push(err);
                 return Lexed {
                     trivia,
@@ -339,16 +363,33 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
     }
 }
 
-/// A string in single quotes or backticks, of the kind `quotes` names: its length, and [its one
-/// error](refused_string).
-fn scan_bad_string(src: Src<'_>, start: usize, delim: u8, quotes: NoteId) -> (usize, Diagnostic) {
+/// Whether the string that a name tags starts at byte `at`, right behind it. A backtick that nothing
+/// closes may be one too many, so it starts none.
+fn starts_tagged_string(text: &str, at: usize) -> bool {
+    match text.as_bytes().get(at) {
+        Some(b'"') => true,
+        Some(b'`') => backticks::string_end(text, at).1,
+        _ => false,
+    }
+}
+
+/// A string in single quotes: its length, and [its one error](refused_string).
+fn scan_single_quoted_string(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
     let (end, closed) = js_string::scan_js_string(src.text.as_bytes(), start);
-    let fixed =
-        closed.then(|| js_string::to_laros_string(&src.text[start + 1..end - 1], delim == b'`'));
-    (
-        end - start,
-        refused_string(src, (start, end), quotes, fixed),
-    )
+    let fixed = closed.then(|| js_string::to_laros_string(&src.text[start + 1..end - 1], false));
+    let error = refused_string(src, (start, end), NoteId::SingleQuotes, fixed);
+    (end - start, error)
+}
+
+/// A string in backticks, over several lines too: its length, and its one error.
+fn scan_backtick_string(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
+    let (end, closed) = backticks::string_end(src.text, start);
+    if src.text[start..end].contains('\n') {
+        return (end - start, backticks::error_over_lines(src, start, end));
+    }
+    let fixed = closed.then(|| js_string::to_laros_string(&src.text[start + 1..end - 1], true));
+    let error = refused_string(src, (start, end), NoteId::Backticks, fixed);
+    (end - start, error)
 }
 
 /// Python's string in single quotes at `start`, with the `prefix` it starts with: its length, and
@@ -381,6 +422,7 @@ fn refused_string(
 ) -> Diagnostic {
     let (start, end) = range;
     let quote = src.quote(start, end);
+    let may_have_lines = quotes == NoteId::Backticks;
     let quotes = Arg::Note(quotes, [].into());
     let code = match fixed {
         Some(Ok(fixed)) => {
@@ -389,7 +431,14 @@ fn refused_string(
         }
         Some(Err(Unconvertible::Escape)) => Code::S044,
         Some(Err(Unconvertible::Interpolation)) => Code::S045,
-        None => Code::S043,
+        None => {
+            let or_lines = if may_have_lines {
+                Arg::Note(NoteId::OrBetweenTripleQuotes, [].into())
+            } else {
+                Arg::Text("".into())
+            };
+            return src.error(Code::S043, start, end, [quote, quotes, or_lines]);
+        }
     };
     src.error(code, start, end, [quote, quotes])
 }

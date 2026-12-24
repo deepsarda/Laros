@@ -13,7 +13,10 @@ mod validate;
 
 pub use lexer::{Lexed, Mode, Piece, Token, lex};
 pub use name_case::right_name;
-pub use parser::{MAX_NESTING_DEPTH, Parse, TypeInLaros, parse_file, type_in_laros};
+pub use parser::{
+    MAX_NESTING_DEPTH, Parse, TypeInLaros, TypeTokens, WrittenOut, foreign_type, parse_file,
+    type_in_laros,
+};
 pub use quote::{TextSource, TokenList};
 pub use replaced_globals::{Replacement, replaced_js_global};
 // Entry points for examples, a whole file or a fragment of one, with `...` placeholders: for

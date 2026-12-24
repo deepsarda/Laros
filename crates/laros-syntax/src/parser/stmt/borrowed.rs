@@ -15,11 +15,10 @@ use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::expr::write_instead;
 use crate::parser::loop_text::{InLaros, LoopStart, advice_for};
 use crate::parser::parts::{self, Names};
+use crate::parser::stmt::for_loop::{end_after_key, parse_for_stmt_in};
 use crate::parser::stmt::parens::{after_parens, is_word, parens_then_brace};
 use crate::parser::stmt::past_parens::are_around_a_part;
-use crate::parser::stmt::{
-    StmtList, control, for_loop, in_while, misplaced, misspelled, parse_block_inner,
-};
+use crate::parser::stmt::{StmtList, control, in_while, misplaced, misspelled, parse_block_inner};
 
 /// What a statement of another language is read as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -250,7 +249,7 @@ fn bare_condition(p: &mut Parser<'_>) -> Option<InLaros> {
 pub(super) fn refuse_loop_word(p: &mut Parser<'_>, start: LoopStart) {
     let open = usize::from(p.nth(1) == SyntaxKind::L_PAREN && !has_item_in_parens(p));
     let header = usize::from(p.nth_range(1).start()) + open;
-    let advice = advice_for(p, start, header..end_on_line(p, header));
+    let advice = advice_for(p, start, header..end_after_key(p, end_on_line(p, header)));
     let advice = advice.unwrap_or_else(|| write_instead(&start.line_over("tasks")));
     let err = p.start();
     let word = Arg::Text(p.current_text().into());
@@ -276,7 +275,7 @@ pub(super) fn parse_borrowed_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
     match read_as {
         ReadAs::If => control::parse_if_stmt(p, list.of_branch()),
         ReadAs::While => control::parse_while_stmt(p),
-        ReadAs::For => for_loop::parse_for_stmt_in(p, list.of_branch()),
+        ReadAs::For => parse_for_stmt_in(p, list.of_branch()),
         ReadAs::Loop => {
             let m = p.start();
             refuse_word(p);

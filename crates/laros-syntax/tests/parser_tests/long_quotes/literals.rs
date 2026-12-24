@@ -65,6 +65,13 @@ pub(super) const ROWS: &[Row] = &[
         "Write it between double quotes, closed where the string ends.",
     ),
     row(
+        Code::S043,
+        File,
+        "x = «`NAME»\n",
+        "strings use double quotes, and QUOTE uses backticks",
+        "Write it between double quotes, closed where the string ends, or between `\"\"\"` if its text has several lines.",
+    ),
+    row(
         Code::S044,
         File,
         "x = «'NAME\\1'»\n",

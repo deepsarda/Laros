@@ -7,7 +7,8 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::around::around;
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The one error of the first `@for` of `input`, which quotes it up to its `{` and writes `meant`.
 fn no_parentheses(input: &str, quoted: &str, meant: &str) -> Diag {
@@ -59,6 +60,33 @@ fn a_for_without_parentheses_keeps_the_parts_of_its_header_in_the_fix() {
             input,
             &[no_parentheses(input, quoted, meant)],
         );
+    }
+}
+
+/// Angular's word for the key, with the key in parentheses or not, is part of the one mistake.
+#[test]
+fn a_for_without_parentheses_and_with_track_for_its_key_is_one_error_that_writes_the_key() {
+    let meant = "@for (Todo t of todos; key t.id) {";
+    let place = |header: &str| format!("<ul>{header} <li>a</li> }}</ul>\n<p>c</p>");
+    for key in ["track t.id", "track(t.id)", "track (t.id)"] {
+        for item in ["t", "Todo t"] {
+            let header = format!("@for {item} of todos; {key} {{");
+            let input = place(&header);
+            let checked = check(Entry::Content, &input);
+            assert_eq!(
+                checked.diags,
+                [no_parentheses(&input, &header, meant)],
+                "{input:?}"
+            );
+            assert_eq!(
+                around(&checked.root(), &(4..4 + header.len())),
+                around(
+                    &check(Entry::Content, &place(meant)).root(),
+                    &(4..4 + meant.len())
+                ),
+                "{input:?}"
+            );
+        }
     }
 }
 

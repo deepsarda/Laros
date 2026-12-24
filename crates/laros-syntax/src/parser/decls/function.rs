@@ -155,8 +155,13 @@ fn parse_parts_of_head(
         && name.is_some()
         && open.kind == SyntaxKind::L_PAREN
         && end_of_brackets(p, open.start).is_some();
+    let params = if writes_all || written == Written::Header {
+        ParamSite::FunctionWrittenOut
+    } else {
+        ParamSite::Function
+    };
     read_unless_said(p, writes_all, |p| {
-        header.part(parse_param_list(p, ParamSite::Function, name));
+        header.part(parse_param_list(p, params, name));
         skip_extra_closes(p);
         if returns_nothing_yet && let Some(name) = name {
             read_unless_said(p, is_start_said, |p| parse_type_after_params(p, name));

@@ -8,8 +8,8 @@ use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileScope, ItemKey,
     ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView, Signature,
     StyleCss, classify_file_kind, compute_body_kinds, compute_file_exports, docs_for_item,
-    lower_body_in, lower_item_tree, lower_signature_body_in, resolve_body_in_project,
-    resolve_file_scope_in, resolve_signature_body_in_project,
+    lower_body_in, lower_item_tree, lower_signature_body_in, provided_names,
+    resolve_body_in_project, resolve_file_scope_in, resolve_signature_body_in_project,
 };
 
 use crate::Db;
@@ -150,6 +150,8 @@ impl ProjectView for DbProject<'_> {
 struct ProjectOf<'db> {
     db: &'db dyn Db,
     file: LarosFile,
+    /// The declaration the body is of.
+    item: ItemId<'db>,
 }
 
 impl ProjectNames for ProjectOf<'_> {
@@ -163,6 +165,10 @@ impl ProjectNames for ProjectOf<'_> {
 
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {
         own_cases(self.db, self.file.source())
+    }
+
+    fn provided_names(&self) -> BTreeSet<Name> {
+        provided_names(&signature_body(self.db, self.item))
     }
 
     fn names_to_offer(&self, _scope: &FileScope) -> Arc<NamesToOffer> {
@@ -255,7 +261,7 @@ pub fn body_resolution<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BodyResol
     let fk = file_kind(db, file.source());
     let scope = laros::file_scope(db, file);
     let b = body(db, item);
-    let project = ProjectOf { db, file };
+    let project = ProjectOf { db, file, item };
     Arc::new(resolve_body_in_project(key, fk.kind, &b, &scope, &project))
 }
 
@@ -270,7 +276,7 @@ pub fn signature_resolution<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Body
     let fk = file_kind(db, file.source());
     let scope = laros::file_scope(db, file);
     let sb = signature_body(db, item);
-    let project = ProjectOf { db, file };
+    let project = ProjectOf { db, file, item };
     Arc::new(resolve_signature_body_in_project(
         key, fk.kind, &sb, &scope, &project,
     ))

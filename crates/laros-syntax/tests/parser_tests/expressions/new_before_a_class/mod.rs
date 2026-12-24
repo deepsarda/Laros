@@ -9,6 +9,7 @@ mod lines_and_open_brackets;
 mod lists_without_repeats;
 mod names_of_the_file;
 mod places;
+mod records_written_out;
 
 use laros_diagnostics::Code;
 

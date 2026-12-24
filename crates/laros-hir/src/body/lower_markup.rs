@@ -54,7 +54,7 @@ impl LowerCtx {
                 });
             }
 
-            let id = self.elements.alloc(Element {
+            let id = self.body.elements.alloc(Element {
                 tag,
                 is_component,
                 self_closing,

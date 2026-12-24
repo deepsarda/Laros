@@ -222,7 +222,7 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 text: "a file's top level holds declarations and setup statements, so `{0}` can't stand here",
-                fix: "Move it into the component or function that uses it.",
+                fix: "{1}",
                 explain: "A file's top level declares things, and runs only setup statements, which set up a package.",
             }
             S073 {

@@ -1,8 +1,12 @@
 //! The sources, and what's visited in each.
 
+mod place_of_each_node;
+
 use laros_diagnostics::Code;
-use laros_hir::{Body, BodyOwner, lower_body, lower_item_tree, lower_signature_body};
-use laros_syntax::parse_file;
+use laros_hir::{
+    Body, BodyOwner, BodySourceMap, lower_body, lower_item_tree, lower_signature_body,
+};
+use laros_syntax::{SyntaxNode, parse_file};
 
 use crate::fp;
 
@@ -131,6 +135,7 @@ const VALUES: &[Row] = &[
 const PATTERNS: &[Row] = &[
     ("_", "pat Wildcard"),
     ("1", "pat Lit"),
+    ("\"a\"", "pat Lit"),
     ("null", "pat Null"),
     ("A", "pat A"),
     ("A(b, _)", "pat A, pat b, pat Wildcard"),
@@ -271,6 +276,7 @@ const DECLARATIONS: &[File] = &[
         "type A, type B, b, d, g",
     ),
     ("lib/a.lr", "newtype N(A<B>)\n", "", "type A, type B"),
+    ("lib/a.lr", "a.b = c\n", "stmt Assign, .b, a, c", ""),
     (
         "lib/a.lr",
         "impl A for B { function void f(C c) { d() } }\n",
@@ -316,7 +322,25 @@ const BROKEN: &[Broken] = &[
         Code::S075,
         "stmt Missing, stmt Expr, Block, {, stmt Expr, Call, a",
     ),
-    ("A a", Code::S085, "stmt Value, type A"),
+    ("A a", Code::S085, "stmt Value, type Valueless, type A"),
+    (
+        "mut A<B>? a",
+        Code::S032,
+        "stmt Value, type Valueless, type Nullable, type A, type B",
+    ),
+    ("A a =", Code::S065, "stmt Value, type A, Missing"),
+    // A parameter lost to an error is visited at its place, as a type that's missing.
+    (
+        "function void g(A a, { b }, C c = d) { e() }",
+        Code::S108,
+        "stmt Function, function, type void, type A, type Missing, type C, d, \
+         {, stmt Expr, Call, e",
+    ),
+    (
+        "a((B b, [c], D d) => e)",
+        Code::S108,
+        "stmt Expr, Call, a, Lambda, lambda, type B, type Missing, type D, {, stmt Expr, e",
+    ),
     ("a =", Code::S065, "stmt Assign, a, Missing"),
     (
         "if (let a = b) { c() }",
@@ -327,6 +351,29 @@ const BROKEN: &[Broken] = &[
         "a = b is",
         Code::S065,
         "stmt Assign, a, Is, b, type Missing",
+    ),
+    ("a = (b := c)", Code::S173, "stmt Assign, a, Refused, c"),
+    (
+        "a = match (b) { + => c }",
+        Code::S020,
+        "stmt Assign, a, Match, b, pat Missing, c",
+    ),
+    // It's read as the `!(b is C)` that its error says to write.
+    (
+        "a = b is not C",
+        Code::S149,
+        "stmt Assign, a, Unary, Is, b, type C",
+    ),
+    // The names that the fields of the case would have given are refused.
+    (
+        "a = b is C(d)",
+        Code::S170,
+        "stmt Assign, a, Refused, Is, b, type C",
+    ),
+    (
+        "a = b is not C(d)",
+        Code::S149,
+        "stmt Assign, a, Refused, Unary, Is, b, type C",
     ),
     ("a = \"b ${}\"", Code::S065, "stmt Assign, a, Str, Missing"),
     (
@@ -443,10 +490,19 @@ pub(super) fn broken() -> Vec<Source> {
     in_a_function.chain(elsewhere).collect()
 }
 
+type Mapped = (Body, BodySourceMap);
+
 impl Source {
     /// Its block body and its signature body.
     #[track_caller]
     pub(super) fn lower(&self) -> (Body, Body) {
+        let (_, (block, _), (signature, _)) = self.lower_with_maps();
+        (block, signature)
+    }
+
+    /// Its tree, then its block body and its signature body, each with its source map.
+    #[track_caller]
+    fn lower_with_maps(&self) -> (SyntaxNode, Mapped, Mapped) {
         let Self { path, src, .. } = self;
         let file = fp(path);
         let parsed = parse_file(&file, src);
@@ -457,9 +513,9 @@ impl Source {
         let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
         let decl = decl.to_node(&parsed.syntax());
         let owner = BodyOwner::cast(decl).expect("a declaration");
-        let (block, signature) = (lower_body(&owner).0, lower_signature_body(&owner).0);
-        assert_eq!(block.diagnostics, vec![], "{src}");
-        assert_eq!(signature.diagnostics, vec![], "{src}");
-        (block, signature)
+        let (block, signature) = (lower_body(&owner), lower_signature_body(&owner));
+        assert_eq!(block.0.diagnostics, vec![], "{src}");
+        assert_eq!(signature.0.diagnostics, vec![], "{src}");
+        (parsed.syntax(), block, signature)
     }
 }

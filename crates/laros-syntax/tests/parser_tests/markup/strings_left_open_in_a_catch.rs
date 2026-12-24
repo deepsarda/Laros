@@ -143,19 +143,28 @@ fn a_string_with_a_hole_left_open_in_a_catch_is_one_error_at_the_hole() {
 }
 
 /// Quotes that Laros's strings don't have, open or closed, take the rest of the line as `"` does.
+/// Text in backticks may have had several lines, so its advice names `"""` too.
 #[test]
 fn a_backtick_or_a_single_quote_in_a_catch_is_one_error() {
-    for (name, written, uses) in [
-        ("a_backtick_after_a_catchs_parenthesis", "`", "backticks"),
+    let or_lines = ", or between `\"\"\"` if its text has several lines";
+    for (name, written, uses, or_lines) in [
+        (
+            "a_backtick_after_a_catchs_parenthesis",
+            "`",
+            "backticks",
+            or_lines,
+        ),
         (
             "a_single_quote_after_a_catchs_parenthesis",
             "'",
             "single ones",
+            "",
         ),
         (
             "a_backtick_for_a_catchs_names_with_its_block_on_the_line",
             "`) { <p>b</p> }</Boundary>",
             "backticks",
+            or_lines,
         ),
     ] {
         let input = in_a_catch(written);
@@ -164,7 +173,7 @@ fn a_backtick_or_a_single_quote_in_a_catch_is_one_error() {
             at(&input, written, 0),
             written,
             &format!("strings use double quotes, and {written} uses {uses}"),
-            "Write it between double quotes, closed where the string ends.",
+            &format!("Write it between double quotes, closed where the string ends{or_lines}."),
         );
         assert_parse(name, Entry::File, &input, &[error]);
     }

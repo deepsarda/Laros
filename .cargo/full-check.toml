@@ -1,0 +1,15 @@
+# Light optimization for a full check: `cargo test --config .cargo/full-check.toml --workspace`.
+# Our own crates take longer to build, and their tests much less time to run. Cargo reads this file
+# only where a command names it. Debug assertions and overflow checks stay on, as in any `dev` build.
+#
+# Optimized code may need less stack, so the tests of deep nesting must also run without this file:
+# in CI, Windows does.
+[profile.dev]
+opt-level = 1
+# Otherwise each optimized crate is optimized once more across its own parts. That takes about 40%
+# more time to build, and the tests run no faster.
+lto = "off"
+
+# The outside libraries stay as they are.
+[profile.dev.package."*"]
+opt-level = 0

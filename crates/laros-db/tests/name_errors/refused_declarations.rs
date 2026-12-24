@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_undeclared, error, unknown};
 
 /// The one error of a declaration that starts with `word`, with what to write for it.
 fn has_no(word: &str, write: &str) -> Expected {
@@ -25,6 +25,21 @@ fn no_type_near(name: &str, near: &str) -> Expected {
             "Check the spelling, or import it: import {{ {name} }} from \"…\". Did you mean {near}?"
         ),
     )
+}
+
+/// So each name that the tests here use is known by its refused declaration alone.
+#[test]
+fn a_name_that_no_declaration_gives_is_reported() {
+    assert_undeclared(&[(
+        "components/a.component.lr",
+        concat!(
+            "record Row { «Color» color; List<«User»> users }\n",
+            "function void f(«Email» q, «Cart» r, «Point» s, «Shape» t) {\n",
+            "  log.info(«limit», «size»(), «loadRows»(), «title»(), «total»(), «isOpen»(), «close»)\n",
+            "  log.info(«inner»(2), «a», «x», «c», «d», «m», «y», «o», «p», «g»(), «h»(), «i»())\n",
+            "}\n",
+        ),
+    )]);
 }
 
 #[test]
@@ -139,14 +154,14 @@ fn a_refused_declaration_in_a_body_is_declared_in_that_body_alone() {
 }
 
 /// Its uppercase name is a second mistake (Lexical structure → Names, rule 5), and a declared name
-/// all the same.
+/// all the same. Such a name is reported only before a `.`: anywhere else it may be a case.
 #[test]
 fn a_use_of_a_refused_constant_with_an_uppercase_name_has_no_error() {
+    let uses = "function string f() { return «MAX_SIZE».toString() }\n";
+    assert_undeclared(&[("lib/a.lr", uses)]);
+    let uses = uses.replace(['«', '»'], "");
     assert_errors(
-        &[(
-            "lib/a.lr",
-            "«const» «MAX_SIZE» = 3\nfunction number f() { return MAX_SIZE }\n",
-        )],
+        &[("lib/a.lr", &format!("«const» «MAX_SIZE» = 3\n{uses}"))],
         &[
             has_no("const", "a type, like number maxSize = 3"),
             error(

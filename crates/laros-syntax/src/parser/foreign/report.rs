@@ -5,10 +5,11 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::UNTOLD;
 use crate::parser::foreign::colon_eq::report_colon_value;
-use crate::parser::foreign::laros_type::LarosType;
+use crate::parser::foreign::laros_type::{Lacked, LarosType};
 use crate::parser::foreign::names::{is_foreign_null, laros_name_of};
 use crate::parser::foreign::pair::{After, Pair, Place, Word, go_together};
 use crate::parser::foreign::stands::{Stands, advice_there};
@@ -17,6 +18,7 @@ use crate::parser::foreign::value_type::type_of_value_at;
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{ValueSite, starting_value_example, type_of_loop_item};
 use crate::parser::{Parser, note};
+use crate::replaced_globals::Replacement;
 
 /// Reports the type written in `range` as TypeScript writes it, which Laros writes as `ty`.
 /// `declaration` is the whole declaration in Laros, where the type has a name after it.
@@ -30,10 +32,10 @@ pub(super) fn report_type(
         return;
     }
     let fix = match declaration.filter(|_| ty.holds_anything) {
-        Some(declaration) => what_to_write(true, declaration),
+        Some(declaration) => what_to_write(Some(ty), declaration),
         // Only the reader knows the type that's meant.
         None if ty.holds_anything => written_in(NoteId::WriteTypeAsIn, ty.text.clone()),
-        None => written_in(NoteId::WriteType, ty.text.clone()),
+        None => what_to_write(Some(ty), ty.text.clone()),
     };
     let written = quote_line(p, range);
     p.error_at(Code::S152, range, [written, fix]);
@@ -83,7 +85,7 @@ pub(crate) fn report_type_after(
         return;
     }
     let written = quote_line(p, whole);
-    let fix = what_to_write(ty.holds_anything, order);
+    let fix = what_to_write(Some(ty), order);
     p.error_at(Code::S104, whole, [written, fix]);
 }
 
@@ -114,15 +116,28 @@ pub(crate) fn written_in(advice: NoteId, right: String) -> Arg {
     Arg::Note(advice, [Arg::Text(right.into())].into())
 }
 
-/// The advice to write `right`. Where the type written `holds_anything`, that has one that may be
-/// meant in its place.
-pub(super) fn what_to_write(holds_anything: bool, right: String) -> Arg {
-    let advice = if holds_anything {
-        NoteId::NoTypeForAnyValueBefore
-    } else {
-        NoteId::WriteType
+/// The advice to write `right`, which has the type `ty`. Where Laros has none for a part of that,
+/// it says so: `right` has one that may be meant for a type of any value, and a `…` for one of
+/// React's or a JavaScript global, with [what a use of that one is told](crate::replaced_js_global).
+pub(crate) fn what_to_write(ty: Option<&LarosType>, right: String) -> Arg {
+    let Some(ty) = ty else {
+        return written_in(NoteId::WriteType, right);
     };
-    written_in(advice, right)
+    let (name, instead) = match &ty.lacks {
+        _ if ty.holds_anything => return written_in(NoteId::NoTypeForAnyValueBefore, right),
+        Some(Lacked::Global { name, instead }) => (name.as_str(), *instead),
+        Some(Lacked::OfReact) => return written_in(NoteId::WriteWithNoneOfReact, right),
+        None if ty.has_example => return written_in(NoteId::WriteTypeAsIn, right),
+        None => return written_in(NoteId::WriteType, right),
+    };
+    let (right, name) = (Arg::Text(right.into()), Arg::Text(name.into()));
+    match instead {
+        Replacement::Use(instead) | Replacement::UseMember(instead) => {
+            let args = [right, name, note(instead)];
+            Arg::Note(NoteId::WriteAndUse, args.into())
+        }
+        Replacement::Nothing => Arg::Note(NoteId::WriteWithNothingFor, [right, name].into()),
+    }
 }
 
 /// Reports `written`, a word or words that Laros has none of: what stands for them here, and an
@@ -201,8 +216,8 @@ pub(super) fn report_pair(
             );
         } else if let Some(fix) = elsewhere {
             p.error_at(Code::S156, range, [p.quote(range), fix]);
-        } else if ty.is_some_and(|ty| ty.holds_anything) {
-            let fix = what_to_write(true, example);
+        } else if ty.is_some_and(|ty| ty.holds_anything || ty.has_example || ty.lacks.is_some()) {
+            let fix = what_to_write(ty, example);
             p.error_at(Code::S156, range, [p.quote(range), fix]);
         } else {
             let value = short_value(p, pair);
@@ -269,16 +284,49 @@ fn report_type_twice(
 ) {
     let goes_elsewhere = elsewhere.is_some();
     let value = short_value(p, pair);
-    let fix =
-        elsewhere.unwrap_or_else(|| what_to_write(ty.holds_anything, format!("{example}{value}")));
+    let fix = elsewhere.unwrap_or_else(|| what_to_write(Some(ty), format!("{example}{value}")));
     let name = p.nth_range(pair.name);
     let args = [p.quote(name), fix];
     // Only the same type can go with nothing else to decide.
-    if !goes_elsewhere && p.text()[whole] == format!("{example}: {}", ty.text) {
-        p.error_with_fix(Code::S174, whole, args, example);
+    let is_told = !goes_elsewhere && p.text()[whole] == format!("{example}: {}", ty.text);
+    let edit = if is_told {
+        edit_as_advised(p, pair, whole, example)
     } else {
-        p.error_at(Code::S174, whole, args);
+        None
+    };
+    match edit {
+        Some((replaced, text)) => p.error_with_wider_fix(Code::S174, whole, args, replaced, text),
+        None => p.error_at(Code::S174, whole, args),
     }
+}
+
+/// The edit that writes `laros` for the text in `replaced`, before the value of `pair`, where the
+/// advice writes that [value](short_value) out: what it replaces, and with what. An `undefined` is
+/// `null` in the advice and has no error of its own, so the edit writes that as well. `None` where
+/// the value has an error with an edit of its own, as `'a'` does: this one alone would leave
+/// something else than the advice says.
+pub(super) fn edit_as_advised(
+    p: &mut Parser<'_>,
+    pair: Pair,
+    replaced: TextRange,
+    laros: &str,
+) -> Option<(TextRange, String)> {
+    let advised = short_value(p, pair);
+    let advised = advised.strip_prefix(" = ");
+    let (Some(advised), Some(eq)) = (advised, eq_of(p, pair)) else {
+        return Some((replaced, laros.to_owned()));
+    };
+    let eq_end = p.nth_range(eq).end().into();
+    let value = code_at(p, eq_end);
+    let written = &p.text()[value.start..value.end];
+    if advised == written {
+        return Some((replaced, laros.to_owned()));
+    }
+    let between = &p.text()[usize::from(replaced.end())..value.start];
+    is_foreign_null(written).then(|| {
+        let whole = range_usize(replaced.start().into(), value.end);
+        (whole, format!("{laros}{between}{advised}"))
+    })
 }
 
 /// The declaration of `name` that `pair` is meant to be, up to its name, or with a
@@ -348,17 +396,24 @@ pub(crate) fn words_before(p: &mut Parser<'_>, pair: Pair) -> &'static str {
 
 /// The `= value` of `pair`, when it's one token that ends the statement.
 pub(super) fn short_value(p: &mut Parser<'_>, pair: Pair) -> String {
-    let eq = match pair.after {
-        After::Value => pair.name + 1,
-        After::ColonValue => pair.name + 2,
-        After::Type(ty) if p.nth(ty.end) == SyntaxKind::EQ => ty.end,
-        _ => return String::new(),
-    };
-    if !matches!(pair.place, Place::Value(_)) {
+    let Some(eq) = eq_of(p, pair) else {
         return String::new();
-    }
+    };
     let eq_end = p.nth_range(eq).end().into();
     short_value_after(p, eq_end)
+}
+
+/// The lookahead token that's the `=` of `pair`, if it's a value's declaration and has one.
+fn eq_of(p: &mut Parser<'_>, pair: Pair) -> Option<usize> {
+    if !matches!(pair.place, Place::Value(_)) {
+        return None;
+    }
+    match pair.after {
+        After::Value => Some(pair.name + 1),
+        After::ColonValue => Some(pair.name + 2),
+        After::Type(ty) if p.nth(ty.end) == SyntaxKind::EQ => Some(ty.end),
+        _ => None,
+    }
 }
 
 /// The ` = value` whose `=` ends at byte `eq_end`, when it's one token that ends the statement: a

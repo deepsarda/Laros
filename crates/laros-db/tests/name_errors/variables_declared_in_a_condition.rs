@@ -5,7 +5,9 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, error, unknown};
+
+const PATH: &str = "components/c.component.lr";
 
 fn declared_in_a_condition(name: &str) -> Expected {
     error(
@@ -15,72 +17,72 @@ fn declared_in_a_condition(name: &str) -> Expected {
     )
 }
 
-/// Asserts the errors of a file whose function and component hold `code` and `markup`.
-#[track_caller]
-fn assert_in_a_file(code: &str, markup: &str, expected: &[Expected]) {
-    let source = [
-        "record Todo { string title }\n",
-        "function Todo? find() { return null }\n",
-        "function void show(Todo todo) { }\n",
+/// A file whose function and component hold `code` and `markup`.
+fn file_with(code: &str, markup: &str) -> String {
+    [
+        "record Task { string title }\n",
+        "function Task? find() { return null }\n",
+        "function void show(Task task) { }\n",
         &format!("function void f(boolean ready) {{\n  {code}\n}}\n"),
         &format!("component C(boolean ready) {{\n  <div>{markup}</div>\n}}\n"),
     ]
-    .concat();
-    assert_errors(&[("components/c.component.lr", &source)], expected);
+    .concat()
 }
 
-/// Each declaration of `todo`.
+/// Each declaration of `task`.
 const DECLARATIONS: [&str; 6] = [
-    "let todo = find()",
-    "const todo = find()",
-    "Todo? todo = find()",
-    "mut Todo? todo = find()",
-    "let todo: Todo = find()",
-    "todo := find()",
+    "«let task = find()»",
+    "«const task = find()»",
+    "«Task? task = find()»",
+    "«mut Task? task = find()»",
+    "«let task: Task = find()»",
+    "«task := find()»",
 ];
 
+/// Conditions with `§` for the declaration, and `¤` where its variable is read.
 #[test]
 fn a_variable_declared_in_a_condition_is_known_in_what_the_condition_decides() {
-    for declaration in DECLARATIONS {
-        for code in [
-            "if (§) { show(todo) }",
-            "while (§) {\n    show(todo)\n  }",
-            "if (ready) { } else if (§) { show(todo) }",
-            "string s = if (§) todo.title else \"\"",
-            "string s = if (§) { todo.title } else { \"\" }",
-            "if (§) { show(todo) } else { show(todo) }",
-            // The advice declares it on the line above, where it's known to the block's end.
-            "if (§) { }\n  show(todo)",
-        ] {
-            let code = code.replace('§', &format!("«{declaration}»"));
-            assert_in_a_file(&code, "", &[declared_in_a_condition("todo")]);
-        }
-        for markup in [
-            "@if (§) { <p>@{todo.title}</p> }",
-            "@if (ready) { <p>a</p> } else if (§) { <p>@{todo.title}</p> }",
-            "@if (§) { <p>a</p> } else { <p>@{todo.title}</p> }",
-        ] {
-            let markup = markup.replace('§', &format!("«{declaration}»"));
-            assert_in_a_file("", &markup, &[declared_in_a_condition("todo")]);
+    let in_code = [
+        "if (§) { show(¤) }",
+        "while (§) {\n    show(¤)\n  }",
+        "if (ready) { } else if (§) { show(¤) }",
+        "string s = if (§) ¤.title else \"\"",
+        "string s = if (§) { ¤.title } else { \"\" }",
+        "if (§) { show(¤) } else { show(¤) }",
+        // The advice declares it on the line above, where it's known to the block's end.
+        "if (§) { }\n  show(¤)",
+    ];
+    let in_markup = [
+        "@if (§) { <p>@{¤.title}</p> }",
+        "@if (ready) { <p>a</p> } else if (§) { <p>@{¤.title}</p> }",
+        "@if (§) { <p>a</p> } else { <p>@{¤.title}</p> }",
+    ];
+    let in_code = in_code.map(|code| file_with(code, ""));
+    let in_markup = in_markup.map(|markup| file_with("", markup));
+    for file in in_code.iter().chain(&in_markup) {
+        for declaration in DECLARATIONS {
+            assert_declares(
+                (PATH, file),
+                (declaration, "ready"),
+                "«task»",
+                &[declared_in_a_condition("task")],
+            );
         }
     }
 }
 
 #[test]
 fn a_name_declared_nowhere_is_still_an_error_below_such_a_condition() {
-    assert_in_a_file(
-        "if («let todo = find()») { show(todo, «nope») }",
-        "",
-        &[declared_in_a_condition("todo"), unknown("nope", None)],
+    let code = "if («let task = find()») { show(task, «nope») }";
+    assert_errors(
+        &[(PATH, &file_with(code, ""))],
+        &[declared_in_a_condition("task"), unknown("nope", None)],
     );
 }
 
 /// The advice, followed.
 #[test]
 fn a_declaration_on_the_line_above_and_its_test_have_no_error() {
-    assert_in_a_file(
-        "Todo? todo = find()\n  if (todo != null) { show(todo) }",
-        "",
-        &[],
-    );
+    let code = "Task? task = find()\n  if (task != null) { show(task) }";
+    assert_errors(&[(PATH, &file_with(code, ""))], &[]);
 }

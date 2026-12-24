@@ -1,119 +1,81 @@
-//! A type named as in another language, and found nowhere: `int`, `Record<string, number>`.
-//! Importing it would never help, so its error says how Laros writes that type (Language
-//! specification → Declarations → Scope).
+//! A type named as in another language, and found nowhere: `int`, `Record<string, number>`,
+//! `React.ReactNode`. Importing it would never help, so its error says how Laros writes that type
+//! (Language specification → Declarations → Scope). Which names those are, and how Laros writes a
+//! type with them, is the parser's to say: it reads the same types in TypeScript's order.
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::{Arg, Code, NoteId};
-use laros_syntax::{TypeInLaros, type_in_laros};
+use laros_syntax::{TypeInLaros, TypeTokens, foreign_type};
 
-use crate::body::{TypeRef, TypeRefId};
+use crate::body::{Path, TypeRef, TypeRefId};
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
 use super::nearest::Wanted;
 
-/// The type that stands in what an error says to write for one only the reader knows.
-const EXAMPLE: &str = "string";
-
-/// What Laros has for the type `word`, written with so many type arguments, if that's another
-/// language's.
-///
-/// A program may well call a type of its own `Record`, `Vec` or `Pick`, and miss only its import. So
-/// such a name is another language's where its type arguments are that language's too. The table says
-/// which names are nobody's own, as `HashMap` is, whatever follows them.
-fn foreign_type(word: &str, written: usize) -> Option<TypeInLaros> {
-    let in_laros = type_in_laros(word)?;
-    let is_foreign = match in_laros {
-        TypeInLaros::AnyValue => true,
-        TypeInLaros::Named {
-            args,
-            is_nobodys_own,
-            ..
-        } => is_nobodys_own || written == args,
-        TypeInLaros::ItsArgument | TypeInLaros::MadeOfAnother => written > 0,
-    };
-    is_foreign.then_some(in_laros)
-}
-
-/// A type as Laros writes it.
+/// A type for the writer of Laros's types, token by token.
 #[derive(Default)]
-struct WrittenOut {
-    text: String,
-    /// The types of another language that it writes as Laros's, and those it leaves out.
-    mended: Vec<TypeRefId>,
-    /// Whether [`EXAMPLE`] stands in it for a type.
-    has_example: bool,
-    /// Whether a part of the type is one the parser refused, like `int[]`.
-    has_refused: bool,
-}
-
-impl WrittenOut {
-    fn push_example(&mut self) {
-        self.text.push_str(EXAMPLE);
-        self.has_example = true;
-    }
-
-    fn push_name(&mut self, name: &Name) {
-        if name.is_missing() {
-            self.push_refused();
-        } else {
-            self.text.push_str(name.as_str());
-        }
-    }
-
-    fn push_refused(&mut self) {
-        self.text.push('…');
-        self.has_refused = true;
-    }
+struct Spelled {
+    tokens: TypeTokens,
+    /// The types whose names stand in it, by their places there.
+    places: BTreeMap<usize, TypeRefId>,
+    /// The type arguments of each type that goes away whole.
+    go_away: Vec<TypeRefId>,
 }
 
 impl ResolveCtx<'_> {
-    /// Reports the type `name` at `at`, found nowhere, when it's another language's name for a
-    /// type, and says whether it is. The fix writes out the whole type, `Map<string, number>` for
-    /// `Record<string, int>`, so the names in it that this mends get no error of their own.
+    /// Reports the type at `at`, found nowhere, when it's another language's, and says whether it
+    /// is. The fix writes out the whole type, `Map<string, number>` for `Record<string, int>`, so
+    /// the names in it that this mends get no error of their own.
     ///
     /// Where the parser refused a part of the type, as in `Record<string, int[]>`, its error is the
-    /// one error, and this one waits until that part can be written out too.
-    pub(super) fn report_foreign_type(&mut self, name: &Name, at: ResolveAnchor) -> bool {
+    /// one error, and this one waits until that part can be written out too. A JavaScript global has
+    /// [a message of its own](Self::report_replaced_js).
+    pub(super) fn report_foreign_type(&mut self, at: ResolveAnchor) -> bool {
         let ResolveAnchor::TypeRef(ty) = at else {
             return false;
         };
         if self.written_out.contains(&ty) {
             return true;
         }
-        if self.in_laros(ty).is_none() {
+        if matches!(self.in_laros(ty), None | Some(TypeInLaros::Global { .. })) {
             return false;
         }
-        let mut laros = WrittenOut::default();
         let has_question = self.has_question == Some(ty);
-        let meant = self.meant(ty, has_question, &mut laros);
+        let meant = self.meant(ty, has_question);
         let fix = match self.in_laros(meant) {
-            Some(TypeInLaros::AnyValue) => {
-                laros.mended.push(meant);
-                Arg::Note(NoteId::NoTypeForAnyValue, Box::default())
-            }
+            Some(TypeInLaros::AnyValue) => Arg::Note(NoteId::NoTypeForAnyValue, [].into()),
             Some(TypeInLaros::MadeOfAnother) => {
-                laros.mended.push(meant);
-                Arg::Note(NoteId::DeclareRecordWithItsFields, Box::default())
+                Arg::Note(NoteId::DeclareRecordWithItsFields, [].into())
             }
-            Some(TypeInLaros::Named { .. } | TypeInLaros::ItsArgument) | None => {
-                if has_question {
-                    self.write_out_before_question(meant, &mut laros);
-                } else {
-                    self.write_out(meant, &mut laros);
-                }
-                let note = if laros.has_example {
-                    NoteId::WriteTypeAsIn
-                } else {
-                    NoteId::WriteType
-                };
-                Arg::Note(note, Box::new([Arg::Ty(laros.text.into())]))
+            Some(TypeInLaros::OfReact) => {
+                self.silence(meant);
+                Arg::Note(NoteId::NoTypeOfReact, [].into())
             }
+            // `Readonly<Date>`: with the `Readonly` gone, the global is what's wrong.
+            Some(TypeInLaros::Global { ty: None, .. }) => {
+                self.written_out.insert(meant);
+                let head = self.path_of(meant).and_then(|path| path.segments.first());
+                let head = head.cloned().unwrap_or_else(Name::missing);
+                return self.report_replaced_js(&head, None, ResolveAnchor::TypeRef(meant));
+            }
+            Some(
+                TypeInLaros::Named { .. }
+                | TypeInLaros::OfDom
+                | TypeInLaros::ItsArgument
+                | TypeInLaros::Global { ty: Some(_), .. },
+            )
+            | None => match self.write_out(meant, has_question) {
+                Some(fix) => fix,
+                None => return true,
+            },
         };
-        self.written_out.extend(laros.mended);
-        if !laros.has_refused {
-            self.report(Code::F034, at, vec![Arg::Name(name.clone()), fix]);
-        }
+        self.written_out.insert(meant);
+        let name = self.path_of(ty).map(written).unwrap_or_default();
+        self.report(Code::F034, at, vec![Arg::Name(Name::new(&name)), fix]);
         true
     }
 
@@ -123,110 +85,193 @@ impl ResolveCtx<'_> {
         let TypeRef::Named { path, args } = &self.body.types[ty] else {
             return None;
         };
-        let [name] = path.segments.as_slice() else {
-            return None; // a package's own type
+        let first_arg = args.first().and_then(|&arg| self.path_of(arg)).map(written);
+        let in_laros = foreign_type(&written(path), first_arg.as_deref())
+            .filter(|in_laros| in_laros.is_meant_with(args.len()))?;
+        let wanted = if path.segments.len() > 1 {
+            Wanted::TypeHead
+        } else {
+            Wanted::Type
         };
-        let in_laros = foreign_type(name.as_str(), args.len())?;
-        let is_own = self.find_type(name).is_some() || self.may_be_lost(name, Wanted::Type);
+        let head = path.segments.first()?;
+        let is_own = self.find_type(head).is_some() || self.may_be_lost(head, wanted);
         (!is_own).then_some(in_laros)
+    }
+
+    fn path_of(&self, ty: TypeRefId) -> Option<&Path> {
+        match &self.body.types[ty] {
+            TypeRef::Named { path, .. } => Some(path),
+            TypeRef::Nullable(_)
+            | TypeRef::Function { .. }
+            | TypeRef::Valueless(_)
+            | TypeRef::Missing => None,
+        }
     }
 
     /// The type that `ty` is without each `Readonly<…>` around it, which Laros has no need of. A
     /// type takes one `?`, so where `ty` `has_question` after it, those inside go too:
     /// `Readonly<User?>?` is `User?`.
-    fn meant(&self, mut ty: TypeRefId, has_question: bool, out: &mut WrittenOut) -> TypeRefId {
+    fn meant(&mut self, mut ty: TypeRefId, has_question: bool) -> TypeRefId {
+        let body = self.body;
         loop {
-            match &self.body.types[ty] {
+            match &body.types[ty] {
                 TypeRef::Named { args, .. }
                     if self.in_laros(ty) == Some(TypeInLaros::ItsArgument) && !args.is_empty() =>
                 {
-                    out.mended.push(ty);
+                    self.written_out.insert(ty);
+                    self.left_out.extend(&args[1..]);
                     ty = args[0];
                 }
                 TypeRef::Nullable(inside) if has_question => ty = *inside,
                 TypeRef::Named { .. }
                 | TypeRef::Nullable(_)
                 | TypeRef::Function { .. }
+                | TypeRef::Valueless(_)
                 | TypeRef::Missing => return ty,
             }
         }
     }
 
-    /// Writes the type `ty` to `out` as Laros writes it, at any depth. A `…` stands for one that has
-    /// to be declared first, which has an error of its own.
-    fn write_out(&self, ty: TypeRefId, out: &mut WrittenOut) {
-        let ty = self.meant(ty, false, out);
-        laros_base::maybe_grow(|| match &self.body.types[ty] {
-            TypeRef::Named { path, args } => match self.in_laros(ty) {
-                Some(TypeInLaros::AnyValue) => out.push_example(),
-                Some(TypeInLaros::MadeOfAnother) => out.text.push('…'),
-                Some(TypeInLaros::Named {
-                    name, args: takes, ..
-                }) => {
-                    out.mended.push(ty);
-                    out.mended.extend(args.iter().skip(takes));
-                    out.text.push_str(name);
-                    self.write_out_args(args, takes, out);
+    /// The advice to write the type `ty` as Laros does, which `has_question` after it or not.
+    /// `None` where a part of it is one the parser refused, like `int[]`.
+    fn write_out(&mut self, ty: TypeRefId, has_question: bool) -> Option<Arg> {
+        let mut out = Spelled::default();
+        self.spell(ty, &mut out);
+        let laros = out.tokens.in_laros();
+        for range in &laros.mended {
+            let places = usize::from(range.start())..usize::from(range.end());
+            let mended = out.places.range(places).map(|(_, &ty)| ty);
+            self.written_out.extend(mended);
+        }
+        for ty in out.go_away {
+            self.silence(ty);
+        }
+        if laros.lacks_a_part {
+            return None;
+        }
+        let note = if laros.has_example {
+            NoteId::WriteTypeAsIn
+        } else {
+            NoteId::WriteType
+        };
+        let text = Arg::Ty(laros.text(has_question).into());
+        Some(Arg::Note(note, [text].into()))
+    }
+
+    /// Notes that another language's names in the type `ty` are part of a mistake around it, which
+    /// has its error. A name that nobody knows still gets its own.
+    fn silence(&mut self, ty: TypeRefId) {
+        let body = self.body;
+        laros_base::maybe_grow(|| match &body.types[ty] {
+            TypeRef::Named { args, .. } => {
+                if self.in_laros(ty).is_some() {
+                    self.written_out.insert(ty);
                 }
-                Some(TypeInLaros::ItsArgument) | None => {
-                    for (at, segment) in path.segments.iter().enumerate() {
-                        if at > 0 {
-                            out.text.push('.');
-                        }
-                        out.push_name(segment);
-                    }
-                    if !args.is_empty() {
-                        self.write_out_list('<', args, '>', out);
-                    }
-                }
-            },
-            TypeRef::Nullable(inner) => {
-                self.write_out_before_question(*inner, out);
-                out.text.push('?');
+                args.iter().for_each(|&arg| self.silence(arg));
             }
+            TypeRef::Nullable(inner) | TypeRef::Valueless(inner) => self.silence(*inner),
             TypeRef::Function { params, ret } => {
-                self.write_out_list('(', params, ')', out);
-                out.text.push_str(" => ");
-                self.write_out(*ret, out);
+                params.iter().for_each(|&param| self.silence(param));
+                self.silence(*ret);
             }
-            TypeRef::Missing => out.push_refused(),
+            TypeRef::Missing => {}
         });
     }
 
-    /// [`Self::write_out`] for a type with a `?` after it. The `?` of `(number) => string?` is its
-    /// return type's, so a function's own stands after parentheses.
-    fn write_out_before_question(&self, ty: TypeRefId, out: &mut WrittenOut) {
-        let ty = self.meant(ty, true, out);
-        if matches!(self.body.types[ty], TypeRef::Function { .. }) {
-            self.write_out_list('(', &[ty], ')', out);
-        } else {
-            self.write_out(ty, out);
-        }
-    }
-
-    /// Writes the type arguments of a type that `takes` so many: those of `args`, and an example for
-    /// each one that isn't there.
-    fn write_out_args(&self, args: &[TypeRefId], takes: usize, out: &mut WrittenOut) {
-        for at in 0..takes {
-            out.text.push_str(if at == 0 { "<" } else { ", " });
-            match args.get(at) {
-                Some(&arg) => self.write_out(arg, out),
-                None => out.push_example(),
+    /// Writes the type `ty` to `out` as it stands, at any depth.
+    fn spell(&self, ty: TypeRefId, out: &mut Spelled) {
+        laros_base::maybe_grow(|| match &self.body.types[ty] {
+            TypeRef::Named { path, args } => {
+                let in_laros = self.in_laros(ty);
+                if let Some(place) = spell_name(path, in_laros.is_none(), out) {
+                    out.places.insert(place, ty);
+                }
+                let Some(&first) = args.first() else {
+                    return;
+                };
+                out.tokens.open_args();
+                if !in_laros.is_some_and(leaves_its_arguments_out) {
+                    self.spell_list(args, out);
+                } else if let Some(first) = self.path_of(first) {
+                    // It may tell which type this is.
+                    spell_name(first, true, out);
+                }
+                let goes_away = matches!(
+                    in_laros,
+                    Some(TypeInLaros::Global { ty: None, .. } | TypeInLaros::OfReact)
+                );
+                if goes_away {
+                    out.go_away.extend(args);
+                }
+                out.tokens.close_args();
             }
-        }
-        if takes > 0 {
-            out.text.push('>');
-        }
+            TypeRef::Nullable(inner) => {
+                // The `?` of `(number) => string?` is its result's.
+                let is_function = matches!(self.body.types[*inner], TypeRef::Function { .. });
+                if is_function {
+                    out.tokens.open_paren();
+                }
+                self.spell(*inner, out);
+                if is_function {
+                    out.tokens.close_paren();
+                }
+                out.tokens.push_question();
+            }
+            TypeRef::Function { params, ret } => {
+                out.tokens.open_paren();
+                self.spell_list(params, out);
+                out.tokens.close_paren();
+                out.tokens.push_arrow();
+                self.spell(*ret, out);
+            }
+            TypeRef::Valueless(inner) => self.spell(*inner, out),
+            TypeRef::Missing => out.tokens.push_left_out(),
+        });
     }
 
-    fn write_out_list(&self, open: char, types: &[TypeRefId], close: char, out: &mut WrittenOut) {
-        out.text.push(open);
+    fn spell_list(&self, types: &[TypeRefId], out: &mut Spelled) {
         for (at, &ty) in types.iter().enumerate() {
             if at > 0 {
-                out.text.push_str(", ");
+                out.tokens.push_comma();
             }
-            self.write_out(ty, out);
+            self.spell(ty, out);
         }
-        out.text.push(close);
+    }
+}
+
+/// `path` as it's written, with its dots.
+fn written(path: &Path) -> Cow<'_, str> {
+    match path.segments.as_slice() {
+        [name] => name.as_str().into(),
+        names => {
+            let names: Vec<&str> = names.iter().map(Name::as_str).collect();
+            names.join(".").into()
+        }
+    }
+}
+
+/// Writes the name `path` to `out`, and gives its place. A `…` stands for one with a part missing.
+fn spell_name(path: &Path, is_own: bool, out: &mut Spelled) -> Option<usize> {
+    if path.segments.iter().any(Name::is_missing) {
+        out.tokens.push_left_out();
+        return None;
+    }
+    let parts = path.segments.iter().map(Name::as_str);
+    Some(out.tokens.push_name(parts, is_own))
+}
+
+/// Whether an advice has a `…` or an example for the type, whatever its type arguments are. They have
+/// errors of their own then, and reading them for this one too, at every level, would take ever
+/// longer.
+const fn leaves_its_arguments_out(in_laros: TypeInLaros) -> bool {
+    match in_laros {
+        TypeInLaros::MadeOfAnother
+        | TypeInLaros::AnyValue
+        | TypeInLaros::Global { ty: None, .. }
+        | TypeInLaros::OfReact => true,
+        TypeInLaros::Named { .. }
+        | TypeInLaros::OfDom
+        | TypeInLaros::ItsArgument
+        | TypeInLaros::Global { ty: Some(_), .. } => false,
     }
 }

@@ -33,7 +33,7 @@ fn lower_first(path: &str, src: &str) -> Body {
 
 /// One visit, by arena and id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Node {
+pub(super) enum Node {
     Block(BlockId),
     Stmt(StmtId),
     Expr(ExprId),
@@ -165,13 +165,19 @@ fn every_node(body: &Body) -> Vec<Node> {
     all
 }
 
-/// Walks `body` and asserts it met every node exactly once, then gives the labels in visit order.
+/// The labels of what's [visited](visited) in `body`.
 pub(super) fn visit_labels(body: &Body) -> Vec<String> {
+    visited(body).into_iter().map(|(_, label)| label).collect()
+}
+
+/// Walks `body` and asserts it met every node exactly once, then gives them in visit order, each with
+/// its label.
+pub(super) fn visited(body: &Body) -> Vec<(Node, String)> {
     let recorder = record(body);
     let mut seen = recorder.nodes.clone();
     seen.sort();
     assert_eq!(seen, every_node(body), "every node, each once");
-    recorder.labels
+    recorder.nodes.into_iter().zip(recorder.labels).collect()
 }
 
 const COMPONENT: &str = concat!(

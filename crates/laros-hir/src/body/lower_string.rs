@@ -52,6 +52,6 @@ impl LowerCtx {
                 args: args.into_vec(),
             }
         });
-        self.diagnostics.extend(mistakes);
+        self.body.diagnostics.extend(mistakes);
     }
 }

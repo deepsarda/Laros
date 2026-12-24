@@ -11,7 +11,7 @@ use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::script_function::skip_to;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::expr::at_ternary_after_type;
-use crate::parser::foreign::{self, Form, parse_refused_type, refused_in_laros, type_at};
+use crate::parser::foreign::{self, Form, TypeAt, parse_refused_type, refused_in_laros, type_at};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, either, note, token};
 
@@ -66,6 +66,7 @@ pub(crate) fn parse_type_before_name(p: &mut Parser<'_>, words: &str) -> Option<
 fn parse_declared_type(p: &mut Parser<'_>, words: Option<&str>) -> Option<DeclaredType> {
     if let Some(ty) = type_at(p, 0, TypeNames::Foreign)
         && ty.form == Form::TypeScript
+        && let Some(ty) = mistake_in(p, ty)
     {
         let (node, laros) = parse_refused_type(p, ty, words);
         return Some(DeclaredType {
@@ -79,6 +80,35 @@ fn parse_declared_type(p: &mut Parser<'_>, words: Option<&str>) -> Option<Declar
         return Some(refuse_second_question(p, node, from));
     }
     Some(DeclaredType { node, laros: None })
+}
+
+/// The part of `ty`, a type written as in TypeScript, that is one mistake. In a union's member a `|`
+/// outside its brackets is the union's, so the type ends before it: `union Lazy = type () => string |
+/// Loaded`. `None` when what stands before that one is no mistake here.
+fn mistake_in(p: &mut Parser<'_>, ty: TypeAt) -> Option<TypeAt> {
+    if !p.in_union_member() {
+        return Some(ty);
+    }
+    let mut depth = 0usize;
+    let mut is_typescript = false;
+    for n in ty.start..ty.end {
+        match p.nth(n) {
+            SyntaxKind::PIPE if depth == 0 => {
+                return is_typescript.then_some(TypeAt { end: n, ..ty });
+            }
+            SyntaxKind::REFUSED_BIT_AND => is_typescript |= depth == 0,
+            SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET => {
+                is_typescript |= depth == 0;
+                depth += 1;
+            }
+            SyntaxKind::L_PAREN | SyntaxKind::LT => depth += 1,
+            SyntaxKind::R_PAREN | SyntaxKind::GT | SyntaxKind::R_BRACE | SyntaxKind::R_BRACKET => {
+                depth = depth.saturating_sub(1)
+            }
+            _ => {}
+        }
+    }
+    Some(ty)
 }
 
 /// The type of a declaration that never returns nothing, or the `void` in its place, with its error:

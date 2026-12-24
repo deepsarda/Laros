@@ -1,5 +1,5 @@
 //! The code table's S rows S180 to S189 — Syntax: a `return` where there's none, imports, names that
-//! share a declaration, and addresses without quotes.
+//! share a declaration, addresses without quotes or in a `url(…)`, and strings of several lines.
 //!
 //! One link of the chain `code/mod.rs` calls `define_codes!` through: this file's rows are
 //! appended to the rows before them, in table order, and handed to the next macro named.
@@ -53,6 +53,24 @@ macro_rules! syntax_codes_s180_to_s189 {
                 text: "an `after response` block has no `return`: it runs once the answer has gone",
                 fix: "{0}",
                 explain: "The block of an `after response` runs once the function has returned and its answer has gone, so there's nothing left to return, and no function to leave. What runs in one case only goes in an `if`, with an `else` for the rest, and `break` leaves a loop. A lambda or a function inside the block has its own `return`.",
+            }
+            S185 {
+                meaning: "a `var(…)` in an unquoted CSS `url(…)`, like `url(var(--hero))`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "{0} doesn't read `{1}`: a url(…) takes its address as it's written",
+                fix: "Put the whole `url(\"…\")` in the property, `{1}: url(\"…\")`, and write `var({1})` here.",
+                explain: "A CSS `url(…)` holds an address and nothing else. CSS reads no `var(…)` in it, with quotes or without, so the browser would ask for a file of that name. The property holds the whole `url(\"…\")` instead, as in `--hero: url(\"/img/hero.png\")`, and the rule reads it with `background: var(--hero)`.",
+            }
+            S186 {
+                meaning: "string in backticks over several lines",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "a string over several lines stands between `\"\"\"`, and this one between backticks",
+                fix: "Write `\"\"\"` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.{0}{1}{2}",
+                explain: "In JavaScript, a string in backticks may go on over several lines. In Laros a string in `\"` ends on its line, and one over several lines stands between `\"\"\"`, with its text on the lines between them. The text leaves out the indentation that all its lines and the last `\"\"\"` share, so it can be indented like the code around it: to keep some, put the last `\"\"\"` further left. In JavaScript that indentation is part of the text, so `laros fix` leaves the string to you.",
             }
         }
     };

@@ -16,7 +16,7 @@ use crate::item_tree::ItemKind;
 use crate::scope::{FileBinding, ImportTarget};
 
 use super::ctx::ResolveCtx;
-use super::nearest::Wanted;
+use super::lookup::Place;
 use super::{Resolution, ResolveAnchor};
 
 /// Whose the name a setup statement starts with is.
@@ -30,8 +30,9 @@ enum Owner {
 }
 
 impl ResolveCtx<'_> {
-    /// Checks the setup statement this body is, once its names are resolved.
-    pub(super) fn check_setup_statement(&mut self) {
+    /// Resolves the names of the setup statement this body is, then checks whose the one it starts
+    /// with is.
+    pub(super) fn resolve_setup_statement(&mut self) {
         let body = self.body;
         for &stmt in &body.blocks[body.root].stmts {
             let (target, is_call) = if let Stmt::Assign { target, .. } = body.stmts[stmt] {
@@ -41,12 +42,16 @@ impl ResolveCtx<'_> {
             {
                 (callee, true)
             } else {
+                self.resolve_stmt(stmt);
                 continue;
             };
-            let Some((head, name, member)) = head_of(body, target) else {
+            let start = head_of(body, target);
+            self.caseless = start.map(|(head, _)| (head, Place::Target));
+            self.resolve_stmt(stmt);
+            let Some((head, name)) = start else {
                 continue;
             };
-            match self.owner_of(head, name, member) {
+            match self.owner_of(head) {
                 Owner::Package => {
                     if let Some(file) = takes_no_setup(self.file_kind) {
                         self.report(Code::F041, ResolveAnchor::Stmt(stmt), vec![file]);
@@ -70,10 +75,8 @@ impl ResolveCtx<'_> {
         }
     }
 
-    /// Whose `name` is, the one at `head`. A capitalized name found nowhere may be a union's
-    /// case in other code, which waits for its type. No case is a setup statement's target, so
-    /// here it's a case of the file's own unions, or an unknown name.
-    fn owner_of(&mut self, head: ExprId, name: &Name, member: Option<&Name>) -> Owner {
+    /// Whose the name at `head` is, which is resolved.
+    fn owner_of(&self, head: ExprId) -> Owner {
         let own = |whose| Owner::Other {
             whose,
             assigned: NoteId::RemoveLine,
@@ -127,20 +130,8 @@ impl ResolveCtx<'_> {
                 | FileBinding::ImportError => Owner::Unknown,
             },
             Some(Resolution::Std(_)) => own(NoteId::StandardLibrarys),
-            Some(Resolution::CaseWaiting) if self.names_own_case(name) => own(NoteId::YourOwnCase),
-            Some(Resolution::CaseWaiting) => {
-                let wanted = match member {
-                    Some(_) => Wanted::ValueHead,
-                    None => Wanted::Value,
-                };
-                let at = ResolveAnchor::Expr(head);
-                if !self.report_replaced_js(name, member, at) {
-                    let args = vec![Arg::Name(name.clone())];
-                    self.report_unknown_name(Code::F007, args, name, wanted, at);
-                }
-                self.out.expr_resolutions.insert(head, Resolution::Unknown);
-                Owner::Unknown
-            }
+            // A case of a union this file doesn't know is an unknown name in this place.
+            Some(Resolution::CaseWaiting) => own(NoteId::YourOwnCase),
             Some(
                 Resolution::Local(_)
                 | Resolution::TypeParam(_)
@@ -154,19 +145,19 @@ impl ResolveCtx<'_> {
     }
 }
 
-/// The name `target` starts with, `Chart` in `Chart.defaults.font.size`, with its expression and
-/// the name written straight after it. The grammar starts every target with a name, followed by
+/// The name `target` starts with, `Chart` in `Chart.defaults.font.size`, and its expression. The
+/// grammar starts the target of an assignment or of a setup statement with a name, followed by
 /// fields and indexes, and by the calls a last one is chained onto.
-fn head_of(body: &Body, target: ExprId) -> Option<(ExprId, &Name, Option<&Name>)> {
+pub(super) fn head_of(body: &Body, target: ExprId) -> Option<(ExprId, &Name)> {
     let mut at = target;
-    let mut member = None;
     loop {
         if let Expr::Path(path) = &body.exprs[at] {
-            return Some((at, path.segments.first()?, member));
-        } else if let Expr::Field { base, name, .. } = &body.exprs[at] {
-            (at, member) = (*base, Some(name));
-        } else if let Expr::Index { base, .. } | Expr::Call { callee: base, .. } = &body.exprs[at] {
-            (at, member) = (*base, None);
+            return Some((at, path.segments.first()?));
+        } else if let Expr::Field { base, .. }
+        | Expr::Index { base, .. }
+        | Expr::Call { callee: base, .. } = &body.exprs[at]
+        {
+            at = *base;
         } else {
             return None;
         }

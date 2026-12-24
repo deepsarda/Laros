@@ -6,13 +6,12 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::decls::constants::parse_misnamed;
-use crate::parser::decls::foreign_words::{
-    refuse_async_before_function, refuse_default, refuse_export_list,
-};
+use crate::parser::decls::foreign_words::{refuse_default, refuse_export_list};
 use crate::parser::decls::imports::parse_import_decl;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::react::{self, DefaultExport};
 use crate::parser::decls::strings::skip_string_left_open;
+use crate::parser::decls::words_before::refuse_words_before_item;
 use crate::parser::decls::{dispatch, interface, parse_attribute, parse_attributes, setup};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{KeywordPlace, ValueSite, read_misspelled_keyword};
@@ -113,6 +112,7 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
         m.complete(p, kind);
         return kind;
     }
+    refuse_words_before_item(p);
     if let Some(class) = react::class_at(p, Some(exported)) {
         react::parse_class(p, &class);
         m.complete(p, SyntaxKind::ERROR);
@@ -139,7 +139,7 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
         refuse_more_of_prefix(p, word);
         read_misspelled_keyword(p, KeywordPlace::Declaration);
     }
-    refuse_async_before_function(p);
+    refuse_words_before_item(p);
     let prefix = p.span_since(from);
 
     if let Some(kind) = dispatch::parse_declaration_after_prefix(p) {
@@ -282,7 +282,8 @@ fn skip_unknown_item(p: &mut Parser<'_>, m: Marker, said: bool) {
     if !p.at(SyntaxKind::EOF) && !skip_string_left_open(p) {
         let range = p.current_range();
         if !said {
-            p.error_at(Code::S072, range, [p.quote(range)]);
+            let fix = setup::what_to_do_instead(p);
+            p.error_at(Code::S072, range, [p.quote(range), fix]);
         }
         p.bump_unit();
         while !p.at(SyntaxKind::EOF)

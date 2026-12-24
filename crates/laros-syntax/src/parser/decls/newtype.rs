@@ -10,7 +10,7 @@ use crate::parser::decls::items::parse_name_alone;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::{dispatch, parse_type_node};
 use crate::parser::foreign::{
-    LarosType, parse_type_in_a_mistake, report_undeclared, type_at, written_in,
+    LarosType, parse_type_in_a_mistake, report_undeclared, type_at, what_to_write, written_in,
 };
 use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::TypeNames;
@@ -124,11 +124,12 @@ fn report_base(
         p.error_at(Code::S178, whole, [message, fix]);
         return;
     }
-    let args = [message, written_in(NoteId::WriteType, right.clone())];
+    let args = [message, what_to_write(base.as_ref(), right.clone())];
     let has_comment = ["<!--", "/*", "//"]
         .iter()
         .any(|open| p.text()[whole].contains(open));
-    if ty.is_some() && is_all && !has_comment {
+    let is_told = base.as_ref().is_some_and(LarosType::is_told);
+    if ty.is_some() && is_told && is_all && !has_comment {
         p.error_with_fix(Code::S178, whole, args, right);
     } else {
         p.error_at(Code::S178, whole, args);

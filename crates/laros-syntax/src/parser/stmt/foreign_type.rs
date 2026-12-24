@@ -59,6 +59,11 @@ pub(super) fn foreign_type_at(p: &mut Parser<'_>) -> Option<ForeignType> {
     foreign_type_from(p, 0)
 }
 
+/// Whether [a type's declaration](foreign_type_at) of another language stands at the cursor.
+pub(crate) fn at_foreign_type(p: &mut Parser<'_>) -> bool {
+    foreign_type_at(p).is_some()
+}
+
 /// [`foreign_type_at`] lookahead token `first`.
 fn foreign_type_from(p: &mut Parser<'_>, first: usize) -> Option<ForeignType> {
     let mut word = first;
@@ -177,8 +182,16 @@ pub(super) fn parse_foreign_type(p: &mut Parser<'_>, ty: ForeignType) {
     }
     misplaced::bump_through_name(p);
     misplaced::skip_declaration(p);
-    if ty.declares != Declares::Type && p.at(SyntaxKind::L_BRACE) && !is_after_block(p) {
-        p.skip_construct(); // its block starts the next line, as C# writes it
+    if ty.declares == Declares::Type {
+        return;
+    }
+    // What it extends, its bounds and its block may each start a line of their own, as C# writes
+    // them, after its fields too.
+    while !is_after_block(p) && decls::bump_heritage(p) {
+        misplaced::skip_declaration(p);
+    }
+    if p.at(SyntaxKind::L_BRACE) && !is_after_block(p) {
+        p.skip_construct();
         misplaced::skip_declaration(p);
     }
 }
@@ -253,7 +266,8 @@ fn record_instead(p: &mut Parser<'_>, ty: ForeignType) -> String {
 
 /// `union Color = Red | Green` for the `enum` called `name`, with its own names.
 fn enum_example(p: &mut Parser<'_>, name: TextRange) -> String {
-    let (types, open) = decls::type_params_after(p, name);
+    let (types, after) = decls::type_params_after(p, name);
+    let open = decls::end_of_heritage(p, after).unwrap_or(after);
     let first = code_at(p, open).end;
     let cases = enum_cases(p, first);
     let head = format!("{}{types}", type_name(p, name));

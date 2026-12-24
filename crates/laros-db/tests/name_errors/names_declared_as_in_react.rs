@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
 
 const COMPONENT: &str = "components/a.component.lr";
 const SERVER: &str = "lib/a.server.lr";
@@ -15,18 +15,18 @@ fn no_word(word: &str, fix: &str) -> Expected {
 }
 
 /// What's written with `«…»` around the error's place, the word it names, its advice, and a use of
-/// what it declares.
+/// what it declares with `«…»` around each name.
 type Row = (&'static str, &'static str, &'static str, &'static str);
 
 /// Asserts that each row of `table`, in the `§` of `text` with its use in the `¤`, is its one error
-/// beside the one for the name that isn't there.
+/// beside the one for the name that isn't there, and that the names it uses are known by it alone.
 #[track_caller]
 fn assert_adds_no_second_error(path: &str, text: &str, table: &[Row]) {
     for (written, word, fix, used) in table {
-        let file = text.replace('§', written).replace('¤', used);
-        println!("{file}");
-        assert_errors(
-            &[(path, &file)],
+        assert_declares(
+            (path, text),
+            (written, ""),
+            used,
             &[no_word(word, fix), unknown("wrong1", None)],
         );
     }
@@ -39,37 +39,37 @@ fn a_function_with_an_arrow_is_declared_with_its_parameters() {
             "«const add = (a: number, b: number) =>» a + b",
             "const",
             "Write a function, like function number add(number a, number b) { … }.",
-            "add(1, 2)",
+            "«add»(1, 2)",
         ),
         (
             "«let add = async (a: number): Promise<number> =>» { return a }",
             "let",
             "Write a function, like function number add(number a) { … }.",
-            "add(1)",
+            "«add»(1)",
         ),
         (
             "«const first = l =>» l",
             "const",
             "Write a function, like function … first(… l) { … }.",
-            "first(1)",
+            "«first»(1)",
         ),
         (
             "«const id = ({ id, title }: Todo) =>» id",
             "const",
             "Write a function, like function … id(Todo todo) { … }.",
-            "id(1)",
+            "«id»(1)",
         ),
         (
-            "«const same = <T>(a: T): T =>» a",
+            "«const keep = <T>(a: T): T =>» a",
             "const",
-            "Write a function, like function T same<T>(T a) { … }.",
-            "same(1)",
+            "Write a function, like function T keep<T>(T a) { … }.",
+            "«keep»(1)",
         ),
         (
             "«const add = function (a: number)» { return a }",
             "const",
             "Write a function, like function number add(number a) { … }.",
-            "add(1)",
+            "«add»(1)",
         ),
     ];
     let todo = "record Todo { number id; string title }\n";
@@ -88,55 +88,55 @@ fn state_and_the_other_calls_of_react_are_declared_with_their_setters() {
             "«const» [count, setCount] = useState(0)",
             "const",
             "Write `mut number count = 0`, and `count = …` for `setCount(…)`.",
-            "setCount(count + 1)",
+            "«setCount»(«count» + 1)",
         ),
         (
             "«const» [count, setCount] = React.useState<number>(0)",
             "const",
             "Write `mut number count = 0`, and `count = …` for `setCount(…)`.",
-            "setCount((number c) => c + count)",
+            "«setCount»((number c) => c + «count»)",
         ),
         (
             "«const» timer = useRef(0)",
             "const",
             "Write `mut number timer = 0`, and `timer` for `timer.current`.",
-            "log.info(timer.current)",
+            "log.info(«timer».current)",
         ),
         (
             "const box = «useRef»(null)",
             "useRef",
             "Use `ref` for an element, or `mut` for a value.",
-            "box.current?.focus()",
+            "«box».current?.focus()",
         ),
         (
             "«const» box = useRef<HTMLDivElement>(null)",
             "const",
             "Write `ref dom.HTMLDivElement box`, and `box` for `box.current`.",
-            "log.info(box.current)",
+            "log.info(«box».current)",
         ),
         (
             "«const» twice = useMemo<number>(() => n, [n])",
             "const",
             "Write `derived number twice = n`.",
-            "log.info(twice)",
+            "log.info(«twice»)",
         ),
         (
             "«const save = useCallback((a: number) =>» { log.info(a, n) }, [n])",
             "const",
             "Write a function, like function void save(number a) { … }.",
-            "save(1)",
+            "«save»(1)",
         ),
         (
             "const theme = «useContext»(ThemeContext)",
             "useContext",
             "Read it from a `store`, with `uses Theme` in the header.",
-            "log.info(theme)",
+            "log.info(«theme»)",
         ),
         (
             "const { items, add } = «useContext»(CartContext)",
             "useContext",
             "Read it from a `store`, with `uses Cart` in the header.",
-            "add(items)",
+            "«add»(«items»)",
         ),
     ];
     assert_adds_no_second_error(
@@ -151,7 +151,13 @@ fn a_context_is_declared_for_the_components_below_it() {
     assert_errors(
         &[(
             COMPONENT,
-            "«const» ThemeContext = createContext(\"light\")\ncomponent A() {\n  const theme = «useContext»(ThemeContext)\n  <p>@{theme} @{«wrong1»}</p>\n}\n",
+            concat!(
+                "«const» ThemeContext = createContext(\"light\")\n",
+                "component A() {\n",
+                "  const theme = «useContext»(ThemeContext)\n",
+                "  <ThemeContext><p>@{theme} @{ThemeContext.name} @{«wrong1»}</p></ThemeContext>\n",
+                "}\n",
+            ),
         )],
         &[
             no_word("const", "Write a `store`, like store Theme { … }."),
@@ -162,6 +168,10 @@ fn a_context_is_declared_for_the_components_below_it() {
             unknown("wrong1", None),
         ],
     );
+    assert_undeclared(&[(
+        COMPONENT,
+        "component A() { «<ThemeContext><p>@{«ThemeContext».name}</p></ThemeContext>» }\n",
+    )]);
 }
 
 #[test]
@@ -171,31 +181,31 @@ fn a_required_module_and_the_names_out_of_it_are_declared() {
             "«const» fs = require(\"fs\")",
             "const",
             "Write `import * as fs from \"node:fs\"` at the top of the file.",
-            "fs.readFileSync(\"a\")",
+            "«fs».readFileSync(\"a\")",
         ),
         (
             "«const» { join, resolve: full } = require('path')",
             "const",
             "Write `import { join, resolve as full } from \"node:path\"` at the top of the file.",
-            "join(full(\"a\"), \"b\")",
+            "«join»(«full»(\"a\"), \"b\")",
         ),
         (
             "«var» chart = require(\"chart.js\")",
             "var",
             "Write `import chart from \"chart.js\"` at the top of the file.",
-            "chart(1)",
+            "«chart»(1)",
         ),
         (
             "const app = «require»(\"express\")()",
             "require",
             "Use an `import` at the top of the file.",
-            "app.listen(1)",
+            "«app».listen(1)",
         ),
         (
             "const read = «require»(\"fs\").readFileSync",
             "require",
             "Use an `import` at the top of the file.",
-            "read(\"a\")",
+            "«read»(\"a\")",
         ),
     ];
     for text in [
@@ -224,43 +234,41 @@ fn the_names_of_two_imports_in_one_are_declared() {
     };
     for (written, second, used) in [
         (
-            "React, { useState }",
-            "import { useState } from \"react\"",
-            "React.version, useState(1)",
+            "import «React, { cloneElement }» from \"react\"",
+            "import { cloneElement } from \"react\"",
+            "«React».version, «cloneElement»(1)",
         ),
         (
-            "React, { useState, useRef as useBox }",
-            "import { useState, useRef as useBox } from \"react\"",
-            "React.version, useState(1), useBox(1)",
+            "import «React, { cloneElement, createRef as makeBox }» from \"react\"",
+            "import { cloneElement, createRef as makeBox } from \"react\"",
+            "«React».version, «cloneElement»(1), «makeBox»(1)",
         ),
         (
-            "React, * as All",
+            "import «React, * as All» from \"react\"",
             "import * as All from \"react\"",
-            "React.version, All.version",
+            "«React».version, «All».version",
         ),
     ] {
-        let file = format!(
-            "import «{written}» from \"react\"\nfunction void f() {{ log.info({used}, «wrong1») }}\n"
-        );
-        assert_errors(
-            &[("lib/a.lr", &file)],
+        assert_declares(
+            (
+                "lib/a.lr",
+                "§\nfunction void f() { log.info(¤, «wrong1») }\n",
+            ),
+            (written, ""),
+            used,
             &[two_imports("React", second), unknown("wrong1", None)],
         );
     }
     // The name that `as` replaces isn't one of them.
     let renamed = concat!(
-        "import «React, { useRef as useBox }» from \"react\"\n",
-        "function void f() { «useRef»(React, useBox) }\n",
+        "import «React, { createRef as makeBox }» from \"react\"\n",
+        "function void f() { «createRef»(React.version, makeBox) }\n",
     );
     assert_errors(
         &[("lib/a.lr", renamed)],
         &[
-            two_imports("React", "import { useRef as useBox } from \"react\""),
-            error(
-                Code::F008,
-                "Laros has no `useRef`",
-                "Use `ref` for an element, or `mut` for a value.",
-            ),
+            two_imports("React", "import { createRef as makeBox } from \"react\""),
+            unknown("createRef", None),
         ],
     );
 }
@@ -272,32 +280,32 @@ fn each_name_of_several_declarations_in_one_is_declared() {
             "«let a = 1, b = 2»",
             "let",
             "Write a declaration for each: `mut number a = 1` and `mut number b = 2`.",
-            "a + b",
+            "«a» + «b»",
         ),
         (
             "«const a = \"x\", b = g(), c = true»",
             "const",
             "Write a declaration for each: `string a = \"x\"`, `… b = …` and `boolean c = true`.",
-            "a, b, c",
+            "«a», «b», «c»",
         ),
         (
             "«let a, b»",
             "let",
             "Write a declaration for each: `mut … a = …` and `mut … b = …`.",
-            "a, b",
+            "«a», «b»",
         ),
         // The second value reads the name before it.
         (
             "«var a = 1, b = a»",
             "var",
             "Write a declaration for each: `mut number a = 1` and `mut … b = a`.",
-            "a, b",
+            "«a», «b»",
         ),
         (
             "«const a = (x: number) => x, b = a(1)»",
             "const",
             "Write a declaration for each: `function number a(number x) { … }` and `… b = …`.",
-            "a(b)",
+            "«a»(«b»)",
         ),
     ];
     assert_adds_no_second_error(
@@ -332,9 +340,13 @@ fn each_name_behind_one_type_is_declared() {
             "Write a declaration for each: `string a = \"\"` and `string b = \"x\"`.",
         ),
     ] {
-        let file = format!("function void f() {{\n  {written}\n  log.info(a, b, «wrong1»)\n}}\n");
-        assert_errors(
-            &[("lib/a.lr", &file)],
+        assert_declares(
+            (
+                "lib/a.lr",
+                "function void f() {\n  §\n  log.info(¤, «wrong1»)\n}\n",
+            ),
+            (written, ""),
+            "«a», «b»",
             &[one_for_each(fix), unknown("wrong1", None)],
         );
     }

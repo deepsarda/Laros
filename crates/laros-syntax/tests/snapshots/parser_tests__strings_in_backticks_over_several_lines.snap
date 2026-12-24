@@ -1,0 +1,130 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (156 bytes, no-trailing-lf) ===
+string a = `one ${id}
+  two`
+List<string> b = ["x", `
+  y
+`]
+component C() {
+  <p title=@{`one<CR>
+    two`}>@{f(`three
+    four`)}</p>
+}
+string c = `five
+six`
+=== OUTPUT ===
+SOURCE_FILE@0..156
+  VALUE_DECL@0..28
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "a"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    STRING_EXPR@11..28
+      BAD_STRING@11..28 "`one ${id}\n  two`"
+  NEWLINE@28..29 "\n"
+  VALUE_DECL@29..60
+    NAME_TYPE@29..41
+      NAME@29..33 "List"
+      TYPE_ARG_LIST@33..41
+        LT@33..34 "<"
+        NAME_TYPE@34..40
+          KW_STRING@34..40 "string"
+        GT@40..41 ">"
+    WHITESPACE@41..42 " "
+    NAME_DEF@42..43
+      NAME@42..43 "b"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    LIST_EXPR@46..60
+      L_BRACKET@46..47 "["
+      STRING_EXPR@47..50
+        STRING_OPEN@47..48 "\""
+        STRING_TEXT@48..49 "x"
+        STRING_CLOSE@49..50 "\""
+      COMMA@50..51 ","
+      WHITESPACE@51..52 " "
+      STRING_EXPR@52..59
+        BAD_STRING@52..59 "`\n  y\n`"
+      R_BRACKET@59..60 "]"
+  NEWLINE@60..61 "\n"
+  COMPONENT_DECL@61..134
+    NAME@61..70 "component"
+    WHITESPACE@70..71 " "
+    NAME_DEF@71..72
+      NAME@71..72 "C"
+    PARAM_LIST@72..74
+      L_PAREN@72..73 "("
+      R_PAREN@73..74 ")"
+    WHITESPACE@74..75 " "
+    BLOCK@75..134
+      L_BRACE@75..76 "{"
+      NEWLINE@76..77 "\n"
+      WHITESPACE@77..79 "  "
+      EXPR_STMT@79..132
+        ELEMENT@79..132
+          START_TAG@79..106
+            LT@79..80 "<"
+            TAG_NAME@80..81 "p"
+            WHITESPACE@81..82 " "
+            TAG_ATTRIBUTE@82..105
+              ATTR_NAME@82..87 "title"
+              EQ@87..88 "="
+              ATTR_VALUE_HOLE@88..105
+                INSERTION_EXPR@88..105
+                  AT_BRACE@88..90 "@{"
+                  EXPR_STMT@90..104
+                    STRING_EXPR@90..104
+                      BAD_STRING@90..104 "`one\r\n    two`"
+                  R_BRACE@104..105 "}"
+            GT@105..106 ">"
+          CONTENT@106..128
+            INSERTION_EXPR@106..128
+              AT_BRACE@106..108 "@{"
+              EXPR_STMT@108..127
+                CALL_EXPR@108..127
+                  PATH_EXPR@108..109
+                    NAME@108..109 "f"
+                  ARG_LIST@109..127
+                    L_PAREN@109..110 "("
+                    ARG@110..126
+                      STRING_EXPR@110..126
+                        BAD_STRING@110..126 "`three\n    four`"
+                    R_PAREN@126..127 ")"
+              R_BRACE@127..128 "}"
+          END_TAG@128..132
+            LT_SLASH@128..130 "</"
+            TAG_NAME@130..131 "p"
+            GT@131..132 ">"
+      NEWLINE@132..133 "\n"
+      R_BRACE@133..134 "}"
+  NEWLINE@134..135 "\n"
+  VALUE_DECL@135..156
+    NAME_TYPE@135..141
+      KW_STRING@135..141 "string"
+    WHITESPACE@141..142 " "
+    NAME_DEF@142..143
+      NAME@142..143 "c"
+    WHITESPACE@143..144 " "
+    EQ@144..145 "="
+    WHITESPACE@145..146 " "
+    STRING_EXPR@146..156
+      BAD_STRING@146..156 "`five\nsix`"
+=== DIAGNOSTICS ===
+S186@11..28 "`one ${id}\n  two`": a string over several lines stands between `"""`, and this one between backticks
+    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
+S186@52..59 "`\n  y\n`": a string over several lines stands between `"""`, and this one between backticks
+    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
+S186@90..104 "`one\r\n    two`": a string over several lines stands between `"""`, and this one between backticks
+    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
+S186@110..126 "`three\n    four`": a string over several lines stands between `"""`, and this one between backticks
+    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
+S186@146..156 "`five\nsix`": a string over several lines stands between `"""`, and this one between backticks
+    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.

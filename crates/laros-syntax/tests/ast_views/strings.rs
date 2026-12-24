@@ -286,3 +286,21 @@ fn a_single_quoted_or_backtick_string_is_its_text() {
         assert_eq!(parts(&string.value()), ["T:Saved"], "{quoted}");
     }
 }
+
+/// Each line break is `\n`, however the file ends its lines: "wherever a line break of the file is
+/// part of a text, in a string, in markup or in a comment that documents a declaration, it's `\n`"
+/// (Language specification → Lexical structure → Source text).
+#[test]
+fn a_backtick_string_over_several_lines_is_its_text_with_a_line_feed_for_each_break() {
+    for (string, value) in [
+        ("`one\n  two`", "T:one\n  two"),
+        ("`one\r\n  two`", "T:one\n  two"),
+        ("`\r\n\r\n  one\n`", "T:\n\n  one\n"),
+    ] {
+        let parse = parse_body_snippet(&format!("x = {string}\ny = 1\n"));
+        let codes: Vec<Code> = errors(&parse).iter().map(|(code, _)| *code).collect();
+        assert_eq!(codes, [Code::S186], "{string:?}");
+        let [found] = all::<StringExpr>(&parse).try_into().expect("one string");
+        assert_eq!(parts(&found.value()), [value], "{string:?}");
+    }
+}

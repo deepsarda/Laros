@@ -112,7 +112,8 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
         [
             unclosed_url(at(css, "url(bg.png;", 0), "url(bg.png;", "url(bg.png)"),
             bad_url(at(css, "url(a b.png)", 0), "url(a b.png)", "a space", "url(\"a b.png\")"),
-            bad_url(at(css, "url(a(b)", 0), "url(a(b)", "a `(`", "url(\"a(b\")"),
+            // The token ends at the first `)`, as in CSS, and the error has the whole address.
+            bad_url(at(css, "url(a(b))", 0), "url(a(b))", "a `(`", "url(\"a(b)\")"),
             ldiag(
                 Code::S003,
                 at(css, "// bad", 0),

@@ -185,7 +185,7 @@ const fn said_at_a_token(code: Code) -> bool {
 /// Whether `error` is about a comment as JavaScript writes one, and where that comment ends is known.
 /// It reads as the `<!-- -->` it should be, so the code around it has no mistake for it. An `S003` with
 /// no edit is a `//` whose end is a guess.
-const fn is_whole_comment(error: &Diagnostic) -> bool {
+pub(in crate::parser) const fn is_whole_comment(error: &Diagnostic) -> bool {
     match error.code {
         Code::S003 => error.edit.is_some(),
         Code::S042 => true,
@@ -390,9 +390,17 @@ impl Parser<'_> {
 
     /// [`Self::codes_since`] `cp`, without a [whole comment's](is_whole_comment).
     pub(in crate::parser) fn mistakes_since(&self, cp: Checkpoint) -> impl Iterator<Item = Code> {
+        self.told_since(cp).map(|(_, error)| error.code)
+    }
+
+    /// The errors of [`Self::mistakes_since`], each with the text it's about.
+    pub(in crate::parser) fn told_since(
+        &self,
+        cp: Checkpoint,
+    ) -> impl Iterator<Item = (TextRange, &Diagnostic)> {
         let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
         let mistakes = since.iter().filter(|rec| !is_whole_comment(&rec.error));
-        mistakes.map(|rec| rec.error.code)
+        mistakes.map(|rec| (rec.range, &rec.error))
     }
 
     /// The error that the token at `range`, the one consumed last, reported on its own.

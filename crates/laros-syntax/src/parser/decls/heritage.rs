@@ -13,7 +13,7 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::UNTOLD;
 use crate::parser::decls::interface::fields_from;
-use crate::parser::decls::script_function::{bump_to, end_of_type_params, skip_to};
+use crate::parser::decls::script_function::{bump_to, end_of_bounds, end_of_type_params, skip_to};
 use crate::parser::foreign::{
     close_of_type_args, list_to_write, quote_line, record_example, written_in,
 };
@@ -38,7 +38,7 @@ pub(super) struct Heritage {
     /// From its word to the last of the types.
     pub(super) written: TextRange,
     pub(super) bases: Bases,
-    /// The token after them.
+    /// The token after them, or, where the declaration's body follows, after its bounds too.
     pub(super) next: Ahead,
 }
 
@@ -68,9 +68,14 @@ impl Heritage {
         })
     }
 
-    /// [`Heritage::at`], where the declaration's body follows it.
+    /// [`Heritage::at`], where the declaration's body follows it. The bounds of its type
+    /// parameters may stand before that, as in C#.
     pub(super) fn before_body(p: &mut Parser<'_>, at: usize, signs: &[&str]) -> Option<Self> {
-        Self::at(p, at, signs).filter(|types| types.next.kind == SyntaxKind::L_BRACE)
+        let mut types = Self::at(p, at, signs)?;
+        if let Some(end) = end_of_bounds(p, types.next.start) {
+            types.next = code_at(p, end);
+        }
+        (types.next.kind == SyntaxKind::L_BRACE).then_some(types)
     }
 
     /// Takes it at the cursor, up to the `{` after it, as one error node with one error, whose
@@ -87,15 +92,23 @@ impl Heritage {
     }
 }
 
-/// Takes the type parameters at the cursor, after a declaration's name, and the types that it
-/// extends into the node open around it, an error node. Each may stand on lines of its own, as
-/// Prettier and C# lay them out.
-pub(crate) fn bump_types_after_name(p: &mut Parser<'_>) {
-    if p.at(SyntaxKind::LT) && !p.current_break_before() {
-        let open = p.nth_offset(0);
-        let end = end_of_type_params(p, open).unwrap_or(open);
-        bump_to(p, end);
-    }
+/// Where what C#, Kotlin, Swift and Rust write after a declaration's name or its fields ends, which
+/// starts at byte `at`: the types that it extends, and the bounds of its type parameters, `: Base,
+/// INamed where T : class`. Each may start a line of its own. `None` where neither stands there.
+pub(crate) fn end_of_heritage(p: &mut Parser<'_>, at: usize) -> Option<usize> {
+    end_of_heritage_after(p, at, OF_INTERFACE)
+}
+
+/// [`end_of_heritage`], with one of `signs` before its types.
+fn end_of_heritage_after(p: &mut Parser<'_>, at: usize, signs: &[&str]) -> Option<usize> {
+    let types = Heritage::at(p, at, signs);
+    let after = types.as_ref().map_or(at, |types| types.next.start);
+    end_of_bounds(p, after).or_else(|| types.map(|types| types.written.end().into()))
+}
+
+/// Takes what [`end_of_heritage`] reads from the cursor on into the node open around it, an error
+/// node, and returns whether some stood there.
+pub(crate) fn bump_heritage(p: &mut Parser<'_>) -> bool {
     // A `:` on the name's line may have a block below it, as in Python.
     let signs = if p.current_break_before() {
         OF_INTERFACE
@@ -103,9 +116,23 @@ pub(crate) fn bump_types_after_name(p: &mut Parser<'_>) {
         OF_CLASS
     };
     let at = p.nth_offset(0);
-    if let Some(extended) = Heritage::at(p, at, signs) {
-        bump_to(p, extended.next.start);
+    let end = end_of_heritage_after(p, at, signs);
+    if let Some(end) = end {
+        bump_to(p, end);
     }
+    end.is_some()
+}
+
+/// Takes the type parameters at the cursor, after a declaration's name, and what stands after them
+/// into the node open around it, an error node. Each may stand on lines of its own, as Prettier and
+/// C# lay them out.
+pub(crate) fn bump_types_after_name(p: &mut Parser<'_>) {
+    if p.at(SyntaxKind::LT) && !p.current_break_before() {
+        let open = p.nth_offset(0);
+        let end = end_of_type_params(p, open).unwrap_or(open);
+        bump_to(p, end);
+    }
+    bump_heritage(p);
 }
 
 /// The types whose fields, or whose functions, belong in a declaration too.

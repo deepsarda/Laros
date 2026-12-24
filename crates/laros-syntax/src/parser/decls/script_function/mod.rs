@@ -45,7 +45,7 @@ pub(super) use self::params::{FieldInParens, fields_at, params_to_write};
 pub(super) use self::returned::promised;
 pub(crate) use self::returned::type_given_by;
 pub(super) use self::type_params::{
-    TypeParams, after_type_params, type_params_at, type_params_of, where_clause_at,
+    TypeParams, after_type_params, end_of_bounds, type_params_at, type_params_of, where_clause_at,
 };
 pub(crate) use self::type_params::{end_of_type_params, type_params_after};
 
@@ -125,9 +125,10 @@ fn function_type_at(p: &mut Parser<'_>, at: usize) -> Option<(Params, Option<Tex
 }
 
 /// Reads the constant at the cursor, whose value is `function`, as the function it's meant to be,
-/// into the node open around it, with one error over its header.
-pub(crate) fn parse_constant_function(p: &mut Parser<'_>, function: ScriptFunction) {
-    let word = p.current_range();
+/// into the node open around it, with one error over its header. Its `const` stands after `words`
+/// words, like `private`.
+pub(crate) fn parse_constant_function(p: &mut Parser<'_>, words: usize, function: ScriptFunction) {
+    let word = p.current_range().cover(p.nth_range(words));
     let written = p.quote(word);
     let example = format!("{} {{ … }}", header_of(p, &function));
     if let Some(header) = parse_kept_function(p, function) {
@@ -172,7 +173,7 @@ fn parse_header(p: &mut Parser<'_>, function: &ScriptFunction) {
     if function.params.kind != SyntaxKind::L_PAREN {
         parse_names_alone(p, function.params.end);
     } else {
-        parse_param_list(p, ParamSite::Function, None);
+        parse_param_list(p, ParamSite::FunctionWrittenOut, None);
     }
     skip_to(p, function.header_end);
 }

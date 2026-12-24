@@ -1,0 +1,162 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (140 bytes, trailing-lf) ===
+x = new Todo { title: 'b' }.title
+x = new Todo { title: 'b', n: 1 }.f('c')
+x = new Todo { title: }.title
+x = new Todo { Title = "b" }.Title
+=== OUTPUT ===
+SOURCE_FILE@0..140
+  ASSIGN_STMT@0..33
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    ERROR@4..7
+      NAME@4..7 "new"
+    WHITESPACE@7..8 " "
+    FIELD_EXPR@8..33
+      RECORD_EXPR@8..27
+        NAME_TYPE@8..12
+          NAME@8..12 "Todo"
+        WHITESPACE@12..13 " "
+        L_BRACE@13..14 "{"
+        WHITESPACE@14..15 " "
+        RECORD_FIELD@15..25
+          NAME_REF@15..20
+            NAME@15..20 "title"
+          COLON@20..21 ":"
+          WHITESPACE@21..22 " "
+          STRING_EXPR@22..25
+            BAD_STRING@22..25 "'b'"
+        WHITESPACE@25..26 " "
+        R_BRACE@26..27 "}"
+      DOT@27..28 "."
+      NAME@28..33 "title"
+  NEWLINE@33..34 "\n"
+  ASSIGN_STMT@34..74
+    PATH_EXPR@34..35
+      NAME@34..35 "x"
+    WHITESPACE@35..36 " "
+    EQ@36..37 "="
+    WHITESPACE@37..38 " "
+    ERROR@38..41
+      NAME@38..41 "new"
+    WHITESPACE@41..42 " "
+    CALL_EXPR@42..74
+      FIELD_EXPR@42..69
+        RECORD_EXPR@42..67
+          NAME_TYPE@42..46
+            NAME@42..46 "Todo"
+          WHITESPACE@46..47 " "
+          L_BRACE@47..48 "{"
+          WHITESPACE@48..49 " "
+          RECORD_FIELD@49..59
+            NAME_REF@49..54
+              NAME@49..54 "title"
+            COLON@54..55 ":"
+            WHITESPACE@55..56 " "
+            STRING_EXPR@56..59
+              BAD_STRING@56..59 "'b'"
+          COMMA@59..60 ","
+          WHITESPACE@60..61 " "
+          RECORD_FIELD@61..65
+            NAME_REF@61..62
+              NAME@61..62 "n"
+            COLON@62..63 ":"
+            WHITESPACE@63..64 " "
+            LITERAL_EXPR@64..65
+              NUMBER@64..65 "1"
+          WHITESPACE@65..66 " "
+          R_BRACE@66..67 "}"
+        DOT@67..68 "."
+        NAME@68..69 "f"
+      ARG_LIST@69..74
+        L_PAREN@69..70 "("
+        ARG@70..73
+          STRING_EXPR@70..73
+            BAD_STRING@70..73 "'c'"
+        R_PAREN@73..74 ")"
+  NEWLINE@74..75 "\n"
+  ASSIGN_STMT@75..104
+    PATH_EXPR@75..76
+      NAME@75..76 "x"
+    WHITESPACE@76..77 " "
+    EQ@77..78 "="
+    WHITESPACE@78..79 " "
+    ERROR@79..82
+      NAME@79..82 "new"
+    WHITESPACE@82..83 " "
+    FIELD_EXPR@83..104
+      RECORD_EXPR@83..98
+        NAME_TYPE@83..87
+          NAME@83..87 "Todo"
+        WHITESPACE@87..88 " "
+        L_BRACE@88..89 "{"
+        WHITESPACE@89..90 " "
+        RECORD_FIELD@90..96
+          NAME_REF@90..95
+            NAME@90..95 "title"
+          COLON@95..96 ":"
+        WHITESPACE@96..97 " "
+        R_BRACE@97..98 "}"
+      DOT@98..99 "."
+      NAME@99..104 "title"
+  NEWLINE@104..105 "\n"
+  ASSIGN_STMT@105..139
+    PATH_EXPR@105..106
+      NAME@105..106 "x"
+    WHITESPACE@106..107 " "
+    EQ@107..108 "="
+    WHITESPACE@108..109 " "
+    ERROR@109..112
+      NAME@109..112 "new"
+    WHITESPACE@112..113 " "
+    FIELD_EXPR@113..139
+      RECORD_EXPR@113..133
+        NAME_TYPE@113..117
+          NAME@113..117 "Todo"
+        WHITESPACE@117..118 " "
+        L_BRACE@118..119 "{"
+        WHITESPACE@119..120 " "
+        RECORD_FIELD@120..131
+          NAME_REF@120..125
+            NAME@120..125 "Title"
+          WHITESPACE@125..126 " "
+          COLON@126..127 "="
+          WHITESPACE@127..128 " "
+          STRING_EXPR@128..131
+            STRING_OPEN@128..129 "\""
+            STRING_TEXT@129..130 "b"
+            STRING_CLOSE@130..131 "\""
+        WHITESPACE@131..132 " "
+        R_BRACE@132..133 "}"
+      DOT@133..134 "."
+      NAME@134..139 "Title"
+  NEWLINE@139..140 "\n"
+=== DIAGNOSTICS ===
+S149@4..7 "new": Laros has no `new`
+    fix: Write `Todo { title: "b" }.title` instead.
+S006@22..25 "'b'": strings use double quotes, and 'b' uses single ones
+    fix: Write "b". laros fix writes it.
+    safe: "\"b\""
+S149@38..41 "new": Laros has no `new`
+    fix: Write `Todo { title: "b", n: 1 }.f("c")` instead.
+S006@56..59 "'b'": strings use double quotes, and 'b' uses single ones
+    fix: Write "b". laros fix writes it.
+    safe: "\"b\""
+S006@70..73 "'c'": strings use double quotes, and 'c' uses single ones
+    fix: Write "c". laros fix writes it.
+    safe: "\"c\""
+S149@79..82 "new": Laros has no `new`
+    fix: Write `Todo { … }.title` instead.
+S065@97..98 "}": a value is missing after `:`
+    fix: Write the value, or remove the `:`.
+S149@109..112 "new": Laros has no `new`
+    fix: Write `Todo { … }.Title` instead.
+S173@126..127 "=": a field takes `:`, not `=`
+    fix: Write Title: "b".
+    safe: ":"

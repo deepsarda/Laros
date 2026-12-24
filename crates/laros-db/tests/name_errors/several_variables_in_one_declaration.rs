@@ -4,7 +4,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, error, unknown};
 
 const PATH: &str = "lib/a.lr";
 
@@ -14,34 +14,34 @@ const SEVERAL: [(&str, &str, &str); 6] = [
     (
         "first = 1, second = 2",
         "`¤number first = 1` and `¤number second = 2`",
-        "first, second",
+        "«first», «second»",
     ),
     (
         "first = 1, second = 2, third = 3, fourth = 4",
         "`¤number first = 1`, `¤number second = 2`, `¤number third = 3` and `¤number fourth = 4`",
-        "second, third, fourth",
+        "«second», «third», «fourth»",
     ),
     (
         "first, second",
         "`¤… first = …` and `¤… second = …`",
-        "first, second",
+        "«first», «second»",
     ),
     (
         "first: number, second: string = \"b\"",
         "`¤number first = 0` and `¤string second = \"b\"`",
-        "first, second",
+        "«first», «second»",
     ),
     // The advice writes `null` for it, so it's no error of its own.
     (
         "first = undefined, second = 2",
         "`¤…? first = null` and `¤number second = 2`",
-        "first, second",
+        "«first», «second»",
     ),
     // A later value may read an earlier name.
     (
         "first = 1, second = first",
         "`¤number first = 1` and `¤… second = first`",
-        "first, second",
+        "«first», «second»",
     ),
 ];
 
@@ -54,7 +54,8 @@ fn for_each(word: &str, written: &str) -> Expected {
     )
 }
 
-/// Asserts the one error of each row in the `§` of `text`, with its names used in the `¤`.
+/// Asserts the one error of each row in the `§` of `text`, with its names used in the `¤`, and that
+/// they're known by it alone.
 #[track_caller]
 fn assert_declared(text: &str, changes: bool) {
     for word in ["const", "let", "var"] {
@@ -64,15 +65,12 @@ fn assert_declared(text: &str, changes: bool) {
             ""
         };
         for (rest, written, uses) in SEVERAL {
-            let file = text
-                .replace('§', &format!("«{word} {rest}»"))
-                .replace('¤', uses);
-            println!("{file}");
             let expected = [
                 for_each(word, &written.replace('¤', mutable)),
                 unknown("wrong1", None),
             ];
-            assert_errors(&[(PATH, &file)], &expected);
+            let declaration = format!("«{word} {rest}»");
+            assert_declares((PATH, text), (&declaration, ""), uses, &expected);
         }
     }
 }

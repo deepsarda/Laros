@@ -9,9 +9,10 @@ use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::header::skip_words_before;
+use crate::parser::decls::heritage::end_of_heritage;
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::script_function::{
-    FieldInParens, UNTOLD, after_type_params, fields_at, skip_to,
+    FieldInParens, UNTOLD, after_type_params, end_of_bounds, fields_at, skip_to,
 };
 use crate::parser::foreign::{quote_line, record_example, written_in};
 use crate::parser::parts::{end_of_brackets, end_of_unit};
@@ -39,8 +40,17 @@ pub(super) fn parse_fields_in_parens(p: &mut Parser<'_>, name: Option<&str>) -> 
     }
     skip_to(p, close);
     let parens = p.span_since(from);
-    if at_other_types(p) {
+    let after = p.nth_offset(0);
+    let over_lines = end_of_heritage(p, after).filter(|&end| p.text()[after..end].contains('\n'));
+    if let Some(end) = over_lines {
+        skip_to(p, end);
+    } else if at_other_types(p) {
         let _ = skip_words_before(p, SyntaxKind::L_BRACE, "{", true);
+    }
+    // After the arguments of what it's made from, `: Base(x)`, or with nothing before them.
+    let after = p.nth_offset(0);
+    if let Some(end) = end_of_bounds(p, after) {
+        skip_to(p, end);
     }
     let mut written: Vec<_> = fields.into_iter().map(|field| field.text).collect();
     let in_braces = p.at(SyntaxKind::L_BRACE);
@@ -89,12 +99,17 @@ pub(crate) fn fields_after(p: &mut Parser<'_>, name: TextRange) -> Option<Fields
     if fields.is_empty() || fields.iter().any(|field| field.is_one_word) {
         return None;
     }
-    // What it's made from may stand before its block: `: Base(x)`.
-    while next.kind != SyntaxKind::L_BRACE
-        && !matches!(next.kind, SyntaxKind::EOF | SyntaxKind::SEMI)
-        && !next.break_before
-    {
-        at = end_of_unit(p, next);
+    // What it's made from may stand before its block, `: Base(x)`, and so may its bounds, each on a
+    // line of its own too.
+    while !matches!(
+        next.kind,
+        SyntaxKind::L_BRACE | SyntaxKind::EOF | SyntaxKind::SEMI
+    ) {
+        at = match end_of_heritage(p, next.start) {
+            Some(end) => end,
+            None if next.break_before => break,
+            None => end_of_unit(p, next),
+        };
         next = code_at(p, at);
     }
     let has_body =

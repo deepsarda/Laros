@@ -34,7 +34,7 @@ pub(super) fn parse_plain_string(p: &mut Parser<'_>, what: NoteId, part: NoteId)
 }
 
 /// Whether a string starts at lookahead token `n`, a tagged one too, that isn't closed on its line.
-pub(super) fn string_left_open_at(p: &mut Parser<'_>, n: usize) -> bool {
+pub(in crate::parser) fn string_left_open_at(p: &mut Parser<'_>, n: usize) -> bool {
     let quote = n + usize::from(p.nth(n) == SyntaxKind::TAGGED_STRING_NAME);
     at_string(p, quote) && {
         let quote = usize::from(p.nth_range(quote).start());

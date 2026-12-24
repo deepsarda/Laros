@@ -11,19 +11,22 @@
 //! fields (Language specification → Expressions → Type names as values).
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::expr::called_class::parse_uncalled_type_args;
+use crate::parser::expr::called_class::{
+    after_type_args, has_fields_behind, parse_uncalled_type_args,
+};
+use crate::parser::expr::code_to_write::{LEFT_OUT, code_ahead, on_any_lines};
 use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::expr::foreign_ops::{PrefixWord, prefix_word_at};
 use crate::parser::expr::own_names::{OwnName, own_name};
 use crate::parser::expr::postfix::parse_postfix_chain;
 use crate::parser::expr::without_repeats::{is_operand, starts_set_at};
 use crate::parser::foreign::close_of_type_args;
-use crate::parser::parts::{end_of_brackets, end_of_unit, on_one_line};
+use crate::parser::parts::{end_of_brackets, end_of_unit};
 use crate::parser::{CompletedMarker, Parser, note};
 use crate::replaced_globals::{Replacement, replaced_js_global};
 
@@ -54,7 +57,8 @@ pub(super) fn replaced_class_at(p: &mut Parser<'_>) -> Option<ReplacedClass> {
     // `new Todo { title: "a" }` has its fields written out.
     if let Some(OwnName::Record { has_fields }) = own
         && member.is_none()
-        && code_at(p, end).kind != SyntaxKind::L_BRACE
+        && after_type_args(p, end).kind != SyntaxKind::L_BRACE
+        && !has_fields_behind(p, end)
     {
         let fields = if has_fields { " { … }" } else { "" };
         return Some(ReplacedClass {
@@ -434,14 +438,9 @@ fn regex_instead(p: &Parser<'_>, args: &[TextRange]) -> Option<String> {
 /// The string or the number that is all of `part`, as Laros writes it.
 fn literal(p: &Parser<'_>, part: TextRange) -> Option<String> {
     let token = code_at(p, part.start().into());
-    let text = &p.text()[part];
     let is_literal = matches!(token.kind, SyntaxKind::STRING_CLOSE | SyntaxKind::NUMBER)
         && token.end == usize::from(part.end());
-    if !is_literal {
-        return None;
-    }
-    let is_laros = text.starts_with(|c: char| c == '"' || c.is_ascii_digit());
-    in_double_quotes(text).or_else(|| is_laros.then(|| text.to_owned()))
+    is_literal.then(|| code_ahead(p, part)).flatten()
 }
 
 /// The code of `parts`, with a `,` between two.
@@ -450,23 +449,10 @@ pub(super) fn joined(p: &Parser<'_>, parts: &[TextRange]) -> String {
     parts.join(", ")
 }
 
-/// The code of `part` on one line, as far as a message shows it, with a string in Laros's quotes.
+/// The code of `part` on one line, as far as a message shows it, with its strings in Laros's quotes.
 pub(super) fn code_of(p: &Parser<'_>, part: TextRange) -> String {
-    let text = &p.text()[part];
-    if let Some(string) = in_double_quotes(text) {
-        return string;
-    }
-    let shown = on_one_line(enough_to_show(text));
-    let lines: Vec<&str> = shown.lines().map(str::trim).collect();
-    lines.join(" ")
-}
-
-/// `"a"` for `'a'` or `` `a` ``, where its text stays as it is. `None` for any other code.
-fn in_double_quotes(text: &str) -> Option<String> {
-    let quote = text.chars().next().filter(|c| matches!(c, '\'' | '`'))?;
-    let inside = text.strip_prefix(quote)?.strip_suffix(quote)?;
-    let stays = !inside.contains([quote, '"', '\n']) && !inside.contains("${");
-    stays.then(|| format!("\"{inside}\""))
+    let code = code_ahead(p, part);
+    code.map_or_else(|| LEFT_OUT.to_owned(), |code| on_any_lines(&code))
 }
 
 /// The parameters of `function`, a function that's all of an argument, with the word before them.

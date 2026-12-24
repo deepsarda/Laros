@@ -1,0 +1,218 @@
+---
+source: crates/laros-hir/tests/hir_tests/visit_every_kind_of_node/sources/place_of_each_node.rs
+expression: places
+---
+function void f() {
+  enum A { B }
+}
+  {                    BLOCK                18..36    "{\n  enum A { B }\n}"
+  stmt Refused         ERROR                22..34    "enum A { B }"
+
+function void f() {
+  else { a() }
+}
+  {                    BLOCK                18..36    "{\n  else { a() }\n}"
+  stmt Missing         ERROR                22..34    "else { a() }"
+  stmt Expr            BLOCK                27..34    "{ a() }"
+  Block                BLOCK                27..34    "{ a() }"
+  {                    BLOCK                27..34    "{ a() }"
+  stmt Expr            EXPR_STMT            29..32    "a()"
+  Call                 CALL_EXPR            29..32    "a()"
+  a                    PATH_EXPR            29..30    "a"
+
+function void f() {
+  A a
+}
+  {                    BLOCK                18..27    "{\n  A a\n}"
+  stmt Value           VALUE_DECL           22..25    "A a"
+  type Valueless       NAME_TYPE            22..23    "A"
+  type A               NAME_TYPE            22..23    "A"
+  local a              NAME_DEF             24..25    "a"
+
+function void f() {
+  mut A<B>? a
+}
+  {                    BLOCK                18..35    "{\n  mut A<B>? a\n}"
+  stmt Value           VALUE_DECL           22..33    "mut A<B>? a"
+  type Valueless       NULLABLE_TYPE        26..31    "A<B>?"
+  type Nullable        NULLABLE_TYPE        26..31    "A<B>?"
+  type A               NAME_TYPE            26..30    "A<B>"
+  type B               NAME_TYPE            28..29    "B"
+  local a              NAME_DEF             32..33    "a"
+
+function void f() {
+  A a =
+}
+  {                    BLOCK                18..29    "{\n  A a =\n}"
+  stmt Value           VALUE_DECL           22..27    "A a ="
+  type A               NAME_TYPE            22..23    "A"
+  Missing              has no place
+  local a              NAME_DEF             24..25    "a"
+
+function void f() {
+  function void g(A a, { b }, C c = d) { e() }
+}
+  {                    BLOCK                18..68    "{\n  function void g(A a, { b }, C c = d) { e() }\n}"
+  stmt Function        FUNCTION_DECL        22..66    "function void g(A a, { b }, C c = d) { e() }"
+  function             FUNCTION_DECL        22..66    "function void g(A a, { b }, C c = d) { e() }"
+  type void            NAME_TYPE            31..35    "void"
+  type A               NAME_TYPE            38..39    "A"
+  type Missing         has no place
+  type C               NAME_TYPE            50..51    "C"
+  d                    PATH_EXPR            56..57    "d"
+  {                    BLOCK                59..66    "{ e() }"
+  stmt Expr            EXPR_STMT            61..64    "e()"
+  Call                 CALL_EXPR            61..64    "e()"
+  e                    PATH_EXPR            61..62    "e"
+  local g              NAME_DEF             36..37    "g"
+  local a              NAME_DEF             40..41    "a"
+  local                has no place
+  local c              NAME_DEF             52..53    "c"
+
+function void f() {
+  a((B b, [c], D d) => e)
+}
+  {                    BLOCK                18..47    "{\n  a((B b, [c], D d) => e)\n}"
+  stmt Expr            EXPR_STMT            22..45    "a((B b, [c], D d) => e)"
+  Call                 CALL_EXPR            22..45    "a((B b, [c], D d) => e)"
+  a                    PATH_EXPR            22..23    "a"
+  Lambda               LAMBDA_EXPR          24..44    "(B b, [c], D d) => e"
+  lambda               LAMBDA_EXPR          24..44    "(B b, [c], D d) => e"
+  type B               NAME_TYPE            25..26    "B"
+  type Missing         has no place
+  type D               NAME_TYPE            35..36    "D"
+  {                    PATH_EXPR            43..44    "e"
+  stmt Expr            PATH_EXPR            43..44    "e"
+  e                    PATH_EXPR            43..44    "e"
+  local b              NAME_DEF             27..28    "b"
+  local                has no place
+  local d              NAME_DEF             37..38    "d"
+
+function void f() {
+  a =
+}
+  {                    BLOCK                18..27    "{\n  a =\n}"
+  stmt Assign          ASSIGN_STMT          22..25    "a ="
+  a                    PATH_EXPR            22..23    "a"
+  Missing              has no place
+
+function void f() {
+  if (let a = b) { c() }
+}
+  {                    BLOCK                18..46    "{\n  if (let a = b) { c() }\n}"
+  stmt If              IF_STMT              22..44    "if (let a = b) { c() }"
+  Refused              ERROR                26..35    "let a = b"
+  b                    PATH_EXPR            34..35    "b"
+  {                    BLOCK                37..44    "{ c() }"
+  stmt Expr            EXPR_STMT            39..42    "c()"
+  Call                 CALL_EXPR            39..42    "c()"
+  c                    PATH_EXPR            39..40    "c"
+
+function void f() {
+  a = b is
+}
+  {                    BLOCK                18..32    "{\n  a = b is\n}"
+  stmt Assign          ASSIGN_STMT          22..30    "a = b is"
+  a                    PATH_EXPR            22..23    "a"
+  Is                   IS_EXPR              26..30    "b is"
+  b                    PATH_EXPR            26..27    "b"
+  type Missing         has no place
+
+function void f() {
+  a = (b := c)
+}
+  {                    BLOCK                18..36    "{\n  a = (b := c)\n}"
+  stmt Assign          ASSIGN_STMT          22..34    "a = (b := c)"
+  a                    PATH_EXPR            22..23    "a"
+  Refused              BIN_EXPR             27..33    "b := c"
+  c                    PATH_EXPR            32..33    "c"
+
+function void f() {
+  a = match (b) { + => c }
+}
+  {                    BLOCK                18..48    "{\n  a = match (b) { + => c }\n}"
+  stmt Assign          ASSIGN_STMT          22..46    "a = match (b) { + => c }"
+  a                    PATH_EXPR            22..23    "a"
+  Match                MATCH_EXPR           26..46    "match (b) { + => c }"
+  b                    PATH_EXPR            33..34    "b"
+  pat Missing          has no place
+  c                    PATH_EXPR            43..44    "c"
+
+function void f() {
+  a = b is not C
+}
+  {                    BLOCK                18..38    "{\n  a = b is not C\n}"
+  stmt Assign          ASSIGN_STMT          22..36    "a = b is not C"
+  a                    PATH_EXPR            22..23    "a"
+  Unary                IS_EXPR              26..36    "b is not C"
+  Is                   IS_EXPR              26..36    "b is not C"
+  b                    PATH_EXPR            26..27    "b"
+  type C               NAME_TYPE            35..36    "C"
+
+function void f() {
+  a = b is C(d)
+}
+  {                    BLOCK                18..37    "{\n  a = b is C(d)\n}"
+  stmt Assign          ASSIGN_STMT          22..35    "a = b is C(d)"
+  a                    PATH_EXPR            22..23    "a"
+  Refused              IS_EXPR              26..35    "b is C(d)"
+  Is                   IS_EXPR              26..35    "b is C(d)"
+  b                    PATH_EXPR            26..27    "b"
+  type C               NAME_TYPE            31..32    "C"
+
+function void f() {
+  a = b is not C(d)
+}
+  {                    BLOCK                18..41    "{\n  a = b is not C(d)\n}"
+  stmt Assign          ASSIGN_STMT          22..39    "a = b is not C(d)"
+  a                    PATH_EXPR            22..23    "a"
+  Refused              IS_EXPR              26..39    "b is not C(d)"
+  Unary                IS_EXPR              26..39    "b is not C(d)"
+  Is                   IS_EXPR              26..39    "b is not C(d)"
+  b                    PATH_EXPR            26..27    "b"
+  type C               NAME_TYPE            35..36    "C"
+
+function void f() {
+  a = "b ${}"
+}
+  {                    BLOCK                18..35    "{\n  a = \"b ${}\"\n}"
+  stmt Assign          ASSIGN_STMT          22..33    "a = \"b ${}\""
+  a                    PATH_EXPR            22..23    "a"
+  Str                  STRING_EXPR          26..33    "\"b ${}\""
+  Missing              STRING_INTERP        29..32    "${}"
+
+function void f() {
+  a = match (b) { C( => d }
+}
+  {                    BLOCK                18..49    "{\n  a = match (b) { C( => d }\n}"
+  stmt Assign          ASSIGN_STMT          22..47    "a = match (b) { C( => d }"
+  a                    PATH_EXPR            22..23    "a"
+  Match                MATCH_EXPR           26..47    "match (b) { C( => d }"
+  b                    PATH_EXPR            33..34    "b"
+  pat C                CASE_PAT             38..40    "C("
+  pat Missing          CASE_PAT             38..40    "C("
+  d                    PATH_EXPR            44..45    "d"
+
+component C() {
+  <p a=>@{b}</p>
+}
+  {                    BLOCK                14..34    "{\n  <p a=>@{b}</p>\n}"
+  stmt Markup          ELEMENT              18..32    "<p a=>@{b}</p>"
+  <p>                  ELEMENT              18..32    "<p a=>@{b}</p>"
+  b                    PATH_EXPR            26..27    "b"
+
+  signature:
+  {                    has no place
+
+config {
+  a:
+  b: c
+}
+  {                    has no place
+  stmt Setting         CONFIG_ENTRY         11..13    "a:"
+  Missing              has no place
+  stmt Setting         CONFIG_ENTRY         16..20    "b: c"
+  c                    PATH_EXPR            19..20    "c"
+
+  signature:
+  {                    has no place

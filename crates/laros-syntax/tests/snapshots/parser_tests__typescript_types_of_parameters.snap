@@ -277,7 +277,7 @@ S152@58..72 "boolean | null": `boolean | null` is how TypeScript writes this typ
 S152@81..89 "number[]": `number[]` is how TypeScript writes this type
     fix: Write `List<number>`.
 S152@114..122 "Date[][]": `Date[][]` is how TypeScript writes this type
-    fix: Write `List<List<Date>>`.
+    fix: Write `List<List<…>>`, and for `Date` use `time.now()` and the date types.
 S152@126..133 "User[]?": `User[]?` is how TypeScript writes this type
     fix: Write `List<User>?`.
 S152@137..144 "Row? []": `Row? []` is how TypeScript writes this type

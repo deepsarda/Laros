@@ -1,0 +1,79 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (95 bytes, trailing-lf) ===
+List<Row> r = db.query(sql`
+  select ${id}
+`)
+x = styled.button`
+  color: red;
+`
+log.info("x")
+=== OUTPUT ===
+SOURCE_FILE@0..95
+  VALUE_DECL@0..45
+    NAME_TYPE@0..9
+      NAME@0..4 "List"
+      TYPE_ARG_LIST@4..9
+        LT@4..5 "<"
+        NAME_TYPE@5..8
+          NAME@5..8 "Row"
+        GT@8..9 ">"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "r"
+    WHITESPACE@11..12 " "
+    EQ@12..13 "="
+    WHITESPACE@13..14 " "
+    CALL_EXPR@14..45
+      FIELD_EXPR@14..22
+        PATH_EXPR@14..16
+          NAME@14..16 "db"
+        DOT@16..17 "."
+        NAME@17..22 "query"
+      ARG_LIST@22..45
+        L_PAREN@22..23 "("
+        ARG@23..44
+          TAGGED_STRING_EXPR@23..44
+            TAGGED_STRING_NAME@23..26 "sql"
+            STRING_EXPR@26..44
+              BAD_STRING@26..44 "`\n  select ${id}\n`"
+        R_PAREN@44..45 ")"
+  NEWLINE@45..46 "\n"
+  ASSIGN_STMT@46..80
+    PATH_EXPR@46..47
+      NAME@46..47 "x"
+    WHITESPACE@47..48 " "
+    EQ@48..49 "="
+    WHITESPACE@49..50 " "
+    FIELD_EXPR@50..80
+      PATH_EXPR@50..56
+        NAME@50..56 "styled"
+      DOT@56..57 "."
+      NAME@57..63 "button"
+      ERROR@63..80
+        STRING_EXPR@63..80
+          BAD_STRING@63..80 "`\n  color: red;\n`"
+  NEWLINE@80..81 "\n"
+  EXPR_STMT@81..94
+    CALL_EXPR@81..94
+      FIELD_EXPR@81..89
+        PATH_EXPR@81..84
+          NAME@81..84 "log"
+        DOT@84..85 "."
+        NAME@85..89 "info"
+      ARG_LIST@89..94
+        L_PAREN@89..90 "("
+        ARG@90..93
+          STRING_EXPR@90..93
+            STRING_OPEN@90..91 "\""
+            STRING_TEXT@91..92 "x"
+            STRING_CLOSE@92..93 "\""
+        R_PAREN@93..94 ")"
+  NEWLINE@94..95 "\n"
+=== DIAGNOSTICS ===
+S186@26..44 "`\n  select ${id}\n`": a string over several lines stands between `"""`, and this one between backticks
+    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
+S186@63..80 "`\n  color: red;\n`": a string over several lines stands between `"""`, and this one between backticks
+    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.

@@ -10,10 +10,10 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::expr::called_class::without_new;
+use crate::parser::expr::called_class::{before_question, without_new};
 use crate::parser::expr::foreign_infix::{follows_no_name, infix_word_at, write_instead};
 use crate::parser::expr::pratt::op_display;
-use crate::parser::expr::{at_cleanup, lambda};
+use crate::parser::expr::{at_cleanup, lambda, quote_operand};
 use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser, note};
 
 /// A word that stands before a value.
@@ -97,7 +97,7 @@ impl OpenPrefix {
         value: Option<CompletedMarker>,
     ) -> Option<CompletedMarker> {
         if let (Some(value), Some(operand)) = (value, p.span_since(self.operand)) {
-            self.report(p, value.kind(p), operand);
+            self.report(p, value, operand);
         }
         let Some(node) = self.node else {
             return value;
@@ -110,15 +110,22 @@ impl OpenPrefix {
         Some(node.complete(p, kind))
     }
 
-    /// Reports the word before `operand`, a node of `kind`.
-    fn report(&self, p: &mut Parser<'_>, kind: SyntaxKind, operand: TextRange) {
+    /// Reports the word before `value`, which stands at `operand`.
+    fn report(&self, p: &mut Parser<'_>, value: CompletedMarker, operand: TextRange) {
+        let kind = value.kind(p);
         let quote = p.quote(operand);
         let is_compound = matches!(kind, SyntaxKind::BIN_EXPR | SyntaxKind::IS_EXPR);
         let (fix, replacement) = match self.word {
-            PrefixWord::New => (without_new(p, kind, operand), None),
+            PrefixWord::New => (without_new(p, kind, operand, self.operand), None),
             PrefixWord::Typeof => {
-                let fix = Arg::Note(NoteId::TestTheTypeWithIs, [quote].into());
-                (fix, None)
+                // JavaScript's `typeof a ? b : c` tests `a`.
+                let value = if kind == SyntaxKind::ERROR {
+                    let tested = before_question(p, operand);
+                    p.quote(tested)
+                } else {
+                    quote_operand(p, value).unwrap_or(quote)
+                };
+                (Arg::Note(NoteId::TestTheTypeWithIs, [value].into()), None)
             }
             PrefixWord::Not if is_compound => {
                 (Arg::Note(NoteId::NotInParens, [quote].into()), None)

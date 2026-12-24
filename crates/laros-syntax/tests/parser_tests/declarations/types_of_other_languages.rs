@@ -59,7 +59,14 @@ fn a_parameters_type_is_one_error() {
             typescript(input, "string[]", 0, "List<string>"),
             typescript(input, "boolean | null", 0, "boolean?"),
             typescript(input, "number[]", 0, "List<number>"),
-            typescript(input, "Date[][]", 0, "List<List<Date>>"),
+            // Laros has no `Date` either, so writing it in the list would be the next error.
+            diag(
+                Code::S152,
+                at(input, "Date[][]", 0),
+                "Date[][]",
+                "`Date[][]` is how TypeScript writes this type",
+                "Write `List<List<…>>`, and for `Date` use `time.now()` and the date types.",
+            ),
             typescript(input, "User[]?", 0, "List<User>?"),
             typescript(input, "Row? []", 0, "List<Row?>"),
             typescript(input, "Item[]", 0, "List<Item>"),

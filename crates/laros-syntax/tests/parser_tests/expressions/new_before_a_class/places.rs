@@ -10,7 +10,7 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// An object of each kind of advice, with commas in every pair of brackets it may have, alone and
 /// with a member after it.
-const OBJECTS: [(&str, Advice<'_>); 14] = [
+const OBJECTS: [(&str, Advice<'_>); 16] = [
     ("new Set(xs)", Write("Set.from(xs)")),
     ("new Set(xs).has(1)", Write("Set.from(xs)")),
     ("new Set([a, b])", Write("Set(a, b)")),
@@ -34,6 +34,11 @@ const OBJECTS: [(&str, Advice<'_>); 14] = [
         Call("Foo<string, number>(1).a"),
     ),
     ("new ui.Foo(1, 2).run(3)", Call("ui.Foo(1, 2).run(3)")),
+    ("new Todo { b: 1, c: d }", Write("Todo { b: 1, c: d }")),
+    (
+        "new ui.Todo { b: 1, c: d }.run(e, 2)",
+        Write("ui.Todo { b: 1, c: d }.run(e, 2)"),
+    ),
 ];
 
 /// Places beside those of every operator: behind and before one of Laros's own, in quotes, and as

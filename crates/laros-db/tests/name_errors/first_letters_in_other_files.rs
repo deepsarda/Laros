@@ -6,7 +6,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, compare, error};
+use crate::{Expected, assert_errors, assert_reported, compare, error};
 
 /// A file that declares a name and another that uses it, with `§` for the name and marks around
 /// the one that declares it.
@@ -43,7 +43,7 @@ const SHARED: &[Shared] = &[
     // By name.
     shared("record", (B, "record «§» { string id }\n"), (A, "import { § } from \"./b\"\nfunction List<§> all(§ one) { return [one] }\n"), ["todo", "Todo"]),
     shared("union", (B, "union «§» = Open | Shut\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §.Open }\n"), ["state", "State"]),
-    shared("case", (B, "union Shape = «§» | Square\n"), (A, "import { Shape } from \"./b\"\nfunction List<Shape> f() { return [§, Shape.§] }\n"), ["circle", "Circle"]),
+    shared("case", (B, "union Shape = «§» | Square\n"), (A, "import { Shape } from \"./b\"\nfunction List<Shape> f() { return [§, Shape.§] }\n"), ["date", "Date"]),
     shared("newtype", (B, "newtype «§»(string)\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §(\"a\") }\n"), ["email", "Email"]),
     shared("interface", (B, "interface «§» { function string label() }\n"), (A, "import { § } from \"./b\"\nrecord R { string s }\nimpl § for R { function string label() { return self.s } }\n"), ["labeled", "Labeled"]),
     shared("component", ("components/b.component.lr", "component «§»() { <p>a</p> }\n"), (COMPONENT, "import { § } from \"./b.component\"\ncomponent A() { <div><§ /></div> }\n"), ["card", "Card"]),
@@ -122,6 +122,27 @@ fn another_files_use_of_a_misnamed_declaration_as_its_to_be_called_has_no_error(
 fn another_files_use_of_a_well_named_declaration_has_no_error() {
     let declared = |line: &Shared| String::from(line.right);
     assert_lines(declared, |line| line.right, |_| Vec::new());
+}
+
+/// So the lines above say that the declaration counts. An import that finds nothing is the one error,
+/// and without one each use is. `Shape.Date` waits for its type.
+#[test]
+fn another_files_use_of_a_name_that_nothing_declares_is_an_error() {
+    for line in SHARED {
+        let is_uppercase = line.right.starts_with(|c: char| c.is_ascii_uppercase());
+        let declared = if is_uppercase { "Other" } else { "other" };
+        for name in [line.wrong, line.right] {
+            let declaring = line.declaring.1.replace("«§»", declared);
+            let uses = if line.using.1.contains("import { § ") {
+                1
+            } else {
+                line.using.1.replace("Shape.§", "").matches('§').count()
+            };
+            let using = line.using.1.replace('§', name);
+            let files = [(line.declaring.0, &*declaring), (line.using.0, &*using)];
+            assert_reported(&files, name, uses);
+        }
+    }
 }
 
 /// The mistake is the import's when the declaration starts as it should. It lists what the file

@@ -223,7 +223,7 @@ impl<'p, 'a> Tokens<'p, 'a> {
         Self(pieces)
     }
 
-    pub(super) const fn is_empty(self) -> bool {
+    pub(crate) const fn is_empty(self) -> bool {
         self.0.is_empty()
     }
 
@@ -302,7 +302,7 @@ impl<'p, 'a> Tokens<'p, 'a> {
     }
 
     /// The place of the first of `tokens` outside brackets.
-    pub(super) fn find(self, tokens: &[&str]) -> Option<usize> {
+    pub(crate) fn find(self, tokens: &[&str]) -> Option<usize> {
         let mut outside = self.outside_brackets();
         let found = outside.find(|(_, piece)| tokens.contains(&piece.text()));
         found.map(|(at, _)| at)

@@ -124,8 +124,7 @@ impl StringExpr {
         let mut pieces = Pieces::default();
         for element in self.syntax().children_with_tokens() {
             match element {
-                SyntaxElement::Token(token) =>
-                {
+                SyntaxElement::Token(token) => {
                     #[expect(
                         clippy::wildcard_enum_match_arm,
                         reason = "the other tokens of a string are its quotes"
@@ -135,7 +134,11 @@ impl StringExpr {
                         SyntaxKind::MULTILINE_STRING_CLOSE => is_closed = true,
                         SyntaxKind::STRING_TEXT => pieces.text(token.text()),
                         SyntaxKind::STRING_ESCAPE => pieces.escape(token.text()),
-                        SyntaxKind::BAD_STRING => pieces.text(strip_refused_quotes(token.text())),
+                        // One in backticks may have several lines, whose breaks are `\n` as in a
+                        // `"""` string.
+                        SyntaxKind::BAD_STRING => {
+                            pieces.text(&strip_refused_quotes(token.text()).replace("\r\n", "\n"))
+                        }
                         _ => {}
                     }
                 }

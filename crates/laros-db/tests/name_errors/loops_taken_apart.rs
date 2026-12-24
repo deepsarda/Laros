@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, expected_found, unknown};
+use crate::{Expected, assert_declares, assert_errors, error, expected_found, unknown};
 
 fn taken_apart(keyword: &str, parts: &str, fix: &str) -> Expected {
     error(
@@ -20,19 +20,21 @@ const READ_FIELDS: &str = "Write `@for (Todo todo of todos; key todo.id) { … }
 const READ_ENTRIES: &str = "Write `@for (MapEntry<string, number> e of todos.entries; key e.key) { … }`, and read `e.key` and `e.value` in the block.";
 const COUNT: &str = "Write `@for (number i of List.range(0, todos.length); key i) { … }`, and read each item in the block, like `todos[i]`.";
 
-/// The one error of a component that shows `@for (header) { block }`, whose parts are `parts`.
+/// The one error of a component that shows `@for (header) { block }`, whose parts are `parts` and
+/// declare the names marked in `block`.
 #[track_caller]
 fn assert_only_the_parts(header: &str, parts: &str, block: &str, fix: &str) {
     let marked = header.replacen(parts, &format!("«{parts}»"), 1);
-    let source = [
+    let text = concat!(
         "record Todo { string id, string title }\n",
         "component C(List<Todo> todos) {\n",
-        &format!("  <ul>@for ({marked}) {{ {block} }}</ul>\n"),
+        "  <ul>@for (§) { ¤ }</ul>\n",
         "}\n",
-    ]
-    .concat();
-    assert_errors(
-        &[("components/c.component.lr", &source)],
+    );
+    assert_declares(
+        ("components/c.component.lr", text),
+        (&marked, "Todo other of todos; key other.id"),
+        block,
         &[taken_apart("@for", parts, fix)],
     );
 }
@@ -43,49 +45,49 @@ fn the_names_of_an_items_parts_are_declared_in_the_loops_block() {
         (
             "{ id, title } of todos; key id",
             "{ id, title }",
-            "<li>@{id} @{title}</li>",
+            "<li>@{«id»} @{«title»}</li>",
             READ_FIELDS,
         ),
         (
             "{ id, title } of todos",
             "{ id, title }",
-            "<li>@{id} @{title}</li>",
+            "<li>@{«id»} @{«title»}</li>",
             READ_FIELDS,
         ),
         (
             "{ id: a, title: b } of todos; key a",
             "{ id: a, title: b }",
-            "<li>@{a} @{b}</li>",
+            "<li>@{«a»} @{«b»}</li>",
             READ_FIELDS,
         ),
         (
             "{ id, ...rest } of todos; key id",
             "{ id, ...rest }",
-            "<li>@{id} @{rest}</li>",
+            "<li>@{«id»} @{«rest»}</li>",
             READ_FIELDS,
         ),
         (
             "[a, b] of todos; key a",
             "[a, b]",
-            "<li>@{a} @{b}</li>",
+            "<li>@{«a»} @{«b»}</li>",
             READ_ENTRIES,
         ),
         (
             "const [a, b] of todos; key a",
             "const [a, b]",
-            "<li>@{a} @{b}</li>",
+            "<li>@{«a»} @{«b»}</li>",
             READ_ENTRIES,
         ),
         (
-            "(t, i) of todos; key i",
-            "(t, i)",
-            "<li>@{t.id} @{i}</li>",
+            "(row, i) of todos; key i",
+            "(row, i)",
+            "<li>@{«row».id} @{«i»}</li>",
             COUNT,
         ),
         (
-            "Todo t, number i of todos; key t.id",
-            "Todo t, number i",
-            "<li>@{t.id} @{i}</li>",
+            "Todo row, number i of todos; key row.id",
+            "Todo row, number i",
+            "<li>@{«row».id} @{«i»}</li>",
             COUNT,
         ),
     ] {
@@ -115,16 +117,16 @@ fn a_name_in_none_of_the_parts_and_a_part_after_the_loop_are_unknown() {
 
 #[test]
 fn a_for_in_code_declares_the_names_of_its_items_parts_too() {
-    assert_errors(
-        &[(
-            "lib/a.lr",
-            concat!(
-                "record Todo { string id, string title }\n",
-                "function void f(List<Todo> todos) {\n",
-                "  for («{ id, title }» of todos) { log.info(id, title) }\n",
-                "}\n",
-            ),
-        )],
+    let text = concat!(
+        "record Todo { string id, string title }\n",
+        "function void f(List<Todo> todos) {\n",
+        "  for (§ of todos) { log.info(¤) }\n",
+        "}\n",
+    );
+    assert_declares(
+        ("lib/a.lr", text),
+        ("«{ id, title }»", "Todo other"),
+        "«id», «title»",
         &[taken_apart(
             "for",
             "{ id, title }",
@@ -142,35 +144,48 @@ fn no_parentheses(header: &str, meant: &str) -> Expected {
     )
 }
 
-/// The errors of a component with the list `names`, whose loop has the `header`, with each error
-/// in it marked, and shows `row`.
+/// A component with the list `names`, with `§` for a loop up to its block, and `¤` for the row it
+/// shows.
+const SHOWN: (&str, &str) = (
+    "components/c.component.lr",
+    concat!(
+        "component C(List<string> names) {\n",
+        "  <ul>§ { <li>¤</li> }</ul>\n",
+        "}\n",
+    ),
+);
+
+/// The errors of a loop over `names` with the `header`, which declares the names marked in `row`.
+#[track_caller]
+fn assert_loop_declares(header: &str, row: &str, expected: &[Expected]) {
+    let written = format!("«@for» {header}");
+    let without = "@for (string other of names; key other)";
+    assert_declares(SHOWN, (&written, without), row, expected);
+}
+
+/// The errors of a loop with the `header`, with each in it marked, that shows `row`.
 #[track_caller]
 fn assert_loop_errors(header: &str, row: &str, expected: &[Expected]) {
-    let source = [
-        "component C(List<string> names) {\n",
-        &format!("  <ul>«@for» {header} {{ <li>{row}</li> }}</ul>\n"),
-        "}\n",
-    ]
-    .concat();
-    assert_errors(&[("components/c.component.lr", &source)], expected);
+    let (path, text) = SHOWN;
+    let written = format!("«@for» {header}");
+    let source = text.replace('§', &written).replace('¤', row);
+    assert_errors(&[(path, &source)], expected);
 }
 
 #[test]
 fn a_loop_without_its_parentheses_is_one_error_and_declares_the_names_its_header_gives() {
-    for (header, meant, row) in [
-        ("n of names", "string n of names; key n", "@{n}"),
-        ("n in names", "string n of names; key n", "@{n}"),
-        ("names as n", "string n of names; key n", "@{n}"),
-        ("names as n (n)", "string n of names; key n", "@{n}"),
-        (
-            "string n of names; key n)",
-            "string n of names; key n",
-            "@{n}",
-        ),
-        ("names", "string name of names; key name", "<b>a</b>"),
+    let meant = "string n of names; key n";
+    for header in [
+        "n of names",
+        "n in names",
+        "names as n",
+        "names as n (n)",
+        "string n of names; key n)",
     ] {
-        assert_loop_errors(header, row, &[no_parentheses(header, meant)]);
+        assert_loop_declares(header, "@{«n»}", &[no_parentheses(header, meant)]);
     }
+    let meant = "string name of names; key name";
+    assert_loop_errors("names", "<b>a</b>", &[no_parentheses("names", meant)]);
 }
 
 /// Two names are a list's index and item, or a map's key and value, and the advice has a loop for each.
@@ -181,7 +196,7 @@ fn a_loop_without_its_parentheses_over_two_names_declares_both_and_has_the_loop_
     let message =
         format!("`@for {header} {{` looks like a @for without the parentheses around its header");
     let fix = "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `@@for`.";
-    assert_loop_errors(header, "@{a} @{b}", &[error(Code::S025, &message, fix)]);
+    assert_loop_declares(header, "@{«a»} @{«b»}", &[error(Code::S025, &message, fix)]);
 }
 
 /// `@for x {` gives a list and no name for its item, and no `x` is declared to be the list. A list
@@ -239,7 +254,7 @@ fn the_names_of_a_header_without_its_parentheses_are_declared_in_its_block() {
                 "  for «string» n of names) { g(n) }\n",
                 "  for «names» { g(\"a\") }\n",
                 "  if «ok») { g(\"a\"); g(«wrong») }\n",
-                "  g(«n»)\n",
+                "  g(«n»); g(«a»); log.info(«b»)\n",
                 "}\n",
             ),
         )],
@@ -257,6 +272,8 @@ fn the_names_of_a_header_without_its_parentheses_are_declared_in_its_block() {
             add("ok"),
             unknown("wrong", None),
             unknown("n", None),
+            unknown("a", None),
+            unknown("b", Some("db")),
         ],
     );
 }

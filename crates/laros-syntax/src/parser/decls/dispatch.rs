@@ -151,11 +151,16 @@ pub(super) fn at_item_below(p: &mut Parser<'_>, goes_on: &[SyntaxKind]) -> bool 
 /// Whether a declaration only a file's top level holds starts at the cursor: `record Item { … }`.
 /// It asks for what follows the word too, since inside a body the word alone can be a name.
 pub(crate) fn at_declaration(p: &mut Parser<'_>) -> bool {
-    let Some(word) = decl_word_at(p, 0) else {
+    is_declaration_at(p, 0)
+}
+
+/// [`at_declaration`] for lookahead token `n`.
+pub(crate) fn is_declaration_at(p: &mut Parser<'_>, n: usize) -> bool {
+    let Some(word) = decl_word_at(p, n) else {
         return false;
     };
-    !p.nth_break_before(1)
-        && match p.nth(1) {
+    !p.nth_break_before(n + 1)
+        && match p.nth(n + 1) {
             SyntaxKind::NAME
             | SyntaxKind::L_BRACE
             | SyntaxKind::STRING_OPEN

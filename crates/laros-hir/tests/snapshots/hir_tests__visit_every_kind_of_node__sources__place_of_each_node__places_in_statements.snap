@@ -1,0 +1,281 @@
+---
+source: crates/laros-hir/tests/hir_tests/visit_every_kind_of_node/sources/place_of_each_node.rs
+expression: places
+---
+function void f() {
+  A a = b
+}
+  {                    BLOCK                18..31    "{\n  A a = b\n}"
+  stmt Value           VALUE_DECL           22..29    "A a = b"
+  type A               NAME_TYPE            22..23    "A"
+  b                    PATH_EXPR            28..29    "b"
+  local a              NAME_DEF             24..25    "a"
+
+function void f() {
+  @a(b, c) @d mut A e = f
+}
+  {                    BLOCK                18..47    "{\n  @a(b, c) @d mut A e = f\n}"
+  stmt Value           VALUE_DECL           22..45    "@a(b, c) @d mut A e = f"
+  b                    PATH_EXPR            25..26    "b"
+  c                    PATH_EXPR            28..29    "c"
+  type A               NAME_TYPE            38..39    "A"
+  f                    PATH_EXPR            44..45    "f"
+  local e              NAME_DEF             40..41    "e"
+
+function void f() {
+  ref A a
+}
+  {                    BLOCK                18..31    "{\n  ref A a\n}"
+  stmt Ref             REF_DECL             22..29    "ref A a"
+  type A               NAME_TYPE            26..27    "A"
+  local a              NAME_DEF             28..29    "a"
+
+function void f() {
+  mount A a = b
+}
+  {                    BLOCK                18..37    "{\n  mount A a = b\n}"
+  stmt Mount           MOUNT_DECL           22..35    "mount A a = b"
+  type A               NAME_TYPE            28..29    "A"
+  b                    PATH_EXPR            34..35    "b"
+  local a              NAME_DEF             30..31    "a"
+
+function void f() {
+  mount A a = b cleanup { c() }
+}
+  {                    BLOCK                18..53    "{\n  mount A a = b cleanup { c() }\n}"
+  stmt Mount           MOUNT_DECL           22..51    "mount A a = b cleanup { c() }"
+  type A               NAME_TYPE            28..29    "A"
+  b                    PATH_EXPR            34..35    "b"
+  {                    BLOCK                44..51    "{ c() }"
+  stmt Expr            EXPR_STMT            46..49    "c()"
+  Call                 CALL_EXPR            46..49    "c()"
+  c                    PATH_EXPR            46..47    "c"
+  local a              NAME_DEF             30..31    "a"
+
+function void f() {
+  effect { a() }
+}
+  {                    BLOCK                18..38    "{\n  effect { a() }\n}"
+  stmt Effect          EFFECT_DECL          22..36    "effect { a() }"
+  {                    BLOCK                29..36    "{ a() }"
+  stmt Expr            EXPR_STMT            31..34    "a()"
+  Call                 CALL_EXPR            31..34    "a()"
+  a                    PATH_EXPR            31..32    "a"
+
+function void f() {
+  effect { a() } cleanup { b() }
+}
+  {                    BLOCK                18..54    "{\n  effect { a() } cleanup { b() }\n}"
+  stmt Effect          EFFECT_DECL          22..52    "effect { a() } cleanup { b() }"
+  {                    BLOCK                29..36    "{ a() }"
+  stmt Expr            EXPR_STMT            31..34    "a()"
+  Call                 CALL_EXPR            31..34    "a()"
+  a                    PATH_EXPR            31..32    "a"
+  {                    BLOCK                45..52    "{ b() }"
+  stmt Expr            EXPR_STMT            47..50    "b()"
+  Call                 CALL_EXPR            47..50    "b()"
+  b                    PATH_EXPR            47..48    "b"
+
+function void f() {
+  function void g() { a() }
+}
+  {                    BLOCK                18..49    "{\n  function void g() { a() }\n}"
+  stmt Function        FUNCTION_DECL        22..47    "function void g() { a() }"
+  function             FUNCTION_DECL        22..47    "function void g() { a() }"
+  type void            NAME_TYPE            31..35    "void"
+  {                    BLOCK                40..47    "{ a() }"
+  stmt Expr            EXPR_STMT            42..45    "a()"
+  Call                 CALL_EXPR            42..45    "a()"
+  a                    PATH_EXPR            42..43    "a"
+  local g              NAME_DEF             36..37    "g"
+
+function void f() {
+  @a(b) @c(d, e) function A<B> g<T>(C? c = h, D d = i) where T is E, T is F requires G, H uses I reports J { j() }
+}
+  {                    BLOCK                18..136   "{\n  @a(b) @c(d, e) function A<B> g<T>(C? c = h, D d = i) where T is E, T is F requires G, H uses I reports J { j() }\n}"
+  stmt Function        FUNCTION_DECL        22..134   "@a(b) @c(d, e) function A<B> g<T>(C? c = h, D d = i) where T is E, T is F requires G, H uses I reports J { j() }"
+  function             FUNCTION_DECL        22..134   "@a(b) @c(d, e) function A<B> g<T>(C? c = h, D d = i) where T is E, T is F requires G, H uses I reports J { j() }"
+  b                    PATH_EXPR            25..26    "b"
+  d                    PATH_EXPR            31..32    "d"
+  e                    PATH_EXPR            34..35    "e"
+  type A               NAME_TYPE            46..50    "A<B>"
+  type B               NAME_TYPE            48..49    "B"
+  type Nullable        NULLABLE_TYPE        56..58    "C?"
+  type C               NAME_TYPE            56..57    "C"
+  h                    PATH_EXPR            63..64    "h"
+  type D               NAME_TYPE            66..67    "D"
+  i                    PATH_EXPR            72..73    "i"
+  type T               NAME_REF             81..82    "T"
+  type E               NAME_TYPE            86..87    "E"
+  type T               NAME_REF             89..90    "T"
+  type F               NAME_TYPE            94..95    "F"
+  type G               NAME_TYPE            105..106  "G"
+  type H               NAME_TYPE            108..109  "H"
+  type I               NAME_TYPE            115..116  "I"
+  type J               NAME_TYPE            125..126  "J"
+  {                    BLOCK                127..134  "{ j() }"
+  stmt Expr            EXPR_STMT            129..132  "j()"
+  Call                 CALL_EXPR            129..132  "j()"
+  j                    PATH_EXPR            129..130  "j"
+  local g              NAME_DEF             51..52    "g"
+  local c              NAME_DEF             59..60    "c"
+  local d              NAME_DEF             68..69    "d"
+
+function void f() {
+  function A g(B b(C c, D? d)) { e() }
+}
+  {                    BLOCK                18..60    "{\n  function A g(B b(C c, D? d)) { e() }\n}"
+  stmt Function        FUNCTION_DECL        22..58    "function A g(B b(C c, D? d)) { e() }"
+  function             FUNCTION_DECL        22..58    "function A g(B b(C c, D? d)) { e() }"
+  type A               NAME_TYPE            31..32    "A"
+  type Function        PARAM                35..49    "B b(C c, D? d)"
+  type C               NAME_TYPE            39..40    "C"
+  type Nullable        NULLABLE_TYPE        44..46    "D?"
+  type D               NAME_TYPE            44..45    "D"
+  type B               NAME_TYPE            35..36    "B"
+  {                    BLOCK                51..58    "{ e() }"
+  stmt Expr            EXPR_STMT            53..56    "e()"
+  Call                 CALL_EXPR            53..56    "e()"
+  e                    PATH_EXPR            53..54    "e"
+  local g              NAME_DEF             33..34    "g"
+  local b              NAME_DEF             37..38    "b"
+
+function void f() {
+  a = b
+}
+  {                    BLOCK                18..29    "{\n  a = b\n}"
+  stmt Assign          ASSIGN_STMT          22..27    "a = b"
+  a                    PATH_EXPR            22..23    "a"
+  b                    PATH_EXPR            26..27    "b"
+
+function void f() {
+  a.b += c
+}
+  {                    BLOCK                18..32    "{\n  a.b += c\n}"
+  stmt Assign          ASSIGN_STMT          22..30    "a.b += c"
+  .b                   FIELD_EXPR           22..25    "a.b"
+  a                    PATH_EXPR            22..23    "a"
+  c                    PATH_EXPR            29..30    "c"
+
+function void f() {
+  a()
+}
+  {                    BLOCK                18..27    "{\n  a()\n}"
+  stmt Expr            EXPR_STMT            22..25    "a()"
+  Call                 CALL_EXPR            22..25    "a()"
+  a                    PATH_EXPR            22..23    "a"
+
+function void f() {
+  if (a) { b() }
+}
+  {                    BLOCK                18..38    "{\n  if (a) { b() }\n}"
+  stmt If              IF_STMT              22..36    "if (a) { b() }"
+  a                    PATH_EXPR            26..27    "a"
+  {                    BLOCK                29..36    "{ b() }"
+  stmt Expr            EXPR_STMT            31..34    "b()"
+  Call                 CALL_EXPR            31..34    "b()"
+  b                    PATH_EXPR            31..32    "b"
+
+function void f() {
+  if (a) { b() } else { c() }
+}
+  {                    BLOCK                18..51    "{\n  if (a) { b() } else { c() }\n}"
+  stmt If              IF_STMT              22..49    "if (a) { b() } else { c() }"
+  a                    PATH_EXPR            26..27    "a"
+  {                    BLOCK                29..36    "{ b() }"
+  stmt Expr            EXPR_STMT            31..34    "b()"
+  Call                 CALL_EXPR            31..34    "b()"
+  b                    PATH_EXPR            31..32    "b"
+  {                    BLOCK                42..49    "{ c() }"
+  stmt Expr            EXPR_STMT            44..47    "c()"
+  Call                 CALL_EXPR            44..47    "c()"
+  c                    PATH_EXPR            44..45    "c"
+
+function void f() {
+  if (a) { b() } else if (c) { d() } else { e() }
+}
+  {                    BLOCK                18..71    "{\n  if (a) { b() } else if (c) { d() } else { e() }\n}"
+  stmt If              IF_STMT              22..69    "if (a) { b() } else if (c) { d() } else { e() }"
+  a                    PATH_EXPR            26..27    "a"
+  {                    BLOCK                29..36    "{ b() }"
+  stmt Expr            EXPR_STMT            31..34    "b()"
+  Call                 CALL_EXPR            31..34    "b()"
+  b                    PATH_EXPR            31..32    "b"
+  stmt If              IF_STMT              42..69    "if (c) { d() } else { e() }"
+  c                    PATH_EXPR            46..47    "c"
+  {                    BLOCK                49..56    "{ d() }"
+  stmt Expr            EXPR_STMT            51..54    "d()"
+  Call                 CALL_EXPR            51..54    "d()"
+  d                    PATH_EXPR            51..52    "d"
+  {                    BLOCK                62..69    "{ e() }"
+  stmt Expr            EXPR_STMT            64..67    "e()"
+  Call                 CALL_EXPR            64..67    "e()"
+  e                    PATH_EXPR            64..65    "e"
+
+function void f() {
+  for (A a of b) { c() }
+}
+  {                    BLOCK                18..46    "{\n  for (A a of b) { c() }\n}"
+  stmt For             FOR_STMT             22..44    "for (A a of b) { c() }"
+  type A               NAME_TYPE            27..28    "A"
+  b                    PATH_EXPR            34..35    "b"
+  {                    BLOCK                37..44    "{ c() }"
+  stmt Expr            EXPR_STMT            39..42    "c()"
+  Call                 CALL_EXPR            39..42    "c()"
+  c                    PATH_EXPR            39..40    "c"
+  local a              NAME_DEF             29..30    "a"
+
+function void f() {
+  for (A a of b; key c) { d() }
+}
+  {                    BLOCK                18..53    "{\n  for (A a of b; key c) { d() }\n}"
+  stmt For             FOR_STMT             22..51    "for (A a of b; key c) { d() }"
+  type A               NAME_TYPE            27..28    "A"
+  b                    PATH_EXPR            34..35    "b"
+  c                    PATH_EXPR            41..42    "c"
+  {                    BLOCK                44..51    "{ d() }"
+  stmt Expr            EXPR_STMT            46..49    "d()"
+  Call                 CALL_EXPR            46..49    "d()"
+  d                    PATH_EXPR            46..47    "d"
+  local a              NAME_DEF             29..30    "a"
+
+function void f() {
+  while (a) { break }
+}
+  {                    BLOCK                18..43    "{\n  while (a) { break }\n}"
+  stmt While           WHILE_STMT           22..41    "while (a) { break }"
+  a                    PATH_EXPR            29..30    "a"
+  {                    BLOCK                32..41    "{ break }"
+  stmt Break           BREAK_STMT           34..39    "break"
+
+function void f() {
+  while (a) { continue }
+}
+  {                    BLOCK                18..46    "{\n  while (a) { continue }\n}"
+  stmt While           WHILE_STMT           22..44    "while (a) { continue }"
+  a                    PATH_EXPR            29..30    "a"
+  {                    BLOCK                32..44    "{ continue }"
+  stmt Continue        CONTINUE_STMT        34..42    "continue"
+
+function void f() {
+  return
+}
+  {                    BLOCK                18..30    "{\n  return\n}"
+  stmt Return          RETURN_STMT          22..28    "return"
+
+function void f() {
+  return a
+}
+  {                    BLOCK                18..32    "{\n  return a\n}"
+  stmt Return          RETURN_STMT          22..30    "return a"
+  a                    PATH_EXPR            29..30    "a"
+
+function void f() {
+  after response { a() }
+}
+  {                    BLOCK                18..46    "{\n  after response { a() }\n}"
+  stmt AfterResponse   AFTER_RESPONSE_STMT  22..44    "after response { a() }"
+  {                    BLOCK                37..44    "{ a() }"
+  stmt Expr            EXPR_STMT            39..42    "a()"
+  Call                 CALL_EXPR            39..42    "a()"
+  a                    PATH_EXPR            39..40    "a"

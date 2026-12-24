@@ -7,9 +7,8 @@ use std::collections::BTreeMap;
 use crate::body::LocalId;
 
 use super::ctx::ResolveCtx;
-use super::init_order::DeclKind;
 
-/// The functions that are use sites, each with the functions it calls and the furthest
+/// The functions that are use sites, and the constants set directly to one, each with the functions it calls and the furthest
 /// root position of a value it reads.
 pub(super) struct CallGraph {
     /// Each function's node.
@@ -34,17 +33,11 @@ impl CallGraph {
         let mut own_read = vec![None; node_of.len()];
         for (node, (_, uses)) in ctx.uses.functions().enumerate() {
             for used in uses {
-                match ctx.decl_kind(used.local) {
-                    Some(DeclKind::Value) => {
-                        let index = ctx.root.by_local.get(&used.local).map(|decl| decl.index);
-                        own_read[node] = own_read[node].max(index);
-                    }
-                    Some(DeclKind::Function) => {
-                        if let Some(&callee) = node_of.get(&used.local) {
-                            calls[node].push(callee);
-                        }
-                    }
-                    None => {}
+                own_read[node] = own_read[node].max(ctx.root_value(used.local));
+                if used.runs
+                    && let Some(&callee) = node_of.get(&used.local)
+                {
+                    calls[node].push(callee);
                 }
             }
         }

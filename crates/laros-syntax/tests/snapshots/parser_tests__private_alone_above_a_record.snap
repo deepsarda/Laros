@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (32 bytes, trailing-lf) ===
+private
+record Row { string a }
+=== OUTPUT ===
+SOURCE_FILE@0..32
+  ERROR@0..7
+    PATH_EXPR@0..7
+      NAME@0..7 "private"
+  NEWLINE@7..8 "\n"
+  RECORD_DECL@8..31
+    NAME@8..14 "record"
+    WHITESPACE@14..15 " "
+    NAME_DEF@15..18
+      NAME@15..18 "Row"
+    WHITESPACE@18..19 " "
+    L_BRACE@19..20 "{"
+    WHITESPACE@20..21 " "
+    FIELD_DECL@21..29
+      NAME_TYPE@21..27
+        KW_STRING@21..27 "string"
+      WHITESPACE@27..28 " "
+      NAME_DEF@28..29
+        NAME@28..29 "a"
+    WHITESPACE@29..30 " "
+    R_BRACE@30..31 "}"
+  NEWLINE@31..32 "\n"
+=== DIAGNOSTICS ===
+S072@0..7 "private": a file's top level holds declarations and setup statements, so `private` can't stand here
+    fix: Remove it, or make it a declaration, like `function void load() { … }`.

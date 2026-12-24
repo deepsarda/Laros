@@ -1,0 +1,167 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (225 bytes, trailing-lf) ===
+union Lazy = type () => string | number | Nothing
+union Loader =
+  | type () => Async<number>
+  | type (string) => string
+  | Loaded(string text)
+union Named = @named("text") type () => number? | Closed
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..225
+  UNION_DECL@0..49
+    NAME@0..5 "union"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..10
+      NAME@6..10 "Lazy"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    UNION_MEMBER@13..30
+      NAME@13..17 "type"
+      WHITESPACE@17..18 " "
+      FUNCTION_TYPE@18..30
+        L_PAREN@18..19 "("
+        R_PAREN@19..20 ")"
+        WHITESPACE@20..21 " "
+        FAT_ARROW@21..23 "=>"
+        WHITESPACE@23..24 " "
+        NAME_TYPE@24..30
+          KW_STRING@24..30 "string"
+    WHITESPACE@30..31 " "
+    PIPE@31..32 "|"
+    WHITESPACE@32..33 " "
+    UNION_MEMBER@33..39
+      NAME_TYPE@33..39
+        KW_NUMBER@33..39 "number"
+    WHITESPACE@39..40 " "
+    PIPE@40..41 "|"
+    WHITESPACE@41..42 " "
+    UNION_MEMBER@42..49
+      NAME_DEF@42..49
+        NAME@42..49 "Nothing"
+  NEWLINE@49..50 "\n"
+  UNION_DECL@50..145
+    NAME@50..55 "union"
+    WHITESPACE@55..56 " "
+    NAME_DEF@56..62
+      NAME@56..62 "Loader"
+    WHITESPACE@62..63 " "
+    EQ@63..64 "="
+    NEWLINE@64..65 "\n"
+    WHITESPACE@65..67 "  "
+    PIPE@67..68 "|"
+    WHITESPACE@68..69 " "
+    UNION_MEMBER@69..93
+      NAME@69..73 "type"
+      WHITESPACE@73..74 " "
+      FUNCTION_TYPE@74..93
+        L_PAREN@74..75 "("
+        R_PAREN@75..76 ")"
+        WHITESPACE@76..77 " "
+        FAT_ARROW@77..79 "=>"
+        WHITESPACE@79..80 " "
+        NAME_TYPE@80..93
+          NAME@80..85 "Async"
+          TYPE_ARG_LIST@85..93
+            LT@85..86 "<"
+            NAME_TYPE@86..92
+              KW_NUMBER@86..92 "number"
+            GT@92..93 ">"
+    NEWLINE@93..94 "\n"
+    WHITESPACE@94..96 "  "
+    PIPE@96..97 "|"
+    WHITESPACE@97..98 " "
+    UNION_MEMBER@98..121
+      NAME@98..102 "type"
+      WHITESPACE@102..103 " "
+      FUNCTION_TYPE@103..121
+        L_PAREN@103..104 "("
+        NAME_TYPE@104..110
+          KW_STRING@104..110 "string"
+        R_PAREN@110..111 ")"
+        WHITESPACE@111..112 " "
+        FAT_ARROW@112..114 "=>"
+        WHITESPACE@114..115 " "
+        NAME_TYPE@115..121
+          KW_STRING@115..121 "string"
+    NEWLINE@121..122 "\n"
+    WHITESPACE@122..124 "  "
+    PIPE@124..125 "|"
+    WHITESPACE@125..126 " "
+    UNION_MEMBER@126..145
+      NAME_DEF@126..132
+        NAME@126..132 "Loaded"
+      PARAM_LIST@132..145
+        L_PAREN@132..133 "("
+        PARAM@133..144
+          NAME_TYPE@133..139
+            KW_STRING@133..139 "string"
+          WHITESPACE@139..140 " "
+          NAME_DEF@140..144
+            NAME@140..144 "text"
+        R_PAREN@144..145 ")"
+  NEWLINE@145..146 "\n"
+  UNION_DECL@146..202
+    NAME@146..151 "union"
+    WHITESPACE@151..152 " "
+    NAME_DEF@152..157
+      NAME@152..157 "Named"
+    WHITESPACE@157..158 " "
+    EQ@158..159 "="
+    WHITESPACE@159..160 " "
+    UNION_MEMBER@160..193
+      ATTRIBUTE@160..174
+        AT@160..161 "@"
+        NAME_REF@161..166
+          NAME@161..166 "named"
+        ATTR_ARG_LIST@166..174
+          L_PAREN@166..167 "("
+          ARG@167..173
+            STRING_EXPR@167..173
+              STRING_OPEN@167..168 "\""
+              STRING_TEXT@168..172 "text"
+              STRING_CLOSE@172..173 "\""
+          R_PAREN@173..174 ")"
+      WHITESPACE@174..175 " "
+      NAME@175..179 "type"
+      WHITESPACE@179..180 " "
+      FUNCTION_TYPE@180..193
+        L_PAREN@180..181 "("
+        R_PAREN@181..182 ")"
+        WHITESPACE@182..183 " "
+        FAT_ARROW@183..185 "=>"
+        WHITESPACE@185..186 " "
+        NULLABLE_TYPE@186..193
+          NAME_TYPE@186..192
+            KW_NUMBER@186..192 "number"
+          QUESTION@192..193 "?"
+    WHITESPACE@193..194 " "
+    PIPE@194..195 "|"
+    WHITESPACE@195..196 " "
+    UNION_MEMBER@196..202
+      NAME_DEF@196..202
+        NAME@196..202 "Closed"
+  NEWLINE@202..203 "\n"
+  RECORD_DECL@203..224
+    NAME@203..209 "record"
+    WHITESPACE@209..210 " "
+    NAME_DEF@210..211
+      NAME@210..211 "R"
+    WHITESPACE@211..212 " "
+    L_BRACE@212..213 "{"
+    WHITESPACE@213..214 " "
+    FIELD_DECL@214..222
+      NAME_TYPE@214..220
+        KW_STRING@214..220 "string"
+      WHITESPACE@220..221 " "
+      NAME_DEF@221..222
+        NAME@221..222 "s"
+    WHITESPACE@222..223 " "
+    R_BRACE@223..224 "}"
+  NEWLINE@224..225 "\n"
+=== DIAGNOSTICS ===
+(none)

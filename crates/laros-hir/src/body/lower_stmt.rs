@@ -7,7 +7,7 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
-use crate::item_tree::refused_names;
+use crate::item_tree::{has_token, refused_names};
 
 use super::lower_shared::{lacks_its_value, name_of};
 use super::model::{
@@ -22,7 +22,7 @@ impl LowerCtx {
         laros_base::maybe_grow(|| {
             let children: Vec<SyntaxNode> = block_node.children().collect();
             let stmts = self.lower_stmts(&children, role);
-            let id = self.blocks.alloc(Block { stmts, role });
+            let id = self.body.blocks.alloc(Block { stmts, role });
             self.source_map
                 .block_map
                 .insert(id, SyntaxNodePtr::new(block_node));
@@ -114,14 +114,12 @@ impl LowerCtx {
             ast::Stmt::ValueDecl(decl) => {
                 let attr_args = self.lower_attributes(decl.attributes());
                 let kind = value_kind(decl.modifier());
-                let (ty, local) =
-                    self.lower_typed_local(decl.ty(), decl.name_def(), LocalOrigin::Value(kind));
-                if lacks_its_value(decl) {
-                    self.valueless_types.insert(ty);
-                }
-                let init = decl
-                    .expr()
-                    .map(|e| self.lower_expr(e.syntax(), BlockRole::Value));
+                let ty = match decl.ty() {
+                    Some(ty) => self.lower_type_of_value(&ty, lacks_its_value(decl)),
+                    None => self.lower_child_type(None),
+                };
+                let local = self.lower_named_local(decl.name_def(), LocalOrigin::Value(kind));
+                let init = self.lower_value_after_eq(node, decl.expr());
                 Stmt::Value {
                     attr_args,
                     kind,
@@ -136,8 +134,14 @@ impl LowerCtx {
                 Stmt::Ref { ty, local }
             }
             ast::Stmt::MountDecl(decl) => {
-                let (ty, local) =
-                    self.lower_typed_local(decl.ty(), decl.name_def(), LocalOrigin::Mount);
+                let ty = match decl.ty() {
+                    Some(ty) => {
+                        let lacks_value = !has_token(decl.syntax(), SyntaxKind::EQ);
+                        self.lower_type_of_value(&ty, lacks_value)
+                    }
+                    None => self.lower_child_type(None),
+                };
+                let local = self.lower_named_local(decl.name_def(), LocalOrigin::Mount);
                 let init = self.lower_child_expr(decl.expr(), BlockRole::Value);
                 let cleanup = self.lower_cleanup(decl.cleanup_clause());
                 Stmt::Mount {
@@ -210,7 +214,7 @@ impl LowerCtx {
                 Stmt::Head(entries)
             }
             ast::Stmt::StyleBlock(_) => {
-                let style_id = self.styles.alloc(StyleRef);
+                let style_id = self.body.styles.alloc(StyleRef);
                 self.source_map
                     .style_map
                     .insert(style_id, SyntaxNodePtr::new(node));
@@ -248,14 +252,21 @@ impl LowerCtx {
         origin: LocalOrigin,
     ) -> (TypeRefId, LocalId) {
         let ty = self.lower_child_type(ty);
+        (ty, self.lower_named_local(name_def, origin))
+    }
+
+    fn lower_named_local(
+        &mut self,
+        name_def: Option<ast::NameDef>,
+        origin: LocalOrigin,
+    ) -> LocalId {
         let name_node = name_def.as_ref().map(AstNode::syntax);
-        let local = self.alloc_local(
+        self.alloc_local(
             Local {
                 name: name_of(name_node),
                 origin,
             },
             name_node,
-        );
-        (ty, local)
+        )
     }
 }

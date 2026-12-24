@@ -1,0 +1,177 @@
+---
+source: crates/laros-hir/tests/hir_tests/visit_every_kind_of_node/sources/place_of_each_node.rs
+expression: places
+---
+component C() {
+  <p a b="c" d="e @{f} g @{h}" i=@{j} on:click=@{() => k()} class:l=@{m}>n</p>
+}
+  {                    BLOCK                14..96    "{\n  <p a b=\"c\" d=\"e @{f} g @{h}\" i=@{j} on:click=@{() => k()} class:l=@{m}>n</p>\n}"
+  stmt Markup          ELEMENT              18..94    "<p a b=\"c\" d=\"e @{f} g @{h}\" i=@{j} on:click=@{() => k()} class:l=@{m}>n</p>"
+  <p>                  ELEMENT              18..94    "<p a b=\"c\" d=\"e @{f} g @{h}\" i=@{j} on:click=@{() => k()} class:l=@{m}>n</p>"
+  f                    PATH_EXPR            36..37    "f"
+  h                    PATH_EXPR            43..44    "h"
+  j                    PATH_EXPR            51..52    "j"
+  Lambda               LAMBDA_EXPR          65..74    "() => k()"
+  handler              LAMBDA_EXPR          65..74    "() => k()"
+  {                    CALL_EXPR            71..74    "k()"
+  stmt Expr            CALL_EXPR            71..74    "k()"
+  Call                 CALL_EXPR            71..74    "k()"
+  k                    PATH_EXPR            71..72    "k"
+  m                    PATH_EXPR            86..87    "m"
+
+  signature:
+  {                    has no place
+
+component C() {
+  <A b=@{<p>@{c}</p>}>@{d}<br /></A>
+}
+  {                    BLOCK                14..54    "{\n  <A b=@{<p>@{c}</p>}>@{d}<br /></A>\n}"
+  stmt Markup          ELEMENT              18..52    "<A b=@{<p>@{c}</p>}>@{d}<br /></A>"
+  <A>                  ELEMENT              18..52    "<A b=@{<p>@{c}</p>}>@{d}<br /></A>"
+  Element              ELEMENT              25..36    "<p>@{c}</p>"
+  <p>                  ELEMENT              25..36    "<p>@{c}</p>"
+  c                    PATH_EXPR            30..31    "c"
+  d                    PATH_EXPR            40..41    "d"
+  <br>                 ELEMENT              42..48    "<br />"
+
+  signature:
+  {                    has no place
+
+component C() {
+  <p>@{A a = b; c}</p>
+}
+  {                    BLOCK                14..40    "{\n  <p>@{A a = b; c}</p>\n}"
+  stmt Markup          ELEMENT              18..38    "<p>@{A a = b; c}</p>"
+  <p>                  ELEMENT              18..38    "<p>@{A a = b; c}</p>"
+  Block                INSERTION_EXPR       21..34    "@{A a = b; c}"
+  {                    INSERTION_EXPR       21..34    "@{A a = b; c}"
+  stmt Value           VALUE_DECL           23..30    "A a = b"
+  type A               NAME_TYPE            23..24    "A"
+  b                    PATH_EXPR            29..30    "b"
+  stmt Expr            EXPR_STMT            32..33    "c"
+  c                    PATH_EXPR            32..33    "c"
+  local a              NAME_DEF             25..26    "a"
+
+  signature:
+  {                    has no place
+
+component C() {
+  <p>a @{b}<i>@{c}</i> @if (d) { <b>@{e}</b> } f @{g}</p>
+}
+  {                    BLOCK                14..75    "{\n  <p>a @{b}<i>@{c}</i> @if (d) { <b>@{e}</b> } f @{g}</p>\n}"
+  stmt Markup          ELEMENT              18..73    "<p>a @{b}<i>@{c}</i> @if (d) { <b>@{e}</b> } f @{g}</p>"
+  <p>                  ELEMENT              18..73    "<p>a @{b}<i>@{c}</i> @if (d) { <b>@{e}</b> } f @{g}</p>"
+  b                    PATH_EXPR            25..26    "b"
+  <i>                  ELEMENT              27..38    "<i>@{c}</i>"
+  c                    PATH_EXPR            32..33    "c"
+  stmt If              MARKUP_IF            39..62    "@if (d) { <b>@{e}</b> }"
+  d                    PATH_EXPR            44..45    "d"
+  {                    BLOCK                47..62    "{ <b>@{e}</b> }"
+  stmt Markup          ELEMENT              49..60    "<b>@{e}</b>"
+  <b>                  ELEMENT              49..60    "<b>@{e}</b>"
+  e                    PATH_EXPR            54..55    "e"
+  g                    PATH_EXPR            67..68    "g"
+
+  signature:
+  {                    has no place
+
+component C() {
+  <ul>@for (A a of b; key c) { <li>@{d}</li> }</ul>
+}
+  {                    BLOCK                14..69    "{\n  <ul>@for (A a of b; key c) { <li>@{d}</li> }</ul>\n}"
+  stmt Markup          ELEMENT              18..67    "<ul>@for (A a of b; key c) { <li>@{d}</li> }</ul>"
+  <ul>                 ELEMENT              18..67    "<ul>@for (A a of b; key c) { <li>@{d}</li> }</ul>"
+  stmt For             MARKUP_FOR           22..62    "@for (A a of b; key c) { <li>@{d}</li> }"
+  type A               NAME_TYPE            28..29    "A"
+  b                    PATH_EXPR            35..36    "b"
+  c                    PATH_EXPR            42..43    "c"
+  {                    BLOCK                45..62    "{ <li>@{d}</li> }"
+  stmt Markup          ELEMENT              47..60    "<li>@{d}</li>"
+  <li>                 ELEMENT              47..60    "<li>@{d}</li>"
+  d                    PATH_EXPR            53..54    "d"
+  local a              NAME_DEF             30..31    "a"
+
+  signature:
+  {                    has no place
+
+component C() {
+  <p>@match (a) { B => <b>@{c}</b>; _ => { <i>@{d}</i> } }</p>
+}
+  {                    BLOCK                14..80    "{\n  <p>@match (a) { B => <b>@{c}</b>; _ => { <i>@{d}</i> } }</p>\n}"
+  stmt Markup          ELEMENT              18..78    "<p>@match (a) { B => <b>@{c}</b>; _ => { <i>@{d}</i> } }</p>"
+  <p>                  ELEMENT              18..78    "<p>@match (a) { B => <b>@{c}</b>; _ => { <i>@{d}</i> } }</p>"
+  stmt Expr            MARKUP_MATCH         21..74    "@match (a) { B => <b>@{c}</b>; _ => { <i>@{d}</i> } }"
+  Match                MARKUP_MATCH         21..74    "@match (a) { B => <b>@{c}</b>; _ => { <i>@{d}</i> } }"
+  a                    PATH_EXPR            29..30    "a"
+  pat B                CASE_PAT             34..35    "B"
+  Element              ELEMENT              39..50    "<b>@{c}</b>"
+  <b>                  ELEMENT              39..50    "<b>@{c}</b>"
+  c                    PATH_EXPR            44..45    "c"
+  pat Wildcard         WILDCARD_PAT         52..53    "_"
+  {                    BLOCK                57..72    "{ <i>@{d}</i> }"
+  stmt Markup          ELEMENT              59..70    "<i>@{d}</i>"
+  <i>                  ELEMENT              59..70    "<i>@{d}</i>"
+  d                    PATH_EXPR            64..65    "d"
+
+  signature:
+  {                    has no place
+
+component C() {
+  <Boundary><p>@{a}</p>@catch (e, retry) { <i>@{b}</i> }</Boundary>
+}
+  {                    BLOCK                14..85    "{\n  <Boundary><p>@{a}</p>@catch (e, retry) { <i>@{b}</i> }</Boundary>\n}"
+  stmt Markup          ELEMENT              18..83    "<Boundary><p>@{a}</p>@catch (e, retry) { <i>@{b}</i> }</Boundary>"
+  <Boundary>           ELEMENT              18..83    "<Boundary><p>@{a}</p>@catch (e, retry) { <i>@{b}</i> }</Boundary>"
+  <p>                  ELEMENT              28..39    "<p>@{a}</p>"
+  a                    PATH_EXPR            33..34    "a"
+  stmt Catch           MARKUP_CATCH         39..72    "@catch (e, retry) { <i>@{b}</i> }"
+  {                    BLOCK                57..72    "{ <i>@{b}</i> }"
+  stmt Markup          ELEMENT              59..70    "<i>@{b}</i>"
+  <i>                  ELEMENT              59..70    "<i>@{b}</i>"
+  b                    PATH_EXPR            64..65    "b"
+  local e              NAME_DEF             47..48    "e"
+  local retry          NAME_DEF             50..55    "retry"
+
+  signature:
+  {                    has no place
+
+component C() {
+  style { p { color: red } }
+}
+  {                    BLOCK                14..46    "{\n  style { p { color: red } }\n}"
+  stmt Style           STYLE_BLOCK          18..44    "style { p { color: red } }"
+
+  signature:
+  {                    has no place
+
+test "t" {
+  mock a.b => c
+}
+  {                    BLOCK                9..28     "{\n  mock a.b => c\n}"
+  stmt Mock            MOCK_STMT            13..26    "mock a.b => c"
+  .b                   FIELD_EXPR           18..21    "a.b"
+  a                    PATH_EXPR            18..19    "a"
+  c                    PATH_EXPR            25..26    "c"
+
+  signature:
+  {                    has no place
+
+test "t" {
+  assert a
+}
+  {                    BLOCK                9..23     "{\n  assert a\n}"
+  stmt Assert          ASSERT_STMT          13..21    "assert a"
+  a                    PATH_EXPR            20..21    "a"
+
+  signature:
+  {                    has no place
+
+test "t" {
+  provide a
+}
+  {                    BLOCK                9..24     "{\n  provide a\n}"
+  stmt Provide         PROVIDE_STMT         13..22    "provide a"
+  a                    PATH_EXPR            21..22    "a"
+
+  signature:
+  {                    has no place

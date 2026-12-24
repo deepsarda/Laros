@@ -66,11 +66,7 @@ impl Parser<'_> {
             if at >= end {
                 break;
             }
-            at += usize::from(piece.len);
-            self.events.push(Event::Trivia {
-                kind: piece.kind,
-                len: piece.len,
-            });
+            at = self.push_trivia(*piece, at);
         }
         at
     }
@@ -80,7 +76,7 @@ impl Parser<'_> {
         for error in read.errors {
             let start = error.anchor.direct_range().map(TextRange::start);
             if start.is_some_and(|start| usize::from(start) < end) {
-                self.errors.push_from_token(error);
+                self.record_token_error(error);
             }
         }
     }

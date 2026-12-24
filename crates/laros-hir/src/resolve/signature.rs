@@ -198,7 +198,7 @@ impl ResolveCtx<'_> {
         // Language specification → Declarations → Scope, rules 6 and 7: a parameter's value can
         // be worked out in the body instead; a field's, in a function.
         let (written, instead) = if let (LocalOrigin::Field, Some(record)) =
-            (self.body.locals[read].origin, self.item_name())
+            (&self.body.locals[read].origin, self.item_name())
         {
             (
                 Arg::Note(NoteId::FieldOf, Box::new([Arg::Name(record.clone())])),

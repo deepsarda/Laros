@@ -4,6 +4,7 @@
 
 use laros_diagnostics::Code;
 
+use crate::around::{assert_none, differs};
 use crate::reads_as::{assert_reads_as_without, lose};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -38,6 +39,51 @@ fn another_word_for_from_is_one_error_and_the_names_and_the_path_stay() {
             );
         }
     }
+}
+
+/// "A misspelled keyword … names the keyword" (Statements → Statements of other languages), and the
+/// `from` of an import does too.
+#[test]
+fn a_misspelled_from_is_one_error_that_names_it() {
+    let misspelled = |start: usize, word: &str| {
+        diag(
+            Code::S159,
+            start..start + word.len(),
+            word,
+            &format!("Laros has no `{word}`"),
+            "Did you mean `from`?",
+        )
+    };
+    let words = [
+        "form", "fro", "frm", "fom", "rom", "frmo", "rfom", "fromm", "From", "FROM",
+    ];
+    let texts = [
+        "import x § \"pkg\"\nrecord R { string s }\n",
+        "import { x } § \"./x\"\nrecord R { string s }\n",
+        "import { x, y as z } § \"./x\"\nimport { w } from \"./w\"\n",
+        "import * as x § \"./x\"\nrecord R { string s }\n",
+        "import {\n  x,\n  y,\n} § \"./x\"\nrecord R { string s }\n",
+        "import { x }\n  § \"./x\"\nrecord R { string s }\n",
+    ];
+    let mut wrong = Vec::new();
+    for text in texts {
+        for word in words {
+            wrong.extend(differs((Entry::File, text), word, "from", |start| {
+                misspelled(start, word)
+            }));
+        }
+    }
+    assert_none(&wrong, texts.len() * words.len());
+}
+
+#[test]
+fn a_name_like_a_misspelled_from_is_no_error_where_the_name_of_an_import_stands() {
+    let input = concat!(
+        "import form from \"./a\"\n",
+        "import { fro, frm as rom } from \"./b\"\n",
+        "import * as fom from \"./c\"\n",
+    );
+    assert_parse("imports_of_names_like_from", Entry::File, input, &[]);
 }
 
 #[test]

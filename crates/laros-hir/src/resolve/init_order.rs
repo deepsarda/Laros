@@ -13,6 +13,11 @@
 //! it runs only when called, so its reads count through the calls of it; a lambda or function
 //! it keeps or returns, a handler and a timer's block run later, so their reads never count.
 //!
+//! A constant set directly to a lambda or to a function's name is treated like that function
+//! (Effects and contexts → Functions as values, rule 1): a call of `compute`, after
+//! `() => number compute = total`, runs `total`. So it's a use site of its own, and a step of the
+//! chain an error names. At the body's root it's a value too, which must be set before it's called.
+//!
 //! The check is linear in the body for code that breaks no rule: each function's furthest read
 //! is worked out once over the call graph ([`CallGraph`]), and only an initializer that can
 //! reach a value declared below it walks the calls, to name the chain.
@@ -22,11 +27,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use laros_base::Name;
 use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
-use crate::body::{Body, ExprId, LocalId, Stmt};
+use crate::body::{Body, Expr, ExprId, LocalId, Stmt};
 
 use super::ResolveAnchor;
 use super::call_graph::CallGraph;
-use super::ctx::ResolveCtx;
+use super::ctx::{Enclosing, ResolveCtx};
+use super::lookup::Next;
 
 /// What a statement declares, if anything: the one place that knows which statements declare
 /// a name in their block.
@@ -70,6 +76,9 @@ pub(super) enum PathUse {
     /// Any other use, like a value kept in a record or returned: a function it names runs
     /// later, when something calls it, like a kept lambda.
     Refer,
+    /// All of the first value of this constant: a function it names runs where the constant is
+    /// called. Anything else is a [`PathUse::Refer`].
+    FirstValueOf(LocalId),
     /// A key of braces that may be an npm package's object, whose fields' names use nothing. In a
     /// map it's a [`PathUse::Refer`].
     KeyOrField,
@@ -134,7 +143,7 @@ pub(super) enum UseSite {
     /// The initializer of the root value declaring this local.
     Initializer(LocalId),
     /// The function declaring this local, a root one or one nested in recorded code, with
-    /// everything in it that runs when it runs.
+    /// everything in it that runs when it runs; or the constant that is one by another name.
     Function(LocalId),
 }
 
@@ -143,6 +152,8 @@ pub(super) enum UseSite {
 pub(super) struct Use {
     pub(super) local: LocalId,
     pub(super) at: ExprId,
+    /// Whether the function that `local` is, or that it's set to, runs there.
+    pub(super) runs: bool,
     /// Whether it's a [`PathUse::KeyOrField`], so only type checking tells whether it's a use.
     pub(super) may_be_a_field: bool,
 }
@@ -153,6 +164,8 @@ pub(super) struct Use {
 pub(super) struct InitUses {
     by_site: BTreeMap<UseSite, Vec<Use>>,
     nested_functions: BTreeSet<LocalId>,
+    /// The constants set directly to a function, at the root or nested in recorded code.
+    function_constants: BTreeSet<LocalId>,
 }
 
 impl InitUses {
@@ -165,8 +178,9 @@ impl InitUses {
         self.nested_functions.insert(local);
     }
 
-    pub(super) fn is_nested_function(&self, local: LocalId) -> bool {
-        self.nested_functions.contains(&local)
+    /// Notes a constant set directly to a function, so the calls of it are recorded.
+    pub(super) fn add_function_constant(&mut self, local: LocalId) {
+        self.function_constants.insert(local);
     }
 
     pub(super) fn of(&self, site: UseSite) -> &[Use] {
@@ -191,13 +205,71 @@ struct Step {
 }
 
 impl ResolveCtx<'_> {
-    /// What a recorded use names: a root declaration's kind, or a function nested in recorded
-    /// code.
-    pub(super) fn decl_kind(&self, local: LocalId) -> Option<DeclKind> {
-        match self.root.by_local.get(&local) {
-            Some(decl) => Some(decl.kind),
-            None if self.uses.is_nested_function(local) => Some(DeclKind::Function),
-            None => None,
+    /// The root position of `local`, when it's a value declared at the root of the body.
+    pub(super) fn root_value(&self, local: LocalId) -> Option<usize> {
+        let decl = self.root.by_local.get(&local)?;
+        (decl.kind == DeclKind::Value).then_some(decl.index)
+    }
+
+    /// Whether a call of `local` runs code of the body that is recorded: it's a function of its
+    /// root, one nested in recorded code, or a constant set directly to one.
+    fn is_function(&self, local: LocalId) -> bool {
+        let at_root = self.root.by_local.get(&local);
+        at_root.is_some_and(|decl| decl.kind == DeclKind::Function)
+            || self.uses.nested_functions.contains(&local)
+            || self.uses.function_constants.contains(&local)
+    }
+
+    /// Records a use of one of the body's root declarations, or of a function nested in
+    /// recorded code, for the initializer-order check, when the code being resolved runs with
+    /// an initializer or a function. A value is read where it's named; a function runs only
+    /// where it's called or handed straight to a call.
+    pub(super) fn record_use(&mut self, local: LocalId, at: ExprId, path_use: PathUse) {
+        let Some(site) = self.enclosing.record else {
+            return;
+        };
+        let is_function = self.is_function(local);
+        if let PathUse::FirstValueOf(constant) = path_use
+            && is_function
+        {
+            let run = Use {
+                local,
+                at,
+                runs: true,
+                may_be_a_field: false,
+            };
+            self.uses.add_function_constant(constant);
+            self.uses.record(UseSite::Function(constant), run);
+        }
+        let runs = is_function && path_use == PathUse::Run;
+        if runs || self.root_value(local).is_some() {
+            let used = Use {
+                local,
+                at,
+                runs,
+                may_be_a_field: path_use == PathUse::KeyOrField,
+            };
+            self.uses.record(site, used);
+        }
+    }
+
+    /// Resolves `init`, all of the first value of `constant`. A lambda there runs where the
+    /// constant is called, so what it uses is recorded as the constant's.
+    pub(super) fn resolve_first_value_of_constant(&mut self, constant: LocalId, init: ExprId) {
+        let is_recorded = self.enclosing.record.is_some();
+        if let Expr::Lambda(lambda) = self.body.exprs[init]
+            && is_recorded
+        {
+            self.uses.add_function_constant(constant);
+            let its_own = Enclosing {
+                record: Some(UseSite::Function(constant)),
+                ..self.enclosing.runs_later()
+            };
+            self.resolve_lambda(lambda, its_own);
+        } else if let Expr::Path(_) = self.body.exprs[init] {
+            self.resolve_path(init, Next::Other, PathUse::FirstValueOf(constant));
+        } else {
+            self.resolve_expr(init);
         }
     }
 
@@ -243,10 +315,7 @@ impl ResolveCtx<'_> {
         let mut steps: Vec<Step> = Vec::new();
         let mut visited: BTreeSet<LocalId> = BTreeSet::new();
         for &used in self.uses.of(UseSite::Initializer(declared)) {
-            if self.decl_kind(used.local) == Some(DeclKind::Function)
-                && reaches_below(used.local)
-                && visited.insert(used.local)
-            {
+            if used.runs && reaches_below(used.local) && visited.insert(used.local) {
                 steps.push(Step {
                     function: used.local,
                     via: used,
@@ -262,30 +331,20 @@ impl ResolveCtx<'_> {
         while let Some(step) = steps.get(next) {
             let function = step.function;
             for &used in self.uses.of(UseSite::Function(function)) {
-                match self.decl_kind(used.local) {
-                    Some(DeclKind::Value) => {
-                        let below = self
-                            .root
-                            .by_local
-                            .get(&used.local)
-                            .is_some_and(|decl| decl.index >= init_index);
-                        if below && used.may_be_a_field {
-                            let error = self.initializer_read(declared, &steps, next, used);
-                            waiting.push((used, error));
-                        } else if below && reported.insert(used.local) {
-                            found.push(self.initializer_read(declared, &steps, next, used));
-                        }
+                if self.root_value(used.local) >= Some(init_index) {
+                    if used.may_be_a_field {
+                        let error = self.initializer_read(declared, &steps, next, used);
+                        waiting.push((used, error));
+                    } else if reported.insert(used.local) {
+                        found.push(self.initializer_read(declared, &steps, next, used));
                     }
-                    Some(DeclKind::Function)
-                        if reaches_below(used.local) && visited.insert(used.local) =>
-                    {
-                        steps.push(Step {
-                            function: used.local,
-                            via: used,
-                            parent: Some(next),
-                        });
-                    }
-                    Some(DeclKind::Function) | None => {}
+                }
+                if used.runs && reaches_below(used.local) && visited.insert(used.local) {
+                    steps.push(Step {
+                        function: used.local,
+                        via: used,
+                        parent: Some(next),
+                    });
                 }
             }
             next += 1;

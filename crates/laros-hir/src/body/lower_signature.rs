@@ -10,11 +10,11 @@ use super::lower_shared::{
 };
 use super::model::{
     AttrArgs, BlockRole, Body, BodySourceMap, ClauseTypes, ConstraintTypes, EnvAttrArgs, ExprId,
-    Local, LocalId, LocalOrigin, MemberAttrArgs, MemberTypes, ParamsOf, Path, TypeRef, TypeRefId,
+    Local, LocalId, LocalOrigin, MemberAttrArgs, MemberTypes, Path, TypeRef, TypeRefId,
     UnionAttrArgs,
 };
 use super::{BodyOwner, LowerCtx};
-use crate::item_tree::{constraints, env_decls};
+use crate::item_tree::{constraints, env_decls, param_places};
 
 /// Lowers what stands outside a declaration's block into its position-free signature [`Body`]
 /// (Compiler → 10. The front end → Bodies), in written order: its attribute arguments; its
@@ -48,32 +48,31 @@ pub fn lower_signature_body_in(
     let mut ctx = LowerCtx::new();
 
     // Type parameters, so attribute arguments and defaults can name `T`.
-    ctx.type_params = type_param_names(decl_node);
-    ctx.refused_names = [refused_around, &names_refused_in(decl_node)].concat();
+    ctx.body.type_params = type_param_names(decl_node);
+    ctx.body.refused_names = [refused_around, &names_refused_in(decl_node)].concat();
 
     // The declaration's own attributes (`@reads(...)`, `@maxAge(...)`, …), written first.
     if !in_interface(decl_node) {
         let attributes = decl_node.children().filter_map(ast::Attribute::cast);
-        ctx.signature_entries.attr_args = ctx.lower_attributes(attributes);
+        ctx.body.signature_entries.attr_args = ctx.lower_attributes(attributes);
     }
 
     let written = WrittenTypes::of(owner);
 
     // A function's return type, written before its parameters.
-    ctx.signature_types.returns = written.returns.map(|ty| ctx.lower_type(ty.syntax()));
+    ctx.body.signature_types.returns = written.returns.map(|ty| ctx.lower_type(ty.syntax()));
 
     // Parameters are locals, so attribute arguments (`@reads(Todos(owner: owner))`) and
     // defaults can name them.
     let list = decl_node.children().find_map(ast::ParamList::cast);
-    ctx.record_lost_params(ParamsOf::Declaration, list.as_ref());
-    let params = ctx.lower_written_params(list);
-    (ctx.params, ctx.signature_types.params) = params.locals.into_iter().unzip();
-    ctx.signature_entries.param_defaults = params.defaults;
+    let params = ctx.lower_written_params(list.as_ref());
+    (ctx.body.params, ctx.body.signature_types.params) = params.locals.into_iter().unzip();
+    ctx.body.signature_entries.param_defaults = params.defaults;
     if let BodyOwner::Declaration(ast::Item::TagDecl(tag)) = owner {
-        ctx.signature_entries.param_attr_args = ctx.lower_tag_param_attributes(tag);
+        ctx.body.signature_entries.param_attr_args = ctx.lower_tag_param_attributes(tag);
     }
 
-    ctx.signature_types.clauses = ctx.lower_clauses(written.clauses);
+    ctx.body.signature_types.clauses = ctx.lower_clauses(written.clauses);
 
     // A record's or a collection's fields: each a local, with its checks' arguments and
     // its default.
@@ -88,14 +87,13 @@ pub fn lower_signature_body_in(
                 },
                 name_node.as_ref().map(AstNode::syntax),
             );
-            ctx.fields.push(local);
-            ctx.signature_types.fields.push(ty);
+            ctx.body.fields.push(local);
+            ctx.body.signature_types.fields.push(ty);
             let attr_args = ctx.lower_member_attributes(field.attributes(), local);
-            ctx.signature_entries.field_attr_args.extend(attr_args);
-            if let Some(default) = field.expr() {
-                let expr = ctx.lower_expr(default.syntax(), BlockRole::Value);
-                ctx.signature_entries.field_defaults.push((local, expr));
-            }
+            ctx.body.signature_entries.field_attr_args.extend(attr_args);
+            let default = ctx.lower_value_after_eq(field.syntax(), field.expr());
+            let default = default.map(|default| (local, default));
+            ctx.body.signature_entries.field_defaults.extend(default);
         }
     }
 
@@ -103,24 +101,28 @@ pub fn lower_signature_body_in(
         ctx.lower_union_attributes(member.attributes(), n, None);
         let ty = member.ty().map(|ty| ctx.lower_type(ty.syntax()));
         let mut fields = Vec::new();
-        let list = member.param_list();
-        ctx.record_lost_params(ParamsOf::Member(n), list.as_ref());
-        for field in list.into_iter().flat_map(|list| list.params()) {
-            ctx.lower_union_attributes(field.attributes(), n, Some(fields.len()));
-            let ty = ctx.lower_param_type(&field);
-            let name = name_of(field.name_def().as_ref().map(AstNode::syntax));
-            fields.push((name, ty));
+        for place in param_places(member.param_list().as_ref()) {
+            if let Some(field) = place.written() {
+                ctx.lower_union_attributes(field.attributes(), n, Some(fields.len()));
+            }
+            let ty = ctx.lower_param_type(&place);
+            let name = place.written().and_then(ast::Param::name_def);
+            fields.push((name_of(name.as_ref().map(AstNode::syntax)), ty));
         }
-        ctx.signature_types.members.push(MemberTypes { ty, fields });
+        ctx.body
+            .signature_types
+            .members
+            .push(MemberTypes { ty, fields });
     }
 
-    ctx.signature_types.interface = written.interface.map(|ty| ctx.lower_type(ty.syntax()));
-    ctx.signature_types.declared = written.declared.map(|ty| ctx.lower_type(ty.syntax()));
-    if let BodyOwner::Constant(decl) = owner
-        && lacks_its_value(decl)
-    {
-        ctx.valueless_types.extend(ctx.signature_types.declared);
-    }
+    ctx.body.signature_types.interface = written.interface.map(|ty| ctx.lower_type(ty.syntax()));
+    ctx.body.signature_types.declared = written.declared.map(|ty| {
+        if let BodyOwner::Constant(decl) = owner {
+            ctx.lower_type_of_value(&ty, lacks_its_value(decl))
+        } else {
+            ctx.lower_type(ty.syntax())
+        }
+    });
 
     for (n, entry) in written.env.iter().enumerate() {
         for AttrArgs { attr, args } in ctx.lower_attributes(entry.attributes()) {
@@ -129,10 +131,10 @@ pub fn lower_signature_body_in(
                 attr,
                 args,
             };
-            ctx.signature_entries.env_attr_args.push(entry);
+            ctx.body.signature_entries.env_attr_args.push(entry);
         }
         let ty = ctx.lower_child_type(entry.ty());
-        ctx.signature_types.env.push(ty);
+        ctx.body.signature_types.env.push(ty);
     }
 
     let root = ctx.alloc_empty_block(BlockRole::Unused);
@@ -252,18 +254,20 @@ impl WrittenTypes {
 impl LowerCtx {
     /// The parameters of a declaration, or of a function declared inside a body, in written
     /// order.
-    pub(super) fn lower_written_params(&mut self, list: Option<ast::ParamList>) -> WrittenParams {
+    pub(super) fn lower_written_params(&mut self, list: Option<&ast::ParamList>) -> WrittenParams {
         let mut written = WrittenParams {
             locals: Vec::new(),
             defaults: Vec::new(),
         };
-        for param in list.into_iter().flat_map(|list| list.params()) {
-            let (local, ty) = self.lower_param(&param);
+        for place in param_places(list) {
+            let (local, ty) = self.lower_param(&place);
             written.locals.push((local, ty));
-            if let Some(default) = param.expr() {
-                let expr = self.lower_expr(default.syntax(), BlockRole::Value);
-                written.defaults.push((local, expr));
-            }
+            let default = place
+                .written()
+                .and_then(|param| self.lower_value_after_eq(param.syntax(), param.expr()));
+            written
+                .defaults
+                .extend(default.map(|default| (local, default)));
         }
         written
     }
@@ -320,12 +324,14 @@ impl LowerCtx {
 
     /// The attributes of a `tag`'s parameters. Its parameters are lowered.
     fn lower_tag_param_attributes(&mut self, tag: &ast::TagDecl) -> Vec<MemberAttrArgs> {
-        let params = tag.param_list().into_iter().flat_map(|list| list.params());
-        let locals = self.params.clone();
-        params
-            .zip(locals)
-            .flat_map(|(param, local)| self.lower_member_attributes(param.attributes(), local))
-            .collect()
+        let places = param_places(tag.param_list().as_ref());
+        let mut attributes = Vec::new();
+        for (place, local) in places.iter().zip(self.body.params.clone()) {
+            if let Some(param) = place.written() {
+                attributes.extend(self.lower_member_attributes(param.attributes(), local));
+            }
+        }
+        attributes
     }
 
     /// The attributes on a parameter or a field.
@@ -348,12 +354,15 @@ impl LowerCtx {
         field: Option<usize>,
     ) {
         for AttrArgs { attr, args } in self.lower_attributes(attributes) {
-            self.signature_entries.union_attr_args.push(UnionAttrArgs {
-                member,
-                field,
-                attr,
-                args,
-            });
+            self.body
+                .signature_entries
+                .union_attr_args
+                .push(UnionAttrArgs {
+                    member,
+                    field,
+                    attr,
+                    args,
+                });
         }
     }
 

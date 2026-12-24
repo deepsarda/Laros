@@ -32,10 +32,9 @@ pub use body::{
     Body, BodyDiagnostic, BodyOwner, BodySourceMap, CallArg, ClauseTypes, ConstraintTypes, Element,
     ElementId, ElseBranch, EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId,
     InnerBodyOrigin, Local, LocalId, LocalOrigin, MarkupChild, MatchArm, MatchArmBody,
-    MemberAttrArgs, MemberTypes, ParamsOf, Pat, PatId, Path, SignatureEntries, SignatureTypes,
-    Stmt, StmtId, StrPart, StyleId, StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp,
-    UnionAttrArgs, ValueKind, lower_body, lower_body_in, lower_signature_body,
-    lower_signature_body_in,
+    MemberAttrArgs, MemberTypes, Pat, PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId,
+    StrPart, StyleId, StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
+    lower_body, lower_body_in, lower_signature_body, lower_signature_body_in,
 };
 pub use body_kinds::{BodyKind, BodyKinds, compute_body_kinds};
 pub use exports::{ExportEntry, ExportVisibility, FileExports, compute_file_exports};
@@ -51,8 +50,9 @@ pub use literal::{
     DurationUnit, Literal, NumberBits, SizeUnit, decode_percent_token, normalize_markup_text,
 };
 pub use resolve::{
-    BodyResolution, NamesToOffer, ProjectMember, Resolution, ResolveAnchor, resolve_body,
-    resolve_body_in_project, resolve_signature_body, resolve_signature_body_in_project,
+    BodyResolution, NamesToOffer, ProjectMember, Resolution, ResolveAnchor, provided_names,
+    resolve_body, resolve_body_in_project, resolve_signature_body,
+    resolve_signature_body_in_project,
 };
 pub use scope::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget, LostNames,

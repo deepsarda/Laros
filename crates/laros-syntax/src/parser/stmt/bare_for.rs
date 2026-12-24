@@ -4,7 +4,8 @@
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{is_declaring_word, type_in_code_at};
-use crate::parser::stmt::for_loop::{at_key, parse_key, skip_rest_of_header};
+use crate::parser::stmt::for_loop::skip_rest_of_header;
+use crate::parser::stmt::loop_key::{at_key, parse_key};
 use crate::parser::{Parser, decls, expr};
 
 /// Reads the header at the cursor, and returns `true`, when it doesn't start with its item: its

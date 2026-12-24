@@ -79,7 +79,7 @@ fn members_joined_with_a_comma_or_two_bars_are_one_error_at_it() {
                     "a file's top level holds declarations and setup statements, so `{joiner}` \
                      can't stand here"
                 ),
-                "Move it into the component or function that uses it.",
+                "Remove it, or make it a declaration, like `function void load() { … }`.",
             )],
         );
     }

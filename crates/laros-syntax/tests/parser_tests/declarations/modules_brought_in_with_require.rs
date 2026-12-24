@@ -6,6 +6,7 @@
 use laros_diagnostics::Code;
 
 use crate::around::{assert_none, differs};
+use crate::table_rows::strings_in;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What's written after the word, and the import.
@@ -80,6 +81,116 @@ fn a_required_module_is_one_error_that_writes_its_import() {
         }
     }
     assert_none(&wrong, PLACES.len() * WORDS.len() * REQUIRES.len());
+}
+
+/// Node's own modules: its `module.builtinModules`, but for the parts of one, like `fs/promises`, and
+/// its private ones, which start with a `_`.
+const OF_NODE: [&str; 42] = [
+    "assert",
+    "async_hooks",
+    "buffer",
+    "child_process",
+    "cluster",
+    "console",
+    "constants",
+    "crypto",
+    "dgram",
+    "diagnostics_channel",
+    "dns",
+    "domain",
+    "events",
+    "fs",
+    "http",
+    "http2",
+    "https",
+    "inspector",
+    "module",
+    "net",
+    "os",
+    "path",
+    "perf_hooks",
+    "process",
+    "punycode",
+    "querystring",
+    "readline",
+    "repl",
+    "stream",
+    "string_decoder",
+    "sys",
+    "timers",
+    "tls",
+    "trace_events",
+    "tty",
+    "url",
+    "util",
+    "v8",
+    "vm",
+    "wasi",
+    "worker_threads",
+    "zlib",
+];
+
+/// "Node modules, like `node:fs`" (Language specification → Modules → Platform APIs, rule 1).
+#[test]
+fn every_module_of_nodes_is_advised_with_its_node() {
+    let mut wrong = Vec::new();
+    for name in OF_NODE {
+        for (written, import) in [
+            (
+                format!("m = require(\"{name}\")"),
+                format!("import * as m from \"node:{name}\""),
+            ),
+            (
+                format!("m = require(\"node:{name}\")"),
+                format!("import * as m from \"node:{name}\""),
+            ),
+            (
+                format!("{{ a, b: c }} = require('{name}/x')"),
+                format!("import {{ a, b as c }} from \"node:{name}/x\""),
+            ),
+        ] {
+            let text = format!("const {written}");
+            wrong.extend(differs(PLACES[1], &text, "number a = 1", |start| {
+                no_word(start, "const", &import)
+            }));
+        }
+    }
+    assert_none(&wrong, 3 * OF_NODE.len());
+}
+
+#[test]
+fn every_module_that_the_parser_knows_as_nodes_is_one() {
+    let source = include_str!("../../../src/parser/stmt/foreign_call/require.rs");
+    assert_eq!(strings_in(source, "is_of_node"), OF_NODE);
+}
+
+/// A name alone is a package's, also where Node has a module that only its `node:` calls, as it has
+/// `node:sqlite`.
+#[test]
+fn a_package_named_like_a_module_of_nodes_is_advised_by_its_own_name() {
+    let mut wrong = Vec::new();
+    let packages = [
+        "sqlite",
+        "sea",
+        "test",
+        "fs-extra",
+        "path-to-regexp",
+        "os-locale",
+        "url-join",
+        "crypto-js",
+        "events-to-array",
+        "streams",
+        "fss",
+        "@scope/fs",
+        "@scope/path/x",
+    ];
+    for name in packages {
+        let text = format!("const m = require(\"{name}\")");
+        wrong.extend(differs(PLACES[1], &text, "number a = 1", |start| {
+            no_word(start, "const", &format!("import m from \"{name}\""))
+        }));
+    }
+    assert_none(&wrong, packages.len());
 }
 
 /// The advice is to be pasted, so it has to be an import that Laros reads.

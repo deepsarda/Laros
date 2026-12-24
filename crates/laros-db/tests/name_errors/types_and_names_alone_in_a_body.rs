@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error};
+use crate::{Expected, assert_declares, assert_errors, error};
 
 fn no_value_like(like: &str) -> Expected {
     error(
@@ -15,12 +15,12 @@ fn no_value_like(like: &str) -> Expected {
     )
 }
 
-/// Bodies with `§` for the declaration, where what's below it reads `a`.
+/// Bodies with `§` for the declaration of `a`, and `¤` where what's below reads it.
 const BODIES: [&str; 4] = [
-    "component A() {\n  §\n  <p class=@{a}>@{a}</p>\n}\n",
-    "page Home() {\n  <p>x</p>\n  §\n  <p>@{a}</p>\n}\n",
-    "component A(boolean z) {\n  if (z) {\n    §\n    <p>@{a}</p>\n  }\n}\n",
-    "component A(string s) {\n  match (s) {\n    \"x\" => {\n      §\n      <p>@{a}</p>\n    }\n    _ => <p>y</p>\n  }\n}\n",
+    "component A() {\n  §\n  <p class=@{¤}>@{¤}</p>\n}\n",
+    "page Home() {\n  <p>x</p>\n  §\n  <p>@{¤}</p>\n}\n",
+    "component A(boolean z) {\n  if (z) {\n    §\n    <p>@{¤}</p>\n  }\n}\n",
+    "component A(string s) {\n  match (s) {\n    \"x\" => {\n      §\n      <p>@{¤}</p>\n    }\n    _ => <p>y</p>\n  }\n}\n",
 ];
 
 #[test]
@@ -32,9 +32,8 @@ fn a_name_after_a_type_alone_is_declared_for_what_reads_it() {
             ("string «a»", "string a = \"\""),
             ("number? «a»", "number? a = null"),
         ] {
-            let source = body.replace('§', written);
-            println!("{source}");
-            assert_errors(&[("ui/a.lr", &source)], &[no_value_like(like)]);
+            let expected = [no_value_like(like)];
+            assert_declares(("ui/a.lr", body), (written, ""), "«a»", &expected);
         }
     }
 }
@@ -49,7 +48,7 @@ fn a_name_after_a_type_of_yours_alone_is_declared_too() {
         )
     };
     for body in BODIES {
-        let source = body.replace('§', "Todo «a»");
+        let source = body.replace('§', "Todo «a»").replace('¤', "a");
         println!("{source}");
         let todo = "record Todo { string s }\n";
         assert_errors(&[("ui/a.lr", &format!("{source}{todo}"))], &[no_value()]);

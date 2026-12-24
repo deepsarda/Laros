@@ -11,7 +11,6 @@ use laros_syntax::{
 
 use crate::item_tree::refused_names;
 use crate::literal::{Literal, decode_number_token};
-use crate::std_lib::{InLaros, WrittenAs, name_from_elsewhere};
 
 use super::lower_shared::{name_of, types_by_place};
 use super::model::{
@@ -31,15 +30,7 @@ impl LowerCtx {
             return self.alloc_expr(Expr::Missing, Some(node));
         };
         let lowered = match &expr {
-            ast::Expr::PathExpr(_) => {
-                let name = name_of(Some(node));
-                let corrected = is_corrected(&name, node);
-                let path = self.alloc_expr(Expr::Path(Path::single(name)), Some(node));
-                if corrected {
-                    self.corrected_values.insert(path);
-                }
-                return path;
-            }
+            ast::Expr::PathExpr(_) => Expr::Path(Path::single(name_of(Some(node)))),
             ast::Expr::LiteralExpr(literal) => literal.literal().map_or(Expr::Missing, |token| {
                 Expr::Lit(lower_literal(&token, false))
             }),
@@ -125,14 +116,19 @@ impl LowerCtx {
             ast::Expr::IsExpr(is) => {
                 let value = self.lower_child_expr(is.value(), BlockRole::Value);
                 let target = self.lower_child_type(is.ty());
-                let test = Expr::Is { value, target };
+                let mut test = Expr::Is { value, target };
                 if is.is_negated() {
                     // `x is not Admin` is `!(x is Admin)`, whose two values both stand here.
                     let operand = self.alloc_expr(test, Some(node));
                     let op = UnaryOp::Not;
-                    Expr::Unary { op, operand }
-                } else {
+                    test = Expr::Unary { op, operand };
+                }
+                let names = declared_by_test(node);
+                if names.is_empty() {
                     test
+                } else {
+                    let value = self.alloc_expr(test, Some(node));
+                    Expr::Refused { names, value }
                 }
             }
             ast::Expr::TryExpr(try_expr) => Expr::Try(self.lower_chain_start(try_expr.operand())),
@@ -276,7 +272,7 @@ impl LowerCtx {
 
         // `@{ consts…; value }` is a value block.
         let stmts = self.lower_stmts(&child_stmts, BlockRole::Value);
-        let blk = self.blocks.alloc(Block {
+        let blk = self.body.blocks.alloc(Block {
             stmts,
             role: BlockRole::Value,
         });
@@ -316,7 +312,7 @@ impl LowerCtx {
             // `=> for (…) { … }` and `=> if (…) { … }`: a block of that one statement.
             let mut stmts = Vec::new();
             self.lower_stmt_into(stmt.syntax(), role, &mut stmts);
-            MatchArmBody::Block(self.blocks.alloc(Block { stmts, role }))
+            MatchArmBody::Block(self.body.blocks.alloc(Block { stmts, role }))
         } else {
             MatchArmBody::Expr(self.alloc_expr(Expr::Missing, None))
         };
@@ -327,7 +323,7 @@ impl LowerCtx {
         if role == BlockRole::Value
             && let Some((code, stmt)) = self.arm_with_no_value(arm, &body)
         {
-            self.diagnostics.push(BodyDiagnostic {
+            self.body.diagnostics.push(BodyDiagnostic {
                 code,
                 node: BodyNode::Stmt(stmt.into_raw()),
                 args: Vec::new(),
@@ -349,7 +345,7 @@ impl LowerCtx {
         let MatchArmBody::Block(block) = *body else {
             return None;
         };
-        let mut stmt = *self.blocks[block].stmts.first()?;
+        let mut stmt = *self.body.blocks[block].stmts.first()?;
         let written = arm.stmt()?;
         if let ast::Stmt::ForStmt(_) = written {
             return Some((Code::S099, stmt));
@@ -361,7 +357,7 @@ impl LowerCtx {
             let Stmt::If {
                 else_branch: Some(ElseBranch::ElseIf(next_stmt)),
                 ..
-            } = self.stmts[stmt]
+            } = self.body.stmts[stmt]
             else {
                 return None;
             };
@@ -393,28 +389,6 @@ pub(super) fn field_name_token(field: &ast::FieldExpr) -> Option<SyntaxToken> {
         .filter(|token| !token.kind().is_trivia())
         .last()
         .filter(|token| !matches!(token.kind(), SyntaxKind::DOT | SyntaxKind::QUESTION_DOT))
-}
-
-/// Whether the error at the declaration whose whole value is `value`, the name `name`, already
-/// writes it as Laros does ([`Body::corrected_values`](super::model::Body::corrected_values)): in
-/// `let x = undefined` it's the word `let`'s (API reference → 3.10 JavaScript globals and what
-/// replaces them).
-fn is_corrected(name: &Name, value: &SyntaxNode) -> bool {
-    let in_laros = name_from_elsewhere(name.as_str(), WrittenAs::Value);
-    if !matches!(in_laros, Some(InLaros::Code(_))) {
-        return false;
-    }
-    let declaration = value
-        .parent()
-        .filter(|parent| parent.kind() == SyntaxKind::VALUE_DECL);
-    declaration.is_some_and(|declaration| {
-        declaration
-            .children()
-            .filter(|child| child.kind() == SyntaxKind::ERROR)
-            .flat_map(|error| error.children_with_tokens())
-            .filter_map(SyntaxElement::into_token)
-            .any(|word| matches!(word.text(), "let" | "const" | "var"))
-    })
 }
 
 /// `5 per 1m`: the count and the period. The parser builds a rate only from both.
@@ -455,6 +429,18 @@ fn declared_before_op(bin: &SyntaxNode) -> Option<Vec<Name>> {
     }
     let names: Vec<Name> = refused_names(&first).collect();
     (!names.is_empty()).then_some(names)
+}
+
+/// The names that the `is` test `is` would have declared, were it a pattern: `c` of `is Circle c`, and
+/// `r` of `is Circle(r)`. The error node behind its type holds them.
+fn declared_by_test(is: &SyntaxNode) -> Vec<Name> {
+    let mut names = Vec::new();
+    for error in is.children().filter(|c| c.kind() == SyntaxKind::ERROR) {
+        names.extend(refused_names(&error));
+        let fields = error.descendants().filter_map(ast::PathExpr::cast);
+        names.extend(fields.map(|field| name_of(Some(field.syntax()))));
+    }
+    names
 }
 
 /// Whether the chain in the parentheses `parens` has a `?.` of its own. One in parentheses

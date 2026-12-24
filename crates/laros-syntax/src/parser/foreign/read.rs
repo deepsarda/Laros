@@ -3,19 +3,21 @@
 //! gives nothing more.
 
 use laros_base::TextRange;
-use laros_diagnostics::NoteId;
+use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::laros_type::LarosType;
-use crate::parser::foreign::names::laros_name_in_type;
+use crate::parser::foreign::names::{is_foreign_null, laros_name_in_type};
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word, is_uppercase};
-use crate::parser::foreign::report::{report_pair, report_type, report_void, report_word};
+use crate::parser::foreign::report::{
+    report_pair, report_type, report_void, report_word, short_value,
+};
 use crate::parser::foreign::stands::Stands;
 use crate::parser::foreign::type_at::{Form, TypeAt, type_at, whole_type_at};
 use crate::parser::foreign::value_type::{told_by_body, told_by_value};
 use crate::parser::stmt::ValueSite;
 use crate::parser::type_scan::{LtBelow, TypeNames};
-use crate::parser::{CompletedMarker, Parser, decls};
+use crate::parser::{CompletedMarker, Parser, decls, expr};
 
 /// A pair that was read, for a message about what follows it.
 #[derive(Debug)]
@@ -23,6 +25,9 @@ pub(crate) struct PairRead {
     pub(crate) name: TextRange,
     /// Its type as Laros writes it, if it has one that a value can have.
     pub(crate) ty: Option<String>,
+    /// Whether its error speaks for its value too: that of a `let`, a `const` or a `var`, which is
+    /// about the whole declaration, or another whose advice writes the value out.
+    pub(crate) covers_value: bool,
 }
 
 /// Reads the `pair` at the cursor, which is out of Laros's order or has words of another
@@ -35,6 +40,9 @@ pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) -> PairRead {
 pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: Stands) -> PairRead {
     let in_laros = pair.type_in_laros(p);
     let name = p.nth_range(pair.name);
+    let is_declared = (0..pair.words).any(|n| pair.word(p, n) == Some(Word::Declares));
+    let has_short_value = !short_value(p, pair).is_empty();
+    let from = p.checkpoint();
     // A type with a mistake of its own has that one alone, unless a word before is wrong too.
     if pair.after != After::BrokenType || pair.words > 0 {
         let to_write = match pair.place {
@@ -43,6 +51,9 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
         };
         report_pair(p, pair, in_laros.as_ref(), &to_write, stands);
     }
+    let writes_value = has_short_value
+        && p.codes_since(from.errors())
+            .any(|code| matches!(code, Code::S149 | Code::S174));
 
     let mut words = WordReader::of(p, pair);
     for _ in 0..pair.words {
@@ -74,6 +85,20 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
     PairRead {
         name,
         ty: in_laros.map(|ty| ty.text),
+        covers_value: is_declared || writes_value,
+    }
+}
+
+/// Reads the value after the `=` before the cursor, where an error already says what to write for
+/// it. An `undefined` or a `nil` that's all of it is a `null` there, so it's an error node: a value
+/// that's lost, of which nothing more is said.
+pub(crate) fn parse_covered_value(p: &mut Parser<'_>) {
+    let value = expr::expect_expr_after(p, "=");
+    if let Some(value) = value
+        && let Some(written) = value.span(p)
+        && is_foreign_null(&p.text()[written])
+    {
+        value.restate(p, SyntaxKind::ERROR);
     }
 }
 

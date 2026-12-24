@@ -7,6 +7,7 @@
 //! `…` when Laros may write it some other way: a fix shows only what compiles.
 
 mod advice;
+mod angular;
 mod condition;
 mod counter;
 mod header;
@@ -22,6 +23,7 @@ mod start;
 use laros_diagnostics::MessageLine;
 
 pub(super) use self::advice::{PairOf, advice_for, is_call_for_pairs, loop_over_pairs};
+pub(super) use self::angular::{has_track, tells_positions};
 pub(super) use self::condition::{test_at, while_instead};
 pub(super) use self::counter::count_instead;
 pub(super) use self::header::type_of_item;

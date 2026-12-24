@@ -1,7 +1,5 @@
 //! Position-free HIR data structures for [`Body`] and [`BodySourceMap`].
 
-use std::collections::{BTreeMap, BTreeSet};
-
 use laros_base::{Arena, Idx, Name};
 use laros_diagnostics::{Anchor, Arg as DiagArg, BodyNode, BodyRef, Code, Diagnostic};
 
@@ -114,9 +112,18 @@ pub enum TimerKind {
 }
 
 /// How a local variable was introduced.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum LocalOrigin {
     Param,
+    /// A parameter lost to an error, like the `{ id }` of `f({ id }: Props, number n)`. It keeps
+    /// its place in its list, since arguments go to parameters by place, with a missing name and
+    /// a [`TypeRef::Missing`]. Nothing else is known of it: it may have had a default, or, as a
+    /// `...rest`, have taken any number of arguments. So a call is no second error for what it
+    /// gives here or leaves out.
+    LostParam {
+        /// The names it takes apart, the `id` here. A use of one is no second error either.
+        names: Vec<Name>,
+    },
     /// A record's or a collection's field, a local of its signature body.
     Field,
     Value(ValueKind),
@@ -133,6 +140,18 @@ pub enum LocalOrigin {
 pub struct Local {
     pub name: Name,
     pub origin: LocalOrigin,
+}
+
+impl Local {
+    /// The names that it takes apart, for a [lost parameter](LocalOrigin::LostParam); any other
+    /// local is one name.
+    pub(crate) fn names_taken_apart(&self) -> &[Name] {
+        if let LocalOrigin::LostParam { names } = &self.origin {
+            names
+        } else {
+            &[]
+        }
+    }
 }
 
 /// A path of one or more name segments (e.g. `foo`, `Shape.Circle`, `db.todos.list`).
@@ -162,6 +181,11 @@ pub enum TypeRef {
         params: Vec<TypeRefId>,
         ret: TypeRefId,
     },
+    /// The type of a value declaration that stops before the `=` it needs, like the `Hello` of
+    /// `Hello there`. What's missing there is the one error, and it may be no declaration at all,
+    /// so a name in the type that's found nowhere is `Unknown`, with no error of its own.
+    Valueless(TypeRefId),
+    /// A type lost to an error, or that of a declaration which has none.
     Missing,
 }
 
@@ -436,6 +460,7 @@ pub struct InnerBody {
     pub local: Option<LocalId>,
     pub origin: InnerBodyOrigin,
     pub type_params: Vec<Name>,
+    /// Its parameters, in written order, a [lost one](LocalOrigin::LostParam) at its place.
     pub params: Vec<(LocalId, TypeRefId)>,
     pub return_type: Option<TypeRefId>,
     /// A nested function's clauses, like its `where`. A lambda has none.
@@ -484,9 +509,9 @@ pub struct Body {
     pub inner: Arena<InnerBody>,
     pub styles: Arena<StyleRef>,
     /// The declaration's parameters, each a local, in written order: in its block body and in
-    /// its signature body alike. Their types are written in the signature, so they're lowered
-    /// once, into the signature body: the nth parameter's type is that body's
-    /// [`SignatureTypes::params`]`[n]`.
+    /// its signature body alike, a [lost one](LocalOrigin::LostParam) at its place. Their types
+    /// are written in the signature, so they're lowered once, into the signature body: the nth
+    /// parameter's type is that body's [`SignatureTypes::params`]`[n]`.
     pub params: Vec<LocalId>,
     /// A record's or a collection's fields, each a local of its signature body, in written
     /// order; their types are its [`SignatureTypes::fields`].
@@ -496,26 +521,8 @@ pub struct Body {
     /// `interface` or `impl` it's in, to be declared where the grammar has no place for them,
     /// like the `T` of `interface Box<T>`. The syntax error there is the only one: a use of such
     /// a name that's found nowhere else is `Unknown`, with no error of its own. A missing one
-    /// is a type parameter lost to an error in the list itself. The names in a parameter taken
-    /// apart, like the `title` of `component Card({ title })`, are among them.
+    /// is a type parameter lost to an error in the list itself.
     pub refused_names: Vec<Name>,
-    /// The names in the taken apart parameters of a nested function or a lambda, like the `id`
-    /// of `({ id }) => id`, for each that has any: its code uses them as it does
-    /// [`Self::refused_names`].
-    pub refused_params: BTreeMap<InnerBodyId, Vec<Name>>,
-    /// The parameters lost to an error, for each list that lost any: their places among those
-    /// written there, from `0`. Such a one is in none of the body's lists, so `n` is the first
-    /// and only parameter of `f({ id }: Props, number n)`, and `0` is lost: the call `f(p, 1)`
-    /// is right, its `p` of a type nobody knows and its `1` for `n`.
-    pub lost_params: BTreeMap<ParamsOf, Vec<usize>>,
-    /// The types of the value declarations that stop before the `=` they need, like the `Hello`
-    /// of `Hello there`. What's missing there is the one error, so a name in such a type that's
-    /// found nowhere is `Unknown`, with no error of its own.
-    pub valueless_types: BTreeSet<TypeRefId>,
-    /// The values that the error at their declaration already writes as Laros does, like the
-    /// `undefined` of `let x = undefined`, whose advice is `mut string? x = null`. The name is
-    /// `Unknown` there, with no error of its own.
-    pub corrected_values: BTreeSet<ExprId>,
     pub root: BlockId,
     /// The code a signature body holds; empty in a block body.
     pub signature_entries: SignatureEntries,
@@ -524,53 +531,39 @@ pub struct Body {
     pub diagnostics: Vec<BodyDiagnostic>,
 }
 
-/// Whose list of parameters, among those a body holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum ParamsOf {
-    /// The declaration's own ([`Body::params`]).
-    Declaration,
-    /// The fields of the union's member with this index in [`SignatureTypes::members`], like
-    /// those of `Circle(number radius)`.
-    Member(usize),
-    /// Those of a function declared in the body, or of a lambda ([`InnerBody::params`]).
-    Inner(InnerBodyId),
-}
-
 impl Body {
-    /// Creates an empty [`Body`] and [`BodySourceMap`] pair (used when a queried item no longer
-    /// exists).
+    /// An empty [`Body`] and [`BodySourceMap`] pair, for a queried item that no longer exists.
     #[must_use]
     pub fn empty_pair() -> (Self, BodySourceMap) {
-        let mut blocks = Arena::new();
-        let root = blocks.alloc(Block {
+        let mut body = Self::unfinished();
+        body.root = body.blocks.alloc(Block {
             stmts: Vec::new(),
             role: BlockRole::Unused,
         });
-        (
-            Self {
-                exprs: Arena::new(),
-                pats: Arena::new(),
-                stmts: Arena::new(),
-                types: Arena::new(),
-                blocks,
-                elements: Arena::new(),
-                locals: Arena::new(),
-                inner: Arena::new(),
-                styles: Arena::new(),
-                params: Vec::new(),
-                fields: Vec::new(),
-                type_params: Vec::new(),
-                refused_names: Vec::new(),
-                refused_params: BTreeMap::new(),
-                lost_params: BTreeMap::new(),
-                valueless_types: BTreeSet::new(),
-                corrected_values: BTreeSet::new(),
-                root,
-                signature_entries: SignatureEntries::default(),
-                signature_types: SignatureTypes::default(),
-                diagnostics: Vec::new(),
-            },
-            BodySourceMap::default(),
-        )
+        (body, BodySourceMap::default())
+    }
+
+    /// A body with nothing in it yet, for lowering to fill. Its root block is allocated after what
+    /// stands in it, so until lowering sets [`Self::root`], that names no block.
+    pub(in crate::body) fn unfinished() -> Self {
+        Self {
+            exprs: Arena::new(),
+            pats: Arena::new(),
+            stmts: Arena::new(),
+            types: Arena::new(),
+            blocks: Arena::new(),
+            elements: Arena::new(),
+            locals: Arena::new(),
+            inner: Arena::new(),
+            styles: Arena::new(),
+            params: Vec::new(),
+            fields: Vec::new(),
+            type_params: Vec::new(),
+            refused_names: Vec::new(),
+            root: BlockId::from_raw(u32::MAX),
+            signature_entries: SignatureEntries::default(),
+            signature_types: SignatureTypes::default(),
+            diagnostics: Vec::new(),
+        }
     }
 }

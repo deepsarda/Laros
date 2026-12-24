@@ -4,6 +4,7 @@ use std::ops::Range;
 
 use crate::parser::Parser;
 
+use super::angular::{is_tracked, tracked};
 use super::item::{type_and_name, without_parens, without_words};
 use super::list::{list_alone, list_in_laros, named_in, type_shown_by};
 use super::names::{
@@ -54,10 +55,12 @@ impl Header {
     /// `const todo of todos`, `_, todo := range todos`, `i in 0..3` or `todos as todo`. `None` when
     /// it doesn't tell one item and its list.
     pub(super) fn of(p: &Parser<'_>, written: Tokens<'_, '_>) -> Option<Self> {
-        if written.0.iter().skip(1).any(Piece::is_on_new_line) {
+        // A line below may be no part of it, unless it's Angular's `track`.
+        if written.0.iter().skip(1).any(Piece::is_on_new_line) && !is_tracked(written) {
             return None;
         }
         let (looped, key) = without_key(written);
+        let key = key.split_once(";").map_or(key, |(key, _)| key);
         let (item, list, joined) = split_header(looped)?;
         // Svelte's key stands in parentheses after the item: `todos as todo (todo.id)`.
         let after_item = (joined == Joined::As).then(|| item.find(&["("])).flatten();
@@ -143,7 +146,7 @@ impl Header {
 }
 
 /// What the header `written` has before its key, and the key. It stands after a `;`, or after a `,` or
-/// nothing where that's missing: `todo of todos, key todo.id`.
+/// nothing where that's missing: `todo of todos, key todo.id`. Angular has a `track` for the `key`.
 pub(super) fn without_key<'p, 'a>(written: Tokens<'p, 'a>) -> (Tokens<'p, 'a>, Tokens<'p, 'a>) {
     if let Some(parts) = written.split_once(";") {
         return parts;
@@ -156,7 +159,9 @@ pub(super) fn without_key<'p, 'a>(written: Tokens<'p, 'a>) -> (Tokens<'p, 'a>, T
         let next = all.get(at + 1);
         let has_value =
             next.is_some_and(|next| next.starts_value() || matches!(next.text(), "=" | ":"));
-        at > list && all[at].text() == "key" && has_value
+        let is_after = |before: &Piece<'_>| before.text() == "," || before.ends_value();
+        let is_word = matches!(all[at].text(), "key" | "track") && is_after(&all[at - 1]);
+        at > list && is_word && has_value
     });
     let Some(at) = key else {
         return (written, Tokens::NONE);
@@ -166,18 +171,20 @@ pub(super) fn without_key<'p, 'a>(written: Tokens<'p, 'a>) -> (Tokens<'p, 'a>, T
 }
 
 /// The person's own value in `written`, what follows a header's `;`: `todo.id` in `key todo.id`, or in
-/// Angular's `track todo.id`, whose `$index` Laros has no name for.
+/// Angular's `track todo.id` and `track(todo.id)`, whose `$index` Laros has no name for.
 fn own_key(p: &Parser<'_>, written: Tokens<'_, '_>) -> Option<String> {
     let key = written
         .after(&["key"])
-        .or_else(|| written.after(&["track"]))
+        .or_else(|| tracked(written))
         .or_else(|| written.inside("(", ")"))?;
-    let key = [":", "="]
-        .iter()
-        .find_map(|sign| key.after(&[sign]))
-        .unwrap_or(key);
-    let key = key.written();
+    let key = without_sign(key).written();
     (key != "index" && p.kind_of_inserted(&key).is_some()).then_some(key)
+}
+
+/// A key without the `:` or the `=` that other languages have after the word before it.
+pub(super) fn without_sign<'p, 'a>(key: Tokens<'p, 'a>) -> Tokens<'p, 'a> {
+    let mut signs = [":", "="].iter();
+    signs.find_map(|sign| key.after(&[sign])).unwrap_or(key)
 }
 
 /// The item and the list of a header, and what joins them.

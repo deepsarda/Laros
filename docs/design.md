@@ -7614,7 +7614,7 @@ line_char     = /* any character but `\` and a line break, and no `"` that start
 tagged_string = identifier ( string_lit | multiline_lit ) /* one token: nothing stands between the name and the quote */ .
 ```
 
-1. Strings use **double quotes only**. Single quotes and backticks are compile errors, and `laros fix` converts them.
+1. Strings use **double quotes only**. Single quotes and backticks are compile errors, and `laros fix` converts them. In JavaScript, a string in backticks may go on over several lines. When a backtick closes it within 500 lines, the whole of it is **one** error, whose advice is a `"""` string. `laros fix` leaves that one alone: a `"""` string leaves out the indentation that its lines share, so the text would change. A backtick that nothing closes ends at its line, and so does one after which the next backtick opens a string of its own.
 2. `${expr}` inserts the value of `expr`, which must be a **text value** (**Types**, under **Using one type where another is expected**). Anything else needs an explicit conversion, like `format.date(d)`. A `boolean` too: write `if (done) "yes" else "no"`, so the words `true` and `false` never reach a page by accident. **A value labeled `Pii` labels the whole string**: `"Hi ${user.email}"` is a `Pii<string>`. See **Types**, under **Labels**.
 3. Joining strings with `+` is a compile error. Use `${}`.
 4. `\u{...}` takes **1 to 6** hex digits. The number must be a Unicode scalar value: at most `10FFFF`, and not a surrogate, `D800` to `DFFF`. Anything else is a compile error. A surrogate on its own isn't a character, and can't be encoded as UTF-8.
@@ -7650,7 +7650,14 @@ error: \q isn't an escape.
        Write \\q for a backslash and a q. The escapes are \\, \", \$, \n, \r, \t, \0 and \u{…}.
 ```
 
-The first names backticks too (`` `Saved` ``); the second gives its reason for each kind of mistake: no digit, more than six, a value past `10FFFF`, or a surrogate.
+The first names backticks too (`` `Saved` ``), and a string in backticks over several lines has an error of its own:
+
+```
+error: a string over several lines stands between `"""`, and this one between backticks.
+       Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
+```
+
+The second gives its reason for each kind of mistake: no digit, more than six, a value past `10FFFF`, or a surrogate.
 
 ##### Multi-line strings
 
@@ -7796,10 +7803,14 @@ error: `c ? a : b` is JavaScript's, and Laros has no ? : operator.
 | `a <> b` | `a != b` |
 | `a ?: b` | `a ?? b` |
 | `new Todo(title)` | `Todo(title)` |
+| `new Todo() { Title = "a" }`, as in C# | `Todo { title: "a" }`. Each `=` in it is an error of its own, whose fix is a `:` |
 | `a instanceof Todo` | `a is Todo` |
+| `a is Circle \| Square` | `a is Circle \|\| a is Square` |
 | `typeof a == "string"` | `a is string` |
 | `a as Todo` | `a` where it has that type, and `is` or `match` to test whether it does |
 | `async (number a) => …` | The lambda without the word: one that waits needs none |
+| `(number a) -> a * 2`, `number a => a * 2` | `(number a) => a * 2` |
+| `Plan::Free`, `std::string` | `Plan.Free`, `string` |
 
 ```
 error: Laros has no `and`.
@@ -8380,7 +8391,7 @@ impl Comparable for Version {
 ```
 
 1. In an interface, `Self` means the type that implements it. **Anywhere else it's a compile error**, in an `impl` too, which writes the type's own name.
-2. Inside `impl`, `self` is the value the method was called on. Anywhere else, `self` is a compile error: "`self` is written only inside an impl, where it's the value the method was called on".
+2. Inside `impl`, `self` is the value the method was called on. Anywhere else, `self` is a compile error: "`self` is written only inside an impl, where it's the value the method was called on". **It isn't written as a parameter**, since a method has it without one: `self`, `&self` and `self: Version` among the parameters are one error each, which says to leave it out.
 3. `impl Type { ... }`, with no interface, adds methods to a type. In v1, the type in an `impl` has **no type parameters**: a generic record or union, like `Paged<T>`, can't have an `impl`. Write a generic function instead: `function boolean isEmpty<T>(Paged<T> page)`.
 4. A type implements an interface **only through `impl`**. There are no classes and no inheritance: see **No classes**, below.
 5. Interfaces are used as **constraints** on type parameters. Values whose type is an interface don't exist in v1. In v1, an interface you declare takes **no type parameters**, so a constraint always names a plain interface. `Live<T>` is built in: it describes the live types. It can't be written as a constraint, and no type of yours can implement it. What a call through a constraint may do is in **What a call through a constraint runs**, below.
@@ -8981,6 +8992,7 @@ expose function List<Post> listPosts() { ... }
 | `class Box<T> { … }` | `record Box<T> { … }` for its data, and a function for each of its methods, like `function T open<T>(Box<T> box) { … }`: a record with type parameters has no `impl` (**Types**, under **Interfaces**, rule 3) |
 | `number total() { … }`, with no `function` | `function number total() { … }` |
 | `async function void save()` | The function without `async`: one that waits needs no word for it |
+| `private function void save()`, `public static function …`, `pub`, `internal`, `default` and other such words, before any declaration | The declaration without them. It's one error over the words, and the declaration counts as declared. Laros has no word that hides a declaration: which files may import it is in **Modules**, under **What a module shares** |
 | `let a = 1, b = 2`, `let a, b`, and with `const` or `var` | A declaration for each, on a line of its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as declared |
 | `int a = 1, b = 2`, `mut number a = 1, b = 2`, as in Java, C# and C | The same, with the type on each line. Again it's one error, over the whole line, and every name counts as declared: "a declaration declares one name, and this one declares several", with "Write a declaration for each: `number a = 1` and `number b = 2`." `int a, b` with no values is the same error, in a component's or a page's body too. What the advice already puts right, like the quotes of `'x'`, isn't an error beside it |
 | `export const a = 1, b = 2` | The same, with `export` on each line |
@@ -9559,7 +9571,7 @@ error: the default of `start` reads `end`, a field of Slot written after it.
        Move `end` before `start`, or work the value out in a function.
 ```
 
-**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Declare a record with the fields it has." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types, and for `User & Address`, wherever a type can stand and with the name before it or after it. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
+**A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Declare a record with the fields it has." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types, and for `User & Address`, wherever a type can stand and with the name before it or after it. **The browser's types are in `dom`**: `HTMLDivElement` gets `dom.HTMLDivElement`, and `MouseEvent` gets `dom.MouseEvent`. **React's types**, with `React.` or without it, get `Markup` for `ReactNode`, `ReactElement` and `JSX.Element`, `dom.Event` for `ChangeEvent`, `dom.SubmitEvent` for `FormEvent`, and the event of the same name in `dom` for the others, each without its type argument. For the rest of them, like `React.FC` and `CSSProperties`, the advice is "Laros has none of React's types, so write the type it holds." For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
 
 ```
 error: no type named int is declared or imported.
@@ -10251,6 +10263,7 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `for (const [name, age] of ages)` | `for (MapEntry<string, number> e of ages.entries)`, and `e.key` and `e.value` in the block |
 | `for ((todo, i) of todos)`, `for (Todo todo, number i of todos)` | `for (number i of List.range(0, todos.length))`, and `todos[i]` in the block |
 | `for (const [i, todo] of todos.entries())` | Both of the two above, since a list and a map may each have it: "For a list, …. For a map, …." |
+| `@for (todo of todos; track todo.id)`, `track(todo.id)`, as in Angular | `key todo.id`, with the loop as it is. A `track $index`, or a `let i = $index` after the key, makes it a loop over the numbers: `@for (number i of List.range(0, todos.length); key i) { … }`, and `todos[i]` in the block. A key that reads the item reads `todos[i]` there: `key todos[i].id`. Whatever the header holds, it's one error |
 | `for todo in todos { … }`, `for (todo in todos)`, `for (todo) in todos { … }`, `for (const todo of todos)`, `for _, todo := range todos`, `for (String todo : todos)` | `for (Todo todo of todos)` |
 | `for i in 0..3 { … }`, `for i in range(3)` | `for (number i of List.range(0, 3))` |
 | `for (let i = todos.length - 1; i >= 0; i--)`, `for (let i = 10; i > 0; i--)` | The same numbers, turned round: `for (number i of List.range(0, todos.length).reversed())`, `for (number i of List.range(1, 11).reversed())` |
@@ -11626,7 +11639,7 @@ error: :root can't go in a component's style block: the block is scoped to Badge
        Put rules for the whole page in app.css, or in the root layout's style block.
 ```
 
-7. **A `url(` left open ends at its line.** An unquoted `url(` with no `)` before the end of its line ends there, with one error, so the block's closing `}` is never swallowed and the rest of the block still reads. It's the one place a `style` block reads differently from CSS, which would read a broken `url(` on to the next `)` anywhere after it. Inside a `url(` that is closed, a space, a quote or a `(` is invalid CSS (rule 5): an address with one goes in quotes.
+7. **A `url(` left open ends at its line.** An unquoted `url(` with no `)` before the end of its line ends there, with one error, so the block's closing `}` is never swallowed and the rest of the block still reads. It's the one place a `style` block reads differently from CSS, which would read a broken `url(` on to the next `)` anywhere after it. Inside a `url(` that is closed, a space, a quote or a `(` is invalid CSS (rule 5): an address with one goes in quotes. The advice takes the address up to the `)` that closes the `url(` on its line, though CSS ends it at the first `)`. A `var(…)` in it is an error of its own, because CSS reads none there: the property has to hold the whole `url("…")`.
 
 ```
 component Hero() {
@@ -14262,6 +14275,22 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `str(x)` | `"${x}"` |
 | `f"hi {name}"`, `f'hi {name}'` | `"hi ${name}"` |
 | `require("x")` | an `import` at the top of the file |
+| `not(x)` | `!x` |
+| `typeof(x)` | `x is string` |
+| `onMount(…)` | `effect { … }`, or `mount` for what's made once (chapter 12) |
+| `this` | `self` in an `impl`. Elsewhere the value's own name: `title` for `this.title` |
+| `props`, in a component, a page or a layout | the parameter's own name: `title` for `props.title` |
+| `super` | nothing: a union of the types, or a record inside a record |
+| `Fragment` | nothing: write its children by themselves |
+
+**After `React.` these names get the same error**, at the whole `React.useState`. Before any other member the error is "Laros has no `React`". Neither says to import it.
+
+**A word of Laros's own that isn't a function** can't be called: `effect(…)`, `mount(…)`, `after(…)`, `every(…)`, `everyFrame(…)`, `derived(…)` and `ref(…)`. Each is one compile error at the word, which shows how it's written:
+
+```
+error: `effect` isn't a function.
+       Write its code in a block: `effect { … }`.
+```
 
 ## 4. Sensitive data: `Pii`, `Password` and masked keys
 
@@ -29065,7 +29094,7 @@ The rules are Language specification → **Declarations**, under **Scope**. They
 1. **A lookup walks out**: the names above it in each scope around it, then the file's scope, then the standard library. **Two lookups also see names declared below them**, as Scope, rule 2, allows: one that starts inside a function of a body sees all of that body's functions, and one inside `head` sees every declaration of its body.
 2. **A name declared below its use** gives "isn't declared yet", pointing at the declaration (the message is Language specification → **Declarations**, under **Scope**). That includes a body's function used above it from markup or an initializer (**Components, pages and layouts**, under **The body**, rule 3).
 3. **A declaration walks out the same way**, to the file's scope and imports, and a name it meets there is the redeclaration error, with that rule's exceptions (**Scope**, rule 3). A local that takes a module's name is recorded, for type checking's message about it.
-4. **An unknown name** is one error, of type `Unknown`, with the message of Language specification → **Declarations**, under **Scope**. Before reporting it, the resolver tries the table of JavaScript names Laros replaces (Language specification → **Modules**, under **Replaced JavaScript built-ins**), and gives that message when it's there. **While a declaration the name could mean has lost its own name to an error**, like `mut number = 0`, an unknown name in its scope gets no error of its own: the lost name's error is the one.
+4. **An unknown name** is one error, of type `Unknown`, with the message of Language specification → **Declarations**, under **Scope**. Before reporting it, the resolver tries the table of JavaScript names Laros replaces (Language specification → **Modules**, under **Replaced JavaScript built-ins**), and gives that message when it's there. **While a declaration the name could mean has lost its own name to an error**, like `mut number = 0`, an unknown name in its scope gets no error of its own: the lost name's error is the one. **A provided value is the same**: where the type in a `requires` or a `uses` clause is found nowhere, the clause has the error, and each use of that name in the code the clause is for, like `Viewer.userId`, is `Unknown` with none of its own.
 5. **An initializer that calls a body's function** is checked here, since it needs only names: what the function reads must be declared above it (**Components, pages and layouts**, under **The body**, rule 4).
 
 *A worked scope tree*, for this component:
@@ -29132,7 +29161,7 @@ A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolu
 | `SelfType` | `Self`, in a function an interface lists | `Self` in `function boolean same(Self other)` |
 | `External(…)` | A name from a package, a binding file or an asset | `Stripe` in `Stripe.Checkout.Session` |
 | `Currency(…)` | A currency written bare where one is expected | `Inr` in `Money<Inr>` |
-| `CaseWaiting` | A capitalized name that is no type in scope, where a case can stand | `Pending` in the example's `@match`; `Free` in `plan is Free` |
+| `CaseWaiting` | A capitalized name that is no type in scope, where a case can stand. Never before a `.`, nor as the tag of a `@reads` or a `@writes`, nor where an assignment or a `mock` names what it changes: no case can stand there, so an unknown name is an error at once. Only a case of a union the file declares or imports still waits there, like `Circle.r`: the name is declared, so type checking says that it needs its union's name. A case with a built-in type's name is found as that type, and type checking looks at the union's cases first | `Pending` in the example's `@match`; `Free` in `plan is Free` |
 | `FieldWaiting` | A field's bare name, in one of its three places | `confirm` in `FieldError { field: confirm, … }` |
 | `Unknown` | A name that resolves to nothing, after its one error | `Tod` after the failed import above |
 
@@ -29274,6 +29303,10 @@ match (status) {
 ```
 
 The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk makes the arm with `Pat::Case { path: Failed, args: [Pat::Missing] }`, and its value as usual. Type checking reads `Pat::Missing` as a wildcard of type `Unknown`, so the arm isn't reported as covering too much or too little, and the `match` gives no second error (**Diagnostics**, under **What stops a flood of follow-on errors**).
+
+**A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error.
+
+**What an error already said is on the node itself**, never in a list beside the body, so whoever reads the node sees it. The type of a declaration that stops before its `=`, like the `Hello` of `Hello there`, says so itself, and a name in it that's found nowhere has no error of its own. A value that the declaration's error already writes, like the `undefined` of `let x = undefined`, whose advice says `null`, is `Missing`.
 
 **What becomes a body.** Code also stands outside a declaration's block: in attribute arguments, which name tags and parameters (`@reads(Todos(owner: owner))`), and in defaults. That code is the declaration's **signature body**, made the same way and kept apart, so an edit inside a block never changes it:
 
@@ -29523,6 +29556,7 @@ fn type_expr(&mut self, e: ExprId) -> Ty;                 // nothing gives one: 
 
 | It | How |
 | --- | --- |
+| **Looks at the union's own cases first** | In a pattern, on the right of `is`, and for a bare value, a name that the expected type's union has as a case means that case, also where the front end found a type of that name. So `Draft` is the case of `union PostState = Draft \| Published`, though a built-in type is called `Draft` too (Language specification → **Types**, under **Unions**, rule 4). What the front end found counts only where the union has no such case |
 | **Resolves each `case?` the front end left** | Against the expected type's union (Language specification → **Types**, under **The expected type**, rule 4). With no expected type, rule 1's error. A case inside a `@catch`'s `App(…)` waits for `catch_report`, and the whole `@catch` block for `catch_infer`, below |
 | **Decides each `{}`** | By Language specification → **Expressions**, under **Literals** |
 | **Decides what a type's name means as a value** | A constructor, a union's call, a class's instance, a case, a built-in member or the provided value, by what follows the name (Language specification → **Expressions**, under **Type names as values**). The front end gave only the type |

@@ -1,5 +1,6 @@
 //! Names a body writes that look unusual but resolve: a bare currency as `Money`'s type
-//! argument (Types → Money and Currency, rule 2), a union case that shares a currency's name,
+//! argument (Types → Money and Currency, rule 2), a union case that shares a currency's name or a
+//! built-in type's,
 //! a `head`'s `meta(…)` and `link(…)` lines (API reference → 13.2 The head and the document),
 //! and the standard library's names marked *later*, which are reserved rather than unknown
 //! (How to read this specification: "Writing it in v1 is a compile error that says it ships
@@ -287,4 +288,82 @@ fn a_bare_key_beside_a_quoted_one_is_the_name_in_scope_if_there_is_one() {
             "3:27 k = local 1:24",
         ]
     );
+}
+
+/// "Any other capitalized member is a new case … That holds when a built-in type has the same name:
+/// `union PostState = Draft | Published` has a case `Draft`" (Types → Unions, rule 4). "A case with a
+/// built-in type's name is found as that type, and type checking looks at the union's cases first"
+/// (Compiler → 10. The front end → Name resolution).
+#[test]
+fn a_case_with_a_built_in_types_name_resolves_to_that_type_until_type_checking() {
+    let returned = (
+        "function PostState f() { return Draft }",
+        r#"root: b0
+blocks:
+  b0: Block { stmts: [Idx(0)], role: Value }
+stmts:
+  s0: Return(Some(Idx(0)))
+exprs:
+  e0: Path(Path { segments: [Name("Draft")] })
+"#,
+        r#"expr_resolutions:
+  e0: Std(StdId { name: "Draft", kind: Api })
+"#,
+    );
+    let tested = (
+        "function boolean f(PostState s) { return s is Draft }",
+        r#"root: b0
+params:
+  l0 (s)
+locals:
+  l0: Local { name: Name("s"), origin: Param }
+blocks:
+  b0: Block { stmts: [Idx(0)], role: Value }
+stmts:
+  s0: Return(Some(Idx(1)))
+exprs:
+  e0: Path(Path { segments: [Name("s")] })
+  e1: Is { value: Idx(0), target: Idx(0) }
+types:
+  t0: Named { path: Path { segments: [Name("Draft")] }, args: [] }
+"#,
+        r#"expr_resolutions:
+  e0: Local(Idx(0))
+type_resolutions:
+  t0: Std(StdId { name: "Draft", kind: Api })
+"#,
+    );
+    let matched = (
+        "function number f(PostState s) { return match (s) { Draft => 1; Published => 2 } }",
+        r#"root: b0
+params:
+  l0 (s)
+locals:
+  l0: Local { name: Name("s"), origin: Param }
+blocks:
+  b0: Block { stmts: [Idx(0)], role: Value }
+stmts:
+  s0: Return(Some(Idx(3)))
+exprs:
+  e0: Path(Path { segments: [Name("s")] })
+  e1: Lit(Number(1))
+  e2: Lit(Number(2))
+  e3: Match { value: Idx(0), arms: [MatchArm { pat: Idx(0), body: Expr(Idx(1)) }, MatchArm { pat: Idx(1), body: Expr(Idx(2)) }], role: Value }
+pats:
+  p0: Case { path: Path { segments: [Name("Draft")] }, args: [] }
+  p1: Case { path: Path { segments: [Name("Published")] }, args: [] }
+"#,
+        r#"expr_resolutions:
+  e0: Local(Idx(0))
+pat_resolutions:
+  p0: Std(StdId { name: "Draft", kind: Api })
+  p1: CaseWaiting
+"#,
+    );
+    for (function, body, resolution) in [returned, tested, matched] {
+        let src = format!("{function}\nunion PostState = Draft | Published\n");
+        let (lowered, res) = resolve_first_item("lib/a.lr", FileKind::Ordinary, &src, false);
+        assert_eq!(lowered.dump(), body, "{src}");
+        assert_eq!(res.dump(), resolution, "{src}");
+    }
 }

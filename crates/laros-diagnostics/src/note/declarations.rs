@@ -98,6 +98,10 @@ macro_rules! declaration_notes {
             MoveOutOfTheStore => "Move it out of the store, to the top level of the file.",
             /// An `import`.
             MoveToTheTopOfTheFile => "Move it to the top of the file, above every declaration.",
+            /// For a statement at a file's top level (`S072`).
+            MoveIntoWhatUsesIt => "Move it into the component or function that uses it.",
+            /// For what is no statement there either, like `enum` alone or `Shape for Circle` (`S072`).
+            RemoveItOrDeclare => "Remove it, or make it a declaration, like `function void load() { … }`.",
 
             /// The fix for an attribute after `export`: `{0}` is the attribute, and `{1}` the word
             /// it stands after.
@@ -138,6 +142,8 @@ macro_rules! declaration_notes {
             TheNameAlone => "the name alone",
             /// For `async`.
             TheFunctionWithoutIt => "the function without it: one that waits needs no word for it",
+            /// For any other word that says how a declaration is kept, like `private static`.
+            TheDeclarationWithoutIt => "the declaration without it",
 
             // Whose names start with an uppercase letter, or with a lowercase one (Language
             // specification → Lexical structure → Names, "record names start with an uppercase
