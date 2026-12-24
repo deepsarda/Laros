@@ -37,9 +37,17 @@ Rules for the source line:
 
 ## One error for a line
 
-After a mistake, nothing more is reported on that line, and unknown names on it aren't reported either. The parser goes on behind the statement, with its block. A second mistake on the same line shows on the next run. That's better than three errors of which two aren't true.
+A line shows one error. After a mistake, the parser goes on behind the statement, with its block. A second mistake on the same line shows on the next run. That's better than three errors of which two aren't true.
 
-A mistake that the parser finds always has an error. Debug builds check that.
+**Every mistake is recorded, and one place chooses which are shown.** No part of the parser holds an error back because it expects another one. So a mistake can't be found and then lost: where there's at least one, at least one is shown. The gate that holds back a declaration reads the full list.
+
+**Which one is shown,** in this order:
+
+1. An unclosed bracket, tag or string, before anything inside it.
+2. A syntax error, before an unknown name.
+3. The earliest on the line, and of two that start at the same place the longer one.
+
+An error over several lines also stands for the errors inside it.
 
 ## Which mistakes get a message of their own
 
@@ -58,8 +66,8 @@ Every mistake gets an error. The question is which ones get more than a general 
 | Kind | Examples | From |
 | --- | --- | --- |
 | **A word** | `elif`, `switch`, `lambda`, `def` | Any language. One row |
-| **A sign** | `===`, `++`, `:=`, `? :` | Any language. One row |
-| **A form that takes code to recognize** | A typed parameter list, a React component's header, `useState`, a `for (;;)` | JavaScript and TypeScript, React, Next.js, Svelte and Rust, and only what's written every day |
+| **A sign** | `===`, `++`, `:=` | Any language. One row |
+| **A form that takes code to recognize** | `? :`, since Laros uses `?` itself, a typed parameter list, a React component's header, `useState`, a `for (;;)` | JavaScript and TypeScript, React, Next.js, Svelte and Rust, and only what's written every day |
 
 **A form is looked for only where Laros's own grammar has already failed.** So no message about another language can ever touch correct code.
 
@@ -71,9 +79,12 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 | --- | --- |
 | **The word or sign** | What the reader wrote |
 | **The message** | The two sentences above |
-| **A quick fix** | Only where swapping the text is all it takes, like `elif` for `else if`. What needs a type or a decision has none |
-| **An explanation** | For `laros explain`, with an example that's wrong and one that's right |
-| **A link** | The page of the documentation. The editor puts it on the error's code, and `laros explain` prints it |
+| **A quick fix** | Only where swapping the text is right everywhere, like `else if` for `elif`. `not` has none: `not a == b` would become `!a == b`, which means something else. What needs a type or a decision has none either |
+| **Wrong examples** | Every way people really write it: `elif (a) {`, `} elif a:`, `elif` on a line of its own. At least one, and as many as differ |
+| **Right examples** | Every correct use that looks like it: a variable, a field or a parameter with that name, and the Laros form itself |
+| **A topic** | Like loops, functions or `null`. A topic has one explanation and one page of the documentation, which all its words share |
+
+`laros explain elif` prints the row, with its topic's explanation and link. The editor puts the link on the error's code.
 
 ## The config file
 
@@ -96,5 +107,8 @@ Names and written values are checked without type checking. A value that comes f
 
 - **The exact errors:** their number, codes, places and text. One test for a message, and one for its correct lookalike, which has no error.
 - **The syntax tree** is compared whole for correct code, and once for each way the parser recovers. A test of a message doesn't need it.
-- **What a message tells the reader to write** is parsed by a test, so it's always valid Laros.
+- **What a message tells the reader to write** is parsed by a test, so it's always valid Laros. For the rows of the table, see below.
+- **A row is tested in every place, not only with its examples.** The test puts each word and sign wherever code can stand: at the start of a statement, inside an expression, in a condition, in a lambda, in an `@{ }`, at the top of a file. Each gives exactly one error, and none after the quick fix. It also puts each word wherever a name can stand: a variable, a parameter, a field, a member, a map's key, an import, and text in a page or a string. Those give no error.
+- **The random tests use the same words** as names in correct programs, and damage correct programs with them.
+- **A form that takes code to recognize has tests of its own,** with its variants and its correct lookalikes. The table's test doesn't replace those.
 - **A list of about 100 common mistakes**, with the errors we want for each, says when this part of the compiler is done.
