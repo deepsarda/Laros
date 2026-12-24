@@ -3,7 +3,8 @@
 **Laros** is a programming language and whole-program compiler for resilient full-stack web applications. You write server and browser code in one language (`.lr` files), and the compiler computes where every part of a page runs, what ships to the browser (with zero hydration), how data is cached and refreshed, and enforces security, error-handling, and accessibility guarantees at compile time.
 
 > Status: **Early implementation (Phase 1: front end and incremental core)**. The phases are in [`docs/implementation-plan.md`](./docs/implementation-plan.md).
-> Full specification and architecture: [`docs/design.md`](./docs/design.md).
+> Full specification and architecture: [`docs/design.md`](./docs/design.md). How errors work: [`docs/errors.md`](./docs/errors.md).
+> New to the code? Start with [`docs/codebase-walkthrough.md`](./docs/codebase-walkthrough.md).
 
 ## Architecture Overview
 
@@ -18,7 +19,7 @@ text ─parse─▶ lossless CST (rowan) ─names─▶ position-free HIR ─typ
 ### Planned Crate Layout
 - `crates/laros-base` — Core primitives (`TextSize`, `TextRange`, `FilePath`, `Name`, deterministic hashing)
 - `crates/laros-diagnostics` — Structured diagnostic model, anchors, chains, edits, `line-index`
-- `crates/laros-syntax` — 7-mode `logos` lexers, resilient event-driven parser, `rowan` lossless CST, `laros.ungram` AST views
+- `crates/laros-syntax` — Lexers for 8 modes (code and tags with `logos`), resilient event-driven parser, `rowan` lossless CST, `laros.ungram` AST views
 - `crates/laros-hir` — Position-free `ItemTree`, case-exact module resolution, scopes, `Body` arenas, `BodySourceMap`
 - `crates/laros-types` — Bidirectional type checking, generics, narrowing, `rustc_pattern_analysis` exhaustiveness
 - `crates/laros-parse-back` — `html5ever` template parse-back & layout-fit verification

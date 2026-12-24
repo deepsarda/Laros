@@ -124,7 +124,7 @@ Laros/
 ├── crates/
 │   ├── laros-base/                  # FilePath, Name, TextSize/TextRange, stable hashes, arena types
 │   ├── laros-diagnostics/           # Diagnostic model, codes, anchors, chains, edits, miette + line-index
-│   ├── laros-syntax/                # 7-mode logos lexers, resilient event parser, rowan CST, laros.ungram + generated ast
+│   ├── laros-syntax/                # Lexers for 8 modes, resilient event parser, rowan CST, laros.ungram + generated ast
 │   ├── laros-hir/                   # ItemTree, file_kind, file_scope, name resolution, position-free Body arenas, source maps
 │   ├── laros-types/                 # Type inference, generics, narrowing, Result/?, match check (rustc_pattern_analysis), npm/binding translator
 │   ├── laros-parse-back/            # html5ever wrapper & template parse-back + layout-fit checks
@@ -172,7 +172,7 @@ flowchart LR
 - Shared test harness helpers (`datatest-stable` + `insta` full-tree printer + lossless invariant checker).
 
 ### Phase 1 — Front End & Incremental Core (`laros-base`, `laros-diagnostics`, `laros-syntax`, `laros-hir`, `laros-db`)
-- **Lexing**: All 7 `logos` modes (`Code`, `Tag`, `AttrText`, `Content`, `String`, `Css`, `DesignToken`), trivia attachment, `break_before`, nested `<!-- -->`, BOM, UTF-8 recovery, number-like/unit validation, CSS `url(...)`, refused JS operators (`===`, `++`, etc.).
+- **Lexing**: All 8 modes (`Code`, `Tag`, `AttrText`, `Content`, `String` for one line and for several, `Css`, `DesignToken`), trivia attachment, `break_before`, nested `<!-- -->`, BOM, UTF-8 recovery, number-like/unit validation, CSS `url(...)`, refused JS operators (`===`, `++`, etc.).
 - **Parsing**: Resilient event-driven recursive descent + precedence climbing (`??` vs `&&`/`||` guard), statement line-break rules, bounded lookaheads (no lookahead across mode switches), recovery sets + second-pass indentation recovery, `stacker::maybe_grow`, 4 test-only entry points.
 - **Typed AST & Validation**: `laros.ungram`, generated `ast` views, `validate(file)` (`head` first, `style` last, etc.), 1:1 `SyntaxKind` parity test.
 - **Name Resolution & HIR**: `file_kind` (case-exact against `FileList`), `ItemTree` (position-free), `file_exports`, `file_scope`, `project_modules` (`db`/`content`/`env`), scope trees, position-free `Body` arenas + `BodySourceMap`, `body_kinds`, `style_css`.

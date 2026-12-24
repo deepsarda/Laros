@@ -12578,7 +12578,7 @@ error: routes/page.lr is the file of a page, and declares none.
        Write `page Home() { … }` in it, or give the file another name.
 ```
 
-The last one waits until the file has no syntax error and no declaration of the wrong kind, since either may be the page that's missing. **In `app.config.lr` everything stands in its `config` block**, so what other tools write in their config files is one error, whose advice is that block: `export default { … }`, `export default defineConfig({ … })`, `module.exports = { … }`, an `env { … }` by itself, and settings with no block around them, like `port: 3000`. It says "Write the settings in `config { … }`." In `tokens.lr` it's the `tokens` block, in the same way. **A helper beside the block is told where it goes**: for `const host = "a.dev"` it's one error, "Write string host = "a.dev" in an ordinary .lr file, and import it.", and the block may use `host`. A `const` holds the settings only where its value stands in braces, or where the file exports it as its default. In `tokens.lr`, where a token's value is never a name, the advice is "Write its value in each token that uses it." Which files may hold setup statements is in **Declarations**, under **The order of parts**.
+The last one waits until the file has no syntax error and no declaration of the wrong kind, since either may be the page that's missing. **In `app.config.lr` everything but imports and tests stands in its one `config` block.** Anything else at the top gets one error, once for the file, whatever it is: what other tools write in their config files, like `export default { … }`, `defineConfig({ … })`, `module.exports = { … }` or a JSON object, settings with no block around them, like `port: 3000`, a helper like `const host = "a.dev"`, or a second block. A name that such a line declares is no second error where the block uses it. In `tokens.lr` it's the `tokens` block, in the same way. Which files may hold setup statements is in **Declarations**, under **The order of parts**.
 
 A `test` block may stand in any file. `messages.lr`, the file of an app's messages, comes with translations, which are *later*: its name is reserved, and its design is in API reference → **20.4 Translations *(later)***.
 
@@ -28637,7 +28637,7 @@ A token holds no text and no offset: the parser knows where it is in the file, a
 
 #### Eight modes
 
-A character means different things in each language of a file: `{` opens a block in code, is an error in the text of a page, and opens a rule in CSS. **So there is one lexer per mode**, each a logos token type.
+A character means different things in each language of a file: `{` opens a block in code, is an error in the text of a page, and opens a rule in CSS. **So there is one lexer per mode**: a logos token type each for code and tags, and one written by hand for each of the others.
 
 The Language specification reads a file in three modes, code, markup and CSS (**Markup**, under **Modes**): that's what a reader sees. The lexer splits markup in three (tag, attribute text and content), and adds a mode for strings and one for a design token's value:
 
