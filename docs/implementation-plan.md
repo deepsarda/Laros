@@ -186,6 +186,35 @@ flowchart LR
 - `laros-parse-back` (`html5ever`) for markup rules 9 & 10, cross-component `misfits`/`fit_checks`, and `layout_fit`, verified with `html5lib-tests`.
 - **Milestone**: `laros check` runs end-to-end on analysis stages 1–4 against extracted doc examples!
 
+**Mistakes that wait for type checking.** They were noticed while building the front end, and give no error today, or a poor one. Each stays on this list until it has its error and a test, or a decision against it. What a message says follows [`errors.md`](./errors.md).
+
+*Everyday mistakes, first:*
+- **Joining text with `+`**, like `"Hello, " + name`: write `"Hello, ${name}"`. One of the most common habits from JavaScript.
+- **Members with another name in JavaScript or Rust**: `push`, `concat`, `slice`, `forEach`, `toUpperCase()`, `substring`, `size()`, `length()`. One table: the word, the type it belongs to, the message.
+- **In markup**: `className`, `htmlFor`, `onclick="…"`, `v-if`, and `<script>`, `<style>` or a stylesheet's `<link>`.
+- **`Some(x)`, `None` and `True`** where the type has no such case. `x is not None` may only suggest `!= null` when the union has no `None` of its own.
+- **`Map()`** called to make an empty map: write `{}`.
+- **A value that nothing uses**: `a == b`, `number` or a call without effect, alone on a line.
+- **`await` in server code**, where it does nothing.
+- **Text keys without quotes** in a map, like `{ self: 1 }` or `{ notFound: 1 }`.
+
+*Checks of whole declarations and files:*
+- Whether `export` or `expose` fits a declaration, and imports of packages, `import React from "react"` among them.
+- What a setup call at the top of a file may return.
+- A component with a `where` clause, which this version refuses (Types → Generics, rule 2).
+- A function used as a type, like `lib.twice`.
+- A task function called or named where it may not be (Calls, rule 7).
+- In `app.config.lr`: values that come from an expression, settings that depend on each other, such as `offline { enabled: true }` without `fallback`, and a variable that's both `public` and `@masked`.
+- The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
+
+**To settle before type checking starts:**
+- `FileScope` keeps its errors beside its names, so a changed import error resolves every body of the file again. Split the two first.
+- `BodySourceMap` can't find a pattern from its node. A markup attribute and a named argument have no anchor.
+- The spec doesn't name the body's five side tables for broken code, and a lost parameter is recorded in two ways. A refused `where T: X` isn't kept as a constraint.
+- The spec names no kind for constants, config, setup and `impl` methods in the table of Calls, rule 6, and no stage for rule 7.
+- Looking ahead across a string reads the string's text as code (`Parser::nth`).
+- `n == 0 ? a : b` is read as `n == (0 ? a : b)`, so the wrong condition would be checked.
+
 ### Phase 3 — The Graph, Fact Engine & Page Plan (`laros-graph`)
 - Body graphs (nodes + links) and fact engine (Contexts, `Runs on`, `Knows`, `Reads`/`Writes`/Tags, `Raises`/`Fails`, `Needs`, sensitive data labels `Pii`/`Password`/`@masked`, authority/owners).
 - Salsa fixed-point iteration for mutually recursive summaries.
