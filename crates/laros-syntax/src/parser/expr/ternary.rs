@@ -340,9 +340,8 @@ fn scan(
             }
         }
         // What stands in an element is no code, and it goes on after it.
-        if let Some(end) = p.end_of_element_in_code(token, &tags) {
+        if code.pass_element(p, token, &tags).is_some() {
             element = Some(token.start);
-            code.at = end;
             tags.pass(SyntaxKind::SLASH_GT);
             continue;
         }

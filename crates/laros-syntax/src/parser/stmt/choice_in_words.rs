@@ -45,11 +45,10 @@ pub(super) fn shows_after(p: &mut Parser<'_>, at: usize, operators: &[SyntaxKind
             if is_after_one {
                 return true;
             }
-            let Some(end) = p.end_of_element(token.start) else {
+            let Some(end) = code.pass_element(p, token, &tags) else {
                 return false;
             };
             in_elements += end - token.start;
-            code.at = end;
             tags.pass(SyntaxKind::SLASH_GT);
             at_start = false;
             continue;
@@ -116,12 +115,11 @@ fn goes_on_with_ternary(p: &mut Parser<'_>, needs_blank: bool) -> bool {
         if is_over || token.start - start - in_elements > LONGEST {
             return false;
         }
-        if let Some(end) = p.end_of_element_in_code(token, &tags) {
+        if let Some(end) = code.pass_element(p, token, &tags) {
             if has_question && !token.break_before {
                 return true; // `a ? <p>x</p>` may lack its `:`
             }
             in_elements += end - token.start;
-            code.at = end;
             tags.pass(SyntaxKind::SLASH_GT);
             continue;
         }

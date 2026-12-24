@@ -28661,7 +28661,7 @@ The Language specification reads a file in three modes, code, markup and CSS (**
 
 #### How one mode is built
 
-Each mode is one Rust enum that logos turns into a lexer: a state machine generated at compile time, with no setup when it runs. A sketch of the code mode:
+Code and tags are one Rust enum each, which logos turns into a lexer: a state machine generated at compile time, with no setup when it runs. A sketch of the code mode:
 
 ```rust
 #[derive(Logos, Clone, Copy, PartialEq)]

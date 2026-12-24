@@ -6,13 +6,17 @@
 //! **It ends where the cursor's own text does**: in a one-line hole, with the hole's line
 //! ([`Parser::lex_text`]).
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+
 use crate::SyntaxKind;
 use crate::lexer::{
     Lexed, Mode, closes_refused_string, from_its_quote, is_address, starts_tag_in_code,
 };
-use crate::parser::Parser;
 use crate::parser::closes::continues_value;
 use crate::parser::cursor::Step;
+use crate::parser::tag_starts::TagStarts;
+use crate::parser::{CodeFrom, Parser};
 
 /// A token read ahead, and its place.
 #[derive(Debug, Clone, Copy)]
@@ -181,6 +185,28 @@ impl CodeTokens {
         }
     }
 
+    /// Goes on past the element that `token`, the one read last, starts after what `tags` has read, and
+    /// returns where it ends. `None` when it starts none, or one that has no end.
+    ///
+    /// **In a string's hole, the element has the hole's line and no more**, as when the cursor comes to it.
+    /// So a file of lines like `a({ "k": "${<p ` isn't read to its end for each of them.
+    pub(super) fn pass_element(
+        &mut self,
+        p: &mut Parser<'_>,
+        token: Ahead,
+        tags: &TagStarts,
+    ) -> Option<usize> {
+        let ask = |p: &mut Parser<'_>| p.end_of_element_in_code(token, tags);
+        let end = if let Some(StringPart::Hole { end, .. }) = self.open.last() {
+            let end = end.unwrap_or_else(|| p.end_of_line_at(self.at));
+            p.with_text_to(end, ask)
+        } else {
+            ask(p)
+        }?;
+        self.at = end;
+        Some(end)
+    }
+
     /// The kind of the last token there is once one of `kind` is read: a string is read whole.
     pub(super) const fn last_kind(kind: SyntaxKind) -> SyntaxKind {
         match kind {
@@ -322,9 +348,31 @@ pub(crate) fn is_left_open(string: &str) -> bool {
     !closes_refused_string(open, last) || (escapable && escapes % 2 == 1)
 }
 
+/// Where the strings end that stand in a hole of another one, by where the text of each starts, and whether
+/// its quote ends it. All of them are found when the outermost is read, so with strings nested on one line,
+/// none is read again for each one around it.
+#[derive(Debug, Default)]
+pub(in crate::parser) struct NestedStrings(RefCell<BTreeMap<CodeFrom, (usize, bool)>>);
+
 /// Where a string ends whose text goes on at byte `at`, read in `mode`, and whether its quote
 /// ends it. A one-line string ends at its line, and so does one a hole of which ends there.
 pub(super) fn rest_of_string(p: &Parser<'_>, mode: Mode, at: usize) -> (usize, bool) {
+    let known = p.nested_strings.0.borrow().get(&p.code_from(at)).copied();
+    known.unwrap_or_else(|| {
+        // The strings open, innermost last, by where the text of each starts.
+        let mut open = vec![at];
+        let end = read_string(p, mode, at, &mut open);
+        // One left open leaves those around it open as well.
+        let nested = open.into_iter().skip(1);
+        let nested = nested.map(|text| (p.code_from(text), end));
+        p.nested_strings.0.borrow_mut().extend(nested);
+        end
+    })
+}
+
+/// [`rest_of_string`], which keeps in `open` the strings that aren't closed yet. Those in the string that
+/// are closed are kept for good.
+fn read_string(p: &Parser<'_>, mode: Mode, at: usize, open: &mut Vec<usize>) -> (usize, bool) {
     let mut parts = vec![StringPart::Text(mode)];
     let mut at = at;
     while let Some(part) = parts.last_mut() {
@@ -341,6 +389,10 @@ pub(super) fn rest_of_string(p: &Parser<'_>, mode: Mode, at: usize) -> (usize, b
                     },
                     SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                         parts.pop();
+                        if let Some(text) = open.pop().filter(|_| !open.is_empty()) {
+                            let mut nested = p.nested_strings.0.borrow_mut();
+                            nested.insert(p.code_from(text), (token.end, true));
+                        }
                     }
                     SyntaxKind::EOF => return (at, false),
                     _ => {}
@@ -366,9 +418,13 @@ pub(super) fn rest_of_string(p: &Parser<'_>, mode: Mode, at: usize) -> (usize, b
                     SyntaxKind::R_BRACE => {
                         parts.pop();
                     }
-                    SyntaxKind::STRING_OPEN => parts.push(StringPart::Text(Mode::StringSingle)),
+                    SyntaxKind::STRING_OPEN => {
+                        parts.push(StringPart::Text(Mode::StringSingle));
+                        open.push(token.end);
+                    }
                     SyntaxKind::MULTILINE_STRING_OPEN => {
                         parts.push(StringPart::Text(Mode::StringMulti));
+                        open.push(token.end);
                     }
                     _ => {}
                 }

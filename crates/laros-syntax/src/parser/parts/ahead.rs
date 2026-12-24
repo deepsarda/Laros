@@ -338,8 +338,7 @@ pub(super) fn end_or_stop(p: &mut Parser<'_>, open: usize) -> Result<usize, usiz
     loop {
         let token = code.next(p);
         // A bracket in an element's text is no code's: `[<p>1] Go</p>]`.
-        if let Some(end) = p.end_of_element_in_code(token, &tags) {
-            code.at = end;
+        if code.pass_element(p, token, &tags).is_some() {
             // Another may stand straight after it, as after a `;`.
             tags.pass(SyntaxKind::SEMI);
             continue;

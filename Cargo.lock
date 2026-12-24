@@ -450,7 +450,6 @@ dependencies = [
 name = "laros-syntax"
 version = "0.1.0"
 dependencies = [
- "datatest-stable",
  "insta",
  "laros-base",
  "laros-diagnostics",

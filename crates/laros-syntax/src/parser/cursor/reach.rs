@@ -62,10 +62,26 @@ impl<'a> Parser<'a> {
     /// hole's, like a type the file declares or the line below. `ask` only looks: it leaves the cursor
     /// where it is.
     pub(in crate::parser) fn with_whole_text<R>(&mut self, ask: impl FnOnce(&mut Self) -> R) -> R {
-        let Some(hole_end) = self.hole_end.take() else {
+        self.with_end(None, ask)
+    }
+
+    /// Asks `ask` with the text to read only to byte `end`, where the line ends of a hole ahead of the
+    /// cursor. It's read as it will be from inside that hole, and what's kept of it is kept for there too.
+    /// `ask` only looks, as in [`Self::with_whole_text`].
+    pub(in crate::parser) fn with_text_to<R>(
+        &mut self,
+        end: usize,
+        ask: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        self.with_end(Some(end.min(self.text_end())), ask)
+    }
+
+    fn with_end<R>(&mut self, end: Option<usize>, ask: impl FnOnce(&mut Self) -> R) -> R {
+        if self.hole_end == end {
             return ask(self);
-        };
-        // What's read of the hole ahead of the cursor ends with its line.
+        }
+        let hole_end = std::mem::replace(&mut self.hole_end, end);
+        // What's read ahead of the cursor ends where the text does.
         let lookahead = std::mem::take(&mut self.lookahead);
         let lines_ahead = std::mem::take(&mut self.lines_ahead);
         let cursor = self.offset;
@@ -73,7 +89,7 @@ impl<'a> Parser<'a> {
         debug_assert_eq!(self.offset, cursor, "a look ahead leaves the cursor");
         self.lookahead = lookahead;
         self.lines_ahead = lines_ahead;
-        self.hole_end = Some(hole_end);
+        self.hole_end = hole_end;
         answer
     }
 }

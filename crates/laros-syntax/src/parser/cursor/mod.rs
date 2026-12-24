@@ -36,6 +36,7 @@ use laros_diagnostics::Diagnostic;
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
+use crate::parser::ahead::NestedStrings;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
 use crate::parser::expr::{
@@ -143,6 +144,8 @@ pub(crate) struct Parser<'a> {
     pub(super) spare_braces: SpareBraces,
     /// Where the elements read ahead so far end.
     pub(super) element_ends: ElementEnds,
+    /// Where the strings read ahead so far end that stand in others.
+    pub(super) nested_strings: NestedStrings,
     /// The scans after a type's name and `<` in an `@{ }` made so far.
     pub(super) constant_scans: ConstantScans,
     /// The scans after a `?` made so far.
@@ -221,6 +224,7 @@ impl<'a> Parser<'a> {
             arm_lists: Vec::new(),
             spare_braces: SpareBraces::default(),
             element_ends: ElementEnds::default(),
+            nested_strings: NestedStrings::default(),
             constant_scans: ConstantScans::default(),
             question_scans: QuestionScans::default(),
             last_step: None,
