@@ -51,8 +51,8 @@ pub(crate) use self::read::{
     void_before_name_at,
 };
 pub(crate) use self::report::{
-    quote_line, report_no_type, report_type_after, report_word, report_word_as, value_in_laros,
-    what_to_write, words_before, written_in,
+    quote_line, report_no_type, report_no_type_with, report_type_after, report_word,
+    report_word_as, value_in_laros, what_to_write, words_before, written_in,
 };
 pub(crate) use self::stands::Stands;
 pub(crate) use self::type_at::{

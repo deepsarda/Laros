@@ -182,11 +182,21 @@ impl Writer<'_> {
                     });
                 }
                 _ => {
-                    let name = self.any_name();
+                    let name = self.setting_name();
                     self.text(name);
                     self.text(": ");
                     self.expr(depth.min(1));
                 }
+            }
+        }
+    }
+
+    /// The name of a setting, before its `:`. It's never `env`, which only the block of variables is called.
+    fn setting_name(&mut self) -> &'static str {
+        loop {
+            let name = self.any_name();
+            if name != "env" {
+                return name;
             }
         }
     }

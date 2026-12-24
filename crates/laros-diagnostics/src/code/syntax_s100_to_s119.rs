@@ -42,7 +42,7 @@ macro_rules! syntax_codes_s100_to_s119 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` has no {1}",
-                fix: "Write it before the name, like `{2}`.",
+                fix: "{2}",
                 explain: "A parameter, a field and a constant are a type and then a name, `string title`, and a function's return type stands before its name: `function void save()`. Nothing guesses a type that isn't written.",
             }
             S104 {

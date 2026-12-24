@@ -77,8 +77,8 @@ const DIFFERENT: &[Pair] = &[
         "which setting has the value",
         CONFIG,
         [
-            "config {\n  redirects { }\n  publicUrl: \"/a\"\n}\n",
-            "config {\n  redirects: \"/a\"\n  publicUrl { }\n}\n",
+            "config {\n  redirects { }\n  publicUrl: \"https://a.dev\"\n}\n",
+            "config {\n  redirects: \"https://a.dev\"\n  publicUrl { }\n}\n",
         ],
         &[Block],
     ),
@@ -113,8 +113,8 @@ const DIFFERENT: &[Pair] = &[
         "which setting has which value",
         CONFIG,
         [
-            "config {\n  offline { enabled: 1; fallback: 2 }\n}\n",
-            "config {\n  offline { enabled: 2; fallback: 1 }\n}\n",
+            "config {\n  runtimeText { failed: \"a\"; reference: \"b\" }\n}\n",
+            "config {\n  runtimeText { failed: \"b\"; reference: \"a\" }\n}\n",
         ],
         &[Block],
     ),
@@ -122,8 +122,8 @@ const DIFFERENT: &[Pair] = &[
         "a setting's value or an entry's default",
         CONFIG,
         [
-            "config {\n  a { }\n  env { string b = \"x\" }\n}\n",
-            "config {\n  a: \"x\"\n  env { string b }\n}\n",
+            "config {\n  redirects { }\n  env { string b = \"x\" }\n}\n",
+            "config {\n  redirects: \"x\"\n  env { string b }\n}\n",
         ],
         &[Items, Block],
     ),
@@ -217,8 +217,8 @@ const SAME: &[Pair] = &[
         "a comment before each value",
         CONFIG,
         [
-            "config {\n  redirects { }\n  publicUrl: \"/a\"\n}\n",
-            "config {\n  <!-- none -->\n  redirects { }\n\n  publicUrl: <!-- here --> \"/a\"\n}\n",
+            "config {\n  redirects { }\n  publicUrl: \"https://a.dev\"\n}\n",
+            "config {\n  <!-- none -->\n  redirects { }\n\n  publicUrl: <!-- here --> \"https://a.dev\"\n}\n",
         ],
         &[],
     ),
@@ -253,11 +253,14 @@ fn read_once(path: &str, text: &str) -> (LarosDb, SourceFile) {
 /// One item's block body and signature body.
 type Bodies = (Arc<Body>, Arc<Body>);
 
-/// Reads all the front end knows about `file`, which has no error, and gives its HIR.
+/// Reads all the front end knows about `file`, and gives its HIR. The file has no error but a setting
+/// with a value it doesn't take, which is another program than the right one all the same.
 fn read(db: &LarosDb, file: SourceFile) -> (Arc<ItemTree>, Vec<Bodies>) {
     let text = file.text(db).to_string();
     let file = file.laros(db).expect("a Laros file");
-    assert_eq!(front_end_diagnostics(db, file).as_ref(), &[], "{text}");
+    let errors = front_end_diagnostics(db, file);
+    let mut others = errors.iter().filter(|d| !d.code.as_str().starts_with('G'));
+    assert_eq!(others.next(), None, "{text}");
     let _ = file_scope(db, file);
     let items = file_items(db, file);
     let bodies = items

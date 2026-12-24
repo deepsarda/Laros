@@ -154,7 +154,7 @@ fn an_unknown_type_in_an_env_block_inside_a_setting_is_reported_once_at_the_type
         "  db {\n",
         "    env { Ordr url }\n",
         "    replicas {\n",
-        "      env { string first; List<Ordr>? others = null }\n",
+        "      env { string first; Ordr? other = null }\n",
         "    }\n",
         "  }\n",
         "  env { Ordr key }\n",

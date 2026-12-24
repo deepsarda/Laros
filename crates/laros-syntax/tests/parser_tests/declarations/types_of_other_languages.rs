@@ -96,7 +96,15 @@ fn a_fields_type_is_one_error() {
             typescript(input, "Row | null", 0, "Row?"),
             typescript(input, "Item[]", 0, "List<Item>"),
             typescript(input, "Post[]", 0, "List<Post>"),
-            typescript(input, "Id[]", 0, "List<Id>"),
+            // A list has no text form, so it's no type of a variable.
+            diag(
+                Code::S152,
+                at(input, "Id[]", 0),
+                "Id[]",
+                "`Id[]` is how TypeScript writes this type",
+                "An environment variable holds text, so write one type that has a text form, like \
+                 `string`.",
+            ),
         ],
     );
 }

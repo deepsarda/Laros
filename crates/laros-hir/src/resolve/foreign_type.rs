@@ -17,6 +17,15 @@ use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
 use super::nearest::Wanted;
 
+/// The types that hold values of another, so they have no text form.
+const HOLDS_OTHERS: [&str; 3] = ["List", "Map", "Set"];
+
+/// The advice for a variable of `env` whose type has no text form.
+fn write_with_text_form() -> Arg {
+    let like = Arg::Text("string".into());
+    Arg::Note(NoteId::WriteTypeWithTextForm, [like].into())
+}
+
 /// A type for the writer of Laros's types, token by token.
 #[derive(Default)]
 struct Spelled {
@@ -61,6 +70,13 @@ impl ResolveCtx<'_> {
                 let head = head.cloned().unwrap_or_else(Name::missing);
                 return self.report_replaced_js(&head, None, ResolveAnchor::TypeRef(meant));
             }
+            // `Vec<string>` for a variable of `env`, which can't be a `List` either.
+            Some(TypeInLaros::Named { name, .. })
+                if self.is_env_type(ty) && HOLDS_OTHERS.contains(&name) =>
+            {
+                self.silence(meant);
+                write_with_text_form()
+            }
             Some(
                 TypeInLaros::Named { .. }
                 | TypeInLaros::OfDom
@@ -86,13 +102,8 @@ impl ResolveCtx<'_> {
     /// and two kinds of files have no types of their own (Language specification → Modules → File
     /// kinds).
     fn what_to_declare(&self, ty: TypeRefId) -> Arg {
-        let body = self.body;
-        let is_variable = body.signature_types.env.iter().any(|&whole| {
-            whole == ty || matches!(body.types[whole], TypeRef::Nullable(inner) if inner == ty)
-        });
-        if is_variable {
-            let like = Arg::Text("string".into());
-            return Arg::Note(NoteId::WriteTypeWithTextForm, [like].into());
+        if self.is_env_type(ty) {
+            return write_with_text_form();
         }
         let advice = if matches!(self.file_kind, FileKind::Tokens | FileKind::Config) {
             NoteId::DeclareRecordInAnotherFile
@@ -100,6 +111,14 @@ impl ResolveCtx<'_> {
             NoteId::DeclareRecordWithItsFields
         };
         Arg::Note(advice, [].into())
+    }
+
+    /// Whether `ty` is the type of an environment variable, with a `?` after it or not.
+    fn is_env_type(&self, ty: TypeRefId) -> bool {
+        let body = self.body;
+        body.signature_types.env.iter().any(|&whole| {
+            whole == ty || matches!(body.types[whole], TypeRef::Nullable(inner) if inner == ty)
+        })
     }
 
     /// What Laros has for the type `ty`, when its name is another language's and no type of

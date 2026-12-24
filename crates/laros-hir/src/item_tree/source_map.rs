@@ -105,6 +105,8 @@ impl ItemSourceMap {
             | ItemPart::Member(_)
             | ItemPart::MemberField { .. }
             | ItemPart::Setting(_)
+            | ItemPart::SettingColon(_)
+            | ItemPart::EnvBlockOf(_)
             | ItemPart::Env(_)
             | ItemPart::TokenGroup(_)
             | ItemPart::Token { .. } => found,

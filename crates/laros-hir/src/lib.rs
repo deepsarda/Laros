@@ -15,6 +15,7 @@ mod item_tree;
 mod literal;
 mod resolve;
 mod scope;
+mod settings;
 mod std_lib;
 mod style_css;
 
@@ -58,6 +59,10 @@ pub use scope::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget, LostNames,
     ProjectModules, ProjectNames, ProjectView, collections_named_elsewhere, resolve_file_scope,
     resolve_file_scope_in,
+};
+pub use settings::{
+    ConfigCheck, Default as SettingDefault, SETTINGS, SettingRow, Status as SettingStatus, Takes,
+    check_config,
 };
 pub use std_lib::{CurrencyId, StdId, StdKind, StdSource, StdStatus, StdVisibility};
 pub use style_css::{PatchedStyleCss, Segment, SegmentMap, StyleCss};

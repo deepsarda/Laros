@@ -227,7 +227,7 @@ fn as_written(text: &str) -> String {
 /// The 1-based lines of `code` that a comment marks as a mistake: `<!-- error` or
 /// `<!-- syntax error` (Language specification → How to read this specification → Marks and
 /// examples).
-fn marked_lines(root: &SyntaxNode, code: &str) -> Vec<usize> {
+pub(crate) fn marked_lines(root: &SyntaxNode, code: &str) -> Vec<usize> {
     root.descendants_with_tokens()
         .filter_map(SyntaxElement::into_token)
         .filter(|token| token.kind() == SyntaxKind::COMMENT)
@@ -244,6 +244,6 @@ fn marked_lines(root: &SyntaxNode, code: &str) -> Vec<usize> {
 }
 
 /// The 1-based line of `text` that byte `offset` stands on.
-fn line_of(text: &str, offset: usize) -> usize {
+pub(crate) fn line_of(text: &str, offset: usize) -> usize {
     1 + text[..offset].matches('\n').count()
 }

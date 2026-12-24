@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use laros_base::TextRange;
 use laros_diagnostics::ItemPart;
-use laros_syntax::SyntaxNode;
 use laros_syntax::ast::{self, AstNode};
+use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use super::{ConfigPart, config_parts, param_places};
 
@@ -77,8 +77,25 @@ impl PartRanges {
         let (mut settings, mut entries) = (Vec::new(), Vec::new());
         for part in config_parts(config) {
             match part {
-                ConfigPart::Setting(setting) => settings.push(setting.config_key()),
-                ConfigPart::Env(entry) => entries.push(entry.name_def()),
+                ConfigPart::Setting(setting) => {
+                    let mut tokens = setting.syntax().children_with_tokens();
+                    if let Some(colon) = tokens.find(|part| part.kind() == SyntaxKind::COLON) {
+                        let n = u32::try_from(settings.len()).unwrap_or(u32::MAX);
+                        self.0.insert(ItemPart::SettingColon(n), colon.text_range());
+                    }
+                    settings.push(setting.config_key());
+                }
+                ConfigPart::Env(entry) => {
+                    let block = entry
+                        .syntax()
+                        .parent()
+                        .and_then(|block| block.first_token());
+                    if let Some(word) = block {
+                        let n = u32::try_from(entries.len()).unwrap_or(u32::MAX);
+                        self.0.insert(ItemPart::EnvBlockOf(n), word.text_range());
+                    }
+                    entries.push(entry.name_def());
+                }
             }
         }
         self.add(settings, ItemPart::Setting);

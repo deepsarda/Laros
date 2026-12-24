@@ -12,7 +12,9 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, assert_no_errors, assert_reported, compare, error};
+use crate::{
+    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, uppercase_in_env,
+};
 
 /// A project that declares a name and uses it.
 struct Declared {
@@ -90,7 +92,7 @@ const LOWERCASE: &[Declared] = &[
     declared("variable", COMPONENT, "component A() {\n  ref dom.HTMLInputElement? «§»\n  <p ref=@{§}>a</p>\n}\n", ["Object", "object"]),
     declared("variable", COMPONENT, "component A() {\n  mount number «§» = 1\n  <button on:click=@{() => log.info(§.toString())}>a</button>\n}\n", ["Chart", "chart"]),
     declared("variable", STORE, "store Cart {\n  mut number «§» = 0\n  function void add() { § = § + 1 }\n}\n", ["Date", "date"]),
-    declared("variable", "app.config.lr", "config {\n  env { string «§» }\n  destinations { a: Destination { url: env.§ } }\n}\n", ["RatesUrl", "ratesUrl"]),
+    declared("variable", "app.config.lr", "config {\n  env { @masked string «§» }\n  storage: Redis(env.§)\n}\n", ["CacheUrl", "cacheUrl"]),
     declared("field", LR, "record R { string «§» }\nfunction R f(R r) { return R { §: r.§ } }\n", ["Title", "title"]),
     declared("field", "recipes.content.lr", "collection Recipe from \"recipes/*.md\" { string «§» }\nfunction string f(Recipe r) { return r.§ }\n", ["Title", "title"]),
     declared("field", LR, "union Shape = Circle(number «§») | Square\nfunction Shape f() { return Circle(§: 1) }\n", ["Radius", "radius"]),
@@ -103,6 +105,9 @@ const LOWERCASE: &[Declared] = &[
 ];
 
 fn wrong_letter(code: Code, letter: &str, line: &Declared) -> Expected {
+    if line.path == "app.config.lr" {
+        return uppercase_in_env(line.right, "CACHE_URL");
+    }
     error(
         code,
         &format!("{} names start with {letter} letter", line.kind),

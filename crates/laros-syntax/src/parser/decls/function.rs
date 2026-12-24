@@ -2,7 +2,7 @@
 //! component, a page and a layout take.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
@@ -247,7 +247,7 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
         [
             p.quote(name),
             note(NoteId::ReturnType),
-            Arg::Text(example.into()),
+            written_in(NoteId::WriteItBeforeTheName, example),
         ],
     );
 }

@@ -3,8 +3,11 @@
 //! lie: "a tree of the whole file, an error node where the text breaks off, and everything around
 //! it intact" (Compiler → 10. The front end → The parser → Recovery).
 
+use std::panic::catch_unwind;
+
 use laros_diagnostics::Code;
 
+use crate::around::assert_none;
 use crate::{Entry, assert_parse, check, diag};
 
 /// Parts of a type: each bracket, strings whose text no Laros string has, and what joins types.
@@ -36,6 +39,80 @@ fn a_type_with_any_brackets_and_strings_is_read_to_its_end() {
             assert_ne!(check(entry, &input).diags, [], "{input:?}");
         }
     }
+}
+
+/// Fields with parameters. The message says to write each as one whose type is a function's, so it has
+/// the field's type, the `§`, once more.
+const WITH_PARAMETERS: [&str; 4] = [
+    "record{§ l(",
+    "record R { § a(number v) }\nrecord Below { string s }\n",
+    "collection P from \"x/*.md\" { § a(number v) }\n",
+    "interface I { § a(number v) }\n",
+];
+
+/// Asserts that a field may have each of `types`, written with a space between their parts: that's
+/// an error, no text is lost, and the parser doesn't crash.
+#[track_caller]
+fn assert_fields_types(types: &[String]) {
+    let mut wrong = Vec::new();
+    for place in WITH_PARAMETERS {
+        for ty in types {
+            let input = place.replace('§', ty);
+            match catch_unwind(|| check(Entry::File, &input).diags) {
+                Ok(diags) if diags.is_empty() => wrong.push(format!("no error: {input:?}")),
+                Ok(_) => {}
+                Err(_) => wrong.push(format!("it crashes, or loses text: {input:?}")),
+            }
+        }
+    }
+    assert_none(&wrong, WITH_PARAMETERS.len() * types.len());
+}
+
+/// `( [ )` is one of them: its `)` closes the `(`, and not the `[` that's still open.
+#[test]
+fn the_type_of_a_field_with_parameters_may_have_any_brackets() {
+    const PARTS: [&str; 14] = [
+        "(", ")", "[", "]", "{", "}", "<", ">", ";", ",", "=>", "|", "Foo", "Array",
+    ];
+    let one = PARTS.map(str::to_owned).to_vec();
+    let longer = |runs: &[String]| -> Vec<String> {
+        let with_each = |run: &String| PARTS.map(|part| format!("{run} {part}"));
+        runs.iter().flat_map(with_each).collect()
+    };
+    let two = longer(&one);
+    let three = longer(&two);
+    let types = [one, two, three].concat();
+    assert_eq!(types.len(), 14 + 14 * 14 + 14 * 14 * 14);
+    assert!(types.contains(&"( [ )".to_owned()));
+    assert_fields_types(&types);
+}
+
+/// The type before the bracket isn't the first one in it: `( Foo ( ; Bar )`.
+#[test]
+fn a_bracket_may_stand_right_behind_a_type() {
+    let mut types: Vec<String> = [
+        "( a: readonly Optional ( ; User > { & } ) => p",
+        "( Optional ( ; User > ) => p",
+        "( ( => ( ; \"x\" ) )",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    for outer in ["(", "[", "{", "<"] {
+        for before in ["Foo", "Optional", "string", "\"x\"", "=>"] {
+            for inner in ["(", "[", "{", "<"] {
+                for end in [";", ",", "|"] {
+                    for within in ["Foo", "Array", "\"x\"", "&"] {
+                        for close in [")", "]", "}", ">", "> ) => p"] {
+                            types.push(format!("{outer} {before} {inner} {end} {within} {close}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(types.len(), 3 + 4 * 5 * 4 * 3 * 4 * 5);
+    assert!(types.contains(&"( => ( ; & )".to_owned()));
+    assert_fields_types(&types);
 }
 
 #[test]

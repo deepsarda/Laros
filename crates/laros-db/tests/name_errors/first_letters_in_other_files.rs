@@ -6,7 +6,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, assert_reported, compare, error};
+use crate::{Expected, assert_errors, assert_reported, compare, error, uppercase_in_env};
 
 /// A file that declares a name and another that uses it, with `§` for the name and marks around
 /// the one that declares it.
@@ -101,7 +101,11 @@ fn assert_lines(
 }
 
 fn its_error(line: &Shared) -> Vec<Expected> {
-    vec![wrong_letter(line.kind, line.wrong, line.right)]
+    vec![if line.declaring.0 == "app.config.lr" {
+        uppercase_in_env(line.right, "RATES_URL")
+    } else {
+        wrong_letter(line.kind, line.wrong, line.right)
+    }]
 }
 
 fn marked(line: &Shared) -> String {

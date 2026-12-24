@@ -77,8 +77,8 @@ pub enum ResolveAnchor {
         ty: TypeRefId,
         last: u32,
     },
-    /// A name an expression writes, counted from `0`: `todos`, the one name of `db.todos`, or
-    /// the `name`th field a record literal sets.
+    /// A name an expression writes, counted from `0`: `todos`, the one name of `db.todos`, the
+    /// `name`th field a record literal sets, or the name of a call's `name`th argument.
     ExprName {
         expr: ExprId,
         name: u32,

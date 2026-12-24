@@ -45,6 +45,37 @@ pub(crate) fn lowercase_fix(written: Arg, name: &str) -> Arg {
     Arg::Note(note, args.into())
 }
 
+/// The fix at `written`, a variable of `env` with the name that the server has for it, like
+/// `STRIPE_KEY`: to write `declaration`, which calls it `stripeKey`, and which environment variable that
+/// reads. `None` for a name that starts as it should, and for one whose error gives no other.
+pub(crate) fn fix_in_env(written: &str, declaration: String) -> Option<Arg> {
+    let reads = variable_read_by(&right_name(written, false)?);
+    let args = [declaration, reads].map(|text| Arg::Text(text.into()));
+    Some(Arg::Note(NoteId::WriteForVariable, args.into()))
+}
+
+/// The environment variable that the variable `name` of `env` reads: `DATABASE_URL` for `databaseUrl`,
+/// and `MY_HTTP_SERVER` for `myHTTPServer` (API reference → 17.2 Environment variables).
+fn variable_read_by(name: &str) -> String {
+    let mut out = String::new();
+    let mut letters = name.chars().peekable();
+    let mut before: Option<char> = None;
+    while let Some(letter) = letters.next() {
+        let is_before_lowercase = letters.peek().is_some_and(char::is_ascii_lowercase);
+        let starts_a_word = before.is_some_and(|before| {
+            before.is_ascii_lowercase()
+                || before.is_ascii_digit()
+                || before.is_ascii_uppercase() && is_before_lowercase
+        });
+        if letter.is_ascii_uppercase() && starts_a_word {
+            out.push('_');
+        }
+        out.push(letter.to_ascii_uppercase());
+        before = Some(letter);
+    }
+    out
+}
+
 /// The fix at `name`, which has to start with an uppercase letter and doesn't. `written` quotes it.
 pub(crate) fn uppercase_fix(written: Arg, name: &str) -> Arg {
     match starting_uppercase(name) {

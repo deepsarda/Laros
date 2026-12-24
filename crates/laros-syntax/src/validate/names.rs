@@ -5,13 +5,14 @@
 //! A name with the other letter is one error where it's declared, `S177` or `S106`, and it's
 //! declared all the same. The parser itself reports a constant's, since what it says beside that
 //! writes the constant out with its new name. A function kept in a constant, as in JavaScript, has
-//! none: the error for the constant writes the function with its new name.
+//! none: the error for the constant writes the function with its new name. So does the error for a
+//! variable of `env` that's written as another language or a `.env` file has it.
 
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use super::Errors;
 use crate::lexer::syntax_anchor;
-use crate::name_case::{lowercase_fix, uppercase_fix};
+use crate::name_case::{fix_in_env, lowercase_fix, name_of_value, uppercase_fix};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 /// The letter a kind of name starts with, and what the names of that kind are called.
@@ -44,7 +45,11 @@ pub(super) fn validate_first_letter(name_def: &SyntaxNode, errors: &mut Errors<'
             (Code::S177, names, uppercase_fix(written, text))
         }
         FirstLetter::Lowercase(names) if is_uppercase => {
-            (Code::S106, names, lowercase_fix(written, text))
+            let in_env = (names == NoteId::NamesInEnv)
+                .then(|| fix_in_env(text, name_of_value(text)))
+                .flatten();
+            let fix = in_env.unwrap_or_else(|| lowercase_fix(written, text));
+            (Code::S106, names, fix)
         }
         FirstLetter::Uppercase(_) | FirstLetter::Lowercase(_) => return,
     };
@@ -81,8 +86,9 @@ fn first_letter(name_def: &SyntaxNode) -> Option<FirstLetter> {
         SyntaxKind::COOKIE_DECL => Lowercase(NoteId::CookieNames),
         SyntaxKind::METRIC_DECL => Lowercase(NoteId::MetricNames),
         SyntaxKind::TYPED_PAT | SyntaxKind::MARKUP_CATCH => Lowercase(NoteId::ConstantNames),
-        SyntaxKind::REF_DECL | SyntaxKind::MOUNT_DECL | SyntaxKind::ENV_DECL => {
-            Lowercase(NoteId::VariableNames)
+        SyntaxKind::REF_DECL | SyntaxKind::MOUNT_DECL => Lowercase(NoteId::VariableNames),
+        SyntaxKind::ENV_DECL if is_in_env(&declared_by) && is_written_in_order(name_def) => {
+            Lowercase(NoteId::NamesInEnv)
         }
         SyntaxKind::VALUE_DECL
             if super::has_state_modifier(&declared_by) && is_written_in_order(name_def) =>
@@ -112,9 +118,20 @@ fn is_field_of_a_case(param: &SyntaxNode) -> bool {
         .is_some_and(|owner| owner.kind() == SyntaxKind::UNION_MEMBER)
 }
 
-/// Whether the value or the loop's item that `name_def` names is written as Laros writes one: its
-/// type, then its name. In any other order the parser has the one error that writes it out, and
-/// reports the name's first letter with it.
+/// Whether the variable `env_decl` stands in the braces of an `env` block. The error for one that doesn't
+/// says where it belongs.
+fn is_in_env(env_decl: &SyntaxNode) -> bool {
+    let block = env_decl.parent();
+    block.is_some_and(|block| {
+        block
+            .children_with_tokens()
+            .any(|part| part.kind() == SyntaxKind::L_BRACE)
+    })
+}
+
+/// Whether the value, the loop's item or the variable of `env` that `name_def` names is written as
+/// Laros writes one: its type, then its name. In any other order, or with no type, the parser has the
+/// one error that writes it out, and reports the name's first letter with it.
 fn is_written_in_order(name_def: &SyntaxNode) -> bool {
     let mut before = std::iter::successors(name_def.prev_sibling_or_token(), |element| {
         element.prev_sibling_or_token()
@@ -122,7 +139,8 @@ fn is_written_in_order(name_def: &SyntaxNode) -> bool {
     .filter(|element| !element.kind().is_trivia());
     let type_first = matches!(
         before.next(),
-        Some(SyntaxElement::Node(ty)) if ty.kind() != SyntaxKind::ERROR
+        Some(SyntaxElement::Node(ty))
+            if !matches!(ty.kind(), SyntaxKind::ERROR | SyntaxKind::ATTRIBUTE)
     );
     type_first
         && before.all(|element| element.kind() != SyntaxKind::ERROR)

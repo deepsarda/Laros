@@ -34,8 +34,13 @@ pub enum ItemPart {
     /// The name of its `n`th setting (a config's), from `0`, a setting counted before the ones
     /// nested in it.
     Setting(u32),
+    /// The `:` after the name of its `n`th setting, counted like [`Self::Setting`].
+    SettingColon(u32),
     /// The name of its `n`th `env` entry (a config's), from `0`, across its `env` blocks.
     Env(u32),
+    /// The word `env` before the block that its `n`th `env` entry stands in, counted like
+    /// [`Self::Env`].
+    EnvBlockOf(u32),
     /// The name of its `n`th group (a `tokens` or `theme` block's), from `0`.
     TokenGroup(u32),
     /// The name of the `token`th token of its `group`th group, each from `0`.
@@ -96,9 +101,10 @@ pub enum BodyNode {
         last: u32,
     },
     /// A name an expression writes that is no node of its own, counted from `0`: the name after
-    /// the `.` of `db.todos`, the one name of that expression, or a field a record literal
-    /// sets, `title` being name `0` of `Todo { title: "Milk" }`. It's placed from the
-    /// expression's node, as a type's part is.
+    /// the `.` of `db.todos`, the one name of that expression, a field a record literal
+    /// sets, `title` being name `0` of `Todo { title: "Milk" }`, or the name of a call's argument,
+    /// `port` being name `1` of `listen(app, port: 1)`. It's placed from the expression's node, as a
+    /// type's part is.
     ExprName {
         expr: u32,
         name: u32,

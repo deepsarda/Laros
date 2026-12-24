@@ -215,17 +215,12 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
     );
 
     // 3. String-keyed config entries: `"app-name": myConst`.
-    let cfg_src = concat!(
-        "string myConst = \"Laros\"\n",
-        "config {\n",
-        "  \"app-name\": myConst\n",
-        "}\n",
-    );
+    let cfg_src = concat!("config {\n", "  \"app-name\": myConst\n", "}\n",);
     let pc = parse_file(&fp("app.config.lr"), cfg_src);
     assert_eq!(pc.errors(), &[]);
     let (ct, csmap) = lower_item_tree(&fp("app.config.lr"), &pc.syntax());
     let cfg_decl = csmap
-        .item_ptr(&ct.items[1].key)
+        .item_ptr(&ct.items[0].key)
         .unwrap()
         .to_node(&pc.syntax());
     let (cfg_body, _) = lower_body(&BodyOwner::cast(cfg_decl.clone()).expect("a declaration"));

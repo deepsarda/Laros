@@ -193,8 +193,10 @@ macro_rules! declaration_notes {
             FunctionNames => "function names",
             /// A constant, or a name in a body that keeps its value.
             ConstantNames => "constant names",
-            /// A name whose value changes, a `ref`, a `mount`, a loop's item, or an entry of `env`.
+            /// A name whose value changes, a `ref`, a `mount` or a loop's item.
             VariableNames => "variable names",
+            /// `env { string STRIPE_KEY }`.
+            NamesInEnv => "names in `env`",
             /// A parameter, a component's prop included.
             ParameterNames => "parameter names",
             /// A field of a record, a collection or a case.
@@ -208,6 +210,9 @@ macro_rules! declaration_notes {
 
             /// `{0}` is the name, and `{1}` the same with the right first letter.
             RenameTo => "Rename `{0}` to `{1}`.",
+            /// For a variable of `env` with the server's name for it: how it's written in `env`, and the
+            /// environment variable `{1}` that this one reads.
+            WriteForVariable => "Write `{0}`: it reads the variable `{1}`.",
             /// A name with no letter to change, like `_1`.
             StartWithUppercase => "Start it with an uppercase letter.",
             /// A name that a lowercase first letter makes the keyword `{0}`.

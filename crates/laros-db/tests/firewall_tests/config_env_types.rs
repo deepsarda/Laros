@@ -13,15 +13,11 @@ use crate::{
 
 const PATH: &str = "app.config.lr";
 
-/// Values and `env` entries inside a setting and outside one, with one type that names nothing.
+/// A setting's value and the entries of `env`, with one type that names nothing.
 const SRC: &str = concat!(
     "config {\n",
-    "  retries: 3\n",
-    "  db {\n",
-    "    env { string url = \"a\"; Ordr key }\n",
-    "    pool: 10\n",
-    "  }\n",
-    "  env { public string appUrl = \"b\" }\n",
+    "  navigation { keptPages: 3 }\n",
+    "  env { string url = \"a\"; Ordr key; public string appUrl = \"b\" }\n",
     "}\n",
 );
 
@@ -59,7 +55,7 @@ fn no_type_ordr(src: &str) -> Shown {
     }
 }
 
-/// A setting's value, an `env` default inside a setting and one outside: the block body changes
+/// A setting's value, and an `env` default above a type and below all of them: the block body changes
 /// and is resolved again. The signature body comes out equal, even where the edit moved the
 /// types below it (the first two), so its types aren't resolved again, and the error of the one
 /// that names nothing stands at its new place.
@@ -68,9 +64,9 @@ fn an_edit_of_a_settings_value_or_an_env_default_resolves_no_type_again() {
     let moved: &[&str] = &["lowered_signature_body_pair", "signature_body"];
     let in_place: &[&str] = &["lowered_signature_body_pair"];
     let edits: [(&str, &str, &str, &[&str]); 3] = [
-        ("a setting's value", "retries: 3", "retries: 30", moved),
+        ("a setting's value", "keptPages: 3", "keptPages: 10", moved),
         (
-            "a default inside a setting",
+            "a default above a type",
             "url = \"a\"",
             "url = \"aa\"",
             moved,
@@ -110,7 +106,7 @@ fn an_edit_of_a_settings_value_or_an_env_default_resolves_no_type_again() {
 #[test]
 fn a_setting_added_resolves_no_type_again() {
     let (mut db, file, keys) = read_once();
-    let edited = SRC.replace("  retries: 3\n", "  retries: 3\n  name: \"Bills\"\n");
+    let edited = SRC.replace("config {\n", "config {\n  serverFiles: [\"drizzle\"]\n");
     db.set_file(fp(PATH), edited.as_str());
     let found = front_end_diagnostics(&db, file.laros(&db).expect("a Laros file"));
     assert_eq!(

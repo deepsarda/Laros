@@ -142,7 +142,7 @@ impl Signature {
         let mut stack: Vec<std::slice::Iter<'_, ConfigItem>> = vec![items.iter()];
         while let Some(level) = stack.last_mut() {
             match level.next() {
-                Some(ConfigItem::Env(entry)) => out.push(entry),
+                Some(ConfigItem::Env(entry) | ConfigItem::StrayEnv(entry)) => out.push(entry),
                 Some(ConfigItem::Setting(setting)) => stack.push(setting.items.iter()),
                 None => {
                     stack.pop();
@@ -271,6 +271,9 @@ pub struct Member {
 pub enum ConfigItem {
     Setting(Setting),
     Env(EnvEntry),
+    /// A variable of `env` with no `env` block around it, which is an error, or in one with a `:`
+    /// after the `env`. It's declared all the same.
+    StrayEnv(EnvEntry),
 }
 
 /// One config setting: its name and what's nested in it. Its value is code, in the body, where

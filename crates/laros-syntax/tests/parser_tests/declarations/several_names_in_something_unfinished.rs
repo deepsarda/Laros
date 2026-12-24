@@ -1,0 +1,306 @@
+//! Several names in one declaration, over two lines, where something around them isn't finished: a
+//! header with no `{` yet, or a block that nothing closes. "It's one error, over the whole line, and
+//! every name counts as declared" (Language specification → Declarations → The order of parts), there
+//! too, and "one mistake gives one message" (Compiler → 12. Diagnostics → What stops a flood of
+//! follow-on errors): the names on the next line are the declaration's, so they have none.
+
+use laros_diagnostics::Code;
+
+use super::several_declarations_in_one::names_declared;
+use super::several_names_after_one_type::one_name_only;
+use crate::around::assert_none;
+use crate::reads_as::without_trivia;
+use crate::{Diag, Entry, assert_parse, at, check, diag};
+
+/// A declaration that stands below, whole.
+const BELOW: &str = "record R { string s }\n";
+
+/// The error where the `{` goes, at the `word` that stands there.
+fn no_brace(input: &str, word: &str) -> Diag {
+    diag(
+        Code::S020,
+        at(input, word, 0),
+        word,
+        &format!("expected `{{`, found `{word}`"),
+        "Add `{` here.",
+    )
+}
+
+/// The error of the first `opener` of `input`, which nothing closes.
+fn never_closed(input: &str, opener: &str, fix: &str) -> Diag {
+    diag(
+        Code::S021,
+        at(input, opener, 0),
+        opener,
+        &format!("this `{opener}` is never closed"),
+        fix,
+    )
+}
+
+/// The one error of the list `written` in `input`.
+fn several(input: &str, written: &str, declarations: &[&str]) -> Diag {
+    let declarations: Vec<String> = declarations.iter().map(|d| (*d).to_owned()).collect();
+    one_name_only(at(input, written, 0).start, written, &declarations)
+}
+
+/// Headers with no `{`, the list behind each, the word it starts with, and its declarations.
+const BEHIND_A_HEADER: [(&str, &str, &str, &[&str]); 12] = [
+    (
+        "function void f()",
+        "number h,\na",
+        "number",
+        &["number h = 0", "number a = 0"],
+    ),
+    (
+        "function void f()",
+        "number h, a",
+        "number",
+        &["number h = 0", "number a = 0"],
+    ),
+    (
+        "function void f()",
+        "number h = 1,\n  z = 2,\n  y = 3",
+        "number",
+        &["number h = 1", "number z = 2", "number y = 3"],
+    ),
+    (
+        "function void f()",
+        "number h,\na, b",
+        "number",
+        &["number h = 0", "number a = 0", "number b = 0"],
+    ),
+    (
+        "function void f()",
+        "List<string> h,\na",
+        "List",
+        &["List<string> h = []", "List<string> a = []"],
+    ),
+    (
+        "component C()",
+        "number h = 1,\nz = 2",
+        "number",
+        &["number h = 1", "number z = 2"],
+    ),
+    // The record below is the type.
+    ("component C()", "R h,\na", "R", &["R h = …", "R a = …"]),
+    (
+        "layout M()",
+        "string c = \"\",\nz",
+        "string",
+        &["string c = \"\"", "string z = \"\""],
+    ),
+    (
+        "page P()",
+        "string c = \"\",\nz",
+        "string",
+        &["string c = \"\"", "string z = \"\""],
+    ),
+    (
+        "test \"a\"",
+        "number h,\na",
+        "number",
+        &["number h = 0", "number a = 0"],
+    ),
+    (
+        "store S",
+        "number h,\na",
+        "number",
+        &["number h = 0", "number a = 0"],
+    ),
+    (
+        "store S",
+        "mut number h = 1,\na = 2",
+        "mut",
+        &["mut number h = 1", "mut number a = 2"],
+    ),
+];
+
+/// What's wrong with `written` between `above` and `below`, if anything: its errors aren't `expected`,
+/// `below` isn't what it is alone, or not every name of `declarations` is declared.
+fn wrong_in(
+    (entry, above, below): (Entry, &str, &str),
+    written: &str,
+    declarations: &[&str],
+    expected: impl Fn(&str) -> [Diag; 2],
+) -> Option<String> {
+    let text = format!("{above}§\n{below}");
+    let input = text.replace('§', written);
+    let checked = check(entry, &input);
+    let last = |root: &laros_syntax::SyntaxNode| {
+        root.last_child()
+            .map(|node| (node.kind(), node.text().to_string(), without_trivia(&node)))
+    };
+    let stays = below.is_empty() || last(&checked.root()) == last(&check(entry, below).root());
+    let names: Vec<&str> = declarations
+        .iter()
+        .map(|d| d.split(" = ").next().expect("a type and a name"))
+        .map(|d| d.rsplit(' ').next().expect("a name"))
+        .collect();
+    let declared = names_declared((entry, &text), written);
+    if checked.diags == expected(&input) && stays && declared == names {
+        return None;
+    }
+    Some(format!(
+        "{input:?}\n  what's below stays: {stays}, declares {declared:?}\n  {:?}",
+        checked.diags
+    ))
+}
+
+#[test]
+fn a_list_behind_a_header_with_no_brace_is_one_error_beside_the_headers() {
+    let mut wrong = Vec::new();
+    for (header, written, word, declarations) in BEHIND_A_HEADER {
+        let place = (Entry::File, &*format!("{header} "), BELOW);
+        wrong.extend(wrong_in(place, written, declarations, |input| {
+            [no_brace(input, word), several(input, written, declarations)]
+        }));
+    }
+    let two: &[&str] = &["number h = 0", "number a = 0"];
+    let statements = ["if (b)", "for (T b of c)", "while (b)"];
+    for header in statements {
+        for written in ["number h,\na", "number h, a"] {
+            let place = (Entry::Body, &*format!("{header} "), "g(1)\n");
+            wrong.extend(wrong_in(place, written, two, |input| {
+                [no_brace(input, "number"), several(input, written, two)]
+            }));
+        }
+    }
+    assert_none(&wrong, BEHIND_A_HEADER.len() + statements.len() * 2);
+}
+
+/// The block ends above the declaration below it, and there's no other line for the list's end.
+#[test]
+fn a_list_in_a_block_that_nothing_closes_is_one_error_beside_the_blocks() {
+    let two: &[&str] = &["number h = 0", "number a = 0"];
+    let mut wrong = Vec::new();
+    let places = [
+        (Entry::File, "function void f() {\n  ", BELOW),
+        (Entry::File, "component C() {\n  ", BELOW),
+        (Entry::File, "page P() {\n  ", BELOW),
+        (Entry::File, "layout M() {\n  ", BELOW),
+        (Entry::File, "store S {\n  ", BELOW),
+        (Entry::File, "function void f() {\n  ", ""),
+        (Entry::Body, "if (b) {\n  ", ""),
+        (Entry::Body, "for (T b of c) {\n  ", ""),
+        (Entry::Body, "() => { ", ""),
+        (Entry::Body, "x = () => {\n  ", ""),
+    ];
+    for place in places {
+        for written in ["number h,\na", "number h,\n  a", "number h, a"] {
+            wrong.extend(wrong_in(place, written, two, |input| {
+                let fix = "Close it with `}` where its block ends.";
+                [never_closed(input, "{", fix), several(input, written, two)]
+            }));
+        }
+    }
+    assert_none(&wrong, places.len() * 3);
+}
+
+/// The same block with its `}` has the list's error alone.
+#[test]
+fn a_list_in_a_block_that_is_closed_is_the_one_error() {
+    let two: &[&str] = &["number h = 0", "number a = 0"];
+    for (entry, text) in [
+        (
+            Entry::File,
+            "function void f() {\n  §\n}\nrecord R { string s }\n",
+        ),
+        (Entry::File, "component C() {\n  §\n}\n"),
+        (Entry::File, "store S {\n  §\n}\n"),
+        (Entry::Body, "if (b) {\n  §\n}\n"),
+        (Entry::Body, "x = () => {\n  §\n}\n"),
+        (Entry::File, "§\nrecord R { string s }\n"),
+    ] {
+        for written in ["number h,\na", "number h, a"] {
+            let input = text.replace('§', written);
+            assert_eq!(
+                check(entry, &input).diags,
+                [several(&input, written, two)],
+                "{input:?}"
+            );
+        }
+    }
+}
+
+/// What the header itself has wrong is an error of its own.
+#[test]
+fn a_list_behind_a_function_with_no_return_type_and_no_brace_is_whole() {
+    let input = "function f() number h,\na\nrecord R { string s }\n";
+    assert_parse(
+        "several_names_behind_a_function_with_no_brace",
+        Entry::File,
+        input,
+        &[
+            diag(
+                Code::S103,
+                at(input, "f", 1),
+                "f",
+                "`f` has no return type",
+                "Write it before the name, like `function void f()`.",
+            ),
+            no_brace(input, "number"),
+            several(input, "number h,\na", &["number h = 0", "number a = 0"]),
+        ],
+    );
+}
+
+/// The next line is a statement of its own when no comma stands above it, and another declaration
+/// when one does.
+#[test]
+fn a_line_below_an_unfinished_declaration_is_its_own_unless_a_comma_joins_them() {
+    for line in ["number h = 1\na = 2", "number h = f(1,\n  2)"] {
+        let input = format!("if (b) {line}\n");
+        assert_eq!(
+            check(Entry::Body, &input).diags,
+            [no_brace(&input, "number")],
+            "{input:?}"
+        );
+    }
+    let below = "function void f() number h,\nrecord R { string s }\n";
+    let checked = check(Entry::File, below);
+    assert_eq!(checked.diags, [no_brace(below, "number")]);
+    let last = checked
+        .root()
+        .last_child()
+        .map(|node| node.text().to_string());
+    assert_eq!(last.as_deref(), Some("record R { string s }"));
+}
+
+/// "A line of two or more names and nothing else" is text (Compiler → 10. The front end → The parser →
+/// Where the grammar alone can't choose), and declares nothing.
+#[test]
+fn words_behind_a_header_with_no_brace_are_no_list_of_names() {
+    for words in ["Hello there, friend", "Hello there"] {
+        let input = format!("component C() {words}\n{BELOW}");
+        let checked = check(Entry::File, &input);
+        assert_eq!(checked.diags, [no_brace(&input, "Hello")], "{input:?}");
+        let text = format!("component C() §\n{BELOW}");
+        let declared = names_declared((Entry::File, &text), words);
+        assert_eq!(declared, [""; 0], "{input:?}");
+    }
+}
+
+/// Names on two lines with a comma between them, where Laros has a list.
+#[test]
+fn a_list_of_names_over_two_lines_has_no_error_where_one_goes() {
+    for body in [
+        "f(h,\n  a)\n",
+        "x = [h,\n  a]\n",
+        "x = { h: 1,\n  a: 2 }\n",
+        "x = (number h,\n  number a) => h\n",
+        "x = () => {\n  number h = 0\n  number a = 0\n}\n",
+        "if (b) {\n  number h = f(1,\n    2)\n  a = 2\n}\n",
+        "number h = 0\nnumber a = 0\n",
+    ] {
+        assert_eq!(check(Entry::Body, body).diags, [], "{body:?}");
+    }
+    for file in [
+        "function void f(number h,\n  number a) { }\n",
+        "component C(number h,\n  number a) { <p>h,\n  a</p> }\n",
+        "import { h,\n  a } from \"b\"\n",
+        "record R { number h,\n  number a }\n",
+        "store S {\n  number h = 0\n  mut number a = 0\n}\n",
+    ] {
+        assert_eq!(check(Entry::File, file).diags, [], "{file:?}");
+    }
+}

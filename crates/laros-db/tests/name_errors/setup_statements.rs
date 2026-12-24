@@ -64,7 +64,8 @@ fn a_component_page_layout_store_client_and_worker_file_take_setup_statements() 
 }
 
 /// "error: a server file takes no setup statements. … Write it in the function that needs it.",
-/// at the whole statement.
+/// at the whole statement. `tokens.lr` and `app.config.lr` hold one block, and what else stands there
+/// has another error (`config_errors`).
 #[test]
 fn every_other_kind_of_file_takes_none() {
     for (path, kind) in [
@@ -74,8 +75,6 @@ fn every_other_kind_of_file_takes_none() {
         ("lib/a.lr", "an ordinary file"),
         ("lib/a.content.lr", "a content file"),
         ("lib/a.test.lr", "a test file"),
-        ("tokens.lr", "the file of the design tokens"),
-        ("app.config.lr", "the file of the project's config"),
     ] {
         let refused = error(
             Code::F041,

@@ -167,7 +167,6 @@ pub(super) fn head_of(body: &Body, target: ExprId) -> Option<(ExprId, &Name)> {
 /// What a file of `kind` is, when its top level runs nothing, so it takes no setup statement.
 fn takes_no_setup(kind: FileKind) -> Option<Arg> {
     let note = |id| Arg::Note(id, Box::new([]));
-    let file_of = |id| Arg::Note(NoteId::FileOf, Box::new([note(id)]));
     match kind {
         FileKind::Page
         | FileKind::Layout
@@ -182,8 +181,8 @@ fn takes_no_setup(kind: FileKind) -> Option<Arg> {
         FileKind::Ordinary => Some(note(NoteId::OrdinaryFile)),
         FileKind::Content => Some(note(NoteId::ContentFile)),
         FileKind::Test => Some(note(NoteId::TestFile)),
-        FileKind::Tokens => Some(file_of(NoteId::TokensFile)),
-        FileKind::Config => Some(file_of(NoteId::ConfigFile)),
+        // The parser refuses whatever stands beside their one block.
+        FileKind::Tokens | FileKind::Config => None,
         // Never read as Laros.
         FileKind::Ignored => None,
     }

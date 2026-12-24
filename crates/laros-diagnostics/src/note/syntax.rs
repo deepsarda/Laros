@@ -518,6 +518,8 @@ macro_rules! syntax_notes {
             /// For a type of an environment variable that text can't be read as, like a record
             /// (`S153`, `S172`): `{0}` is one that it can.
             WriteTypeWithTextForm => "An environment variable holds text, so write one type that has a text form, like `{0}`.",
+            /// For a name with no type (`S103`).
+            WriteItBeforeTheName => "Write it before the name, like `{0}`.",
             /// For `let a = 1, b = 2` (`S156`): the declaration of each name but the last, joined by
             /// `` `, ` ``, and the last one's.
             WriteEachDeclaration => "Write a declaration for each: `{0}` and `{1}`.",
@@ -588,6 +590,17 @@ macro_rules! syntax_notes {
             /// `~=`, which in some languages is `!=`.
             CompareOrAssign => "To compare, write `!=`. To change a value, write `=`.",
 
+            // What stands in the one block of its file, and what to write instead of what stands outside
+            // it (`S190`).
+
+            SettingsInConfig => "settings in `app.config.lr`",
+            TokensInTokens => "design tokens in `tokens.lr`",
+            WriteSettingsLike => "Write them like `config {{ target: Node() }}`.",
+            WriteTokensLike => "Write them like `tokens {{ color {{ brand: \"#0a7\" }} }}`.",
+            /// Of a second block.
+            PutSettingsInTheFirst => "Put its settings in the first one.",
+            PutTokensInTheFirst => "Put its tokens in the first one.",
+
             // What a `=` can't do where it stands, and what's written there (`S173`). `{0}` is the
             // left side.
 
@@ -599,8 +612,14 @@ macro_rules! syntax_notes {
             FieldTakesAColon => "a field takes `:`, not `=`",
             /// After a map's key.
             MapEntryTakesAColon => "a map's entry takes `:`, not `=`",
+            /// After a setting's name.
+            SettingTakesAColon => "a setting takes `:`, not `=`",
             /// Anywhere else.
             AssignmentHasNoValue => "an assignment has no value of its own, so nothing can use it here",
+            /// For a setting with a value.
+            WriteTheColon => "Write `:`.",
+            /// For a setting with a `{` after the `=`, which starts a block or a map.
+            WriteBraceOrColon => "Write a block's `{{` right after its name, and `:` before any other value.",
             /// `{1}` is the right side.
             WriteAComparison => "Write {0} == {1}.",
             /// `{1}` is the right side.

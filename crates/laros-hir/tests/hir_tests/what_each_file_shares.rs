@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::{Code, ImportPart};
 use laros_hir::{
-    FileBinding, ItemTree, classify_file_kind, compute_file_exports, lower_item_tree,
-    resolve_file_scope,
+    FileBinding, FileExports, FileKind, ItemTree, classify_file_kind, compute_file_exports,
+    lower_item_tree, resolve_file_scope,
 };
 use laros_syntax::parse_file;
 
@@ -206,11 +206,23 @@ fn a_content_file_shares_its_collection() {
     assert_shares_with_all("lib/notes.content.lr", collection, &["Post"], MOVE_IT);
 }
 
-/// "A `.test.lr` file: nothing", and "`tokens.lr` and `app.config.lr`: nothing by import".
+/// "A `.test.lr` file: nothing", and "`tokens.lr` and `app.config.lr`: nothing by import". Those two
+/// declare no function and no type.
 #[test]
 fn a_test_file_the_tokens_and_the_config_share_nothing() {
-    for path in ["lib/notes.test.lr", "tokens.lr", "app.config.lr"] {
-        assert_shares_with_all(path, "", &[], MOVE_IT);
+    assert_shares_with_all("lib/notes.test.lr", "", &[], MOVE_IT);
+
+    for (path, kind, all_it_declares) in [
+        (
+            "tokens.lr",
+            FileKind::Tokens,
+            "tokens { }\ntheme Dark { }\n",
+        ),
+        ("app.config.lr", FileKind::Config, "config { }\n"),
+    ] {
+        let declared = tree(path, &[all_it_declares, "test \"a\" { }\n"].concat());
+        let shared = compute_file_exports(kind, &declared);
+        assert_eq!(shared, FileExports::default(), "{path}");
     }
 }
 

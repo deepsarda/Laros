@@ -43,8 +43,8 @@ const EVERY_PLACE: &str = concat!(
     "config { env { §dd } }\n",
 );
 
-/// The place that takes no type of yours but a union of texts: "An `env` entry holds text"
-/// (Language specification → Declarations → Scope).
+/// The place that takes no list, and no type of yours but a union of texts: "An `env` entry holds
+/// text" (Language specification → Declarations → Scope).
 const ENV_ENTRY: &str = "dd";
 
 /// The two places that take only a type first: what a function returns, and a pattern.
@@ -81,12 +81,18 @@ fn a_nullable_list_of_typescript_in_every_place_leaves_its_name_and_what_is_arou
         .iter()
         .map(|(at, name)| {
             let end = at.end - name.len() - 1;
+            let fix = if name == ENV_ENTRY {
+                "An environment variable holds text, so write one type that has a text form, like \
+                 `string?`."
+            } else {
+                "Write `List<string>?`."
+            };
             diag(
                 Code::S152,
                 end - "string[]?".len()..end,
                 "string[]?",
                 "`string[]?` is how TypeScript writes this type",
-                "Write `List<string>?`.",
+                fix,
             )
         })
         .collect();

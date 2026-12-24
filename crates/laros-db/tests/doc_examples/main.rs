@@ -12,10 +12,13 @@
 //! **An error here is a mistake in the document or in name lookup, until the example is read
 //! and says otherwise.** Add a name to [`left_out`] only when the example neither declares nor
 //! imports it.
+//!
+//! [`settings`] holds the document's config blocks and its tables of settings against the compiler's.
 
 mod check;
 mod left_out;
 mod project;
+mod settings;
 mod tests;
 mod whole_files;
 

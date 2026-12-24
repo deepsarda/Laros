@@ -6,6 +6,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::name_case::fix_in_env;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::UNTOLD;
 use crate::parser::foreign::colon_eq::report_colon_value;
@@ -14,7 +15,7 @@ use crate::parser::foreign::names::{is_foreign_null, laros_name_of};
 use crate::parser::foreign::pair::{After, Pair, Place, Word, go_together};
 use crate::parser::foreign::stands::{Stands, advice_there};
 use crate::parser::foreign::type_at::{Form, tokens_range};
-use crate::parser::foreign::undeclared::{Takes, report_undeclared};
+use crate::parser::foreign::undeclared::{Takes, in_text_form, report_undeclared};
 use crate::parser::foreign::value_type::type_of_value_at;
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{ValueSite, starting_value_example, type_of_loop_item};
@@ -33,11 +34,15 @@ pub(super) fn report_type(
     if report_undeclared(p, range, ty, ty.text.clone(), takes) {
         return;
     }
-    let fix = match declaration.filter(|_| ty.holds_anything) {
-        Some(declaration) => what_to_write(Some(ty), declaration),
-        // Only the reader knows the type that's meant.
-        None if ty.holds_anything => written_in(NoteId::WriteTypeAsIn, ty.text.clone()),
-        None => what_to_write(Some(ty), ty.text.clone()),
+    let fix = if let Some(in_text) = in_text_form(ty, &ty.text, takes) {
+        written_in(NoteId::WriteTypeWithTextForm, in_text)
+    } else {
+        match declaration.filter(|_| ty.holds_anything) {
+            Some(declaration) => what_to_write(Some(ty), declaration),
+            // Only the reader knows the type that's meant.
+            None if ty.holds_anything => written_in(NoteId::WriteTypeAsIn, ty.text.clone()),
+            None => what_to_write(Some(ty), ty.text.clone()),
+        }
     };
     let written = quote_line(p, range);
     p.error_at(Code::S152, range, [written, fix]);
@@ -55,7 +60,10 @@ pub(crate) fn report_type_after(
         return;
     }
     let written = quote_line(p, whole);
-    let fix = what_to_write(Some(ty), order);
+    let fix = match in_text_form(ty, &order, takes) {
+        Some(in_text) => written_in(NoteId::WriteTypeWithTextForm, in_text),
+        None => what_to_write(Some(ty), order),
+    };
     p.error_at(Code::S104, whole, [written, fix]);
 }
 
@@ -133,11 +141,13 @@ pub(crate) fn report_void(p: &mut Parser<'_>, void: TextRange, name: TextRange) 
 
 /// Reports that nothing before the name in `range` is its type, with an `example` of one.
 pub(crate) fn report_no_type(p: &mut Parser<'_>, range: TextRange, example: String) {
-    let args = [
-        p.quote(range),
-        note(NoteId::Type),
-        Arg::Text(example.into()),
-    ];
+    let fix = written_in(NoteId::WriteItBeforeTheName, example);
+    report_no_type_with(p, range, fix);
+}
+
+/// [`report_no_type`] with a `fix` of its own.
+pub(crate) fn report_no_type_with(p: &mut Parser<'_>, range: TextRange, fix: Arg) {
+    let args = [p.quote(range), note(NoteId::Type), fix];
     p.error_at(Code::S103, range, args);
 }
 
@@ -152,7 +162,7 @@ pub(super) fn report_pair(
     name: &str,
     stands: Stands,
 ) {
-    let example = written(p, pair, ty, name);
+    let mut example = written(p, pair, ty, name);
     if let (Some(ty), Some(end)) = (ty, pair.end())
         && ty.needs_declaration()
     {
@@ -160,7 +170,19 @@ pub(super) fn report_pair(
         report_undeclared(p, whole, ty, example, pair.place.takes());
         return;
     }
-    let elsewhere = advice_there(p, pair, ty, &example, name, stands);
+    let elsewhere = if let Some(ty) = ty
+        && let Some(in_text) = in_text_form(ty, &example, pair.place.takes())
+    {
+        example = in_text;
+        Some(written_in(NoteId::WriteTypeWithTextForm, example.clone()))
+    } else if pair.place.takes() == Takes::TextForm
+        && ty.is_none_or(|ty| ty.is_told() && ty.lacks.is_none())
+        && let Some(fix) = fix_in_env(p.nth_text(pair.name), example.clone())
+    {
+        Some(fix)
+    } else {
+        advice_there(p, pair, ty, &example, name, stands)
+    };
     let wrong_word = (0..pair.words).find_map(|n| match pair.word(p, n) {
         Some(word @ (Word::Declares | Word::Unknown)) => Some((n, word)),
         _ => None,

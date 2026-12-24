@@ -9,8 +9,8 @@ use laros_diagnostics::{
     place_all,
 };
 use laros_hir::{
-    Body, BodyResolution, BodySourceMap, ProjectModules, calls_of_statements,
-    collections_named_elsewhere,
+    Body, BodyResolution, BodySourceMap, ItemKind, ProjectModules, calls_of_statements,
+    check_config, collections_named_elsewhere,
 };
 
 use crate::Db;
@@ -78,6 +78,18 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
             &signature_resolution(db, item_id),
             &mut out,
         );
+    }
+
+    // 5. The config's settings. What the check settles, name lookup has no error about.
+    for item in tree
+        .items
+        .iter()
+        .filter(|item| item.kind() == ItemKind::Config)
+    {
+        let item_id = ItemId::new(db, item.key.clone());
+        let check = check_config(item, &body(db, item_id), &body_resolution(db, item_id));
+        out.retain(|error| !check.settled.contains(&error.anchor));
+        out.extend(check.errors);
     }
 
     // The head of a lambda that no function takes goes with the call.

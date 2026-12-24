@@ -215,8 +215,13 @@ fn config_items(node: &SyntaxNode) -> Vec<ConfigItem> {
                     items: config_items(&child),
                 }));
             } else if let Some(block) = ast::EnvBlock::cast(child) {
+                let item = if has_token(block.syntax(), SyntaxKind::NAME) {
+                    ConfigItem::Env
+                } else {
+                    ConfigItem::StrayEnv
+                };
                 out.extend(block.env_decls().map(|decl| {
-                    ConfigItem::Env(EnvEntry {
+                    item(EnvEntry {
                         attrs: attr_names(decl.attributes()),
                         is_public: has_token(decl.syntax(), SyntaxKind::PUBLIC_KW),
                         ty: decl.ty().map(|ty| written(&ty)),

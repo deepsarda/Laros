@@ -793,7 +793,7 @@ S152@665..674 "string[]?": `string[]?` is how TypeScript writes this type
 S152@685..694 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
 S152@713..722 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
+    fix: An environment variable holds text, so write one type that has a text form, like `string?`.
 S152@739..748 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
 S152@777..786 "string[]?": `string[]?` is how TypeScript writes this type

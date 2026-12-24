@@ -85,21 +85,23 @@ fn mistakes_in_markup_are_marked_behind_hindi_and_an_emoji() {
     );
 }
 
+/// A setting written twice, beside a mistake in the design tokens; and one that's misspelled, in a
+/// config that's right around it.
 #[test]
 fn mistakes_in_the_config_and_in_the_design_tokens_show_their_lines() {
     let config = concat!(
-        "export config {\n",
-        "  site: \"https://shoes.example\"\n",
-        "  site: \"https://shop.example\"\n",
+        "config {\n",
+        "  publicUrl: \"https://shoes.example\"\n",
+        "  publicUrl: \"https://shop.example\"\n",
         "}\n",
     );
     let tokens = "tokens {\n  color {\n    ink: \"#111\",,\n    brand: \"#f00\"\n  }\n}\n";
     assert_eq!(
         check(&[("tokens.lr", tokens), ("app.config.lr", config)]),
         concat!(
-            "error[F048]: `site` is already set, at app.config.lr:2 (app.config.lr:3).\n",
-            "           3 |   site: \"https://shop.example\"\n",
-            "             |   ^^^^\n",
+            "error[F048]: `publicUrl` is already set, at app.config.lr:2 (app.config.lr:3).\n",
+            "           3 |   publicUrl: \"https://shop.example\"\n",
+            "             |   ^^^^^^^^^\n",
             "             Keep one of them.\n",
             "error[S020]: expected a token entry, found `,` (tokens.lr:3).\n",
             "           3 |     ink: \"#111\",,\n",
@@ -109,6 +111,27 @@ fn mistakes_in_the_config_and_in_the_design_tokens_show_their_lines() {
             "Read more: laros explain F048\n",
         )
     );
+
+    let misspelled = concat!(
+        "config {\n",
+        "  navigation { keptPages: 5 }\n",
+        "  publicUlr: \"https://shoes.example\"\n",
+        "}\n",
+    );
+    assert_eq!(
+        check(&[("app.config.lr", misspelled)]),
+        concat!(
+            "error[G001]: `config` has no setting `publicUlr` (app.config.lr:3).\n",
+            "           3 |   publicUlr: \"https://shoes.example\"\n",
+            "             |   ^^^^^^^^^\n",
+            "             Did you mean `publicUrl`?\n",
+            "1 error\n",
+            "Read more: laros explain G001\n",
+        )
+    );
+    // Written as the message says, it's right.
+    let corrected = misspelled.replace("publicUlr", "publicUrl");
+    assert_eq!(check(&[("app.config.lr", &corrected)]), "");
 }
 
 /// Imports, and the files themselves: an error about a file's name or its folder has no line of

@@ -131,8 +131,9 @@ ConfigEntry =
 ConfigKey =
   NameRef? StringExpr?
 
+// Its variables have no `env` of their own where one is missing around them, or stands before a `:`.
 EnvBlock =
-  'env' EnvDecl*
+  'env'? EnvDecl*
 
 EnvDecl =
   Attribute* 'public'? Type? NameDef? Expr?

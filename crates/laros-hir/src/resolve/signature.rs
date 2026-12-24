@@ -7,13 +7,13 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::{Arg, BodyPart, BodyRef, Code, NoteId};
 
-use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRefId};
+use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRef, TypeRefId};
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::scope::{FileScope, ProjectNames};
 
 use super::ctx::ResolveCtx;
-use super::{BodyResolution, ResolveAnchor};
+use super::{BodyResolution, Resolution, ResolveAnchor};
 
 /// Resolves a signature [`Body`] like [`resolve_signature_body_in_project`], leaving what the
 /// rest of the project settles unresolved.
@@ -120,10 +120,35 @@ impl ResolveCtx<'_> {
                     .chain(member.fields.iter().map(|(_, ty)| ty))
             })
             .chain(&types.interface)
-            .chain(&types.declared)
-            .chain(&types.env);
+            .chain(&types.declared);
         for &ty in after_fields {
             self.resolve_type_ref(ty);
+        }
+        for &ty in &types.env {
+            let errors_before = self.out.diagnostics.len();
+            self.resolve_type_ref(ty);
+            self.check_text_form(ty, errors_before);
+        }
+    }
+
+    /// Reports the built-in type `ty` of a variable of `env` when it has no text form (API reference →
+    /// 5.2 The text-form rule): one that holds others, like `List<string>` or `Money<Inr>`, `Bytes`,
+    /// `Json` or `Password`. That's the one error for the type, whose own errors start at
+    /// `errors_before`: the `int` in `List<int>` goes with it. Whether a type of the project has a text
+    /// form waits for type checking.
+    fn check_text_form(&mut self, ty: TypeRefId, errors_before: usize) {
+        let ty = if let TypeRef::Nullable(of) = self.body.types[ty] {
+            of
+        } else {
+            ty
+        };
+        if let TypeRef::Named { args, .. } = &self.body.types[ty]
+            && let Some(Resolution::Std(std)) = self.out.type_resolutions.get(ty)
+            && (!args.is_empty() || matches!(std.name(), "Bytes" | "Json" | "Password"))
+        {
+            let name = Arg::Text(std.name().into());
+            self.out.diagnostics.truncate(errors_before);
+            self.report(Code::G008, ResolveAnchor::TypeRef(ty), vec![name]);
         }
     }
 

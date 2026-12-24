@@ -34,8 +34,8 @@ const RIGHT: &[Different] = &[(
 const NO_FUNCTION: &str = "a cookie's type \"must be a type that can travel\", and a metric's is \
                            one of three (Declarations → Other declarations, rules 3 and 7)";
 
-const NO_LIST: &str = "an `env` value may be of \"any type with a text form\" and is never several \
-                       values, so it's no list (API reference → 5.2 The text-form rule)";
+const NO_TEXT: &str = "an `env` value may be of \"any type with a text form\", so it's no list, no map \
+                       and no function (API reference → 5.2 The text-form rule)";
 
 /// The cells the table has none of, since the form's type can't be the place's, however it's
 /// written.
@@ -44,8 +44,15 @@ const LEFT_OUT: &[Different] = &[
     ("a cookie", "a: () => string", NO_FUNCTION),
     ("a metric", "() => string[] a", NO_FUNCTION),
     ("a metric", "a: () => string", NO_FUNCTION),
-    ("a setting's variable", "List<Pick<User, \"s\">> a", NO_LIST),
-    ("a setting's variable", "List<User & Admin> a", NO_LIST),
+    ("a setting's variable", "() => string[] a", NO_TEXT),
+    ("a setting's variable", "a: () => string", NO_TEXT),
+    ("a setting's variable", "List<string[]> a", NO_TEXT),
+    ("a setting's variable", "List<Vec<string>> a", NO_TEXT),
+    ("a setting's variable", "List<int> a", NO_TEXT),
+    ("a setting's variable", "Map<string, int> a", NO_TEXT),
+    ("a setting's variable", "List<string> a: string[]", NO_TEXT),
+    ("a setting's variable", "List<Pick<User, \"s\">> a", NO_TEXT),
+    ("a setting's variable", "List<User & Admin> a", NO_TEXT),
 ];
 
 /// Each form in each place.
@@ -71,19 +78,24 @@ fn is_one_of(different: &[Different], place: &Place, form: &Form) -> bool {
 }
 
 /// Whether `form` in `place` gets a type with a text form instead of its own: "An `env` entry holds
-/// text", so no type that has to be declared fits there but a union of texts (Declarations → Scope).
+/// text", so no list or map fits there, and no type that has to be declared but a union of texts
+/// (Declarations → Scope).
 fn gets_a_text_form(place: &Place, form: &Form) -> bool {
     let made = matches!(
         form.slip,
         Slip::Joined(..) | Slip::Record(..) | Slip::Fields(_) | Slip::Made(_)
     );
-    place.path == CONFIG && made && !form.joins_texts()
+    let holds_others = ["List<", "Map<", "Set<"]
+        .iter()
+        .any(|of| form.right.starts_with(of));
+    place.path == CONFIG && (made && !form.joins_texts() || holds_others)
 }
 
 /// The form as Laros writes it in `place`: the value's words, then its type and its name.
 fn right(place: &Place, form: &Form) -> String {
     if gets_a_text_form(place, form) {
-        return form.right.replace("Value", "string");
+        let question = if form.right.ends_with("? a") { "?" } else { "" };
+        return format!("string{question} a");
     }
     let changes = if form.changes() && place.may_change {
         "mut "
@@ -156,7 +168,7 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
         let message = format!("no type named {name} is declared or imported");
         error(Code::F034, &message, fix)
     };
-    // Of a type to declare or to make, `or` is what a place that may have it says.
+    // Of a type with no text form, `or` is what a place that may have it says.
     let unless_text = |value: &str, or: String| {
         if gets_a_text_form(place, form) {
             format!(
@@ -194,7 +206,7 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
             error(
                 Code::S104,
                 &format!("`{whole}` is in TypeScript's order: in Laros the type comes first"),
-                &or_its_type(format!("Write `{right}`.")),
+                &unless_text(&right, or_its_type(format!("Write `{right}`."))),
             ),
         ),
         Slip::Twice => {
@@ -215,7 +227,10 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
             error(
                 Code::S152,
                 &format!("`{written}` is how TypeScript writes this type"),
-                &or_its_type(format!("Write `{laros}`.")),
+                &unless_text(
+                    right.trim_end_matches(" a"),
+                    or_its_type(format!("Write `{laros}`.")),
+                ),
             ),
         ),
         Slip::Joined(types, members) => {
@@ -239,7 +254,10 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
                 error(
                     Code::S156,
                     &format!("Laros has no `{word}`"),
-                    &or_its_type(format!("Write a type, like {written}.")),
+                    &unless_text(
+                        &right,
+                        or_its_type(format!("Write a type, like {written}.")),
+                    ),
                 ),
             )
         }
@@ -251,7 +269,10 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
                 &format!("Write it like `{right}`."),
             ),
         ),
-        Slip::Named(name, laros) => (name, no_type_named(name, &format!("Write `{laros}`."))),
+        Slip::Named(name, laros) => {
+            let fix = unless_text("string", format!("Write `{laros}`."));
+            (name, no_type_named(name, &fix))
+        }
         Slip::Nameless(name) => (
             name,
             no_type_named(

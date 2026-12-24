@@ -11,6 +11,7 @@
 
 mod globals;
 mod names;
+mod settings;
 mod values;
 
 use std::collections::BTreeSet;
@@ -230,9 +231,29 @@ const OF_THE_TABLES: (NoteId, NoteId) = (NoteId::UseListOrSet, NoteId::Quoted);
 #[test]
 fn every_message_for_a_name_of_another_language_writes_code_that_is_right() {
     let (first, end) = OF_THE_TABLES;
-    let of_the_tables = |note: &NoteId| (first..end).contains(note);
+    let of_the_tables =
+        |note: &NoteId| (first..end).contains(note) && !OF_THE_SETTINGS.contains(note);
     let notes: Vec<NoteId> = NoteId::ALL.iter().copied().filter(of_the_tables).collect();
     assert_code_is_right(&[globals::ROWS, names::ROWS], &notes);
+}
+
+/// The notes of the errors about the files with one block, `app.config.lr` and `tokens.lr`.
+const OF_THE_SETTINGS: [NoteId; 10] = [
+    NoteId::WriteSettingsLike,
+    NoteId::PutSettingsInTheFirst,
+    NoteId::WriteTokensLike,
+    NoteId::PutTokensInTheFirst,
+    NoteId::InLarosItIs,
+    NoteId::ItsSettings,
+    NoteId::ItsOneSetting,
+    NoteId::LeaveItOutForNow,
+    NoteId::UseCustomForNow,
+    NoteId::WaitsForItsTarget,
+];
+
+#[test]
+fn every_message_about_a_setting_writes_code_that_is_right() {
+    assert_code_is_right(&[settings::ROWS], &OF_THE_SETTINGS);
 }
 
 /// The notes that say it for a call as a declaration's value, where it's more than one declaration.

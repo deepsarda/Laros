@@ -1,0 +1,228 @@
+//! The check of a config against the [table](super::SETTINGS), without types: its names, and the
+//! values that are written out (`docs/errors.md`, "The config file"). A value that an expression gives
+//! waits for type checking, all but `env.x`, whose declaration stands in the same file.
+
+mod report;
+mod value;
+
+use std::collections::HashSet;
+
+use laros_diagnostics::{Anchor, BodyPart, BodyRef, Code, Diagnostic, ItemPart};
+
+use crate::body::{Body, Expr, ExprId, Stmt, StmtId};
+use crate::item_tree::{ConfigItem, EnvEntry, Item, SettingKey, Signature};
+use crate::resolve::BodyResolution;
+
+use self::report::{At, setting, text};
+use super::{SettingRow, Takes};
+
+/// What the check of a config found.
+#[derive(Debug, Clone, Default)]
+pub struct ConfigCheck {
+    pub errors: Vec<Diagnostic>,
+    /// The values that the check has settled. What name lookup said of one, that nothing of that name
+    /// is declared, is no error, or no second one.
+    pub settled: Vec<Anchor>,
+}
+
+/// Checks the config `item`, whose block is `body`.
+#[must_use]
+pub fn check_config(item: &Item, body: &Body, resolution: &BodyResolution) -> ConfigCheck {
+    let mut check = Check {
+        block: BodyRef {
+            item: item.key.clone(),
+            part: BodyPart::Block,
+        },
+        variables: item.signature.env_entries(),
+        unfound: resolution
+            .diagnostics
+            .iter()
+            .map(|error| &error.anchor)
+            .collect(),
+        body,
+        resolution,
+        next: 0,
+        out: ConfigCheck::default(),
+    };
+    check.settings(&body.blocks[body.root].stmts, "config");
+    if let Signature::Config { items } = &item.signature {
+        check.variables(items, Some(("config", Takes::Block)), &mut 0);
+    }
+    check.out
+}
+
+struct Check<'a> {
+    block: BodyRef,
+    variables: Vec<&'a EnvEntry>,
+    /// Where name lookup has an error.
+    unfound: HashSet<&'a Anchor>,
+    body: &'a Body,
+    resolution: &'a BodyResolution,
+    /// The number of the next setting, as [`ItemPart::Setting`] counts them.
+    next: u32,
+    out: ConfigCheck,
+}
+
+/// What a value is for: a row, and the name that a message calls it by.
+#[derive(Clone, Copy)]
+struct For<'a> {
+    row: &'static SettingRow,
+    name: &'a str,
+}
+
+impl<'a> Check<'a> {
+    /// Checks the settings `stmts`, which stand in `block`, and gives back their names.
+    fn settings(&mut self, stmts: &'a [StmtId], block: &str) -> Vec<&'a str> {
+        let body = self.body;
+        let mut written = Vec::new();
+        for &stmt in stmts {
+            let Stmt::Setting { key, value, nested } = &body.stmts[stmt] else {
+                continue; // the default of a variable of `env`
+            };
+            let n = self.count();
+            written.extend(key.text());
+            let row = key
+                .text()
+                .and_then(|name| Some((name, self.row(block, name, setting(n))?)));
+            match row {
+                Some((name, row)) => {
+                    self.setting(For { row, name }, row.takes, (n, key), *value, nested);
+                }
+                None => self.pass(*value, nested),
+            }
+        }
+        written
+    }
+
+    /// Reports the variables that don't stand in the `env` block of `config`, once for each block:
+    /// one in a block of its own at its name, and an `env` in another block at that word. `items` are
+    /// what `block` holds: the name that the table has for it, and what it takes. It's `None` for one
+    /// that has its own error. `next` counts the variables before them. One with no name has nothing to
+    /// point at, and has its error from the parser.
+    fn variables(
+        &mut self,
+        items: &[ConfigItem],
+        block: Option<(&'static str, Takes)>,
+        next: &mut u32,
+    ) {
+        let mut is_said = false;
+        for item in items {
+            let (name, home, at) = match (item, block) {
+                (ConfigItem::Setting(setting), _) => {
+                    let inner = block.and_then(|block| block_in(block, setting.key.text()?));
+                    laros_base::maybe_grow(|| self.variables(&setting.items, inner, next));
+                    continue;
+                }
+                (_, None | Some((_, Takes::EnvBlock)))
+                | (ConfigItem::Env(_), Some(("config", _))) => {
+                    *next += 1;
+                    continue;
+                }
+                (ConfigItem::StrayEnv(entry), _) if entry.name.is_missing() => {
+                    *next += 1;
+                    continue;
+                }
+                (ConfigItem::Env(_), _) => ("env", "`config`", ItemPart::EnvBlockOf(*next)),
+                (ConfigItem::StrayEnv(entry), _) => {
+                    (entry.name.as_str(), "`env`", ItemPart::Env(*next))
+                }
+            };
+            *next += 1;
+            if !is_said && let Some(row) = SettingRow::find("config", "env") {
+                is_said = true;
+                let args = [name, home, row.example].map(text);
+                self.report(Code::G002, At::Part(at), args);
+            }
+        }
+    }
+
+    /// Checks the setting `n`, which writes `key`: its `value`, or what's `nested` in its block.
+    fn setting(
+        &mut self,
+        to: For<'a>,
+        takes: Takes,
+        (n, key): (u32, &SettingKey),
+        value: Option<ExprId>,
+        nested: &'a [StmtId],
+    ) {
+        let body = self.body;
+        match (takes, value) {
+            (Takes::Block, None) => {
+                let written = self.settings(nested, to.row.name);
+                self.required(to.row.name, &written, setting(n));
+            }
+            (Takes::WithNames(each), None) => {
+                for &stmt in nested {
+                    if let Stmt::Setting { key, value, nested } = &body.stmts[stmt] {
+                        let n = self.count();
+                        match key.text() {
+                            Some(name) => {
+                                let to = For { row: to.row, name };
+                                self.setting(to, *each, (n, key), *value, nested);
+                            }
+                            None => self.pass(*value, nested),
+                        }
+                    }
+                }
+            }
+            (Takes::Block | Takes::WithNames(_), Some(value)) => {
+                let is_block = matches!(
+                    body.exprs[value],
+                    Expr::Braces(_) | Expr::Map(_) | Expr::EmptyBraces
+                );
+                let edit = is_block.then(|| (At::Part(ItemPart::SettingColon(n)), String::new()));
+                self.wrong(to, takes, value, edit);
+            }
+            (_, Some(value)) => self.value(to, takes, value),
+            (Takes::EnvBlock, None) => {
+                // `env: { … }`. In `"env" { … }` it's the quotes, and there's no `:` to take away.
+                let without_colon = matches!(key, SettingKey::Name(_))
+                    .then(|| (At::Part(ItemPart::SettingColon(n)), String::new()));
+                self.report_wrong(to, takes, setting(n), without_colon);
+                self.pass(None, nested);
+            }
+            (_, None) => {
+                self.report_wrong(to, takes, setting(n), None);
+                self.pass(None, nested);
+            }
+        }
+    }
+
+    /// The number of the setting that's read next.
+    fn count(&mut self) -> u32 {
+        self.next += 1;
+        self.next - 1
+    }
+
+    /// Passes over the `value` and the `nested` settings of one that has its error, which it counts.
+    /// What they take isn't known, so neither is whether a name in them is wrong.
+    fn pass(&mut self, value: Option<ExprId>, nested: &[StmtId]) {
+        let body = self.body;
+        if let Some(value) = value {
+            self.settle_all(value);
+        }
+        laros_base::maybe_grow(|| {
+            for &stmt in nested {
+                if let Stmt::Setting { value, nested, .. } = &body.stmts[stmt] {
+                    self.count();
+                    self.pass(*value, nested);
+                }
+            }
+        });
+    }
+}
+
+/// The block called `name` in `block`, both by what the table calls them and what they take. `None` for
+/// one that isn't in the table, ships later or takes no block.
+fn block_in(block: (&'static str, Takes), name: &str) -> Option<(&'static str, Takes)> {
+    let (block, takes) = block;
+    if let Takes::WithNames(each) = takes {
+        return Some((block, *each));
+    }
+    let row = SettingRow::find(block, name).filter(|row| !row.is_later())?;
+    matches!(
+        row.takes,
+        Takes::Block | Takes::WithNames(_) | Takes::EnvBlock
+    )
+    .then_some((row.name, row.takes))
+}

@@ -4,7 +4,8 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::reads_as::without_trivia;
+use crate::{Entry, assert_parse, at, check, diag};
 
 fn not_a_name(input: &str, keyword: &str) -> crate::Diag {
     diag(
@@ -145,4 +146,56 @@ fn a_keyword_on_the_line_after_a_return_type_is_one_error() {
 #[test]
 fn keywords_after_a_dot_are_member_names() {
     assert_parse("keywords_as_members", Entry::Body, "x.return\ny?.if\n", &[]);
+}
+
+/// "**A setting's name in `app.config.lr`** may be a reserved word: only a name can stand there"
+/// (Language specification → Keywords), on a line of its own too, where a declaration could begin.
+#[test]
+fn every_keyword_before_a_colon_is_a_settings_name() {
+    const BELOW_A_VALUE: &str = "config {\n  app {\n    port: 1\n    §: a\n    name: b\n  }\n}\n";
+    let keywords = [
+        "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
+        "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing", "null",
+        "number", "raise", "return", "Self", "self", "string", "true", "void", "while",
+    ];
+    for config in [
+        "config { §: a }\n",
+        "config { app { §: a }; port: 1 }\n",
+        "config {\n  app {\n    §: a\n    name: b\n  }\n}\n",
+        BELOW_A_VALUE,
+    ] {
+        let named = check(Entry::File, &config.replace('§', "theme"));
+        assert_eq!(named.diags, [], "{config:?}");
+        let tree = without_trivia(&named.root()).join("\n");
+        assert_eq!(tree.matches("\"theme\"").count(), 1, "{tree}");
+        for keyword in keywords {
+            if keyword == "is" && config == BELOW_A_VALUE {
+                continue;
+            }
+            let input = config.replace('§', keyword);
+            let checked = check(Entry::File, &input);
+            assert_eq!(checked.diags, [], "{input:?}");
+            assert_eq!(
+                without_trivia(&checked.root()).join("\n"),
+                tree.replace("\"theme\"", &format!("\"{keyword}\"")),
+                "{input:?}"
+            );
+        }
+    }
+}
+
+/// "A line that **starts** with a token that only ever continues what came before it continues the line
+/// above", and `is` is one (Language specification → Lexical structure → Statements and line breaks,
+/// rule 2). No setting has that name.
+#[test]
+fn is_below_a_settings_value_belongs_to_that_value() {
+    let input = "config {\n  port: 1\n  is: a\n}\n";
+    let missing = diag(
+        Code::S065,
+        at(input, ":", 1),
+        ":",
+        "a type is missing after `is`",
+        "Write the type, or remove the `is`.",
+    );
+    assert_eq!(check(Entry::File, input).diags, [missing]);
 }

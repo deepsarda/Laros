@@ -118,8 +118,8 @@ fn an_env_entry_stands_once_in_the_config() {
     );
 }
 
-/// A block's settings are a list of their own, and so are a map's keys, where a name and the
-/// string that spells it are the one key.
+/// A block's settings are a list of their own, and so are the names of your own in one, where a name
+/// and the string that spells it are the one name.
 #[test]
 fn a_setting_is_set_once_in_its_block() {
     assert_errors(
@@ -127,20 +127,20 @@ fn a_setting_is_set_once_in_its_block() {
             "app.config.lr",
             concat!(
                 "config {\n",
-                "  publicUrl: \"a\"\n",
-                "  «publicUrl»: \"b\"\n",
-                "  db { url: \"x\"; «url»: \"y\" }\n",
-                "  «db» { url: \"z\" }\n",
-                "  redirects { \"/a\": \"/b\"; «\"/a\"»: \"/c\"; b: \"1\"; «\"b\"»: \"2\" }\n",
+                "  publicUrl: \"https://a.dev\"\n",
+                "  «publicUrl»: \"https://b.dev\"\n",
+                "  db { packages: [\"pg\"]; «packages»: [] }\n",
+                "  «db» { packages: [] }\n",
+                "  packagePlaces { \"a-b\": [Server]; «\"a-b\"»: []; c: [Server]; «\"c\"»: [] }\n",
                 "}\n",
             ),
         )],
         &[
             set("publicUrl", "app.config.lr:2"),
-            set("url", "app.config.lr:4"),
+            set("packages", "app.config.lr:4"),
             set("db", "app.config.lr:4"),
-            set("/a", "app.config.lr:6"),
-            set("b", "app.config.lr:6"),
+            set("a-b", "app.config.lr:6"),
+            set("c", "app.config.lr:6"),
         ],
     );
 }

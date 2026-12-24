@@ -210,4 +210,4 @@ S152@112..118 "Item[]": `Item[]` is how TypeScript writes this type
 S152@161..167 "Post[]": `Post[]` is how TypeScript writes this type
     fix: Write `List<Post>`.
 S152@197..201 "Id[]": `Id[]` is how TypeScript writes this type
-    fix: Write `List<Id>`.
+    fix: An environment variable holds text, so write one type that has a text form, like `string`.

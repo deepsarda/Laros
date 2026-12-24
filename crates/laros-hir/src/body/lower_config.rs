@@ -35,6 +35,8 @@ impl LowerCtx {
         let value = match entry.value() {
             Some(value) => Some(self.lower_expr(value.syntax(), BlockRole::Value)),
             None if has_token(entry.syntax(), SyntaxKind::L_BRACE) => None,
+            // `env: { … }`, whose braces are the block's.
+            None if entry.env_blocks().next().is_some() => None,
             None => Some(self.alloc_expr(Expr::Missing, None)),
         };
         let setting = Stmt::Setting {

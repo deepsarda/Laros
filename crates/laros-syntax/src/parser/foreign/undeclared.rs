@@ -74,6 +74,14 @@ fn what_to_declare(p: &Parser<'_>, ty: &LarosType, write: String, takes: Takes) 
     Arg::Note(advice, texts.map(|text| Arg::Text(text.into())).into())
 }
 
+/// `write`, which has the type `ty`, with a type that has a text form instead: where the place `takes`
+/// only those, and `ty` holds values of another type, as a list does.
+pub(super) fn in_text_form(ty: &LarosType, write: &str, takes: Takes) -> Option<String> {
+    let holds_others = matches!(ty.text.split_once('<'), Some(("List" | "Map" | "Set", _)));
+    (takes == Takes::TextForm && holds_others)
+        .then(|| write.replacen(&ty.text, &like_in_text(ty), 1))
+}
+
 /// Whether the file may have types of its own. `tokens.lr` holds design tokens and `app.config.lr`
 /// the `config`, and neither has a type beside them (Language specification → Modules → File kinds):
 /// a type of another file is imported there.

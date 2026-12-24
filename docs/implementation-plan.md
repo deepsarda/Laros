@@ -213,6 +213,7 @@ flowchart LR
 - What a setup call at the top of a file may return.
 - A component with a `where` clause, which this version refuses (Types → Generics, rule 2).
 - A function used as a type, like `lib.twice`.
+- A case without fields that's called, like `Static()` in `app.config.lr`.
 - A task function called or named where it may not be (Calls, rule 7).
 - In `app.config.lr`: values that come from an expression, settings that depend on each other, such as `offline { enabled: true }` without `fallback`, and a variable that's both `public` and `@masked`.
 - The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
@@ -246,6 +247,7 @@ flowchart LR
 
 ### Phase 6 — Runtimes, Bundling, Dev Server & Deploy Targets (`packages/`, `laros-napi`)
 - *Pre-requisite*: Resolve Roadmap Open Questions #3 & #4 before browser runtime, and #1 & #2 before Vercel/Custom targets.
+- *Before the Vercel target*: check how `@upstash/redis` signs in. If it needs a token beside its address, `Redis(url)` has no place for one yet.
 - `laros-napi` native bridge + Vite 8/Rolldown virtual-module plugin + Nitro v3/H3 v2/srvx server integration.
 - Server runtime: page path, streaming/placeholders (Marko technique), kept copies & hole splicing, `$db`, `$read`, `$action`, idempotency leases, sessions/cookies, security checks (`Sec-Fetch-*`, CSP hashes, allowlist, rate limits), `Node`/`Vercel`/`Static` targets.
 - Browser runtime: inline early-click bootstrap (ported Angular event dispatch), `attach` without hydration, `core` (`alien-signals` + ported `dom-expressions`), `idiomorph` morphing, `live`/`async`/`frames`, Navigation API `router`, `writes` outbox, `device` (`idb` + Web Crypto), single Serwist service worker.

@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_errors, error, unknown, uppercase_in_env};
 
 fn uppercase(kind: &str, wrong: &str, right: &str) -> Expected {
     error(
@@ -64,7 +64,7 @@ fn a_misspelled_env_entry_is_offered_the_name_the_entry_is_to_have() {
             (SERVER, "function string f() { return env.«rateUrl» }\n"),
         ],
         &[
-            lowercase("variable", "RatesUrl", "ratesUrl"),
+            uppercase_in_env("ratesUrl", "RATES_URL"),
             error(Code::F046, "env has no rateUrl", "Did you mean ratesUrl?"),
         ],
     );

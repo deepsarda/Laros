@@ -19,6 +19,7 @@ mod class_components_of_react;
 mod code_in_the_messages;
 mod colon_equals_in_a_values_place;
 mod components_written_as_in_react;
+mod config_errors;
 mod config_values;
 mod correct_code_like_another_languages;
 mod correct_code_like_names_from_elsewhere;
@@ -127,6 +128,16 @@ pub fn error(code: Code, message: &str, fix: &str) -> Expected {
         and_after: String::new(),
         rename: None,
     }
+}
+
+/// The error at an uppercase name in `env`: `right` is the one to write, which reads the variable
+/// `outside` (API reference → 17.2 Environment variables).
+fn uppercase_in_env(right: &str, outside: &str) -> Expected {
+    error(
+        Code::S106,
+        "names in `env` start with a lowercase letter",
+        &format!("Write `{right}`: it reads the variable `{outside}`."),
+    )
 }
 
 impl Expected {

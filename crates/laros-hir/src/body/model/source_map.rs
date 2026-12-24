@@ -191,11 +191,15 @@ fn type_segment_range(ty: &SyntaxNode, segment: u32) -> Option<TextRange> {
 }
 
 /// The range of the `name`th name the expression `expr` writes: a field expression's one name,
-/// the one after its `.`, or a field of a record literal.
+/// the one after its `.`, a field of a record literal, or the name of a call's argument.
 fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
     if let Some(field) = ast::FieldExpr::cast(expr.clone()) {
         let only = field_name_token(&field).filter(|_| name == 0)?;
         return Some(only.text_range());
+    }
+    if let Some(call) = ast::CallExpr::cast(expr.clone()) {
+        let arg = nth(call.arg_list()?.args(), name)?;
+        return Some(arg.name_ref()?.syntax().text_range());
     }
     let fields = expr.children().filter_map(ast::RecordField::cast);
     let name = nth(fields, name)?.name_ref()?;

@@ -9,6 +9,7 @@ use crate::parser::decls::constants::parse_misnamed;
 use crate::parser::decls::foreign_words::{refuse_default, refuse_export_list};
 use crate::parser::decls::imports::parse_import_decl;
 use crate::parser::decls::lists::Lines;
+use crate::parser::decls::one_block::OneBlock;
 use crate::parser::decls::react::{self, DefaultExport};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::words_before::refuse_words_before_item;
@@ -24,6 +25,7 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
 
     let mut lines = Lines::of(NoteId::ADeclaration);
     let mut order = ImportOrder::Imports;
+    let mut one_block = OneBlock::of_file(p);
     let exported = DefaultExport::default();
     // Whether the item before the cursor ends in a value, which a `-` below it may subtract from.
     let mut after_value = false;
@@ -43,6 +45,12 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
             continue;
         }
         if after_value && stmt::refuse_minus_below(p, Parser::skip_rest_of_line) {
+            lines.skipped();
+            continue;
+        }
+        if let Some(block) = &mut one_block
+            && block.skip_what_stands_outside(p)
+        {
             lines.skipped();
             continue;
         }

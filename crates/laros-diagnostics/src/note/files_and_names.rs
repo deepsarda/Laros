@@ -437,6 +437,21 @@ macro_rules! file_and_name_notes {
             WriteADerivedValue => "Write `derived number total = a + b`.",
             /// For `ref(0)`.
             WriteMutOrRef => "Write `mut number count = 0` for a value, or `ref dom.HTMLDivElement box` for an element.",
+
+            // What to write in `app.config.lr`.
+
+            /// For a name that other tools have: `{0}` is Laros's, and `{1}` an example.
+            InLarosItIs => "In Laros it's `{0}`, like `{1}`.",
+            /// `{0}` is the list of a block's settings.
+            ItsSettings => "Its settings are {0}.",
+            /// The same, for a block with one.
+            ItsOneSetting => "Its one setting is `{0}`.",
+            /// For a setting that ships later.
+            LeaveItOutForNow => "Leave it out for now.",
+            /// For a target that ships later, on a host that runs Node.
+            UseCustomForNow => "Use `Custom(…)` for now, on a host that runs Node 26 or later.",
+            /// For the target `{0}`, whose host doesn't run Node.
+            WaitsForItsTarget => "Choose another target for now. `Custom(…)` needs Node 26, and `{0}` has a runtime of its own.",
         }
     };
 }

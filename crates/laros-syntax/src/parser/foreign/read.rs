@@ -6,6 +6,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::name_case::name_of_value;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::{is_foreign_null, laros_name_in_type};
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word, is_uppercase};
@@ -47,7 +48,9 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
     // A type with a mistake of its own has that one alone, unless a word before is wrong too.
     if pair.after != After::BrokenType || pair.words > 0 {
         let to_write = match pair.place {
-            Place::WithDefault(_) | Place::Alone | Place::AfterWord => p.text()[name].to_owned(),
+            Place::WithDefault(_) | Place::Alone | Place::AfterWord => {
+                name_of_value(&p.text()[name])
+            }
             Place::Value(_) | Place::Item => name_to_write(p, pair.name),
         };
         report_pair(p, pair, in_laros.as_ref(), &to_write, stands);

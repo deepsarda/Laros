@@ -80,6 +80,7 @@ mod self_among_the_parameters;
 mod setup_statements_over_lines;
 mod several_declarations_in_one;
 mod several_names_after_one_type;
+mod several_names_in_something_unfinished;
 mod slips_before_a_body;
 mod token_numbers;
 mod token_values;
