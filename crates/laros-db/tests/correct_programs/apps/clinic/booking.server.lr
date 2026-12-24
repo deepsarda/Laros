@@ -1,0 +1,50 @@
+import { Doctor, DoctorId, Visit, VisitId, Email, Kind, freeTimes } from "./clinic"
+import { sendConfirmation } from "./mail/send.server"
+
+record Day { Doctor doctor; PlainDate date; List<ZonedDateTime> free }
+
+record Booking {
+  @uuid string id
+  DoctorId doctor
+  Email patient
+  ZonedDateTime starts
+  Kind kind
+  boolean agreed
+}
+
+impl Booking {
+  @validate
+  function List<FieldError> agrees() {
+    return if (self.agreed) [] else [FieldError { field: agreed, message: "Tick the box to go on." }]
+  }
+
+  @validate
+  function List<FieldError> isOnTheHalfHour() {
+    if (self.starts.minute % 30 == 0) { return [] }
+    return [FieldError { field: starts, message: "Visits start at the hour or at half past." }]
+  }
+}
+
+union BookingError =
+  | @field(starts, "Somebody just took this time.") Taken
+  | @field(starts, "The doctor isn't there then.") Closed
+  | @status(404) NoSuchDoctor
+
+@public
+expose function List<Doctor> listDoctors() { return db.visits.doctors()? }
+
+@public
+expose function Result<Day, BookingError> dayOf(DoctorId doctor, PlainDate date) {
+  Doctor found = db.visits.doctors()?.find((Doctor d) => d.id == doctor).orError(NoSuchDoctor)?
+  return Ok(Day { doctor: found, date: date, free: freeTimes(found, date, db.visits.ofDay(doctor, date)?, now: time.now()) })
+}
+
+@public @rateLimit(10 per 1h, by: Ip) @rateLimit(3 per 1d, by: (Booking asked) => asked.patient.value.toLowerCase())
+expose function Result<Visit, BookingError> book(Booking b) {
+  Day day = dayOf(b.doctor, b.starts.date)?
+  if (!day.free.any((ZonedDateTime t) => t.instant == b.starts.instant)) { return Err(Closed) }
+  Visit visit = Visit { id: VisitId(b.id), doctor: b.doctor, patient: b.patient, starts: b.starts, kind: b.kind }
+  if (!db.visits.add(visit)?) { return Err(Taken) }
+  after response { sendConfirmation(visit, day.doctor)? }
+  return Ok(visit)
+}

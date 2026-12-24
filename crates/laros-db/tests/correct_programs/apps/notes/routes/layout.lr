@@ -1,0 +1,3 @@
+import { Notes } from "~/ui/notes.store"
+
+layout Root(Markup children) { <Notes>@{children}</Notes> }

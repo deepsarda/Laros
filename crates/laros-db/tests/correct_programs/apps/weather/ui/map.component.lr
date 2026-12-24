@@ -1,0 +1,11 @@
+import { Map as CityMap, TileLayer, map as makeMap, tileLayer } from "leaflet"
+import "leaflet/dist/leaflet.css"
+
+component Place(number latitude, number longitude, void moved(number latitude, number longitude)) {
+  ref dom.HTMLDivElement box
+  mount CityMap map = makeMap(box).setView([latitude, longitude], 11) cleanup { map.remove() }
+  mount TileLayer tiles = tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map)
+
+  <div ref=@{box} class="map" on:pointerup=@{() => moved(map.getCenter().lat, map.getCenter().lng)}></div>
+  style { .map { height: 20rem } }
+}

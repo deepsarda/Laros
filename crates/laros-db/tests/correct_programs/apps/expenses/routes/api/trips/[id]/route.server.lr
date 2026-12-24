@@ -1,0 +1,26 @@
+import { Trip, TripId, Expense } from "~/money"
+import { Partner } from "~/partner.server"
+
+union ApiError = @status(404) NoSuchTrip | @status(409) Taken | @status(422) WrongCurrency
+record Added { string id; boolean fresh }
+
+@get @cors(allow: ["https://bank.example"], headers: ["x-api-key"]) @rateLimit(600 per 1m, by: Partner)
+expose function Result<Trip, ApiError> readTrip(TripId id) requires Partner {
+  return Ok(db.trips.byId(id).orError(NoSuchTrip)?)
+}
+
+@post @maxBody(64kB)
+expose function Result<Added, ApiError> addToTrip(TripId id, Expense expense) requires Partner {
+  Trip trip = db.trips.byId(id).orError(NoSuchTrip)?
+  if (trip.expenses.any((Expense e) => e.id == expense.id)) { return Err(Taken) }
+  if (expense.amount.currency != trip.currency) { return Err(WrongCurrency) }
+  db.trips.add(id, expense)?
+  return Ok(Added { id: expense.id, fresh: true })
+}
+
+@delete
+function Response removeFromTrip(Request req, TripId id, string expense) requires Partner {
+  if (!db.trips.remove(id, expense)?) { return Response(404, body: json.stringify({ "error": "NoSuchExpense" }), type: "application/json") }
+  log.info("a partner removed an expense", partner: Partner.name, trip: id)
+  return Response(204)
+}

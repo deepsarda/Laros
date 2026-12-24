@@ -1,0 +1,6 @@
+component FieldNote(FieldCheck? check) {
+  match (check) {
+    Invalid(FieldError f) => <small role="alert">@{f.message}</small>
+    null | Valid          => nothing
+  }
+}

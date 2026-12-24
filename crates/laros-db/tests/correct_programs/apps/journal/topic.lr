@@ -1,0 +1,3 @@
+union Topic = Travel | Food | Code
+
+function string nameOf(Topic t) { return match (t) { Travel => "travel"; Food => "food"; Code => "code" } }

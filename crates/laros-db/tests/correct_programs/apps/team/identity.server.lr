@@ -1,0 +1,40 @@
+import { PersonId, Role, rankOf } from "./people"
+
+@maxAge(12h, renew: 1h, total: 30d)
+session Session
+
+record Session { PersonId personId; string device }
+
+record Viewer { PersonId personId; Role role }
+record Admin { PersonId personId }
+
+@identity(user: PersonId)
+@provides
+function Result<Viewer, Denial> viewer() {
+  Session? s = session.get()
+  if (s == null) { return Err(Unauthenticated) }
+  Role role = db.people.roleOf(s.personId).orError(Unauthenticated)?
+  return Ok(Viewer { personId: s.personId, role: role })
+}
+
+@provides
+function Result<Admin, Denial> admin() requires Viewer {
+  if (rankOf(Viewer.role) < 2) { return Err(Forbidden) }
+  return Ok(Admin { personId: Viewer.personId })
+}
+
+union Density = Roomy | Tight
+
+@keepAtSignOut @maxAge(365d) @sameSite(Strict)
+cookie Density density
+
+@provides
+function Density tableDensity() {
+  return density.value ?? Roomy
+}
+
+@public
+expose function void chooseDensity(Density next) { density.set(next) }
+
+@public
+expose function void signOut() { session.end() }

@@ -29,7 +29,7 @@ use crate::parser::decls::heritage::end_of_heritage;
 use crate::parser::decls::script_function::{returned_type, skip_to};
 use crate::parser::decls::strings::{skip_string_left_open, string_left_open_at};
 use crate::parser::decls::value_as_body;
-use crate::parser::{MAX_NESTING_DEPTH, Nest, Parser, expected_found, quoted, token};
+use crate::parser::{MAX_NESTING_DEPTH, Nest, Parser, expected_found, quoted, stmt, token};
 
 /// A declaration's header, from its first word to its body.
 #[derive(Debug)]
@@ -170,7 +170,10 @@ impl Header {
         }
         p.nest.push(open);
         p.note_unclosed(word);
-        let ctx = if on_line { p.ctx().quiet() } else { p.ctx() };
+        // A declaration of several names is wrong with the `{` too.
+        let holds_values = body.gives_a_value() || matches!(body, Body::Test | Body::Store);
+        let is_said = on_line && !(holds_values && stmt::declares_several(p));
+        let ctx = if is_said { p.ctx().quiet() } else { p.ctx() };
         p.with_ctx(ctx, |p| {
             laros_base::maybe_grow(|| {
                 body.without_brace(p, |p| {

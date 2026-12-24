@@ -1,0 +1,51 @@
+import { Ticket, TicketId, State, Urgency, nameOf } from "~/ticket"
+import { board, closeAll, change, Change, Settled, TicketError } from "~/tickets.server"
+import { Staff } from "~/identity.server"
+import { waitNote } from "~/ui/failure.component"
+
+page Tickets() requires Staff {
+  head { title: "Tickets"; meta(name: "robots", content: "noindex") }
+  url mut boolean open = true
+  url mut List<Urgency> only = []
+  derived Async<List<Ticket>> tickets = board(open).poll(30s)
+  mut Set<TicketId> chosen = Set()
+  Action<List<TicketId>, Settled> close = action(closeAll, onDone: (Settled s) => chosen = Set())
+  Action<Change, Ticket, TicketError> quick = action(change, by: (Change c) => c.id)
+  source ScrollPosition scroll = sources.windowScroll()
+  source Dimensions size = sources.windowSize()
+  derived boolean far = scroll.y > size.height * 2
+
+  function List<Ticket> wanted(List<Ticket> all) {
+    return if (only.isEmpty) all else all.filter((Ticket t) => only.has(t.urgency))
+  }
+
+  function void choose(TicketId id, dom.MouseEvent e) {
+    if (chosen.has(id)) { chosen.remove(id) } else { chosen.add(id) }
+    if (e.shiftKey) { dom.window.getSelection()?.empty() }
+  }
+
+  <button on:click=@{() => tickets.refresh()}>Refresh</button>
+  <button disabled=@{chosen.isEmpty || close.status is Pending} on:click=@{() => close.run(chosen.toList())}>Close @{chosen.length}</button>
+  match (tickets) {
+    Pending(p)   => <p>@{waitNote(p.why, slow: p.slow)}</p>
+    Failed(e, f) => {
+      if (f.previous == null) { raise e }
+      <p>We couldn't refresh after @{f.attempt} tries. <button on:click=@{() => tickets.retry()}>Try again</button></p>
+    }
+    Done(all, d) => <table class:old=@{d.freshness is Stale}>
+      <caption>As of @{format.time(d.fetchedAt.in(time.zone()), style: Medium)}</caption>
+      <tbody>
+        @for (Ticket t of wanted(all); key t.id) {
+          <tr>
+            <td><input type="checkbox" checked=@{chosen.has(t.id)} on:click=@{(dom.MouseEvent e) => choose(t.id, e)} aria-label="Choose" /></td>
+            <td><a href="/tickets/@{t.id}">@{t.subject}</a></td>
+            <td>@{nameOf(t.asker)}</td>
+            <td>@{match (t.state) { Open => "Open"; Waiting(since) => "Waits since ${format.date(since.in(time.zone()), style: Short)}"; Closed(_, why) => why ?? "Closed" }}</td>
+            <td>@if (t.urgency is Burning) { <strong>Now</strong> } else { <button on:click=@{() => quick.run(Change { id: t.id, urgency: Burning })}>It burns</button> }</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  if (far) { <a href="#top">Up</a> }
+}

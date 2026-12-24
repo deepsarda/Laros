@@ -1,0 +1,23 @@
+import { Rgb, contrast, fromHex, parse, named } from "./color"
+import { Point, Drawn } from "./shapes"
+import * as shapes from "./shapes"
+
+test "black on white has the most contrast" {
+  assert math.round(contrast(fromHex(0), fromHex(0xffffff))) == 21
+  assert parse("sea") == Rgb { red: 46, green: 139, blue: 87 } && parse("#zzz") == null
+}
+
+test "a colour's three numbers come back" {
+  for (Rgb each of named.values) {
+    List<number> parts = [each.red, each.green, each.blue]
+    string hex = parts.map((number n) => Bytes.fromHex(if (n < 16) "0${n}" else "ff")?.toHex() ?? "").join("")
+    assert hex.length == 6 && each.css().startsWith("rgb(")
+  }
+}
+
+test "a point is hit wherever its shape is turned" {
+  Point center = Point { x: 10, y: 10 }
+  Drawn star = Drawn { id: "a", shape: Star(center, 5, 8), turn: 45 }
+  assert shapes.hits(star, center) && !shapes.hits(star, Point { x: 40, y: 0 })
+  assert shapes.outline(star.shape).startsWith("M") && shapes.side(-1) == "left"
+}

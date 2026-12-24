@@ -1,0 +1,48 @@
+import { UserId } from "./ticket"
+import { Found } from "./db/people"
+
+newtype SessionId(string)
+
+@maxAge(8h) session Session
+record Session { UserId userId; SessionId id }
+
+record Viewer { UserId userId; SessionId sessionId }
+record Staff { UserId userId }
+
+@identity(user: UserId)
+@provides
+function Result<Viewer, Denial> viewer() {
+  Session s = session.get().orError(Unauthenticated)?
+  return Ok(Viewer { userId: s.userId, sessionId: s.id })
+}
+
+@provides
+function Result<Staff, Denial> staff() requires Viewer {
+  return match (db.people.roleOf(Viewer.userId).orBug("a person has a role")?) {
+    "staff" => Ok(Staff { userId: Viewer.userId })
+    "new"   => Err(Redirect("/login"))
+    _       => Err(Forbidden)
+  }
+}
+
+record SignIn { @email string email; @length(min: 10) Password password; Password? code = null }
+union SignInError = @field(password, "The email or the password is wrong.") Wrong | @field(code, "Write the six digits.") NeedsCode
+
+@public @rateLimit(5 per 1m, by: Ip) @rateLimit(10 per 1h, by: (SignIn i) => i.email.trim().toLowerCase())
+expose function Result<void, SignInError> signIn(SignIn input) {
+  Found? found = db.people.byEmail(input.email)?
+  if (!crypto.checkPassword(input.password, against: found?.hash)) { return Err(Wrong) }
+  if (found == null) { return Err(Wrong) }
+  if (found.staff) {
+    Password? code = input.code
+    if (code == null || !crypto.checkCode(code, against: db.people.pendingCode(found.id)?)) { return Err(NeedsCode) }
+  }
+  session.start(Session { userId: found.id, id: SessionId(random.uuid()) })
+  return Ok()
+}
+
+record NewPassword { @length(min: 10) Password password }
+
+expose function void changePassword(NewPassword n) requires Viewer {
+  db.people.setHash(Viewer.userId, crypto.hashPassword(n.password))?
+}

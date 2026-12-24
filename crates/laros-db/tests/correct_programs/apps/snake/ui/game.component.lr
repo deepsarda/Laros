@@ -1,0 +1,71 @@
+import { World, Cell, Heading, start, keys } from "~/snake"
+import { Scores } from "./scores.store"
+
+number cell = 16
+
+component Game() uses Scores {
+  mut World world = start(random.whole(1, 1_000_000))
+  mut Duration waited = 0s
+  mut boolean paused = false
+  mut Timer? note = null
+  mut string message = ""
+  ref dom.HTMLCanvasElement canvas
+  source boolean visible = sources.tabVisible()
+  derived number points = world.body.length - 2
+  derived Duration pace = math.max(60ms, 200ms - points * 5ms)
+
+  function void say(string text) {
+    message = text
+    note?.cancel()
+    note = after(2s) { message = "" }
+  }
+
+  function void press(dom.KeyboardEvent e) {
+    if (e.key == " ") {
+      e.preventDefault()
+      paused = !paused
+      return
+    }
+    Heading? to = keys[e.key]
+    if (to is Heading) { world = world.turned(to) }
+  }
+
+  everyFrame (Duration step) {
+    if (paused || world.over) { return }
+    waited += step
+    while (waited >= pace) {
+      waited -= pace
+      number before = world.body.length
+      world = world.stepped()
+      if (world.body.length > before) { say("Yum!") }
+      if (world.over) {
+        Scores.add(points)
+        break
+      }
+    }
+  }
+
+  effect {
+    dom.CanvasRenderingContext2D? ctx = canvas.getContext("2d")
+    if (ctx is dom.CanvasRenderingContext2D) { draw(ctx, world) }
+  }
+
+  effect { if (!visible) { paused = true } }
+
+  <Window on:keydown=@{press} />
+  <canvas ref=@{canvas} width=@{world.size * cell} height=@{world.size * cell} tabindex="0" aria-label="The field"></canvas>
+  <p aria-live="polite">@{points} points, the best is @{Scores.highest}. @{message}</p>
+  <Modal open=@{world.over} label="The end" on:close=@{() => world = start(world.seed)}>
+    <p>You have @{points} points.</p>
+    <button on:click=@{() => world = start(world.seed)}>Play again</button>
+  </Modal>
+  if (paused && !world.over) { <button on:click=@{() => paused = false}>Go on</button> }
+}
+
+function void draw(dom.CanvasRenderingContext2D ctx, World world) {
+  ctx.clearRect(0, 0, world.size * cell, world.size * cell)
+  ctx.fillStyle = "seagreen"
+  for (Cell c of world.body) { ctx.fillRect(c.x * cell, c.y * cell, cell - 1, cell - 1) }
+  ctx.fillStyle = if (world.over) "gray" else "crimson"
+  ctx.fillRect(world.food.x * cell, world.food.y * cell, cell - 1, cell - 1)
+}

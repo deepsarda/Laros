@@ -11,6 +11,7 @@
 mod markup_and_top_level;
 mod names_and_statements;
 mod values_and_calls;
+mod whole_apps;
 
 use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
@@ -26,6 +27,10 @@ fn errors_of(files: &[(&str, String)]) -> Vec<String> {
     }
     let mut errors = Vec::new();
     for (name, text) in files {
+        // A binding file or a page's Markdown is part of a project, and no Laros code.
+        if !name.ends_with(".lr") {
+            continue;
+        }
         let file = db.laros_file(&path(name)).expect("a Laros file");
         let locate = DbLocate::new(&db);
         for error in front_end_diagnostics(&db, file).iter() {
@@ -43,11 +48,13 @@ fn errors_of(files: &[(&str, String)]) -> Vec<String> {
     errors
 }
 
+/// What each line of a project ends with, in turn.
+const ENDS: [&str; 4] = ["\n", "\r\n", "\n\n", " <!-- a = b++ -->\n"];
+
 /// Asserts that no file of the project has an error, however its lines end.
 #[track_caller]
 fn assert_correct(files: &[(&str, &str)]) {
-    let ends = ["\n", "\r\n", "\n\n", " <!-- a = b++ -->\n"];
-    for end in ends {
+    for end in ENDS {
         let written: Vec<(&str, String)> = files
             .iter()
             .map(|&(path, text)| (path, text.replace('\n', end)))

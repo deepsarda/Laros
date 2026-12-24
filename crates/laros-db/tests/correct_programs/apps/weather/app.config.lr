@@ -1,0 +1,23 @@
+config {
+  target: Vercel(plan: Pro)
+  publicUrl: "https://weather.example"
+  locales { default: "hi" }
+  runtimeText { failed: "Kuch gadbad ho gayi." }
+  offline { enabled: true, fallback: "/offline" }
+  navigation { keptPages: 0 }
+  env {
+    public string supportEmail = "help@weather.example"
+    @masked string weatherKey
+    @masked string alertsUser
+    @masked string alertsPassword
+    boolean sendAlerts = false
+  }
+  destinations {
+    weather: Destination { url: "https://api.weather.example", credentials: Query(name: "appid", value: env.weatherKey), timeout: 5s }
+    alerts: Destination { url: "https://alerts.example/v2", credentials: Basic(user: env.alertsUser, password: env.alertsPassword) }
+  }
+  contentPolicy {
+    tiles: Allow { images: ["https://tile.openstreetmap.org"], packages: ["leaflet"] }
+  }
+  observability { sampling: 10pct, logLevel: Warn, stripBelow: Debug, reactionMetrics: false }
+}

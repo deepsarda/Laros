@@ -1,0 +1,33 @@
+import { Person } from "~/people"
+import { peopleIn, CsvError } from "~/csv.worker"
+import { importPeople, ImportError, Progress } from "~/people.server"
+import { Admin } from "~/identity.server"
+
+@client
+page Import() requires Admin {
+  mut Upload? file = null
+  <h1>Import people</h1>
+  <label>A CSV file <input type="file" accept="text/csv" field=@{file} /></label>
+  if (file is Upload) { <Preview file=@{file} /> }
+}
+
+component Preview(Upload file) {
+  derived Async<List<Person>, CsvError> people = peopleIn(file)
+  Action<List<Person>, number, ImportError, Progress> send = action(importPeople, label: "Importing people")
+
+  match (people) {
+    Pending                     => <p>Reading @{file.name}, @{format.size(file.size)}…</p>
+    Failed(App(NoHeader))       => <p>The first line must be name,email,joined.</p>
+    Failed(App(WrongRow(line))) => <p>Line @{line} isn't a person.</p>
+    Failed(e)                   => raise e
+    Done(list)                  => <button on:click=@{() => send.run(list)}>Import @{list.length} @{if (list.length == 1) "person" else "people"}</button>
+  }
+  match (send.status) {
+    null                             => nothing
+    Pending(p)                       => if (p.progress is Progress) { <progress max=@{p.progress.of} value=@{p.progress.done}></progress> } else { <p>Sending…</p> }
+    Done(n)                          => <p>@{n} people are in.</p>
+    Failed(App(TooMany(rows)))       => <p>@{rows} is more than one import takes.</p>
+    Failed(App(BadRow(line, why)))   => <p>Line @{line}: @{why}</p>
+    Failed(e)                        => raise e
+  }
+}

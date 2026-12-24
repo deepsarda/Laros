@@ -1,0 +1,22 @@
+import { Trip, TripId, Expense } from "~/money"
+import { createPool, Pool, RowDataPacket } from "mysql2/promise"
+
+tag Trips(TripId id)
+
+Pool pool = createPool(env.databaseUrl)
+
+@reads(Trips(id: id))
+function Trip? byId(TripId id) {
+  string? found = pool.query<List<RowDataPacket>>("select json from trips where id = ?", [id.value])?.first?.first?.json
+  return if (found is string) json.parse<Trip>(found).orBug("the app wrote it")? else null
+}
+
+@writes(Trips(id: id))
+function boolean add(TripId id, Expense e) {
+  return pool.execute("insert ignore into expenses values (?, ?, ?)", [e.id, id.value, json.stringify(e)])?.first?.affectedRows == 1
+}
+
+@writes(Trips(id: id))
+function boolean remove(TripId id, string expense) {
+  return pool.execute("delete from expenses where trip = ? and id = ?", [id.value, expense])?.first?.affectedRows == 1
+}

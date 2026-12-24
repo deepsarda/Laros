@@ -1,0 +1,101 @@
+import { Token, LexError, tokensOf } from "./lexer"
+
+union Operator = Plus | Minus | Times | Over
+
+union Formula =
+  | Constant(number value)
+  | Name(string name)
+  | Negative(Formula inner)
+  | Both(Operator by, Formula left, Formula right)
+  | Apply(string name, List<Formula> to)
+
+union ParseError =
+  | type LexError
+  | Missing(string what)
+  | Unexpected(string text)
+
+<!-- What was read, and the tokens behind it. -->
+record Read<T> {
+  T value
+  List<Token> rest
+}
+
+function Result<Formula, ParseError> parse(string text) {
+  Read<Formula> all = sum(tokensOf(text)?)?
+  return match (all.rest.first) {
+    null      => Ok(all.value)
+    Token t   => Err(Unexpected(shown(t)))
+  }
+}
+
+function string shown(Token t) {
+  return match (t) {
+    Amount(value) => "${value}"
+    Word(name)    => name
+    Sign(text)    => "`${text}`"
+  }
+}
+
+function Result<Read<Formula>, ParseError> sum(List<Token> tokens) {
+  return chain(tokens, product, by: { "+": Plus, "-": Minus })
+}
+
+function Result<Read<Formula>, ParseError> product(List<Token> tokens) {
+  return chain(tokens, single, by: { "*": Times, "/": Over })
+}
+
+function Result<Read<Formula>, ParseError> chain(
+  List<Token> tokens,
+  Result<Read<Formula>, ParseError> part(List<Token> tokens),
+  Map<string, Operator> by,
+) {
+  mut Read<Formula> left = part(tokens)?
+  while (left.rest.first is Sign) {
+    Operator? operator = match (left.rest.first) {
+      Sign(text)                    => by.get(text)
+      null | Amount(_) | Word(_)    => null
+    }
+    if (operator == null) { break }
+    Read<Formula> right = part(left.rest.skip(1))?
+    left = Read { value: Both(operator, left.value, right.value), rest: right.rest }
+  }
+  return Ok(left)
+}
+
+function Result<Read<Formula>, ParseError> single(List<Token> tokens) {
+  List<Token> rest = tokens.skip(1)
+  match (tokens.first) {
+    null          => { return Err(Missing("a value")) }
+    Amount(value) => { return Ok(Read { value: Constant(value), rest: rest }) }
+    Word(name)    => {
+      if (rest.first != Sign("(")) { return Ok(Read { value: Name(name), rest: rest }) }
+      return arguments(name, rest.skip(1))
+    }
+    Sign("-")     => {
+      Read<Formula> inner = single(rest)?
+      return Ok(inner.with(value: Negative(inner.value)))
+    }
+    Sign("(")     => {
+      Read<Formula> inner = sum(rest)?
+      return if (inner.rest.first == Sign(")")) Ok(inner.with(rest: inner.rest.skip(1))) else Err(Missing("`)`"))
+    }
+    Sign(text)    => { return Err(Unexpected(text)) }
+  }
+}
+
+function Result<Read<Formula>, ParseError> arguments(string name, List<Token> tokens) {
+  mut List<Formula> to = []
+  mut List<Token> rest = tokens
+  while (true) {
+    Read<Formula> next = sum(rest)?
+    to.append(next.value)
+    rest = next.rest.skip(1)
+    match (next.rest.first) {
+      Sign(",") => { continue }
+      Sign(")") => { break }
+      Token t   => { return Err(Unexpected(shown(t))) }
+      null      => { return Err(Missing("`)`")) }
+    }
+  }
+  return Ok(Read { value: Apply(name, to), rest: rest })
+}

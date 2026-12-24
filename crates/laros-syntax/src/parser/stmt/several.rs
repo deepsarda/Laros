@@ -26,7 +26,7 @@ use crate::parser::parts::{
 use crate::parser::stmt::foreign_call::{
     StartingValue, foreign_value_of, form_of, parse_value_of, value_in_laros_at,
 };
-use crate::parser::stmt::{ValueSite, ends_line, starting_value_example};
+use crate::parser::stmt::{ValueSite, ends_line, junk, starting_value_example};
 use crate::parser::{Checkpoint, CompletedMarker, Parser, decls};
 
 /// A name that's declared, with what TypeScript writes after it, read ahead.
@@ -88,6 +88,20 @@ fn item_after_comma<'a>(p: &mut Parser<'a>, at: usize) -> Option<Item<'a>> {
     is_item.then_some(next)
 }
 
+/// Whether the declaration at the cursor, in Laros's order, has several names: `number a = 1, b`.
+pub(crate) fn declares_several(p: &mut Parser<'_>) -> bool {
+    if junk::at_text_line(p) && !at_type_of_file(p) {
+        return false;
+    }
+    let ty = usize::from(p.at(SyntaxKind::KW_MUT));
+    let Some(name) = p.scan_type_lookahead(ty) else {
+        return false;
+    };
+    let at = p.nth_offset(name);
+    let first = item_at(p, at);
+    first.and_then(|first| item_after(p, first)).is_some()
+}
+
 /// Whether the cursor stands straight in an `@{ }`.
 fn is_in_insertion(p: &Parser<'_>) -> bool {
     let brackets = p.nest.iter().rev().find(|open| open.nest.close().is_some());
@@ -123,10 +137,14 @@ pub(super) fn has_names_alone(p: &mut Parser<'_>, mut name: usize) -> bool {
 }
 
 /// Whether `Todo a` or `Todo a, b` stands at the cursor, with a type that the file declares or
-/// imports. With any other name it's a line of text, as `Hello there` is.
+/// imports. With any other name it's a line of text, as `Hello there` is. The `b` may stand below a
+/// line that ends a body for the second parse, as [`Shared::parse_others`] reads it.
 pub(super) fn at_type_of_file(p: &mut Parser<'_>) -> bool {
+    let suspects = std::mem::take(&mut p.open_suspects);
+    let has_names = has_names_alone(p, 1);
+    p.open_suspects = suspects;
     let name = p.current_range();
-    p.at(SyntaxKind::NAME) && has_names_alone(p, 1) && is_type_of_file(p, name)
+    p.at(SyntaxKind::NAME) && has_names && is_type_of_file(p, name)
 }
 
 /// What each of the names has before it in Laros.
@@ -399,15 +417,21 @@ impl<'a> Shared<'a> {
         format!("{prefix}{words}{ty} {name} = {start}")
     }
 
-    /// Reads each `,` at the cursor with the name after it.
+    /// Reads each `,` at the cursor with the name after it. That one may stand on the line below,
+    /// also where the second parse ends a body with no `{` at that line (Recovery, rule 4).
     fn parse_others(self, p: &mut Parser<'a>) {
         while p.at(SyntaxKind::COMMA) {
             let comma = p.current_range();
             let Some(item) = item_after_comma(p, comma.end().into()) else {
                 break;
             };
+            let suspects = p.open_suspects;
+            if p.nth(1) == SyntaxKind::EOF {
+                p.open_suspects = 0;
+            }
             p.bump(); // `,`
             self.parse_item(p, item);
+            p.open_suspects = suspects;
         }
     }
 

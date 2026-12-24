@@ -1,0 +1,12 @@
+tokens {
+  color { ink: "#1b1b1f", paper: "white"; sale: "#c2183c" }
+  space {
+    small: 4px
+    medium: 0.75rem
+  }
+  motion { quick: 120ms, line: 1.5 }
+}
+
+theme Dark {
+  color { ink: "#f4f4f6", paper: "#1b1b1f" }
+}

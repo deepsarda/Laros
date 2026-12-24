@@ -1,0 +1,27 @@
+import { saveAs } from "file-saver"
+import { Note, NoteId } from "./note"
+
+dom.BroadcastChannel others = dom.BroadcastChannel("notes")
+
+record Backup { number version = 1; List<Note> notes }
+union BackupError = NotABackup | Newer(number version)
+
+export function void download(List<Note> notes) {
+  dom.Blob file = dom.Blob([json.stringify(Backup { notes: notes }, indent: 2)], { type: "application/json" })
+  saveAs(file, "notes.json")
+}
+
+export function Result<List<Note>, BackupError> read(Upload file) {
+  string text = file.text().orError(NotABackup)?
+  Backup backup = json.parse<Backup>(text).orError(NotABackup)?
+  if (backup.version > 1) { return Err(Newer(backup.version)) }
+  return Ok(backup.notes)
+}
+
+export function void tellOthers(NoteId id) { others.postMessage(id.value) }
+
+export function void listen(void heard(NoteId id)) {
+  others.onmessage = (dom.MessageEvent e) => {
+    if (e.data is string) { heard(NoteId(e.data)) }
+  }
+}

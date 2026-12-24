@@ -1,0 +1,22 @@
+import { Doc, firstLine } from "~/docs"
+import { myDocs } from "~/docs.server"
+import { Viewer } from "~/identity.server"
+
+page Docs() requires Viewer {
+  head { title: "Your documents" }
+  derived Async<List<Doc>> docs = myDocs()
+
+  <h1>Your documents</h1>
+  match (docs) {
+    Pending(p)    => <p>@{if (p.why is Offline) "Waiting for a connection…" else "Loading…"}</p>
+    Failed(e)     => raise e
+    Done(list, d) => <div>
+      @if (d.freshness is Stale) { <p role="status">You see what this device kept.</p> }
+      <ol>
+        @for (Doc doc of list; key doc.id) {
+          <li><a href="/docs/@{doc.id}" on:pointerenter=@{() => prefetch("/docs/${doc.id}")}>@{doc.title}</a> <small>@{firstLine(doc)}</small></li>
+        }
+      </ol>
+    </div>
+  }
+}

@@ -1,0 +1,20 @@
+import { Post, Person } from "./journal.content"
+
+List<Post> posts = content.Post.all()
+  .filter((Post p) => !p.draft)
+  .sortedBy((Post p) => p.published, descending: true)
+
+Map<string, List<Post>> byYear = posts.groupedBy((Post p) => "${p.published.year}")
+Map<string, Person> people = content.Person.all().indexedBy((Person p) => p.slug)
+
+function number minutes(Post p) {
+  number words = p.bodyText.split(regex("\\s+")).length
+  return math.max(1, math.round(words / 220))
+}
+
+function List<Post> like(Post one, number count = 3) {
+  Set<string> tags = Set.from(one.tags)
+  return posts
+    .filter((Post p) => p.slug != one.slug && Set.from(p.tags).intersection(tags).length > 0)
+    .take(count)
+}

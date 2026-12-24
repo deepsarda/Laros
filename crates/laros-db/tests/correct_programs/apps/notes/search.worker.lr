@@ -1,0 +1,24 @@
+import MiniSearch from "minisearch"
+import { pipeline, env as modelSettings, SummarizationPipeline } from "@huggingface/transformers"
+import { makeIndex, searchIds, Hit } from "./bindings/index.ts"
+import { Note, NoteId, Found } from "./note"
+
+modelSettings.allowRemoteModels = true
+modelSettings.remoteHost = "https://models.example"
+
+SummarizationPipeline model = pipeline(Summarization)?
+number longest = 4_000
+
+export function Result<WorkerValue<MiniSearch>, JsError> indexed(List<Note> notes) {
+  return Ok(WorkerValue(makeIndex(notes.map((Note n) => { id: n.id.value, title: n.title, body: n.body }))?))
+}
+
+export function Result<List<Found>, JsError> search(WorkerValue<MiniSearch> index, string q) {
+  if (q.trim().length < 2) { return Ok([]) }
+  List<Hit> hits = searchIds(index.value, q)?
+  return Ok(hits.map((Hit h) => Found { id: NoteId(h.id), score: h.score }))
+}
+
+export function string shortened(string body) {
+  return model(body.take(longest)).orBug("the model takes any text")?.first?.summary_text ?? body.take(140)
+}

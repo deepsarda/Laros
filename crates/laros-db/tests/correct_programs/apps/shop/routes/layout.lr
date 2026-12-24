@@ -1,0 +1,33 @@
+import { Cart } from "~/ui/cart.store"
+import { signOut } from "~/identity.server"
+
+layout RootLayout(Markup children) {
+  head {
+    title: (string page) => "${page} · Leaf & Stem"
+    link(rel: Icon, href: "/leaf.svg", type: "image/svg+xml")
+    meta(name: "theme-color", content: "#ffffff")
+  }
+  @keepAtSignOut local mut string theme = "light"
+
+  <html data-theme=@{theme}>
+    <body>
+      <Cart>
+        <header>
+          <a href="/">Leaf &amp; Stem</a>
+          <CartLink />
+          <button aria-pressed=@{theme == "dark"} on:click=@{() => theme = if (theme == "dark") "light" else "dark"}>Dark</button>
+        </header>
+        <Boundary>
+          <main>@{children}</main>
+          @catch (err, ctx) {
+            <main><h1>Something went wrong</h1><p>Quote @{ctx.errorId}.</p><button on:click=@{() => ctx.retry()}>Try again</button></main>
+          }
+        </Boundary>
+      </Cart>
+    </body>
+  </html>
+}
+
+component CartLink() uses Cart {
+  <a href="/cart">Cart (@{Cart.count})</a>
+}

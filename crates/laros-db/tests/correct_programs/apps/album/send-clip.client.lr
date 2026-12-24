@@ -1,0 +1,9 @@
+import { AlbumId } from "./album"
+import { clipTicket, saveClip, Ticket, AlbumError } from "./album.server"
+
+export function Result<void, AlbumError> sendClip(AlbumId album, Upload clip, Duration length) {
+  Ticket t = clipTicket(album, clip.type, clip.size)?
+  http.browser.put<void>(t.address, body: clip, timeout: 30m).orBug("the ticket's address takes this clip")?
+  saveClip(album, t, length)?
+  return Ok()
+}

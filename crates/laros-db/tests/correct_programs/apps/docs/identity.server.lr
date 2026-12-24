@@ -1,0 +1,12 @@
+import { UserId } from "./docs"
+
+session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+
+@identity(user: UserId)
+@provides
+function Result<Viewer, Denial> viewer() {
+  Session? s = session.get()
+  return if (s is Session) Ok(Viewer { userId: s.userId }) else Err(Unauthenticated)
+}

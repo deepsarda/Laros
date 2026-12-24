@@ -1,0 +1,65 @@
+import { Habit, HabitId, Rhythm } from "~/habits"
+import { myHabits, mark, Mark, addHabit, NewHabit, Viewer } from "~/habits.server"
+import { Reminders } from "~/ui/reminders.component"
+
+page Today() requires Viewer {
+  source Instant now = sources.clock(every: 1m)
+  url mut number back = 0
+  derived PlainDate day = now.in(time.zone()).date.minus(days: back)
+  derived Async<List<Habit>> habits = myHabits()
+  Action<Mark, void> marking = action(mark, by: (Mark m) => m.id, label: "Marking a habit", waiting: KeepAll)
+  Action<NewHabit, Habit> adding = action(addHabit, label: "Adding a habit")
+  mut string name = ""
+  mut Set<Weekday> days = Set()
+  mut Timer? cheer = null
+  mut boolean cheering = false
+
+  function void turn(Habit h, boolean done) {
+    marking.run(Mark { id: h.id, day: day, done: done })
+      .optimistic(habits, Optimistic.update((Habit x) => x.with(done: if (done) x.done.appended(day) else x.done.removedWhere((PlainDate d) => d == day)), where: (Habit x) => x.id == h.id))
+    if (done) {
+      cheering = true
+      cheer?.cancel()
+      cheer = after(2s) { cheering = false }
+    }
+  }
+
+  function void add() {
+    if (name.trim().isEmpty) { return }
+    Rhythm rhythm = if (days.isEmpty) Daily else Weekly(days)
+    NewHabit made = NewHabit { id: HabitId(random.uuid()), name: name.trim(), rhythm: rhythm }
+    adding.run(made).optimistic(habits, Optimistic.create(Habit { id: made.id, name: made.name, rhythm: rhythm }, at: End))
+    name = ""
+    days = Set()
+  }
+
+  every(30s) { if (cheering) { cheering = false } }
+
+  <h1>@{if (back == 0) "Today" else format.date(day, style: Full)}</h1>
+  <button on:click=@{() => back += 1}>The day before</button>
+  if (back > 0) { <button on:click=@{() => back -= 1}>The day after</button> }
+  match (habits) {
+    Pending   => <p>Loading…</p>
+    Failed(e) => raise e
+    Done(all) => for (Habit h of all.filter((Habit h) => h.isDue(day)); key h.id) {
+      boolean done = h.done.has(day)
+      <label class:done=@{done}><input type="checkbox" checked=@{done} on:change=@{() => turn(h, !done)} /> @{h.name}, @{h.streak(day)} in a row</label>
+    }
+  }
+  if (cheering) { <p role="status">Well done!</p> }
+  <form on:submit=@{(dom.SubmitEvent e) => { e.preventDefault(); add() }}>
+    <input field=@{name} aria-label="A new habit" />
+    @for (Weekday d of [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]; key json.stringify(d)) {
+      <button type="button" aria-pressed=@{days.has(d)} on:click=@{() => { if (days.has(d)) { days.remove(d) } else { days.add(d) } }}>@{short(d)}</button>
+    }
+    <button>Add</button>
+  </form>
+  <Reminders />
+}
+
+function string short(Weekday day) {
+  return match (day) {
+    Monday => "M"; Tuesday | Thursday => "T"; Wednesday => "W"
+    Friday => "F"; Saturday | Sunday => "S"
+  }
+}

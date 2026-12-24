@@ -1,0 +1,71 @@
+import { Person, PersonId, Role, Page, highest } from "~/people"
+import { people, setRole, SetRole, RoleError } from "~/people.server"
+import { Viewer, chooseDensity, Density } from "~/identity.server"
+import { DataTable, Column } from "~/ui/data-table.component"
+
+List<Role> roles = [Reader, Writer, Admin]
+
+page People() requires Viewer uses Density {
+  url mut string q = ""
+  derived Async<Page<Person>> first = people(null, q: q).debounce(300ms)
+  Action<SetRole, void, RoleError> change = action(setRole, by: (SetRole s) => s.id, waiting: KeepLatest)
+  Action<Density, void> choose = action(chooseDensity)
+
+  function Markup roleCell(Person p) {
+    if (!(Viewer.role is Admin)) { return <span>@{nameOf(p.role)}</span> }
+    return <select aria-label="Role of @{p.name}" on:change=@{(dom.Event e) => pick(p.id, e)}>
+      @for (Role r of roles; key nameOf(r)) { <option value=@{nameOf(r)} selected=@{r == p.role}>@{nameOf(r)}</option> }
+    </select>
+  }
+
+  function void pick(PersonId id, dom.Event e) {
+    if (e.target is dom.HTMLSelectElement) {
+      string chosen = e.target.value
+      Role? role = roles.find((Role r) => nameOf(r) == chosen)
+      if (role is Role) { change.run(SetRole { id: id, role: role }) }
+    }
+  }
+
+  derived List<Column<Person>> columns = [
+    Column { title: "Name", cell: (Person p) => <b>@{p.name}</b>, sort: (Person p) => p.name.toLowerCase() },
+    Column { title: "Joined", cell: (Person p) => <time datetime=@{p.joined.text}>@{format.date(p.joined)}</time>, sort: (Person p) => p.joined.text },
+    Column { title: "Role", cell: (Person p) => roleCell(p), narrow: true },
+  ]
+
+  <h1>People</h1>
+  <input type="search" field=@{q} aria-label="Find a person" />
+  <button on:click=@{() => choose.run(if (Density is Tight) Roomy else Tight)}>Change the spacing</button>
+  match (change.status) {
+    Failed(App(LastAdmin))    => <p role="alert">Somebody has to stay an admin.</p>
+    Failed(App(NoSuchPerson)) => <p role="alert">That person has left.</p>
+    Failed(e)                 => raise e
+    null | Pending | Done     => nothing
+  }
+  match (first) {
+    Pending(p) => <p aria-busy="true">@{if (p.slow) "Still looking…" else "Looking…"}</p>
+    Failed(e)  => raise e
+    Done(page) => {
+      <DataTable rows=@{page.rows} columns=@{columns} rowKey=@{(Person p) => p.id.value} caption="Everyone" empty=@{<p>Nobody is called @{q}.</p>} />
+      Person? boss = highest(page.rows)
+      if (boss is Person) { <p>Ask @{boss.name}.</p> }
+      if (page.next is string) { <MorePeople after=@{page.next} q=@{q} /> }
+    }
+  }
+}
+
+component MorePeople(string after, string q) {
+  ref dom.HTMLDivElement end
+  source boolean near = sources.inView(end, margin: 400)
+  <div ref=@{end}></div>
+  if (near) { <Rest after=@{after} q=@{q} /> }
+}
+
+component Rest(string after, string q) {
+  derived Page<Person> page = await people(after, q: q)
+  <VirtualList items=@{page.rows} rowKey=@{(Person p) => p.id.value} row=@{(Person p) => <p>@{p.name}</p>} class="rest" />
+  if (page.next is string) { <MorePeople after=@{page.next} q=@{q} /> }
+}
+
+function string nameOf(Role role) {
+  return match (role) { Reader => "Reader"; Writer => "Writer"; Admin => "Admin" }
+}

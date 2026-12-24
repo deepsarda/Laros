@@ -1,0 +1,31 @@
+import { Doc, DocId, UserId, Comment } from "~/docs"
+import postgres from "postgres"
+
+tag Docs(UserId editor)
+tag OneDoc(DocId id)
+tag Comments(DocId doc)
+
+postgres.Sql sql = postgres(env.databaseUrl, { max: 5 })
+
+@reads(Docs(editor: editor))
+function List<Doc> of(UserId editor) { return sql.unsafe<Doc>("select * from docs where $1 = any(editors)", [editor.value])? }
+
+@reads(OneDoc(id: id))
+function Doc? byId(DocId id) { return sql.unsafe<Doc>("select * from docs where id = $1", [id.value])?.first }
+
+@writes(Docs(editor: editor), OneDoc(id: doc.id))
+function Doc? save(UserId editor, Doc doc) {
+  return sql.unsafe<Doc>("""
+    update docs set title = $3, body = $4, version = version + 1
+    where id = $1 and version = $2
+    returning *
+    """, [doc.id.value, doc.version, doc.title, doc.body])?.first
+}
+
+@reads(Comments(doc: doc))
+function List<Comment> comments(DocId doc) { return sql.unsafe<Comment>("select * from comments where doc = $1", [doc.value])? }
+
+@writes(Comments(doc: doc))
+function void addComment(DocId doc, string? to, Comment c) {
+  sql.unsafe("insert into comments values ($1, $2, $3) on conflict do nothing", [doc.value, to, json.stringify(c)])?
+}

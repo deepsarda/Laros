@@ -1,0 +1,37 @@
+import { Person, PersonId, Role, Page } from "~/people"
+import postgres from "postgres"
+
+tag People
+tag Invites(string token)
+
+postgres.Sql sql = postgres(env.databaseUrl)
+
+@reads(People)
+function Page<Person> list(string? after, string q) {
+  List<Person> rows = sql.unsafe<Person>("select * from people where id > $1 and name ilike $2 order by id limit 51", [after ?? "", "%${q}%"])?
+  return Page { rows: rows.take(50), next: if (rows.length > 50) rows[49]?.id.value else null }
+}
+
+@reads(People)
+function Role? roleOf(PersonId id) {
+  return sql.unsafe<Role>("select role from people where id = $1", [id.value])?.first
+}
+
+@writes(People)
+function void setRole(PersonId id, Role role) {
+  sql.unsafe("update people set role = $2 where id = $1", [id.value, json.stringify(role)])?
+}
+
+@writes(People)
+function number addAll(List<Person> people) {
+  mut number added = 0
+  for (Person p of people) {
+    added += sql.unsafe("insert into people values ($1, $2) on conflict do nothing", [p.id.value, json.stringify(p)])?.count
+  }
+  return added
+}
+
+@reads(Invites(token: token))
+function PersonId? invited(string token) {
+  return sql.unsafe<PersonId>("select person from invites where hash = $1", [crypto.hash(token).toHex()])?.first
+}

@@ -1,0 +1,4 @@
+config {
+  target: Static
+  publicUrl: "https://journal.example"
+}

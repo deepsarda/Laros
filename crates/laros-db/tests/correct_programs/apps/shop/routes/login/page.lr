@@ -1,0 +1,20 @@
+import { signIn, SignIn, SignInError } from "./sign-in.server"
+
+page Login() {
+  head { title: "Sign in" }
+  url mut Link? next = null
+  Form<SignIn, void, SignInError> form = formFor(signIn, label: "Signing in")
+
+  <form action=@{form}>
+    <label>Email <input type="email" field=@{form.email} autocomplete="username" /></label>
+    <label>Password <input type="password" field=@{form.password} autocomplete="current-password" /></label>
+    <button>Sign in</button>
+  </form>
+  match (form.status) {
+    null | Pending                          => nothing
+    Done                                    => redirect(next ?? "/")
+    Failed(App(WrongPassword))              => <p role="alert">The email or the password is wrong.</p>
+    Failed(Denied(Limited(Duration wait)))  => <p role="alert">Try again in @{format.duration(wait)}.</p>
+    Failed                                  => raise
+  }
+}

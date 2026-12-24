@@ -1,0 +1,24 @@
+import { World, Cell, start, moved, inside } from "./snake"
+import { Snake } from "./routes/page"
+import { Scores } from "./ui/scores.store"
+
+test "the snake grows on food, and ends at the wall" {
+  mut World w = start(7)
+  for (number i of List.range(0, 6)) { w = w.stepped() }
+  assert w.body.length == 3 && !w.over
+  for (number i of List.range(0, 11)) { w = w.stepped() }
+  assert w.over && inside(w.body.first ?? Cell { x: 99, y: 99 }, w.size)
+}
+
+test "it can't turn round" {
+  assert start(7).turned(West).heading == East
+  assert moved(Cell { x: 1, y: 1 }, North) == Cell { x: 1, y: 0 }
+}
+
+test "a finished game is in the list" {
+  Screen s = render(<Scores><Snake /></Scores>)
+  clock.advance(10s)
+  assert s.getByRole("dialog").isVisible()
+  s.getByRole("button", name: "Play again").click()
+  assert s.getByText("0 points").exists()
+}

@@ -1,0 +1,70 @@
+import { Formula, Operator } from "./parser"
+
+union MathError = NoSuchName(string name) | DividedByZero | @status(422) WrongCount(string name, number wanted)
+
+interface Simplified {
+  function Self simplified()
+}
+
+impl Simplified for Formula {
+  function Formula simplified() {
+    return match (self) {
+      Negative(Negative(inner))              => inner.simplified()
+      Negative(Constant(value))              => Constant(-value)
+      Both(Times, Constant(1), right)        => right.simplified()
+      Both(by, Constant(a), Constant(b))     => if (by is Over && b == 0) self else Constant(by.of(a, b))
+      Both(by, left, right)                  => Both(by, left.simplified(), right.simplified())
+      Apply(name, to)                        => Apply(name, to.map((Formula f) => f.simplified()))
+      Constant(_) | Name(_) | Negative(_)    => self
+    }
+  }
+}
+
+impl Operator {
+  function number of(number a, number b) {
+    return match (self) {
+      Plus  => a + b
+      Minus => a - b
+      Times => a * b
+      Over  => a / b
+    }
+  }
+}
+
+function Result<number, MathError> evaluate(Formula formula, Map<string, number> names = {}) {
+  return match (formula) {
+    Constant(value)  => Ok(value)
+    Name("pi")       => Ok(math.pi)
+    Name(name)       => names.get(name).orError(NoSuchName(name))
+    Negative(inner)  => Ok(-evaluate(inner, names: names)?)
+    Both(by, l, r)   => {
+      number right = evaluate(r, names: names)?
+      if (by is Over && right == 0) { return Err(DividedByZero) }
+      Ok(by.of(evaluate(l, names: names)?, right))
+    }
+    Apply(name, to)  => {
+      mut List<number> values = []
+      for (Formula each of to) { values.append(evaluate(each, names: names)?) }
+      apply(name, values)
+    }
+  }
+}
+
+function Result<number, MathError> apply(string name, List<number> values) {
+  number? first = values.first
+  return match (name) {
+    "min"          => values.min().orError(WrongCount(name, 1))
+    "max"          => values.max().orError(WrongCount(name, 1))
+    "sum"          => Ok(values.sum())
+    "sqrt" | "abs" => {
+      if (first == null || values.length != 1) { return Err(WrongCount(name, 1)) }
+      Ok(if (name == "abs") math.abs(first) else math.sqrt(first))
+    }
+    "round"        => if (first is number) Ok(math.round(first, places: values[1] ?? 0)) else Err(WrongCount(name, 2))
+    _              => Err(NoSuchName(name))
+  }
+}
+
+function T largest<T>(T first, List<T> others) where T is Comparable {
+  return others.reduce(first, (T best, T each) => if (each.compare(best) > 0) each else best)
+}

@@ -1,0 +1,26 @@
+import { Forecast, Hour, CityId, degrees, shown } from "./weather"
+import { getForecast, alertsFor } from "./weather.server"
+import { City } from "./routes/[city]/page"
+
+Instant noon = Instant("2026-07-01T06:30:00Z")
+
+function Hour hour(number after, number celsius) {
+  return Hour { at: noon + after * 1h, celsius: celsius, sky: if (after < 3) Clear else Rain(4.5), humidity: 60pct }
+}
+
+test "the unit changes every number" {
+  assert degrees(20) == "20°C" && degrees(20, unit: Fahrenheit) == "68°F"
+  assert shown(-40, Fahrenheit) == -40
+}
+
+test "an old forecast stays on screen, and says it's old" {
+  mock getForecast => Done(Forecast { city: "Surat", hours: List.range(0, 24).map((number n) => hour(n, 30 - n / 2)) }, freshness: Stale(Offline))
+  mock alertsFor => Pending(why: Offline, slow: true)
+  network.offline()
+  Screen s = render(<City city=@{CityId("surat")} />)
+  assert s.getByText("may be old").isVisible()
+  s.getByRole("radio", name: "°F").click()
+  assert s.location == "/surat?unit=Fahrenheit"
+  network.online()
+  clock.advance(10m)
+}

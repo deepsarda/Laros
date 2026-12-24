@@ -1,0 +1,50 @@
+newtype PersonId(string)
+
+union Role = Reader | Writer | Admin
+
+record Person {
+  PersonId id
+  string name
+  Pii<string> email
+  Role role = Reader
+  PlainDate joined
+  Set<string> teams = Set()
+  Map<string, boolean> switches = {}
+}
+
+interface Named { function string label() }
+interface Ranked {
+  function number rank()
+  function boolean above(Self other)
+}
+
+impl Named for Person {
+  function string label() { return self.name }
+}
+
+impl Ranked for Person {
+  function number rank() { return rankOf(self.role) }
+  function boolean above(Person other) { return self.rank() > other.rank() }
+}
+
+function number rankOf(Role role) {
+  return match (role) { Reader => 0; Writer => 1; Admin => 2 }
+}
+
+function string names<T>(List<T> all, string between = ", ") where T is Named {
+  return all.map((T one) => one.label()).join(between)
+}
+
+function T? highest<T>(List<T> all) where T is Ranked, T is Named {
+  mut T? best = null
+  for (T one of all) {
+    if (best == null || one.above(best)) { best = one }
+  }
+  return best
+}
+
+record Page<T> { List<T> rows; string? next }
+
+function Page<T> joined<T>(Page<T> first, Page<T> after) {
+  return first.with(rows: first.rows.appendedAll(after.rows), next: after.next)
+}

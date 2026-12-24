@@ -1,0 +1,15 @@
+import { Card, CardId, Column, Change } from "~/board"
+import { connect, Database, allCards, allColumns, save } from "~/bindings/db.ts"
+
+tag Board
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Board)
+function List<Card> all() { return allCards(conn)? }
+
+@reads(Board)
+function List<Column> columns() { return allColumns(conn)? }
+
+@writes(Board)
+function void change(string id, Change made) { save(conn, id, json.stringify(made))? }

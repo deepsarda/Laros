@@ -1,0 +1,14 @@
+config {
+  contentPolicy {
+    previews: Allow { images: ["blob:"], media: ["blob:"] }
+    storage: Allow { connections: ["https://photos.example"], images: ["https://photos.example"] }
+  }
+  destinations {
+    s3: Destination { url: "https://photos.example", credentials: Header(name: "x-key", value: env.storageKey), packages: ["@aws-sdk/client-s3"] }
+  }
+  env {
+    @masked string storageKey
+    @masked string mongoUrl
+  }
+  db { packages: ["mongodb"] }
+}

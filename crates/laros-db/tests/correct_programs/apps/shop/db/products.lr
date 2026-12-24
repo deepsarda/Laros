@@ -1,0 +1,19 @@
+import { ProductId, Product } from "~/shop/catalog"
+import { connect, Database, productRows, takeFromStock } from "~/bindings/db.ts"
+
+tag Products
+tag Stock(ProductId id)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Products)
+function List<Product> all() { return productRows(conn, null)? }
+
+@reads(Products, Stock(id: id))
+function Product? byId(ProductId id) {
+  List<Product> found = productRows(conn, id.value)?
+  return found.first
+}
+
+@writes(Stock(id: id))
+function boolean take(ProductId id, number count) { return takeFromStock(conn, id.value, count)? }

@@ -1,0 +1,16 @@
+import { Card, CardId, ColumnId, Label } from "~/board"
+
+record Drag { CardId card; ColumnId from }
+
+store Selection {
+  mut Drag? dragging = null
+  mut CardId? open = null
+  mut Set<Label> labels = Set()
+  derived boolean filtered = labels.length > 0
+
+  function boolean shows(Card c) { return !filtered || c.labels.any((Label l) => labels.has(l)) }
+
+  function void toggle(Label l) {
+    if (labels.has(l)) { labels.remove(l) } else { labels.add(l) }
+  }
+}

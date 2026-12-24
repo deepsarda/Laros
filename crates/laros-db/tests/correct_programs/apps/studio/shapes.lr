@@ -1,0 +1,74 @@
+import { Rgb, ink } from "./color"
+
+record Point { number x; number y }
+
+union Shape = Line(Point from, Point to) | Star(Point center, number points, number radius) | Label(Point at, string text) | Free(List<Point> path)
+
+record Drawn { string id; Shape shape; Rgb color = ink; number turn = 0; number width = 1.5 }
+
+impl Point {
+  function Point plus(Point other) { return Point { x: self.x + other.x, y: self.y + other.y } }
+  function Point turned(number degrees, Point around) {
+    number angle = degrees * math.pi / 180
+    number x = self.x - around.x
+    number y = self.y - around.y
+    return Point { x: around.x + x * math.cos(angle) - y * math.sin(angle), y: around.y + x * math.sin(angle) + y * math.cos(angle) }
+  }
+}
+
+function number far(Point a, Point b) { return math.hypot(a.x - b.x, a.y - b.y) }
+
+function Point? center(Shape shape) {
+  return match (shape) {
+    Line(a, b)       => Point { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    Star(c, _, _)    => c
+    Label(at, _)     => at
+    Free(path)       => if (path.isEmpty) null else middle(path)
+  }
+}
+
+function Point middle(List<Point> path) {
+  Point sum = path.reduce(Point { x: 0, y: 0 }, (Point all, Point p) => all.plus(p))
+  return Point { x: sum.x / path.length, y: sum.y / path.length }
+}
+
+<!-- An SVG path's `d`. -->
+function string outline(Shape shape) {
+  match (shape) {
+    Line(a, b) => { return "M${a.x} ${a.y}L${b.x} ${b.y}" }
+    Free(path) => { return pathOf(path, closed: false) }
+    Label(_, _) => { return "" }
+    Star(c, points, radius) => {
+      mut List<Point> corners = []
+      for (number i of List.range(0, points * 2)) {
+        number reach = if (i % 2 == 0) radius else radius * 0.4
+        number angle = i * math.pi / points - math.pi / 2
+        corners.append(Point { x: c.x + reach * math.cos(angle), y: c.y + reach * math.sin(angle) })
+      }
+      return pathOf(corners, closed: true)
+    }
+  }
+}
+
+function string pathOf(List<Point> points, boolean closed) {
+  string steps = points.map((Point p, number i) => "${if (i == 0) "M" else "L"}${short(p.x)} ${short(p.y)}").join("")
+  return if (closed) "${steps}Z" else steps
+}
+
+function string short(number n) { return text.fixed(math.round(n, places: 1), places: 1) }
+
+function string side(number sign) {
+  return match (sign) { -1 => "left"; 0 => "middle"; 1 => "right"; _ => unreachable() }
+}
+
+function boolean hits(Drawn drawn, Point at) {
+  Point? c = center(drawn.shape)
+  if (c == null) { return false }
+  Point flat = at.turned(-drawn.turn, around: c)
+  return match (drawn.shape) {
+    Line(a, b)          => far(a, flat) + far(b, flat) < far(a, b) + drawn.width
+    Star(_, _, radius)  => far(c, flat) <= radius
+    Label(_, text)      => math.abs(flat.x - c.x) < text.length * 8 && math.abs(flat.y - c.y) < 12
+    Free(path)          => path.any((Point p) => far(p, flat) < math.max(4, drawn.width))
+  }
+}

@@ -1,0 +1,40 @@
+config {
+  target: Node(instances: 2)
+  publicUrl: env.publicUrl
+  locales { default: "en" }
+  cookies { passphrases: [env.cookiePassphrase, env.oldCookiePassphrase] }
+  storage: Redis(env.redisUrl)
+  coordination: Redis(env.redisUrl)
+  db { packages: ["drizzle-orm", "postgres"] }
+  auth { login: "/login" }
+  redirects {
+    "/item/[id]": "/products/[id]"
+    "/basket": "/cart"
+  }
+  navigation { keptPages: 5 }
+
+  env {
+    public string publicUrl
+    @masked string cookiePassphrase
+    @masked string oldCookiePassphrase
+    @masked string databaseUrl
+    @masked string redisUrl
+    @masked string stripeKey
+    @masked string stripeWebhookSecret
+    @masked string tracingKey
+    Percent traceSampling = 10pct
+    LogLevel logLevel = Info
+  }
+
+  destinations {
+    stripe: Destination { url: "https://api.stripe.com", packages: ["stripe"], timeout: 20s }
+    tracing: Destination { url: "https://traces.example", credentials: Header(name: "x-key", value: env.tracingKey) }
+  }
+
+  contentPolicy {
+    stripe: Allow { frames: ["https://js.stripe.com"], forms: ["https://checkout.stripe.com"] }
+  }
+
+  observability { sampling: env.traceSampling, logLevel: env.logLevel }
+  budgets { labelCombinations: 200 }
+}

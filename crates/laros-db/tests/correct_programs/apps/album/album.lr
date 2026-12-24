@@ -1,0 +1,23 @@
+newtype AlbumId(string)
+newtype Key(string)
+
+union Media = Photo(Dimensions size) | Clip(Duration length)
+
+record Item { Key key; string caption = ""; Media media; Url address; Instant added }
+record Album { AlbumId id; string name; Item? cover = null; List<Item> items = [] }
+
+impl Item {
+  function string describe() {
+    return match (self.media) {
+      Photo(Dimensions size) => if (size.width >= size.height) "A wide photo" else "A tall photo"
+      Clip(length)           => {
+        if (length < 10s) { return "A short clip" }
+        return "A clip of ${format.duration(length)}"
+      }
+    }
+  }
+}
+
+function Map<PlainDate, List<Item>> byDay(List<Item> items, TimeZone zone) {
+  return items.sortedBy((Item i) => i.added).groupedBy((Item i) => i.added.in(zone).date)
+}

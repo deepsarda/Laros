@@ -1,0 +1,15 @@
+import { acceptInvite } from "~/people.server"
+
+page Invite(string token) {
+  head { title: "You're invited"; meta(name: "referrer", content: "no-referrer") }
+  Action<string, boolean> accept = action(acceptInvite, onDone: (boolean in) => { if (in) { navigate("/people", replace: true) } })
+
+  <h1>You're invited</h1>
+  <button on:click=@{() => accept.run(token)}>Join the team</button>
+  match (accept.status) {
+    Done(false)                    => <p>This invitation has run out.</p>
+    Failed(Denied(Limited(again))) => <p>Too many tries. Try again in @{format.duration(again)}.</p>
+    Failed(e)                      => raise e
+    null | Pending | Done(true)    => nothing
+  }
+}

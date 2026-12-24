@@ -1,0 +1,9 @@
+import { Post } from "~/journal.content"
+import { posts } from "~/posts"
+
+page Tagged(List<string> tags) {
+  head { title: format.list(tags, kind: And) }
+  List<Post> found = posts.filter((Post p) => tags.all((string t) => p.tags.has(t)))
+  <h1>@{tags.join(" + ")}</h1>
+  <ol reversed>@for (Post p of found; key p.slug) { <li><a href="/posts/@{p.slug}">@{p.title}</a></li> }</ol>
+}

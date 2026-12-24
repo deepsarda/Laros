@@ -1,0 +1,20 @@
+newtype NoteId(string)
+
+record Note { NoteId id; string title; string body; Instant changed; boolean pinned = false }
+record Found { NoteId id; number score }
+
+union Sort = Newest | ByTitle
+
+impl Note {
+  function List<string> tags() {
+    return self.body.findAll(regex("#(\\p{L}+)")).map((RegexMatch m) => m.groups[0] ?? "").distinct()
+  }
+}
+
+function List<Note> ordered(List<Note> notes, Sort by) {
+  List<Note> sorted = match (by) {
+    Newest  => notes.sortedBy((Note n) => n.changed, descending: true)
+    ByTitle => notes.sortedWith((Note a, Note b) => text.compare(a.title, b.title))
+  }
+  return sorted.filter((Note n) => n.pinned).appendedAll(sorted.filter((Note n) => !n.pinned))
+}

@@ -1,0 +1,19 @@
+import { Game } from "~/ui/game.component"
+import { Scores, Score } from "~/ui/scores.store"
+
+page Snake() uses Scores {
+  head { title: "Snake" }
+  source Instant now = sources.clock(every: 1m)
+  <Game />
+  <ol class="scores">
+    @for (Score s of Scores.best; key s.at) { <li>@{s.points}, @{format.relative(s.at, from: now)}</li> }
+  </ol>
+  if (!Scores.best.isEmpty) { <button on:click=@{() => Scores.forget()}>Forget them</button> }
+  style {
+    .scores {
+      padding: 0;
+      li { list-style: none; &:first-child { font-weight: bold } }
+    }
+    @media (max-width: 600px) { .scores { display: none } }
+  }
+}

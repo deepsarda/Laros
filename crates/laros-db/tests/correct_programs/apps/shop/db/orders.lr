@@ -1,0 +1,32 @@
+import { UserId } from "~/identity.server"
+import { ProductId, Line } from "~/shop/catalog"
+import { connect, Database, insertOrder, ordersOf, orderById, setPaid } from "~/bindings/db.ts"
+
+newtype OrderId(string)
+
+union Status = Placed | Paid(Instant at) | Sent(Instant at, string parcel) | Canceled
+
+record Order {
+  OrderId id
+  UserId customer
+  List<Line> lines
+  Status status = Placed
+}
+
+tag Orders(@owner UserId owner)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Orders(owner: owner))
+function List<Order> ofPerson(UserId owner) { return ordersOf(conn, owner.value)? }
+
+@reads(Orders(owner: owner))
+function Order? byId(UserId owner, OrderId id) { return orderById(conn, owner.value, id.value)? }
+
+@writes(Orders(owner: owner))
+function Order place(UserId owner, string id, List<Line> lines) {
+  return insertOrder(conn, owner.value, id, lines.map((Line l) => { product: l.product.value, count: l.count, price: l.price }))?
+}
+
+@writes(Orders(owner: owner)) @clock
+function void markPaid(UserId owner, OrderId id) { setPaid(conn, owner.value, id.value)? }

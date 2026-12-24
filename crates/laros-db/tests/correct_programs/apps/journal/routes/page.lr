@@ -1,0 +1,25 @@
+import { Post } from "~/journal.content"
+import { posts, byYear, minutes } from "~/posts"
+import { Card } from "~/ui/card.component"
+
+page Home() {
+  head {
+    title: "Home"
+    description: "Notes on ${posts.length} things"
+  }
+  Post? newest = posts.first
+
+  if (newest is Post) {
+    <Card post=@{newest} heading=@{<h1>@{newest.title}</h1>}>
+      <p>@{newest.summary}</p>
+      <slot footer><small>@{minutes(newest)} min</small></slot>
+    </Card>
+  } else { "Nothing is written yet." }
+
+  for (MapEntry<string, List<Post>> year of byYear.entries; key year.key) {
+    <section>
+      <h2 id="y@{year.key}">@{year.key}</h2>
+      @for (Post p of year.value; key p.slug) { <Card post=@{p} /> }
+    </section>
+  }
+}

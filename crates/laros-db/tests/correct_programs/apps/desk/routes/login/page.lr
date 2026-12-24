@@ -1,0 +1,22 @@
+import { signIn, SignIn, SignInError } from "~/identity.server"
+
+page Login() {
+  url mut Link? next = null
+  mut boolean show = false
+  Form<SignIn, void, SignInError> form = formFor(signIn, onDone: () => navigate(next ?? "/tickets", replace: true))
+
+  <form action=@{form}>
+    <input type="email" autocomplete="username" field=@{form.email} aria-label="Email" />
+    <input type=@{if (show) "text" else "password"} autocomplete="current-password" field=@{form.password} aria-label="Password" />
+    <button type="button" aria-pressed=@{show} on:click=@{() => show = !show}>Show</button>
+    @if (form.status is Failed) { <input inputmode="numeric" autocomplete="one-time-code" field=@{form.code} aria-label="Six digits" /> }
+    <button disabled=@{form.status is Pending}>Sign in</button>
+  </form>
+  match (form.status) {
+    null | Pending | Done         => nothing
+    Failed(App(Wrong))            => <p role="alert">The email or the password is wrong.</p>
+    Failed(App(NeedsCode))        => <p>Write the six digits we sent.</p>
+    Failed(Denied(Limited(wait))) => <p role="alert">Try again in @{format.duration(wait)}.</p>
+    Failed(e)                     => raise e
+  }
+}

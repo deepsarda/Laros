@@ -1,0 +1,8 @@
+import wasm from "vite-plugin-wasm"
+
+config {
+  offline { enabled: true, fallback: "/" }
+  packagePlaces { "@huggingface/transformers": [Worker], "minisearch": [Browser, Worker] }
+  contentPolicy { models: Allow { wasm: true, connections: ["https://models.example"] } }
+  vite { plugins: [wasm()] }
+}

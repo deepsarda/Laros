@@ -1,0 +1,15 @@
+config {
+  publicUrl: "https://split.example"
+  auth { login: "/sign-in" }
+  budgets { labelCombinations: 500 }
+  env {
+    Currency homeCurrency = Inr
+    Url ratesUrl = "https://rates.example/latest"
+    Duration rateAge = 6h
+    @masked string databaseUrl
+    @masked string ratesKey
+    @masked string partnerKey
+  }
+  db { packages: ["mysql2"] }
+  destinations { rates: Destination { url: "https://rates.example", credentials: Bearer(env.ratesKey), idempotencyHeader: null } }
+}

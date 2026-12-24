@@ -1,0 +1,6 @@
+@client
+page Offline() {
+  source PageWait? wait = sources.waiting()
+  <h1>You're offline</h1>
+  if (wait is PageWait) { <p>Still trying…</p> } else { nothing }
+}

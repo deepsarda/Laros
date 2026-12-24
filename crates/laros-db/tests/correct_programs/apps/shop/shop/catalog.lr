@@ -1,0 +1,41 @@
+newtype ProductId(string)
+
+union Category = Seeds | Tools | Pots | @named("house-plants") HousePlants
+
+union Light = Shade | HalfSun | FullSun
+
+record Product {
+  ProductId id
+  @length(min: 1, max: 80) string name
+  Money<Inr> price
+  Money<Inr>? was
+  Category category
+  Light light = HalfSun
+  List<string> tags = []
+  number left
+}
+
+record Line { ProductId product; string name; Money<Inr> price; number count = 1 }
+
+Money<Inr> freeDeliveryFrom = Money(99900, Inr)
+
+impl Product {
+  function boolean onSale() { return self.was != null }
+
+  function Percent? off() {
+    Money<Inr>? was = self.was
+    return if (was is Money<Inr> && !was.isZero) (1 - self.price / was) * 100pct else null
+  }
+
+  function boolean fits(string words) {
+    return words.toLowerCase().split(" ").all((string w) => self.name.toLowerCase().includes(w) || self.tags.has(w))
+  }
+}
+
+impl Line {
+  function Money<Inr> total() { return self.price * self.count }
+}
+
+function Money<Inr> delivery(Money<Inr> goods) {
+  return if (goods >= freeDeliveryFrom || goods.isZero) Money(0, Inr) else Money(7900, Inr)
+}

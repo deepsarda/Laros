@@ -1,0 +1,9 @@
+@get @public
+function Response file(Request req, List<string> path, Bytes? etag) {
+  string name = path.join("/")
+  if (name.includes("..") || path.isEmpty) { return Response(404) }
+  if (name.endsWith(".old")) { return Response.redirect("/files/${name.replaceFirst(".old", "")}", status: Permanent) }
+  List<string> sizes = req.queryAll("size")
+  string body = "${serverFiles.path("files")}/${name}?${sizes.join("&")}"
+  return Response(200, body: body, type: "text/plain", cache: Shared(1h), headers: { "x-size": "${body.length}" })
+}

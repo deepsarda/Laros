@@ -1,0 +1,34 @@
+import { RoomId, PersonId, Message } from "~/chat"
+import { and, eq, gt, desc } from "drizzle-orm"
+import { drizzle, NodePgDatabase } from "drizzle-orm/node-postgres"
+import * as schema from "~/bindings/schema.ts"
+
+record Room { RoomId id; string name; number unread = 0 }
+record Quota { PersonId person; number used }
+
+tag Rooms(@owner PersonId person)
+tag Messages(RoomId room)
+
+NodePgDatabase database = drizzle(env.databaseUrl)
+
+@reads(Rooms(person: person))
+function List<Room> ofPerson(PersonId person) {
+  return database.select().from(schema.rooms).where(eq(schema.rooms.person, person.value))?
+}
+
+@reads(Messages(room: room)) @fresh(30s)
+function List<Message> messages(RoomId room, number limit = 50) {
+  return database.select().from(schema.messages).where(eq(schema.messages.room, room.value)).orderBy(desc(schema.messages.sent)).limit(limit)?
+}
+
+@writes(Messages(room: m.room))
+function void add(Message m) {
+  database.insert(schema.messages).values({ id: m.id, room: m.room.value, text: m.text, by: json.stringify(m.by) }).onConflictDoNothing()?
+}
+
+@reads(Rooms(person: person))
+function boolean isMember(PersonId person, RoomId room) {
+  List<Room> found = database.select().from(schema.rooms)
+    .where(and(eq(schema.rooms.person, person.value), eq(schema.rooms.id, room.value)))?
+  return !found.isEmpty
+}

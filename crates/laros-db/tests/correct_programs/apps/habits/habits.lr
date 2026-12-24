@@ -1,0 +1,33 @@
+newtype HabitId(string)
+@uuid newtype UserId(string)
+
+union Rhythm = Daily | Weekly(Set<Weekday> days) | Times(number count, Duration per)
+
+record Habit {
+  HabitId id
+  @length(min: 1, max: 60) string name
+  Rhythm rhythm = Daily
+  List<PlainDate> done = []
+}
+
+impl Habit {
+  function boolean isDue(PlainDate day) {
+    return match (self.rhythm) {
+      Daily             => true
+      Weekly(days)      => days.has(day.weekday)
+      Times(count, per) => self.done.count((PlainDate d) => d > day.minus(days: math.ceil(per / 24h))) < count
+    }
+  }
+
+  function number streak(PlainDate today) {
+    mut PlainDate day = today
+    mut number days = 0
+    if (!self.done.has(today)) { day = day.minus(days: 1) }
+    while (self.done.has(day) || !self.isDue(day)) {
+      if (self.done.has(day)) { days += 1 }
+      if (self.done.isEmpty || day < (self.done.min() ?? day)) { break }
+      day = day.minus(days: 1)
+    }
+    return days
+  }
+}

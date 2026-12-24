@@ -1,0 +1,1 @@
+page Forbidden() { <h1>Only an admin can open this</h1> }

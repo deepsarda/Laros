@@ -1,0 +1,31 @@
+import { Doctor, DoctorId, Visit, VisitId, Email, freeTimes, nextWorkday } from "./clinic"
+import { book, dayOf, listDoctors, Booking } from "./booking.server"
+
+Doctor meera = Doctor {
+  id: DoctorId("meera")
+  name: "Meera Shah"
+  zone: TimeZone("Asia/Kolkata")
+  days: Set(Monday, Tuesday, Friday)
+  opens: PlainTime("09:00")
+  closes: PlainTime("11:00")
+}
+PlainDate monday = PlainDate("2026-12-28")
+
+test "a taken time isn't free" {
+  Visit first = Visit { id: VisitId("v1"), doctor: meera.id, patient: Email("a@example.com"), starts: ZonedDateTime("2026-12-28T09:30+05:30[Asia/Kolkata]") }
+  List<ZonedDateTime> free = freeTimes(meera, monday, [first], now: Instant.epoch)
+  assert free.map((ZonedDateTime t) => t.time.text) == ["09:00", "10:00", "10:30"]
+  assert freeTimes(meera, monday.plus(days: 2), [], now: Instant.epoch).isEmpty
+}
+
+test "after Friday comes Monday" {
+  assert nextWorkday(PlainDate("2026-12-25")) == monday
+}
+
+test "reminders go out in the morning" {
+  mock db.visits.doctors => [meera]
+  mock db.visits.soon => []
+  clock.setTo(Instant("2026-12-28T01:30:00Z"))
+  clock.advance(24h)
+  assert push.sent().isEmpty
+}

@@ -1,0 +1,18 @@
+import { Album, AlbumId, Item, Key } from "~/album"
+import { MongoClient, Collection } from "mongodb"
+
+tag Albums(AlbumId id)
+
+MongoClient client = MongoClient(env.mongoUrl)
+Collection<Album> albums = client.db("album").collection<Album>("albums")
+
+@reads(Albums(id: id))
+function Album? byId(AlbumId id) { return albums.findOne({ id: id.value })? }
+
+@writes(Albums(id: id))
+function boolean add(AlbumId id, Item item) {
+  return albums.updateOne({ id: id.value, "items.key": { "$ne": item.key.value } }, { "$push": { items: item } })?.modifiedCount == 1
+}
+
+@writes(Albums(id: id))
+function void drop(AlbumId id, Key key) { albums.updateOne({ id: id.value }, { "$pull": { items: { key: key.value } } })? }

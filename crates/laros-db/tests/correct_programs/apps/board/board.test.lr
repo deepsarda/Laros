@@ -1,0 +1,29 @@
+import { Card, CardId, Column, ColumnId, applied } from "./board"
+import { listCards, listColumns, change } from "./board.server"
+import { Board } from "./routes/page"
+
+ColumnId now = ColumnId("now")
+ColumnId later = ColumnId("later")
+List<Card> two = [
+  Card { id: CardId("a"), column: now, title: "Paint", due: PlainDate("2026-12-31") },
+  Card { id: CardId("b"), column: later, title: "Sand", labels: [Bug, Review], due: null }
+]
+
+test "a move and its reverse change nothing" {
+  List<Card> moved = applied(two, Moved(CardId("a"), later, 1))
+  assert moved.map((Card c) => c.column) == [later, later]
+  assert applied(two, Renamed(CardId("b"), "Sand it"))[1]?.title == "Sand it"
+}
+
+test "a card's title can be changed" {
+  mock listCards => Done(two)
+  mock listColumns => Done([Column { id: now, name: "Now", limit: null }])
+  mock change => Failed(GaveUp(Timeout), attempt: 3)
+  Screen s = render(<Board />)
+  s.getByRole("button", name: "Paint").click()
+  Locator dialog = s.getByRole("dialog")
+  dialog.getByLabel("Title").fill("Paint the door")
+  dialog.getByRole("button", name: "Save", exact: true).click()
+  clock.advance(200ms)
+  assert !dialog.isVisible()
+}

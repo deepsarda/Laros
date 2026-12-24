@@ -1,0 +1,42 @@
+import { Cart } from "~/ui/cart.store"
+import { checkout, PlaceOrder, PayError } from "~/shop/checkout.server"
+import { Line } from "~/shop/catalog"
+import { Viewer } from "~/identity.server"
+
+page CartPage() uses Viewer? {
+  head { title: "Cart" }
+  <h1>Cart</h1>
+  <CartLines name=@{Viewer?.name} />
+}
+
+component CartLines(string? name) uses Cart {
+  Action<PlaceOrder, Link, PayError> pay = action(checkout, by: (PlaceOrder p) => p.id, onDone: (Link to) => navigate(to))
+
+  if (Cart.lines.isEmpty) {
+    <p>Your cart is empty@{if (name is string) ", ${name}" else ""}.</p>
+  } else {
+    <table>
+      <tbody>
+        @for (Line l of Cart.lines; key l.product) {
+          <tr>
+            <th scope="row">@{l.name}</th>
+            <td><button on:click=@{() => Cart.setCount(l.product, l.count - 1)} aria-label="One less">−</button> @{l.count}</td>
+            <td>@{format.money(l.total())}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot><tr><th colspan="2">Total</th><td>@{format.money(Cart.total)}</td></tr></tfoot>
+    </table>
+    <button disabled=@{pay.status is Pending} on:click=@{() => pay.run(PlaceOrder { id: Cart.order, lines: Cart.lines })}>Pay</button>
+  }
+
+  match (pay.status) {
+    null | Pending | Done          => nothing
+    Failed(App(EmptyCart))         => <p role="alert">Add something first.</p>
+    Failed(App(SoldOut(what)))     => <p role="alert">@{what} is sold out.</p>
+    Failed(App(PriceChanged))      => <p role="alert">A price has changed. Look again before you pay.</p>
+    Failed(Denied(Unauthenticated)) => <p role="alert"><a href="/login?next=/cart">Sign in</a> to pay.</p>
+    Failed(GaveUp(_))              => <p role="alert">We couldn't reach the bank. <button on:click=@{() => pay.retry()}>Try again</button></p>
+    Failed                         => raise
+  }
+}

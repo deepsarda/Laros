@@ -1,0 +1,18 @@
+import Stripe from "stripe"
+import { StripeHook } from "./hook.server"
+import { OrderId } from "~/db/orders"
+import { UserId } from "~/identity.server"
+
+@post @maxBody(200kB)
+function Response receive(Request req) requires StripeHook {
+  Stripe.Event event = StripeHook.event
+  if (event is CheckoutSessionCompleted && event.data.object.payment_status is Paid) {
+    string? order = event.data.object.client_reference_id
+    string? person = event.data.object.metadata?.person
+    if (order is string && person is string) {
+      Owned<UserId> owner = UserId(person).asOwner("Stripe signed this event, and the payment names its customer")
+      db.orders.markPaid(owner, OrderId(order))?
+    }
+  }
+  return Response(200)
+}

@@ -1,0 +1,48 @@
+import { Trip, TripId, Friend, FriendId, Expense, Debt, SplitError, balances, settle, withTax } from "./money"
+import { ratesFor, addExpense, getTrip, NewExpense, Rates } from "./trips.server"
+
+FriendId asha = FriendId("asha")
+FriendId ravi = FriendId("ravi")
+FriendId meera = FriendId("meera")
+
+function Trip goa(List<Expense> expenses) {
+  return Trip {
+    id: TripId("goa")
+    name: "Goa"
+    currency: Inr
+    friends: [Friend { id: asha, name: "Asha" }, Friend { id: ravi, name: "Ravi", share: 2 }, Friend { id: meera, name: "Meera" }]
+    expenses: expenses
+  }
+}
+
+function Expense paid(FriendId by, Money<Currency> amount) {
+  return Expense { id: random.uuid(), paidBy: by, amount: amount, what: "Fish", day: PlainDate("2026-12-20"), between: [asha, ravi, meera] }
+}
+
+test "each pays by their share, to the last paisa" {
+  Map<FriendId, number> left = balances(goa([paid(asha, Money(10001, Inr))])).orBug("one currency")?
+  assert left.values.sum() == 0
+  assert settle(left, Inr).length == 2 && settle(left, Inr).all((Debt d) => d.to == asha)
+}
+
+test "two currencies in one trip don't add up" {
+  assert balances(goa([paid(ravi, Money(500, Usd))])) == Err(MixedCurrencies(CurrencyMismatch { expected: Inr, found: Usd }))
+  assert withTax(Money(9999, Inr)) == Money(11799, Inr)
+}
+
+test "a dollar becomes rupees at the day's rate" {
+  mock db.trips.byId => goa([])
+  mock db.trips.add => true
+  mock ratesFor => Ok(Rates { base: Usd, rates: { "INR": 83.125 }, at: time.now() })
+  Expense e = addExpense(NewExpense {
+    trip: TripId("goa"), id: random.uuid(), paidBy: ravi, amount: "2.00", currency: Usd, what: "Coffee", day: PlainDate("2026-12-21"), between: [ravi]
+  }).orBug("there's a rate")?
+  assert e.amount == Money(16625, Inr)
+}
+
+test "a partner needs a key" {
+  HttpResponse none = request("/api/trips/goa")
+  assert none.status == 401
+  HttpResponse wrong = request("/api/trips/goa?expense=1", method: Delete, headers: { "x-api-key": "guess" })
+  assert wrong.status == 403
+}

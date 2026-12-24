@@ -1,0 +1,61 @@
+import { Doctor, DoctorId, Visit, Email, nextWorkday } from "~/clinic"
+import { listDoctors, dayOf, book, Booking, BookingError, Day } from "~/booking.server"
+import { FieldNote } from "~/ui/field-note.component"
+
+page Book() {
+  head { title: "Book a visit"; meta(name: "robots", content: "noindex") }
+  url mut DoctorId? doctor = null
+  url mut PlainDate? date = null
+  derived List<Doctor> doctors = await listDoctors()
+  derived PlainDate day = date ?? nextWorkday(time.now().in(time.zone()).date)
+
+  <h1>Book a visit</h1>
+  <label>Doctor
+    <select field=@{doctor}>
+      <option value="">Choose one</option>
+      @for (Doctor d of doctors; key d.id) { <option value=@{d.id}>@{d.name}</option> }
+    </select>
+  </label>
+  <button on:click=@{() => date = day.minus(days: 1)}>Earlier</button>
+  <strong>@{format.date(day, style: Full)}</strong>
+  <button on:click=@{() => date = nextWorkday(day)}>Later</button>
+  if (doctor is DoctorId) { <Times doctor=@{doctor} date=@{day} /> } else { <p>Choose a doctor to see the times.</p> }
+}
+
+component Times(DoctorId doctor, PlainDate date) {
+  derived Async<Day, BookingError> day = dayOf(doctor, date)
+  mut ZonedDateTime? chosen = null
+  match (day) {
+    Pending                   => <p>Looking for free times…</p>
+    Failed(App(NoSuchDoctor)) => <p>That doctor has left.</p>
+    Failed(e)                 => raise e
+    Done(d)                   => <div>
+      @if (d.free.isEmpty) { <p>Nothing is free on this day.</p> }
+      @for (ZonedDateTime t of d.free; key t.text) {
+        <button aria-pressed=@{chosen == t} on:click=@{() => chosen = t}>@{format.time(t)}</button>
+      }
+    </div>
+  }
+  if (chosen is ZonedDateTime) { <BookingForm key=@{chosen.text} doctor=@{doctor} starts=@{chosen} /> }
+}
+
+component BookingForm(DoctorId doctor, ZonedDateTime starts) {
+  Form<Booking, Visit, BookingError> form = formFor(book,
+    start: () => { id: random.uuid(), doctor: doctor, starts: starts, kind: FirstVisit, agreed: false },
+    label: "Booking your visit", afterSubmit: Keep)
+
+  <form action=@{form} class:busy=@{form.status is Pending}>
+    <label>Email <input type="email" field=@{form.patient} required /></label>
+    <FieldNote check=@{form.patient.check} />
+    <label><input type="checkbox" field=@{form.agreed} /> I'll come, or say so a day before</label>
+    <FieldNote check=@{form.agreed.check} />
+    <FieldNote check=@{form.starts.check} />
+    <button>Book @{format.time(starts)}</button>
+  </form>
+  match (form.status) {
+    null | Pending    => nothing
+    Done(v)           => <p role="status">See you on @{format.date(v.starts)}.</p>
+    Failed(GaveUp(_)) => <p role="alert">We couldn't book it. <button on:click=@{() => form.retry()}>Try again</button></p>
+    Failed            => raise
+  }
+}

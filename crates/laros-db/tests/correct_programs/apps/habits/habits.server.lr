@@ -1,0 +1,50 @@
+import { Habit, HabitId, UserId, Rhythm } from "./habits"
+
+session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+
+@identity(user: UserId)
+@provides
+function Viewer viewer() {
+  Session? s = session.get()
+  if (s is Session) { return Viewer { userId: s.userId } }
+  Session fresh = Session { userId: UserId(random.uuid()) }
+  session.start(fresh)
+  return Viewer { userId: fresh.userId }
+}
+
+record Mark { HabitId id; PlainDate day; boolean done }
+record NewHabit { HabitId id; @length(min: 1, max: 60) string name; Rhythm rhythm = Daily }
+
+@device
+expose function List<Habit> myHabits() requires Viewer { return db.habits.of(Viewer.userId)? }
+
+expose function void mark(Mark m) requires Viewer { db.habits.mark(Viewer.userId, m.id, m.day, m.done)? }
+
+expose function Habit addHabit(NewHabit n) requires Viewer {
+  Habit h = Habit { id: n.id, name: n.name, rhythm: n.rhythm }
+  db.habits.add(Viewer.userId, h)?
+  return h
+}
+
+@pushDevice
+expose function void saveDevice(PushSubscription device) requires Viewer { db.habits.saveDevice(Viewer.userId, device)? }
+
+@writes(push) @schedule("0 20 * * *", zone: "Asia/Kolkata")
+function void remind() {
+  PlainDate today = time.now().in(TimeZone("Asia/Kolkata")).date
+  for (UserId id of db.habits.ownersOfDevices()?) {
+    Owned<UserId> owner = id.asOwner("each person asked for reminders of their own habits")
+    number left = db.habits.of(owner)?.count((Habit h) => h.isDue(today) && !h.done.has(today))
+    if (left == 0) { continue }
+    PushNotification message = PushNotification { title: "Habits", body: "${left} left for today", open: Link("/") }
+    for (PushSubscription d of db.habits.devices(owner)?) {
+      match (push.send(d, message)) {
+        Ok(_)     => {}
+        Err(Gone) => db.habits.forget(owner, d.endpoint)?
+        Failed(e) => log.warn("a reminder wasn't sent", failure: e)
+      }
+    }
+  }
+}

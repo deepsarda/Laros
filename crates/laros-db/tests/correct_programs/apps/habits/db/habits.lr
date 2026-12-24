@@ -1,0 +1,26 @@
+import { Habit, HabitId, UserId } from "~/habits"
+import * as store from "~/bindings/store.ts"
+
+tag Habits(UserId owner)
+tag Devices(UserId owner)
+
+@reads(Habits(owner: owner))
+function List<Habit> of(UserId owner) { return store.habitsOf(owner.value)? }
+
+@writes(Habits(owner: owner))
+function void mark(UserId owner, HabitId id, PlainDate day, boolean done) { store.mark(owner.value, id.value, day.text, done)? }
+
+@writes(Habits(owner: owner))
+function void add(UserId owner, Habit h) { store.add(owner.value, json.stringify(h))? }
+
+@reads(Devices(owner: owner))
+function List<PushSubscription> devices(UserId owner) { return store.devicesOf(owner.value)? }
+
+@writes(Devices(owner: owner))
+function void saveDevice(UserId owner, PushSubscription device) { store.saveDevice(owner.value, json.stringify(device))? }
+
+@writes(Devices(owner: owner))
+function void forget(UserId owner, string endpoint) { store.forget(owner.value, endpoint)? }
+
+@reads(Devices)
+function List<UserId> ownersOfDevices() { return store.owners()?.map((string id) => UserId(id)) }

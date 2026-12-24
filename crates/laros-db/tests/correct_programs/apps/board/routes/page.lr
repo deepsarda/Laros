@@ -1,0 +1,66 @@
+import { Card, CardId, Column, Change } from "~/board"
+import { listCards, listColumns, change, Save } from "~/board.server"
+import { BoardColumn } from "~/ui/column.component"
+import { CardEditor } from "~/ui/editor.component"
+
+page Board() {
+  head { title: "Board" }
+  Async<List<Card>> cards = listCards()
+  Async<List<Column>> columns = listColumns()
+  Action<Save, void> save = action(change, label: "Saving the board", waiting: KeepAll)
+  mut List<Change> undo = []
+  mut CardId? editing = null
+  mut Timer? closing = null
+
+  function List<Card> loaded() {
+    return match (cards) { Done(list) => list; Pending | Failed => [] }
+  }
+
+  function void make(Change c, boolean undoable = true) {
+    Change? back = c.reversed(loaded())
+    if (undoable && back is Change) { undo = undo.takeLast(49).appended(back) }
+    Run<Save, void> run = save.run(Save { id: random.uuid(), change: c })
+    match (c) {
+      Moved(id, to, _)   => run.optimistic(cards, Optimistic.update((Card x) => x.with(column: to), where: (Card x) => x.id == id))
+      Renamed(id, title) => run.optimistic(cards, Optimistic.update((Card x) => x.with(title: title), where: (Card x) => x.id == id))
+      Removed(id)        => run.optimistic(cards, Optimistic.remove(where: (Card x) => x.id == id))
+    }
+  }
+
+  function void undoLast() {
+    Change? last = undo.last
+    if (last == null) { return }
+    undo.removeAt(undo.length - 1)
+    make(last, undoable: false)
+  }
+
+  function void close() {
+    closing?.cancel()
+    closing = after(150ms) { editing = null }
+  }
+
+  <Window on:keydown=@{(dom.KeyboardEvent e) => { if ((e.ctrlKey || e.metaKey) && e.key == "z") { undoLast() } }} />
+  <button disabled=@{undo.isEmpty} on:click=@{() => undoLast()}>Undo</button>
+
+  match (columns) {
+    Pending                       => <p>Loading the board…</p>
+    Failed(GaveUp(Unavailable), f) => <p>The board is away. Tried @{f.attempt} times.</p>
+    Failed(e)                     => raise e
+    Done(List<Column> all)        => match (cards) {
+      Pending    => for (Column c of all; key c.id) { <h2>@{c.name}</h2> }
+      Failed(e)  => raise e
+      Done(list) => for (Column c of all; key c.id) {
+        <BoardColumn column=@{c} cards=@{list.filter((Card x) => x.column == c.id)}
+          on:dropped=@{(CardId card, number at) => make(Moved(card, c.id, at))} on:picked=@{(CardId card) => editing = card} />
+      }
+    }
+  }
+
+  <Modal open=@{editing != null} label="Card" on:close=@{() => close()} closeOnBackdrop=@{true} class="editor">
+    @match (loaded().find((Card c) => c.id == editing)) {
+      null      => nothing
+      Card card => <CardEditor card=@{card} on:renamed=@{(string title) => { make(Renamed(card.id, title)); close() }}
+        on:removed=@{() => { make(Removed(card.id)); close() }} />
+    }
+  </Modal>
+}

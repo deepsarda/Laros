@@ -1,0 +1,21 @@
+import { Person, PersonId } from "./people"
+
+union CsvError = NoHeader | WrongRow(number line)
+
+export function Result<List<Person>, CsvError> peopleIn(Upload file) {
+  string text = file.text().orBug("a file that the person chose can be read")?
+  List<string> lines = text.lines.filter((string l) => !l.trim().isEmpty)
+  if (lines.first?.toLowerCase() != "name,email,joined") { return Err(NoHeader) }
+  mut List<Person> people = []
+  for (number i of List.range(1, lines.length)) {
+    people.append(personIn(lines[i] ?? "", line: i + 1)?)
+  }
+  return Ok(people)
+}
+
+function Result<Person, CsvError> personIn(string text, number line) {
+  List<string> cells = text.split(",").map((string c) => c.trim())
+  PlainDate? joined = PlainDate.parse(cells[2] ?? "")
+  if (cells.length != 3 || joined == null) { return Err(WrongRow(line)) }
+  return Ok(Person { id: PersonId(random.uuid()), name: cells[0] ?? "", email: cells[1] ?? "", joined: joined })
+}

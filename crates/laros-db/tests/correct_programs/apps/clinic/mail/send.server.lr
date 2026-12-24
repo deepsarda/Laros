@@ -1,0 +1,25 @@
+import { Resend, CreateEmailResponse } from "resend"
+import { Confirmation } from "./confirmation.component"
+import { Visit, Doctor, Email } from "~/clinic"
+
+Resend resend = Resend(env.resendKey)
+
+@writes(resend)
+export function void sendConfirmation(Visit visit, Doctor doctor) {
+  CreateEmailResponse sent = resend.emails.send({
+    from: "clinic@clinic.example",
+    to: visit.patient.value,
+    subject: "Your visit",
+    html: html.render(<Confirmation visit=@{visit} doctor=@{doctor} />)
+  }, { idempotencyKey: "visit-${visit.id}" }).orUnavailable("it takes any mail")?
+  if (sent.error != null) { log.warn("a confirmation wasn't sent", visit: visit.id, reason: sent.error.message) }
+}
+
+@writes(push)
+export function void remind(Email who, PushNotification message) {
+  for (PushSubscription device of db.visits.devices(who)?) {
+    if (push.send(device, message, urgency: High, ttl: 1h, topic: "visits") == Err(Gone)) {
+      db.visits.dropDevice(who, device)?
+    }
+  }
+}

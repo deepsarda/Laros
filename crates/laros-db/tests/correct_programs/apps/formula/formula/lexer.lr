@@ -1,0 +1,43 @@
+<!-- Splits a formula like "2 * (3 + rate)" into its tokens. -->
+union Token = Amount(number value) | Word(string name) | Sign(string text)
+
+union LexError = UnknownCharacter(string character, number at)
+
+Regex space = regex("^\\s+")
+Regex digits = regex("^\\d+(\\.\\d+)?")
+Regex word = regex("^[a-z_][a-z0-9_]*", ignoreCase: true)
+Set<string> signs = Set("+", "-", "*", "/", "(", ")", ",")
+
+function Result<List<Token>, LexError> tokensOf(string formula) {
+  mut List<Token> tokens = []
+  mut string rest = formula
+  while (!rest.isEmpty) {
+    RegexMatch? gap = rest.find(space)
+    if (gap is RegexMatch) {
+      rest = rest.skip(gap.text.length)
+      continue
+    }
+    Token next = nextToken(rest).orError(UnknownCharacter(rest.take(1), formula.length - rest.length))?
+    tokens.append(next)
+    rest = rest.skip(next.length())
+  }
+  return Ok(tokens)
+}
+
+function Token? nextToken(string rest) {
+  RegexMatch? amount = rest.find(digits)
+  if (amount is RegexMatch) { return Amount(number.parse(amount.text) ?? 0) }
+  string? name = rest.find(word)?.text
+  if (name != null) { return Word(name) }
+  string sign = rest.take(1)
+  return if (signs.has(sign)) Sign(sign) else null
+}
+
+impl Token {
+  function number length() {
+    return match (self) {
+      Amount(value)           => "${value}".length
+      Word(text) | Sign(text) => text.length
+    }
+  }
+}

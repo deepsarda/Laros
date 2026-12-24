@@ -1,0 +1,40 @@
+import { Post } from "~/journal.content"
+import { posts, like, people } from "~/posts"
+import { Card } from "~/ui/card.component"
+
+record Article {
+  @named("@context") string context = "https://schema.org"
+  @named("@type") string type = "Article"
+  string headline
+  PlainDate datePublished
+}
+
+@shared(paths: posts.map((Post p) => Link("/posts/${p.slug}")))
+page PostPage(string slug) {
+  head {
+    title: post.title
+    description: post.summary
+    image: post.cover
+    canonical: "/posts/${slug}"
+    structuredData: Article { headline: post.title, datePublished: post.published }
+    meta(property: "og:type", content: "article")
+    meta(name: "author", content: people.get(post.author)?.name ?? post.author)
+  }
+  Post post = posts.find((Post p) => p.slug == slug) ?? notFound
+  number at = posts.indexOf(post) ?? 0
+  Post? older = posts[at + 1]
+  Post? newer = if (at > 0) posts[at - 1] else null
+
+  <article lang="en">
+    <h1>@{post.title}</h1>
+    @{post.body}
+  </article>
+  <p>
+    @for (string tag of post.tags; key tag) { <a rel="tag" href="/tags/@{tag}">#@{tag}</a> }
+  </p>
+  <nav>
+    @if (older is Post) { <a href="/posts/@{older.slug}">← @{older.title}</a> }
+    @if (newer is Post) { <a href="/posts/@{newer.slug}">@{newer.title} →</a> }
+  </nav>
+  <aside>@for (Post p of like(post); key p.slug) { <Card post=@{p} /> }</aside>
+}

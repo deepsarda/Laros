@@ -1,0 +1,31 @@
+import { Notes } from "~/ui/notes.store"
+import { Note, NoteId } from "~/note"
+import { shortened } from "~/search.worker"
+
+@client
+page NotePage(NoteId id) uses Notes {
+  head { title: note?.title ?? "No such note" }
+  derived Note? note = Notes.byId(id)
+  if (note == null) { notFound } else { <Editor note=@{note} /> }
+}
+
+component Editor(Note note) uses Notes {
+  mut string title = note.title
+  mut string body = note.body
+  mut boolean preview = false
+  derived Async<string> summary = shortened(body).debounce(2s)
+
+  function void keep() { Notes.change(note.id, (Note n) => n.with(title: title, body: body)) }
+
+  <input field=@{title} on:blur=@{keep} aria-label="Title" />
+  if (preview) { <article><Markdown text=@{body} /></article> } else { <textarea field=@{body} on:input=@{keep} aria-label="Text"></textarea> }
+  <button aria-pressed=@{preview} on:click=@{() => preview = !preview}>Preview</button>
+  <button aria-pressed=@{note.pinned} on:click=@{() => Notes.change(note.id, (Note n) => n.with(pinned: !n.pinned))}>Pin</button>
+  <button on:click=@{() => { Notes.remove(note.id); navigate("/", replace: true) }}>Delete</button>
+  match (summary) {
+    Done(short)                 => <aside>@{short}</aside>
+    Failed(GaveUp(Unavailable)) => <aside>A summary needs one visit online.</aside>
+    Failed(e)                   => raise e
+    Pending                     => nothing
+  }
+}

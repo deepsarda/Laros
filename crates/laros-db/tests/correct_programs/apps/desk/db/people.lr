@@ -1,0 +1,19 @@
+import { UserId } from "~/ticket"
+import { createClient, Client } from "@libsql/client"
+
+record Found { UserId id; string hash; boolean staff }
+
+tag People
+Client client = createClient({ url: env.databaseUrl })
+
+@reads(People)
+function Found? byEmail(string email) { return client.execute({ sql: "select id, hash, staff from people where email = lower(?)", args: [email] })?.rows.first }
+
+@reads(People)
+function string roleOf(UserId id) { return client.execute({ sql: "select role from people where id = ?", args: [id.value] })?.rows.first?.role ?? "" }
+
+@reads(People) @clock
+function string? pendingCode(UserId id) { return client.execute({ sql: "select code from codes where id = ? and made > ?", args: [id.value, (time.now() - 10m).text] })?.rows.first?.code }
+
+@writes(People)
+function void setHash(UserId id, string hash) { client.execute({ sql: "update people set hash = ? where id = ?", args: [hash, id.value] })? }

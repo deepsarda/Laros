@@ -1,0 +1,30 @@
+import { Viewer } from "~/identity.server"
+import { myOrders } from "~/shop/checkout.server"
+import { Order, Status } from "~/db/orders"
+
+page Orders() requires Viewer {
+  head { title: "Your orders" }
+  Async<List<Order>> orders = myOrders()
+  source Instant now = sources.clock(every: 1m)
+
+  <h1>Your orders, @{Viewer.name}</h1>
+  match (orders) {
+    Pending(p) => <p>@{if (p.why is Offline) "You're offline." else "Loading…"}</p>
+    Failed(e)  => raise e
+    Done(list) => {
+      if (list.isEmpty) { <p>None yet.</p> }
+      for (Order o of list; key o.id) {
+        <article><h2>@{o.id.value}</h2><p>@{when(o.status, now)}</p></article>
+      }
+    }
+  }
+}
+
+function string when(Status status, Instant now) {
+  return match (status) {
+    Placed           => "Waiting for payment"
+    Paid(at)         => "Paid ${format.relative(at, from: now)}"
+    Sent(at, parcel) => "Sent ${format.relative(at, from: now)}, parcel ${parcel}"
+    Canceled         => "Canceled"
+  }
+}

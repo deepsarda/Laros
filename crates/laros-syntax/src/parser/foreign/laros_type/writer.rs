@@ -216,6 +216,7 @@ impl<'a> Writer<'a> {
     }
 
     fn open(&mut self, bracket: Bracket, token: Ahead) {
+        self.now = None; // a type right before it, with nothing between, is none of those in it
         let mut open = Open::new(bracket, self.pieces.len());
         open.from = token.start;
         self.open.push(open);
@@ -476,7 +477,10 @@ impl<'a> Writer<'a> {
     fn close_group(&mut self) {
         self.close_results();
         self.now = self.end_union();
-        if let Some(open) = self.close() {
+        // In a type with a mistake in it, this may be a `[` that nothing closes.
+        if let Some(open) = self.close()
+            && open.bracket == Bracket::Paren
+        {
             self.pieces[open.first].text = "".into(); // parentheses around one type say nothing
         }
     }

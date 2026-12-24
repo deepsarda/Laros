@@ -1,0 +1,6 @@
+import { Notices } from "~/ui/notices.component"
+
+layout Root(Markup children) {
+  <header><strong>Habits</strong> <Notices /></header>
+  <main>@{children}</main>
+}

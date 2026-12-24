@@ -1,0 +1,21 @@
+record Entry { Link href; string label; List<Entry> below = [] }
+
+List<Entry> menu = [
+  Entry { href: "/", label: "Ask" },
+  Entry { href: "/tickets", label: "Tickets", below: [Entry { href: "/tickets?open=false", label: "All" }] },
+]
+
+component Nav() uses Location {
+  <nav aria-label="Main"><Level entries=@{menu} depth=@{0} /></nav>
+}
+
+component Level(List<Entry> entries, number depth) uses Location {
+  <ul style:--depth=@{depth} class="level @{if (depth == 0) "top" else "below"}">
+    @for (Entry e of entries; key e.href) {
+      <li>
+        <a href=@{e.href} aria-current=@{if (Location.path == e.href.text) "page" else null}>@{e.label}</a>
+        @if (!e.below.isEmpty && depth < 0b11) { <Level entries=@{e.below} depth=@{depth + 1} /> }
+      </li>
+    }
+  </ul>
+}

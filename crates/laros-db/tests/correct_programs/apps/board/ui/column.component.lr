@@ -1,0 +1,49 @@
+import { Card, CardId, Column, ColumnId, Label } from "~/board"
+import { Selection, Drag } from "./board.store"
+
+component BoardColumn(Column column, List<Card> cards, void dropped(CardId card, number at), void picked(CardId card)) uses Selection {
+  mut number? over = null
+  derived boolean full = column.limit != null && cards.length >= (column.limit ?? 0)
+
+  function void drop(dom.DragEvent e) {
+    e.preventDefault()
+    Drag? drag = Selection.dragging
+    if (drag != null && !(full && drag.from != column.id)) { dropped(drag.card, over ?? cards.length) }
+    over = null
+    Selection.dragging = null
+  }
+
+  <section aria-label=@{column.name} class:full=@{full} on:drop=@{(dom.DragEvent e) => drop(e)} on:dragover=@{(dom.DragEvent e) => e.preventDefault()}>
+    <h2>@{column.name} <small>@{cards.length}@{if (column.limit is number) " / ${column.limit}" else ""}</small></h2>
+    @for (number i of List.range(0, cards.length); key cards[i]?.id.value ?? "") {
+      <CardView card=@{cards[i].orBug("inside the range")} above=@{over == i}
+        on:picked=@{(CardId id) => picked(id)} on:entered=@{() => over = i} />
+    }
+  </section>
+}
+
+component CardView(Card card, boolean above, void picked(CardId id), void entered()) uses Selection {
+  if (Selection.shows(card)) {
+    <article draggable=@{true} class:above=@{above} style:opacity=@{if (Selection.dragging?.card == card.id) "0.5" else "1"}
+      on:dragstart=@{() => Selection.dragging = Drag { card: card.id, from: card.column }}
+      on:dragend=@{() => Selection.dragging = null} on:dragenter=@{entered}>
+      <button on:click=@{() => picked(card.id)}>@{card.title}</button>
+      @for (Label l of card.labels; key l) { <LabelButton label=@{l} /> }
+      @if (card.due is PlainDate) { <time datetime=@{card.due.text}>@{format.date(card.due, style: Short)}</time> }
+    </article>
+  }
+  style {
+    article { cursor: grab; }
+    .above { border-top: 3px solid; }
+  }
+}
+
+component LabelButton(Label label) uses Selection {
+  <button class="label" aria-pressed=@{Selection.labels.has(label)} on:click=@{() => Selection.toggle(label)}>
+    @{match (label) {
+      Bug    => "Bug"
+      Idea   => "Idea"
+      Review => "In review"
+    }}
+  </button>
+}

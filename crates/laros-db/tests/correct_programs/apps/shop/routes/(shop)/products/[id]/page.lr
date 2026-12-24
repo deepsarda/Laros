@@ -1,0 +1,24 @@
+import { getProduct } from "~/shop/products.server"
+import { Product, ProductId } from "~/shop/catalog"
+import { Price, AddButton } from "~/ui/price.component"
+
+page ProductPage(ProductId id) {
+  head {
+    title: product.name
+    canonical: "/products/${product.id.value}"
+    structuredData: ProductData { name: product.name, sku: id.value }
+  }
+  derived Product product = await getProduct(id)
+
+  <h1>@{product.name}</h1>
+  <Price product=@{product} size="large" />
+  <AddButton product=@{product} />
+  if (product.left < 5 && product.left > 0) { <p>Only @{product.left} left.</p> }
+}
+
+record ProductData {
+  @named("@context") string context = "https://schema.org"
+  @named("@type") string type = "Product"
+  string name
+  string sku
+}

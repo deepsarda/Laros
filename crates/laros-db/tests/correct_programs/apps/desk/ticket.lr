@@ -1,0 +1,48 @@
+newtype TicketId(string)
+@uuid newtype UserId(string)
+
+union State = Open | Waiting(Instant since) | Closed(UserId by, string? why)
+union Urgency = Low | Normal | High | Burning
+
+record Guest { @email string email }
+record Member { UserId id; string name }
+union Asker = type Guest | type Member
+
+record Ticket {
+  TicketId id
+  Asker asker
+  @length(min: 3, max: 120) string subject
+  State state = Open
+  Urgency urgency = Normal
+  Json extra = JsonNull
+  UserId? assigned = null
+}
+
+function string nameOf(Asker asker) {
+  return match (asker) {
+    Guest g  => g.email.split("@").first ?? unreachable()
+    Member m => m.name
+  }
+}
+
+function Duration answerWithin(Urgency urgency) {
+  return match (urgency) { Low => 5d; Normal => 2d; High => 8h; Burning => 30m }
+}
+
+function boolean isLate(Ticket t, Instant asked, Instant now) {
+  if (!(t.state is Open)) { return false }
+  return now - asked > answerWithin(t.urgency)
+}
+
+function string words(Json value) {
+  return match (value) {
+    JsonNull            => ""
+    JsonBoolean(b)      => if (b) "yes" else "no"
+    JsonNumber(n)       => format.number(n, notation: Compact)
+    JsonText(s)         => s.normalize()
+    JsonArray(items)    => items.map(words).join(" ")
+    JsonObject(members) => members.entries.map((MapEntry<string, Json> e) => "${e.key} ${words(e.value)}").join(" ")
+  }
+}
+
+function never lost(TicketId id) { panic("ticket ${id} has no asker") }

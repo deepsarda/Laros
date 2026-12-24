@@ -1,0 +1,39 @@
+import { Doc, DocId, UserId, Comment } from "./docs"
+import { Viewer } from "./identity.server"
+
+union DocError = @status(404) NoSuchDoc
+union SaveError = Conflict(Doc latest) | Locked
+record NewComment { DocId doc; string? to; @uuid string id; @length(min: 1, max: 2000) string text }
+
+function Result<Doc, DocError> mine(DocId id, UserId who) {
+  Doc doc = db.docs.byId(id).orError(NoSuchDoc)?
+  if (!doc.editors.has(who)) { return Err(NoSuchDoc) }
+  return Ok(doc)
+}
+
+@device @fresh(7d)
+expose function List<Doc> myDocs() requires Viewer { return db.docs.of(Viewer.userId)? }
+
+@device
+expose function Result<Doc, DocError> getDoc(DocId id) requires Viewer { return Ok(mine(id, Viewer.userId)?) }
+
+expose function Result<Doc, SaveError> saveDoc(Doc doc) requires Viewer {
+  if (!(mine(doc.id, Viewer.userId) is Ok)) { return Err(Locked) }
+  Doc? saved = db.docs.save(Viewer.userId, doc)?
+  if (saved is Doc) { return Ok(saved) }
+  Doc? latest = db.docs.byId(doc.id)?
+  return if (latest is Doc) Err(Conflict(latest)) else Err(Locked)
+}
+
+expose function Result<List<Comment>, DocError> comments(DocId id) requires Viewer {
+  mine(id, Viewer.userId)?
+  return Ok(db.docs.comments(id)?)
+}
+
+@rateLimit(30 per 1m, by: Viewer)
+expose function Result<Comment, DocError> comment(NewComment c) requires Viewer {
+  mine(c.doc, Viewer.userId)?
+  Comment added = Comment { id: c.id, by: Viewer.userId, text: c.text, at: time.now() }
+  db.docs.addComment(c.doc, c.to, added)?
+  return Ok(added)
+}

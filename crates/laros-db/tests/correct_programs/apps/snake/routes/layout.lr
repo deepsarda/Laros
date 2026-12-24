@@ -1,0 +1,5 @@
+import { Scores } from "~/ui/scores.store"
+
+layout Root(Markup children) {
+  <Scores><main>@{children}</main></Scores>
+}

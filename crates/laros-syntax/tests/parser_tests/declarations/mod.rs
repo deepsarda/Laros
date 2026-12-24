@@ -85,6 +85,7 @@ mod token_numbers;
 mod token_values;
 mod token_values_on_the_line_below;
 mod tuples_with_a_name;
+mod type_arguments_left_open;
 mod type_arguments_with_no_comma;
 mod type_brackets_over_lines;
 mod type_imports;

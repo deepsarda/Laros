@@ -1,0 +1,37 @@
+import { roomMessages, ask, Ask, AskError, RoomError } from "./room.server"
+import { Me } from "~/identity.server"
+import { Message, RoomId, nameOf } from "~/chat"
+import { Composer } from "~/ui/composer.component"
+
+page Room(RoomId id) requires Me {
+  head { title: "Chat" }
+
+  derived Async<List<Message>, RoomError> messages = roomMessages(id).poll(5s)
+  Action<Ask, Stream<string>, AskError> asking = action(ask, label: "Sending your question")
+
+  function void start(string text) {
+    Message question = Message { id: random.uuid(), room: id, by: Person(Me.id, Me.name), text: text }
+    asking.run(Ask { room: id, question: question }).optimistic(messages, Optimistic.create(question))
+  }
+
+  <FollowBottom class="log">
+    @match (messages) {
+      Pending               => <p aria-busy="true">Loading…</p>
+      Failed(App(NotFound)) => notFound
+      Failed(e)             => raise e
+      Done(list)            => for (Message m of list; key m.id) {
+        <div class="message" class:mine=@{m.by is Person}><b>@{nameOf(m.by)}</b> <Markdown text=@{m.text} /></div>
+      }
+    }
+    @match (asking.status) {
+      null | Done                            => nothing
+      Pending(p)                             => <div><Markdown text=@{p.partial} /><button on:click=@{() => asking.cancel()}>Stop</button></div>
+      Failed(Invalid(List<FieldError> errs)) => <p role="alert">@{errs.first?.message ?? "Check your question."}</p>
+      Failed(App(QuotaUsed))                 => <p role="alert">That was today's last question.</p>
+      Failed(App(ModelRefused), f)           => <p>No answer. <button on:click=@{() => start(f.input.question.text)}>Try again</button></p>
+      Failed(App(_))                         => raise
+      Failed(_, f)                           => <div><Markdown text=@{f.partial} /> (cut off)</div>
+    }
+  </FollowBottom>
+  <Composer busy=@{asking.status is Pending} on:sent=@{(string text) => start(text)} />
+}

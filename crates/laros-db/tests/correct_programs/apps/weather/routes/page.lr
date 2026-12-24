@@ -1,0 +1,21 @@
+import { cities, CityId } from "~/weather"
+
+page Cities() {
+  head { title: "Weather" }
+  local mut List<CityId> starred = []
+  source boolean online = sources.online()
+  source Instant now = sources.clock(every: 30s)
+
+  <h1>Weather</h1>
+  <p aria-live="polite">@{if (online) "Now" else "Offline since"} @{format.dateTime(now.in(TimeZone("Asia/Kolkata")), time: Medium, zone: true)}</p>
+  <ul>
+    @for (MapEntry<CityId, string> city of cities.entries; key city.key) {
+      boolean isStarred = starred.has(city.key)
+      <li>
+        <a href="/@{city.key}" prefetch="none">@{city.value}</a>
+        <button aria-pressed=@{isStarred} on:click=@{() => { if (isStarred) { starred.removeWhere((CityId id) => id == city.key) } else { starred.append(city.key) } }}>★</button>
+      </li>
+    }
+  </ul>
+  <p>Write to <a href="mailto:help@weather.example">@{env.supportEmail}</a>.</p>
+}

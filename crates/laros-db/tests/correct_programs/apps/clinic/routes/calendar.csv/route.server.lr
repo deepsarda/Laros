@@ -1,0 +1,32 @@
+import { Doctor, DoctorId, Visit, Kind } from "~/clinic"
+
+record Key { string name }
+
+@provides
+function Result<Key, Denial> key(Request req) {
+  string given = req.header("authorization") ?? ""
+  if (!given.startsWith("Bearer ") || !crypto.safeEqual(given.skip(7), env.resendKey)) { return Err(Unauthenticated) }
+  return Ok(Key { name: "calendar" })
+}
+
+@get @cors(allow: ["https://intranet.clinic.example"], headers: ["authorization"])
+function Response calendar(Request req, DoctorId doctor, PlainDate? from, boolean spreadsheet = false) requires Key {
+  PlainDate day = from ?? time.now().in(TimeZone.utc).date
+  mut List<List<string>> rows = [["start", "minutes", "kind"]]
+  for (number n of List.range(0, 7)) {
+    rows.appendAll(db.visits.ofDay(doctor, day.plus(days: n))?.map((Visit v) => rowOf(v)))
+  }
+  string file = text.csv(rows, forSpreadsheet: spreadsheet)
+  return Response(200, body: file, type: "text/csv", headers: { "x-from": day.text }, download: "visits-${day}.csv")
+}
+
+function List<string> rowOf(Visit v) {
+  return [v.starts.text, text.fixed(v.length / 1m, places: 0), nameOf(v.kind)]
+}
+
+function string nameOf(Kind kind) {
+  return match (kind) {
+    FirstVisit | FollowUp(_) => "visit"
+    Vaccine(name)            => name
+  }
+}

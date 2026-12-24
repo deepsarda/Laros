@@ -1,0 +1,87 @@
+import { Doc, DocId, Comment, countOf, withReply } from "~/docs"
+import { getDoc, saveDoc, comments, comment, DocError, SaveError, NewComment } from "~/docs.server"
+import { Viewer } from "~/identity.server"
+
+page Editor(DocId id) requires Viewer {
+  derived Async<Doc, DocError> doc = getDoc(id)
+  derived Async<Draft<Doc>, DocError> draft = draftOf(doc)
+  derived Async<List<Comment>, DocError> talk = comments(id)
+
+  match (draft) {
+    Pending                => <p>Opening…</p>
+    Failed(App(NoSuchDoc)) => notFound
+    Failed(e)              => raise e
+    Done(d)                => <Sheet draft=@{d} />
+  }
+
+  <aside aria-label="Comments">
+    @match (talk) {
+      Pending   => <p>Loading the comments…</p>
+      Failed    => <p>The comments are away.</p>
+      Done(all) => <Talk doc=@{id} all=@{all} source=@{talk} />
+    }
+  </aside>
+}
+
+component Sheet(Draft<Doc> draft) {
+  Action<Doc, Doc, SaveError> save = action(saveDoc, by: (Doc d) => d.id, label: "Saving the document")
+
+  <Window on:beforeunload=@{(dom.BeforeUnloadEvent e) => { if (draft.edited) { e.preventDefault() } }} />
+  <Document on:keydown=@{(dom.KeyboardEvent e) => {
+    if (e.key == "s" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault()
+      draft.submit(save)
+    }
+  }} />
+  <input field=@{draft.title} aria-label="Title" />
+  <textarea field=@{draft.body} rows="20" aria-label="Text"></textarea>
+  if (draft.conflict == null) {
+    <button disabled=@{!draft.edited} on:click=@{() => draft.submit(save)}>Save</button>
+  } else {
+    <p role="alert">Somebody changed this document too.</p>
+    <button on:click=@{() => draft.keepMine()}>Keep mine</button>
+    <button on:click=@{() => draft.takeServer()}>Take theirs</button>
+  }
+  match (save.status) {
+    null                       => nothing
+    Pending(p)                 => <p>@{match (p.why) { Offline => "It's saved when you're back online."; Queued | Loading => "Saving…"; _ => "Still saving…" }}</p>
+    Done(saved)                => <p>Version @{saved.version} is saved.</p>
+    Failed(App(Conflict(_)))   => <p>Look at the changes first.</p>
+    Failed(App(Locked))        => <p>You can't change this document any more.</p>
+    Failed(e)                  => raise e
+  }
+}
+
+component Talk(DocId doc, List<Comment> all, Async<List<Comment>, DocError> source) requires Viewer {
+  mut string text = ""
+  mut string? to = null
+  Action<NewComment, Comment, DocError> send = action(comment, label: "Sending a comment")
+
+  function void post() {
+    if (text.trim().isEmpty) { return }
+    NewComment added = NewComment { doc: doc, to: to, id: random.uuid(), text: text }
+    Comment shown = Comment { id: added.id, by: Viewer.userId, text: text, at: time.now() }
+    send.run(added).optimistic(source, (List<Comment> now) => if (to is string) withReply(now, to, shown) else now.appended(shown))
+    text = ""
+    to = null
+  }
+
+  <h2>@{countOf(all)} comments</h2>
+  <Thread all=@{all} reply=@{(string id) => to = id} />
+  <form on:submit=@{(dom.SubmitEvent e) => { e.preventDefault(); post() }}>
+    <textarea field=@{text} aria-label="Your comment"></textarea>
+    <button>@{if (to == null) "Comment" else "Reply"}</button>
+  </form>
+}
+
+component Thread(List<Comment> all, void reply(string id)) {
+  <ul>
+    @for (Comment c of all; key c.id) {
+      <li>
+        <Markdown text=@{c.text} />
+        <button on:click=@{() => reply(c.id)}>Reply</button>
+        @if (!c.replies.isEmpty) { <Thread all=@{c.replies} reply=@{reply} /> }
+      </li>
+    }
+  </ul>
+}

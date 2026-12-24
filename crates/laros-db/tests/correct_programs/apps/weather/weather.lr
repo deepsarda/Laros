@@ -1,0 +1,43 @@
+newtype CityId(string)
+
+union Sky = Clear | Clouds | Rain(number millimetres) | Snow | @named("mist") Fog
+
+record Hour { Instant at; number celsius; Sky sky; Percent humidity }
+
+record Forecast {
+  @named("place") string city
+  List<Hour> hours
+  @length(max: 5) List<string> warnings = []
+}
+
+union Degrees = Celsius | Fahrenheit
+
+function number shown(number celsius, Degrees unit) {
+  return match (unit) { Celsius => celsius; Fahrenheit => celsius * 9 / 5 + 32 }
+}
+
+function string degrees(number celsius, Degrees unit = Celsius) {
+  string sign = if (unit is Celsius) "°C" else "°F"
+  return "${math.round(shown(celsius, unit))}${sign}"
+}
+
+impl Sky {
+  function boolean wet() {
+    return self is Rain || self is Snow
+  }
+
+  function string icon() {
+    return match (self) {
+      Clear             => "☀"
+      Clouds | Fog      => "☁"
+      Rain(0)           => "☁"
+      Rain(_)           => "🌧"
+      Snow              => "❄"
+    }
+  }
+}
+
+Map<CityId, string> cities = Map.from([
+  MapEntry { key: CityId("surat"), value: "Surat" },
+  MapEntry { key: CityId("pune"), value: "Pune" },
+])

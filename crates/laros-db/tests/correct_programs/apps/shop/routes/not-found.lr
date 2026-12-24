@@ -1,0 +1,5 @@
+page Missing() {
+  head { title: "Not found" }
+  <h1>This page has no roots</h1>
+  <p><a href="/">See the plants</a>, or <a href="mailto:hello@leaf.example">write to us</a>.</p>
+}

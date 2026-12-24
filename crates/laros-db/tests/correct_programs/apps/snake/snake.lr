@@ -1,0 +1,63 @@
+record Cell { number x; number y }
+
+union Heading = North | East | South | West
+
+record World {
+  number size = 20
+  List<Cell> body
+  Heading heading = East
+  Cell food
+  number seed = 1
+  boolean over = false
+}
+
+function World start(number seed) {
+  return World { body: [Cell { x: 3, y: 5 }, Cell { x: 2, y: 5 }], food: Cell { x: 9, y: 5 }, seed: seed }
+}
+
+impl Heading {
+  function Heading opposite() {
+    return match (self) { North => South; South => North; East => West; West => East }
+  }
+}
+
+impl World {
+  function World turned(Heading to) {
+    return if (to == self.heading.opposite()) self else self.with(heading: to)
+  }
+
+  function World stepped() {
+    Cell? head = self.body.first
+    if (head == null || self.over) { return self }
+    Cell next = moved(head, self.heading)
+    if (!inside(next, self.size) || self.body.skipLast(1).has(next)) {
+      return self.with(over: true)
+    }
+    if (next != self.food) {
+      return self.with(body: self.body.skipLast(1).prepended(next))
+    }
+    number seed = (self.seed * 1103515245 + 12345) % 2147483648
+    Cell food = Cell { x: seed % self.size, y: math.floor(seed / self.size) % self.size }
+    return self.with(body: self.body.prepended(next), food: food, seed: seed)
+  }
+}
+
+function Cell moved(Cell from, Heading to) {
+  match (to) {
+    North => { return from.with(y: from.y - 1) }
+    South => { return from.with(y: from.y + 1) }
+    West  => { return from.with(x: from.x - 1) }
+    East  => { return from.with(x: from.x + 1) }
+  }
+}
+
+function boolean inside(Cell c, number size) {
+  return c.x >= 0 && c.y >= 0 && c.x < size && c.y < size
+}
+
+Map<string, Heading> keys = {
+  "ArrowUp": North, "w": North,
+  "ArrowRight": East, "d": East,
+  "ArrowDown": South, "s": South,
+  "ArrowLeft": West, "a": West,
+}

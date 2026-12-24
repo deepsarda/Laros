@@ -1,0 +1,19 @@
+newtype RoomId(string)
+newtype PersonId(string)
+
+record Message {
+  @uuid string id
+  RoomId room
+  Author by
+  @length(min: 1, max: 4000) string text
+  Instant? sent
+}
+
+union Author = Person(PersonId id, string name) | Assistant
+
+function string nameOf(Author who) {
+  return match (who) {
+    Person(_, name) => name
+    Assistant       => "Assistant"
+  }
+}

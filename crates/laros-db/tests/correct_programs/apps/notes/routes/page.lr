@@ -1,0 +1,63 @@
+import MiniSearch from "minisearch"
+import { Notes } from "~/ui/notes.store"
+import { Note, NoteId, Found, Sort } from "~/note"
+import { indexed, search } from "~/search.worker"
+import { download, read, listen, BackupError } from "~/files.client"
+
+page Home() uses Notes {
+  url mut string q = ""
+  mut Upload? backup = null
+  mut number? added = null
+  mut number heard = 0
+  ref dom.HTMLInputElement box
+  derived Async<WorkerValue<MiniSearch>, JsError> searching = indexed(Notes.all)
+  Action<Upload, List<Note>, BackupError> restore = action(read, onDone: (List<Note> more) => added = Notes.addAll(more))
+
+  effect { listen((NoteId id) => heard += 1) }
+  effect { untrack(box).focus() }
+
+  <Window on:keydown=@{(dom.KeyboardEvent e) => { if (e.key == "/" && e.target != box) { e.preventDefault(); box.focus() } }} />
+  <input ref=@{box} type="search" field=@{q} aria-label="Search your notes" />
+  if (heard > 0) { <p>Another tab changed @{heard} of these.</p> }
+
+  if (q == "") {
+    <Listed notes=@{Notes.shown} />
+  } else {
+    match (searching) {
+      Pending                         => <p>Indexing your notes…</p>
+      Failed(GaveUp(Unavailable))     => <p>The search needs one visit online.</p>
+      Failed(e)                       => raise e
+      Done(WorkerValue<MiniSearch> i) => <Results index=@{i} q=@{q} />
+    }
+  }
+
+  <menu>
+    <li><button on:click=@{() => navigate("/note/${Notes.create("Untitled")}")}>New</button></li>
+    <li><button on:click=@{() => Notes.sortBy(if (Notes.sort is Newest) ByTitle else Newest)}>@{if (Notes.sort is Newest) "By title" else "By date"}</button></li>
+    <li><button on:click=@{() => download(Notes.all)}>Download</button></li>
+    <li><input type="file" accept="application/json" field=@{backup} aria-label="A backup" on:change=@{() => { if (backup is Upload) { restore.run(backup) } }} /></li>
+  </menu>
+  match (restore.status) {
+    Failed(App(NotABackup))    => <p role="alert">That isn't a backup.</p>
+    Failed(App(Newer(v)))      => <p role="alert">That backup is of version @{v}.</p>
+    Failed(e)                  => raise e
+    Done                       => <p>@{added ?? 0} notes came back.</p>
+    null | Pending             => nothing
+  }
+  <p>@for (MapEntry<string, number> tag of Notes.tags.entries; key tag.key) { <a href="/?q=@{tag.key}">#@{tag.key} (@{tag.value})</a>; " " }</p>
+}
+
+component Results(WorkerValue<MiniSearch> index, string q) uses Notes {
+  derived Async<List<Found>, JsError> found = search(index, q).debounce(100ms)
+  match (found) {
+    Pending   => <p>Searching…</p>
+    Failed(e) => raise e
+    Done(all) => <Listed notes=@{all.flatMap((Found f) => listOf(Notes.byId(f.id)))} />
+  }
+}
+
+component Listed(List<Note> notes) {
+  <ul>@for (Note n of notes; key n.id) { <li class:pinned=@{n.pinned}><a href="/note/@{n.id}">@{n.title}</a></li> }</ul>
+}
+
+function List<T> listOf<T>(T? one) { return if (one == null) [] else [one] }

@@ -1,0 +1,15 @@
+record Score { number points; Instant at }
+
+store Scores {
+  @keepAtSignOut local mut List<Score> best = []
+
+  derived number highest = best.first?.points ?? 0
+
+  function void add(number points) {
+    best.append(Score { points: points, at: time.now() })
+    best.sortBy((Score s) => s.points, descending: true)
+    best = best.take(5)
+  }
+
+  function void forget() { best = [] }
+}

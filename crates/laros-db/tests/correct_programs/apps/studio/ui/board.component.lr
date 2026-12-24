@@ -1,0 +1,155 @@
+import paper from "~/paper.png"
+import intro from "~/intro.mp4"
+import { Rgb } from "~/color"
+import * as color from "~/color"
+import * as shapes from "~/shapes"
+import { Drawn, Shape, Point, outline, center, hits, short } from "~/shapes"
+
+union Tool = Pick | Pen | Stars(number points) | Words
+
+component Canvas() {
+  @keepAtSignOut local mut List<Drawn> drawn = []
+  local mut string tint = "#2e8b57"
+  number highest = 200
+  function number limit(number asked) { return clamped(asked, 1) }
+  number most = limit(50)
+  mut Tool tool = Pen
+  mut List<List<Drawn>> past = []
+  mut Drawn? held = null
+  mut Point last = Point { x: 0, y: 0 }
+  mut boolean help = false
+  ref dom.SVGSVGElement sheet
+  source ScrollPosition? scroll = sources.elementScroll(sheet)
+  derived number sharp = color.contrast(color.parse(tint) ?? color.ink, color.fromHex(0xffffff))
+  derived number? heldX = (if (held is Drawn) center(held.shape) else null)?.x
+  derived string count = "${drawn.length} of ${most}"
+  ((Point) => string) shown = (Point p) => "${short(p.x)}, ${short(p.y)}"
+  ((string) => string) labelled = nameOfColor
+  string start = labelled("#2e8b57")
+
+  function number clamped(number n, number least) { return math.clamp(n, min: least, max: highest) }
+
+  function Point at(dom.PointerEvent e) {
+    dom.DOMRect box = sheet.getBoundingClientRect()
+    number across = 400 / box.width
+    return Point { x: (e.clientX - box.left) * across, y: (e.clientY - box.top) * across + ((scroll?.y) ?? 0) }
+  }
+
+  function void keep() {
+    past = past.takeLast(20).appended(drawn)
+  }
+
+  function void down(dom.PointerEvent e) {
+    Point p = at(e)
+    last = p
+    sheet.setPointerCapture(e.pointerId)
+    match (tool) {
+      Pick          => { held = drawn.findLast((Drawn d) => hits(d, p)) }
+      Pen           => { held = fresh(Free([p])) }
+      Stars(points) => { held = fresh(Star(p, points, 1)) }
+      Words         => {
+        string? words = dom.window.prompt("Which words?")
+        if (words != null && !words.isEmpty) { add(fresh(Label(p, words))) }
+      }
+    }
+  }
+
+  function Drawn fresh(Shape shape) {
+    return Drawn { id: random.id(length: 8), shape: shape, color: color.parse(tint) ?? color.ink }
+  }
+
+  function void add(Drawn d) {
+    if (drawn.length >= most) { return }
+    keep()
+    drawn.append(d)
+  }
+
+  function void move(dom.PointerEvent e) {
+    if (held == null) { return }
+    Point p = at(e)
+    held = held.with(shape: match (held.shape) {
+      Free(path)           => Free(path.appended(p))
+      Star(c, points, _)   => if (tool is Pick) Star(p, points, 20) else Star(c, points, shapes.far(c, p))
+      Label(_, words)      => Label(p, words)
+      Line(a, _)           => Line(a, p)
+    })
+    last = p
+  }
+
+  function void up() {
+    Drawn? done = held
+    held = null
+    if (done == null) { return }
+    number? index = drawn.indexWhere((Drawn d) => d.id == done.id)
+    if (index is number) {
+      keep()
+      drawn[index] = done
+    } else {
+      add(done)
+    }
+  }
+
+  function void undo() {
+    function void back(List<Drawn> before) {
+      drawn = before
+      past.removeAt(past.length - 1)
+    }
+    List<Drawn>? before = past.last
+    if (before is List<Drawn>) { back(before) }
+  }
+
+  function void press(dom.KeyboardEvent e) {
+    match (e.key) {
+      "z"                  => if (e.ctrlKey || e.metaKey) { undo() }
+      "Delete" | "Escape"  => { held = null }
+      "?"                  => { help = !help }
+      _                    => {}
+    }
+  }
+
+  <Window on:keydown=@{press} />
+  <div role="toolbar" aria-label="Tools">
+    @for (Tool each of [Pick, Pen, Stars(5), Stars(7), Words]; key nameOf(each)) {
+      <button aria-pressed=@{tool == each} on:click=@{() => tool = each}>@{nameOf(each)}</button>
+    }
+    <input type="color" field=@{tint} aria-label="Colour" />
+    @if (sharp < 3) { <small>Hard to see on white (@{format.number(sharp, places: 1)})</small> }
+    <button disabled=@{past.isEmpty} on:click=@{undo}>Undo</button>
+  </div>
+  <svg ref=@{sheet} viewBox="0 0 400 300" style:--tint=@{tint} class:busy=@{held != null}
+    on:pointerdown=@{down} on:pointermove=@{move} on:pointerup=@{up} role="img" aria-label=@{count}>
+    <defs><clipPath id="edge"><rect width="400" height="300" /></clipPath></defs>
+    @for (Drawn d of drawn; key d.id) { <Piece drawn=@{d} /> }
+    @if (held is Drawn) { <Piece drawn=@{held} faint /> }
+  </svg>
+  <p>@{count}, first in @{start}, the pointer is at @{shown(last)}@{if (heldX is number) ", holding" else ""}</p>
+  <Modal open=@{help} label="Help" on:close=@{() => help = false}>
+    <video src=@{intro} controls></video>
+    <Image src=@{paper} alt="An empty sheet" sizes="50vw" />
+  </Modal>
+
+  style {
+    svg { background: var(--color-sheet, white); touch-action: none; border: 1px solid var(--tint) }
+    .busy { cursor: grabbing }
+    @supports (color: oklch(50% 0.2 200)) { svg { border-color: oklch(60% 0.1 200) } }
+  }
+}
+
+component Piece(Drawn drawn, boolean faint = false) {
+  derived Point? c = center(drawn.shape)
+  derived string turn = if (c is Point) "rotate(${drawn.turn} ${c.x} ${c.y})" else ""
+  <g transform=@{turn} opacity=@{if (faint) 0.5 else 1}>
+    @match (drawn.shape) {
+      Label(p, words) => <text x=@{p.x} y=@{p.y} fill=@{drawn.color.css()}>@{words}</text>
+      _               => <path d=@{outline(drawn.shape)} stroke=@{drawn.color.css()} stroke-width=@{drawn.width} fill="none" />
+    }
+  </g>
+}
+
+function string nameOf(Tool tool) {
+  return match (tool) { Pick => "Pick"; Pen => "Pen"; Stars(n) => "${n}-pointed star"; Words => "Words" }
+}
+
+function string nameOfColor(string hex) {
+  return color.named.entries.find((MapEntry<string, Rgb> e) => e.value.css() == (color.parse(hex)?.css()))?.key ?? hex
+}

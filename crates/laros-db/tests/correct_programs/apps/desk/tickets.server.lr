@@ -1,0 +1,56 @@
+import { Ticket, TicketId, State, Urgency, UserId, Asker, Guest, lost } from "./ticket"
+import { Viewer, Staff } from "./identity.server"
+import { Note } from "./db/tickets"
+
+record NewTicket { @uuid string id; @email string email; @length(min: 3, max: 120) string subject; Urgency urgency = Normal }
+record Change { TicketId id; State? state = null; Urgency? urgency = null }
+record Assign { TicketId id; UserId to }
+record NewNote { @uuid string id; TicketId ticket; @length(min: 1) string text; boolean secret = false }
+
+union TicketError = @status(404) NoSuchTicket | @status(409) AlreadyClosed(UserId by)
+
+@public @rateLimit(3 per 1h, by: (NewTicket asked) => asked.email)
+expose function TicketId ask(NewTicket t) {
+  Asker asker = Guest { email: t.email }
+  TicketId id = TicketId(t.id)
+  Owned<UserId> desk = UserId("00000000-0000-4000-8000-000000000000").asOwner("a guest's ticket belongs to the desk")
+  db.tickets.save(desk, Ticket { id: id, asker: asker, subject: t.subject, urgency: t.urgency })?
+  return id
+}
+
+expose function List<Ticket> board(boolean open = true) requires Staff { return db.tickets.board(open)? }
+
+expose function Result<Ticket, TicketError> ticket(TicketId id) requires Staff { return Ok(db.tickets.byId(id).orError(NoSuchTicket)?) }
+
+expose function List<Ticket> mine() requires Viewer { return db.tickets.of(Viewer.userId)? }
+
+expose function Result<Ticket, TicketError> change(Change c) requires Staff {
+  Ticket t = db.tickets.byId(c.id).orError(NoSuchTicket)?
+  match (t.state) {
+    Closed(by, _) => if (!(c.state is Open)) { return Err(AlreadyClosed(by)) }
+    Open | Waiting(_) => {}
+  }
+  return Ok(db.tickets.save(Staff.userId, t.with(state: c.state ?? t.state, urgency: c.urgency ?? t.urgency))?)
+}
+
+@actsFor(UserId)
+expose function Result<void, TicketError> assign(Assign a) requires Staff {
+  Ticket t = db.tickets.byId(a.id).orError(NoSuchTicket)?
+  db.tickets.save(a.to, t.with(assigned: a.to))?
+  log.info("a ticket has a new owner", ticket: a.id, by: Staff.userId, to: a.to)
+  return Ok()
+}
+
+expose function void note(NewNote n) requires Staff {
+  Bytes key = Bytes.fromBase64(env.sealingKey).orBug("the key is base64")?
+  Bytes? sealed = if (n.secret) crypto.encrypt(n.text, using: key) else null
+  db.tickets.note(n.ticket, Note { id: n.id, by: Staff.userId, text: if (n.secret) "" else n.text, sealed: sealed })?
+}
+
+record Settled { number closed; number failed }
+
+expose function Settled closeAll(List<TicketId> ids) requires Staff {
+  List<Result<Ticket, TicketError>> done = Async.settled(ids, (TicketId id) => change(Change { id: id, state: Closed(by: Staff.userId, why: "closed together") }))
+  number closed = done.count((Result<Ticket, TicketError> r) => r is Ok)
+  return Settled { closed: closed, failed: done.length - closed }
+}

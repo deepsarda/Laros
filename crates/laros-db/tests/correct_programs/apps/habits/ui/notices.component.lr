@@ -1,0 +1,50 @@
+component Notices() {
+  <UpdateNotice />
+  <Waiting />
+  <InstallNote />
+}
+
+component UpdateNotice() {
+  source AppUpdate? update = sources.appUpdate()
+  match (update) {
+    null        => nothing
+    AppUpdate u => <div role="status">
+      @if (u.required) { "This page needs the new version to keep working." } else { "A new version is ready." }
+      <button on:click=@{() => u.reload()}>Update</button>
+      @if (!u.required) { <button on:click=@{() => u.dismiss()}>Later</button> }
+    </div>
+  }
+}
+
+component Waiting() {
+  source Outbox outbox = sources.outbox()
+  source boolean online = sources.online()
+  if (!outbox.waiting.isEmpty) {
+    <details>
+      <summary>@{outbox.waiting.length} waiting @{if (!online) "for a connection" else ""}</summary>
+      <ul>
+        @for (OutboxEntry e of outbox.waiting; key e.id) { <li>@{e.label ?? e.name}, since @{format.time(e.queuedAt.in(time.zone()))}</li> }
+      </ul>
+    </details>
+  }
+  for (OutboxEntry e of outbox.failed; key e.id) {
+    <p role="alert">
+      @{e.label ?? e.name} didn't go: @{match (e.state) { NotSaved(GaveUp) => "no connection"; NotSaved(_) => "it was refused"; Waiting(_) => "still trying" }}
+      @if (e.canRetry) { <button on:click=@{() => e.retry()}>Try again</button> }
+      <button on:click=@{() => e.discard()}>Forget it</button>
+    </p>
+  }
+}
+
+component InstallNote() {
+  source InstallState install = sources.install()
+  @keepAtSignOut local mut boolean hidden = false
+  if (hidden) { nothing } else {
+    match (install) {
+      Ready(InstallPrompt p)                      => <button on:click=@{() => p.show()}>Install the app</button>
+      Instructions(AddToHomeScreen)               => <p>Tap Share, then Add to Home Screen.</p>
+      Instructions(AddToDock | FromBrowserMenu)   => <p>Install it from your browser's menu. <button on:click=@{() => hidden = true}>Hide</button></p>
+      Installed | InstalledElsewhere | NotOffered => nothing
+    }
+  }
+}

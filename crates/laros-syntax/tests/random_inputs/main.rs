@@ -52,6 +52,7 @@ mod mutated;
 mod printed;
 mod renamed;
 mod required;
+mod several_names_in_something_unfinished;
 mod silent;
 mod stray_character_before_an_operator;
 mod suggested_edits;

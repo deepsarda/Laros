@@ -1,0 +1,30 @@
+component Failure(RequestError<never> error, void again()) {
+  <p role="alert">@{words(error)} @if (canRetry(error)) { <button on:click=@{again}>Try again</button> }</p>
+}
+
+function boolean canRetry(RequestError<never> error) { return error is GaveUp }
+
+function string words(RequestError<never> error) {
+  return match (error) {
+    App(_)                    => unreachable()
+    Invalid(errors)           => errors.map((FieldError e) => e.message).join(" ")
+    Denied(Limited(wait))     => "Too many tries. Wait ${format.duration(wait, style: Long)}."
+    Denied(Unauthenticated)   => "Sign in first."
+    Denied(Forbidden | Redirect(_)) => "You can't do this."
+    GaveUp(why)               => gaveUp(why)
+    Bug(ref)                  => "Something broke. Quote ${ref.errorId}."
+  }
+}
+
+function string gaveUp(GiveUp why) {
+  return match (why) {
+    Unavailable | Timeout => "The service is away for now."
+    Unknown | CutOff      => "We don't know whether it was saved."
+    _                     => "It didn't work."
+  }
+}
+
+function string waitNote(WaitReason why, boolean slow = false) {
+  string note = match (why) { Loading => "Loading"; Retrying(attempt) => "Try ${attempt}"; Offline => "You're offline"; Queued => "In line" }
+  return if (slow) "${note}, sorry for the wait" else note
+}

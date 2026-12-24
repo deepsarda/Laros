@@ -1,0 +1,63 @@
+import { Trip, TripId, Expense, FriendId, Debt, SplitError, balances, settle } from "./money"
+
+record Rates { Currency base; Map<string, number> rates; Instant at }
+record NewExpense {
+  TripId trip
+  @uuid string id
+  FriendId paidBy
+  string amount
+  Currency currency
+  @length(min: 1, max: 80) string what
+  PlainDate day
+  @length(min: 1) List<FriendId> between
+}
+
+impl NewExpense {
+  @validate
+  function List<FieldError> amountIsMoney() {
+    Money<Currency>? amount = Money.of(self.amount, self.currency)
+    return if (amount == null || amount.isNegative || amount.isZero) [FieldError { field: amount, message: "Write an amount like 199.99" }] else []
+  }
+}
+
+union AddError = @status(404) NoSuchTrip | @field(currency, "We have no rate for it today.") NoRate
+
+record ExpenseLabels { Currency currency }
+metric Counter<ExpenseLabels> expensesAdded
+metric Gauge<ExpenseLabels, number> friendsInTrip
+metric Histogram<ExpenseLabels, Duration> settleTime
+
+@public @reads(rates) @fresh(1h)
+expose function Result<Rates, HttpError> ratesFor(Currency base) {
+  return Ok(http.get<Rates>(env.ratesUrl, query: { "base": base.code })?)
+}
+
+@public
+expose function Result<Trip, AddError> getTrip(TripId id) { return Ok(db.trips.byId(id).orError(NoSuchTrip)?) }
+
+@public
+expose function Result<List<Debt>, SplitError> debts(TripId id) {
+  Trip trip = db.trips.byId(id).orBug("the page has the trip")?
+  Duration start = time.elapsed()
+  List<Debt> found = settle(balances(trip)?, trip.currency)
+  settleTime.record(time.elapsed() - start, ExpenseLabels { currency: trip.currency })
+  return Ok(found)
+}
+
+@public @rateLimit(60 per 1h, by: Ip)
+expose function Result<Expense, AddError> addExpense(NewExpense n) {
+  Trip trip = db.trips.byId(n.trip).orError(NoSuchTrip)?
+  Money<Currency> typed = Money.of(n.amount, n.currency).orBug("the check read it")?
+  Money<Currency> amount = if (n.currency == trip.currency) typed else inTripsCurrency(typed, trip.currency)?
+  Expense e = Expense { id: n.id, paidBy: n.paidBy, amount: amount, what: n.what.trim(), day: n.day, between: n.between }
+  db.trips.add(n.trip, e)?
+  expensesAdded.add(ExpenseLabels { currency: n.currency })
+  friendsInTrip.set(trip.friends.length, ExpenseLabels { currency: trip.currency })
+  return Ok(e)
+}
+
+function Result<Money<Currency>, AddError> inTripsCurrency(Money<Currency> amount, Currency to) {
+  Rates now = ratesFor(amount.currency).orError(NoRate)?
+  number rate = now.rates[to.code].orError(NoRate)?
+  return Ok(amount.converted(to: to, rate: rate, rounding: Nearest))
+}

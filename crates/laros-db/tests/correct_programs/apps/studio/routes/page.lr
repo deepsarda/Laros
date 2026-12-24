@@ -1,0 +1,8 @@
+import { Canvas } from "~/ui/board.component"
+
+@client
+page Studio() {
+  head { title: "Studio" }
+  <h1>Studio</h1>
+  <Canvas />
+}

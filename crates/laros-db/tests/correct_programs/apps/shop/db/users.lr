@@ -1,0 +1,20 @@
+import { UserId } from "~/identity.server"
+import { connect, Database, userById, userByEmail, roleOf } from "~/bindings/db.ts"
+
+record User { UserId id; string name; Pii<string> email; string passwordHash }
+
+tag Users(@owner UserId id)
+tag Accounts
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Users(id: id))
+function User? byId(UserId id) { return userById(conn, id.value)? }
+
+@reads(Accounts) @allow(missingOwner, "a sign-in finds the person by email, before anyone is signed in")
+function User? byEmail(Pii<string> email) { return userByEmail(conn, email)? }
+
+@reads(Users(id: id))
+function boolean isStaff(UserId id) {
+  return roleOf(conn, id.value)? == "staff"
+}

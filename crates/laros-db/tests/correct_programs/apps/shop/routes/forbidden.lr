@@ -1,0 +1,3 @@
+page StaffOnly() {
+  <h1>For staff only</h1>
+}

@@ -1,0 +1,40 @@
+import { Person, PersonId, Role, Page } from "./people"
+import { Viewer, Admin, Session } from "./identity.server"
+
+union RoleError = LastAdmin | @status(404) NoSuchPerson
+union ImportError = TooMany(number rows) | BadRow(number line, string why)
+
+record SetRole { PersonId id; Role role }
+record Progress { number done; number of }
+
+expose function Page<Person> people(string? after, string q = "") requires Viewer {
+  return db.people.list(after, q)?
+}
+
+@trace("change a role")
+expose function Result<void, RoleError> setRole(SetRole change) requires Admin {
+  Role old = db.people.roleOf(change.id).orError(NoSuchPerson)?
+  if (change.id == Admin.personId && !(change.role is Admin)) { return Err(LastAdmin) }
+  db.people.setRole(change.id, change.role)?
+  log.info("a role changed", from: old, to: change.role)
+  return Ok()
+}
+
+@maxBody(20MB) @deadline(5m)
+expose function Result<number, ImportError> importPeople(List<Person> rows) requires Admin reports Progress {
+  if (rows.length > 100_000) { return Err(TooMany(rows.length)) }
+  mut number added = 0
+  for (List<Person> part of rows.chunked(500)) {
+    added += db.people.addAll(part)?
+    report(Progress { done: added, of: rows.length })
+  }
+  return Ok(added)
+}
+
+@public @rateLimit(5 per 10m, by: Ip)
+expose function boolean acceptInvite(string token) {
+  PersonId? id = db.people.invited(token)?
+  if (id == null) { return false }
+  session.start(Session { personId: id, device: random.uuid() })
+  return true
+}

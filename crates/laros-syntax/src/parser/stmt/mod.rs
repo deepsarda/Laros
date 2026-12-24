@@ -84,6 +84,7 @@ pub(crate) use misspelled::{
 pub(crate) use parens::close_of_parens;
 pub(super) use return_in_code::{LastReturn, arent_last, in_value, skip_return_before_value};
 pub(super) use returns::{EarlyReturn, ReturnsAbove};
+pub(crate) use several::declares_several;
 pub(crate) use then::{Branch, Then, eat_then};
 pub(crate) use type_args_decl::parse_upper_type_args_decl_inner;
 pub(super) use type_args_start::ConstantScans;

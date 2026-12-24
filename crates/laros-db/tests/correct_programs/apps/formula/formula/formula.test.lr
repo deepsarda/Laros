@@ -1,0 +1,30 @@
+import { parse, Formula } from "./parser"
+import { evaluate, MathError } from "./evaluate"
+
+record Case { string formula; number value }
+
+List<Case> cases = [
+  Case { formula: "1 + 2 * 3", value: 7 },
+  Case { formula: "(1 + 2) * 3", value: 9 },
+  Case { formula: "-(2 - 5)", value: 3 },
+  Case { formula: "max(1, min(4, 9), 2)", value: 4 },
+]
+
+function Result<number, MathError> valueOf(string text) {
+  Formula formula = parse(text).orBug("the formula is right")
+  return evaluate(formula, names: { "rate": 0.5 })
+}
+
+test "formulas have the value a person expects" {
+  for (Case c of cases) {
+    assert valueOf(c.formula) == Ok(c.value)
+    assert parse(c.formula).orBug("it's right").simplified() is Constant
+  }
+}
+
+test "a mistake in a formula is a value" {
+  assert valueOf("1 / 0") == Err(DividedByZero)
+  assert valueOf("tax * 2") == Err(NoSuchName("tax"))
+  assert parse("1 +") == Err(Missing("a value"))
+  assert parse("2 $ 3") is Err && parse("(1") != parse("1")
+}

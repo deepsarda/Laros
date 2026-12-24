@@ -1,0 +1,81 @@
+import { parse, ParseError, Formula } from "~/formula/parser"
+import { LexError } from "~/formula/lexer"
+import { evaluate, largest, MathError } from "~/formula/evaluate"
+
+record Line { string id; string text }
+
+union Outcome = Value(number value) | Mistake(string message)
+
+page Calculator() {
+  head { title: "Calculator"; description: "Formulas with names, one for each line." }
+
+  local mut List<Line> lines = [Line { id: "first", text: "1 + 2 * 3" }]
+  local mut Map<string, number> names = { "rate": 0.18, "price": 1200 }
+  mut string? selected = null
+
+  function Outcome outcomeOf(string text) {
+    return match (parse(text)) {
+      Err(e)      => Mistake(why(e))
+      Ok(formula) => match (evaluate(formula.simplified(), names: names)) {
+        Ok(value)                    => Value(value)
+        Err(NoSuchName(name))        => Mistake("Nothing is called ${name}.")
+        Err(DividedByZero)           => Mistake("This divides by zero.")
+        Err(WrongCount(name, count)) => Mistake("${name} takes ${count} ${if (count == 1) "value" else "values"}.")
+      }
+    }
+  }
+
+  derived List<Outcome> outcomes = lines.map((Line l) => outcomeOf(l.text))
+  derived number longest = largest(8, lines.map((Line l) => l.text.length))
+
+  function void change(string id, string text) {
+    number? at = lines.indexWhere((Line l) => l.id == id)
+    if (at != null) { lines[at] = Line { id: id, text: text } }
+  }
+
+  <h1>Calculator</h1>
+  <ol style:--width=@{"${longest}ch"}>
+    @for (number i of List.range(0, lines.length); key lines[i]?.id ?? "") {
+      if (lines[i] is Line) {
+        <LineOf line=@{lines[i].orBug("the line is there")} outcome=@{outcomes[i] ?? Mistake("")}
+          selected=@{lines[i]?.id == selected} on:picked=@{(string id) => selected = id}
+          on:changed=@{(string id, string text) => change(id, text)} />
+      }
+    }
+  </ol>
+  <button on:click=@{() => lines.append(Line { id: random.id(length: 8), text: "" })}>Add a line</button>
+  <table>
+    <caption>Names</caption>
+    <tbody>
+      @for (MapEntry<string, number> e of names.entries; key e.key) {
+        <tr><th scope="row">@{e.key}</th><td>@{e.value}</td><td><button on:click=@{() => names.remove(e.key)}>Remove</button></td></tr>
+      }
+    </tbody>
+  </table>
+}
+
+component LineOf(Line line, Outcome outcome, boolean selected, void picked(string id), void changed(string id, string text)) {
+  <li class:selected=@{selected}>
+    <input value=@{line.text} aria-label="Formula" on:focus=@{() => picked(line.id)}
+      on:input=@{(dom.InputEvent e) => changed(line.id, e.currentTarget.value)} />
+    @match (outcome) {
+      Value(value)     => <output>@{format.number(value, places: 2)}</output>
+      Mistake("")      => nothing
+      Mistake(message) => <p role="alert">@{message}</p>
+    }
+  </li>
+  style {
+    .selected { outline: 2px solid; }
+    input { width: var(--width); }
+  }
+}
+
+function string why(ParseError e) {
+  return match (e) {
+    LexError inner  => match (inner) {
+      UnknownCharacter(character, at) => "`${character}` at ${at + 1} means nothing here."
+    }
+    Missing(what)   => "${what} is missing."
+    Unexpected(text) => "${text} doesn't belong here."
+  }
+}

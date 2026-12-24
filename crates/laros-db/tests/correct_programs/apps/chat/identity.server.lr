@@ -1,0 +1,10 @@
+import { PersonId } from "./chat"
+
+record Login { PersonId id; string name }
+record Me { PersonId id; string name }
+
+@maxAge(7d)
+session Login
+
+@identity(user: id)
+function Me? me(Login data) { return Me { id: data.id, name: data.name } }

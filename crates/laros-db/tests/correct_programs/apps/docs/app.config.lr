@@ -1,0 +1,4 @@
+config {
+  offline { enabled: true, fallback: "/" }
+  env { @masked string databaseUrl }
+}

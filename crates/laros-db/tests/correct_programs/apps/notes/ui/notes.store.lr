@@ -1,0 +1,43 @@
+import { Note, NoteId, Sort, ordered } from "~/note"
+import { tellOthers } from "~/files.client"
+
+store Notes {
+  local mut List<Note> all = []
+  @keepAtSignOut local mut Sort sort = Newest
+  mut Timer? telling = null
+
+  derived List<Note> shown = ordered(all, by: sort)
+  derived Map<string, number> tags = counted(all.flatMap((Note n) => n.tags()))
+
+  function Note? byId(NoteId id) { return all.find((Note n) => n.id == id) }
+
+  function NoteId create(string title) {
+    Note n = Note { id: NoteId(random.id()), title: title, body: "", changed: time.now() }
+    all.prepend(n)
+    return n.id
+  }
+
+  function void change(NoteId id, ((Note) => Note) by) {
+    number? at = all.indexWhere((Note n) => n.id == id)
+    if (at == null) { return }
+    Note? old = all[at]
+    if (old is Note) { all[at] = by(old).with(changed: time.now()) }
+    telling?.cancel()
+    telling = after(500ms) { tellOthers(id) }
+  }
+
+  function void remove(NoteId id) { all.removeWhere((Note n) => n.id == id) }
+  function void sortBy(Sort by) { sort = by }
+
+  function number addAll(List<Note> more) {
+    number before = all.length
+    for (Note n of more) {
+      if (byId(n.id) == null) { all.append(n) }
+    }
+    return all.length - before
+  }
+}
+
+function Map<string, number> counted(List<string> words) {
+  return words.reduce({}, (Map<string, number> soFar, string w) => soFar.with(w, (soFar[w] ?? 0) + 1))
+}

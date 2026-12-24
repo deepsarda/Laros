@@ -1,0 +1,46 @@
+newtype DoctorId(string)
+newtype VisitId(string)
+@email newtype Email(string)
+
+record Doctor { DoctorId id; string name; TimeZone zone; Set<Weekday> days; PlainTime opens; PlainTime closes }
+
+record Visit {
+  VisitId id
+  DoctorId doctor
+  Email patient
+  ZonedDateTime starts
+  Duration length = 30m
+  Kind kind = FirstVisit
+}
+
+union Kind = FirstVisit | FollowUp(VisitId to) | Vaccine(@length(min: 2) string name)
+
+Duration step = 30m
+
+<!-- The free times of one day, in the doctor's own zone. -->
+function List<ZonedDateTime> freeTimes(Doctor doctor, PlainDate day, List<Visit> taken, Instant now) {
+  if (!doctor.days.has(day.weekday)) { return [] }
+  ZonedDateTime closes = day.at(doctor.closes).in(doctor.zone)
+  mut ZonedDateTime at = day.at(doctor.opens).in(doctor.zone)
+  mut List<ZonedDateTime> free = []
+  while (at < closes) {
+    ZonedDateTime from = at
+    at = at.plus(minutes: step / 1m)
+    if (from.instant <= now) { continue }
+    if (!taken.any((Visit v) => overlaps(v, from))) { free.append(from) }
+    if (free.length >= 48) { break }
+  }
+  return free
+}
+
+function boolean overlaps(Visit v, ZonedDateTime from) {
+  return v.starts.instant < from.instant + step && from.instant < v.starts.instant + v.length
+}
+
+function PlainDate nextWorkday(PlainDate from) {
+  return match (from.weekday) {
+    Friday            => from.plus(days: 3)
+    Saturday          => from.plus(days: 2)
+    Sunday | Monday | Tuesday | Wednesday | Thursday => from.plus(days: 1)
+  }
+}

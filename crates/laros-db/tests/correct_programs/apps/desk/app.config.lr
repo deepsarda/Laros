@@ -1,0 +1,15 @@
+config {
+  target: Node(proxies: 1)
+  publicUrl: env.publicUrl
+  auth { login: "/login" }
+  idempotency { retention: 48h }
+  redirects { "/help": "/", "/t/[id]": "/tickets/[id]" }
+  env {
+    public Url publicUrl
+    @masked string databaseUrl
+    @masked string apiKey
+    @masked string sealingKey
+  }
+  db { packages: ["@libsql/client"] }
+  serverFiles: ["files"]
+}

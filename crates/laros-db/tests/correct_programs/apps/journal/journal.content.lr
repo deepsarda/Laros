@@ -1,0 +1,16 @@
+import { Topic } from "./topic"
+
+@allow(unreadField, "the editor shows it")
+collection Post from "content/posts/*.md" {
+  string title
+  @length(max: 200) string summary
+  PlainDate published
+  PlainDate? changed
+  string author
+  ImageAsset? cover
+  Topic topic = Code
+  List<string> tags = []
+  boolean draft = false
+}
+
+collection Person from "content/people/*.md" { string name; Url? site }

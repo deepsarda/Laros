@@ -1,0 +1,38 @@
+import { DoctorId, Doctor, Visit, VisitId, Email } from "~/clinic"
+import Sqlite from "better-sqlite3"
+
+tag Doctors
+tag Visits(DoctorId doctor)
+tag Devices(Email of)
+
+Sqlite database = Sqlite(serverFiles.path("clinic.db"))
+
+@reads(Doctors)
+function List<Doctor> doctors() { return database.prepare("select * from doctors").all()? }
+
+@reads(Visits(doctor: doctor))
+function List<Visit> ofDay(DoctorId doctor, PlainDate day) {
+  return database.prepare("""
+    select * from visits
+    where doctor = ? and day = ?
+    order by starts
+    """).all(doctor.value, day.text)?
+}
+
+@reads(Visits(doctor: doctor)) @clock
+function List<Visit> soon(DoctorId doctor, Duration within) {
+  return database.prepare("select * from visits where doctor = ? and starts < ?").all(doctor.value, (time.now() + within).in(TimeZone.utc).text)?
+}
+
+@writes(Visits(doctor: v.doctor))
+function boolean add(Visit v) {
+  return database.prepare("insert into visits values (?, ?, ?, ?) on conflict do nothing").run(v.id.value, v.doctor.value, v.patient.value, v.starts.text)?.changes == 1
+}
+
+@reads(Devices(of: of))
+function List<PushSubscription> devices(Email of) { return database.prepare("select * from devices where email = ?").all(of.value)? }
+
+@writes(Devices(of: of))
+function void dropDevice(Email of, PushSubscription device) {
+  database.prepare("delete from devices where endpoint = ?").run(device.endpoint.text)?
+}

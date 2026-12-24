@@ -1,0 +1,12 @@
+import { Card, Column, Change } from "./board"
+
+record Save { @uuid string id; Change change }
+
+@public
+expose function List<Card> listCards() { return db.cards.all()? }
+
+@public
+expose function List<Column> listColumns() { return db.cards.columns()? }
+
+@public
+expose function void change(Save save) { db.cards.change(save.id, save.change)? }

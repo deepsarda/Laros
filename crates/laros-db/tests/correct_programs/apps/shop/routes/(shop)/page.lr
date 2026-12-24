@@ -1,0 +1,62 @@
+import { listProducts } from "~/shop/products.server"
+import { Product, Category, Light } from "~/shop/catalog"
+import { Price, AddButton } from "~/ui/price.component"
+
+union Order = Newest | Cheapest | ByName
+
+page Shop() {
+  head { title: "Plants" }
+  url mut string q = ""
+  url mut Set<Category> category = Set()
+  url mut Light? light = null
+  url mut Order order = Newest
+  url mut number page = 1
+
+  derived List<Product> products = await listProducts()
+  derived List<Product> found = products
+    .filter((Product p) => p.fits(q))
+    .filter((Product p) => category.length == 0 || category.has(p.category))
+    .filter((Product p) => light == null || p.light == light)
+  derived List<Product> sorted = match (order) {
+    Newest   => found
+    Cheapest => found.sortedBy((Product p) => p.price)
+    ByName   => found.sortedWith((Product a, Product b) => text.compare(a.name, b.name, ignoreCase: true))
+  }
+
+  <form on:input=@{() => page = 1}>
+    <input type="search" field=@{q} aria-label="Search" />
+    <select multiple field=@{category} aria-label="Kinds">
+      <option value=@{Category.Seeds}>Seeds</option>
+      <option value=@{Category.HousePlants}>House plants</option>
+    </select>
+    @for (Light each of [Shade, HalfSun, FullSun]; key each) {
+      <label><input type="radio" name="light" value=@{each} field=@{light} /> @{nameOf(each)}</label>
+    }
+    <button type="button" on:click=@{() => { light = null; category = Set() }}>Clear</button>
+  </form>
+
+  if (sorted.isEmpty) {
+    <p>Nothing here fits “@{q}”.</p>
+  } else {
+    <ul class="grid">
+      @for (Product p of sorted.skip((page - 1) * 24).take(24); key p.id) {
+        <li><a href="/products/@{p.id}">@{p.name}</a> <Price product=@{p} /> <AddButton product=@{p} /></li>
+      }
+    </ul>
+    <nav aria-label="Pages">
+      @if (page > 1) { <a href=@{Link.here(page: page - 1)}>Previous</a> }
+      @if (page * 24 < sorted.length) { <a href=@{Link.here(page: page + 1)}>Next</a> }
+    </nav>
+  }
+
+  style {
+    .grid { display: grid; gap: var(--space-medium); }
+    @media (min-width: 40rem) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  }
+}
+
+function string nameOf(Light light) {
+  return match (light) { Shade => "Shade"; HalfSun => "Half sun"; FullSun => "Full sun" }
+}

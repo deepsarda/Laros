@@ -1,0 +1,50 @@
+newtype TripId(string)
+newtype FriendId(string)
+
+record Friend { FriendId id; string name; number share = 1 }
+record Expense { @uuid string id; FriendId paidBy; Money<Currency> amount; string what; PlainDate day; List<FriendId> between }
+record Trip { TripId id; string name; Currency currency; List<Friend> friends; List<Expense> expenses }
+record Debt { FriendId from; FriendId to; Money<Currency> amount }
+
+union SplitError = MixedCurrencies(CurrencyMismatch found) | Nobody
+
+<!-- What each friend paid, less what each should have paid. -->
+function Result<Map<FriendId, number>, SplitError> balances(Trip trip) {
+  mut Map<FriendId, number> left = {}
+  for (Friend f of trip.friends) { left[f.id] = 0 }
+  for (Expense e of trip.expenses) {
+    if (e.between.isEmpty) { return Err(Nobody) }
+    if (e.amount.currency != trip.currency) {
+      return Err(MixedCurrencies(CurrencyMismatch { expected: trip.currency, found: e.amount.currency }))
+    }
+    List<number> weights = e.between.map((FriendId id) => trip.friends.find((Friend f) => f.id == id)?.share ?? 1)
+    List<Money<Currency>> parts = e.amount.allocate(weights)
+    left[e.paidBy] = (left[e.paidBy] ?? 0) + e.amount.minor
+    for (number i of List.range(0, parts.length)) {
+      FriendId? who = e.between[i]
+      if (who == null) { continue }
+      left[who] = (left[who] ?? 0) - (parts[i]?.minor ?? 0)
+    }
+  }
+  return Ok(left)
+}
+
+function List<Debt> settle(Map<FriendId, number> start, Currency currency) {
+  mut Map<FriendId, number> left = start
+  mut List<Debt> debts = []
+  while (true) {
+    MapEntry<FriendId, number>? most = left.entries.maxBy((MapEntry<FriendId, number> e) => e.value)
+    MapEntry<FriendId, number>? least = left.entries.minBy((MapEntry<FriendId, number> e) => e.value)
+    if (most == null || least == null || most.value <= 0) { break }
+    number paid = math.min(most.value, -least.value)
+    debts.append(Debt { from: least.key, to: most.key, amount: Money(paid, currency) })
+    left[most.key] = most.value - paid
+    left[least.key] = least.value + paid
+  }
+  return debts
+}
+
+function Money<Inr> withTax(Money<Inr> price) {
+  Money<Inr> tax = 18pct.of(price, rounding: NearestEven)
+  return price + tax
+}

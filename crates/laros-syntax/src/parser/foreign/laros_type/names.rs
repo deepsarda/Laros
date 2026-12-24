@@ -172,7 +172,8 @@ impl<'a> Writer<'a> {
         {
             self.at += 1;
             self.pass_to_close();
-            self.at += 1;
+            // A type with a mistake in it may end before its `>`.
+            self.at = self.tokens.len().min(self.at + 1);
         }
     }
 

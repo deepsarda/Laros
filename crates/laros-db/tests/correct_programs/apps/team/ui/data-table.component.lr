@@ -1,0 +1,51 @@
+record Column<T> { string title; ((T) => Markup) cell; ((T) => string)? sort = null; boolean narrow = false }
+
+union Order = Rising | Falling
+
+component DataTable<T>(List<T> rows, List<Column<T>> columns, ((T) => string) rowKey, Markup? empty = null, string? caption = null) {
+  url mut string? sort = null
+  url mut Order order = Rising
+  derived Column<T>? by = columns.find((Column<T> c) => c.title == sort)
+  derived List<T> sorted = sortedBy(rows, by?.sort, order)
+
+  function void turn(Column<T> c) {
+    if (sort != c.title) {
+      sort = c.title
+      order = Rising
+    } else {
+      order = if (order is Rising) Falling else Rising
+    }
+  }
+
+  if (rows.isEmpty) { empty ?? nothing } else {
+    <table aria-rowcount=@{rows.length}>
+      @if (caption is string) { <caption>@{caption}</caption> }
+      <thead>
+        <tr>
+          @for (Column<T> c of columns; key c.title) {
+            <th scope="col" aria-sort=@{if (c.title != sort) "none" else if (order is Rising) "ascending" else "descending"} class:narrow=@{c.narrow}>
+              @if (c.sort == null) { c.title } else { <button on:click=@{() => turn(c)}>@{c.title}</button> }
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (T row of sorted; key rowKey(row)) {
+          <tr>@for (Column<T> c of columns; key c.title) { <td>@{c.cell(row)}</td> }</tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  style {
+    table { inline-size: 100%; border-collapse: collapse }
+    .narrow { inline-size: 1%; white-space: nowrap }
+    @container (width < 40rem) { th:not(:first-child), td:not(:first-child) { display: none } }
+  }
+}
+
+function List<T> sortedBy<T>(List<T> rows, ((T) => string)? by, Order order) {
+  if (by == null) { return rows }
+  List<T> rising = rows.sortedBy(by)
+  return match (order) { Rising => rising; Falling => rising.reversed() }
+}

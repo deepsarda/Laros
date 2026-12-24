@@ -1,0 +1,25 @@
+import { Habit, HabitId, UserId } from "./habits"
+import { Viewer, myHabits, mark } from "./habits.server"
+import { Today } from "./routes/(app)/page"
+
+PlainDate friday = PlainDate("2026-12-25")
+UserId me = UserId("3f0e5a52-3c4b-4d29-9f6e-0c5d2a7b1e11")
+
+test "a day off keeps the streak" {
+  Habit run = Habit { id: HabitId("run"), name: "Run", rhythm: Weekly(Set(Monday, Friday)), done: [PlainDate("2026-12-21"), friday] }
+  assert run.streak(friday) == 2
+  assert !run.isDue(friday.plus(days: 1)) && run.streak(friday.plus(days: 1)) == 2
+}
+
+test "a tick made offline goes when the connection is back" {
+  provide Viewer { userId: me }
+  mock myHabits => Done([Habit { id: HabitId("read"), name: "Read" }])
+  clock.setTo(Instant("2026-12-25T06:00:00Z"))
+  device.zone(TimeZone("Asia/Kolkata"))
+  Screen s = render(<Today />)
+  network.offline()
+  s.getByRole("checkbox", name: "Read").check()
+  assert outbox.entries().length == 1
+  network.online()
+  assert outbox.entries().isEmpty
+}

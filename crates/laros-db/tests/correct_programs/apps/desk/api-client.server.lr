@@ -1,0 +1,8 @@
+record ApiClient { string name }
+
+@provides
+function Result<ApiClient, Denial> apiClient(Request req) {
+  string given = req.header("x-signature") ?? ""
+  string expected = crypto.hmac(req.text(), using: env.apiKey, algorithm: Sha512).toHex()
+  return if (crypto.safeEqual(expected, given)) Ok(ApiClient { name: req.header("x-client") ?? req.host }) else Err(Forbidden)
+}

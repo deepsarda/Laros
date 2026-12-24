@@ -1,0 +1,13 @@
+import Stripe from "stripe"
+
+Stripe stripe = Stripe(env.stripeKey)
+
+record StripeHook { @eventId string id; Stripe.Event event }
+
+@provides @reads(stripe)
+function Result<StripeHook, Denial> stripeHook(Request req) {
+  Stripe.Event event = stripe.webhooks
+    .constructEventAsync(req.text(), req.header("stripe-signature") ?? "", env.stripeWebhookSecret)
+    .mapError((JsError e) => Forbidden)?
+  return Ok(StripeHook { id: event.id, event: event })
+}

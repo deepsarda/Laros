@@ -1,0 +1,11 @@
+import { Product, ProductId } from "./catalog"
+
+union ProductError = NotFound
+
+@public @fresh(10m)
+expose function List<Product> listProducts() { return db.products.all()? }
+
+@public @fresh(1m)
+expose function Result<Product, ProductError> getProduct(ProductId id) {
+  return Ok(db.products.byId(id).orError(NotFound)?)
+}

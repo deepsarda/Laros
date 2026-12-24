@@ -1,0 +1,5 @@
+import { Selection } from "~/ui/board.store"
+
+layout Shell(Markup children) {
+  <Selection>@{children}</Selection>
+}

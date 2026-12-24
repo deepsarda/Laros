@@ -1,0 +1,71 @@
+import { Ticket, TicketId, UserId, Member, isLate, words } from "./ticket"
+import { Viewer, SessionId, signIn, SignIn, changePassword, NewPassword } from "./identity.server"
+import { board, change, Change, closeAll } from "./tickets.server"
+import { Tickets } from "./routes/tickets/page"
+import { Ask } from "./routes/page"
+
+UserId me = UserId("3f0e5a52-3c4b-4d29-9f6e-0c5d2a7b1e11")
+UserId other = UserId("9b2f6a10-7d3e-4c18-8a55-1f0e6d7c8b90")
+
+function Ticket saved(string id, string subject = "Help") {
+  return Ticket { id: TicketId(id), asker: Member { id: other, name: "Ravi" }, subject: subject }
+}
+
+test "a burning ticket is late after half an hour" {
+  Instant asked = Instant("2026-12-25T10:00:00Z")
+  Ticket t = saved("t1").with(urgency: Burning)
+  assert isLate(t, asked, now: asked + 31m) && !isLate(t, asked, now: asked + 30m)
+  assert words(JsonObject({ "phone": JsonArray([JsonNumber(1), JsonBoolean(true), JsonNull]) })) == "phone 1 yes "
+}
+
+test "only the desk sees the tickets" {
+  provide Viewer { userId: me, sessionId: SessionId("s1") }
+  mock db.people.roleOf => ""
+  assert board() == Err(Denied(Forbidden))
+  identity.change(to: null)
+  assert board() == Err(Denied(Unauthenticated))
+}
+
+test "choosing two closes two" {
+  provide Viewer { userId: me, sessionId: SessionId("s1") }
+  mock db.people.roleOf => "staff"
+  mock db.tickets.board => [saved("t1"), saved("t2", subject: "Lost")]
+  Screen s = render(<Tickets />, path: "/tickets")
+  for (Locator box of s.getByRole("checkbox").all()) { box.check() }
+  mock db.tickets.byId => null
+  s.getByRole("button", name: "Close 2").click()
+  assert s.getByText("Lost").isVisible() && s.title == "Tickets"
+  network.fail(board, 503)
+  s.getByRole("button", name: "Refresh").click()
+  clock.advance(1m)
+  assert s.getByRole("button", name: "Try again").isEnabled()
+}
+
+@allow(colorContrast, "the brand colour is a little light")
+test "a guest asks" {
+  mock db.tickets.save => saved("t9")
+  Screen s = render(<Ask />)
+  s.getByLabel("Email").fill("asha@example.com")
+  s.getByLabel("Question").fill("Where is my order?")
+  s.getByLabel("How urgent").selectOption("Today")
+  s.getByLabel("Question").press("Enter")
+  assert s.getByText("Your ticket is").exists()
+}
+
+test "signing out in one tab signs out the other" {
+  provide Viewer { userId: me, sessionId: SessionId("s1") }
+  BrowserTab a = browser.open("/tickets")
+  BrowserTab b = browser.open("/tickets")
+  a.getByRole("button", name: "Sign out").click()
+  b.reload()
+  assert b.url == "/login"
+}
+
+test "nothing personal sits in a shared answer" {
+  privacy.compare(Viewer { userId: me, sessionId: SessionId("s1") }, Viewer { userId: other, sessionId: SessionId("s2") }, paths: ["/", "/tickets"])
+}
+
+test "a wrong password says so" {
+  mock db.people.byEmail => null
+  assert signIn(SignIn { email: "a@example.com", password: Password("correct horse") }) == Err(App(Wrong))
+}

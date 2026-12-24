@@ -1,0 +1,38 @@
+import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale } from "chart.js"
+import * as d3 from "d3"
+import { Forecast, Hour, Degrees, shown } from "~/weather"
+
+Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale)
+Chart.defaults.font.size = 14
+
+component TemperatureChart(Forecast forecast, Degrees unit) {
+  source boolean calm = sources.mediaQuery("(prefers-reduced-motion: reduce)")
+  ref dom.HTMLDivElement box
+  source Dimensions? size = sources.elementSize(box)
+  ref dom.HTMLCanvasElement canvas
+  derived List<number> values = forecast.hours.map((Hour h) => shown(h.celsius, unit))
+  derived number width = size?.width ?? 600
+
+  mount Chart chart = Chart(canvas, {
+    type: "line",
+    data: { labels: forecast.hours.map((Hour h) => format.time(h.at.in(time.zone()))), datasets: [{ label: "Temperature", data: values }] },
+    options: { animation: !untrack(calm) }
+  }) cleanup {
+    chart.destroy()
+  }
+
+  effect {
+    chart.data.datasets[0].data = values
+    chart.resize(width, width / 2)
+    chart.update()
+  }
+
+  effect {
+    number from = d3.min(values) ?? 0
+    dom.document.title = "From ${from}"
+  } cleanup {
+    dom.document.title = "Weather"
+  }
+
+  <div ref=@{box}><canvas ref=@{canvas} role="img" aria-label="Temperature by the hour"></canvas></div>
+}

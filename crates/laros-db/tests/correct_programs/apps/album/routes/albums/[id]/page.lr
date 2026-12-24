@@ -1,0 +1,60 @@
+import { Album, AlbumId, Item, byDay } from "~/album"
+import { getAlbum, addPhoto, NewPhoto, AlbumError } from "~/album.server"
+import { sendClip } from "~/send-clip.client"
+
+page AlbumPage(AlbumId id) {
+  head { title: match (album) { Done(a) => a.name; Pending | Failed => "An album" } }
+  derived Async<Album, AlbumError> album = getAlbum(id)
+  Form<NewPhoto, Item, AlbumError> form = formFor(addPhoto, start: { album: id }, label: "Adding a photo", afterSubmit: Reset)
+  ref dom.HTMLVideoElement? player
+  Action<Upload, void, AlbumError> clip = action((Upload file) => sendClip(id, file, length: (player?.duration ?? 0) * 1s))
+  mut Item? open = null
+  mut Upload? film = null
+  mut boolean dropped = false
+
+  match (album) {
+    Pending                   => <p>Loading the album…</p>
+    Failed(App(NoSuchAlbum))  => notFound
+    Failed(e)                 => raise e
+    Done(a)                   => <section>
+      <h1>@{a.name}</h1>
+      @if (a.cover is Item) { <img src=@{a.cover.address} alt="" width="1200" height="400" fetchpriority="high" /> }
+      @for (MapEntry<PlainDate, List<Item>> day of byDay(a.items, time.zone()).entries; key day.key.text) {
+        <h2>@{format.date(day.key, style: Long)}</h2>
+        for (Item i of day.value; key i.key) {
+          <figure>
+            <button on:click=@{() => open = i}><img src=@{i.address} alt=@{i.caption} loading="lazy" width="240" height="180" /></button>
+            <figcaption>@{if (i.caption.isEmpty) i.describe() else i.caption}</figcaption>
+          </figure>
+        }
+      }
+    </section>
+  }
+
+  <form action=@{form}>
+    <input type="file" accept="image/*" field=@{form.photo} aria-label="A photo" />
+    @if (form.photo is Upload) { <img src=@{form.photo} alt="Your photo" width="96" height="96" /> }
+    <input field=@{form.caption} aria-label="Caption" />
+    <button>Add</button>
+  </form>
+  match (form.status) {
+    Pending(p)        => if (p.upload is UploadProgress) { <progress max="1" value=@{p.upload.fraction}></progress>; <span>@{format.size(p.upload.sent)} of @{format.size(p.upload.total)}</span> }
+    Failed(GaveUp(_)) => <button on:click=@{() => form.retry()}>Try again</button>
+    Failed(e)         => raise e
+    null | Done       => nothing
+  }
+
+  <div class="drop" on:dragover=@{(dom.DragEvent e) => e.preventDefault()} on:drop=@{(dom.DragEvent e) => {
+    e.preventDefault()
+    dropped = true
+  }}>@{if (dropped) "Choose it below, please" else "Drop a clip here"}</div>
+  <label>A clip <input type="file" accept="video/*" field=@{film} /></label>
+  if (film is Upload) {
+    <video ref=@{player} src=@{film} controls></video>
+    <button on:click=@{() => { if (film is Upload) { clip.run(film) } }}>Send it</button>
+  }
+
+  <Modal open=@{open != null} label="One photo" on:close=@{() => open = null}>
+    @if (open is Item) { <img src=@{open.address} alt=@{open.caption} /> }
+  </Modal>
+}

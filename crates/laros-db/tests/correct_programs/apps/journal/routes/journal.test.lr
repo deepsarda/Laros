@@ -1,0 +1,15 @@
+import { PostPage } from "./posts/[slug]/page"
+
+test "a post shows its text and its title" {
+  Screen s = render(<PostPage slug="hello" />)
+  assert s.title == "Hello | Field Journal"
+  assert s.getByRole("heading", name: "Hello", exact: true).isVisible()
+  assert request("/feed.xml").status == 200
+}
+
+test "an unknown post isn't found" {
+  BrowserTab tab = browser.open("/posts/nope")
+  assert tab.getByText("Not found").count() == 1
+  tab.goto("/")
+  tab.goBack()
+}

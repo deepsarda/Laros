@@ -1,0 +1,19 @@
+import { Visit, Doctor } from "~/clinic"
+import { remind } from "~/mail/send.server"
+
+@schedule("0 7 * * *", zone: "Asia/Kolkata")
+function void remindEveryone() {
+  mut number count = 0
+  for (Doctor d of db.visits.doctors()?) {
+    for (Visit v of db.visits.soon(d.id, within: 24h)?) {
+      remind(v.patient, PushNotification {
+        title: "Your visit with ${d.name}"
+        body: format.dateTime(v.starts, time: Short, zone: true)
+        open: Link("/book?doctor=${d.id}")
+        tag: "visit-${v.id}"
+      })?
+      count += 1
+    }
+  }
+  log.info("reminded", people: count)
+}

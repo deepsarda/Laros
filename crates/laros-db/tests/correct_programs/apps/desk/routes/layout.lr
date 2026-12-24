@@ -1,0 +1,29 @@
+import { Nav } from "~/ui/nav.component"
+import { waitNote } from "~/ui/failure.component"
+
+layout Root(Markup children) {
+  head { title: (string page) => "${page} · Desk"; link(rel: Icon, href: "/icon.svg") }
+  @keepAtSignOut local mut string? theme = null
+  source PageWait? wait = sources.waiting()
+  <html data-theme=@{theme}>
+    <body>
+      <Nav />
+      <button popovertarget="look">Look</button>
+      <div popover id="look">
+        @for (string each of ["light", "dark"]; key each) { <button on:click=@{() => theme = each}>@{each}</button> }
+      </div>
+      @if (wait is PageWait) { <p role="status">@{waitNote(wait.why, slow: wait.slow)}</p> }
+      <main>
+        <Boundary show=@{Replace}>
+          @{children}
+          @catch (err, ctx) {
+            match (err) {
+              Panic p => <p>@{p.errorId}</p>
+              _       => <p>Quote @{ctx.errorId}. <button on:click=@{ctx.retry}>Try again</button></p>
+            }
+          }
+        </Boundary>
+      </main>
+    </body>
+  </html>
+}

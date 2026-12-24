@@ -1,0 +1,19 @@
+config {
+  target: Node(proxies: 1)
+  publicUrl: env.publicUrl
+  db {
+    packages: ["better-sqlite3"]
+    databases: { "better-sqlite3": "one file beside the server" }
+  }
+  serverFiles: ["clinic.db", "drizzle"]
+  idempotency { retention: 24h }
+  packagePlaces { "better-sqlite3": [Server] }
+  env {
+    public string publicUrl
+    public string pushPublicKey
+    @masked string pushPrivateKey
+    @masked string resendKey
+  }
+  destinations { resend: Destination { url: "https://api.resend.com", packages: ["resend"] } }
+  push { contact: "mailto:clinic@clinic.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }
+}

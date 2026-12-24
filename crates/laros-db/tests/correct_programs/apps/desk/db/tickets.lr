@@ -1,0 +1,36 @@
+import { Ticket, TicketId, State, UserId } from "~/ticket"
+import { all, one, put } from "~/bindings/tickets.ts"
+
+tag Tickets(UserId owner)
+tag Board
+tag Notes(TicketId ticket)
+
+record Note { @uuid string id; UserId by; string text; Bytes? sealed = null }
+
+@reads(Board)
+function List<Ticket> board(boolean open = true) { return all(env.databaseUrl, open)?.map((string t) => read(t)) }
+
+@reads(Tickets(owner: owner))
+function List<Ticket> of(UserId owner) { return all(env.databaseUrl, false)?.map((string t) => read(t)).filter((Ticket t) => t.assigned == owner) }
+
+@reads(Board)
+function Ticket? byId(TicketId id) {
+  string? found = one(env.databaseUrl, id.value)?
+  return if (found == null) null else read(found)
+}
+
+@writes(Board, Tickets(owner: owner))
+function Ticket save(Owned<UserId> owner, Ticket t) {
+  put(env.databaseUrl, t.id.value, json.stringify(t))?
+  return t
+}
+
+@writes(Notes(ticket: ticket))
+function void note(TicketId ticket, Note n) { put(env.databaseUrl, "${ticket}/${n.id}", json.stringify(n))? }
+
+function Ticket read(string text) {
+  match (json.parse<Ticket>(text)) {
+    Ok(t)  => { return t }
+    Err(e) => { panic("a saved ticket doesn't fit: ${e.message}") }
+  }
+}

@@ -1,0 +1,9 @@
+import { Ticket, TicketId, UserId, Guest } from "~/ticket"
+import { Note } from "./tickets"
+
+test "a ticket is read as it was written" {
+  Ticket t = Ticket { id: TicketId("t1"), asker: Guest { email: "a@example.com" }, subject: "Help" }
+  assert json.parse<Ticket>(json.stringify(t)) == Ok(t)
+  Note n = Note { id: "9b2f6a10-7d3e-4c18-8a55-1f0e6d7c8b90", by: UserId("3f0e5a52-3c4b-4d29-9f6e-0c5d2a7b1e11"), text: "Called" }
+  assert json.parse<Note>(json.stringify(n)).map((Note x) => x.text) == Ok("Called")
+}

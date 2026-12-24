@@ -1,0 +1,12 @@
+component Reminders() {
+  source PushStatus status = sources.pushStatus()
+  Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
+  Action<void, void> turnOff = action(() => push.unsubscribe())
+  match (status) {
+    On(_)        => <button on:click=@{() => turnOff.run()}>Stop the reminders</button>
+    Off          => <button on:click=@{() => turnOn.run()}>Remind me at 8 pm</button>
+    Refused      => <p>Notifications are blocked. Allow them in your browser's settings.</p>
+    NeedsInstall => <p>Add this app to your Home Screen first.</p>
+    Unsupported  => nothing
+  }
+}

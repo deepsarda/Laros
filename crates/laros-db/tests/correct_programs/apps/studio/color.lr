@@ -1,0 +1,39 @@
+record Rgb { number red; number green; number blue }
+
+Rgb ink = fromHex(0x1a1a1a)
+Map<string, Rgb> named = { "ink": ink, "paper": fromHex(0xFF_FF_FF), "sea": fromHex(0x2e8b57) }
+
+function Rgb fromHex(number hex) {
+  function number part(number shift) { return math.bitAnd(math.shiftRight(hex, shift), 0xff) }
+  return Rgb { red: part(16), green: part(8), blue: part(0) }
+}
+
+function Rgb? parse(string text) {
+  string clean = text.trim().toLowerCase()
+  Rgb? byName = named[clean]
+  if (byName is Rgb) { return byName }
+  Bytes? bytes = Bytes.fromHex(clean.replaceFirst("#", ""))
+  if (bytes == null || bytes.size != 3B) { return null }
+  return Rgb { red: bytes[0] ?? 0, green: bytes[1] ?? 0, blue: bytes[2] ?? 0 }
+}
+
+impl Rgb {
+  function string css() {
+    ((number) => string) two = (number n) => text.fixed(n, places: 0).padStart(3, " ")
+    return "rgb(${two(self.red)} ${two(self.green)} ${two(self.blue)})"
+  }
+
+  function number light() {
+    function number line(number part) {
+      number share = part / 255
+      return if (share <= 0.04045) share / 12.92 else math.pow((share + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * line(self.red) + 0.7152 * line(self.green) + 0.0722 * line(self.blue)
+  }
+}
+
+function number contrast(Rgb a, Rgb b) {
+  number lighter = math.max(a.light(), b.light())
+  number darker = math.min(a.light(), b.light())
+  return (lighter + 0.05) / (darker + 0.05)
+}

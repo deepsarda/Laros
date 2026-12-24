@@ -1,0 +1,19 @@
+import { Card } from "~/board"
+
+component CardEditor(Card card, void renamed(string title), void removed()) {
+  mut string title = card.title
+  mut boolean sure = false
+  ref dom.HTMLInputElement box
+  ref dom.HTMLButtonElement? yes
+
+  effect { box.select() }
+  effect { if (sure) { yes?.focus() } }
+
+  <label>Title <input ref=@{box} field=@{title} maxlength="200" class:invalid=@{title.trim() == ""} /></label>
+  <button disabled=@{title.trim().isEmpty || title == card.title} on:click=@{() => renamed(title.trim())}>Save</button>
+  if (sure) {
+    <p>Remove it for good? <button ref=@{yes} on:click=@{() => removed()}>Yes</button> <button on:click=@{() => sure = false}>No</button></p>
+  } else {
+    <button on:click=@{() => sure = true}>Remove…</button>
+  }
+}

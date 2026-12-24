@@ -1,0 +1,29 @@
+import { User } from "~/db/users"
+
+newtype UserId(string)
+newtype SessionId(string)
+
+record SessionData { UserId userId; SessionId id }
+record Viewer { UserId userId; string name; SessionId sessionId }
+record Staff { UserId userId }
+
+@maxAge(30d, renew: 1d, total: 90d)
+session SessionData
+
+@identity(user: userId) @fresh(5m)
+function Viewer? currentViewer(SessionData data) {
+  User? u = db.users.byId(data.userId)?
+  return if (u is User) Viewer { userId: u.id, name: u.name, sessionId: data.id } else null
+}
+
+@provides
+function Result<Staff, Denial> staff() requires Viewer {
+  if (!db.users.isStaff(Viewer.userId)?) { return Err(Forbidden) }
+  return Ok(Staff { userId: Viewer.userId })
+}
+
+@public
+expose function void signOut() {
+  SessionData? ended = session.clear()
+  if (ended is SessionData) { log.info("signed out", session: ended.id) }
+}

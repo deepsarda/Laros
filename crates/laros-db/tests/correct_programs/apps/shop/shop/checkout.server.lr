@@ -1,0 +1,46 @@
+import Stripe from "stripe"
+import { Viewer, UserId } from "~/identity.server"
+import { Line } from "./catalog"
+import { Order, OrderId } from "~/db/orders"
+
+Stripe stripe = Stripe(env.stripeKey)
+
+union PayError = EmptyCart | SoldOut(string name) | PriceChanged
+
+record CheckoutLabels { boolean large; Currency currency }
+
+metric Counter<CheckoutLabels> checkouts
+metric Histogram<CheckoutLabels, Duration> checkoutTime
+
+record PlaceOrder {
+  @uuid string id
+  @length(min: 1, max: 50) List<Line> lines
+}
+
+expose function List<Order> myOrders() requires Viewer { return db.orders.ofPerson(Viewer.userId)? }
+
+@writes(stripe) @rateLimit(20 per 1h, by: Viewer) @trace
+expose function Result<Link, PayError> checkout(PlaceOrder p) requires Viewer {
+  Duration started = time.elapsed()
+  for (Line l of p.lines) {
+    if (db.products.byId(l.product)?.price != l.price) { return Err(PriceChanged) }
+    if (!db.products.take(l.product, l.count)?) { return Err(SoldOut(l.name)) }
+  }
+  Order order = db.orders.place(Viewer.userId, p.id, p.lines)?
+  Stripe.Checkout.Session page = stripe.checkout.sessions.create(
+    {
+      mode: Payment,
+      client_reference_id: order.id.value,
+      success_url: Link("/orders").absolute.text,
+      line_items: order.lines.map((Line l) => {
+        quantity: l.count,
+        price_data: { currency: "inr", unit_amount: l.price.minor, product_data: { name: l.name } }
+      })
+    },
+    { idempotencyKey: p.id }
+  ).orUnavailable("Stripe answers every valid order")?
+  CheckoutLabels labels = CheckoutLabels { large: p.lines.length > 5, currency: Inr }
+  checkouts.add(labels)
+  checkoutTime.record(time.elapsed() - started, labels)
+  return Ok(Link.from(Url.parse(page.url ?? "").orBug("Stripe gives an address")))
+}

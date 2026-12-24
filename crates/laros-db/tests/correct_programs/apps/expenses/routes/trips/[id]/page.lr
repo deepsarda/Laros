@@ -1,0 +1,61 @@
+import { Trip, TripId, Friend, FriendId, Expense, Debt, SplitError } from "~/money"
+import { getTrip, debts, addExpense, NewExpense, AddError } from "~/trips.server"
+
+page TripPage(TripId id) {
+  head { title: "${trip.name}: who owes whom" }
+  derived Trip trip = await getTrip(id)
+  derived Async<List<Debt>, SplitError> owed = debts(id)
+  derived Map<FriendId, Friend> friends = trip.friends.indexedBy((Friend f) => f.id)
+  derived Map<PlainDate, List<Expense>> days = trip.expenses.groupedBy((Expense e) => e.day)
+
+  mut string? last = null
+  Form<NewExpense, Expense, AddError> form = formFor(addExpense,
+    start: () => { trip: id, id: random.uuid(), paidBy: trip.friends.first?.id ?? FriendId(""), currency: trip.currency, day: time.now().in(time.zone()).date, between: trip.friends.map((Friend f) => f.id) },
+    label: "Adding an expense", afterSubmit: Reset, onDone: (Expense e) => last = e.id)
+
+  function string nameOf(FriendId friend) { return friends[friend]?.name ?? "Somebody" }
+
+  <h1>@{trip.name}</h1>
+  for (MapEntry<PlainDate, List<Expense>> day of days.entries; key day.key.text) {
+    <h2>@{format.date(day.key, style: Full)}</h2>
+    <ul>
+      @for (Expense e of day.value; key e.id) {
+        <li class:new=@{e.id == last}><b>@{e.what}</b> @{format.money(e.amount, display: Code)}, paid by @{nameOf(e.paidBy)} for @{format.list(e.between.map(nameOf))}</li>
+      }
+    </ul>
+  }
+
+  match (owed) {
+    Done(all)                            => if (all.isEmpty) { <p>Nobody owes anything.</p> } else { <Debts all=@{all} nameOf=@{nameOf} /> }
+    Failed(App(Nobody))                  => <p>An expense is for nobody.</p>
+    Failed(App(MixedCurrencies(found)))  => <p>This trip mixes @{found.expected.code} and @{found.found.code}.</p>
+    Pending                              => <p>Counting…</p>
+    Failed(e)                            => raise e
+  }
+
+  <form action=@{form}>
+    <label>What <input field=@{form.what} required /></label>
+    <label>How much <input inputmode="decimal" field=@{form.amount} /></label>
+    <label>In <select field=@{form.currency}>
+      @for (Currency c of [trip.currency, Inr, Usd, Eur].distinct(); key c.code) { <option value=@{c}>@{c.code}</option> }
+    </select></label>
+    <label>On <input type="date" field=@{form.day} /></label>
+    <fieldset>
+      <legend>Paid by</legend>
+      @for (Friend f of trip.friends; key f.id) { <label><input type="radio" field=@{form.paidBy} value=@{f.id} /> @{f.name}</label> }
+    </fieldset>
+    <fieldset>
+      <legend>For</legend>
+      @for (Friend f of trip.friends; key f.id) { <label><input type="checkbox" field=@{form.between} value=@{f.id} /> @{f.name}</label> }
+    </fieldset>
+    @if (form.amount.check is Invalid) { <small role="alert">Write an amount like 199.99</small> }
+    <button type="submit">Add</button>
+    <button type="button" on:click=@{() => form.reset()} disabled=@{!form.edited}>Clear</button>
+  </form>
+}
+
+component Debts(List<Debt> all, string nameOf(FriendId friend)) {
+  <ol>
+    @for (Debt d of all; key "${d.from}-${d.to}") { <li>@{nameOf(d.from)} pays @{nameOf(d.to)} @{format.money(d.amount)}</li> }
+  </ol>
+}

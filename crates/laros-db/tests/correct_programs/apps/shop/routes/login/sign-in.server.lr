@@ -1,0 +1,16 @@
+import { SessionData, SessionId } from "~/identity.server"
+import { User } from "~/db/users"
+
+union SignInError = WrongPassword
+record SignIn { @email Pii<string> email; Password password }
+
+@public @rateLimit(5 per 1m, by: Ip) @rateLimit(10 per 1h, by: (SignIn i) => i.email.toLowerCase())
+expose function Result<void, SignInError> signIn(SignIn input) {
+  User? u = db.users.byEmail(input.email)?
+  boolean ok = crypto.checkPassword(input.password, against: u?.passwordHash)
+  if (u is User && ok) {
+    session.start(SessionData { userId: u.id, id: SessionId(random.uuid()) })
+    return Ok()
+  }
+  return Err(WrongPassword)
+}

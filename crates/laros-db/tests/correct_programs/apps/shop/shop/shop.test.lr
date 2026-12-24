@@ -1,0 +1,29 @@
+import { Product, ProductId, Line, delivery } from "./catalog"
+import { listProducts } from "./products.server"
+import { checkout, PlaceOrder, PayError } from "./checkout.server"
+import { Viewer, UserId, SessionId } from "~/identity.server"
+import { Shop } from "~/routes/(shop)/page"
+
+Product fern = Product {
+  id: ProductId("fern"), name: "Boston fern", price: Money(45000, Inr), was: Money(60000, Inr), category: HousePlants, light: Shade, left: 3
+}
+
+test "a sale shows how much it takes off" {
+  assert fern.onSale() && fern.off() == 25pct
+  assert delivery(Money(0, Inr)).isZero
+}
+
+test "the list shows what fits the search" {
+  mock listProducts => Done([fern, fern.with(id: ProductId("spade"), name: "Spade")])
+  Screen s = render(<Shop />, path: "/?q=fern")
+  assert s.getByRole("listitem").count() == 1
+  s.getByLabel("Search").fill("cactus")
+  assert s.getByText("Nothing here fits").isVisible()
+}
+
+test "a changed price stops the checkout" {
+  provide Viewer { userId: UserId("u1"), name: "Asha", sessionId: SessionId("s1") }
+  mock db.products.byId => fern
+  Line line = Line { product: fern.id, name: fern.name, price: Money(1, Inr) }
+  assert checkout(PlaceOrder { id: random.uuid(), lines: [line] }) == Err(App(PriceChanged))
+}

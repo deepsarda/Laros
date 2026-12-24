@@ -1,0 +1,22 @@
+import { Ticket, TicketId, State, Urgency, UserId } from "~/ticket"
+import { ApiClient } from "~/api-client.server"
+import { TicketError } from "~/tickets.server"
+
+record Patch { Urgency? urgency = null; string? subject = null }
+UserId desk = UserId("00000000-0000-4000-8000-000000000000")
+
+@get
+expose function Result<Ticket, TicketError> readTicket(TicketId id) requires ApiClient {
+  return Ok(db.tickets.byId(id).orError(NoSuchTicket)?)
+}
+
+@put
+expose function Ticket putTicket(TicketId id, Ticket ticket) requires ApiClient {
+  return db.tickets.save(desk.asOwner("the client signed the request"), ticket.with(id: id))?
+}
+
+@patch
+expose function Result<Ticket, TicketError> patchTicket(TicketId id, Patch patch) requires ApiClient {
+  Ticket t = db.tickets.byId(id).orError(NoSuchTicket)?
+  return Ok(db.tickets.save(desk.asOwner("the client signed the request"), t.with(urgency: patch.urgency ?? t.urgency, subject: patch.subject ?? t.subject))?)
+}

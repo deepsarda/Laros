@@ -1,0 +1,28 @@
+import { Line, Product, ProductId, delivery } from "~/shop/catalog"
+
+store Cart {
+  local mut List<Line> lines = []
+  local mut string order = ""
+  derived Money<Inr> goods = lines.map((Line l) => l.total()).sum()
+  derived Money<Inr> total = goods + delivery(goods)
+  derived number count = lines.reduce(0, (number sum, Line l) => sum + l.count)
+
+  function void add(Product p) {
+    if (order.isEmpty) { order = random.uuid() }
+    number? at = lines.indexWhere((Line l) => l.product == p.id)
+    if (at == null) {
+      lines.append(Line { product: p.id, name: p.name, price: p.price })
+    } else {
+      setCount(p.id, (lines[at]?.count ?? 0) + 1)
+    }
+  }
+
+  function void setCount(ProductId id, number to) {
+    lines = if (to <= 0) lines.removedWhere((Line l) => l.product == id) else lines.map((Line l) => if (l.product == id) l.with(count: to) else l)
+  }
+
+  function void empty() {
+    lines = []
+    order = ""
+  }
+}

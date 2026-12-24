@@ -1,0 +1,50 @@
+newtype CardId(string)
+newtype ColumnId(string)
+
+record Card {
+  CardId id
+  ColumnId column
+  @length(min: 1, max: 200) string title
+  string notes = ""
+  List<Label> labels = []
+  PlainDate? due
+}
+
+record Column { ColumnId id; string name; number? limit }
+
+union Label = Bug | Idea | @named("in-review") Review
+
+union Change =
+  | Moved(CardId card, ColumnId to, number at)
+  | Renamed(CardId card, string title)
+  | Removed(CardId card)
+
+interface Reversible {
+  function Self? reversed(List<Card> before)
+}
+
+impl Reversible for Change {
+  function Change? reversed(List<Card> before) {
+    CardId id = match (self) { Moved(id, _, _) => id; Renamed(id, _) | Removed(id) => id }
+    Card? old = before.find((Card c) => c.id == id)
+    if (old == null) { return null }
+    return match (self) {
+      Moved(_, _, _)       => Moved(id, old.column, before.indexOf(old) ?? 0)
+      Renamed(_, _)        => Renamed(id, old.title)
+      Removed(_)           => null
+    }
+  }
+}
+
+function List<Card> applied(List<Card> cards, Change change) {
+  return match (change) {
+    Moved(id, to, at) => {
+      Card? card = cards.find((Card c) => c.id == id)
+      List<Card> others = cards.removedWhere((Card c) => c.id == id)
+      if (card == null) { return cards }
+      others.inserted(card.with(column: to), at: math.clamp(at, min: 0, max: others.length))
+    }
+    Renamed(id, title) => cards.map((Card c) => if (c.id == id) c.with(title: title) else c)
+    Removed(id)        => cards.filter((Card c) => c.id != id)
+  }
+}

@@ -1,0 +1,14 @@
+import { signOut, Density } from "~/identity.server"
+
+layout Root(Markup children) uses Density {
+  Action<void, void> leave = action(signOut)
+
+  <div class="app" class:tight=@{Density is Tight}>
+    <nav aria-label="Main"><a href="/people">People</a> <a href="/import">Import</a></nav>
+    <Boundary>
+      @{children}
+      @catch (err, ctx) { <p role="alert">Something broke (@{ctx.errorId}). <button on:click=@{() => ctx.retry()}>Again</button></p> }
+    </Boundary>
+    <button on:click=@{() => leave.run()} disabled=@{leave.status is Pending}>Sign out</button>
+  </div>
+}

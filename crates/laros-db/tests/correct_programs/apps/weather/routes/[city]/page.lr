@@ -1,0 +1,45 @@
+import { CityId, Forecast, Hour, Degrees, degrees } from "~/weather"
+import { getForecast, alertsFor, Alert, WeatherError } from "~/weather.server"
+import { TemperatureChart } from "~/ui/chart.component"
+import { Place } from "~/ui/map.component"
+
+page City(CityId city) {
+  head { title: "Weather in ${city.value}" }
+  url mut Degrees unit = Celsius
+  url mut number hours = 24
+  derived Async<Forecast, WeatherError> forecast = getForecast(city).poll(10m)
+  derived Async<List<Alert>> alerts = alertsFor(city).poll(1m, until: (List<Alert> all) => all.isEmpty)
+
+  <div role="radiogroup" aria-label="Unit">
+    @for (Degrees each of [Celsius, Fahrenheit]; key each) {
+      <button role="radio" aria-checked=@{unit == each} on:click=@{() => unit = each}>@{if (each is Celsius) "°C" else "°F"}</button>
+    }
+  </div>
+
+  <Boundary show=@{Above}>
+    @match (alerts) {
+      Pending | Failed => nothing
+      Done(all)        => for (Alert a of all; key a.id) { <p role="alert">@{a.text}</p> }
+    }
+    @catch (err, ctx) {
+      match (err) {
+        Panic p => <p>@{p.message} (@{p.errorId})</p>
+        _       => <p>No alerts right now. <button on:click=@{() => ctx.retry()}>Look again</button></p>
+      }
+    }
+  </Boundary>
+
+  match (forecast) {
+    Pending(p)               => <p class:slow=@{p.slow}>@{match (p.why) { Offline => "You're offline."; Retrying(n) => "Try ${n}…"; _ => "Asking the sky…" }}</p>
+    Failed(App(UnknownCity)) => notFound
+    Failed(App(Away))        => <p>The weather service is away.</p>
+    Failed(e)                => raise e
+    Done(f, d)               => <section>
+      @if (d.freshness is Stale) { <p>These hours may be old.</p> }
+      <TemperatureChart forecast=@{f.with(hours: f.hours.take(hours))} unit=@{unit} />
+      @if (f.hours.first is Hour) { <p class="now">@{f.hours.first.sky.icon()} @{degrees(f.hours.first.celsius, unit: unit)}, @{format.percent(f.hours.first.humidity)} humid</p> }
+      @if (f.hours.take(6).any((Hour h) => h.sky.wet())) { "Take an umbrella." } else if (unit is Celsius) { "No umbrella today." }
+      <Place latitude=@{21.17} longitude=@{72.83} />
+    </section>
+  }
+}

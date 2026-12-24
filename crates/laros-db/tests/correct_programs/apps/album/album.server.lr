@@ -1,0 +1,52 @@
+import { Album, AlbumId, Item, Key, Media } from "./album"
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3"
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
+
+S3Client s3 = S3Client({ region: "auto", endpoint: "https://photos.example" })
+
+record Ticket { Key key; Url address }
+record NewPhoto {
+  AlbumId album
+  @length(max: 120) string caption
+  @maxSize(4MB) @accept("image/png", "image/jpeg", "image/webp") Upload photo
+}
+union AlbumError = @status(404) NoSuchAlbum | @field(photo, "This isn't a photo.") NotAPhoto
+
+@public
+expose function Result<Album, AlbumError> getAlbum(AlbumId id) {
+  return Ok(db.albums.byId(id).orError(NoSuchAlbum)?)
+}
+
+@public @maxBody(4.5MB) @rateLimit(100 per 1h, by: Ip)
+expose function Result<Item, AlbumError> addPhoto(NewPhoto input) {
+  Dimensions size = sizeOf(input.photo).orError(NotAPhoto)?
+  Key key = Key("${input.album}/${random.id(length: 12)}")
+  Url address = Url("https://photos.example").with(path: key.value)
+  http.put<void>(address, body: input.photo).orUnavailable("the bucket takes any photo")?
+  Item item = Item { key: key, caption: input.caption, media: Photo(size), address: address, added: time.now() }
+  db.albums.add(input.album, item)?
+  return Ok(item)
+}
+
+@public @reads(s3)
+expose function Result<Ticket, AlbumError> clipTicket(AlbumId album, string type, Size size) {
+  if (size > 2GB || !type.startsWith("video/")) { return Err(NotAPhoto) }
+  Key key = Key("${album}/${random.id()}")
+  string address = getSignedUrl(s3, PutObjectCommand({ Bucket: "clips", Key: key.value, ContentType: type }), { expiresIn: 1800 }).orBug("the key is the app's own")?
+  return Ok(Ticket { key: key, address: Url.parse(address).orBug("the package makes a full address")? })
+}
+
+@public
+expose function void saveClip(AlbumId album, Ticket ticket, Duration length) {
+  db.albums.add(album, Item { key: ticket.key, media: Clip(length), address: ticket.address, added: time.now() })?
+}
+
+function Dimensions? sizeOf(Upload photo) {
+  Bytes start = photo.bytes().orBug("it came whole")?.take(24)
+  if (start.size < 24B || string.from(start.take(4).skip(1)) != "PNG") { return null }
+  return Dimensions { width: big(start, at: 16), height: big(start, at: 20) }
+}
+
+function number big(Bytes bytes, number at) {
+  return List.range(0, 4).reduce(0, (number sum, number i) => sum * 256 + (bytes[at + i] ?? 0))
+}

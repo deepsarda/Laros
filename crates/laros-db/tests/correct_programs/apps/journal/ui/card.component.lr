@@ -1,0 +1,24 @@
+import { Post } from "~/journal.content"
+import { people } from "~/posts"
+import { nameOf } from "~/topic"
+import fallback from "./leaf.png"
+import Arrow from "./arrow.svg"
+
+component Card(Post post, Markup? heading, Markup? children, Markup? footer) {
+  derived string? author = people.get(post.author)?.name
+  <article class="card" data-topic=@{nameOf(post.topic)}>
+    <Image src=@{post.cover ?? fallback} alt="" />
+    @{heading ?? <h3>@{post.title}</h3>}
+    <p class="by">
+      <time datetime=@{post.published.text}>@{format.date(post.published, style: Long)}</time>
+      @if (author is string) { " by ${author}" }
+    </p>
+    @{children ?? nothing}
+    <a href="/posts/@{post.slug}" aria-label="Read @{post.title}">Read <Arrow alt="" /></a>
+    @{footer ?? nothing}
+  </article>
+  style {
+    .card { border: 1px solid; }
+    .card > .by::before { content: "— "; }
+  }
+}

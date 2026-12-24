@@ -1,0 +1,27 @@
+component Composer(boolean busy, void sent(string text)) {
+  local mut string draft = ""
+  ref dom.HTMLTextAreaElement box
+  derived boolean ready = !busy && !draft.trim().isEmpty
+
+  function void submit() {
+    if (!ready) { return }
+    sent(draft.trim())
+    draft = ""
+    box.focus()
+  }
+
+  effect {
+    box.style.height = "auto"
+    box.style.height = "${box.scrollHeight}px"
+  }
+
+  <form on:submit=@{(dom.SubmitEvent e) => { e.preventDefault(); submit() }}>
+    <textarea ref=@{box} field=@{draft} aria-label="Your message" rows="1" on:keydown=@{(dom.KeyboardEvent e) => {
+      if (e.key == "Enter" && !e.shiftKey) {
+        e.preventDefault()
+        submit()
+      }
+    }} />
+    <button disabled=@{!ready}>Send</button>
+  </form>
+}

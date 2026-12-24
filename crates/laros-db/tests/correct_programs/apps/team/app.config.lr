@@ -1,0 +1,14 @@
+config {
+  target: Node(proxies: 2)
+  publicUrl: "https://team.example"
+  auth { login: "/invite/none" }
+  cookies { passphrases: [env.passphrase, env.oldPassphrase] }
+  coordination: Redis(env.redisUrl)
+  redirects { "/members": "/people", "/old/[token]": "/invite/[token]" }
+  env {
+    @masked string passphrase
+    @masked string? oldPassphrase
+    @masked string redisUrl
+    @masked string databaseUrl
+  }
+}

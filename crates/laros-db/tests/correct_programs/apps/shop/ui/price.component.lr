@@ -1,0 +1,27 @@
+import { Product } from "~/shop/catalog"
+import { Cart } from "./cart.store"
+
+component Price(Product product, string size = "normal") {
+  derived Percent? off = product.off()
+  <p class="price @{size}" class:sale=@{product.onSale()}>
+    @{format.money(product.price)}
+    @if (off is Percent) { <del>@{format.money(product.was ?? product.price)}</del>; <b>−@{format.percent(off)}</b> }
+  </p>
+  style {
+    .price { color: var(--color-ink); }
+    .price.sale { color: var(--color-sale); }
+    .price::after { content: "}"; }
+  }
+}
+
+component AddButton(Product product) uses Cart {
+  mut boolean added = false
+  function void add() {
+    Cart.add(product)
+    added = true
+    after(2s) { added = false }
+  }
+  <button on:click=@{() => add()} disabled=@{product.left == 0}>
+    @{if (product.left == 0) "Sold out" else if (added) "Added" else "Add to cart"}
+  </button>
+}

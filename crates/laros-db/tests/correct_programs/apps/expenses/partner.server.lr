@@ -1,0 +1,9 @@
+record Partner { string name }
+
+@provides
+function Result<Partner, Denial> partner(Request req) {
+  string? key = req.header("x-api-key")
+  if (key == null) { return Err(Unauthenticated) }
+  if (!crypto.safeEqual(key, env.partnerKey)) { return Err(Forbidden) }
+  return Ok(Partner { name: "bank" })
+}

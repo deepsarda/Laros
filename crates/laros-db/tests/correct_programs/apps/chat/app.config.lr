@@ -1,0 +1,8 @@
+config {
+  env {
+    @masked string databaseUrl
+    @masked string openaiKey
+  }
+  db { packages: ["drizzle-orm", "pg"] }
+  destinations { openai: Destination { url: "https://api.openai.com", packages: ["openai"] } }
+}

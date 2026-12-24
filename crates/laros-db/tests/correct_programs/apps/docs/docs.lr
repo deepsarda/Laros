@@ -1,0 +1,26 @@
+newtype DocId(string)
+newtype UserId(string)
+
+record Doc {
+  DocId id
+  number version
+  @length(max: 200) string title
+  string body
+  Set<UserId> editors = Set()
+}
+
+record Comment { @uuid string id; UserId by; string text; Instant at; List<Comment> replies = [] }
+
+function number countOf(List<Comment> all) {
+  return all.reduce(0, (number sum, Comment c) => sum + 1 + countOf(c.replies))
+}
+
+function List<Comment> withReply(List<Comment> all, string to, Comment reply) {
+  return all.map((Comment c) =>
+    if (c.id == to) c.with(replies: c.replies.appended(reply))
+    else c.with(replies: withReply(c.replies, to, reply)))
+}
+
+function string firstLine(Doc doc) {
+  return doc.body.lines.find((string l) => !l.trim().isEmpty)?.take(80) ?? "Empty"
+}

@@ -1,0 +1,31 @@
+import { Urgency } from "~/ticket"
+import { ask, NewTicket } from "~/tickets.server"
+import { TicketId } from "~/ticket"
+import * as failures from "~/ui/failure.component"
+
+page Ask() {
+  head { title: "Ask us"; description: "Write to the desk."; canonical: "/" }
+  Form<NewTicket, TicketId, never> form = formFor(ask, start: () => { id: random.uuid(), urgency: Normal }, label: "Sending your question")
+
+  <h1>Ask us</h1>
+  <form action=@{form}>
+    <label>Email <input type="email" autocomplete="email" field=@{form.email} /></label>
+    <label>Question <input field=@{form.subject} maxlength="120" /></label>
+    <select field=@{form.urgency} aria-label="How urgent">
+      <option value=@{Low}>It can wait</option>
+      <option value=@{Normal}>This week</option>
+      <option value=@{High}>Today</option>
+      <option value=@{Burning}>Now!</option>
+    </select>
+    <button>Send</button>
+  </form>
+  match (form.status) {
+    null | Pending => nothing
+    Done(id)       => <p>Thanks. Your ticket is <code>@{id}</code>.</p>
+    Failed(e)      => <p role="alert">@{failures.words(e)} @if (failures.canRetry(e)) { <button on:click=@{() => form.retry()}>Again</button> }</p>
+  }
+  <pre>
+    Office hours:
+      Mon to Fri   9:00 to 17:00
+  </pre>
+}

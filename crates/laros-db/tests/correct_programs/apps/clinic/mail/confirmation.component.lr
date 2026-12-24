@@ -1,0 +1,12 @@
+import { Visit, Doctor } from "~/clinic"
+
+component Confirmation(Visit visit, Doctor doctor) {
+  <h1>See you on @{format.date(visit.starts, style: Full)}</h1>
+  <p>@{doctor.name} expects you at @{format.time(visit.starts, zone: true)}, for @{format.duration(visit.length, style: Long)}.</p>
+  match (visit.kind) {
+    FirstVisit    => <p>Bring your papers.</p>
+    FollowUp(_)   => nothing
+    Vaccine(name) => <p>You'll get the @{name} vaccine.</p>
+  }
+  <p><a href="https://clinic.example/book">Another visit</a></p>
+}

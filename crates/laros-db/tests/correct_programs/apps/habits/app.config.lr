@@ -1,0 +1,16 @@
+import appIcon from "./icon.png"
+
+config {
+  publicUrl: "https://habits.example"
+  app { name: "Habits", shortName: "Habits", icon: appIcon, maskableIcon: appIcon, themeColor: "#1a1a1a", display: Standalone, start: "/" }
+  offline { enabled: true }
+  push { contact: "https://habits.example/help", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey, services: ["https://push.example"] }
+  coordination: Redis(env.redisUrl)
+  env {
+    public string pushPublicKey
+    @masked string pushPrivateKey
+    @masked string redisUrl
+    @masked string mongoUrl
+  }
+  db { packages: ["mongoose"] }
+}

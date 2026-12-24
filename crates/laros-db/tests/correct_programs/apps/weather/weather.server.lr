@@ -1,0 +1,35 @@
+import { CityId, Forecast, cities } from "./weather"
+
+union WeatherError = UnknownCity | Away
+
+record Alert { string id; string text; Instant until }
+
+@public @rateLimit(60 per 1m, by: Ip) @reads(weather) @fresh(10m)
+expose function Result<Forecast, WeatherError> getForecast(CityId city) {
+  if (!cities.has(city)) { return Err(UnknownCity) }
+  Forecast forecast = http.get<Forecast>("https://api.weather.example/forecast/${city.value}", query: { "units": "metric" })
+    .mapError((HttpError e) => match (e) {
+      NotFound | Gone          => UnknownCity
+      Conflict | Unprocessable => Away
+    })?
+  log.debug("forecast read", city: city, hours: forecast.hours.length)
+  return Ok(forecast)
+}
+
+@public @reads(alerts) @fresh(1m)
+expose function List<Alert> alertsFor(CityId city) {
+  HttpResponse answer = http.get<HttpResponse>("https://alerts.example/v2/${city.value}", headers: { "accept": "application/json" }).orUnavailable("the alerts have one address")?
+  if (answer.status == 204) { return [] }
+  return answer.json<List<Alert>>().orBug("the alerts are a list")?
+}
+
+@writes(alerts) @schedule("*/15 6-22 * * MON-FRI", zone: "Asia/Kolkata")
+function void warnEveryone() {
+  if (!env.sendAlerts) { return }
+  List<Forecast> all = Async.all(cities.keys, (CityId city) => getForecast(city).orBug("the city is known")?)
+  for (Forecast f of all) {
+    if (f.warnings.isEmpty) { continue }
+    http.post<void>("https://alerts.example/v2/send", body: f.warnings.join("\n")).orUnavailable("it takes any text")?
+    sleep(200ms)
+  }
+}
