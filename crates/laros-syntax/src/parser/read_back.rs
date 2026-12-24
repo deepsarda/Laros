@@ -3,14 +3,16 @@
 //! would be answered with the next error. An error that shows such code asks here first, and shows
 //! only the form, with a `…` for the code, when that isn't right.
 
+use std::ops::Range;
 use std::sync::Arc;
 
-use laros_diagnostics::NoteId;
+use laros_base::TextRange;
+use laros_diagnostics::{NoteId, enough_to_show};
 
 use crate::ast::{AstNode, TagAttribute};
-use crate::lexer::{Mode, own_or};
-use crate::loop_text::{InLaros, header_in_laros};
+use crate::lexer::Mode;
 use crate::parser::event::replay;
+use crate::parser::loop_text::{InLaros, Tokens, header_in_laros};
 use crate::parser::{Checkpoint, Parser, markup, stmt};
 use crate::tree::GreenRoot;
 use crate::{SyntaxKind, SyntaxNode, validate};
@@ -24,25 +26,45 @@ pub(in crate::parser) struct ShownHeader {
 }
 
 impl Parser<'_> {
-    /// What's `written` in the header of `keyword`, for a fix line, with Laros's operators. `…` for one
-    /// with any other mistake: `is_right` says that none was found in it.
+    /// What stands at `header`, after `keyword`, for a fix line, with Laros's operators and quotes. `…`
+    /// for one with any other mistake: `is_right` says that none was found in it.
     pub(in crate::parser) fn header_to_show(
         &self,
         keyword: &str,
-        written: &str,
+        header: Range<usize>,
         is_right: bool,
     ) -> ShownHeader {
-        let laros = header_in_laros(keyword, written);
-        let is_rewritten = laros.as_ref().is_some_and(|laros| {
-            laros.code != written && self.kind_of_inserted(&laros.code).is_some()
+        let pieces = self.pieces_in(header.clone());
+        let tokens = Tokens::of(&pieces).without_extra_close();
+        let written = tokens.written();
+        let shown = header_in_laros(keyword, tokens).filter(|laros| {
+            if laros.code == self.text()[header] {
+                is_right
+            } else {
+                self.kind_of_inserted(&laros.code).is_some()
+            }
         });
-        let shown = laros.filter(|laros| is_rewritten || (is_right && laros.code == written));
+        let is_rewritten = shown.as_ref().is_some_and(|laros| laros.code != written);
         let mut laros = shown.unwrap_or_else(InLaros::unknown);
-        laros.code = own_or(&laros.code, "…").to_owned();
+        laros.code = enough_to_show(&laros.code).to_owned();
         ShownHeader {
             laros,
             is_rewritten,
         }
+    }
+
+    /// [`Self::header_to_show`] of a `header` that may hold any mistake, or `example` where there's none.
+    pub(in crate::parser) fn header_or(
+        &self,
+        keyword: &str,
+        header: TextRange,
+        example: &str,
+    ) -> InLaros {
+        if header.is_empty() {
+            return example.to_owned().into();
+        }
+        let is_right = self.kind_of_inserted(&self.text()[header]).is_some();
+        self.header_to_show(keyword, header.into(), is_right).laros
     }
 
     /// Leaves the operators of other languages in the header of `keyword`, read since `from`, to the
@@ -52,7 +74,7 @@ impl Parser<'_> {
         let Some(header) = header.filter(|_| self.found_mistake_since(from)) else {
             return;
         };
-        let shown = self.header_to_show(keyword, &self.text()[header], false);
+        let shown = self.header_to_show(keyword, header.into(), false);
         if shown.is_rewritten {
             self.make_part_of_error([header]);
         }

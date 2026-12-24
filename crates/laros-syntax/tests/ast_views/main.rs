@@ -10,6 +10,7 @@ mod imports;
 mod literals;
 mod markup;
 mod operators;
+mod precedence;
 mod strings;
 mod type_names;
 

@@ -145,7 +145,7 @@ fn a_hole_with_its_code_on_the_next_line_ends_at_the_closing_tag() {
     );
 }
 
-/// The `/` and the `>` of the tag read as code, and what they lack isn't an error of its own.
+/// The `/>` is the tag's own, and no division and comparison in the hole.
 #[test]
 fn a_hole_left_open_before_the_slash_of_a_tag_is_the_tags_one_error() {
     assert_only_the_hole(

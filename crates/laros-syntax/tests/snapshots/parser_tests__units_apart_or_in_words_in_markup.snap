@@ -1,0 +1,66 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (68 bytes, trailing-lf) ===
+<p class=@{5 seconds} title="@{30 s}">wait 5 seconds, @{2 days}</p>
+=== OUTPUT ===
+SOURCE_FILE@0..68
+  ELEMENT@0..67
+    START_TAG@0..38
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..21
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_HOLE@9..21
+          INSERTION_EXPR@9..21
+            AT_BRACE@9..11 "@{"
+            EXPR_STMT@11..20
+              ERROR@11..20
+                NUMBER@11..12 "5"
+                WHITESPACE@12..13 " "
+                NAME@13..20 "seconds"
+            R_BRACE@20..21 "}"
+      WHITESPACE@21..22 " "
+      TAG_ATTRIBUTE@22..37
+        ATTR_NAME@22..27 "title"
+        EQ@27..28 "="
+        ATTR_VALUE_STR@28..37
+          STRING_OPEN@28..29 "\""
+          INSERTION_EXPR@29..36
+            AT_BRACE@29..31 "@{"
+            EXPR_STMT@31..35
+              ERROR@31..35
+                NUMBER@31..33 "30"
+                WHITESPACE@33..34 " "
+                NAME@34..35 "s"
+            R_BRACE@35..36 "}"
+          STRING_CLOSE@36..37 "\""
+      GT@37..38 ">"
+    CONTENT@38..63
+      MARKUP_TEXT@38..54 "wait 5 seconds, "
+      INSERTION_EXPR@54..63
+        AT_BRACE@54..56 "@{"
+        EXPR_STMT@56..62
+          ERROR@56..62
+            NUMBER@56..57 "2"
+            WHITESPACE@57..58 " "
+            NAME@58..62 "days"
+        R_BRACE@62..63 "}"
+    END_TAG@63..67
+      LT_SLASH@63..65 "</"
+      TAG_NAME@65..66 "p"
+      GT@66..67 ">"
+  MARKUP_TEXT@67..68 "\n"
+=== DIAGNOSTICS ===
+S171@11..20 "5 seconds": a unit touches its number, and `5 seconds` has a blank between them
+    fix: Write `5s`.
+    safe: "5s"
+S171@31..35 "30 s": a unit touches its number, and `30 s` has a blank between them
+    fix: Write `30s`.
+    safe: "30s"
+S171@56..62 "2 days": a unit touches its number, and `2 days` has a blank between them
+    fix: Write `2d`.
+    safe: "2d"

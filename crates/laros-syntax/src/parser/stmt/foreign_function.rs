@@ -15,7 +15,7 @@ use crate::parser::foreign::{
     Form, TypeAt, is_foreign_function_word, report_word, report_word_as, tokens_range,
     told_by_body, type_in_code_at, written_in,
 };
-use crate::parser::stmt::{self, borrowed, misplaced, misspelled};
+use crate::parser::stmt::{self, borrowed, misplaced, misspelled, parens};
 use crate::parser::{Parser, decls, note, quoted};
 
 /// How many words before the type are read as the function's, like `public static`.
@@ -127,7 +127,7 @@ fn at_name_and_parameter(p: &mut Parser<'_>) -> bool {
     let name = p.current_text();
     !misspelled::is_keyword(name)
         && !borrowed::is_borrowed_word(name)
-        && borrowed::parens_then_brace(p, 1)
+        && parens::parens_then_brace(p, 1)
         && misspelled::holds_parameter(p)
 }
 
@@ -190,7 +190,7 @@ fn is_name_after_word(p: &mut Parser<'_>, n: usize) -> bool {
 /// The `)` after what Go's method is called on, whose `(` is lookahead token `n`, with a type before
 /// it and the method's name after it: `func (c *Cart) total(`.
 fn close_of_receiver(p: &mut Parser<'_>, n: usize) -> Option<usize> {
-    let close = borrowed::close_of_parens(p, n)?;
+    let close = parens::close_of_parens(p, n)?;
     let is_receiver = p.nth(close - 1) == SyntaxKind::NAME
         && !p.nth_break_before(close + 1)
         && open_after_name(p, close + 1).is_some();
@@ -236,10 +236,9 @@ fn is_of_language(p: &mut Parser<'_>, ty: TypeAt) -> bool {
 /// name at token `name`. C# may have a `where T : Named` before it.
 fn has_body(p: &mut Parser<'_>, name: usize, open: usize) -> bool {
     let name = p.nth_range(name);
-    let is_right_after = borrowed::close_of_parens(p, open).is_some_and(|close| {
-        let after = p.nth(close + 1);
-        after == SyntaxKind::L_BRACE
-            || (after == SyntaxKind::FAT_ARROW && !p.nth_break_before(close + 1))
+    let is_right_after = parens::next_after(p, open).is_some_and(|after| {
+        after.kind == SyntaxKind::L_BRACE
+            || (after.kind == SyntaxKind::FAT_ARROW && !after.break_before)
     });
     is_right_after || decls::end_of_where(p, name).is_some()
 }

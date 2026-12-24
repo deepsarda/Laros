@@ -5,33 +5,54 @@ use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::expr::foreign_infix::{at_elvis, at_not_equal, starts_right_side};
+use crate::parser::expr::null_signs::{NullSigns, at_chained_bracket, at_claim};
 use crate::parser::expr::pratt::laros_counterpart;
 use crate::parser::expr::ternary::{
     at_colon, at_ternary, parse_after_colon, parse_question, parse_ternary,
 };
 use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list};
 use crate::parser::nesting::close_text;
-use crate::parser::{CompletedMarker, Nest, Parser, decls, either, expected_found, note, quoted};
+use crate::parser::{
+    Checkpoint, CompletedMarker, Nest, Parser, decls, either, expected_found, note, quoted,
+};
 
 /// Parses primary expression followed by an iterative chain of postfix operations.
 pub(super) fn parse_postfix(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+    let start = p.checkpoint();
     let lhs = atoms::parse_primary(p)?;
-    Some(parse_postfix_chain(p, lhs))
+    Some(parse_chain(p, lhs, start))
 }
 
-/// The postfix operations after `lhs`, read in a loop: `.field`, `?.field`, `<TypeArgs>(args)`,
-/// `(args)`, `[index]`, `?`, refused `++`/`--`. Inside brackets a `(` or a `[` on the line below
-/// goes on too, since no line break ends anything there (Language specification → Lexical structure
-/// → Statements and line breaks, rule 3).
-pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) -> CompletedMarker {
+/// The postfix operations after `lhs`, a value that was read before.
+pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, lhs: CompletedMarker) -> CompletedMarker {
+    let start = p.checkpoint();
+    parse_chain(p, lhs, start)
+}
+
+/// The postfix operations after `lhs`, read since `start`, in a loop: `.field`, `?.field`,
+/// `<TypeArgs>(args)`, `(args)`, `[index]`, `?`, refused `++`/`--`, and [`!`, `?.[index]` and
+/// `?.(args)`](NullSigns). Inside brackets a `(` or a `[` on the line below goes on too, since no line
+/// break ends anything there (Language specification → Lexical structure → Statements and line breaks,
+/// rule 3).
+fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) -> CompletedMarker {
     let mut question = None;
+    let mut signs = NullSigns::new(start);
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
         match p.current() {
-            SyntaxKind::DOT | SyntaxKind::QUESTION_DOT => lhs = parse_field_suffix(p, lhs),
+            SyntaxKind::BANG if at_claim(p, lhs) => lhs = signs.parse_claim(p, lhs),
+            SyntaxKind::QUESTION_DOT if at_chained_bracket(p) => lhs = signs.parse_chained(p, lhs),
+            SyntaxKind::DOT => lhs = parse_field_suffix(p, lhs),
+            SyntaxKind::QUESTION_DOT => {
+                signs.note_optional_member();
+                lhs = parse_field_suffix(p, lhs);
+            }
             SyntaxKind::LT if at_call_type_args(p) => {
-                let named = matches!(lhs.kind(p), SyntaxKind::PATH_EXPR | SyntaxKind::FIELD_EXPR)
-                    && !p.current_break_before();
+                // The name in `new Map<string, number>()` is in an error node.
+                let named = matches!(
+                    lhs.kind(p),
+                    SyntaxKind::PATH_EXPR | SyntaxKind::FIELD_EXPR | SyntaxKind::ERROR
+                ) && !p.current_break_before();
                 let wrap = lhs.precede(p);
                 let before = p.checkpoint();
                 decls::parse_type_arg_list(p, None);
@@ -62,6 +83,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
             }
             SyntaxKind::QUESTION if !at_elvis(p) => {
                 if at_ternary(p) {
+                    signs.report(p); // the condition ends here
                     lhs = parse_ternary(p, lhs);
                 } else {
                     let (tried, read) = parse_question(p, lhs);
@@ -76,6 +98,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
                 // The lexer reported it (`S014`). `x++` is read as `x +` with its operand
                 // missing (Compiler → 10. The front end → The lexers → Errors the lexer finds), so
                 // the tree stays valid.
+                signs.report(p);
                 let wrap = lhs.precede(p);
                 let counterpart = laros_counterpart(p.current());
                 p.bump_remap(counterpart);
@@ -84,6 +107,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
             _ => break,
         }
     }
+    signs.report(p);
     if let Some(question) = question
         && at_colon(p, lhs, question)
     {

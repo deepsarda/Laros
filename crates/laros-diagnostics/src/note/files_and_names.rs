@@ -291,6 +291,8 @@ macro_rules! file_and_name_notes {
             UseUrl => "`Url`",
             /// For `URLSearchParams`.
             UseUrlQuery => "`url.query` and `url.withQuery(…)`",
+            /// For `RegExp`, a value or a type.
+            UseRegex => "`regex(\"…\")`, with its pattern written out as a string, and its type `Regex`",
             /// For `atob`.
             UseBytesFromBase64 => "`Bytes.fromBase64`",
             /// For `btoa`.
@@ -356,6 +358,8 @@ macro_rules! file_and_name_notes {
 
             /// For `useState`.
             UseMut => "`mut number count = 0` for a value that changes",
+            /// For `useReducer`.
+            UseMutAndReducer => "`mut number state = 0`, and `state = reducer(state, …)` for `dispatch(…)`",
             /// For `useEffect` and `useLayoutEffect`.
             UseEffectOrMount => "`effect { … }`, or `mount` for what's made once",
             /// For `useMemo`.

@@ -61,6 +61,29 @@ pub(crate) fn differs(
     Some(format!("{input:?}{tree}\n  {:?}", checked.diags))
 }
 
+/// What's wrong with `wrong` in the `§` of `text`, if anything, where an advice is asserted by its code
+/// alone: it isn't one error whose advice writes one of `advices`, or the tree around it isn't the one
+/// around `right`, which is that advice put in place and is valid there.
+#[track_caller]
+pub(crate) fn advises(
+    (entry, text): (Entry, &str),
+    wrong: &str,
+    right: &str,
+    advices: &[&str],
+) -> Option<String> {
+    let input = text.replace('§', wrong);
+    let found = check(entry, &input).diags;
+    let writes = |fix: &str| {
+        advices
+            .iter()
+            .any(|code| fix.contains(&format!("`{code}`")))
+    };
+    match &found[..] {
+        [error] if writes(&error.fix) => differs((entry, text), wrong, right, |_| error.clone()),
+        _ => Some(format!("{input:?}\n  meant {advices:?}\n  {found:?}")),
+    }
+}
+
 /// Asserts that none of `all` texts is `wrong`, and lists the ones that are.
 #[track_caller]
 pub(crate) fn assert_none(wrong: &[String], all: usize) {

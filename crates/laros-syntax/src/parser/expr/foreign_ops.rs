@@ -10,6 +10,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::expr::called_class::without_new;
 use crate::parser::expr::foreign_infix::{follows_no_name, infix_word_at, write_instead};
 use crate::parser::expr::pratt::op_display;
 use crate::parser::expr::{at_cleanup, lambda};
@@ -84,6 +85,10 @@ impl OpenPrefix {
         self.word == PrefixWord::Not
     }
 
+    pub(super) fn is_new(&self) -> bool {
+        self.word == PrefixWord::New
+    }
+
     /// Ends the word's node after `value`, the one read after it, and reports the word. A value that
     /// isn't there has an error of its own.
     pub(super) fn close(
@@ -110,14 +115,7 @@ impl OpenPrefix {
         let quote = p.quote(operand);
         let is_compound = matches!(kind, SyntaxKind::BIN_EXPR | SyntaxKind::IS_EXPR);
         let (fix, replacement) = match self.word {
-            PrefixWord::New => {
-                let is_call = kind == SyntaxKind::CALL_EXPR;
-                let call = Arg::Text(if is_call { "" } else { "()" }.into());
-                (
-                    Arg::Note(NoteId::CallTheClassName, [quote, call].into()),
-                    None,
-                )
-            }
+            PrefixWord::New => (without_new(p, kind, operand), None),
             PrefixWord::Typeof => {
                 let fix = Arg::Note(NoteId::TestTheTypeWithIs, [quote].into());
                 (fix, None)

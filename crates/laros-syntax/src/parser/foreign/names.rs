@@ -39,8 +39,10 @@ pub(super) enum OfBrowser {
 }
 
 impl OfBrowser {
-    /// `None` where `path` names no such type.
-    pub(super) fn of(path: &str) -> Option<Self> {
+    /// `None` where `path` names no such type. `first_arg` is the first token of its type
+    /// arguments, if it has some: a program may have a `ChangeEvent` of its own, but only React's
+    /// takes an element.
+    pub(super) fn of(path: &str, first_arg: Option<&str>) -> Option<Self> {
         if let Some(markup) = markup_of_react(path) {
             return Some(Self::named(markup));
         }
@@ -50,8 +52,10 @@ impl OfBrowser {
         if path.starts_with("JSX.") {
             return Some(Self::Untold);
         }
+        let of_react = path.strip_prefix("React.");
+        let takes_element = first_arg.is_some_and(is_element);
         // The DOM's events, which React wraps under the same names.
-        Some(match path.strip_prefix("React.")? {
+        Some(match of_react.or_else(|| takes_element.then_some(path))? {
             "ChangeEvent" | "SyntheticEvent" => Self::named("dom.Event"),
             "FormEvent" => Self::named("dom.SubmitEvent"),
             "AnimationEvent" => Self::named("dom.AnimationEvent"),
@@ -66,7 +70,8 @@ impl OfBrowser {
             "TransitionEvent" => Self::named("dom.TransitionEvent"),
             "UIEvent" => Self::named("dom.UIEvent"),
             "WheelEvent" => Self::named("dom.WheelEvent"),
-            _ => Self::Untold,
+            name if of_react.is_some() || name.ends_with("EventHandler") => Self::Untold,
+            _ => return None,
         })
     }
 

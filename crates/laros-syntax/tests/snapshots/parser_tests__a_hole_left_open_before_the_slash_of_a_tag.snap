@@ -12,20 +12,16 @@ SOURCE_FILE@0..30
       LT@0..1 "<"
       TAG_NAME@1..4 "img"
       WHITESPACE@4..5 " "
-      TAG_ATTRIBUTE@5..16
+      TAG_ATTRIBUTE@5..14
         ATTR_NAME@5..8 "src"
         EQ@8..9 "="
-        ATTR_VALUE_HOLE@9..16
-          INSERTION_EXPR@9..16
+        ATTR_VALUE_HOLE@9..14
+          INSERTION_EXPR@9..14
             AT_BRACE@9..11 "@{"
-            ERROR@11..16
-              EXPR_STMT@11..16
-                BIN_EXPR@11..16
-                  PATH_EXPR@11..14
-                    NAME@11..14 "url"
-                  SLASH@14..15 "/"
-                  ERROR@15..16
-                    GT@15..16 ">"
+            EXPR_STMT@11..14
+              PATH_EXPR@11..14
+                NAME@11..14 "url"
+      SLASH_GT@14..16 "/>"
   MARKUP_TEXT@16..17 "\n"
   ELEMENT@17..29
     START_TAG@17..20

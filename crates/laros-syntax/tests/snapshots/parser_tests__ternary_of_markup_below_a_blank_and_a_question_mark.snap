@@ -1,0 +1,105 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (88 bytes, trailing-lf) ===
+Todo t = load() ?
+Markup m = t.done ? <a/> : <b/>
+Todo u = load() ?
+Markup n = <p>a</p>
+=== OUTPUT ===
+SOURCE_FILE@0..88
+  VALUE_DECL@0..17
+    NAME_TYPE@0..4
+      NAME@0..4 "Todo"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "t"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    TRY_EXPR@9..17
+      CALL_EXPR@9..15
+        PATH_EXPR@9..13
+          NAME@9..13 "load"
+        ARG_LIST@13..15
+          L_PAREN@13..14 "("
+          R_PAREN@14..15 ")"
+      WHITESPACE@15..16 " "
+      QUESTION@16..17 "?"
+  NEWLINE@17..18 "\n"
+  VALUE_DECL@18..49
+    NAME_TYPE@18..24
+      NAME@18..24 "Markup"
+    WHITESPACE@24..25 " "
+    NAME_DEF@25..26
+      NAME@25..26 "m"
+    WHITESPACE@26..27 " "
+    EQ@27..28 "="
+    WHITESPACE@28..29 " "
+    ERROR@29..49
+      FIELD_EXPR@29..35
+        PATH_EXPR@29..30
+          NAME@29..30 "t"
+        DOT@30..31 "."
+        NAME@31..35 "done"
+      WHITESPACE@35..36 " "
+      QUESTION@36..37 "?"
+      WHITESPACE@37..38 " "
+      ELEMENT@38..42
+        START_TAG@38..42
+          LT@38..39 "<"
+          TAG_NAME@39..40 "a"
+          SLASH_GT@40..42 "/>"
+      WHITESPACE@42..43 " "
+      COLON@43..44 ":"
+      WHITESPACE@44..45 " "
+      ELEMENT@45..49
+        START_TAG@45..49
+          LT@45..46 "<"
+          TAG_NAME@46..47 "b"
+          SLASH_GT@47..49 "/>"
+  NEWLINE@49..50 "\n"
+  VALUE_DECL@50..67
+    NAME_TYPE@50..54
+      NAME@50..54 "Todo"
+    WHITESPACE@54..55 " "
+    NAME_DEF@55..56
+      NAME@55..56 "u"
+    WHITESPACE@56..57 " "
+    EQ@57..58 "="
+    WHITESPACE@58..59 " "
+    TRY_EXPR@59..67
+      CALL_EXPR@59..65
+        PATH_EXPR@59..63
+          NAME@59..63 "load"
+        ARG_LIST@63..65
+          L_PAREN@63..64 "("
+          R_PAREN@64..65 ")"
+      WHITESPACE@65..66 " "
+      QUESTION@66..67 "?"
+  NEWLINE@67..68 "\n"
+  VALUE_DECL@68..87
+    NAME_TYPE@68..74
+      NAME@68..74 "Markup"
+    WHITESPACE@74..75 " "
+    NAME_DEF@75..76
+      NAME@75..76 "n"
+    WHITESPACE@76..77 " "
+    EQ@77..78 "="
+    WHITESPACE@78..79 " "
+    ELEMENT@79..87
+      START_TAG@79..82
+        LT@79..80 "<"
+        TAG_NAME@80..81 "p"
+        GT@81..82 ">"
+      CONTENT@82..83
+        MARKUP_TEXT@82..83 "a"
+      END_TAG@83..87
+        LT_SLASH@83..85 "</"
+        TAG_NAME@85..86 "p"
+        GT@86..87 ">"
+  NEWLINE@87..88 "\n"
+=== DIAGNOSTICS ===
+S059@36..37 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) { <p>a</p> } else { <b>b</b> }.

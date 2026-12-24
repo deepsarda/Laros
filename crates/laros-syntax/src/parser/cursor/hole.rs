@@ -16,7 +16,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Code, Diagnostic};
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, ts};
+use crate::lexer::{Lexed, leave_comments_end_open, ts};
 use crate::parser::event::Event;
 use crate::parser::{Checkpoint, Parser};
 
@@ -27,6 +27,9 @@ pub(crate) enum HoleEnd {
     Closed,
     /// With its line, before its `}`.
     CutAtLine,
+    /// Before another attribute, or the `/>`, of the start tag whose attribute it is: no code holds
+    /// one, so its `}` never comes, and the tag goes on.
+    TagGoesOn,
     /// Before its `}` for another reason: the file ended, or a closing tag, which only the
     /// markup around the hole can hold, stands in its code.
     Open,
@@ -47,21 +50,46 @@ pub(super) struct OpenHole {
     pub(super) in_string: bool,
 }
 
-/// Leaves a comment left open out of `lexed`, which was read in a hole, up to its line's end. The
+/// Makes the comments before a token what they are in a hole, whose code ends with its line. `lexed` is
+/// that token, and `text` ends where the hole's line does.
+pub(super) fn end_comments_with_line(lexed: &mut Lexed, text: &str) {
+    leave_out_open_comment(lexed);
+    for error in &mut lexed.errors {
+        if error.code == Code::S003 && takes_closing_quote(error, text) {
+            leave_comments_end_open(error);
+        }
+    }
+}
+
+/// Leaves a comment that's open at the end of a hole's line out of `lexed`, the hole's end. The
 /// comment spans the line break, or the end of the file, and a comment that spans lines counts as a
 /// line break (Language specification → Lexical structure → Comments, rule 1): the code ends before
 /// it, and it's no unclosed comment of the file.
-pub(super) fn leave_out_open_comment(lexed: &mut Lexed) {
+///
+/// A `/*` left open further up, which its tag or another `/*` ended, stays, with its error.
+fn leave_out_open_comment(lexed: &mut Lexed) {
     let left_open = |error: &Diagnostic| matches!(error.code, Code::S004 | Code::S041);
-    if lexed.errors.iter().any(left_open) {
-        debug_assert_eq!(
-            lexed.token.kind,
-            SyntaxKind::EOF,
-            "a comment left open runs to the end of the text"
-        );
+    if lexed.token.kind == SyntaxKind::EOF && lexed.errors.last().is_some_and(left_open) {
         lexed.trivia.pop();
-        lexed.errors.retain(|error| !left_open(error));
+        lexed.errors.pop();
     }
+}
+
+/// Whether `comment`, the error of a comment as JavaScript writes one in a hole, is a `//` that most
+/// likely took the quote that closes the text around the hole, as in `title="@{<b // c">`: a `"` is in
+/// it, and none follows the hole's `}` after it. Where it was meant to end is a guess then, and a
+/// `<!-- -->` around all of it would leave the text without its quote. `text` ends where the hole's
+/// line does.
+fn takes_closing_quote(comment: &Diagnostic, text: &str) -> bool {
+    let Some(range) = comment.anchor.direct_range() else {
+        return false;
+    };
+    let (written, after) = (&text[range], &text[usize::from(range.end())..]);
+    let quote_follows = || {
+        let next = after.split_once('"');
+        next.is_some_and(|(code, _)| code.contains('}'))
+    };
+    written.starts_with("//") && written.contains('"') && !quote_follows()
 }
 
 /// Where `quote` first stands in `text` with no `\` before it.
@@ -86,6 +114,23 @@ impl Parser<'_> {
         let outer = self.enter_hole();
         let result = code(self);
         self.leave_hole(outer);
+        result
+    }
+
+    /// [`Self::one_line_hole`] of a hole left open before byte `end`, where text starts that's
+    /// certainly none of its code. The text around the hole goes on there.
+    pub(crate) fn hole_before<R>(&mut self, end: usize, code: impl FnOnce(&mut Self) -> R) -> R {
+        let outer = self.hole_end;
+        self.holes.push(OpenHole {
+            code: self.offset,
+            in_string: false,
+        });
+        self.hole_end = Some(end);
+        self.drop_lookahead();
+        let result = code(self);
+        self.holes.pop();
+        self.hole_end = outer;
+        self.drop_lookahead();
         result
     }
 
@@ -147,7 +192,7 @@ impl Parser<'_> {
 
     /// Reports the hole opened at `open` as not closed on its line, unless something in it, since
     /// `before`, had an error already: one mistake, one message. An error that's dropped with the
-    /// text it's in, which was skipped, is none.
+    /// text it's in, which was skipped, is none, and neither is that of a comment whose end is known.
     pub(crate) fn report_cut_hole(&mut self, open: TextRange, before: Checkpoint) {
         // What follows the hole's line is no code of the hole's, so a comment left open in the hole
         // doesn't take it.

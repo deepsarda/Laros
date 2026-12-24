@@ -10,6 +10,7 @@ use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::cursor::SwallowedElse;
+use crate::parser::expr::foreign_arms::at_else_arm;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::{
     ReadValue, expect_after, expect_in, parse_expr, parse_value_or_target, pratt,
@@ -19,14 +20,14 @@ use crate::parser::stmt::{
     read_misspelled_else, stray_at_keyword,
 };
 use crate::parser::{
-    CompletedMarker, HeaderEnd, Marker, Parser, expected_found, note, quoted, token,
+    CompletedMarker, HeaderEnd, Marker, Parser, expected_found, note, quoted, stmt, token,
 };
 
 /// `if (cond) a else b`: an `IF_EXPR`. Its branches are values or blocks, and each `else` is an
 /// `ELSE_BRANCH`, so no branch can take another's place. One with no `else` is reported by
 /// `validate`.
 pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
-    let chain = Chain::parse(p, StmtList::Code, parse_expr);
+    let chain = stmt::in_value(p, |p| Chain::parse(p, StmtList::Code, parse_expr));
     chain.report_thens(p, Branch::Value);
     chain.first
 }
@@ -43,7 +44,11 @@ pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// A branch's block holds statements of `list`.
 pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
     // A branch that's an assignment without its braces is reported for those.
+    let last_outside = p.last_returns.len();
     let chain = Chain::parse(p, list, parse_value_or_target);
+    if !chain.has_else {
+        stmt::arent_last(p, last_outside);
+    }
     let whole = pratt::parse_rest_of_expr(p, chain.first);
     if !whole.is(chain.first) || (chain.has_else && chain.value_branch.is_some()) {
         chain.report_thens(p, Branch::Value);
@@ -202,6 +207,7 @@ impl Chain {
                 let ctx = p.ctx().before_else(p.nest.len());
                 p.with_ctx(ctx, |p| {
                     branches.read(p, |p| {
+                        stmt::skip_return_before_value(p);
                         expect_in(p, Code::S088, [], read);
                     });
                 });
@@ -226,7 +232,7 @@ impl Chain {
             }
             p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::KW_ELSE);
             read_misspelled_else(p, true);
-            if !at_keyword(p, SyntaxKind::KW_ELSE) {
+            if !at_keyword(p, SyntaxKind::KW_ELSE) || at_else_arm(p) {
                 break if_m;
             }
             let else_m = p.start();
@@ -239,6 +245,7 @@ impl Chain {
             has_else = true;
             if !bodies.parse_after_colon(p, false) {
                 branches.read(p, |p| {
+                    stmt::skip_return_before_value(p);
                     expect_after(p, "else", read);
                 });
             }

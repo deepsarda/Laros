@@ -12,6 +12,7 @@ mod file;
 mod foreign_words;
 mod function;
 mod header;
+mod heritage;
 mod imports;
 mod interface;
 mod items;
@@ -46,9 +47,11 @@ pub(crate) use self::fields_in_parens::fields_after;
 pub(crate) use self::file::parse_source_file;
 pub(crate) use self::foreign_words::{is_async_before_function, refuse_async_before_function};
 pub(crate) use self::function::parse_function_decl_body;
+pub(crate) use self::heritage::{JoinedTypes, bump_types_after_name};
 pub(crate) use self::lists::parse_fields;
 pub(crate) use self::names::{parse_name_def, parse_name_ref, report_uppercase_constant};
 pub(crate) use self::params::parse_lambda_param_list;
+pub(crate) use self::react::{class_at, parse_class};
 pub(crate) use self::refused::bump_through_names;
 pub(crate) use self::script_function::{
     ScriptFunction, UNTOLD, constant_function_at, end_of_type_params, end_of_where,

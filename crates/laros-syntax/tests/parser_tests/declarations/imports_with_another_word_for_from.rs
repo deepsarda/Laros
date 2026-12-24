@@ -1,0 +1,56 @@
+//! An import with another word where its `from` goes, as in `import x of "pkg"` (Language
+//! specification → Modules → Imports: `import = "import" ImportNames "from" string_lit`). It's one
+//! error, which writes `from`, and the names and the path stay.
+
+use laros_diagnostics::Code;
+
+use crate::reads_as::{assert_reads_as_without, lose};
+use crate::{Diag, Entry, assert_parse, at, diag};
+
+const BELOW: &str = "record R { string s }\n";
+
+/// The error at `word`, which stands before the path.
+fn no_from(input: &str, word: &str) -> Diag {
+    let start = at(input, &format!(" {word} \""), 0).start + 1;
+    diag(
+        Code::S020,
+        start..start + word.len(),
+        word,
+        &format!("expected `from`, found `{word}`"),
+        "Write `from` instead.",
+    )
+}
+
+#[test]
+fn another_word_for_from_is_one_error_and_the_names_and_the_path_stay() {
+    for names in ["x", "{ x }", "{ x, y as z }", "* as x"] {
+        for word in ["of", "in", "by", "for", "=", ":"] {
+            let input = format!("import {names} {word} \"pkg\"\n{BELOW}");
+            assert_reads_as_without(
+                |lines| {
+                    lose(lines, 0, "IMPORT_DECL import from", "from");
+                },
+                Entry::File,
+                &input,
+                &format!("import {names} from \"pkg\"\n{BELOW}"),
+                &[word],
+                &[no_from(&input, word)],
+            );
+        }
+    }
+}
+
+#[test]
+fn the_trees_of_imports_with_another_word_for_from() {
+    let input = concat!(
+        "import x of \"pkg\"\n",
+        "import { y } in \"./y\"\n",
+        "record R { string s }\n",
+    );
+    assert_parse(
+        "imports_with_another_word_for_from",
+        Entry::File,
+        input,
+        &[no_from(input, "of"), no_from(input, "in")],
+    );
+}

@@ -1,6 +1,7 @@
 //! The `@` keywords in the text of an element (Language specification → Markup → Modes → Back to
-//! code with @, rule 3): each switches to code when its construct follows, is an error when
-//! something else stands after it on its line, and is text in every other case.
+//! code with @, rule 3): each switches to code when its construct follows, or its header without the
+//! parentheses, is an error when other words stand after it on its line, and is text in every other
+//! case.
 
 use laros_diagnostics::Code;
 use laros_syntax::{Mode, SyntaxKind};
@@ -49,53 +50,17 @@ fn an_at_keyword_before_its_parenthesis_is_the_keyword() {
     }
 }
 
+/// It's the keyword here too, and the error is the parser's, which reads the header
+/// (`parser_tests/markup/headers_without_their_parentheses.rs`).
 #[test]
-fn an_at_keyword_before_a_header_with_no_parentheses_is_the_keyword_and_one_error() {
-    for (keyword, kind, header, needs, written) in [
-        (
-            "@if",
-            SyntaxKind::AT_IF,
-            " a && b {",
-            "its condition",
-            "@if (a && b) {",
-        ),
-        (
-            "@for",
-            SyntaxKind::AT_FOR,
-            " Todo t of todos; key t.id {",
-            "its header",
-            "@for (Todo t of todos; key t.id) {",
-        ),
-        (
-            "@match",
-            SyntaxKind::AT_MATCH,
-            " status {",
-            "its value",
-            "@match (status) {",
-        ),
-        (
-            "@catch",
-            SyntaxKind::AT_CATCH,
-            " err, ctx {",
-            "its parameters",
-            "@catch (err, ctx) {",
-        ),
-        // One name is the failure's, so the fix adds the context's.
-        (
-            "@catch",
-            SyntaxKind::AT_CATCH,
-            " failure {",
-            "its parameters",
-            "@catch (failure, ctx) {",
-        ),
-        // With nothing of the person's own to write, the fix writes an example.
-        (
-            "@catch",
-            SyntaxKind::AT_CATCH,
-            " {",
-            "its parameters",
-            "@catch (err, ctx) {",
-        ),
+fn an_at_keyword_before_a_header_with_no_parentheses_is_the_keyword() {
+    for (keyword, kind, header) in [
+        ("@if", SyntaxKind::AT_IF, " a && b {"),
+        ("@for", SyntaxKind::AT_FOR, " Todo t of todos; key t.id {"),
+        ("@match", SyntaxKind::AT_MATCH, " status {"),
+        ("@catch", SyntaxKind::AT_CATCH, " err, ctx {"),
+        ("@catch", SyntaxKind::AT_CATCH, " failure {"),
+        ("@catch", SyntaxKind::AT_CATCH, " {"),
     ] {
         let input = format!("{keyword}{header} x }}");
         let rest = format!("{header} x }}");
@@ -105,12 +70,7 @@ fn an_at_keyword_before_a_header_with_no_parentheses_is_the_keyword_and_one_erro
             [tok(kind, keyword, false), text(&rest)],
             "of {input:?}"
         );
-        let quoted = format!("{keyword}{header}");
-        assert_eq!(
-            lex_diags(&input, &errors),
-            [no_construct(&input, keyword, &quoted, needs, written)],
-            "of {input:?}"
-        );
+        assert_eq!(lex_diags(&input, &errors), [], "of {input:?}");
     }
 }
 

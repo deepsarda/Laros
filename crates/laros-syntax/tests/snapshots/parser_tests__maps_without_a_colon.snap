@@ -16,11 +16,11 @@ SOURCE_FILE@0..39
       ARG_LIST@1..8
         L_PAREN@1..2 "("
         ARG@2..7
-          MAP_EXPR@2..7
+          BRACES_EXPR@2..7
             L_BRACE@2..3 "{"
             WHITESPACE@3..4 " "
-            MAP_ENTRY@4..5
-              PATH_EXPR@4..5
+            RECORD_FIELD@4..5
+              NAME_REF@4..5
                 NAME@4..5 "a"
             WHITESPACE@5..6 " "
             R_BRACE@6..7 "}"
@@ -33,16 +33,16 @@ SOURCE_FILE@0..39
       ARG_LIST@10..20
         L_PAREN@10..11 "("
         ARG@11..19
-          MAP_EXPR@11..19
+          BRACES_EXPR@11..19
             L_BRACE@11..12 "{"
             WHITESPACE@12..13 " "
-            MAP_ENTRY@13..14
-              PATH_EXPR@13..14
+            RECORD_FIELD@13..14
+              NAME_REF@13..14
                 NAME@13..14 "a"
             COMMA@14..15 ","
             WHITESPACE@15..16 " "
-            MAP_ENTRY@16..17
-              PATH_EXPR@16..17
+            RECORD_FIELD@16..17
+              NAME_REF@16..17
                 NAME@16..17 "b"
             WHITESPACE@17..18 " "
             R_BRACE@18..19 "}"
@@ -55,18 +55,19 @@ SOURCE_FILE@0..39
       ARG_LIST@22..34
         L_PAREN@22..23 "("
         ARG@23..33
-          MAP_EXPR@23..33
-            L_BRACE@23..24 "{"
-            WHITESPACE@24..25 " "
-            MAP_ENTRY@25..31
-              CALL_EXPR@25..31
-                PATH_EXPR@25..29
-                  NAME@25..29 "save"
-                ARG_LIST@29..31
-                  L_PAREN@29..30 "("
-                  R_PAREN@30..31 ")"
-            WHITESPACE@31..32 " "
-            R_BRACE@32..33 "}"
+          LAMBDA_EXPR@23..33
+            BLOCK@23..33
+              L_BRACE@23..24 "{"
+              WHITESPACE@24..25 " "
+              EXPR_STMT@25..31
+                CALL_EXPR@25..31
+                  PATH_EXPR@25..29
+                    NAME@25..29 "save"
+                  ARG_LIST@29..31
+                    L_PAREN@29..30 "("
+                    R_PAREN@30..31 ")"
+              WHITESPACE@31..32 " "
+              R_BRACE@32..33 "}"
         R_PAREN@33..34 ")"
   NEWLINE@34..35 "\n"
   EXPR_STMT@35..38
@@ -79,10 +80,8 @@ SOURCE_FILE@0..39
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
 S020@6..7 "}": expected `:`, found `}`
-    fix: Add `:` here.
+    fix: Write `{ a: a }` instead.
 S020@14..15 ",": expected `:`, found `,`
-    fix: Add `:` here.
-S020@18..19 "}": expected `:`, found `}`
-    fix: Add `:` here.
+    fix: Write `{ a: a, b: b }` instead.
 S020@32..33 "}": expected `:`, found `}`
-    fix: Add `:` here.
+    fix: Write `() => { save() }` instead.

@@ -4,7 +4,9 @@
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::{After, Form, Pair, Place, pair_at, type_in_code_at};
-use crate::parser::stmt::{body_blocks, decl, ends_line, parse_block, parse_keyword_value_stmt};
+use crate::parser::stmt::{
+    body_blocks, decl, ends_line, parse_block_after_response, parse_keyword_value_stmt,
+};
 
 /// A statement that starts with a contextual keyword: which one stands at the cursor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,7 +113,7 @@ pub(super) fn parse_contextual_stmt(p: &mut Parser<'_>) -> bool {
             let m = p.start();
             p.bump(); // `after`
             p.bump(); // `response`
-            parse_block(p);
+            parse_block_after_response(p);
             m.complete(p, SyntaxKind::AFTER_RESPONSE_STMT);
         }
         ContextualStmt::Assert => parse_keyword_value_stmt(p, SyntaxKind::ASSERT_STMT),

@@ -1,0 +1,80 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (81 bytes, trailing-lf) ===
+import { Set } from "./bags"
+function void f() {
+  a = Array.from(new Set(xs))
+}
+=== OUTPUT ===
+SOURCE_FILE@0..81
+  IMPORT_DECL@0..28
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..14
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..12
+        NAME_DEF@9..12
+          NAME@9..12 "Set"
+      WHITESPACE@12..13 " "
+      R_BRACE@13..14 "}"
+    WHITESPACE@14..15 " "
+    NAME@15..19 "from"
+    WHITESPACE@19..20 " "
+    STRING_EXPR@20..28
+      STRING_OPEN@20..21 "\""
+      STRING_TEXT@21..27 "./bags"
+      STRING_CLOSE@27..28 "\""
+  NEWLINE@28..29 "\n"
+  FUNCTION_DECL@29..80
+    KW_FUNCTION@29..37 "function"
+    WHITESPACE@37..38 " "
+    NAME_TYPE@38..42
+      KW_VOID@38..42 "void"
+    WHITESPACE@42..43 " "
+    NAME_DEF@43..44
+      NAME@43..44 "f"
+    PARAM_LIST@44..46
+      L_PAREN@44..45 "("
+      R_PAREN@45..46 ")"
+    WHITESPACE@46..47 " "
+    BLOCK@47..80
+      L_BRACE@47..48 "{"
+      NEWLINE@48..49 "\n"
+      WHITESPACE@49..51 "  "
+      ASSIGN_STMT@51..78
+        PATH_EXPR@51..52
+          NAME@51..52 "a"
+        WHITESPACE@52..53 " "
+        EQ@53..54 "="
+        WHITESPACE@54..55 " "
+        CALL_EXPR@55..78
+          FIELD_EXPR@55..65
+            PATH_EXPR@55..60
+              NAME@55..60 "Array"
+            DOT@60..61 "."
+            NAME@61..65 "from"
+          ARG_LIST@65..78
+            L_PAREN@65..66 "("
+            ARG@66..77
+              ERROR@66..69
+                NAME@66..69 "new"
+              WHITESPACE@69..70 " "
+              CALL_EXPR@70..77
+                PATH_EXPR@70..73
+                  NAME@70..73 "Set"
+                ARG_LIST@73..77
+                  L_PAREN@73..74 "("
+                  ARG@74..76
+                    PATH_EXPR@74..76
+                      NAME@74..76 "xs"
+                  R_PAREN@76..77 ")"
+            R_PAREN@77..78 ")"
+      NEWLINE@78..79 "\n"
+      R_BRACE@79..80 "}"
+  NEWLINE@80..81 "\n"
+=== DIAGNOSTICS ===
+S149@66..69 "new": Laros has no `new`
+    fix: Call the class's name: Set(xs).

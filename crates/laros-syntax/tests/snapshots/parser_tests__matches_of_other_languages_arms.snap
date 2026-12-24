@@ -1,0 +1,369 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (381 bytes, trailing-lf) ===
+function string f(Status s) {
+  g(match (s) {
+    case Paid: "a"
+    case Sent(by): by
+    default: "b"
+  })
+  match (s) {
+    Paid -> g()
+    Sent(by) -> { g(by) }
+    else -> h()
+  }
+  return match (s) {
+    Paid: "a"
+    Sent(by): by
+    else => "b"
+  }
+}
+component C(Status s) {
+  <p>@match (s) {
+    case Paid: <b>a</b>
+    Sent(by) -> <i>@{by}</i>
+    default -> c
+  }</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..381
+  FUNCTION_DECL@0..258
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_STRING@9..15 "string"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "f"
+    PARAM_LIST@17..27
+      L_PAREN@17..18 "("
+      PARAM@18..26
+        NAME_TYPE@18..24
+          NAME@18..24 "Status"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..26
+          NAME@25..26 "s"
+      R_PAREN@26..27 ")"
+    WHITESPACE@27..28 " "
+    BLOCK@28..258
+      L_BRACE@28..29 "{"
+      NEWLINE@29..30 "\n"
+      WHITESPACE@30..32 "  "
+      EXPR_STMT@32..108
+        CALL_EXPR@32..108
+          PATH_EXPR@32..33
+            NAME@32..33 "g"
+          ARG_LIST@33..108
+            L_PAREN@33..34 "("
+            ARG@34..107
+              MATCH_EXPR@34..107
+                KW_MATCH@34..39 "match"
+                WHITESPACE@39..40 " "
+                L_PAREN@40..41 "("
+                PATH_EXPR@41..42
+                  NAME@41..42 "s"
+                R_PAREN@42..43 ")"
+                WHITESPACE@43..44 " "
+                L_BRACE@44..45 "{"
+                NEWLINE@45..46 "\n"
+                WHITESPACE@46..50 "    "
+                MATCH_ARM@50..64
+                  ERROR@50..54
+                    NAME@50..54 "case"
+                  WHITESPACE@54..55 " "
+                  CASE_PAT@55..59
+                    NAME@55..59 "Paid"
+                  FAT_ARROW@59..60 ":"
+                  WHITESPACE@60..61 " "
+                  STRING_EXPR@61..64
+                    STRING_OPEN@61..62 "\""
+                    STRING_TEXT@62..63 "a"
+                    STRING_CLOSE@63..64 "\""
+                NEWLINE@64..65 "\n"
+                WHITESPACE@65..69 "    "
+                MATCH_ARM@69..86
+                  ERROR@69..73
+                    NAME@69..73 "case"
+                  WHITESPACE@73..74 " "
+                  CASE_PAT@74..82
+                    NAME@74..78 "Sent"
+                    L_PAREN@78..79 "("
+                    BIND_PAT@79..81
+                      NAME@79..81 "by"
+                    R_PAREN@81..82 ")"
+                  FAT_ARROW@82..83 ":"
+                  WHITESPACE@83..84 " "
+                  PATH_EXPR@84..86
+                    NAME@84..86 "by"
+                NEWLINE@86..87 "\n"
+                WHITESPACE@87..91 "    "
+                MATCH_ARM@91..103
+                  WILDCARD_PAT@91..98
+                    UNDERSCORE@91..98 "default"
+                  FAT_ARROW@98..99 ":"
+                  WHITESPACE@99..100 " "
+                  STRING_EXPR@100..103
+                    STRING_OPEN@100..101 "\""
+                    STRING_TEXT@101..102 "b"
+                    STRING_CLOSE@102..103 "\""
+                NEWLINE@103..104 "\n"
+                WHITESPACE@104..106 "  "
+                R_BRACE@106..107 "}"
+            R_PAREN@107..108 ")"
+      NEWLINE@108..109 "\n"
+      WHITESPACE@109..111 "  "
+      EXPR_STMT@111..184
+        MATCH_EXPR@111..184
+          KW_MATCH@111..116 "match"
+          WHITESPACE@116..117 " "
+          L_PAREN@117..118 "("
+          PATH_EXPR@118..119
+            NAME@118..119 "s"
+          R_PAREN@119..120 ")"
+          WHITESPACE@120..121 " "
+          L_BRACE@121..122 "{"
+          NEWLINE@122..123 "\n"
+          WHITESPACE@123..127 "    "
+          MATCH_ARM@127..138
+            CASE_PAT@127..131
+              NAME@127..131 "Paid"
+            WHITESPACE@131..132 " "
+            FAT_ARROW@132..134 "->"
+            WHITESPACE@134..135 " "
+            CALL_EXPR@135..138
+              PATH_EXPR@135..136
+                NAME@135..136 "g"
+              ARG_LIST@136..138
+                L_PAREN@136..137 "("
+                R_PAREN@137..138 ")"
+          NEWLINE@138..139 "\n"
+          WHITESPACE@139..143 "    "
+          MATCH_ARM@143..164
+            CASE_PAT@143..151
+              NAME@143..147 "Sent"
+              L_PAREN@147..148 "("
+              BIND_PAT@148..150
+                NAME@148..150 "by"
+              R_PAREN@150..151 ")"
+            WHITESPACE@151..152 " "
+            FAT_ARROW@152..154 "->"
+            WHITESPACE@154..155 " "
+            BLOCK@155..164
+              L_BRACE@155..156 "{"
+              WHITESPACE@156..157 " "
+              EXPR_STMT@157..162
+                CALL_EXPR@157..162
+                  PATH_EXPR@157..158
+                    NAME@157..158 "g"
+                  ARG_LIST@158..162
+                    L_PAREN@158..159 "("
+                    ARG@159..161
+                      PATH_EXPR@159..161
+                        NAME@159..161 "by"
+                    R_PAREN@161..162 ")"
+              WHITESPACE@162..163 " "
+              R_BRACE@163..164 "}"
+          NEWLINE@164..165 "\n"
+          WHITESPACE@165..169 "    "
+          MATCH_ARM@169..180
+            WILDCARD_PAT@169..173
+              UNDERSCORE@169..173 "else"
+            WHITESPACE@173..174 " "
+            FAT_ARROW@174..176 "->"
+            WHITESPACE@176..177 " "
+            CALL_EXPR@177..180
+              PATH_EXPR@177..178
+                NAME@177..178 "h"
+              ARG_LIST@178..180
+                L_PAREN@178..179 "("
+                R_PAREN@179..180 ")"
+          NEWLINE@180..181 "\n"
+          WHITESPACE@181..183 "  "
+          R_BRACE@183..184 "}"
+      NEWLINE@184..185 "\n"
+      WHITESPACE@185..187 "  "
+      RETURN_STMT@187..256
+        KW_RETURN@187..193 "return"
+        WHITESPACE@193..194 " "
+        MATCH_EXPR@194..256
+          KW_MATCH@194..199 "match"
+          WHITESPACE@199..200 " "
+          L_PAREN@200..201 "("
+          PATH_EXPR@201..202
+            NAME@201..202 "s"
+          R_PAREN@202..203 ")"
+          WHITESPACE@203..204 " "
+          L_BRACE@204..205 "{"
+          NEWLINE@205..206 "\n"
+          WHITESPACE@206..210 "    "
+          MATCH_ARM@210..219
+            CASE_PAT@210..214
+              NAME@210..214 "Paid"
+            FAT_ARROW@214..215 ":"
+            WHITESPACE@215..216 " "
+            STRING_EXPR@216..219
+              STRING_OPEN@216..217 "\""
+              STRING_TEXT@217..218 "a"
+              STRING_CLOSE@218..219 "\""
+          NEWLINE@219..220 "\n"
+          WHITESPACE@220..224 "    "
+          MATCH_ARM@224..236
+            CASE_PAT@224..232
+              NAME@224..228 "Sent"
+              L_PAREN@228..229 "("
+              BIND_PAT@229..231
+                NAME@229..231 "by"
+              R_PAREN@231..232 ")"
+            FAT_ARROW@232..233 ":"
+            WHITESPACE@233..234 " "
+            PATH_EXPR@234..236
+              NAME@234..236 "by"
+          NEWLINE@236..237 "\n"
+          WHITESPACE@237..241 "    "
+          MATCH_ARM@241..252
+            WILDCARD_PAT@241..245
+              UNDERSCORE@241..245 "else"
+            WHITESPACE@245..246 " "
+            FAT_ARROW@246..248 "=>"
+            WHITESPACE@248..249 " "
+            STRING_EXPR@249..252
+              STRING_OPEN@249..250 "\""
+              STRING_TEXT@250..251 "b"
+              STRING_CLOSE@251..252 "\""
+          NEWLINE@252..253 "\n"
+          WHITESPACE@253..255 "  "
+          R_BRACE@255..256 "}"
+      NEWLINE@256..257 "\n"
+      R_BRACE@257..258 "}"
+  NEWLINE@258..259 "\n"
+  COMPONENT_DECL@259..380
+    NAME@259..268 "component"
+    WHITESPACE@268..269 " "
+    NAME_DEF@269..270
+      NAME@269..270 "C"
+    PARAM_LIST@270..280
+      L_PAREN@270..271 "("
+      PARAM@271..279
+        NAME_TYPE@271..277
+          NAME@271..277 "Status"
+        WHITESPACE@277..278 " "
+        NAME_DEF@278..279
+          NAME@278..279 "s"
+      R_PAREN@279..280 ")"
+    WHITESPACE@280..281 " "
+    BLOCK@281..380
+      L_BRACE@281..282 "{"
+      NEWLINE@282..283 "\n"
+      WHITESPACE@283..285 "  "
+      EXPR_STMT@285..378
+        ELEMENT@285..378
+          START_TAG@285..288
+            LT@285..286 "<"
+            TAG_NAME@286..287 "p"
+            GT@287..288 ">"
+          CONTENT@288..374
+            MARKUP_MATCH@288..374
+              AT_MATCH@288..294 "@match"
+              WHITESPACE@294..295 " "
+              L_PAREN@295..296 "("
+              PATH_EXPR@296..297
+                NAME@296..297 "s"
+              R_PAREN@297..298 ")"
+              WHITESPACE@298..299 " "
+              L_BRACE@299..300 "{"
+              NEWLINE@300..301 "\n"
+              WHITESPACE@301..305 "    "
+              MATCH_ARM@305..324
+                ERROR@305..309
+                  NAME@305..309 "case"
+                WHITESPACE@309..310 " "
+                CASE_PAT@310..314
+                  NAME@310..314 "Paid"
+                FAT_ARROW@314..315 ":"
+                WHITESPACE@315..316 " "
+                ELEMENT@316..324
+                  START_TAG@316..319
+                    LT@316..317 "<"
+                    TAG_NAME@317..318 "b"
+                    GT@318..319 ">"
+                  CONTENT@319..320
+                    MARKUP_TEXT@319..320 "a"
+                  END_TAG@320..324
+                    LT_SLASH@320..322 "</"
+                    TAG_NAME@322..323 "b"
+                    GT@323..324 ">"
+              NEWLINE@324..325 "\n"
+              WHITESPACE@325..329 "    "
+              MATCH_ARM@329..353
+                CASE_PAT@329..337
+                  NAME@329..333 "Sent"
+                  L_PAREN@333..334 "("
+                  BIND_PAT@334..336
+                    NAME@334..336 "by"
+                  R_PAREN@336..337 ")"
+                WHITESPACE@337..338 " "
+                FAT_ARROW@338..340 "->"
+                WHITESPACE@340..341 " "
+                ELEMENT@341..353
+                  START_TAG@341..344
+                    LT@341..342 "<"
+                    TAG_NAME@342..343 "i"
+                    GT@343..344 ">"
+                  CONTENT@344..349
+                    INSERTION_EXPR@344..349
+                      AT_BRACE@344..346 "@{"
+                      EXPR_STMT@346..348
+                        PATH_EXPR@346..348
+                          NAME@346..348 "by"
+                      R_BRACE@348..349 "}"
+                  END_TAG@349..353
+                    LT_SLASH@349..351 "</"
+                    TAG_NAME@351..352 "i"
+                    GT@352..353 ">"
+              NEWLINE@353..354 "\n"
+              WHITESPACE@354..358 "    "
+              MATCH_ARM@358..370
+                WILDCARD_PAT@358..365
+                  UNDERSCORE@358..365 "default"
+                WHITESPACE@365..366 " "
+                FAT_ARROW@366..368 "->"
+                WHITESPACE@368..369 " "
+                PATH_EXPR@369..370
+                  NAME@369..370 "c"
+              NEWLINE@370..371 "\n"
+              WHITESPACE@371..373 "  "
+              R_BRACE@373..374 "}"
+          END_TAG@374..378
+            LT_SLASH@374..376 "</"
+            TAG_NAME@376..377 "p"
+            GT@377..378 ">"
+      NEWLINE@378..379 "\n"
+      R_BRACE@379..380 "}"
+  NEWLINE@380..381 "\n"
+=== DIAGNOSTICS ===
+S159@50..54 "case": Laros has no `case`
+    fix: Write `Paid => "a"` instead.
+S159@69..73 "case": Laros has no `case`
+    fix: Write `Sent(by) => by` instead.
+S159@91..98 "default": Laros has no `default`
+    fix: Write `_ => "b"` instead.
+S020@132..134 "->": expected `=>`, found `->`
+    fix: Write `Paid => g()` instead.
+S020@152..154 "->": expected `=>`, found `->`
+    fix: Write `Sent(by) => { g(by) }` instead.
+S020@169..173 "else": expected a pattern, found `else`
+    fix: Write `_ => h()` instead.
+S020@214..215 ":": expected `=>`, found `:`
+    fix: Write `Paid => "a"` instead.
+S020@232..233 ":": expected `=>`, found `:`
+    fix: Write `Sent(by) => by` instead.
+S020@241..245 "else": expected a pattern, found `else`
+    fix: Write `_ => "b"` instead.
+S159@305..309 "case": Laros has no `case`
+    fix: Write `Paid => <b>a</b>` instead.
+S020@338..340 "->": expected `=>`, found `->`
+    fix: Write `Sent(by) => <i>@{by}</i>` instead.
+S159@358..365 "default": Laros has no `default`
+    fix: Write `_ => c` instead.

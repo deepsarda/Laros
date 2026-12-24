@@ -1,14 +1,16 @@
 //! What to write instead of a loop whose item is taken apart, with the names in the code where it
 //! has them (Language specification → Statements → Statements of other languages).
 
+use std::ops::Range;
+
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, NoteId};
 
 use crate::SyntaxKind;
-use crate::loop_text::{LoopStart, PairOf, is_path, loop_over_pairs, one_of, one_of_type};
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at, end_on_line};
 use crate::parser::foreign::TypeAt;
+use crate::parser::loop_text::{LoopStart, PairOf, Tokens, loop_over_pairs, one_of, one_of_type};
 use crate::parser::parts::advice::{FirstRead, first_read};
 use crate::parser::parts::is_word_before_list;
 use crate::parser::parts::prop_types::type_alone;
@@ -32,9 +34,10 @@ pub(in crate::parser) fn loop_instead(
         first
     };
     let After { ty, list } = after_item(p, parts.end().into());
+    let pieces = p.pieces_of_loop(list);
+    let list = Tokens::of(&pieces);
     match open.kind {
         SyntaxKind::L_BRACE => {
-            let list = Some(list).filter(|list| is_path(list)).unwrap_or("rows");
             let ty = ty.and_then(|ty| type_of_item(p, ty));
             loop_over_items(start, ty, list, first_read(p, open.start))
         }
@@ -48,12 +51,14 @@ pub(in crate::parser) fn loop_instead(
 fn loop_over_items(
     start: LoopStart,
     ty: Option<String>,
-    list: &str,
+    list: Tokens<'_, '_>,
     first: Option<FirstRead<'_>>,
 ) -> Arg {
-    if list.ends_with(".entries") {
+    if list.is_path() && list.before(&[".", "entries"]).is_some() {
         return loop_over_pairs(start, list, PairOf::Map);
     }
+    let named = list.is_path().then(|| list.written());
+    let list = named.as_deref().unwrap_or("rows");
     let (instead, item) = match ty {
         Some(ty) => {
             let item = one_of_type(&ty, list);
@@ -80,8 +85,8 @@ fn type_of_item(p: &Parser<'_>, written: &str) -> Option<String> {
 struct After<'a> {
     /// The type after a `:`, as TypeScript writes one.
     ty: Option<&'a str>,
-    /// The list, or nothing where none is told.
-    list: &'a str,
+    /// Where the list stands, or nothing where none is told.
+    list: Range<usize>,
 }
 
 /// What follows an item that ends at byte `at`: its type, an `of`, an `in` or a `:= range`, and the
@@ -100,19 +105,19 @@ fn after_item<'a>(p: &mut Parser<'a>, at: usize) -> After<'a> {
     After { ty, list }
 }
 
-/// The list after `word`, when that's an `of`, an `in` or the start of a `:= range`.
-fn list_from<'a>(p: &Parser<'a>, word: Ahead) -> &'a str {
+/// Where the list stands after `word`, when that's an `of`, an `in` or the start of a `:= range`.
+fn list_from(p: &Parser<'_>, word: Ahead) -> Range<usize> {
     let written = |start: usize, end: usize| &p.text()[start..end];
     let mut start = word.end;
     if word.kind == SyntaxKind::COLON {
         let eq = code_at(p, word.end);
         let range = code_at(p, eq.end);
         if eq.kind != SyntaxKind::EQ || written(range.start, range.end) != "range" {
-            return "";
+            return 0..0;
         }
         start = range.end;
     } else if !matches!(written(word.start, word.end), "of" | "in") {
-        return "";
+        return 0..0;
     }
-    written(start, end_on_line(p, start)).trim()
+    start..end_on_line(p, start)
 }

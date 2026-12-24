@@ -65,4 +65,4 @@ SOURCE_FILE@0..56
       GT@55..56 ">"
 === DIAGNOSTICS ===
 S025@4..8 "@for": `@for names.sorted() {` looks like a @for without the parentheses around its header
-    fix: Write `@for (… of names.sorted(); key …) {`. To show the text "@for", write `@@for`.
+    fix: Write `@for (string name of names.sorted(); key name) {`. To show the text "@for", write `@@for`.

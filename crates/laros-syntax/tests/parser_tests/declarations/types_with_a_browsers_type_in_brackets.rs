@@ -9,27 +9,27 @@ use laros_diagnostics::Code;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// A type as it's written, and in Laros. An event of React's has no other name in Laros, so it stays
-/// as it is, with what it's about in the brackets.
+/// A type as it's written, and in Laros. An event of React's is the browser's, which says nothing of
+/// the element it's about, so its brackets fall away (`event_types_of_react.rs`).
 #[rustfmt::skip]
 const TYPES: [(&str, &str); 18] = [
-    ("ChangeEvent<HTMLInputElement>", "ChangeEvent<dom.HTMLInputElement>"),
+    ("ChangeEvent<HTMLInputElement>", "dom.Event"),
     ("Map<string, HTMLElement>", "Map<string, dom.HTMLElement>"),
     ("Array<ReactNode>", "List<Markup>"),
     ("Array<HTMLElement>", "List<dom.HTMLElement>"),
     // The first of two.
     ("Map<HTMLElement, string>", "Map<dom.HTMLElement, string>"),
     ("Pair<ReactNode, number>", "Pair<Markup, number>"),
-    ("Pair<ChangeEvent<HTMLInputElement>, string>", "Pair<ChangeEvent<dom.HTMLInputElement>, string>"),
+    ("Pair<ChangeEvent<HTMLInputElement>, string>", "Pair<dom.Event, string>"),
     ("Pair<Map<string, HTMLElement>, string>", "Pair<Map<string, dom.HTMLElement>, string>"),
     ("Pair<Array<ReactNode>, string>", "Pair<List<Markup>, string>"),
     ("Pair<Array<HTMLElement>, string>", "Pair<List<dom.HTMLElement>, string>"),
     // The last of two.
-    ("Map<string, ChangeEvent<HTMLInputElement>>", "Map<string, ChangeEvent<dom.HTMLInputElement>>"),
+    ("Map<string, ChangeEvent<HTMLInputElement>>", "Map<string, dom.Event>"),
     ("Map<string, Array<ReactNode>>", "Map<string, List<Markup>>"),
     ("Pair<ReactNode, HTMLElement>", "Pair<Markup, dom.HTMLElement>"),
     // In two others.
-    ("Array<Array<ChangeEvent<HTMLInputElement>>>", "List<List<ChangeEvent<dom.HTMLInputElement>>>"),
+    ("Array<Array<ChangeEvent<HTMLInputElement>>>", "List<List<dom.Event>>"),
     ("Array<Array<Map<string, HTMLElement>>>", "List<List<Map<string, dom.HTMLElement>>>"),
     ("Array<Array<Array<ReactNode>>>", "List<List<List<Markup>>>"),
     ("Array<Array<Array<HTMLElement>>>", "List<List<List<dom.HTMLElement>>>"),
@@ -268,10 +268,7 @@ fn the_trees_of_types_with_a_browsers_type_in_brackets() {
         Entry::File,
         input,
         &[
-            after(
-                "a: ChangeEvent<HTMLInputElement>",
-                "ChangeEvent<dom.HTMLInputElement>",
-            ),
+            after("a: ChangeEvent<HTMLInputElement>", "dom.Event"),
             Diag {
                 fix: "Write `Map<string, dom.HTMLElement> b`.".to_owned(),
                 ..after(map, "Map<string, dom.HTMLElement>")

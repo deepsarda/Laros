@@ -12,7 +12,7 @@ use crate::parser::ahead::{Ahead, is_tag_after_lt};
 /// What a scan has read, as far as that tells whether a tag can start next.
 #[derive(Debug)]
 pub(super) struct TagStarts {
-    /// The kind of the last token.
+    /// The kind of the last token: see [`Self::last`].
     before: SyntaxKind,
     /// Whether a value can start next.
     at_value: bool,
@@ -59,6 +59,12 @@ impl TagStarts {
             kind => !kind.can_end_statement(),
         };
         self.before = kind;
+    }
+
+    /// The kind of the token passed last. A keyword that names a member, as in `todo.is`, is a name,
+    /// so a line may end after it.
+    pub(super) const fn last(&self) -> SyntaxKind {
+        self.before
     }
 
     /// Whether a value can start next: a `(` there opens no call's arguments.

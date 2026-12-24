@@ -5,19 +5,26 @@
 use laros_base::TextRange;
 use laros_diagnostics::Code;
 
+use super::borrowed::report_borrowed_word;
+use super::no_parens::report_if_no_parens;
 use super::tag::one_name;
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, starts_at_keyword};
-use crate::loop_text::LoopStart;
+use crate::parser::loop_text::LoopStart;
 use crate::parser::stmt::parse_body_after;
 use crate::parser::{HeaderEnd, Nest, Parser, decls, expected_found, expr, quoted, stmt, token};
 
 pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
     let m = p.start();
-    // The lexer has refused a `@foreach`, and shown the whole line in Laros.
-    let start = LoopStart::MARKUP.with_word_said(p.current_text() == "@foreach");
+    let keyword = p.current_range();
+    let is_said = report_borrowed_word(p); // a `@foreach`
     p.bump(); // `@for`
     p.switch_mode(Mode::Code);
+    let start = if is_said || p.at(SyntaxKind::L_PAREN) {
+        LoopStart::MARKUP.with_word_said(is_said)
+    } else {
+        LoopStart::without_parens_after(keyword)
+    };
     let from = p.checkpoint();
     let body = |p: &mut Parser<'_>, header| {
         stmt::in_loop_from(p, from, |p| {
@@ -38,9 +45,11 @@ pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
 
 pub(super) fn parse_markup_match(p: &mut Parser<'_>) {
     let m = p.start();
-    let is_switch = p.current_text() == "@switch";
+    let keyword = p.current_range();
+    let is_switch = report_borrowed_word(p);
     p.bump(); // `@match`
     p.switch_mode(Mode::Code);
+    report_if_no_parens(p, keyword);
     let from = p.checkpoint();
     let header = expr::parse_match_header(p, "@match");
     if is_switch {
@@ -68,6 +77,7 @@ pub(super) fn parse_markup_catch(p: &mut Parser<'_>) {
     p.bump(); // `@catch`
     p.switch_mode(Mode::Code);
     if in_boundary {
+        report_if_no_parens(p, keyword);
         let header = p.keyword_paren_header("@catch", parse_catch_names);
         parse_markup_body(p, header, stmt::parse_ui_body);
     } else {

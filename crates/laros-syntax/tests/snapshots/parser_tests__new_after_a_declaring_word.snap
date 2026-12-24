@@ -1,0 +1,89 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (77 bytes, trailing-lf) ===
+const s = new Set(xs)
+const m = new Map<string, number>()
+let d = new Date()
+=== OUTPUT ===
+SOURCE_FILE@0..77
+  VALUE_DECL@0..21
+    ERROR@0..5
+      NAME@0..5 "const"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..7
+      NAME@6..7 "s"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    CALL_EXPR@10..21
+      ERROR@10..17
+        NAME@10..13 "new"
+        WHITESPACE@13..14 " "
+        NAME@14..17 "Set"
+      ARG_LIST@17..21
+        L_PAREN@17..18 "("
+        ARG@18..20
+          PATH_EXPR@18..20
+            NAME@18..20 "xs"
+        R_PAREN@20..21 ")"
+  NEWLINE@21..22 "\n"
+  VALUE_DECL@22..57
+    ERROR@22..27
+      NAME@22..27 "const"
+    WHITESPACE@27..28 " "
+    NAME_DEF@28..29
+      NAME@28..29 "m"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    CALL_EXPR@32..57
+      ERROR@32..39
+        NAME@32..35 "new"
+        WHITESPACE@35..36 " "
+        NAME@36..39 "Map"
+      TYPE_ARG_LIST@39..55
+        LT@39..40 "<"
+        NAME_TYPE@40..46
+          KW_STRING@40..46 "string"
+        COMMA@46..47 ","
+        WHITESPACE@47..48 " "
+        NAME_TYPE@48..54
+          KW_NUMBER@48..54 "number"
+        GT@54..55 ">"
+      ARG_LIST@55..57
+        L_PAREN@55..56 "("
+        R_PAREN@56..57 ")"
+  NEWLINE@57..58 "\n"
+  VALUE_DECL@58..76
+    ERROR@58..61
+      NAME@58..61 "let"
+    WHITESPACE@61..62 " "
+    NAME_DEF@62..63
+      NAME@62..63 "d"
+    WHITESPACE@63..64 " "
+    EQ@64..65 "="
+    WHITESPACE@65..66 " "
+    CALL_EXPR@66..76
+      ERROR@66..74
+        NAME@66..69 "new"
+        WHITESPACE@69..70 " "
+        NAME@70..74 "Date"
+      ARG_LIST@74..76
+        L_PAREN@74..75 "("
+        R_PAREN@75..76 ")"
+  NEWLINE@76..77 "\n"
+=== DIAGNOSTICS ===
+S156@0..5 "const": Laros has no `const`
+    fix: Write a type, like … s.
+S149@10..13 "new": Laros has no `new`
+    fix: Write `Set.from(xs)` instead.
+S156@22..27 "const": Laros has no `const`
+    fix: Write a type, like … m.
+S149@32..35 "new": Laros has no `new`
+    fix: Write `{}` instead.
+S156@58..61 "let": Laros has no `let`
+    fix: Write a type, like mut … d.
+S149@66..69 "new": Laros has no `new`
+    fix: Use `time.now()` and the date types.

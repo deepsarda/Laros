@@ -4,7 +4,8 @@
 
 use std::collections::BTreeMap;
 
-use laros_diagnostics::{Arg, Code};
+use laros_base::TextRange;
+use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, is_address, range_usize, tag_name_len};
@@ -209,7 +210,7 @@ pub(crate) fn ends_line(p: &mut Parser<'_>, n: usize) -> bool {
 /// Whether a line of text stands at the cursor, where a block that produces markup holds code
 /// (Compiler → The front end → The parser → Where the grammar alone can't choose; Language
 /// specification → Markup → Text, rule 2): two names where no declaration starts, or a word and
-/// what no statement goes on with, like a tag, an `@{ }` or a `,`.
+/// what no statement goes on with, like a tag, an `@{ }`, a `,` or an `&amp;`.
 pub(crate) fn at_text_line(p: &mut Parser<'_>) -> bool {
     if ends_line(p, 1) {
         return false;
@@ -231,10 +232,37 @@ pub(crate) fn at_text_line(p: &mut Parser<'_>) -> bool {
             SyntaxKind::AT_BRACE | SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::BANG => true,
             // The `'` of `It's` opens a string, as the lexer reads it. An address is text too.
             SyntaxKind::BAD_STRING => p.nth_is_contiguous_with_prev(1) || is_address(p.nth_text(1)),
-            _ => false,
+            // `Total for @{count}`, `No match for it`: a sentence has these words too. A statement
+            // that lost the break before it has its header or its block.
+            SyntaxKind::KW_FOR
+            | SyntaxKind::KW_IF
+            | SyntaxKind::KW_WHILE
+            | SyntaxKind::KW_MATCH
+            | SyntaxKind::KW_RETURN => p.nth(2) != SyntaxKind::L_PAREN && !block_on_line(p, 1),
+            _ => starts_char_ref(&p.text()[p.nth_offset(1)..]),
         },
         _ => false,
     }
+}
+
+/// Whether a block's `{` stands on the line of lookahead token `n`, soon after it.
+fn block_on_line(p: &mut Parser<'_>, n: usize) -> bool {
+    let start = p.nth_offset(n);
+    let end = p.end_of_line_at(start).min(start + LONGEST_ELEMENT);
+    let mut pairs = p.text().as_bytes()[start..end].windows(2);
+    pairs.any(|pair| pair[1] == b'{' && !matches!(pair[0], b'@' | b'$'))
+}
+
+/// Whether `text` starts with a character as HTML writes it: `&amp;`, `&#39;`.
+fn starts_char_ref(text: &str) -> bool {
+    /// More than the longest name of a character.
+    const LONGEST: usize = 40;
+    let Some(name) = text.strip_prefix('&') else {
+        return false;
+    };
+    let is_part = |b: &u8| b.is_ascii_alphanumeric() || *b == b'#';
+    let len = name.bytes().take(LONGEST).take_while(is_part).count();
+    len > 0 && name[len..].starts_with(';')
 }
 
 /// Whether an address without its quotes stands at the cursor. A block that produces markup takes
@@ -257,7 +285,7 @@ pub(super) fn at_tag_after_word(p: &mut Parser<'_>, n: usize) -> bool {
     })
 }
 
-/// How many bytes an element on one line is read ahead for the tag that closes it.
+/// How many bytes of a line are read ahead for a `{`, or for the tag that closes an element.
 const LONGEST_ELEMENT: usize = 512;
 
 /// [`at_tag_after_word`] for a component's tag. Its `>` may close type arguments too, so what tells
@@ -312,13 +340,22 @@ pub(super) fn at_text_after_element(p: &mut Parser<'_>) -> bool {
 /// what the code lexer makes of the line (a `'` read as a quote, `//` read as a comment) is part
 /// of that one mistake.
 pub(crate) fn parse_text_line(p: &mut Parser<'_>) {
+    parse_text(p, None);
+}
+
+/// [`parse_text_line`] for text straight after the element at `element`, on its line.
+pub(super) fn parse_text_after_element(p: &mut Parser<'_>, element: Option<TextRange>) {
+    parse_text(p, element);
+}
+
+fn parse_text(p: &mut Parser<'_>, element: Option<TextRange>) {
     let m = p.start();
     // The closes found so far may stand on the line: each search that fails is the last one.
     let (mut braces_close, mut tags_close) = (true, true);
     while !p.at(SyntaxKind::EOF)
         && (!p.current_break_before() || m.span(p).is_none())
         && !p.at(SyntaxKind::R_BRACE)
-        && !p.at(SyntaxKind::SEMI)
+        && (!p.at(SyntaxKind::SEMI) || at_end_of_entity(p))
         && !p.at_enclosing_close_bracket()
     {
         if braces_close && p.at(SyntaxKind::L_BRACE) {
@@ -359,11 +396,80 @@ pub(crate) fn parse_text_line(p: &mut Parser<'_>) {
             line = inside.trim_end();
         }
         let range = range_usize(start, start + line.len());
-        let phrase = p.text()[first_line_of(p.text(), range)].trim().to_owned();
-        // The words are text, not code: the message and its fix print them as written.
-        p.error_at(Code::S024, range, [Arg::Text(phrase.into())]);
+        let first_line = first_line_of(p.text(), range);
+        let phrase = p.text()[first_line].trim().to_owned();
+        let advice = match element {
+            Some(element) => show_line(p, element.cover(first_line)),
+            None => show_text(p, &phrase),
+        };
+        p.error_at(Code::S024, range, [Arg::Text(phrase.into()), advice]);
     }
     m.complete(p, SyntaxKind::ERROR);
+}
+
+/// Whether the `;` at the cursor ends an entity: `&amp;` or `&#39;`.
+fn at_end_of_entity(p: &mut Parser<'_>) -> bool {
+    let end = p.current_token_start();
+    let before = &p.text()[..end];
+    let entity = before.trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '#');
+    entity.len() < before.len() && entity.ends_with('&')
+}
+
+/// The advice to show `text`, which stands where code goes: in a tag, or as a string where one shows the
+/// same.
+fn show_text(p: &Parser<'_>, text: &str) -> Arg {
+    /// What a tag's content reads as something else than its characters, and a string doesn't, or the
+    /// other way around: a tag, an entity, `@@`, a quote, an escape and a hole.
+    const DIFFERS: [&str; 6] = ["<", "&", "@@", "\"", "\\", "${"];
+    let string = text.replace("@{", "${");
+    let is_same = !DIFFERS.iter().any(|sign| text.contains(sign));
+    if is_same && is_right_or_cut(p, text, &format!("\"{string}\"")) {
+        let args = [in_a_tag(p, text, "p"), Arg::Text(string.into())];
+        Arg::Note(NoteId::PutInATagOrAString, args.into())
+    } else {
+        put_in_a_tag(p, text)
+    }
+}
+
+/// The advice to show what stands at `line`, an element with text behind it: all of it in one tag, since
+/// two statements can't share a line.
+fn show_line(p: &Parser<'_>, line: TextRange) -> Arg {
+    put_in_a_tag(p, p.text()[line].trim())
+}
+
+fn put_in_a_tag(p: &Parser<'_>, text: &str) -> Arg {
+    let tag = tag_around(text);
+    let args = [in_a_tag(p, text, tag), Arg::Text(tag.into())];
+    Arg::Note(NoteId::PutInATag, args.into())
+}
+
+/// The name of a tag that may hold `text`: a `<div>` where it has an element in it that a `<p>` can't
+/// hold, or a component, which may start with one.
+fn tag_around(text: &str) -> &'static str {
+    /// The elements that stand in a line of text most.
+    const IN_A_LINE: [&str; 21] = [
+        "a", "abbr", "b", "br", "button", "code", "em", "i", "img", "input", "kbd", "label",
+        "mark", "s", "small", "span", "strong", "sub", "sup", "time", "u",
+    ];
+    let mut tags = text.split('<').skip(1);
+    let is_line = tags.all(|tag| {
+        let name = &tag[..tag_name_len(tag, 0)];
+        name.is_empty() || IN_A_LINE.contains(&name)
+    });
+    if is_line { "p" } else { "div" }
+}
+
+/// `text` as the content of the `tag` that a fix line shows, or `…` where it can't be one.
+fn in_a_tag(p: &Parser<'_>, text: &str, tag: &str) -> Arg {
+    let line = format!("<{tag}>{text}</{tag}>");
+    let is_right = !text.contains('\n') && is_right_or_cut(p, text, &line);
+    Arg::Text(if is_right { text } else { "…" }.into())
+}
+
+/// Whether `line`, which shows `text`, is right in a body. A text that a message cuts short is never
+/// read back: nobody takes a `…` for the text.
+fn is_right_or_cut(p: &Parser<'_>, text: &str, line: &str) -> bool {
+    enough_to_show(text).len() < text.len() || p.reads_in_body(line)
 }
 
 /// The cursor's line from the cursor on.

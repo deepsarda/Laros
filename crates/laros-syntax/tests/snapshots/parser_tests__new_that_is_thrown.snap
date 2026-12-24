@@ -1,0 +1,142 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (153 bytes, trailing-lf) ===
+throw new Error("a")
+throw new TypeError("a", { cause: e })
+if (c) { throw new Error("a") }
+f(() => { throw new Error("a ${b}") })
+throw new Set(xs)
+g()
+=== OUTPUT ===
+SOURCE_FILE@0..153
+  ERROR@0..20
+    ERROR@0..5
+      NAME@0..5 "throw"
+    WHITESPACE@5..6 " "
+    NAME@6..9 "new"
+    WHITESPACE@9..10 " "
+    NAME@10..15 "Error"
+    L_PAREN@15..16 "("
+    STRING_OPEN@16..17 "\""
+    STRING_TEXT@17..18 "a"
+    STRING_CLOSE@18..19 "\""
+    R_PAREN@19..20 ")"
+  NEWLINE@20..21 "\n"
+  ERROR@21..59
+    ERROR@21..26
+      NAME@21..26 "throw"
+    WHITESPACE@26..27 " "
+    NAME@27..30 "new"
+    WHITESPACE@30..31 " "
+    NAME@31..40 "TypeError"
+    L_PAREN@40..41 "("
+    STRING_OPEN@41..42 "\""
+    STRING_TEXT@42..43 "a"
+    STRING_CLOSE@43..44 "\""
+    COMMA@44..45 ","
+    WHITESPACE@45..46 " "
+    L_BRACE@46..47 "{"
+    WHITESPACE@47..48 " "
+    NAME@48..53 "cause"
+    COLON@53..54 ":"
+    WHITESPACE@54..55 " "
+    NAME@55..56 "e"
+    WHITESPACE@56..57 " "
+    R_BRACE@57..58 "}"
+    R_PAREN@58..59 ")"
+  NEWLINE@59..60 "\n"
+  IF_STMT@60..91
+    KW_IF@60..62 "if"
+    WHITESPACE@62..63 " "
+    CONDITION@63..66
+      L_PAREN@63..64 "("
+      PATH_EXPR@64..65
+        NAME@64..65 "c"
+      R_PAREN@65..66 ")"
+    WHITESPACE@66..67 " "
+    BLOCK@67..91
+      L_BRACE@67..68 "{"
+      WHITESPACE@68..69 " "
+      ERROR@69..89
+        ERROR@69..74
+          NAME@69..74 "throw"
+        WHITESPACE@74..75 " "
+        NAME@75..78 "new"
+        WHITESPACE@78..79 " "
+        NAME@79..84 "Error"
+        L_PAREN@84..85 "("
+        STRING_OPEN@85..86 "\""
+        STRING_TEXT@86..87 "a"
+        STRING_CLOSE@87..88 "\""
+        R_PAREN@88..89 ")"
+      WHITESPACE@89..90 " "
+      R_BRACE@90..91 "}"
+  NEWLINE@91..92 "\n"
+  EXPR_STMT@92..130
+    CALL_EXPR@92..130
+      PATH_EXPR@92..93
+        NAME@92..93 "f"
+      ARG_LIST@93..130
+        L_PAREN@93..94 "("
+        ARG@94..129
+          LAMBDA_EXPR@94..129
+            PARAM_LIST@94..96
+              L_PAREN@94..95 "("
+              R_PAREN@95..96 ")"
+            WHITESPACE@96..97 " "
+            FAT_ARROW@97..99 "=>"
+            WHITESPACE@99..100 " "
+            BLOCK@100..129
+              L_BRACE@100..101 "{"
+              WHITESPACE@101..102 " "
+              ERROR@102..127
+                ERROR@102..107
+                  NAME@102..107 "throw"
+                WHITESPACE@107..108 " "
+                NAME@108..111 "new"
+                WHITESPACE@111..112 " "
+                NAME@112..117 "Error"
+                L_PAREN@117..118 "("
+                STRING_OPEN@118..119 "\""
+                STRING_TEXT@119..121 "a "
+                DOLLAR_L_BRACE@121..123 "${"
+                NAME@123..124 "b"
+                R_BRACE@124..125 "}"
+                STRING_CLOSE@125..126 "\""
+                R_PAREN@126..127 ")"
+              WHITESPACE@127..128 " "
+              R_BRACE@128..129 "}"
+        R_PAREN@129..130 ")"
+  NEWLINE@130..131 "\n"
+  ERROR@131..148
+    ERROR@131..136
+      NAME@131..136 "throw"
+    WHITESPACE@136..137 " "
+    NAME@137..140 "new"
+    WHITESPACE@140..141 " "
+    NAME@141..144 "Set"
+    L_PAREN@144..145 "("
+    NAME@145..147 "xs"
+    R_PAREN@147..148 ")"
+  NEWLINE@148..149 "\n"
+  EXPR_STMT@149..152
+    CALL_EXPR@149..152
+      PATH_EXPR@149..150
+        NAME@149..150 "g"
+      ARG_LIST@150..152
+        L_PAREN@150..151 "("
+        R_PAREN@151..152 ")"
+  NEWLINE@152..153 "\n"
+=== DIAGNOSTICS ===
+S159@0..5 "throw": Laros has no `throw`
+    fix: Write `return Err(…)` instead.
+S159@21..26 "throw": Laros has no `throw`
+    fix: Write `return Err(…)` instead.
+S159@69..74 "throw": Laros has no `throw`
+    fix: Write `return Err(…)` instead.
+S159@102..107 "throw": Laros has no `throw`
+    fix: Write `return Err(…)` instead.
+S159@131..136 "throw": Laros has no `throw`
+    fix: Write `return Err(…)` instead.

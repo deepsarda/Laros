@@ -11,10 +11,9 @@ mod table;
 use std::fmt;
 
 pub use currency::CurrencyId;
-pub(crate) use foreign_names::{
-    InLaros, Replacement, WrittenAs, is_laros_case, name_from_elsewhere, replaced_js_global,
-};
+pub(crate) use foreign_names::{InLaros, WrittenAs, is_laros_case, name_from_elsewhere};
 pub(crate) use keeps::{KeptAs, KeptParam, is_keeping_method};
+pub(crate) use laros_syntax::{Replacement, replaced_js_global};
 
 use keeps::Keeps;
 use table::STD_TABLE;

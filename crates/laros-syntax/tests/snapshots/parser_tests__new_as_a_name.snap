@@ -1,0 +1,99 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (74 bytes, trailing-lf) ===
+a = new
+Date = b
+a = new(1)
+a = b.new
+a = new.b
+new = Date
+a = [new, Set]
+=== OUTPUT ===
+SOURCE_FILE@0..74
+  ASSIGN_STMT@0..7
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    PATH_EXPR@4..7
+      NAME@4..7 "new"
+  NEWLINE@7..8 "\n"
+  ASSIGN_STMT@8..16
+    PATH_EXPR@8..12
+      NAME@8..12 "Date"
+    WHITESPACE@12..13 " "
+    EQ@13..14 "="
+    WHITESPACE@14..15 " "
+    PATH_EXPR@15..16
+      NAME@15..16 "b"
+  NEWLINE@16..17 "\n"
+  ASSIGN_STMT@17..27
+    PATH_EXPR@17..18
+      NAME@17..18 "a"
+    WHITESPACE@18..19 " "
+    EQ@19..20 "="
+    WHITESPACE@20..21 " "
+    CALL_EXPR@21..27
+      PATH_EXPR@21..24
+        NAME@21..24 "new"
+      ARG_LIST@24..27
+        L_PAREN@24..25 "("
+        ARG@25..26
+          LITERAL_EXPR@25..26
+            NUMBER@25..26 "1"
+        R_PAREN@26..27 ")"
+  NEWLINE@27..28 "\n"
+  ASSIGN_STMT@28..37
+    PATH_EXPR@28..29
+      NAME@28..29 "a"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    FIELD_EXPR@32..37
+      PATH_EXPR@32..33
+        NAME@32..33 "b"
+      DOT@33..34 "."
+      NAME@34..37 "new"
+  NEWLINE@37..38 "\n"
+  ASSIGN_STMT@38..47
+    PATH_EXPR@38..39
+      NAME@38..39 "a"
+    WHITESPACE@39..40 " "
+    EQ@40..41 "="
+    WHITESPACE@41..42 " "
+    FIELD_EXPR@42..47
+      PATH_EXPR@42..45
+        NAME@42..45 "new"
+      DOT@45..46 "."
+      NAME@46..47 "b"
+  NEWLINE@47..48 "\n"
+  ASSIGN_STMT@48..58
+    PATH_EXPR@48..51
+      NAME@48..51 "new"
+    WHITESPACE@51..52 " "
+    EQ@52..53 "="
+    WHITESPACE@53..54 " "
+    PATH_EXPR@54..58
+      NAME@54..58 "Date"
+  NEWLINE@58..59 "\n"
+  ASSIGN_STMT@59..73
+    PATH_EXPR@59..60
+      NAME@59..60 "a"
+    WHITESPACE@60..61 " "
+    EQ@61..62 "="
+    WHITESPACE@62..63 " "
+    LIST_EXPR@63..73
+      L_BRACKET@63..64 "["
+      PATH_EXPR@64..67
+        NAME@64..67 "new"
+      COMMA@67..68 ","
+      WHITESPACE@68..69 " "
+      PATH_EXPR@69..72
+        NAME@69..72 "Set"
+      R_BRACKET@72..73 "]"
+  NEWLINE@73..74 "\n"
+=== DIAGNOSTICS ===
+(none)

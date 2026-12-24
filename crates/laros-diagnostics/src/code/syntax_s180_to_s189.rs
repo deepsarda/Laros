@@ -1,4 +1,4 @@
-//! The code table's S rows S180 to S189 — Syntax: what a body can't hold, imports, names that
+//! The code table's S rows S180 to S189 — Syntax: a `return` where there's none, imports, names that
 //! share a declaration, and addresses without quotes.
 //!
 //! One link of the chain `code/mod.rs` calls `define_codes!` through: this file's rows are
@@ -16,7 +16,7 @@ macro_rules! syntax_codes_s180_to_s189 {
                 count_in_text: false,
                 text: "{0}'s body has no `return`: its markup stands in it",
                 fix: "{1}",
-                explain: "The body of a component, a page or a layout shows the markup that stands in it, in the order it's written, as in `component Card(string title) { <p>@{title}</p> }`. So it returns nothing, and neither does an `if`, a `for` or an arm of a `match` in it. Where there's nothing to show in some case, the markup goes in an `if`, which needs no `else`. A function, a lambda and a handler inside the body return their values as anywhere.",
+                explain: "The body of a component, a page or a layout shows the markup that stands in it, in the order it's written, as in `component Card(string title) { <p>@{title}</p> }`. So it returns nothing, and neither does an `if`, a `for`, a `while` or an arm of a `match` in it. A block whose value is used, like an `if` after a `=`, gives its last line. Where there's nothing to show in some case, the markup goes in an `if`, which needs no `else`. A function, a lambda and a handler inside the body return their values as anywhere.",
             }
             S181 {
                 meaning: "two of JavaScript's imports in one, like `import React, { useState } from \"react\"`",
@@ -44,6 +44,15 @@ macro_rules! syntax_codes_s180_to_s189 {
                 text: "`{0}` is a text, and its quotes are missing",
                 fix: "Write {1}.",
                 explain: "An address is a text like any other, so in code it stands in double quotes: `string home = \"https://example.com\"`. In a `style` block it stands in a `url(\"…\")`. In page text, as in `<p>See https://example.com</p>`, it needs none. A `//` starts no comment anywhere: a comment is written `<!-- -->`.",
+            }
+            S184 {
+                meaning: "`return` in an `after response` block, like `after response { return }`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "an `after response` block has no `return`: it runs once the answer has gone",
+                fix: "{0}",
+                explain: "The block of an `after response` runs once the function has returned and its answer has gone, so there's nothing left to return, and no function to leave. What runs in one case only goes in an `if`, with an `else` for the rest, and `break` leaves a loop. A lambda or a function inside the block has its own `return`.",
             }
         }
     };

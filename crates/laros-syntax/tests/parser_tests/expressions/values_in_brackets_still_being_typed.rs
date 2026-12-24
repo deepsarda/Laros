@@ -77,7 +77,10 @@ fn a_string_left_open_in_a_field_or_a_key_is_the_one_error() {
 #[test]
 fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() {
     let input = "x = Todo { a: 1; b }\ny = 2\n";
-    let expected = [missing(input, "`:`", "}", 0)];
+    let expected = [Diag {
+        fix: "Write `{ a: 1; b: b }` instead.".to_owned(),
+        ..missing(input, "`:`", "}", 0)
+    }];
     assert_parse("field_with_no_value", Entry::Body, input, &expected);
     for (name, input, found) in [
         (

@@ -130,17 +130,11 @@ fn a_brace_left_out_after_env_is_one_error_and_its_variables_stay() {
     }
 }
 
-/// Habits from other languages: a record that extends another, one with an `=`, a set of tokens
-/// with a name. "One word left over on a line is part of that line's one error." A record with its
+/// Habits from other languages: a record with an `=`, a set of tokens with a name. "One word left over on a line is part of that line's one error." A record with its
 /// fields in parentheses is in `records_with_parameters.rs`.
 #[test]
 fn words_where_the_brace_goes_are_one_error_over_them_and_the_body_stays() {
     for (broken, meant, words) in [
-        (
-            "record Q extends P { string a }\n",
-            "record Q { string a }\n",
-            "extends P",
-        ),
         ("record Q = { string a }\n", "record Q { string a }\n", "="),
         (
             "impl Shape Circle { function number area() { return 1 } }\n",
@@ -162,6 +156,18 @@ fn words_where_the_brace_goes_are_one_error_over_them_and_the_body_stays() {
             &[in_place_of(&input, "`{`", words)],
         );
     }
+}
+
+/// "Nothing inherits" (Types → No classes), so the other record's fields go in this one.
+#[test]
+fn a_record_that_extends_another_is_one_error_that_names_it() {
+    let input = format!("record Q extends P {{ string a }}\n{BELOW}");
+    let error = Diag {
+        fix: "Write `record Q { … }`, with the fields of `P` in it.".to_owned(),
+        ..in_place_of(&input, "`{`", "extends P")
+    };
+    let meant = format!("record Q {{ string a }}\n{BELOW}");
+    assert_reads_as(Entry::File, &input, &meant, &["extends P"], &[error]);
 }
 
 /// "An extra one is skipped, and the text after it is read as if it weren't there."

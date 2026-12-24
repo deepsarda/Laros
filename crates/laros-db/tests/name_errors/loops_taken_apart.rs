@@ -158,29 +158,43 @@ fn assert_loop_errors(header: &str, row: &str, expected: &[Expected]) {
 #[test]
 fn a_loop_without_its_parentheses_is_one_error_and_declares_the_names_its_header_gives() {
     for (header, meant, row) in [
-        ("n of names", "… n of names; key …", "@{n}"),
-        ("n in names", "… n of names; key …", "@{n}"),
-        ("names as n", "… n of names; key …", "@{n}"),
-        ("names as n (n)", "… n of names; key …", "@{n}"),
-        ("a, b of names", "… of names; key …", "@{a} @{b}"),
+        ("n of names", "string n of names; key n", "@{n}"),
+        ("n in names", "string n of names; key n", "@{n}"),
+        ("names as n", "string n of names; key n", "@{n}"),
+        ("names as n (n)", "string n of names; key n", "@{n}"),
         (
             "string n of names; key n)",
             "string n of names; key n",
             "@{n}",
         ),
-        ("names", "… of names; key …", "<b>a</b>"),
+        ("names", "string name of names; key name", "<b>a</b>"),
     ] {
         assert_loop_errors(header, row, &[no_parentheses(header, meant)]);
     }
 }
 
-/// `@for x {` gives a list and no name for its item, and no `x` is declared to be the list.
+/// Two names are a list's index and item, or a map's key and value, and the advice has a loop for each.
+#[test]
+fn a_loop_without_its_parentheses_over_two_names_declares_both_and_has_the_loop_of_a_list_and_of_a_map()
+ {
+    let header = "a, b of names";
+    let message =
+        format!("`@for {header} {{` looks like a @for without the parentheses around its header");
+    let fix = "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `@@for`.";
+    assert_loop_errors(header, "@{a} @{b}", &[error(Code::S025, &message, fix)]);
+}
+
+/// `@for x {` gives a list and no name for its item, and no `x` is declared to be the list. A list
+/// whose name tells no type is one of `Item`s.
 #[test]
 fn a_loop_without_its_parentheses_over_an_unknown_list_has_the_lists_error_too() {
     assert_loop_errors(
         "«x»",
         "a",
-        &[no_parentheses("x", "… of x; key …"), unknown("x", None)],
+        &[
+            no_parentheses("x", "Item item of x; key item.id"),
+            unknown("x", None),
+        ],
     );
 }
 
@@ -190,7 +204,7 @@ fn a_name_the_header_of_a_loop_without_its_parentheses_does_not_give_is_unknown(
         "names as n",
         "@{n} @{«row»}",
         &[
-            no_parentheses("names as n", "… n of names; key …"),
+            no_parentheses("names as n", "string n of names; key n"),
             unknown("row", None),
         ],
     );

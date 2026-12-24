@@ -5,25 +5,42 @@
 //! `stacker::maybe_grow` for deep nesting.
 
 mod args;
+mod arm_condition;
+mod arm_patterns;
 mod arms;
 mod atoms;
 mod brace_scan;
+mod called_class;
+mod code_to_write;
 mod condition_decl;
 mod element_ahead;
+mod foreign_arms;
 mod foreign_infix;
 mod foreign_ops;
+mod if_after_value;
 mod if_expr;
 mod is_test;
 mod lambda;
 mod misplaced_assign;
+mod new_class;
+mod null_signs;
+mod number;
+mod one_added;
+mod own_names;
 mod patterns;
 mod postfix;
 mod pratt;
 mod record_map;
+mod rest_of_arm;
+mod shorthand;
 mod spare_braces;
+mod statement_signs;
+mod statements_in_braces;
 mod strings;
 mod ternary;
 mod timer;
+mod unopened_arms;
+mod without_repeats;
 
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code};
@@ -47,6 +64,7 @@ pub(super) use self::brace_scan::BraceScans;
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::{at_assign_op, at_foreign_word, bump_assign_op};
+pub(super) use self::own_names::OwnNames;
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
 pub(super) use self::spare_braces::SpareBraces;
 pub(crate) use self::strings::{parse_string, parse_string_expr};
@@ -236,7 +254,8 @@ fn at_line_of_its_own(p: &mut Parser<'_>) -> bool {
     if !p.current_break_before() || !matches!(around, None | Some(Nest::Block)) {
         return false;
     }
-    let is_own = (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
+    let is_own = (arms::directly_in_arms(p)
+        && (arms::arm_starts_at(p, 0) || foreign_arms::starts_at(p, 0)))
         || ((at_statement_only(p) || decls::at_declaration(p)) && !at_value_that_goes_on(p));
     if is_own {
         p.note_own_line();

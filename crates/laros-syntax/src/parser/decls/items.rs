@@ -11,6 +11,7 @@ use crate::parser::decls::dispatch;
 use crate::parser::decls::fields_in_parens::parse_fields_in_parens;
 use crate::parser::decls::function::{at_type_params, parse_clauses};
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
+use crate::parser::decls::heritage::{self, Heritage};
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{
     ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair, remove_it,
@@ -36,7 +37,7 @@ pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
     };
     header.part(parse_param_list(p, site, name));
     skip_extra_closes(p);
-    parse_clauses(p);
+    parse_clauses(p, name);
     header.body(p, Body::Ui(what), Lacks::Brace);
     kind
 }
@@ -105,9 +106,22 @@ pub(super) fn parse_record_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let header = Header::start(p);
     let name = parse_name_to_write(p);
     if !parse_fields_in_parens(p, name.as_deref()) {
+        if let Some(name) = name {
+            refuse_extended(p, &name);
+        }
         header.body(p, Body::Fields, Lacks::Brace);
     }
     SyntaxKind::RECORD_DECL
+}
+
+/// Takes what the record called `name` `extends` at the cursor, if it does: the fields of those types
+/// are its own too.
+fn refuse_extended(p: &mut Parser<'_>, name: &str) {
+    let at = p.nth_offset(0);
+    if let Some(extended) = Heritage::before_body(p, at, heritage::OF_RECORD) {
+        let fix = extended.bases.record(p, "", name, Vec::new());
+        extended.refuse(p, fix);
+    }
 }
 
 /// One field of a record or a collection: its attributes, type and name, and its value if it

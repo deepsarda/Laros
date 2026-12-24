@@ -255,7 +255,7 @@ SOURCE_FILE@0..310
   NEWLINE@309..310 "\n"
 === DIAGNOSTICS ===
 S104@16..48 "a: ChangeEvent<HTMLInputElement>": `a: ChangeEvent<HTMLInputElement>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `ChangeEvent<dom.HTMLInputElement> a`.
+    fix: Write `dom.Event a`.
 S104@50..77 "b: Map<string, HTMLElement>": `b: Map<string, HTMLElement>` is in TypeScript's order: in Laros the type comes first
     fix: Write `Map<string, dom.HTMLElement> b`.
 S156@91..132 "const h = (a: Array<Array<ReactNode>>) =>": Laros has no `const`

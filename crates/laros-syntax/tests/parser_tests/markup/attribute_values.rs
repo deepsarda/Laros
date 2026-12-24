@@ -123,6 +123,15 @@ one_bad_value! {
     a_javascript_comment_as_a_value: "<p class=/* a */>hi</p>\n", "/* a */", "class=\"…\"";
     a_javascript_comment_before_another_attribute: "<p class=/* a b */ id=\"c\">hi</p>\n",
         "/* a b */", "class=\"…\"";
+    /// With a value after it, it's a comment: see `comments_of_javascript_in_a_tag`.
+    a_javascript_comment_before_the_slash_of_its_tag: "<img alt=/* a */ />\n<i>c</i>\n", "/* a */",
+        "alt=\"…\"";
+    a_javascript_comment_right_before_the_slash_of_its_tag: "<img alt=/* a *//>\n<i>c</i>\n",
+        "/* a */", "alt=\"…\"";
+    a_javascript_comment_after_a_space_and_before_the_end_of_its_tag: "<p a= /* x */>z</p>\n<i>c</i>\n",
+        "/* x */", "a=\"…\"";
+    a_javascript_comment_before_the_end_of_the_tag_on_the_next_line:
+        "<p class=/* a */\n>hi</p>\n", "/* a */", "class=\"…\"";
 }
 
 // Before a `/>`, which closes the tag, so the `x` after it is no content of the element's.

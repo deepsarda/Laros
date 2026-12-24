@@ -191,15 +191,57 @@ fn a_hole_at_the_start_of_a_line_keeps_the_indentation_past_the_shared() {
 
 #[test]
 fn each_layout_mistake_of_a_multi_line_string_is_one_error() {
-    // Rule 1, both ends, and rule 4. Wording is checked where the messages are.
+    // Rule 1, both ends, and rule 4, whose lines count from the opening's.
+    let after =
+        "text follows the opening \"\"\" on its line, and a \"\"\" string starts on the next line";
+    let before = "text precedes the closing \"\"\" on its line, and a \"\"\" closing delimiter starts its line";
+    let mixed = |line: u32, indent: &str, first: u32, other: &str| {
+        format!(
+            "line {line} of this string is indented with {indent}, and line {first} with {other}, so they share no indentation"
+        )
+    };
     let cases = [
-        ("\"\"\" a\n  b\n  \"\"\"", 1),
-        ("\"\"\"\n  a\n  b \"\"\"", 1),
-        ("\"\"\"\n  a\n\tb\n  \"\"\"", 1),
-        ("\"\"\"\n  a\n  b\n  \"\"\"", 0),
+        ("\"\"\" a\n  b\n  \"\"\"", after.to_owned()),
+        ("\"\"\"a\"\"\"", after.to_owned()),
+        ("\"\"\"${x}\n  b\n  \"\"\"", after.to_owned()),
+        ("\"\"\"\n  a\n  b \"\"\"", before.to_owned()),
+        ("\"\"\"\n  a\n  ${x}\"\"\"", before.to_owned()),
+        ("\"\"\"\n  a\n\tb\n  \"\"\"", mixed(3, "a tab", 2, "spaces")),
+        (
+            "\"\"\"\n\ta\n\n  b\n\t\"\"\"",
+            mixed(4, "spaces", 2, "a tab"),
+        ),
+        (
+            "\"\"\"\n \n  a\n  b\n\t\"\"\"",
+            mixed(5, "a tab", 3, "spaces"),
+        ),
+        (
+            "\"\"\"\n  \ta\n   b\n  \"\"\"",
+            mixed(3, "spaces", 2, "a tab"),
+        ),
+        // Only the first line that differs is told.
+        (
+            "\"\"\"\n  a\n\tb\n\tc\n\"\"\"",
+            mixed(3, "a tab", 2, "spaces"),
+        ),
     ];
-    for (string, count) in cases {
-        assert_eq!(value_of(string).errors.len(), count, "{string:?}");
+    for (string, message) in cases {
+        let messages: Vec<String> = value_of(string)
+            .errors
+            .into_iter()
+            .map(|error| {
+                let (code, args) = error.code_and_args();
+                code.message(&args)
+            })
+            .collect();
+        assert_eq!(messages, [message], "{string:?}");
+    }
+    for string in [
+        "\"\"\"\n  a\n  b\n  \"\"\"",
+        "\"\"\" \t\n  a\n  \"\"\"",
+        "\"\"\"\n\"\"\"",
+    ] {
+        assert_eq!(value_of(string).errors, [], "{string:?}");
     }
 }
 

@@ -1,0 +1,210 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (212 bytes, trailing-lf) ===
+function void f(string id, string title) {
+  save({ id, title })
+  Todo t = Todo { id: 1, title }
+  save(t, { done: true, id, title })
+}
+component C(string id) {
+  <Card data=@{{ id }} />
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..212
+  FUNCTION_DECL@0..136
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..40
+      L_PAREN@15..16 "("
+      PARAM@16..25
+        NAME_TYPE@16..22
+          KW_STRING@16..22 "string"
+        WHITESPACE@22..23 " "
+        NAME_DEF@23..25
+          NAME@23..25 "id"
+      COMMA@25..26 ","
+      WHITESPACE@26..27 " "
+      PARAM@27..39
+        NAME_TYPE@27..33
+          KW_STRING@27..33 "string"
+        WHITESPACE@33..34 " "
+        NAME_DEF@34..39
+          NAME@34..39 "title"
+      R_PAREN@39..40 ")"
+    WHITESPACE@40..41 " "
+    BLOCK@41..136
+      L_BRACE@41..42 "{"
+      NEWLINE@42..43 "\n"
+      WHITESPACE@43..45 "  "
+      EXPR_STMT@45..64
+        CALL_EXPR@45..64
+          PATH_EXPR@45..49
+            NAME@45..49 "save"
+          ARG_LIST@49..64
+            L_PAREN@49..50 "("
+            ARG@50..63
+              BRACES_EXPR@50..63
+                L_BRACE@50..51 "{"
+                WHITESPACE@51..52 " "
+                RECORD_FIELD@52..54
+                  NAME_REF@52..54
+                    NAME@52..54 "id"
+                COMMA@54..55 ","
+                WHITESPACE@55..56 " "
+                RECORD_FIELD@56..61
+                  NAME_REF@56..61
+                    NAME@56..61 "title"
+                WHITESPACE@61..62 " "
+                R_BRACE@62..63 "}"
+            R_PAREN@63..64 ")"
+      NEWLINE@64..65 "\n"
+      WHITESPACE@65..67 "  "
+      VALUE_DECL@67..97
+        NAME_TYPE@67..71
+          NAME@67..71 "Todo"
+        WHITESPACE@71..72 " "
+        NAME_DEF@72..73
+          NAME@72..73 "t"
+        WHITESPACE@73..74 " "
+        EQ@74..75 "="
+        WHITESPACE@75..76 " "
+        RECORD_EXPR@76..97
+          NAME_TYPE@76..80
+            NAME@76..80 "Todo"
+          WHITESPACE@80..81 " "
+          L_BRACE@81..82 "{"
+          WHITESPACE@82..83 " "
+          RECORD_FIELD@83..88
+            NAME_REF@83..85
+              NAME@83..85 "id"
+            COLON@85..86 ":"
+            WHITESPACE@86..87 " "
+            LITERAL_EXPR@87..88
+              NUMBER@87..88 "1"
+          COMMA@88..89 ","
+          WHITESPACE@89..90 " "
+          RECORD_FIELD@90..95
+            NAME_REF@90..95
+              NAME@90..95 "title"
+          WHITESPACE@95..96 " "
+          R_BRACE@96..97 "}"
+      NEWLINE@97..98 "\n"
+      WHITESPACE@98..100 "  "
+      EXPR_STMT@100..134
+        CALL_EXPR@100..134
+          PATH_EXPR@100..104
+            NAME@100..104 "save"
+          ARG_LIST@104..134
+            L_PAREN@104..105 "("
+            ARG@105..106
+              PATH_EXPR@105..106
+                NAME@105..106 "t"
+            COMMA@106..107 ","
+            WHITESPACE@107..108 " "
+            ARG@108..133
+              BRACES_EXPR@108..133
+                L_BRACE@108..109 "{"
+                WHITESPACE@109..110 " "
+                RECORD_FIELD@110..120
+                  NAME_REF@110..114
+                    NAME@110..114 "done"
+                  COLON@114..115 ":"
+                  WHITESPACE@115..116 " "
+                  LITERAL_EXPR@116..120
+                    KW_TRUE@116..120 "true"
+                COMMA@120..121 ","
+                WHITESPACE@121..122 " "
+                RECORD_FIELD@122..124
+                  NAME_REF@122..124
+                    NAME@122..124 "id"
+                COMMA@124..125 ","
+                WHITESPACE@125..126 " "
+                RECORD_FIELD@126..131
+                  NAME_REF@126..131
+                    NAME@126..131 "title"
+                WHITESPACE@131..132 " "
+                R_BRACE@132..133 "}"
+            R_PAREN@133..134 ")"
+      NEWLINE@134..135 "\n"
+      R_BRACE@135..136 "}"
+  NEWLINE@136..137 "\n"
+  COMPONENT_DECL@137..189
+    NAME@137..146 "component"
+    WHITESPACE@146..147 " "
+    NAME_DEF@147..148
+      NAME@147..148 "C"
+    PARAM_LIST@148..159
+      L_PAREN@148..149 "("
+      PARAM@149..158
+        NAME_TYPE@149..155
+          KW_STRING@149..155 "string"
+        WHITESPACE@155..156 " "
+        NAME_DEF@156..158
+          NAME@156..158 "id"
+      R_PAREN@158..159 ")"
+    WHITESPACE@159..160 " "
+    BLOCK@160..189
+      L_BRACE@160..161 "{"
+      NEWLINE@161..162 "\n"
+      WHITESPACE@162..164 "  "
+      EXPR_STMT@164..187
+        ELEMENT@164..187
+          START_TAG@164..187
+            LT@164..165 "<"
+            TAG_NAME@165..169 "Card"
+            WHITESPACE@169..170 " "
+            TAG_ATTRIBUTE@170..184
+              ATTR_NAME@170..174 "data"
+              EQ@174..175 "="
+              ATTR_VALUE_HOLE@175..184
+                INSERTION_EXPR@175..184
+                  AT_BRACE@175..177 "@{"
+                  EXPR_STMT@177..183
+                    BRACES_EXPR@177..183
+                      L_BRACE@177..178 "{"
+                      WHITESPACE@178..179 " "
+                      RECORD_FIELD@179..181
+                        NAME_REF@179..181
+                          NAME@179..181 "id"
+                      WHITESPACE@181..182 " "
+                      R_BRACE@182..183 "}"
+                  R_BRACE@183..184 "}"
+            WHITESPACE@184..185 " "
+            SLASH_GT@185..187 "/>"
+      NEWLINE@187..188 "\n"
+      R_BRACE@188..189 "}"
+  NEWLINE@189..190 "\n"
+  RECORD_DECL@190..211
+    NAME@190..196 "record"
+    WHITESPACE@196..197 " "
+    NAME_DEF@197..198
+      NAME@197..198 "R"
+    WHITESPACE@198..199 " "
+    L_BRACE@199..200 "{"
+    WHITESPACE@200..201 " "
+    FIELD_DECL@201..209
+      NAME_TYPE@201..207
+        KW_STRING@201..207 "string"
+      WHITESPACE@207..208 " "
+      NAME_DEF@208..209
+        NAME@208..209 "s"
+    WHITESPACE@209..210 " "
+    R_BRACE@210..211 "}"
+  NEWLINE@211..212 "\n"
+=== DIAGNOSTICS ===
+S020@54..55 ",": expected `:`, found `,`
+    fix: Write `{ id: id, title: title }` instead.
+S020@96..97 "}": expected `:`, found `}`
+    fix: Write `{ id: 1, title: title }` instead.
+S020@124..125 ",": expected `:`, found `,`
+    fix: Write `{ done: true, id: id, title: title }` instead.
+S020@182..183 "}": expected `:`, found `}`
+    fix: Write `{ id: id }` instead.

@@ -1,0 +1,425 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (334 bytes, trailing-lf) ===
+a = new Set(xs)
+a = new Set<string>(xs)
+a = new Set(user.tags)
+a = new Set(xs.map(f))
+a = new Set(users.map((User u) => u.id))
+a = new Set()
+a = new Set
+a = new Set([])
+a = new Set<string>()
+a = new Set<string>([])
+a = new Set([a, b])
+a = new Set<string>([a, b])
+a = new Set([1,])
+a = new Set([[1, 2], [3]])
+a = new Set([f(a, b), c])
+=== OUTPUT ===
+SOURCE_FILE@0..334
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..15
+      ERROR@4..11
+        NAME@4..7 "new"
+        WHITESPACE@7..8 " "
+        NAME@8..11 "Set"
+      ARG_LIST@11..15
+        L_PAREN@11..12 "("
+        ARG@12..14
+          PATH_EXPR@12..14
+            NAME@12..14 "xs"
+        R_PAREN@14..15 ")"
+  NEWLINE@15..16 "\n"
+  ASSIGN_STMT@16..39
+    PATH_EXPR@16..17
+      NAME@16..17 "a"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    CALL_EXPR@20..39
+      ERROR@20..27
+        NAME@20..23 "new"
+        WHITESPACE@23..24 " "
+        NAME@24..27 "Set"
+      TYPE_ARG_LIST@27..35
+        LT@27..28 "<"
+        NAME_TYPE@28..34
+          KW_STRING@28..34 "string"
+        GT@34..35 ">"
+      ARG_LIST@35..39
+        L_PAREN@35..36 "("
+        ARG@36..38
+          PATH_EXPR@36..38
+            NAME@36..38 "xs"
+        R_PAREN@38..39 ")"
+  NEWLINE@39..40 "\n"
+  ASSIGN_STMT@40..62
+    PATH_EXPR@40..41
+      NAME@40..41 "a"
+    WHITESPACE@41..42 " "
+    EQ@42..43 "="
+    WHITESPACE@43..44 " "
+    CALL_EXPR@44..62
+      ERROR@44..51
+        NAME@44..47 "new"
+        WHITESPACE@47..48 " "
+        NAME@48..51 "Set"
+      ARG_LIST@51..62
+        L_PAREN@51..52 "("
+        ARG@52..61
+          FIELD_EXPR@52..61
+            PATH_EXPR@52..56
+              NAME@52..56 "user"
+            DOT@56..57 "."
+            NAME@57..61 "tags"
+        R_PAREN@61..62 ")"
+  NEWLINE@62..63 "\n"
+  ASSIGN_STMT@63..85
+    PATH_EXPR@63..64
+      NAME@63..64 "a"
+    WHITESPACE@64..65 " "
+    EQ@65..66 "="
+    WHITESPACE@66..67 " "
+    CALL_EXPR@67..85
+      ERROR@67..74
+        NAME@67..70 "new"
+        WHITESPACE@70..71 " "
+        NAME@71..74 "Set"
+      ARG_LIST@74..85
+        L_PAREN@74..75 "("
+        ARG@75..84
+          CALL_EXPR@75..84
+            FIELD_EXPR@75..81
+              PATH_EXPR@75..77
+                NAME@75..77 "xs"
+              DOT@77..78 "."
+              NAME@78..81 "map"
+            ARG_LIST@81..84
+              L_PAREN@81..82 "("
+              ARG@82..83
+                PATH_EXPR@82..83
+                  NAME@82..83 "f"
+              R_PAREN@83..84 ")"
+        R_PAREN@84..85 ")"
+  NEWLINE@85..86 "\n"
+  ASSIGN_STMT@86..126
+    PATH_EXPR@86..87
+      NAME@86..87 "a"
+    WHITESPACE@87..88 " "
+    EQ@88..89 "="
+    WHITESPACE@89..90 " "
+    CALL_EXPR@90..126
+      ERROR@90..97
+        NAME@90..93 "new"
+        WHITESPACE@93..94 " "
+        NAME@94..97 "Set"
+      ARG_LIST@97..126
+        L_PAREN@97..98 "("
+        ARG@98..125
+          CALL_EXPR@98..125
+            FIELD_EXPR@98..107
+              PATH_EXPR@98..103
+                NAME@98..103 "users"
+              DOT@103..104 "."
+              NAME@104..107 "map"
+            ARG_LIST@107..125
+              L_PAREN@107..108 "("
+              ARG@108..124
+                LAMBDA_EXPR@108..124
+                  PARAM_LIST@108..116
+                    L_PAREN@108..109 "("
+                    PARAM@109..115
+                      NAME_TYPE@109..113
+                        NAME@109..113 "User"
+                      WHITESPACE@113..114 " "
+                      NAME_DEF@114..115
+                        NAME@114..115 "u"
+                    R_PAREN@115..116 ")"
+                  WHITESPACE@116..117 " "
+                  FAT_ARROW@117..119 "=>"
+                  WHITESPACE@119..120 " "
+                  FIELD_EXPR@120..124
+                    PATH_EXPR@120..121
+                      NAME@120..121 "u"
+                    DOT@121..122 "."
+                    NAME@122..124 "id"
+              R_PAREN@124..125 ")"
+        R_PAREN@125..126 ")"
+  NEWLINE@126..127 "\n"
+  ASSIGN_STMT@127..140
+    PATH_EXPR@127..128
+      NAME@127..128 "a"
+    WHITESPACE@128..129 " "
+    EQ@129..130 "="
+    WHITESPACE@130..131 " "
+    CALL_EXPR@131..140
+      ERROR@131..138
+        NAME@131..134 "new"
+        WHITESPACE@134..135 " "
+        NAME@135..138 "Set"
+      ARG_LIST@138..140
+        L_PAREN@138..139 "("
+        R_PAREN@139..140 ")"
+  NEWLINE@140..141 "\n"
+  ASSIGN_STMT@141..152
+    PATH_EXPR@141..142
+      NAME@141..142 "a"
+    WHITESPACE@142..143 " "
+    EQ@143..144 "="
+    WHITESPACE@144..145 " "
+    ERROR@145..152
+      NAME@145..148 "new"
+      WHITESPACE@148..149 " "
+      NAME@149..152 "Set"
+  NEWLINE@152..153 "\n"
+  ASSIGN_STMT@153..168
+    PATH_EXPR@153..154
+      NAME@153..154 "a"
+    WHITESPACE@154..155 " "
+    EQ@155..156 "="
+    WHITESPACE@156..157 " "
+    CALL_EXPR@157..168
+      ERROR@157..164
+        NAME@157..160 "new"
+        WHITESPACE@160..161 " "
+        NAME@161..164 "Set"
+      ARG_LIST@164..168
+        L_PAREN@164..165 "("
+        ARG@165..167
+          LIST_EXPR@165..167
+            L_BRACKET@165..166 "["
+            R_BRACKET@166..167 "]"
+        R_PAREN@167..168 ")"
+  NEWLINE@168..169 "\n"
+  ASSIGN_STMT@169..190
+    PATH_EXPR@169..170
+      NAME@169..170 "a"
+    WHITESPACE@170..171 " "
+    EQ@171..172 "="
+    WHITESPACE@172..173 " "
+    CALL_EXPR@173..190
+      ERROR@173..180
+        NAME@173..176 "new"
+        WHITESPACE@176..177 " "
+        NAME@177..180 "Set"
+      TYPE_ARG_LIST@180..188
+        LT@180..181 "<"
+        NAME_TYPE@181..187
+          KW_STRING@181..187 "string"
+        GT@187..188 ">"
+      ARG_LIST@188..190
+        L_PAREN@188..189 "("
+        R_PAREN@189..190 ")"
+  NEWLINE@190..191 "\n"
+  ASSIGN_STMT@191..214
+    PATH_EXPR@191..192
+      NAME@191..192 "a"
+    WHITESPACE@192..193 " "
+    EQ@193..194 "="
+    WHITESPACE@194..195 " "
+    CALL_EXPR@195..214
+      ERROR@195..202
+        NAME@195..198 "new"
+        WHITESPACE@198..199 " "
+        NAME@199..202 "Set"
+      TYPE_ARG_LIST@202..210
+        LT@202..203 "<"
+        NAME_TYPE@203..209
+          KW_STRING@203..209 "string"
+        GT@209..210 ">"
+      ARG_LIST@210..214
+        L_PAREN@210..211 "("
+        ARG@211..213
+          LIST_EXPR@211..213
+            L_BRACKET@211..212 "["
+            R_BRACKET@212..213 "]"
+        R_PAREN@213..214 ")"
+  NEWLINE@214..215 "\n"
+  ASSIGN_STMT@215..234
+    PATH_EXPR@215..216
+      NAME@215..216 "a"
+    WHITESPACE@216..217 " "
+    EQ@217..218 "="
+    WHITESPACE@218..219 " "
+    CALL_EXPR@219..234
+      ERROR@219..226
+        NAME@219..222 "new"
+        WHITESPACE@222..223 " "
+        NAME@223..226 "Set"
+      ARG_LIST@226..234
+        L_PAREN@226..227 "("
+        ARG@227..233
+          LIST_EXPR@227..233
+            L_BRACKET@227..228 "["
+            PATH_EXPR@228..229
+              NAME@228..229 "a"
+            COMMA@229..230 ","
+            WHITESPACE@230..231 " "
+            PATH_EXPR@231..232
+              NAME@231..232 "b"
+            R_BRACKET@232..233 "]"
+        R_PAREN@233..234 ")"
+  NEWLINE@234..235 "\n"
+  ASSIGN_STMT@235..262
+    PATH_EXPR@235..236
+      NAME@235..236 "a"
+    WHITESPACE@236..237 " "
+    EQ@237..238 "="
+    WHITESPACE@238..239 " "
+    CALL_EXPR@239..262
+      ERROR@239..246
+        NAME@239..242 "new"
+        WHITESPACE@242..243 " "
+        NAME@243..246 "Set"
+      TYPE_ARG_LIST@246..254
+        LT@246..247 "<"
+        NAME_TYPE@247..253
+          KW_STRING@247..253 "string"
+        GT@253..254 ">"
+      ARG_LIST@254..262
+        L_PAREN@254..255 "("
+        ARG@255..261
+          LIST_EXPR@255..261
+            L_BRACKET@255..256 "["
+            PATH_EXPR@256..257
+              NAME@256..257 "a"
+            COMMA@257..258 ","
+            WHITESPACE@258..259 " "
+            PATH_EXPR@259..260
+              NAME@259..260 "b"
+            R_BRACKET@260..261 "]"
+        R_PAREN@261..262 ")"
+  NEWLINE@262..263 "\n"
+  ASSIGN_STMT@263..280
+    PATH_EXPR@263..264
+      NAME@263..264 "a"
+    WHITESPACE@264..265 " "
+    EQ@265..266 "="
+    WHITESPACE@266..267 " "
+    CALL_EXPR@267..280
+      ERROR@267..274
+        NAME@267..270 "new"
+        WHITESPACE@270..271 " "
+        NAME@271..274 "Set"
+      ARG_LIST@274..280
+        L_PAREN@274..275 "("
+        ARG@275..279
+          LIST_EXPR@275..279
+            L_BRACKET@275..276 "["
+            LITERAL_EXPR@276..277
+              NUMBER@276..277 "1"
+            COMMA@277..278 ","
+            R_BRACKET@278..279 "]"
+        R_PAREN@279..280 ")"
+  NEWLINE@280..281 "\n"
+  ASSIGN_STMT@281..307
+    PATH_EXPR@281..282
+      NAME@281..282 "a"
+    WHITESPACE@282..283 " "
+    EQ@283..284 "="
+    WHITESPACE@284..285 " "
+    CALL_EXPR@285..307
+      ERROR@285..292
+        NAME@285..288 "new"
+        WHITESPACE@288..289 " "
+        NAME@289..292 "Set"
+      ARG_LIST@292..307
+        L_PAREN@292..293 "("
+        ARG@293..306
+          LIST_EXPR@293..306
+            L_BRACKET@293..294 "["
+            LIST_EXPR@294..300
+              L_BRACKET@294..295 "["
+              LITERAL_EXPR@295..296
+                NUMBER@295..296 "1"
+              COMMA@296..297 ","
+              WHITESPACE@297..298 " "
+              LITERAL_EXPR@298..299
+                NUMBER@298..299 "2"
+              R_BRACKET@299..300 "]"
+            COMMA@300..301 ","
+            WHITESPACE@301..302 " "
+            LIST_EXPR@302..305
+              L_BRACKET@302..303 "["
+              LITERAL_EXPR@303..304
+                NUMBER@303..304 "3"
+              R_BRACKET@304..305 "]"
+            R_BRACKET@305..306 "]"
+        R_PAREN@306..307 ")"
+  NEWLINE@307..308 "\n"
+  ASSIGN_STMT@308..333
+    PATH_EXPR@308..309
+      NAME@308..309 "a"
+    WHITESPACE@309..310 " "
+    EQ@310..311 "="
+    WHITESPACE@311..312 " "
+    CALL_EXPR@312..333
+      ERROR@312..319
+        NAME@312..315 "new"
+        WHITESPACE@315..316 " "
+        NAME@316..319 "Set"
+      ARG_LIST@319..333
+        L_PAREN@319..320 "("
+        ARG@320..332
+          LIST_EXPR@320..332
+            L_BRACKET@320..321 "["
+            CALL_EXPR@321..328
+              PATH_EXPR@321..322
+                NAME@321..322 "f"
+              ARG_LIST@322..328
+                L_PAREN@322..323 "("
+                ARG@323..324
+                  PATH_EXPR@323..324
+                    NAME@323..324 "a"
+                COMMA@324..325 ","
+                WHITESPACE@325..326 " "
+                ARG@326..327
+                  PATH_EXPR@326..327
+                    NAME@326..327 "b"
+                R_PAREN@327..328 ")"
+            COMMA@328..329 ","
+            WHITESPACE@329..330 " "
+            PATH_EXPR@330..331
+              NAME@330..331 "c"
+            R_BRACKET@331..332 "]"
+        R_PAREN@332..333 ")"
+  NEWLINE@333..334 "\n"
+=== DIAGNOSTICS ===
+S149@4..7 "new": Laros has no `new`
+    fix: Write `Set.from(xs)` instead.
+S149@20..23 "new": Laros has no `new`
+    fix: Write `Set.from(xs)` instead.
+S149@44..47 "new": Laros has no `new`
+    fix: Write `Set.from(user.tags)` instead.
+S149@67..70 "new": Laros has no `new`
+    fix: Write `Set.from(xs.map(f))` instead.
+S149@90..93 "new": Laros has no `new`
+    fix: Write `Set.from(users.map((User u) => u.id))` instead.
+S149@131..134 "new": Laros has no `new`
+    fix: Write `Set()` instead.
+S149@145..148 "new": Laros has no `new`
+    fix: Write `Set()` instead.
+S149@157..160 "new": Laros has no `new`
+    fix: Write `Set()` instead.
+S149@173..176 "new": Laros has no `new`
+    fix: Write `Set<string>()` instead.
+S149@195..198 "new": Laros has no `new`
+    fix: Write `Set<string>()` instead.
+S149@219..222 "new": Laros has no `new`
+    fix: Write `Set(a, b)` instead.
+S149@239..242 "new": Laros has no `new`
+    fix: Write `Set(a, b)` instead.
+S149@267..270 "new": Laros has no `new`
+    fix: Write `Set(1)` instead.
+S149@285..288 "new": Laros has no `new`
+    fix: Write `Set([1, 2], [3])` instead.
+S149@312..315 "new": Laros has no `new`
+    fix: Write `Set(f(a, b), c)` instead.

@@ -35,6 +35,10 @@ pub(super) fn parse_in_list(
     site: ValueSite,
     list: StmtList,
 ) -> Option<SyntaxKind> {
+    if let Some(class) = decls::class_at(p, None) {
+        decls::parse_class(p, &class);
+        return Some(SyntaxKind::ERROR);
+    }
     if let Some(ty) = foreign_type_at(p) {
         parse_foreign_type(p, ty);
         return Some(SyntaxKind::ERROR);

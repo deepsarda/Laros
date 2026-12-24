@@ -102,10 +102,14 @@ fn opens_another(text: &str, quote: usize) -> bool {
         && !follows_a_value(&text[quote + 1..])
 }
 
-/// Whether `rest` may stand right after an attribute's value: white space, or the tag's `>` or `/>`.
-/// A `/` alone starts a value, as in `href="/about"`.
+/// Whether `rest` may stand right after an attribute's value: white space, a comment, which counts as
+/// some (Language specification → Lexical structure → Comments, rule 1), or the tag's `>` or `/>`. A
+/// `/` alone starts a value, as in `href="/about"`.
 pub(super) fn follows_a_value(rest: &str) -> bool {
-    rest.starts_with(char::is_whitespace) || rest.starts_with('>') || rest.starts_with("/>")
+    rest.starts_with(char::is_whitespace)
+        || [">", "/>", "<!--"]
+            .iter()
+            .any(|next| rest.starts_with(next))
 }
 
 /// The first `"` below a line, outside the code of an `@{ }`, as the last search found it. Each

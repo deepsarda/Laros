@@ -1,0 +1,82 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+x = Todo {
+  a: x?[1].is
+  b: load()?.for
+  c: 2
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  ASSIGN_STMT@0..50
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    RECORD_EXPR@4..50
+      NAME_TYPE@4..8
+        NAME@4..8 "Todo"
+      WHITESPACE@8..9 " "
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      RECORD_FIELD@13..24
+        NAME_REF@13..14
+          NAME@13..14 "a"
+        COLON@14..15 ":"
+        WHITESPACE@15..16 " "
+        FIELD_EXPR@16..24
+          INDEX_EXPR@16..21
+            TRY_EXPR@16..18
+              PATH_EXPR@16..17
+                NAME@16..17 "x"
+              QUESTION@17..18 "?"
+            L_BRACKET@18..19 "["
+            LITERAL_EXPR@19..20
+              NUMBER@19..20 "1"
+            R_BRACKET@20..21 "]"
+          DOT@21..22 "."
+          KW_IS@22..24 "is"
+      NEWLINE@24..25 "\n"
+      WHITESPACE@25..27 "  "
+      RECORD_FIELD@27..41
+        NAME_REF@27..28
+          NAME@27..28 "b"
+        COLON@28..29 ":"
+        WHITESPACE@29..30 " "
+        FIELD_EXPR@30..41
+          CALL_EXPR@30..36
+            PATH_EXPR@30..34
+              NAME@30..34 "load"
+            ARG_LIST@34..36
+              L_PAREN@34..35 "("
+              R_PAREN@35..36 ")"
+          QUESTION_DOT@36..38 "?."
+          KW_FOR@38..41 "for"
+      NEWLINE@41..42 "\n"
+      WHITESPACE@42..44 "  "
+      RECORD_FIELD@44..48
+        NAME_REF@44..45
+          NAME@44..45 "c"
+        COLON@45..46 ":"
+        WHITESPACE@46..47 " "
+        LITERAL_EXPR@47..48
+          NUMBER@47..48 "2"
+      NEWLINE@48..49 "\n"
+      R_BRACE@49..50 "}"
+  NEWLINE@50..51 "\n"
+  ASSIGN_STMT@51..56
+    PATH_EXPR@51..52
+      NAME@51..52 "y"
+    WHITESPACE@52..53 " "
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    LITERAL_EXPR@55..56
+      NUMBER@55..56 "2"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+(none)

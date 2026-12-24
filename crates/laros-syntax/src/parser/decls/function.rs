@@ -41,7 +41,7 @@ pub(crate) fn parse_function_decl_body(p: &mut Parser<'_>) {
     let is_written = is_start_written(p);
     let mut header = Header::start(p);
     let head = parse_head(p, &mut header, is_written, Site::Function);
-    parse_clauses(p);
+    parse_clauses(p, head.name);
     let lacks = head.name.map_or(Lacks::Brace, Lacks::FunctionBody);
     header.body(p, Body::Code, lacks);
 }
@@ -289,7 +289,7 @@ pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>)
 
     let from = p.checkpoint();
     let err = p.start();
-    parse_clauses(p);
+    parse_clauses(p, head.name);
     refused = refused.or(p.span_since(from).map(|range| (range, NoteId::AClause)));
     let in_braces = p.at(SyntaxKind::L_BRACE);
     if in_braces || value_as_body::at_arrow(p) {
@@ -315,8 +315,8 @@ pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>)
     }
 }
 
-/// Parses each clause at the cursor.
-pub(super) fn parse_clauses(p: &mut Parser<'_>) {
+/// Parses each clause at the cursor, of the declaration called `declared`.
+pub(super) fn parse_clauses(p: &mut Parser<'_>, declared: Option<TextRange>) {
     while p.at(SyntaxKind::NAME)
         && let Some(keyword) = ClauseKeyword::from_text(p.current_text())
     {
@@ -325,7 +325,7 @@ pub(super) fn parse_clauses(p: &mut Parser<'_>) {
         p.bump();
         match keyword {
             ClauseKeyword::Where => {
-                if !parse_bounds_of_others(p, word) {
+                if !parse_bounds_of_others(p, word, declared) {
                     parse_bounds(p);
                 }
             }

@@ -61,6 +61,19 @@ macro_rules! declaration_notes {
             /// The fix for what has no place there: `{0}` is the text.
             RemoveIt => "Remove `{0}`.",
 
+            // What a declaration extends, as in TypeScript: `{1}` is the types that it names, each in
+            // backquotes.
+
+            /// Two names or more: `{0}` is each of them but the last, joined by `` `, ` ``.
+            QuotedAnd => "`{0}` and `{1}`",
+            /// For a record, `{0}`.
+            WithTheFieldsOf => "Write `{0}`, with the fields of {1} in it.",
+            /// For an interface, `{0}`.
+            WithTheFunctionsOf => "Write `{0}`, with the functions of {1} in it.",
+            /// For an interface that may be a record, or need one: `{0}` is that, and `{2}` the
+            /// interface.
+            WithTheFieldsOrTheFunctionsOf => "Write `{0}` with the fields of {1}, or `{2}` with the functions of {1}.",
+
             /// Whose parameter it is: `(number a) => a * 2`.
             ALambda => "a lambda",
 

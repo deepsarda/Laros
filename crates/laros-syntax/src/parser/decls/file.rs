@@ -13,7 +13,7 @@ use crate::parser::decls::imports::parse_import_decl;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::react::{self, DefaultExport};
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::decls::{dispatch, parse_attribute, parse_attributes, setup};
+use crate::parser::decls::{dispatch, interface, parse_attribute, parse_attributes, setup};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{KeywordPlace, ValueSite, read_misspelled_keyword};
 use crate::parser::{Checkpoint, Marker, Parser, expected_found, note, quoted, stmt};
@@ -113,6 +113,18 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
         m.complete(p, kind);
         return kind;
     }
+    if let Some(class) = react::class_at(p, Some(exported)) {
+        react::parse_class(p, &class);
+        m.complete(p, SyntaxKind::ERROR);
+        return SyntaxKind::ERROR;
+    }
+    if stmt::parse_type_exported_by_default(p) {
+        m.complete(p, SyntaxKind::ERROR);
+        return SyntaxKind::ERROR;
+    }
+    if let Some(kind) = interface::parse_exported_by_default(p) {
+        return complete_declaration(p, m, kind, from);
+    }
     let mut default = false;
     if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
         let word = p.current_range();
@@ -131,11 +143,7 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
     let prefix = p.span_since(from);
 
     if let Some(kind) = dispatch::parse_declaration_after_prefix(p) {
-        m.complete(p, kind);
-        if p.found_mistake_since(from) && broke_off(p, from) {
-            skip_rest_of_item(p);
-        }
-        return kind;
+        return complete_declaration(p, m, kind, from);
     }
 
     // One of another language, like `let x = 3`, `enum Color { … }` or `x: number = 3`.
@@ -187,6 +195,21 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
     }
     skip_unknown_item(p, m, p.found_mistake_since(from));
     SyntaxKind::ERROR
+}
+
+/// Completes `m` as the declaration `kind` begun at `from`. A broken one takes what's left of its
+/// line.
+fn complete_declaration(
+    p: &mut Parser<'_>,
+    m: Marker,
+    kind: SyntaxKind,
+    from: Checkpoint,
+) -> SyntaxKind {
+    m.complete(p, kind);
+    if p.found_mistake_since(from) && broke_off(p, from) {
+        skip_rest_of_item(p);
+    }
+    kind
 }
 
 /// Whether the broken declaration begun at `from` stopped short of its end, so what follows on its

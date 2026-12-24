@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+return new Error("a")
+reject(new Error("b"))
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  RETURN_STMT@0..21
+    KW_RETURN@0..6 "return"
+    WHITESPACE@6..7 " "
+    CALL_EXPR@7..21
+      ERROR@7..16
+        NAME@7..10 "new"
+        WHITESPACE@10..11 " "
+        NAME@11..16 "Error"
+      ARG_LIST@16..21
+        L_PAREN@16..17 "("
+        ARG@17..20
+          STRING_EXPR@17..20
+            STRING_OPEN@17..18 "\""
+            STRING_TEXT@18..19 "a"
+            STRING_CLOSE@19..20 "\""
+        R_PAREN@20..21 ")"
+  NEWLINE@21..22 "\n"
+  EXPR_STMT@22..44
+    CALL_EXPR@22..44
+      PATH_EXPR@22..28
+        NAME@22..28 "reject"
+      ARG_LIST@28..44
+        L_PAREN@28..29 "("
+        ARG@29..43
+          CALL_EXPR@29..43
+            ERROR@29..38
+              NAME@29..32 "new"
+              WHITESPACE@32..33 " "
+              NAME@33..38 "Error"
+            ARG_LIST@38..43
+              L_PAREN@38..39 "("
+              ARG@39..42
+                STRING_EXPR@39..42
+                  STRING_OPEN@39..40 "\""
+                  STRING_TEXT@40..41 "b"
+                  STRING_CLOSE@41..42 "\""
+              R_PAREN@42..43 ")"
+        R_PAREN@43..44 ")"
+  NEWLINE@44..45 "\n"
+=== DIAGNOSTICS ===
+S149@7..10 "new": Laros has no `new`
+    fix: Use `Result`, `?` and `panic`.
+S149@29..32 "new": Laros has no `new`
+    fix: Use `Result`, `?` and `panic`.

@@ -1,61 +1,129 @@
-//! A `return` among statements that show markup (Language specification → Components, pages and
-//! layouts → The body, rule 8). The markup stands in the body, so the `return` is one error, and what
-//! stands after it is read as a statement of the body, as it's meant to be.
+//! A `return` in a body that shows markup (Language specification → Components, pages and layouts → The
+//! body, rule 8). The markup stands in the body, so the `return` is one error, and what stands after it
+//! is read as a statement of the body, as it's meant to be.
 //!
 //! A body shows all of its markup, so what an early `return` skipped would show too once the word is
 //! gone. Whether something stands below one is known only when it's read, and its error then gets the
-//! advice that says where that goes.
+//! advice that says where that goes. The same goes for the lines of an `after response` block.
 
 use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::loop_text::list_to_search;
 use crate::parser::ahead::{code_at, end_on_line};
-use crate::parser::cursor::MarkupBody;
+use crate::parser::cursor::{CodeOf, MarkupBody};
+use crate::parser::loop_text::list_to_search;
+use crate::parser::stmt::return_in_code::arent_last;
 use crate::parser::stmt::returned_choice::if_instead;
 use crate::parser::stmt::{
     StmtList, at_stmt_start, ends_line, parse_expr_or_assign_stmt, parse_stmt,
 };
-use crate::parser::{Nest, Parser, note};
+use crate::parser::{CompletedMarker, Nest, Parser, note};
 
-/// A refused `return` of something to show.
+/// What an [`EarlyReturn`] is in.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum EarlyIn {
+    /// The body of this: a component, a page or a layout.
+    BodyOf(NoteId),
+    /// An `after response` block. This says what to do with the word: remove it, or write braces in
+    /// its place.
+    AfterResponse(&'static str),
+}
+
+/// A refused `return` that skipped what stands below it.
 #[derive(Debug, Clone, Copy)]
 pub(in crate::parser) struct EarlyReturn {
     word: TextRange,
     /// Where its error stands among the recorded ones.
     error: usize,
-    /// Whose body it's in.
-    what: NoteId,
+    stands_in: EarlyIn,
     /// Whether its error says only to remove it.
     is_plain: bool,
     /// How many constructs are open around it.
     depth: usize,
-    /// The advice for what stands below the branch that holds it, once that branch is read.
-    for_below: Option<NoteId>,
+    /// What holds it, once that's read, if something may stand below it.
+    held_by: Option<HeldBy>,
+}
+
+/// What holds a refused `return` that something may stand below.
+#[derive(Debug, Clone, Copy)]
+enum HeldBy {
+    /// An `if`, whose `else` that belongs in.
+    If,
+    /// A `for`, or an arm of a `match`.
+    Other,
+}
+
+impl EarlyReturn {
+    /// The one at `word`, whose error, just recorded, stands at `error`.
+    pub(super) const fn after_response(
+        p: &Parser<'_>,
+        word: TextRange,
+        error: usize,
+        what_to_do: &'static str,
+    ) -> Self {
+        Self {
+            word,
+            error,
+            stands_in: EarlyIn::AfterResponse(what_to_do),
+            is_plain: false,
+            depth: p.nest.len(),
+            held_by: None,
+        }
+    }
+
+    /// What its error says once something stands below it, where that's more than it said.
+    fn args_for_below(&self) -> Option<Vec<Arg>> {
+        Some(match self.stands_in {
+            EarlyIn::BodyOf(what) => {
+                let advice = match self.held_by {
+                    Some(HeldBy::If) => note(NoteId::PutWhatsBelowInAnElse),
+                    Some(HeldBy::Other) => note(NoteId::PutWhatsBelowInItsBranch),
+                    None if self.is_plain => remove_return(),
+                    None => return None,
+                };
+                vec![note(what), advice]
+            }
+            EarlyIn::AfterResponse(what_to_do) => {
+                let advice = match self.held_by? {
+                    HeldBy::If => NoteId::PutTheLinesBelowInAnElse,
+                    HeldBy::Other => NoteId::PutTheLinesBelowInTheirBranch,
+                };
+                vec![Arg::Note(advice, [Arg::Text(what_to_do.into())].into())]
+            }
+        })
+    }
 }
 
 /// The refused `return`s of a list of statements, which skip what stands below them.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct ReturnsAbove {
+pub(in crate::parser) struct ReturnsAbove {
     list: StmtList,
+    /// Every statement of the list counts as something below: it's an `after response` block's.
+    counts_all: bool,
     /// How many of the parser's [`early_returns`](Parser::early_returns) stand before the list.
     outside: usize,
+    /// How many of its [`last_returns`](Parser::last_returns) do.
+    last_outside: usize,
 }
 
 impl ReturnsAbove {
     /// Those of the `list` that starts at the cursor.
-    pub(super) const fn in_list(p: &Parser<'_>, list: StmtList) -> Self {
+    pub(in crate::parser) fn in_list(p: &Parser<'_>, list: StmtList) -> Self {
+        let ctx = p.ctx();
         Self {
             list,
+            counts_all: ctx.is_after_response() && ctx.code_of() == CodeOf::Body,
             outside: p.early_returns.len(),
+            last_outside: p.last_returns.len(),
         }
     }
 
-    /// Reads the statement of the list at the cursor. If it shows something, the `return`s above it
-    /// get the advice for that.
-    pub(super) fn read_stmt(self, p: &mut Parser<'_>) {
-        if self.list != StmtList::UiBody {
+    /// Reads the statement of the list at the cursor. If it shows something, or does something once the
+    /// answer has gone, the `return`s above it get the advice for that.
+    pub(in crate::parser) fn read_stmt(self, p: &mut Parser<'_>) {
+        arent_last(p, self.last_outside);
+        if self.list != StmtList::UiBody && !self.counts_all {
             parse_stmt(p, self.list);
             return;
         }
@@ -68,24 +136,21 @@ impl ReturnsAbove {
         let depth = p.nest.len();
         for early in &mut p.early_returns[above..] {
             if early.depth > depth {
-                early.for_below = Some(if kind == SyntaxKind::IF_STMT {
-                    NoteId::PutWhatsBelowInAnElse
+                early.held_by = Some(if kind == SyntaxKind::IF_STMT {
+                    HeldBy::If
                 } else {
-                    NoteId::PutWhatsBelowInItsBranch
+                    HeldBy::Other
                 });
             }
         }
-        if returns_nothing || shows_nothing(kind) {
+        if returns_nothing || (!self.counts_all && shows_nothing(kind)) {
             return;
         }
         let above: Vec<_> = p.early_returns.drain(self.outside..above).collect();
         for early in above {
-            let advice = match early.for_below {
-                Some(advice) => note(advice),
-                None if early.is_plain => remove_return(),
-                None => continue,
-            };
-            p.widen_error(early.error, early.word, [note(early.what), advice]);
+            if let Some(args) = early.args_for_below() {
+                p.widen_error(early.error, early.word, args);
+            }
         }
     }
 }
@@ -106,36 +171,31 @@ const fn shows_nothing(kind: SyntaxKind) -> bool {
     )
 }
 
-/// Whether a `return` stands at the cursor where no statement of the `list` can be one.
-pub(super) fn at_refused_return(p: &mut Parser<'_>, list: StmtList) -> bool {
-    p.at(SyntaxKind::KW_RETURN) && refuses_return(p, list)
-}
-
-/// Whether no statement of the `list` can be a `return`.
-pub(super) fn refuses_return(p: &Parser<'_>, list: StmtList) -> bool {
-    list == StmtList::UiBody && p.ctx().markup_body().is_some()
-}
-
-/// Reads the `return` at the cursor, which can't be a statement of the `list`, and what stands after
-/// it, as the statement it's meant to be.
-pub(super) fn parse_refused_return(p: &mut Parser<'_>, list: StmtList) {
-    let (word, error) = (p.current_range(), p.recorded_errors());
-    let lacks_braces = is_body_without_braces(p);
-    report_return(p);
-    let is_reported = p.recorded_errors() > error;
-    if !skip_return(p) {
-        return;
-    }
+/// Reads what stands after a `return` that's skipped. Returns the statement.
+pub(super) fn parse_returned(p: &mut Parser<'_>, list: StmtList) -> Option<CompletedMarker> {
     let at = p.current_token_start();
     let is_value = is_if_with_a_value(p, at);
-    let value = p.node_of(|p| {
+    p.node_of(|p| {
         if is_value {
             parse_expr_or_assign_stmt(p, list);
         } else {
             parse_stmt(p, list);
         }
-    });
-    let Some(value) = value.filter(|_| is_reported) else {
+    })
+}
+
+/// Reads the `return` at the cursor, among the statements of a `list` that shows markup, and what stands
+/// after it, as the statement it's meant to be.
+pub(super) fn parse_return_of_markup(p: &mut Parser<'_>, list: StmtList) {
+    let (word, error) = (p.current_range(), p.recorded_errors());
+    let lacks_braces = is_body_without_braces(p);
+    report_return(p);
+    let is_reported = p.recorded_errors() > error;
+    let shows_nothing = nothing_after(p);
+    if !skip_return(p, shows_nothing) {
+        return;
+    }
+    let Some(value) = parse_returned(p, list).filter(|_| is_reported) else {
         return;
     };
     let Some(instead) = if_instead(p, value, error) else {
@@ -162,10 +222,9 @@ pub(super) fn parse_refused_return(p: &mut Parser<'_>, list: StmtList) {
     }
 }
 
-/// Takes the `return` at the cursor in an error node, with the word after it that shows nothing.
+/// Takes the `return` at the cursor in an error node, with the tokens after it that show `nothing`.
 /// Returns whether a statement follows them.
-fn skip_return(p: &mut Parser<'_>) -> bool {
-    let nothing = nothing_after(p);
+pub(super) fn skip_return(p: &mut Parser<'_>, nothing: Option<usize>) -> bool {
     let err = p.start();
     p.bump(); // `return`
     for _ in 0..nothing.unwrap_or(0) {
@@ -214,23 +273,22 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
         p.early_returns.push(EarlyReturn {
             word,
             error,
-            what,
+            stands_in: EarlyIn::BodyOf(what),
             is_plain,
             depth: p.nest.len(),
-            for_below: None,
+            held_by: None,
         });
     }
 }
 
-fn remove_return() -> Arg {
+pub(super) fn remove_return() -> Arg {
     Arg::Note(NoteId::RemoveIt, [Arg::Text("return".into())].into())
 }
 
 /// The advice for a `return` in the loop whose `header` that is: React shows the first item that gets
 /// there, and without the word every item shows.
 fn find_the_item(p: &Parser<'_>, header: TextRange) -> Arg {
-    let list = list_to_search(&p.text()[header]);
-    let list = list.filter(|list| p.kind_of_inserted(list).is_some());
+    let list = list_to_search(p, header.into());
     let list = list.unwrap_or_else(|| "items".to_owned());
     Arg::Note(
         NoteId::RemoveReturnOrFindTheItem,
@@ -291,7 +349,7 @@ fn is_if_with_a_value(p: &Parser<'_>, at: usize) -> bool {
 
 /// How many tokens after the `return` at the cursor say that it shows nothing: none are needed,
 /// `null` is one, and `(null)` is three. `None` where something to show follows it.
-fn nothing_after(p: &mut Parser<'_>) -> Option<usize> {
+pub(super) fn nothing_after(p: &mut Parser<'_>) -> Option<usize> {
     if ends_return(p, 1) {
         return Some(0);
     }
@@ -305,12 +363,12 @@ fn nothing_after(p: &mut Parser<'_>) -> Option<usize> {
 }
 
 /// Whether a `return` ends before lookahead token `n`.
-fn ends_return(p: &mut Parser<'_>, n: usize) -> bool {
+pub(super) fn ends_return(p: &mut Parser<'_>, n: usize) -> bool {
     ends_line(p, n) || matches!(p.nth(n), SyntaxKind::KW_ELSE | SyntaxKind::COMMA)
 }
 
 /// Whether the statement at the cursor starts the body of an `if` or a `for` that lacks its `{`.
-fn is_body_without_braces(p: &mut Parser<'_>) -> bool {
+pub(super) fn is_body_without_braces(p: &mut Parser<'_>) -> bool {
     let word = p.current_range();
     p.nest
         .last()
@@ -318,6 +376,6 @@ fn is_body_without_braces(p: &mut Parser<'_>) -> bool {
 }
 
 /// Whether a tag, or one in parentheses, stands at lookahead token `n`.
-fn at_markup(p: &mut Parser<'_>, n: usize) -> bool {
+pub(super) fn at_markup(p: &mut Parser<'_>, n: usize) -> bool {
     p.is_tag_start(n) || (p.nth(n) == SyntaxKind::L_PAREN && p.is_tag_start(n + 1))
 }

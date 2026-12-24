@@ -1,0 +1,103 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (90 bytes, trailing-lf) ===
+string s = <p title="@{<p // b">text</p>
+string t = "a ${<p // c}"
+f("a ${<p // d")
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..90
+  VALUE_DECL@0..40
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "s"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    ELEMENT@11..40
+      START_TAG@11..40
+        LT@11..12 "<"
+        TAG_NAME@12..13 "p"
+        WHITESPACE@13..14 " "
+        TAG_ATTRIBUTE@14..40
+          ATTR_NAME@14..19 "title"
+          EQ@19..20 "="
+          ATTR_VALUE_STR@20..40
+            STRING_OPEN@20..21 "\""
+            INSERTION_EXPR@21..40
+              AT_BRACE@21..23 "@{"
+              EXPR_STMT@23..40
+                ELEMENT@23..40
+                  START_TAG@23..32
+                    LT@23..24 "<"
+                    TAG_NAME@24..25 "p"
+                    WHITESPACE@25..26 " "
+                    COMMENT@26..31 "// b\""
+                    GT@31..32 ">"
+                  CONTENT@32..36
+                    MARKUP_TEXT@32..36 "text"
+                  END_TAG@36..40
+                    LT_SLASH@36..38 "</"
+                    TAG_NAME@38..39 "p"
+                    GT@39..40 ">"
+  NEWLINE@40..41 "\n"
+  VALUE_DECL@41..59
+    NAME_TYPE@41..47
+      KW_STRING@41..47 "string"
+    WHITESPACE@47..48 " "
+    NAME_DEF@48..49
+      NAME@48..49 "t"
+    WHITESPACE@49..50 " "
+    EQ@50..51 "="
+    WHITESPACE@51..52 " "
+    STRING_EXPR@52..59
+      STRING_OPEN@52..53 "\""
+      STRING_TEXT@53..55 "a "
+      STRING_INTERP@55..59
+        DOLLAR_L_BRACE@55..57 "${"
+        ELEMENT@57..59
+          START_TAG@57..59
+            LT@57..58 "<"
+            TAG_NAME@58..59 "p"
+  WHITESPACE@59..60 " "
+  COMMENT@60..66 "// c}\""
+  NEWLINE@66..67 "\n"
+  EXPR_STMT@67..76
+    CALL_EXPR@67..76
+      PATH_EXPR@67..68
+        NAME@67..68 "f"
+      ARG_LIST@68..76
+        L_PAREN@68..69 "("
+        ARG@69..76
+          STRING_EXPR@69..76
+            STRING_OPEN@69..70 "\""
+            STRING_TEXT@70..72 "a "
+            STRING_INTERP@72..76
+              DOLLAR_L_BRACE@72..74 "${"
+              ELEMENT@74..76
+                START_TAG@74..76
+                  LT@74..75 "<"
+                  TAG_NAME@75..76 "p"
+  WHITESPACE@76..77 " "
+  COMMENT@77..83 "// d\")"
+  NEWLINE@83..84 "\n"
+  ASSIGN_STMT@84..89
+    PATH_EXPR@84..85
+      NAME@84..85 "y"
+    WHITESPACE@85..86 " "
+    EQ@86..87 "="
+    WHITESPACE@87..88 " "
+    LITERAL_EXPR@88..89
+      NUMBER@88..89 "1"
+  NEWLINE@89..90 "\n"
+=== DIAGNOSTICS ===
+S003@26..31 "// b\"": `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
+    fix: Put the text between <!-- and -->, and close it with --> where the comment ends.
+S003@60..66 "// c}\"": `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
+    fix: Put the text between <!-- and -->, and close it with --> where the comment ends.
+S003@77..83 "// d\")": `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
+    fix: Put the text between <!-- and -->, and close it with --> where the comment ends.

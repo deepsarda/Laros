@@ -1,7 +1,7 @@
 //! "The unit follows the number with no space: `30s`, not `30 s`" (Language specification →
-//! Lexical structure → Literals). Inside brackets nothing else can be meant by the two words, so
-//! they're one error whose fix joins them. On a statement's own line the unit's letters are a name,
-//! and a second statement there has an error of its own.
+//! Lexical structure → Literals). Two things on one line are nothing in Laros, so nothing else can be
+//! meant by a number and a unit there: they're one error whose fix joins them, in brackets and on a
+//! statement's own line. `units_apart_or_in_words` has them in every place of a value.
 
 use laros_diagnostics::Code;
 
@@ -61,46 +61,49 @@ fn a_number_and_the_unit_after_a_blank_are_one_error_node() {
     );
 }
 
-/// `s` alone could be a statement, and nothing ends the one before it.
 #[test]
-fn a_blank_before_a_unit_on_a_statements_line_is_a_second_statement() {
-    for (line, number) in [
-        ("number x = 30 s", "30"),
-        ("x = 30 s", "30"),
-        ("x = 0x5 s", "0x5"),
-        ("f(() => { x = 30 s })", "30"),
+fn a_blank_before_a_unit_on_a_statements_line_is_one_error_whose_fix_joins_them() {
+    for (line, apart) in [
+        ("number x = 30 s", "30 s"),
+        ("x = 30 s", "30 s"),
+        ("x += 30 s", "30 s"),
+        ("return 30  ms", "30  ms"),
+        ("x = 2 kB", "2 kB"),
+        ("number x = 40 pct", "40 pct"),
+        ("f(() => { x = 30 s })", "30 s"),
     ] {
         let input = format!("a()\n{line}\nz()\n");
-        let unit = at(&input, number, 0).end + 1;
         assert_eq!(
             check(Entry::Body, &input).diags,
-            [diag(
-                Code::S067,
-                unit..unit + 1,
-                "s",
-                "`s` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-                "Put `s` on a line of its own, or write `;` before it.",
-            )],
+            [apart_from_its_unit(&input, apart)],
             "{input:?}"
         );
     }
 }
 
-/// An arm holds one thing, so there the letters are left over.
+/// A unit follows a decimal number alone, so nothing joins these. `s` could be a statement, and
+/// nothing ends the one before it.
 #[test]
-fn a_blank_before_a_unit_in_an_arm_leaves_the_unit_over() {
+fn a_unit_after_a_blank_and_a_number_in_another_base_is_a_second_statement() {
+    let input = "a()\nx = 0x5 s\nz()\n";
+    let expected = [diag(
+        Code::S067,
+        at(input, "s", 0),
+        "s",
+        "`s` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
+        "Put `s` on a line of its own, or write `;` before it.",
+    )];
+    assert_eq!(check(Entry::Body, input).diags, expected);
+}
+
+#[test]
+fn a_blank_before_a_unit_in_an_arm_is_one_error_whose_fix_joins_them() {
     let input = "match (a) {\n  1 => 5 s\n  _ => 2\n}\nz()\n";
     assert_parse(
         "a_number_apart_from_its_unit_in_an_arm",
         Entry::Body,
         input,
-        &[diag(
-            Code::S147,
-            at(input, "s", 0),
-            "s",
-            "an arm without braces holds one thing, and `s` is left over",
-            "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
-        )],
+        &[apart_from_its_unit(input, "5 s")],
     );
 }
 

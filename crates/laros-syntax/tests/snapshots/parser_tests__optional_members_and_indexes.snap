@@ -1,0 +1,284 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (249 bytes, trailing-lf) ===
+x = u?.v
+x = u?.v?.w
+x = u?.v[0]
+x = u?.f(1)
+x = u[0]?.v
+x = u ?? [0]
+x = u ?? (a)
+x = load()?
+x = load()?.v
+x = load()?[0]
+if (u != null) { x = u[0] }
+if (onDone != null) { onDone() }
+x = "u?.[0] onDone?.()"
+<p title="u?.[0]">u?.[0] onDone?.()</p>
+=== OUTPUT ===
+SOURCE_FILE@0..249
+  ASSIGN_STMT@0..8
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    FIELD_EXPR@4..8
+      PATH_EXPR@4..5
+        NAME@4..5 "u"
+      QUESTION_DOT@5..7 "?."
+      NAME@7..8 "v"
+  NEWLINE@8..9 "\n"
+  ASSIGN_STMT@9..20
+    PATH_EXPR@9..10
+      NAME@9..10 "x"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    FIELD_EXPR@13..20
+      FIELD_EXPR@13..17
+        PATH_EXPR@13..14
+          NAME@13..14 "u"
+        QUESTION_DOT@14..16 "?."
+        NAME@16..17 "v"
+      QUESTION_DOT@17..19 "?."
+      NAME@19..20 "w"
+  NEWLINE@20..21 "\n"
+  ASSIGN_STMT@21..32
+    PATH_EXPR@21..22
+      NAME@21..22 "x"
+    WHITESPACE@22..23 " "
+    EQ@23..24 "="
+    WHITESPACE@24..25 " "
+    INDEX_EXPR@25..32
+      FIELD_EXPR@25..29
+        PATH_EXPR@25..26
+          NAME@25..26 "u"
+        QUESTION_DOT@26..28 "?."
+        NAME@28..29 "v"
+      L_BRACKET@29..30 "["
+      LITERAL_EXPR@30..31
+        NUMBER@30..31 "0"
+      R_BRACKET@31..32 "]"
+  NEWLINE@32..33 "\n"
+  ASSIGN_STMT@33..44
+    PATH_EXPR@33..34
+      NAME@33..34 "x"
+    WHITESPACE@34..35 " "
+    EQ@35..36 "="
+    WHITESPACE@36..37 " "
+    CALL_EXPR@37..44
+      FIELD_EXPR@37..41
+        PATH_EXPR@37..38
+          NAME@37..38 "u"
+        QUESTION_DOT@38..40 "?."
+        NAME@40..41 "f"
+      ARG_LIST@41..44
+        L_PAREN@41..42 "("
+        ARG@42..43
+          LITERAL_EXPR@42..43
+            NUMBER@42..43 "1"
+        R_PAREN@43..44 ")"
+  NEWLINE@44..45 "\n"
+  ASSIGN_STMT@45..56
+    PATH_EXPR@45..46
+      NAME@45..46 "x"
+    WHITESPACE@46..47 " "
+    EQ@47..48 "="
+    WHITESPACE@48..49 " "
+    FIELD_EXPR@49..56
+      INDEX_EXPR@49..53
+        PATH_EXPR@49..50
+          NAME@49..50 "u"
+        L_BRACKET@50..51 "["
+        LITERAL_EXPR@51..52
+          NUMBER@51..52 "0"
+        R_BRACKET@52..53 "]"
+      QUESTION_DOT@53..55 "?."
+      NAME@55..56 "v"
+  NEWLINE@56..57 "\n"
+  ASSIGN_STMT@57..69
+    PATH_EXPR@57..58
+      NAME@57..58 "x"
+    WHITESPACE@58..59 " "
+    EQ@59..60 "="
+    WHITESPACE@60..61 " "
+    BIN_EXPR@61..69
+      PATH_EXPR@61..62
+        NAME@61..62 "u"
+      WHITESPACE@62..63 " "
+      QUESTION_QUESTION@63..65 "??"
+      WHITESPACE@65..66 " "
+      LIST_EXPR@66..69
+        L_BRACKET@66..67 "["
+        LITERAL_EXPR@67..68
+          NUMBER@67..68 "0"
+        R_BRACKET@68..69 "]"
+  NEWLINE@69..70 "\n"
+  ASSIGN_STMT@70..82
+    PATH_EXPR@70..71
+      NAME@70..71 "x"
+    WHITESPACE@71..72 " "
+    EQ@72..73 "="
+    WHITESPACE@73..74 " "
+    BIN_EXPR@74..82
+      PATH_EXPR@74..75
+        NAME@74..75 "u"
+      WHITESPACE@75..76 " "
+      QUESTION_QUESTION@76..78 "??"
+      WHITESPACE@78..79 " "
+      PAREN_EXPR@79..82
+        L_PAREN@79..80 "("
+        PATH_EXPR@80..81
+          NAME@80..81 "a"
+        R_PAREN@81..82 ")"
+  NEWLINE@82..83 "\n"
+  ASSIGN_STMT@83..94
+    PATH_EXPR@83..84
+      NAME@83..84 "x"
+    WHITESPACE@84..85 " "
+    EQ@85..86 "="
+    WHITESPACE@86..87 " "
+    TRY_EXPR@87..94
+      CALL_EXPR@87..93
+        PATH_EXPR@87..91
+          NAME@87..91 "load"
+        ARG_LIST@91..93
+          L_PAREN@91..92 "("
+          R_PAREN@92..93 ")"
+      QUESTION@93..94 "?"
+  NEWLINE@94..95 "\n"
+  ASSIGN_STMT@95..108
+    PATH_EXPR@95..96
+      NAME@95..96 "x"
+    WHITESPACE@96..97 " "
+    EQ@97..98 "="
+    WHITESPACE@98..99 " "
+    FIELD_EXPR@99..108
+      CALL_EXPR@99..105
+        PATH_EXPR@99..103
+          NAME@99..103 "load"
+        ARG_LIST@103..105
+          L_PAREN@103..104 "("
+          R_PAREN@104..105 ")"
+      QUESTION_DOT@105..107 "?."
+      NAME@107..108 "v"
+  NEWLINE@108..109 "\n"
+  ASSIGN_STMT@109..123
+    PATH_EXPR@109..110
+      NAME@109..110 "x"
+    WHITESPACE@110..111 " "
+    EQ@111..112 "="
+    WHITESPACE@112..113 " "
+    INDEX_EXPR@113..123
+      TRY_EXPR@113..120
+        CALL_EXPR@113..119
+          PATH_EXPR@113..117
+            NAME@113..117 "load"
+          ARG_LIST@117..119
+            L_PAREN@117..118 "("
+            R_PAREN@118..119 ")"
+        QUESTION@119..120 "?"
+      L_BRACKET@120..121 "["
+      LITERAL_EXPR@121..122
+        NUMBER@121..122 "0"
+      R_BRACKET@122..123 "]"
+  NEWLINE@123..124 "\n"
+  IF_STMT@124..151
+    KW_IF@124..126 "if"
+    WHITESPACE@126..127 " "
+    CONDITION@127..138
+      L_PAREN@127..128 "("
+      BIN_EXPR@128..137
+        PATH_EXPR@128..129
+          NAME@128..129 "u"
+        WHITESPACE@129..130 " "
+        BANG_EQ@130..132 "!="
+        WHITESPACE@132..133 " "
+        NULL_EXPR@133..137
+          KW_NULL@133..137 "null"
+      R_PAREN@137..138 ")"
+    WHITESPACE@138..139 " "
+    BLOCK@139..151
+      L_BRACE@139..140 "{"
+      WHITESPACE@140..141 " "
+      ASSIGN_STMT@141..149
+        PATH_EXPR@141..142
+          NAME@141..142 "x"
+        WHITESPACE@142..143 " "
+        EQ@143..144 "="
+        WHITESPACE@144..145 " "
+        INDEX_EXPR@145..149
+          PATH_EXPR@145..146
+            NAME@145..146 "u"
+          L_BRACKET@146..147 "["
+          LITERAL_EXPR@147..148
+            NUMBER@147..148 "0"
+          R_BRACKET@148..149 "]"
+      WHITESPACE@149..150 " "
+      R_BRACE@150..151 "}"
+  NEWLINE@151..152 "\n"
+  IF_STMT@152..184
+    KW_IF@152..154 "if"
+    WHITESPACE@154..155 " "
+    CONDITION@155..171
+      L_PAREN@155..156 "("
+      BIN_EXPR@156..170
+        PATH_EXPR@156..162
+          NAME@156..162 "onDone"
+        WHITESPACE@162..163 " "
+        BANG_EQ@163..165 "!="
+        WHITESPACE@165..166 " "
+        NULL_EXPR@166..170
+          KW_NULL@166..170 "null"
+      R_PAREN@170..171 ")"
+    WHITESPACE@171..172 " "
+    BLOCK@172..184
+      L_BRACE@172..173 "{"
+      WHITESPACE@173..174 " "
+      EXPR_STMT@174..182
+        CALL_EXPR@174..182
+          PATH_EXPR@174..180
+            NAME@174..180 "onDone"
+          ARG_LIST@180..182
+            L_PAREN@180..181 "("
+            R_PAREN@181..182 ")"
+      WHITESPACE@182..183 " "
+      R_BRACE@183..184 "}"
+  NEWLINE@184..185 "\n"
+  ASSIGN_STMT@185..208
+    PATH_EXPR@185..186
+      NAME@185..186 "x"
+    WHITESPACE@186..187 " "
+    EQ@187..188 "="
+    WHITESPACE@188..189 " "
+    STRING_EXPR@189..208
+      STRING_OPEN@189..190 "\""
+      STRING_TEXT@190..207 "u?.[0] onDone?.()"
+      STRING_CLOSE@207..208 "\""
+  NEWLINE@208..209 "\n"
+  EXPR_STMT@209..248
+    ELEMENT@209..248
+      START_TAG@209..227
+        LT@209..210 "<"
+        TAG_NAME@210..211 "p"
+        WHITESPACE@211..212 " "
+        TAG_ATTRIBUTE@212..226
+          ATTR_NAME@212..217 "title"
+          EQ@217..218 "="
+          ATTR_VALUE_STR@218..226
+            STRING_OPEN@218..219 "\""
+            ATTR_TEXT@219..225 "u?.[0]"
+            STRING_CLOSE@225..226 "\""
+        GT@226..227 ">"
+      CONTENT@227..244
+        MARKUP_TEXT@227..244 "u?.[0] onDone?.()"
+      END_TAG@244..248
+        LT_SLASH@244..246 "</"
+        TAG_NAME@246..247 "p"
+        GT@247..248 ">"
+  NEWLINE@248..249 "\n"
+=== DIAGNOSTICS ===
+(none)

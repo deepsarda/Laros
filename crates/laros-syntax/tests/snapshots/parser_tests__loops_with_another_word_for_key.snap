@@ -1,0 +1,153 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (143 bytes, trailing-lf) ===
+<ul>@for (Row r of rows; track r.id) { <li>a</li> }</ul>
+<ul>
+  @for (
+    Row r of rows;
+    kye r.id
+  ) {
+    <li>b</li>
+  }
+</ul>
+<p>c</p>
+=== OUTPUT ===
+SOURCE_FILE@0..143
+  ELEMENT@0..56
+    START_TAG@0..4
+      LT@0..1 "<"
+      TAG_NAME@1..3 "ul"
+      GT@3..4 ">"
+    CONTENT@4..51
+      MARKUP_FOR@4..51
+        AT_FOR@4..8 "@for"
+        WHITESPACE@8..9 " "
+        L_PAREN@9..10 "("
+        NAME_TYPE@10..13
+          NAME@10..13 "Row"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "r"
+        WHITESPACE@15..16 " "
+        NAME@16..18 "of"
+        WHITESPACE@18..19 " "
+        PATH_EXPR@19..23
+          NAME@19..23 "rows"
+        FOR_KEY@23..35
+          SEMI@23..24 ";"
+          WHITESPACE@24..25 " "
+          ERROR@25..30
+            NAME@25..30 "track"
+          WHITESPACE@30..31 " "
+          FIELD_EXPR@31..35
+            PATH_EXPR@31..32
+              NAME@31..32 "r"
+            DOT@32..33 "."
+            NAME@33..35 "id"
+        R_PAREN@35..36 ")"
+        WHITESPACE@36..37 " "
+        BLOCK@37..51
+          L_BRACE@37..38 "{"
+          WHITESPACE@38..39 " "
+          EXPR_STMT@39..49
+            ELEMENT@39..49
+              START_TAG@39..43
+                LT@39..40 "<"
+                TAG_NAME@40..42 "li"
+                GT@42..43 ">"
+              CONTENT@43..44
+                MARKUP_TEXT@43..44 "a"
+              END_TAG@44..49
+                LT_SLASH@44..46 "</"
+                TAG_NAME@46..48 "li"
+                GT@48..49 ">"
+          WHITESPACE@49..50 " "
+          R_BRACE@50..51 "}"
+    END_TAG@51..56
+      LT_SLASH@51..53 "</"
+      TAG_NAME@53..55 "ul"
+      GT@55..56 ">"
+  MARKUP_TEXT@56..57 "\n"
+  ELEMENT@57..133
+    START_TAG@57..61
+      LT@57..58 "<"
+      TAG_NAME@58..60 "ul"
+      GT@60..61 ">"
+    CONTENT@61..128
+      MARKUP_TEXT@61..64 "\n  "
+      MARKUP_FOR@64..127
+        AT_FOR@64..68 "@for"
+        WHITESPACE@68..69 " "
+        L_PAREN@69..70 "("
+        NEWLINE@70..71 "\n"
+        WHITESPACE@71..75 "    "
+        NAME_TYPE@75..78
+          NAME@75..78 "Row"
+        WHITESPACE@78..79 " "
+        NAME_DEF@79..80
+          NAME@79..80 "r"
+        WHITESPACE@80..81 " "
+        NAME@81..83 "of"
+        WHITESPACE@83..84 " "
+        PATH_EXPR@84..88
+          NAME@84..88 "rows"
+        FOR_KEY@88..102
+          SEMI@88..89 ";"
+          NEWLINE@89..90 "\n"
+          WHITESPACE@90..94 "    "
+          ERROR@94..97
+            NAME@94..97 "kye"
+          WHITESPACE@97..98 " "
+          FIELD_EXPR@98..102
+            PATH_EXPR@98..99
+              NAME@98..99 "r"
+            DOT@99..100 "."
+            NAME@100..102 "id"
+        NEWLINE@102..103 "\n"
+        WHITESPACE@103..105 "  "
+        R_PAREN@105..106 ")"
+        WHITESPACE@106..107 " "
+        BLOCK@107..127
+          L_BRACE@107..108 "{"
+          NEWLINE@108..109 "\n"
+          WHITESPACE@109..113 "    "
+          EXPR_STMT@113..123
+            ELEMENT@113..123
+              START_TAG@113..117
+                LT@113..114 "<"
+                TAG_NAME@114..116 "li"
+                GT@116..117 ">"
+              CONTENT@117..118
+                MARKUP_TEXT@117..118 "b"
+              END_TAG@118..123
+                LT_SLASH@118..120 "</"
+                TAG_NAME@120..122 "li"
+                GT@122..123 ">"
+          NEWLINE@123..124 "\n"
+          WHITESPACE@124..126 "  "
+          R_BRACE@126..127 "}"
+      MARKUP_TEXT@127..128 "\n"
+    END_TAG@128..133
+      LT_SLASH@128..130 "</"
+      TAG_NAME@130..132 "ul"
+      GT@132..133 ">"
+  MARKUP_TEXT@133..134 "\n"
+  ELEMENT@134..142
+    START_TAG@134..137
+      LT@134..135 "<"
+      TAG_NAME@135..136 "p"
+      GT@136..137 ">"
+    CONTENT@137..138
+      MARKUP_TEXT@137..138 "c"
+    END_TAG@138..142
+      LT_SLASH@138..140 "</"
+      TAG_NAME@140..141 "p"
+      GT@141..142 ">"
+  MARKUP_TEXT@142..143 "\n"
+=== DIAGNOSTICS ===
+S020@25..30 "track": expected `key`, found `track`
+    fix: Write `key` instead.
+S020@94..97 "kye": expected `key`, found `kye`
+    fix: Write `key` instead.

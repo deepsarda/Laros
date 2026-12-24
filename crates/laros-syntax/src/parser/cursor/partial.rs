@@ -44,6 +44,14 @@ impl Parser<'_> {
         self.set_offset(taken);
     }
 
+    /// Emits the white space from the cursor to byte `end`, and moves the cursor there. What stands
+    /// at `end` isn't read, as a comment there would be.
+    pub(in crate::parser) fn bump_blanks_to(&mut self, end: usize) {
+        let read = self.lex_text(self.mode(), self.offset, Some(end));
+        let taken = self.push_trivia_before(&read, end);
+        self.set_offset(taken);
+    }
+
     /// The token read ahead at the cursor, with its trivia. The caller emits what it takes of it.
     fn take_lookahead(&mut self) -> Lexed {
         let cached = self.lookahead.pop_front();

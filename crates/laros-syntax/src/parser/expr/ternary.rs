@@ -7,11 +7,11 @@
 //!   statement, is JavaScript's.
 //! - `(`, `[`, `-` and `<` do go on: `load()?(id: 1)` is a call. There the `:` alone tells, since
 //!   no value is followed by one, or a tag, as in `c ? <b>Hi</b> : null`, which no value goes on with.
-//!   A scan reads no markup, so where a tag comes before the `:`, as in React's
-//!   `c ? (<b>Hi</b>) : null`, the element alone is [read ahead](super::element_ahead) for the `:`
-//!   after it. That tells with the `?` or the `:` at a line's end too, where `load() ?` may stand
-//!   above an element. With more than an element there, as in `c ? (a && <b>Hi</b>) : null`, it's
-//!   read as a call first, up to [its `:`](at_colon).
+//!   Where a tag comes before the `:`, as in React's `c ? (<b>Hi</b>) : null`, the element alone is
+//!   [read ahead](super::element_ahead) for the `:` after it. With more than an element there, as in
+//!   `c ? (a && <b>Hi</b>) : null`, it's read as a call first, up to [its `:`](at_colon).
+//! - **With a line break after the `?`, the `:` alone tells**, whatever stands below: `load() ?` may
+//!   be a whole statement above one that holds markup.
 //! - **In a map's key even that is right**: `{ c? - a: b }` is a map whose key is `c? - a`. A space
 //!   before the `?`, which only JavaScript's is written with, tells there.
 
@@ -41,12 +41,26 @@ pub(in crate::parser) struct QuestionScans {
 enum Found {
     /// A `:` that belongs to nothing else.
     Colon,
+    /// The same, after an element.
+    ColonAfterElement,
     /// No `:` before its statement, its item or the bracket around it ends.
     Nothing,
     /// `</` or `/>`, which end a tag: `c ? <b>Hi</b> : null`.
     TagEnd,
-    /// A tag inside what stands there, whose content is no code: nothing after it tells.
-    Tag,
+    /// An element, and no `:` after it. One that's left open is read no further.
+    Element,
+}
+
+impl Found {
+    /// What was found after the `?` at byte `question`, when it's this, and the last element that the
+    /// scan passed is at byte `element`.
+    fn after(self, question: usize, element: Option<usize>) -> Self {
+        match self {
+            found if element.is_none_or(|element| element < question) => found,
+            Self::Colon | Self::ColonAfterElement => Self::ColonAfterElement,
+            Self::Nothing | Self::TagEnd | Self::Element => Self::Element,
+        }
+    }
 }
 
 /// A bracket a scan is inside, or the code around the first `?`.
@@ -80,10 +94,16 @@ pub(super) fn at_ternary(p: &mut Parser<'_>) -> bool {
         return true;
     }
     let in_key = goes_on && p.in_map_key() && !p.blank_before_current();
-    match scan_from(p) {
+    let found = scan_from(p);
+    if p.nth_break_before(1) {
+        return matches!(found, Found::Colon | Found::ColonAfterElement) && !in_key;
+    }
+    match found {
         Found::Colon => !in_key,
         Found::TagEnd => next == SyntaxKind::LT && is_tag_after_lt(p, after_next),
-        Found::Tag => !goes_on || (!in_key && at_element_and_colon(p)),
+        Found::ColonAfterElement | Found::Element => {
+            !goes_on || (!in_key && at_element_and_colon(p))
+        }
         Found::Nothing => false,
     }
 }
@@ -199,14 +219,20 @@ pub(super) fn parse_ternary(p: &mut Parser<'_>, lhs: CompletedMarker) -> Complet
 /// The branches of an `if` that is a statement need braces. One that chooses markup is mostly a
 /// body's, and as a value it may have them.
 fn report(p: &mut Parser<'_>, question: TextRange, after: Checkpoint) {
-    let advice = if p.read_element_since(after) {
+    let advice = general_form(p, after, p.in_statement());
+    p.error_at(Code::S059, question, [note(advice)]);
+}
+
+/// The form of an `if` in Laros, for a choice of another language's whose values were read since
+/// `after`: as a statement, or as a value.
+pub(super) fn general_form(p: &Parser<'_>, after: Checkpoint, is_statement: bool) -> NoteId {
+    if p.read_element_since(after) {
         NoteId::WriteAnIfWithMarkup
-    } else if p.in_statement() {
+    } else if is_statement {
         NoteId::WriteAnIfStatement
     } else {
         NoteId::WriteAnIf
-    };
-    p.error_at(Code::S059, question, [note(advice)]);
+    }
 }
 
 /// What stands after the `?` at the cursor.
@@ -219,11 +245,13 @@ fn scan_from(p: &mut Parser<'_>) -> Found {
     let around = p.nest.last().map(|open| open.nest);
     let lines_end = !matches!(around, Some(Nest::Paren | Nest::Header | Nest::Bracket));
     // `load()?` at a line's end is a whole value. One written `c ?` there is most likely not, but
-    // in a map or a record the next line's `name:` may be another entry. Nor is a `?` on a line of
-    // its own: it goes on with the value above.
+    // in a record the next line's `name:` is another field. In a map a `,` would stand before it. Nor
+    // is a `?` on a line of its own: it goes on with the value above.
     let alone = p.current_break_before() && p.nth_break_before(1);
-    let whole =
-        alone || matches!(around, Some(Nest::Map | Nest::Fields)) || !p.blank_before_current();
+    let above_field = around == Some(Nest::Fields)
+        && p.nth(1) == SyntaxKind::NAME
+        && p.nth(2) == SyntaxKind::COLON;
+    let whole = alone || above_field || !p.blank_before_current();
     let before = if whole {
         SyntaxKind::QUESTION
     } else {
@@ -239,7 +267,7 @@ fn scan(
     p: &mut Parser<'_>,
     question: usize,
     mut code: CodeTokens,
-    mut before: SyntaxKind,
+    before: SyntaxKind,
     lines_end: bool,
 ) -> Found {
     let mut levels = vec![Level {
@@ -247,6 +275,8 @@ fn scan(
         lines_end,
     }];
     let mut tags = TagStarts::after(before);
+    // Where the last element starts that was passed.
+    let mut element = None;
     let found = loop {
         let token = code.next(p);
         let depth = levels.len();
@@ -254,19 +284,27 @@ fn scan(
             break Found::Nothing;
         };
         let ends = matches!(token.kind, SyntaxKind::COMMA | SyntaxKind::SEMI)
-            || (level.lines_end && token.starts_another(before));
+            || (level.lines_end && token.starts_another(tags.last()));
         if ends {
-            keep(p, &mut level.waiting, Found::Nothing);
+            keep(p, &mut level.waiting, Found::Nothing, element);
             if depth == 1 {
                 break Found::Nothing;
             }
+        }
+        // What stands in an element is no code, and it goes on after it.
+        if let Some(end) = p.end_of_element_in_code(token, &tags) {
+            element = Some(token.start);
+            code.at = end;
+            tags.pass(SyntaxKind::SLASH_GT);
+            continue;
         }
         match token.kind {
             SyntaxKind::QUESTION => level.waiting.push(token.start),
             SyntaxKind::COLON => {
                 if let Some(question) = level.waiting.pop() {
+                    let found = Found::Colon.after(question, element);
                     let question = p.code_from(question);
-                    p.question_scans.found.insert(question, Found::Colon);
+                    p.question_scans.found.insert(question, found);
                 }
                 if depth == 1 && level.waiting.is_empty() {
                     break Found::Colon;
@@ -281,21 +319,21 @@ fn scan(
                 lines_end: !matches!(token.kind, SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET),
             }),
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
-                keep(p, &mut level.waiting, Found::Nothing);
+                keep(p, &mut level.waiting, Found::Nothing, element);
                 levels.pop();
             }
             SyntaxKind::LT if code.touches(p, SyntaxKind::SLASH) => break Found::TagEnd,
             SyntaxKind::SLASH if code.touches(p, SyntaxKind::GT) => break Found::TagEnd,
-            SyntaxKind::LT if tags.starts_tag(p, code.at) => break Found::Tag,
+            SyntaxKind::LT if tags.starts_tag(p, code.at) => break Found::Element,
             SyntaxKind::EOF => break Found::Nothing,
             _ => {}
         }
-        before = CodeTokens::last_kind(token.kind);
-        tags.pass(before);
+        tags.pass(CodeTokens::last_kind(token.kind));
     };
     for mut level in levels {
-        keep(p, &mut level.waiting, found);
+        keep(p, &mut level.waiting, found, element);
     }
+    let found = found.after(question, element);
     let question = p.code_from(question);
     p.question_scans
         .found
@@ -304,9 +342,11 @@ fn scan(
         .unwrap_or(found)
 }
 
-/// Keeps `found` for each of the `waiting`, which wait no more.
-fn keep(p: &mut Parser<'_>, waiting: &mut Vec<usize>, found: Found) {
+/// Keeps `found` for each of the `waiting`, which wait no more. The last element passed is at byte
+/// `element`.
+fn keep(p: &mut Parser<'_>, waiting: &mut Vec<usize>, found: Found, element: Option<usize>) {
     for question in waiting.drain(..) {
+        let found = found.after(question, element);
         let question = p.code_from(question);
         p.question_scans.found.insert(question, found);
     }

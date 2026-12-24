@@ -176,24 +176,31 @@ fn a_question_mark_before_an_entrys_colon_belongs_to_its_key() {
     assert_eq!(maps_entries_blocks(&checked), (1, 2, 0));
 }
 
-/// The braces of an argument are a map's, never a block's, so an item that isn't an entry lacks
-/// its `:`.
+/// The braces of an argument hold entries or fields by name, never statements, so an item with no
+/// `:` lacks it. A name alone stands for a field and its value in JavaScript, and a call is a
+/// statement that a lambda's block would hold, so the advice writes the whole of what was meant,
+/// and the tree is the one of that.
 #[test]
-fn an_arguments_braces_without_an_entry_are_a_map_without_its_colon() {
+fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant() {
     let input = "f({ a })\nf({ a, b })\nf({ save() })\ng()\n";
-    let no_colon = |found: &str, start: usize| expected(start, found, "`:`");
+    let no_colon = |found: &str, start: usize, right: &str| Diag {
+        fix: format!("Write `{right}` instead."),
+        ..expected(start, found, "`:`")
+    };
     let checked = assert_parse(
         "maps_without_a_colon",
         Entry::Body,
         input,
         &[
-            no_colon("}", at(input, "}", 0).start),
-            no_colon(",", at(input, ",", 0).start),
-            no_colon("}", at(input, "}", 1).start),
-            no_colon("}", at(input, "}", 2).start),
+            no_colon("}", at(input, "}", 0).start, "{ a: a }"),
+            no_colon(",", at(input, ",", 0).start, "{ a: a, b: b }"),
+            no_colon("}", at(input, "}", 2).start, "() => { save() }"),
         ],
     );
-    assert_eq!(maps_entries_blocks(&checked), (3, 4, 0));
+    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 2);
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 3);
+    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1);
+    assert_eq!(maps_entries_blocks(&checked), (0, 0, 1));
 }
 
 fn cant_start(input: &str, text: &str, nth: usize) -> Diag {

@@ -188,7 +188,7 @@ fn parse_body(p: &mut Parser<'_>) {
         return;
     }
     let block = p.start();
-    laros_base::maybe_grow(|| stmt::parse_stmt(p, StmtList::Code));
+    laros_base::maybe_grow(|| stmt::in_function(p, |p| stmt::parse_stmt(p, StmtList::Code)));
     block.complete_unless_empty(p, SyntaxKind::BLOCK);
 }
 
@@ -229,8 +229,13 @@ pub(super) fn parse_names_alone(p: &mut Parser<'_>, end: usize) {
 /// Takes what stands before byte `at` as one error node.
 pub(super) fn skip_to(p: &mut Parser<'_>, at: usize) {
     let err = p.start();
+    bump_to(p, at);
+    err.complete_unless_empty(p, SyntaxKind::ERROR);
+}
+
+/// Takes what stands before byte `at` into the node open around it, an error node.
+pub(super) fn bump_to(p: &mut Parser<'_>, at: usize) {
     while !p.at(SyntaxKind::EOF) && p.nth_offset(0) < at {
         p.bump_unit();
     }
-    err.complete_unless_empty(p, SyntaxKind::ERROR);
 }

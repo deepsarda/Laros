@@ -19,13 +19,13 @@ macro_rules! syntax_codes_s170_to_s179 {
                 explain: "On the right of `is` goes a type, or a union's case without its fields: `plan is Free`. It answers yes or no, and names nothing inside the value. An arm of a `match` does both: `Circle(r) => r * 2`.",
             }
             S171 {
-                meaning: "blank between a number and its unit (`5 s`)",
+                meaning: "blank between a number and its unit (`5 s`, `5 seconds`)",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 text: "a unit touches its number, and `{0}` has a blank between them",
                 fix: "Write `{1}`.",
-                explain: "A duration, a size and a percentage are one word each: `300ms`, `1kB`, `50pct`. After a blank, a unit's letters are an ordinary name.",
+                explain: "A duration, a size and a percentage are one word each: `300ms`, `1kB`, `50pct`. After a blank, a unit's letters are an ordinary name, and so is `seconds`. The units are `ms`, `s`, `m`, `h` and `d`, then `B`, `kB`, `MB` and `GB`, and `pct`. A week is `7d`.",
             }
             S172 {
                 meaning: "record or tuple written where one type goes, like `{ name: string }`",
@@ -61,7 +61,7 @@ macro_rules! syntax_codes_s170_to_s179 {
                 count_in_text: false,
                 text: "an interface holds only functions, and `{0}` is a field",
                 fix: "{1}",
-                explain: "In TypeScript an `interface` lists what a value holds. In Laros a `record` does that: `record User { string name; number age }`. An `interface` lists the functions a type has, each as its signature, and an `impl` writes them for one type.",
+                explain: "In TypeScript an `interface` lists what a value holds. In Laros a `record` does that: `record User { string name; number age }`. Nothing inherits, so a record has the fields of a type that the `interface` extends written in it too. An `interface` lists the functions a type has, each as its signature, and an `impl` writes them for one type.",
             }
             S176 {
                 meaning: "variable declared in a condition, like `if (let user = find())`",
@@ -97,7 +97,7 @@ macro_rules! syntax_codes_s170_to_s179 {
                 count_in_text: false,
                 text: "`{0}` is {1}, written as in React",
                 fix: "Write `{2} {{ … }}`, with {3}its markup in the body and no `return`{4}.",
-                explain: "A component is no function: it starts with its own word, and each of its props is a parameter with a type and a name, as in `component Card(string title) { <p>@{title}</p> }`. Its body shows its markup where it stands, and shows it again when a value in it changes, so there's nothing to return. A page and a layout are written the same way, with `page` and `layout`.",
+                explain: "A component is no function and no class: it starts with its own word, and each of its props is a parameter with a type and a name, as in `component Card(string title) { <p>@{title}</p> }`. Its body shows its markup where it stands, and shows it again when a value in it changes, so there's nothing to return. A page and a layout are written the same way, with `page` and `layout`.",
             }
         }
     };

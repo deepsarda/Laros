@@ -1529,7 +1529,7 @@ number maxRetries = 3
 -->
 ```
 
-`//` and `/* */` aren't comments: `laros fix` turns each into `<!-- -->`. Comments are **never** sent to the browser. Every rule is in Language specification → **Lexical structure**, under **Comments**.
+`//` and `/* */` aren't comments: `laros fix` turns each into `<!-- -->`, wherever it's clear where the comment ends. Comments are **never** sent to the browser. Every rule is in Language specification → **Lexical structure**, under **Comments**.
 
 ## Pages
 
@@ -7396,7 +7396,7 @@ comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
 2. Comments **nest**. A `<!--` inside a comment opens a second one, and each needs its own `-->`. So code that already holds comments can be commented out as a whole.
 3. Inside a comment, quotes mean nothing, so a `-->` ends the comment wherever it stands. Inside a string or a quoted attribute value, `<!--` and `-->` are text.
 4. `//` and `/* */` are comments **nowhere**:
-   - in code and in a `style` block, each is a compile error, and `laros fix` turns it into `<!-- -->`. In CSS, a stray `//` would silently drop the rule after it. A `//` inside a string, or inside a CSS `url(...)`, is part of it, not an error;
+   - in code and in a `style` block, each is a compile error, and `laros fix` turns it into `<!-- -->`. **It leaves four of them alone**, because only you know where they end: a `/*` that's never closed; a comment that holds a `<!--` or a `-->`; inside a hole, a `//` that takes the quote which closes the text around the hole, as in `title="@{<b // note">`; and, in a tag, a `//` that ends in a path or an address right before the tag's `>`, as in `<a // see https://example.com/>`, whose last `/` could belong to either. For all but the second, the advice is "Put the text between <!-- and -->, and close it with --> where the comment ends"; for the second, "Put the text between <!-- and -->, without the <!-- or --> it holds: inside a comment, those open or end one." In CSS, a stray `//` would silently drop the rule after it. A `//` inside a string, or inside a CSS `url(...)`, is part of it, not an error;
    - **in code, an address without its quotes** isn't a comment either: a name with `://` right after it, and neither a space nor the line's end behind that, like `https://example.com/a`. The whole address is one error, and its value is the text as it's written: a `${id}` in it becomes a hole once the quotes are there. It ends before a space, a line's end, a quote, a `<`, a `,`, a `;`, or a closing bracket that it didn't open; a `.` or a `:` at its end isn't part of it. `laros fix` leaves it alone. Where no text can stand, like alone on a line of a component's body, the error is that place's own, and the only one. In a `style` block only `http` and `https` start an address, since `color://red` is a comment there, and the advice is `url("…")`;
    - in markup text, both are plain text, as in HTML.
 5. A `-->` outside a comment is text in markup, and a compile error in code and in a `style` block.
@@ -8978,6 +8978,7 @@ expose function List<Post> listPosts() { ... }
 | `type Shape = A \| B` | `union Shape = A \| B` |
 | `enum Color { Red, Green }` | `union Color = Red \| Green` |
 | `class User { … }` | `record User { … }` for its data, and `impl User { … }` for its methods |
+| `class Box<T> { … }` | `record Box<T> { … }` for its data, and a function for each of its methods, like `function T open<T>(Box<T> box) { … }`: a record with type parameters has no `impl` (**Types**, under **Interfaces**, rule 3) |
 | `number total() { … }`, with no `function` | `function number total() { … }` |
 | `async function void save()` | The function without `async`: one that waits needs no word for it |
 | `let a = 1, b = 2`, `let a, b`, and with `const` or `var` | A declaration for each, on a line of its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as declared |
@@ -11616,7 +11617,7 @@ component Badge(number count) {
 1. A body has **at most one** `style` block, and it comes **last**.
 2. The block's contents are **CSS**, up to the matching `}`.
 3. Inside the block, `@` keeps its CSS meaning, as in `@media`, `@supports` and `@keyframes`. `@{ }` doesn't exist there.
-4. Comments are `<!-- -->`, as in code and markup. They're taken out before any CSS tool reads the block, so CSS never sees one. A `//` or a `/* */` here is a compile error, and `laros fix` turns it into `<!-- -->`. See **Lexical structure**, under **Comments**.
+4. Comments are `<!-- -->`, as in code and markup. They're taken out before any CSS tool reads the block, so CSS never sees one. A `//` or a `/* */` here is a compile error, and `laros fix` turns it into `<!-- -->`, with the exceptions of **Lexical structure**, under **Comments**, rule 4.
 5. Invalid CSS is a compile error. A selector that can't match anything in the component gets a warning. See **Unused selectors**.
 6. **`:root`, `@import` and `@layer` can't go in a component's or a page's block.** The block is scoped to its own elements, and the compiler writes the layers. Each is a compile error that says where the rule belongs.
 
@@ -28649,7 +28650,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 
 | Text | Breaks | Token given |
 | --- | --- | --- |
-| `//` and `/* */` in code or CSS, outside a string or a CSS `url(…)` | **Comments**, rule 4 | A comment, which `laros fix` rewrites |
+| `//` and `/* */` in code or CSS, outside a string or a CSS `url(…)` | **Comments**, rule 4 | A comment, which `laros fix` rewrites, with that rule's exceptions |
 | A comment never closed | **Comments**, rule 1 | A comment to the end of the file, with one error at its `<!--` |
 | `-->` outside a comment, in code or CSS | **Comments**, rule 5 | Trivia, so the code around it reads on. In markup text, it's text |
 | `'text'` and `` `text` `` | **Strings**, rule 1 | A string |
@@ -37476,7 +37477,7 @@ fn style_meaning(item: ItemId) -> Option<Arc<str>>;   // the block's comment-fre
 
 | Source | What it gives | `safe` | Where its rule is |
 | --- | --- | --- | --- |
-| **A diagnostic's `edit`** (**Diagnostics**, under **What a diagnostic is**) | Each error's and lint's own fix: `//` and `/* */` turned into `<!-- -->`, single quotes and backticks into double quotes, an import's or a file's letter case, a link to a redirect pointed where it leads, a bare case qualified, `<tbody>` written, `new C(…)` turned into `C(…)`, a missing clause added, and the JavaScript habits of API reference → **3.10 JavaScript globals and what replaces them** whose row says "yes" | As the diagnostic's row of the code table marks it | Each rule's own place, which names `laros fix` (Language specification → **Lexical structure**, **Modules**, **Markup**, **Types**, **Effects and contexts**; API reference → **3.10 JavaScript globals and what replaces them**'s table) |
+| **A diagnostic's `edit`** (**Diagnostics**, under **What a diagnostic is**) | Each error's and lint's own fix: `//` and `/* */` turned into `<!-- -->`, where it's clear where the comment ends, single quotes and backticks into double quotes, an import's or a file's letter case, a link to a redirect pointed where it leads, a bare case qualified, `<tbody>` written, `new C(…)` turned into `C(…)`, a missing clause added, and the JavaScript habits of API reference → **3.10 JavaScript globals and what replaces them** whose row says "yes" | As the diagnostic's row of the code table marks it | Each rule's own place, which names `laros fix` (Language specification → **Lexical structure**, **Modules**, **Markup**, **Types**, **Effects and contexts**; API reference → **3.10 JavaScript globals and what replaces them**'s table) |
 | **The idempotency key a package call is missing** | `{ idempotencyKey: … }` filled with the input's one `@uuid` field; with none or several, no edit, and the diagnostic's fix line says why | `false`: it changes what the call sends | Runtime → **Writes and idempotency**; API reference → **20.3 Diagnostics** |
 | **An action's one-trip function** | The function hover offers, and the action changed to call it, from the plan's longest run of lines (`move_run`: **The page plan, the schedule, and markers and ids in the HTML**, under **Actions and links: trips, leading reads, carried pages, and what loads ahead**) | `false`: a caller the strictest call refuses is now refused before the first line, which "the diff names" | API reference → **10.8 Trips: how many times a click waits for the network** |
 | **After a major version**: the `match`es a platform union's new case would reach | **No edit**: a list (below) | | Language specification → **Patterns**, under **Name every case** |

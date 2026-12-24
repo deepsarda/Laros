@@ -1,0 +1,131 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (93 bytes, trailing-lf) ===
+a = new Set(['a', "b"])
+a = new Map([['c', 1]])
+a = new RegExp('d', 'i')
+a = new RegExp(`e`)
+=== OUTPUT ===
+SOURCE_FILE@0..93
+  ASSIGN_STMT@0..23
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..23
+      ERROR@4..11
+        NAME@4..7 "new"
+        WHITESPACE@7..8 " "
+        NAME@8..11 "Set"
+      ARG_LIST@11..23
+        L_PAREN@11..12 "("
+        ARG@12..22
+          LIST_EXPR@12..22
+            L_BRACKET@12..13 "["
+            STRING_EXPR@13..16
+              BAD_STRING@13..16 "'a'"
+            COMMA@16..17 ","
+            WHITESPACE@17..18 " "
+            STRING_EXPR@18..21
+              STRING_OPEN@18..19 "\""
+              STRING_TEXT@19..20 "b"
+              STRING_CLOSE@20..21 "\""
+            R_BRACKET@21..22 "]"
+        R_PAREN@22..23 ")"
+  NEWLINE@23..24 "\n"
+  ASSIGN_STMT@24..47
+    PATH_EXPR@24..25
+      NAME@24..25 "a"
+    WHITESPACE@25..26 " "
+    EQ@26..27 "="
+    WHITESPACE@27..28 " "
+    CALL_EXPR@28..47
+      ERROR@28..35
+        NAME@28..31 "new"
+        WHITESPACE@31..32 " "
+        NAME@32..35 "Map"
+      ARG_LIST@35..47
+        L_PAREN@35..36 "("
+        ARG@36..46
+          LIST_EXPR@36..46
+            L_BRACKET@36..37 "["
+            LIST_EXPR@37..45
+              L_BRACKET@37..38 "["
+              STRING_EXPR@38..41
+                BAD_STRING@38..41 "'c'"
+              COMMA@41..42 ","
+              WHITESPACE@42..43 " "
+              LITERAL_EXPR@43..44
+                NUMBER@43..44 "1"
+              R_BRACKET@44..45 "]"
+            R_BRACKET@45..46 "]"
+        R_PAREN@46..47 ")"
+  NEWLINE@47..48 "\n"
+  ASSIGN_STMT@48..72
+    PATH_EXPR@48..49
+      NAME@48..49 "a"
+    WHITESPACE@49..50 " "
+    EQ@50..51 "="
+    WHITESPACE@51..52 " "
+    CALL_EXPR@52..72
+      ERROR@52..62
+        NAME@52..55 "new"
+        WHITESPACE@55..56 " "
+        NAME@56..62 "RegExp"
+      ARG_LIST@62..72
+        L_PAREN@62..63 "("
+        ARG@63..66
+          STRING_EXPR@63..66
+            BAD_STRING@63..66 "'d'"
+        COMMA@66..67 ","
+        WHITESPACE@67..68 " "
+        ARG@68..71
+          STRING_EXPR@68..71
+            BAD_STRING@68..71 "'i'"
+        R_PAREN@71..72 ")"
+  NEWLINE@72..73 "\n"
+  ASSIGN_STMT@73..92
+    PATH_EXPR@73..74
+      NAME@73..74 "a"
+    WHITESPACE@74..75 " "
+    EQ@75..76 "="
+    WHITESPACE@76..77 " "
+    CALL_EXPR@77..92
+      ERROR@77..87
+        NAME@77..80 "new"
+        WHITESPACE@80..81 " "
+        NAME@81..87 "RegExp"
+      ARG_LIST@87..92
+        L_PAREN@87..88 "("
+        ARG@88..91
+          STRING_EXPR@88..91
+            BAD_STRING@88..91 "`e`"
+        R_PAREN@91..92 ")"
+  NEWLINE@92..93 "\n"
+=== DIAGNOSTICS ===
+S149@4..7 "new": Laros has no `new`
+    fix: Write `Set("a", "b")` instead.
+S006@13..16 "'a'": strings use double quotes, and 'a' uses single ones
+    fix: Write "a". laros fix writes it.
+    safe: "\"a\""
+S149@28..31 "new": Laros has no `new`
+    fix: Write `{ "c": 1 }` instead.
+S006@38..41 "'c'": strings use double quotes, and 'c' uses single ones
+    fix: Write "c". laros fix writes it.
+    safe: "\"c\""
+S149@52..55 "new": Laros has no `new`
+    fix: Write `regex("d", ignoreCase: true)` instead.
+S006@63..66 "'d'": strings use double quotes, and 'd' uses single ones
+    fix: Write "d". laros fix writes it.
+    safe: "\"d\""
+S006@68..71 "'i'": strings use double quotes, and 'i' uses single ones
+    fix: Write "i". laros fix writes it.
+    safe: "\"i\""
+S149@77..80 "new": Laros has no `new`
+    fix: Write `regex("e")` instead.
+S006@88..91 "`e`": strings use double quotes, and `e` uses backticks
+    fix: Write "e". laros fix writes it.
+    safe: "\"e\""

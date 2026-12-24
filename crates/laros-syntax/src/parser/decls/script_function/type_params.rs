@@ -6,6 +6,8 @@
 //! A bound that names no interface, like `string` or `{ id: string }`, can't be written in Laros,
 //! so no advice has it.
 
+use std::borrow::Cow;
+
 use laros_base::TextRange;
 
 use crate::SyntaxKind;
@@ -48,6 +50,10 @@ impl<'a> TypeParams<'a> {
         self.params.iter()
     }
 
+    fn has(&self, name: &str) -> bool {
+        self.params.iter().any(|param| param.text == name)
+    }
+
     /// `<T, U>`, or nothing.
     pub(in crate::parser::decls) fn names(&self) -> String {
         if self.params.is_empty() {
@@ -82,8 +88,7 @@ impl<'a> TypeParams<'a> {
     /// Takes the bounds of `clause` that are on one of these.
     pub(super) fn take_bounds(&mut self, clause: WhereClause<'a>) {
         for bound in clause.bounds {
-            let is_own = self.params.iter().any(|param| param.text == bound.param);
-            if is_own && !self.bounds.contains(&bound) {
+            if self.has(bound.param) && !self.bounds.contains(&bound) {
                 self.bounds.push(bound);
             }
         }
@@ -175,7 +180,8 @@ fn type_param_at<'a>(
     let more = next.start;
     let mut end = name.end;
     if starts_bound(p, next) {
-        (end, next) = bounds_after(p, next, text, bounds);
+        let read = bounds_after(p, next, text, bounds);
+        (end, next) = (read.end, read.next);
     }
     if next.kind == SyntaxKind::EQ {
         let value = code_at(p, next.end);
@@ -205,21 +211,43 @@ fn starts_bound(p: &Parser<'_>, token: Ahead) -> bool {
     }
 }
 
-/// Reads the bounds of `param` after `word`, which a `&` or a `+` may join, into `bounds`. Returns
-/// where they end, and the token after them.
+/// The bounds of one type parameter, read ahead of the cursor.
+#[derive(Debug, Clone, Copy)]
+struct ReadBounds {
+    /// Where they end, in bytes.
+    end: usize,
+    /// The token after them.
+    next: Ahead,
+    /// The first `&` that joins two of them, or what stands for one.
+    joint: Option<TextRange>,
+}
+
+/// Reads the bounds of `param` after `word`, which a `&` or a `+` may join, into `bounds`.
 fn bounds_after<'a>(
     p: &mut Parser<'a>,
     word: Ahead,
     param: &'a str,
     bounds: &mut Vec<Bound<'a>>,
-) -> (usize, Ahead) {
+) -> ReadBounds {
     let is = code_at(p, word.end);
     // `T: is Named` has two words for it.
-    let mut end = if word.kind == SyntaxKind::COLON && is.kind == SyntaxKind::KW_IS {
+    let start = if word.kind == SyntaxKind::COLON && is.kind == SyntaxKind::KW_IS {
         is.end
     } else {
         word.end
     };
+    joined_bounds_at(p, start, param, bounds)
+}
+
+/// Reads the bounds of `param` that start at byte `end` into `bounds`.
+fn joined_bounds_at<'a>(
+    p: &mut Parser<'a>,
+    mut end: usize,
+    param: &'a str,
+    bounds: &mut Vec<Bound<'a>>,
+) -> ReadBounds {
+    let mut joint = None;
+    let mut before = None;
     loop {
         let first = code_at(p, end);
         let named = interface_at(p, first);
@@ -227,18 +255,45 @@ fn bounds_after<'a>(
         let Some((named_end, next)) = next.filter(|(_, next)| !goes_on(*next)) else {
             let ty = end_of_type(p, first.start);
             let is_missing = ty.last <= first.start;
-            return (if is_missing { end } else { ty.last }, ty.next);
+            return ReadBounds {
+                end: if is_missing { end } else { ty.last },
+                next: ty.next,
+                joint,
+            };
         };
+        joint = joint.or(before);
         let interface = named.map_or("", |(name, _)| name);
         let bound = Bound { param, interface };
         if !bounds.contains(&bound) {
             bounds.push(bound);
         }
-        if !matches!(next.kind, SyntaxKind::REFUSED_BIT_AND | SyntaxKind::PLUS) {
-            return (named_end, next);
+        if !is_joint(p, next) || starts_bounded_name(p, next.end) {
+            return ReadBounds {
+                end: named_end,
+                next,
+                joint,
+            };
         }
+        before = Some(range_usize(next.start, next.end));
         end = next.end;
     }
+}
+
+/// Whether `token`, after a bound, joins another one to it: `T extends A & B` as in TypeScript, or
+/// `T: A + B` as in Rust.
+fn is_joint(p: &Parser<'_>, token: Ahead) -> bool {
+    match token.kind {
+        SyntaxKind::REFUSED_BIT_AND | SyntaxKind::PLUS | SyntaxKind::AMP_AMP => true,
+        SyntaxKind::NAME => &p.text()[token.start..token.end] == "and",
+        _ => false,
+    }
+}
+
+/// Whether a type parameter's name stands at byte `at` with a bound of its own after it: `U is
+/// Named`.
+fn starts_bounded_name(p: &Parser<'_>, at: usize) -> bool {
+    let name = code_at(p, at);
+    name.kind == SyntaxKind::NAME && starts_bound(p, code_at(p, name.end))
 }
 
 /// Whether `next`, after a type's name, makes another type of it: `A | B`, `A[]`, `A?`.
@@ -312,12 +367,16 @@ pub(crate) fn end_of_type_params(p: &mut Parser<'_>, open: usize) -> Option<usiz
     Some(type_params_at(p, open)?.1.start)
 }
 
-/// A `where` as another language writes it: `where T: Named, U: Ord`.
+/// A `where` as another language writes it, `where T: Named, U: Ord`, or with one `T is` for
+/// several interfaces.
 #[derive(Debug)]
 pub(in crate::parser::decls) struct WhereClause<'a> {
     bounds: Vec<Bound<'a>>,
-    /// The first `:`, or the word in the place of one.
+    /// The first `:`, or the word in the place of one, or the `&` that joins two bounds, or the
+    /// interface that lacks its `T is`.
     pub(in crate::parser::decls) sign: TextRange,
+    /// What Laros has there: `is`, a `,`, or `T is`.
+    pub(in crate::parser::decls) meant: Cow<'static, str>,
     /// Where it ends, in bytes.
     pub(in crate::parser::decls) end: usize,
 }
@@ -329,13 +388,16 @@ impl WhereClause<'_> {
     }
 }
 
-/// What a `where` that ends at byte `at` says. `None` for one of Laros's own, which has an `is`.
+/// What a `where` that ends at byte `at` says, of the declaration called `declared`. `None` for one
+/// of Laros's own, which has an `is` for each bound and a `,` between them.
 pub(in crate::parser::decls) fn where_clause_at<'a>(
     p: &mut Parser<'a>,
     at: usize,
+    declared: Option<TextRange>,
 ) -> Option<WhereClause<'a>> {
     let mut bounds = Vec::new();
-    let mut sign = None;
+    let mut sign: Option<(TextRange, Cow<'static, str>)> = None;
+    let mut params = None;
     let mut end = at;
     loop {
         let name = code_at(p, end);
@@ -344,26 +406,60 @@ pub(in crate::parser::decls) fn where_clause_at<'a>(
             break;
         }
         if is.kind != SyntaxKind::KW_IS {
-            sign.get_or_insert(range_usize(is.start, is.end));
+            sign.get_or_insert((range_usize(is.start, is.end), "is".into()));
         }
         let param = &p.text()[name.start..name.end];
-        let (last, next) = bounds_after(p, is, param, &mut bounds);
-        end = last;
-        // Rust may end the last one with a `,`, and C# has a `where` for each.
-        if next.kind != SyntaxKind::COMMA && &p.text()[next.start..next.end] != "where" {
+        let mut read = bounds_after(p, is, param, &mut bounds);
+        if let Some(joint) = read.joint {
+            sign.get_or_insert((joint, ",".into()));
+        }
+        // C# has a `,` between the ones of one type parameter: `where T : Named, new()`.
+        while read.next.kind == SyntaxKind::COMMA {
+            let other = code_at(p, read.next.end);
+            if other.kind != SyntaxKind::NAME || starts_bounded_name(p, other.start) {
+                break;
+            }
+            // After an `is`, one of the declaration's own type parameters may be the next bound's.
+            if is.kind != SyntaxKind::COLON {
+                let Some(declared) = declared else { break };
+                let own = params.get_or_insert_with(|| after_type_params(p, declared).0);
+                if own.has(&p.text()[other.start..other.end]) || interface_at(p, other).is_none() {
+                    break;
+                }
+                let lacks = format!("{param} is").into();
+                sign.get_or_insert((range_usize(other.start, other.end), lacks));
+            }
+            read = joined_bounds_at(p, other.start, param, &mut bounds);
+        }
+        end = read.end;
+        let next = read.next;
+        // `T is Named && U is Named`.
+        if is_joint(p, next) && starts_bounded_name(p, next.end) {
+            sign.get_or_insert((range_usize(next.start, next.end), ",".into()));
+        } else if next.kind != SyntaxKind::COMMA && &p.text()[next.start..next.end] != "where" {
             break;
         }
+        // Rust may end the last one with a `,`, and C# has a `where` for each.
         end = next.end;
     }
-    sign.map(|sign| WhereClause { bounds, sign, end })
+    sign.map(|(sign, meant)| WhereClause {
+        bounds,
+        sign,
+        meant,
+        end,
+    })
 }
 
 /// The most tokens and brackets between a function's parameters and its `where` that are read.
 const MOST_UNITS: usize = 16;
 
-/// The `where` of another language that stands after a function's parameters, which end at byte
-/// `at`, with the type that it returns before it or none.
-pub(super) fn where_clause_after<'a>(p: &mut Parser<'a>, mut at: usize) -> Option<WhereClause<'a>> {
+/// The `where` of another language that stands after the parameters of the function called `name`,
+/// which end at byte `at`, with the type that it returns before it or none.
+pub(super) fn where_clause_after<'a>(
+    p: &mut Parser<'a>,
+    mut at: usize,
+    name: TextRange,
+) -> Option<WhereClause<'a>> {
     for _ in 0..MOST_UNITS {
         let token = code_at(p, at);
         let ends = matches!(
@@ -375,7 +471,7 @@ pub(super) fn where_clause_after<'a>(p: &mut Parser<'a>, mut at: usize) -> Optio
                 | SyntaxKind::EOF
         );
         if &p.text()[token.start..token.end] == "where" {
-            return where_clause_at(p, token.end);
+            return where_clause_at(p, token.end, Some(name));
         }
         if ends || token.break_before {
             return None;

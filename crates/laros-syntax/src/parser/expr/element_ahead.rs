@@ -12,8 +12,9 @@ use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, tag_name_len};
-use crate::parser::ahead::{Ahead, code_at, token_at};
+use crate::parser::ahead::{Ahead, CodeTokens, code_at, token_at};
 use crate::parser::markup::is_void_element;
+use crate::parser::parts::end_of_unit;
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CodeFrom, Parser};
 
@@ -72,6 +73,22 @@ impl Parser<'_> {
         starts_one
             .then(|| self.end_of_element(token.start))
             .flatten()
+    }
+
+    /// Where the code ends that `token` starts, the next token of what `tags` has read: the token, or all
+    /// of the element, the string or the brackets that it opens. `tags` goes on past it.
+    pub(super) fn pass_unit(&mut self, token: Ahead, tags: &mut TagStarts) -> usize {
+        let element = self.end_of_element_in_code(token, tags);
+        let end = element.unwrap_or_else(|| end_of_unit(self, token));
+        tags.pass(CodeTokens::last_kind(token.kind));
+        if end != token.end {
+            tags.pass(if element.is_some() {
+                SyntaxKind::SLASH_GT
+            } else {
+                SyntaxKind::R_PAREN // of the brackets it opens
+            });
+        }
+        end
     }
 }
 

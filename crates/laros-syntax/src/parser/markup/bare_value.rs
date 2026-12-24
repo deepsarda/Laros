@@ -7,10 +7,12 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
+use crate::lexer::{CommentEnd, refused_comment_end};
 use crate::parser::Parser;
 
 use super::attr_fix::is_component;
 use super::is_void_element;
+use super::next_attribute::attributes_at;
 
 /// How far a value with no quotes was read.
 #[derive(Debug, Default)]
@@ -43,7 +45,7 @@ impl BareValue {
     /// Where the part of the value that starts at byte `start` ends: before what ends the value,
     /// a `<`, or a `{` or `@{`, whose code is taken on its own. The `>` of a `=>` ends nothing.
     pub(in crate::parser) fn part_end(&mut self, p: &mut Parser<'_>, start: usize) -> usize {
-        let bytes = p.text().as_bytes();
+        let bytes = p.text_in_reach().as_bytes();
         for at in start..bytes.len() {
             let in_brackets = at < self.closes;
             match bytes[at] {
@@ -162,15 +164,25 @@ impl Parser<'_> {
     }
 }
 
-/// Where the `/* … */` at byte `start` ends, when one closed on its line stands there. The search
-/// stops at another `/*`, so however many there are, each byte is looked at once.
-pub(super) fn block_comment_end(text: &str, start: usize) -> Option<usize> {
-    let body = text[start..].strip_prefix("/*")?.as_bytes();
-    let end = (0..body.len()).find(|&at| {
-        body[at] == b'\n' || matches!(&body[at..], [b'*', b'/', ..] | [b'/', b'*', ..])
-    })?;
-    let closes = body[end..].starts_with(b"*/");
-    closes.then_some(start + "/*".len() + end + "*/".len())
+/// Where the comment ends that the `/*` at byte `start` of `text` starts in a value's place, if it
+/// starts one. The search stops at another `/*`, so however many there are, each byte is looked at
+/// once.
+///
+/// One that isn't closed hides the rest of the line, up to the tag's end. Where that end or whole
+/// attributes follow its first word, a `/*` may as well be a path: `path=/* id="c"`.
+pub(super) fn comment_end(text: &str, start: usize) -> Option<usize> {
+    let body = text[start..].strip_prefix("/*")?;
+    let (end, how) = refused_comment_end(text, start);
+    let closed = (how == CommentEnd::Closed).then_some(end);
+    if closed.is_some_and(|end| !text[start..end].contains('\n')) {
+        return closed;
+    }
+    let word = body.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))?;
+    let next = body[word..].trim_start_matches([' ', '\t']);
+    let may_be_path = next.starts_with(['\r', '\n', '<', '>'])
+        || attributes_at(text, text.len() - next.len()).in_a_tag;
+    let hidden = || text[..end].trim_end().len();
+    (!may_be_path).then(|| closed.unwrap_or_else(hidden))
 }
 
 /// Where the rest of the value at `start..end` ends in its tag, when the value left a `(` or a `[`

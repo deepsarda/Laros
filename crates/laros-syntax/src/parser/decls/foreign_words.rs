@@ -216,6 +216,9 @@ fn declaration_at(p: &mut Parser<'_>, n: usize) -> String {
     if dispatch::decl_word_at(p, n).is_some() && p.nth(n + 1) == SyntaxKind::NAME {
         return tokens(p, n, n + 1).to_owned();
     }
+    if p.nth_is_contextual_kw(n, "class") {
+        return "record … { … }".to_owned(); // one with no name
+    }
     type_and_name_at(p, n).unwrap_or_else(|| "string title = \"Home\"".to_owned())
 }
 

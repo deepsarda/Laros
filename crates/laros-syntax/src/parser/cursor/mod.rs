@@ -7,6 +7,7 @@
 
 mod broken_string;
 mod context;
+mod error_args;
 mod errors;
 mod hole;
 mod last_call;
@@ -27,23 +28,23 @@ use laros_base::{FilePath, TextRange};
 use laros_diagnostics::Diagnostic;
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, Mode, Src, blanks_end, range_usize};
+use crate::lexer::{Lexed, Mode, range_usize};
 use crate::parser::closes::{OddCloses, is_close};
 use crate::parser::event::Event;
-use crate::parser::expr::{BraceScans, ElementEnds, QuestionScans, SpareBraces};
+use crate::parser::expr::{BraceScans, ElementEnds, OwnNames, QuestionScans, SpareBraces};
 use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
 use crate::parser::parts::BracketScans;
-use crate::parser::stmt::{ConstantScans, EarlyReturn};
+use crate::parser::stmt::{ConstantScans, EarlyReturn, LastReturn};
 use crate::parser::type_scan::TypeScans;
 
 pub(crate) use broken_string::SwallowedElse;
 use broken_string::{BrokenString, SwallowedBrackets};
-pub(crate) use context::{ClosingTags, Ctx, MarkupBody};
+pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBody};
+pub(crate) use error_args::{either, expected_found, is_junk, note, quoted, token};
 use errors::Errors;
-pub(crate) use errors::{either, expected_found, is_junk, note, quoted, token};
 use hole::OpenHole;
 pub(crate) use hole::{HoleEnd, OuterEnd};
 pub(crate) use last_call::Call;
@@ -146,6 +147,8 @@ pub(crate) struct Parser<'a> {
     pub(super) brace_scans: BraceScans,
     /// Where the brackets read ahead so far end, that may take a value apart.
     pub(super) bracket_scans: BracketScans,
+    /// The names that the file declares or imports.
+    pub(super) own_names: OwnNames<'a>,
     /// How many constructs were open at each list of a `match`'s arms around the cursor.
     pub(super) arm_lists: Vec<usize>,
     /// How many `}`s close nothing and weren't skipped, in the code whose `match`es asked.
@@ -173,6 +176,8 @@ pub(crate) struct Parser<'a> {
     misspelled: Option<MisspelledWord>,
     /// The refused `return`s that nothing stands below yet, as far as the statements are read.
     pub(super) early_returns: Vec<EarlyReturn>,
+    /// The refused `return`s that stand last in the block of a value, as far as it's read.
+    pub(super) last_returns: Vec<LastReturn>,
     /// The tokens consumed so far (an error said at a token is said once while none is).
     consumed: Consumed,
     /// How long the parser has gone on without moving the cursor.
@@ -219,6 +224,7 @@ impl<'a> Parser<'a> {
             refused_types: RefusedTypes::default(),
             brace_scans: BraceScans::default(),
             bracket_scans: BracketScans::default(),
+            own_names: OwnNames::default(),
             arm_lists: Vec::new(),
             spare_braces: SpareBraces::default(),
             element_ends: ElementEnds::default(),
@@ -232,6 +238,7 @@ impl<'a> Parser<'a> {
             swallowed: SwallowedBrackets::default(),
             misspelled: None,
             early_returns: Vec::new(),
+            last_returns: Vec::new(),
             consumed: Consumed::default(),
             steps: Steps::for_text(text),
         }
@@ -274,15 +281,6 @@ impl<'a> Parser<'a> {
 
     pub(crate) fn offset(&self) -> usize {
         self.offset
-    }
-
-    /// Where the spaces, line breaks and comments at the cursor end.
-    pub(crate) fn blanks_end(&self) -> usize {
-        let src = Src {
-            file: self.file,
-            text: self.text_in_reach(),
-        };
-        blanks_end(src, self.offset())
     }
 
     pub(super) fn set_offset(&mut self, offset: usize) {
@@ -331,7 +329,7 @@ impl<'a> Parser<'a> {
             let start = last.map_or(self.offset, |c| c.next_offset);
             let mut lexed = self.lex_text(self.mode, start, None);
             if self.in_one_line_hole() {
-                hole::leave_out_open_comment(&mut lexed);
+                hole::end_comments_with_line(&mut lexed, self.text_in_reach());
             }
             let trivia_len: usize = lexed.trivia.iter().map(|p| usize::from(p.len)).sum();
             let token_start = start + trivia_len;

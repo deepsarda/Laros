@@ -1,0 +1,94 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (75 bytes, trailing-lf) ===
+a = c ? new Map() : new Set(xs)
+if (typeof new Date() == "object") { b() }
+=== OUTPUT ===
+SOURCE_FILE@0..75
+  ASSIGN_STMT@0..31
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    ERROR@4..31
+      PATH_EXPR@4..5
+        NAME@4..5 "c"
+      WHITESPACE@5..6 " "
+      QUESTION@6..7 "?"
+      WHITESPACE@7..8 " "
+      CALL_EXPR@8..17
+        ERROR@8..15
+          NAME@8..11 "new"
+          WHITESPACE@11..12 " "
+          NAME@12..15 "Map"
+        ARG_LIST@15..17
+          L_PAREN@15..16 "("
+          R_PAREN@16..17 ")"
+      WHITESPACE@17..18 " "
+      COLON@18..19 ":"
+      WHITESPACE@19..20 " "
+      CALL_EXPR@20..31
+        ERROR@20..27
+          NAME@20..23 "new"
+          WHITESPACE@23..24 " "
+          NAME@24..27 "Set"
+        ARG_LIST@27..31
+          L_PAREN@27..28 "("
+          ARG@28..30
+            PATH_EXPR@28..30
+              NAME@28..30 "xs"
+          R_PAREN@30..31 ")"
+  NEWLINE@31..32 "\n"
+  IF_STMT@32..74
+    KW_IF@32..34 "if"
+    WHITESPACE@34..35 " "
+    CONDITION@35..66
+      L_PAREN@35..36 "("
+      BIN_EXPR@36..65
+        ERROR@36..53
+          NAME@36..42 "typeof"
+          WHITESPACE@42..43 " "
+          CALL_EXPR@43..53
+            ERROR@43..51
+              NAME@43..46 "new"
+              WHITESPACE@46..47 " "
+              NAME@47..51 "Date"
+            ARG_LIST@51..53
+              L_PAREN@51..52 "("
+              R_PAREN@52..53 ")"
+        WHITESPACE@53..54 " "
+        EQ_EQ@54..56 "=="
+        WHITESPACE@56..57 " "
+        STRING_EXPR@57..65
+          STRING_OPEN@57..58 "\""
+          STRING_TEXT@58..64 "object"
+          STRING_CLOSE@64..65 "\""
+      R_PAREN@65..66 ")"
+    WHITESPACE@66..67 " "
+    BLOCK@67..74
+      L_BRACE@67..68 "{"
+      WHITESPACE@68..69 " "
+      EXPR_STMT@69..72
+        CALL_EXPR@69..72
+          PATH_EXPR@69..70
+            NAME@69..70 "b"
+          ARG_LIST@70..72
+            L_PAREN@70..71 "("
+            R_PAREN@71..72 ")"
+      WHITESPACE@72..73 " "
+      R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+=== DIAGNOSTICS ===
+S059@6..7 "?": `c ? a : b` is JavaScript's, and Laros has no ? : operator
+    fix: Write if (c) a else b.
+S149@8..11 "new": Laros has no `new`
+    fix: Write `{}` instead.
+S149@20..23 "new": Laros has no `new`
+    fix: Write `Set.from(xs)` instead.
+S149@36..42 "typeof": Laros has no `typeof`
+    fix: To test the type of a value, use `is`, like: new Date() is string
+S149@43..46 "new": Laros has no `new`
+    fix: Use `time.now()` and the date types.

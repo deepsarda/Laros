@@ -1,0 +1,225 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (143 bytes, trailing-lf) ===
+x = a?.[0]
+g(b.c?.[i + 1], d)
+if (e?.[0] == null) { g() }
+x = [h?.["k"], 1]
+x = l?.[0]?.m
+onDone?.()
+u.onSave?.(a, b: 1)
+x = pick?.(a).b
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..143
+  ASSIGN_STMT@0..10
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    INDEX_EXPR@4..10
+      ERROR@4..7
+        PATH_EXPR@4..5
+          NAME@4..5 "a"
+        QUESTION_DOT@5..7 "?."
+      L_BRACKET@7..8 "["
+      LITERAL_EXPR@8..9
+        NUMBER@8..9 "0"
+      R_BRACKET@9..10 "]"
+  NEWLINE@10..11 "\n"
+  EXPR_STMT@11..29
+    CALL_EXPR@11..29
+      PATH_EXPR@11..12
+        NAME@11..12 "g"
+      ARG_LIST@12..29
+        L_PAREN@12..13 "("
+        ARG@13..25
+          INDEX_EXPR@13..25
+            ERROR@13..18
+              FIELD_EXPR@13..16
+                PATH_EXPR@13..14
+                  NAME@13..14 "b"
+                DOT@14..15 "."
+                NAME@15..16 "c"
+              QUESTION_DOT@16..18 "?."
+            L_BRACKET@18..19 "["
+            BIN_EXPR@19..24
+              PATH_EXPR@19..20
+                NAME@19..20 "i"
+              WHITESPACE@20..21 " "
+              PLUS@21..22 "+"
+              WHITESPACE@22..23 " "
+              LITERAL_EXPR@23..24
+                NUMBER@23..24 "1"
+            R_BRACKET@24..25 "]"
+        COMMA@25..26 ","
+        WHITESPACE@26..27 " "
+        ARG@27..28
+          PATH_EXPR@27..28
+            NAME@27..28 "d"
+        R_PAREN@28..29 ")"
+  NEWLINE@29..30 "\n"
+  IF_STMT@30..57
+    KW_IF@30..32 "if"
+    WHITESPACE@32..33 " "
+    CONDITION@33..49
+      L_PAREN@33..34 "("
+      BIN_EXPR@34..48
+        INDEX_EXPR@34..40
+          ERROR@34..37
+            PATH_EXPR@34..35
+              NAME@34..35 "e"
+            QUESTION_DOT@35..37 "?."
+          L_BRACKET@37..38 "["
+          LITERAL_EXPR@38..39
+            NUMBER@38..39 "0"
+          R_BRACKET@39..40 "]"
+        WHITESPACE@40..41 " "
+        EQ_EQ@41..43 "=="
+        WHITESPACE@43..44 " "
+        NULL_EXPR@44..48
+          KW_NULL@44..48 "null"
+      R_PAREN@48..49 ")"
+    WHITESPACE@49..50 " "
+    BLOCK@50..57
+      L_BRACE@50..51 "{"
+      WHITESPACE@51..52 " "
+      EXPR_STMT@52..55
+        CALL_EXPR@52..55
+          PATH_EXPR@52..53
+            NAME@52..53 "g"
+          ARG_LIST@53..55
+            L_PAREN@53..54 "("
+            R_PAREN@54..55 ")"
+      WHITESPACE@55..56 " "
+      R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+  ASSIGN_STMT@58..75
+    PATH_EXPR@58..59
+      NAME@58..59 "x"
+    WHITESPACE@59..60 " "
+    EQ@60..61 "="
+    WHITESPACE@61..62 " "
+    LIST_EXPR@62..75
+      L_BRACKET@62..63 "["
+      INDEX_EXPR@63..71
+        ERROR@63..66
+          PATH_EXPR@63..64
+            NAME@63..64 "h"
+          QUESTION_DOT@64..66 "?."
+        L_BRACKET@66..67 "["
+        STRING_EXPR@67..70
+          STRING_OPEN@67..68 "\""
+          STRING_TEXT@68..69 "k"
+          STRING_CLOSE@69..70 "\""
+        R_BRACKET@70..71 "]"
+      COMMA@71..72 ","
+      WHITESPACE@72..73 " "
+      LITERAL_EXPR@73..74
+        NUMBER@73..74 "1"
+      R_BRACKET@74..75 "]"
+  NEWLINE@75..76 "\n"
+  ASSIGN_STMT@76..89
+    PATH_EXPR@76..77
+      NAME@76..77 "x"
+    WHITESPACE@77..78 " "
+    EQ@78..79 "="
+    WHITESPACE@79..80 " "
+    FIELD_EXPR@80..89
+      INDEX_EXPR@80..86
+        ERROR@80..83
+          PATH_EXPR@80..81
+            NAME@80..81 "l"
+          QUESTION_DOT@81..83 "?."
+        L_BRACKET@83..84 "["
+        LITERAL_EXPR@84..85
+          NUMBER@84..85 "0"
+        R_BRACKET@85..86 "]"
+      QUESTION_DOT@86..88 "?."
+      NAME@88..89 "m"
+  NEWLINE@89..90 "\n"
+  EXPR_STMT@90..100
+    CALL_EXPR@90..100
+      ERROR@90..98
+        PATH_EXPR@90..96
+          NAME@90..96 "onDone"
+        QUESTION_DOT@96..98 "?."
+      ARG_LIST@98..100
+        L_PAREN@98..99 "("
+        R_PAREN@99..100 ")"
+  NEWLINE@100..101 "\n"
+  EXPR_STMT@101..120
+    CALL_EXPR@101..120
+      ERROR@101..111
+        FIELD_EXPR@101..109
+          PATH_EXPR@101..102
+            NAME@101..102 "u"
+          DOT@102..103 "."
+          NAME@103..109 "onSave"
+        QUESTION_DOT@109..111 "?."
+      ARG_LIST@111..120
+        L_PAREN@111..112 "("
+        ARG@112..113
+          PATH_EXPR@112..113
+            NAME@112..113 "a"
+        COMMA@113..114 ","
+        WHITESPACE@114..115 " "
+        ARG@115..119
+          NAME_REF@115..116
+            NAME@115..116 "b"
+          COLON@116..117 ":"
+          WHITESPACE@117..118 " "
+          LITERAL_EXPR@118..119
+            NUMBER@118..119 "1"
+        R_PAREN@119..120 ")"
+  NEWLINE@120..121 "\n"
+  ASSIGN_STMT@121..136
+    PATH_EXPR@121..122
+      NAME@121..122 "x"
+    WHITESPACE@122..123 " "
+    EQ@123..124 "="
+    WHITESPACE@124..125 " "
+    FIELD_EXPR@125..136
+      CALL_EXPR@125..134
+        ERROR@125..131
+          PATH_EXPR@125..129
+            NAME@125..129 "pick"
+          QUESTION_DOT@129..131 "?."
+        ARG_LIST@131..134
+          L_PAREN@131..132 "("
+          ARG@132..133
+            PATH_EXPR@132..133
+              NAME@132..133 "a"
+          R_PAREN@133..134 ")"
+      DOT@134..135 "."
+      NAME@135..136 "b"
+  NEWLINE@136..137 "\n"
+  ASSIGN_STMT@137..142
+    PATH_EXPR@137..138
+      NAME@137..138 "y"
+    WHITESPACE@138..139 " "
+    EQ@139..140 "="
+    WHITESPACE@140..141 " "
+    LITERAL_EXPR@141..142
+      NUMBER@141..142 "2"
+  NEWLINE@142..143 "\n"
+=== DIAGNOSTICS ===
+S149@5..7 "?.": Laros has no `?.[`
+    fix: Test it first, like `if (a != null)`, and write `a[0]`.
+S149@16..18 "?.": Laros has no `?.[`
+    fix: Test it first, like `if (b.c != null)`, and write `b.c[i + 1]`.
+S149@35..37 "?.": Laros has no `?.[`
+    fix: Test it first, like `if (e != null)`, and write `e[0]`.
+S149@64..66 "?.": Laros has no `?.[`
+    fix: Test it first, like `if (h != null)`, and write `h["k"]`.
+S149@81..83 "?.": Laros has no `?.[`
+    fix: Test it first, like `if (l != null)`, and write `l[0]`.
+S149@96..98 "?.": Laros has no `?.(`
+    fix: Test it first, like `if (onDone != null)`, and write `onDone()`.
+S149@109..111 "?.": Laros has no `?.(`
+    fix: Test it first, like `if (u.onSave != null)`, and write `u.onSave(a, b: 1)`.
+S149@129..131 "?.": Laros has no `?.(`
+    fix: Test it first, like `if (pick != null)`, and write `pick(a)`.

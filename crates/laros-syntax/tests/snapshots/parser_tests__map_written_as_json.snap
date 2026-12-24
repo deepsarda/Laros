@@ -1,0 +1,90 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (59 bytes, trailing-lf) ===
+x = {"a":1,"b":[true,{"c":"d"}]}
+x = {
+	"a":1,
+	"b":null
+}
+=== OUTPUT ===
+SOURCE_FILE@0..59
+  ASSIGN_STMT@0..32
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MAP_EXPR@4..32
+      L_BRACE@4..5 "{"
+      MAP_ENTRY@5..10
+        STRING_EXPR@5..8
+          STRING_OPEN@5..6 "\""
+          STRING_TEXT@6..7 "a"
+          STRING_CLOSE@7..8 "\""
+        COLON@8..9 ":"
+        LITERAL_EXPR@9..10
+          NUMBER@9..10 "1"
+      COMMA@10..11 ","
+      MAP_ENTRY@11..31
+        STRING_EXPR@11..14
+          STRING_OPEN@11..12 "\""
+          STRING_TEXT@12..13 "b"
+          STRING_CLOSE@13..14 "\""
+        COLON@14..15 ":"
+        LIST_EXPR@15..31
+          L_BRACKET@15..16 "["
+          LITERAL_EXPR@16..20
+            KW_TRUE@16..20 "true"
+          COMMA@20..21 ","
+          MAP_EXPR@21..30
+            L_BRACE@21..22 "{"
+            MAP_ENTRY@22..29
+              STRING_EXPR@22..25
+                STRING_OPEN@22..23 "\""
+                STRING_TEXT@23..24 "c"
+                STRING_CLOSE@24..25 "\""
+              COLON@25..26 ":"
+              STRING_EXPR@26..29
+                STRING_OPEN@26..27 "\""
+                STRING_TEXT@27..28 "d"
+                STRING_CLOSE@28..29 "\""
+            R_BRACE@29..30 "}"
+          R_BRACKET@30..31 "]"
+      R_BRACE@31..32 "}"
+  NEWLINE@32..33 "\n"
+  ASSIGN_STMT@33..58
+    PATH_EXPR@33..34
+      NAME@33..34 "x"
+    WHITESPACE@34..35 " "
+    EQ@35..36 "="
+    WHITESPACE@36..37 " "
+    MAP_EXPR@37..58
+      L_BRACE@37..38 "{"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..40 "\t"
+      MAP_ENTRY@40..45
+        STRING_EXPR@40..43
+          STRING_OPEN@40..41 "\""
+          STRING_TEXT@41..42 "a"
+          STRING_CLOSE@42..43 "\""
+        COLON@43..44 ":"
+        LITERAL_EXPR@44..45
+          NUMBER@44..45 "1"
+      COMMA@45..46 ","
+      NEWLINE@46..47 "\n"
+      WHITESPACE@47..48 "\t"
+      MAP_ENTRY@48..56
+        STRING_EXPR@48..51
+          STRING_OPEN@48..49 "\""
+          STRING_TEXT@49..50 "b"
+          STRING_CLOSE@50..51 "\""
+        COLON@51..52 ":"
+        NULL_EXPR@52..56
+          KW_NULL@52..56 "null"
+      NEWLINE@56..57 "\n"
+      R_BRACE@57..58 "}"
+  NEWLINE@58..59 "\n"
+=== DIAGNOSTICS ===
+(none)

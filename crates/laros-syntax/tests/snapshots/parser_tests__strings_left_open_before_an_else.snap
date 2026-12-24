@@ -1,0 +1,243 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (263 bytes, trailing-lf) ===
+component A(boolean a) {
+  function void f() {
+    if (a) { log.info("x) } else {
+      b()
+    }
+    string s = if (a) { g("y) } else {
+      "z"
+    }
+  }
+  <div>
+    @if (a) { g("w) } else {
+      <p>b</p>
+    }
+  </div>
+  <i>c</i>
+}
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..263
+  COMPONENT_DECL@0..236
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..22
+      L_PAREN@11..12 "("
+      PARAM@12..21
+        NAME_TYPE@12..19
+          KW_BOOLEAN@12..19 "boolean"
+        WHITESPACE@19..20 " "
+        NAME_DEF@20..21
+          NAME@20..21 "a"
+      R_PAREN@21..22 ")"
+    WHITESPACE@22..23 " "
+    BLOCK@23..236
+      L_BRACE@23..24 "{"
+      NEWLINE@24..25 "\n"
+      WHITESPACE@25..27 "  "
+      FUNCTION_DECL@27..156
+        KW_FUNCTION@27..35 "function"
+        WHITESPACE@35..36 " "
+        NAME_TYPE@36..40
+          KW_VOID@36..40 "void"
+        WHITESPACE@40..41 " "
+        NAME_DEF@41..42
+          NAME@41..42 "f"
+        PARAM_LIST@42..44
+          L_PAREN@42..43 "("
+          R_PAREN@43..44 ")"
+        WHITESPACE@44..45 " "
+        BLOCK@45..156
+          L_BRACE@45..46 "{"
+          NEWLINE@46..47 "\n"
+          WHITESPACE@47..51 "    "
+          IF_STMT@51..97
+            KW_IF@51..53 "if"
+            WHITESPACE@53..54 " "
+            CONDITION@54..57
+              L_PAREN@54..55 "("
+              PATH_EXPR@55..56
+                NAME@55..56 "a"
+              R_PAREN@56..57 ")"
+            WHITESPACE@57..58 " "
+            BLOCK@58..81
+              L_BRACE@58..59 "{"
+              WHITESPACE@59..60 " "
+              EXPR_STMT@60..81
+                CALL_EXPR@60..81
+                  FIELD_EXPR@60..68
+                    PATH_EXPR@60..63
+                      NAME@60..63 "log"
+                    DOT@63..64 "."
+                    NAME@64..68 "info"
+                  ARG_LIST@68..81
+                    L_PAREN@68..69 "("
+                    ARG@69..81
+                      STRING_EXPR@69..81
+                        STRING_OPEN@69..70 "\""
+                        STRING_TEXT@70..81 "x) } else {"
+            NEWLINE@81..82 "\n"
+            WHITESPACE@82..88 "      "
+            ELSE_BRANCH@88..97
+              BLOCK@88..97
+                EXPR_STMT@88..91
+                  CALL_EXPR@88..91
+                    PATH_EXPR@88..89
+                      NAME@88..89 "b"
+                    ARG_LIST@89..91
+                      L_PAREN@89..90 "("
+                      R_PAREN@90..91 ")"
+                NEWLINE@91..92 "\n"
+                WHITESPACE@92..96 "    "
+                R_BRACE@96..97 "}"
+          NEWLINE@97..98 "\n"
+          WHITESPACE@98..102 "    "
+          VALUE_DECL@102..152
+            NAME_TYPE@102..108
+              KW_STRING@102..108 "string"
+            WHITESPACE@108..109 " "
+            NAME_DEF@109..110
+              NAME@109..110 "s"
+            WHITESPACE@110..111 " "
+            EQ@111..112 "="
+            WHITESPACE@112..113 " "
+            IF_EXPR@113..152
+              KW_IF@113..115 "if"
+              WHITESPACE@115..116 " "
+              CONDITION@116..119
+                L_PAREN@116..117 "("
+                PATH_EXPR@117..118
+                  NAME@117..118 "a"
+                R_PAREN@118..119 ")"
+              WHITESPACE@119..120 " "
+              BLOCK@120..136
+                L_BRACE@120..121 "{"
+                WHITESPACE@121..122 " "
+                EXPR_STMT@122..136
+                  CALL_EXPR@122..136
+                    PATH_EXPR@122..123
+                      NAME@122..123 "g"
+                    ARG_LIST@123..136
+                      L_PAREN@123..124 "("
+                      ARG@124..136
+                        STRING_EXPR@124..136
+                          STRING_OPEN@124..125 "\""
+                          STRING_TEXT@125..136 "y) } else {"
+              NEWLINE@136..137 "\n"
+              WHITESPACE@137..143 "      "
+              ELSE_BRANCH@143..152
+                BLOCK@143..152
+                  EXPR_STMT@143..146
+                    STRING_EXPR@143..146
+                      STRING_OPEN@143..144 "\""
+                      STRING_TEXT@144..145 "z"
+                      STRING_CLOSE@145..146 "\""
+                  NEWLINE@146..147 "\n"
+                  WHITESPACE@147..151 "    "
+                  R_BRACE@151..152 "}"
+          NEWLINE@152..153 "\n"
+          WHITESPACE@153..155 "  "
+          R_BRACE@155..156 "}"
+      NEWLINE@156..157 "\n"
+      WHITESPACE@157..159 "  "
+      EXPR_STMT@159..223
+        ELEMENT@159..223
+          START_TAG@159..164
+            LT@159..160 "<"
+            TAG_NAME@160..163 "div"
+            GT@163..164 ">"
+          CONTENT@164..217
+            MARKUP_TEXT@164..169 "\n    "
+            MARKUP_IF@169..214
+              AT_IF@169..172 "@if"
+              WHITESPACE@172..173 " "
+              CONDITION@173..176
+                L_PAREN@173..174 "("
+                PATH_EXPR@174..175
+                  NAME@174..175 "a"
+                R_PAREN@175..176 ")"
+              WHITESPACE@176..177 " "
+              BLOCK@177..193
+                L_BRACE@177..178 "{"
+                WHITESPACE@178..179 " "
+                EXPR_STMT@179..193
+                  CALL_EXPR@179..193
+                    PATH_EXPR@179..180
+                      NAME@179..180 "g"
+                    ARG_LIST@180..193
+                      L_PAREN@180..181 "("
+                      ARG@181..193
+                        STRING_EXPR@181..193
+                          STRING_OPEN@181..182 "\""
+                          STRING_TEXT@182..193 "w) } else {"
+              NEWLINE@193..194 "\n"
+              WHITESPACE@194..200 "      "
+              ELSE_BRANCH@200..214
+                BLOCK@200..214
+                  EXPR_STMT@200..208
+                    ELEMENT@200..208
+                      START_TAG@200..203
+                        LT@200..201 "<"
+                        TAG_NAME@201..202 "p"
+                        GT@202..203 ">"
+                      CONTENT@203..204
+                        MARKUP_TEXT@203..204 "b"
+                      END_TAG@204..208
+                        LT_SLASH@204..206 "</"
+                        TAG_NAME@206..207 "p"
+                        GT@207..208 ">"
+                  NEWLINE@208..209 "\n"
+                  WHITESPACE@209..213 "    "
+                  R_BRACE@213..214 "}"
+            MARKUP_TEXT@214..217 "\n  "
+          END_TAG@217..223
+            LT_SLASH@217..219 "</"
+            TAG_NAME@219..222 "div"
+            GT@222..223 ">"
+      NEWLINE@223..224 "\n"
+      WHITESPACE@224..226 "  "
+      EXPR_STMT@226..234
+        ELEMENT@226..234
+          START_TAG@226..229
+            LT@226..227 "<"
+            TAG_NAME@227..228 "i"
+            GT@228..229 ">"
+          CONTENT@229..230
+            MARKUP_TEXT@229..230 "c"
+          END_TAG@230..234
+            LT_SLASH@230..232 "</"
+            TAG_NAME@232..233 "i"
+            GT@233..234 ">"
+      NEWLINE@234..235 "\n"
+      R_BRACE@235..236 "}"
+  NEWLINE@236..237 "\n"
+  RECORD_DECL@237..262
+    NAME@237..243 "record"
+    WHITESPACE@243..244 " "
+    NAME_DEF@244..249
+      NAME@244..249 "Below"
+    WHITESPACE@249..250 " "
+    L_BRACE@250..251 "{"
+    WHITESPACE@251..252 " "
+    FIELD_DECL@252..260
+      NAME_TYPE@252..258
+        KW_STRING@252..258 "string"
+      WHITESPACE@258..259 " "
+      NAME_DEF@259..260
+        NAME@259..260 "s"
+    WHITESPACE@260..261 " "
+    R_BRACE@261..262 "}"
+  NEWLINE@262..263 "\n"
+=== DIAGNOSTICS ===
+S007@69..70 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@124..125 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@181..182 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

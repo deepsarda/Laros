@@ -3,11 +3,11 @@
 //! says that, so the error writes it out (Language specification → Components, pages and layouts →
 //! The body, rule 8).
 
-use laros_base::TextRange;
+use laros_base::{TextRange, TextSize};
 use laros_diagnostics::Code;
 
-use crate::loop_text::test_in_laros;
 use crate::parser::ahead::code_at;
+use crate::parser::loop_text::test_at;
 use crate::parser::{CompletedMarker, Parser};
 use crate::{SyntaxKind, SyntaxNode};
 
@@ -50,6 +50,7 @@ pub(super) fn if_instead(
     let reader: &Parser<'_> = p;
     let mut writer = Writer {
         p: reader,
+        start,
         text: &reader.text()[usize::from(start)..],
         ifs_left: MAX_IFS,
         tests: Vec::new(),
@@ -257,7 +258,8 @@ impl Shown {
 
 struct Writer<'p, 'a> {
     p: &'p Parser<'a>,
-    /// The text that the ranges of the nodes count from.
+    /// Where the text starts that the ranges of the nodes count from.
+    start: TextSize,
     text: &'p str,
     ifs_left: usize,
     /// The tests written out so far.
@@ -284,7 +286,7 @@ impl Writer<'_, '_> {
             return Shown::This(LEFT_OUT.to_owned());
         }
         self.ifs_left -= 1;
-        let test = Test::of(self.p, &all[choice.test]);
+        let test = Test::of(self.p, choice.test + self.start);
         if test.kind.is_some() {
             self.tests.push(choice.test);
         }
@@ -324,28 +326,32 @@ struct Test {
 }
 
 impl Test {
-    /// The test `written`, which is left out when Laros may write it some other way.
-    fn of(p: &Parser<'_>, written: &str) -> Self {
-        let read = test_in_laros(written).and_then(|test| {
-            let kind = p.kind_of_inserted(&test)?;
-            Some((test, kind))
-        });
-        let Some((text, kind)) = read else {
-            return Self {
-                text: LEFT_OUT.to_owned(),
-                kind: None,
-            };
-        };
-        let inside = text.strip_prefix('(').and_then(|rest| {
-            let inside = rest.strip_suffix(')')?;
-            (kind == SyntaxKind::PAREN_EXPR).then_some(inside.trim())
-        });
-        match inside {
-            Some(inside) => Self::of(p, inside),
-            None => Self {
-                text,
-                kind: Some(kind),
-            },
+    /// The test at `written`, which is left out when Laros may write it some other way.
+    fn of(p: &Parser<'_>, written: TextRange) -> Self {
+        let test = test_at(p, written.into());
+        let test = test.and_then(|test| Self::without_parens(p, &test));
+        test.unwrap_or_else(|| Self {
+            text: LEFT_OUT.to_owned(),
+            kind: None,
+        })
+    }
+
+    /// The test `text`, which is Laros's, without the parentheses around it.
+    fn without_parens(p: &Parser<'_>, mut text: &str) -> Option<Self> {
+        loop {
+            let kind = p.kind_of_inserted(text)?;
+            let inside = text
+                .strip_prefix('(')
+                .and_then(|text| text.strip_suffix(')'));
+            match inside.filter(|_| kind == SyntaxKind::PAREN_EXPR) {
+                Some(inside) => text = inside.trim(),
+                None => {
+                    return Some(Self {
+                        text: text.to_owned(),
+                        kind: Some(kind),
+                    });
+                }
+            }
         }
     }
 
@@ -354,9 +360,12 @@ impl Test {
         let text = &self.text;
         match self.kind {
             None => text.clone(),
-            Some(SyntaxKind::PREFIX_EXPR) if text.starts_with('!') => Self::of(p, &text[1..]).text,
+            Some(SyntaxKind::PREFIX_EXPR) if text.starts_with('!') => {
+                let positive = Self::without_parens(p, &text[1..]);
+                positive.map_or_else(|| format!("!({text})"), |positive| positive.text)
+            }
             Some(SyntaxKind::BIN_EXPR) => {
-                other_comparison(text).unwrap_or_else(|| format!("!({text})"))
+                other_comparison(p, text).unwrap_or_else(|| format!("!({text})"))
             }
             Some(
                 SyntaxKind::PATH_EXPR
@@ -370,11 +379,14 @@ impl Test {
 }
 
 /// `a != b` for the `test` `a == b`, and the other way round. `None` for a test of anything more.
-fn other_comparison(test: &str) -> Option<String> {
+fn other_comparison(p: &Parser<'_>, test: &str) -> Option<String> {
     const JOINS: [&str; 5] = ["==", "!=", "&&", "||", "??"];
-    let is_joined = |side: &str| JOINS.iter().any(|join| side.contains(join));
+    // One in a string leaves half of it on each side.
+    let is_value = |side: &str| {
+        !JOINS.iter().any(|join| side.contains(join)) && p.kind_of_inserted(side).is_some()
+    };
     [("==", "!="), ("!=", "==")].iter().find_map(|(is, other)| {
         let (left, right) = test.split_once(is)?;
-        (!is_joined(left) && !is_joined(right)).then(|| format!("{left}{other}{right}"))
+        (is_value(left) && is_value(right)).then(|| format!("{left}{other}{right}"))
     })
 }

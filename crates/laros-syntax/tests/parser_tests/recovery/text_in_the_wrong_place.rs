@@ -9,15 +9,20 @@ use laros_syntax::SyntaxKind;
 
 use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
+/// A string would show a tag as text, so a phrase with one is told to go in a tag alone.
 fn text_in_the_wrong_place(input: &str, phrase: &str) -> Diag {
+    let in_a_tag = format!("Put it inside a tag, like <p>{phrase}</p>");
+    let advice = if phrase.contains('<') {
+        format!("{in_a_tag}.")
+    } else {
+        format!("{in_a_tag}, or write it as a string: \"{phrase}\".")
+    };
     diag(
         Code::S024,
         at(input, phrase, 0),
         phrase,
         &format!("`{phrase}` is text in the wrong place: a body's top level is code"),
-        &format!(
-            "Put it inside a tag, like <p>{phrase}</p>, or write it as a string: \"{phrase}\"."
-        ),
+        &advice,
     )
 }
 
@@ -143,7 +148,8 @@ fn markup_at_a_files_top_level_is_one_error_and_the_next_line_parses() {
     );
 }
 
-/// The element before it is a statement, and what follows on its line is the text.
+/// The element before it is a statement, and what follows on its line is the text. Both belong in the
+/// tag, as one line of text on the page.
 #[test]
 fn text_after_an_element_on_its_line_is_one_error_over_the_text() {
     for (name, line, phrase) in [
@@ -161,7 +167,10 @@ fn text_after_an_element_on_its_line_is_one_error_over_the_text() {
         ),
     ] {
         let input = in_a_component(line);
-        let expected = [text_in_the_wrong_place(&input, phrase)];
+        let expected = [Diag {
+            fix: format!("Put it inside a tag, like <p>{line}</p>."),
+            ..text_in_the_wrong_place(&input, phrase)
+        }];
         let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(element_texts(&checked), ["<b>x</b>", "<p>hi</p>"], "{line}");
     }

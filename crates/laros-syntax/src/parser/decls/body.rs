@@ -106,7 +106,9 @@ impl Body {
     fn items(self, p: &mut Parser<'_>) {
         p.last_token_can_end_stmt = false;
         match self {
-            Self::Code => stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, StmtList::Code),
+            Self::Code => stmt::in_function(p, |p| {
+                stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, StmtList::Code);
+            }),
             Self::Ui(what) => stmt::parse_stmts_of_body(p, what),
             Self::Test => {
                 let ctx = p.ctx().test_stmts();

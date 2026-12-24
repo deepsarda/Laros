@@ -17,32 +17,29 @@ SOURCE_FILE@0..48
     EQ@9..10 "="
     WHITESPACE@10..11 " "
     ELEMENT@11..33
-      START_TAG@11..29
+      START_TAG@11..28
         LT@11..12 "<"
         TAG_NAME@12..13 "a"
         WHITESPACE@13..14 " "
-        TAG_ATTRIBUTE@14..29
+        TAG_ATTRIBUTE@14..22
           ATTR_NAME@14..18 "href"
           EQ@18..19 "="
-          ATTR_VALUE_HOLE@19..29
-            INSERTION_EXPR@19..29
+          ATTR_VALUE_HOLE@19..22
+            INSERTION_EXPR@19..22
               AT_BRACE@19..21 "@{"
-              ERROR@21..29
-                VALUE_DECL@21..29
-                  ERROR@21..22
-                    NAME@21..22 "f"
-                  WHITESPACE@22..23 " "
-                  NAME_DEF@23..24
-                    NAME@23..24 "b"
-                  EQ@24..25 "="
-                  BIN_EXPR@25..29
-                    STRING_EXPR@25..27
-                      STRING_OPEN@25..26 "\""
-                      STRING_CLOSE@26..27 "\""
-                    GT@27..28 ">"
-                    PATH_EXPR@28..29
-                      NAME@28..29 "c"
-      CONTENT@29..29
+              EXPR_STMT@21..22
+                PATH_EXPR@21..22
+                  NAME@21..22 "f"
+        WHITESPACE@22..23 " "
+        TAG_ATTRIBUTE@23..27
+          ATTR_NAME@23..24 "b"
+          EQ@24..25 "="
+          ATTR_VALUE_STR@25..27
+            STRING_OPEN@25..26 "\""
+            STRING_CLOSE@26..27 "\""
+        GT@27..28 ">"
+      CONTENT@28..29
+        MARKUP_TEXT@28..29 "c"
       END_TAG@29..33
         LT_SLASH@29..31 "</"
         TAG_NAME@31..32 "a"

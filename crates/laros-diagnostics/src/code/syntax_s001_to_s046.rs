@@ -33,7 +33,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-                fix: "Put the text between <!-- and -->. `laros fix` does this.",
+                fix: "{1}",
                 explain: "Laros uses HTML-style `<!-- -->` comments everywhere: in code, markup, and style blocks.",
             }
             S004 {
@@ -222,7 +222,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` is text in the wrong place: a body's top level is code",
-                fix: "Put it inside a tag, like <p>{0}</p>, or write it as a string: \"{0}\".",
+                fix: "{1}",
                 explain: "Top-level bodies of components, pages, and layouts are code mode; raw text must be inside an element or string.",
             }
             S025 {
@@ -231,7 +231,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` looks like {1} without {2}",
-                fix: "Write {3}. To show the text \"{4}\", write `{5}`.",
+                fix: "{3} To show the text \"{4}\", write `{5}`.",
                 explain: "In a tag's content, `@if`, `@for`, `@match` and `@catch` are followed by their parentheses and block, and the `else` after an `@if`'s block by its own block, or by an `if` with its condition in parentheses. To show the word as text, write `@@if`, or `@{\"else\"}` right after an `@if`'s block.",
             }
             S026 {
@@ -376,7 +376,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 text: "`{0}` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
                 fix: "Put the text between <!-- and -->, and close it with --> where the comment ends.",
-                explain: "Laros comments are written `<!-- -->`. A `/*` never closed runs to the end of the file, so where it was meant to end is for you to say.",
+                explain: "Laros comments are written `<!-- -->`. Nothing tells where a `/*` that's never closed was meant to end, so that's for you to say.",
             }
             S042 {
                 meaning: "JavaScript comment whose text holds `<!--` or `-->`",

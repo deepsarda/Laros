@@ -38,7 +38,7 @@ pub(super) fn props_of(p: &mut Parser<'_>, component: ReactComponent) -> Props {
     let list = component.function.params;
     if list.kind != SyntaxKind::L_PAREN {
         let types = of_constant(p, component);
-        return props_read(p, component, list, &types);
+        return props_of_param(p, component, list, &types);
     }
     let first = code_at(p, list.end);
     match first.kind {
@@ -66,7 +66,7 @@ pub(super) fn props_of(p: &mut Parser<'_>, component: ReactComponent) -> Props {
             if types.is_empty() {
                 types = of_constant(p, component);
             }
-            props_read(p, component, first, &types)
+            props_of_param(p, component, first, &types)
         }
         _ => Props::written(written_list(p, list)),
     }
@@ -117,16 +117,37 @@ fn written_list(p: &mut Parser<'_>, open: Ahead) -> String {
     written.trim().to_owned()
 }
 
-/// The props that `component` has in its parameter `param`, `props`: the fields that `types` has,
-/// and the ones its body reads that may be another's, `props.title`.
-fn props_read(
+/// The props that `component` has in its parameter `param`, `props`.
+fn props_of_param(
     p: &mut Parser<'_>,
     component: ReactComponent,
     param: Ahead,
     types: &PropTypes<'_>,
 ) -> Props {
     let name = &p.text()[param.start..param.end];
-    let body = body_text(p, component.body);
+    props_read(body_text(p, component.body), name, types)
+}
+
+/// The props of a component written as a class with this `body`, where the type at byte `ty` has
+/// them, if one does.
+pub(super) fn props_of_class(p: &mut Parser<'_>, ty: Option<usize>, body: Ahead) -> Props {
+    let types = ty.map_or_else(PropTypes::default, |ty| PropTypes::at(p, ty));
+    let body = if body.kind == SyntaxKind::L_BRACE {
+        body_text(p, body)
+    } else {
+        ""
+    };
+    let name = "this.props";
+    let has_some = types.named().is_some() || types.names().next().is_some();
+    if !has_some && !body.contains(name) {
+        return Props::written(String::new());
+    }
+    props_read(body, name, &types)
+}
+
+/// The props that a component has in the value called `name`, `props`: the fields that `types` has,
+/// and the ones its `body` reads that may be another's, `props.title`.
+fn props_read(body: &str, name: &str, types: &PropTypes<'_>) -> Props {
     let read = fields_read(body, name);
     let mut names: Vec<&str> = types.names().collect();
     if names.is_empty() || types.named().is_some() {

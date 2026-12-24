@@ -91,6 +91,21 @@ impl Writer<'_> {
         self.in_loop = in_loop;
     }
 
+    /// The block of a function or a lambda, whose `return` leaves it.
+    pub(super) fn function_block(&mut self, depth: u32) {
+        let in_after_response = std::mem::replace(&mut self.in_after_response, false);
+        self.scope_block(depth, Ctx::Function);
+        self.in_after_response = in_after_response;
+    }
+
+    /// `after response { ... }`.
+    pub(super) fn after_response(&mut self, depth: u32) {
+        self.text("after response ");
+        let in_after_response = std::mem::replace(&mut self.in_after_response, true);
+        self.scope_block(depth, Ctx::Function);
+        self.in_after_response = in_after_response;
+    }
+
     /// One statement `ctx` takes; now and then, in a rough text, one it refuses.
     pub(super) fn statement(&mut self, depth: u32, ctx: Ctx) {
         if self.rough(12) {
@@ -149,7 +164,7 @@ impl Writer<'_> {
             9 => self.for_statement(depth, ctx),
             10 => self.while_statement(depth, ctx),
             11 => self.match_expr(depth, ctx.arms()),
-            12 if ctx == Ctx::Function => {
+            12 if ctx == Ctx::Function && self.takes_return() => {
                 self.text("return");
                 if self.rng.below(4) > 0 {
                     self.text(" ");
@@ -162,10 +177,7 @@ impl Writer<'_> {
             }
             14 => self.function(depth),
             15 => self.comment_among_statements(depth),
-            16 if ctx == Ctx::Function => {
-                self.text("after response ");
-                self.scope_block(depth, Ctx::Function);
-            }
+            16 if ctx == Ctx::Function => self.after_response(depth),
             _ => self.value_statement(depth),
         }
     }

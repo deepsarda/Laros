@@ -144,6 +144,7 @@ fn a_type_of_yours_and_a_name_alone_is_the_error_it_is_in_a_function() {
 
 /// "Words typed there … are reported as text in the wrong place, once for the whole line." A word
 /// that is no type of the file starts a sentence, and so does a type with more than a name after it.
+/// A `<p>` can't stand in another, so a line that has one goes in a `<div>`.
 #[test]
 fn a_line_that_is_more_or_less_than_a_type_and_a_name_is_text_in_the_wrong_place() {
     let bodies = [
@@ -160,12 +161,18 @@ fn a_line_that_is_more_or_less_than_a_type_and_a_name_is_text_in_the_wrong_place
             "Other a",
             "int a b",
             "int a.",
-            "int c <p>x</p>",
         ] {
             let input = body.replace('§', line);
             let expected = [text(&input, line)];
             assert_eq!(check(Entry::File, &input).diags, expected, "{input:?}");
         }
+        let line = "int c <p>x</p>";
+        let input = body.replace('§', line);
+        let in_a_tag = Diag {
+            fix: format!("Put it inside a tag, like <div>{line}</div>."),
+            ..text(&input, line)
+        };
+        assert_eq!(check(Entry::File, &input).diags, [in_a_tag], "{input:?}");
     }
 }
 

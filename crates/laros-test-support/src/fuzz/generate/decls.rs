@@ -3,7 +3,6 @@
 //! Declarations, and Effects and contexts → Clauses).
 
 use super::Writer;
-use super::statements::Ctx;
 use crate::fuzz::smooth_words::SMOOTH_SIMPLE_TYPES;
 use crate::fuzz::words::{GENERIC_TYPES, SIMPLE_TYPES};
 
@@ -131,7 +130,7 @@ impl Writer<'_> {
         self.function_head(depth);
         self.clauses();
         self.text(" ");
-        self.scope_block(depth, Ctx::Function);
+        self.function_block(depth);
     }
 
     fn function_head(&mut self, depth: u32) {

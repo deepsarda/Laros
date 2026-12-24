@@ -9,14 +9,17 @@
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::loop_text::{InLaros, LoopStart, advice_for};
+use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::expr::write_instead;
+use crate::parser::loop_text::{InLaros, LoopStart, advice_for};
 use crate::parser::parts::{self, Names};
-use crate::parser::stmt::bare_for::at_word_before_list;
+use crate::parser::stmt::parens::{after_parens, is_word, parens_then_brace};
 use crate::parser::stmt::past_parens::are_around_a_part;
-use crate::parser::stmt::{StmtList, control, for_loop, misplaced, misspelled, parse_block_inner};
+use crate::parser::stmt::{
+    StmtList, control, for_loop, in_while, misplaced, misspelled, parse_block_inner,
+};
 
 /// What a statement of another language is read as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,7 +99,7 @@ fn word_at(p: &mut Parser<'_>) -> Option<Word> {
 }
 
 /// Whether another language has a statement that starts with `word`, and Laros has none.
-pub(super) fn is_borrowed_word(word: &str) -> bool {
+pub(in crate::parser) fn is_borrowed_word(word: &str) -> bool {
     WORDS.iter().any(|(borrowed, ..)| *borrowed == word)
 }
 
@@ -127,9 +130,6 @@ pub(super) fn at_borrowed_stmt(p: &mut Parser<'_>) -> bool {
     borrowed_at(p).is_some()
 }
 
-/// How far a header is read ahead for its `)`: past that, the word is a call's.
-const LONGEST_HEADER: usize = 64;
-
 /// Whether `( … ) {` follows the word at the cursor.
 fn at_header_and_block(p: &mut Parser<'_>) -> bool {
     parens_then_brace(p, 1)
@@ -138,7 +138,7 @@ fn at_header_and_block(p: &mut Parser<'_>) -> bool {
 /// Whether `( … ) {` follows the word at the cursor, or `( … ):`, as Python writes it.
 fn at_header_and_body(p: &mut Parser<'_>) -> bool {
     after_parens(p, 1)
-        .is_some_and(|after| matches!(p.nth(after), SyntaxKind::L_BRACE | SyntaxKind::COLON))
+        .is_some_and(|after| matches!(after.kind, SyntaxKind::L_BRACE | SyntaxKind::COLON))
 }
 
 /// What ends a header without parentheses after the word at the cursor, on its line: the `{` of its
@@ -173,41 +173,7 @@ fn has_parens_around_a_part(p: &mut Parser<'_>) -> bool {
 /// Whether the parentheses after the loop's word at the cursor stand around its item alone:
 /// `foreach (a) in xs {`.
 fn has_item_in_parens(p: &mut Parser<'_>) -> bool {
-    after_parens(p, 1).is_some_and(|after| at_word_before_list(p, after))
-}
-
-/// Whether `( … ) {` stands at lookahead token `open`, with the `{` on the `)`'s line.
-pub(super) fn parens_then_brace(p: &mut Parser<'_>, open: usize) -> bool {
-    after_parens(p, open).is_some_and(|n| p.nth(n) == SyntaxKind::L_BRACE)
-}
-
-/// The lookahead token after the parentheses at token `open`, on the `)`'s line.
-pub(super) fn after_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> {
-    let after = close_of_parens(p, open)? + 1;
-    (!p.nth_break_before(after)).then_some(after)
-}
-
-/// The lookahead token that closes the parentheses at token `open`.
-pub(crate) fn close_of_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> {
-    if p.nth(open) != SyntaxKind::L_PAREN {
-        return None;
-    }
-    close_around(p, open + 1)
-}
-
-/// The lookahead token that closes the parentheses around token `first`.
-pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<usize> {
-    let mut depth = 0usize;
-    for n in first..first + LONGEST_HEADER {
-        match p.nth(n) {
-            SyntaxKind::L_PAREN => depth += 1,
-            SyntaxKind::R_PAREN if depth == 0 => return Some(n),
-            SyntaxKind::R_PAREN => depth -= 1,
-            SyntaxKind::EOF | SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
-            _ => {}
-        }
-    }
-    None
+    after_parens(p, 1).is_some_and(|after| is_word(p, after, "of") || is_word(p, after, "in"))
 }
 
 /// Whether another language's `else if`, one word, goes on with the `if` before the cursor. On a
@@ -222,7 +188,7 @@ pub(super) fn at_else_if(p: &mut Parser<'_>) -> bool {
 pub(crate) fn at_else_if_of_value(p: &mut Parser<'_>) -> bool {
     at_else_if(p)
         || (matches!(p.current_text(), "elif" | "elsif" | "elseif")
-            && after_parens(p, 1).is_some_and(|after| misplaced::starts_value(p.nth(after))))
+            && after_parens(p, 1).is_some_and(|after| misplaced::starts_value(after.kind)))
 }
 
 /// Skips the `@` before a word of another language that starts a statement here, or before a
@@ -275,9 +241,8 @@ fn bare_condition(p: &mut Parser<'_>) -> Option<InLaros> {
     }
     at_bare_header(p)?;
     let start = usize::from(p.nth_range(1).start());
-    let written = &p.text()[start..end_on_line(p, start)];
-    let is_right = p.kind_of_inserted(written).is_some();
-    Some(p.header_to_show("if", written, is_right).laros)
+    let header = range_usize(start, end_on_line(p, start));
+    Some(p.header_or("if", header, "…"))
 }
 
 /// [`refuse_word`] for one that starts a loop as `start` does: what to write has the names in the
@@ -285,8 +250,7 @@ fn bare_condition(p: &mut Parser<'_>) -> Option<InLaros> {
 pub(super) fn refuse_loop_word(p: &mut Parser<'_>, start: LoopStart) {
     let open = usize::from(p.nth(1) == SyntaxKind::L_PAREN && !has_item_in_parens(p));
     let header = usize::from(p.nth_range(1).start()) + open;
-    let header = &p.text()[header..end_on_line(p, header)];
-    let advice = advice_for(start, header);
+    let advice = advice_for(p, start, header..end_on_line(p, header));
     let advice = advice.unwrap_or_else(|| write_instead(&start.line_over("tasks")));
     let err = p.start();
     let word = Arg::Text(p.current_text().into());
@@ -316,7 +280,7 @@ pub(super) fn parse_borrowed_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
         ReadAs::Loop => {
             let m = p.start();
             refuse_word(p);
-            parse_block_inner(p, StmtList::Code);
+            in_while(p, |p| parse_block_inner(p, StmtList::Code));
             if p.at(SyntaxKind::KW_WHILE) && !at_header_and_block(p) {
                 // `while (…)` ends a `do`, whose own error, said above, has the loop written anew.
                 p.bump();

@@ -75,16 +75,22 @@ impl Parser<'_> {
     /// spread, as one error node with one error.
     pub(crate) fn refuse_placeholder(&mut self) -> CompletedMarker {
         let in_call = self.innermost_bracket() == Some(Nest::Paren);
-        self.refuse_spread(if in_call {
+        let instead = if in_call {
             NoteId::SpreadInParameters
         } else {
             NoteId::SpreadElsewhere
-        })
+        };
+        self.refuse_spread(instead, None)
     }
 
     /// [`Self::refuse_placeholder`] where a value goes. `instead` says what to write in place of a
-    /// spread there, with a hole for the value it spreads.
-    pub(crate) fn refuse_spread(&mut self, instead: NoteId) -> CompletedMarker {
+    /// spread there, with a hole for the value it spreads: for its code, or for `in_laros` where
+    /// that's no code of Laros's.
+    pub(crate) fn refuse_spread(
+        &mut self,
+        instead: NoteId,
+        in_laros: Option<&str>,
+    ) -> CompletedMarker {
         let spreads = self.spread_at(0);
         let dots = self.current_range();
         let m = self.start();
@@ -97,7 +103,8 @@ impl Parser<'_> {
             let value = self.checkpoint();
             expr::parse_expr(self);
             if let (Some(whole), Some(value)) = (m.span(self), self.span_since(value)) {
-                let value = self.quote(value);
+                let value = in_laros
+                    .map_or_else(|| self.quote(value), |in_laros| Arg::Text(in_laros.into()));
                 let fix = Arg::Note(instead, [value].into());
                 self.widen_error(reported, whole, [fix]);
             }

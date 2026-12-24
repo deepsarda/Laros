@@ -37,6 +37,9 @@ pub(super) struct Writer<'r> {
     one_line: u32,
     /// Whether the statements being written stand in a loop that `break` leaves.
     pub(super) in_loop: bool,
+    /// Whether the statements being written stand in an `after response` block, and in no lambda and
+    /// no function inside it, which have a `return` of their own.
+    pub(super) in_after_response: bool,
     /// Whether what's being written stands in a `test`, where `assert`, `mock` and `provide` are
     /// no names.
     pub(super) in_test: bool,
@@ -62,6 +65,7 @@ impl<'r> Writer<'r> {
             budget,
             one_line: 0,
             in_loop: false,
+            in_after_response: false,
             in_test: false,
         }
     }
@@ -80,6 +84,12 @@ impl<'r> Writer<'r> {
     /// grammar refuses.
     pub(super) fn rough(&mut self, n: usize) -> bool {
         !self.roughness.is_smooth() && self.rng.one_in(n)
+    }
+
+    /// Whether a `return` can stand here: an `after response` block has none (Language specification
+    /// → Statements → after, `after response` rule 3), but a rough text may.
+    pub(super) fn takes_return(&self) -> bool {
+        !self.in_after_response || !self.roughness.is_smooth()
     }
 
     /// One of `items`.

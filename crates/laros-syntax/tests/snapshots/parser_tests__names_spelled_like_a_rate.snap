@@ -1,0 +1,196 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (209 bytes, trailing-lf) ===
+number per = 1
+x = per
+x = 10
+per(minute)
+x = minute * per
+g(per, minute)
+g(per: minute)
+x = [5, per, minute]
+x = 10 per 1m
+x = 10 per 1m
+minute = 2
+x = "5 per minute"
+<p title="5 per minute">5 per minute</p>
+=== OUTPUT ===
+SOURCE_FILE@0..209
+  VALUE_DECL@0..14
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..10
+      NAME@7..10 "per"
+    WHITESPACE@10..11 " "
+    EQ@11..12 "="
+    WHITESPACE@12..13 " "
+    LITERAL_EXPR@13..14
+      NUMBER@13..14 "1"
+  NEWLINE@14..15 "\n"
+  ASSIGN_STMT@15..22
+    PATH_EXPR@15..16
+      NAME@15..16 "x"
+    WHITESPACE@16..17 " "
+    EQ@17..18 "="
+    WHITESPACE@18..19 " "
+    PATH_EXPR@19..22
+      NAME@19..22 "per"
+  NEWLINE@22..23 "\n"
+  ASSIGN_STMT@23..29
+    PATH_EXPR@23..24
+      NAME@23..24 "x"
+    WHITESPACE@24..25 " "
+    EQ@25..26 "="
+    WHITESPACE@26..27 " "
+    LITERAL_EXPR@27..29
+      NUMBER@27..29 "10"
+  NEWLINE@29..30 "\n"
+  EXPR_STMT@30..41
+    CALL_EXPR@30..41
+      PATH_EXPR@30..33
+        NAME@30..33 "per"
+      ARG_LIST@33..41
+        L_PAREN@33..34 "("
+        ARG@34..40
+          PATH_EXPR@34..40
+            NAME@34..40 "minute"
+        R_PAREN@40..41 ")"
+  NEWLINE@41..42 "\n"
+  ASSIGN_STMT@42..58
+    PATH_EXPR@42..43
+      NAME@42..43 "x"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    BIN_EXPR@46..58
+      PATH_EXPR@46..52
+        NAME@46..52 "minute"
+      WHITESPACE@52..53 " "
+      STAR@53..54 "*"
+      WHITESPACE@54..55 " "
+      PATH_EXPR@55..58
+        NAME@55..58 "per"
+  NEWLINE@58..59 "\n"
+  EXPR_STMT@59..73
+    CALL_EXPR@59..73
+      PATH_EXPR@59..60
+        NAME@59..60 "g"
+      ARG_LIST@60..73
+        L_PAREN@60..61 "("
+        ARG@61..64
+          PATH_EXPR@61..64
+            NAME@61..64 "per"
+        COMMA@64..65 ","
+        WHITESPACE@65..66 " "
+        ARG@66..72
+          PATH_EXPR@66..72
+            NAME@66..72 "minute"
+        R_PAREN@72..73 ")"
+  NEWLINE@73..74 "\n"
+  EXPR_STMT@74..88
+    CALL_EXPR@74..88
+      PATH_EXPR@74..75
+        NAME@74..75 "g"
+      ARG_LIST@75..88
+        L_PAREN@75..76 "("
+        ARG@76..87
+          NAME_REF@76..79
+            NAME@76..79 "per"
+          COLON@79..80 ":"
+          WHITESPACE@80..81 " "
+          PATH_EXPR@81..87
+            NAME@81..87 "minute"
+        R_PAREN@87..88 ")"
+  NEWLINE@88..89 "\n"
+  ASSIGN_STMT@89..109
+    PATH_EXPR@89..90
+      NAME@89..90 "x"
+    WHITESPACE@90..91 " "
+    EQ@91..92 "="
+    WHITESPACE@92..93 " "
+    LIST_EXPR@93..109
+      L_BRACKET@93..94 "["
+      LITERAL_EXPR@94..95
+        NUMBER@94..95 "5"
+      COMMA@95..96 ","
+      WHITESPACE@96..97 " "
+      PATH_EXPR@97..100
+        NAME@97..100 "per"
+      COMMA@100..101 ","
+      WHITESPACE@101..102 " "
+      PATH_EXPR@102..108
+        NAME@102..108 "minute"
+      R_BRACKET@108..109 "]"
+  NEWLINE@109..110 "\n"
+  ASSIGN_STMT@110..123
+    PATH_EXPR@110..111
+      NAME@110..111 "x"
+    WHITESPACE@111..112 " "
+    EQ@112..113 "="
+    WHITESPACE@113..114 " "
+    RATE_EXPR@114..123
+      NUMBER@114..116 "10"
+      WHITESPACE@116..117 " "
+      NAME@117..120 "per"
+      WHITESPACE@120..121 " "
+      DURATION_LIT@121..123 "1m"
+  NEWLINE@123..124 "\n"
+  ASSIGN_STMT@124..137
+    PATH_EXPR@124..125
+      NAME@124..125 "x"
+    WHITESPACE@125..126 " "
+    EQ@126..127 "="
+    WHITESPACE@127..128 " "
+    RATE_EXPR@128..137
+      NUMBER@128..130 "10"
+      WHITESPACE@130..131 " "
+      NAME@131..134 "per"
+      WHITESPACE@134..135 " "
+      DURATION_LIT@135..137 "1m"
+  NEWLINE@137..138 "\n"
+  ASSIGN_STMT@138..148
+    PATH_EXPR@138..144
+      NAME@138..144 "minute"
+    WHITESPACE@144..145 " "
+    EQ@145..146 "="
+    WHITESPACE@146..147 " "
+    LITERAL_EXPR@147..148
+      NUMBER@147..148 "2"
+  NEWLINE@148..149 "\n"
+  ASSIGN_STMT@149..167
+    PATH_EXPR@149..150
+      NAME@149..150 "x"
+    WHITESPACE@150..151 " "
+    EQ@151..152 "="
+    WHITESPACE@152..153 " "
+    STRING_EXPR@153..167
+      STRING_OPEN@153..154 "\""
+      STRING_TEXT@154..166 "5 per minute"
+      STRING_CLOSE@166..167 "\""
+  NEWLINE@167..168 "\n"
+  EXPR_STMT@168..208
+    ELEMENT@168..208
+      START_TAG@168..192
+        LT@168..169 "<"
+        TAG_NAME@169..170 "p"
+        WHITESPACE@170..171 " "
+        TAG_ATTRIBUTE@171..191
+          ATTR_NAME@171..176 "title"
+          EQ@176..177 "="
+          ATTR_VALUE_STR@177..191
+            STRING_OPEN@177..178 "\""
+            ATTR_TEXT@178..190 "5 per minute"
+            STRING_CLOSE@190..191 "\""
+        GT@191..192 ">"
+      CONTENT@192..204
+        MARKUP_TEXT@192..204 "5 per minute"
+      END_TAG@204..208
+        LT_SLASH@204..206 "</"
+        TAG_NAME@206..207 "p"
+        GT@207..208 ">"
+  NEWLINE@208..209 "\n"
+=== DIAGNOSTICS ===
+(none)

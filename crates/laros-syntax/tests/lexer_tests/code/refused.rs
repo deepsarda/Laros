@@ -173,7 +173,7 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
 /// string with the same text (Lexical structure → Literals → Strings, rule 1): JavaScript's escapes are rewritten,
 /// a `"` gets its backslash, and a single-quoted `${` stays text while a backtick's `${`
 /// stays a value.
-fn converted(input: &str, quotes: &str, laros: &str) -> LexDiag {
+pub(super) fn converted(input: &str, quotes: &str, laros: &str) -> LexDiag {
     ldiag(
         Code::S006,
         0..input.len(),

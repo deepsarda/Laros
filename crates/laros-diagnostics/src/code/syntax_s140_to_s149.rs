@@ -18,13 +18,13 @@ macro_rules! syntax_codes_s140_to_s149 {
                 explain: "Type arguments say what a generic function's type parameters are, and only a function's own name can be generic: `firstN<number>(scores, count: 3)`. A function that a value holds, or that a call gives back, has no type parameters left to fill.",
             }
             S141 {
-                meaning: "rate whose number isn't written in decimal",
+                meaning: "rate whose number isn't in decimal, or that has no duration after its `per`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "`{0}` isn't a decimal number, and a rate counts in one",
-                fix: "Write the rate as `{1} per {2}`.",
-                explain: "A rate is a decimal number, the word `per` and a duration: `10 per 1m`. Hex, binary and octal numbers stand anywhere else a `number` does.",
+                text: "{0}",
+                fix: "{1}",
+                explain: "A rate is a decimal number, the word `per` and a duration: `10 per 1m`. A duration has a number and a unit, so ten in a minute are `10 per 1m`, and ten in a week are `10 per 7d`. Hex, binary and octal numbers stand anywhere else a `number` does.",
             }
             S142 {
                 meaning: "case in a pattern whose name starts lowercase",
@@ -77,7 +77,7 @@ macro_rules! syntax_codes_s140_to_s149 {
                 lint: None,
                 count_in_text: false,
                 text: "an arm without braces holds one thing, and `{0}` is left over",
-                fix: "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
+                fix: "{1}",
                 explain: "An arm without braces is one value, or one statement where the `match` allows one, and it ends at its line's end. An arm with braces is a block, which holds any number of statements.",
             }
             S148 {
@@ -96,7 +96,7 @@ macro_rules! syntax_codes_s140_to_s149 {
                 count_in_text: false,
                 text: "Laros has no `{0}`",
                 fix: "{1}",
-                explain: "Some of what other languages write as a word or an operator, Laros writes in one way of its own. A class's name is called as it is, with no `new`. `is` tests a value's type, so there's no `typeof` and no `instanceof`, and no `as` claims a type that isn't tested. A type is all that `is` takes: a value is compared, as in `x == null` and `x != null`, and what isn't an `Admin` is `!(x is Admin)`. The boolean operators are `!`, `&&` and `||`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and any other operation is written out: `name = name ?? \"Guest\"`.",
+                explain: "Some of what other languages write as a word or an operator, Laros writes in one way of its own. A class's name is called as it is, with no `new`. `is` tests a value's type, so there's no `typeof` and no `instanceof`, and no `as` claims a type that isn't tested. A type is all that `is` takes: a value is compared, as in `x == null` and `x != null`, and what isn't an `Admin` is `!(x is Admin)`. No `!` after a value claims that it isn't `null`: test it, or say why it's there, as in `user.orBug(\"signed in above\")`. A `?.` stands before a member's name alone. The boolean operators are `!`, `&&` and `||`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and any other operation is written out: `name = name ?? \"Guest\"`.",
             }
         }
     };

@@ -1,0 +1,99 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (72 bytes, trailing-lf) ===
+<p class=@{a!} title="b! @{c!.d}">@{e!}! f!.g</p>
+@if (h!) { <b>x</b> }
+=== OUTPUT ===
+SOURCE_FILE@0..72
+  ELEMENT@0..49
+    START_TAG@0..34
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..14
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_HOLE@9..14
+          INSERTION_EXPR@9..14
+            AT_BRACE@9..11 "@{"
+            EXPR_STMT@11..13
+              ERROR@11..13
+                PATH_EXPR@11..12
+                  NAME@11..12 "a"
+                BANG@12..13 "!"
+            R_BRACE@13..14 "}"
+      WHITESPACE@14..15 " "
+      TAG_ATTRIBUTE@15..33
+        ATTR_NAME@15..20 "title"
+        EQ@20..21 "="
+        ATTR_VALUE_STR@21..33
+          STRING_OPEN@21..22 "\""
+          ATTR_TEXT@22..25 "b! "
+          INSERTION_EXPR@25..32
+            AT_BRACE@25..27 "@{"
+            EXPR_STMT@27..31
+              FIELD_EXPR@27..31
+                ERROR@27..29
+                  PATH_EXPR@27..28
+                    NAME@27..28 "c"
+                  BANG@28..29 "!"
+                DOT@29..30 "."
+                NAME@30..31 "d"
+            R_BRACE@31..32 "}"
+          STRING_CLOSE@32..33 "\""
+      GT@33..34 ">"
+    CONTENT@34..45
+      INSERTION_EXPR@34..39
+        AT_BRACE@34..36 "@{"
+        EXPR_STMT@36..38
+          ERROR@36..38
+            PATH_EXPR@36..37
+              NAME@36..37 "e"
+            BANG@37..38 "!"
+        R_BRACE@38..39 "}"
+      MARKUP_TEXT@39..45 "! f!.g"
+    END_TAG@45..49
+      LT_SLASH@45..47 "</"
+      TAG_NAME@47..48 "p"
+      GT@48..49 ">"
+  MARKUP_TEXT@49..50 "\n"
+  MARKUP_IF@50..71
+    AT_IF@50..53 "@if"
+    WHITESPACE@53..54 " "
+    CONDITION@54..58
+      L_PAREN@54..55 "("
+      ERROR@55..57
+        PATH_EXPR@55..56
+          NAME@55..56 "h"
+        BANG@56..57 "!"
+      R_PAREN@57..58 ")"
+    WHITESPACE@58..59 " "
+    BLOCK@59..71
+      L_BRACE@59..60 "{"
+      WHITESPACE@60..61 " "
+      EXPR_STMT@61..69
+        ELEMENT@61..69
+          START_TAG@61..64
+            LT@61..62 "<"
+            TAG_NAME@62..63 "b"
+            GT@63..64 ">"
+          CONTENT@64..65
+            MARKUP_TEXT@64..65 "x"
+          END_TAG@65..69
+            LT_SLASH@65..67 "</"
+            TAG_NAME@67..68 "b"
+            GT@68..69 ">"
+      WHITESPACE@69..70 " "
+      R_BRACE@70..71 "}"
+  MARKUP_TEXT@71..72 "\n"
+=== DIAGNOSTICS ===
+S149@12..13 "!": Laros has no `a!`
+    fix: Test it first, like `if (a != null)`, or write `a.orBug("…")`.
+S149@28..29 "!": Laros has no `c!`
+    fix: Test it first, like `if (c != null)`, or write `c.orBug("…")`.
+S149@37..38 "!": Laros has no `e!`
+    fix: Test it first, like `if (e != null)`, or write `e.orBug("…")`.
+S149@56..57 "!": Laros has no `h!`
+    fix: Test it first, like `if (h != null)`, or write `h.orBug("…")`.

@@ -168,15 +168,22 @@ fn parse_arguments(p: &mut Parser<'_>) {
         let mut end = ListItemEnd::End;
         while !p.at(SyntaxKind::R_PAREN) && !p.at(SyntaxKind::EOF) {
             end = p.list_item(SyntaxKind::R_PAREN, |p| {
-                if at_foreign_null(p, 0) {
-                    p.bump(); // the advice has a `null` for it
+                let is_foreign_null = at_foreign_null(p, 0);
+                let is_claimed = p.nth(1) == SyntaxKind::BANG
+                    && matches!(p.nth(2), SyntaxKind::COMMA | SyntaxKind::R_PAREN);
+                // The advice has a `null` for `undefined`, and for TypeScript's `null!`.
+                if is_foreign_null {
+                    p.bump();
+                } else if is_claimed && p.at(SyntaxKind::KW_NULL) {
+                    let null = p.start();
+                    p.bump();
+                    null.complete(p, SyntaxKind::NULL_EXPR);
+                } else {
+                    let _ = parse_expr(p);
                     return;
                 }
-                let _ = parse_expr(p);
-                if p.at(SyntaxKind::BANG)
-                    && matches!(p.nth(1), SyntaxKind::COMMA | SyntaxKind::R_PAREN)
-                {
-                    p.bump(); // of TypeScript's `null!`
+                if is_claimed {
+                    p.bump(); // `!`
                 }
             });
             if end != ListItemEnd::Next {

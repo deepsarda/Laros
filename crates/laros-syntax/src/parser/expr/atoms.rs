@@ -1,13 +1,12 @@
 //! Primary expressions.
 
-use std::num::IntErrorKind;
-
-use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::lexer::Unit;
 use crate::parser::expr::if_expr::parse_if_expr;
+use crate::parser::expr::number::parse_number;
+use crate::parser::expr::statements_in_braces::parse_statements_in_braces;
+use crate::parser::expr::without_repeats::{list_of_set_at, spread_set_at};
 use crate::parser::expr::{
     expect_expr_after, parse_expr, parse_match_expr, parse_string_expr, record_map, timer,
 };
@@ -82,7 +81,13 @@ fn parse_spread(p: &mut Parser<'_>) -> CompletedMarker {
         Some(Nest::Paren) => NoteId::SpreadInCall,
         _ => NoteId::SpreadElsewhere,
     };
-    p.refuse_spread(instead)
+    let Some(set) = spread_set_at(p) else {
+        return p.refuse_spread(instead, None);
+    };
+    // `[...new Set(tags), tag]`: joined to the others is the list without its repeats.
+    let spread = p.refuse_spread(instead, Some(&set.in_laros));
+    p.make_part_of_error([set.new]);
+    spread
 }
 
 fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
@@ -92,26 +97,13 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         Some(SyntaxKind::KW_MATCH) => return Some(parse_match_expr(p)),
         _ => {}
     }
+    if let Some(list) = list_of_set_at(p) {
+        return Some(list.parse(p));
+    }
     match p.current() {
         SyntaxKind::PLACEHOLDER if p.spread_at(0) => Some(parse_spread(p)),
         // Literals
-        SyntaxKind::NUMBER => {
-            // Check for `RateLit`: `decimal_lit "per" duration_lit` (`10 per 1m`).
-            if at_rate(p) {
-                let m = p.start();
-                report_prefixed_rate(p);
-                p.bump(); // number
-                p.bump(); // `per`
-                p.bump(); // duration
-                return Some(m.complete(p, SyntaxKind::RATE_EXPR));
-            }
-            if at_unit_after_blank(p) {
-                return Some(parse_number_apart_from_unit(p));
-            }
-            let m = p.start();
-            p.bump();
-            Some(m.complete(p, SyntaxKind::LITERAL_EXPR))
-        }
+        SyntaxKind::NUMBER => Some(parse_number(p)),
         SyntaxKind::DURATION_LIT
         | SyntaxKind::SIZE_LIT
         | SyntaxKind::PERCENT_LIT
@@ -177,7 +169,10 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         })),
         SyntaxKind::L_BRACKET => Some(record_map::parse_list_expr(p)),
         SyntaxKind::L_BRACE if record_map::at_header_body(p) => None,
-        SyntaxKind::L_BRACE => Some(record_map::parse_brace_expr(p)),
+        SyntaxKind::L_BRACE => {
+            let statements = parse_statements_in_braces(p);
+            Some(statements.unwrap_or_else(|| record_map::parse_brace_expr(p)))
+        }
         // `<tag>` starts markup wherever a value can start (Language specification → Markup → Modes
         // → Where a tag can start).
         SyntaxKind::LT if p.at_tag_start() => Some(markup::parse_element(p)),
@@ -216,88 +211,6 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         }
         _ => None,
     }
-}
-
-/// Whether a rate stands at the cursor's number, `10 per 1m`. `per` is a name anywhere else, so on
-/// the line below a whole statement it starts another one (Language specification → Lexical
-/// structure → Statements and line breaks).
-fn at_rate(p: &mut Parser<'_>) -> bool {
-    p.nth_is_contextual_kw(1, "per")
-        && p.nth(2) == SyntaxKind::DURATION_LIT
-        && (!p.nth_break_before(1) || p.goes_on_over_lines())
-}
-
-/// Whether nothing but a blank stands between the decimal number at the cursor and a unit's name, as
-/// in `after(5 s)`, and the value ends or goes on with an operator after it: `f(5 d.x)` lacks a `,`.
-///
-/// Only in brackets. In a block a word left over on a statement's line, as in `number x = 30 s`, is
-/// a second statement there, and that's its error (Compiler → 10. The front end → The parser →
-/// Recovery).
-fn at_unit_after_blank(p: &mut Parser<'_>) -> bool {
-    if p.nth(1) != SyntaxKind::NAME
-        || Unit::from_suffix(p.nth_text(1)).is_none()
-        || matches!(p.innermost_bracket(), None | Some(Nest::Block))
-    {
-        return false;
-    }
-    let is_decimal = !p.current_text().contains(|c: char| c.is_ascii_alphabetic());
-    let (number, unit) = (p.current_range(), p.nth_range(1));
-    let between = &p.text()[TextRange::new(number.end(), unit.start())];
-    is_decimal
-        && !between.is_empty()
-        && between.trim_start_matches([' ', '\t']).is_empty()
-        && (p.nth_break_before(2)
-            || matches!(
-                p.nth(2),
-                SyntaxKind::COMMA
-                    | SyntaxKind::SEMI
-                    | SyntaxKind::R_PAREN
-                    | SyntaxKind::R_BRACKET
-                    | SyntaxKind::R_BRACE
-                    | SyntaxKind::PLUS
-                    | SyntaxKind::MINUS
-                    | SyntaxKind::STAR
-                    | SyntaxKind::SLASH
-                    | SyntaxKind::EOF
-            ))
-}
-
-/// The number at the cursor and its unit, with a blank between them, as one error node: neither is
-/// a value of its own.
-fn parse_number_apart_from_unit(p: &mut Parser<'_>) -> CompletedMarker {
-    let (number, unit) = (p.current_range(), p.nth_range(1));
-    let joined = format!("{}{}", p.current_text(), p.nth_text(1));
-    let whole = number.cover(unit);
-    let args = [p.quote(whole), Arg::Text(joined.as_str().into())];
-    p.error_with_fix(Code::S171, whole, args, &joined);
-    let m = p.start();
-    p.bump(); // number
-    p.bump(); // unit
-    m.complete(p, SyntaxKind::ERROR)
-}
-
-/// Reports the number at the cursor, a rate's, when it's hex, binary or octal: a rate takes a
-/// decimal one (Language specification → Lexical structure → Literals → Unit literals).
-fn report_prefixed_rate(p: &mut Parser<'_>) {
-    let (number, duration) = (p.current_range(), p.nth_range(2));
-    let text = p.current_text();
-    let radix = match text.get(..2) {
-        Some("0x") => 16,
-        Some("0b") => 2,
-        Some("0o") => 8,
-        _ => return,
-    };
-    let decimal = match u128::from_str_radix(&text[2..].replace('_', ""), radix) {
-        Ok(value) => value.to_string(),
-        Err(error) if *error.kind() == IntErrorKind::PosOverflow => "…".to_owned(),
-        Err(_) => return, // the lexer reported its digits
-    };
-    let args = [
-        p.quote(number),
-        Arg::Text(decimal.into()),
-        p.quote(duration),
-    ];
-    p.error_at(Code::S141, number, args);
 }
 
 pub(crate) fn parse_path_expr(p: &mut Parser<'_>) -> CompletedMarker {

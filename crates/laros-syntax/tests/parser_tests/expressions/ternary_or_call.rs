@@ -5,7 +5,9 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::around::assert_none;
+use crate::reads_as::without_trivia;
+use crate::{Entry, assert_parse, at, check, diag};
 
 #[test]
 fn a_call_after_a_question_mark_is_a_call_whatever_colons_its_arguments_hold() {
@@ -23,6 +25,96 @@ fn a_call_after_a_question_mark_is_a_call_whatever_colons_its_arguments_hold() {
         &[],
     );
     assert_eq!(checked.count(SyntaxKind::TRY_EXPR), 7);
+}
+
+/// The 28 reserved words (Lexical structure → Keywords → Reserved keywords).
+const RESERVED: [&str; 28] = [
+    "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
+    "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing", "null",
+    "number", "raise", "return", "Self", "self", "string", "true", "void", "while",
+];
+
+/// "A reserved word used as a member name, directly after `.` or `?.`, counts as an `identifier`"
+/// (Lexical structure → Statements and line breaks), so a statement or a field can end with one, and
+/// the `:` on the line below is the next field's.
+#[test]
+fn a_member_named_like_a_keyword_above_another_field_is_no_ternary() {
+    let chains = [
+        "x?[1].§",
+        "x?(1).§",
+        "x?[1].a.§",
+        "x?[1]?.§",
+        "f(a)?[1].§",
+        "x?[1].§.b",
+        "x?[1].§(2)",
+    ];
+    // Each text with a line break between the two fields, and on one line.
+    let places = [
+        (
+            "x = Todo {\n  a: ¤\n  b: 2\n}\ny = 2\n",
+            "x = Todo { a: ¤; b: 2 }\ny = 2\n",
+        ),
+        (
+            "x = Todo {\n  a: ¤\n  b: <p>c: d</p>\n}\ny = 2\n",
+            "x = Todo { a: ¤; b: <p>c: d</p> }\ny = 2\n",
+        ),
+        ("f(Todo {\n  a: ¤\n  b: 2\n})\n", "f(Todo { a: ¤; b: 2 })\n"),
+        (
+            "x = {\n  a: ¤,\n  b: 2\n}\ny = 2\n",
+            "x = { a: ¤, b: 2 }\ny = 2\n",
+        ),
+        (
+            "x = {\n  \"a\": ¤,\n  \"b\": <p>c: d</p>\n}\n",
+            "x = { \"a\": ¤, \"b\": <p>c: d</p> }\n",
+        ),
+        ("f(\n  a: ¤,\n  b: 2\n)\n", "f(a: ¤, b: 2)\n"),
+    ];
+    let mut wrong = Vec::new();
+    for word in RESERVED {
+        for chain in chains {
+            let value = chain.replace('§', word);
+            for (on_lines, on_one_line) in places {
+                let meant = check(Entry::Body, &on_one_line.replace('¤', &value));
+                assert_eq!(meant.diags, [], "{value:?} in {on_one_line:?}");
+                let input = on_lines.replace('¤', &value);
+                let checked = check(Entry::Body, &input);
+                if !checked.diags.is_empty()
+                    || without_trivia(&checked.root()) != without_trivia(&meant.root())
+                {
+                    wrong.push(format!("{input:?}\n  {:?}", checked.diags));
+                }
+            }
+        }
+    }
+    assert_none(&wrong, RESERVED.len() * chains.len() * places.len());
+}
+
+/// With a `:` after such a member on its own line, it's the first value of a ternary.
+#[test]
+fn a_member_named_like_a_keyword_is_a_ternarys_value_too() {
+    for value in ["[1].is : b", "a.match : b", "(1).if : b", "a.else :\n    b"] {
+        let input = format!("x = Todo {{\n  a: c ? {value}\n  d: 2\n}}\ny = 2\n");
+        let expected = diag(
+            Code::S059,
+            at(&input, "?", 0),
+            "?",
+            "`c ? a : b` is JavaScript's, and Laros has no ? : operator",
+            "Write if (c) a else b.",
+        );
+        assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
+    }
+}
+
+#[test]
+fn the_tree_of_a_records_field_that_ends_with_a_keywords_member() {
+    let input = "x = Todo {\n  a: x?[1].is\n  b: load()?.for\n  c: 2\n}\ny = 2\n";
+    let checked = assert_parse(
+        "fields_that_end_with_a_keywords_member",
+        Entry::Body,
+        input,
+        &[],
+    );
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 3);
 }
 
 /// `MountDecl = "mount" Type identifier "=" Expression [ "cleanup" Block ]` (Language specification

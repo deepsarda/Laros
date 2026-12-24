@@ -161,29 +161,17 @@ fn export_default_is_one_error_and_what_it_exports_stays() {
     );
 }
 
-/// `export default async function` holds two mistakes, as `export default class` does.
+/// `export default async function` holds two mistakes: each word goes on its own.
 #[test]
-fn export_default_before_another_foreign_word_is_two_errors() {
-    let input = concat!(
-        "export default async function void a() { }\n",
-        "export default class K { }\n",
-    );
+fn export_default_before_an_async_function_is_two_errors() {
+    let input = "export default async function void a() { }\nrecord R { string s }\n";
     assert_parse(
-        "export_default_before_a_foreign_word",
+        "export_default_before_an_async_function",
         Entry::File,
         input,
         &[
             no_default(input, 0, "export function void a()"),
             no_async(input, 0, "function void a()"),
-            no_default(input, 1, "export string title = \"Home\""),
-            diag(
-                Code::S156,
-                at(input, "class", 0),
-                "class",
-                "Laros has no `class`",
-                "Write a record, like record K { … } for its data, and impl K { … } for its \
-                 methods.",
-            ),
         ],
     );
 }

@@ -22,7 +22,7 @@ use crate::parser::foreign::{
     report_no_type, type_at,
 };
 use crate::parser::lines::first_line_of;
-use crate::parser::stmt::{StmtList, at_assignment};
+use crate::parser::stmt::{StmtList, at_assignment, in_function};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, note, parts, quoted, token};
 
@@ -268,10 +268,10 @@ pub(super) fn parse_lambda(p: &mut Parser<'_>, head: Head) -> CompletedMarker {
     if !p.eat(SyntaxKind::FAT_ARROW) {
         // Parameters with a mistake of their own may be no lambda's: that one error is enough.
         let report = params.filter(|_| !p.found_mistake_since(before));
-        parse_body_without_arrow(p, report);
+        in_function(p, |p| parse_body_without_arrow(p, report));
         return m.complete(p, SyntaxKind::LAMBDA_EXPR);
     }
-    parse_body(p);
+    in_function(p, parse_body);
     m.complete(p, SyntaxKind::LAMBDA_EXPR)
 }
 

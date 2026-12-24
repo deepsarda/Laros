@@ -23,9 +23,11 @@ use crate::SyntaxKind;
 pub(crate) use address::is_address;
 pub(crate) use code::{closes_refused_string, from_its_quote};
 pub(crate) use markup::{
-    ElseIf, bare_header, else_if_word, ends_at_keyword, one_word_else_if, own_or, quoted_word_end,
-    starts_at_keyword, starts_tag, starts_tag_in_code, tag_name_len, test_or,
+    AtKeyword, BareHeader, CommentEnd, bare_header, else_if_word, ends_at_keyword,
+    one_word_else_if, quoted_word_end, refused_comment_end, starts_at_keyword, starts_tag,
+    starts_tag_in_code, tag_name_len,
 };
+pub(crate) use units::SaidUnit;
 pub use units::{DurationUnit, SizeUnit, Unit};
 
 /// The lexer modes the parser drives. A string has two, single-line and multi-line, so lexing one
@@ -237,33 +239,21 @@ pub(crate) fn scan_refused_line_comment(src: Src<'_>, start: usize) -> (usize, D
 
 /// Scans a refused `/* ... */` block comment starting at `start`.
 pub(crate) fn scan_refused_block_comment(src: Src<'_>, start: usize) -> (usize, bool, Diagnostic) {
-    let bytes = src.text.as_bytes();
-    debug_assert!(bytes[start..].starts_with(b"/*"));
-    let mut i = start + 2;
-    let mut has_newline = false;
-    let mut closed = false;
-    while i < bytes.len() {
-        if bytes[i] == b'\n' {
-            has_newline = true;
-            i += 1;
-        } else if bytes[i..].starts_with(b"*/") {
-            i += 2;
-            closed = true;
-            break;
-        } else {
-            i += 1;
-        }
-    }
-    let body_end = if closed { i - 2 } else { i };
-    let err = refused_comment_error(src, (start, i), &src.text[start + 2..body_end], closed);
-    (i - start, has_newline, err)
+    let rest = &src.text[start..];
+    debug_assert!(rest.starts_with("/*"));
+    let close = rest[2..].find("*/").map(|at| 2 + at);
+    let body_end = close.unwrap_or(rest.len());
+    let len = close.map_or(rest.len(), |at| at + 2);
+    let has_newline = rest[..len].contains('\n');
+    let body = &rest[2..body_end];
+    let err = refused_comment_error(src, (start, start + len), body, close.is_some());
+    (len, has_newline, err)
 }
 
 /// The error for a `//` or `/* */` comment spanning `start..end`, whose text is `body`. `laros
 /// fix` rewrites it as a `<!-- -->` comment only when that's safe: `S003`. Otherwise the
-/// fix line says what to write by hand: a `/*` never closed runs to the end of the file, so
-/// where it was meant to end is a guess (`S041`), and inside a comment a `<!--` opens
-/// another one and a `-->` ends it early (`S042`).
+/// fix line says what to write by hand: where a `/*` never closed was meant to end is a guess
+/// (`S041`), and inside a comment a `<!--` opens another one and a `-->` ends it early (`S042`).
 fn refused_comment_error(
     src: Src<'_>,
     (start, end): (usize, usize),
@@ -271,15 +261,28 @@ fn refused_comment_error(
     closed: bool,
 ) -> Diagnostic {
     let body = body.trim();
-    let opener = [src.quote(start, start + 2)];
+    let opener = src.quote(start, start + 2);
     if !closed {
-        src.error(Code::S041, start, end, opener)
-    } else if body.contains("<!--") || body.contains("-->") {
-        src.error(Code::S042, start, end, opener)
-    } else if body.is_empty() {
-        src.fixable_error(Code::S003, (start, end), opener, "<!---->")
+        return src.error(Code::S041, start, end, [opener]);
+    }
+    if body.contains("<!--") || body.contains("-->") {
+        return src.error(Code::S042, start, end, [opener]);
+    }
+    let written = if body.is_empty() {
+        String::from("<!---->")
     } else {
-        src.fixable_error(Code::S003, (start, end), opener, format!("<!-- {body} -->"))
+        format!("<!-- {body} -->")
+    };
+    let args = [opener, Arg::Note(NoteId::PutInCommentMarks, [].into())];
+    src.fixable_error(Code::S003, (start, end), args, written)
+}
+
+/// Makes `error`, a comment's `S003`, that of one whose end is a guess: a `<!-- -->` around all of it
+/// might hold code. So `laros fix` leaves it alone, and the advice says to close it where it ends.
+pub(crate) fn leave_comments_end_open(error: &mut Diagnostic) {
+    if error.code == Code::S003 {
+        error.args[1] = Arg::Note(NoteId::PutInCommentMarksWhereItEnds, [].into());
+        error.edit = None;
     }
 }
 

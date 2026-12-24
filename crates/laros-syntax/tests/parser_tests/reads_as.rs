@@ -18,6 +18,19 @@ pub(crate) fn assert_reads_as(
     skipped: &[&str],
     expected: &[Diag],
 ) {
+    assert_reads_as_without(|_| {}, entry, broken, meant, skipped, expected);
+}
+
+/// [`assert_reads_as`], for a broken text that lacks words of the text as it was meant: `lost` takes
+/// them out of the outline of that one's tree.
+pub(crate) fn assert_reads_as_without(
+    lost: impl FnOnce(&mut Vec<String>),
+    entry: Entry,
+    broken: &str,
+    meant: &str,
+    skipped: &[&str],
+    expected: &[Diag],
+) {
     let checked = check(entry, broken);
     assert_eq!(checked.diags, expected, "diagnostics for {broken:?}");
     let repaired = check(entry, meant);
@@ -30,11 +43,19 @@ pub(crate) fn assert_reads_as(
         .map(|node| node.text().to_string())
         .collect();
     assert_eq!(errors, skipped, "error nodes of {broken:?}");
-    pretty_assert(
-        &outline(&checked.root()),
-        &outline(&repaired.root()),
-        broken,
-    );
+    let mut whole = outline(&repaired.root());
+    lost(&mut whole);
+    pretty_assert(&outline(&checked.root()), &whole, broken);
+}
+
+/// Takes `word` out of the `nth` line of an outline that reads `line`, and returns that line's place.
+pub(crate) fn lose(lines: &mut [String], nth: usize, line: &str, word: &str) -> usize {
+    let mut found = (0..lines.len()).filter(|&at| lines[at].trim_start() == line);
+    let at = found.nth(nth).expect("a line that has the word");
+    let kept = lines[at].strip_suffix(word).expect("the word at its end");
+    let has_another = kept.trim().contains(' ');
+    lines[at] = if has_another { kept.trim_end() } else { kept }.to_owned();
+    at
 }
 
 /// Every node of the tree but its error nodes, one line each, with its names, numbers and

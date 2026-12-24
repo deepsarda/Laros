@@ -168,6 +168,7 @@ pub(super) fn map_simple_code_token(
     let end = offset + len;
     let op = || src.quote(offset, end);
     let note = |id| Arg::Note(id, [].into());
+    let write_x = |op: &str| Arg::Note(NoteId::WriteXAndOne, [Arg::Text(op.into())].into());
     let kind = match tok {
         CodeToken::MultilineQuote => SyntaxKind::MULTILINE_STRING_OPEN,
         CodeToken::Quote => SyntaxKind::STRING_OPEN,
@@ -230,14 +231,14 @@ pub(super) fn map_simple_code_token(
             ));
         }
         CodeToken::RefusedPlusPlus => {
-            let args = [op(), note(NoteId::Increment), Arg::Text("+=".into())];
+            let args = [op(), note(NoteId::Increment), write_x("+=")];
             return Some((
                 SyntaxKind::REFUSED_PLUS_PLUS,
                 Some(src.error(Code::S055, offset, end, args)),
             ));
         }
         CodeToken::RefusedMinusMinus => {
-            let args = [op(), note(NoteId::Decrement), Arg::Text("-=".into())];
+            let args = [op(), note(NoteId::Decrement), write_x("-=")];
             return Some((
                 SyntaxKind::REFUSED_MINUS_MINUS,
                 Some(src.error(Code::S055, offset, end, args)),

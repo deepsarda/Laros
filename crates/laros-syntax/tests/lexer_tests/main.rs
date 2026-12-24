@@ -5,6 +5,7 @@
 mod code;
 mod css_escapes;
 mod css_tokens;
+mod ends_of_files;
 mod markup;
 mod strings;
 
@@ -39,7 +40,9 @@ pub(crate) struct StreamItem<'a> {
 }
 
 /// Runs `lex(mode, input, offset)` until `EOF`, asserting lossless round-trip,
-/// contiguous byte coverage, and valid UTF-8 diagnostic spans on every input.
+/// contiguous byte coverage, and valid UTF-8 diagnostic spans on every input. Each token's
+/// `break_before` has to say what the trivia before it does, the one at the file's end too, whose
+/// place among the items is the list's end.
 pub(crate) fn lex_all_in_mode(mode: Mode, input: &str) -> (Vec<StreamItem<'_>>, Vec<Diagnostic>) {
     let file = test_file();
     let mut items = Vec::new();
@@ -72,6 +75,14 @@ pub(crate) fn lex_all_in_mode(mode: Mode, input: &str) -> (Vec<StreamItem<'_>>, 
             assert_span_in_bounds(input, usize::from(range.start()), usize::from(range.end()));
             errors.push(err.clone());
         }
+
+        let trivia = &input[step_start..offset];
+        assert_eq!(
+            lexed.token.break_before,
+            trivia.contains('\n'),
+            "`break_before` after {trivia:?}, before {:?}",
+            lexed.token.kind
+        );
 
         if lexed.token.kind == SyntaxKind::EOF {
             assert_eq!(usize::from(lexed.token.len), 0);
@@ -194,10 +205,11 @@ pub(crate) fn lex_diags(input: &str, errors: &[Diagnostic]) -> Vec<LexDiag> {
         .collect()
 }
 
-/// The text `laros fix` writes in place of an error's own text, when its edit is one safe
-/// replacement there.
+/// The text `laros fix` writes in place of an error's own text, when it has an edit: one safe
+/// replacement there. A test has no way to expect another one, so none goes unseen.
 fn safe_replacement(error: &Diagnostic) -> Option<String> {
-    let edit = error.edit.as_ref().filter(|edit| edit.safe)?;
+    let edit = error.edit.as_ref()?;
+    assert!(edit.safe, "{:?}'s edit isn't safe", error.code);
     match &edit.changes[..] {
         [Change::Text { at, text, .. }] if *at == error.anchor => Some(text.clone()),
         _ => panic!("{:?}'s edit is not one replacement of its text", error.code),

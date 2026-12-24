@@ -7,19 +7,18 @@ r = 10 per m
 y = 2
 === OUTPUT ===
 SOURCE_FILE@0..19
-  ASSIGN_STMT@0..6
+  ASSIGN_STMT@0..12
     PATH_EXPR@0..1
       NAME@0..1 "r"
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    LITERAL_EXPR@4..6
+    ERROR@4..12
       NUMBER@4..6 "10"
-  WHITESPACE@6..7 " "
-  ERROR@7..12
-    NAME@7..10 "per"
-    WHITESPACE@10..11 " "
-    NAME@11..12 "m"
+      WHITESPACE@6..7 " "
+      NAME@7..10 "per"
+      WHITESPACE@10..11 " "
+      NAME@11..12 "m"
   NEWLINE@12..13 "\n"
   ASSIGN_STMT@13..18
     PATH_EXPR@13..14
@@ -31,5 +30,6 @@ SOURCE_FILE@0..19
       NUMBER@17..18 "2"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S067@7..10 "per": `per m` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `per m` on a line of its own, or write `;` before it.
+S141@4..12 "10 per m": `10 per m` isn't a rate: a duration follows its `per`
+    fix: Write `10 per 1m`.
+    safe: "10 per 1m"

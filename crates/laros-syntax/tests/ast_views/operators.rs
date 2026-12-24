@@ -17,7 +17,7 @@ use laros_syntax::ast::{
 use crate::{all, at, clean_body, clean_file, errors, parse_body_snippet, text};
 
 /// An expression as a tree of its operators: `(Add a (Mul b c))`.
-fn shape(expr: &Expr) -> String {
+pub(crate) fn shape(expr: &Expr) -> String {
     match expr {
         Expr::BinExpr(bin) => format!(
             "({:?} {} {})",
@@ -33,6 +33,11 @@ fn shape(expr: &Expr) -> String {
                 .as_ref()
                 .map_or_else(|| String::from("_"), shape),
         ),
+        Expr::IsExpr(is) => format!(
+            "(Is {} {})",
+            is.value().as_ref().map_or_else(|| String::from("_"), shape),
+            is.ty().map_or_else(|| String::from("_"), |ty| text(&ty)),
+        ),
         Expr::ParenExpr(_)
         | Expr::PathExpr(_)
         | Expr::LiteralExpr(_)
@@ -42,7 +47,6 @@ fn shape(expr: &Expr) -> String {
         | Expr::StringExpr(_) => text(expr),
         Expr::TaggedStringExpr(_)
         | Expr::RateExpr(_)
-        | Expr::IsExpr(_)
         | Expr::TryExpr(_)
         | Expr::IfExpr(_)
         | Expr::MatchExpr(_)

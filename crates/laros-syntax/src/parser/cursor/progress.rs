@@ -26,7 +26,7 @@ pub(crate) struct Checkpoint {
 }
 
 impl Checkpoint {
-    pub(super) const fn errors(self) -> usize {
+    pub(in crate::parser) const fn errors(self) -> usize {
         self.errors
     }
 }

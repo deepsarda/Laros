@@ -10,7 +10,9 @@ use crate::parser::ahead::code_at;
 use crate::parser::cursor::{Ctx, SwallowedElse};
 use crate::parser::stmt::bodies::Bodies;
 use crate::parser::stmt::past_parens::are_around_a_part;
-use crate::parser::stmt::{StmtList, borrowed, misspelled, parse_block_inner};
+use crate::parser::stmt::{
+    StmtList, arent_last, borrowed, in_while, misspelled, parse_block_inner,
+};
 use crate::parser::{HeaderEnd, Parser, WithoutParens, expr};
 
 /// The keyword after an `@` at the cursor, when that `@` is the one rule 6 of **Back to
@@ -56,6 +58,7 @@ pub(crate) fn report_stray_at(p: &mut Parser<'_>, at: TextRange, keyword: TextRa
 /// (`elif`, `unless`), which is one error.
 pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
     let mut bodies = Bodies::of_statement_here(p, list);
+    let last_outside = p.last_returns.len();
     let mut open_markers = Vec::new();
     // The word and the header of an `else if` are in the text of the string left open before it.
     let mut header_swallowed = false;
@@ -86,6 +89,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
         }
         misspelled::read_misspelled_else(p, false);
         if !at_else(p) {
+            arent_last(p, last_outside);
             break;
         }
         let else_m = p.start();
@@ -234,7 +238,7 @@ pub(super) fn parse_while_stmt(p: &mut Parser<'_>) {
         borrowed::refuse_word(p);
     }
     let header = parse_condition_of(p, is_own, "while");
-    bodies.parse_after(p, header);
+    in_while(p, |p| bodies.parse_after(p, header));
     m.complete(p, SyntaxKind::WHILE_STMT);
 }
 

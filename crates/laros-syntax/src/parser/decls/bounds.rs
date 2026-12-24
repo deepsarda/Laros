@@ -42,10 +42,16 @@ pub(super) fn refuse_bounds(p: &mut Parser<'_>, params: &TypeParams<'_>, name: O
     p.error_at(Code::S020, first, [token(">"), found, fix]);
 }
 
-/// Reads the bounds at the cursor, after the word `where`, when they're written as in Rust, Kotlin
-/// or C#, `T: Named`, with one error that writes them all. Returns whether they were.
-pub(super) fn parse_bounds_of_others(p: &mut Parser<'_>, word: TextRange) -> bool {
-    let Some(clause) = where_clause_at(p, word.end().into()) else {
+/// Reads the bounds at the cursor, after the word `where` of the declaration called `declared`,
+/// when they're written as in Rust, Kotlin or C#, `T: Named`, joined as in TypeScript, `T is Named
+/// & Comparable`, or listed, `T is Named, Comparable`, with one error that writes them all. Returns
+/// whether they were.
+pub(super) fn parse_bounds_of_others(
+    p: &mut Parser<'_>,
+    word: TextRange,
+    declared: Option<TextRange>,
+) -> bool {
+    let Some(clause) = where_clause_at(p, word.end().into(), declared) else {
         return false;
     };
     skip_to(p, clause.end);
@@ -57,6 +63,6 @@ pub(super) fn parse_bounds_of_others(p: &mut Parser<'_>, word: TextRange) -> boo
         written_in(NoteId::WriteType, right)
     };
     let found = quoted(p.quote(clause.sign));
-    p.error_at(Code::S020, clause.sign, [token("is"), found, fix]);
+    p.error_at(Code::S020, clause.sign, [token(&clause.meant), found, fix]);
     true
 }

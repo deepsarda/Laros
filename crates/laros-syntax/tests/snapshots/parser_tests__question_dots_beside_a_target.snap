@@ -1,0 +1,157 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (97 bytes, trailing-lf) ===
+a[b?.c] = x
+a[b?.c].d = x
+a[b?.c ?? 0][d] += 1
+a[f(b?.c)] = x
+a = b?.c
+a.b = c?.d.e
+a?.b
+a?.b(c)
+=== OUTPUT ===
+SOURCE_FILE@0..97
+  ASSIGN_STMT@0..11
+    INDEX_EXPR@0..7
+      PATH_EXPR@0..1
+        NAME@0..1 "a"
+      L_BRACKET@1..2 "["
+      FIELD_EXPR@2..6
+        PATH_EXPR@2..3
+          NAME@2..3 "b"
+        QUESTION_DOT@3..5 "?."
+        NAME@5..6 "c"
+      R_BRACKET@6..7 "]"
+    WHITESPACE@7..8 " "
+    EQ@8..9 "="
+    WHITESPACE@9..10 " "
+    PATH_EXPR@10..11
+      NAME@10..11 "x"
+  NEWLINE@11..12 "\n"
+  ASSIGN_STMT@12..25
+    FIELD_EXPR@12..21
+      INDEX_EXPR@12..19
+        PATH_EXPR@12..13
+          NAME@12..13 "a"
+        L_BRACKET@13..14 "["
+        FIELD_EXPR@14..18
+          PATH_EXPR@14..15
+            NAME@14..15 "b"
+          QUESTION_DOT@15..17 "?."
+          NAME@17..18 "c"
+        R_BRACKET@18..19 "]"
+      DOT@19..20 "."
+      NAME@20..21 "d"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    PATH_EXPR@24..25
+      NAME@24..25 "x"
+  NEWLINE@25..26 "\n"
+  ASSIGN_STMT@26..46
+    INDEX_EXPR@26..41
+      INDEX_EXPR@26..38
+        PATH_EXPR@26..27
+          NAME@26..27 "a"
+        L_BRACKET@27..28 "["
+        BIN_EXPR@28..37
+          FIELD_EXPR@28..32
+            PATH_EXPR@28..29
+              NAME@28..29 "b"
+            QUESTION_DOT@29..31 "?."
+            NAME@31..32 "c"
+          WHITESPACE@32..33 " "
+          QUESTION_QUESTION@33..35 "??"
+          WHITESPACE@35..36 " "
+          LITERAL_EXPR@36..37
+            NUMBER@36..37 "0"
+        R_BRACKET@37..38 "]"
+      L_BRACKET@38..39 "["
+      PATH_EXPR@39..40
+        NAME@39..40 "d"
+      R_BRACKET@40..41 "]"
+    WHITESPACE@41..42 " "
+    PLUS_EQ@42..44 "+="
+    WHITESPACE@44..45 " "
+    LITERAL_EXPR@45..46
+      NUMBER@45..46 "1"
+  NEWLINE@46..47 "\n"
+  ASSIGN_STMT@47..61
+    INDEX_EXPR@47..57
+      PATH_EXPR@47..48
+        NAME@47..48 "a"
+      L_BRACKET@48..49 "["
+      CALL_EXPR@49..56
+        PATH_EXPR@49..50
+          NAME@49..50 "f"
+        ARG_LIST@50..56
+          L_PAREN@50..51 "("
+          ARG@51..55
+            FIELD_EXPR@51..55
+              PATH_EXPR@51..52
+                NAME@51..52 "b"
+              QUESTION_DOT@52..54 "?."
+              NAME@54..55 "c"
+          R_PAREN@55..56 ")"
+      R_BRACKET@56..57 "]"
+    WHITESPACE@57..58 " "
+    EQ@58..59 "="
+    WHITESPACE@59..60 " "
+    PATH_EXPR@60..61
+      NAME@60..61 "x"
+  NEWLINE@61..62 "\n"
+  ASSIGN_STMT@62..70
+    PATH_EXPR@62..63
+      NAME@62..63 "a"
+    WHITESPACE@63..64 " "
+    EQ@64..65 "="
+    WHITESPACE@65..66 " "
+    FIELD_EXPR@66..70
+      PATH_EXPR@66..67
+        NAME@66..67 "b"
+      QUESTION_DOT@67..69 "?."
+      NAME@69..70 "c"
+  NEWLINE@70..71 "\n"
+  ASSIGN_STMT@71..83
+    FIELD_EXPR@71..74
+      PATH_EXPR@71..72
+        NAME@71..72 "a"
+      DOT@72..73 "."
+      NAME@73..74 "b"
+    WHITESPACE@74..75 " "
+    EQ@75..76 "="
+    WHITESPACE@76..77 " "
+    FIELD_EXPR@77..83
+      FIELD_EXPR@77..81
+        PATH_EXPR@77..78
+          NAME@77..78 "c"
+        QUESTION_DOT@78..80 "?."
+        NAME@80..81 "d"
+      DOT@81..82 "."
+      NAME@82..83 "e"
+  NEWLINE@83..84 "\n"
+  EXPR_STMT@84..88
+    FIELD_EXPR@84..88
+      PATH_EXPR@84..85
+        NAME@84..85 "a"
+      QUESTION_DOT@85..87 "?."
+      NAME@87..88 "b"
+  NEWLINE@88..89 "\n"
+  EXPR_STMT@89..96
+    CALL_EXPR@89..96
+      FIELD_EXPR@89..93
+        PATH_EXPR@89..90
+          NAME@89..90 "a"
+        QUESTION_DOT@90..92 "?."
+        NAME@92..93 "b"
+      ARG_LIST@93..96
+        L_PAREN@93..94 "("
+        ARG@94..95
+          PATH_EXPR@94..95
+            NAME@94..95 "c"
+        R_PAREN@95..96 ")"
+  NEWLINE@96..97 "\n"
+=== DIAGNOSTICS ===
+(none)

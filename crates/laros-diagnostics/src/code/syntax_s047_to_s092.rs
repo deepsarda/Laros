@@ -87,7 +87,7 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 text: "`{0}` is JavaScript's, and Laros has no {1}",
-                fix: "Write x {2} 1.",
+                fix: "{2}",
                 explain: "Laros has no `++` or `--`: `+= 1` and `-= 1` say the same.",
             }
             S056 {

@@ -9,8 +9,13 @@
 //! It's one mistake, with one error over its header. **It's read as the component it is**, a
 //! `COMPONENT_DECL` with its name, its parameters and its body, so a `<Card />` elsewhere finds it
 //! and its markup is read as markup. The words that Laros doesn't have are error nodes in it.
+//!
+//! One written as a [class](class) has the same error.
 
+mod class;
 mod props;
+
+pub(crate) use self::class::{class_at, parse_class};
 
 use std::cell::OnceCell;
 
@@ -21,6 +26,7 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::parse_name_def;
+use crate::parser::decls::react::props::Props;
 use crate::parser::decls::script_function::{
     ScriptFunction, constant_function_at, declared_at, end_of_function, kept_function_at,
     parse_names_alone, skip_to, type_params_of,
@@ -84,7 +90,7 @@ pub(super) fn component_at<'a>(
 /// The name that a file's `export default Name` exports, which is looked for once, when it's asked
 /// for first.
 #[derive(Debug, Default)]
-pub(super) struct DefaultExport<'a>(OnceCell<Option<&'a str>>);
+pub(crate) struct DefaultExport<'a>(OnceCell<Option<&'a str>>);
 
 impl<'a> DefaultExport<'a> {
     fn is_name(&self, p: &mut Parser<'a>, name: &str) -> bool {
@@ -283,26 +289,51 @@ fn message(p: &mut Parser<'_>, component: ReactComponent) -> [Arg; 5] {
     let name = component.function.name;
     let props = props::props_of(p, component);
     let types = type_params_of(p, &component.function).names();
-    let export = if p.at(SyntaxKind::KW_EXPORT) {
-        "export "
-    } else {
-        ""
+    let header = Header {
+        site: component.site,
+        is_exported: p.at(SyntaxKind::KW_EXPORT),
+        name: &p.text()[name],
+        types: &types,
     };
-    let of_markup = component.site.of_markup();
-    let (word, what) = of_markup.unwrap_or(("component", NoteId::AComponent));
-    let params = props.params;
-    let header = format!("{export}{word} {}{types}({})", &p.text()[name], params.text);
-    let types_in = match params.types_in {
-        Some(ty) => Arg::Note(NoteId::EachTypeFrom, [Arg::Text(ty.into())].into()),
-        None => Arg::Text("".into()),
-    };
-    let read = match props.read {
-        Some(read) => Arg::Note(
-            NoteId::AndThePropAlone,
-            read.map(|text| Arg::Text(text.into())).into(),
-        ),
-        None => Arg::Text("".into()),
-    };
-    let header = Arg::Text(header.into());
-    [p.quote(name), note(what), header, types_in, read]
+    header.message(p.quote(name), props)
+}
+
+/// The header of a component, to be written in Laros.
+#[derive(Debug)]
+struct Header<'a> {
+    site: ParamSite,
+    is_exported: bool,
+    name: &'a str,
+    /// Its type parameters, `<T>`, or nothing.
+    types: &'a str,
+}
+
+impl Header<'_> {
+    /// What the error says for a component with it and these `props`, which is `called` so.
+    fn message(&self, called: Arg, props: Props) -> [Arg; 5] {
+        let export = if self.is_exported { "export " } else { "" };
+        let of_markup = self.site.of_markup();
+        let (word, what) = of_markup.unwrap_or(("component", NoteId::AComponent));
+        let params = props.params;
+        let (name, types) = (self.name, self.types);
+        // Each layout places its page (Language specification → Markup → Slots, rule 6).
+        let list = if self.site == ParamSite::Layout && params.text.is_empty() {
+            "Markup children"
+        } else {
+            &params.text
+        };
+        let header = format!("{export}{word} {name}{types}({list})");
+        let types_in = match params.types_in {
+            Some(ty) => Arg::Note(NoteId::EachTypeFrom, [Arg::Text(ty.into())].into()),
+            None => Arg::Text("".into()),
+        };
+        let read = match props.read {
+            Some(read) => Arg::Note(
+                NoteId::AndThePropAlone,
+                read.map(|text| Arg::Text(text.into())).into(),
+            ),
+            None => Arg::Text("".into()),
+        };
+        [called, note(what), Arg::Text(header.into()), types_in, read]
+    }
 }

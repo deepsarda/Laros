@@ -29,6 +29,13 @@ macro_rules! syntax_notes {
             /// The same, where a `;` ends the arm already.
             EndTheArmAtItsSemicolon => "Remove the `,`.",
 
+            // The fix for a comment written as JavaScript's.
+
+            /// One whose end is known.
+            PutInCommentMarks => "Put the text between <!-- and -->. `laros fix` does this.",
+            /// One whose end is a guess.
+            PutInCommentMarksWhereItEnds => "Put the text between <!-- and -->, and close it with --> where the comment ends.",
+
             // The fix for a line that starts with `-` below a value.
 
             /// Among fields and other items that never start with a value.
@@ -60,6 +67,8 @@ macro_rules! syntax_notes {
             MissingValue => "value",
             /// What's missing after `is` (`S065`).
             MissingType => "type",
+            /// What's missing after a rate's `per` (`S065`).
+            MissingDuration => "duration",
             /// A name.
             AName => "a name",
             /// A call's argument.
@@ -214,6 +223,8 @@ macro_rules! syntax_notes {
             Increment => "increment",
             /// What `--` does.
             Decrement => "decrement",
+            /// What to write for them: `{0}` is `+=` or `-=`.
+            WriteXAndOne => "Write x {0} 1.",
             /// `^`'s kind.
             BitwiseXor => "bitwise XOR",
             /// `~`'s kind.
@@ -280,6 +291,19 @@ macro_rules! syntax_notes {
             /// `089`, `00.5` or `007m`, which no octal number is.
             WriteTheNumber => "Write `{0}`.",
 
+            // What's wrong with a rate, and what to write for it (`S141`).
+
+            /// `0x5 per 1m`: `{0}` is its number.
+            ARateCountsInDecimal => "`{0}` isn't a decimal number, and a rate counts in one",
+            /// Its number in decimal, and its duration.
+            WriteTheRate => "Write the rate as `{0} per {1}`.",
+            /// `5 per minute`, or `5 per 1`.
+            NoRateWithoutDuration => "`{0}` isn't a rate: a duration follows its `per`",
+            /// `5 per minute`: the rate in Laros.
+            WriteTheWholeRate => "Write `{0}`.",
+            /// `5 per 1`: a rate as it may be meant.
+            GiveTheDurationAUnit => "Write the duration with its unit, like `{0}`.",
+
             // What stands in place of a `...` in a file (`S068`): for code left out, and for
             // JavaScript's spread, by where it's written, with the value it spreads.
 
@@ -317,6 +341,17 @@ macro_rules! syntax_notes {
             PutWhatsBelowInItsBranch => "Remove `return`, and put the markup below into the branch it belongs to.",
             /// In a `for`, which the word stopped at its first item: `{0}` is its list.
             RemoveReturnOrFindTheItem => "Remove `return`: without it, every item shows. To show only one, find it first, like {0}.find(…).",
+            /// In a `while`, which shows nothing: `{0}` is `break`, in braces where it has none.
+            LeaveTheLoop => "To leave the loop, write `{0}`.",
+            /// The same, before markup.
+            LeaveTheLoopAndShowBelow => "To leave the loop, write `{0}`. A while shows nothing, so put the markup below it, in an if: if (…) { <p>…</p> }.",
+            /// In a block whose value is used, where the value isn't what stands after the word.
+            TheLastLineIsTheValue => "Remove `return`: a block's value is its last line, so choose there, like: if (…) { … } else { … }.",
+            /// In an `if` of an `after response` block that has lines below it, which would run too (`S184`).
+            /// `{0}` says what to do with the word: remove it, or write braces in its place.
+            PutTheLinesBelowInAnElse => "{0}, and put the lines below in an else.",
+            /// The same in a `match` arm.
+            PutTheLinesBelowInTheirBranch => "{0}, and put the lines below into the branch they belong to.",
             /// Before one thing or another: `{0}` is the `if` that shows the same.
             WriteTheIf => "Write {0}.",
 
@@ -347,20 +382,46 @@ macro_rules! syntax_notes {
             // What stands in place of another language's word or operator (`S149`), and `{0}` in
             // place of its statement (`S159`).
 
-            /// `new`, before the call `{0}`; `{1}` is the `()` that it lacks, if it does.
+            /// `new`, before the class `{0}`; `{1}` is the `()` that it lacks, if it does, and what
+            /// goes on after that.
             CallTheClassName => "Call the class's name: {0}{1}.",
             /// `typeof`, before the value `{0}`.
             TestTheTypeWithIs => "To test the type of a value, use `is`, like: {0} is string",
             /// `as` and its type, `{0}`.
             NoCast => "Remove `{0}` where the value has that type. To test whether it does, use `is` or `match`.",
-            /// `not`, `and`, `or`, `instanceof`, `<>` and `?:`, where one of Laros's has the same meaning.
+            /// `not`, `and`, `or`, `instanceof`, `<>` and `?:`, where one of Laros's has the same meaning,
+            /// and `new`, before a class whose object Laros makes with the code `{0}`.
             WriteInstead => "Write `{0}` instead.",
+            /// TypeScript's `!` behind the name or the field path `{0}`, which may be `null`.
+            TestForNullOrBug => "Test it first, like `if ({0} != null)`, or write `{0}.orBug(\"…\")`.",
+            /// The same in what's assigned to, which holds no call.
+            TestForNull => "Test it first, like `if ({0} != null)`.",
+            /// `!` behind any other value `{0}`, which no test narrows.
+            NameAndTestOrBug => "Give it a name and test that, or write `{0}.orBug(\"…\")`.",
+            /// The same in what's assigned to.
+            NameAndTest => "Give it a name and test that.",
+            /// JavaScript's `{0}?.[0]` and `{0}?.()`: `{1}` is the same without the `?.`.
+            TestForNullAndWrite => "Test it first, like `if ({0} != null)`, and write `{1}`.",
+            /// The same behind a value that no test narrows: `{0}` is the index or the arguments.
+            NameAndTestAndWrite => "Give it a name first, like `value`, test that, and write `value{0}`.",
+            /// A condition behind an arm's pattern: `{0}` is the arm with the `if` where it goes.
+            WriteTheIfAfterTheArrow => "Write the `if` after the `=>`, like `{0}`.",
+            /// What stands on an arm's line behind the one thing that it holds without braces.
+            RemoveItOrPutAllInBraces => "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
+            /// `new`, before the class `{0}`, which Laros needs nothing in place of.
+            WriteItWithout => "Write this code without `{0}`: Laros has none, and needs nothing in its place.",
             /// The same, where `{0}` holds a call for another language's `in`: `{1}` is that call for
             /// a text.
             WriteInsteadOrInAText => "Write `{0}` instead. In a text, write {1}.",
-            /// Code to write, in backquotes, that holds a call for another language's `in`: `{1}` is
-            /// that call for a text.
-            QuotedOrInAText => "`{0}`. In a text, write {1}",
+            /// Text where code goes: `{0}` is the text, and `{1}` what a string that shows it holds.
+            PutInATagOrAString => "Put it inside a tag, like <p>{0}</p>, or write it as a string: \"{1}\".",
+            /// The same, where a string would show something else. `{1}` is the tag's name.
+            PutInATag => "Put it inside a tag, like <{1}>{0}</{1}>.",
+            /// Code to write where it lacks its parentheses or its braces.
+            WriteIt => "Write `{0}`.",
+            /// The same, where `{0}` holds a call for another language's `in`: `{1}` is that call for
+            /// a text.
+            WriteItOrInAText => "Write `{0}`. In a text, write {1}.",
             /// A declaration in an arm without braces, written as in another language: `{0}` is
             /// what it is in Laros.
             PutInBraces => "Put it in braces, like: => {{ {0} }}",
@@ -497,6 +558,12 @@ macro_rules! syntax_notes {
             WriteAComparison => "Write {0} == {1}.",
             /// `{1}` is the right side.
             WriteAColon => "Write {0}: {1}.",
+            /// In a map's braces that were meant as a block: `{0}` is what runs those statements.
+            WriteTheStatements => "Write {0}.",
+            /// In a statement's place, where those go on over lines or have a mistake.
+            WriteWithoutTheBraces => "Write what's in the braces without them.",
+            /// The same for a `break` or a `continue`, `{0}`, whose loop a function's edge cuts off.
+            ReturnOrMoveIntoTheLoop => "Return from the function, or move the {0} into the loop.",
             /// `{1}` is the operator, `=` or `+=`, and `{2}` the right side.
             AssignAbove => "Write {0} {1} {2} on a line of its own, and use `{0}` here.",
             /// `+=` and its kin, where the left side can't be assigned to: `{1}` is the operator that

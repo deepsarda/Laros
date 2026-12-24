@@ -1,0 +1,434 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (442 bytes, trailing-lf) ===
+a = new Date()
+a = new Date
+a = new Date("2026-10-03")
+a = new Date(y, m - 1, d)
+a = new Date().getTime()
+a = new Error("a")
+a = new URL("https://a.b")
+a = new URL(link, base).host
+a = new URLSearchParams(q).get("a")
+a = new TextEncoder().encode(s)
+a = new TextDecoder().decode(b)
+a = new Number(x)
+a = new Intl.NumberFormat("en").format(n)
+a = new Intl.DateTimeFormat("en")
+a = new Intl.Collator().compare(a, b)
+a = new Intl.Segmenter("en")
+=== OUTPUT ===
+SOURCE_FILE@0..442
+  ASSIGN_STMT@0..14
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..14
+      ERROR@4..12
+        NAME@4..7 "new"
+        WHITESPACE@7..8 " "
+        NAME@8..12 "Date"
+      ARG_LIST@12..14
+        L_PAREN@12..13 "("
+        R_PAREN@13..14 ")"
+  NEWLINE@14..15 "\n"
+  ASSIGN_STMT@15..27
+    PATH_EXPR@15..16
+      NAME@15..16 "a"
+    WHITESPACE@16..17 " "
+    EQ@17..18 "="
+    WHITESPACE@18..19 " "
+    ERROR@19..27
+      NAME@19..22 "new"
+      WHITESPACE@22..23 " "
+      NAME@23..27 "Date"
+  NEWLINE@27..28 "\n"
+  ASSIGN_STMT@28..54
+    PATH_EXPR@28..29
+      NAME@28..29 "a"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    CALL_EXPR@32..54
+      ERROR@32..40
+        NAME@32..35 "new"
+        WHITESPACE@35..36 " "
+        NAME@36..40 "Date"
+      ARG_LIST@40..54
+        L_PAREN@40..41 "("
+        ARG@41..53
+          STRING_EXPR@41..53
+            STRING_OPEN@41..42 "\""
+            STRING_TEXT@42..52 "2026-10-03"
+            STRING_CLOSE@52..53 "\""
+        R_PAREN@53..54 ")"
+  NEWLINE@54..55 "\n"
+  ASSIGN_STMT@55..80
+    PATH_EXPR@55..56
+      NAME@55..56 "a"
+    WHITESPACE@56..57 " "
+    EQ@57..58 "="
+    WHITESPACE@58..59 " "
+    CALL_EXPR@59..80
+      ERROR@59..67
+        NAME@59..62 "new"
+        WHITESPACE@62..63 " "
+        NAME@63..67 "Date"
+      ARG_LIST@67..80
+        L_PAREN@67..68 "("
+        ARG@68..69
+          PATH_EXPR@68..69
+            NAME@68..69 "y"
+        COMMA@69..70 ","
+        WHITESPACE@70..71 " "
+        ARG@71..76
+          BIN_EXPR@71..76
+            PATH_EXPR@71..72
+              NAME@71..72 "m"
+            WHITESPACE@72..73 " "
+            MINUS@73..74 "-"
+            WHITESPACE@74..75 " "
+            LITERAL_EXPR@75..76
+              NUMBER@75..76 "1"
+        COMMA@76..77 ","
+        WHITESPACE@77..78 " "
+        ARG@78..79
+          PATH_EXPR@78..79
+            NAME@78..79 "d"
+        R_PAREN@79..80 ")"
+  NEWLINE@80..81 "\n"
+  ASSIGN_STMT@81..105
+    PATH_EXPR@81..82
+      NAME@81..82 "a"
+    WHITESPACE@82..83 " "
+    EQ@83..84 "="
+    WHITESPACE@84..85 " "
+    CALL_EXPR@85..105
+      FIELD_EXPR@85..103
+        CALL_EXPR@85..95
+          ERROR@85..93
+            NAME@85..88 "new"
+            WHITESPACE@88..89 " "
+            NAME@89..93 "Date"
+          ARG_LIST@93..95
+            L_PAREN@93..94 "("
+            R_PAREN@94..95 ")"
+        DOT@95..96 "."
+        NAME@96..103 "getTime"
+      ARG_LIST@103..105
+        L_PAREN@103..104 "("
+        R_PAREN@104..105 ")"
+  NEWLINE@105..106 "\n"
+  ASSIGN_STMT@106..124
+    PATH_EXPR@106..107
+      NAME@106..107 "a"
+    WHITESPACE@107..108 " "
+    EQ@108..109 "="
+    WHITESPACE@109..110 " "
+    CALL_EXPR@110..124
+      ERROR@110..119
+        NAME@110..113 "new"
+        WHITESPACE@113..114 " "
+        NAME@114..119 "Error"
+      ARG_LIST@119..124
+        L_PAREN@119..120 "("
+        ARG@120..123
+          STRING_EXPR@120..123
+            STRING_OPEN@120..121 "\""
+            STRING_TEXT@121..122 "a"
+            STRING_CLOSE@122..123 "\""
+        R_PAREN@123..124 ")"
+  NEWLINE@124..125 "\n"
+  ASSIGN_STMT@125..151
+    PATH_EXPR@125..126
+      NAME@125..126 "a"
+    WHITESPACE@126..127 " "
+    EQ@127..128 "="
+    WHITESPACE@128..129 " "
+    CALL_EXPR@129..151
+      ERROR@129..136
+        NAME@129..132 "new"
+        WHITESPACE@132..133 " "
+        NAME@133..136 "URL"
+      ARG_LIST@136..151
+        L_PAREN@136..137 "("
+        ARG@137..150
+          STRING_EXPR@137..150
+            STRING_OPEN@137..138 "\""
+            STRING_TEXT@138..149 "https://a.b"
+            STRING_CLOSE@149..150 "\""
+        R_PAREN@150..151 ")"
+  NEWLINE@151..152 "\n"
+  ASSIGN_STMT@152..180
+    PATH_EXPR@152..153
+      NAME@152..153 "a"
+    WHITESPACE@153..154 " "
+    EQ@154..155 "="
+    WHITESPACE@155..156 " "
+    FIELD_EXPR@156..180
+      CALL_EXPR@156..175
+        ERROR@156..163
+          NAME@156..159 "new"
+          WHITESPACE@159..160 " "
+          NAME@160..163 "URL"
+        ARG_LIST@163..175
+          L_PAREN@163..164 "("
+          ARG@164..168
+            PATH_EXPR@164..168
+              NAME@164..168 "link"
+          COMMA@168..169 ","
+          WHITESPACE@169..170 " "
+          ARG@170..174
+            PATH_EXPR@170..174
+              NAME@170..174 "base"
+          R_PAREN@174..175 ")"
+      DOT@175..176 "."
+      NAME@176..180 "host"
+  NEWLINE@180..181 "\n"
+  ASSIGN_STMT@181..216
+    PATH_EXPR@181..182
+      NAME@181..182 "a"
+    WHITESPACE@182..183 " "
+    EQ@183..184 "="
+    WHITESPACE@184..185 " "
+    CALL_EXPR@185..216
+      FIELD_EXPR@185..211
+        CALL_EXPR@185..207
+          ERROR@185..204
+            NAME@185..188 "new"
+            WHITESPACE@188..189 " "
+            NAME@189..204 "URLSearchParams"
+          ARG_LIST@204..207
+            L_PAREN@204..205 "("
+            ARG@205..206
+              PATH_EXPR@205..206
+                NAME@205..206 "q"
+            R_PAREN@206..207 ")"
+        DOT@207..208 "."
+        NAME@208..211 "get"
+      ARG_LIST@211..216
+        L_PAREN@211..212 "("
+        ARG@212..215
+          STRING_EXPR@212..215
+            STRING_OPEN@212..213 "\""
+            STRING_TEXT@213..214 "a"
+            STRING_CLOSE@214..215 "\""
+        R_PAREN@215..216 ")"
+  NEWLINE@216..217 "\n"
+  ASSIGN_STMT@217..248
+    PATH_EXPR@217..218
+      NAME@217..218 "a"
+    WHITESPACE@218..219 " "
+    EQ@219..220 "="
+    WHITESPACE@220..221 " "
+    CALL_EXPR@221..248
+      FIELD_EXPR@221..245
+        CALL_EXPR@221..238
+          ERROR@221..236
+            NAME@221..224 "new"
+            WHITESPACE@224..225 " "
+            NAME@225..236 "TextEncoder"
+          ARG_LIST@236..238
+            L_PAREN@236..237 "("
+            R_PAREN@237..238 ")"
+        DOT@238..239 "."
+        NAME@239..245 "encode"
+      ARG_LIST@245..248
+        L_PAREN@245..246 "("
+        ARG@246..247
+          PATH_EXPR@246..247
+            NAME@246..247 "s"
+        R_PAREN@247..248 ")"
+  NEWLINE@248..249 "\n"
+  ASSIGN_STMT@249..280
+    PATH_EXPR@249..250
+      NAME@249..250 "a"
+    WHITESPACE@250..251 " "
+    EQ@251..252 "="
+    WHITESPACE@252..253 " "
+    CALL_EXPR@253..280
+      FIELD_EXPR@253..277
+        CALL_EXPR@253..270
+          ERROR@253..268
+            NAME@253..256 "new"
+            WHITESPACE@256..257 " "
+            NAME@257..268 "TextDecoder"
+          ARG_LIST@268..270
+            L_PAREN@268..269 "("
+            R_PAREN@269..270 ")"
+        DOT@270..271 "."
+        NAME@271..277 "decode"
+      ARG_LIST@277..280
+        L_PAREN@277..278 "("
+        ARG@278..279
+          PATH_EXPR@278..279
+            NAME@278..279 "b"
+        R_PAREN@279..280 ")"
+  NEWLINE@280..281 "\n"
+  ASSIGN_STMT@281..298
+    PATH_EXPR@281..282
+      NAME@281..282 "a"
+    WHITESPACE@282..283 " "
+    EQ@283..284 "="
+    WHITESPACE@284..285 " "
+    CALL_EXPR@285..298
+      ERROR@285..295
+        NAME@285..288 "new"
+        WHITESPACE@288..289 " "
+        NAME@289..295 "Number"
+      ARG_LIST@295..298
+        L_PAREN@295..296 "("
+        ARG@296..297
+          PATH_EXPR@296..297
+            NAME@296..297 "x"
+        R_PAREN@297..298 ")"
+  NEWLINE@298..299 "\n"
+  ASSIGN_STMT@299..340
+    PATH_EXPR@299..300
+      NAME@299..300 "a"
+    WHITESPACE@300..301 " "
+    EQ@301..302 "="
+    WHITESPACE@302..303 " "
+    CALL_EXPR@303..340
+      FIELD_EXPR@303..337
+        CALL_EXPR@303..330
+          FIELD_EXPR@303..324
+            ERROR@303..311
+              NAME@303..306 "new"
+              WHITESPACE@306..307 " "
+              NAME@307..311 "Intl"
+            DOT@311..312 "."
+            NAME@312..324 "NumberFormat"
+          ARG_LIST@324..330
+            L_PAREN@324..325 "("
+            ARG@325..329
+              STRING_EXPR@325..329
+                STRING_OPEN@325..326 "\""
+                STRING_TEXT@326..328 "en"
+                STRING_CLOSE@328..329 "\""
+            R_PAREN@329..330 ")"
+        DOT@330..331 "."
+        NAME@331..337 "format"
+      ARG_LIST@337..340
+        L_PAREN@337..338 "("
+        ARG@338..339
+          PATH_EXPR@338..339
+            NAME@338..339 "n"
+        R_PAREN@339..340 ")"
+  NEWLINE@340..341 "\n"
+  ASSIGN_STMT@341..374
+    PATH_EXPR@341..342
+      NAME@341..342 "a"
+    WHITESPACE@342..343 " "
+    EQ@343..344 "="
+    WHITESPACE@344..345 " "
+    CALL_EXPR@345..374
+      FIELD_EXPR@345..368
+        ERROR@345..353
+          NAME@345..348 "new"
+          WHITESPACE@348..349 " "
+          NAME@349..353 "Intl"
+        DOT@353..354 "."
+        NAME@354..368 "DateTimeFormat"
+      ARG_LIST@368..374
+        L_PAREN@368..369 "("
+        ARG@369..373
+          STRING_EXPR@369..373
+            STRING_OPEN@369..370 "\""
+            STRING_TEXT@370..372 "en"
+            STRING_CLOSE@372..373 "\""
+        R_PAREN@373..374 ")"
+  NEWLINE@374..375 "\n"
+  ASSIGN_STMT@375..412
+    PATH_EXPR@375..376
+      NAME@375..376 "a"
+    WHITESPACE@376..377 " "
+    EQ@377..378 "="
+    WHITESPACE@378..379 " "
+    CALL_EXPR@379..412
+      FIELD_EXPR@379..406
+        CALL_EXPR@379..398
+          FIELD_EXPR@379..396
+            ERROR@379..387
+              NAME@379..382 "new"
+              WHITESPACE@382..383 " "
+              NAME@383..387 "Intl"
+            DOT@387..388 "."
+            NAME@388..396 "Collator"
+          ARG_LIST@396..398
+            L_PAREN@396..397 "("
+            R_PAREN@397..398 ")"
+        DOT@398..399 "."
+        NAME@399..406 "compare"
+      ARG_LIST@406..412
+        L_PAREN@406..407 "("
+        ARG@407..408
+          PATH_EXPR@407..408
+            NAME@407..408 "a"
+        COMMA@408..409 ","
+        WHITESPACE@409..410 " "
+        ARG@410..411
+          PATH_EXPR@410..411
+            NAME@410..411 "b"
+        R_PAREN@411..412 ")"
+  NEWLINE@412..413 "\n"
+  ASSIGN_STMT@413..441
+    PATH_EXPR@413..414
+      NAME@413..414 "a"
+    WHITESPACE@414..415 " "
+    EQ@415..416 "="
+    WHITESPACE@416..417 " "
+    CALL_EXPR@417..441
+      FIELD_EXPR@417..435
+        ERROR@417..425
+          NAME@417..420 "new"
+          WHITESPACE@420..421 " "
+          NAME@421..425 "Intl"
+        DOT@425..426 "."
+        NAME@426..435 "Segmenter"
+      ARG_LIST@435..441
+        L_PAREN@435..436 "("
+        ARG@436..440
+          STRING_EXPR@436..440
+            STRING_OPEN@436..437 "\""
+            STRING_TEXT@437..439 "en"
+            STRING_CLOSE@439..440 "\""
+        R_PAREN@440..441 ")"
+  NEWLINE@441..442 "\n"
+=== DIAGNOSTICS ===
+S149@4..7 "new": Laros has no `new`
+    fix: Use `time.now()` and the date types.
+S149@19..22 "new": Laros has no `new`
+    fix: Use `time.now()` and the date types.
+S149@32..35 "new": Laros has no `new`
+    fix: Use `time.now()` and the date types.
+S149@59..62 "new": Laros has no `new`
+    fix: Use `time.now()` and the date types.
+S149@85..88 "new": Laros has no `new`
+    fix: Use `time.now()` and the date types.
+S149@110..113 "new": Laros has no `new`
+    fix: Use `Result`, `?` and `panic`.
+S149@129..132 "new": Laros has no `new`
+    fix: Use `Url`.
+S149@156..159 "new": Laros has no `new`
+    fix: Use `Url`.
+S149@185..188 "new": Laros has no `new`
+    fix: Use `url.query` and `url.withQuery(…)`.
+S149@221..224 "new": Laros has no `new`
+    fix: Use `Bytes.from(text)`.
+S149@253..256 "new": Laros has no `new`
+    fix: Use `string.from(bytes)`.
+S149@285..288 "new": Laros has no `new`
+    fix: Use `number.parse(text)` and `math.…`.
+S149@303..306 "new": Laros has no `new`
+    fix: Use `format.…`.
+S149@345..348 "new": Laros has no `new`
+    fix: Use `format.…`.
+S149@379..382 "new": Laros has no `new`
+    fix: Use `text.compare(a, b)`.
+S149@417..420 "new": Laros has no `new`
+    fix: Use `text.graphemes(s)`.

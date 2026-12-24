@@ -271,15 +271,7 @@ fn content_mode_at_keywords_emails_escapes_comments_and_stray_lt() {
     assert_eq!(
         lex_diags(input, &errors),
         [
-            // The quote runs to the `{`, and the fix puts the person's own condition in
-            // parentheses (Language specification → Markup → Modes → Back to code with @, the printed errors).
-            ldiag(
-                Code::S025,
-                at(input, "@if", 1),
-                "@if",
-                "`@if y {` looks like an @if without the parentheses around its condition",
-                "Write `@if (y) {`. To show the text \"@if\", write `@@if`.",
-            ),
+            // The error of `@if y {` is the parser's.
             // The fix ends with the person's own text, back to the `{` before it (Language
             // specification → Markup → Text, the printed error).
             ldiag(
@@ -310,16 +302,7 @@ fn markup_utf8_char_boundary_and_attr_text_at_escapes() {
             ),
         ]
     );
-    assert_eq!(
-        lex_diags(utf8_content, &errors),
-        [ldiag(
-            Code::S025,
-            0..3,
-            "@if",
-            "`@if aaaaaaaaaaaaaaaaaaaaaa😀 {` looks like an @if without the parentheses around its condition",
-            "Write `@if (aaaaaaaaaaaaaaaaaaaaaa😀) {`. To show the text \"@if\", write `@@if`.",
-        )]
-    );
+    assert_eq!(lex_diags(utf8_content, &errors), []);
 
     // Regression: `@@` inside `Mode::AttrText` escapes literal `@` before `{` so `@@{x}` stays ATTR_TEXT!
     let attr = "a@@{x}@{y}\"";

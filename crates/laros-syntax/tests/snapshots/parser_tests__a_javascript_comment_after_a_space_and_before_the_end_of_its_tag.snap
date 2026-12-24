@@ -1,0 +1,43 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (29 bytes, trailing-lf) ===
+<p a= /* x */>z</p>
+<i>c</i>
+=== OUTPUT ===
+SOURCE_FILE@0..29
+  ELEMENT@0..19
+    START_TAG@0..14
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..13
+        ATTR_NAME@3..4 "a"
+        EQ@4..5 "="
+        WHITESPACE@5..6 " "
+        ERROR@6..13
+          ATTR_TEXT@6..13 "/* x */"
+      GT@13..14 ">"
+    CONTENT@14..15
+      MARKUP_TEXT@14..15 "z"
+    END_TAG@15..19
+      LT_SLASH@15..17 "</"
+      TAG_NAME@17..18 "p"
+      GT@18..19 ">"
+  MARKUP_TEXT@19..20 "\n"
+  ELEMENT@20..28
+    START_TAG@20..23
+      LT@20..21 "<"
+      TAG_NAME@21..22 "i"
+      GT@22..23 ">"
+    CONTENT@23..24
+      MARKUP_TEXT@23..24 "c"
+    END_TAG@24..28
+      LT_SLASH@24..26 "</"
+      TAG_NAME@26..27 "i"
+      GT@27..28 ">"
+  MARKUP_TEXT@28..29 "\n"
+=== DIAGNOSTICS ===
+S120@6..13 "/* x */": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `a="…"`.

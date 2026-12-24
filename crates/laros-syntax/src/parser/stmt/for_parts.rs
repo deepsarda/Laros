@@ -7,16 +7,16 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::loop_text::{LoopStart, PairOf, is_call_for_pairs};
 use crate::parser::ahead::end_on_line;
 use crate::parser::foreign::{is_declaring_word, type_in_code_at};
+use crate::parser::loop_text::{LoopStart, PairOf, Tokens, is_call_for_pairs};
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::bare_for::at_word_before_list;
-use crate::parser::stmt::borrowed::close_of_parens;
 use crate::parser::stmt::for_loop::{
     parens_with_one_mistake, parse_of, skip_rest_of_header, type_before_name_at,
 };
-use crate::parser::stmt::foreign_loop::shown_header;
+use crate::parser::stmt::foreign_loop::{has_list_first, report_header, shown_header};
+use crate::parser::stmt::parens::close_of_parens;
 use crate::parser::{HeaderEnd, Parser, expr};
 
 /// How the item of a loop's header is taken apart.
@@ -43,7 +43,10 @@ pub(crate) fn item_taken_apart(p: &mut Parser<'_>) -> Option<PartsIn> {
     let first = start + usize::from(is_declaring_word(p, start));
     let is_apart = match p.nth(first) {
         SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => {
-            in_parens || first > start || parts::list_follows(p, first)
+            // `["a", "b"] as x` starts with its list.
+            (in_parens && !has_list_first(p, first))
+                || first > start
+                || parts::list_follows(p, first)
         }
         SyntaxKind::L_PAREN => in_parens && type_in_code_at(p, first).is_none(),
         _ => {
@@ -140,8 +143,9 @@ fn parse_list_of_pairs(p: &mut Parser<'_>) -> bool {
         return true;
     }
     let from = usize::from(p.current_range().end());
-    let list = p.text()[from..end_on_line(p, from)].trim();
-    if (p.at_contextual_kw("of") || p.at_contextual_kw("in")) && is_call_for_pairs(list) {
+    let list = p.pieces_in(from..end_on_line(p, from));
+    let is_call = is_call_for_pairs(Tokens::of(&list));
+    if (p.at_contextual_kw("of") || p.at_contextual_kw("in")) && is_call {
         // Laros has no `enumerate` to look up.
         p.bump();
         skip_rest_of_header(p);
@@ -166,12 +170,8 @@ fn report_parts(p: &mut Parser<'_>, start: LoopStart, parts: TextRange) {
 
 /// Reports a `header` without parentheses, whose item is taken apart into `parts`.
 fn report_bare_parts(p: &mut Parser<'_>, start: LoopStart, parts: TextRange, header: TextRange) {
-    if start.has_said_parens(&p.text()[header]) {
-        p.cover(header);
-        return;
-    }
     let written = format!("{} {}", start.word(), shown_header(&p.text()[header]));
     // Python and Swift go over a map's entries so too.
     let advice = parts::loop_instead(p, start, parts, PairOf::Either);
-    p.error_over(Code::S159, header, [Arg::Text(written.into()), advice]);
+    report_header(p, start, header, written, advice);
 }

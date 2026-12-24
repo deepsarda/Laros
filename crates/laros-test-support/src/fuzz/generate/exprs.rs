@@ -316,7 +316,7 @@ impl Writer<'_> {
     pub(super) fn lambda(&mut self, depth: u32) {
         self.lambda_head();
         match self.rng.below(5) {
-            0 => self.scope_block(depth, Ctx::Function),
+            0 => self.function_block(depth),
             1 => self.assignment(depth),
             _ => self.expr(depth),
         }

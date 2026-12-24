@@ -1,0 +1,122 @@
+//! What stands in and after parentheses, read ahead: it tells a header with its block from a call.
+
+use crate::SyntaxKind;
+use crate::lexer::Mode;
+use crate::parser::Parser;
+use crate::parser::ahead::{Ahead, code_at, token_at};
+
+/// How many tokens are read ahead for a `)`: past that, the parentheses are a call's.
+const LONGEST_PARENS: usize = 64;
+
+/// The tokens from one of the lookahead on, a closed string being one of them: a `STRING_CLOSE`.
+///
+/// [`Parser::nth`] goes on in code after a string's quote, so to it a `)` in the string is a `)`. Past
+/// a string, the tokens are read from where it ends.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct TokensAhead {
+    next: Next,
+}
+
+/// Where the next token is read.
+#[derive(Debug, Clone, Copy)]
+enum Next {
+    /// The lookahead token of that number.
+    Token(usize),
+    /// The first at that byte, or after it.
+    At(usize),
+}
+
+impl TokensAhead {
+    pub(super) const fn from(first: usize) -> Self {
+        Self {
+            next: Next::Token(first),
+        }
+    }
+
+    pub(super) fn next(&mut self, p: &mut Parser<'_>) -> Ahead {
+        let token = match self.next {
+            Next::Token(n) => {
+                let range = p.nth_range(n);
+                Ahead {
+                    kind: p.nth(n),
+                    start: range.start().into(),
+                    end: range.end().into(),
+                    break_before: p.nth_break_before(n),
+                }
+            }
+            Next::At(at) => token_at(p, Mode::Code, at),
+        };
+        if matches!(
+            token.kind,
+            SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN
+        ) {
+            let string = code_at(p, token.start);
+            if string.kind == SyntaxKind::STRING_CLOSE {
+                self.next = Next::At(string.end);
+                return Ahead {
+                    break_before: token.break_before,
+                    ..string
+                };
+            }
+        }
+        self.next = match self.next {
+            Next::Token(n) => Next::Token(n + 1),
+            Next::At(_) => Next::At(token.end),
+        };
+        token
+    }
+}
+
+/// Whether `token` is the name `word`.
+pub(super) fn is_word(p: &Parser<'_>, token: Ahead, word: &str) -> bool {
+    token.kind == SyntaxKind::NAME && &p.text()[token.start..token.end] == word
+}
+
+/// The token that closes the parentheses around lookahead token `first`, and those after it.
+pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<(Ahead, TokensAhead)> {
+    let mut tokens = TokensAhead::from(first);
+    let mut depth = 0usize;
+    for _ in 0..LONGEST_PARENS {
+        let token = tokens.next(p);
+        match token.kind {
+            SyntaxKind::L_PAREN => depth += 1,
+            SyntaxKind::R_PAREN if depth == 0 => return Some((token, tokens)),
+            SyntaxKind::R_PAREN => depth -= 1,
+            SyntaxKind::EOF | SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The token that closes the parentheses at lookahead token `open`, and those after it.
+pub(super) fn close_of(p: &mut Parser<'_>, open: usize) -> Option<(Ahead, TokensAhead)> {
+    if p.nth(open) != SyntaxKind::L_PAREN {
+        return None;
+    }
+    close_around(p, open + 1)
+}
+
+/// The number of the lookahead token that closes the parentheses at lookahead token `open`. `None` also
+/// where a string before it leaves the lookahead without that token.
+pub(crate) fn close_of_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> {
+    let (close, _) = close_of(p, open)?;
+    let n = p.nth_at_offset(close.start);
+    (usize::from(p.nth_range(n).start()) == close.start).then_some(n)
+}
+
+/// The token after the parentheses at lookahead token `open`.
+pub(super) fn next_after(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
+    let (_, mut after) = close_of(p, open)?;
+    Some(after.next(p))
+}
+
+/// The token after the parentheses at lookahead token `open`, on the `)`'s line.
+pub(super) fn after_parens(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
+    next_after(p, open).filter(|after| !after.break_before)
+}
+
+/// Whether `( … ) {` stands at lookahead token `open`, with the `{` on the `)`'s line.
+pub(super) fn parens_then_brace(p: &mut Parser<'_>, open: usize) -> bool {
+    after_parens(p, open).is_some_and(|after| after.kind == SyntaxKind::L_BRACE)
+}

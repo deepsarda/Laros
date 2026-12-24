@@ -3,10 +3,11 @@
 //! and has no error. Where it ends a statement, no line goes on with the one above without an
 //! error: `mount Pro` above `x = 1` is no declaration.
 
+use laros_diagnostics::Code;
 use laros_syntax::{SyntaxKind as K, SyntaxNode, SyntaxToken};
 use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input};
 
-use crate::invariants::{ENTRIES, entry_named, file, parse};
+use crate::invariants::{ENTRIES, entry_named, errors_in_place, file, parse};
 use crate::line_breaks::{Break, break_between, joined_line};
 use crate::tree_shape::{TreeShape, clean_shape, shape_if_clean};
 use crate::well_formed::{well_formed, with_no_quotes};
@@ -295,4 +296,148 @@ fn a_value_goes_on_over_lines_up_to_its_else() {
     ];
     let found = expected.map(|(text, _)| (text, does(text)));
     assert_eq!(found, expected);
+}
+
+/// Values of an arm over two lines, the second of which starts with a `-`. The first leaves the
+/// value open, so the `-` is part of it.
+const OPEN_ABOVE_A_MINUS: [(&str, &str); 23] = [
+    ("", "- 1"),
+    ("d +", "- 1"),
+    ("(d", "- 1)"),
+    ("(T x) =>", "- 1"),
+    ("if (c) d else", "- 1"),
+    // And before the `else` of an `if`, where a `-` can start an arm too.
+    ("if (c)", "- 1 else e"),
+    ("if (c) d +", "- 1 else e"),
+    ("if (c) d -", "- 1 else e"),
+    ("if (c) d ==", "- 1 else e"),
+    ("if (c) d >", "- 1 else e"),
+    ("if (c) d ??", "- 1 else e"),
+    ("if (c) d &&", "- 1 else e"),
+    ("if (c) if (d)", "- 1 else e else g"),
+    ("if (c) if (d) e else", "- 1 else g"),
+    ("if (c) d else if (e)", "- 1 else g"),
+    ("if (c) (T x) =>", "- 1 else e"),
+    ("if (c) (T x) => y =", "- 1 else e"),
+    ("if (c) (", "- 1) else e"),
+    ("if (c) f(", "- 1) else e"),
+    ("if (c) f(d", "- 1) else e"),
+    ("if (c) [", "- 1] else e"),
+    ("if (c) d[", "- 1] else e"),
+    ("if (c) { \"a\":", "- 1 } else e"),
+];
+
+/// The same, where the first line has the arm's value, so the `-` starts the next arm.
+const COMPLETE_ABOVE_A_MINUS: [(&str, &str); 4] = [
+    ("d", "- 1"),
+    ("f(d)", "- 1"),
+    ("(d)", "- 1"),
+    ("if (c) d else e", "- 1"),
+];
+
+/// The same before the `else` of an `if`, with the first token of the branch that ends there without
+/// one. An `if` in an arm is then a statement, whose branch needs its braces.
+const COMPLETE_BEFORE_ITS_ELSE: [(&str, &str, &str); 13] = [
+    ("if (c) d", "- 1 else e", "d"),
+    ("if (c) f(d)", "- 1 else e", "f"),
+    ("if (c) (d)", "- 1 else e", "("),
+    ("if (c) d[0]", "- 1 else e", "d"),
+    ("if (c) f()?", "- 1 else e", "f"),
+    ("if (c) \"a\"", "- 1 else e", "\""),
+    ("if (c) 1", "- 1 else e", "1"),
+    ("if (c) null", "- 1 else e", "null"),
+    ("if (c) d.x", "- 1 else e", "d"),
+    ("if (c) T { a: 1 }", "- 1 else e", "T"),
+    ("if (c) match (d) { _ => 1 }", "- 1 else e", "match"),
+    ("if (c) (T x) => d", "- 1 else e", "("),
+    ("if (c) d + e", "- 1 else g", "d"),
+];
+
+/// The same with an `if` in the branch of another.
+const COMPLETE_IN_TWO_IFS: (&str, &str) = ("if (c) if (d) e", "- 1 else g else h");
+
+/// A `match` with an arm of `value`, and another below it.
+fn match_with(value: &str) -> String {
+    format!("number a = match (b) {{\n  _ => {value}\n  2 => z\n}}\n")
+}
+
+/// What [`break_between`] says of a line break between `above` and `below`, on one line a value.
+fn rule_between(above: &str, below: &str) -> Break {
+    let text = match_with(&format!("{above} {below}"));
+    let parsed = parse("file", &file(), &text);
+    assert_eq!(shape_if_clean(&parsed).err(), None, "{text}");
+    let at = text.find(below).expect("the second line");
+    let gaps = gaps(&parsed.syntax(), true);
+    let gap = gaps.iter().find(|gap| gap.at() == at);
+    gap.expect("a token there").does
+}
+
+/// The text of each arm of the first `match` of `text`, and each error with the text it's at.
+fn arms_and_errors(text: &str) -> (Vec<String>, Vec<(Code, String, String)>) {
+    let root = parse("file", &file(), text).syntax();
+    let first = root.descendants().find(|node| node.kind() == K::MATCH_EXPR);
+    let arms = first.expect("a `match`").children();
+    let arms = arms.filter(|node| node.kind() == K::MATCH_ARM);
+    let errors = errors_in_place("file", text).into_iter();
+    let errors = errors.map(|(code, message, range)| (code, message, text[range].to_owned()));
+    (arms.map(|arm| arm.to_string()).collect(), errors.collect())
+}
+
+/// The arm goes on to the end of the line that starts with the `-`, and the next one starts below
+/// it. The tree is the one of the value on one line.
+#[test]
+fn a_minus_goes_on_with_an_arm_that_the_line_above_leaves_open() {
+    for (above, below) in OPEN_ABOVE_A_MINUS {
+        let rule = rule_between(above, below);
+        assert_eq!(rule, Break::Continues, "{above:?} above {below:?}");
+
+        let text = match_with(&format!("{above}\n    {below}"));
+        let arms = vec![format!("_ => {above}\n    {below}"), "2 => z".to_owned()];
+        assert_eq!(arms_and_errors(&text), (arms, vec![]), "{text}");
+        let on_one_line = clean_shape("file", &match_with(&format!("{above} {below}")));
+        let over_two = clean_shape("file", &text);
+        assert_eq!(
+            over_two.as_ref().map(without_trivia),
+            on_one_line.as_ref().map(without_trivia),
+            "{text}"
+        );
+    }
+}
+
+/// The arm ends with its line, whatever stands on the next one, and the `-` starts an arm of its
+/// own.
+#[test]
+fn a_minus_starts_the_next_arm_below_one_that_has_its_value() {
+    for (above, below) in COMPLETE_ABOVE_A_MINUS {
+        assert_eq!(errors_below_a_whole_arm(above, below), [], "{above}");
+    }
+    for (above, below, branch) in COMPLETE_BEFORE_ITS_ELSE {
+        let message = format!("expected `{{`, found `{branch}`");
+        let error = (Code::S020, message, branch.to_owned());
+        assert_eq!(errors_below_a_whole_arm(above, below), [error], "{above}");
+    }
+}
+
+/// Only where the arms end is checked, and not what the errors say. The second one asks for an `else`
+/// for the inner `if`, where the same line in a function is told that the branch needs its braces.
+#[test]
+fn a_minus_starts_the_next_arm_below_an_if_in_an_if_that_has_its_value() {
+    let (above, below) = COMPLETE_IN_TWO_IFS;
+    assert!(!errors_below_a_whole_arm(above, below).is_empty());
+}
+
+/// Checks that an arm of `above` ends with its line: above an arm that starts with a `-`, and above
+/// `below`, the rest of a subtraction. Returns the errors of the first.
+fn errors_below_a_whole_arm(above: &str, below: &str) -> Vec<(Code, String, String)> {
+    let rule = rule_between(above, below);
+    assert_eq!(rule, Break::Ends, "{above:?} above {below:?}");
+
+    let first = format!("_ => {above}");
+    let text = match_with(&format!("{above}\n  - 1 => y"));
+    let (arms, errors) = arms_and_errors(&text);
+    assert_eq!(arms, [first.as_str(), "- 1 => y", "2 => z"], "{text}");
+
+    let text = match_with(&format!("{above}\n    {below}"));
+    assert_eq!(arms_and_errors(&text).0[0], first, "{text}");
+    errors
 }

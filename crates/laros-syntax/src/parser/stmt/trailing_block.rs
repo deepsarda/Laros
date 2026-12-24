@@ -13,7 +13,7 @@ use crate::parser::Parser;
 use crate::parser::ahead::code_at;
 use crate::parser::cursor::Call;
 use crate::parser::decls::skip_with_lines_that_go_on;
-use crate::parser::stmt::{StmtList, parse_block_inner};
+use crate::parser::stmt::parse_block;
 use crate::parser::tag_starts::TagStarts;
 
 /// The longest piece of the code that the advice writes out, in bytes.
@@ -35,7 +35,7 @@ pub(super) fn parse_trailing_block(p: &mut Parser<'_>, is_clean: bool) -> bool {
     let brace = p.current_range();
     let err = p.start();
     let from = p.checkpoint();
-    parse_block_inner(p, StmtList::Code);
+    parse_block(p);
     let block = p.span_since(from).filter(|_| !p.found_mistake_since(from));
     // What goes on from the block, like `.then(…)`, is part of the mistake.
     if p.at(SyntaxKind::KW_ELSE) || p.continues_value_at(0) {

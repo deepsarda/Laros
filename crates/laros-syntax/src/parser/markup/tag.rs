@@ -176,8 +176,7 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
     let run = p.start();
     let mut cut = None;
     let mut unfinished = false;
-    while cut.is_none()
-        && !unfinished
+    while !unfinished
         && !matches!(
             p.current(),
             SyntaxKind::GT | SyntaxKind::SLASH_GT | SyntaxKind::ATTR_NAME
@@ -185,12 +184,14 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
     {
         let unit = p.current_range();
         if !p.skip_tag_unit() {
+            // The tag ends here, so what follows is its content, and no attribute's to look for.
             cut = Some(unit);
+            break;
         }
         unfinished = unfinished_at(p, false).is_some();
     }
     if let Some(span) = run.span(p) {
-        if matches!(before, AttrEnd::Refused | AttrEnd::Missing) || (cut.is_none() && unfinished) {
+        if matches!(before, AttrEnd::Refused | AttrEnd::Missing) || unfinished {
             p.cover(span);
         } else {
             let quoted = p.quote(first_line_of(p.text(), span));

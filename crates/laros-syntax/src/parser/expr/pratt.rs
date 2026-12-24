@@ -6,6 +6,7 @@ use laros_base::TextRange;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
+use crate::parser::expr::called_class::{at_uncalled_class, parse_uncalled_class};
 use crate::parser::expr::condition_decl::{declaration_at, parse_declaration};
 use crate::parser::expr::foreign_infix::{
     ForeignInfix, bump_as_counterpart, foreign_infix_at, parse_unlike,
@@ -13,10 +14,14 @@ use crate::parser::expr::foreign_infix::{
 use crate::parser::expr::foreign_ops::{
     OpenPrefix, at_assign_op, bump_prefix_word, prefix_word_at,
 };
+use crate::parser::expr::if_after_value::{at_if_after_value, parse_if_after_value};
 use crate::parser::expr::is_test::parse_is_test;
 use crate::parser::expr::misplaced_assign::{at_declared, parse_as_comparison, parse_declared};
+use crate::parser::expr::new_class::replaced_class_at;
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
-use crate::parser::expr::{missing_value_after, missing_value_at_line_end};
+use crate::parser::expr::{
+    directly_in_arms, foreign_arms, missing_value_after, missing_value_at_line_end,
+};
 use crate::parser::{CompletedMarker, Marker, Parser};
 
 /// Precedence climbing over binary operators, `is`, and refused JS infix operators
@@ -30,7 +35,20 @@ use crate::parser::{CompletedMarker, Marker, Parser};
 /// -  5: `&&`, refused `&`, `^`, `|`
 /// -  3: `||`
 /// -  1: `??`
+///
+/// Python's `a if b else c` binds looser than any of them.
 pub(super) fn parse_expr_bp(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
+    let from = p.checkpoint();
+    let read = parse_operators(p, min_bp)?;
+    Some(if min_bp == 0 && at_if_after_value(p) {
+        parse_if_after_value(p, read, from)
+    } else {
+        read
+    })
+}
+
+/// [`parse_expr_bp`] up to an `if` that goes on with the value as Python's.
+pub(super) fn parse_operators(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
     let lhs = parse_prefix_and_postfix(p, min_bp)?;
     Some(parse_infix_chain(p, lhs, min_bp))
 }
@@ -143,6 +161,10 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
 
         // `is Type` sits at level 5 (bp 9) and takes a Type on its right.
         if op_kind == SyntaxKind::KW_IS {
+            // Kotlin's `is Sent -> …` is the next arm.
+            if p.current_break_before() && directly_in_arms(p) && foreign_arms::starts_at(p, 0) {
+                break;
+            }
             lhs = parse_is_test(p, lhs, bp);
             continue;
         }
@@ -392,6 +414,8 @@ pub(super) const fn is_prefix_op(kind: SyntaxKind) -> bool {
 
 fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
     let mut opened = Vec::new();
+    // `new Date`, which is an operand itself, with what goes on after it.
+    let mut class = None;
     let mut last_op = "";
     let mut missing = false;
     loop {
@@ -409,6 +433,9 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
                 p.note_refused_operator();
             }
             opened.push(Opened::Operator(m));
+        } else if let Some(replaced) = replaced_class_at(p) {
+            class = Some(replaced);
+            break;
         } else if let Some(word) = prefix_word_at(p) {
             last_op = p.current_text();
             opened.push(Opened::Word(bump_prefix_word(p, word)));
@@ -420,7 +447,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     let mut expr = None;
     let mut last = None;
     let mut declares = false;
-    if opened.is_empty() {
+    if opened.is_empty() && class.is_none() {
         // A declaration's value goes on to the condition's end, so nothing binds tighter to it.
         if min_bp < COMPARISON
             && let Some(pair) = declaration_at(p)
@@ -434,7 +461,14 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
             parse_postfix(p).map(ReadExpr::operand)
         };
     } else if !missing {
-        let read = parse_operand(p);
+        let after_new = matches!(opened.last(), Some(Opened::Word(word)) if word.is_new());
+        let read = match class {
+            Some(class) => Some(ReadExpr::operand(class.parse(p))),
+            None if after_new && at_uncalled_class(p) => {
+                parse_uncalled_class(p).map(ReadExpr::operand)
+            }
+            None => parse_operand(p),
+        };
         if read.is_none() {
             missing_value_after(p, last_op);
         }

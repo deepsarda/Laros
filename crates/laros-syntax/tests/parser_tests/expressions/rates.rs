@@ -4,6 +4,7 @@
 
 use laros_diagnostics::Code;
 
+use super::rates_in_words::no_rate;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `number`, which is `decimal` in decimal.
@@ -83,44 +84,62 @@ fn a_rate_whose_number_is_broken_has_the_numbers_error_alone() {
 }
 
 /// `RateLit` is a number with no unit, `per` and a duration (Lexical structure → Literals → Unit
-/// literals). With no duration, `per` is a name left over: a second statement on a line of its own,
-/// and in brackets a word where a comma goes.
+/// literals). So what's missing behind a `per` is a duration, and "a value or a type that a line's end
+/// lacks is missing there" (Compiler → 10. The front end → The parser → Recovery, rule 3).
 #[test]
-fn a_rate_with_no_duration_is_one_error_at_its_per() {
-    for (name, input, words) in [
-        ("rate_that_ends_with_its_per", "r = 10 per\ny = 2\n", "per"),
-        (
-            "rate_whose_duration_has_no_number",
-            "r = 10 per m\ny = 2\n",
-            "per m",
-        ),
-    ] {
-        let expected = [diag(
-            Code::S067,
-            at(input, "per", 0),
-            "per",
-            &format!(
-                "`{words}` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does"
-            ),
-            &format!("Put `{words}` on a line of its own, or write `;` before it."),
-        )];
-        assert_parse(name, Entry::Body, input, &expected);
-    }
-    let input = "f(10 per)\nf(10 per 1)\nf(10 per m)\ny = 2\n";
-    let expected = [0, 1, 2].map(|nth| {
+fn a_rate_that_ends_with_its_per_is_one_error_for_its_duration() {
+    let no_duration = |place: std::ops::Range<usize>, found: &str| {
         diag(
-            Code::S020,
-            at(input, "per", nth),
-            "per",
-            "expected `,` or `)`, found `per`",
-            "Add `,` or `)` here.",
+            Code::S065,
+            place,
+            found,
+            "a duration is missing after `per`",
+            "Write the duration, or remove the `per`.",
         )
-    });
+    };
+    let input = "r = 10 per\ny = 2\n";
+    let end = at(input, "per", 0).end;
+    assert_parse(
+        "rate_that_ends_with_its_per",
+        Entry::Body,
+        input,
+        &[no_duration(end..end, "")],
+    );
+    let input = "f(10 per)\ny = 2\n";
+    let expected = [no_duration(at(input, ")", 0), ")")];
+    assert_parse(
+        "rate_with_no_duration_in_a_call",
+        Entry::Body,
+        input,
+        &expected,
+    );
+}
+
+/// The unit alone is a duration of one, and a number alone has no unit, which could be any.
+#[test]
+fn a_rate_whose_duration_lacks_its_number_or_its_unit_is_one_error() {
+    let input = "r = 10 per m\ny = 2\n";
+    assert_parse(
+        "rate_whose_duration_has_no_number",
+        Entry::Body,
+        input,
+        &[no_rate(4, "10 per m", "10 per 1m")],
+    );
+    let input = "f(10 per 1)\nf(10 per m)\ny = 2\n";
     assert_parse(
         "rates_with_no_duration_in_a_call",
         Entry::Body,
         input,
-        &expected,
+        &[
+            diag(
+                Code::S141,
+                at(input, "10 per 1", 0),
+                "10 per 1",
+                "`10 per 1` isn't a rate: a duration follows its `per`",
+                "Write the duration with its unit, like `10 per 1m`.",
+            ),
+            no_rate(at(input, "10 per m", 0).start, "10 per m", "10 per 1m"),
+        ],
     );
 }
 

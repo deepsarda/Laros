@@ -4,7 +4,7 @@
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{is_declaring_word, type_in_code_at};
-use crate::parser::stmt::for_loop::{parse_key, skip_rest_of_header};
+use crate::parser::stmt::for_loop::{at_key, parse_key, skip_rest_of_header};
 use crate::parser::{Parser, decls, expr};
 
 /// Reads the header at the cursor, and returns `true`, when it doesn't start with its item: its
@@ -97,7 +97,7 @@ pub(super) fn parse_list_first(p: &mut Parser<'_>) {
             parts.complete(p, SyntaxKind::ERROR);
         }
     }
-    if p.at(SyntaxKind::SEMI) {
+    if at_key(p) {
         parse_key(p);
     }
     skip_rest_of_header(p);

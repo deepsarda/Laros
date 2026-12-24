@@ -195,6 +195,9 @@ fn a_function_named_anywhere_else_keeps_the_lifetime_of_its_component() {
         "Action<Draft, void, JsError> a = action(save, by: other)",
         "Form<Draft, void, JsError> a = formFor(save, start: other)",
         "Form<Draft, void, JsError> a = formFor(save, onDone: other)",
+        // Not the first argument, though an option is passed by its name.
+        "Action<Draft, void, JsError> a = action(save, other)",
+        "Form<Draft, void, JsError> a = formFor(save, other)",
         "number a = later(other)",
         "List<number> a = [1].map(other)",
         "List<() => number> a = [other]",
@@ -278,6 +281,53 @@ fn a_lambda_given_to_on_done_has_a_lifetime_wherever_the_action_is_made() {
             kinds(root, &inner(root)),
             "{src}"
         );
+    }
+}
+
+/// It's a lambda that "has a lifetime wherever it's written". A function has a declaration of its own,
+/// and the kind of the body that stands in.
+#[test]
+fn a_function_named_as_on_done_has_the_kind_of_the_body_its_declared_in() {
+    for made in [
+        "Action<Draft, void> made = action(save, onDone: told)",
+        "Form<Draft, void> made = formFor(save, onDone: told)",
+    ] {
+        let inside = format!(
+            " {{\n  function void told() {{ log.info([1].map((number n) => n)) }}\n  {made}\n}}\n"
+        );
+        for (path, file, item, head, root) in [
+            (
+                "lib/f.lr",
+                FileKind::Ordinary,
+                ItemKind::Function,
+                "function void f()",
+                WaitedCalls,
+            ),
+            (
+                "lib/f.test.lr",
+                FileKind::Test,
+                ItemKind::Test,
+                "test \"a\"",
+                BodyKind::Test,
+            ),
+            (
+                "c.component.lr",
+                FileKind::Component,
+                ItemKind::Component,
+                "component C()",
+                Lifetime,
+            ),
+        ] {
+            let src = format!("{head}{inside}{BELOW}");
+            println!("{src}");
+            let (body, res) = resolve_first_item(path, file, &src, false);
+            assert_eq!(full(&res), []);
+            assert_eq!(
+                kinds_of(item, file, &body, &res),
+                kinds(root, &[("told", root), ("(n)", root)]),
+                "{src}"
+            );
+        }
     }
 }
 

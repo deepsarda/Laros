@@ -30,7 +30,7 @@ pub(super) const LOOPS: [(Entry, &str); 6] = [
 
 /// The error over `header`, which starts at `start`, in a loop of `word`. `shown` is how its message
 /// writes it, and `line` is the loop in Laros.
-pub(super) fn no_loop(start: usize, header: &str, shown: &str, line: &str) -> Diag {
+pub(crate) fn no_loop(start: usize, header: &str, shown: &str, line: &str) -> Diag {
     diag(
         Code::S159,
         start..start + header.len(),

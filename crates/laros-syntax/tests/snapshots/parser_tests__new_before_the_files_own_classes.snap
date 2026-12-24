@@ -1,0 +1,360 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (398 bytes, trailing-lf) ===
+import { Map, Bag as Set, Date as Day } from "./bags"
+import Error from "some-package"
+union Outcome = RegExp(string text) | Late(Date at)
+function void f() {
+  a = new Map()
+  a = new Map<string, number>().size
+  a = new Set([b, c])
+  a = new Error
+  a = new RegExp("b")
+  a = new Day(1)
+  a = new Date()
+  a = new Proxy(b)
+  a = new WeakRef(b)
+}
+newtype Proxy(number)
+record WeakRef { number n }
+=== OUTPUT ===
+SOURCE_FILE@0..398
+  IMPORT_DECL@0..53
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..39
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..12
+        NAME_DEF@9..12
+          NAME@9..12 "Map"
+      COMMA@12..13 ","
+      WHITESPACE@13..14 " "
+      IMPORT_SPEC@14..24
+        NAME_DEF@14..17
+          NAME@14..17 "Bag"
+        WHITESPACE@17..18 " "
+        IMPORT_ALIAS@18..24
+          NAME@18..20 "as"
+          WHITESPACE@20..21 " "
+          NAME_DEF@21..24
+            NAME@21..24 "Set"
+      COMMA@24..25 ","
+      WHITESPACE@25..26 " "
+      IMPORT_SPEC@26..37
+        NAME_DEF@26..30
+          NAME@26..30 "Date"
+        WHITESPACE@30..31 " "
+        IMPORT_ALIAS@31..37
+          NAME@31..33 "as"
+          WHITESPACE@33..34 " "
+          NAME_DEF@34..37
+            NAME@34..37 "Day"
+      WHITESPACE@37..38 " "
+      R_BRACE@38..39 "}"
+    WHITESPACE@39..40 " "
+    NAME@40..44 "from"
+    WHITESPACE@44..45 " "
+    STRING_EXPR@45..53
+      STRING_OPEN@45..46 "\""
+      STRING_TEXT@46..52 "./bags"
+      STRING_CLOSE@52..53 "\""
+  NEWLINE@53..54 "\n"
+  IMPORT_DECL@54..86
+    KW_IMPORT@54..60 "import"
+    WHITESPACE@60..61 " "
+    IMPORT_SPEC@61..66
+      NAME_DEF@61..66
+        NAME@61..66 "Error"
+    WHITESPACE@66..67 " "
+    NAME@67..71 "from"
+    WHITESPACE@71..72 " "
+    STRING_EXPR@72..86
+      STRING_OPEN@72..73 "\""
+      STRING_TEXT@73..85 "some-package"
+      STRING_CLOSE@85..86 "\""
+  NEWLINE@86..87 "\n"
+  UNION_DECL@87..138
+    NAME@87..92 "union"
+    WHITESPACE@92..93 " "
+    NAME_DEF@93..100
+      NAME@93..100 "Outcome"
+    WHITESPACE@100..101 " "
+    EQ@101..102 "="
+    WHITESPACE@102..103 " "
+    UNION_MEMBER@103..122
+      NAME_DEF@103..109
+        NAME@103..109 "RegExp"
+      PARAM_LIST@109..122
+        L_PAREN@109..110 "("
+        PARAM@110..121
+          NAME_TYPE@110..116
+            KW_STRING@110..116 "string"
+          WHITESPACE@116..117 " "
+          NAME_DEF@117..121
+            NAME@117..121 "text"
+        R_PAREN@121..122 ")"
+    WHITESPACE@122..123 " "
+    PIPE@123..124 "|"
+    WHITESPACE@124..125 " "
+    UNION_MEMBER@125..138
+      NAME_DEF@125..129
+        NAME@125..129 "Late"
+      PARAM_LIST@129..138
+        L_PAREN@129..130 "("
+        PARAM@130..137
+          NAME_TYPE@130..134
+            NAME@130..134 "Date"
+          WHITESPACE@134..135 " "
+          NAME_DEF@135..137
+            NAME@135..137 "at"
+        R_PAREN@137..138 ")"
+  NEWLINE@138..139 "\n"
+  FUNCTION_DECL@139..347
+    KW_FUNCTION@139..147 "function"
+    WHITESPACE@147..148 " "
+    NAME_TYPE@148..152
+      KW_VOID@148..152 "void"
+    WHITESPACE@152..153 " "
+    NAME_DEF@153..154
+      NAME@153..154 "f"
+    PARAM_LIST@154..156
+      L_PAREN@154..155 "("
+      R_PAREN@155..156 ")"
+    WHITESPACE@156..157 " "
+    BLOCK@157..347
+      L_BRACE@157..158 "{"
+      NEWLINE@158..159 "\n"
+      WHITESPACE@159..161 "  "
+      ASSIGN_STMT@161..174
+        PATH_EXPR@161..162
+          NAME@161..162 "a"
+        WHITESPACE@162..163 " "
+        EQ@163..164 "="
+        WHITESPACE@164..165 " "
+        ERROR@165..168
+          NAME@165..168 "new"
+        WHITESPACE@168..169 " "
+        CALL_EXPR@169..174
+          PATH_EXPR@169..172
+            NAME@169..172 "Map"
+          ARG_LIST@172..174
+            L_PAREN@172..173 "("
+            R_PAREN@173..174 ")"
+      NEWLINE@174..175 "\n"
+      WHITESPACE@175..177 "  "
+      ASSIGN_STMT@177..211
+        PATH_EXPR@177..178
+          NAME@177..178 "a"
+        WHITESPACE@178..179 " "
+        EQ@179..180 "="
+        WHITESPACE@180..181 " "
+        ERROR@181..184
+          NAME@181..184 "new"
+        WHITESPACE@184..185 " "
+        FIELD_EXPR@185..211
+          CALL_EXPR@185..206
+            PATH_EXPR@185..188
+              NAME@185..188 "Map"
+            TYPE_ARG_LIST@188..204
+              LT@188..189 "<"
+              NAME_TYPE@189..195
+                KW_STRING@189..195 "string"
+              COMMA@195..196 ","
+              WHITESPACE@196..197 " "
+              NAME_TYPE@197..203
+                KW_NUMBER@197..203 "number"
+              GT@203..204 ">"
+            ARG_LIST@204..206
+              L_PAREN@204..205 "("
+              R_PAREN@205..206 ")"
+          DOT@206..207 "."
+          NAME@207..211 "size"
+      NEWLINE@211..212 "\n"
+      WHITESPACE@212..214 "  "
+      ASSIGN_STMT@214..233
+        PATH_EXPR@214..215
+          NAME@214..215 "a"
+        WHITESPACE@215..216 " "
+        EQ@216..217 "="
+        WHITESPACE@217..218 " "
+        ERROR@218..221
+          NAME@218..221 "new"
+        WHITESPACE@221..222 " "
+        CALL_EXPR@222..233
+          PATH_EXPR@222..225
+            NAME@222..225 "Set"
+          ARG_LIST@225..233
+            L_PAREN@225..226 "("
+            ARG@226..232
+              LIST_EXPR@226..232
+                L_BRACKET@226..227 "["
+                PATH_EXPR@227..228
+                  NAME@227..228 "b"
+                COMMA@228..229 ","
+                WHITESPACE@229..230 " "
+                PATH_EXPR@230..231
+                  NAME@230..231 "c"
+                R_BRACKET@231..232 "]"
+            R_PAREN@232..233 ")"
+      NEWLINE@233..234 "\n"
+      WHITESPACE@234..236 "  "
+      ASSIGN_STMT@236..249
+        PATH_EXPR@236..237
+          NAME@236..237 "a"
+        WHITESPACE@237..238 " "
+        EQ@238..239 "="
+        WHITESPACE@239..240 " "
+        ERROR@240..243
+          NAME@240..243 "new"
+        WHITESPACE@243..244 " "
+        PATH_EXPR@244..249
+          NAME@244..249 "Error"
+      NEWLINE@249..250 "\n"
+      WHITESPACE@250..252 "  "
+      ASSIGN_STMT@252..271
+        PATH_EXPR@252..253
+          NAME@252..253 "a"
+        WHITESPACE@253..254 " "
+        EQ@254..255 "="
+        WHITESPACE@255..256 " "
+        ERROR@256..259
+          NAME@256..259 "new"
+        WHITESPACE@259..260 " "
+        CALL_EXPR@260..271
+          PATH_EXPR@260..266
+            NAME@260..266 "RegExp"
+          ARG_LIST@266..271
+            L_PAREN@266..267 "("
+            ARG@267..270
+              STRING_EXPR@267..270
+                STRING_OPEN@267..268 "\""
+                STRING_TEXT@268..269 "b"
+                STRING_CLOSE@269..270 "\""
+            R_PAREN@270..271 ")"
+      NEWLINE@271..272 "\n"
+      WHITESPACE@272..274 "  "
+      ASSIGN_STMT@274..288
+        PATH_EXPR@274..275
+          NAME@274..275 "a"
+        WHITESPACE@275..276 " "
+        EQ@276..277 "="
+        WHITESPACE@277..278 " "
+        ERROR@278..281
+          NAME@278..281 "new"
+        WHITESPACE@281..282 " "
+        CALL_EXPR@282..288
+          PATH_EXPR@282..285
+            NAME@282..285 "Day"
+          ARG_LIST@285..288
+            L_PAREN@285..286 "("
+            ARG@286..287
+              LITERAL_EXPR@286..287
+                NUMBER@286..287 "1"
+            R_PAREN@287..288 ")"
+      NEWLINE@288..289 "\n"
+      WHITESPACE@289..291 "  "
+      ASSIGN_STMT@291..305
+        PATH_EXPR@291..292
+          NAME@291..292 "a"
+        WHITESPACE@292..293 " "
+        EQ@293..294 "="
+        WHITESPACE@294..295 " "
+        CALL_EXPR@295..305
+          ERROR@295..303
+            NAME@295..298 "new"
+            WHITESPACE@298..299 " "
+            NAME@299..303 "Date"
+          ARG_LIST@303..305
+            L_PAREN@303..304 "("
+            R_PAREN@304..305 ")"
+      NEWLINE@305..306 "\n"
+      WHITESPACE@306..308 "  "
+      ASSIGN_STMT@308..324
+        PATH_EXPR@308..309
+          NAME@308..309 "a"
+        WHITESPACE@309..310 " "
+        EQ@310..311 "="
+        WHITESPACE@311..312 " "
+        ERROR@312..315
+          NAME@312..315 "new"
+        WHITESPACE@315..316 " "
+        CALL_EXPR@316..324
+          PATH_EXPR@316..321
+            NAME@316..321 "Proxy"
+          ARG_LIST@321..324
+            L_PAREN@321..322 "("
+            ARG@322..323
+              PATH_EXPR@322..323
+                NAME@322..323 "b"
+            R_PAREN@323..324 ")"
+      NEWLINE@324..325 "\n"
+      WHITESPACE@325..327 "  "
+      ASSIGN_STMT@327..345
+        PATH_EXPR@327..328
+          NAME@327..328 "a"
+        WHITESPACE@328..329 " "
+        EQ@329..330 "="
+        WHITESPACE@330..331 " "
+        CALL_EXPR@331..345
+          ERROR@331..342
+            NAME@331..334 "new"
+            WHITESPACE@334..335 " "
+            NAME@335..342 "WeakRef"
+          ARG_LIST@342..345
+            L_PAREN@342..343 "("
+            ARG@343..344
+              PATH_EXPR@343..344
+                NAME@343..344 "b"
+            R_PAREN@344..345 ")"
+      NEWLINE@345..346 "\n"
+      R_BRACE@346..347 "}"
+  NEWLINE@347..348 "\n"
+  NEWTYPE_DECL@348..369
+    NAME@348..355 "newtype"
+    WHITESPACE@355..356 " "
+    NAME_DEF@356..361
+      NAME@356..361 "Proxy"
+    L_PAREN@361..362 "("
+    NAME_TYPE@362..368
+      KW_NUMBER@362..368 "number"
+    R_PAREN@368..369 ")"
+  NEWLINE@369..370 "\n"
+  RECORD_DECL@370..397
+    NAME@370..376 "record"
+    WHITESPACE@376..377 " "
+    NAME_DEF@377..384
+      NAME@377..384 "WeakRef"
+    WHITESPACE@384..385 " "
+    L_BRACE@385..386 "{"
+    WHITESPACE@386..387 " "
+    FIELD_DECL@387..395
+      NAME_TYPE@387..393
+        KW_NUMBER@387..393 "number"
+      WHITESPACE@393..394 " "
+      NAME_DEF@394..395
+        NAME@394..395 "n"
+    WHITESPACE@395..396 " "
+    R_BRACE@396..397 "}"
+  NEWLINE@397..398 "\n"
+=== DIAGNOSTICS ===
+S149@165..168 "new": Laros has no `new`
+    fix: Call the class's name: Map().
+S149@181..184 "new": Laros has no `new`
+    fix: Call the class's name: Map<string, number>().size.
+S149@218..221 "new": Laros has no `new`
+    fix: Call the class's name: Set([b, c]).
+S149@240..243 "new": Laros has no `new`
+    fix: Call the class's name: Error().
+S149@256..259 "new": Laros has no `new`
+    fix: Call the class's name: RegExp("b").
+S149@278..281 "new": Laros has no `new`
+    fix: Call the class's name: Day(1).
+S149@295..298 "new": Laros has no `new`
+    fix: Use `time.now()` and the date types.
+S149@312..315 "new": Laros has no `new`
+    fix: Call the class's name: Proxy(b).
+S149@331..334 "new": Laros has no `new`
+    fix: Write `WeakRef { … }` instead.

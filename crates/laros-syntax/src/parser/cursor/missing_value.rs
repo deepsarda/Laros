@@ -7,7 +7,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 use super::Parser;
 use crate::parser::note;
 
-/// `S065`'s arguments: what the missing thing comes after, and what it is, a value or a type.
+/// `S065`'s arguments: what the missing thing comes after, and what it is, like a value or a type.
 pub(crate) fn missing_after(after: &str, what: NoteId) -> [Arg; 2] {
     [Arg::Text(after.into()), note(what)]
 }
@@ -45,6 +45,11 @@ impl Parser<'_> {
     /// Reports at `range` that the type after `after` is missing.
     pub(crate) fn error_missing_type(&mut self, range: TextRange, after: &str) {
         self.error_missing(range, after, NoteId::MissingType);
+    }
+
+    /// Reports at `range` that the duration after `after` is missing.
+    pub(crate) fn error_missing_duration(&mut self, range: TextRange, after: &str) {
+        self.error_missing(range, after, NoteId::MissingDuration);
     }
 
     /// Reports at `range` that `what` is missing after `after`.

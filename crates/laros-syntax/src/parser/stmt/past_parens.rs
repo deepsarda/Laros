@@ -8,11 +8,11 @@ use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::loop_text::{InLaros, holds_condition};
 use crate::parser::ahead::{Ahead, CodeTokens, code_at, end_on_line};
 use crate::parser::expr;
-use crate::parser::stmt::borrowed::close_of_parens;
+use crate::parser::loop_text::{InLaros, holds_condition};
 use crate::parser::stmt::for_loop::skip_rest_of_header;
+use crate::parser::stmt::parens;
 use crate::parser::{Checkpoint, HeaderEnd, Parser, decls, quoted, token};
 
 /// Whether `next`, the token after the `)` of `keyword`'s header, is an operator with which the header
@@ -131,11 +131,10 @@ fn opens_a_record(p: &Parser<'_>, value: &str, brace: Ahead) -> bool {
 /// stand around a part of its condition alone, with the rest and the body after them on their line:
 /// `elif (a) in xs {`.
 pub(super) fn are_around_a_part(p: &mut Parser<'_>, open: usize) -> bool {
-    let Some(close) = close_of_parens(p, open) else {
+    let Some((close, _)) = parens::close_of(p, open) else {
         return false;
     };
-    let after = usize::from(p.nth_range(close).end());
-    let next = code_at(p, after);
+    let next = code_at(p, close.end);
     !next.break_before && goes_on_with(p, next, "if") && has_value_and_body(p, next.end, "if")
 }
 
@@ -179,14 +178,9 @@ pub(in crate::parser) fn read_past_parens(
         .header_before_word(TextRange::empty(own.start()))
         .unwrap_or(own.into());
     if is_recorded {
-        let lines: Vec<_> = p.text()[own.clone()].split_whitespace().collect();
-        let line = lines.join(" ");
-        let has_comment = line.contains("//") || line.contains("/*");
-        let shown = p.header_to_show(keyword, &line, is_right && !has_mistake_inside);
-        if !has_comment {
-            p.widen_error(before, operator, args(&shown.laros));
-        }
-        if !has_comment && shown.is_rewritten {
+        let shown = p.header_to_show(keyword, own.clone(), is_right && !has_mistake_inside);
+        p.widen_error(before, operator, args(&shown.laros));
+        if shown.is_rewritten {
             p.make_part_of_error([
                 range_usize(own.start, operator.start().into()),
                 range_usize(operator.end().into(), own.end),

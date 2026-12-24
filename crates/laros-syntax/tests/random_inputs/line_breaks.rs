@@ -41,13 +41,19 @@ pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: 
         // `raise` and `return` have their value on their own line, in brackets too.
         _ if matches!(before.kind(), K::KW_RAISE | K::KW_RETURN) => return Break::Unsaid,
         Around::NoCode => return Break::Unsaid,
-        // An arm is never continued by a `-`: it starts the next one.
-        Around::BeforeElseInAnArm if after.kind() == K::MINUS => return Break::Ends,
+        // A `-` starts the next arm once the arm above has its value. Where the line above leaves
+        // that open, as the condition of an `if`, an `else`, an operator or a `=>` does, it's part
+        // of the value.
+        Around::BeforeElseInAnArm
+            if after.kind() == K::MINUS
+                && can_end_a_statement(before)
+                && !ends_a_header(before) =>
+        {
+            return Break::Ends;
+        }
         Around::Items => {}
         Around::Free | Around::BeforeElseInAnArm => return Break::Continues,
     }
-    let is_child_of =
-        |token: &SyntaxToken, kind| token.parent().is_some_and(|it| it.kind() == kind);
     if before
         .parent_ancestors()
         .any(|it| it.kind() == K::ATTRIBUTE)
@@ -62,10 +68,6 @@ pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: 
         return Break::Continues;
     }
     let is_a_keyword = is_a_contextual_keyword(before);
-    let ends_a_header = before.kind() == K::R_PAREN
-        && [K::CONDITION, K::FOR_STMT, K::IF_EXPR, K::MATCH_EXPR]
-            .iter()
-            .any(|kind| is_child_of(before, *kind));
     if after.kind() == K::L_BRACE {
         // A body's `{` goes on with its header on any line. Another `{` starts a map there.
         let with_a_body = [
@@ -83,7 +85,7 @@ pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: 
             Break::Unsaid
         };
     }
-    if ends_a_header || is_a_keyword {
+    if ends_a_header(before) || is_a_keyword {
         // What stands before it isn't a complete statement, though it ends as one can.
         return Break::Unsaid;
     }
@@ -93,6 +95,18 @@ pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: 
         return Break::Unsaid;
     }
     does
+}
+
+fn is_child_of(token: &SyntaxToken, kind: K) -> bool {
+    token.parent().is_some_and(|it| it.kind() == kind)
+}
+
+/// Whether `token` is the `)` after what an `if`, a `for`, a `while` or a `match` stands on.
+fn ends_a_header(token: &SyntaxToken) -> bool {
+    token.kind() == K::R_PAREN
+        && [K::CONDITION, K::FOR_STMT, K::IF_EXPR, K::MATCH_EXPR]
+            .iter()
+            .any(|kind| is_child_of(token, *kind))
 }
 
 /// Whether `token` is a `<` after a value or a type that can't be less-than at a line's start: one

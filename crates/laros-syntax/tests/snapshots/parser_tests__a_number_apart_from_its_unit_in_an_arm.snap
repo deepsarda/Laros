@@ -28,10 +28,9 @@ SOURCE_FILE@0..38
         WHITESPACE@15..16 " "
         FAT_ARROW@16..18 "=>"
         WHITESPACE@18..19 " "
-        LITERAL_EXPR@19..20
+        ERROR@19..22
           NUMBER@19..20 "5"
-        WHITESPACE@20..21 " "
-        ERROR@21..22
+          WHITESPACE@20..21 " "
           NAME@21..22 "s"
       NEWLINE@22..23 "\n"
       WHITESPACE@23..25 "  "
@@ -55,5 +54,6 @@ SOURCE_FILE@0..38
         R_PAREN@36..37 ")"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S147@21..22 "s": an arm without braces holds one thing, and `s` is left over
-    fix: Remove it, or put all the arm holds in braces, each statement on a line of its own.
+S171@19..22 "5 s": a unit touches its number, and `5 s` has a blank between them
+    fix: Write `5s`.
+    safe: "5s"

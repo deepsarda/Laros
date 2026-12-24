@@ -69,7 +69,7 @@ const CLOSES_OF_COMMENTS: &[&str] = &[
 const CLOSE_BELOW: &str = "*/ below(1)";
 
 /// Statements with a one-line hole for `§`, some with a second hole after it.
-const ONE_LINE: &[&str] = &[
+pub(super) const ONE_LINE: &[&str] = &[
     "string s = \"${§\"",
     "string s = \"text ${§ text\"",
     "string s = <p title=\"@{§\">text</p>",
@@ -78,7 +78,7 @@ const ONE_LINE: &[&str] = &[
 
 /// Statements with a one-line hole for `§` and a second hole after it: closed, left open, and with a
 /// brace of its own left open.
-const WITH_A_SECOND_HOLE: &[&str] = &[
+pub(super) const WITH_A_SECOND_HOLE: &[&str] = &[
     "string s = \"${§ ${b}\"",
     "f(\"${§\", \"${b}\")",
     "f(\"${§\", \"${b\")",
@@ -90,7 +90,7 @@ const WITH_A_SECOND_HOLE: &[&str] = &[
 ];
 
 /// The same in an insertion, itself closed or left open.
-const IN_AN_INSERTION: &[&str] = &[
+pub(super) const IN_AN_INSERTION: &[&str] = &[
     "string s = <p>@{f(\"${§\", \"${b}\")}</p>",
     "string s = <p>@{f(\"${§\", \"${b\")}</p>",
     "string s = <p>@{f(\"${§\",\"${{\"\")}</p>",
@@ -100,7 +100,7 @@ const IN_AN_INSERTION: &[&str] = &[
 ];
 
 /// Statements with a hole for `§` that may go on below its line, and a second one after it in some.
-const OVER_LINES: &[&str] = &[
+pub(super) const OVER_LINES: &[&str] = &[
     "string s = <p>@{§</p>",
     "string s = <p title=@{§>text</p>",
     "string s = <Card title=@{§>text</Card>",

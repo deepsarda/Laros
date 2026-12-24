@@ -227,6 +227,47 @@ fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_wr
     }
 }
 
+/// A word that can't be a name is lost to its error, and the interface behind its `is` is still that
+/// constraint's own: each half is what it is with `Lost` for the word, and that one missing.
+#[test]
+fn a_constraint_that_lacks_its_name_keeps_its_interface_and_every_other_constraint() {
+    const NO_NAME: Told = (
+        "`string` is a keyword of the language, so it can't be a name",
+        "Choose another name.",
+    );
+    for clause in [
+        "«string» is Comparable, B is Shape { }",
+        "A is Comparable, «string» is Shape { }",
+    ] {
+        for (path, before, after) in PLACES {
+            let marked = format!("{before}{clause}{after}{SHAPE}");
+            let (src, mut errors) = marked_errors(&marked, &[NO_NAME]);
+            errors[0].code = Code::S095;
+            assert_eq!(resolve_whole_file(path, &src).errors, errors, "{src}");
+
+            let (mut signature, bodies) = lower(path, &marked.replace("«string»", "Lost"));
+            for clause in own_clauses(&mut signature) {
+                if let Clause::Where(constraints) = clause {
+                    for constraint in constraints {
+                        if constraint.param.as_str() == "Lost" {
+                            constraint.param = Name::missing();
+                        }
+                    }
+                }
+            }
+            let expected = bodies.map(|body| {
+                body.dump().replace(
+                    "Named { path: Path { segments: [Name(\"Lost\")] }, args: [] }",
+                    "Missing",
+                )
+            });
+            let (kept, bodies) = lower(path, &src);
+            assert_eq!(kept, signature, "{src}");
+            assert_eq!(bodies.map(|body| body.dump()), expected, "{src}");
+        }
+    }
+}
+
 /// The constraints of the one `where` in a file, each as its type parameter and its interface,
 /// with nothing for a half that's missing: as the item tree has them, for a declaration's own,
 /// and as the body has them.

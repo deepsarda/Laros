@@ -20,6 +20,7 @@ mod indent;
 mod line_marks;
 mod lines;
 mod lookahead;
+mod loop_text;
 mod markup;
 mod nesting;
 mod parts;

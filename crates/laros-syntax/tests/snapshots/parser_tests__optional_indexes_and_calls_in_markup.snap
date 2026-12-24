@@ -1,0 +1,124 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (112 bytes, trailing-lf) ===
+<p class=@{a?.[0]} title="b?.[0] @{c?.[0]}">@{d.e?.[0]} f?.[0] g?.()</p>
+<b on:click=@{() => onDone?.(h)}>x</b>
+=== OUTPUT ===
+SOURCE_FILE@0..112
+  ELEMENT@0..72
+    START_TAG@0..44
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..18
+        ATTR_NAME@3..8 "class"
+        EQ@8..9 "="
+        ATTR_VALUE_HOLE@9..18
+          INSERTION_EXPR@9..18
+            AT_BRACE@9..11 "@{"
+            EXPR_STMT@11..17
+              INDEX_EXPR@11..17
+                ERROR@11..14
+                  PATH_EXPR@11..12
+                    NAME@11..12 "a"
+                  QUESTION_DOT@12..14 "?."
+                L_BRACKET@14..15 "["
+                LITERAL_EXPR@15..16
+                  NUMBER@15..16 "0"
+                R_BRACKET@16..17 "]"
+            R_BRACE@17..18 "}"
+      WHITESPACE@18..19 " "
+      TAG_ATTRIBUTE@19..43
+        ATTR_NAME@19..24 "title"
+        EQ@24..25 "="
+        ATTR_VALUE_STR@25..43
+          STRING_OPEN@25..26 "\""
+          ATTR_TEXT@26..33 "b?.[0] "
+          INSERTION_EXPR@33..42
+            AT_BRACE@33..35 "@{"
+            EXPR_STMT@35..41
+              INDEX_EXPR@35..41
+                ERROR@35..38
+                  PATH_EXPR@35..36
+                    NAME@35..36 "c"
+                  QUESTION_DOT@36..38 "?."
+                L_BRACKET@38..39 "["
+                LITERAL_EXPR@39..40
+                  NUMBER@39..40 "0"
+                R_BRACKET@40..41 "]"
+            R_BRACE@41..42 "}"
+          STRING_CLOSE@42..43 "\""
+      GT@43..44 ">"
+    CONTENT@44..68
+      INSERTION_EXPR@44..55
+        AT_BRACE@44..46 "@{"
+        EXPR_STMT@46..54
+          INDEX_EXPR@46..54
+            ERROR@46..51
+              FIELD_EXPR@46..49
+                PATH_EXPR@46..47
+                  NAME@46..47 "d"
+                DOT@47..48 "."
+                NAME@48..49 "e"
+              QUESTION_DOT@49..51 "?."
+            L_BRACKET@51..52 "["
+            LITERAL_EXPR@52..53
+              NUMBER@52..53 "0"
+            R_BRACKET@53..54 "]"
+        R_BRACE@54..55 "}"
+      MARKUP_TEXT@55..68 " f?.[0] g?.()"
+    END_TAG@68..72
+      LT_SLASH@68..70 "</"
+      TAG_NAME@70..71 "p"
+      GT@71..72 ">"
+  MARKUP_TEXT@72..73 "\n"
+  ELEMENT@73..111
+    START_TAG@73..106
+      LT@73..74 "<"
+      TAG_NAME@74..75 "b"
+      WHITESPACE@75..76 " "
+      TAG_ATTRIBUTE@76..105
+        ATTR_NAME@76..84 "on:click"
+        EQ@84..85 "="
+        ATTR_VALUE_HOLE@85..105
+          INSERTION_EXPR@85..105
+            AT_BRACE@85..87 "@{"
+            EXPR_STMT@87..104
+              LAMBDA_EXPR@87..104
+                PARAM_LIST@87..89
+                  L_PAREN@87..88 "("
+                  R_PAREN@88..89 ")"
+                WHITESPACE@89..90 " "
+                FAT_ARROW@90..92 "=>"
+                WHITESPACE@92..93 " "
+                CALL_EXPR@93..104
+                  ERROR@93..101
+                    PATH_EXPR@93..99
+                      NAME@93..99 "onDone"
+                    QUESTION_DOT@99..101 "?."
+                  ARG_LIST@101..104
+                    L_PAREN@101..102 "("
+                    ARG@102..103
+                      PATH_EXPR@102..103
+                        NAME@102..103 "h"
+                    R_PAREN@103..104 ")"
+            R_BRACE@104..105 "}"
+      GT@105..106 ">"
+    CONTENT@106..107
+      MARKUP_TEXT@106..107 "x"
+    END_TAG@107..111
+      LT_SLASH@107..109 "</"
+      TAG_NAME@109..110 "b"
+      GT@110..111 ">"
+  MARKUP_TEXT@111..112 "\n"
+=== DIAGNOSTICS ===
+S149@12..14 "?.": Laros has no `?.[`
+    fix: Test it first, like `if (a != null)`, and write `a[0]`.
+S149@36..38 "?.": Laros has no `?.[`
+    fix: Test it first, like `if (c != null)`, and write `c[0]`.
+S149@49..51 "?.": Laros has no `?.[`
+    fix: Test it first, like `if (d.e != null)`, and write `d.e[0]`.
+S149@99..101 "?.": Laros has no `?.(`
+    fix: Test it first, like `if (onDone != null)`, and write `onDone(h)`.

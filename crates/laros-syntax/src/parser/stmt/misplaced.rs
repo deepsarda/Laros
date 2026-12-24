@@ -1,14 +1,17 @@
 //! What a body can't hold though Laros has it: a declaration of a file's top level, a statement of
 //! a test outside one, and a block with its header missing or wrong.
 
-use laros_diagnostics::Code;
+use laros_base::TextRange;
+use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
+use crate::parser::expr::write_instead;
 use crate::parser::foreign::{After, Place, pair_at};
 use crate::parser::stmt::bodies::Bodies;
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
-    StmtList, borrowed, decl, foreign_decl, parse_block, parse_keyword_value_stmt,
+    StmtList, borrowed, decl, foreign_decl, in_function, parens, parse_block,
+    parse_block_after_response, parse_expr_or_assign_stmt, parse_keyword_value_stmt,
 };
 use crate::parser::{Nest, Parser, decls, expected_found, expr, quoted, token};
 
@@ -96,9 +99,10 @@ fn skip_unless_a_bodys(p: &mut Parser<'_>) {
 }
 
 /// Takes the word at the cursor, which starts a declaration that can't stand there, through the
-/// name it declares, or an `import`'s names. Each is a `NAME_DEF` straight in the error node
-/// around, so what uses it is known to use a name whose declaration is broken.
-pub(super) fn bump_through_name(p: &mut Parser<'_>) {
+/// name it declares and the types after that, or an `import`'s names. Each name is a `NAME_DEF`
+/// straight in the error node around, so what uses it is known to use a name whose declaration is
+/// broken.
+pub(crate) fn bump_through_name(p: &mut Parser<'_>) {
     if p.at(SyntaxKind::KW_IMPORT) {
         decls::bump_through_names(p);
         return;
@@ -115,12 +119,13 @@ pub(super) fn bump_through_name(p: &mut Parser<'_>) {
             p.bump();
         }
         decls::parse_name_def(p);
+        decls::bump_types_after_name(p);
     }
 }
 
 /// Skips the rest of a declaration that can't stand there, after its word, with its braces, through
 /// the line it ends on. One that breaks off never takes the next declaration's line.
-pub(super) fn skip_declaration(p: &mut Parser<'_>) {
+pub(crate) fn skip_declaration(p: &mut Parser<'_>) {
     while !at_declaration_end(p) {
         p.skip_construct();
     }
@@ -212,25 +217,38 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
             p.bump(); // `after`
             p.bump(); // `response`
             refuse_parens(p, "{");
-            parse_block(p);
+            parse_block_after_response(p);
             m.complete(p, SyntaxKind::AFTER_RESPONSE_STMT);
         }
-        "effect" if at_parens_then_brace(p, 1) => decl::parse_effect_decl(p),
+        "effect" if at_parens_then_brace(p, 1) || at_callback(p, 1) => decl::parse_effect_decl(p),
+        // A `mount` keeps the value it makes: code that runs once and keeps nothing is an `effect`.
+        "mount" if at_callback(p, 1) => {
+            let m = p.start();
+            let word = p.current_range();
+            p.bump();
+            refuse_callback(p, word, "effect");
+            parse_body_of_callback(p);
+            decl::parse_cleanup_clause(p);
+            m.complete(p, SyntaxKind::ERROR);
+        }
         "mount" if p.nth(1) == SyntaxKind::L_BRACE => {
-            // Code that runs once and keeps nothing is an `effect`.
             let m = p.start();
             borrowed::report_word(p, "mount { … }", "effect { … }");
             p.bump();
             parse_block(p);
+            decl::parse_cleanup_clause(p);
             m.complete(p, SyntaxKind::ERROR);
         }
         // What it cleans up after stands before it, and takes it with it.
-        "cleanup" if p.nth(1) == SyntaxKind::L_BRACE => {
+        "cleanup" if p.nth(1) == SyntaxKind::L_BRACE || at_callback(p, 1) => {
             let m = p.start();
             let word = p.current_range();
             p.error_at(Code::S077, word, [p.quote(word)]);
             p.bump();
-            parse_block(p);
+            if let Some(head) = skip_callback_head(p) {
+                p.cover(head);
+            }
+            parse_body_of_callback(p);
             m.complete(p, SyntaxKind::ERROR);
         }
         _ => return false,
@@ -245,7 +263,7 @@ const LONGEST_BARE_VALUE: usize = 6;
 /// parentheses and then a statement where its `{` goes.
 fn at_broken_timer(p: &mut Parser<'_>) -> bool {
     if p.nth(1) == SyntaxKind::L_PAREN {
-        return borrowed::after_parens(p, 1).is_some_and(|n| starts_value(p.nth(n)));
+        return parens::after_parens(p, 1).is_some_and(|after| starts_value(after.kind));
     }
     if p.nth_is_contextual_kw(1, "response") {
         return false;
@@ -280,14 +298,63 @@ fn parse_broken_timer(p: &mut Parser<'_>) {
             expr::parse_expr(p);
         }
     });
-    bodies.parse_after(p, header);
+    in_function(p, |p| bodies.parse_after(p, header));
     timer.complete(p, SyntaxKind::TIMER_EXPR);
     stmt.complete(p, SyntaxKind::EXPR_STMT);
 }
 
 /// Whether `( … ) {` stands at lookahead token `n`, on the line of the one before.
 fn at_parens_then_brace(p: &mut Parser<'_>, n: usize) -> bool {
-    !p.nth_break_before(n) && borrowed::parens_then_brace(p, n)
+    !p.nth_break_before(n) && parens::parens_then_brace(p, n)
+}
+
+/// Whether the `() =>` of a callback stands at lookahead token `n`, on the line of the word before it, as
+/// another language's `effect () => { … }` has one. It may be `async`.
+pub(super) fn at_callback(p: &mut Parser<'_>, n: usize) -> bool {
+    let open = n + usize::from(p.nth_is_contextual_kw(n, "async"));
+    !p.nth_break_before(n)
+        && !p.nth_break_before(open)
+        && parens::after_parens(p, open).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW)
+}
+
+/// Takes the `() =>` at the cursor, if [one stands there](at_callback), as an error node. Its error
+/// is the caller's.
+fn skip_callback_head(p: &mut Parser<'_>) -> Option<TextRange> {
+    if !at_callback(p, 0) {
+        return None;
+    }
+    let from = p.checkpoint();
+    let err = p.start();
+    p.eat(SyntaxKind::NAME); // `async`
+    skip_brackets(p);
+    p.eat(SyntaxKind::FAT_ARROW);
+    err.complete(p, SyntaxKind::ERROR);
+    p.span_since(from)
+}
+
+/// [Takes](skip_callback_head) the `() =>` between `word`, just consumed, and its block, with one error,
+/// which writes Laros's `instead` of the word with that block.
+pub(super) fn refuse_callback(p: &mut Parser<'_>, word: TextRange, instead: &str) {
+    if let Some(head) = skip_callback_head(p) {
+        let written = format!("{} () => {{ … }}", &p.text()[word]);
+        let advice = write_instead(&format!("{instead} {{ … }}"));
+        p.error_over(
+            Code::S159,
+            word.cover(head),
+            [Arg::Text(written.into()), advice],
+        );
+    }
+}
+
+/// What a callback runs, after its `=>`: a block, or a value on its line. Returns whether it's a block.
+pub(super) fn parse_body_of_callback(p: &mut Parser<'_>) -> bool {
+    let is_block = p.at(SyntaxKind::L_BRACE);
+    if is_block {
+        parse_block(p);
+    } else if !ends_line(p, 0) {
+        in_function(p, |p| parse_expr_or_assign_stmt(p, StmtList::Code));
+    }
+    is_block
 }
 
 /// Takes the parentheses at the cursor, if any, as one error node with one error, where `expected`

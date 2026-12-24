@@ -1,0 +1,796 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (854 bytes, trailing-lf) ===
+component Card(List<number> l, boolean b) {
+  List<number> all = if (b) {
+    function number twice(number a) { return a * 2 }
+    l.map((number a) => { return twice(a) })
+  } else { [] }
+  Markup button = if (b) {
+    <button on:click=@{() => { if (b) { return }; g() }}>a</button>
+  } else { <p>c</p> }
+  function string name(number a) {
+    string s = if (a > 1) { return "b" } else { "c" }
+    return match (a) {
+      1 => { return s }
+      _ => "d"
+    }
+  }
+  <p title=@{f(if (b) { g(() => { return 1 }) } else { 2 })}>@{name(1)}@{button}</p>
+  <ul>@for (number a of all; key a) { <li>@{a}</li> }</ul>
+}
+page Home(boolean b) {
+  <p>@{if (b) { f(() => { return 1 }) } else { 2 }}</p>
+}
+layout Frame(Markup children, boolean b) {
+  number a = match (b) {
+    true => { f(() => { return 1 }) }
+    _ => 2
+  }
+  <main title=@{a}>@{children}</main>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..854
+  COMPONENT_DECL@0..611
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..14
+      NAME@10..14 "Card"
+    PARAM_LIST@14..41
+      L_PAREN@14..15 "("
+      PARAM@15..29
+        NAME_TYPE@15..27
+          NAME@15..19 "List"
+          TYPE_ARG_LIST@19..27
+            LT@19..20 "<"
+            NAME_TYPE@20..26
+              KW_NUMBER@20..26 "number"
+            GT@26..27 ">"
+        WHITESPACE@27..28 " "
+        NAME_DEF@28..29
+          NAME@28..29 "l"
+      COMMA@29..30 ","
+      WHITESPACE@30..31 " "
+      PARAM@31..40
+        NAME_TYPE@31..38
+          KW_BOOLEAN@31..38 "boolean"
+        WHITESPACE@38..39 " "
+        NAME_DEF@39..40
+          NAME@39..40 "b"
+      R_PAREN@40..41 ")"
+    WHITESPACE@41..42 " "
+    BLOCK@42..611
+      L_BRACE@42..43 "{"
+      NEWLINE@43..44 "\n"
+      WHITESPACE@44..46 "  "
+      VALUE_DECL@46..187
+        NAME_TYPE@46..58
+          NAME@46..50 "List"
+          TYPE_ARG_LIST@50..58
+            LT@50..51 "<"
+            NAME_TYPE@51..57
+              KW_NUMBER@51..57 "number"
+            GT@57..58 ">"
+        WHITESPACE@58..59 " "
+        NAME_DEF@59..62
+          NAME@59..62 "all"
+        WHITESPACE@62..63 " "
+        EQ@63..64 "="
+        WHITESPACE@64..65 " "
+        IF_EXPR@65..187
+          KW_IF@65..67 "if"
+          WHITESPACE@67..68 " "
+          CONDITION@68..71
+            L_PAREN@68..69 "("
+            PATH_EXPR@69..70
+              NAME@69..70 "b"
+            R_PAREN@70..71 ")"
+          WHITESPACE@71..72 " "
+          BLOCK@72..175
+            L_BRACE@72..73 "{"
+            NEWLINE@73..74 "\n"
+            WHITESPACE@74..78 "    "
+            FUNCTION_DECL@78..126
+              KW_FUNCTION@78..86 "function"
+              WHITESPACE@86..87 " "
+              NAME_TYPE@87..93
+                KW_NUMBER@87..93 "number"
+              WHITESPACE@93..94 " "
+              NAME_DEF@94..99
+                NAME@94..99 "twice"
+              PARAM_LIST@99..109
+                L_PAREN@99..100 "("
+                PARAM@100..108
+                  NAME_TYPE@100..106
+                    KW_NUMBER@100..106 "number"
+                  WHITESPACE@106..107 " "
+                  NAME_DEF@107..108
+                    NAME@107..108 "a"
+                R_PAREN@108..109 ")"
+              WHITESPACE@109..110 " "
+              BLOCK@110..126
+                L_BRACE@110..111 "{"
+                WHITESPACE@111..112 " "
+                RETURN_STMT@112..124
+                  KW_RETURN@112..118 "return"
+                  WHITESPACE@118..119 " "
+                  BIN_EXPR@119..124
+                    PATH_EXPR@119..120
+                      NAME@119..120 "a"
+                    WHITESPACE@120..121 " "
+                    STAR@121..122 "*"
+                    WHITESPACE@122..123 " "
+                    LITERAL_EXPR@123..124
+                      NUMBER@123..124 "2"
+                WHITESPACE@124..125 " "
+                R_BRACE@125..126 "}"
+            NEWLINE@126..127 "\n"
+            WHITESPACE@127..131 "    "
+            EXPR_STMT@131..171
+              CALL_EXPR@131..171
+                FIELD_EXPR@131..136
+                  PATH_EXPR@131..132
+                    NAME@131..132 "l"
+                  DOT@132..133 "."
+                  NAME@133..136 "map"
+                ARG_LIST@136..171
+                  L_PAREN@136..137 "("
+                  ARG@137..170
+                    LAMBDA_EXPR@137..170
+                      PARAM_LIST@137..147
+                        L_PAREN@137..138 "("
+                        PARAM@138..146
+                          NAME_TYPE@138..144
+                            KW_NUMBER@138..144 "number"
+                          WHITESPACE@144..145 " "
+                          NAME_DEF@145..146
+                            NAME@145..146 "a"
+                        R_PAREN@146..147 ")"
+                      WHITESPACE@147..148 " "
+                      FAT_ARROW@148..150 "=>"
+                      WHITESPACE@150..151 " "
+                      BLOCK@151..170
+                        L_BRACE@151..152 "{"
+                        WHITESPACE@152..153 " "
+                        RETURN_STMT@153..168
+                          KW_RETURN@153..159 "return"
+                          WHITESPACE@159..160 " "
+                          CALL_EXPR@160..168
+                            PATH_EXPR@160..165
+                              NAME@160..165 "twice"
+                            ARG_LIST@165..168
+                              L_PAREN@165..166 "("
+                              ARG@166..167
+                                PATH_EXPR@166..167
+                                  NAME@166..167 "a"
+                              R_PAREN@167..168 ")"
+                        WHITESPACE@168..169 " "
+                        R_BRACE@169..170 "}"
+                  R_PAREN@170..171 ")"
+            NEWLINE@171..172 "\n"
+            WHITESPACE@172..174 "  "
+            R_BRACE@174..175 "}"
+          WHITESPACE@175..176 " "
+          ELSE_BRANCH@176..187
+            KW_ELSE@176..180 "else"
+            WHITESPACE@180..181 " "
+            BLOCK@181..187
+              L_BRACE@181..182 "{"
+              WHITESPACE@182..183 " "
+              EXPR_STMT@183..185
+                LIST_EXPR@183..185
+                  L_BRACKET@183..184 "["
+                  R_BRACKET@184..185 "]"
+              WHITESPACE@185..186 " "
+              R_BRACE@186..187 "}"
+      NEWLINE@187..188 "\n"
+      WHITESPACE@188..190 "  "
+      VALUE_DECL@190..304
+        NAME_TYPE@190..196
+          NAME@190..196 "Markup"
+        WHITESPACE@196..197 " "
+        NAME_DEF@197..203
+          NAME@197..203 "button"
+        WHITESPACE@203..204 " "
+        EQ@204..205 "="
+        WHITESPACE@205..206 " "
+        IF_EXPR@206..304
+          KW_IF@206..208 "if"
+          WHITESPACE@208..209 " "
+          CONDITION@209..212
+            L_PAREN@209..210 "("
+            PATH_EXPR@210..211
+              NAME@210..211 "b"
+            R_PAREN@211..212 ")"
+          WHITESPACE@212..213 " "
+          BLOCK@213..286
+            L_BRACE@213..214 "{"
+            NEWLINE@214..215 "\n"
+            WHITESPACE@215..219 "    "
+            EXPR_STMT@219..282
+              ELEMENT@219..282
+                START_TAG@219..272
+                  LT@219..220 "<"
+                  TAG_NAME@220..226 "button"
+                  WHITESPACE@226..227 " "
+                  TAG_ATTRIBUTE@227..271
+                    ATTR_NAME@227..235 "on:click"
+                    EQ@235..236 "="
+                    ATTR_VALUE_HOLE@236..271
+                      INSERTION_EXPR@236..271
+                        AT_BRACE@236..238 "@{"
+                        EXPR_STMT@238..270
+                          LAMBDA_EXPR@238..270
+                            PARAM_LIST@238..240
+                              L_PAREN@238..239 "("
+                              R_PAREN@239..240 ")"
+                            WHITESPACE@240..241 " "
+                            FAT_ARROW@241..243 "=>"
+                            WHITESPACE@243..244 " "
+                            BLOCK@244..270
+                              L_BRACE@244..245 "{"
+                              WHITESPACE@245..246 " "
+                              IF_STMT@246..263
+                                KW_IF@246..248 "if"
+                                WHITESPACE@248..249 " "
+                                CONDITION@249..252
+                                  L_PAREN@249..250 "("
+                                  PATH_EXPR@250..251
+                                    NAME@250..251 "b"
+                                  R_PAREN@251..252 ")"
+                                WHITESPACE@252..253 " "
+                                BLOCK@253..263
+                                  L_BRACE@253..254 "{"
+                                  WHITESPACE@254..255 " "
+                                  RETURN_STMT@255..261
+                                    KW_RETURN@255..261 "return"
+                                  WHITESPACE@261..262 " "
+                                  R_BRACE@262..263 "}"
+                              SEMI@263..264 ";"
+                              WHITESPACE@264..265 " "
+                              EXPR_STMT@265..268
+                                CALL_EXPR@265..268
+                                  PATH_EXPR@265..266
+                                    NAME@265..266 "g"
+                                  ARG_LIST@266..268
+                                    L_PAREN@266..267 "("
+                                    R_PAREN@267..268 ")"
+                              WHITESPACE@268..269 " "
+                              R_BRACE@269..270 "}"
+                        R_BRACE@270..271 "}"
+                  GT@271..272 ">"
+                CONTENT@272..273
+                  MARKUP_TEXT@272..273 "a"
+                END_TAG@273..282
+                  LT_SLASH@273..275 "</"
+                  TAG_NAME@275..281 "button"
+                  GT@281..282 ">"
+            NEWLINE@282..283 "\n"
+            WHITESPACE@283..285 "  "
+            R_BRACE@285..286 "}"
+          WHITESPACE@286..287 " "
+          ELSE_BRANCH@287..304
+            KW_ELSE@287..291 "else"
+            WHITESPACE@291..292 " "
+            BLOCK@292..304
+              L_BRACE@292..293 "{"
+              WHITESPACE@293..294 " "
+              EXPR_STMT@294..302
+                ELEMENT@294..302
+                  START_TAG@294..297
+                    LT@294..295 "<"
+                    TAG_NAME@295..296 "p"
+                    GT@296..297 ">"
+                  CONTENT@297..298
+                    MARKUP_TEXT@297..298 "c"
+                  END_TAG@298..302
+                    LT_SLASH@298..300 "</"
+                    TAG_NAME@300..301 "p"
+                    GT@301..302 ">"
+              WHITESPACE@302..303 " "
+              R_BRACE@303..304 "}"
+      NEWLINE@304..305 "\n"
+      WHITESPACE@305..307 "  "
+      FUNCTION_DECL@307..465
+        KW_FUNCTION@307..315 "function"
+        WHITESPACE@315..316 " "
+        NAME_TYPE@316..322
+          KW_STRING@316..322 "string"
+        WHITESPACE@322..323 " "
+        NAME_DEF@323..327
+          NAME@323..327 "name"
+        PARAM_LIST@327..337
+          L_PAREN@327..328 "("
+          PARAM@328..336
+            NAME_TYPE@328..334
+              KW_NUMBER@328..334 "number"
+            WHITESPACE@334..335 " "
+            NAME_DEF@335..336
+              NAME@335..336 "a"
+          R_PAREN@336..337 ")"
+        WHITESPACE@337..338 " "
+        BLOCK@338..465
+          L_BRACE@338..339 "{"
+          NEWLINE@339..340 "\n"
+          WHITESPACE@340..344 "    "
+          VALUE_DECL@344..393
+            NAME_TYPE@344..350
+              KW_STRING@344..350 "string"
+            WHITESPACE@350..351 " "
+            NAME_DEF@351..352
+              NAME@351..352 "s"
+            WHITESPACE@352..353 " "
+            EQ@353..354 "="
+            WHITESPACE@354..355 " "
+            IF_EXPR@355..393
+              KW_IF@355..357 "if"
+              WHITESPACE@357..358 " "
+              CONDITION@358..365
+                L_PAREN@358..359 "("
+                BIN_EXPR@359..364
+                  PATH_EXPR@359..360
+                    NAME@359..360 "a"
+                  WHITESPACE@360..361 " "
+                  GT@361..362 ">"
+                  WHITESPACE@362..363 " "
+                  LITERAL_EXPR@363..364
+                    NUMBER@363..364 "1"
+                R_PAREN@364..365 ")"
+              WHITESPACE@365..366 " "
+              BLOCK@366..380
+                L_BRACE@366..367 "{"
+                WHITESPACE@367..368 " "
+                RETURN_STMT@368..378
+                  KW_RETURN@368..374 "return"
+                  WHITESPACE@374..375 " "
+                  STRING_EXPR@375..378
+                    STRING_OPEN@375..376 "\""
+                    STRING_TEXT@376..377 "b"
+                    STRING_CLOSE@377..378 "\""
+                WHITESPACE@378..379 " "
+                R_BRACE@379..380 "}"
+              WHITESPACE@380..381 " "
+              ELSE_BRANCH@381..393
+                KW_ELSE@381..385 "else"
+                WHITESPACE@385..386 " "
+                BLOCK@386..393
+                  L_BRACE@386..387 "{"
+                  WHITESPACE@387..388 " "
+                  EXPR_STMT@388..391
+                    STRING_EXPR@388..391
+                      STRING_OPEN@388..389 "\""
+                      STRING_TEXT@389..390 "c"
+                      STRING_CLOSE@390..391 "\""
+                  WHITESPACE@391..392 " "
+                  R_BRACE@392..393 "}"
+          NEWLINE@393..394 "\n"
+          WHITESPACE@394..398 "    "
+          RETURN_STMT@398..461
+            KW_RETURN@398..404 "return"
+            WHITESPACE@404..405 " "
+            MATCH_EXPR@405..461
+              KW_MATCH@405..410 "match"
+              WHITESPACE@410..411 " "
+              L_PAREN@411..412 "("
+              PATH_EXPR@412..413
+                NAME@412..413 "a"
+              R_PAREN@413..414 ")"
+              WHITESPACE@414..415 " "
+              L_BRACE@415..416 "{"
+              NEWLINE@416..417 "\n"
+              WHITESPACE@417..423 "      "
+              MATCH_ARM@423..440
+                LITERAL_PAT@423..424
+                  NUMBER@423..424 "1"
+                WHITESPACE@424..425 " "
+                FAT_ARROW@425..427 "=>"
+                WHITESPACE@427..428 " "
+                BLOCK@428..440
+                  L_BRACE@428..429 "{"
+                  WHITESPACE@429..430 " "
+                  RETURN_STMT@430..438
+                    KW_RETURN@430..436 "return"
+                    WHITESPACE@436..437 " "
+                    PATH_EXPR@437..438
+                      NAME@437..438 "s"
+                  WHITESPACE@438..439 " "
+                  R_BRACE@439..440 "}"
+              NEWLINE@440..441 "\n"
+              WHITESPACE@441..447 "      "
+              MATCH_ARM@447..455
+                WILDCARD_PAT@447..448
+                  UNDERSCORE@447..448 "_"
+                WHITESPACE@448..449 " "
+                FAT_ARROW@449..451 "=>"
+                WHITESPACE@451..452 " "
+                STRING_EXPR@452..455
+                  STRING_OPEN@452..453 "\""
+                  STRING_TEXT@453..454 "d"
+                  STRING_CLOSE@454..455 "\""
+              NEWLINE@455..456 "\n"
+              WHITESPACE@456..460 "    "
+              R_BRACE@460..461 "}"
+          NEWLINE@461..462 "\n"
+          WHITESPACE@462..464 "  "
+          R_BRACE@464..465 "}"
+      NEWLINE@465..466 "\n"
+      WHITESPACE@466..468 "  "
+      EXPR_STMT@468..550
+        ELEMENT@468..550
+          START_TAG@468..527
+            LT@468..469 "<"
+            TAG_NAME@469..470 "p"
+            WHITESPACE@470..471 " "
+            TAG_ATTRIBUTE@471..526
+              ATTR_NAME@471..476 "title"
+              EQ@476..477 "="
+              ATTR_VALUE_HOLE@477..526
+                INSERTION_EXPR@477..526
+                  AT_BRACE@477..479 "@{"
+                  EXPR_STMT@479..525
+                    CALL_EXPR@479..525
+                      PATH_EXPR@479..480
+                        NAME@479..480 "f"
+                      ARG_LIST@480..525
+                        L_PAREN@480..481 "("
+                        ARG@481..524
+                          IF_EXPR@481..524
+                            KW_IF@481..483 "if"
+                            WHITESPACE@483..484 " "
+                            CONDITION@484..487
+                              L_PAREN@484..485 "("
+                              PATH_EXPR@485..486
+                                NAME@485..486 "b"
+                              R_PAREN@486..487 ")"
+                            WHITESPACE@487..488 " "
+                            BLOCK@488..513
+                              L_BRACE@488..489 "{"
+                              WHITESPACE@489..490 " "
+                              EXPR_STMT@490..511
+                                CALL_EXPR@490..511
+                                  PATH_EXPR@490..491
+                                    NAME@490..491 "g"
+                                  ARG_LIST@491..511
+                                    L_PAREN@491..492 "("
+                                    ARG@492..510
+                                      LAMBDA_EXPR@492..510
+                                        PARAM_LIST@492..494
+                                          L_PAREN@492..493 "("
+                                          R_PAREN@493..494 ")"
+                                        WHITESPACE@494..495 " "
+                                        FAT_ARROW@495..497 "=>"
+                                        WHITESPACE@497..498 " "
+                                        BLOCK@498..510
+                                          L_BRACE@498..499 "{"
+                                          WHITESPACE@499..500 " "
+                                          RETURN_STMT@500..508
+                                            KW_RETURN@500..506 "return"
+                                            WHITESPACE@506..507 " "
+                                            LITERAL_EXPR@507..508
+                                              NUMBER@507..508 "1"
+                                          WHITESPACE@508..509 " "
+                                          R_BRACE@509..510 "}"
+                                    R_PAREN@510..511 ")"
+                              WHITESPACE@511..512 " "
+                              R_BRACE@512..513 "}"
+                            WHITESPACE@513..514 " "
+                            ELSE_BRANCH@514..524
+                              KW_ELSE@514..518 "else"
+                              WHITESPACE@518..519 " "
+                              BLOCK@519..524
+                                L_BRACE@519..520 "{"
+                                WHITESPACE@520..521 " "
+                                EXPR_STMT@521..522
+                                  LITERAL_EXPR@521..522
+                                    NUMBER@521..522 "2"
+                                WHITESPACE@522..523 " "
+                                R_BRACE@523..524 "}"
+                        R_PAREN@524..525 ")"
+                  R_BRACE@525..526 "}"
+            GT@526..527 ">"
+          CONTENT@527..546
+            INSERTION_EXPR@527..537
+              AT_BRACE@527..529 "@{"
+              EXPR_STMT@529..536
+                CALL_EXPR@529..536
+                  PATH_EXPR@529..533
+                    NAME@529..533 "name"
+                  ARG_LIST@533..536
+                    L_PAREN@533..534 "("
+                    ARG@534..535
+                      LITERAL_EXPR@534..535
+                        NUMBER@534..535 "1"
+                    R_PAREN@535..536 ")"
+              R_BRACE@536..537 "}"
+            INSERTION_EXPR@537..546
+              AT_BRACE@537..539 "@{"
+              EXPR_STMT@539..545
+                PATH_EXPR@539..545
+                  NAME@539..545 "button"
+              R_BRACE@545..546 "}"
+          END_TAG@546..550
+            LT_SLASH@546..548 "</"
+            TAG_NAME@548..549 "p"
+            GT@549..550 ">"
+      NEWLINE@550..551 "\n"
+      WHITESPACE@551..553 "  "
+      EXPR_STMT@553..609
+        ELEMENT@553..609
+          START_TAG@553..557
+            LT@553..554 "<"
+            TAG_NAME@554..556 "ul"
+            GT@556..557 ">"
+          CONTENT@557..604
+            MARKUP_FOR@557..604
+              AT_FOR@557..561 "@for"
+              WHITESPACE@561..562 " "
+              L_PAREN@562..563 "("
+              NAME_TYPE@563..569
+                KW_NUMBER@563..569 "number"
+              WHITESPACE@569..570 " "
+              NAME_DEF@570..571
+                NAME@570..571 "a"
+              WHITESPACE@571..572 " "
+              NAME@572..574 "of"
+              WHITESPACE@574..575 " "
+              PATH_EXPR@575..578
+                NAME@575..578 "all"
+              FOR_KEY@578..585
+                SEMI@578..579 ";"
+                WHITESPACE@579..580 " "
+                NAME@580..583 "key"
+                WHITESPACE@583..584 " "
+                PATH_EXPR@584..585
+                  NAME@584..585 "a"
+              R_PAREN@585..586 ")"
+              WHITESPACE@586..587 " "
+              BLOCK@587..604
+                L_BRACE@587..588 "{"
+                WHITESPACE@588..589 " "
+                EXPR_STMT@589..602
+                  ELEMENT@589..602
+                    START_TAG@589..593
+                      LT@589..590 "<"
+                      TAG_NAME@590..592 "li"
+                      GT@592..593 ">"
+                    CONTENT@593..597
+                      INSERTION_EXPR@593..597
+                        AT_BRACE@593..595 "@{"
+                        EXPR_STMT@595..596
+                          PATH_EXPR@595..596
+                            NAME@595..596 "a"
+                        R_BRACE@596..597 "}"
+                    END_TAG@597..602
+                      LT_SLASH@597..599 "</"
+                      TAG_NAME@599..601 "li"
+                      GT@601..602 ">"
+                WHITESPACE@602..603 " "
+                R_BRACE@603..604 "}"
+          END_TAG@604..609
+            LT_SLASH@604..606 "</"
+            TAG_NAME@606..608 "ul"
+            GT@608..609 ">"
+      NEWLINE@609..610 "\n"
+      R_BRACE@610..611 "}"
+  NEWLINE@611..612 "\n"
+  PAGE_DECL@612..692
+    NAME@612..616 "page"
+    WHITESPACE@616..617 " "
+    NAME_DEF@617..621
+      NAME@617..621 "Home"
+    PARAM_LIST@621..632
+      L_PAREN@621..622 "("
+      PARAM@622..631
+        NAME_TYPE@622..629
+          KW_BOOLEAN@622..629 "boolean"
+        WHITESPACE@629..630 " "
+        NAME_DEF@630..631
+          NAME@630..631 "b"
+      R_PAREN@631..632 ")"
+    WHITESPACE@632..633 " "
+    BLOCK@633..692
+      L_BRACE@633..634 "{"
+      NEWLINE@634..635 "\n"
+      WHITESPACE@635..637 "  "
+      EXPR_STMT@637..690
+        ELEMENT@637..690
+          START_TAG@637..640
+            LT@637..638 "<"
+            TAG_NAME@638..639 "p"
+            GT@639..640 ">"
+          CONTENT@640..686
+            INSERTION_EXPR@640..686
+              AT_BRACE@640..642 "@{"
+              EXPR_STMT@642..685
+                IF_EXPR@642..685
+                  KW_IF@642..644 "if"
+                  WHITESPACE@644..645 " "
+                  CONDITION@645..648
+                    L_PAREN@645..646 "("
+                    PATH_EXPR@646..647
+                      NAME@646..647 "b"
+                    R_PAREN@647..648 ")"
+                  WHITESPACE@648..649 " "
+                  BLOCK@649..674
+                    L_BRACE@649..650 "{"
+                    WHITESPACE@650..651 " "
+                    EXPR_STMT@651..672
+                      CALL_EXPR@651..672
+                        PATH_EXPR@651..652
+                          NAME@651..652 "f"
+                        ARG_LIST@652..672
+                          L_PAREN@652..653 "("
+                          ARG@653..671
+                            LAMBDA_EXPR@653..671
+                              PARAM_LIST@653..655
+                                L_PAREN@653..654 "("
+                                R_PAREN@654..655 ")"
+                              WHITESPACE@655..656 " "
+                              FAT_ARROW@656..658 "=>"
+                              WHITESPACE@658..659 " "
+                              BLOCK@659..671
+                                L_BRACE@659..660 "{"
+                                WHITESPACE@660..661 " "
+                                RETURN_STMT@661..669
+                                  KW_RETURN@661..667 "return"
+                                  WHITESPACE@667..668 " "
+                                  LITERAL_EXPR@668..669
+                                    NUMBER@668..669 "1"
+                                WHITESPACE@669..670 " "
+                                R_BRACE@670..671 "}"
+                          R_PAREN@671..672 ")"
+                    WHITESPACE@672..673 " "
+                    R_BRACE@673..674 "}"
+                  WHITESPACE@674..675 " "
+                  ELSE_BRANCH@675..685
+                    KW_ELSE@675..679 "else"
+                    WHITESPACE@679..680 " "
+                    BLOCK@680..685
+                      L_BRACE@680..681 "{"
+                      WHITESPACE@681..682 " "
+                      EXPR_STMT@682..683
+                        LITERAL_EXPR@682..683
+                          NUMBER@682..683 "2"
+                      WHITESPACE@683..684 " "
+                      R_BRACE@684..685 "}"
+              R_BRACE@685..686 "}"
+          END_TAG@686..690
+            LT_SLASH@686..688 "</"
+            TAG_NAME@688..689 "p"
+            GT@689..690 ">"
+      NEWLINE@690..691 "\n"
+      R_BRACE@691..692 "}"
+  NEWLINE@692..693 "\n"
+  LAYOUT_DECL@693..853
+    NAME@693..699 "layout"
+    WHITESPACE@699..700 " "
+    NAME_DEF@700..705
+      NAME@700..705 "Frame"
+    PARAM_LIST@705..733
+      L_PAREN@705..706 "("
+      PARAM@706..721
+        NAME_TYPE@706..712
+          NAME@706..712 "Markup"
+        WHITESPACE@712..713 " "
+        NAME_DEF@713..721
+          NAME@713..721 "children"
+      COMMA@721..722 ","
+      WHITESPACE@722..723 " "
+      PARAM@723..732
+        NAME_TYPE@723..730
+          KW_BOOLEAN@723..730 "boolean"
+        WHITESPACE@730..731 " "
+        NAME_DEF@731..732
+          NAME@731..732 "b"
+      R_PAREN@732..733 ")"
+    WHITESPACE@733..734 " "
+    BLOCK@734..853
+      L_BRACE@734..735 "{"
+      NEWLINE@735..736 "\n"
+      WHITESPACE@736..738 "  "
+      VALUE_DECL@738..813
+        NAME_TYPE@738..744
+          KW_NUMBER@738..744 "number"
+        WHITESPACE@744..745 " "
+        NAME_DEF@745..746
+          NAME@745..746 "a"
+        WHITESPACE@746..747 " "
+        EQ@747..748 "="
+        WHITESPACE@748..749 " "
+        MATCH_EXPR@749..813
+          KW_MATCH@749..754 "match"
+          WHITESPACE@754..755 " "
+          L_PAREN@755..756 "("
+          PATH_EXPR@756..757
+            NAME@756..757 "b"
+          R_PAREN@757..758 ")"
+          WHITESPACE@758..759 " "
+          L_BRACE@759..760 "{"
+          NEWLINE@760..761 "\n"
+          WHITESPACE@761..765 "    "
+          MATCH_ARM@765..798
+            LITERAL_PAT@765..769
+              KW_TRUE@765..769 "true"
+            WHITESPACE@769..770 " "
+            FAT_ARROW@770..772 "=>"
+            WHITESPACE@772..773 " "
+            BLOCK@773..798
+              L_BRACE@773..774 "{"
+              WHITESPACE@774..775 " "
+              EXPR_STMT@775..796
+                CALL_EXPR@775..796
+                  PATH_EXPR@775..776
+                    NAME@775..776 "f"
+                  ARG_LIST@776..796
+                    L_PAREN@776..777 "("
+                    ARG@777..795
+                      LAMBDA_EXPR@777..795
+                        PARAM_LIST@777..779
+                          L_PAREN@777..778 "("
+                          R_PAREN@778..779 ")"
+                        WHITESPACE@779..780 " "
+                        FAT_ARROW@780..782 "=>"
+                        WHITESPACE@782..783 " "
+                        BLOCK@783..795
+                          L_BRACE@783..784 "{"
+                          WHITESPACE@784..785 " "
+                          RETURN_STMT@785..793
+                            KW_RETURN@785..791 "return"
+                            WHITESPACE@791..792 " "
+                            LITERAL_EXPR@792..793
+                              NUMBER@792..793 "1"
+                          WHITESPACE@793..794 " "
+                          R_BRACE@794..795 "}"
+                    R_PAREN@795..796 ")"
+              WHITESPACE@796..797 " "
+              R_BRACE@797..798 "}"
+          NEWLINE@798..799 "\n"
+          WHITESPACE@799..803 "    "
+          MATCH_ARM@803..809
+            WILDCARD_PAT@803..804
+              UNDERSCORE@803..804 "_"
+            WHITESPACE@804..805 " "
+            FAT_ARROW@805..807 "=>"
+            WHITESPACE@807..808 " "
+            LITERAL_EXPR@808..809
+              NUMBER@808..809 "2"
+          NEWLINE@809..810 "\n"
+          WHITESPACE@810..812 "  "
+          R_BRACE@812..813 "}"
+      NEWLINE@813..814 "\n"
+      WHITESPACE@814..816 "  "
+      EXPR_STMT@816..851
+        ELEMENT@816..851
+          START_TAG@816..833
+            LT@816..817 "<"
+            TAG_NAME@817..821 "main"
+            WHITESPACE@821..822 " "
+            TAG_ATTRIBUTE@822..832
+              ATTR_NAME@822..827 "title"
+              EQ@827..828 "="
+              ATTR_VALUE_HOLE@828..832
+                INSERTION_EXPR@828..832
+                  AT_BRACE@828..830 "@{"
+                  EXPR_STMT@830..831
+                    PATH_EXPR@830..831
+                      NAME@830..831 "a"
+                  R_BRACE@831..832 "}"
+            GT@832..833 ">"
+          CONTENT@833..844
+            INSERTION_EXPR@833..844
+              AT_BRACE@833..835 "@{"
+              EXPR_STMT@835..843
+                PATH_EXPR@835..843
+                  NAME@835..843 "children"
+              R_BRACE@843..844 "}"
+          END_TAG@844..851
+            LT_SLASH@844..846 "</"
+            TAG_NAME@846..850 "main"
+            GT@850..851 ">"
+      NEWLINE@851..852 "\n"
+      R_BRACE@852..853 "}"
+  NEWLINE@853..854 "\n"
+=== DIAGNOSTICS ===
+(none)

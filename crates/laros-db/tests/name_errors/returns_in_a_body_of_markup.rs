@@ -9,6 +9,7 @@ use crate::advice_put_into_the_program::{Advised, assert_advice_works};
 use crate::{Expected, assert_errors, error, unknown};
 
 const COMPONENT: &str = "components/a.component.lr";
+const SERVER: &str = "lib/a.server.lr";
 
 fn no_return(whose: &str) -> Expected {
     error(
@@ -49,6 +50,163 @@ fn the_names_in_a_returned_markup_are_looked_up() {
             &[no_return(whose), unknown("wrong1", None)],
         );
     }
+}
+
+/// A `return` in a `while`, in a block that something takes the value of, and in an `after response`
+/// block has an error of its own, and the names after it are looked up all the same.
+#[test]
+fn the_names_after_a_return_in_a_block_of_code_are_looked_up() {
+    let in_a_body = |fix: &str| {
+        let message = "a component's body has no `return`: its markup stands in it";
+        error(Code::S180, message, fix)
+    };
+    let after_response = |fix: &str| {
+        let message = "an `after response` block has no `return`: it runs once the answer has gone";
+        error(Code::S184, message, fix)
+    };
+    let leave = "To leave the loop, write `break`.";
+    let remove = "Remove `return`.";
+    for (path, file, expected) in [
+        (
+            COMPONENT,
+            "component A(boolean b) {\n  while (b) {\n    string s = \"a\"\n    «return» log.info(s, «wrong1»)\n  }\n}\n",
+            in_a_body(leave),
+        ),
+        (
+            COMPONENT,
+            "component A(boolean b) {\n  string s = if (b) { «return» «wrong1» } else { \"c\" }\n  <p>@{s}</p>\n}\n",
+            in_a_body(remove).rewritten_as(""),
+        ),
+        (
+            COMPONENT,
+            "component A(string s) {\n  <p>@{match (s) { \"a\" => { «return» «wrong1» }; _ => s }}</p>\n}\n",
+            in_a_body(remove).rewritten_as(""),
+        ),
+        (
+            COMPONENT,
+            "component A(boolean b, boolean c) {\n  string s = if (b) {\n    if (c) { «return» «wrong1» } else { \"c\" }\n  } else { \"d\" }\n  <p>@{s}</p>\n}\n",
+            in_a_body(remove).rewritten_as(""),
+        ),
+        (
+            COMPONENT,
+            "component A(boolean b) {\n  string s = if (b) «return» «wrong1» else \"c\"\n  <p>@{s}</p>\n}\n",
+            in_a_body(remove).rewritten_as(""),
+        ),
+        (
+            COMPONENT,
+            "component A(string s) {\n  <p>@{match (s) { \"a\" => «return» «wrong1»; _ => s }}</p>\n}\n",
+            in_a_body(remove).rewritten_as(""),
+        ),
+        (
+            SERVER,
+            "function void save(string a) {\n  after response { «return» log.info(a, «wrong1») }\n}\n",
+            after_response(remove),
+        ),
+        (
+            SERVER,
+            "function void save(boolean b) {\n  after response {\n    while (b) { «return» log.info(«wrong1») }\n  }\n}\n",
+            after_response(leave),
+        ),
+        (
+            SERVER,
+            "function void save(List<string> l) {\n  after response {\n    for (string s of l) { «return» log.info(s, «wrong1») }\n  }\n}\n",
+            after_response(leave),
+        ),
+    ] {
+        println!("{file}");
+        assert_errors(&[(path, file)], &[expected, unknown("wrong1", None)]);
+    }
+}
+
+#[test]
+fn what_the_error_of_a_return_in_a_block_of_code_says_to_write_works() {
+    let in_a_body = (
+        COMPONENT,
+        "component A(boolean b, boolean c) {\n  §\n}\ncomponent B() { <A b=@{true} c=@{true} /> }\n",
+    );
+    let after_response = (
+        SERVER,
+        concat!(
+            "function void mail(string a) { log.info(a) }\n",
+            "function void save(string a, boolean b, List<string> l) {\n",
+            "  after response {\n    §\n  }\n",
+            "}\n",
+        ),
+    );
+    let row = |place, written, advice, followed| Advised {
+        place,
+        written,
+        advice,
+        followed,
+    };
+    assert_advice_works(&[
+        row(
+            in_a_body,
+            "while (b) {\n    if (c) { return }\n    log.info(b)\n  }",
+            "break",
+            "while (b) {\n    if (c) { break }\n    log.info(b)\n  }",
+        ),
+        row(
+            in_a_body,
+            "while (b) {\n    if (c) return null\n    log.info(b)\n  }",
+            "{ break }",
+            "while (b) {\n    if (c) { break }\n    log.info(b)\n  }",
+        ),
+        row(
+            in_a_body,
+            "while (b) { return <p>@{c}</p> }",
+            "if (…) { <p>…</p> }",
+            "while (b) { break }\n  if (c) { <p>@{c}</p> }",
+        ),
+        row(
+            in_a_body,
+            "string s = if (b) { return \"x\" } else { \"y\" }\n  <p>@{s}@{c}</p>",
+            "return",
+            "string s = if (b) { \"x\" } else { \"y\" }\n  <p>@{s}@{c}</p>",
+        ),
+        row(
+            in_a_body,
+            "string s = if (b) {\n    if (c) { return \"x\" }\n    \"y\"\n  } else { \"z\" }\n  <p>@{s}</p>",
+            "if (…) { … } else { … }",
+            "string s = if (b) {\n    if (c) { \"x\" } else { \"y\" }\n  } else { \"z\" }\n  <p>@{s}</p>",
+        ),
+        row(
+            in_a_body,
+            "string s = if (b) {\n    if (c) { return \"x\" } else { \"y\" }\n  } else { \"z\" }\n  <p>@{s}</p>",
+            "return",
+            "string s = if (b) {\n    if (c) { \"x\" } else { \"y\" }\n  } else { \"z\" }\n  <p>@{s}</p>",
+        ),
+        row(
+            in_a_body,
+            "string s = if (b) return \"x\" else \"y\"\n  <p>@{s}@{c}</p>",
+            "return",
+            "string s = if (b) \"x\" else \"y\"\n  <p>@{s}@{c}</p>",
+        ),
+        row(
+            after_response,
+            "mail(a)\n    if (b) { return }",
+            "return",
+            "mail(a)",
+        ),
+        row(
+            after_response,
+            "while (b) {\n      mail(a)\n      return\n    }",
+            "break",
+            "while (b) {\n      mail(a)\n      break\n    }",
+        ),
+        row(
+            after_response,
+            "for (string s of l) {\n      if (s == \"\") { return }\n      mail(s)\n    }",
+            "break",
+            "for (string s of l) {\n      if (s == \"\") { break }\n      mail(s)\n    }",
+        ),
+        row(
+            after_response,
+            "if (b) {\n      mail(\"b\")\n      return\n    }\n    mail(a)",
+            "return",
+            "if (b) {\n      mail(\"b\")\n    } else {\n      mail(a)\n    }",
+        ),
+    ]);
 }
 
 #[test]

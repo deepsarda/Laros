@@ -56,4 +56,4 @@ SOURCE_FILE@0..47
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
 S024@27..32 "hello": `hello` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>hello</p>, or write it as a string: "hello".
+    fix: Put it inside a tag, like <p><b>x</b> hello</p>.

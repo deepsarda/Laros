@@ -3,10 +3,10 @@
 
 pub mod ast;
 pub mod lexer;
-mod loop_text;
 mod name_case;
 mod parser;
 mod quote;
+mod replaced_globals;
 mod syntax_kind;
 mod tree;
 mod validate;
@@ -15,6 +15,7 @@ pub use lexer::{Lexed, Mode, Piece, Token, lex};
 pub use name_case::right_name;
 pub use parser::{MAX_NESTING_DEPTH, Parse, TypeInLaros, parse_file, type_in_laros};
 pub use quote::{TextSource, TokenList};
+pub use replaced_globals::{Replacement, replaced_js_global};
 // Entry points for examples, a whole file or a fragment of one, with `...` placeholders: for
 // tests only.
 #[doc(hidden)]

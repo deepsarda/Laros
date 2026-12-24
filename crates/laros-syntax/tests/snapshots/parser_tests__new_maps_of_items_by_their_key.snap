@@ -1,0 +1,426 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (368 bytes, trailing-lf) ===
+a = new Map(users.map((User u) => [u.id, u]))
+a = new Map<string, User>(users.map((User u) => [u.id, u]))
+a = new Map(all.filter(f).map((User u) => [g(u.id, 1), u]))
+a = new Map(users.map((User u) => [u.id, u.name]))
+a = new Map(users.map((User u) => [u, u.id]))
+a = new Map(users.map((User u) => [u.id, user]))
+a = new Map(admins ?? users.map((User u) => [u.id, u]))
+=== OUTPUT ===
+SOURCE_FILE@0..368
+  ASSIGN_STMT@0..45
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..45
+      ERROR@4..11
+        NAME@4..7 "new"
+        WHITESPACE@7..8 " "
+        NAME@8..11 "Map"
+      ARG_LIST@11..45
+        L_PAREN@11..12 "("
+        ARG@12..44
+          CALL_EXPR@12..44
+            FIELD_EXPR@12..21
+              PATH_EXPR@12..17
+                NAME@12..17 "users"
+              DOT@17..18 "."
+              NAME@18..21 "map"
+            ARG_LIST@21..44
+              L_PAREN@21..22 "("
+              ARG@22..43
+                LAMBDA_EXPR@22..43
+                  PARAM_LIST@22..30
+                    L_PAREN@22..23 "("
+                    PARAM@23..29
+                      NAME_TYPE@23..27
+                        NAME@23..27 "User"
+                      WHITESPACE@27..28 " "
+                      NAME_DEF@28..29
+                        NAME@28..29 "u"
+                    R_PAREN@29..30 ")"
+                  WHITESPACE@30..31 " "
+                  FAT_ARROW@31..33 "=>"
+                  WHITESPACE@33..34 " "
+                  LIST_EXPR@34..43
+                    L_BRACKET@34..35 "["
+                    FIELD_EXPR@35..39
+                      PATH_EXPR@35..36
+                        NAME@35..36 "u"
+                      DOT@36..37 "."
+                      NAME@37..39 "id"
+                    COMMA@39..40 ","
+                    WHITESPACE@40..41 " "
+                    PATH_EXPR@41..42
+                      NAME@41..42 "u"
+                    R_BRACKET@42..43 "]"
+              R_PAREN@43..44 ")"
+        R_PAREN@44..45 ")"
+  NEWLINE@45..46 "\n"
+  ASSIGN_STMT@46..105
+    PATH_EXPR@46..47
+      NAME@46..47 "a"
+    WHITESPACE@47..48 " "
+    EQ@48..49 "="
+    WHITESPACE@49..50 " "
+    CALL_EXPR@50..105
+      ERROR@50..57
+        NAME@50..53 "new"
+        WHITESPACE@53..54 " "
+        NAME@54..57 "Map"
+      TYPE_ARG_LIST@57..71
+        LT@57..58 "<"
+        NAME_TYPE@58..64
+          KW_STRING@58..64 "string"
+        COMMA@64..65 ","
+        WHITESPACE@65..66 " "
+        NAME_TYPE@66..70
+          NAME@66..70 "User"
+        GT@70..71 ">"
+      ARG_LIST@71..105
+        L_PAREN@71..72 "("
+        ARG@72..104
+          CALL_EXPR@72..104
+            FIELD_EXPR@72..81
+              PATH_EXPR@72..77
+                NAME@72..77 "users"
+              DOT@77..78 "."
+              NAME@78..81 "map"
+            ARG_LIST@81..104
+              L_PAREN@81..82 "("
+              ARG@82..103
+                LAMBDA_EXPR@82..103
+                  PARAM_LIST@82..90
+                    L_PAREN@82..83 "("
+                    PARAM@83..89
+                      NAME_TYPE@83..87
+                        NAME@83..87 "User"
+                      WHITESPACE@87..88 " "
+                      NAME_DEF@88..89
+                        NAME@88..89 "u"
+                    R_PAREN@89..90 ")"
+                  WHITESPACE@90..91 " "
+                  FAT_ARROW@91..93 "=>"
+                  WHITESPACE@93..94 " "
+                  LIST_EXPR@94..103
+                    L_BRACKET@94..95 "["
+                    FIELD_EXPR@95..99
+                      PATH_EXPR@95..96
+                        NAME@95..96 "u"
+                      DOT@96..97 "."
+                      NAME@97..99 "id"
+                    COMMA@99..100 ","
+                    WHITESPACE@100..101 " "
+                    PATH_EXPR@101..102
+                      NAME@101..102 "u"
+                    R_BRACKET@102..103 "]"
+              R_PAREN@103..104 ")"
+        R_PAREN@104..105 ")"
+  NEWLINE@105..106 "\n"
+  ASSIGN_STMT@106..165
+    PATH_EXPR@106..107
+      NAME@106..107 "a"
+    WHITESPACE@107..108 " "
+    EQ@108..109 "="
+    WHITESPACE@109..110 " "
+    CALL_EXPR@110..165
+      ERROR@110..117
+        NAME@110..113 "new"
+        WHITESPACE@113..114 " "
+        NAME@114..117 "Map"
+      ARG_LIST@117..165
+        L_PAREN@117..118 "("
+        ARG@118..164
+          CALL_EXPR@118..164
+            FIELD_EXPR@118..135
+              CALL_EXPR@118..131
+                FIELD_EXPR@118..128
+                  PATH_EXPR@118..121
+                    NAME@118..121 "all"
+                  DOT@121..122 "."
+                  NAME@122..128 "filter"
+                ARG_LIST@128..131
+                  L_PAREN@128..129 "("
+                  ARG@129..130
+                    PATH_EXPR@129..130
+                      NAME@129..130 "f"
+                  R_PAREN@130..131 ")"
+              DOT@131..132 "."
+              NAME@132..135 "map"
+            ARG_LIST@135..164
+              L_PAREN@135..136 "("
+              ARG@136..163
+                LAMBDA_EXPR@136..163
+                  PARAM_LIST@136..144
+                    L_PAREN@136..137 "("
+                    PARAM@137..143
+                      NAME_TYPE@137..141
+                        NAME@137..141 "User"
+                      WHITESPACE@141..142 " "
+                      NAME_DEF@142..143
+                        NAME@142..143 "u"
+                    R_PAREN@143..144 ")"
+                  WHITESPACE@144..145 " "
+                  FAT_ARROW@145..147 "=>"
+                  WHITESPACE@147..148 " "
+                  LIST_EXPR@148..163
+                    L_BRACKET@148..149 "["
+                    CALL_EXPR@149..159
+                      PATH_EXPR@149..150
+                        NAME@149..150 "g"
+                      ARG_LIST@150..159
+                        L_PAREN@150..151 "("
+                        ARG@151..155
+                          FIELD_EXPR@151..155
+                            PATH_EXPR@151..152
+                              NAME@151..152 "u"
+                            DOT@152..153 "."
+                            NAME@153..155 "id"
+                        COMMA@155..156 ","
+                        WHITESPACE@156..157 " "
+                        ARG@157..158
+                          LITERAL_EXPR@157..158
+                            NUMBER@157..158 "1"
+                        R_PAREN@158..159 ")"
+                    COMMA@159..160 ","
+                    WHITESPACE@160..161 " "
+                    PATH_EXPR@161..162
+                      NAME@161..162 "u"
+                    R_BRACKET@162..163 "]"
+              R_PAREN@163..164 ")"
+        R_PAREN@164..165 ")"
+  NEWLINE@165..166 "\n"
+  ASSIGN_STMT@166..216
+    PATH_EXPR@166..167
+      NAME@166..167 "a"
+    WHITESPACE@167..168 " "
+    EQ@168..169 "="
+    WHITESPACE@169..170 " "
+    CALL_EXPR@170..216
+      ERROR@170..177
+        NAME@170..173 "new"
+        WHITESPACE@173..174 " "
+        NAME@174..177 "Map"
+      ARG_LIST@177..216
+        L_PAREN@177..178 "("
+        ARG@178..215
+          CALL_EXPR@178..215
+            FIELD_EXPR@178..187
+              PATH_EXPR@178..183
+                NAME@178..183 "users"
+              DOT@183..184 "."
+              NAME@184..187 "map"
+            ARG_LIST@187..215
+              L_PAREN@187..188 "("
+              ARG@188..214
+                LAMBDA_EXPR@188..214
+                  PARAM_LIST@188..196
+                    L_PAREN@188..189 "("
+                    PARAM@189..195
+                      NAME_TYPE@189..193
+                        NAME@189..193 "User"
+                      WHITESPACE@193..194 " "
+                      NAME_DEF@194..195
+                        NAME@194..195 "u"
+                    R_PAREN@195..196 ")"
+                  WHITESPACE@196..197 " "
+                  FAT_ARROW@197..199 "=>"
+                  WHITESPACE@199..200 " "
+                  LIST_EXPR@200..214
+                    L_BRACKET@200..201 "["
+                    FIELD_EXPR@201..205
+                      PATH_EXPR@201..202
+                        NAME@201..202 "u"
+                      DOT@202..203 "."
+                      NAME@203..205 "id"
+                    COMMA@205..206 ","
+                    WHITESPACE@206..207 " "
+                    FIELD_EXPR@207..213
+                      PATH_EXPR@207..208
+                        NAME@207..208 "u"
+                      DOT@208..209 "."
+                      NAME@209..213 "name"
+                    R_BRACKET@213..214 "]"
+              R_PAREN@214..215 ")"
+        R_PAREN@215..216 ")"
+  NEWLINE@216..217 "\n"
+  ASSIGN_STMT@217..262
+    PATH_EXPR@217..218
+      NAME@217..218 "a"
+    WHITESPACE@218..219 " "
+    EQ@219..220 "="
+    WHITESPACE@220..221 " "
+    CALL_EXPR@221..262
+      ERROR@221..228
+        NAME@221..224 "new"
+        WHITESPACE@224..225 " "
+        NAME@225..228 "Map"
+      ARG_LIST@228..262
+        L_PAREN@228..229 "("
+        ARG@229..261
+          CALL_EXPR@229..261
+            FIELD_EXPR@229..238
+              PATH_EXPR@229..234
+                NAME@229..234 "users"
+              DOT@234..235 "."
+              NAME@235..238 "map"
+            ARG_LIST@238..261
+              L_PAREN@238..239 "("
+              ARG@239..260
+                LAMBDA_EXPR@239..260
+                  PARAM_LIST@239..247
+                    L_PAREN@239..240 "("
+                    PARAM@240..246
+                      NAME_TYPE@240..244
+                        NAME@240..244 "User"
+                      WHITESPACE@244..245 " "
+                      NAME_DEF@245..246
+                        NAME@245..246 "u"
+                    R_PAREN@246..247 ")"
+                  WHITESPACE@247..248 " "
+                  FAT_ARROW@248..250 "=>"
+                  WHITESPACE@250..251 " "
+                  LIST_EXPR@251..260
+                    L_BRACKET@251..252 "["
+                    PATH_EXPR@252..253
+                      NAME@252..253 "u"
+                    COMMA@253..254 ","
+                    WHITESPACE@254..255 " "
+                    FIELD_EXPR@255..259
+                      PATH_EXPR@255..256
+                        NAME@255..256 "u"
+                      DOT@256..257 "."
+                      NAME@257..259 "id"
+                    R_BRACKET@259..260 "]"
+              R_PAREN@260..261 ")"
+        R_PAREN@261..262 ")"
+  NEWLINE@262..263 "\n"
+  ASSIGN_STMT@263..311
+    PATH_EXPR@263..264
+      NAME@263..264 "a"
+    WHITESPACE@264..265 " "
+    EQ@265..266 "="
+    WHITESPACE@266..267 " "
+    CALL_EXPR@267..311
+      ERROR@267..274
+        NAME@267..270 "new"
+        WHITESPACE@270..271 " "
+        NAME@271..274 "Map"
+      ARG_LIST@274..311
+        L_PAREN@274..275 "("
+        ARG@275..310
+          CALL_EXPR@275..310
+            FIELD_EXPR@275..284
+              PATH_EXPR@275..280
+                NAME@275..280 "users"
+              DOT@280..281 "."
+              NAME@281..284 "map"
+            ARG_LIST@284..310
+              L_PAREN@284..285 "("
+              ARG@285..309
+                LAMBDA_EXPR@285..309
+                  PARAM_LIST@285..293
+                    L_PAREN@285..286 "("
+                    PARAM@286..292
+                      NAME_TYPE@286..290
+                        NAME@286..290 "User"
+                      WHITESPACE@290..291 " "
+                      NAME_DEF@291..292
+                        NAME@291..292 "u"
+                    R_PAREN@292..293 ")"
+                  WHITESPACE@293..294 " "
+                  FAT_ARROW@294..296 "=>"
+                  WHITESPACE@296..297 " "
+                  LIST_EXPR@297..309
+                    L_BRACKET@297..298 "["
+                    FIELD_EXPR@298..302
+                      PATH_EXPR@298..299
+                        NAME@298..299 "u"
+                      DOT@299..300 "."
+                      NAME@300..302 "id"
+                    COMMA@302..303 ","
+                    WHITESPACE@303..304 " "
+                    PATH_EXPR@304..308
+                      NAME@304..308 "user"
+                    R_BRACKET@308..309 "]"
+              R_PAREN@309..310 ")"
+        R_PAREN@310..311 ")"
+  NEWLINE@311..312 "\n"
+  ASSIGN_STMT@312..367
+    PATH_EXPR@312..313
+      NAME@312..313 "a"
+    WHITESPACE@313..314 " "
+    EQ@314..315 "="
+    WHITESPACE@315..316 " "
+    CALL_EXPR@316..367
+      ERROR@316..323
+        NAME@316..319 "new"
+        WHITESPACE@319..320 " "
+        NAME@320..323 "Map"
+      ARG_LIST@323..367
+        L_PAREN@323..324 "("
+        ARG@324..366
+          BIN_EXPR@324..366
+            PATH_EXPR@324..330
+              NAME@324..330 "admins"
+            WHITESPACE@330..331 " "
+            QUESTION_QUESTION@331..333 "??"
+            WHITESPACE@333..334 " "
+            CALL_EXPR@334..366
+              FIELD_EXPR@334..343
+                PATH_EXPR@334..339
+                  NAME@334..339 "users"
+                DOT@339..340 "."
+                NAME@340..343 "map"
+              ARG_LIST@343..366
+                L_PAREN@343..344 "("
+                ARG@344..365
+                  LAMBDA_EXPR@344..365
+                    PARAM_LIST@344..352
+                      L_PAREN@344..345 "("
+                      PARAM@345..351
+                        NAME_TYPE@345..349
+                          NAME@345..349 "User"
+                        WHITESPACE@349..350 " "
+                        NAME_DEF@350..351
+                          NAME@350..351 "u"
+                      R_PAREN@351..352 ")"
+                    WHITESPACE@352..353 " "
+                    FAT_ARROW@353..355 "=>"
+                    WHITESPACE@355..356 " "
+                    LIST_EXPR@356..365
+                      L_BRACKET@356..357 "["
+                      FIELD_EXPR@357..361
+                        PATH_EXPR@357..358
+                          NAME@357..358 "u"
+                        DOT@358..359 "."
+                        NAME@359..361 "id"
+                      COMMA@361..362 ","
+                      WHITESPACE@362..363 " "
+                      PATH_EXPR@363..364
+                        NAME@363..364 "u"
+                      R_BRACKET@364..365 "]"
+                R_PAREN@365..366 ")"
+        R_PAREN@366..367 ")"
+  NEWLINE@367..368 "\n"
+=== DIAGNOSTICS ===
+S149@4..7 "new": Laros has no `new`
+    fix: Write `users.indexedBy((User u) => u.id)` instead.
+S149@50..53 "new": Laros has no `new`
+    fix: Write `users.indexedBy((User u) => u.id)` instead.
+S149@110..113 "new": Laros has no `new`
+    fix: Write `all.filter(f).indexedBy((User u) => g(u.id, 1))` instead.
+S149@170..173 "new": Laros has no `new`
+    fix: Write `Map.from(…)` instead.
+S149@221..224 "new": Laros has no `new`
+    fix: Write `Map.from(…)` instead.
+S149@267..270 "new": Laros has no `new`
+    fix: Write `Map.from(…)` instead.
+S149@316..319 "new": Laros has no `new`
+    fix: Write `Map.from(…)` instead.

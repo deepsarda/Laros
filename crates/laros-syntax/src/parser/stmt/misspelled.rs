@@ -12,7 +12,8 @@ use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 use crate::SyntaxKind;
 use crate::parser::closes::continues_value;
 use crate::parser::foreign::{laros_name_of, type_in_code_at};
-use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, returns};
+use crate::parser::stmt::parens::{self, TokensAhead};
+use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, return_in_code};
 use crate::parser::{Parser, expr};
 
 /// Where a misspelled keyword may stand, which says what keywords it can be.
@@ -141,9 +142,8 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
     // Most names go on as no keyword does: `a.b`, `a = b`, `a(b)`.
     let goes_on_as_a_name = match p.nth(1) {
         SyntaxKind::DOT | SyntaxKind::EQ | SyntaxKind::L_BRACKET => true,
-        SyntaxKind::L_PAREN => !borrowed::after_parens(p, 1).is_some_and(|after| {
-            matches!(p.nth(after), SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW)
-        }),
+        SyntaxKind::L_PAREN => !parens::after_parens(p, 1)
+            .is_some_and(|after| matches!(after.kind, SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW)),
         _ => false,
     };
     if goes_on_as_a_name {
@@ -171,11 +171,12 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
     let Some(keyword) = nearest(written, possible) else {
         return;
     };
-    let is_refused = keyword == "return"
-        && matches!(place, KeywordPlace::Statement(list) if returns::refuses_return(p, list));
-    if is_refused {
+    if keyword == "return"
+        && let KeywordPlace::Statement(list) = place
+        && let Some(stands_in) = return_in_code::refused_in(p, list)
+    {
         // Spelled right, it would be the next error.
-        returns::report_return(p);
+        return_in_code::report_return(p, stands_in);
         p.read_word_as(0, keyword);
     } else {
         read_as(p, keyword);
@@ -216,7 +217,7 @@ pub(super) fn read_misspelled_at_keyword(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::AT)
         || p.nth(1) != SyntaxKind::NAME
         || !p.nth_is_contiguous_with_prev(1)
-        || !borrowed::parens_then_brace(p, 2)
+        || !parens::parens_then_brace(p, 2)
     {
         return;
     }
@@ -371,7 +372,7 @@ pub(crate) fn starts_value_after_word(p: &mut Parser<'_>, n: usize) -> bool {
         }
         // A call goes on from a name, and a lambda from none.
         SyntaxKind::L_PAREN => {
-            borrowed::after_parens(p, n).is_some_and(|after| p.nth(after) == SyntaxKind::FAT_ARROW)
+            parens::after_parens(p, n).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW)
         }
         SyntaxKind::L_BRACE
         | SyntaxKind::AT_BRACE
@@ -383,7 +384,7 @@ pub(crate) fn starts_value_after_word(p: &mut Parser<'_>, n: usize) -> bool {
 
 /// Whether `( … ) {` follows the word at the cursor.
 fn is_before_block(p: &mut Parser<'_>) -> bool {
-    borrowed::parens_then_brace(p, 1)
+    parens::parens_then_brace(p, 1)
 }
 
 /// Whether the parentheses after the word at the cursor hold a function's parameter: `(string a)`.
@@ -397,27 +398,37 @@ pub(super) fn holds_parameter(p: &mut Parser<'_>) -> bool {
 /// Whether the parentheses after the word at the cursor hold an `of`, or what other languages have
 /// there: an `in`, or a `;`.
 fn holds_item_of_list(p: &mut Parser<'_>) -> bool {
-    borrowed::close_of_parens(p, 1).is_some_and(|close| {
-        (2..close).any(|n| {
-            p.nth(n) == SyntaxKind::SEMI
-                || p.nth_is_contextual_kw(n, "of")
-                || p.nth_is_contextual_kw(n, "in")
-        })
-    })
+    let Some((close, _)) = parens::close_of(p, 1) else {
+        return false;
+    };
+    let mut tokens = TokensAhead::from(2);
+    loop {
+        let token = tokens.next(p);
+        if token.start >= close.start {
+            return false;
+        }
+        let is_found = token.kind == SyntaxKind::SEMI
+            || parens::is_word(p, token, "of")
+            || parens::is_word(p, token, "in");
+        if is_found {
+            return true;
+        }
+    }
 }
 
 /// Whether the block after the word at the cursor and its parentheses starts with an arm of a
 /// `match`: a pattern on one line, then `=>`.
 fn is_before_arm(p: &mut Parser<'_>) -> bool {
     const LONGEST_PATTERN: usize = 32;
-    let Some(close) = borrowed::close_of_parens(p, 1) else {
+    let Some((_, mut tokens)) = parens::close_of(p, 1) else {
         return false;
     };
-    let first = close + 2;
+    tokens.next(p); // `{`
     let mut open = 0usize;
-    for n in first..first + LONGEST_PATTERN {
-        match p.nth(n) {
-            SyntaxKind::FAT_ARROW if open == 0 => return n > first,
+    for read in 0..LONGEST_PATTERN {
+        let token = tokens.next(p);
+        match token.kind {
+            SyntaxKind::FAT_ARROW if open == 0 => return read > 0,
             SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => open += 1,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if open > 0 => {
                 open -= 1;
@@ -427,7 +438,7 @@ fn is_before_arm(p: &mut Parser<'_>) -> bool {
             | SyntaxKind::R_BRACE
             | SyntaxKind::SEMI
             | SyntaxKind::EOF => return false,
-            _ if n > first && p.nth_break_before(n) => return false,
+            _ if read > 0 && token.break_before => return false,
             _ => {}
         }
     }

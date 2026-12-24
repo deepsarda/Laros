@@ -6,19 +6,21 @@
 //! list still read, where it's told ahead which they are.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{Arg, Code, enough_to_show};
 
 use crate::SyntaxKind;
-use crate::lexer::{own_or, range_usize};
-use crate::loop_text::{LoopStart, advice_for, numbers_in_laros};
-use crate::parser::ahead::{code_at, end_on_line};
-use crate::parser::expr::{self, write_instead};
+use crate::lexer::range_usize;
+use crate::parser::ahead::{Ahead, code_at, end_on_line};
+use crate::parser::expr;
 use crate::parser::foreign::{Place, is_declaring_word, pair_at, type_in_code_at};
+use crate::parser::loop_text::{DOTS, LoopStart, Tokens, advice_for, numbers_in_laros};
+use crate::parser::markup::report_no_parens;
 use crate::parser::parts;
 use crate::parser::stmt::bare_for::{self, at_word_before_list};
 use crate::parser::stmt::for_loop::{
-    parens_with_one_mistake, parse_item, parse_key, skip_rest_of_header,
+    at_key, parens_with_one_mistake, parse_item, parse_key, skip_rest_of_header,
 };
+use crate::parser::stmt::parens::{TokensAhead, is_word};
 use crate::parser::{HeaderEnd, Parser, decls};
 
 /// The most words, like `let` and `mut`, that stand before a header's item, and the most names in the
@@ -113,9 +115,10 @@ pub(super) fn foreign_loop_at(p: &mut Parser<'_>, start: usize) -> Option<Foreig
         return None;
     }
     let end = end_on_line(p, list);
-    let written = &p.text()[list..end];
+    let pieces = p.pieces_in(list..end);
+    let written = Tokens::of(&pieces);
     // After `of`, a `range` may be the person's own function.
-    let counts = numbers_in_laros(written).is_some() && (!is_of || written.contains(".."));
+    let counts = numbers_in_laros(p, written).is_some() && (!is_of || written.holds(&DOTS));
     // One with its `)` lacks the `(` alone.
     let has_close = is_of && has_type && code_at(p, end).kind == SyntaxKind::R_PAREN;
     let is_as_in_laros = !by_range && !is_colon && !counts;
@@ -137,12 +140,17 @@ pub(super) fn foreign_loop_at(p: &mut Parser<'_>, start: usize) -> Option<Foreig
 /// Whether the list of a header stands before its item, with an `as` between them: `(todos as todo)`.
 /// The first token in its parentheses is lookahead token `first`. In Laros an `as` before the `of` is
 /// the item's name.
-fn has_list_first(p: &mut Parser<'_>, first: usize) -> bool {
+pub(super) fn has_list_first(p: &mut Parser<'_>, first: usize) -> bool {
     /// In tokens.
     const LONGEST_LIST: usize = 24;
+    let is_before_list = |p: &Parser<'_>, token: Ahead| {
+        token.kind == SyntaxKind::COLON || is_word(p, token, "of") || is_word(p, token, "in")
+    };
+    let mut tokens = TokensAhead::from(first);
     let mut depth = 0usize;
-    for n in first..first + LONGEST_LIST {
-        match p.nth(n) {
+    for read in 0..LONGEST_LIST {
+        let token = tokens.next(p);
+        match token.kind {
             SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => depth += 1,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET if depth > 0 => depth -= 1,
             SyntaxKind::R_PAREN
@@ -150,18 +158,19 @@ fn has_list_first(p: &mut Parser<'_>, first: usize) -> bool {
             | SyntaxKind::L_BRACE
             | SyntaxKind::R_BRACE
             | SyntaxKind::STRING_OPEN
+            | SyntaxKind::MULTILINE_STRING_OPEN
             | SyntaxKind::SEMI
             | SyntaxKind::EOF => return false,
-            SyntaxKind::NAME if depth == 0 && n > first => {
-                if p.nth_text(n) == "as" {
-                    let next = p.nth(n + 1);
+            SyntaxKind::NAME if depth == 0 && read > 0 => {
+                if is_word(p, token, "as") {
+                    let next = tokens.next(p);
                     let has_item = !matches!(
-                        next,
+                        next.kind,
                         SyntaxKind::R_PAREN | SyntaxKind::L_BRACE | SyntaxKind::EOF
                     );
-                    return has_item && !is_before_list(p, n + 1);
+                    return has_item && !is_before_list(p, next);
                 }
-                if is_before_list(p, n) {
+                if is_before_list(p, token) {
                     return false;
                 }
             }
@@ -230,8 +239,7 @@ fn is_before_list(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth(n) == SyntaxKind::COLON || at_word_before_list(p, n)
 }
 
-/// Parses the header at the cursor, which `found` was told of, with its one error. At an `@for`
-/// with no parentheses, the lexer has said it.
+/// Parses the header at the cursor, which `found` was told of, with its one error.
 pub(super) fn parse_foreign_loop(
     p: &mut Parser<'_>,
     start: LoopStart,
@@ -257,27 +265,37 @@ pub(super) fn parse_foreign_loop(
     p.report_unless_said(swallowed, header.is_some());
     if let Some(header) = header {
         cover_between(p, word, header);
-        if start.has_said_parens(&p.text()[header]) {
-            p.cover(header);
-        } else {
-            let shown = format!("{} {}", start.word(), shown_header(&p.text()[header]));
-            report(p, start, header, shown);
-        }
+        let shown = format!("{} {}", start.word(), shown_header(&p.text()[header]));
+        report(p, start, header, shown);
     }
     HeaderEnd::Broken
 }
 
-/// The error over `header`, whose loop is `shown` so.
+/// The error of a loop with this `header`, which is `shown` so.
 fn report(p: &mut Parser<'_>, start: LoopStart, header: TextRange, shown: String) {
-    let written = &p.text()[header];
-    // A `)` whose `(` is missing is no part of the list.
-    let written = written
-        .strip_suffix(')')
-        .filter(|inside| inside.matches(')').count() == inside.matches('(').count())
-        .unwrap_or(written);
-    let advice = advice_for(start, written);
-    let advice = advice.unwrap_or_else(|| write_instead(&start.example()));
-    p.error_over(Code::S159, header, [Arg::Text(shown.into()), advice]);
+    let advice = advice_for(p, start, header.into());
+    let advice = advice.unwrap_or_else(|| start.write(start.example()));
+    report_header(p, start, header, shown, advice);
+}
+
+/// The one error of the loop that `start` starts, once its `header` is read: over that header, which is
+/// `shown` so, or at an `@for` whose parentheses it lacks.
+pub(super) fn report_header(
+    p: &mut Parser<'_>,
+    start: LoopStart,
+    header: TextRange,
+    shown: String,
+    advice: Arg,
+) {
+    p.cover(header);
+    if start.is_said() {
+        return;
+    }
+    if let Some(keyword) = start.lacks_parens() {
+        report_no_parens(p, keyword, advice);
+    } else {
+        p.error_at(Code::S159, header, [Arg::Text(shown.into()), advice]);
+    }
 }
 
 /// Makes what stands between the token `before` a header and the `header` part of its error: the `$`
@@ -292,18 +310,19 @@ pub(super) fn cover_between(p: &mut Parser<'_>, before: Option<TextRange>, heade
 /// advice has the names without it.
 pub(super) fn cover_dollars(p: &mut Parser<'_>, before: Option<TextRange>, header: TextRange) {
     let start = before.map_or(header.start(), TextRange::end);
-    let from = usize::from(start);
-    let text = &p.text()[from..header.end().into()];
-    let at: Vec<_> = text.match_indices('$').map(|(at, _)| from + at).collect();
-    for dollar in at {
-        p.cover(range_usize(dollar, dollar + 1));
+    let pieces = p.pieces_in(start.into()..header.end().into());
+    for dollar in pieces.iter().filter(|piece| piece.text() == "$") {
+        p.cover(range_usize(dollar.range().start, dollar.range().end));
     }
 }
 
 /// A `header` as its error quotes it.
 pub(super) fn shown_header(header: &str) -> &str {
-    let line = if header.contains('\n') { "" } else { header };
-    own_or(line, "…")
+    if header.contains('\n') {
+        "…"
+    } else {
+        enough_to_show(header)
+    }
 }
 
 /// Reads the header's item and list, and a key where it has one.
@@ -346,7 +365,7 @@ fn read_header(p: &mut Parser<'_>, found: ForeignLoop) {
         skip_numbers(p, found.end);
     } else {
         expr::expect_expr_after(p, "of");
-        if p.at(SyntaxKind::SEMI) {
+        if at_key(p) {
             parse_key(p);
         }
     }

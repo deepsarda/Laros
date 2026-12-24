@@ -4,11 +4,11 @@
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, quoted_word_end, range_usize};
+use crate::lexer::{CommentEnd, Mode, quoted_word_end, range_usize, refused_comment_end};
 use crate::parser::{HoleEnd, Parser};
 
 use super::attr_fix::{Value, written_right};
-use super::bare_value::{BareValue, at_root_path, block_comment_end, rest_in_brackets};
+use super::bare_value::{BareValue, at_root_path, comment_end, rest_in_brackets};
 use super::insertion::{InsertionIn, parse_insertion};
 use super::quoted_value::{QuotedValue, ValuePart};
 
@@ -17,7 +17,8 @@ use super::quoted_value::{QuotedValue, ValuePart};
 pub(super) enum AttrEnd {
     /// Read whole, as one Laros has.
     Read,
-    /// With a value that's no Laros value, reported (`S120`).
+    /// With a value that's reported, after which the tag goes on: no Laros value (`S120`), or an
+    /// `@{` left open before the rest of the tag (`S021`).
     Refused,
     /// With no value after its `=`, reported (`S065`).
     Missing,
@@ -44,11 +45,13 @@ pub(super) fn parse_tag_attribute(p: &mut Parser<'_>, tag: &str) -> AttrEnd {
 fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     // `src=//cdn.example.com/a.png` holds no comment. A `/* … */` is one, before the value it
     // comes with, and with none it's what stands in the value's place.
-    let rest = &p.text()[p.offset()..];
-    if rest.starts_with("//")
-        || (rest.starts_with("/*")
-            && !matches!(p.current(), SyntaxKind::STRING_OPEN | SyntaxKind::AT_BRACE))
+    let text = p.text_in_reach();
+    let rest = text[p.offset()..].trim_start_matches([' ', '\t']);
+    let start = text.len() - rest.len();
+    if text[p.offset()..].starts_with("//")
+        || (rest.starts_with("/*") && !is_comment_before_value(p, start))
     {
+        p.bump_blanks_to(start);
         return parse_refused_value(p, tag, name);
     }
     let missing_at = match p.current() {
@@ -58,10 +61,10 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
             let hole = parse_insertion(p, InsertionIn::Tag);
             p.switch_mode(Mode::Tag);
             val.complete(p, SyntaxKind::ATTR_VALUE_HOLE);
-            return if hole == HoleEnd::Closed {
-                AttrEnd::Read
-            } else {
-                AttrEnd::CutAtLine
+            return match hole {
+                HoleEnd::Closed => AttrEnd::Read,
+                HoleEnd::TagGoesOn => AttrEnd::Refused,
+                HoleEnd::CutAtLine | HoleEnd::Open => AttrEnd::CutAtLine,
             };
         }
         // At its line's end, the error stands right after the `=`, never at whatever starts the
@@ -77,6 +80,26 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     };
     p.error_missing_value(missing_at, "=");
     AttrEnd::Missing
+}
+
+/// Whether the `/*` at byte `at` is a comment before an attribute's value, as in `a=/* b */"c"`, and
+/// not what stands in its place. In a one-line hole, one left open is: it hides the rest of the
+/// hole's line, and so whatever value was to come (Compiler → 10. The front end → The parser →
+/// Recovery, rule 3).
+///
+/// It's told from the text, as far as the comments there go. A token would come with every `/*` on
+/// the rest of the line, all of it read again for the next value: `a=/* a=/* a=/*`.
+fn is_comment_before_value(p: &Parser<'_>, mut at: usize) -> bool {
+    let text = p.text_in_reach();
+    while text[at..].starts_with("/*") || text[at..].starts_with("//") {
+        let (end, how) = refused_comment_end(text, at);
+        match how {
+            CommentEnd::AtAnother => return false,
+            CommentEnd::AtLineEnd if p.in_one_line_hole() => return true,
+            _ => at = p.blanks_end(end),
+        }
+    }
+    text[at..].starts_with('"') || text[at..].starts_with("@{")
 }
 
 /// `"…"`, read in `Mode::AttrText`, with its one-line `@{ }` holes. When it was left open, and so
@@ -137,11 +160,11 @@ fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     }
     let start = p.offset();
     let mut value = Value::new(p.text(), start);
-    if let Some(end) = quoted_word_end(p.text(), start) {
+    if let Some(end) = quoted_word_end(p.text_in_reach(), start) {
         value.quoted = true;
         p.bump_text_to(SyntaxKind::ATTR_TEXT, end);
     } else {
-        if let Some(end) = block_comment_end(p.text(), start) {
+        if let Some(end) = comment_end(p.text_in_reach(), start) {
             value.comment = true;
             p.bump_text_to(SyntaxKind::ATTR_TEXT, end);
         }

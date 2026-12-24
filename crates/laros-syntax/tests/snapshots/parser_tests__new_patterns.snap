@@ -1,0 +1,275 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (233 bytes, trailing-lf) ===
+a = new RegExp("a")
+a = new RegExp("a", "i")
+a = new RegExp("a", "m")
+a = new RegExp("a", "s")
+a = new RegExp("a", "gimsu")
+a = new RegExp("a", "smi")
+a = new RegExp("a", "g")
+a = new RegExp("a", "")
+a = new RegExp("^\\d+$").test(s)
+=== OUTPUT ===
+SOURCE_FILE@0..233
+  ASSIGN_STMT@0..19
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    CALL_EXPR@4..19
+      ERROR@4..14
+        NAME@4..7 "new"
+        WHITESPACE@7..8 " "
+        NAME@8..14 "RegExp"
+      ARG_LIST@14..19
+        L_PAREN@14..15 "("
+        ARG@15..18
+          STRING_EXPR@15..18
+            STRING_OPEN@15..16 "\""
+            STRING_TEXT@16..17 "a"
+            STRING_CLOSE@17..18 "\""
+        R_PAREN@18..19 ")"
+  NEWLINE@19..20 "\n"
+  ASSIGN_STMT@20..44
+    PATH_EXPR@20..21
+      NAME@20..21 "a"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    CALL_EXPR@24..44
+      ERROR@24..34
+        NAME@24..27 "new"
+        WHITESPACE@27..28 " "
+        NAME@28..34 "RegExp"
+      ARG_LIST@34..44
+        L_PAREN@34..35 "("
+        ARG@35..38
+          STRING_EXPR@35..38
+            STRING_OPEN@35..36 "\""
+            STRING_TEXT@36..37 "a"
+            STRING_CLOSE@37..38 "\""
+        COMMA@38..39 ","
+        WHITESPACE@39..40 " "
+        ARG@40..43
+          STRING_EXPR@40..43
+            STRING_OPEN@40..41 "\""
+            STRING_TEXT@41..42 "i"
+            STRING_CLOSE@42..43 "\""
+        R_PAREN@43..44 ")"
+  NEWLINE@44..45 "\n"
+  ASSIGN_STMT@45..69
+    PATH_EXPR@45..46
+      NAME@45..46 "a"
+    WHITESPACE@46..47 " "
+    EQ@47..48 "="
+    WHITESPACE@48..49 " "
+    CALL_EXPR@49..69
+      ERROR@49..59
+        NAME@49..52 "new"
+        WHITESPACE@52..53 " "
+        NAME@53..59 "RegExp"
+      ARG_LIST@59..69
+        L_PAREN@59..60 "("
+        ARG@60..63
+          STRING_EXPR@60..63
+            STRING_OPEN@60..61 "\""
+            STRING_TEXT@61..62 "a"
+            STRING_CLOSE@62..63 "\""
+        COMMA@63..64 ","
+        WHITESPACE@64..65 " "
+        ARG@65..68
+          STRING_EXPR@65..68
+            STRING_OPEN@65..66 "\""
+            STRING_TEXT@66..67 "m"
+            STRING_CLOSE@67..68 "\""
+        R_PAREN@68..69 ")"
+  NEWLINE@69..70 "\n"
+  ASSIGN_STMT@70..94
+    PATH_EXPR@70..71
+      NAME@70..71 "a"
+    WHITESPACE@71..72 " "
+    EQ@72..73 "="
+    WHITESPACE@73..74 " "
+    CALL_EXPR@74..94
+      ERROR@74..84
+        NAME@74..77 "new"
+        WHITESPACE@77..78 " "
+        NAME@78..84 "RegExp"
+      ARG_LIST@84..94
+        L_PAREN@84..85 "("
+        ARG@85..88
+          STRING_EXPR@85..88
+            STRING_OPEN@85..86 "\""
+            STRING_TEXT@86..87 "a"
+            STRING_CLOSE@87..88 "\""
+        COMMA@88..89 ","
+        WHITESPACE@89..90 " "
+        ARG@90..93
+          STRING_EXPR@90..93
+            STRING_OPEN@90..91 "\""
+            STRING_TEXT@91..92 "s"
+            STRING_CLOSE@92..93 "\""
+        R_PAREN@93..94 ")"
+  NEWLINE@94..95 "\n"
+  ASSIGN_STMT@95..123
+    PATH_EXPR@95..96
+      NAME@95..96 "a"
+    WHITESPACE@96..97 " "
+    EQ@97..98 "="
+    WHITESPACE@98..99 " "
+    CALL_EXPR@99..123
+      ERROR@99..109
+        NAME@99..102 "new"
+        WHITESPACE@102..103 " "
+        NAME@103..109 "RegExp"
+      ARG_LIST@109..123
+        L_PAREN@109..110 "("
+        ARG@110..113
+          STRING_EXPR@110..113
+            STRING_OPEN@110..111 "\""
+            STRING_TEXT@111..112 "a"
+            STRING_CLOSE@112..113 "\""
+        COMMA@113..114 ","
+        WHITESPACE@114..115 " "
+        ARG@115..122
+          STRING_EXPR@115..122
+            STRING_OPEN@115..116 "\""
+            STRING_TEXT@116..121 "gimsu"
+            STRING_CLOSE@121..122 "\""
+        R_PAREN@122..123 ")"
+  NEWLINE@123..124 "\n"
+  ASSIGN_STMT@124..150
+    PATH_EXPR@124..125
+      NAME@124..125 "a"
+    WHITESPACE@125..126 " "
+    EQ@126..127 "="
+    WHITESPACE@127..128 " "
+    CALL_EXPR@128..150
+      ERROR@128..138
+        NAME@128..131 "new"
+        WHITESPACE@131..132 " "
+        NAME@132..138 "RegExp"
+      ARG_LIST@138..150
+        L_PAREN@138..139 "("
+        ARG@139..142
+          STRING_EXPR@139..142
+            STRING_OPEN@139..140 "\""
+            STRING_TEXT@140..141 "a"
+            STRING_CLOSE@141..142 "\""
+        COMMA@142..143 ","
+        WHITESPACE@143..144 " "
+        ARG@144..149
+          STRING_EXPR@144..149
+            STRING_OPEN@144..145 "\""
+            STRING_TEXT@145..148 "smi"
+            STRING_CLOSE@148..149 "\""
+        R_PAREN@149..150 ")"
+  NEWLINE@150..151 "\n"
+  ASSIGN_STMT@151..175
+    PATH_EXPR@151..152
+      NAME@151..152 "a"
+    WHITESPACE@152..153 " "
+    EQ@153..154 "="
+    WHITESPACE@154..155 " "
+    CALL_EXPR@155..175
+      ERROR@155..165
+        NAME@155..158 "new"
+        WHITESPACE@158..159 " "
+        NAME@159..165 "RegExp"
+      ARG_LIST@165..175
+        L_PAREN@165..166 "("
+        ARG@166..169
+          STRING_EXPR@166..169
+            STRING_OPEN@166..167 "\""
+            STRING_TEXT@167..168 "a"
+            STRING_CLOSE@168..169 "\""
+        COMMA@169..170 ","
+        WHITESPACE@170..171 " "
+        ARG@171..174
+          STRING_EXPR@171..174
+            STRING_OPEN@171..172 "\""
+            STRING_TEXT@172..173 "g"
+            STRING_CLOSE@173..174 "\""
+        R_PAREN@174..175 ")"
+  NEWLINE@175..176 "\n"
+  ASSIGN_STMT@176..199
+    PATH_EXPR@176..177
+      NAME@176..177 "a"
+    WHITESPACE@177..178 " "
+    EQ@178..179 "="
+    WHITESPACE@179..180 " "
+    CALL_EXPR@180..199
+      ERROR@180..190
+        NAME@180..183 "new"
+        WHITESPACE@183..184 " "
+        NAME@184..190 "RegExp"
+      ARG_LIST@190..199
+        L_PAREN@190..191 "("
+        ARG@191..194
+          STRING_EXPR@191..194
+            STRING_OPEN@191..192 "\""
+            STRING_TEXT@192..193 "a"
+            STRING_CLOSE@193..194 "\""
+        COMMA@194..195 ","
+        WHITESPACE@195..196 " "
+        ARG@196..198
+          STRING_EXPR@196..198
+            STRING_OPEN@196..197 "\""
+            STRING_CLOSE@197..198 "\""
+        R_PAREN@198..199 ")"
+  NEWLINE@199..200 "\n"
+  ASSIGN_STMT@200..232
+    PATH_EXPR@200..201
+      NAME@200..201 "a"
+    WHITESPACE@201..202 " "
+    EQ@202..203 "="
+    WHITESPACE@203..204 " "
+    CALL_EXPR@204..232
+      FIELD_EXPR@204..229
+        CALL_EXPR@204..224
+          ERROR@204..214
+            NAME@204..207 "new"
+            WHITESPACE@207..208 " "
+            NAME@208..214 "RegExp"
+          ARG_LIST@214..224
+            L_PAREN@214..215 "("
+            ARG@215..223
+              STRING_EXPR@215..223
+                STRING_OPEN@215..216 "\""
+                STRING_TEXT@216..217 "^"
+                STRING_ESCAPE@217..219 "\\\\"
+                STRING_TEXT@219..222 "d+$"
+                STRING_CLOSE@222..223 "\""
+            R_PAREN@223..224 ")"
+        DOT@224..225 "."
+        NAME@225..229 "test"
+      ARG_LIST@229..232
+        L_PAREN@229..230 "("
+        ARG@230..231
+          PATH_EXPR@230..231
+            NAME@230..231 "s"
+        R_PAREN@231..232 ")"
+  NEWLINE@232..233 "\n"
+=== DIAGNOSTICS ===
+S149@4..7 "new": Laros has no `new`
+    fix: Write `regex("a")` instead.
+S149@24..27 "new": Laros has no `new`
+    fix: Write `regex("a", ignoreCase: true)` instead.
+S149@49..52 "new": Laros has no `new`
+    fix: Write `regex("a", multiline: true)` instead.
+S149@74..77 "new": Laros has no `new`
+    fix: Write `regex("a", dotAll: true)` instead.
+S149@99..102 "new": Laros has no `new`
+    fix: Write `regex("a", ignoreCase: true, multiline: true, dotAll: true)` instead.
+S149@128..131 "new": Laros has no `new`
+    fix: Write `regex("a", ignoreCase: true, multiline: true, dotAll: true)` instead.
+S149@155..158 "new": Laros has no `new`
+    fix: Write `regex("a")` instead.
+S149@180..183 "new": Laros has no `new`
+    fix: Write `regex("a")` instead.
+S149@204..207 "new": Laros has no `new`
+    fix: Write `regex("^\\d+$")` instead.

@@ -27,12 +27,16 @@ fn a_for_without_parentheses_is_one_error() {
         "markup_for_without_parentheses",
         Entry::Content,
         input,
-        &[no_parentheses(input, "@for x {", "@for (… of x; key …) {")],
+        &[no_parentheses(
+            input,
+            "@for x {",
+            "@for (Item item of x; key item.id) {",
+        )],
     );
 }
 
-/// The fix writes what's there of `Type name of list; key …`, and `…` for each part that isn't. Two
-/// names can't both be the item's, so neither is written.
+/// The fix writes what's there of `Type name of list; key …`, and a type and a key that suit the list's
+/// name for each that isn't.
 #[test]
 fn a_for_without_parentheses_keeps_the_parts_of_its_header_in_the_fix() {
     for (name, input, quoted, meant) in [
@@ -40,19 +44,13 @@ fn a_for_without_parentheses_keeps_the_parts_of_its_header_in_the_fix() {
             "markup_for_without_parentheses_with_a_name_and_a_list",
             "<ul>@for x of names { <li>a</li> }</ul>",
             "@for x of names {",
-            "@for (… x of names; key …) {",
+            "@for (string x of names; key x) {",
         ),
         (
             "markup_for_without_parentheses_with_a_type_too",
             "<ul>@for string x of names { <li>a</li> }</ul>",
             "@for string x of names {",
-            "@for (string x of names; key …) {",
-        ),
-        (
-            "markup_for_without_parentheses_with_two_names",
-            "<ul>@for a, b of names { <li>a</li> }</ul>",
-            "@for a, b of names {",
-            "@for (… of names; key …) {",
+            "@for (string x of names; key x) {",
         ),
     ] {
         assert_parse(
@@ -64,30 +62,46 @@ fn a_for_without_parentheses_keeps_the_parts_of_its_header_in_the_fix() {
     }
 }
 
+/// Two names are a list's index and item, or a map's key and value, and the fix has the loop of each.
+#[test]
+fn a_for_without_parentheses_over_two_names_has_the_loop_of_a_list_and_of_a_map() {
+    let input = "<ul>@for a, b of names { <li>a</li> }</ul>";
+    let error = Diag {
+        fix: "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `@@for`.".to_owned(),
+        ..no_parentheses(input, "@for a, b of names {", "")
+    };
+    assert_parse(
+        "markup_for_without_parentheses_with_two_names",
+        Entry::Content,
+        input,
+        &[error],
+    );
+}
+
 /// With no `of`, what stands there is the list. `as n` is how Svelte names the item, and `(n.id)`
-/// its key.
+/// its key, which tells that an item isn't a `string`.
 #[test]
 fn a_for_with_only_its_list_or_as_svelte_writes_it_is_one_error_and_keeps_its_block() {
     for (name, header, meant) in [
         (
             "markup_for_with_a_list_alone",
             "@for names {",
-            "@for (… of names; key …) {",
+            "@for (string name of names; key name) {",
         ),
         (
             "markup_for_with_a_call_alone",
             "@for names.sorted() {",
-            "@for (… of names.sorted(); key …) {",
+            "@for (string name of names.sorted(); key name) {",
         ),
         (
             "markup_for_with_a_list_as_a_name",
             "@for names as n {",
-            "@for (… n of names; key …) {",
+            "@for (string n of names; key n) {",
         ),
         (
             "markup_for_with_a_list_as_a_name_and_a_key",
             "@for names as n (n.id) {",
-            "@for (… n of names; key …) {",
+            "@for (Item n of names; key n.id) {",
         ),
     ] {
         let input = format!("<ul>{header}\n  <li>a</li>\n}} b</ul>\n<p>c</p>");
@@ -109,7 +123,7 @@ fn a_for_with_only_its_opening_parenthesis_missing_is_one_error_and_keeps_its_bl
         (
             "markup_for_with_no_opening_parenthesis",
             "@for x of names) {",
-            "@for (… x of names; key …) {",
+            "@for (string x of names; key x) {",
         ),
         (
             "markup_for_with_no_opening_parenthesis_and_a_key",

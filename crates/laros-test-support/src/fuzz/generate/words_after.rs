@@ -102,7 +102,7 @@ impl Writer<'_> {
             }
             End::LambdaBlock => {
                 self.lambda_head();
-                self.scope_block(depth, Ctx::Function);
+                self.function_block(depth);
             }
         }
     }
@@ -256,7 +256,7 @@ impl Writer<'_> {
                 self.text(" = ");
                 self.value_ending(depth, end);
             }
-            (2, _) if ctx == Ctx::Function => {
+            (2, _) if ctx == Ctx::Function && self.takes_return() => {
                 self.text("return ");
                 self.value_ending(depth, end);
             }
@@ -279,10 +279,7 @@ impl Writer<'_> {
                 self.text("effect ");
                 self.scope_block(depth, Ctx::Function);
             }
-            (1, Ctx::Function) => {
-                self.text("after response ");
-                self.scope_block(depth, Ctx::Function);
-            }
+            (1, Ctx::Function) => self.after_response(depth),
             (1, Ctx::Test | Ctx::Ui) => self.function(depth),
             (2, Ctx::Function | Ctx::Ui | Ctx::Branch) => {
                 self.if_statement(depth, ctx.of_a_branch());

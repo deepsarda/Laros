@@ -29,6 +29,7 @@ use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, NoteId};
 use crate::SyntaxKind;
 use crate::lexer::syntax_anchor;
 use crate::parser::cursor::Step;
+use crate::parser::cursor::error_args::{expected_found, is_junk, note, quoted, token};
 use crate::parser::{Checkpoint, Parser};
 
 /// Every error of one parse, in the order found.
@@ -69,9 +70,12 @@ struct Recorded {
     /// Found by a token on its own (the lexer's errors, and a placeholder in a file), not
     /// by a production of the grammar.
     from_token: bool,
-    /// It's one of a skipped token, and no mistake [found](Errors::found) any more. Its text may be
-    /// skipped again, as part of what's around it, and it's taken out of their number only once.
-    skipped: bool,
+    /// It's among the mistakes [found](Errors::found): not a [whole comment's](is_whole_comment), nor
+    /// one of a skipped token. Skipped text may be skipped again, as part of what's around it, and its
+    /// errors are taken out of their number only once.
+    counted: bool,
+    /// It says again what a mistake found after it does.
+    said_by_another: bool,
 }
 
 impl Recorded {
@@ -81,18 +85,19 @@ impl Recorded {
             .direct_range()
             .expect("a syntax error is anchored at its text");
         Self {
+            counted: !is_whole_comment(&error),
             error,
             range,
             from_token,
-            skipped: false,
+            said_by_another: false,
         }
     }
 }
 
 impl Errors {
     pub(super) fn push_from_token(&mut self, error: Diagnostic) {
-        self.found += 1;
         let recorded = Recorded::new(error, true);
+        self.found += usize::from(recorded.counted);
         match recorded.error.code {
             Code::S004 => self.comment_runs_to_end = true,
             Code::S041 => self.open_js_comment_end = Some(recorded.range.end()),
@@ -110,7 +115,8 @@ impl Errors {
         let part_of_another = merged(&mut self.part_of_another);
         let after_arrows = self.tokens_after_stray_arrows(text);
         self.list.retain(|rec| {
-            !(rec.from_token && is_covered(&covered, rec.range))
+            !rec.said_by_another
+                && !(rec.from_token && is_covered(&covered, rec.range))
                 && !is_covered(&part_of_another, rec.range)
                 && (rec.from_token
                     || says_left_open(rec.error.code)
@@ -176,53 +182,15 @@ const fn said_at_a_token(code: Code) -> bool {
     )
 }
 
-/// `S020`'s arguments: what was `expected`, what was `found`, and the fix. A found token
-/// that belongs to nothing there (`junk`) is to be removed; anything else follows where the
-/// expected thing is missing.
-pub(crate) fn expected_found(expected: Arg, found: Arg, junk: bool) -> [Arg; 3] {
-    let fix = if junk {
-        Arg::Note(
-            NoteId::RemoveOrWriteInItsPlace,
-            [found.clone(), expected.clone()].into(),
-        )
-    } else {
-        Arg::Note(NoteId::AddHere, [expected.clone()].into())
-    };
-    [expected, found, fix]
-}
-
-/// Whether a token of `kind` is clearly extra wherever something is expected and missing:
-/// an operator that stands only between two values, so nothing the parser expects starts
-/// with it. `-` and `!` start values, `<` and `>` open and close tags and type arguments,
-/// and `=`, `:` and `=>` follow what's missing before them, so none of those is.
-pub(crate) const fn is_junk(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::PLUS
-            | SyntaxKind::STAR
-            | SyntaxKind::SLASH
-            | SyntaxKind::PERCENT
-            | SyntaxKind::EQ_EQ
-            | SyntaxKind::BANG_EQ
-            | SyntaxKind::LT_EQ
-            | SyntaxKind::AMP_AMP
-            | SyntaxKind::PIPE_PIPE
-            | SyntaxKind::QUESTION_QUESTION
-            | SyntaxKind::PLUS_EQ
-            | SyntaxKind::MINUS_EQ
-            | SyntaxKind::STAR_EQ
-            | SyntaxKind::SLASH_EQ
-            | SyntaxKind::PERCENT_EQ
-            | SyntaxKind::REFUSED_ASSIGN
-            | SyntaxKind::REFUSED_EQ_EQ_EQ
-            | SyntaxKind::REFUSED_BANG_EQ_EQ
-            | SyntaxKind::REFUSED_STAR_STAR
-            | SyntaxKind::REFUSED_BIT_AND
-            | SyntaxKind::REFUSED_BIT_XOR
-            | SyntaxKind::REFUSED_SHL
-            | SyntaxKind::REFUSED_SHR
-            | SyntaxKind::REFUSED_USHR
-    )
+/// Whether `error` is about a comment as JavaScript writes one, and where that comment ends is known.
+/// It reads as the `<!-- -->` it should be, so the code around it has no mistake for it. An `S003` with
+/// no edit is a `//` whose end is a guess.
+const fn is_whole_comment(error: &Diagnostic) -> bool {
+    match error.code {
+        Code::S003 => error.edit.is_some(),
+        Code::S042 => true,
+        _ => false,
+    }
 }
 
 /// `ranges`, sorted, with overlapping and touching ranges merged.
@@ -248,29 +216,6 @@ fn is_covered(covered: &[TextRange], range: TextRange) -> bool {
         let region = covered[i];
         region.contains_range(range) && (range.start() < region.end() || region.is_empty())
     })
-}
-
-/// A fixed note of the catalogue, with no holes of its own.
-pub(crate) fn note(id: NoteId) -> Arg {
-    Arg::Note(id, [].into())
-}
-
-/// A token the parser expected, written out in backquotes: `` `{` ``.
-pub(crate) fn token(text: &str) -> Arg {
-    quoted(Arg::Text(text.into()))
-}
-
-/// Code from the file, `quote`, in backquotes: `` `else` ``.
-pub(crate) fn quoted(quote: Arg) -> Arg {
-    Arg::Note(NoteId::Quoted, [quote].into())
-}
-
-/// Either of two tokens the parser expected, each in backquotes: `` `,` or `)` ``.
-pub(crate) fn either(a: &str, b: &str) -> Arg {
-    Arg::Note(
-        NoteId::EitherQuoted,
-        [Arg::Text(a.into()), Arg::Text(b.into())].into(),
-    )
 }
 
 impl Parser<'_> {
@@ -409,10 +354,20 @@ impl Parser<'_> {
         };
         self.cover(skipped);
         for rec in &mut self.errors.list[cp.errors()..] {
-            if rec.from_token && !rec.skipped && skipped.contains_range(rec.range) {
-                rec.skipped = true;
+            if rec.from_token && rec.counted && skipped.contains_range(rec.range) {
+                rec.counted = false;
                 self.errors.found -= 1;
             }
+        }
+    }
+
+    /// Drops the first error of `code` recorded since `cp` about text that starts at `start`, when
+    /// there's one: the mistake just found says it too. What else is wrong in that text is still
+    /// reported, unlike with [`Self::make_part_of_error`].
+    pub(crate) fn drop_as_said(&mut self, cp: Checkpoint, code: Code, start: TextSize) {
+        let mut since = self.errors.list[cp.errors()..].iter_mut();
+        if let Some(rec) = since.find(|rec| rec.error.code == code && rec.range.start() == start) {
+            rec.said_by_another = true;
         }
     }
 
@@ -433,19 +388,27 @@ impl Parser<'_> {
         since.iter().map(|rec| rec.error.code)
     }
 
+    /// [`Self::codes_since`] `cp`, without a [whole comment's](is_whole_comment).
+    pub(in crate::parser) fn mistakes_since(&self, cp: Checkpoint) -> impl Iterator<Item = Code> {
+        let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
+        let mistakes = since.iter().filter(|rec| !is_whole_comment(&rec.error));
+        mistakes.map(|rec| rec.error.code)
+    }
+
     /// The error that the token at `range`, the one consumed last, reported on its own.
     pub(super) fn last_token_error(&self, range: TextRange) -> Option<Diagnostic> {
         let last = self.errors.list.last()?;
         (last.from_token && last.range == range).then(|| last.error.clone())
     }
 
-    /// Whether an error recorded since `cp`, in the text from `start` on, is one to report: not a
-    /// token's own in text that's [covered](Self::cover).
+    /// Whether an error recorded since `cp`, in the text from `start` on, is one to report, not a
+    /// token's own in text that's [covered](Self::cover) or a [whole comment's](is_whole_comment).
     pub(super) fn reports_error_since(&self, cp: Checkpoint, start: TextSize) -> bool {
         let covered = self.errors.covered.iter().rev();
         let covered = covered.take_while(|text| text.start() >= start);
         self.errors.list[cp.errors()..].iter().any(|rec| {
-            !(rec.from_token && covered.clone().any(|text| text.contains_range(rec.range)))
+            !is_whole_comment(&rec.error)
+                && !(rec.from_token && covered.clone().any(|text| text.contains_range(rec.range)))
         })
     }
 
@@ -484,6 +447,28 @@ impl Parser<'_> {
         let mut error = Diagnostic::new(code, anchor, args);
         error.edit = edit;
         rec.error = error;
+    }
+
+    /// Gives the first [mistake](Self::mistakes_since) recorded since `cp`, when it's one of code `found`,
+    /// another advice: its last argument, which `advice` works out from the error, or leaves as it is.
+    /// For one whose own advice is right only where its text could stand.
+    pub(in crate::parser) fn amend_advice_since(
+        &mut self,
+        cp: Checkpoint,
+        found: Code,
+        advice: impl FnOnce(&Diagnostic) -> Option<Arg>,
+    ) {
+        let mut since = self.errors.list[cp.errors()..].iter_mut();
+        let first = since.find(|rec| !is_whole_comment(&rec.error));
+        let Some(rec) = first.filter(|rec| rec.error.code == found) else {
+            return;
+        };
+        if let Some(advice) = advice(&rec.error)
+            && let Some(last) = rec.error.args.last_mut()
+        {
+            *last = advice;
+            rec.error.edit = None;
+        }
     }
 
     /// Reports `S020`, "expected `expected`, found …", at the current token, unless it's a

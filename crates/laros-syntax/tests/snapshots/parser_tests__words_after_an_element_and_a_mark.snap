@@ -57,4 +57,4 @@ SOURCE_FILE@0..45
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
 S024@26..30 "! Hi": `! Hi` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>! Hi</p>, or write it as a string: "! Hi".
+    fix: Put it inside a tag, like <p><b>x</b>! Hi</p>.

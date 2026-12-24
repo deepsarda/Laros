@@ -1,0 +1,235 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (217 bytes, trailing-lf) ===
+x = Todo {
+  id:
+    title
+  title
+    : t.name
+  done: true
+}
+x = Todo { id: a; title: b; }
+x = {
+  id
+    : 1,
+  title
+    .size: 2,
+}
+x = {
+  id: a,
+  title:
+    b,
+}
+g(() => {
+  id
+  title
+})
+if (a) { id; title }
+=== OUTPUT ===
+SOURCE_FILE@0..217
+  ASSIGN_STMT@0..62
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    RECORD_EXPR@4..62
+      NAME_TYPE@4..8
+        NAME@4..8 "Todo"
+      WHITESPACE@8..9 " "
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      RECORD_FIELD@13..26
+        NAME_REF@13..15
+          NAME@13..15 "id"
+        COLON@15..16 ":"
+        NEWLINE@16..17 "\n"
+        WHITESPACE@17..21 "    "
+        PATH_EXPR@21..26
+          NAME@21..26 "title"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      RECORD_FIELD@29..47
+        NAME_REF@29..34
+          NAME@29..34 "title"
+        NEWLINE@34..35 "\n"
+        WHITESPACE@35..39 "    "
+        COLON@39..40 ":"
+        WHITESPACE@40..41 " "
+        FIELD_EXPR@41..47
+          PATH_EXPR@41..42
+            NAME@41..42 "t"
+          DOT@42..43 "."
+          NAME@43..47 "name"
+      NEWLINE@47..48 "\n"
+      WHITESPACE@48..50 "  "
+      RECORD_FIELD@50..60
+        NAME_REF@50..54
+          NAME@50..54 "done"
+        COLON@54..55 ":"
+        WHITESPACE@55..56 " "
+        LITERAL_EXPR@56..60
+          KW_TRUE@56..60 "true"
+      NEWLINE@60..61 "\n"
+      R_BRACE@61..62 "}"
+  NEWLINE@62..63 "\n"
+  ASSIGN_STMT@63..92
+    PATH_EXPR@63..64
+      NAME@63..64 "x"
+    WHITESPACE@64..65 " "
+    EQ@65..66 "="
+    WHITESPACE@66..67 " "
+    RECORD_EXPR@67..92
+      NAME_TYPE@67..71
+        NAME@67..71 "Todo"
+      WHITESPACE@71..72 " "
+      L_BRACE@72..73 "{"
+      WHITESPACE@73..74 " "
+      RECORD_FIELD@74..79
+        NAME_REF@74..76
+          NAME@74..76 "id"
+        COLON@76..77 ":"
+        WHITESPACE@77..78 " "
+        PATH_EXPR@78..79
+          NAME@78..79 "a"
+      SEMI@79..80 ";"
+      WHITESPACE@80..81 " "
+      RECORD_FIELD@81..89
+        NAME_REF@81..86
+          NAME@81..86 "title"
+        COLON@86..87 ":"
+        WHITESPACE@87..88 " "
+        PATH_EXPR@88..89
+          NAME@88..89 "b"
+      SEMI@89..90 ";"
+      WHITESPACE@90..91 " "
+      R_BRACE@91..92 "}"
+  NEWLINE@92..93 "\n"
+  ASSIGN_STMT@93..136
+    PATH_EXPR@93..94
+      NAME@93..94 "x"
+    WHITESPACE@94..95 " "
+    EQ@95..96 "="
+    WHITESPACE@96..97 " "
+    MAP_EXPR@97..136
+      L_BRACE@97..98 "{"
+      NEWLINE@98..99 "\n"
+      WHITESPACE@99..101 "  "
+      MAP_ENTRY@101..111
+        PATH_EXPR@101..103
+          NAME@101..103 "id"
+        NEWLINE@103..104 "\n"
+        WHITESPACE@104..108 "    "
+        COLON@108..109 ":"
+        WHITESPACE@109..110 " "
+        LITERAL_EXPR@110..111
+          NUMBER@110..111 "1"
+      COMMA@111..112 ","
+      NEWLINE@112..113 "\n"
+      WHITESPACE@113..115 "  "
+      MAP_ENTRY@115..133
+        FIELD_EXPR@115..130
+          PATH_EXPR@115..120
+            NAME@115..120 "title"
+          NEWLINE@120..121 "\n"
+          WHITESPACE@121..125 "    "
+          DOT@125..126 "."
+          NAME@126..130 "size"
+        COLON@130..131 ":"
+        WHITESPACE@131..132 " "
+        LITERAL_EXPR@132..133
+          NUMBER@132..133 "2"
+      COMMA@133..134 ","
+      NEWLINE@134..135 "\n"
+      R_BRACE@135..136 "}"
+  NEWLINE@136..137 "\n"
+  ASSIGN_STMT@137..169
+    PATH_EXPR@137..138
+      NAME@137..138 "x"
+    WHITESPACE@138..139 " "
+    EQ@139..140 "="
+    WHITESPACE@140..141 " "
+    BRACES_EXPR@141..169
+      L_BRACE@141..142 "{"
+      NEWLINE@142..143 "\n"
+      WHITESPACE@143..145 "  "
+      RECORD_FIELD@145..150
+        NAME_REF@145..147
+          NAME@145..147 "id"
+        COLON@147..148 ":"
+        WHITESPACE@148..149 " "
+        PATH_EXPR@149..150
+          NAME@149..150 "a"
+      COMMA@150..151 ","
+      NEWLINE@151..152 "\n"
+      WHITESPACE@152..154 "  "
+      RECORD_FIELD@154..166
+        NAME_REF@154..159
+          NAME@154..159 "title"
+        COLON@159..160 ":"
+        NEWLINE@160..161 "\n"
+        WHITESPACE@161..165 "    "
+        PATH_EXPR@165..166
+          NAME@165..166 "b"
+      COMMA@166..167 ","
+      NEWLINE@167..168 "\n"
+      R_BRACE@168..169 "}"
+  NEWLINE@169..170 "\n"
+  EXPR_STMT@170..195
+    CALL_EXPR@170..195
+      PATH_EXPR@170..171
+        NAME@170..171 "g"
+      ARG_LIST@171..195
+        L_PAREN@171..172 "("
+        ARG@172..194
+          LAMBDA_EXPR@172..194
+            PARAM_LIST@172..174
+              L_PAREN@172..173 "("
+              R_PAREN@173..174 ")"
+            WHITESPACE@174..175 " "
+            FAT_ARROW@175..177 "=>"
+            WHITESPACE@177..178 " "
+            BLOCK@178..194
+              L_BRACE@178..179 "{"
+              NEWLINE@179..180 "\n"
+              WHITESPACE@180..182 "  "
+              EXPR_STMT@182..184
+                PATH_EXPR@182..184
+                  NAME@182..184 "id"
+              NEWLINE@184..185 "\n"
+              WHITESPACE@185..187 "  "
+              EXPR_STMT@187..192
+                PATH_EXPR@187..192
+                  NAME@187..192 "title"
+              NEWLINE@192..193 "\n"
+              R_BRACE@193..194 "}"
+        R_PAREN@194..195 ")"
+  NEWLINE@195..196 "\n"
+  IF_STMT@196..216
+    KW_IF@196..198 "if"
+    WHITESPACE@198..199 " "
+    CONDITION@199..202
+      L_PAREN@199..200 "("
+      PATH_EXPR@200..201
+        NAME@200..201 "a"
+      R_PAREN@201..202 ")"
+    WHITESPACE@202..203 " "
+    BLOCK@203..216
+      L_BRACE@203..204 "{"
+      WHITESPACE@204..205 " "
+      EXPR_STMT@205..207
+        PATH_EXPR@205..207
+          NAME@205..207 "id"
+      SEMI@207..208 ";"
+      WHITESPACE@208..209 " "
+      EXPR_STMT@209..214
+        PATH_EXPR@209..214
+          NAME@209..214 "title"
+      WHITESPACE@214..215 " "
+      R_BRACE@215..216 "}"
+  NEWLINE@216..217 "\n"
+=== DIAGNOSTICS ===
+(none)

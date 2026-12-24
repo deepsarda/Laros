@@ -19,11 +19,16 @@ enum Meant {
 use Meant::{Anywhere, Called};
 
 /// The table's names, and what each one's advice says to use. The tag `f` has tests of its own.
-const NAMES: [(&str, Meant, &str); 19] = [
+const NAMES: [(&str, Meant, &str); 20] = [
     (
         "useState",
         Anywhere,
         "`mut number count = 0` for a value that changes",
+    ),
+    (
+        "useReducer",
+        Anywhere,
+        "`mut number state = 0`, and `state = reducer(state, …)` for `dispatch(…)`",
     ),
     (
         "useEffect",

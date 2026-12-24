@@ -348,10 +348,8 @@ impl Parser<'_> {
         let is_right = swallowed.is_empty() && self.recorded_errors() == before + 1;
         let own = self.header_before_word(at).or(own);
         let keyword = without.keyword().unwrap_or_default();
-        let shown = own.clone().map(|own| {
-            let own = &self.text()[own];
-            self.header_to_show(keyword, own, is_right)
-        });
+        let shown = own.clone();
+        let shown = shown.map(|own| self.header_to_show(keyword, own, is_right));
         let is_rewritten = shown.as_ref().is_some_and(|shown| shown.is_rewritten);
         if let Some(own) = own.filter(|_| is_rewritten && (is_recorded || is_said)) {
             let from = usize::from(at.end()).min(own.end);
@@ -417,6 +415,19 @@ impl Parser<'_> {
         let ends_value = |c: char| c.is_ascii_alphanumeric() || "_)]\"?".contains(c);
         let is_whole = has_block && end > start && self.text()[start..end].ends_with(ends_value);
         is_whole.then_some(start..end)
+    }
+
+    /// Makes the innermost level one that no indentation ends: it was counted at its first token,
+    /// since its opening is missing, and that token may be an opening of its own, like a tag's `<`.
+    pub(super) fn leave_level_unopened(&mut self) {
+        let around = self.nest.iter().rev().nth(1);
+        let deepest = around.and_then(|open| open.deepest_suspect);
+        if let Some(level) = self.nest.last_mut() {
+            level.deepest_suspect = deepest;
+            if level.suspect_indent.take().is_some() {
+                self.open_suspects -= 1;
+            }
+        }
     }
 
     /// The innermost open bracket (elements and type arguments don't count).

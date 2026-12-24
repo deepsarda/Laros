@@ -27,12 +27,14 @@ impl<'a> Writer<'a> {
             self.write_type(token, written, Kind::NoMember);
             return;
         }
-        if let Some(ty) = OfBrowser::of(&written) {
+        let next = self.tokens.get(self.at);
+        let takes_args = next.is_some_and(|next| next.kind == SyntaxKind::LT);
+        let first_arg = self.tokens.get(self.at + 1).filter(|_| takes_args);
+        let first_arg = first_arg.map(|&first| self.text_of(first));
+        if let Some(ty) = OfBrowser::of(&written, first_arg) {
             self.write_type_of_browser(token, ty);
             return;
         }
-        let next = self.tokens.get(self.at);
-        let takes_args = next.is_some_and(|next| next.kind == SyntaxKind::LT);
         if holds_anything(&written) && (self.any == AnyValue::LeftOut || self.is_inside_record()) {
             (self.holds_anything, self.changed) = (true, true);
             self.write_untold(token);

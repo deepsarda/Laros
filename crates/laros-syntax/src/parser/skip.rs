@@ -27,8 +27,8 @@ enum Frame {
     /// The code of a one-line hole, a string's `${ }` or the `@{ }` of a quoted attribute
     /// value, ending at its `}` or with its line.
     Hole,
-    /// The code of JSX's `{ }` in a tag, ending at its `}` or at a line break directly in it:
-    /// brackets inside, like a handler's body, may span lines.
+    /// The code of JSX's `{ }` in a tag, ending at its `}` or at a line break directly in it
+    /// ([`Parser::finish_jsx_line`]): brackets inside, like a handler's body, may span lines.
     JsxBraces,
     /// What follows `@for`, `@match` or `@catch` in content: code up to and including its block.
     Control,
@@ -209,6 +209,7 @@ impl Parser<'_> {
     /// Consumes an element, from its `<` through its end tag.
     pub(super) fn skip_element(&mut self) {
         let caller_mode = self.mode();
+        self.bump_trivia();
         self.switch_mode(Mode::Tag);
         self.skip_from(Frame::Tag { name: None }, caller_mode);
     }
@@ -236,10 +237,11 @@ impl Parser<'_> {
         while let Some(top) = open.frames.last() {
             self.switch_mode(top.mode());
             // The blanks after an `@if`'s last block are content, even where the text ends. A
-            // one-line string or hole left open there ends as at a line's end, with its error.
+            // one-line string or hole left open there ends as at a line's end, with its error, and
+            // so do JSX's braces.
             let ends_later = matches!(
                 top,
-                Frame::If { after_block: true } | Frame::Str { multi: false }
+                Frame::If { after_block: true } | Frame::Str { multi: false } | Frame::JsxBraces
             ) || self.in_one_line_hole();
             if !ends_later
                 && self.at(SyntaxKind::EOF)
@@ -248,6 +250,8 @@ impl Parser<'_> {
                 if matches!(top, Frame::Tag { .. }) {
                     // A `/*` read to the end as the tag's comment is no text of what's around.
                     self.bump_trivia();
+                } else if matches!(open.frames.first(), Some(Frame::JsxBraces)) {
+                    self.finish_jsx_line();
                 }
                 break;
             }
@@ -407,7 +411,7 @@ impl Parser<'_> {
     }
 
     /// The frame the construct at the current token opens, if it opens one. Switches to
-    /// `Mode::Tag` for a start tag, whose `<` is read there.
+    /// `Mode::Tag` for a start tag, whose `<` is read there, and not the comment before it.
     fn opening_frame(&mut self) -> Option<Frame> {
         let mode = self.mode();
         let frame = match self.current() {
@@ -421,6 +425,7 @@ impl Parser<'_> {
             SyntaxKind::STRING_OPEN => Frame::Str { multi: false },
             SyntaxKind::MULTILINE_STRING_OPEN => Frame::Str { multi: true },
             SyntaxKind::LT if mode == Mode::Tag || self.at_code_tag_start() => {
+                self.bump_trivia();
                 self.switch_mode(Mode::Tag);
                 Frame::Tag { name: None }
             }
@@ -452,12 +457,16 @@ impl Parser<'_> {
         if let Some(Frame::If { after_block: true }) = open.frames.last() {
             return match else_after_block(self) {
                 Some(ElseWord::Else) => Step::Replace(Frame::Else { stray: false }),
-                Some(ElseWord::ElseIf(_)) => {
+                Some(ElseWord::ElseIf { .. }) => {
                     self.eat(SyntaxKind::AT);
                     Step::Replace(Frame::If { after_block: false })
                 }
                 None => Step::PopOnly,
             };
+        }
+        // Nor here: a comment may take every line below with it.
+        if matches!(open.frames.last(), Some(Frame::JsxBraces)) && self.finish_jsx_line() {
+            return Step::PopOnly;
         }
         let kind = self.current();
         let Some(top) = open.frames.last_mut() else {

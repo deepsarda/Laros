@@ -1,0 +1,200 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (194 bytes, trailing-lf) ===
+function string f(number n) { return "a" if n == 1 else "b" }
+function void g(number n) {
+  save(1, "a" if n == 1 else "b", id: 2)
+  number m = 1 if (n > 1) else 2
+  h()
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..194
+  FUNCTION_DECL@0..61
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_STRING@9..15 "string"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "f"
+    PARAM_LIST@17..27
+      L_PAREN@17..18 "("
+      PARAM@18..26
+        NAME_TYPE@18..24
+          KW_NUMBER@18..24 "number"
+        WHITESPACE@24..25 " "
+        NAME_DEF@25..26
+          NAME@25..26 "n"
+      R_PAREN@26..27 ")"
+    WHITESPACE@27..28 " "
+    BLOCK@28..61
+      L_BRACE@28..29 "{"
+      WHITESPACE@29..30 " "
+      RETURN_STMT@30..59
+        KW_RETURN@30..36 "return"
+        WHITESPACE@36..37 " "
+        ERROR@37..59
+          STRING_EXPR@37..40
+            STRING_OPEN@37..38 "\""
+            STRING_TEXT@38..39 "a"
+            STRING_CLOSE@39..40 "\""
+          WHITESPACE@40..41 " "
+          KW_IF@41..43 "if"
+          WHITESPACE@43..44 " "
+          BIN_EXPR@44..50
+            PATH_EXPR@44..45
+              NAME@44..45 "n"
+            WHITESPACE@45..46 " "
+            EQ_EQ@46..48 "=="
+            WHITESPACE@48..49 " "
+            LITERAL_EXPR@49..50
+              NUMBER@49..50 "1"
+          WHITESPACE@50..51 " "
+          KW_ELSE@51..55 "else"
+          WHITESPACE@55..56 " "
+          STRING_EXPR@56..59
+            STRING_OPEN@56..57 "\""
+            STRING_TEXT@57..58 "b"
+            STRING_CLOSE@58..59 "\""
+      WHITESPACE@59..60 " "
+      R_BRACE@60..61 "}"
+  NEWLINE@61..62 "\n"
+  FUNCTION_DECL@62..171
+    KW_FUNCTION@62..70 "function"
+    WHITESPACE@70..71 " "
+    NAME_TYPE@71..75
+      KW_VOID@71..75 "void"
+    WHITESPACE@75..76 " "
+    NAME_DEF@76..77
+      NAME@76..77 "g"
+    PARAM_LIST@77..87
+      L_PAREN@77..78 "("
+      PARAM@78..86
+        NAME_TYPE@78..84
+          KW_NUMBER@78..84 "number"
+        WHITESPACE@84..85 " "
+        NAME_DEF@85..86
+          NAME@85..86 "n"
+      R_PAREN@86..87 ")"
+    WHITESPACE@87..88 " "
+    BLOCK@88..171
+      L_BRACE@88..89 "{"
+      NEWLINE@89..90 "\n"
+      WHITESPACE@90..92 "  "
+      EXPR_STMT@92..130
+        CALL_EXPR@92..130
+          PATH_EXPR@92..96
+            NAME@92..96 "save"
+          ARG_LIST@96..130
+            L_PAREN@96..97 "("
+            ARG@97..98
+              LITERAL_EXPR@97..98
+                NUMBER@97..98 "1"
+            COMMA@98..99 ","
+            WHITESPACE@99..100 " "
+            ARG@100..122
+              ERROR@100..122
+                STRING_EXPR@100..103
+                  STRING_OPEN@100..101 "\""
+                  STRING_TEXT@101..102 "a"
+                  STRING_CLOSE@102..103 "\""
+                WHITESPACE@103..104 " "
+                KW_IF@104..106 "if"
+                WHITESPACE@106..107 " "
+                BIN_EXPR@107..113
+                  PATH_EXPR@107..108
+                    NAME@107..108 "n"
+                  WHITESPACE@108..109 " "
+                  EQ_EQ@109..111 "=="
+                  WHITESPACE@111..112 " "
+                  LITERAL_EXPR@112..113
+                    NUMBER@112..113 "1"
+                WHITESPACE@113..114 " "
+                KW_ELSE@114..118 "else"
+                WHITESPACE@118..119 " "
+                STRING_EXPR@119..122
+                  STRING_OPEN@119..120 "\""
+                  STRING_TEXT@120..121 "b"
+                  STRING_CLOSE@121..122 "\""
+            COMMA@122..123 ","
+            WHITESPACE@123..124 " "
+            ARG@124..129
+              NAME_REF@124..126
+                NAME@124..126 "id"
+              COLON@126..127 ":"
+              WHITESPACE@127..128 " "
+              LITERAL_EXPR@128..129
+                NUMBER@128..129 "2"
+            R_PAREN@129..130 ")"
+      NEWLINE@130..131 "\n"
+      WHITESPACE@131..133 "  "
+      VALUE_DECL@133..163
+        NAME_TYPE@133..139
+          KW_NUMBER@133..139 "number"
+        WHITESPACE@139..140 " "
+        NAME_DEF@140..141
+          NAME@140..141 "m"
+        WHITESPACE@141..142 " "
+        EQ@142..143 "="
+        WHITESPACE@143..144 " "
+        ERROR@144..163
+          LITERAL_EXPR@144..145
+            NUMBER@144..145 "1"
+          WHITESPACE@145..146 " "
+          KW_IF@146..148 "if"
+          WHITESPACE@148..149 " "
+          PAREN_EXPR@149..156
+            L_PAREN@149..150 "("
+            BIN_EXPR@150..155
+              PATH_EXPR@150..151
+                NAME@150..151 "n"
+              WHITESPACE@151..152 " "
+              GT@152..153 ">"
+              WHITESPACE@153..154 " "
+              LITERAL_EXPR@154..155
+                NUMBER@154..155 "1"
+            R_PAREN@155..156 ")"
+          WHITESPACE@156..157 " "
+          KW_ELSE@157..161 "else"
+          WHITESPACE@161..162 " "
+          LITERAL_EXPR@162..163
+            NUMBER@162..163 "2"
+      NEWLINE@163..164 "\n"
+      WHITESPACE@164..166 "  "
+      EXPR_STMT@166..169
+        CALL_EXPR@166..169
+          PATH_EXPR@166..167
+            NAME@166..167 "h"
+          ARG_LIST@167..169
+            L_PAREN@167..168 "("
+            R_PAREN@168..169 ")"
+      NEWLINE@169..170 "\n"
+      R_BRACE@170..171 "}"
+  NEWLINE@171..172 "\n"
+  RECORD_DECL@172..193
+    NAME@172..178 "record"
+    WHITESPACE@178..179 " "
+    NAME_DEF@179..180
+      NAME@179..180 "R"
+    WHITESPACE@180..181 " "
+    L_BRACE@181..182 "{"
+    WHITESPACE@182..183 " "
+    FIELD_DECL@183..191
+      NAME_TYPE@183..189
+        KW_STRING@183..189 "string"
+      WHITESPACE@189..190 " "
+      NAME_DEF@190..191
+        NAME@190..191 "s"
+    WHITESPACE@191..192 " "
+    R_BRACE@192..193 "}"
+  NEWLINE@193..194 "\n"
+=== DIAGNOSTICS ===
+S159@41..43 "if": Laros has no `a if b else c`
+    fix: Write `if (n == 1) "a" else "b"` instead.
+S159@104..106 "if": Laros has no `a if b else c`
+    fix: Write `if (n == 1) "a" else "b"` instead.
+S159@146..148 "if": Laros has no `a if b else c`
+    fix: Write `if (n > 1) 1 else 2` instead.

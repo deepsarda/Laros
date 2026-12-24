@@ -8,7 +8,7 @@
 //! Markup is told by its characters in places, and what tells it may be a line below. Those places
 //! read [`Parser::text_in_reach`], for the same reason.
 
-use crate::lexer::{Lexed, Mode, lex, ts};
+use crate::lexer::{Lexed, Mode, Src, blanks_end, lex, ts};
 use crate::parser::Parser;
 
 /// The code from a byte on, as far as it was read. What a look ahead finds is kept by this, so that
@@ -39,6 +39,15 @@ impl<'a> Parser<'a> {
     /// The text up to [there](Self::text_end). A place in it is the same place in the whole text.
     pub(in crate::parser) fn text_in_reach(&self) -> &'a str {
         &self.text[..self.text_end()]
+    }
+
+    /// Where the spaces, line breaks and comments that start at byte `at` end.
+    pub(in crate::parser) fn blanks_end(&self, at: usize) -> usize {
+        let src = Src {
+            file: self.file,
+            text: self.text_in_reach(),
+        };
+        blanks_end(src, at)
     }
 
     /// The next token at or after byte `at`, read in `mode`. The text ends at byte `end` where one is

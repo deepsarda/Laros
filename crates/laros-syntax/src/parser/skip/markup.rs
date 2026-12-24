@@ -39,6 +39,35 @@ impl Parser<'_> {
         self.skip_from(frame, Mode::Tag)
     }
 
+    /// Whether nothing is left on the cursor's line of the code in JSX's braces.
+    ///
+    /// A `//` or a `/*` that runs on to the line's end is the last of that code, and taken with it,
+    /// as text. Left to the markup around the braces, it would be text there too, where each tag in
+    /// it opens braces and a comment of its own, which hide the rest of the line once more: in
+    /// `<b { /* <b { /* <b { /*`, each `{` would have it read again.
+    pub(super) fn finish_jsx_line(&mut self) -> bool {
+        let line_end = self.end_of_line().min(self.text_end());
+        let mut at = self.offset();
+        loop {
+            at = self.blanks_end(at);
+            if at >= line_end {
+                return true;
+            }
+            let rest = &self.text()[at..line_end];
+            let close = match rest.strip_prefix("/*") {
+                Some(body) => body.find("*/"),
+                None if rest.starts_with("//") => None,
+                None => return false,
+            };
+            match close {
+                Some(close) => at += "/*".len() + close + "*/".len(),
+                None => break,
+            }
+        }
+        self.bump_text_to(SyntaxKind::ATTR_TEXT, line_end);
+        true
+    }
+
     /// The frame of the quoted value whose `"` is at the cursor.
     pub(super) fn quoted_value_frame(&mut self) -> Frame {
         let quote = self.current_token_start();

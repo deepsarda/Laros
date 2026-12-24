@@ -135,7 +135,7 @@ S129  attribute written more than once on one tag
 S130  `else` straight after the block of an `@if`'s last `else`
 S131  closing tag with no name, where there's nothing for it to close
 S140  type arguments after a value that isn't a name
-S141  rate whose number isn't written in decimal
+S141  rate whose number isn't in decimal, or that has no duration after its `per`
 S142  case in a pattern whose name starts lowercase
 S143  `${ }` in a pattern's string
 S144  `)`, `]` or `}` where a bracket of another kind closes
@@ -156,7 +156,7 @@ S158  `assert`, `mock` or `provide` outside a `test`
 S159  statement of another language, like `switch` or `throw`, or a keyword spelled wrong
 S160  `${ }` in an import's path, an exported name or a test's name
 S170  pattern after `is`, like `shape is Circle(r)`
-S171  blank between a number and its unit (`5 s`)
+S171  blank between a number and its unit (`5 s`, `5 seconds`)
 S172  record or tuple written where one type goes, like `{ name: string }`
 S173  `=` or `+=` after a value, where no assignment can stand, like `if (a = b)`
 S174  type written before a name and again after it, like `number a: number`
@@ -169,6 +169,7 @@ S180  `return` in the body of a component, a page or a layout, like `component C
 S181  two of JavaScript's imports in one, like `import React, { useState } from "react"`
 S182  one declaration of several names, like `int a = 1, b = 2`
 S183  an address without its quotes in code or CSS, like `https://example.com`
+S184  `return` in an `after response` block, like `after response { return }`
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired

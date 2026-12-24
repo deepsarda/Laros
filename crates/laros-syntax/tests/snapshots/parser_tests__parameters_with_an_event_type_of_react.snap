@@ -1,0 +1,115 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (145 bytes, trailing-lf) ===
+function void onClick(e: React.MouseEvent<HTMLButtonElement>) { g(e) }
+function void onSubmit(e: React.FormEvent) { g(e) }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..145
+  FUNCTION_DECL@0..70
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..21
+      NAME@14..21 "onClick"
+    PARAM_LIST@21..61
+      L_PAREN@21..22 "("
+      PARAM@22..60
+        NAME_DEF@22..23
+          NAME@22..23 "e"
+        ERROR@23..24
+          COLON@23..24 ":"
+        WHITESPACE@24..25 " "
+        ERROR@25..60
+          NAME_TYPE@25..60
+            NAME@25..30 "React"
+            DOT@30..31 "."
+            NAME@31..41 "MouseEvent"
+            TYPE_ARG_LIST@41..60
+              LT@41..42 "<"
+              NAME_TYPE@42..59
+                NAME@42..59 "HTMLButtonElement"
+              GT@59..60 ">"
+      R_PAREN@60..61 ")"
+    WHITESPACE@61..62 " "
+    BLOCK@62..70
+      L_BRACE@62..63 "{"
+      WHITESPACE@63..64 " "
+      EXPR_STMT@64..68
+        CALL_EXPR@64..68
+          PATH_EXPR@64..65
+            NAME@64..65 "g"
+          ARG_LIST@65..68
+            L_PAREN@65..66 "("
+            ARG@66..67
+              PATH_EXPR@66..67
+                NAME@66..67 "e"
+            R_PAREN@67..68 ")"
+      WHITESPACE@68..69 " "
+      R_BRACE@69..70 "}"
+  NEWLINE@70..71 "\n"
+  FUNCTION_DECL@71..122
+    KW_FUNCTION@71..79 "function"
+    WHITESPACE@79..80 " "
+    NAME_TYPE@80..84
+      KW_VOID@80..84 "void"
+    WHITESPACE@84..85 " "
+    NAME_DEF@85..93
+      NAME@85..93 "onSubmit"
+    PARAM_LIST@93..113
+      L_PAREN@93..94 "("
+      PARAM@94..112
+        NAME_DEF@94..95
+          NAME@94..95 "e"
+        ERROR@95..96
+          COLON@95..96 ":"
+        WHITESPACE@96..97 " "
+        ERROR@97..112
+          NAME_TYPE@97..112
+            NAME@97..102 "React"
+            DOT@102..103 "."
+            NAME@103..112 "FormEvent"
+      R_PAREN@112..113 ")"
+    WHITESPACE@113..114 " "
+    BLOCK@114..122
+      L_BRACE@114..115 "{"
+      WHITESPACE@115..116 " "
+      EXPR_STMT@116..120
+        CALL_EXPR@116..120
+          PATH_EXPR@116..117
+            NAME@116..117 "g"
+          ARG_LIST@117..120
+            L_PAREN@117..118 "("
+            ARG@118..119
+              PATH_EXPR@118..119
+                NAME@118..119 "e"
+            R_PAREN@119..120 ")"
+      WHITESPACE@120..121 " "
+      R_BRACE@121..122 "}"
+  NEWLINE@122..123 "\n"
+  RECORD_DECL@123..144
+    NAME@123..129 "record"
+    WHITESPACE@129..130 " "
+    NAME_DEF@130..131
+      NAME@130..131 "R"
+    WHITESPACE@131..132 " "
+    L_BRACE@132..133 "{"
+    WHITESPACE@133..134 " "
+    FIELD_DECL@134..142
+      NAME_TYPE@134..140
+        KW_STRING@134..140 "string"
+      WHITESPACE@140..141 " "
+      NAME_DEF@141..142
+        NAME@141..142 "s"
+    WHITESPACE@142..143 " "
+    R_BRACE@143..144 "}"
+  NEWLINE@144..145 "\n"
+=== DIAGNOSTICS ===
+S104@22..60 "e: React.MouseEvent<HTMLButtonElement>": `e: React.MouseEvent<HTMLButtonElement>` is in TypeScript's order: in Laros the type comes first
+    fix: Write `dom.MouseEvent e`.
+S104@94..112 "e: React.FormEvent": `e: React.FormEvent` is in TypeScript's order: in Laros the type comes first
+    fix: Write `dom.SubmitEvent e`.

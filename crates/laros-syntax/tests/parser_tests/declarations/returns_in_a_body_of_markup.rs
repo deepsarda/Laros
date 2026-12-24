@@ -1,9 +1,11 @@
 //! "A body has no `return`: its markup stands in it. `return <p>…</p>`, `return (<p>…</p>)` and
-//! `return null`, directly in the body of a component, a page or a layout, or in an `if`, a `for` or
-//! a `match` arm there, are one compile error each, at the `return`. What stands after it is still
-//! read, so it adds none. A function, a lambda and a handler inside the body have their `return` as
-//! anywhere" (Language specification → Declarations → Components, pages and layouts, rule 8). A
-//! `return` with markup below it is in `early_returns_in_a_body_of_markup.rs`.
+//! `return null`, directly in the body of a component, a page or a layout, or in an `if`, a `for`, a
+//! `while` or a `match` arm there, are one compile error each, at the `return`. … What stands after
+//! it is still read, so it adds none. A function, a lambda and a handler inside the body have their
+//! `return` as anywhere" (Language specification → Declarations → Components, pages and layouts,
+//! rule 8). A `return` with markup below it is in `early_returns_in_a_body_of_markup.rs`, one in a
+//! `while` in `returns_in_a_while_of_a_body.rs`, and one in a block that something takes the value of
+//! in `returns_in_blocks_used_as_a_value.rs`.
 
 use laros_diagnostics::Code;
 
@@ -225,6 +227,73 @@ fn a_return_in_a_function_a_lambda_or_a_handler_inside_a_body_is_no_error() {
         "}\n",
     );
     assert_parse("returns_inside_a_body_of_markup", Entry::File, input, &[]);
+}
+
+/// The block of an `effect`, a `cleanup` or a timer is code that runs later, and shows nothing.
+#[test]
+fn a_return_in_an_effect_a_cleanup_a_timer_or_a_callback_of_a_body_is_no_error() {
+    let mut wrong = Vec::new();
+    let bodies = [
+        "component Card(boolean b, number a) {\n  §\n  <p>c</p>\n}\nnumber n = 1\n",
+        "page Home() {\n  <p>c</p>\n  §\n}\nnumber n = 1\n",
+        "layout Frame(Markup children) {\n  §\n  <p>@{children}</p>\n}\nnumber n = 1\n",
+    ];
+    let owners = [
+        "effect { § }",
+        "effect { g() } cleanup { § }",
+        "mount Chart c = f() cleanup { § }",
+        "after(4s) { § }",
+        "every(1s) { § }",
+        "everyFrame (Duration step) { § }",
+        "mut Timer t = after(4s) { § }",
+        "List<number> r = l.map((number e) => { § })",
+        "derived number d = f((number e) => { § }, 1)",
+        "function void run() { § }",
+        "function void run() { after(1s) { § } }",
+    ];
+    let codes = [
+        "return",
+        "if (b) { return }\n    g()",
+        "while (b) { return }",
+        "while (b) {\n      if (a > 1) { return }\n      g()\n    }",
+        "for (number i of l) { if (i == a) { return } }",
+        "match (a) {\n      1 => { return }\n      _ => g()\n    }",
+        "string s = if (b) { return } else { \"c\" }\n    g(s)",
+    ];
+    for body in bodies {
+        for owner in owners {
+            for code in codes {
+                let input = body.replace('§', &owner.replace('§', code));
+                let found = check(Entry::File, &input).diags;
+                if !found.is_empty() {
+                    wrong.push(format!("{input:?}\n  {found:?}"));
+                }
+            }
+        }
+    }
+    assert_none(&wrong, bodies.len() * owners.len() * codes.len());
+}
+
+#[test]
+fn the_trees_of_code_with_a_return_in_a_body_of_markup() {
+    let input = concat!(
+        "component Card(boolean b, number a) {\n",
+        "  effect {\n",
+        "    if (b) { return }\n",
+        "    g()\n",
+        "  } cleanup { return }\n",
+        "  mount Chart c = f() cleanup { while (b) { return } }\n",
+        "  after(4s) { return }\n",
+        "  number d = f((number e) => { return e })\n",
+        "  <p>@{d}</p>\n",
+        "}\n",
+    );
+    assert_parse(
+        "returns_of_code_in_a_body_of_markup",
+        Entry::File,
+        input,
+        &[],
+    );
 }
 
 #[test]

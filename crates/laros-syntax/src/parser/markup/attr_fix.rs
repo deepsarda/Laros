@@ -32,7 +32,7 @@ pub(super) struct Value<'a> {
     pub(super) left_open: bool,
     /// That bracket closes on a later line of the tag, so there's more of the value.
     pub(super) goes_on: bool,
-    /// It starts with a `/* … */`, which holds no value.
+    /// It starts with a comment, `/* … */` or one left open, which holds no value.
     pub(super) comment: bool,
 }
 

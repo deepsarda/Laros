@@ -23,14 +23,12 @@ fn assert_works(place: (&str, &str), rows: &[[&str; 3]]) {
     assert_advice_works(&rows);
 }
 
-/// `ChangeEvent` comes from a package here, and `dom` and `Markup` are there in every file.
+/// `dom` and `Markup` are there in every file.
 #[test]
 fn a_browsers_type_in_the_brackets_of_a_parameters_a_fields_or_a_values_type() {
     let place = (
         LR,
         concat!(
-            "import { ChangeEvent } from \"some-package\"\n",
-            "function void show(ChangeEvent<number> a) { log.info(a) }\n",
             "function Map<string, dom.HTMLElement> all() { return {} }\n",
             "§\n",
         ),
@@ -40,8 +38,8 @@ fn a_browsers_type_in_the_brackets_of_a_parameters_a_fields_or_a_values_type() {
         &[
             [
                 "function void f(a: ChangeEvent<HTMLInputElement>) { log.info(a) }",
-                "ChangeEvent<dom.HTMLInputElement> a",
-                "function void f(ChangeEvent<dom.HTMLInputElement> a) { log.info(a) }",
+                "dom.Event a",
+                "function void f(dom.Event a) { log.info(a) }",
             ],
             [
                 "function void f(a: Map<string, HTMLElement>) { log.info(a) }",
@@ -60,8 +58,8 @@ fn a_browsers_type_in_the_brackets_of_a_parameters_a_fields_or_a_values_type() {
             ],
             [
                 "const f = (a: Map<HTMLElement, ChangeEvent<HTMLInputElement>>) => { log.info(a) }",
-                "function void f(Map<dom.HTMLElement, ChangeEvent<dom.HTMLInputElement>> a)",
-                "function void f(Map<dom.HTMLElement, ChangeEvent<dom.HTMLInputElement>> a) { log.info(a) }",
+                "function void f(Map<dom.HTMLElement, dom.Event> a)",
+                "function void f(Map<dom.HTMLElement, dom.Event> a) { log.info(a) }",
             ],
             [
                 "record Row { a: Array<HTMLElement> }",

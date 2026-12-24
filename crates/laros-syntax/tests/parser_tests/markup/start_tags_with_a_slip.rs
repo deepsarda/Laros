@@ -22,7 +22,7 @@ fn tag_left_open(input: &str, tag: &str) -> Diag {
 }
 
 /// The error over the first `written` of `input`, which is no attribute.
-fn no_attribute(input: &str, written: &str) -> Diag {
+pub(super) fn no_attribute(input: &str, written: &str) -> Diag {
     diag(
         Code::S078,
         at(input, written, 0),

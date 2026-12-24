@@ -140,6 +140,13 @@ pub(super) const ROWS: &[Row] = &[
         "Assign to a variable, or to a field or an item of one, like `todos[0].done = true`.",
     ),
     row(
+        Code::S155,
+        Body,
+        "«‹CALLS›?.b» = 1\n",
+        "`QUOTE` can't be assigned to: where `OTHER` is `null`, there's nothing to change",
+        "Test the value first, like `if (CALLS != null)`, and write `.` there.",
+    ),
+    row(
         Code::S173,
         Body,
         "if (a ⟦=⟧ «CALLS») { }\n",

@@ -47,7 +47,7 @@ pub(crate) fn params_in_other_language(
         let read = type_params_at(p, open);
         type_params = read.map(|(params, _)| params).unwrap_or_default();
     }
-    if let Some(clause) = where_clause_after(p, close) {
+    if let Some(clause) = where_clause_after(p, close, name) {
         type_params.take_bounds(clause);
     }
     type_params.leave_traits_out();
@@ -64,7 +64,7 @@ pub(crate) fn end_of_where(p: &mut Parser<'_>, name: TextRange) -> Option<usize>
         return None;
     }
     let close = end_of_brackets(p, open.start)?;
-    Some(where_clause_after(p, close)?.end)
+    Some(where_clause_after(p, close, name)?.end)
 }
 
 /// The most tokens and brackets of a result type that are read.

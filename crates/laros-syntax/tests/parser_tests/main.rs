@@ -13,6 +13,7 @@ mod advice;
 mod around;
 mod declarations;
 mod design_doc_snapshots;
+mod edits;
 mod expressions;
 mod import_names;
 mod long_quotes;
@@ -38,6 +39,8 @@ use laros_syntax::{
 use laros_test_support::{
     assert_lossless_round_trip, assert_span_in_bounds, format_compiler_snapshot,
 };
+
+use crate::edits::assert_edits_mend;
 
 /// Which parser entry point a test input goes through.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -145,9 +148,16 @@ impl Checked {
     }
 }
 
-/// Parses `input` through `entry`, asserts every structural invariant, and returns the
-/// complete diagnostic list.
+/// Parses `input` through `entry`, asserts every structural invariant, and that each edit that
+/// `laros fix` makes on its own mends its error, and returns the complete diagnostic list.
 pub(crate) fn check(entry: Entry, input: &str) -> Checked {
+    let checked = check_as_written(entry, input);
+    assert_edits_mend(entry, input, &checked.diags);
+    checked
+}
+
+/// [`check`], but for its edits.
+fn check_as_written(entry: Entry, input: &str) -> Checked {
     let file = test_file();
     let parse = entry.parse(&file, input);
     assert_eq!(parse.file(), &file);
@@ -188,10 +198,11 @@ fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
     }
 }
 
-/// The text `laros fix` writes for an error, and the bytes it replaces, when its edit is one safe
-/// replacement in the error's file.
+/// The text `laros fix` writes for an error, and the bytes it replaces, when it has an edit: one safe
+/// replacement in the error's file. A test has no way to expect another one, so none goes unseen.
 fn safe_replacement(input: &str, error: &Diagnostic) -> Option<(String, Range<usize>)> {
-    let edit = error.edit.as_ref().filter(|edit| edit.safe)?;
+    let edit = error.edit.as_ref()?;
+    assert!(edit.safe, "{:?}'s edit isn't safe", error.code);
     let [
         Change::Text {
             at,

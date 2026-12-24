@@ -21,7 +21,9 @@ mod leading_minus;
 mod misplaced;
 mod misread;
 mod misspelled;
+mod parens;
 pub(super) mod past_parens;
+mod return_in_code;
 mod returned_choice;
 mod returns;
 mod several;
@@ -29,13 +31,13 @@ mod then;
 mod trailing_block;
 mod type_args_decl;
 mod type_args_start;
+mod type_instead;
 
 use laros_base::TextRange;
 use laros_diagnostics::{Code, NoteId};
 
 use self::contextual::parse_contextual_stmt;
 use self::leading_minus::LeadingMinus;
-use self::returns::ReturnsAbove;
 use self::type_args_start::declares_with_type_args;
 use crate::SyntaxKind;
 use crate::parser::cursor::MarkupBody;
@@ -44,7 +46,8 @@ use crate::parser::lines::LineItems;
 use crate::parser::{Nest, Parser, decls, expr, markup, note, token};
 
 pub(crate) use bodies::Bodies;
-pub(crate) use borrowed::{at_else_if_of_value, close_of_parens};
+pub(crate) use borrowed::at_else_if_of_value;
+pub(super) use borrowed::is_borrowed_word;
 pub(super) use contextual::{ContextualStmt, at_word_before_type, contextual_stmt_at};
 pub(crate) use control::{
     at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, parse_if_header,
@@ -59,14 +62,16 @@ pub(crate) use for_loop::{in_loop_from, parse_for_header, parse_for_stmt, type_o
 pub(crate) use for_parts::{item_taken_apart, parse_for_with_parts};
 pub(crate) use foreign_decl::parse_foreign_declaration;
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
-pub(crate) use foreign_type::enum_cases;
+pub(crate) use foreign_type::{enum_cases, parse_type_exported_by_default};
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use leading_minus::refuse_minus_below;
-pub(crate) use misplaced::skip_brackets;
+pub(crate) use misplaced::{bump_through_name, skip_brackets, skip_declaration};
 pub(crate) use misspelled::{
     KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
 };
-pub(super) use returns::EarlyReturn;
+pub(crate) use parens::close_of_parens;
+pub(super) use return_in_code::{LastReturn, arent_last, in_value, skip_return_before_value};
+pub(super) use returns::{EarlyReturn, ReturnsAbove};
 pub(crate) use then::{Branch, Then, eat_then};
 pub(crate) use type_args_decl::parse_upper_type_args_decl_inner;
 pub(super) use type_args_start::ConstantScans;
@@ -96,9 +101,32 @@ impl StmtList {
     }
 }
 
-/// Parses a code block `{ stmt* }`.
+/// Parses the block of a function, or of what runs like one: `{ stmt* }`.
 pub(crate) fn parse_block(p: &mut Parser<'_>) {
-    parse_block_inner(p, StmtList::Code);
+    in_function(p, |p| parse_block_inner(p, StmtList::Code));
+}
+
+/// Parses the block of an `after response`: `{ stmt* }`. It has no `return` (Language specification →
+/// Statements → after response, on a server, rule 3).
+fn parse_block_after_response(p: &mut Parser<'_>) {
+    let ctx = p.ctx().in_after_response();
+    let outside = p.early_returns.len();
+    p.with_ctx(ctx, |p| parse_block_inner(p, StmtList::Code));
+    // One in it skips lines of the block, and nothing that stands below that.
+    p.early_returns.truncate(outside);
+}
+
+/// Runs `read`, which reads the code of a function or of what runs like one, a lambda, an `effect` or
+/// a timer: a `return` in it leaves that, whatever stands around it.
+pub(crate) fn in_function<R>(p: &mut Parser<'_>, read: impl FnOnce(&mut Parser<'_>) -> R) -> R {
+    let ctx = p.ctx().in_function();
+    p.with_ctx(ctx, read)
+}
+
+/// Runs `read`, which reads the block of a `while`, or of another language's word for one.
+fn in_while<R>(p: &mut Parser<'_>, read: impl FnOnce(&mut Parser<'_>) -> R) -> R {
+    let ctx = p.ctx().in_while();
+    p.with_ctx(ctx, read)
 }
 
 /// Parses a test's body. Anywhere inside a `test` declaration, a lambda's or a nested
@@ -175,20 +203,22 @@ pub(crate) fn close_block(p: &mut Parser<'_>, open: TextRange) {
 
 /// Statements up to `end_tok`: a block's, an `@{ }`'s, or a snippet's.
 pub(crate) fn parse_stmt_list(p: &mut Parser<'_>, end_tok: SyntaxKind, list: StmtList) {
-    parse_stmts_after(p, end_tok, list, LineItems::default());
+    let returns = ReturnsAbove::in_list(p, list);
+    parse_stmts_after(p, end_tok, list, LineItems::default(), returns);
 }
 
-/// The rest of a list of statements, up to `end_tok`, after the ones `lines` has checked: the
-/// first statement of braces that may be a map is read before it's known to be one.
-pub(crate) fn parse_stmts_after(
+/// The rest of a list of statements, up to `end_tok`, after the ones that `lines` has checked and
+/// `returns` has read: the first statement of braces that may be a map is read before it's known to be
+/// one.
+pub(super) fn parse_stmts_after(
     p: &mut Parser<'_>,
     end_tok: SyntaxKind,
     list: StmtList,
     mut lines: LineItems,
+    returns: ReturnsAbove,
 ) {
     // A statement takes the `;` after it. After anything else, a `;` here ends that.
     let mut semi_ends_item = false;
-    let returns = ReturnsAbove::in_list(p, list);
     while !p.at(end_tok) && !p.at(SyntaxKind::EOF) {
         // A closing tag that belongs to the markup around the code ends the text here. Any other
         // closes nothing (Language specification → Markup → Tags, rule 5).
@@ -271,7 +301,7 @@ pub(crate) fn parse_stmts_after(
             && !p.current_break_before()
             && junk::at_text_after_element(p)
         {
-            junk::parse_text_line(p);
+            junk::parse_text_after_element(p, read);
             lines.separated();
             semi_ends_item = true;
         }
@@ -314,8 +344,7 @@ pub(super) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
 /// expression: those would take its first word and leave the rest as another mistake.
 pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     read_first_word(p, list);
-    if returns::at_refused_return(p, list) {
-        returns::parse_refused_return(p, list);
+    if return_in_code::parse_refused_return(p, list) {
         return;
     }
     if list == StmtList::Insertion && is_if_start(p) {
@@ -407,7 +436,7 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
         SyntaxKind::KW_MATCH => {
             let m = p.start();
             eat_stray_at(p);
-            expr::parse_match_stmt(p, list.of_branch());
+            expr::parse_match_stmt(p, list);
             m.complete(p, SyntaxKind::EXPR_STMT);
         }
         SyntaxKind::KW_WHILE => control::parse_while_stmt(p),

@@ -32,6 +32,20 @@ pub(crate) enum MarkupBody {
     AsInReact,
 }
 
+/// What the code around the cursor belongs to: it decides what a `return` there would leave.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum CodeOf {
+    /// A function, or what runs like one: a lambda, an `effect`, a timer. It has its `return`.
+    #[default]
+    Function,
+    /// A [`MarkupBody`] itself, or an `after response` block, whose code has no `return`.
+    Body,
+    /// A `while` among its statements.
+    While,
+    /// An `if` or a `match` that is a value there.
+    Value,
+}
+
 /// The context the constructs around the cursor set. It changes only for the extent of a
 /// construct, through [`Parser::with_ctx`], so leaving the construct, however it ends,
 /// gives back the context around it.
@@ -60,6 +74,11 @@ pub(crate) struct Ctx {
     /// is no statement of the body, and it has its `return`: only the
     /// [list](crate::parser::stmt::StmtList) of the statements tells which they are.
     markup_body: Option<MarkupBody>,
+    /// What the code around the cursor belongs to.
+    code_of: CodeOf,
+    /// That code is an `after response` block's (Language specification → Statements → after response,
+    /// on a server, rule 3).
+    after_response: bool,
     /// The header of the innermost loop around the cursor in that body.
     loop_header: Option<TextRange>,
     /// The cursor is in text whose one error is already reported: what the grammar finds
@@ -160,8 +179,47 @@ impl Ctx {
     pub(crate) const fn in_markup_body(self, body: MarkupBody) -> Self {
         Self {
             markup_body: Some(body),
+            code_of: CodeOf::Body,
+            after_response: false,
             loop_header: None,
             ..self
+        }
+    }
+
+    /// In the block of an `after response`.
+    pub(crate) const fn in_after_response(self) -> Self {
+        Self {
+            code_of: CodeOf::Body,
+            after_response: true,
+            loop_header: None,
+            ..self
+        }
+    }
+
+    /// In code with a `return` of its own: that of a function, a lambda, an `effect` or a timer.
+    pub(crate) const fn in_function(self) -> Self {
+        Self {
+            code_of: CodeOf::Function,
+            after_response: false,
+            ..self
+        }
+    }
+
+    /// In the block of a `while`.
+    pub(crate) const fn in_while(self) -> Self {
+        self.in_code_of(CodeOf::While)
+    }
+
+    /// In an `if` or a `match` that is a value.
+    pub(crate) const fn in_value(self) -> Self {
+        self.in_code_of(CodeOf::Value)
+    }
+
+    /// In the code of a statement or a value, which has the `return` of the function around it.
+    const fn in_code_of(self, code_of: CodeOf) -> Self {
+        match self.code_of {
+            CodeOf::Function => self,
+            CodeOf::Body | CodeOf::While | CodeOf::Value => Self { code_of, ..self },
         }
     }
 
@@ -181,6 +239,16 @@ impl Ctx {
     /// The body of a component, a page or a layout around the cursor.
     pub(crate) const fn markup_body(self) -> Option<MarkupBody> {
         self.markup_body
+    }
+
+    /// What the code around the cursor belongs to.
+    pub(crate) const fn code_of(self) -> CodeOf {
+        self.code_of
+    }
+
+    /// Whether that code is an `after response` block's.
+    pub(crate) const fn is_after_response(self) -> bool {
+        self.after_response
     }
 }
 

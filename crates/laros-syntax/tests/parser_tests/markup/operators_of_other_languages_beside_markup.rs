@@ -19,6 +19,14 @@ fn text_in_a_body(input: &str, text: &str) -> Diag {
     )
 }
 
+/// The error of a `text` behind an `element` on its line: both belong in the `tag`.
+fn text_after(input: &str, tag: &str, element: &str, text: &str) -> Diag {
+    Diag {
+        fix: format!("Put it inside a tag, like <{tag}>{element} {text}</{tag}>."),
+        ..text_in_a_body(input, text)
+    }
+}
+
 const TEXTS: [&str; 7] = [
     "and welcome",
     "or not",
@@ -33,13 +41,15 @@ const TEXTS: [&str; 7] = [
 fn text_that_starts_with_an_operators_word_beside_an_element_is_text_in_the_wrong_place() {
     for text in TEXTS {
         for between in [" ", "\n  "] {
-            for element in ["<b>Hello</b>", "<br>", "<Card />"] {
+            // A component can show elements that can't stand in a `<p>`.
+            for (element, tag) in [("<b>Hello</b>", "p"), ("<br>", "p"), ("<Card />", "div")] {
                 let input = format!("page P() {{\n  {element}{between}{text}\n}}\nnumber z = 1\n");
-                assert_eq!(
-                    check(Entry::File, &input).diags,
-                    [text_in_a_body(&input, text)],
-                    "{input:?}"
-                );
+                let expected = if between == " " {
+                    text_after(&input, tag, element, text)
+                } else {
+                    text_in_a_body(&input, text)
+                };
+                assert_eq!(check(Entry::File, &input).diags, [expected], "{input:?}");
             }
         }
     }
@@ -75,7 +85,7 @@ fn the_trees_of_an_operators_word_below_an_element_and_below_a_value() {
         Entry::File,
         input,
         &[
-            text_in_a_body(input, "and welcome"),
+            text_after(input, "p", "<b>Hello</b>", "and welcome"),
             text_in_a_body(input, "in the list"),
             diag(
                 Code::S149,

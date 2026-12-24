@@ -76,9 +76,9 @@ fn parse_value(p: &mut Parser<'_>, body: Body, returns: bool) {
         stmt::parse_stmt_of_body(p, what);
     } else if returns {
         let statement = p.start();
-        expr::expect_stmt_value_after(p, "=>");
+        stmt::in_function(p, |p| expr::expect_stmt_value_after(p, "=>"));
         statement.complete_unless_empty(p, SyntaxKind::RETURN_STMT);
     } else {
-        stmt::parse_stmt(p, StmtList::Code);
+        stmt::in_function(p, |p| stmt::parse_stmt(p, StmtList::Code));
     }
 }

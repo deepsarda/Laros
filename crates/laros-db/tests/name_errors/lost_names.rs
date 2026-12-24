@@ -345,9 +345,9 @@ fn a_loop_without_its_variable_silences_unknown_values_in_its_body() {
 }
 
 /// "One word left over on a line is part of that line's one error, and isn't looked up as a name:
-/// in `number x = 30 s`, the error for a second statement on the line is the only one"
-/// (Compiler → 10. The front end → The parser → Recovery). The same word on a line of its own is
-/// a name like any other.
+/// in `number x = 30 items`, the error for a second statement on the line is the only one"
+/// (Compiler → 10. The front end → The parser → Recovery). Nor is a unit apart from its number,
+/// which has an error of its own. The same word on a line of its own is a name like any other.
 #[test]
 fn a_word_left_over_on_a_line_isnt_looked_up() {
     let second = |word: &str| {
@@ -363,12 +363,23 @@ fn a_word_left_over_on_a_line_isnt_looked_up() {
         "lib/a.lr",
         concat!(
             "function void f() {\n",
-            "  number x = 30 «s»\n",
+            "  number x = 30 «items»\n",
+            "  number z = «30 s»\n",
             "  log.info(x) «y»\n",
             "  «s»\n",
             "}\n",
         ),
-        &[second("s"), second("y"), unknown("s", None)],
+        &[
+            second("items"),
+            error(
+                Code::S171,
+                "a unit touches its number, and `30 s` has a blank between them",
+                "Write `30s`.",
+            )
+            .rewritten_as("30s"),
+            second("y"),
+            unknown("s", None),
+        ],
     );
 }
 

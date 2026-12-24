@@ -136,14 +136,13 @@ fn scan(p: &mut Parser<'_>, open: usize) {
     };
     let mut parts = vec![first_item(open)];
     let mut code = CodeTokens::from(open + 1);
-    let mut before = SyntaxKind::L_BRACE;
-    let mut tags = TagStarts::after(before);
+    let mut tags = TagStarts::after(SyntaxKind::L_BRACE);
     while let Some(part) = parts.last_mut() {
         let token = code.next(p);
         let kind = token.kind;
-        let after = std::mem::replace(&mut before, CodeTokens::last_kind(kind));
+        let after = tags.last();
         let starts_tag = kind == SyntaxKind::LT && tags.starts_tag(p, code.at);
-        tags.pass(before);
+        tags.pass(CodeTokens::last_kind(kind));
 
         if let Part::FirstItem {
             open,
