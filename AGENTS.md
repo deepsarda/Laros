@@ -56,13 +56,14 @@ Before marking any non-trivial implementation task complete, run independent rev
 1. **`laros-logic-reviewer`** — Senior/Principal Compiler & Systems Engineer focused on first-principles logic, correctness, invariants, edge cases, and architecture.
 2. **`laros-quality-reviewer`** — Focused on code quality, extensibility, maintainability, API ergonomics, crate/module boundaries, and avoiding future technical debt.
 3. **`laros-test-reviewer`** — Focused on test rigor, full-structure assertions, coverage of failure/recovery paths, and catching shallow or tautological tests.
+4. **`laros-design-reviewer`** — Principal engineer who questions the design itself: would changing the spec, or replacing parts of the implementation completely, lead to a better result, codebase or developer experience? Runs at the end of each phase, and whenever the same kind of fix keeps coming back. Its findings are proposals that the user decides on, so they don't hold up a review round.
 
 ### Core Review Principles
 - **Never Review Diffs in Isolation**: Reviewers MUST inspect the full modified files AND surrounding modules, callers, callees, shared types, and tests to understand the real system context.
 - **Think Like a Senior Engineer**: Ask *"If I were building this from scratch, would I design and implement it this way?"*
 - **Reason From Logic, Not Blind Spec Checklists**: Verify whether the algorithm, data flow, and invariants actually make sense mathematically and operationally. If the implementation obeys a sentence in `docs/design.md` in a way that violates soundness, determinism, or maintainability, flag both the code and the spec gap.
 - **Open-Ended Review Prompts**: Always keep review prompts open-ended rather than narrow checklists. Reviewers should evaluate the codebase with full senior-engineer ownership and flag *anything* that feels wrong (oversized files, awkward boundaries, subtle invariants, poor ergonomics, missing tests, etc.), even if no explicit rule names it.
-- **Address All Material Findings & Repeat Until Clean**: Resolve all blocking and material findings through separate implementation and test-writer agents—never sweep structural issues under the rug with TODOs. After fixes land, run a fresh independent review round across all three reviewers, and **keep repeating review rounds until a full round returns zero remaining Blocking or Important issues**.
+- **Address All Material Findings & Repeat Until Clean**: Resolve all blocking and material findings through separate implementation and test-writer agents—never sweep structural issues under the rug with TODOs. After fixes land, run a fresh independent review round across the logic, quality and test reviewers, and **keep repeating review rounds until a full round returns zero remaining Blocking or Important issues**.
 
 ---
 
@@ -70,9 +71,11 @@ Before marking any non-trivial implementation task complete, run independent rev
 
 The coordinating (main) agent plans, delegates, integrates, and verifies; it does **not** write production code or tests itself.
 
+**Delegate by default**: investigations, word lists, designs and reviews also go to subagents, not only code and tests. The coordinating agent keeps the briefs, the order in which work lands, the full checks, the commits and the answers to the user.
+
 1. **Implementation agents** — Separate subagents write all production code (compiler crates, xtask, runtime). Each receives a precise brief: the files it owns, the invariants it must uphold, and what "done" means (builds, clippy-clean, existing tests pass). Across multiple review-and-fix rounds on the same crates, reuse the existing implementation subagent (via `send_message`) so it retains context.
 2. **Test-writer agent** — A dedicated, separate subagent whose only job is writing tests. It works from the spec (`docs/design.md`) and public APIs, never from the implementer's assumptions, and must follow Section 2 in full (complete-structure assertions, exact diagnostics, regression tests for every fixed bug, Salsa firewall tests). It never edits production code; when a test exposes a bug, it reports the failing input and expected behavior back to the coordinator, who routes the fix to an implementation agent. Reuse the existing test-writer subagent across rounds on the same crates.
-3. **Review agents** — The three reviewers from Section 3 run after implementation and tests land, independently of both the implementer and the test writer (always fresh per review round).
+3. **Review agents** — The logic, quality and test reviewers from Section 3 run after implementation and tests land, independently of both the implementer and the test writer (always fresh per review round). The design reviewer runs when Section 3 says so.
 4. **No self-grading**: The agent that wrote a piece of code never writes or approves its own tests, and never weakens a test to make it pass. A test is changed only when it contradicts the spec's intent, and the change must be justified to the coordinator.
 
 ---

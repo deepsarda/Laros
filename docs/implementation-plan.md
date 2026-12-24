@@ -89,6 +89,7 @@ Installed directly in the repository (`.agents/skills/` and workspace plugin `.a
 | **Logic & Architecture Reviewer** *(subagent)* | `.agents/plugins/laros-review/agents/laros-logic-reviewer.md` | **Senior/Principal Engineer review.** Reads full surrounding files, callers, and data flow (never diff-only). Evaluates from **first-principles logic rather than rubber-stamping the spec**: asks *"Would I implement this this way?"*, hunts invariant violations, subtle recovery/Salsa/cycle bugs, complexity traps, and flags spec contradictions. |
 | **Code Quality & Extensibility Reviewer** *(subagent)* | `.agents/plugins/laros-review/agents/laros-quality-reviewer.md` | Audits **code quality, extensibility, and maintainability**: module/crate boundaries, Rule 2 wrapper isolation, type-driven invariants, idiomatic Rust/TS, API clarity, avoiding patches/special-casing across features, and future-phase readiness. |
 | **Test Rigor Reviewer** *(subagent)* | `.agents/plugins/laros-review/agents/laros-test-reviewer.md` | Specifically audits test suites for weak assertions, single-node parser checks, missing error-recovery / boundary / round-trip / firewall cases, and false-confidence tests. |
+| **Design Reviewer** *(subagent)* | `.agents/plugins/laros-review/agents/laros-design-reviewer.md` | Questions **the design itself** at the end of each phase: whether changing the spec, or replacing parts of the implementation completely, would lead to a better result, codebase or developer experience. Its findings are proposals for the owner. |
 
 ### Optional Marketplace Plugin Recommendation
 - **Context7** (`antigravity-plugins-partners/plugin/context7`) — strongly recommended for pulling up-to-date docs for fast-moving crates (`salsa` 0.28, `rowan` 0.17, `oxc`, `lightningcss`, `html5ever`, `napi-rs`, `vite` 8, `nitro` v3). (You can add it via the Marketplace card in chat.)
@@ -116,6 +117,7 @@ Laros/
 │       └── laros-review/
 │           ├── plugin.json
 │           └── agents/
+│               ├── laros-design-reviewer.md
 │               ├── laros-logic-reviewer.md
 │               ├── laros-quality-reviewer.md
 │               └── laros-test-reviewer.md
@@ -150,7 +152,7 @@ Laros/
 
 ## 5. Phased Implementation Roadmap
 
-Each phase ends with a runnable, strictly tested vertical slice reviewed by all three review subagents before advancing.
+Each phase ends with a runnable, strictly tested vertical slice reviewed by all four review subagents before advancing.
 
 ```mermaid
 flowchart LR

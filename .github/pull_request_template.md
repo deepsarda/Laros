@@ -17,3 +17,4 @@
 - [ ] `laros-logic-reviewer` (full surrounding files inspected, first-principles logic check)
 - [ ] `laros-quality-reviewer` (code quality, extensibility, maintainability)
 - [ ] `laros-test-reviewer` (test rigor & shallow-assertion audit)
+- [ ] `laros-design-reviewer` (at the end of a phase: is this the right design?)
