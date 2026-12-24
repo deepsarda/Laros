@@ -1,6 +1,6 @@
 # Laros — Engineering & Agent Rules
 
-Laros is a full-stack web language and whole-program compiler written in Rust (with Node/browser runtime packages added in later phases). The full architecture and language design live in `docs/design.md`.
+Laros is a full-stack web language and whole-program compiler written in Rust (with Node/browser runtime packages added in later phases). The full architecture and language design live in `docs/design.md`. What an error says, how it's printed and which mistakes get a message of their own is in `docs/errors.md`.
 
 Use the `.agents/skills/` skills (`laros-spec-lookup`, `laros-compiler-testing`, `laros-ungrammar-codegen`) when working on specification details, compiler tests, or grammar updates.
 
@@ -28,7 +28,8 @@ Tests are a primary deliverable, not an afterthought. Shallow tests create false
 
 ### Mandatory Rules
 1. **Assert the Entire Output, Never Just One Node**:
-   - **Parser / CST tests**: ALWAYS assert the **complete lossless syntax tree** — every node kind, every token, every piece of trivia, every error node, and exact byte ranges (via full-tree `insta` snapshots or exact structural comparison). NEVER write parser tests that only check a single child node, node count, or `errors.is_empty()`.
+   - **Parser / CST tests of correct code**: ALWAYS assert the **complete lossless syntax tree** — every node kind, every token, every piece of trivia, every error node, and exact byte ranges (via full-tree `insta` snapshots or exact structural comparison). NEVER write parser tests that only check a single child node, node count, or `errors.is_empty()`.
+   - **Parser tests of wrong code**: Assert the exact diagnostic list and the round trip (rule 2). Assert the complete tree in one case for each way the parser recovers. The other cases don't need it.
    - **Lexer tests**: Assert the complete token + trivia sequence (kinds, lengths, `break_before` flags, and exact lexer errors) across the entire input, including mode transitions.
    - **HIR / Name Resolution / Type Checking / Graph / Lowering tests**: Assert the complete lowered arenas, resolutions, inferred types, fact tables, plans, or emitted bytes — never spot-check one field.
 2. **Enforce Structural Invariants on Every Input**:
@@ -87,3 +88,12 @@ The coordinating (main) agent plans, delegates, integrates, and verifies; it doe
 - Full test suite: `INSTA_UPDATE=no cargo test --workspace`
 - Line endings: Keep LF (`\n`) on all source, test, and snapshot files (enforced by `.gitattributes`).
 - On Windows, Rust binaries live in `%USERPROFILE%\.cargo\bin` if not already on `PATH`.
+
+---
+
+## 6. Good Habits (Low Priority)
+
+Guidance, not a rule: everything above wins over it, and it's no reason to hold up a review.
+
+- **Avoid special cases.** In December 2026 the parser grew from 23,000 to 60,000 lines in two days, mostly from code for one more form of another language, and later cases broke correct Laros. Each one looked small and useful on its own. Before you add one, ask in this order: does a general rule cover it, is a row in a table enough, does it belong in the documentation instead? Code of its own comes last.
+- **Look at the total, not only at the change.** When the same kind of fix keeps coming back, stop and question the design (Section 3, `laros-design-reviewer`).

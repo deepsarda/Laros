@@ -1488,6 +1488,8 @@ The `@for` needs its `@` because it sits inside `<ul>`, which is markup.
 
 `@` switches to code only when its construct follows, like `@{` or `@if (`. Any other `@` is text, so `deep@example.com` needs nothing special. Where one `@` would switch to code, `@@` writes one `@`. The exact rule is in Language specification → **Markup**, under **Back to code with @**.
 
+A brace without its `@` is an error, so a forgotten one never reaches your visitors: write `@{name}`, not `{name}`. For a real brace in text, write `\{` or `\}`.
+
 #### Attributes
 
 An attribute value **in quotes is text**, and `@{}` inserts into it. A value **without quotes is code**:
@@ -11118,7 +11120,7 @@ MatchBlock  = "@match" "(" Expression ")" "{" Lines(MatchArm) "}" .
 CatchBlock  = "@catch" "(" identifier "," identifier ")" Block .
 tag_name    = name_start { letter | decimal_digit | "_" | "-" } .
 void_name   = /* one of HTML's void elements: area, base, br, col, embed, hr, img, input, link, meta, source, track, wbr */ .
-text        = /* any characters up to the next "<", the next "@" that switches to code, or, straight after an IfBlock's Block, the word "else" */ .
+text        = /* any characters but "{" and "}" (written "\{" and "\}"), up to the next "<", the next "@" that switches to code, or, straight after an IfBlock's Block, the word "else" */ .
 ```
 
 `TagAttribute` and `Insertion` are defined under **Attributes** below. `Block` is defined in **Statements**, `MatchArm` in **Patterns**, and `comment` in **Lexical structure**, under **Comments**: a comment may span lines, and comments nest.
@@ -11216,15 +11218,21 @@ There's no automatic fix: only you know which element to change.
 
 ### Text
 
-1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment. Braces are ordinary text: `{name}` shows as it's written, and a value goes in `@{name}`.
+1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment. **A bare `{` or `}` in text is an error**, since visitors would see it: a value goes in `@{name}`. For a brace that's meant to be seen, write `\{` or `\}`. Any other `\` is text. Text with many braces, like a piece of code, goes in a string: `@{"""…"""}`. **In a quoted attribute value** braces and `\` are text, as in a value that holds JSON, but a value that's nothing except a name in braces, like `value="{count}"`, is the same error.
 2. Bare text can't sit at the top level of a component's, a page's or a layout's body, which is code, so words typed there, like `Hello there`, are reported as text in the wrong place, once for the whole line. Words that begin with a type, like `int a` or `int a, b`, are a declaration there too (**Declarations**, under **Values**). A block that produces markup, like an `if`'s or a `for`'s in a component, is code too, and gives the same error. Put it inside a tag, or write it as a string. **In a function's body**, where markup can't go, the same two words are a declaration that stops after its name, and get that message: `there` has no starting value (**Declarations**, under **Values**).
 3. In a block that produces markup, a string on a line of its own renders as text, like any markup statement. See **Markup statements**.
 
-Rule 1's error, for a `<` in text that starts no tag, like `a < b`, and rule 2's:
+Rule 1's errors, for a `<` in text that starts no tag, like `a < b`, and for braces, and rule 2's:
 
 ```
 error: a < in text always starts a tag or a comment, and this one starts neither.
        Write &lt; for the character: a &lt; b.
+
+error: braces in page text show up on the page as written.
+       Write @{name} for a value, or \{ for a real brace.
+
+error: `if` in page text needs an @.
+       Write @if (…) { … }.
 
 error: `Hello there` is text in the wrong place: a body's top level is code.
        Put it inside a tag, like <p>Hello there</p>, or write it as a string: "Hello there".
@@ -28629,7 +28637,7 @@ A token holds no text and no offset: the parser knows where it is in the file, a
 
 #### Eight modes
 
-A character means different things in each language of a file: `{` opens a block in code, is text in markup, and opens a rule in CSS. **So there is one lexer per mode**, each a logos token type.
+A character means different things in each language of a file: `{` opens a block in code, is an error in the text of a page, and opens a rule in CSS. **So there is one lexer per mode**, each a logos token type.
 
 The Language specification reads a file in three modes, code, markup and CSS (**Markup**, under **Modes**): that's what a reader sees. The lexer splits markup in three (tag, attribute text and content), and adds a mode for strings and one for a design token's value:
 
