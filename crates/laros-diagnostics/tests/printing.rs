@@ -67,9 +67,9 @@ fn through_a_source_a_place_prints_as_the_source_places_it() {
 }
 
 /// A tab, a lone carriage return, a NUL, a zero-width space, a byte-order mark, a right-to-left
-/// override, a line separator, an em space, an ideographic space and a soft hyphen in quoted
-/// code each print as their code point; an ordinary space and letters past ASCII print as they
-/// are.
+/// override, a line separator, an em space, an ideographic space, a soft hyphen, an Arabic letter
+/// mark, a Hangul filler and a tag in quoted code each print as their code point; an ordinary space,
+/// letters past ASCII and the selector that makes a heart an emoji print as they are.
 #[test]
 fn invisible_characters_in_quoted_code_are_named_by_code_point() {
     let cases = [
@@ -83,8 +83,12 @@ fn invisible_characters_in_quoted_code_are_named_by_code_point() {
         ("a\u{2003}b", "aU+2003b"),
         ("a\u{3000}b", "aU+3000b"),
         ("a\u{00AD}b", "aU+00ADb"),
+        ("a\u{061C}b", "aU+061Cb"),
+        ("a\u{3164}b", "aU+3164b"),
+        ("a\u{E0041}b", "aU+E0041b"),
         ("a b", "a b"),
         ("café “x”", "café “x”"),
+        ("❤\u{FE0F}", "❤\u{FE0F}"),
     ];
     for (quoted, printed) in cases {
         let source = Fixed {

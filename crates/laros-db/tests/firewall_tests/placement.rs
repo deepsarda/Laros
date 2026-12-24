@@ -251,8 +251,11 @@ fn a_dotted_types_unknown_first_part_is_printed_as_no_module_with_the_nearest_im
         render_terminal(&placed),
         concat!(
             "error[F036]: no module named Strpe is imported (lib/pay.lr:2).\n",
+            "           2 | function void pay(Strpe.Checkout.Session s) {}\n",
+            "             |                   ^^^^^\n",
             "             Check the spelling, or import it: import * as Strpe from \"…\". Did you mean Stripe?\n",
             "1 error\n",
+            "Read more: laros explain F036\n",
         )
     );
 }
@@ -350,10 +353,15 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
         rendered,
         concat!(
             "error[S021]: this `{` is never closed (lib/broken.lr:1).\n",
+            "           1 | function void f() {\n",
+            "             |                   ^\n",
             "             Close it with `}` where its block ends.\n",
             "error[S021]: this `(` is never closed (lib/broken.lr:2).\n",
+            "           2 |   @deprecated(\"x\"\n",
+            "             |              ^\n",
             "             Close it with `)`.\n",
             "2 errors\n",
+            "Read more: laros explain S021\n",
         )
     );
 

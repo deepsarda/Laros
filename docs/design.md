@@ -322,16 +322,18 @@ Open the address it prints: `http://localhost:3000` unless you pass `--port`. Ev
 
 #### Fix mistakes
 
-When your code has a mistake, the compiler shows **where** it is, explains **what's wrong**, and names the fix on the next line:
+When your code has a mistake, the compiler shows **where** it is, explains **what's wrong**, shows the line with the wrong part marked, and names the fix:
 
 ```
 error[H002]: this <img> has no alt (product/page.lr:12).
+          12 |   <img src="/shoe.jpg">
+             |   ^^^^^^^^^^^^^^^^^^^^^
              Add alt="..." that describes the image, or alt="" if it's purely decorative.
 ```
 
-**Every message has this shape**: `error` or `warning`, a code, what's wrong, the file and line, then one line with the fix. The code is a letter for the area and three digits. To read more about one, pass it to `laros explain`, as in `npx laros explain H002`.
+**Every message has this shape**: `error` or `warning`, a code, what's wrong, the file and line, then the source line with the wrong part marked, then one line with the fix. The code is a letter for the area and three digits. To read more about one, pass it to `laros explain`, as in `npx laros explain H002`.
 
-> **Note:** most examples in this guide leave the code and the path out of a message, to keep them short.
+> **Note:** most examples in this guide leave the code, the path and the source line out of a message, to keep them short.
 
 Many fixes can be applied for you:
 
@@ -7258,7 +7260,7 @@ The codes, the one shape every message has, and the list of lints are in API ref
 
 - **A fence holds one file, or one fragment.** A fragment is what stands inside a body, the arms of a `match`, a tag's content, or the entries of the config block, shown without what's around it. **`...` stands for code left out.** It isn't Laros, so a block that holds one shows part of a program, never all of it.
 - **Every block of Laros code in this doc is parsed against these productions when the doc is built.** A block must parse unless it carries the `syntax error` mark. Types and names aren't checked this way.
-- **A compiler message is shown without its code and its path**, to keep examples short. A real message starts `error[CODE]:` or `warning[CODE]:` and names the file and line.
+- **A compiler message is shown without its code, its path and its source line**, to keep examples short. A real message starts `error[CODE]:` or `warning[CODE]:` and names the file and line.
 - An example declares what's new to it. A name it uses without declaring, like `Todo` or `getPost`, is a record or a function of an ordinary app. Who is signed in is always the record `Viewer`.
 
 ## Lexical structure
@@ -7502,7 +7504,7 @@ Each word is listed with the grammar rule that uses it, so the list can be check
 | `import` | `ImportDecl`, in **Modules** |
 | `export`, `expose` | `Declaration`, in **Declarations** |
 
-One exception: a reserved word **may** be the member name directly after `.` or `?.`, as in `done.for(todo.id)`. Only a member name can follow a dot, so the word can't be read as a keyword there. You still can't **declare** a member with a reserved name. The members that have one are built in, like `for` on an action, or come from an npm package. **As a map's key, such a word stands in quotes**, like every key that's text: for `{ function: tool }` the error says "Write "function": tool.", not to choose another name. A word that's a value by itself is a key as it stands: `{ true: "yes", false: "no" }` is a `Map<boolean, string>`.
+Two exceptions. **A setting's name in `app.config.lr`** may be a reserved word, as in `runtimeText { notFound: "No such page." }`: only a name can stand there. And a reserved word **may** be the member name directly after `.` or `?.`, as in `done.for(todo.id)`. Only a member name can follow a dot, so the word can't be read as a keyword there. You still can't **declare** a member with a reserved name. The members that have one are built in, like `for` on an action, or come from an npm package. **As a map's key, such a word stands in quotes**, like every key that's text: for `{ function: tool }` the error says "Write "function": tool.", not to choose another name. A word that's a value by itself is a key as it stands: `{ true: "yes", false: "no" }` is a `Map<boolean, string>`.
 
 #### Contextual keywords
 
@@ -9520,9 +9522,9 @@ TokenGroup     = identifier "{" Fields(DesignToken) "}" .
 DesignToken    = identifier ":" ( string_lit | css_number ) .
 css_number     = decimal_lit [ css_unit ] .
 css_unit       = letter { letter } | "%" .
-ConfigDecl     = "config" "{" Fields(ConfigEntry) "}" .
-ConfigEntry    = Setting | SettingBlock | EnvBlock .
-Setting        = ( identifier | string_lit ) ":" Expression .
+ConfigDecl     = "config" "{" Fields(ConfigEntry | EnvBlock) "}" .
+ConfigEntry    = Setting | SettingBlock .
+Setting        = ( identifier | reserved_keyword | string_lit ) ":" Expression .
 SettingBlock   = identifier "{" Fields(ConfigEntry) "}" .
 EnvBlock       = "env" "{" Lines(EnvDecl) "}" .
 EnvDecl        = { Attribute } [ "public" ] Type identifier [ "=" Expression ] .
@@ -20515,7 +20517,7 @@ shop/checkout.server.lr                   Link.from   Url.parse(last.url …)
 shop/checkout.server.lr                   Link.from   Url.parse(s.url …)
 ```
 
-**What `laros test` prints**, in Laros's own words and in the order `laros check` prints (20.3, its row **What's printed**): **the compile errors first**, as `laros check` prints them; **then each test that failed or didn't run**, by file and line, each in the one message shape; **then one count line**, which a passing run prints alone:
+**What `laros test` prints**, in Laros's own words and in the order `laros check` prints (20.3, its row **What's printed**): **the compile errors first**, as `laros check` prints them; **then each test that failed or didn't run**, by file and line, each in the one message shape; **then one count line**, which a passing run prints alone, and no line on how to read more:
 
 | A test that | Prints |
 | --- | --- |
@@ -20695,14 +20697,16 @@ What hover and `laros inspect` say about placement, case by case, is in The grap
 | API | Does | Status |
 | --- | --- | --- |
 | **Codes** | Every diagnostic has a code: one capital letter for the area and three digits. **A code never changes its meaning and is never reused**, so a code in an old build log, or after `--acknowledge` in a script, always means the same thing. A code doesn't say how serious the problem is: `V003` is a warning, `V004` an error. **A new diagnostic takes the next free code of its area**; this document prints a code only where you type one (`--acknowledge`, a search of a log). A lint has a code too: `laros explain` takes the code, `@allow` the lint's name. `S` syntax · `T` types · `R` results, `?` and `match` · `A` access · `L` labels and sensitive data · `D` data · `P` the plan and page sizes · `H` markup and accessibility · `C` styles · `F` files, routes, imports · `N` npm and JavaScript · `G` configuration · `V` deploys and the manifest · `X` tests and tooling | v1 |
-| **One message shape** | `error[CODE]: what's wrong (path:line).`, then one indented line with the fix; `warning[CODE]:` the same. The path is from the project root. **About a whole file**, the first line ends `(path)`, with no line; **about the whole project**, with no place. **An error with a chain** (a fact refused by the graph; a generic union whose members clash only after the calls a type came through: Language specification → **Types**, under **Generic unions**, rule 4; and a top-level constant whose value needs itself: Language specification → **Declarations**, under **Constants**, rule 6) has one line per link between the two, each ending with its own `(path:line)`. **The chain sits between the first line and the fix**: its first link two spaces in from the fix, each later link behind `→ `, two spaces further in, and each link's note three spaces past the end of the longest link, so the notes line up. **When the same error was found on other routes too**, the chain shown is the first route's, by path, and a last line counts the others: `and 149 more`. **The same error** means copies of one mistake: the same code, the same end that refused it, and the same start, as one component's error has on each route that shows it. Two different values sent into one call, like `o.email` and `o.phone`, are two errors, each with its own message. A lint's message ends with the `@allow` that silences it. **Most examples in this document leave the code and the paths out**, to keep them short | v1 |
-| **What's printed** | **Every diagnostic**, never a first few, and **one count line at the end**, like `3 errors, 1 warning`. **The order:** the diagnostics about the whole project first; then each file's, by path, with its diagnostics about the whole file first, then the rest by line, then column. **A clean run prints nothing**, and exits `0`. The same in `laros check`, `laros build` and `laros dev` | v1 |
+| **One message shape** | `error[CODE]: what's wrong (path:line).`, then the source line with marks under the part that's wrong (`docs/errors.md`, **What an error looks like**), then one indented line with the fix; `warning[CODE]:` the same. The path is from the project root. **About a whole file**, the first line ends `(path)`, with no line and no source line; **about the whole project**, with no place. **An error with a chain** (a fact refused by the graph; a generic union whose members clash only after the calls a type came through: Language specification → **Types**, under **Generic unions**, rule 4; and a top-level constant whose value needs itself: Language specification → **Declarations**, under **Constants**, rule 6) has one line per link between the two, each ending with its own `(path:line)`. **The chain sits between the source line and the fix**: its first link two spaces in from the fix, each later link behind `→ `, two spaces further in, and each link's note three spaces past the end of the longest link, so the notes line up. **When the same error was found on other routes too**, the chain shown is the first route's, by path, and a last line counts the others: `and 149 more`. **The same error** means copies of one mistake: the same code, the same end that refused it, and the same start, as one component's error has on each route that shows it. Two different values sent into one call, like `o.email` and `o.phone`, are two errors, each with its own message. A lint's message ends with the `@allow` that silences it. **Most examples in this document leave the code and the paths out**, to keep them short | v1 |
+| **What's printed** | **Every diagnostic**, never a first few, and **one count line at the end**, like `3 errors, 1 warning`, then one line on how to read more, with the first diagnostic's code: `Read more: laros explain S159`. **The order:** the diagnostics about the whole project first; then each file's, by path, with its diagnostics about the whole file first, then the rest by line, then column. **A clean run prints nothing**, and exits `0`. The same in `laros check`, `laros build` and `laros dev` | v1 |
 | **`--json`** | `{ "diagnostics": [ { "severity": "error" \| "warning", "code": "H002", "lint": "useAltText" \| null, "message": "…", "fix": "…", "file": "routes/page.lr", "line": 12, "column": 5, "endLine": 12, "endColumn": 30, "chain": [], "more": 0 } ] }`. **A column counts characters (code points), from 1**, as Laros's own strings do, and **`endColumn` is the column just after the range**; the editor, whose protocol counts UTF-16 units, gets its own. **About a whole file**, `line`, `column`, `endLine` and `endColumn` are `null`; **about the project**, `file` is too. **`chain`** lists an error's links, each `{ "text": "o.email", "note": "Pii<string>", "file": "orders/receipt.server.lr", "line": 20, "column": 9 }`, and is empty for most. **`more`** is the count of the other ways the same error was found, the terminal's `and 149 more`: `"more": 149`, and `0` for most | v1 |
 | `@allow(lint, string reason)` | On a declaration or a field: silences that lint there. The reason is non-empty; `laros inspect` lists each | v1 |
 | `@deprecated(reason, replacedBy:)` | Warns wherever it's used; with `replacedBy:`, `laros fix` swaps the name | later |
 
 ```
 error[H002]: this <img> has no alt (product/page.lr:12).
+          12 |   <img src="/shoe.jpg">
+             |   ^^^^^^^^^^^^^^^^^^^^^
              Add alt="..." that describes the image, or alt="" if it's purely decorative.
 ```
 
@@ -30660,7 +30664,7 @@ Pii<string> to = if (cc) again.email else o.email
 
 | Where | How it's printed |
 | --- | --- |
-| **The terminal**: `laros check`, `laros build`, `laros dev` | 20.3's order, count line and message shape, from the sorted list (above). Each place is the anchor's, through line-index; a chain line's is its link's. Later lines line up under the message's first word, chain lines two spaces further in, as 20.3's examples print. **Printed by Laros's own renderer**, with no report library: the shape has no source snippets, the one thing such a library (miette, annotate-snippets) would draw |
+| **The terminal**: `laros check`, `laros build`, `laros dev` | 20.3's order, count line and message shape, from the sorted list (above). Each place is the anchor's, through line-index; a chain line's is its link's. Later lines line up under the message's first word, chain lines two spaces further in, as 20.3's examples print. **Printed by Laros's own renderer**, with no report library: one source line with its marks takes little code of Laros's own. `LineMap` cuts it from the file's text when the diagnostic is placed, and reads no more of a long line than it shows. The editor and `--json` get the range alone |
 | **The editor** | One diagnostic of the Language Server Protocol, sent per file in `textDocument/publishDiagnostics`: `range` in UTF-16 columns, `severity`, `code`, `source` `laros`, and as `message` the same text without the code and path, which the editor shows itself. **Each chain line is one entry of `relatedInformation`**, with its place, so the editor shows it as a link to that line; the count of other routes, `and 149 more`, is the last line of `message`. The `Edit` is a quick fix (`textDocument/codeAction`). **Severity is settled as `laros check` settles it**, since the editor shows what `laros check` prints (**The language server**, under **What it gives an editor**): a `todo()` is a warning there |
 | **`laros check --json`** | 20.3's `--json` shape, filled: `lint` from the code's row, `message` and `fix` from the row's two lines with the holes filled, the place from the anchor through line-index, in code points from 1 (below, under **Two counts of a column**), **`chain`** from the diagnostic's links, one object each, and **`more`** from the merge (**Chains**, step 4). A place that's missing is written `null`, as 20.3 says |
 | **`laros dev`'s page** | The current errors over the page (The graph → **Lifecycles**, under **Hot reload**, rule 5), in the terminal's words, sent on the development server's update channel |
@@ -30683,7 +30687,7 @@ string s = "₹😀" + x
 | UTF-16 units, for the editor | 19 | `character: 19`, from 0 |
 | Code points, for `--json` | 18 | `column: 19`, from 1 |
 
-Both come from one place, the query `line_map(file)`. line-index's `LineIndex` turns a byte offset into a line and a byte column (`line_col`), and the wide characters before it turn that into UTF-16 units or code points. A line may hold many wide characters, and a file many errors, so Laros's own `LineMap` holds the `LineIndex` and a list of the file's wide characters, and counts those before an offset by binary search: a place never costs a walk over its line. `--json` adds 1 to its column. **A byte-order mark on the first line isn't counted**: when the file starts with one, both wide columns on line 1 are one less (**The front end**, under **Errors the lexer finds**).
+Both come from one place, the query `line_map(file)`. line-index's `LineIndex` turns a byte offset into a line and a byte column (`line_col`), and the wide characters before it turn that into UTF-16 units or code points. A line may hold many wide characters, and a file many errors, so Laros's own `LineMap` holds the file's text, the `LineIndex` and a list of the file's wide characters, and counts those before an offset by binary search: a place never costs a walk over its line. `--json` adds 1 to its column. **A byte-order mark on the first line isn't counted**: when the file starts with one, both wide columns on line 1 are one less (**The front end**, under **Errors the lexer finds**).
 
 #### What the language server pushes, and when
 

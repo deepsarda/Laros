@@ -4,7 +4,8 @@
 use laros_base::FilePath;
 use serde::Serialize;
 
-use crate::{Code, JsonRange, SettledSeverity};
+use crate::text::{for_terminal, visible};
+use crate::{Code, JsonRange, SettledSeverity, SourceLine};
 
 /// One resolved chain link ready for terminal, JSON, or LSP output.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +27,8 @@ pub struct PlacedDiagnostic {
     pub fix: String,
     pub file: Option<FilePath>,
     pub range: Option<JsonRange>,
+    /// The line `range` starts on, for the terminal: the editor and `--json` get the range alone.
+    pub source_line: Option<SourceLine>,
     pub chain: Vec<PlacedLink>,
     pub more: u32,
     pub count_in_text: bool,
@@ -55,6 +58,7 @@ impl PlacedDiagnostic {
             fix: code.fix(args),
             file,
             range,
+            source_line: None,
             chain,
             more,
             count_in_text: row.count_in_text,
@@ -85,19 +89,25 @@ pub fn sort_placed(mut diagnostics: Vec<PlacedDiagnostic>) -> Vec<PlacedDiagnost
 fn format_one_terminal(diag: &PlacedDiagnostic) -> String {
     let prefix = format!("{}[{}]: ", diag.severity.as_str(), diag.code.as_str());
     let indent = " ".repeat(prefix.len());
-    let place = match (&diag.file, diag.range) {
+    let file = diag.file.as_ref().map(|file| visible(file.as_str()));
+    let place = match (file, diag.range) {
         (Some(file), Some(range)) => format!(" ({file}:{})", range.line),
         (Some(file), None) => format!(" ({file})"),
         (None, _) => String::new(),
     };
 
     let mut out = String::new();
-    out.push_str(&format!("{prefix}{}{place}.\n", diag.message));
+    let message = for_terminal(&diag.message);
+    out.push_str(&format!("{prefix}{message}{place}.\n"));
+    // It's the line of the place above, so it stands before the chain, whose lines have their own.
+    if let (Some(line), Some(range)) = (&diag.source_line, diag.range) {
+        line.print(&mut out, range.line, indent.len());
+    }
     push_chain(&mut out, &indent, &diag.chain);
     if diag.more > 0 && !diag.count_in_text {
         out.push_str(&format!("{indent}  and {} more\n", diag.more));
     }
-    out.push_str(&format!("{indent}{}\n", diag.fix));
+    out.push_str(&format!("{indent}{}\n", for_terminal(&diag.fix)));
     out
 }
 
@@ -110,8 +120,8 @@ fn push_chain(out: &mut String, indent: &str, chain: &[PlacedLink]) {
         .iter()
         .enumerate()
         .map(|(index, link)| match index {
-            0 => format!("  {}", link.text),
-            _ => format!("    → {}", link.text),
+            0 => format!("  {}", for_terminal(&link.text)),
+            _ => format!("    → {}", for_terminal(&link.text)),
         })
         .collect();
     let notes_at = starts
@@ -122,9 +132,10 @@ fn push_chain(out: &mut String, indent: &str, chain: &[PlacedLink]) {
         + 3;
     for (start, link) in starts.iter().zip(chain) {
         let gap = " ".repeat(notes_at - start.chars().count());
+        let (note, file) = (for_terminal(&link.note), visible(link.file.as_str()));
         out.push_str(&format!(
-            "{indent}{start}{gap}{} ({}:{})\n",
-            link.note, link.file, link.line
+            "{indent}{start}{gap}{note} ({file}:{})\n",
+            link.line
         ));
     }
 }
@@ -159,8 +170,8 @@ pub fn render_terminal(diagnostics: &[PlacedDiagnostic]) -> String {
             plural("warning", "warnings", w)
         ),
     };
-    out.push_str(&summary);
-    out.push('\n');
+    let code = diagnostics[0].code.as_str();
+    out.push_str(&format!("{summary}\nRead more: laros explain {code}\n"));
     out
 }
 
@@ -266,6 +277,7 @@ mod tests {
                 "error[H002]: this <img> has no alt (product/page.lr:12).\n",
                 "             Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.\n",
                 "1 error\n",
+                "Read more: laros explain H002\n",
             )
         );
 
@@ -383,6 +395,7 @@ mod tests {
                 "               and 1 more\n",
                 "             Remove it, or add the <!-- it was meant to close.\n",
                 "4 errors\n",
+                "Read more: laros explain F015\n",
             )
         );
     }
@@ -408,6 +421,7 @@ mod tests {
                 "                 and 6 more\n",
                 "               Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.\n",
                 "1 warning\n",
+                "Read more: laros explain H002\n",
             )
         );
 
@@ -434,6 +448,7 @@ mod tests {
                 "warning[H002]: this <img> has no alt.\n",
                 "               Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.\n",
                 "1 error, 1 warning\n",
+                "Read more: laros explain F015\n",
             )
         );
     }
@@ -471,6 +486,7 @@ mod tests {
                 end_line: 20,
                 end_column: 16,
             }),
+            source_line: None,
             chain: vec![
                 link("sendReceipt", "orders/receipt.server.lr", 18, 10),
                 link("o.email", "Pii<string>", 20, 9),
@@ -495,6 +511,7 @@ mod tests {
                 "                 → resend.emails.send   the npm package \"resend\", its field to: (orders/receipt.server.lr:20)\n",
                 "             Write o.email.reveal(\"…\") here, with the reason it leaves.\n",
                 "1 error\n",
+                "Read more: laros explain F010\n",
             )
         );
 

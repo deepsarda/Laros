@@ -427,6 +427,7 @@ name = "laros-diagnostics"
 version = "0.1.0"
 dependencies = [
  "laros-base",
+ "laros-test-support",
  "line-index",
  "serde",
  "serde_json",

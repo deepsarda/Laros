@@ -231,11 +231,16 @@ fn placing_a_list_merges_by_anchor_and_not_by_where_an_anchor_prints() {
         render_terminal(&placed),
         concat!(
             "error[F007]: `x` isn't declared (lib/a.lr:1).\n",
+            "           1 | number a = 1 + x\n",
+            "             |                 ^\n",
             "               and 2 more\n",
             "             Check the spelling, or declare or import it.\n",
             "error[F007]: `x` isn't declared (lib/a.lr:1).\n",
+            "           1 | number a = 1 + x\n",
+            "             |                 ^\n",
             "             Check the spelling, or declare or import it.\n",
             "2 errors\n",
+            "Read more: laros explain F007\n",
         )
     );
 }

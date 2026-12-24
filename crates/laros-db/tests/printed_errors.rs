@@ -1,0 +1,351 @@
+//! Real programs with mistakes, from their text to what the terminal prints, whole: each error at
+//! its line, with marks under what its first line talks about (`docs/errors.md`, What an error
+//! looks like; API reference → 20.3 Diagnostics, What's printed).
+//!
+//! Where the marks stand for every kind of text is tested with the renderer, in
+//! `laros-diagnostics`. Here it's that each kind of file, and each stage that finds errors, hands
+//! it the right line.
+
+use laros_base::FilePath;
+use laros_db::{LarosDb, placed_diagnostics};
+use laros_diagnostics::{CommandKind, render_terminal};
+
+fn set(db: &mut LarosDb, path: &str, text: &str) {
+    db.set_file(FilePath::new(path).expect("a valid path"), text);
+}
+
+/// What `laros check` prints for a project of `files`, each a path and its text.
+fn check(files: &[(&str, &str)]) -> String {
+    let mut db = LarosDb::new();
+    for (path, text) in files {
+        set(&mut db, path, text);
+    }
+    render_terminal(&placed_diagnostics(&db, CommandKind::Check))
+}
+
+/// Errors of the parser and of name resolution, in a file indented with tabs.
+#[test]
+fn mistakes_in_a_function_are_marked_behind_its_tabs() {
+    let text = concat!(
+        "record Item { string name, number price }\n",
+        "\n",
+        "function number total(List<Item> items) {\n",
+        "\tmut number sum = 0\n",
+        "\tfor (Item item of items) {\n",
+        "\t\tif (item.price = 0) { continue }\n",
+        "\t\tsum += item.price * rate\n",
+        "\t}\n",
+        "\treturn sum\n",
+        "}\n",
+    );
+    assert_eq!(
+        check(&[("lib/cart.lr", text)]),
+        concat!(
+            "error[S173]: `=` gives a variable a value. It doesn't compare (lib/cart.lr:6).\n",
+            "           6 |     if (item.price = 0) { continue }\n",
+            "             |                    ^\n",
+            "             Write item.price == 0.\n",
+            "error[F007]: `rate` isn't declared (lib/cart.lr:7).\n",
+            "           7 |     sum += item.price * rate\n",
+            "             |                         ^^^^\n",
+            "             Check the spelling, or declare or import it.\n",
+            "2 errors\n",
+            "Read more: laros explain S173\n",
+        )
+    );
+}
+
+/// Markup whose text is Hindi and an emoji: two errors on one line, and one in a tag.
+#[test]
+fn mistakes_in_markup_are_marked_behind_hindi_and_an_emoji() {
+    let text = concat!(
+        "page Home() {\n",
+        "  <h1>नमस्ते 👋 @{nme}</h2>\n",
+        "  <p title=\"字典\" title=\"b\">Hi</p>\n",
+        "}\n",
+    );
+    assert_eq!(
+        check(&[("routes/page.lr", text)]),
+        concat!(
+            "error[F007]: `nme` isn't declared (routes/page.lr:2).\n",
+            "           2 |   <h1>नमस्ते 👋 @{nme}</h2>\n",
+            "             |                 ^^^\n",
+            "             Check the spelling, or declare or import it.\n",
+            "error[S122]: </h2> doesn't match the <h1> it closes (routes/page.lr:2).\n",
+            "           2 |   <h1>नमस्ते 👋 @{nme}</h2>\n",
+            "             |                     ^^^^^\n",
+            "             Write </h1>.\n",
+            "error[S129]: `title` is on this tag already (routes/page.lr:3).\n",
+            "           3 |   <p title=\"字典\" title=\"b\">Hi</p>\n",
+            "             |                   ^^^^^\n",
+            "             Keep one of them.\n",
+            "3 errors\n",
+            "Read more: laros explain F007\n",
+        )
+    );
+}
+
+#[test]
+fn mistakes_in_the_config_and_in_the_design_tokens_show_their_lines() {
+    let config = concat!(
+        "export config {\n",
+        "  site: \"https://shoes.example\"\n",
+        "  site: \"https://shop.example\"\n",
+        "}\n",
+    );
+    let tokens = "tokens {\n  color {\n    ink: \"#111\",,\n    brand: \"#f00\"\n  }\n}\n";
+    assert_eq!(
+        check(&[("tokens.lr", tokens), ("app.config.lr", config)]),
+        concat!(
+            "error[F048]: `site` is already set, at app.config.lr:2 (app.config.lr:3).\n",
+            "           3 |   site: \"https://shop.example\"\n",
+            "             |   ^^^^\n",
+            "             Keep one of them.\n",
+            "error[S020]: expected a token entry, found `,` (tokens.lr:3).\n",
+            "           3 |     ink: \"#111\",,\n",
+            "             |                 ^\n",
+            "             Remove `,`, or write a token entry in its place.\n",
+            "2 errors\n",
+            "Read more: laros explain F048\n",
+        )
+    );
+}
+
+/// Imports, and the files themselves: an error about a file's name or its folder has no line of
+/// it to show.
+#[test]
+fn mistakes_between_files_show_the_import_and_those_about_a_file_show_no_line() {
+    assert_eq!(
+        check(&[
+            (
+                "routes/page.lr",
+                concat!(
+                    "import { prise } from \"../lib/prices\"\n",
+                    "import { sizes } from \"../lib/size\"\n",
+                    "page Home() { <p>@{prise(1)} @{sizes}</p> }\n",
+                ),
+            ),
+            (
+                "lib/prices.lr",
+                "function number price(number id) { return id }\n",
+            ),
+            ("routes/shop/Page.lr", "page Shop() { <p>Shoes</p> }\n"),
+            ("db/shop/orders.lr", "record Order { string id }\n"),
+        ]),
+        concat!(
+            "error[F016]: db/ holds only database files and their tests, and db/shop/orders.lr is in a folder inside it (db/shop/orders.lr).\n",
+            "             Move it directly into db/, or out of db/.\n",
+            "error[F028]: lib/prices.lr declares no prise (routes/page.lr:1).\n",
+            "           1 | import { prise } from \"../lib/prices\"\n",
+            "             |          ^^^^^\n",
+            "             It shares price. Did you mean price?\n",
+            "error[F002]: ../lib/size names no file: there's no lib/size.lr (routes/page.lr:2).\n",
+            "           2 | import { sizes } from \"../lib/size\"\n",
+            "             |                       ^^^^^^^^^^^^^\n",
+            "             Check the path.\n",
+            "error[F020]: routes/shop/Page.lr is named like page.lr in another letter case, so it isn't the page of /shop (routes/shop/Page.lr).\n",
+            "             Rename it to page.lr. laros fix renames it.\n",
+            "4 errors\n",
+            "Read more: laros explain F016\n",
+        )
+    );
+}
+
+/// As a Windows editor may save it: a byte-order mark first, and `\r\n` at each line's end.
+#[test]
+fn a_file_saved_by_a_windows_editor_shows_its_lines_without_what_it_adds() {
+    let text = "\u{feff}string name =\u{a0}\"Asha\"\r\nstring greeting = “Hi”\r\n";
+    assert_eq!(
+        check(&[("lib/names.lr", text)]),
+        concat!(
+            "error[S039]: U+00A0, a non-breaking space, can't stand in code (lib/names.lr:1).\n",
+            "           1 | string name =�\"Asha\"\n",
+            "             |              ^\n",
+            "             Replace it with an ordinary space.\n",
+            "error[S037]: `“` can't stand in code: it's a typographic quote, and strings use `\"` (lib/names.lr:2).\n",
+            "           2 | string greeting = “Hi”\n",
+            "             |                   ^^^^\n",
+            "             Write \"…\", with straight quotes.\n",
+            "2 errors\n",
+            "Read more: laros explain S039\n",
+        )
+    );
+}
+
+#[test]
+fn a_mistake_over_several_lines_is_marked_to_the_end_of_its_first() {
+    assert_eq!(
+        check(&[(
+            "lib/letter.lr",
+            "string letter = `Dear\n  customer`\nnumber a = 1\n"
+        )]),
+        concat!(
+            "error[S186]: a string over several lines stands between `\"\"\"`, and this one between backticks (lib/letter.lr:1).\n",
+            "           1 | string letter = `Dear\n",
+            "             |                 ^^^^^\n",
+            "             Write `\"\"\"` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.\n",
+            "1 error\n",
+            "Read more: laros explain S186\n",
+        )
+    );
+}
+
+/// The file ends right behind the `+`, with no line break: what's missing is marked there.
+#[test]
+fn a_value_missing_at_the_files_end_is_marked_behind_the_last_character() {
+    assert_eq!(
+        check(&[("lib/a.lr", "number a = 1 +")]),
+        concat!(
+            "error[S065]: a value is missing after `+` (lib/a.lr:1).\n",
+            "           1 | number a = 1 +\n",
+            "             |               ^\n",
+            "             Write the value, or remove the `+`.\n",
+            "1 error\n",
+            "Read more: laros explain S065\n",
+        )
+    );
+}
+
+/// A long line of data with a sequence in it that would clear the terminal.
+#[test]
+fn a_long_line_with_an_escape_sequence_is_cut_and_shows_it() {
+    let before = "\"red\", ".repeat(40);
+    let text =
+        format!("List<string> colors = [{before}\"\u{1b}[2J\", blue, \"green\"]\nnumber a = 1\n");
+    assert_eq!(
+        check(&[("lib/colors.lr", &text)]),
+        concat!(
+            "error[F007]: `blue` isn't declared (lib/colors.lr:1).\n",
+            "           1 | … \"red\", \"red\", \"red\", \"red\", \"red\", \"red\", \"red\", \"red\", \"red\", \"red\", \"red\", \"�[2J\", blue, \"green\"]\n",
+            "             |                                                                                        ^^^^\n",
+            "             Check the spelling, or declare or import it.\n",
+            "1 error\n",
+            "Read more: laros explain F007\n",
+        )
+    );
+}
+
+/// A lone carriage return is an error of its own, and the line goes on behind it.
+#[test]
+fn a_carriage_return_that_ends_no_line_is_marked_in_its_line() {
+    assert_eq!(
+        check(&[("lib/a.lr", "number a = 1\rnumber b = 2\n")]),
+        concat!(
+            "error[S040]: U+000D, a lone carriage return, can't stand in code (lib/a.lr:1).\n",
+            "           1 | number a = 1�number b = 2\n",
+            "             |             ^\n",
+            "             Use LF (`\\n`) or CRLF (`\\r\\n`) line endings.\n",
+            "1 error\n",
+            "Read more: laros explain S040\n",
+        )
+    );
+}
+
+/// A message quotes code, strings and paths of the project, and a path is printed behind it.
+/// None lets a character through that acts on the terminal: `†` stands for each of them.
+#[test]
+fn what_an_error_quotes_can_not_act_on_the_terminal() {
+    const PROJECTS: [(&str, &str); 14] = [
+        ("lib/a.lr", "import { a } from \"./b†c\"\n"),
+        ("lib/a.lr", "import { a } from \"./b†c.lr\"\n"),
+        ("lib/a.lr", "import { a } from \"../../b†c\"\n"),
+        ("lib/a.lr", "import \"./b†c\"\n"),
+        ("lib/a.lr", "string s = 'b†c'\n"),
+        ("lib/a.lr", "string s = `b†c`\n"),
+        ("lib/a.lr", "string s = \"b†c\n"),
+        ("lib/a.lr", "string s = \"b†c\" + nope\n"),
+        ("lib/a.lr", "number a = †1\n"),
+        (
+            "routes/page.lr",
+            "page Home() {\n  <p title=\"b†c\" title=\"d\">b†c</q>\n}\n",
+        ),
+        (
+            "routes/page.lr",
+            "page Home() {\n  <p title=b†c>b†c</p>\n}\n",
+        ),
+        ("db/b†c/orders.lr", "record Order { string id }\n"),
+        ("static/b†c.lr", "number a = 1\n"),
+        ("lib/b†c.lr", "number a = nope\n"),
+    ];
+    let is_dangerous = |ch: char| {
+        ch.is_control() && ch != '\n'
+            || matches!(ch, '\u{61c}' | '\u{200e}' | '\u{200f}')
+            || matches!(ch, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    };
+    let mut let_through = Vec::new();
+    for (path, text) in PROJECTS {
+        for dangerous in [
+            "\u{1b}[2J",
+            "\u{7}",
+            "\r",
+            "\u{9b}2J",
+            "\u{202e}",
+            "\u{61c}",
+            "\u{2066}",
+        ] {
+            let [path, text] = [path, text].map(|part| part.replace('†', dangerous));
+            let printed = check(&[(&path, &text)]);
+            assert_ne!(printed, "", "{path:?}: {text:?}");
+            if printed.contains(is_dangerous) {
+                let_through.push(format!("{path:?}: {text:?} prints\n{printed:?}\n"));
+            }
+        }
+    }
+    assert!(let_through.is_empty(), "{}", let_through.concat());
+}
+
+/// "A clean run prints nothing", also where the text holds all that errors have trouble with.
+#[test]
+fn a_project_with_no_mistakes_prints_nothing() {
+    let home = concat!(
+        "\u{feff}import { greeting } from \"../lib/names\"\r\n",
+        "page Home() {\r\n",
+        "\t<h1 title=\"字典\">नमस्ते 👋 @{greeting}</h1>\r\n",
+        "}",
+    );
+    assert_eq!(
+        check(&[
+            ("routes/page.lr", home),
+            ("lib/names.lr", "string greeting = \"“Hi”\"\n"),
+            ("tokens.lr", "tokens { color { ink: \"#111\" } }\n"),
+        ]),
+        ""
+    );
+}
+
+/// An edit of a comment changes no error and moves none, and still the line that's shown is the new
+/// one: before the edit, after it, and once the error's own line has moved.
+#[test]
+fn after_an_edit_an_error_shows_the_line_as_it_is_now() {
+    let mut db = LarosDb::new();
+    let mut check_again = |text: &str| {
+        set(&mut db, "lib/a.lr", text);
+        render_terminal(&placed_diagnostics(&db, CommandKind::Check))
+    };
+    let expected = |line: u32, source: &str| {
+        format!(
+            concat!(
+                "error[F007]: `rate` isn't declared (lib/a.lr:{line}).\n",
+                "           {line} | {source}\n",
+                "             |            ^^^^\n",
+                "             Check the spelling, or declare or import it.\n",
+                "1 error\n",
+                "Read more: laros explain F007\n",
+            ),
+            line = line,
+            source = source
+        )
+    };
+    assert_eq!(
+        check_again("number a = rate <!-- old -->\n"),
+        expected(1, "number a = rate <!-- old -->")
+    );
+    assert_eq!(
+        check_again("number a = rate <!-- new -->\n"),
+        expected(1, "number a = rate <!-- new -->")
+    );
+    assert_eq!(
+        check_again("\nnumber a = rate <!-- new -->\n"),
+        expected(2, "number a = rate <!-- new -->")
+    );
+}

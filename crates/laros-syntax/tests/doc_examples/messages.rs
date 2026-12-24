@@ -79,6 +79,7 @@ pub(crate) fn printed_message(diagnostic: &Diagnostic, parse: &Parse) -> String 
         fix: diagnostic.code.fix_in(&diagnostic.args, parse),
         file: None,
         range: None,
+        source_line: None,
         chain: Vec::new(),
         more: diagnostic.more,
         count_in_text: row.count_in_text,
@@ -87,11 +88,10 @@ pub(crate) fn printed_message(diagnostic: &Diagnostic, parse: &Parse) -> String 
 }
 
 /// The messages `text` holds, as the terminal prints a list of them: each one's words, with one
-/// space between them, its code and its path left out. The line that counts them at the end
-/// isn't one.
+/// space between them, its code and its path left out. The line that counts them ends the list.
 fn fence_messages(text: &str) -> Vec<String> {
     let mut messages: Vec<String> = Vec::new();
-    for line in text.lines().filter(|line| !is_count(line)) {
+    for line in text.lines().take_while(|line| !is_count(line)) {
         let words = line.split_whitespace().collect::<Vec<_>>().join(" ");
         if let Some((severity, rest)) = split_severity(&words) {
             messages.push(format!("{severity}: {}", without_place(rest)));

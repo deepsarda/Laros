@@ -45,6 +45,7 @@ fn error(
             end_line: line,
             end_column: 9,
         }),
+        source_line: None,
         chain,
         more: 0,
         count_in_text: false,
@@ -91,6 +92,7 @@ fn a_chains_notes_line_up_past_its_longest_link_counted_in_characters() {
             "                 → TodoItem                      derived User who = await getAssignee(t.assignee) (routes/todos/todo-item.component.lr:9)\n",
             "             Write match on getAssignee(t.assignee) with a Pending arm, so a new row shows before its data arrives.\n",
             "1 error\n",
+            "Read more: laros explain F010\n",
         )
     );
 }
@@ -117,6 +119,7 @@ fn a_short_first_link_takes_its_notes_column_from_the_longer_link_after_it() {
             "                 → User.email   Pii<string> (lib/user.lr:7)\n",
             "             Test Viewer itself, not id, which is made from it: match (Viewer) { null => null  Viewer v => … }.\n",
             "1 error\n",
+            "Read more: laros explain F010\n",
         )
     );
 }
@@ -155,6 +158,7 @@ fn a_merged_errors_count_is_the_chains_last_line_unless_its_text_names_it() {
             "               and 149 more\n",
             "             Render <Theme> above Toolbar, in the layout.\n",
             "1 error\n",
+            "Read more: laros explain F010\n",
         )
     );
 
@@ -167,6 +171,7 @@ fn a_merged_errors_count_is_the_chains_last_line_unless_its_text_names_it() {
             "                 → ThemeButton   uses Theme (lib/theme-button.component.lr:2)\n",
             "             Render <Theme> above Toolbar, in the layout.\n",
             "1 error\n",
+            "Read more: laros explain F010\n",
         )
     );
 }

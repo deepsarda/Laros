@@ -161,10 +161,12 @@ fn place(
     let code = diagnostic.code;
     let row = code.row();
     let file = diagnostic.anchor.file().cloned();
-    let range = file.as_ref().and_then(|file| {
+    let place = file.as_ref().and_then(|file| {
         let range = locate.range(&diagnostic.anchor)?;
-        Some(lines.map(file)?.to_json_range(range))
+        let map = lines.map(file)?;
+        Some((map.to_json_range(range), map.source_line(range)))
     });
+    let (range, source_line) = place.unzip();
     let chain = diagnostic
         .chain
         .iter()
@@ -192,6 +194,7 @@ fn place(
         fix: code.fix_in(&diagnostic.args, locate),
         file,
         range,
+        source_line,
         chain,
         more: diagnostic.more,
         count_in_text: row.count_in_text,

@@ -46,6 +46,27 @@ fn refused_comment(input: &str, text: &str, rewritten: &str) -> LexDiag {
     .safe(rewritten)
 }
 
+/// An invisible character pasted into a tag is an error of its own, and no part of a word: the
+/// attribute behind it is read (Language specification → Lexical structure → Source text).
+#[test]
+fn an_invisible_character_is_one_error_and_the_name_behind_it_is_read() {
+    for ch in ['\u{200b}', '\u{61c}', '\u{202e}', '\u{fff9}', '\u{e0041}'] {
+        let (input, ch) = (format!("{ch}class"), ch.to_string());
+        let (items, errors) = lex_all_in_mode(Mode::Tag, &input);
+        let expected = [triv(SyntaxKind::ERROR_CHAR, &ch), name("class")];
+        assert_eq!(items, expected, "of {input:?}");
+        let code_point = u32::from(ch.chars().next().unwrap());
+        let error = ldiag(
+            Code::S038,
+            0..ch.len(),
+            &ch,
+            &format!("U+{code_point:04X}, an invisible character, can't stand in code"),
+            "Remove it.",
+        );
+        assert_eq!(lex_diags(&input, &errors), [error], "of {input:?}");
+    }
+}
+
 #[test]
 fn a_word_of_other_characters_is_one_token_up_to_white_space() {
     assert_tag_items(&[

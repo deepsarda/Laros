@@ -13,7 +13,8 @@
 //!    source maps give it. Only a whole file or the project has none.
 //! 4. Every placed diagnostic, of `check` and of `build`, says the file, the lines and the
 //!    columns its anchor's range is at, counted here from the text alone, and the list is in
-//!    the order it prints in (`places`).
+//!    the order it prints in (`places`). No invisible character of a file is printed as it is, but
+//!    the two joiners.
 //! 5. A file with a syntax error, found by the parser alone, has it in its own diagnostics, and
 //!    an error in what `check` and `build` print (`syntax_errors`).
 //! 6. The front end is deterministic: a second, fresh database, with the files set in reverse

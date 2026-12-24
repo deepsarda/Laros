@@ -32,7 +32,7 @@ pub fn file_at<'db>(db: &'db dyn Db, path_id: FilePathId<'db>) -> Option<SourceF
 /// (Compiler → 12. Diagnostics → Two counts of a column). Only placing a diagnostic reads it.
 #[salsa::tracked(returns(clone))]
 pub(crate) fn line_map(db: &dyn Db, file: SourceFile) -> LineMap {
-    LineMap::new(&file.text(db))
+    LineMap::new(file.text(db))
 }
 
 /// The project's files in `folder`, those in the folders inside it included, sorted by path

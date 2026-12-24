@@ -10,6 +10,8 @@ use std::sync::Arc;
 use laros_base::{TextRange, TextSize};
 use line_index::LineIndex;
 
+use crate::SourceLine;
+
 /// 1-based line/column range in Unicode code points (`--json` and terminal).
 ///
 /// `end_column` is the 1-based column immediately *after* the range.
@@ -36,7 +38,8 @@ pub struct LspRange {
 }
 
 /// Single-crate wrapper over `line_index::LineIndex` that enforces Laros's BOM
-/// rule on line 1. Cloning it is cheap: a file's text is read once, for one map.
+/// rule on line 1, with the text itself, for the line an error is on. Cloning it is cheap: a file's
+/// text is read once, for one map.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LineMap(Arc<Lines>);
 
@@ -55,6 +58,7 @@ enum Unit {
 /// in one list, searched by offset.
 #[derive(Debug, PartialEq, Eq)]
 struct Lines {
+    text: Arc<str>,
     index: LineIndex,
     /// How many lines the text has: one more than its line breaks.
     count: u32,
@@ -133,16 +137,18 @@ impl Lines {
 impl LineMap {
     /// Builds a [`LineMap`] for a source file's text.
     #[must_use]
-    pub fn new(text: &str) -> Self {
+    pub fn new(text: impl Into<Arc<str>>) -> Self {
+        let text = text.into();
         let has_bom = text.starts_with('\u{feff}');
         let len = TextSize::try_from(text.len()).expect("source file exceeds 4 GiB");
         let breaks = text.bytes().filter(|&byte| byte == b'\n').count();
         Self(Arc::new(Lines {
-            index: LineIndex::new(text),
+            index: LineIndex::new(&text),
             count: u32::try_from(breaks + 1).expect("source file exceeds 4 GiB"),
-            wide: WideChar::all(text),
+            wide: WideChar::all(&text),
             has_bom,
             len,
+            text,
         }))
     }
 
@@ -170,6 +176,12 @@ impl LineMap {
             end_line,
             end_column,
         }
+    }
+
+    /// The line `range` starts on, as the terminal shows it.
+    #[must_use]
+    pub fn source_line(&self, range: TextRange) -> SourceLine {
+        SourceLine::new(&self.0.text, range)
     }
 
     /// Converts a byte offset into a 0-based UTF-16 [`LspPosition`].

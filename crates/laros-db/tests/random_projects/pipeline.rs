@@ -2,7 +2,7 @@
 //! comes: the trees, the diagnostics' places, and their printing. What it all gives is an
 //! [`Observation`], to compare with another database's.
 
-use laros_base::FilePath;
+use laros_base::{FilePath, is_invisible_char};
 use laros_db::{LarosDb, LarosFile, front_end_diagnostics, parse, placed_diagnostics, validate};
 use laros_diagnostics::{CommandKind, Diagnostic, PlacedDiagnostic, render_json, render_terminal};
 use laros_syntax::SyntaxKind;
@@ -121,6 +121,7 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
         check_in_placed_list(path, text, "build", &placed_build)?;
     }
     let terminal = render_terminal(&placed_check) + &render_terminal(&placed_build);
+    check_nothing_acts_on_the_terminal(&terminal)?;
     let json = render_json(&placed_check);
     Ok(Observation {
         answers: Answers::of(db, &laros),
@@ -130,6 +131,23 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
         terminal,
         json,
     })
+}
+
+/// No character of a file reaches the terminal that could hide something, or act on what's around
+/// it, but the two joiners that spelling needs (`docs/errors.md`, What an error looks like).
+fn check_nothing_acts_on_the_terminal(terminal: &str) -> Result<(), Failure> {
+    let acts = |ch: &char| is_invisible_char(*ch) && !matches!(ch, '\n' | '\u{200c}' | '\u{200d}');
+    let Some(line) = terminal
+        .lines()
+        .find(|line| line.chars().any(|ch| acts(&ch)))
+    else {
+        return Ok(());
+    };
+    Err(Failure::new(
+        "nothing in a file acts on the terminal",
+        "an invisible character is printed as it is",
+        format!("{line:?}"),
+    ))
 }
 
 fn text_of<'f>(files: &'f [ProjectFile], path: &FilePath) -> &'f str {

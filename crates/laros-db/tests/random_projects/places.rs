@@ -64,7 +64,7 @@ fn check_anchor(
         "splits a character"
     } else {
         // Where an editor puts it: checked for a panic only.
-        let _ = LineMap::new(text).to_lsp_range(range);
+        let _ = LineMap::new(text.as_str()).to_lsp_range(range);
         return Ok(());
     };
     let which = match anchor.direct_range() {

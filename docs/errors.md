@@ -16,14 +16,19 @@ error[S159]: Laros has no `elif` (routes/cart/page.lr:12).
 1. **The first line** says what's wrong, with the code and the place.
 2. **The source line** follows as the file has it, with marks under the part that's wrong.
 3. **The last line** says what to do. A message has one.
-4. **After the last error** comes the count, and once, not for each error, how to read more: `laros explain S159`.
+4. **After the last error** comes the count, and once, not for each error, how to read more, with the code of the first one printed: `Read more: laros explain S159`.
+
+The links of a chain (`→ …`) stand between the source line and the last line, each with its own place.
 
 Rules for the source line:
 
+- **What's marked is what the first line talks about**: the word it names, or the code it quotes, from start to end.
+- **Something missing is marked right behind the last token before it**, on that token's line, with one `^`. Never at the next token, which may stand on another line and be right. That's also the line the error counts for.
 - **A mistake over several lines** shows its first line, marked up to that line's end.
-- **A long line** is cut to the part around the marks, with `…` where something is left out.
-- **Tabs and wide characters:** the marks stand under the right characters. A tab is printed as spaces.
-- **A control character** in the source is never sent to the terminal.
+- **A long line** is cut to 100 characters, with `…` where something is left out. The marked part is shown whole if it fits, and what's left is shared between both sides. Of a longer one, the first 100 characters are shown.
+- **The marks stand under the right characters.** A tab is printed as two spaces. A wide character, like `字` or an emoji, counts for two. Behind an emoji that's joined from several, like a family, the marks may be off: terminals draw it in different widths.
+- **An invisible or control character** is printed as `�`, so it can be seen, and none reaches the terminal. The two joiners that Hindi, Persian and other scripts need for their spelling (U+200C and U+200D) are printed as they are.
+- **In a message or a path** an invisible or control character is named by its code point, like `U+001B`, the two joiners too: in a name or a path they're what makes two look alike.
 - **An error about a whole file or the project** has no source line.
 - **The editor and `--json`** get the range, as before. They show the source themselves.
 
@@ -43,9 +48,8 @@ A line shows one error. After a mistake, the parser goes on behind the statement
 
 **Which one is shown,** in this order:
 
-1. An unclosed bracket, tag or string, before anything inside it.
-2. A syntax error, before an unknown name.
-3. The earliest on the line, and of two that start at the same place the longer one.
+1. A syntax error, before an unknown name. **A word that has a row in the tables counts like a syntax error**, also where only the name lookup finds it, like `lambda` in `lambda v: v + 1`. Otherwise the error about what follows it would hide the real one.
+2. The earliest on the line, and of two that start at the same place the longer one. So an unclosed bracket, tag or string comes before the errors in what it holds, which mostly follow from it.
 
 An error over several lines also stands for the errors inside it.
 
@@ -78,11 +82,16 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 | Part | Is |
 | --- | --- |
 | **The word or sign** | What the reader wrote |
-| **The message** | The two sentences above |
+| **What's wrong** | A sentence of its own. "Laros has no `elif`" is right for most words, but false for `type`, `function` or `self`, which mean something else in Laros |
+| **What to write** | Either what replaces the marked part, or an example. The printer writes "Write `else if`" for the first and "Write …, like `…`" for the second, so an example is never mistaken for the reader's own code |
 | **A quick fix** | Only where swapping the text is right everywhere, like `else if` for `elif`. `not` has none: `not a == b` would become `!a == b`, which means something else. What needs a type or a decision has none either |
 | **Wrong examples** | Every way people really write it: `elif (a) {`, `} elif a:`, `elif` on a line of its own. At least one, and as many as differ |
 | **Right examples** | Every correct use that looks like it: a variable, a field or a parameter with that name, and the Laros form itself |
 | **A topic** | Like loops, functions or `null`. A topic has one explanation and one page of the documentation, which all its words share |
+
+**The more precise row wins.** `Date` in `new Date()` and `$state` in `let count = $state(0)` have rows of their own, and those say more than the ones for `new` and `let`. So the reader gets the answer in one run, not after three.
+
+**A row is right in every place where it's shown**, or it isn't one row. "Write `!`" for `not` would turn `not a == b` into `!a == b`, so its row says `!(…)`. "Write `export`" for `pub` is wrong in files that share every declaration.
 
 `laros explain elif` prints the row, with its topic's explanation and link. The editor puts the link on the error's code.
 
@@ -107,7 +116,7 @@ Names and written values are checked without type checking. A value that comes f
 
 - **The exact errors:** their number, codes, places and text. One test for a message, and one for its correct lookalike, which has no error.
 - **The syntax tree** is compared whole for correct code, and once for each way the parser recovers. A test of a message doesn't need it.
-- **What a message tells the reader to write** is parsed by a test, so it's always valid Laros. For the rows of the table, see below.
+- **What a message tells the reader to write** is tried by a test: the wrong program, changed as the message says, has no error, and still does what the reader meant. For the rows of the table, see below.
 - **A row is tested in every place, not only with its examples.** The test puts each word and sign wherever code can stand: at the start of a statement, inside an expression, in a condition, in a lambda, in an `@{ }`, at the top of a file. Each gives exactly one error, and none after the quick fix. It also puts each word wherever a name can stand: a variable, a parameter, a field, a member, a map's key, an import, and text in a page or a string. Those give no error.
 - **The random tests use the same words** as names in correct programs, and damage correct programs with them.
 - **A form that takes code to recognize has tests of its own,** with its variants and its correct lookalikes. The table's test doesn't replace those.

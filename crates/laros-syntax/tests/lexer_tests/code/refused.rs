@@ -271,6 +271,9 @@ fn every_invisible_character_is_one_error_naming_its_code_point() {
         ('\u{200B}', Code::S038, invisible, "Remove it."),
         ('\u{00AD}', Code::S038, invisible, "Remove it."),
         ('\u{202E}', Code::S038, invisible, "Remove it."),
+        ('\u{061C}', Code::S038, invisible, "Remove it."),
+        ('\u{FFF9}', Code::S038, invisible, "Remove it."),
+        ('\u{E0041}', Code::S038, invisible, "Remove it."),
     ] {
         let input = format!("a{ch}b");
         let ch_text = ch.to_string();

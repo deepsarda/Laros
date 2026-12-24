@@ -19,6 +19,7 @@ mod note;
 mod render;
 mod shown;
 mod sorted_names;
+mod source_line;
 mod text;
 
 pub use anchor::{Anchor, BodyNode, BodyPart, BodyRef, ImportPart, ItemPart};
@@ -31,4 +32,5 @@ pub use note::NoteId;
 pub use render::{PlacedDiagnostic, PlacedLink, render_json, render_terminal, sort_placed};
 pub use shown::{MessageLine, ShownCode, enough_to_show};
 pub use sorted_names::SortedNames;
+pub use source_line::SourceLine;
 pub use text::{NoSource, Source, render_text};

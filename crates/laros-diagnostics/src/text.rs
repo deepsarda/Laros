@@ -83,10 +83,28 @@ impl Arg {
 /// lexer and the spec name an invisible character (Lexical structure: "An invisible one is
 /// named by its code point", like `U+00A0`): a lone CR prints as `U+000D`, a tab as `U+0009`,
 /// a NUL as `U+0000`.
-fn visible(text: &str) -> String {
+pub(crate) fn visible(text: &str) -> String {
+    name_chars(text, is_invisible_char)
+}
+
+/// `text`, a message's or a chain's, as the terminal gets it. An argument may hold the project's
+/// text as it's written, so what [`is_kept_from_terminal`] is named here, as [`visible`] names it.
+pub(crate) fn for_terminal(text: &str) -> String {
+    name_chars(text, is_kept_from_terminal)
+}
+
+/// Whether the terminal gets a stand-in for `ch`: every invisible character may hide something or
+/// change what's around it, but the two joiners, U+200C and U+200D. Hindi, Persian and others are
+/// spelled with them.
+pub(crate) fn is_kept_from_terminal(ch: char) -> bool {
+    is_invisible_char(ch) && !matches!(ch, '\u{200C}' | '\u{200D}')
+}
+
+/// `text` with each character that `is_named` as its code point.
+fn name_chars(text: &str, is_named: fn(char) -> bool) -> String {
     let mut out = String::with_capacity(text.len());
     for ch in text.chars() {
-        if is_invisible_char(ch) {
+        if is_named(ch) {
             out.push_str(&format!("U+{:04X}", u32::from(ch)));
         } else {
             out.push(ch);
