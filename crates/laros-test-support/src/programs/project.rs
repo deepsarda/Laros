@@ -1,5 +1,6 @@
 //! A program: one file or more, some of them in a frame.
 
+use std::ops::Range;
 use std::sync::OnceLock;
 
 use super::blocks::{Section, read_file};
@@ -33,6 +34,22 @@ impl Project {
         let mut files = self.files.clone();
         files[0].1 = text.into();
         Self { files }
+    }
+
+    /// The same project without the `«` and the `»` of that file, and what stands between each two of
+    /// them. `None`: they don't stand in pairs.
+    pub(super) fn without_marks(&self) -> Option<(Self, Vec<Range<usize>>)> {
+        let mut parts = self.text().split('«');
+        let mut text = parts.next()?.to_owned();
+        let mut marks = Vec::new();
+        for part in parts {
+            let (marked, after) = part.split_once('»')?;
+            let start = text.len();
+            text.push_str(marked);
+            marks.push(start..text.len());
+            text.push_str(after);
+        }
+        (!text.contains('»')).then(|| (self.with_text(text), marks))
     }
 
     pub(super) fn map(&self, change: impl Fn(&str) -> String) -> Self {
@@ -84,6 +101,8 @@ fn frames() -> &'static [Frame] {
 #[derive(Debug, Clone)]
 pub(super) struct Placed {
     pub(super) place: String,
+    /// How many lines its frame has above it.
+    pub(super) lines_above: usize,
     pub(super) project: Project,
 }
 
@@ -111,30 +130,37 @@ pub(super) fn programs_of(sections: &[Section]) -> Vec<(&Section, &str, Placed)>
         };
         let first = found.first().map(|(.., placed)| placed);
         let place = place.unwrap_or_else(|| first.map_or(USUAL_FILE, |first| &first.place));
-        let mut files = vec![in_place(section, place)];
+        let (lines_above, file) = in_place(section, place);
+        let mut files = vec![file];
         if let Some(first) = first.filter(|first| first.place == place) {
             files.extend_from_slice(&first.project.files[1..]);
         }
         let place = place.to_owned();
         let project = Project { files };
-        found.push((section, what, Placed { place, project }));
+        let placed = Placed {
+            place,
+            lines_above,
+            project,
+        };
+        found.push((section, what, placed));
     }
     found
 }
 
-/// The file at `place`, a path or a frame's name, with the lines of `section`.
-fn in_place(section: &Section, place: &str) -> (String, String) {
+/// The file at `place`, a path or a frame's name, with the lines of `section`, and how many lines
+/// stand above them.
+fn in_place(section: &Section, place: &str) -> (usize, (String, String)) {
     if let Some(frame) = frames().iter().find(|frame| frame.name == place) {
         let code = text_of(&section.lines, &frame.indentation);
         let text = format!("{}{code}{}", frame.before, frame.after);
-        return (frame.path.clone(), text);
+        return (frame.before.lines().count(), (frame.path.clone(), text));
     }
     if !place.contains('.') {
         section
             .at
             .fail(&format!("{place:?} is no file and no frame"));
     }
-    (place.to_owned(), text_of(&section.lines, ""))
+    (0, (place.to_owned(), text_of(&section.lines, "")))
 }
 
 fn text_of(lines: &[String], indentation: &str) -> String {

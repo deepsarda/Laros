@@ -42,7 +42,9 @@
 //!   stands in for the corrected program, so it has no error left. A mistake with an error that has no
 //!   quick fix has a `--- left by the quick fix` in its place.
 //! - **`§`** is each of the block's words in turn.
-//! - **`«…»`** is the part that the word's error marks.
+//! - **`«…»`** is the part that the word's error marks. A mistake may have them too: none, or one for
+//!   each error, on its line. A `«»` with nothing in it is where something is missing.
+//! - **`--- lookalike`** is a correct program that looks like the wrong one. A word has at least one.
 //! - **`!!`** is an error of the line above it, of a mistake. Above the first line it's an error of the
 //!   whole file. It names the error's [`Message`] and what's filled in, never the text: that stands
 //!   once, in the snapshot of all messages. For a word of another language it names the row, as its

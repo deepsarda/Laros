@@ -3,10 +3,10 @@
 //! in its folder `programs/`, and how to write one stands in that crate's module `programs`.
 //!
 //! A word has one error, at its mark, which is its row of the words table, and its quick fix writes
-//! what the block says. A mistake has exactly the errors that stand below its lines, and what their
-//! quick fixes leave stands in its block. Each error is named, with what's filled in, so a better text
-//! of a message changes nothing here. No correct program
-//! of the files has an error: neither what a quick fix leaves, nor the corrected one, nor the one that
+//! what the block says. A mistake has exactly the errors that stand below its lines, at their marks
+//! where it has some, and what their quick fixes leave stands in its block. Each error is named, with
+//! what's filled in, so a better text of a message changes nothing here. No correct program of the
+//! files has an error: neither what a quick fix leaves, nor the corrected one, nor the one that
 //! only looks like the mistake.
 //!
 //! The words and mistakes that don't have their errors yet wait on a list, and what waits must have
@@ -70,6 +70,9 @@ fn no_correct_program_has_an_error() {
     for mistake in mistakes() {
         for project in &mistake.corrected {
             check(&mistake.title, "the corrected program", project);
+        }
+        for project in &mistake.lookalikes {
+            check(&mistake.title, "the lookalike", project);
         }
     }
     assert!(
@@ -156,6 +159,7 @@ fn outcome_of_mistake(mistake: &Mistake) -> Outcome {
     let is_wanted = |(error, wanted): (&Found, &Wanted)| {
         error.path == path
             && error.lines.as_ref().map(|lines| *lines.start()) == wanted.line
+            && (wanted.mark.is_none() || error.range == wanted.mark)
             && error.message.as_ref() == Some(&wanted.message)
     };
     let are_wanted = errors.iter().zip(&mistake.wanted).all(is_wanted);

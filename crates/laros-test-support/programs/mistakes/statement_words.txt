@@ -1,0 +1,289 @@
+Statements of other languages, in the forms that people really write. The files in `words/` have one
+short form of each word. Here each error stands alone: what the statement holds adds none.
+
+=== A `switch` whose cases end in `break`
+From: JS, Java, C#.
+--- wrong, in a function
+«switch» (todo.title) {
+!! statement: switch
+  case "Milk":
+  case "Tea":
+    log.info("drinks")
+    break
+  default:
+    log.info("others")
+}
+log.info("done")
+--- corrected
+match (todo.title) {
+  "Milk" | "Tea" => log.info("drinks")
+  _ => log.info("others")
+}
+log.info("done")
+--- lookalike, lib/a.lr
+function void light(boolean switch) {
+  if (switch) { log.info("on") }
+}
+
+=== A `try` with a `finally`
+From: JS, Java, Python.
+--- wrong, in a function
+«try» {
+!! statement: try
+  log.info("start")
+} catch (error) {
+  log.info("failed", error: error)
+} finally {
+  log.info("end")
+}
+log.info("done")
+--- corrected, with the usual types
+function Result<number, Fault> load() { return Err(Broken) }
+function void f() {
+  log.info("start")
+  match (load()) {
+    Ok(number count) => log.info("loaded", count: count)
+    Err(error) => log.info("failed", error: error)
+  }
+  log.info("end")
+}
+
+=== A `loop` that ends with a `break`
+From: Rust.
+--- wrong, in a function
+mut number left = count
+«loop» {
+!! statement: loop
+  left -= 1
+  if (left == 3) { continue }
+  if (left < 1) { break }
+}
+--- corrected
+mut number left = count
+while (true) {
+  left -= 1
+  if (left == 3) { continue }
+  if (left < 1) { break }
+}
+--- lookalike, lib/a.lr
+function void loop(number times) { log.info(times) }
+function void unless(boolean open) { log.info(open) }
+function void f(boolean do) {
+  loop(3)
+  unless(do)
+}
+
+=== An `until` with a `break` in it
+From: Ruby, Bash.
+--- wrong, in a function
+mut number left = count
+«until» (left == 0) {
+!! statement: until
+  left -= 1
+  if (open) { break }
+}
+--- corrected
+mut number left = count
+while (!(left == 0)) {
+  left -= 1
+  if (open) { break }
+}
+
+=== A `do` with its `while` behind it
+From: JS, Java, C#.
+--- wrong, in a function
+mut number left = count
+«do» {
+!! statement: do
+  left -= 1
+  if (open) { break }
+} while (left > 0);
+log.info("done")
+--- corrected
+mut number left = count
+while (true) {
+  left -= 1
+  if (open) { break }
+  if (!(left > 0)) { break }
+}
+log.info("done")
+
+=== An `unless` with an `else`
+From: Ruby.
+--- wrong, in a function
+«unless» (a == b) {
+!! statement: unless
+  log.info("different")
+} else {
+  log.info("same")
+}
+--- corrected
+if (!(a == b)) {
+  log.info("different")
+} else {
+  log.info("same")
+}
+
+=== An `elif` below the `}`
+From: Python, PHP.
+--- wrong, in a function
+if (open) {
+  log.info("open")
+}
+«elif» (ready) {
+!! statement: elif
+  log.info("ready")
+}
+else {
+  log.info("closed")
+}
+--- after the quick fix
+if (open) {
+  log.info("open")
+}
+else if (ready) {
+  log.info("ready")
+}
+else {
+  log.info("closed")
+}
+
+=== An `elif` without parentheses
+From: Python.
+Its parentheses show on the next run: one error for a line.
+--- wrong, in a function
+if (open) {
+  log.info("open")
+} «elif» ready {
+!! statement: elif
+  log.info("ready")
+}
+--- left by the quick fix
+if (open) {
+  log.info("open")
+} else if ready {
+  log.info("ready")
+}
+--- corrected
+if (open) {
+  log.info("open")
+} else if (ready) {
+  log.info("ready")
+}
+
+=== A `delete` of a map's entry, a list's item and a field
+From: JS, Python.
+--- wrong, in a function
+«delete» prices["tea"]
+!! statement: delete
+«delete» names[0]
+!! statement: delete
+«del» prices["milk"]
+!! statement: del
+«delete» todo.title
+!! statement: delete
+--- corrected
+mut Map<string, number> left = prices
+left.remove("tea")
+left.remove("milk")
+mut List<string> others = names
+others.removeAt(0)
+mut string? title = todo.title
+title = null
+--- lookalike, lib/a.lr
+function void delete(string id) { log.info(id) }
+function void f(string del) {
+  delete(del)
+  delete ("a")
+}
+
+=== A `throw` of a text, and one in a lambda
+From: JS.
+--- wrong, in a function
+names.forEach((string item) => {
+  if (item == "") {
+    «throw» new Error("no name")
+!! statement: throw
+  }
+})
+«throw» "no names"
+!! statement: throw
+--- corrected
+names.forEach((string item) => {
+  if (item == "") {
+    panic("no name")
+  }
+})
+panic("no names")
+
+=== An `assert` outside a `test`
+From: Laros itself, Python, Rust.
+--- wrong, in a function
+«assert» count > 0
+!! statement: assert
+--- corrected
+if (!(count > 0)) { panic("no count") }
+--- lookalike, lib/a.test.lr
+test "counts" {
+  number count = 1
+  assert count > 0
+}
+--- lookalike, lib/a.lr
+function void assert(boolean right) { log.info(right) }
+function void f(number count) {
+  assert(count > 0)
+}
+
+=== A `mock` and a `provide` outside a `test`
+From: Laros itself.
+--- wrong
+record Person { string name }
+
+function number load() { return 1 }
+
+function void show() {
+  «mock» load => 2
+!! S158  word: mock
+  «provide» Person { name: "Asha" }
+!! S158  word: provide
+  log.info(load())
+}
+--- corrected, lib/a.test.lr
+record Person { string name }
+
+function number load() { return 1 }
+
+test "shows what's loaded" {
+  mock load => 2
+  provide Person { name: "Asha" }
+  assert load() == 2
+}
+--- lookalike
+function void mock(number count) { log.info(count) }
+function void show(number provide) {
+  mock(provide)
+}
+
+=== A block behind a call
+From: Kotlin, Swift, Ruby.
+It looks like `every(5s) { … }`, but only Laros's own words take a block.
+--- wrong
+function void retry(number times, () => void work) { work() }
+
+function void show() {
+  retry(3) «{» log.info("again") }
+!! S067.block-behind-a-call
+  log.info("done")
+}
+--- corrected
+function void retry(number times, () => void work) { work() }
+
+function void show() {
+  retry(3, () => { log.info("again") })
+  log.info("done")
+}
+--- lookalike
+function void show() {
+  every(5s) { log.info("again") }
+  after(3s) { log.info("done") }
+}

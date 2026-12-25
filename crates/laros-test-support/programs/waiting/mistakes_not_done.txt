@@ -3,10 +3,21 @@ done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
 A `/* */` comment
 A `//` comment
+A `break` and a `continue` without braces
+A `delete` of a map's entry, a list's item and a field
+A `do` with its `while` behind it
+A `loop` that ends with a `break`
+A `match` without its parentheses
 A `return` around the markup
 A `return` in front of one tag
+A `switch` whose cases end in `break`
+A `throw` behind an `if`, without braces
+A `throw` of a text, and one in a lambda
+A `try` with a `finally`
 A `}` left over in page text
 A `}` too many
+A block behind a call
+A block without braces that goes on below
 A calculation in braces
 A cast with `as`
 A choice with `? :`
@@ -31,6 +42,9 @@ A lambda with types behind the names
 A list as a pattern
 A lowercase component, or an uppercase function
 A misspelled closing tag
+A name and a `* as` in one import
+A name and a list in one import
+A name and a list in one import, from a file of one's own
 A name spelled wrong
 A page as a function
 A page file in the wrong folder
@@ -46,6 +60,9 @@ A spread in a list
 A spread in a record
 A string left open
 A template string
+A test that's only partly in parentheses, without braces
+A test without its parentheses that ends in a type's name
+A test without its parentheses, and the `{` below it
 A type spelled wrong
 A typed function
 A value in braces between an attribute's quotes
@@ -53,9 +70,19 @@ A value in braces in an attribute's text
 A value used above its declaration
 A variable of `env` with no type
 An `@for` without a key
+An `assert` outside a `test`
+An `elif` below the `}`
+An `elif` without parentheses
+An `if` and its `else` on one line, without braces
+An `if` and its `else` on two lines, without braces
+An `if` in a `for`, both without braces
 An `if` value without `else`
+An `if` with neither parentheses nor braces
 An `if` without braces
 An `if` without parentheses
+An `import` inside a function
+An `unless` with an `else`
+An `until` with a `break` in it
 An arrow function in a constant
 An assignment as a handler
 An attribute with `{…}`
@@ -63,6 +90,8 @@ An early `return null`
 An early `return`
 An import without braces
 An operator with nothing after it
+Blocks without braces, on one line
+Blocks without braces, on the line below
 Closing tags the wrong way round
 Code at the top of a file
 Destructuring a record
@@ -70,19 +99,30 @@ JSON
 Names in a function's type
 Optional value with `user!`
 Props taken apart in the header
+Python's `if` with a `:`
+React and its hooks in one import
 Single quotes
+Tests that are only partly in parentheses
+Tests without their parentheses
 Text beside the tags of a body
 Text that touches a tag in a body
 The `?` behind the name
 The name before its type
 The same name twice
 The wrong kind of value
+Words that start a declaration, spelled wrong
+Words that start a statement of a component, spelled wrong
+Words that start a statement, spelled wrong
 `"a" | "b"` as a type
 `"use client"`
+`"use client"` above an `export default`
+`"use client"` right in front of a component
+`"use client"` with a `;`, above an import
 `"use server"`
 `$state`
 `${name}`
 `${…}` in an attribute's quotes
+`'use client'` in single quotes
 `:` in `env`
 `<script>` in a component
 `===`
@@ -90,13 +130,22 @@ The wrong kind of value
 `and`, `or`, `not`
 `any`
 `async function`
+`async` behind an `export` or an `expose`
+`async` in front of a component and a page
+`break` and `continue`, spelled wrong
 `class`
+`component`, spelled wrong
 `const`
 `count++`
 `elif`
+`export default async` in a server file
+`export default async` in front of a function
 `export default { … }`
 `export default` before a component
-`export` in a database file
+`export default` with only a name behind it
+`export` and `expose` inside a function
+`export` in front of a `record`, inside a function
+`export`, spelled wrong
 `fetch` in a component
 `fn add(a: i32) -> i32`
 `for (const x of xs)`
@@ -114,11 +163,18 @@ The wrong kind of value
 `new Set()`
 `new` with a class of one's own
 `onClick={…}`
+`private async` in front of a function
+`private` and `public` in a store
+`private` and `static` in an `impl`
+`private` in front of every kind of declaration
+`public static` in front of a function
+`return` in front of parentheses, spelled wrong
 `self` outside an `impl`
 `string | null`
 `string[]`
 `style={{ … }}`
 `switch`
+`switch`, spelled wrong
 `try` and `catch`
 `type User = { … }`
 `useState`

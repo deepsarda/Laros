@@ -1,0 +1,120 @@
+What only the top level of a file holds, inside a function or a component.
+
+=== A `record` and a `union` inside a function
+From: JS, Rust, Python.
+Both still declare their names.
+--- wrong
+function void show() {
+  «record» Item { string title }
+!! S157  word: record
+  «union» Size = Small | Large
+!! S157  word: union
+  Item milk = Item { title: "Milk" }
+  Size size = Small
+  log.info(milk.title, small: size == Small)
+}
+--- corrected
+record Item { string title }
+union Size = Small | Large
+
+function void show() {
+  Item milk = Item { title: "Milk" }
+  Size size = Small
+  log.info(milk.title, small: size == Small)
+}
+--- lookalike
+function void show(List<number> record) {
+  mut number page = 1
+  page = 2
+  function number union(number a) { return a + page }
+  log.info(union(1), record: record)
+}
+
+=== A `component` inside a component
+From: React.
+--- wrong, ui/a.component.lr
+component Cards() {
+  «component» Card(string title) {
+!! S157  word: component
+    <h2>@{title}</h2>
+  }
+
+  <Card title="One" />
+}
+--- corrected
+component Card(string title) {
+  <h2>@{title}</h2>
+}
+
+component Cards() {
+  <Card title="One" />
+}
+--- lookalike
+component Cards() {
+  function Markup card(string title) {
+    return <h2>@{title}</h2>
+  }
+
+  <div>@{card("One")}</div>
+}
+
+=== An `import` inside a function
+From: Python, JS.
+--- wrong
+function void show() {
+  «import» { price } from "~/lib/b"
+!! S157.import
+  log.info(price)
+}
+--- with lib/b.lr
+number price = 1
+--- corrected
+import { price } from "~/lib/b"
+
+function void show() {
+  log.info(price)
+}
+
+=== `export` and `expose` inside a function
+From: JS.
+--- wrong, lib/a.server.lr
+function number total() {
+  «export» number price = 1
+!! S157.export  word: export
+  «export» function number twice(number a) { return a * 2 }
+!! S157.export  word: export
+  «expose» function number half(number a) { return a / 2 }
+!! S157.export  word: expose
+  return twice(price) + half(price)
+}
+--- after the quick fix
+function number total() {
+  number price = 1
+  function number twice(number a) { return a * 2 }
+  function number half(number a) { return a / 2 }
+  return twice(price) + half(price)
+}
+--- lookalike
+export function number total() {
+  function number twice(number a) { return a * 2 }
+  return twice(1)
+}
+
+@public
+expose function number half() { return total() / 2 }
+
+=== `export` in front of a `record`, inside a function
+From: JS.
+Without the `export`, the `record` would be the next mistake. So the error is about that one.
+--- wrong
+function void show() {
+  export «record» Item { string title }
+!! S157  word: record
+  log.info(Item { title: "Milk" }.title)
+}
+--- corrected
+record Item { string title }
+
+function void show() {
+  log.info(Item { title: "Milk" }.title)
+}

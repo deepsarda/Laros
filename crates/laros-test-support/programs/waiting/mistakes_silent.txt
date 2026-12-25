@@ -1,6 +1,7 @@
 The mistakes with a line that has no error at all today. Each stands on the list of those not done too.
 This list only gets shorter.
 
+An `if` and its `else` on two lines, without braces
 `<script>` in a component
 `import Link from "next/link"`
 `useState`

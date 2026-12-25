@@ -142,7 +142,7 @@ function number double(number n) {
 From: JS.
 --- wrong, db/todos.lr
 export function List<string> titles() {
-!! F060.database  call: db.todos.titles()?
+!! F060.database  right: db.todos.titles
   return []
 }
 --- after the quick fix

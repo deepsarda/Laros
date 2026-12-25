@@ -189,7 +189,11 @@ d
             name: name.to_owned(),
             filled: filled.collect(),
         };
-        Wanted { line, message }
+        Wanted {
+            line,
+            mark: None,
+            message,
+        }
     };
     let expected = Mistake {
         title: String::from("Two slips"),
@@ -211,6 +215,7 @@ d
         ],
         fixed: None,
         corrected: vec![project(&[("routes/page.lr", "d\n"), ("lib/b.lr", "b\n")])],
+        lookalikes: Vec::new(),
     };
     let found = mistakes_of(&blocks(text));
     assert_eq!(found, [expected]);
@@ -228,6 +233,73 @@ d
             "G002.one-home  example: b { a: 1, c: [2, 3] }, home: b, more: d, e, name: a",
         ]
     );
+}
+
+#[test]
+fn a_mistake_has_the_marks_of_its_errors_and_its_lookalikes() {
+    let text = "\
+=== Two slips
+--- wrong, in a function
+!! F014
+«a»
+!! S024
+
+if (b«» {
+!! S019
+}
+--- corrected
+c
+--- lookalike
+d
+--- lookalike, lib/e.lr
+e
+";
+    let found = mistakes_of(&blocks(text));
+    let [mistake] = &found[..] else {
+        panic!("one mistake: {found:?}");
+    };
+    let whole = mistake.project.text();
+    let (before, after) = whole
+        .split_once("  a\n\n  if (b {\n  }\n")
+        .expect("its lines");
+    let line = before.lines().count() + 1;
+    let a = before.len() + "  ".len();
+    let b = before.len() + "  a\n\n  if (b".len();
+    let places: Vec<_> = mistake
+        .wanted
+        .iter()
+        .map(|wanted| (wanted.line, wanted.mark.clone()))
+        .collect();
+    assert_eq!(
+        places,
+        [
+            (None, None),
+            (Some(line), Some(a..a + 1)),
+            (Some(line + 2), Some(b..b)),
+        ]
+    );
+    let in_frame = |code: &str| mistake.project.with_text(format!("{before}{code}{after}"));
+    assert_eq!(mistake.corrected, [in_frame("  c\n")]);
+    let of_its_own = project(&[("lib/e.lr", "e\n")]);
+    assert_eq!(mistake.lookalikes, [in_frame("  d\n"), of_its_own]);
+}
+
+#[test]
+fn a_mark_that_belongs_to_no_error_is_found() {
+    let own_line = "a.txt:2: a mistake has no `«…»`, or one for each error, on its line";
+    let pairs = "a.txt:2: each `«` has its `»`";
+    for (code, message) in [
+        ("«a»\nb\n!! S024\n", own_line),
+        ("«a» «b»\n!! S024\n", own_line),
+        ("«a»\n!! S024\nb\n!! S024\n", own_line),
+        ("!! F014\n«a»\n", own_line),
+        ("«a\n!! S024\n", pairs),
+        ("a»\n!! S024\n", pairs),
+        ("«a «b»\n!! S024\n", pairs),
+    ] {
+        let text = format!("=== A slip\n--- wrong\n{code}--- corrected\nc\n");
+        assert_fails(|| mistakes_of(&blocks(&text)), message);
+    }
 }
 
 #[test]
@@ -256,8 +328,12 @@ fn a_mistake_in_a_mistake_s_block_is_found_with_its_line() {
         ),
         ("=== A slip\n--- wrong\na\n!! S024\n", both),
         (
+            "=== A slip\n--- wrong\na\n!! S024\n--- worng\nd\n",
+            "a.txt:5: a mistake has no program \"worng\"",
+        ),
+        (
             "=== A slip\n--- wrong\na\n!! S024\n--- lookalike\nd\n",
-            "a.txt:5: a mistake has no program \"lookalike\"",
+            both,
         ),
         (
             "=== A slip\n--- wrong\na\n!! S024\n--- corrected\nd\n=== A slip\n",

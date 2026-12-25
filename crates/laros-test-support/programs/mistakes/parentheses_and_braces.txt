@@ -1,0 +1,338 @@
+Statements whose test has no parentheses, or not around all of it, and those whose block has no
+braces. Each has the mark of its error: the whole test, or the place where the `{` is missing.
+
+=== Tests without their parentheses
+From: Rust, Go.
+--- wrong, in a function
+mut number left = count
+if «!open» {
+!! S194.parentheses-around-a-test  word: if
+  log.info("closed")
+} else if «todo.done && a > b» {
+!! S194.parentheses-around-a-test  word: if
+  log.info("done")
+} else {
+  log.info("open")
+}
+while «left > 1» {
+!! S194.parentheses-around-a-test  word: while
+  if (left == 3) { break }
+  left -= 1
+}
+string state = if «ready» { "ready" } else { "waiting" }
+!! S194.parentheses-around-a-test  word: if
+log.info(state)
+--- after the quick fix
+mut number left = count
+if (!open) {
+  log.info("closed")
+} else if (todo.done && a > b) {
+  log.info("done")
+} else {
+  log.info("open")
+}
+while (left > 1) {
+  if (left == 3) { break }
+  left -= 1
+}
+string state = if (ready) { "ready" } else { "waiting" }
+log.info(state)
+--- lookalike
+string state = if (ready) "ready" else "waiting"
+number least = if (a < b) -a else (a - b)
+if (!(open)) { log.info(state, least: least) }
+
+=== A test without its parentheses that ends in a type's name
+From: Rust. `Free { … }` alone would be a record.
+--- wrong, in a function
+if «plan == Free» {
+!! S194.parentheses-around-a-test  word: if
+  log.info("free")
+}
+--- after the quick fix
+if (plan == Free) {
+  log.info("free")
+}
+--- lookalike
+Todo milk = Todo { id: "1", title: "Milk", done: false }
+if (milk == Todo { id: "1", title: "Milk", done: false }) { log.info("same") }
+
+=== A test without its parentheses, and the `{` below it
+From: C#, Rust.
+--- wrong, in a function
+if «a > b»
+!! S194.parentheses-around-a-test  word: if
+{
+  log.info("more")
+}
+--- after the quick fix
+if (a > b)
+{
+  log.info("more")
+}
+
+=== Python's `if` with a `:`
+From: Python.
+One error, and the lines below it belong to the `if`.
+--- wrong, in a function
+if «a > b»:
+!! S194.parentheses-around-a-test  word: if
+  log.info("more")
+log.info("done")
+--- left by the quick fix
+if (a > b):
+  log.info("more")
+log.info("done")
+--- corrected
+if (a > b) {
+  log.info("more")
+}
+log.info("done")
+
+=== An `if` with neither parentheses nor braces
+From: Ruby, Python.
+The missing braces show on the next run: one error for a line. The example has them already.
+--- wrong, in a function
+if «open» return
+!! S194.parentheses-around-a-test  word: if
+log.info("closed")
+--- left by the quick fix
+if (open) return
+log.info("closed")
+--- corrected
+if (open) { return }
+log.info("closed")
+
+=== Tests that are only partly in parentheses
+From: Rust, Go, Python.
+--- wrong, in a function
+mut number left = count
+if «(open) && ready» {
+!! S194.partly-in-parentheses  word: if
+  log.info("both")
+} else if «(a + b) > 3» {
+!! S194.partly-in-parentheses  word: if
+  log.info("many")
+}
+while «(left > 1) && !(open || ready)» {
+!! S194.partly-in-parentheses  word: while
+  left -= 1
+}
+string state = if «(open) || ready» { "yes" } else { "no" }
+!! S194.partly-in-parentheses  word: if
+log.info(state)
+--- after the quick fix
+mut number left = count
+if ((open) && ready) {
+  log.info("both")
+} else if ((a + b) > 3) {
+  log.info("many")
+}
+while ((left > 1) && !(open || ready)) {
+  left -= 1
+}
+string state = if ((open) || ready) { "yes" } else { "no" }
+log.info(state)
+--- lookalike
+number least = if (open) (a + b) else -a
+if ((open) && (ready)) { log.info("both", least: least) }
+
+=== A test that's only partly in parentheses, without braces
+From: JS.
+No quick fix: nothing says where the test ends.
+--- wrong, in a function
+if «(open) && ready» return
+!! S194.partly-in-parentheses  word: if
+log.info("closed")
+--- corrected
+if (open && ready) { return }
+log.info("closed")
+
+=== A `match` without its parentheses
+From: Rust.
+--- wrong, in a function
+string label = match «plan» { Free => "free"; Pro => "pro" }
+!! S194.parentheses-around-a-value
+match «todo.title» {
+!! S194.parentheses-around-a-value
+  "Milk" => log.info("milk")
+  _ => log.info(label)
+}
+--- after the quick fix
+string label = match (plan) { Free => "free"; Pro => "pro" }
+match (todo.title) {
+  "Milk" => log.info("milk")
+  _ => log.info(label)
+}
+
+=== Blocks without braces, on one line
+From: JS.
+--- wrong, in a function
+mut number left = count
+if (count > 1)«» log.info("many")
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+if (ready)«» log.info("ready");
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+for (string item of names)«» log.info(item)
+!! S194.braces-around-a-block  word: for
+!!   example: for (Todo todo of todos) { log.info("todo", title: todo.title) }
+while (left > 1)«» left -= 1
+!! S194.braces-around-a-block  word: while
+!!   example: while (count > 1) { count -= 1 }
+if (open) {
+  log.info("open")
+} else if (ready)«» log.info("ready")
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+if (open) {
+  log.info("open")
+} else«» log.info("closed")
+!! S194.braces-around-a-block  word: else
+!!   example: else { log.info("one") }
+--- after the quick fix
+mut number left = count
+if (count > 1) { log.info("many") }
+if (ready) { log.info("ready"); }
+for (string item of names) { log.info(item) }
+while (left > 1) { left -= 1 }
+if (open) {
+  log.info("open")
+} else if (ready) { log.info("ready") }
+if (open) {
+  log.info("open")
+} else { log.info("closed") }
+--- lookalike
+number least = if (a < b) a else b
+log.info(if (open) "open" else "closed", least: least)
+names.forEach((string item) => if (item == "") null else log.info(item))
+
+=== A `break` and a `continue` without braces
+From: JS.
+--- wrong, in a function
+for (string item of names) {
+  if (item == "")«» continue
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+  if (item == "end")«» break
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+  log.info(item)
+}
+--- after the quick fix
+for (string item of names) {
+  if (item == "") { continue }
+  if (item == "end") { break }
+  log.info(item)
+}
+
+=== Blocks without braces, on the line below
+From: JS, Python.
+No quick fix: it writes braces only on the line itself.
+--- wrong, in a function
+if (count > 1)«»
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+  log.info("many")
+for (string item of names)«»
+!! S194.braces-around-a-block  word: for
+!!   example: for (Todo todo of todos) { log.info("todo", title: todo.title) }
+  log.info(item)
+if (open) {
+  log.info("open")
+} else«»
+!! S194.braces-around-a-block  word: else
+!!   example: else { log.info("one") }
+  log.info("closed")
+--- corrected
+if (count > 1) {
+  log.info("many")
+}
+for (string item of names) {
+  log.info(item)
+}
+if (open) {
+  log.info("open")
+} else {
+  log.info("closed")
+}
+--- lookalike
+if (open)
+{
+  log.info("open")
+}
+else
+{
+  log.info("closed")
+}
+
+=== An `if` and its `else` on one line, without braces
+From: JS.
+No quick fix: the first block isn't the rest of the line.
+--- wrong, in a function
+if (open)«» log.info("open") else log.info("closed")
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+--- corrected
+if (open) { log.info("open") } else { log.info("closed") }
+--- lookalike
+string state = if (open) "open" else "closed"
+log.info(state)
+
+=== An `if` and its `else` on two lines, without braces
+From: JS.
+--- wrong, in a function
+if (open)«» log.info("open")
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+else«» log.info("closed")
+!! S194.braces-around-a-block  word: else
+!!   example: else { log.info("one") }
+--- after the quick fix
+if (open) { log.info("open") }
+else { log.info("closed") }
+
+=== An `if` in a `for`, both without braces
+From: JS.
+The one of the `if` shows on the next run: one error for a line.
+--- wrong, in a function
+for (string item of names)«» if (item == "a") log.info(item)
+!! S194.braces-around-a-block  word: for
+!!   example: for (Todo todo of todos) { log.info("todo", title: todo.title) }
+--- left by the quick fix
+for (string item of names) { if (item == "a") log.info(item) }
+--- corrected
+for (string item of names) { if (item == "a") { log.info(item) } }
+
+=== A `throw` behind an `if`, without braces
+From: JS.
+The braces are missing in front of the `throw`, whose error shows on the next run.
+--- wrong, in a function
+if (count < 0)«» throw new Error("no count")
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+--- left by the quick fix
+if (count < 0) { throw new Error("no count") }
+--- corrected
+if (count < 0) { panic("no count") }
+
+=== A block without braces that goes on below
+From: JS.
+No quick fix: the block isn't the rest of the line.
+--- wrong, in a function
+if (open)«» log.info(
+!! S194.braces-around-a-block  word: if
+!!   example: if (count > 1) { log.info("many") }
+  "open",
+  count: count
+)
+log.info("done")
+--- corrected
+if (open) {
+  log.info(
+    "open",
+    count: count
+  )
+}
+log.info("done")

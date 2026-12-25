@@ -1,0 +1,376 @@
+Words that other languages write in front of a declaration, and at the top of a file. The declaration
+behind them is read as ever, so what uses it has no error.
+
+=== `export default async` in front of a function
+From: Next.js.
+One error for all three words, with the row of the first.
+--- wrong, routes/page.lr
+«export default async» function void load() {
+!! declaration: export default
+  log.info("load")
+}
+
+page Home() {
+  <button on:click=@{load}>Load</button>
+}
+--- corrected
+function void load() {
+  log.info("load")
+}
+
+page Home() {
+  <button on:click=@{load}>Load</button>
+}
+--- lookalike, lib/a.lr
+function void private(boolean async) { log.info(async) }
+number static = 1
+number public = static + 1
+function void show(number default) {
+  private(default == public)
+}
+
+=== `export default async` in a server file
+From: Next.js, Node.
+--- wrong, lib/a.server.lr
+«export default async» function number load() {
+!! declaration: export default
+  return 1
+}
+
+function number twice() { return load() * 2 }
+--- corrected
+export function number load() {
+  return 1
+}
+
+function number twice() { return load() * 2 }
+
+=== `async` behind an `export` or an `expose`
+From: JS.
+--- wrong, lib/a.server.lr
+export «async» function number load() {
+!! declaration: async
+  return 1
+}
+
+@public
+expose «async» function number total() {
+!! declaration: async
+  return load() + 1
+}
+
+function number twice() { return load() * 2 }
+--- after the quick fix
+export function number load() {
+  return 1
+}
+
+@public
+expose function number total() {
+  return load() + 1
+}
+
+function number twice() { return load() * 2 }
+
+=== `async` in front of a component and a page
+From: Next.js.
+--- wrong, routes/page.lr
+«async» component Greeting(string name) {
+!! declaration: async
+  <h1>@{name}</h1>
+}
+
+«async» page Home() {
+!! declaration: async
+  <Greeting name="Asha" />
+}
+--- after the quick fix
+component Greeting(string name) {
+  <h1>@{name}</h1>
+}
+
+page Home() {
+  <Greeting name="Asha" />
+}
+
+=== `private async` in front of a function
+From: TypeScript, C#.
+One error for both words, and its quick fix takes out both.
+--- wrong
+«private async» function number load() {
+!! declaration: private
+  return 1
+}
+
+number total = load() + 1
+--- after the quick fix
+function number load() {
+  return 1
+}
+
+number total = load() + 1
+
+=== `public static` in front of a function
+From: Java, C#.
+--- wrong
+«public static» function number load() {
+!! declaration: public
+  return 1
+}
+
+number total = load() + 1
+--- corrected
+function number load() {
+  return 1
+}
+
+number total = load() + 1
+
+=== `private` in front of every kind of declaration
+From: TypeScript, Java, C#.
+--- wrong
+«private» record Item { string title }
+!! declaration: private
+«private» union Size = Small | Large
+!! declaration: private
+«private» number price = 1
+!! declaration: private
+«private» function number twice(number a) { return a * 2 }
+!! declaration: private
+
+Item milk = Item { title: "Milk" }
+Size size = Small
+number total = twice(price)
+--- after the quick fix
+record Item { string title }
+union Size = Small | Large
+number price = 1
+function number twice(number a) { return a * 2 }
+
+Item milk = Item { title: "Milk" }
+Size size = Small
+number total = twice(price)
+
+=== `private` and `public` in a store
+From: TypeScript, Java, C#.
+--- wrong, lib/cart.store.lr
+store Cart {
+  «private» mut number count = 0
+!! declaration: private
+
+  «public» function void add() {
+!! declaration: public
+    count += 1
+  }
+}
+--- left by the quick fix
+store Cart {
+  mut number count = 0
+
+  public function void add() {
+    count += 1
+  }
+}
+--- corrected
+store Cart {
+  mut number count = 0
+
+  function void add() {
+    count += 1
+  }
+}
+
+=== `private` and `static` in an `impl`
+From: TypeScript, Java, C#.
+--- wrong
+record User { string name }
+
+impl User {
+  «private» function string hello() { return "Hello, @{self.name}" }
+!! declaration: private
+
+  «static» function string bye() { return "Bye" }
+!! declaration: static
+}
+--- left by the quick fix
+record User { string name }
+
+impl User {
+  function string hello() { return "Hello, @{self.name}" }
+
+  static function string bye() { return "Bye" }
+}
+--- corrected
+record User { string name }
+
+impl User {
+  function string hello() { return "Hello, @{self.name}" }
+}
+
+function string bye() { return "Bye" }
+
+=== `export default` with only a name behind it
+From: React.
+--- wrong, ui/a.component.lr
+component Card(string title) {
+  <h2>@{title}</h2>
+}
+
+«export default» Card;
+!! declaration: export default
+--- corrected
+component Card(string title) {
+  <h2>@{title}</h2>
+}
+
+=== `"use client"` with a `;`, above an import
+From: Next.js.
+--- wrong, routes/page.lr
+«"use client"»;
+!! top: "use client"
+
+import { Counter } from "~/ui/counter.component"
+
+page Home() {
+  <Counter />
+}
+--- with ui/counter.component.lr
+component Counter() {
+  <p>0</p>
+}
+--- after the quick fix
+import { Counter } from "~/ui/counter.component"
+
+page Home() {
+  <Counter />
+}
+--- lookalike
+string where = "use client"
+
+page Home() {
+  <p title="use client">"use client", @{where}</p>
+}
+
+=== `'use client'` in single quotes
+From: Next.js.
+One error: that a text stands in double quotes is no help here.
+--- wrong, ui/a.component.lr
+«'use client'»
+!! top: "use client"
+
+component Counter() {
+  <p>0</p>
+}
+--- after the quick fix
+component Counter() {
+  <p>0</p>
+}
+
+=== `"use client"` right in front of a component
+From: Next.js.
+--- wrong, ui/a.component.lr
+«"use client"» component Counter() {
+!! top: "use client"
+  <p>0</p>
+}
+
+component Counters() {
+  <Counter />
+}
+--- after the quick fix
+component Counter() {
+  <p>0</p>
+}
+
+component Counters() {
+  <Counter />
+}
+
+=== `"use client"` above an `export default`
+From: Next.js.
+--- wrong, ui/a.component.lr
+«"use client"»
+!! top: "use client"
+
+«export default» component Counter() {
+!! declaration: export default
+  <p>0</p>
+}
+--- left by the quick fix
+export default component Counter() {
+  <p>0</p>
+}
+--- corrected
+component Counter() {
+  <p>0</p>
+}
+
+=== A name and a list in one import
+From: JS.
+Both names count as imported.
+--- wrong
+import «nano, { nanoid }» from "nanoid"
+!! S181
+
+string first = nanoid()
+string second = nano()
+--- corrected
+import nano from "nanoid"
+import { nanoid } from "nanoid"
+
+string first = nanoid()
+string second = nano()
+--- lookalike
+import { nanoid, customAlphabet as nano } from "nanoid"
+
+string first = nanoid()
+string second = nano()
+
+=== A name and a `* as` in one import
+From: JS.
+--- wrong
+import «nano, * as all» from "nanoid"
+!! S181
+
+string first = all.nanoid()
+string second = nano()
+--- corrected
+import nano from "nanoid"
+import * as all from "nanoid"
+
+string first = all.nanoid()
+string second = nano()
+
+=== A name and a list in one import, from a file of one's own
+From: JS.
+Two imports would leave the next mistake, since no file of Laros has a default export. So the error is
+the one of a name without braces.
+--- wrong
+import «price», { tax } from "~/lib/b"
+!! import: import X from
+
+number total = price + tax
+--- with lib/b.lr
+number price = 1
+number tax = 2
+--- corrected
+import { price, tax } from "~/lib/b"
+
+number total = price + tax
+
+=== React and its hooks in one import
+From: React.
+--- wrong, ui/a.component.lr
+import React, { useState } from "«react»"
+!! import: react
+
+component Counter() {
+  <p>0</p>
+}
+--- after the quick fix
+component Counter() {
+  <p>0</p>
+}
+--- lookalike, lib/a.server.lr
+import { readFile } from "node:fs/promises"
+import { nanoid } from "nanoid"

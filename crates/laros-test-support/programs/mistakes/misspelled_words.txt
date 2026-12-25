@@ -1,0 +1,218 @@
+Laros's own words, spelled wrong where one starts a statement or a declaration. Each is an error only
+where its line fails: a function or a variable of the reader's may have any of these names.
+
+=== Words that start a statement, spelled wrong
+From: all.
+--- wrong, in a function
+«mtu» number left = count
+!! S189  found: mtu, near: mut
+«whlie» (left > 1) {
+!! S189  found: whlie, near: while
+  left -= 1
+}
+«fro» (string item of names) {
+!! S189  found: fro, near: for
+  log.info(item)
+}
+«iff» (open) {
+!! S189  found: iff, near: if
+  log.info("open")
+} «esle» if (ready) {
+!! S189  found: esle, near: else
+  log.info("ready")
+}
+«esle» {
+!! S189  found: esle, near: else
+  log.info("closed")
+}
+«mathc» (plan) {
+!! S189  found: mathc, near: match
+  Free => log.info("free")
+  Pro => log.info("pro")
+}
+--- after the quick fix
+mut number left = count
+while (left > 1) {
+  left -= 1
+}
+for (string item of names) {
+  log.info(item)
+}
+if (open) {
+  log.info("open")
+} else if (ready) {
+  log.info("ready")
+}
+else {
+  log.info("closed")
+}
+match (plan) {
+  Free => log.info("free")
+  Pro => log.info("pro")
+}
+--- lookalike, lib/a.lr
+function void retrun(number n) { log.info(n) }
+function void whlie(boolean b) { log.info(b) }
+function number f(number fro, List<string> mtu) {
+  mut number esle = fro
+  esle = 3
+  esle += fro
+  retrun(esle)
+  whlie (esle > 1)
+  mtu.forEach((string iff) => log.info(iff))
+  return esle
+}
+
+=== Words that start a statement of a component, spelled wrong
+From: all.
+--- wrong, in a component
+mut number seconds = 0
+«evry»(5s) {
+!! S189  found: evry, near: every
+  seconds += 5
+}
+«efect» {
+!! S189  found: efect, near: effect
+  log.info(seconds)
+}
+<p>@{seconds}</p>
+--- after the quick fix
+mut number seconds = 0
+every(5s) {
+  seconds += 5
+}
+effect {
+  log.info(seconds)
+}
+<p>@{seconds}</p>
+--- lookalike
+Duration evry = 5s
+every(evry) {
+  log.info(title)
+}
+<p>evry efect @{title}</p>
+
+=== Words that start a declaration, spelled wrong
+From: all.
+Each one still declares its name.
+--- wrong
+«improt» { price } from "~/lib/b"
+!! S189  found: improt, near: import
+
+«recrod» Item {
+!! S189  found: recrod, near: record
+  string title
+}
+
+«unoin» Size = Small | Large
+!! S189  found: unoin, near: union
+
+Item milk = Item { title: "Milk" }
+Size size = Small
+number total = price + 1
+--- with lib/b.lr
+number price = 1
+--- after the quick fix
+import { price } from "~/lib/b"
+
+record Item {
+  string title
+}
+
+union Size = Small | Large
+
+Item milk = Item { title: "Milk" }
+Size size = Small
+number total = price + 1
+--- lookalike
+number recrod = 1
+number unoin = recrod + 1
+
+=== `export`, spelled wrong
+From: all.
+--- wrong, lib/a.server.lr
+«exprot» function number one() { return 1 }
+!! S189  found: exprot, near: export
+
+function number two() { return one() + 1 }
+--- after the quick fix
+export function number one() { return 1 }
+
+function number two() { return one() + 1 }
+
+=== `component`, spelled wrong
+From: all.
+--- wrong, ui/a.component.lr
+«componnet» Card(string title) {
+!! S189  found: componnet, near: component
+  <h2>@{title}</h2>
+}
+
+component Cards() {
+  <Card title="One" />
+}
+--- after the quick fix
+component Card(string title) {
+  <h2>@{title}</h2>
+}
+
+component Cards() {
+  <Card title="One" />
+}
+
+=== `break` and `continue`, spelled wrong
+From: all.
+Alone on its line, a word reads as a name.
+--- wrong, in a function
+for (string item of names) {
+  if (item == "") {
+    «contineu»
+!! F007.near  name: contineu, near: continue
+  }
+  if (item == "end") {
+    «braek»
+!! F007.near  name: braek, near: break
+  }
+}
+--- after the quick fix
+for (string item of names) {
+  if (item == "") {
+    continue
+  }
+  if (item == "end") {
+    break
+  }
+}
+
+=== `return` in front of parentheses, spelled wrong
+From: all.
+It reads as a call, of a function that nobody has declared.
+--- wrong
+function number twice(number price) {
+  «retrun» (price * 2)
+!! F007.near  name: retrun, near: return
+}
+--- after the quick fix
+function number twice(number price) {
+  return (price * 2)
+}
+--- lookalike
+function void retrun(number price) { log.info(price) }
+function void show(number price) {
+  retrun (price * 2)
+}
+
+=== `switch`, spelled wrong
+From: JS.
+It's as far from `match` as from any other word of Laros, so its error is the one of `switch`.
+--- wrong, in a function
+«swich» (plan) {
+!! statement: switch
+  case Free: log.info("free")
+  case Pro: log.info("pro")
+}
+--- corrected
+match (plan) {
+  Free => log.info("free")
+  Pro => log.info("pro")
+}

@@ -128,14 +128,15 @@ fn read_block(block: &Block) -> Vec<WordPrograms> {
 
 /// `project` without the `«` and the `»` of its first file, which stand around what's marked.
 fn marked(section: &Section, project: &Project) -> Wrong {
-    let text = project.text();
-    let parts: Vec<&str> = text.split(['«', '»']).collect();
-    let [before, mark, after] = parts[..] else {
+    let marked = project.without_marks();
+    let Some((project, [mark])) =
+        marked.and_then(|(project, marks)| Some((project, <[_; 1]>::try_from(marks).ok()?)))
+    else {
         section.at.fail("a wrong program has one `«…»`");
     };
     Wrong {
-        project: project.with_text([before, mark, after].concat()),
-        mark: before.len()..before.len() + mark.len(),
+        project,
+        mark,
         fixed: None,
     }
 }
