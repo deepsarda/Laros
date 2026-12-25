@@ -80,6 +80,15 @@ The coordinating (main) agent plans, delegates, integrates, and verifies; it doe
 3. **Review agents** — The logic, quality and test reviewers from Section 3 run after implementation and tests land, independently of both the implementer and the test writer (always fresh per review round). The design reviewer runs when Section 3 says so.
 4. **No self-grading**: The agent that wrote a piece of code never writes or approves its own tests, and never weakens a test to make it pass. A test is changed only when it contradicts the spec's intent, and the change must be justified to the coordinator.
 
+### What the Coordinating Agent Must Do Itself
+
+In December 2026, phase 1 went on for days without results, although this file already had rules against that. These were the coordinating agent's four mistakes, and what to do instead:
+
+1. **Say when the whole is done, not only the pieces.** Each agent knew when its patch was finished: it builds and the tests pass. Nobody had said when the front end as a whole is good enough, so there was always a next piece. Write that down before the work starts, and don't move it.
+2. **Keep "Important" narrow.** Misleading advice on an everyday mistake like `if (a = b)` is important. The coordinating agent applied that to nearly every message, even for code nobody writes, and after that no round could ever end.
+3. **Make the decision.** Saying "good enough, next" is the coordinating agent's call, even though it can be wrong. Another round always felt safer, so the decision was left to the reviewers, whose job is to find problems. The owner paid for that caution with time and tokens.
+4. **Check your own work against these rules, not only the agents'.** When the same kind of fix keeps coming back, that's the signal to stop and question the design (Section 3, `laros-design-reviewer`), and not to go on.
+
 ---
 
 ## 5. Development Hygiene & Commands

@@ -7,7 +7,7 @@ This plan turns [the design document](./design.md) into a repository layout, rul
 | Phase | State |
 | :--- | :--- |
 | **0: Foundation and harness** | Done |
-| **1: Front end and incremental core** | Built. In review and fixes: it ends with a full review that finds nothing blocking or important |
+| **1: Front end and incremental core** | Built, and being finished. Everything that was started by 26 December gets finished, and nothing new starts. Then one full review, repeated until it finds nothing blocking or important, and phase 2 begins. What's found on the way waits, unless correct Laros is refused, the compiler crashes, or an everyday mistake gets misleading advice |
 | **2 to 7** | Not started |
 
 **What has changed since the plan was written:**
