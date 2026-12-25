@@ -109,7 +109,7 @@ fn goes_above(p: &mut Parser<'_>, pair: Pair, value: Option<usize>) -> bool {
         return true;
     }
     let last = value.or(pair.end()).unwrap_or(pair.name + 1) - 1;
-    let read_to = p.nth_range(last).end().into();
+    let read_to = p.nth_end(last);
     is_last_in_brackets(p, read_to)
 }
 

@@ -1,0 +1,195 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (170 bytes, trailing-lf) ===
+switch (f(<p title="a) {">b</p>)) { 1 => g() }
+unless (<p>") \{ "</p>) { g() }
+catch (<p title="a @{b(") {")}
+@{l}">
+") \{</p>) { g() }
+retry(<p>") \{</p>) { g() }
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..170
+  ERROR@0..46
+    ERROR@0..6
+      NAME@0..6 "switch"
+    WHITESPACE@6..7 " "
+    L_PAREN@7..8 "("
+    CALL_EXPR@8..32
+      PATH_EXPR@8..9
+        NAME@8..9 "f"
+      ARG_LIST@9..32
+        L_PAREN@9..10 "("
+        ARG@10..31
+          ELEMENT@10..31
+            START_TAG@10..26
+              LT@10..11 "<"
+              TAG_NAME@11..12 "p"
+              WHITESPACE@12..13 " "
+              TAG_ATTRIBUTE@13..25
+                ATTR_NAME@13..18 "title"
+                EQ@18..19 "="
+                ATTR_VALUE_STR@19..25
+                  STRING_OPEN@19..20 "\""
+                  ATTR_TEXT@20..24 "a) {"
+                  STRING_CLOSE@24..25 "\""
+              GT@25..26 ">"
+            CONTENT@26..27
+              MARKUP_TEXT@26..27 "b"
+            END_TAG@27..31
+              LT_SLASH@27..29 "</"
+              TAG_NAME@29..30 "p"
+              GT@30..31 ">"
+        R_PAREN@31..32 ")"
+    R_PAREN@32..33 ")"
+    WHITESPACE@33..34 " "
+    L_BRACE@34..35 "{"
+    WHITESPACE@35..36 " "
+    NUMBER@36..37 "1"
+    WHITESPACE@37..38 " "
+    FAT_ARROW@38..40 "=>"
+    WHITESPACE@40..41 " "
+    NAME@41..42 "g"
+    L_PAREN@42..43 "("
+    R_PAREN@43..44 ")"
+    WHITESPACE@44..45 " "
+    R_BRACE@45..46 "}"
+  NEWLINE@46..47 "\n"
+  IF_STMT@47..78
+    ERROR@47..53
+      NAME@47..53 "unless"
+    WHITESPACE@53..54 " "
+    CONDITION@54..70
+      L_PAREN@54..55 "("
+      ELEMENT@55..69
+        START_TAG@55..58
+          LT@55..56 "<"
+          TAG_NAME@56..57 "p"
+          GT@57..58 ">"
+        CONTENT@58..65
+          MARKUP_TEXT@58..61 "\") "
+          MARKUP_TEXT@61..63 "\\{"
+          MARKUP_TEXT@63..65 " \""
+        END_TAG@65..69
+          LT_SLASH@65..67 "</"
+          TAG_NAME@67..68 "p"
+          GT@68..69 ">"
+      R_PAREN@69..70 ")"
+    WHITESPACE@70..71 " "
+    BLOCK@71..78
+      L_BRACE@71..72 "{"
+      WHITESPACE@72..73 " "
+      EXPR_STMT@73..76
+        CALL_EXPR@73..76
+          PATH_EXPR@73..74
+            NAME@73..74 "g"
+          ARG_LIST@74..76
+            L_PAREN@74..75 "("
+            R_PAREN@75..76 ")"
+      WHITESPACE@76..77 " "
+      R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+  ERROR@79..135
+    ERROR@79..84
+      NAME@79..84 "catch"
+    WHITESPACE@84..85 " "
+    BLOCK@85..135
+      L_PAREN@85..86 "("
+      VALUE_DECL@86..126
+        ERROR@86..126
+          LT@86..87 "<"
+          ATTR_NAME@87..88 "p"
+          WHITESPACE@88..89 " "
+          ATTR_NAME@89..94 "title"
+          EQ@94..95 "="
+          STRING_OPEN@95..96 "\""
+          ATTR_TEXT@96..98 "a "
+          AT_BRACE@98..100 "@{"
+          NAME@100..101 "b"
+          L_PAREN@101..102 "("
+          STRING_OPEN@102..103 "\""
+          STRING_TEXT@103..106 ") {"
+          STRING_CLOSE@106..107 "\""
+          R_PAREN@107..108 ")"
+          R_BRACE@108..109 "}"
+          ATTR_TEXT@109..110 "\n"
+          AT_BRACE@110..112 "@{"
+          NAME@112..113 "l"
+          R_BRACE@113..114 "}"
+          STRING_CLOSE@114..115 "\""
+          GT@115..116 ">"
+          MARKUP_TEXT@116..120 "\n\") "
+          MARKUP_TEXT@120..122 "\\{"
+          LT_SLASH@122..124 "</"
+          ATTR_NAME@124..125 "p"
+          GT@125..126 ">"
+      R_PAREN@126..127 ")"
+      WHITESPACE@127..128 " "
+      BLOCK@128..135
+        L_BRACE@128..129 "{"
+        WHITESPACE@129..130 " "
+        EXPR_STMT@130..133
+          CALL_EXPR@130..133
+            PATH_EXPR@130..131
+              NAME@130..131 "g"
+            ARG_LIST@131..133
+              L_PAREN@131..132 "("
+              R_PAREN@132..133 ")"
+        WHITESPACE@133..134 " "
+        R_BRACE@134..135 "}"
+  NEWLINE@135..136 "\n"
+  EXPR_STMT@136..155
+    CALL_EXPR@136..155
+      PATH_EXPR@136..141
+        NAME@136..141 "retry"
+      ARG_LIST@141..155
+        L_PAREN@141..142 "("
+        ARG@142..154
+          ELEMENT@142..154
+            START_TAG@142..145
+              LT@142..143 "<"
+              TAG_NAME@143..144 "p"
+              GT@144..145 ">"
+            CONTENT@145..150
+              MARKUP_TEXT@145..148 "\") "
+              MARKUP_TEXT@148..150 "\\{"
+            END_TAG@150..154
+              LT_SLASH@150..152 "</"
+              TAG_NAME@152..153 "p"
+              GT@153..154 ">"
+        R_PAREN@154..155 ")"
+  WHITESPACE@155..156 " "
+  ERROR@156..163
+    BLOCK@156..163
+      L_BRACE@156..157 "{"
+      WHITESPACE@157..158 " "
+      EXPR_STMT@158..161
+        CALL_EXPR@158..161
+          PATH_EXPR@158..159
+            NAME@158..159 "g"
+          ARG_LIST@159..161
+            L_PAREN@159..160 "("
+            R_PAREN@160..161 ")"
+      WHITESPACE@161..162 " "
+      R_BRACE@162..163 "}"
+  NEWLINE@163..164 "\n"
+  ASSIGN_STMT@164..169
+    PATH_EXPR@164..165
+      NAME@164..165 "y"
+    WHITESPACE@165..166 " "
+    EQ@166..167 "="
+    WHITESPACE@167..168 " "
+    LITERAL_EXPR@168..169
+      NUMBER@168..169 "2"
+  NEWLINE@169..170 "\n"
+=== DIAGNOSTICS ===
+S159@0..6 "switch": Laros has no `switch`
+    fix: Write `match (f(<p title="a) {">b</p>)) { … }` instead.
+S159@47..53 "unless": Laros has no `unless`
+    fix: Write `if (!<p>") \{ "</p>) { … }` instead.
+S159@79..84 "catch": Laros has no `catch`
+    fix: Write `match (…) { Ok(value) => …; Err(error) => … }` instead.
+S159@136..157 "retry(<p>\") \\{</p>) {": Laros has no `retry(…) { … }`
+    fix: Pass the block as a lambda: `retry(<p>") \{</p>, () => { g() })`.

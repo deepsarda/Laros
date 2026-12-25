@@ -175,3 +175,18 @@ fn a_new_with_no_class_below_a_line_that_breaks_off_parses_without_panicking() {
         assert_passes(&Input::one(entry, text), check_input);
     }
 }
+
+/// A call of the program's own `catch`. The quotes, the `)` and the `{` in the text and in the attributes of
+/// what it's given are no code, and there's no block behind it.
+#[test]
+fn a_call_named_like_another_languages_statement_may_hold_an_element() {
+    let given = concat!(
+        "value: <p aria-current=\"a @{if (\"\") { 1 } else { 2 }}\n",
+        "@{list}\" href=\"/todos/@{list}\" type=\"text\">\n",
+        "</p>",
+    );
+    for word in ["catch", "switch", "unless", "evry", "effect"] {
+        let text = format!("function void f(number list) {{\n  {word}({given})\n}}\n");
+        assert_passes(&Input::one("file", text), check_well_formed);
+    }
+}

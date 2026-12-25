@@ -1,0 +1,36 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (55 bytes, trailing-lf) ===
+swich(<!-- it's " ) { --> a <!-- it's ") {
+ -->)
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..55
+  EXPR_STMT@0..48
+    CALL_EXPR@0..48
+      PATH_EXPR@0..5
+        NAME@0..5 "swich"
+      ARG_LIST@5..48
+        L_PAREN@5..6 "("
+        COMMENT@6..25 "<!-- it's \" ) { -->"
+        WHITESPACE@25..26 " "
+        ARG@26..27
+          PATH_EXPR@26..27
+            NAME@26..27 "a"
+        WHITESPACE@27..28 " "
+        COMMENT@28..47 "<!-- it's \") {\n -->"
+        R_PAREN@47..48 ")"
+  NEWLINE@48..49 "\n"
+  ASSIGN_STMT@49..54
+    PATH_EXPR@49..50
+      NAME@49..50 "y"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    LITERAL_EXPR@53..54
+      NUMBER@53..54 "2"
+  NEWLINE@54..55 "\n"
+=== DIAGNOSTICS ===
+(none)

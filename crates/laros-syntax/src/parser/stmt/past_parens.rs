@@ -17,7 +17,7 @@ use crate::parser::{Checkpoint, HeaderEnd, Parser, decls, quoted, token};
 
 /// Whether `next`, the token after the `)` of `keyword`'s header, is an operator with which the header
 /// goes on.
-pub(super) fn goes_on_with(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
+pub(super) fn goes_on_with(p: &mut Parser<'_>, next: Ahead, keyword: &str) -> bool {
     match next.kind {
         SyntaxKind::AMP_AMP
         | SyntaxKind::PIPE_PIPE
@@ -40,7 +40,8 @@ pub(super) fn goes_on_with(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
         SyntaxKind::LT if p.text()[next.end..].starts_with('>') => {
             // Another language's `!=`, or the tag that opens React's `<> {b} </>`.
             let end = next.end + ">".len();
-            let brace = code_at(p, end_on_line(p, end));
+            let brace = end_on_line(p, end);
+            let brace = code_at(p, brace);
             is_before_body(p, Ahead { end, ..next }, keyword) && code_at(p, brace.end).break_before
         }
         SyntaxKind::LT => is_before_body(p, next, keyword),
@@ -55,23 +56,21 @@ pub(super) fn goes_on_with(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
 
 /// Whether `next`, the token after the `)` of `keyword`'s condition, is Python's `in` or its `not in`,
 /// with which it goes on: `if (a) in xs {`.
-fn goes_on_with_in(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
-    let is_word = |token: Ahead, word: &str| {
-        token.kind == SyntaxKind::NAME
-            && !token.break_before
-            && &p.text()[token.start..token.end] == word
+fn goes_on_with_in(p: &mut Parser<'_>, next: Ahead, keyword: &str) -> bool {
+    let is_here = |p: &Parser<'_>, token: Ahead, word: &str| {
+        !token.break_before && parens::is_word(p, token, word)
     };
-    let word = if is_word(next, "not") {
+    let word = if is_here(p, next, "not") {
         code_at(p, next.end)
     } else {
         next
     };
-    is_word(word, "in") && is_before_body(p, word, keyword)
+    is_here(p, word, "in") && is_before_body(p, word, keyword)
 }
 
 /// Whether the operator that `next` may be has a space after it, and then a value [before the
 /// body](has_value_and_body) of `keyword`'s statement.
-fn is_before_body(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
+fn is_before_body(p: &mut Parser<'_>, next: Ahead, keyword: &str) -> bool {
     !next.break_before
         && p.text()[next.end..].starts_with(' ')
         && has_value_and_body(p, next.end, keyword)
@@ -79,7 +78,7 @@ fn is_before_body(p: &Parser<'_>, next: Ahead, keyword: &str) -> bool {
 
 /// Whether a value stands at byte `at`, and after it on its line what starts the body of `keyword`'s
 /// statement: a `{`, or the `:` that Python writes for one after a condition.
-fn has_value_and_body(p: &Parser<'_>, at: usize, keyword: &str) -> bool {
+fn has_value_and_body(p: &mut Parser<'_>, at: usize, keyword: &str) -> bool {
     let end = end_on_line(p, at);
     // The braces after one of these are its own, as in `a ?? match (b) { … }`.
     let choices = [SyntaxKind::KW_IF, SyntaxKind::KW_ELSE, SyntaxKind::KW_MATCH];

@@ -35,6 +35,7 @@ pub fn shapes() -> Vec<Shape> {
     constructs()
         .chain(COMBINED)
         .chain(OPEN_IN_A_HOLE)
+        .chain(BEHIND_A_STATEMENTS_WORD)
         .chain(REPEATED)
         .copied()
         .collect()
@@ -325,6 +326,31 @@ const OPEN_IN_A_HOLE: &[Shape] = &[
     row("attributes that open in a lambda's pattern", [BODY, "g(({ a: \"${<p a=\" }\"\n", "}\n"]),
     row("tags that open in an unclosed pattern", [BODY, "const { k = \"${<p \n", "}\n"]),
     row("tags that open in an unclosed map", [BODY, "a({ \"k\": \"${<p \n", "}\n"]),
+];
+
+/// Text in the parentheses behind a word that starts a statement in another language. With a block behind
+/// them it's that statement, and with none a call, so each call has its `)` looked for before it's read.
+///
+/// Of an element, 1,000 bytes are read ahead at most. The ones that nest have a text that makes each level long,
+/// so that the smaller of the two texts to time is past that bound too.
+#[rustfmt::skip]
+const BEHIND_A_STATEMENTS_WORD: &[Shape] = &[
+    row("calls named catch with a string", [BODY, "catch(\") {\")\n", "}\n"]),
+    row("calls named catch with an open quote", [BODY, "catch(\")\n", "}\n"]),
+    row("calls named catch with an element", [BODY, "catch(<p>\") \\{</p>)\n", "}\n"]),
+    row("calls named catch with an open element", [BODY, "catch(<p>\") \\{)\n", "}\n"]),
+    row("calls named catch with an open tag", [BODY, "catch(<p \n", "}\n"]),
+    row("calls named catch with an open attribute", [BODY, "catch(<p a=\"@{b}\n", "}\n"]),
+    row("calls named catch with an element in braces", [BODY, "catch({ \"a\": <p>\") \\{</p> })\n", "}\n"]),
+    row("strings of a call named catch", ["function void f() {\ncatch(", "\") {\", ", "1)\n}\n"]),
+    row("open quotes of a call named catch", ["function void f() {\ncatch(", "\" ", ")\n}\n"]),
+    row("open quotes on lines of a call named catch", ["function void f() {\ncatch(", "\"\n", ")\n}\n"]),
+    row("elements of a call named catch", ["function void f() {\ncatch(", "<p>\") \\{</p>, ", "1)\n}\n"]),
+    row("holes of an element in a call named catch", ["function void f() {\ncatch(<p a=\"", "@{b(\") {\")}", "\">c</p>)\n}\n"]),
+    nest("calls named catch in each other", 1, [BODY, "catch(", "\") {\"", ")", "\n}\n"]),
+    nest("calls named catch in strings", 2, [BODY, "catch(\"${", "1", "}\")", "\n}\n"]),
+    nest("calls named catch in elements", 3, [BODY, "catch(<p>text of a page that makes this level a long one @{", "1", "}</p>)", "\n}\n"]),
+    nest("unclosed calls named catch in elements", 3, [BODY, "catch(<p>text of a page that makes this level a long one @{", "", "", ""]),
 ];
 
 /// The same name again and again in one declaration. Each but the first has an error, whose place was

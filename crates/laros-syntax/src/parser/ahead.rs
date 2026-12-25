@@ -197,11 +197,16 @@ impl CodeTokens {
         tags: &TagStarts,
     ) -> Option<usize> {
         let ask = |p: &mut Parser<'_>| p.end_of_element_in_code(token, tags);
-        let end = if let Some(StringPart::Hole { end, .. }) = self.open.last() {
-            let end = end.unwrap_or_else(|| p.end_of_line_at(self.at));
-            p.with_text_to(end, ask)
-        } else {
-            ask(p)
+        let limit = match self.open.last() {
+            Some(StringPart::Hole { end, .. }) => {
+                let end = end.unwrap_or_else(|| p.end_of_line_at(self.at));
+                Some(self.end.map_or(end, |limit| limit.min(end)))
+            }
+            _ => self.end,
+        };
+        let end = match limit {
+            Some(limit) => p.with_text_to(limit, ask),
+            None => ask(p),
         }?;
         self.at = end;
         Some(end)
@@ -250,10 +255,11 @@ pub(super) fn code_at(p: &Parser<'_>, at: usize) -> Ahead {
 /// around it, a brace, a `;`, a `:`, or its line's end. `at` itself for one with a bracket left open
 /// there, or longer than a message may need.
 ///
-/// A string is read whole, so the lines of a `"""` one don't end the value. So is a `{ }` between
-/// brackets, which is never a block's. A comment after the value isn't part of it, and may have lines
-/// of its own. **So what follows is always code**, never the inside of a string or a comment.
-pub(super) fn end_on_line(p: &Parser<'_>, at: usize) -> usize {
+/// A string is read whole, so the lines of a `"""` one don't end the value. So is an element, and a
+/// `{ }` between brackets, which is never a block's. A comment after the value isn't part of it, and may
+/// have lines of its own. **So what follows is always code**, never the inside of a string, an element or
+/// a comment.
+pub(super) fn end_on_line(p: &mut Parser<'_>, at: usize) -> usize {
     /// In bytes, since a string can be one token and hold any text.
     const LONGEST: usize = 256;
     let text = p.text();
@@ -262,10 +268,19 @@ pub(super) fn end_on_line(p: &Parser<'_>, at: usize) -> usize {
         limit -= 1;
     }
     let mut tokens = CodeTokens::within(at, limit);
+    let mut tags = TagStarts::default();
     let mut open = 0usize;
     let mut braces = 0usize;
     loop {
         let token = tokens.next(p);
+        if token.kind == SyntaxKind::LT && !token.break_before && tags.starts_tag(p, token.end) {
+            if tokens.pass_element(p, token, &tags).is_none() {
+                return at;
+            }
+            tags.pass(SyntaxKind::SLASH_GT);
+            continue;
+        }
+        tags.pass(CodeTokens::last_kind(token.kind));
         match token.kind {
             _ if token.break_before => break,
             SyntaxKind::DOLLAR_L_BRACE => {

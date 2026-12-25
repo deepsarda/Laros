@@ -264,7 +264,7 @@ fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
     while p.offset() < end && !p.at(SyntaxKind::EOF) {
         let is_plain = p
             .scan_type_lookahead(0)
-            .is_some_and(|after| usize::from(p.nth_range(after - 1).end()) <= end);
+            .is_some_and(|after| p.nth_end(after - 1) <= end);
         if is_plain {
             decls::parse_type(p);
         } else if p.at(SyntaxKind::NAME) && laros_name_in_type(p.current_text()).is_some() {
@@ -273,7 +273,7 @@ fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
             name.complete(p, SyntaxKind::NAME_TYPE);
         } else if matches!(
             p.current(),
-            SyntaxKind::STRING_OPEN | SyntaxKind::BAD_STRING
+            SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN | SyntaxKind::BAD_STRING
         ) {
             p.skip_construct();
         } else {

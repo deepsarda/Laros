@@ -1,0 +1,75 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (61 bytes, trailing-lf) ===
+try(<p title="a) {" on:click=@{() => g("x) {")}>b</p>)
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..61
+  EXPR_STMT@0..54
+    CALL_EXPR@0..54
+      PATH_EXPR@0..3
+        NAME@0..3 "try"
+      ARG_LIST@3..54
+        L_PAREN@3..4 "("
+        ARG@4..53
+          ELEMENT@4..53
+            START_TAG@4..48
+              LT@4..5 "<"
+              TAG_NAME@5..6 "p"
+              WHITESPACE@6..7 " "
+              TAG_ATTRIBUTE@7..19
+                ATTR_NAME@7..12 "title"
+                EQ@12..13 "="
+                ATTR_VALUE_STR@13..19
+                  STRING_OPEN@13..14 "\""
+                  ATTR_TEXT@14..18 "a) {"
+                  STRING_CLOSE@18..19 "\""
+              WHITESPACE@19..20 " "
+              TAG_ATTRIBUTE@20..47
+                ATTR_NAME@20..28 "on:click"
+                EQ@28..29 "="
+                ATTR_VALUE_HOLE@29..47
+                  INSERTION_EXPR@29..47
+                    AT_BRACE@29..31 "@{"
+                    EXPR_STMT@31..46
+                      LAMBDA_EXPR@31..46
+                        PARAM_LIST@31..33
+                          L_PAREN@31..32 "("
+                          R_PAREN@32..33 ")"
+                        WHITESPACE@33..34 " "
+                        FAT_ARROW@34..36 "=>"
+                        WHITESPACE@36..37 " "
+                        CALL_EXPR@37..46
+                          PATH_EXPR@37..38
+                            NAME@37..38 "g"
+                          ARG_LIST@38..46
+                            L_PAREN@38..39 "("
+                            ARG@39..45
+                              STRING_EXPR@39..45
+                                STRING_OPEN@39..40 "\""
+                                STRING_TEXT@40..44 "x) {"
+                                STRING_CLOSE@44..45 "\""
+                            R_PAREN@45..46 ")"
+                    R_BRACE@46..47 "}"
+              GT@47..48 ">"
+            CONTENT@48..49
+              MARKUP_TEXT@48..49 "b"
+            END_TAG@49..53
+              LT_SLASH@49..51 "</"
+              TAG_NAME@51..52 "p"
+              GT@52..53 ">"
+        R_PAREN@53..54 ")"
+  NEWLINE@54..55 "\n"
+  ASSIGN_STMT@55..60
+    PATH_EXPR@55..56
+      NAME@55..56 "y"
+    WHITESPACE@56..57 " "
+    EQ@57..58 "="
+    WHITESPACE@58..59 " "
+    LITERAL_EXPR@59..60
+      NUMBER@59..60 "2"
+  NEWLINE@60..61 "\n"
+=== DIAGNOSTICS ===
+(none)

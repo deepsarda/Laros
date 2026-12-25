@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (38 bytes, trailing-lf) ===
+catch("a) { \"b\" ${g(")")} {")
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..38
+  EXPR_STMT@0..31
+    CALL_EXPR@0..31
+      PATH_EXPR@0..5
+        NAME@0..5 "catch"
+      ARG_LIST@5..31
+        L_PAREN@5..6 "("
+        ARG@6..30
+          STRING_EXPR@6..30
+            STRING_OPEN@6..7 "\""
+            STRING_TEXT@7..12 "a) { "
+            STRING_ESCAPE@12..14 "\\\""
+            STRING_TEXT@14..15 "b"
+            STRING_ESCAPE@15..17 "\\\""
+            STRING_TEXT@17..18 " "
+            STRING_INTERP@18..27
+              DOLLAR_L_BRACE@18..20 "${"
+              CALL_EXPR@20..26
+                PATH_EXPR@20..21
+                  NAME@20..21 "g"
+                ARG_LIST@21..26
+                  L_PAREN@21..22 "("
+                  ARG@22..25
+                    STRING_EXPR@22..25
+                      STRING_OPEN@22..23 "\""
+                      STRING_TEXT@23..24 ")"
+                      STRING_CLOSE@24..25 "\""
+                  R_PAREN@25..26 ")"
+              R_BRACE@26..27 "}"
+            STRING_TEXT@27..29 " {"
+            STRING_CLOSE@29..30 "\""
+        R_PAREN@30..31 ")"
+  NEWLINE@31..32 "\n"
+  ASSIGN_STMT@32..37
+    PATH_EXPR@32..33
+      NAME@32..33 "y"
+    WHITESPACE@33..34 " "
+    EQ@34..35 "="
+    WHITESPACE@35..36 " "
+    LITERAL_EXPR@36..37
+      NUMBER@36..37 "2"
+  NEWLINE@37..38 "\n"
+=== DIAGNOSTICS ===
+(none)

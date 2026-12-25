@@ -163,7 +163,7 @@ pub(super) fn has_list_first(p: &mut Parser<'_>, first: usize) -> bool {
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET if depth > 0 => depth -= 1,
             // A map's or a lambda's, in the list.
             SyntaxKind::L_BRACE if depth > 0 => match parts::end_of_short_braces(p, token.start) {
-                Some(end) => tokens = TokensAhead::at(end),
+                Some(end) => tokens.pass_braces(end),
                 None => return false,
             },
             SyntaxKind::R_PAREN

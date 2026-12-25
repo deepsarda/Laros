@@ -174,7 +174,8 @@ fn parse_list_of_pairs(p: &mut Parser<'_>) -> bool {
         return true;
     }
     let from = usize::from(p.current_range().end());
-    let list = p.pieces_in(from..end_on_line(p, from));
+    let end = end_on_line(p, from);
+    let list = p.pieces_in(from..end);
     let is_call = is_call_for_pairs(Tokens::of(&list));
     if (p.at_contextual_kw("of") || p.at_contextual_kw("in")) && is_call {
         // Laros has no `enumerate` to look up.

@@ -4,6 +4,7 @@
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize};
 use crate::parser::Parser;
+use crate::parser::cursor::tokens::CachedLexed;
 use crate::parser::event::Event;
 
 impl Parser<'_> {
@@ -47,6 +48,11 @@ impl Parser<'_> {
                 .push(kind, cached.token_start, cached.next_offset);
         }
         self.offset = cached.next_offset;
+        // Behind a quote, the tokens read ahead are those past its string.
+        let is_next = |next: &CachedLexed| next.trivia_start == self.offset;
+        if !self.lookahead.front().is_none_or(is_next) {
+            self.drop_lookahead();
+        }
     }
 
     pub(crate) fn bump(&mut self) {

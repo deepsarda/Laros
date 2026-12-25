@@ -292,24 +292,42 @@ pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Opt
     end_or_stop(p, open).ok()
 }
 
-/// Where the braces that open at byte `open` end, if they're short enough for a header: a map's or a
-/// lambda's in `unless (f({ a: 1 })) {`.
+/// How far the braces or the element that a header holds are read for their end, in bytes.
 ///
-/// It's asked at the start of any statement with parentheses, so what's never closed there, like the
-/// `<p ` of `a({ "k": "${<p `, must not have the rest of the file read for each such line. An element's
-/// text is read as code, which only a look ahead without that limit can tell.
+/// They're read at the start of any statement with parentheses, so what's never closed there, like the
+/// `<p ` of `a({ "k": "${<p `, must not have the rest of the file read for each such line.
+const LONGEST_IN_HEADER: usize = 1_000;
+
+/// Where the element ends whose `<` is at byte `start`, if it's short enough for a header.
+pub(in crate::parser) fn end_of_short_element(p: &mut Parser<'_>, start: usize) -> Option<usize> {
+    let limit = p.text().floor_char_boundary(start + LONGEST_IN_HEADER);
+    p.with_text_to(limit, |p| p.end_of_element(start))
+}
+
+/// Where the braces that open at byte `open` end, if they're short enough for a header: a map's or a
+/// lambda's in `unless (f({ a: 1 })) {`. `None` too where an element in them has no end so near, since
+/// its text can't be told from code.
 pub(in crate::parser) fn end_of_short_braces(p: &mut Parser<'_>, open: usize) -> Option<usize> {
-    /// In bytes.
-    const LONGEST: usize = 1_000;
     let from = p.code_from(open);
     if let Some(&end) = p.bracket_scans.short_ends.get(&from) {
         return end;
     }
-    let limit = p.text().floor_char_boundary(open + LONGEST);
+    let limit = p.text().floor_char_boundary(open + LONGEST_IN_HEADER);
     let mut code = CodeTokens::within(open, limit);
+    let mut tags = TagStarts::after(SyntaxKind::COMMA);
     let mut depth = 0_usize;
     let end = loop {
-        match code.next(p).kind {
+        let token = code.next(p);
+        if tags.starts_with(p, token) {
+            if code.pass_element(p, token, &tags).is_none() {
+                break None;
+            }
+            // Another may stand straight after it, as after a `;`.
+            tags.pass(SyntaxKind::SEMI);
+            continue;
+        }
+        tags.pass(CodeTokens::last_kind(token.kind));
+        match token.kind {
             SyntaxKind::EOF => break None,
             kind if close_of(kind).is_some() => depth += 1,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {

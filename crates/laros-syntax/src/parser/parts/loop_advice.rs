@@ -106,7 +106,7 @@ fn after_item<'a>(p: &mut Parser<'a>, at: usize) -> After<'a> {
 }
 
 /// Where the list stands after `word`, when that's an `of`, an `in` or the start of a `:= range`.
-fn list_from(p: &Parser<'_>, word: Ahead) -> Range<usize> {
+fn list_from(p: &mut Parser<'_>, word: Ahead) -> Range<usize> {
     let written = |start: usize, end: usize| &p.text()[start..end];
     let mut start = word.end;
     if word.kind == SyntaxKind::COLON {

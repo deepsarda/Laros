@@ -1,6 +1,7 @@
 //! "A kind is valid only in its folder" (Language specification → Modules → File kinds). What a file
 //! there was meant to be can't be told: "it has to move or to change its name, and either may change what
-//! it's to hold". So the error of its folder is the one error, whatever declarations the file has.
+//! it's to hold and what it shares". So the error of its folder is the one error, whatever declarations the
+//! file has, and whatever word stands before them.
 
 use laros_diagnostics::Code;
 
@@ -10,14 +11,18 @@ const IN_DB: &str = "db/ holds only database files and their tests, and";
 const IN_STATIC: &str = "static/ serves its files as they are, so";
 
 /// Texts that each would be an error in a file of the kind that the name says, or in an ordinary one: one
-/// that lacks what the file is there for (`F059`), one with what it doesn't take (`F057`), and ones with a
-/// second page, layout or block (`F058`).
-const TEXTS: [&str; 5] = [
+/// that lacks what the file is there for (`F059`), one with what it doesn't take (`F057`), ones with a
+/// second page, layout or block (`F058`), and ones with an `export` or an `expose` where none is taken, or
+/// before what takes none anywhere (`F060`).
+const TEXTS: [&str; 8] = [
     "",
     "store Cart { mut number count = 0 }\n",
     "page Home() { <h1>Home</h1> }\npage About() { <h1>About</h1> }\n",
     "layout Main(Markup children) { <p>a</p> }\nlayout Wide(Markup children) { <p>a</p> }\n",
     "tag Todos\ncollection Post from \"content/blog/*.md\" { string title }\n",
+    "export function number one() { return 1 }\nexport record Todo { string title }\n",
+    "expose function number one() { return 1 }\n",
+    "expose record Todo { string title }\nexport theme Dark { }\n",
 ];
 
 #[test]

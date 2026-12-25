@@ -8,7 +8,9 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::{holds_anything, is_foreign_null};
-use crate::parser::foreign::type_at::{Form, TypeAt, type_at, type_in_code_at, whole_type_at};
+use crate::parser::foreign::type_at::{
+    Form, TypeAt, tokens_range, type_at, type_in_code_at, whole_type_at,
+};
 use crate::parser::foreign::undeclared::Takes;
 use crate::parser::foreign::value_type::told_by_value;
 use crate::parser::stmt::{ValueSite, ends_line};
@@ -192,11 +194,11 @@ impl Pair {
             })
     }
 
-    /// Its value, where that's one token.
+    /// Its value, where that's one token, or a string.
     pub(super) fn one_token_value(self, p: &mut Parser<'_>) -> Option<TextRange> {
         let value = self.value(p)?;
         let ends = ends_line(p, value + 1) || p.nth(value + 1) == SyntaxKind::COMMA;
-        ends.then(|| p.nth_range(value))
+        ends.then(|| tokens_range(p, value, value + 1))
     }
 
     /// The lookahead token that its value starts with, if it has one.

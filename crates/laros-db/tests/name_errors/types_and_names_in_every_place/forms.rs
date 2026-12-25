@@ -199,6 +199,7 @@ pub(super) const OTHERS: &[Form] = &[
     form("a: User | Admin", Joined("User | Admin", "type User | type Admin"), "Value a").beside(TWO_RECORDS),
     form("a: \"x\" | \"y\"", Joined("\"x\" | \"y\"", "X | Y"), "Value a"),
     form("a: \"1\" | \"2\"", Joined("\"1\" | \"2\"", "First | Second"), "Value a"),
+    form("a: \"b) {\" | \"c | d\"", Joined("\"b) {\" | \"c | d\"", "B | CD"), "Value a"),
     form("a: \"draft\" | \"sent\" | null", Joined("\"draft\" | \"sent\" | null", "Draft | Sent"), "Value? a"),
     form("a: { name: string }", NAMED, "Value a"),
     form("a?: { name: string }", NAMED, "Value? a"),

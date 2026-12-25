@@ -19,13 +19,7 @@ impl Parser<'_> {
                 if !is_closed || self.text()[string.start..string.end].contains("${") {
                     return None;
                 }
-                // Read as code, its text may take more than the string.
-                let after = self.nth_at_offset(string.end);
-                let last_end = usize::from(self.nth_range(after - 1).end());
-                if last_end > string.end {
-                    return None;
-                }
-                after
+                i + 1
             }
             _ => return None,
         };

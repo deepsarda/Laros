@@ -1,0 +1,113 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (93 bytes, trailing-lf) ===
+unless(<p title="a @{if ("") { 1 } else { 2 }}
+@{l}" href="/b/@{l}" type="text">
+</p>)
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..93
+  EXPR_STMT@0..86
+    CALL_EXPR@0..86
+      PATH_EXPR@0..6
+        NAME@0..6 "unless"
+      ARG_LIST@6..86
+        L_PAREN@6..7 "("
+        ARG@7..85
+          ELEMENT@7..85
+            START_TAG@7..80
+              LT@7..8 "<"
+              TAG_NAME@8..9 "p"
+              WHITESPACE@9..10 " "
+              TAG_ATTRIBUTE@10..52
+                ATTR_NAME@10..15 "title"
+                EQ@15..16 "="
+                ATTR_VALUE_STR@16..52
+                  STRING_OPEN@16..17 "\""
+                  ATTR_TEXT@17..19 "a "
+                  INSERTION_EXPR@19..46
+                    AT_BRACE@19..21 "@{"
+                    EXPR_STMT@21..45
+                      IF_EXPR@21..45
+                        KW_IF@21..23 "if"
+                        WHITESPACE@23..24 " "
+                        CONDITION@24..28
+                          L_PAREN@24..25 "("
+                          STRING_EXPR@25..27
+                            STRING_OPEN@25..26 "\""
+                            STRING_CLOSE@26..27 "\""
+                          R_PAREN@27..28 ")"
+                        WHITESPACE@28..29 " "
+                        BLOCK@29..34
+                          L_BRACE@29..30 "{"
+                          WHITESPACE@30..31 " "
+                          EXPR_STMT@31..32
+                            LITERAL_EXPR@31..32
+                              NUMBER@31..32 "1"
+                          WHITESPACE@32..33 " "
+                          R_BRACE@33..34 "}"
+                        WHITESPACE@34..35 " "
+                        ELSE_BRANCH@35..45
+                          KW_ELSE@35..39 "else"
+                          WHITESPACE@39..40 " "
+                          BLOCK@40..45
+                            L_BRACE@40..41 "{"
+                            WHITESPACE@41..42 " "
+                            EXPR_STMT@42..43
+                              LITERAL_EXPR@42..43
+                                NUMBER@42..43 "2"
+                            WHITESPACE@43..44 " "
+                            R_BRACE@44..45 "}"
+                    R_BRACE@45..46 "}"
+                  ATTR_TEXT@46..47 "\n"
+                  INSERTION_EXPR@47..51
+                    AT_BRACE@47..49 "@{"
+                    EXPR_STMT@49..50
+                      PATH_EXPR@49..50
+                        NAME@49..50 "l"
+                    R_BRACE@50..51 "}"
+                  STRING_CLOSE@51..52 "\""
+              WHITESPACE@52..53 " "
+              TAG_ATTRIBUTE@53..67
+                ATTR_NAME@53..57 "href"
+                EQ@57..58 "="
+                ATTR_VALUE_STR@58..67
+                  STRING_OPEN@58..59 "\""
+                  ATTR_TEXT@59..62 "/b/"
+                  INSERTION_EXPR@62..66
+                    AT_BRACE@62..64 "@{"
+                    EXPR_STMT@64..65
+                      PATH_EXPR@64..65
+                        NAME@64..65 "l"
+                    R_BRACE@65..66 "}"
+                  STRING_CLOSE@66..67 "\""
+              WHITESPACE@67..68 " "
+              TAG_ATTRIBUTE@68..79
+                ATTR_NAME@68..72 "type"
+                EQ@72..73 "="
+                ATTR_VALUE_STR@73..79
+                  STRING_OPEN@73..74 "\""
+                  ATTR_TEXT@74..78 "text"
+                  STRING_CLOSE@78..79 "\""
+              GT@79..80 ">"
+            CONTENT@80..81
+              MARKUP_TEXT@80..81 "\n"
+            END_TAG@81..85
+              LT_SLASH@81..83 "</"
+              TAG_NAME@83..84 "p"
+              GT@84..85 ">"
+        R_PAREN@85..86 ")"
+  NEWLINE@86..87 "\n"
+  ASSIGN_STMT@87..92
+    PATH_EXPR@87..88
+      NAME@87..88 "y"
+    WHITESPACE@88..89 " "
+    EQ@89..90 "="
+    WHITESPACE@90..91 " "
+    LITERAL_EXPR@91..92
+      NUMBER@91..92 "2"
+  NEWLINE@92..93 "\n"
+=== DIAGNOSTICS ===
+(none)

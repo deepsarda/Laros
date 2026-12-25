@@ -200,7 +200,8 @@ fn parse_test(p: &mut Parser<'_>, start: LoopStart) -> Option<HeaderEnd> {
     let close = code_at(p, inside.end);
     let next = code_at(p, close.end);
     if close.kind == SyntaxKind::R_PAREN && goes_on_with(p, next, start.word()) {
-        let header = p.pieces_in(open..end_on_line(p, open));
+        let end = end_on_line(p, open);
+        let header = p.pieces_in(open..end);
         while_instead(p, Tokens::of(&header))?;
         let open = p.checkpoint();
         let end = p.paren_header(|p| {
@@ -286,14 +287,15 @@ pub(super) fn header_at(p: &mut Parser<'_>, n: usize) -> Range<usize> {
     let Some((close, _)) = parens::close_of(p, n) else {
         let has_open = p.nth(n) == SyntaxKind::L_PAREN;
         let from = usize::from(if has_open { first.end() } else { first.start() });
-        return from..end_after_key(p, end_on_line(p, from));
+        let end = end_on_line(p, from);
+        return from..end_after_key(p, end);
     };
     first.end().into()..close.start
 }
 
 /// Where a header ends that has its list up to byte `end`: after its key, and what Angular declares
 /// there, on the line where each starts.
-pub(super) fn end_after_key(p: &Parser<'_>, mut end: usize) -> usize {
+pub(super) fn end_after_key(p: &mut Parser<'_>, mut end: usize) -> usize {
     loop {
         let semi = code_at(p, end);
         let word = code_at(p, semi.end);
@@ -348,7 +350,7 @@ pub(super) fn parse_item(p: &mut Parser<'_>) {
 
 /// The type to write for a loop's item that has none, where the item starts at byte `from`: what its
 /// name or its list's tells, and `string` where neither does.
-pub(crate) fn type_of_loop_item(p: &Parser<'_>, from: usize) -> String {
+pub(crate) fn type_of_loop_item(p: &mut Parser<'_>, from: usize) -> String {
     let mut end = end_on_line(p, from);
     // Java's `:` stands before the list, and a `;` before the key.
     for mark in [SyntaxKind::COLON, SyntaxKind::SEMI] {

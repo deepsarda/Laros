@@ -49,7 +49,7 @@ pub(super) fn header_after(p: &Parser<'_>, end: usize) -> BareHeader {
 /// The condition or the value after a `keyword` with no parentheses, which ends at byte `after`, or
 /// `example` where there's none. A `then` that ends it is another language's, and has its own error.
 pub(super) fn header_in_parens(
-    p: &Parser<'_>,
+    p: &mut Parser<'_>,
     keyword: &str,
     after: usize,
     example: &str,
@@ -92,8 +92,9 @@ fn ends_at_block(p: &Parser<'_>, at: usize) -> bool {
 }
 
 /// The two names that stand after the `@catch` at `keyword`, if they tell them.
-fn catch_in_laros(p: &Parser<'_>, keyword: TextRange) -> Option<InLaros> {
+fn catch_in_laros(p: &mut Parser<'_>, keyword: TextRange) -> Option<InLaros> {
     let start = usize::from(keyword.end());
-    let pieces = p.pieces_in(start..end_on_line(p, start));
+    let end = end_on_line(p, start);
+    let pieces = p.pieces_in(start..end);
     names_of_catch(Tokens::of(&pieces)).map(InLaros::from)
 }

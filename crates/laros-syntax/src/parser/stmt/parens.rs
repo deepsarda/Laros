@@ -4,19 +4,23 @@ use crate::SyntaxKind;
 use crate::lexer::Mode;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at, is_left_open, token_at};
-use crate::parser::parts::end_of_short_braces;
+use crate::parser::parts::{end_of_short_braces, end_of_short_element};
+use crate::parser::tag_starts::TagStarts;
 
 /// How many tokens are read ahead for a `)`, a `{ … }` being one of them: past that, the parentheses
 /// are a call's.
 const LONGEST_PARENS: usize = 64;
 
-/// The tokens from one of the lookahead on, a closed string being one of them: a `STRING_CLOSE`.
+/// The tokens from one of the lookahead on, a closed string being one of them, a `STRING_CLOSE`, and
+/// an element one too, a `SLASH_GT`.
 ///
-/// [`Parser::nth`] goes on in code after a string's quote, so to it a `)` in the string is a `)`. Past
-/// a string, the tokens are read from where it ends.
-#[derive(Debug, Clone, Copy)]
+/// [`Parser::nth`] goes on in code after a tag, so to it a `)` in the element's text is a `)`. Past a
+/// string or an element, the tokens are read from where it ends.
+#[derive(Debug)]
 pub(super) struct TokensAhead {
     next: Next,
+    /// Whether a `<` that comes next starts a tag.
+    tags: TagStarts,
 }
 
 /// Where the next token is read.
@@ -29,18 +33,29 @@ enum Next {
 }
 
 impl TokensAhead {
+    /// The tokens from lookahead token `first` on, the first one in some parentheses.
     pub(super) const fn from(first: usize) -> Self {
         Self {
             next: Next::Token(first),
+            tags: TagStarts::after(SyntaxKind::COMMA),
         }
     }
 
-    /// The tokens from byte `at` on.
-    pub(super) const fn at(at: usize) -> Self {
-        Self { next: Next::At(at) }
+    /// Goes on at byte `end`, where the braces end whose `{` was read last.
+    pub(super) fn pass_braces(&mut self, end: usize) {
+        self.next = Next::At(end);
+        self.tags.pass(SyntaxKind::R_BRACE);
     }
 
+    /// The next token. An element that doesn't end [near](end_of_short_element) is an `EOF`: what
+    /// stands behind its `<` can't be told from its text.
     pub(super) fn next(&mut self, p: &mut Parser<'_>) -> Ahead {
+        let token = self.read(p);
+        self.tags.pass(token.kind);
+        token
+    }
+
+    fn read(&mut self, p: &mut Parser<'_>) -> Ahead {
         let token = match self.next {
             Next::Token(n) => {
                 let range = p.nth_range(n);
@@ -65,6 +80,15 @@ impl TokensAhead {
                     ..string
                 };
             }
+        }
+        if token.kind == SyntaxKind::LT && self.tags.starts_tag(p, token.end) {
+            let end = end_of_short_element(p, token.start);
+            self.next = Next::At(end.unwrap_or(token.end));
+            return Ahead {
+                kind: end.map_or(SyntaxKind::EOF, |_| SyntaxKind::SLASH_GT),
+                end: end.unwrap_or(token.end),
+                ..token
+            };
         }
         self.next = match self.next {
             Next::Token(n) => Next::Token(n + 1),
@@ -98,7 +122,7 @@ pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<(Ahead, T
             // A closed one is a `STRING_CLOSE`.
             SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN => in_open_string = true,
             SyntaxKind::L_BRACE if !in_open_string => {
-                tokens = TokensAhead::at(end_of_short_braces(p, token.start)?);
+                tokens.pass_braces(end_of_short_braces(p, token.start)?);
             }
             SyntaxKind::EOF | SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
             _ => {}
@@ -116,7 +140,7 @@ pub(super) fn close_of(p: &mut Parser<'_>, open: usize) -> Option<(Ahead, Tokens
 }
 
 /// The number of the lookahead token that closes the parentheses at lookahead token `open`. `None` also
-/// where a string or braces before it leave the lookahead without that token.
+/// where an element before it leaves the lookahead without that token.
 pub(crate) fn close_of_parens(p: &mut Parser<'_>, open: usize) -> Option<usize> {
     let (close, _) = close_of(p, open)?;
     let n = p.nth_at_offset(close.start);

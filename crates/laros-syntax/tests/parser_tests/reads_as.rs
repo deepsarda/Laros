@@ -58,6 +58,19 @@ pub(crate) fn lose(lines: &mut [String], nth: usize, line: &str, word: &str) -> 
     at
 }
 
+/// The whole tree of `node` but its trivia, on one line: a node is `KIND[…]`, a token its text.
+pub(crate) fn shape(node: &SyntaxNode) -> String {
+    let parts: Vec<String> = node
+        .children_with_tokens()
+        .filter_map(|element| match element {
+            SyntaxElement::Node(node) => Some(shape(&node)),
+            SyntaxElement::Token(token) if token.kind().is_trivia() => None,
+            SyntaxElement::Token(token) => Some(token.text().to_owned()),
+        })
+        .collect();
+    format!("{:?}[{}]", node.kind(), parts.join(" "))
+}
+
 /// Every node of the tree but its error nodes, one line each, with its names, numbers and
 /// keywords: what's left out is what an open string or a wrong bracket changes, which are
 /// brackets, commas, semicolons, arrows, quotes and the text between them.

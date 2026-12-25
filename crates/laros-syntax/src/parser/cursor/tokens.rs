@@ -1,13 +1,17 @@
 //! The tokens ahead of the cursor: each is lexed when it's first asked for, in the mode of the code
 //! there, and kept until the cursor passes it or the mode changes.
+//!
+//! **What a string holds is no token of the code**: after the quote that opens one, the next token is
+//! the first behind its closing quote. A string left open has none, so the line's rest is read as code.
 
 use laros_base::TextRange;
 
 use super::hole;
 use super::steps::Step;
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, range_usize};
+use crate::lexer::{Lexed, Mode, range_usize};
 use crate::parser::Parser;
+use crate::parser::ahead::rest_of_string;
 use crate::parser::closes::is_close;
 use crate::parser::indent::LinesAhead;
 
@@ -57,7 +61,7 @@ impl<'a> Parser<'a> {
             if last.is_some_and(|c| c.lexed.token.kind == SyntaxKind::EOF) {
                 self.count_step(Step::PastEnd);
             }
-            let start = last.map_or(self.offset, |c| c.next_offset);
+            let start = last.map_or(self.offset, |last| self.end_ahead(last));
             let mut lexed = self.lex_text(self.mode, start, None);
             if self.in_one_line_hole() {
                 hole::end_comments_with_line(&mut lexed, self.text_in_reach());
@@ -78,6 +82,18 @@ impl<'a> Parser<'a> {
                 next_offset,
             });
         }
+    }
+
+    /// Where what `token` starts ends, read ahead: the token, or the whole string that it opens in
+    /// code, if that one is closed.
+    fn end_ahead(&self, token: &CachedLexed) -> usize {
+        let mode = match token.lexed.token.kind {
+            SyntaxKind::STRING_OPEN if self.mode == Mode::Code => Mode::StringSingle,
+            SyntaxKind::MULTILINE_STRING_OPEN => Mode::StringMulti,
+            _ => return token.next_offset,
+        };
+        let (end, is_closed) = rest_of_string(self, mode, token.next_offset);
+        if is_closed { end } else { token.next_offset }
     }
 
     /// The kind of lookahead token `n`. In the second parse, a token at or past a line that
@@ -122,6 +138,12 @@ impl<'a> Parser<'a> {
     pub(in crate::parser) fn nth_offset(&mut self, n: usize) -> usize {
         self.fill_lookahead(n);
         self.lookahead[n].token_start
+    }
+
+    /// Where what lookahead token `n` starts ends: the token, or the whole string that it opens.
+    pub(in crate::parser) fn nth_end(&mut self, n: usize) -> usize {
+        self.fill_lookahead(n);
+        self.end_ahead(&self.lookahead[n])
     }
 
     /// The index of the first lookahead token that starts at `offset` or after it.

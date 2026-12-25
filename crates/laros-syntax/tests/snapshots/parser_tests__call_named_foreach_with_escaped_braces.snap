@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+foreach(<p>") \{ <b>("</b> \}</p>)
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  EXPR_STMT@0..34
+    CALL_EXPR@0..34
+      PATH_EXPR@0..7
+        NAME@0..7 "foreach"
+      ARG_LIST@7..34
+        L_PAREN@7..8 "("
+        ARG@8..33
+          ELEMENT@8..33
+            START_TAG@8..11
+              LT@8..9 "<"
+              TAG_NAME@9..10 "p"
+              GT@10..11 ">"
+            CONTENT@11..29
+              MARKUP_TEXT@11..14 "\") "
+              MARKUP_TEXT@14..16 "\\{"
+              MARKUP_TEXT@16..17 " "
+              ELEMENT@17..26
+                START_TAG@17..20
+                  LT@17..18 "<"
+                  TAG_NAME@18..19 "b"
+                  GT@19..20 ">"
+                CONTENT@20..22
+                  MARKUP_TEXT@20..22 "(\""
+                END_TAG@22..26
+                  LT_SLASH@22..24 "</"
+                  TAG_NAME@24..25 "b"
+                  GT@25..26 ">"
+              MARKUP_TEXT@26..27 " "
+              MARKUP_TEXT@27..29 "\\}"
+            END_TAG@29..33
+              LT_SLASH@29..31 "</"
+              TAG_NAME@31..32 "p"
+              GT@32..33 ">"
+        R_PAREN@33..34 ")"
+  NEWLINE@34..35 "\n"
+  ASSIGN_STMT@35..40
+    PATH_EXPR@35..36
+      NAME@35..36 "y"
+    WHITESPACE@36..37 " "
+    EQ@37..38 "="
+    WHITESPACE@38..39 " "
+    LITERAL_EXPR@39..40
+      NUMBER@39..40 "2"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+(none)

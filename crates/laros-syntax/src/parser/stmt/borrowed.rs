@@ -319,7 +319,9 @@ fn parse_last_test(p: &mut Parser<'_>, word: TextRange, from: Checkpoint) {
 pub(super) fn refuse_loop_word(p: &mut Parser<'_>, start: LoopStart) {
     let open = usize::from(p.nth(1) == SyntaxKind::L_PAREN && !has_item_in_parens(p));
     let header = usize::from(p.nth_range(1).start()) + open;
-    let advice = advice_for(p, start, header..end_after_key(p, end_on_line(p, header)));
+    let end = end_on_line(p, header);
+    let end = end_after_key(p, end);
+    let advice = advice_for(p, start, header..end);
     let advice = advice.unwrap_or_else(|| write_instead(&start.line_over("tasks")));
     let err = p.start();
     let word = Arg::Text(p.current_text().into());

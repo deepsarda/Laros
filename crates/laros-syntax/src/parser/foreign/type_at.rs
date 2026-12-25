@@ -3,6 +3,7 @@
 use laros_base::TextRange;
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::is_type_of_file;
@@ -357,8 +358,9 @@ pub(crate) fn is_foreign_word(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth(n) == SyntaxKind::NAME && laros_name_of(p.nth_text(n)).is_some()
 }
 
-/// The text from lookahead token `start` up to token `end`.
+/// The text from lookahead token `start` up to token `end`, with all of a string that's among them.
 pub(crate) fn tokens_range(p: &mut Parser<'_>, start: usize, end: usize) -> TextRange {
     let first = p.nth_range(start);
-    first.cover(p.nth_range(end - 1))
+    let last = range_usize(p.nth_offset(end - 1), p.nth_end(end - 1));
+    first.cover(last)
 }

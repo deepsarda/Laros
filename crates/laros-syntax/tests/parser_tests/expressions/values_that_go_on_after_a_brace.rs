@@ -6,22 +6,9 @@
 //! Each tree is written out: a node is `KIND[…]`, a token its text.
 
 use laros_diagnostics::Code;
-use laros_syntax::{SyntaxElement, SyntaxNode};
 
+use crate::reads_as::shape;
 use crate::{Entry, at, check, diag};
-
-/// The whole tree of `node` but its trivia, on one line.
-fn shape(node: &SyntaxNode) -> String {
-    let parts: Vec<String> = node
-        .children_with_tokens()
-        .filter_map(|element| match element {
-            SyntaxElement::Node(node) => Some(shape(&node)),
-            SyntaxElement::Token(token) if token.kind().is_trivia() => None,
-            SyntaxElement::Token(token) => Some(token.text().to_owned()),
-        })
-        .collect();
-    format!("{:?}[{}]", node.kind(), parts.join(" "))
-}
 
 /// Asserts that each text of a body, on its own, has no error and is one statement of that shape.
 #[track_caller]

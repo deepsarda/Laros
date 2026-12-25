@@ -350,13 +350,14 @@ fn advice_for_choice(p: &mut Parser<'_>) -> Option<NoteId> {
 }
 
 /// Whether an `if` stands at byte `at` whose header has a value after it in place of a block.
-fn is_if_with_a_value(p: &Parser<'_>, at: usize) -> bool {
+fn is_if_with_a_value(p: &mut Parser<'_>, at: usize) -> bool {
     let word = code_at(p, at);
     let open = code_at(p, word.end);
     if word.kind != SyntaxKind::KW_IF || open.kind != SyntaxKind::L_PAREN {
         return false;
     }
-    let close = code_at(p, end_on_line(p, open.end));
+    let end = end_on_line(p, open.end);
+    let close = code_at(p, end);
     close.kind == SyntaxKind::R_PAREN && code_at(p, close.end).kind != SyntaxKind::L_BRACE
 }
 
