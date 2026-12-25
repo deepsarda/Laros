@@ -2,14 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (149 bytes, trailing-lf) ===
-<a class = "a" title= "it's `b` {c} ${d} #{e} 'f'"
+=== SOURCE (147 bytes, trailing-lf) ===
+<a class = "a" title= "it's `b` {c} $d #{e} 'f'"
   href="/a/@{b}/c?d=1&e=2" id=@{f} data-g="" hidden
   class:done=@{h} on:click=@{() => i()}>x</a>
 === OUTPUT ===
-SOURCE_FILE@0..149
-  ELEMENT@0..148
-    START_TAG@0..143
+SOURCE_FILE@0..147
+  ELEMENT@0..146
+    START_TAG@0..141
       LT@0..1 "<"
       TAG_NAME@1..2 "a"
       WHITESPACE@2..3 " "
@@ -23,92 +23,92 @@ SOURCE_FILE@0..149
           ATTR_TEXT@12..13 "a"
           STRING_CLOSE@13..14 "\""
       WHITESPACE@14..15 " "
-      TAG_ATTRIBUTE@15..50
+      TAG_ATTRIBUTE@15..48
         ATTR_NAME@15..20 "title"
         EQ@20..21 "="
         WHITESPACE@21..22 " "
-        ATTR_VALUE_STR@22..50
+        ATTR_VALUE_STR@22..48
           STRING_OPEN@22..23 "\""
-          ATTR_TEXT@23..49 "it's `b` {c} ${d} #{e} 'f'"
-          STRING_CLOSE@49..50 "\""
-      NEWLINE@50..51 "\n"
-      WHITESPACE@51..53 "  "
-      TAG_ATTRIBUTE@53..77
-        ATTR_NAME@53..57 "href"
-        EQ@57..58 "="
-        ATTR_VALUE_STR@58..77
-          STRING_OPEN@58..59 "\""
-          ATTR_TEXT@59..62 "/a/"
-          INSERTION_EXPR@62..66
-            AT_BRACE@62..64 "@{"
-            EXPR_STMT@64..65
-              PATH_EXPR@64..65
-                NAME@64..65 "b"
-            R_BRACE@65..66 "}"
-          ATTR_TEXT@66..76 "/c?d=1&e=2"
-          STRING_CLOSE@76..77 "\""
-      WHITESPACE@77..78 " "
-      TAG_ATTRIBUTE@78..85
-        ATTR_NAME@78..80 "id"
-        EQ@80..81 "="
-        ATTR_VALUE_HOLE@81..85
-          INSERTION_EXPR@81..85
-            AT_BRACE@81..83 "@{"
-            EXPR_STMT@83..84
-              PATH_EXPR@83..84
-                NAME@83..84 "f"
-            R_BRACE@84..85 "}"
-      WHITESPACE@85..86 " "
-      TAG_ATTRIBUTE@86..95
-        ATTR_NAME@86..92 "data-g"
-        EQ@92..93 "="
-        ATTR_VALUE_STR@93..95
-          STRING_OPEN@93..94 "\""
-          STRING_CLOSE@94..95 "\""
-      WHITESPACE@95..96 " "
-      TAG_ATTRIBUTE@96..102
-        ATTR_NAME@96..102 "hidden"
-      NEWLINE@102..103 "\n"
-      WHITESPACE@103..105 "  "
-      TAG_ATTRIBUTE@105..120
-        ATTR_NAME@105..115 "class:done"
-        EQ@115..116 "="
-        ATTR_VALUE_HOLE@116..120
-          INSERTION_EXPR@116..120
-            AT_BRACE@116..118 "@{"
-            EXPR_STMT@118..119
-              PATH_EXPR@118..119
-                NAME@118..119 "h"
-            R_BRACE@119..120 "}"
-      WHITESPACE@120..121 " "
-      TAG_ATTRIBUTE@121..142
-        ATTR_NAME@121..129 "on:click"
-        EQ@129..130 "="
-        ATTR_VALUE_HOLE@130..142
-          INSERTION_EXPR@130..142
-            AT_BRACE@130..132 "@{"
-            EXPR_STMT@132..141
-              LAMBDA_EXPR@132..141
-                PARAM_LIST@132..134
-                  L_PAREN@132..133 "("
-                  R_PAREN@133..134 ")"
-                WHITESPACE@134..135 " "
-                FAT_ARROW@135..137 "=>"
-                WHITESPACE@137..138 " "
-                CALL_EXPR@138..141
-                  PATH_EXPR@138..139
-                    NAME@138..139 "i"
-                  ARG_LIST@139..141
-                    L_PAREN@139..140 "("
-                    R_PAREN@140..141 ")"
-            R_BRACE@141..142 "}"
-      GT@142..143 ">"
-    CONTENT@143..144
-      MARKUP_TEXT@143..144 "x"
-    END_TAG@144..148
-      LT_SLASH@144..146 "</"
-      TAG_NAME@146..147 "a"
-      GT@147..148 ">"
-  MARKUP_TEXT@148..149 "\n"
+          ATTR_TEXT@23..47 "it's `b` {c} $d #{e} 'f'"
+          STRING_CLOSE@47..48 "\""
+      NEWLINE@48..49 "\n"
+      WHITESPACE@49..51 "  "
+      TAG_ATTRIBUTE@51..75
+        ATTR_NAME@51..55 "href"
+        EQ@55..56 "="
+        ATTR_VALUE_STR@56..75
+          STRING_OPEN@56..57 "\""
+          ATTR_TEXT@57..60 "/a/"
+          INSERTION_EXPR@60..64
+            AT_BRACE@60..62 "@{"
+            EXPR_STMT@62..63
+              PATH_EXPR@62..63
+                NAME@62..63 "b"
+            R_BRACE@63..64 "}"
+          ATTR_TEXT@64..74 "/c?d=1&e=2"
+          STRING_CLOSE@74..75 "\""
+      WHITESPACE@75..76 " "
+      TAG_ATTRIBUTE@76..83
+        ATTR_NAME@76..78 "id"
+        EQ@78..79 "="
+        ATTR_VALUE_HOLE@79..83
+          INSERTION_EXPR@79..83
+            AT_BRACE@79..81 "@{"
+            EXPR_STMT@81..82
+              PATH_EXPR@81..82
+                NAME@81..82 "f"
+            R_BRACE@82..83 "}"
+      WHITESPACE@83..84 " "
+      TAG_ATTRIBUTE@84..93
+        ATTR_NAME@84..90 "data-g"
+        EQ@90..91 "="
+        ATTR_VALUE_STR@91..93
+          STRING_OPEN@91..92 "\""
+          STRING_CLOSE@92..93 "\""
+      WHITESPACE@93..94 " "
+      TAG_ATTRIBUTE@94..100
+        ATTR_NAME@94..100 "hidden"
+      NEWLINE@100..101 "\n"
+      WHITESPACE@101..103 "  "
+      TAG_ATTRIBUTE@103..118
+        ATTR_NAME@103..113 "class:done"
+        EQ@113..114 "="
+        ATTR_VALUE_HOLE@114..118
+          INSERTION_EXPR@114..118
+            AT_BRACE@114..116 "@{"
+            EXPR_STMT@116..117
+              PATH_EXPR@116..117
+                NAME@116..117 "h"
+            R_BRACE@117..118 "}"
+      WHITESPACE@118..119 " "
+      TAG_ATTRIBUTE@119..140
+        ATTR_NAME@119..127 "on:click"
+        EQ@127..128 "="
+        ATTR_VALUE_HOLE@128..140
+          INSERTION_EXPR@128..140
+            AT_BRACE@128..130 "@{"
+            EXPR_STMT@130..139
+              LAMBDA_EXPR@130..139
+                PARAM_LIST@130..132
+                  L_PAREN@130..131 "("
+                  R_PAREN@131..132 ")"
+                WHITESPACE@132..133 " "
+                FAT_ARROW@133..135 "=>"
+                WHITESPACE@135..136 " "
+                CALL_EXPR@136..139
+                  PATH_EXPR@136..137
+                    NAME@136..137 "i"
+                  ARG_LIST@137..139
+                    L_PAREN@137..138 "("
+                    R_PAREN@138..139 ")"
+            R_BRACE@139..140 "}"
+      GT@140..141 ">"
+    CONTENT@141..142
+      MARKUP_TEXT@141..142 "x"
+    END_TAG@142..146
+      LT_SLASH@142..144 "</"
+      TAG_NAME@144..145 "a"
+      GT@145..146 ">"
+  MARKUP_TEXT@146..147 "\n"
 === DIAGNOSTICS ===
 (none)

@@ -176,9 +176,10 @@ pub(super) fn name_as_value(text: &str) -> Option<&str> {
 }
 
 /// Reports the quoted value at `value`, its quotes included, when a [name's value](name_as_value) is meant.
+/// A `${name}` was read as that already, with an error at its sign (`S193`).
 pub(super) fn report_value_in_braces(p: &mut Parser<'_>, value: TextRange) {
     let text = p.text()[value].trim_matches('"');
-    let Some(name) = name_as_value(text) else {
+    let Some(name) = name_as_value(text).filter(|_| !text.starts_with('$')) else {
         return;
     };
     let start = usize::from(value.start()) + 1;

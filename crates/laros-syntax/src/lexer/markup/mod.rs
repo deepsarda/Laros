@@ -4,7 +4,7 @@ mod at_keyword;
 mod borrowed;
 mod tag;
 
-use laros_diagnostics::{Arg, Code, Diagnostic};
+use laros_diagnostics::{Arg, Code, Diagnostic, Edit, NoteId};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
@@ -21,13 +21,14 @@ pub(crate) use self::tag::{
 
 /// Lexes one token in `Mode::AttrText` (inside `"..."` of a tag attribute).
 ///
-/// Only `"` (closing quote) and `@{` switch out; everything else up to EOL is `ATTR_TEXT`. A value may
-/// go on below its line, but no single token can tell whether this one does, so the parser reads the
-/// text of a value itself (`QuotedValue` in `parser/markup/quoted_value.rs`).
+/// Only `"` (closing quote) and a hole's sign switch out; everything else up to EOL is `ATTR_TEXT`. The
+/// sign is `@{`, or a string's `${` with `S193`. A value may go on below its line, but no single token
+/// can tell whether this one does, so the parser reads the text of a value itself (`QuotedValue` in
+/// `parser/markup/quoted_value.rs`).
 pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
     let text = src.text;
     let trivia: SmallVec<[Piece; 2]> = SmallVec::new();
-    let errors: SmallVec<[Diagnostic; 1]> = SmallVec::new();
+    let mut errors: SmallVec<[Diagnostic; 1]> = SmallVec::new();
 
     if offset >= text.len() {
         return Lexed {
@@ -64,7 +65,8 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
             errors,
         };
     }
-    if bytes[offset..].starts_with(b"@{") {
+    if starts_hole(&bytes[offset..]) {
+        errors.extend(string_sign(src, offset));
         return Lexed {
             trivia,
             token: Token {
@@ -92,7 +94,7 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
         if bytes[i] == b'"'
             || line_break_at(bytes, i)
             || bytes[i..].starts_with(b"@@")
-            || bytes[i..].starts_with(b"@{")
+            || starts_hole(&bytes[i..])
         {
             break;
         }
@@ -108,6 +110,41 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
         },
         errors,
     }
+}
+
+/// The error of the hole of an attribute's value that starts at byte `at`, if it has a string's sign.
+fn string_sign(src: Src<'_>, at: usize) -> Option<Diagnostic> {
+    if src.text[at..].starts_with('@') {
+        return None;
+    }
+    let (sign, insert) = if ends_with_lone_at(&src.text[..at]) {
+        ("@@{", NoteId::InsertAfterAnAtSign)
+    } else {
+        ("@{", NoteId::InsertInAnAttribute)
+    };
+    let end = at + "${".len();
+    // It's a guess: the two may be meant as text.
+    let edit = Edit::unsafe_replace(src.at(at, end), sign);
+    let args = [Arg::Note(insert, [].into())];
+    Some(src.error(Code::S193, at, end, args).with_edit(edit))
+}
+
+/// Whether a hole starts where `rest` does, in an attribute's quoted value. Markup writes a value as
+/// `@{…}`, and a string as `${…}`. That one is a hole here too, with an error (`S193`), so what follows is
+/// read as it was most likely meant.
+pub(crate) const fn starts_hole(rest: &[u8]) -> bool {
+    matches!(rest, [b'$' | b'@', b'{', ..])
+}
+
+/// Whether `text`, of a quoted value, has a [hole](starts_hole) in it.
+pub(crate) fn holds_hole(text: &str) -> bool {
+    text.as_bytes().windows("@{".len()).any(starts_hole)
+}
+
+/// Whether `text`, of markup, ends with an `@` that's no part of an `@@`. An `@{` right behind it would be
+/// text, `@@` and a `{`, so such an `@` is written twice there.
+pub(crate) fn ends_with_lone_at(text: &str) -> bool {
+    text.bytes().rev().take_while(|&byte| byte == b'@').count() % 2 == 1
 }
 
 /// Lexes one token in `Mode::Content` (element children).

@@ -11080,7 +11080,7 @@ Inside markup, `@` switches to code **before these constructs only**:
 1. Their bodies are **code**, so a tag inside one switches to markup again.
 2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. **A misspelling of `else` there, or another language's word for it**, like `esle`, `Else` or `elif`, is an error as well, and is read as the `else`, if a `{` follows it, or an `if (…)` or a `(…)` and then a `{`: "Did you mean `else`?", or with a condition "Write `else if (…) { … }` instead." With anything else after it, it's text. An `else` straight after the block of the chain's last `else` is an error too: it has nothing to continue. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
 3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces, line breaks and comments allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. `@@` writes one `@`, wherever it stands in text. You need it only where one `@` would switch to code or be that error: before a keyword with its construct, as in `@@if (`, before a keyword followed by whitespace, as in `@@if x`, and in a quoted attribute value before a `{`, as in `@@{`. In text, `@\{` writes `@{`, since a bare brace is an error there (rule 5). **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {`, `@elsif (…) {` and `@elif (…) {` get what Laros has instead: `@for (Todo todo of todos; key todo.id) { … }`, for `@while` too, `@match (x) { … }`, `@if (!a) { … }`, and `else if (b) { … }`. Without the `{` they're text, like `@watch (new)`.
-4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
+4. Inside a **quoted attribute value**, only `@{` switches to code (a `${` is an error: see **Attributes**), and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
 5. **A brace on its own in text is an error**, a `{` and a `}` alike, and so is an `if`, a `for` or a `match` with parentheses and a `{` after it, on its line or below it: that one lacks its `@`. `\{` and `\}` write a real brace. In a quoted attribute value braces are text (**Text**, rule 1).
 6. **Outside a tag's content you're in code already**, so `if`, `else`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. **Writing `@if`, `@else`, `@for` or `@match` there is an error**, one at the `@`, with a safe fix that drops it (`laros fix`). The parser reads past it as `if`, `else`, `for` or `match`, so nothing after it breaks. **`@catch` is an error there too**, since it stands only inside a `<Boundary>`: see **@catch**, rule 1. **So is `@{ }`**: in code, after `=>` as anywhere else, it's a compile error that says what to write.
 7. **`if`, `else`, `for`, `match` and `catch` are never attribute names**, so `@catch (err, ctx)` is always the fallback of a `<Boundary>`.
@@ -11221,7 +11221,7 @@ There's no automatic fix: only you know which element to change.
 
 ### Text
 
-1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment. **A bare `{` or `}` in text is an error**, since visitors would see it: a value goes in `@{name}`. For a brace that's meant to be seen, write `\{` or `\}`. Any other `\` is text. Text with many braces, like a piece of code, goes in a string: `@{"""…"""}`. **In a quoted attribute value** braces and `\` are text, as in a value that holds JSON, but a value that's nothing except a name in braces, like `value="{count}"`, is the same error.
+1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment. **A bare `{` or `}` in text is an error**, since visitors would see it: a value goes in `@{name}`. For a brace that's meant to be seen, write `\{` or `\}`. Any other `\` is text. Text with many braces, like a piece of code, goes in a string: `@{"""…"""}`. **In a quoted attribute value** braces and `\` are text, as in a value that holds JSON, but a value that's nothing except a name in braces, like `value="{count}"`, is the same error, and a `${` has one of its own (**Attributes**).
 2. Bare text can't sit at the top level of a component's, a page's or a layout's body, which is code, so words typed there, like `Hello there`, are reported as text in the wrong place, once for the whole line. Words that begin with a type, like `int a` or `int a, b`, are a declaration there too (**Declarations**, under **Values**). A block that produces markup, like an `if`'s or a `for`'s in a component, is code too, and gives the same error. Put it inside a tag, or write it as a string. **In a function's body**, where markup can't go, the same two words are a declaration that stops after its name, and get that message: `there` has no starting value (**Declarations**, under **Values**).
 3. In a block that produces markup, a string on a line of its own renders as text, like any markup statement. See **Markup statements**.
 
@@ -11439,7 +11439,7 @@ There's no `@while`: `@while (…) {` is an error (**Back to code with @**, rule
 TagAttribute = attr_name [ "=" ( `"` { attr_text | Insertion } `"` | Insertion ) ] .
 attr_name    = name_start { attr_char } .
 attr_char    = letter | decimal_digit | "_" | "-" | ":" .
-attr_text    = /* any characters up to the closing `"`, or the next "@{" that switches to code */ .
+attr_text    = /* any characters up to the closing `"`, or the next "@{" that switches to code. A `$` counts only when no `{` follows it */ .
 Insertion    = "@{" { ConstDecl end } Expression "}" .
 ConstDecl    = Type identifier "=" Expression .
 ```
@@ -11458,6 +11458,19 @@ ConstDecl    = Type identifier "=" Expression .
 - **On a later line**, it closes the value if white space, a comment, `/>`, `>` or the end of the file comes after it. Otherwise it opens something else, like a link's path or a string in code, and this value was left open.
 
 A `@{ }` inside the quotes closes on the line it opens on, as a string's `${ }` does. Longer code goes in a constant first, or the attribute takes its whole value from `name=@{…}`.
+
+**`${` in the quotes is an error.** It's how a string writes a value. With `href="/blog/${slug}"`, the page would hold the sign and the code, and the link would lead nowhere. It's one error, at the `${`, and the rest is read as if an `@{` stood there. Any other `$` is text, so `title="$5"` and `title="$@{price}"` need nothing. **After an `@`, that one is written `@@`** (**Back to code with @**, rule 3), so `href="/@${user}"` becomes `href="/@@@{user}"`, and its error and its quick fix say so. The quotes have no `\`, so for the text `${` itself, the value is a string: `title=@{"\${name}"}`.
+
+```
+error: Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`.
+       - To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
+       - To write the text `${` itself, put the whole text in a string: `title=@{"\${name}"}`.
+
+error: Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`.
+       - To insert a value behind the `@`, write that `@` twice and then `@{ }`, for example: `href="/@@@{user}"`. The first two show up as one `@`.
+```
+
+The second shows only the line that differs after an `@`. The quick fix writes `@{`, or `@@{` there. It changes what the code does, so `laros fix` says so before it writes it: only you know whether you meant a value or the text.
 
 ```
 error: this attribute value is never closed.
@@ -28656,7 +28669,7 @@ The Language specification reads a file in three modes, code, markup and CSS (**
 | --- | --- | --- | --- |
 | **Code** | At the file's start, a body or block, `@{`, `@if (` and the other switches, `${` | When the parser enters another mode | Names, the 28 reserved keywords, literals, operators, and `@` alone, which the parser joins to the name after it, so `@ public` is an attribute (Language specification → **Attributes**, under **Syntax**) |
 | **Tag** | At a tag's `<`, and at a closing tag's `</`. It reads the tag's name, `-` included (`my-widget`) | At `>` or `/>` | `<` or `</`, the name, attribute names (`class:done` is one), `=`, `"`, `@{`, comments |
-| **Attribute text** | After a value's opening `"` | At its closing `"` | Text, and `@{`, the one switch there |
+| **Attribute text** | After a value's opening `"` | At its closing `"` | Text, and `@{`, the one switch there. A `${` is given as one, with its error |
 | **Content** | After a start tag's `>` | Where the element's closing tag starts | Text with its white space, `@{`, the `@` keywords, `@@`, comments. **At a `<` that doesn't start a comment it gives nothing**: it stops, and the parser asks Tag mode for the `<` or the `</` |
 | **String**, a mode each for `"` and `"""` | At `"` or `"""` | At the closing quote; for `"`, at the line's end | Text, escapes, `${` |
 | **CSS** | After `style {` | At the matching `}` | Runs of CSS, CSS strings, `url(…)`, braces, comments |
@@ -28761,6 +28774,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 | A line break before a string's `"` or a hole's `}` | **Strings**, rule 5 | A string or a hole that ends at the line's end |
 | `\u{}` with no digit or more than six, a value past `10FFFF`, or a surrogate (`\u{D800}` to `\u{DFFF}`) | **Strings**, rule 4 | An escape whose value is U+FFFD, the replacement character |
 | An escape the table doesn't list, like `\q` or `\x41` | **Strings**, the escape table | An escape whose value is the character after the backslash |
+| `${` in a quoted attribute value | Language specification → **Markup**, under **Attributes** | An `@{`, so what follows is read as the hole it was most likely meant to be. It has had its error, so a missing `}` gives no second one |
 | `007`, `3x`, `5min`, `10KB`, `0XFF`, `0b12` | **Numbers**, rules 4 and 5 | One number, whose value is `Unknown` |
 | `1__000` and `1_` (an `_` not between two digits) | **Numbers**, rule 1 | One number, whose value is read with the `_` left out |
 | `.5` (a `.` directly followed by a digit), and `5.` followed by anything but a digit or a name | **Numbers**, rule 2 | One number, whose value is read as if the missing `0` were there |

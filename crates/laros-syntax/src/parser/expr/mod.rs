@@ -62,6 +62,7 @@ use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::lexer::refused::{StepLine, StepUse};
+use crate::lexer::starts_hole;
 use crate::parser::expr::foreign_infix::{foreign_infix_at, infix_word_at};
 use crate::parser::expr::misplaced_assign::{at_declared, parse_declared, refuse_assignments};
 use crate::parser::expr::pratt::ReadExpr;
@@ -121,7 +122,7 @@ pub(crate) fn parse_expr_or_target(p: &mut Parser<'_>) -> Option<CompletedMarker
     let is_value = p
         .nest
         .last()
-        .is_some_and(|open| p.text()[open.at].starts_with("@{"));
+        .is_some_and(|open| starts_hole(p.text()[open.at].as_bytes()));
     if is_value {
         let ctx = p.ctx().outside_statement();
         let value = p.with_ctx(ctx, read_expr)?.whole;

@@ -354,8 +354,7 @@ impl Parser<'_> {
         replaced: TextRange,
         replacement: impl Into<String>,
     ) {
-        let mut edit = Edit::safe_replace(self.anchor(replaced), replacement);
-        edit.safe = false;
+        let edit = Edit::unsafe_replace(self.anchor(replaced), replacement);
         self.errors.found += 1;
         self.record(Diagnostic::new(code, self.anchor(range), args).with_edit(edit));
     }

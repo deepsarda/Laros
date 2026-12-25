@@ -28,6 +28,7 @@ mod reserved_keywords;
 mod source_files;
 mod statements;
 mod table_rows;
+mod value_signs;
 
 use std::collections::BTreeMap;
 use std::ops::Range;

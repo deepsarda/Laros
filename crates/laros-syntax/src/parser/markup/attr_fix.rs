@@ -6,7 +6,7 @@
 //! stands for it, and the line shows the form alone: `items=@{…}`.
 
 use crate::SyntaxKind;
-use crate::lexer::quoted_word_end;
+use crate::lexer::{ends_with_lone_at, holds_hole, quoted_word_end};
 use crate::parser::Parser;
 
 use super::attr_list::list_or_map;
@@ -157,13 +157,11 @@ pub(super) fn written_right(p: &Parser<'_>, tag: &str, name: &str, value: &Value
             let whole = shown(&code).filter(|_| !value.is_cut());
             let right = whole.filter(|code| p.kind_of_inserted(code).is_some());
             let written = format!("@{{{}}}", right.unwrap_or(LEFT_OUT));
-            // In quotes, a name in braces may be text as well, and nobody knows whether a `$` is to stay.
-            edit = certain
-                .filter(|text| right.is_some() && !text.starts_with('$'))
-                .map(|_| Edit {
-                    value: written.clone(),
-                    is_safe: false,
-                });
+            // In quotes, a name in braces may be text as well.
+            edit = certain.filter(|_| right.is_some()).map(|_| Edit {
+                value: written.clone(),
+                is_safe: false,
+            });
             written
         }
         Meant::Handler(code) => {
@@ -191,7 +189,7 @@ fn shown(written: &str) -> Option<&str> {
 }
 
 /// The text in the quotes of `value`, when that's certain to be what was meant, and to read as itself
-/// in double ones there. A `"` or an `@{` in it would read as something else. A `=` before the
+/// in double ones there. A `"`, an `@{` or a `${` in it would read as something else. A `=` before the
 /// closing `"` would make that the quote of another value, where an attribute follows with no space.
 /// And in the hole of a string, the `"` that a `“` is closed by may be the string's own.
 fn certain_text<'a>(p: &Parser<'_>, value: &Value<'a>) -> Option<&'a str> {
@@ -200,7 +198,7 @@ fn certain_text<'a>(p: &Parser<'_>, value: &Value<'a>) -> Option<&'a str> {
     let is_certain = value.quoted
         && !written.starts_with('`')
         && !text.contains('"')
-        && !text.contains("@{")
+        && !holds_hole(text)
         && (!text.ends_with('=') || follows_a_value(&value.text[value.end..]))
         && !(written.ends_with('"') && p.in_one_line_hole());
     is_certain.then_some(text)
@@ -327,7 +325,9 @@ fn meant_by(p: &Parser<'_>, value: &Value<'_>, name: &str, on_component: bool) -
 /// that's all there is in it, in braces.
 fn meant_in_quotes(p: &Parser<'_>, quoted: &str) -> Meant {
     let text = text_in_quotes(p, quoted);
-    match name_as_value(&text) {
+    // JavaScript's backticks make a text of a `${name}` too.
+    let is_template = quoted.starts_with('`');
+    match name_as_value(if is_template { &text } else { unquoted(quoted) }) {
         Some(name) => Meant::Code(name.to_owned()),
         None => Meant::Text(text),
     }
@@ -371,13 +371,15 @@ fn unquoted(quoted: &str) -> &str {
 /// whose code isn't right.
 pub(super) fn text_in_quotes(p: &Parser<'_>, quoted: &str) -> String {
     let inner = unquoted(quoted);
-    let holds_insertion = inner.contains("@{");
-    if quoted.starts_with('`') && !holds_insertion {
-        return of_template(p, inner);
+    if !inner.contains("@{") {
+        // In JavaScript's backticks an `@@` is two of them.
+        let is_template = quoted.starts_with('`');
+        let ats = if is_template { "@@@@" } else { "@@" };
+        return of_template(p, &inner.replace("@@", ats));
     }
     let text = escaped(inner);
-    let is_right = !holds_insertion
-        || shown(&text).is_some_and(|text| p.attribute_value(&format!("\"{text}\"")).is_some());
+    let is_right =
+        shown(&text).is_some_and(|text| p.attribute_value(&format!("\"{text}\"")).is_some());
     if is_right { text } else { LEFT_OUT.to_owned() }
 }
 
@@ -398,7 +400,7 @@ fn with_holes(p: &Parser<'_>, value: &Value<'_>) -> String {
     out + &escaped(&value.text[at..value.end])
 }
 
-/// The text of a JavaScript template, `a ${x} b`, with each `${…}` written `@{…}`. Left out
+/// The text of a JavaScript template or a string, `a ${x} b`, with each `${…}` written `@{…}`. Left out
 /// when one is never closed: what it was meant to hold is a guess.
 fn of_template(p: &Parser<'_>, inner: &str) -> String {
     let mut out = String::new();
@@ -426,6 +428,9 @@ fn of_template(p: &Parser<'_>, inner: &str) -> String {
 /// Adds the insertion of `code` to `out`, with a `…` for code that can't be shown.
 fn push_hole(p: &Parser<'_>, out: &mut String, code: &str) {
     let right = shown(code).filter(|code| p.kind_of_inserted(code).is_some());
+    if ends_with_lone_at(out) {
+        out.push('@');
+    }
     out.push_str("@{");
     out.push_str(right.unwrap_or(LEFT_OUT));
     out.push('}');

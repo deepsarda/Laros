@@ -1,0 +1,92 @@
+//! A value with a string's sign, `${x}`, in an attribute's quotes: "the rest is read as if an `@{` stood
+//! there" (Language specification → Markup → Attributes). So the body is the one of the right text, and the
+//! names in the value are used and known, or reported, as they are there.
+
+use laros_base::Name;
+use laros_diagnostics::Code;
+use laros_hir::{Attr, AttrPart, AttrPrefix, AttrValue, Expr, FileKind, Path};
+use laros_syntax::parse_file;
+
+use crate::resolve::{full, resolve_first_item};
+use crate::{fp, syntax_range};
+
+const PATH: &str = "components/c.component.lr";
+
+/// Asserts that `marked`, with a `$` at each `§`, has `S193` there and no other syntax error, and that its
+/// body and what its names resolve to are the ones of `right`, which has none.
+#[track_caller]
+fn assert_reads_as(marked: &str, right: &str) {
+    let input = marked.replace('§', "$");
+    let found: Vec<(Code, usize)> = parse_file(&fp(PATH), &input)
+        .errors()
+        .iter()
+        .map(|error| (error.code, syntax_range(error).start().into()))
+        .collect();
+    let shorter = '§'.len_utf8() - "$".len();
+    let signs: Vec<(Code, usize)> = marked
+        .match_indices('§')
+        .enumerate()
+        .map(|(nth, (at, _))| (Code::S193, at - nth * shorter))
+        .collect();
+    assert_eq!(found, signs, "{input:?}");
+    let (body, names) = resolve_first_item(PATH, FileKind::Component, &input, true);
+    let (meant, meant_names) = resolve_first_item(PATH, FileKind::Component, right, false);
+    assert_eq!(body, meant, "{input:?}");
+    assert_eq!(names, meant_names, "{input:?}");
+}
+
+/// A component with `value` for an attribute's value.
+fn with_value(value: &str) -> String {
+    format!(
+        "component C(string name) {{\n  string other = \"a\"\n  <a href={value} id=\"b\">@{{other}}</a>\n}}\n"
+    )
+}
+
+#[test]
+fn a_value_with_a_strings_sign_has_the_value_and_the_names_of_the_right_one() {
+    for value in [
+        "\"/blog/§{name}\"",
+        "\"§{name}§{other}\"",
+        "\"$§{name.length} $5\"",
+        "\"a §{\"b ${name}\"} c\"",
+        "\"a\n    §{name}\n    b\"",
+        "\"§{nme}\"",
+    ] {
+        let marked = with_value(value);
+        assert_reads_as(&marked, &marked.replace('§', "@"));
+    }
+    // Behind an `@`, that one is text in both, and written twice in the right one.
+    let marked = with_value("\"/@§{name}\"");
+    assert_reads_as(&marked, &marked.replace("@§{", "@@@{"));
+}
+
+/// The closed hole's body, and the left open one's: what it holds is read up to the quote.
+#[test]
+fn a_hole_with_the_wrong_sign_that_is_left_open_holds_its_code() {
+    let closed = with_value("\"/blog/@{name}\"");
+    assert_reads_as(&with_value("\"/blog/§{name\""), &closed);
+}
+
+#[test]
+fn the_parts_of_a_value_with_the_wrong_sign() {
+    let source = "component C(string name) {\n  <a href=\"/@${name}\">c</a>\n}\n";
+    let (body, names) = resolve_first_item(PATH, FileKind::Component, source, true);
+    assert_eq!(full(&names), []);
+    let (_, element) = body.elements.iter().next().expect("the `<a>`");
+    let [
+        Attr {
+            prefix: AttrPrefix::Plain,
+            value: AttrValue::TextWithHoles(parts),
+            ..
+        },
+    ] = &element.attrs[..]
+    else {
+        panic!("one attribute with a value in its text: {element:?}")
+    };
+    let [AttrPart::Text(before), AttrPart::Hole(value)] = &parts[..] else {
+        panic!("a value behind a text: {parts:?}")
+    };
+    assert_eq!(before, "/@");
+    let name = Expr::Path(Path::single(Name::new("name")));
+    assert_eq!(body.exprs[*value], name);
+}

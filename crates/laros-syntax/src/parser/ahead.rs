@@ -97,11 +97,11 @@ enum StringPart {
 }
 
 impl StringPart {
-    /// The hole whose code starts at byte `code`.
-    fn hole(p: &Parser<'_>, code: usize) -> Self {
+    /// The hole whose code starts at byte `code`, in a string read in `mode`.
+    fn hole(p: &Parser<'_>, code: usize, mode: Mode) -> Self {
         Self::Hole {
             braces: 0,
-            end: p.end_of_hole_left_open(code),
+            end: p.end_of_hole_left_open(code, mode),
         }
     }
 }
@@ -150,8 +150,8 @@ impl CodeTokens {
             }
             self.at = token.end;
             match (self.open.last_mut(), token.kind) {
-                (Some(StringPart::Text(_)), SyntaxKind::DOLLAR_L_BRACE) => {
-                    self.open.push(StringPart::hole(p, token.end));
+                (Some(&mut StringPart::Text(mode)), SyntaxKind::DOLLAR_L_BRACE) => {
+                    self.open.push(StringPart::hole(p, token.end, mode));
                 }
                 (Some(StringPart::Text(_)), kind) => {
                     // Its quote, or the end of its line for a string left open.
@@ -380,12 +380,15 @@ fn read_string(p: &Parser<'_>, mode: Mode, at: usize, open: &mut Vec<usize>) -> 
             StringPart::Text(mode) => {
                 let token = token_at(p, *mode, at);
                 match token.kind {
-                    SyntaxKind::DOLLAR_L_BRACE => match p.end_of_hole_left_open(token.end) {
+                    SyntaxKind::DOLLAR_L_BRACE => match p.end_of_hole_left_open(token.end, *mode) {
                         Some(end) => {
                             at = end;
                             continue;
                         }
-                        None => parts.push(StringPart::hole(p, token.end)),
+                        None => {
+                            let hole = StringPart::hole(p, token.end, *mode);
+                            parts.push(hole);
+                        }
                     },
                     SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                         parts.pop();

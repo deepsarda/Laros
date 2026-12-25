@@ -90,9 +90,9 @@ pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextR
 fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     let interp = p.start();
     let hole_range = p.current_range();
-    let before = p.checkpoint();
+    let (around, before) = (p.mode(), p.checkpoint());
     p.bump(); // `${`
-    let end = p.end_of_hole_left_open(p.offset());
+    let end = p.end_of_hole_left_open(p.offset(), around);
     let code = |p: &mut Parser<'_>| {
         p.switch_mode(Mode::Code);
         expect_expr_after(p, "${");
@@ -113,9 +113,9 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     };
     let mut closed_late = false;
     if closed {
-        p.report_hole_over_lines(hole_range, before);
+        p.report_hole_over_lines(hole_range, around, before);
     } else {
-        p.report_cut_hole(hole_range, before);
+        p.report_cut_hole(hole_range, around, before);
         let code = usize::from(hole_range.end());
         if !in_multi
             && end.is_none()

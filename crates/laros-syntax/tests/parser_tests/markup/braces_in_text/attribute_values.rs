@@ -5,6 +5,7 @@
 use laros_diagnostics::Code;
 
 use crate::around::{assert_none, differs};
+use crate::value_signs::Sentence;
 use crate::{Diag, Entry, check, diag};
 
 /// Tags with `§` for the value of an attribute, its quotes included.
@@ -51,18 +52,17 @@ fn a_value_that_is_only_a_name_in_braces_is_one_error_whose_quick_fix_drops_the_
     assert_none(&wrong, TAGS.len() * VALUES.len());
 }
 
-/// The `$` may be a dollar sign, or part of a template string's braces.
+/// `"${count}"` is a value with a string's sign (Markup → Attributes), so the error is the sign's, and its
+/// quick fix keeps the quotes.
 #[test]
-fn a_dollar_sign_right_before_the_braces_of_such_a_value_leaves_no_quick_fix() {
+fn a_dollar_sign_right_before_the_braces_of_such_a_value_is_the_one_error() {
     let mut wrong = Vec::new();
     for tag in TAGS {
-        for right in ["@{count}", "\"$@{count}\""] {
-            wrong.extend(differs(tag, "\"${count}\"", right, |start| {
-                bare_value(start, "${count}")
-            }));
-        }
+        wrong.extend(differs(tag, "\"${count}\"", "\"@{count}\"", |start| {
+            Sentence::DollarSignInAnAttribute.at(start + 1)
+        }));
     }
-    assert_none(&wrong, TAGS.len() * 2);
+    assert_none(&wrong, TAGS.len());
 }
 
 /// The error of the value that's nothing but `braces`, and whose first quote is at byte `start`.

@@ -12,7 +12,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, MessageLine, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
+use crate::lexer::{range_usize, starts_hole};
 use crate::name_case::name_of_value;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::expect_expr_after;
@@ -105,7 +105,7 @@ pub(crate) fn declares_several(p: &mut Parser<'_>) -> bool {
 /// Whether the cursor stands straight in an `@{ }`.
 fn is_in_insertion(p: &Parser<'_>) -> bool {
     let brackets = p.nest.iter().rev().find(|open| open.nest.close().is_some());
-    brackets.is_some_and(|open| p.text()[open.at].starts_with("@{"))
+    brackets.is_some_and(|open| starts_hole(p.text()[open.at].as_bytes()))
 }
 
 /// The value of a statement that starts with `first`, and the token after it: the statement goes on

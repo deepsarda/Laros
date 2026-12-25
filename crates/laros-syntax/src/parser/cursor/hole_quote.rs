@@ -159,24 +159,32 @@ struct Reading<'p, 'a, 'q> {
 impl Parser<'_> {
     /// Where the one-line hole whose code starts at byte `code` ends, when it's left open and its text
     /// goes on to a quote on the line: after its value. `None` for one that's closed, or that ends with
-    /// its line.
-    pub(in crate::parser) fn end_of_hole_left_open(&self, code: usize) -> Option<usize> {
-        match self.cut_of_hole(code)? {
+    /// its line. `around` is the lexer mode of its text.
+    pub(in crate::parser) fn end_of_hole_left_open(
+        &self,
+        code: usize,
+        around: Mode,
+    ) -> Option<usize> {
+        match self.cut_of_hole(code, around)? {
             Cut::After(end) => Some(end),
             Cut::Below(_) => None,
         }
     }
 
     /// Where the `}` stands of the one-line hole whose code starts at byte `code`, when that's on a line
-    /// below, after a `"""` string.
-    pub(in crate::parser) fn close_of_hole_below(&self, code: usize) -> Option<usize> {
-        match self.cut_of_hole(code)? {
+    /// below, after a `"""` string. `around` is the lexer mode of its text.
+    pub(in crate::parser) fn close_of_hole_below(
+        &self,
+        code: usize,
+        around: Mode,
+    ) -> Option<usize> {
+        match self.cut_of_hole(code, around)? {
             Cut::Below(close) => Some(close),
             Cut::After(_) => None,
         }
     }
 
-    fn cut_of_hole(&self, code: usize) -> Option<Cut> {
+    fn cut_of_hole(&self, code: usize, around: Mode) -> Option<Cut> {
         let end = self.end_of_line_at(code).min(self.text_end());
         if closes_at_once(&self.text()[code.min(end)..end]) {
             return None;
@@ -184,7 +192,7 @@ impl Parser<'_> {
         let ends = &self.left_open_holes.ends;
         let known = ends.borrow().get(&(code, end)).copied();
         known.unwrap_or_else(|| {
-            let ended = self.holes_from(code, end);
+            let ended = self.holes_from(code, end, around);
             let mut known = ends.borrow_mut();
             known.extend(ended);
             known.get(&(code, end)).copied().flatten()
@@ -195,16 +203,20 @@ impl Parser<'_> {
     /// line read up to byte `end`. Where that leaves a string open at the line's end, and a hole in a string
     /// has a quote that may end it, the line is read again with that hole left open, and so on. It's right
     /// if that closes the first hole, or else if it's the first to find a quote for it.
-    fn holes_from(&self, code: usize, end: usize) -> Vec<(Hole, Option<Cut>)> {
+    fn holes_from(&self, code: usize, end: usize, around: Mode) -> Vec<(Hole, Option<Cut>)> {
+        // What tells is the text itself, not the hole's sign, which may be the other text's (`S193`).
+        let in_tag = !matches!(around, Mode::StringSingle | Mode::StringMulti);
         let line_end = self.end_of_line_at(code);
-        let mut found = Reading::of_hole(self, code, end, &[]).finish();
+        let read =
+            |ends_text: &[usize]| Reading::of_hole(self, code, end, in_tag, ends_text).finish();
+        let mut found = read(&[]);
         let mut quotes = Vec::new();
         let mut doubted = found.doubted;
         while let Some(quote) = doubted
             && self.left_open_holes.may_read_again(line_end)
         {
             quotes.push(quote);
-            let other = Reading::of_hole(self, code, end, &quotes).finish();
+            let other = read(&quotes);
             doubted = other.doubted;
             if other.is_closed {
                 return other.ended;
@@ -225,7 +237,13 @@ fn closes_at_once(code: &str) -> bool {
 }
 
 impl<'p, 'a, 'q> Reading<'p, 'a, 'q> {
-    fn of_hole(parser: &'p Parser<'a>, code: usize, end: usize, ends_text: &'q [usize]) -> Self {
+    fn of_hole(
+        parser: &'p Parser<'a>,
+        code: usize,
+        end: usize,
+        in_tag: bool,
+        ends_text: &'q [usize],
+    ) -> Self {
         let mut reading = Self {
             parser,
             end,
@@ -238,7 +256,6 @@ impl<'p, 'a, 'q> Reading<'p, 'a, 'q> {
             doubted: None,
             ended: Vec::new(),
         };
-        let in_tag = parser.text()[..code].ends_with("@{");
         reading.open_code(code, in_tag, true);
         reading
     }

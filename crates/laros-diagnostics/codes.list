@@ -177,6 +177,7 @@ S188  `self` in a function's list of parameters, like `function string label(sel
 S190  something outside the one block of `app.config.lr` or `tokens.lr`
 S191  bare `{` or `}` in page text, like `<h1>Hello {name}</h1>`
 S192  `if`, `for` or `match` in page text without its `@`, like `<p>if (late) { … }</p>`
+S193  a string's `${…}` between the quotes of an attribute, like `href="/blog/${slug}"`
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired

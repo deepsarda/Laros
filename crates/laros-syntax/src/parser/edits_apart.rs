@@ -17,7 +17,7 @@ pub(super) fn keep_edits_apart(file: &FilePath, text: &str, errors: &mut [Diagno
     let mut changes: Vec<(TextRange, &mut String)> = errors
         .iter_mut()
         // An `&lt;` and an `@{name}` stand in markup, whose text has no words and no operators.
-        .filter(|error| !matches!(error.code, Code::S015 | Code::S191))
+        .filter(|error| !matches!(error.code, Code::S015 | Code::S191 | Code::S193))
         .filter_map(|error| error.edit.as_mut())
         .flat_map(|edit| edit.changes.iter_mut())
         .filter_map(|change| match change {

@@ -94,6 +94,7 @@ mod undeclared_names_in_every_place;
 mod undefined_as_a_variables_value;
 mod unions_with_no_members;
 mod unknown_types_inside_types_of_other_languages;
+mod value_signs;
 mod values_taken_apart;
 mod values_through_star;
 mod variables_declared_in_a_condition;

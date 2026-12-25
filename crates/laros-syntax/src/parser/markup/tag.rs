@@ -5,7 +5,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::lexer::{range_usize, starts_at_keyword, starts_tag, tag_name_len};
+use crate::lexer::{holds_hole, range_usize, starts_at_keyword, starts_tag, tag_name_len};
 use crate::parser::lines::first_line_of;
 use crate::parser::{Parser, note};
 
@@ -106,7 +106,7 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
             }
         }
         let read = p.span_since(part).filter(|_| is_below);
-        below.extend(read.filter(|&read| !p.text()[read].contains("@{")));
+        below.extend(read.filter(|&read| !holds_hole(&p.text()[read])));
     };
     start_tag.complete(p, SyntaxKind::START_TAG);
     StartTag {

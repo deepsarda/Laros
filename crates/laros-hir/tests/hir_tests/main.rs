@@ -42,6 +42,7 @@ mod std_names_table;
 mod style_css;
 mod text_in_pre_and_textarea;
 mod types_the_parser_refuses;
+mod value_signs;
 mod visit;
 mod visit_every_kind_of_node;
 mod what_each_file_shares;

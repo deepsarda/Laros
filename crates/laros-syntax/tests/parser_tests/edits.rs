@@ -18,7 +18,7 @@ const MOST_READ: usize = 16 * 1024;
 /// mended. These are the errors with an edit that hide another on their line, and which.
 ///
 /// An operator hides one more, wherever its line is: that there's nothing after it.
-const HIDDEN: [(Code, &[Code]); 4] = [
+const HIDDEN: [(Code, &[Code]); 5] = [
     // `<1a>x</1a>`: the first `<` is text, and then the closing tag closes nothing.
     (Code::S015, &[Code::S131]),
     // In a type or a header that's broken already, what comes after the edit was passed over.
@@ -27,6 +27,8 @@ const HIDDEN: [(Code, &[Code]); 4] = [
     // `{ a } b }`: behind bare braces, a `}` alone and the block of an `else` are told of once these are
     // gone.
     (Code::S191, &[Code::S191, Code::S192]),
+    // A value with the wrong sign that's left open too has had its error, at the same sign.
+    (Code::S193, &[Code::S020, Code::S021, Code::S046]),
 ];
 
 /// Asserts that each edit in `diags`, the errors of `input`, mends its own error and brings no other.

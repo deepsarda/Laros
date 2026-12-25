@@ -9,6 +9,7 @@ mod ends_of_comments;
 mod ends_of_files;
 mod markup;
 mod strings;
+mod value_signs;
 
 use std::ops::Range;
 
@@ -138,7 +139,7 @@ pub(crate) fn triv(kind: SyntaxKind, text: &str) -> StreamItem<'_> {
 }
 
 /// One lexer error, with everything a person sees: the code, the exact span and its text,
-/// the rendered message and fix line, and the safe replacement `laros fix` would write.
+/// the rendered message and fix line, and the replacement `laros fix` would write.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct LexDiag {
     pub(crate) code: Code,
@@ -146,7 +147,10 @@ pub(crate) struct LexDiag {
     pub(crate) text: String,
     pub(crate) message: String,
     pub(crate) fix: String,
+    /// What `laros fix` writes, where that can't change what the code does.
     pub(crate) safe: Option<String>,
+    /// The replacement, where it isn't safe.
+    pub(crate) not_safe: Option<String>,
 }
 
 impl LexDiag {
@@ -154,9 +158,14 @@ impl LexDiag {
         self.safe = Some(replacement.to_owned());
         self
     }
+
+    pub(crate) fn not_safe(mut self, replacement: &str) -> Self {
+        self.not_safe = Some(replacement.to_owned());
+        self
+    }
 }
 
-/// An expected lexer error with no safe replacement.
+/// An expected lexer error with no edit.
 pub(crate) fn ldiag(code: Code, at: Range<usize>, text: &str, message: &str, fix: &str) -> LexDiag {
     LexDiag {
         code,
@@ -165,6 +174,7 @@ pub(crate) fn ldiag(code: Code, at: Range<usize>, text: &str, message: &str, fix
         message: message.to_owned(),
         fix: fix.to_owned(),
         safe: None,
+        not_safe: None,
     }
 }
 
@@ -194,23 +204,30 @@ pub(crate) fn lex_diags(input: &str, errors: &[Diagnostic]) -> Vec<LexDiag> {
                 "{:?} built with the wrong number of arguments",
                 e.code
             );
+            let written = replacement(e);
+            let is_safe = e.edit.as_ref().is_some_and(|edit| edit.safe);
+            let (safe, not_safe) = if is_safe {
+                (written, None)
+            } else {
+                (None, written)
+            };
             LexDiag {
                 code: e.code,
                 at: start..end,
                 text: input[start..end].to_owned(),
                 message: e.code.message_in(&e.args, &source),
                 fix: e.code.fix_in(&e.args, &source),
-                safe: safe_replacement(e),
+                safe,
+                not_safe,
             }
         })
         .collect()
 }
 
-/// The text `laros fix` writes in place of an error's own text, when it has an edit: one safe
+/// The text `laros fix` writes in place of an error's own text, when it has an edit: one
 /// replacement there. A test has no way to expect another one, so none goes unseen.
-fn safe_replacement(error: &Diagnostic) -> Option<String> {
+fn replacement(error: &Diagnostic) -> Option<String> {
     let edit = error.edit.as_ref()?;
-    assert!(edit.safe, "{:?}'s edit isn't safe", error.code);
     match &edit.changes[..] {
         [Change::Text { at, text, .. }] if *at == error.anchor => Some(text.clone()),
         _ => panic!("{:?}'s edit is not one replacement of its text", error.code),

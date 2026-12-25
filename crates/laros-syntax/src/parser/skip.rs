@@ -137,7 +137,9 @@ impl Parser<'_> {
                     let cut = self.at_hole_end();
                     match self.skip_out_of(&mut open) {
                         Some((Frame::Hole, start)) if cut => {
-                            self.note_skipped_opening(range_usize(start, start + "${".len()));
+                            let around = open.frames.last().map_or(caller_mode, Frame::mode);
+                            let hole = range_usize(start, start + "${".len());
+                            self.note_skipped_opening(hole, around);
                             self.skip_after_cut_hole(&open, start);
                         }
                         Some((Frame::Str { multi: false }, start)) => {
@@ -170,7 +172,7 @@ impl Parser<'_> {
         let start = self.current_token_start();
         self.bump();
         if matches!(frame, Frame::Hole) {
-            let end = self.end_of_hole_left_open(self.offset());
+            let end = self.end_of_hole_left_open(self.offset(), self.mode());
             open.holes.push(self.enter_hole(end));
         }
         open.push(frame, start);
@@ -191,16 +193,19 @@ impl Parser<'_> {
     /// its `}` on a later line, when the string's quote follows it there, and otherwise from the
     /// line's end. After one [left open](Self::end_of_hole_left_open), the text goes on where its value ends.
     fn skip_after_cut_hole(&mut self, open: &Open, hole: usize) {
-        if self.end_of_hole_left_open(hole + "${".len()).is_some() {
+        let code = hole + "${".len();
+        let Some(around) = open.frames.last() else {
+            return;
+        };
+        if self.end_of_hole_left_open(code, around.mode()).is_some() {
             return;
         }
-        let around = open.frames.last();
-        if matches!(around, Some(Frame::Str { multi: false }))
-            && let Some(close) = self.late_hole_close(hole + "${".len())
+        if matches!(around, Frame::Str { multi: false })
+            && let Some(close) = self.late_hole_close(code)
         {
             self.skip_to_late_close(close);
             self.eat(SyntaxKind::R_BRACE);
-        } else if let Some((text, quote)) = around.and_then(Frame::text_around_hole) {
+        } else if let Some((text, quote)) = around.text_around_hole() {
             self.bump_text_after_cut_hole(text, quote);
         }
     }
@@ -209,7 +214,7 @@ impl Parser<'_> {
     /// does (Recovery, rule 3). A block whose `{` the string swallowed goes on below, inside those
     /// that its text didn't close.
     fn end_line_of_broken_string(&mut self, open: &mut Open, string: TextRange) {
-        self.note_skipped_opening(string);
+        self.note_skipped_opening(string, Mode::Code);
         self.note_broken_string(string);
         let start = usize::from(string.start());
         let line = self.next_line(start);

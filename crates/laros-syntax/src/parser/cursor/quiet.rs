@@ -6,6 +6,8 @@
 use laros_base::TextRange;
 use laros_diagnostics::{Code, Diagnostic};
 
+use crate::lexer::Mode;
+
 use super::Parser;
 
 /// The first mistake a [quiet read](Parser::quietly) found and didn't report, if it found one.
@@ -43,12 +45,12 @@ impl Parser<'_> {
     /// line's end: a string, or a hole in one. It took what follows it on the line, so where no
     /// error stands for the skipped text, it's the mistake to report. Outside a quiet read, the
     /// text was skipped for an error of its own.
-    pub(in crate::parser) fn note_skipped_opening(&mut self, open: TextRange) {
+    pub(in crate::parser) fn note_skipped_opening(&mut self, open: TextRange, around: Mode) {
         if !self.ctx().is_quiet() {
             return;
         }
         let error = if self.text()[open].starts_with(['$', '@']) {
-            let (code, args) = self.error_of_cut_hole(open);
+            let (code, args) = self.error_of_cut_hole(open, around);
             Diagnostic::new(code, self.anchor(open), args)
         } else if let Some(wrong_quotes) = self.last_token_error(open) {
             wrong_quotes

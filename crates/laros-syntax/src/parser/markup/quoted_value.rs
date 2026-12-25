@@ -5,6 +5,7 @@
 //! (`class="a id="b"`), and on a later line it does when what follows it may follow a value. One
 //! left open ends at its line, so the lines below read as if it weren't there.
 
+use crate::lexer::{Mode, starts_hole};
 use crate::parser::Parser;
 use crate::parser::markup::insertion_end::insertion_end;
 use crate::parser::markup::next_attribute::starts_attribute;
@@ -26,7 +27,7 @@ pub(in crate::parser) struct QuotedValue {
 pub(in crate::parser) enum ValuePart {
     /// Its text, up to this byte.
     Text(usize),
-    /// An `@{ }` in it.
+    /// A hole in it: an `@{ }`, or a `${ }` that's meant for one.
     Insertion,
     /// The `"` that closes it.
     Close,
@@ -83,12 +84,14 @@ impl QuotedValue {
     }
 }
 
-/// Where the text from byte `at` to byte `end` has something that isn't plain: a `"`, an `@{`, or
-/// an `@@`, the `@` of a text.
+/// Where the text from byte `at` to byte `end` has something that isn't plain: a `"`, a
+/// [hole](starts_hole), or an `@@`, the `@` of a text.
 fn next_stop(text: &str, at: usize, end: usize) -> Option<usize> {
     let line = &text[at..end];
-    let is_stop = |&(i, c): &(usize, &str)| c == "\"" || line[i + 1..].starts_with(['{', '@']);
-    let (stop, _) = line.match_indices(['"', '@']).find(is_stop)?;
+    let is_stop = |&(i, c): &(usize, &str)| {
+        c == "\"" || line[i..].starts_with("@@") || starts_hole(&line.as_bytes()[i..])
+    };
+    let (stop, _) = line.match_indices(['"', '@', '$']).find(is_stop)?;
     Some(at + stop)
 }
 
@@ -99,7 +102,7 @@ fn part_up_to(text: &str, at: usize, stop: usize) -> ValuePart {
         ValuePart::Text(stop)
     } else if rest.starts_with("@@") {
         ValuePart::Text(at + "@@".len())
-    } else if rest.starts_with("@{") {
+    } else if starts_hole(rest.as_bytes()) {
         ValuePart::Insertion
     } else {
         ValuePart::Close
@@ -131,7 +134,7 @@ pub(in crate::parser) fn may_end_quoted_value(rest: &str) -> bool {
     rest.is_empty() || follows_a_value(rest) || starts_attribute(rest)
 }
 
-/// The first `"` below a line, outside the code of an `@{ }`, as the last search found it. Each
+/// The first `"` below a line, outside the code of a hole, as the last search found it. Each
 /// value left open asks for it, and so does each line of a value that spans lines, so one found is
 /// kept: the search is the same from every place between where it started and the `"`.
 #[derive(Debug, Default)]
@@ -167,7 +170,7 @@ impl Parser<'_> {
     fn find_quote_below(&mut self, from: usize) -> FoundQuote {
         let text = self.text();
         let mut at = from;
-        // Where the line ends that holds an `@{` which isn't closed on it.
+        // Where the line ends that holds a hole which isn't closed on it.
         let mut left_open_to = from;
         while let Some(stop) = next_stop(text, at, text.len()) {
             let rest = &text[stop + 1..];
@@ -184,8 +187,8 @@ impl Parser<'_> {
                 // may be the value's.
                 let line_end = self.end_of_line_at(at);
                 let end = insertion_end(self, at, line_end)
-                    .or_else(|| self.end_of_hole_left_open(at))
-                    .or_else(|| self.close_of_hole_below(at));
+                    .or_else(|| self.end_of_hole_left_open(at, Mode::AttrText))
+                    .or_else(|| self.close_of_hole_below(at, Mode::AttrText));
                 match end {
                     Some(end) => at = end,
                     None => left_open_to = line_end,

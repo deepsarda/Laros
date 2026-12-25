@@ -79,12 +79,21 @@ impl Edit {
     #[must_use]
     pub fn safe_replace(at: Anchor, text: impl Into<String>) -> Self {
         Self {
+            safe: true,
+            ..Self::unsafe_replace(at, text)
+        }
+    }
+
+    /// [`Self::safe_replace`], where the code does something else afterwards: what was meant is a guess.
+    #[must_use]
+    pub fn unsafe_replace(at: Anchor, text: impl Into<String>) -> Self {
+        Self {
             changes: Box::new([Change::Text {
                 at,
                 place: Place::Replace,
                 text: text.into(),
             }]),
-            safe: true,
+            safe: false,
         }
     }
 }

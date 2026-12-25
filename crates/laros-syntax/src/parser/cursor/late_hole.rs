@@ -168,7 +168,9 @@ impl Parser<'_> {
                 SyntaxKind::DOLLAR_L_BRACE => {
                     let close = self.hole_close_after(token.end, 0, line_end);
                     let after = close.map(|close| close + "}".len());
-                    match after.or_else(|| self.end_of_hole_left_open(token.end)) {
+                    match after
+                        .or_else(|| self.end_of_hole_left_open(token.end, Mode::StringSingle))
+                    {
                         Some(after) => after,
                         None => return Some(RestOfString::Cut(token.end)),
                     }

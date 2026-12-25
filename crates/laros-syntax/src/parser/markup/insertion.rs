@@ -46,7 +46,7 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
         let before = p.checkpoint();
         p.bump(); // `@{`
         let left_open_end = if one_line {
-            p.end_of_hole_left_open(p.offset())
+            p.end_of_hole_left_open(p.offset(), caller_mode)
         } else {
             None
         };
@@ -102,12 +102,12 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
         };
         if end == HoleEnd::Closed {
             if one_line {
-                p.report_hole_over_lines(open_range, before);
+                p.report_hole_over_lines(open_range, caller_mode, before);
             }
         } else {
             let args = [p.quote(open_range), note(NoteId::CloseHole)];
             if one_line {
-                p.report_cut_hole(open_range, before);
+                p.report_cut_hole(open_range, caller_mode, before);
             } else if left_open {
                 p.note_cut_bracket(open_range);
                 p.error_at(Code::S021, open_range, args);

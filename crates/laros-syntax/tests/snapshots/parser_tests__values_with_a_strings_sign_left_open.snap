@@ -1,0 +1,86 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+<a href="/${b" id="c">x</a>
+<a title="d ${e
+  f" id="g">x</a>
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  ELEMENT@0..27
+    START_TAG@0..22
+      LT@0..1 "<"
+      TAG_NAME@1..2 "a"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..14
+        ATTR_NAME@3..7 "href"
+        EQ@7..8 "="
+        ATTR_VALUE_STR@8..14
+          STRING_OPEN@8..9 "\""
+          ATTR_TEXT@9..10 "/"
+          INSERTION_EXPR@10..13
+            AT_BRACE@10..12 "${"
+            EXPR_STMT@12..13
+              PATH_EXPR@12..13
+                NAME@12..13 "b"
+          STRING_CLOSE@13..14 "\""
+      WHITESPACE@14..15 " "
+      TAG_ATTRIBUTE@15..21
+        ATTR_NAME@15..17 "id"
+        EQ@17..18 "="
+        ATTR_VALUE_STR@18..21
+          STRING_OPEN@18..19 "\""
+          ATTR_TEXT@19..20 "c"
+          STRING_CLOSE@20..21 "\""
+      GT@21..22 ">"
+    CONTENT@22..23
+      MARKUP_TEXT@22..23 "x"
+    END_TAG@23..27
+      LT_SLASH@23..25 "</"
+      TAG_NAME@25..26 "a"
+      GT@26..27 ">"
+  MARKUP_TEXT@27..28 "\n"
+  ELEMENT@28..61
+    START_TAG@28..56
+      LT@28..29 "<"
+      TAG_NAME@29..30 "a"
+      WHITESPACE@30..31 " "
+      TAG_ATTRIBUTE@31..48
+        ATTR_NAME@31..36 "title"
+        EQ@36..37 "="
+        ATTR_VALUE_STR@37..48
+          STRING_OPEN@37..38 "\""
+          ATTR_TEXT@38..40 "d "
+          INSERTION_EXPR@40..43
+            AT_BRACE@40..42 "${"
+            EXPR_STMT@42..43
+              PATH_EXPR@42..43
+                NAME@42..43 "e"
+          ATTR_TEXT@43..47 "\n  f"
+          STRING_CLOSE@47..48 "\""
+      WHITESPACE@48..49 " "
+      TAG_ATTRIBUTE@49..55
+        ATTR_NAME@49..51 "id"
+        EQ@51..52 "="
+        ATTR_VALUE_STR@52..55
+          STRING_OPEN@52..53 "\""
+          ATTR_TEXT@53..54 "g"
+          STRING_CLOSE@54..55 "\""
+      GT@55..56 ">"
+    CONTENT@56..57
+      MARKUP_TEXT@56..57 "x"
+    END_TAG@57..61
+      LT_SLASH@57..59 "</"
+      TAG_NAME@59..60 "a"
+      GT@60..61 ">"
+  MARKUP_TEXT@61..62 "\n"
+=== DIAGNOSTICS ===
+S193@10..12 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
+To write the text `${` itself, put the whole text in a string: `title=@{"\${name}"}`.
+    not safe: "@{"
+S193@40..42 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
+To write the text `${` itself, put the whole text in a string: `title=@{"\${name}"}`.
+    not safe: "@{"

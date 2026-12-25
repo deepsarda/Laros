@@ -642,6 +642,11 @@ macro_rules! syntax_notes {
             /// The same, where the value isn't copied: `{0}` is as much of its type as it shows, and
             /// `{1}` the name.
             DeclareAboveWithType => "Write it on a line of its own with its type, like `{0} {1} = …`, and use `{1}` here.",
+
+            /// How to insert a value between the quotes of an attribute, where a `${` stands (`S193`).
+            InsertInAnAttribute => "To insert a value, write an `@` in place of the `$`, for example: `class=\"card @{{color}}\"`.",
+            /// The same after an `@`, which would make the hole's own `@` text.
+            InsertAfterAnAtSign => "To insert a value behind the `@`, write that `@` twice and then `@{{ }}`, for example: `href=\"/@@@{{user}}\"`. The first two show up as one `@`.",
         }
     };
 }

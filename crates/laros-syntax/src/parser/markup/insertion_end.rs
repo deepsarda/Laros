@@ -85,7 +85,7 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
         match part {
             Part::Code | Part::Header { .. } => reading.read_code(p, token),
             Part::Text(_) => match token.kind {
-                SyntaxKind::DOLLAR_L_BRACE => reading.open_hole(p),
+                SyntaxKind::DOLLAR_L_BRACE => reading.open_hole(p, part.mode()),
                 SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                     reading.close(SyntaxKind::STRING_CLOSE);
                 }
@@ -102,7 +102,7 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
                 _ => {}
             },
             Part::Value => match token.kind {
-                SyntaxKind::AT_BRACE => reading.open_hole(p),
+                SyntaxKind::AT_BRACE => reading.open_hole(p, part.mode()),
                 SyntaxKind::STRING_CLOSE => reading.close(SyntaxKind::STRING_CLOSE),
                 _ => {}
             },
@@ -127,9 +127,10 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
 }
 
 impl Reading {
-    /// Goes on in the one-line hole that opens here, or after the value of one left open.
-    fn open_hole(&mut self, p: &Parser<'_>) {
-        match p.end_of_hole_left_open(self.at) {
+    /// Goes on in the one-line hole that opens here, in a text of the mode `around`, or after the value of
+    /// one left open.
+    fn open_hole(&mut self, p: &Parser<'_>, around: Mode) {
+        match p.end_of_hole_left_open(self.at, around) {
             Some(end) => self.at = end,
             None => self.open_code(),
         }

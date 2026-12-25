@@ -267,12 +267,12 @@ fn a_value_left_out_at_a_lines_end_is_missing_there() {
     );
 }
 
-/// None of these is refused: white space around the `=`, quotes and braces of every kind inside
+/// None of these is refused: white space around the `=`, quotes, signs and braces of every kind inside
 /// the text, an insertion in it, `@{ }` alone, a name alone, and names with a `:` or a `-`.
 #[test]
 fn every_well_written_value_is_clean() {
     let input = concat!(
-        "<a class = \"a\" title= \"it's `b` {c} ${d} #{e} 'f'\"\n",
+        "<a class = \"a\" title= \"it's `b` {c} $d #{e} 'f'\"\n",
         "  href=\"/a/@{b}/c?d=1&e=2\" id=@{f} data-g=\"\" hidden\n",
         "  class:done=@{h} on:click=@{() => i()}>x</a>\n",
     );

@@ -35,6 +35,15 @@ macro_rules! syntax_codes_s190_to_s199 {
                 fix: "Write @{0} (…) {{ … }}.",
                 explain: "Text in a tag is shown as it's written, and an `@` switches to code: `<p>@if (late) { <b>Hurry!</b> }</p>`. The `else` after its block takes none, and neither does an `if` that stands outside a tag's content, where you're in code already. To show the word and its braces as text, write the braces as `\\{` and `\\}`.",
             }
+            S193 {
+                meaning: "a string's `${…}` between the quotes of an attribute, like `href=\"/blog/${slug}\"`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "Between the quotes of an attribute, a value goes in `@{{ }}`, not in `${{ }}`",
+                fix: "{0}\nTo write the text `${{` itself, put the whole text in a string: `title=@{{\"\\${{name}}\"}}`.",
+                explain: "There are two signs for a value in a text. A string takes `${…}`, as in `\"Hello ${name}\"`. Markup takes `@{…}`, in page text and between the quotes of an attribute, as in `<p>Hello @{name}</p>` and `href=\"/blog/@{slug}\"`. With a string's sign there, your visitors would read the sign and the code, and a link would lead nowhere. So it's an error.",
+            }
         }
     };
 }

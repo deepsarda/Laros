@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (46 bytes, trailing-lf) ===
+<a href="/@${user}" title="@@${b}">@@@{c}</a>
+=== OUTPUT ===
+SOURCE_FILE@0..46
+  ELEMENT@0..45
+    START_TAG@0..35
+      LT@0..1 "<"
+      TAG_NAME@1..2 "a"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..19
+        ATTR_NAME@3..7 "href"
+        EQ@7..8 "="
+        ATTR_VALUE_STR@8..19
+          STRING_OPEN@8..9 "\""
+          ATTR_TEXT@9..11 "/@"
+          INSERTION_EXPR@11..18
+            AT_BRACE@11..13 "${"
+            EXPR_STMT@13..17
+              PATH_EXPR@13..17
+                NAME@13..17 "user"
+            R_BRACE@17..18 "}"
+          STRING_CLOSE@18..19 "\""
+      WHITESPACE@19..20 " "
+      TAG_ATTRIBUTE@20..34
+        ATTR_NAME@20..25 "title"
+        EQ@25..26 "="
+        ATTR_VALUE_STR@26..34
+          STRING_OPEN@26..27 "\""
+          ATTR_TEXT@27..29 "@@"
+          INSERTION_EXPR@29..33
+            AT_BRACE@29..31 "${"
+            EXPR_STMT@31..32
+              PATH_EXPR@31..32
+                NAME@31..32 "b"
+            R_BRACE@32..33 "}"
+          STRING_CLOSE@33..34 "\""
+      GT@34..35 ">"
+    CONTENT@35..41
+      MARKUP_TEXT@35..37 "@@"
+      INSERTION_EXPR@37..41
+        AT_BRACE@37..39 "@{"
+        EXPR_STMT@39..40
+          PATH_EXPR@39..40
+            NAME@39..40 "c"
+        R_BRACE@40..41 "}"
+    END_TAG@41..45
+      LT_SLASH@41..43 "</"
+      TAG_NAME@43..44 "a"
+      GT@44..45 ">"
+  MARKUP_TEXT@45..46 "\n"
+=== DIAGNOSTICS ===
+S193@11..13 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value behind the `@`, write that `@` twice and then `@{ }`, for example: `href="/@@@{user}"`. The first two show up as one `@`.
+To write the text `${` itself, put the whole text in a string: `title=@{"\${name}"}`.
+    not safe: "@@{"
+S193@29..31 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
+To write the text `${` itself, put the whole text in a string: `title=@{"\${name}"}`.
+    not safe: "@{"
