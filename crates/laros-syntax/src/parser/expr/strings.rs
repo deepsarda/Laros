@@ -10,7 +10,7 @@ use laros_diagnostics::{
 use crate::SyntaxKind;
 use crate::lexer::Mode;
 use crate::parser::ahead::is_left_open;
-use crate::parser::expr::expect_expr_after;
+use crate::parser::expr::{expect_expr_after, without_inner_braces};
 use crate::parser::{Checkpoint, CompletedMarker, HoleEnd, Nest, Parser, note, token};
 
 /// Parses a single-line `"..."`, multi-line `"""..."""`, or recovered `'...'`/`` `...` `` string.
@@ -115,10 +115,12 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     let end = p.end_of_hole_left_open(p.offset(), around);
     let code = |p: &mut Parser<'_>| {
         p.switch_mode(Mode::Code);
-        expect_expr_after(p, "@{");
-        if !p.at(SyntaxKind::EOF) && !p.at(SyntaxKind::R_BRACE) {
-            skip_to_hole_close(p, in_code);
-        }
+        without_inner_braces(p, |p| {
+            expect_expr_after(p, "@{");
+            if !p.at(SyntaxKind::EOF) && !p.at(SyntaxKind::R_BRACE) {
+                skip_to_hole_close(p, in_code);
+            }
+        });
         p.eat(SyntaxKind::R_BRACE)
     };
     let closed = match end {

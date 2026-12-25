@@ -82,6 +82,7 @@ struct Row {
     entry: Entry,
     text: &'static str,
     safe: Option<&'static str>,
+    not_safe: Option<&'static str>,
     /// Whether it's an error however long its code is.
     at_any_length: bool,
 }
@@ -92,6 +93,7 @@ fn row(message: impl Into<Message>, entry: Entry, text: &'static str) -> Row {
         entry,
         text,
         safe: None,
+        not_safe: None,
         at_any_length: true,
     }
 }
@@ -100,6 +102,12 @@ impl Row {
     /// The same row, with the safe replacement `laros fix` writes over the error's place.
     fn safe(mut self, replacement: &'static str) -> Self {
         self.safe = Some(replacement);
+        self
+    }
+
+    /// The same row, with a replacement over the error's place that changes what the program does.
+    fn not_safe(mut self, replacement: &'static str) -> Self {
+        self.not_safe = Some(replacement);
         self
     }
 
@@ -123,6 +131,7 @@ impl Row {
         };
         let expected = Diag {
             safe: self.safe.map(written_out),
+            not_safe: self.not_safe.map(written_out),
             ..diag_in_full(
                 self.message.code(),
                 place.clone(),
@@ -259,6 +268,10 @@ fn no_message_and_no_fix_line_grows_with_the_code() {
         if let Some(safe) = row.safe {
             let safe = written_out_times(safe, 15);
             assert_eq!(diags[0].safe.as_ref(), Some(&safe), "{:?}", row.text);
+        }
+        if let Some(edit) = row.not_safe {
+            let edit = written_out_times(edit, 15);
+            assert_eq!(diags[0].not_safe.as_ref(), Some(&edit), "{:?}", row.text);
         }
     }
     super::around::assert_none(&wrong, rows().count());

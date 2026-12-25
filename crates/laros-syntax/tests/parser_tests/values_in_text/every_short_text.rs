@@ -50,7 +50,12 @@ fn quick_fix_starts_an_insertion(seen: &Seen) -> bool {
         return true;
     };
     let from = error.over.as_ref().unwrap_or(&error.at).start;
-    let fixed = format!("{}{written}", &seen.input[seen.start..from]);
+    let before = &seen.input[seen.start..from];
+    // What's written right behind an open `@{` has its `}` already.
+    let is_in_an_insertion = before.ends_with("@{")
+        && read(seen.kind, before) == Err(Mistake::InCode(before.len() - "@{".len()));
+    let behind = if is_in_an_insertion { "}" } else { "" };
+    let fixed = format!("{before}{written}{behind}");
     match read(seen.kind, &fixed) {
         Ok(shown) => matches!(shown.last(), Some(Shown::Value(_))),
         // It writes the `@{` alone, and the code behind it is there already.

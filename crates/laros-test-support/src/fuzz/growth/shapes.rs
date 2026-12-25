@@ -79,6 +79,7 @@ const NESTED: &[Shape] = &[
     nest("matches", 1, ["T a = ", "match (b) { _ => ", "1", " }", "\n"]),
     nest("patterns", 1, ["T a = match (b) {\n", "A(", "_", ")", " => 1\n}\n"]),
     nest("string holes", 1, ["string a = ", "\"@{", "1", "}\"", "\n"]),
+    nest("string holes with two pairs of braces", 2, ["string a = ", "\"@{{ ", "1", " }}\"", "\n"]),
     nest("comments", 0, ["", "<!-- a ", "", " -->", "\n"]),
 ];
 
@@ -217,6 +218,8 @@ const MARKUP: &[Shape] = &[
     row("child elements", [TEXT, "<b>x</b>", "</p>\n}\n"]),
     row("child ifs", [TEXT, "@if (a) {}\n", "</p>\n}\n"]),
     row("child holes", [TEXT, "@{a} ", "</p>\n}\n"]),
+    row("values in two pairs of braces", [TEXT, "@{{ a }} ", "</p>\n}\n"]),
+    row("second pairs of braces that stay open", [TEXT, "@{{ a ", "</p>\n}\n"]),
     row("words", [TEXT, "word ", "</p>\n}\n"]),
     row("escaped at signs", [TEXT, "\\@", "</p>\n}\n"]),
     row("escaped insertions", [TEXT, "\\@{", "</p>\n}\n"]),
@@ -229,6 +232,7 @@ const MARKUP: &[Shape] = &[
     row("backslashes of an attribute", ["component C(T a) {\n<p id=\"", "\\", "@{a}\"></p>\n}\n"]),
     row("escapes", ["string a = \"", "\\n", "\"\n"]),
     row("holes of a string", ["string a = \"", "@{b}", "\"\n"]),
+    row("second pairs of braces that stay open in a string", ["string a = \"", "@{{ b ", "\"\n"]),
     row("lines of a string", ["string a = \"\"\"\n", "text\n", "\"\"\"\n"]),
     row("CSS rules", [CSS, ".a#, b > c { color: red }\n", "}\n}\n"]),
     row("CSS declarations", ["component C() {\nstyle {\n.a {\n", "color: red;\n", "}\n}\n}\n"]),

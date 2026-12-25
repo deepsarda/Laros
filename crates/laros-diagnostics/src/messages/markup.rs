@@ -102,6 +102,14 @@ messages! {
             text: "Between the quotes of an attribute, a value needs an `@` in front of its braces",
             help: ["«fix»"],
         }
+        TwoPairs {
+            holes: [value],
+            text: "`«value»` only needs one pair of braces",
+            help: [
+                "To insert the value, write it without the inner braces: `@{«value»}`.",
+                "To show braces around the value, put a `\\` in front of each: `\\{@{«value»}\\}`.",
+            ],
+        }
     }
     S192 {
         holes: [word],

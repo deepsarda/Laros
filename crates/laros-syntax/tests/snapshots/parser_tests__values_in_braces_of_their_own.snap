@@ -1,0 +1,185 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (147 bytes, trailing-lf) ===
+<p>Hello @{{ name }}</p>
+<p title="@{{ user.name }}">a</p>
+<p title=@{"b @{{ c }}"}>d</p>
+<p>@{{ format(price, "e") }}</p>
+<p>
+  ${{ price }}
+</p>
+=== OUTPUT ===
+SOURCE_FILE@0..147
+  ELEMENT@0..24
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..20
+      MARKUP_TEXT@3..9 "Hello "
+      INSERTION_EXPR@9..20
+        AT_BRACE@9..11 "@{"
+        ERROR@11..12
+          L_BRACE@11..12 "{"
+        WHITESPACE@12..13 " "
+        EXPR_STMT@13..17
+          PATH_EXPR@13..17
+            NAME@13..17 "name"
+        WHITESPACE@17..18 " "
+        ERROR@18..19
+          R_BRACE@18..19 "}"
+        R_BRACE@19..20 "}"
+    END_TAG@20..24
+      LT_SLASH@20..22 "</"
+      TAG_NAME@22..23 "p"
+      GT@23..24 ">"
+  MARKUP_TEXT@24..25 "\n"
+  ELEMENT@25..58
+    START_TAG@25..53
+      LT@25..26 "<"
+      TAG_NAME@26..27 "p"
+      WHITESPACE@27..28 " "
+      TAG_ATTRIBUTE@28..52
+        ATTR_NAME@28..33 "title"
+        EQ@33..34 "="
+        ATTR_VALUE_STR@34..52
+          STRING_OPEN@34..35 "\""
+          INSERTION_EXPR@35..51
+            AT_BRACE@35..37 "@{"
+            ERROR@37..38
+              L_BRACE@37..38 "{"
+            WHITESPACE@38..39 " "
+            EXPR_STMT@39..48
+              FIELD_EXPR@39..48
+                PATH_EXPR@39..43
+                  NAME@39..43 "user"
+                DOT@43..44 "."
+                NAME@44..48 "name"
+            WHITESPACE@48..49 " "
+            ERROR@49..50
+              R_BRACE@49..50 "}"
+            R_BRACE@50..51 "}"
+          STRING_CLOSE@51..52 "\""
+      GT@52..53 ">"
+    CONTENT@53..54
+      MARKUP_TEXT@53..54 "a"
+    END_TAG@54..58
+      LT_SLASH@54..56 "</"
+      TAG_NAME@56..57 "p"
+      GT@57..58 ">"
+  MARKUP_TEXT@58..59 "\n"
+  ELEMENT@59..89
+    START_TAG@59..84
+      LT@59..60 "<"
+      TAG_NAME@60..61 "p"
+      WHITESPACE@61..62 " "
+      TAG_ATTRIBUTE@62..83
+        ATTR_NAME@62..67 "title"
+        EQ@67..68 "="
+        ATTR_VALUE_HOLE@68..83
+          INSERTION_EXPR@68..83
+            AT_BRACE@68..70 "@{"
+            EXPR_STMT@70..82
+              STRING_EXPR@70..82
+                STRING_OPEN@70..71 "\""
+                STRING_TEXT@71..73 "b "
+                STRING_INTERP@73..81
+                  AT_BRACE@73..75 "@{"
+                  ERROR@75..76
+                    L_BRACE@75..76 "{"
+                  WHITESPACE@76..77 " "
+                  PATH_EXPR@77..78
+                    NAME@77..78 "c"
+                  WHITESPACE@78..79 " "
+                  ERROR@79..80
+                    R_BRACE@79..80 "}"
+                  R_BRACE@80..81 "}"
+                STRING_CLOSE@81..82 "\""
+            R_BRACE@82..83 "}"
+      GT@83..84 ">"
+    CONTENT@84..85
+      MARKUP_TEXT@84..85 "d"
+    END_TAG@85..89
+      LT_SLASH@85..87 "</"
+      TAG_NAME@87..88 "p"
+      GT@88..89 ">"
+  MARKUP_TEXT@89..90 "\n"
+  ELEMENT@90..122
+    START_TAG@90..93
+      LT@90..91 "<"
+      TAG_NAME@91..92 "p"
+      GT@92..93 ">"
+    CONTENT@93..118
+      INSERTION_EXPR@93..118
+        AT_BRACE@93..95 "@{"
+        ERROR@95..96
+          L_BRACE@95..96 "{"
+        WHITESPACE@96..97 " "
+        EXPR_STMT@97..115
+          CALL_EXPR@97..115
+            PATH_EXPR@97..103
+              NAME@97..103 "format"
+            ARG_LIST@103..115
+              L_PAREN@103..104 "("
+              ARG@104..109
+                PATH_EXPR@104..109
+                  NAME@104..109 "price"
+              COMMA@109..110 ","
+              WHITESPACE@110..111 " "
+              ARG@111..114
+                STRING_EXPR@111..114
+                  STRING_OPEN@111..112 "\""
+                  STRING_TEXT@112..113 "e"
+                  STRING_CLOSE@113..114 "\""
+              R_PAREN@114..115 ")"
+        WHITESPACE@115..116 " "
+        ERROR@116..117
+          R_BRACE@116..117 "}"
+        R_BRACE@117..118 "}"
+    END_TAG@118..122
+      LT_SLASH@118..120 "</"
+      TAG_NAME@120..121 "p"
+      GT@121..122 ">"
+  MARKUP_TEXT@122..123 "\n"
+  ELEMENT@123..146
+    START_TAG@123..126
+      LT@123..124 "<"
+      TAG_NAME@124..125 "p"
+      GT@125..126 ">"
+    CONTENT@126..142
+      MARKUP_TEXT@126..129 "\n  "
+      INSERTION_EXPR@129..141
+        AT_BRACE@129..131 "${"
+        ERROR@131..132
+          L_BRACE@131..132 "{"
+        WHITESPACE@132..133 " "
+        EXPR_STMT@133..138
+          PATH_EXPR@133..138
+            NAME@133..138 "price"
+        WHITESPACE@138..139 " "
+        ERROR@139..140
+          R_BRACE@139..140 "}"
+        R_BRACE@140..141 "}"
+      MARKUP_TEXT@141..142 "\n"
+    END_TAG@142..146
+      LT_SLASH@142..144 "</"
+      TAG_NAME@144..145 "p"
+      GT@145..146 ">"
+  MARKUP_TEXT@146..147 "\n"
+=== DIAGNOSTICS ===
+S191.two-pairs@11..19 "{ name }"
+    value: name
+    not safe: "name"
+S191.two-pairs@37..50 "{ user.name }"
+    value: user.name
+    not safe: "user.name"
+S191.two-pairs@75..80 "{ c }"
+    value: c
+    not safe: "c"
+S191.two-pairs@95..117 "{ format(price, \"e\") }"
+    value: format(price, "e")
+    not safe: "format(price, \"e\")"
+S193.dollar-sign@129..131 "${"
+    not safe: "@{"

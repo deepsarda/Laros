@@ -47,7 +47,7 @@ const CLOSED: [&str; 30] = [
 
 /// Places with `§` for a quoted value. What stands after it is read as usual: the attributes, the end of
 /// the tag, the text and the closing tag.
-const PLACES: [(Entry, &str); 9] = [
+pub(super) const PLACES: [(Entry, &str); 9] = [
     (Entry::Content, "<p class=§>x</p>\n<i>below</i>\n"),
     (
         Entry::Content,

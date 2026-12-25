@@ -363,6 +363,9 @@ S191.beside-other-text: Without an `@` in front, these braces would just be text
     - «fix»
 S191.whole-value: Between the quotes of an attribute, a value needs an `@` in front of its braces
     - «fix»
+S191.two-pairs: `«value»` only needs one pair of braces
+    - To insert the value, write it without the inner braces: `@{«value»}`.
+    - To show braces around the value, put a `\` in front of each: `\{@{«value»}\}`.
 S192: `«word»` in page text needs an @
     - Write @«word» (…) { … }.
 S193.dollar-sign: In Laros, a value goes in `@{ }`, not in `${ }`

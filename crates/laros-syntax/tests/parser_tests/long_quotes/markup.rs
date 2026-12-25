@@ -4,7 +4,7 @@ use laros_diagnostics::{
     NoteId,
     messages::{
         S021, S024, S025, S031, S060, S061, S078, S082, S084, S092, S097, S121, S122, S159, S183,
-        S185,
+        S185, S191,
     },
 };
 
@@ -137,6 +137,12 @@ pub(super) fn rows() -> Vec<Row> {
             Body,
             "<«NAME»>a⟦</>⟧\n",
         ),
+        row(
+            S191::TwoPairs { value: "QUOTE" },
+            Body,
+            "<p>@{⟦{ «CALLS» }⟧}</p>\n",
+        )
+        .not_safe("CALLS"),
         // Any word may follow an `@` in text, so what's after this one is read for a short way.
         row(
             S159 {

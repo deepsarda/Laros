@@ -1,8 +1,8 @@
 //! A string's `@{` whose `}` is forgotten. "A hole left open ends before the quote of the text around it.
-//! No string starts right after a finished value: a name, a literal, a `)`, a `]` or a `}`. So when a
-//! `@{ }` or an `@{ }` isn't closed on its line, the first quote after one belongs to the text around the
-//! hole. The one error is at the `@{` or the `@{`, and what follows the quote reads as usual" (Language
-//! specification → Lexical structure → Literals → Strings, rule 5).
+//! No string starts right after a finished value: a name, a literal, a `)`, a `]` or a `}`. So when an
+//! `@{ }` isn't closed on its line, the first quote after one belongs to the text around the hole. The one
+//! error is at the `@{`, and what follows the quote reads as usual" (Language specification → Lexical
+//! structure → Literals → Strings, rule 5).
 
 use laros_diagnostics::{NoteId, messages::S021};
 
@@ -181,7 +181,7 @@ fn a_hole_closed_on_its_line_reads_as_written() {
 
 /// "After an operator, a `(` or a `,`, a quote starts a string", so there the code of the hole isn't
 /// finished before the quote of the text around it. The mistake is still the hole's, and "the one error is at
-/// the `@{` or the `@{`, and what follows the quote reads as usual".
+/// the `@{`, and what follows the quote reads as usual".
 #[test]
 fn a_hole_left_open_after_an_operator_or_an_opening_bracket_is_the_one_error() {
     let mut all = 0;

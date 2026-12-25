@@ -1,0 +1,8 @@
+---
+source: crates/laros-syntax/tests/parser_tests/value_signs/values_in_braces_of_their_own.rs
+expression: "format_diags(&found).join(\"\\n\")"
+---
+S191@14..23 "{ price }": `price` only needs one pair of braces
+    fix: To insert the value, write it without the inner braces: `@{price}`.
+To show braces around the value, put a `\` in front of each: `\{@{price}\}`.
+    not safe: "price"

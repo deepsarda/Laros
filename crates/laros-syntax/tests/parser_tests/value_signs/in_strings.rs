@@ -62,7 +62,7 @@ const CLOSED: [&str; 44] = [
 ];
 
 /// Places with `§` for a string. The strings behind it would be read inside out if it closed too late.
-const PLACES: [(Entry, &str); 14] = [
+pub(super) const PLACES: [(Entry, &str); 14] = [
     (Entry::Body, "x = §\ny = \"a\"\n"),
     (Entry::Body, "x = §"),
     (Entry::Body, "f(§, \"b\")\ny = \"a\"\n"),

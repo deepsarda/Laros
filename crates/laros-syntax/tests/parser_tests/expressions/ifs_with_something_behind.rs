@@ -11,7 +11,7 @@
 
 use laros_diagnostics::{
     Code, NoteId,
-    messages::{S020, S077, S094, S147},
+    messages::{S020, S077, S094, S147, S191},
 };
 
 use crate::around::assert_none;
@@ -220,7 +220,6 @@ fn a_loop_or_a_block_that_is_no_value_is_one_error_with_something_behind_it_too(
         (Entry::Body, "return §\n", BLOCK, Code::S020),
         (Entry::Content, "<p>@{§}</p>", FOR, Code::S031),
         (Entry::Content, "<p>@{§}</p>", WHILE, Code::S031),
-        (Entry::Content, "<p>@{§}</p>", BLOCK, Code::S020),
     ] {
         let alone = check(entry, &text.replace('§', written)).diags;
         assert_eq!(alone.len(), 1, "{written:?} in {text:?}: {alone:?}");
@@ -238,6 +237,33 @@ fn a_loop_or_a_block_that_is_no_value_is_one_error_with_something_behind_it_too(
         }
     }
     assert_none(&wrong, all);
+}
+
+/// In a text's `@{ }`, the braces around a call are ones too many, as in Vue's `{{ b() }}`. With something
+/// behind them they're read as a map, as they are everywhere else.
+#[test]
+fn a_call_in_braces_in_a_text_is_read_as_a_map_only_with_something_behind_it() {
+    let alone = diag(
+        S191::TwoPairs { value: "b()" },
+        "<p>@{".len().."<p>@{{ b() }".len(),
+        BLOCK,
+    )
+    .not_safe("b()");
+    let input = format!("<p>@{{{BLOCK}}}</p>");
+    assert_eq!(check(Entry::Content, &input).diags, [alone]);
+    for (behind, _) in BEHIND {
+        let as_a_map = diag(
+            S020 {
+                expected: NoteId::Quoted.with([":"]),
+                found: NoteId::Quoted.with(["}"]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with([":"])]),
+            },
+            "<p>@{{ b()".len().."<p>@{{ b()".len(),
+            "",
+        );
+        let input = format!("<p>@{{{BLOCK}{behind}}}</p>");
+        assert_eq!(check(Entry::Content, &input).diags, [as_a_map], "{input:?}");
+    }
 }
 
 /// An arm's `for` and its block are statements, so what stands behind one is left over on its line, and is

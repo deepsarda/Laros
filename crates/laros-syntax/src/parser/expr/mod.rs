@@ -23,6 +23,7 @@ mod foreign_infix;
 mod foreign_ops;
 mod if_after_value;
 mod if_expr;
+mod inner_braces;
 mod is_test;
 mod lambda;
 mod made_with;
@@ -86,6 +87,7 @@ pub(super) use self::code_to_write::{
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::at_foreign_word;
+pub(crate) use self::inner_braces::without_inner_braces;
 pub(super) use self::own_names::{OwnNames, is_name_of_file, is_type_of_file};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
 pub(super) use self::refused::ReadOperation;

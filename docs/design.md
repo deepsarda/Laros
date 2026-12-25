@@ -7623,7 +7623,7 @@ tagged_string = identifier ( string_lit | multiline_lit ) /* one token: nothing 
 ```
 
 1. Strings use **double quotes only**. Single quotes and backticks are compile errors, and `laros fix` converts them. In JavaScript, a string in backticks may go on over several lines. When a backtick closes it within 500 lines, the whole of it is **one** error, whose advice is a `"""` string. `laros fix` leaves that one alone: a `"""` string leaves out the indentation that its lines share, so the text would change. A backtick that nothing closes ends at its line, and so does one after which the next backtick opens a string of its own.
-2. **There's one way to insert a value into a text**, in a string, in page text and between the quotes of an attribute: `@{expr}` inserts the value of `expr`. To write the sign itself, put a `\` in front of it: `\@{name}` is the text `@{name}` (**Markup**, under **Back to code with @**, rule 8). In a string a `{` with no `@` in front is text, as in `"https://tile.example.com/{z}/{x}/{y}.png"`, and `@@{user}` is an `@` and then the value. **JavaScript's `${` is an error in all three places**, at the `${`, and the rest is read as if an `@{` stood there. Any other `$` is text, so `"$5"` and `"$@{price}"` need nothing, and the text `${name}` is written `$\{name\}`.
+2. **There's one way to insert a value into a text**, in a string, in page text and between the quotes of an attribute: `@{expr}` inserts the value of `expr`. To write the sign itself, put a `\` in front of it: `\@{name}` is the text `@{name}` (**Markup**, under **Back to code with @**, rule 8). In a string a `{` with no `@` in front is text, as in `"https://tile.example.com/{z}/{x}/{y}.png"`, and `@@{user}` is an `@` and then the value. **A value in braces of its own, like `@{{ name }}` or `@{{ price * 2 }}`, is an error**, since in code only a map has braces around it, and none can stand in a text. The quick fix takes the inner pair out. **JavaScript's `${` is an error in all three places**, at the `${`, and the rest is read as if an `@{` stood there. Any other `$` is text, so `"$5"` and `"$@{price}"` need nothing, and the text `${name}` is written `$\{name\}`.
 
    In a string, the value must be a **text value** (**Types**, under **Using one type where another is expected**). Anything else needs an explicit conversion, like `format.date(d)`. A `boolean` too: write `if (done) "yes" else "no"`, so the words `true` and `false` never reach a page by accident. **A value labeled `Pii` labels the whole string**: `"Hi @{user.email}"` is a `Pii<string>`. See **Types**, under **Labels**.
 3. Joining strings with `+` is a compile error. Use `@{}`.
@@ -7682,6 +7682,14 @@ error: In Laros, a value goes in `@{ }`, not in `${ }`.
 ```
 
 The quick fix writes `@{`. It changes what the code does, so `laros fix` says so before it writes it: only you know whether you meant a value or the text. The second line is for the `$` of a price: JSX and Svelte show the one in `${price}`, and so do the strings of Python and Rust.
+
+Rule 2's error for a value in braces of its own, as in `@{{ price * 2 }}`:
+
+```
+error: `price * 2` only needs one pair of braces.
+       To insert the value, write it without the inner braces: `@{price * 2}`.
+       To show braces around the value, put a `\` in front of each: `\{@{price * 2}\}`.
+```
 
 Rule 1's names backticks too (`` `Saved` ``), and there a `${name}` can only be the value: the fix for `` `Hello ${name}` `` writes `"Hello @{name}"`. In single quotes it can be the value or text. So the fix for `'Hello ${name}'` changes only the quotes, to `"Hello ${name}"`, and the `${` has rule 2's error, as between double quotes. An `@{name}` is the value in whatever quotes: the fix for `'Hello @{name}'` writes `"Hello @{name}"`. A string in backticks over several lines has an error of its own:
 

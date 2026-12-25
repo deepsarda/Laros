@@ -8,6 +8,7 @@ mod in_other_quotes;
 mod in_strings;
 mod messages;
 mod on_a_page;
+mod values_in_braces_of_their_own;
 
 use laros_diagnostics::{Code, messages::S193};
 use laros_syntax::SyntaxNode;

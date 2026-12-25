@@ -1,6 +1,6 @@
 //! What somebody reads in a text that inserts values, worked out from the two rules alone: `@{name}` inserts
-//! a value, and a `\` in front of `@`, `{` or `}` writes the sign itself. Nothing here comes from the
-//! compiler, so where the two disagree, one of them is wrong.
+//! a value, and a `\` in front of `@`, `{` or `}` writes the sign itself. A second pair of braces around the
+//! name is a mistake. Nothing here comes from the compiler, so where the two disagree, one of them is wrong.
 
 use std::collections::BTreeSet;
 
@@ -71,6 +71,9 @@ pub(super) fn read(kind: Kind, text: &str) -> Result<Vec<Shown>, Mistake> {
             continue;
         }
         if rest.starts_with("@{") {
+            if is_name_in_two_pairs(&rest[1..]) {
+                return Err(Mistake::Of(Code::S191, at + "@{".len()));
+            }
             let (name, len) = name_in_a_pair(&rest[1..]).ok_or(Mistake::InCode(at))?;
             shown.push(Shown::Value(name.to_owned()));
             at += 1 + len;
@@ -149,10 +152,10 @@ fn name_in_a_pair(text: &str) -> Option<(&str, usize)> {
 
 /// Whether `text` starts with a name in braces: in one pair, as in `{name}`, or in two, as in `{{ name }}`.
 fn is_name_in_braces(text: &str) -> bool {
-    let in_two_pairs = || {
-        let inner = text.strip_prefix('{')?;
-        let (_, len) = name_in_a_pair(inner)?;
-        inner[len..].strip_prefix('}')
-    };
-    name_in_a_pair(text).is_some() || in_two_pairs().is_some()
+    name_in_a_pair(text).is_some() || is_name_in_two_pairs(text)
+}
+
+fn is_name_in_two_pairs(text: &str) -> bool {
+    let inner = text.strip_prefix('{').unwrap_or_default();
+    name_in_a_pair(inner).is_some_and(|(_, len)| inner[len..].starts_with('}'))
 }

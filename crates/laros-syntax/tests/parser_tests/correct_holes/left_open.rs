@@ -1,8 +1,8 @@
-//! The same holes with only their `}` missing: "the one error is at the `@{` or the `@{`, and what follows
-//! the quote reads as usual" (Language specification → Lexical structure → Literals → Strings, rule 5).
-//! A `""` right before that quote doesn't make a `"""` with it: a quote starts a string "unless it's the
-//! last on its line: then it ends the text, as in `title="@{b ?? """>`". "A hole that holds an element isn't
-//! guessed at", so those aren't here.
+//! The same holes with only their `}` missing: "the one error is at the `@{`, and what follows the quote
+//! reads as usual" (Language specification → Lexical structure → Literals → Strings, rule 5). A `""` right
+//! before that quote doesn't make a `"""` with it: a quote starts a string "unless it's the last on its line:
+//! then it ends the text, as in `title="@{b ?? """>`". "A hole that holds an element isn't guessed at", so
+//! those aren't here.
 
 use laros_diagnostics::{
     NoteId,
