@@ -106,14 +106,20 @@ impl Parser<'_> {
 
     /// Whether advice that shows the code in `range`, which was just read, would have a mistake of that
     /// code too. Of thousands of mistakes the last ones tell.
+    ///
+    /// The mark of such a mistake may start in front of the code, as the one over `async function` does,
+    /// whose function starts at its own word. One that stands all around the code is about what's around it.
     pub(in crate::parser) fn has_mistake_in_advice(&self, range: TextRange) -> bool {
         /// More than the code has that a message shows.
         const MOST_LOOKED_AT: usize = 300;
         let written = self.not_copied_in(range);
-        let mut inside = self
-            .last_mistakes(MOST_LOOKED_AT)
-            .filter(|&mistake| range.contains_range(mistake));
-        inside.any(|mistake| !written.iter().any(|part| part.is_about(mistake)))
+        let is_of_the_code = |mistake: TextRange| {
+            let overlaps = mistake.start() < range.end() && range.start() < mistake.end();
+            range.contains_range(mistake) || overlaps && !mistake.contains_range(range)
+        };
+        self.last_mistakes(MOST_LOOKED_AT)
+            .filter(|&mistake| is_of_the_code(mistake))
+            .any(|mistake| !written.iter().any(|part| part.is_about(mistake)))
     }
 
     /// The parts of the code in `range` that advice doesn't copy, in text order. What stands in one of

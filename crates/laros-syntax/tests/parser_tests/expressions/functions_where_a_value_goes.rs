@@ -343,6 +343,7 @@ fn the_colon_of_a_ternary_starts_no_result_type() {
         "function (b: number): number { return b }",
         "function (b): { d: number } { return b }",
         "function f(b): Promise<number> { return b }",
+        "async function f(b): Promise<number> { return b }",
     ] {
         let input = format!("x = a ? {function} : {{ \"c\": 1 }}\ny = 1\n");
         let start = input.find(function).expect("the function");
