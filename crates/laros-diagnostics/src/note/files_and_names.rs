@@ -242,26 +242,22 @@ macro_rules! file_and_name_notes {
             /// The same, where a type in `«0»` is an example: only the reader knows the one
             /// that's meant.
             WriteTypeAsIn => "Write the type it holds, as in `«0»`.",
-            /// Another language's type of any value, like `any`.
-            NoTypeForAnyValue => "Laros has no type for any value, so write the type it holds.",
             /// A type that another language makes out of a record's fields, like `Partial<T>`.
             DeclareRecordWithItsFields => "Declare a record with the fields it has.",
             /// `DeclareRecordWithItsFields`, in a file that may have no types of its own, like
             /// `app.config.lr`.
             DeclareRecordInAnotherFile => "In another file, declare a record with the fields it has, and import it.",
-            /// `NoTypeForAnyValue`, where the declaration has another mistake too: `«0»` is
-            /// one with neither.
+            /// Another language's type of any value, like `any`, in a declaration that has another
+            /// mistake too: `«0»` is one with neither.
             NoTypeForAnyValueBefore => "Laros has no type for any value, so write the type it holds before the name, like `«0»`.",
-            /// A type of React's whose name doesn't tell which one of Laros's is meant, like
-            /// `React.CSSProperties`.
-            NoTypeOfReact => "Laros has none of React's types, so write the type it holds.",
             /// The type `«0»`, or what's declared with it, where a `…` in it stands for the
             /// JavaScript global `«1»`: what a use of that one is told is `«2»`.
             WriteAndUse => "Write `«0»`, and for `«1»` use «2».",
             /// The same, for one that nothing replaces.
             WriteWithNothingFor => "Write `«0»`, without `«1»`: Laros has none, and needs nothing in its place.",
-            /// The type `«0»`, or what's declared with it, where a `…` in it stands for
-            /// [one of React's](NoteId::NoTypeOfReact).
+            /// The type `«0»`, or what's declared with it, where a `…` in it stands for a type of
+            /// React's whose name doesn't tell which one of Laros's is meant, like
+            /// `React.CSSProperties`.
             WriteWithNoneOfReact => "Write `«0»`, with the type it holds: Laros has none of React's types.",
 
             // What to write as an import's path, when it's empty.

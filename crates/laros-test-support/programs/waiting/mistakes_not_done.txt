@@ -248,7 +248,6 @@ An import of your own TypeScript from outside of `bindings/`
 An import that ends in `.lr`
 An import that takes nothing from its file
 An import whose capital letters differ from the file's
-An import without braces
 An import's path without its quotes
 An imported name that its file doesn't have
 An imported name that's spelled wrong
@@ -338,7 +337,6 @@ Words that start a statement, spelled wrong
 `===`
 `=` where `==` is meant
 `and`, `or`, `not`
-`any`
 `async function`
 `async` behind an `export` or an `expose`
 `async` in front of a component and a page
@@ -358,7 +356,6 @@ Words that start a statement, spelled wrong
 `export` and `expose` inside a function
 `export` in front of a `record`, inside a function
 `export`, spelled wrong
-`fetch` in a component
 `fn add(a: i32) -> i32`
 `for (const x of xs)`
 `for (let i = 0; …)`
@@ -367,7 +364,6 @@ Words that start a statement, spelled wrong
 `if (…) { … }` in a tag, with no `@`
 `if let`
 `import Link from "next/link"`
-`int`, `bool`
 `interface User { id: string }`
 `let mut x = 0;`
 `let` for a value that changes

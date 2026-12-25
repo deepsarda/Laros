@@ -11,8 +11,9 @@ use super::{assert_of_every_row, error_of, in_backticks, quick_fix, said};
 /// The words that name lookup finds, and whose quick fix goes by what stands beside them. `laros-db` tests
 /// each by hand, in `word_errors/quick_fixes.rs`, so a new one needs its tests there before it's added
 /// here.
-const FIXED_BY_WHAT_STANDS_THERE: [&str; 10] = [
+const FIXED_BY_WHAT_STANDS_THERE: [&str; 11] = [
     "JSON.stringify",
+    "None",
     "console.error",
     "console.info",
     "console.log",

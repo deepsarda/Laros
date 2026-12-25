@@ -93,10 +93,11 @@ SOURCE_FILE@0..160
         ERROR@72..89
           NAME@72..78 "typeof"
           WHITESPACE@78..79 " "
-          CALL_EXPR@79..89
-            ERROR@79..87
-              NAME@79..82 "new"
-              WHITESPACE@82..83 " "
+          ERROR@79..82
+            NAME@79..82 "new"
+          WHITESPACE@82..83 " "
+          CALL_EXPR@83..89
+            PATH_EXPR@83..87
               NAME@83..87 "Date"
             ARG_LIST@87..89
               L_PAREN@87..88 "("
@@ -140,10 +141,11 @@ SOURCE_FILE@0..160
               NEWLINE@124..125 "\n"
               WHITESPACE@125..127 "  "
               ARG@127..137
-                CALL_EXPR@127..137
-                  ERROR@127..135
-                    NAME@127..130 "new"
-                    WHITESPACE@130..131 " "
+                ERROR@127..130
+                  NAME@127..130 "new"
+                WHITESPACE@130..131 " "
+                CALL_EXPR@131..137
+                  PATH_EXPR@131..135
                     NAME@131..135 "Date"
                   ARG_LIST@135..137
                     L_PAREN@135..136 "("

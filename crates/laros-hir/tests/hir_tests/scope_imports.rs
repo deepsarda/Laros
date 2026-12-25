@@ -5,8 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{
-    Anchor, Code, ImportPart,
-    messages::{F023, F024, F025, F026, F027, F031, F032},
+    Anchor, Code, ImportPart, Message,
+    messages::{F023, F024, F025, F026, F027, F031},
+    words::{self, Place},
 };
 use laros_hir::{
     DbModuleInfo, ExportEntry, ExportVisibility, FileBinding, FileExports, FileKind, ImportKind,
@@ -292,6 +293,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
         ])
     );
 
+    let of_a_laros_file = words::row("import X from", Place::Import).expect("its row");
     let comp_diags: Vec<_> = comp_errors
         .iter()
         .map(|d| {
@@ -359,11 +361,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
             (
                 said_at(
                     import_at(&comp_tree, &comp_path, 6, ImportPart::Specifier(0)),
-                    F032 {
-                        name: "TodoDef",
-                        file: "db/todos.lr",
-                        path: "~/db/todos"
-                    }
+                    Message::of_word(of_a_laros_file, "import X from"),
                 ),
                 None
             ),

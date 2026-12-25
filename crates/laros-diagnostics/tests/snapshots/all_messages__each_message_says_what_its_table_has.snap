@@ -438,8 +438,6 @@ F029: «name» is private to «file», so other files can't import it
     - «fix».
 F031: «name» is declared in «file», a route's file, which only test files can import from
     - Move «name» to a file that shares it.
-F032: «file» is a Laros file, which has no default export, so «name» can't be imported from it
-    - Import its declarations by name: import { … } from "«path»".
 F033: «path» is an asset, which is imported with one name
     - Import it with one name of your choosing, like import hero from "«path»".
 F034.near: no type named «name» is declared or imported
@@ -448,14 +446,10 @@ F034.unknown: no type named «name» is declared or imported
     - Check the spelling, or import it: import { «name» } from "…".
 F034.in-other-files: no type named «name» is declared or imported
     - «imports»
-F034.in-laros: no type named «name» is declared or imported
-    - «fix»
 F036.near: no module named «name» is imported
     - Check the spelling, or import it: import * as «name» from "…". Did you mean «near»?
 F036.unknown: no module named «name» is imported
     - Check the spelling, or import it: import * as «name» from "…".
-F037: `Self` is written only inside an interface, where it means the type that implements it
-    - Write the type's own name instead.
 F038.near: `«name»` isn't a type parameter of this function
     - Write one of the function's own type parameters before `is`. Did you mean «near»?
 F038.unknown: `«name»` isn't a type parameter of this function

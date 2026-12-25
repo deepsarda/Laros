@@ -7,21 +7,24 @@
 //! or imports is the file's own.
 
 use laros_base::Name;
-use laros_diagnostics::words::{self, Place, RowId, Topic};
+use laros_diagnostics::words::{Place, RowId, Topic, row};
 use laros_diagnostics::{Diagnostic, Edit};
-use laros_syntax::{SyntaxKind, TypeInLaros, foreign_type};
+use laros_syntax::SyntaxKind;
 
-use crate::body::{Expr, ExprId, StrPart};
+use crate::body::{Expr, ExprId, StrPart, TypeRef};
 use crate::item_tree::ItemKind;
 use crate::literal::Literal;
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
-use super::lookup::{Namespace, Next, first_segment};
+use super::lookup::{Namespace, Next};
 use super::misspelled_keyword::Alone;
 
 /// The name that React's own names are written after: `React.useState`.
 const REACT: &str = "React";
+
+/// The names that React's types are written after: `React.ReactNode`, `JSX.Element`.
+const HOLD_TYPES_OF_REACT: [&str; 3] = [REACT, "JSX", "ReactDOM"];
 
 /// The cases of Laros's own unions that have the name of a JavaScript global, each with its union, as the
 /// names table lists them (Language specification → Modules → Replaced JavaScript built-ins, rule 2).
@@ -32,45 +35,47 @@ pub(super) fn is_laros_case(name: &str) -> bool {
     LAROS_CASES.iter().any(|&(case, _)| case == name)
 }
 
-/// The row of `word` at `place`, where name lookup can tell that the word is meant.
-///
-/// `None` it can't: a union that this file never names may have a case of that name. And of the types, it
-/// takes JavaScript's globals alone, since [every other one](ResolveCtx::report_foreign_type) has its
-/// error by then.
-fn row(word: &str, place: Place) -> Option<RowId> {
-    let is_global = || matches!(foreign_type(word, None), Some(TypeInLaros::Global { .. }));
-    let is_meant = match (place, word) {
-        (Place::Name, "None") => false,
-        (Place::Type, _) => is_global(),
-        _ => true,
-    };
-    if is_meant {
-        words::row(word, place)
-    } else {
-        None
-    }
+/// Whether a program may well call a type of its own `word`, and only miss its import. Such a word is
+/// another language's where it has type arguments, as it does there: `Record<string, int>`.
+fn may_be_the_readers(word: &str) -> bool {
+    word.ends_with("EventHandler")
+        || matches!(
+            word,
+            "Dict"
+                | "Dictionary"
+                | "Dispatch"
+                | "Omit"
+                | "Option"
+                | "Optional"
+                | "Partial"
+                | "Pick"
+                | "Readonly"
+                | "Record"
+                | "Vec"
+        )
 }
 
 /// Whether `name` has a row for a value, which decides about a capitalized name that would wait as a
-/// union's case otherwise.
+/// union's case otherwise. By itself, a `None` is a case, maybe of a union that this file never names.
 pub(super) fn is_word(name: &Name) -> bool {
-    row(name.as_str(), Place::Name).is_some()
+    name.as_str() != "None" && row(name.as_str(), Place::Name).is_some()
 }
 
 impl ResolveCtx<'_> {
     /// Reports `name` at `at`, found nowhere as `namespace` says, when the table of words has a row for
-    /// it there, and says whether it has. Of a type, the error marks the name, without its arguments.
+    /// it there, and says whether it has.
     pub(super) fn report_word(
         &mut self,
         name: &Name,
         namespace: Namespace<'_>,
         at: ResolveAnchor,
     ) -> bool {
-        let at = first_segment(at);
         let error = match namespace {
             Namespace::Value { next, .. } => self.word_for_a_value(name, next, at),
-            Namespace::IsTarget => self.word_at(name.as_str(), &[Place::BehindIs], at),
-            Namespace::Type => self.word_at(name.as_str(), &[Place::Type], at),
+            Namespace::IsTarget => self
+                .word_at(name.as_str(), &[Place::BehindIs], at)
+                .or_else(|| self.word_for_a_type(at)),
+            Namespace::Type => self.word_for_a_type(at),
             Namespace::Component => self.word_at(name.as_str(), &[Place::Element], at),
             Namespace::CasePattern { .. } => None,
         };
@@ -84,17 +89,14 @@ impl ResolveCtx<'_> {
     /// the ones about the browser. What goes in the place of another name takes the `dom.` with it, so
     /// there's no quick fix.
     pub(super) fn report_word_of_dom(&mut self, name: &Name, at: ResolveAnchor) -> bool {
-        let places: &[Place] = if matches!(at, ResolveAnchor::TypeSegment { .. }) {
-            &[Place::Type, Place::Name]
-        } else {
-            &[Place::Name]
-        };
         let word = name.as_str();
-        let found = places.iter().find_map(|&place| row(word, place));
-        let Some(row) = found.filter(|row| row.row().topic != Topic::Browser) else {
+        let global = row(word, Place::Name).filter(|row| row.row().topic != Topic::Browser);
+        let Some(global) = global else {
             return false;
         };
-        let error = self.error_of(row, word, at);
+        let is_type = matches!(at, ResolveAnchor::TypeSegment { .. });
+        let of_type = is_type.then(|| row(word, Place::Type)).flatten();
+        let error = self.error_of(of_type.unwrap_or(global), word, at);
         self.out.diagnostics.push(Diagnostic {
             edit: None,
             ..error
@@ -106,6 +108,46 @@ impl ResolveCtx<'_> {
     fn word_at(&self, word: &str, places: &[Place], at: ResolveAnchor) -> Option<Diagnostic> {
         let found = places.iter().find_map(|&place| row(word, place))?;
         Some(self.error_of(found, word, at))
+    }
+
+    /// The error for the type at `at`, whose first name is found nowhere. The longest name says most, so
+    /// `JSX.Element` comes before `JSX`. The error marks the name, without its type arguments.
+    fn word_for_a_type(&self, at: ResolveAnchor) -> Option<Diagnostic> {
+        let ResolveAnchor::TypeRef(ty) = at else {
+            return None;
+        };
+        let TypeRef::Named { path, args } = &self.body.types[ty] else {
+            return None;
+        };
+        let whole = path.segments.iter().map(Name::as_str).collect::<Vec<_>>();
+        let (head, last, whole) = (*whole.first()?, whole.len() - 1, whole.join("."));
+        // `React.MouseEvent` is the browser's `MouseEvent`.
+        let own_name = whole.strip_prefix("React.").unwrap_or(&whole);
+        let of_react = [&*whole, own_name, REACT];
+        let any_other = [&*whole, head];
+        let names: &[&str] = if last > 0 && HOLD_TYPES_OF_REACT.contains(&head) {
+            &of_react
+        } else if args.is_empty() && may_be_the_readers(&whole) {
+            &[]
+        } else {
+            &any_other
+        };
+        let mut found = names.iter();
+        let (row, word) = found.find_map(|&word| Some((row(word, Place::Type)?, word)))?;
+
+        // `Intl.NumberFormat` is about the `Intl`.
+        let last = if word == head { 0 } else { last };
+        let last = u32::try_from(last).ok()?;
+        let mut error = self.error_of(row, word, ResolveAnchor::TypePath { ty, last });
+        // What React's type is made with, like the element of a `React.MouseEvent<…>`, goes with it.
+        let takes_its_arguments = matches!(row.row().topic, Topic::Components | Topic::Elements);
+        if takes_its_arguments
+            && !args.is_empty()
+            && let (Some(edit), Some(instead)) = (&mut error.edit, row.row().swapped(word))
+        {
+            edit.changes = self.replace(at, &instead).changes;
+        }
+        Some(error)
     }
 
     /// The error of `row` for `word` at `at`, with its quick fix where that means what it says.
@@ -144,7 +186,12 @@ impl ResolveCtx<'_> {
         if name.as_str() == REACT {
             return self.word_of_react(name, next, at);
         }
-        if name.as_str() == "props" && !self.is_component() {
+        let is_no_word = match name.as_str() {
+            "props" => !self.is_component(),
+            "None" => next.may_follow_a_case(),
+            _ => false,
+        };
+        if is_no_word {
             return None;
         }
         if let Next::Member {
@@ -163,6 +210,7 @@ impl ResolveCtx<'_> {
             }
         }
         let places: &[Place] = match next {
+            Next::Arguments if name.as_str() == "assert" => &[Place::Statement],
             Next::Arguments => &[Place::CalledName, Place::Name, Place::CalledWord],
             Next::Text { .. } => &[Place::Tag, Place::Name],
             Next::Other if self.is_all_of_its_line(at) => &[Place::Line, Place::Name],

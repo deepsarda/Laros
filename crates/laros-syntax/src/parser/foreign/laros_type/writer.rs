@@ -11,7 +11,7 @@ use crate::parser::foreign::laros_type::joined::JOINED_TYPES;
 use crate::parser::foreign::laros_type::pieces::{Bracket, Kind, Meant, Open, Piece, Written};
 use crate::parser::foreign::laros_type::refused::RefusedType;
 use crate::parser::foreign::laros_type::{
-    AnyValue, Declared, LEFT_OUT, Lacked, LarosType, NAME, REFUSED_TYPE, UNTOLD, refused_at,
+    AnyValue, Declared, Lacked, LarosType, NAME, REFUSED_TYPE, UNTOLD, refused_at,
 };
 use laros_base::TextRange;
 
@@ -42,10 +42,6 @@ pub(super) struct Writer<'a> {
     pub(super) changed: bool,
     /// Whether [an example](Self::example) stands in it for a type.
     pub(super) has_example: bool,
-    /// Whether [a part that's left out](LEFT_OUT) is in it.
-    pub(super) lacks_a_part: bool,
-    /// Where the types stand that are written as Laros's, or left out.
-    pub(super) mended: Vec<TextRange>,
     /// What's written for a type of any value.
     pub(super) any: AnyValue,
 }
@@ -78,8 +74,6 @@ impl<'a> Writer<'a> {
             is_untold: false,
             changed: false,
             has_example: false,
-            lacks_a_part: false,
-            mended: Vec::new(),
             any,
         }
     }
@@ -139,20 +133,9 @@ impl<'a> Writer<'a> {
                     self.end_member();
                 }
                 // `Readonly` takes one type.
-                SyntaxKind::COMMA if self.is_in_argument() => {
-                    self.pass_to_close();
-                    let end = self
-                        .tokens
-                        .get(self.at)
-                        .map_or(token.end, |close| close.start);
-                    self.mended.push(range_usize(token.start, end));
-                }
+                SyntaxKind::COMMA if self.is_in_argument() => self.pass_to_close(),
                 SyntaxKind::COMMA | SyntaxKind::SEMI => self.end_type(),
                 REFUSED_TYPE => self.write_refused(token),
-                LEFT_OUT => {
-                    self.lacks_a_part = true;
-                    self.write_untold(token);
-                }
                 JOINED_TYPES => self.write_untold(token),
                 _ => self.write_name(token),
             }
@@ -441,7 +424,7 @@ impl<'a> Writer<'a> {
             ..ty
         });
         if self.innermost().bracket != Bracket::Record {
-            let end = (self.pieces.len(), self.tokens[self.read].start);
+            let end = self.pieces.len();
             let open = self.innermost();
             if open.meant.is_some_and(|meant| meant.args == open.count) {
                 open.enough = Some(end);
@@ -485,7 +468,6 @@ impl<'a> Writer<'a> {
 
     fn close_angle(&mut self) {
         self.end_type();
-        let close = self.tokens[self.read];
         let Some(open) = self.close() else {
             return;
         };
@@ -496,10 +478,8 @@ impl<'a> Writer<'a> {
         {
             self.pieces[owner.first].text = meant.name.into();
             self.changed = true;
-            self.mended.push(meant.written);
-            if let Some((piece, at)) = open.enough.filter(|_| open.count > meant.args) {
-                self.pieces.truncate(piece);
-                self.mended.push(range_usize(at, close.start));
+            if let Some(end) = open.enough.filter(|_| open.count > meant.args) {
+                self.pieces.truncate(end);
             }
             for at in open.count..meant.args {
                 if at > 0 {

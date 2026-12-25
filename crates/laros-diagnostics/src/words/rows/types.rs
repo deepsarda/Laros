@@ -166,11 +166,11 @@ pub(super) const ROWS: &[WordRow] = &[
         "AnimationEvent", "BeforeUnloadEvent", "ClipboardEvent", "CompositionEvent", "DragEvent",
         "FocusEvent", "InputEvent", "KeyboardEvent", "MouseEvent", "PointerEvent", "SubmitEvent",
         "ToggleEvent", "TouchEvent", "TransitionEvent", "UIEvent", "WheelEvent",
-    ], NEEDS_DOM, Elements, &[DOM]).own_fix(),
+    ], NEEDS_DOM, Elements, &[DOM]).swap("dom.«word»"),
     ty(&["FormEvent"], NO_TYPE, Elements, &[
         "For the event when a form is sent, write `dom.SubmitEvent` instead.",
         "For the event when someone types, write `dom.InputEvent` instead.",
-    ]).own_fix(),
+    ]).swap("dom.SubmitEvent"),
     ty(&["ChangeEvent", "SyntheticEvent"], NO_TYPE, Elements, &[
         "Write `dom.Event` instead.",
         "If you only want what someone typed, you don't need the event. Use `field`, for example: `<input field=@{title} aria-label=\"Title\" />`.",

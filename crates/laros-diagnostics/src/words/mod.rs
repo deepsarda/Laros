@@ -47,6 +47,12 @@ pub fn row(word: &str, place: Place) -> Option<RowId> {
         .map(|(id, _)| id)
 }
 
+/// Whether an error at `word` [gives way](WordRow::yields) to the row of a name on its line.
+#[must_use]
+pub fn yields(word: &str) -> bool {
+    all().any(|(_, row)| row.yields && row.words.contains(&word))
+}
+
 /// Every row, in the table's order.
 pub fn all() -> impl Iterator<Item = (RowId, &'static WordRow)> + Clone {
     (0..).zip(rows::GROUPS).flat_map(|(group, rows)| {
@@ -64,7 +70,8 @@ impl Diagnostic {
     /// safe.
     #[must_use]
     pub fn of_word(row: RowId, word: &str, at: Anchor) -> Self {
-        let error = Self::new(Message::of_word(row, word), at.clone());
+        let mut error = Self::new(Message::of_word(row, word), at.clone());
+        error.yields = row.row().yields;
         match row.row().swapped(word) {
             Some(code) => error.with_edit(Edit {
                 safe: row.row().help.len() == 1,

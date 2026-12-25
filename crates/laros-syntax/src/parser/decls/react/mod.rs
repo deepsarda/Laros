@@ -67,9 +67,7 @@ pub(super) fn component_at<'a>(
             let name = p.nth_range(word + 1);
             declared_at(p, name)?
         }
-        SyntaxKind::NAME => {
-            constant_function_at(p, word).filter(|function| function.callback_end.is_none())?
-        }
+        SyntaxKind::NAME => constant_function_at(p, word)?,
         _ => return None,
     };
     let body = function.body?;

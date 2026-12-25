@@ -262,10 +262,11 @@ SOURCE_FILE@0..398
         WHITESPACE@292..293 " "
         EQ@293..294 "="
         WHITESPACE@294..295 " "
-        CALL_EXPR@295..305
-          ERROR@295..303
-            NAME@295..298 "new"
-            WHITESPACE@298..299 " "
+        ERROR@295..298
+          NAME@295..298 "new"
+        WHITESPACE@298..299 " "
+        CALL_EXPR@299..305
+          PATH_EXPR@299..303
             NAME@299..303 "Date"
           ARG_LIST@303..305
             L_PAREN@303..304 "("

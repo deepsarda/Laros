@@ -100,13 +100,13 @@ fn a_browsers_type_in_the_brackets_of_a_props_or_a_states_type() {
                 "component Card(List<Markup> a) { <p>@{a.length}</p> }",
             ],
             [
-                "component Card() {\n  const [a, setA] = useState<Array<HTMLElement>>([])\n  <p>@{a.length}</p>\n}",
-                "mut List<dom.HTMLElement> a = []",
-                "component Card() {\n  mut List<dom.HTMLElement> a = []\n  <p>@{a.length}</p>\n}",
+                "component Card() {\n  const a: Array<HTMLElement> = []\n  <p>@{a.length}</p>\n}",
+                "List<dom.HTMLElement> a",
+                "component Card() {\n  List<dom.HTMLElement> a = []\n  <p>@{a.length}</p>\n}",
             ],
             [
-                "component Card() {\n  const [a, setA] = useState<Array<HTMLElement>>(all())\n  <p>@{a.length}</p>\n}",
-                "mut List<dom.HTMLElement> a = …",
+                "component Card() {\n  let a: Array<HTMLElement> = all()\n  <p>@{a.length}</p>\n}",
+                "mut List<dom.HTMLElement> a",
                 "component Card() {\n  mut List<dom.HTMLElement> a = all()\n  <p>@{a.length}</p>\n}",
             ],
         ],

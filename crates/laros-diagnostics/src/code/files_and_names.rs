@@ -204,13 +204,6 @@ macro_rules! file_and_name_codes {
                 count_in_text: false,
                 explain: "A route's files (page.lr, layout.lr, not-found.lr, forbidden.lr) share their declarations with test files only.",
             }
-            F032 {
-                meaning: "a default import of a Laros file",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A Laros file shares its declarations by name; only a package has a default export.",
-            }
             F033 {
                 meaning: "an asset imported with names, or with no name",
                 severity: Error,
@@ -231,13 +224,6 @@ macro_rules! file_and_name_codes {
                 lint: None,
                 count_in_text: false,
                 explain: "A dotted type is a type of a package or of dom, read through the name its import brought in, like Stripe.Checkout.Session or dom.HTMLCanvasElement. Its first part names that module; a type of your own never has a dot.",
-            }
-            F037 {
-                meaning: "`Self` written outside an interface",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An interface doesn't know which type will implement it, so its functions write `Self` for that type. An impl is of one type, and writes that type's own name, as all other code does.",
             }
             F038 {
                 meaning: "a `where` name that is no type parameter of its function",

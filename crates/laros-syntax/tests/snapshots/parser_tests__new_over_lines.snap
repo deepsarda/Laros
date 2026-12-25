@@ -164,12 +164,13 @@ SOURCE_FILE@0..226
     WHITESPACE@116..117 " "
     EQ@117..118 "="
     WHITESPACE@118..119 " "
-    CALL_EXPR@119..142
-      FIELD_EXPR@119..140
-        CALL_EXPR@119..129
-          ERROR@119..127
-            NAME@119..122 "new"
-            WHITESPACE@122..123 " "
+    ERROR@119..122
+      NAME@119..122 "new"
+    WHITESPACE@122..123 " "
+    CALL_EXPR@123..142
+      FIELD_EXPR@123..140
+        CALL_EXPR@123..129
+          PATH_EXPR@123..127
             NAME@123..127 "Date"
           ARG_LIST@127..129
             L_PAREN@127..128 "("

@@ -56,8 +56,8 @@ pub use literal::{
 pub use misplaced::misplaced_items;
 pub use resolve::{
     BodyResolution, MissingName, NamesToOffer, ProjectMember, Resolution, ResolveAnchor, UsedAs,
-    calls_of_statements, provided_names, resolve_body, resolve_body_in_project,
-    resolve_signature_body, resolve_signature_body_in_project, with_imports,
+    provided_names, resolve_body, resolve_body_in_project, resolve_signature_body,
+    resolve_signature_body_in_project, with_imports,
 };
 pub use scope::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget, LostNames,

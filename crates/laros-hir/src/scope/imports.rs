@@ -5,9 +5,10 @@
 use std::sync::Arc;
 
 use laros_base::FilePath;
+use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{
     Anchor, Arg, Diagnostic, Edit, ImportPart, Message, NoteId,
-    messages::{F023, F024, F025, F026, F027, F028, F032, F050},
+    messages::{F023, F024, F025, F026, F027, F028, F050},
 };
 
 use crate::exports::FileExports;
@@ -206,14 +207,12 @@ fn resolve_import(
         ImportKind::Default(local) => {
             // A name error recovery lost has its error already, and nothing says it was one
             // name rather than some in braces.
-            if !local.is_missing() {
-                let file = Arg::At(Anchor::File(target.clone()));
-                let message = F032 {
-                    name: local.clone(),
-                    file,
-                    path: raw_path,
-                };
-                resolver.report_at_specifier(index, 0, message);
+            let written = "import X from";
+            if !local.is_missing()
+                && let Some(row) = words::row(written, Place::Import)
+            {
+                let at = resolver.specifier_anchor(index, 0);
+                resolver.report(Diagnostic::of_word(row, written, at));
             }
             resolver.insert_import_binding(local, FileBinding::ImportError, index, 0);
         }

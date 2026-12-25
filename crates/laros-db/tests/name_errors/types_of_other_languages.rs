@@ -1,32 +1,14 @@
-//! "A type's name from another language gets Laros's own name for it, since importing it would
-//! never help", so `int` is `number`, `str` is `string` and `Array<T>` is `List<T>`. "A type of
+//! "A type's name from another language gets an error that says what Laros has for it, since importing it
+//! would never help", so `int` is `number`, `str` is `string` and `Array<T>` is `List<T>`. "A type of
 //! yours with such a name is found first, as ever" (Language specification → Declarations →
-//! Scope). The error is the one for an unknown type.
+//! Scope). What the error says is the word's row in the table of words, so a test names the word alone.
 
-use laros_diagnostics::{Arg, NoteId, messages::F034};
+use crate::generic_types_of_other_languages::errors_of_names;
+use crate::{Expected, assert_errors, assert_no_errors, no_foreign_type, no_type, not_laros};
 
-use crate::{
-    Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type, not_laros,
-};
-
-/// `F034` for the type `name`, found nowhere, for which Laros writes `laros`.
-pub(crate) fn write_instead(name: &str, laros: &str) -> Expected {
-    error(F034::InLaros {
-        name,
-        fix: NoteId::WriteType.with([laros]),
-    })
-}
-
-/// Another language's name for a type, and Laros's.
-pub(crate) const NAMES: [(&str, &str); 8] = [
-    ("int", "number"),
-    ("float", "number"),
-    ("Number", "number"),
-    ("bool", "boolean"),
-    ("Boolean", "boolean"),
-    ("String", "string"),
-    ("str", "string"),
-    ("char", "string"),
+/// Another language's names for types that Laros has another name for.
+pub(crate) const NAMES: [&str; 8] = [
+    "int", "float", "Number", "bool", "Boolean", "String", "str", "char",
 ];
 
 /// Asserts that `marked`, with `name` in place of each `T`, has an error at each mark alone.
@@ -40,8 +22,8 @@ pub(crate) fn assert_named(path: &str, marked: &str, name: &str, expected: &Expe
 
 #[test]
 fn another_languages_type_gets_laross_own_name_wherever_a_type_is_written() {
-    for (name, laros) in NAMES {
-        let expected = write_instead(name, laros);
+    for name in NAMES {
+        let expected = no_foreign_type(name);
         for (path, marked) in [
             // A parameter, a return type, a type argument and a function type's parts.
             ("lib/a.lr", "function void f(«T» a) { }\n"),
@@ -89,8 +71,8 @@ fn another_languages_type_gets_laross_own_name_wherever_a_type_is_written() {
 /// start, rule 2), and with a name and a `=` after its `>` the line is plainly a declaration.
 #[test]
 fn a_type_argument_of_a_local_gets_laross_name_for_it() {
-    for (name, laros) in NAMES {
-        let expected = write_instead(name, laros);
+    for name in NAMES {
+        let expected = no_foreign_type(name);
         for marked in [
             "function void f() { List<«T»> a = [] }\n",
             "function void f() { mut Map<string, «T»> a = {} }\n",
@@ -103,8 +85,8 @@ fn a_type_argument_of_a_local_gets_laross_name_for_it() {
 
 #[test]
 fn a_lambdas_parameter_gets_laross_name_for_its_type() {
-    for (name, laros) in NAMES {
-        let expected = write_instead(name, laros);
+    for name in NAMES {
+        let expected = no_foreign_type(name);
         for marked in [
             "function void f(List<string> l) { l.map((«T» a) => 1) }\n",
             "function void f(List<string> l) { l.map((List<«T»> a) => 1) }\n",
@@ -131,8 +113,8 @@ fn a_lambdas_parameter_of_an_unknown_lowercase_type_is_one_unknown_type() {
 /// A call's type arguments are types too.
 #[test]
 fn a_calls_type_argument_gets_laross_name_for_it() {
-    for (name, laros) in NAMES {
-        let expected = write_instead(name, laros);
+    for name in NAMES {
+        let expected = no_foreign_type(name);
         for marked in [
             "function void f(string s) { log.info(json.parse<«T»>(s)) }\n",
             "function void f(string s) { log.info(json.parse<List<«T»>>(s)) }\n",
@@ -140,13 +122,8 @@ fn a_calls_type_argument_gets_laross_name_for_it() {
             assert_named("lib/a.lr", marked, name, &expected);
         }
     }
-    assert_errors(
-        &[(
-            "lib/a.lr",
-            "function void f(string s) { log.info(json.parse<«Array<int>»>(s)) }\n",
-        )],
-        &[write_instead("Array", "List<number>")],
-    );
+    let marked = "function void f(string s) { log.info(json.parse<«Array»<«int»>>(s)) }\n";
+    assert_errors(&[("lib/a.lr", marked)], &errors_of_names(marked));
 }
 
 /// `<` and `>` around values are two comparisons, though the text between them could be types.
@@ -165,7 +142,7 @@ fn two_comparisons_in_a_calls_arguments_are_no_type_arguments() {
 /// names, as in `p.why is Offline`. So a capitalized one waits for the type of the value.
 #[test]
 fn a_lowercase_type_after_is_gets_laross_name_for_it() {
-    for (name, laros) in NAMES {
+    for name in NAMES {
         if name.starts_with(|c: char| c.is_ascii_uppercase()) {
             let source = format!("function boolean f(string s) {{ return s is {name} }}\n");
             assert_no_errors(&[("lib/a.lr", &source)]);
@@ -174,89 +151,43 @@ fn a_lowercase_type_after_is_gets_laross_name_for_it() {
                 "lib/a.lr",
                 "function boolean f(string s) { return s is «T» }\n",
                 name,
-                &write_instead(name, laros),
+                &no_foreign_type(name),
             );
         }
     }
 }
 
-/// The error is at the whole type, whose fix is the whole type too, so a name it mends inside has
-/// no error of its own.
+/// "The error marks the name alone", so what an array holds has an error of its own.
 #[test]
-fn an_array_is_a_list_of_what_it_holds() {
-    for (written, laros) in [
-        ("Array<string>", "List<string>"),
-        ("Array<int>", "List<number>"),
-        ("Array<Boolean>", "List<boolean>"),
-        ("Array<Array<int>>", "List<List<number>>"),
-        ("Array<Array<int>?>", "List<List<number>?>"),
-        ("Array<((int) => bool)?>", "List<((number) => boolean)?>"),
-        (
-            "Array<(int, str) => Array<bool>>",
-            "List<(number, string) => List<boolean>>",
-        ),
-        ("Array<Map<String, R>>", "List<Map<string, R>>"),
+fn a_name_inside_an_array_has_an_error_beside_the_arrays() {
+    for marked in [
+        "«Array»<string>",
+        "«Array»<«int»>",
+        "«Array»<«Boolean»>",
+        "«Array»<«Array»<«int»>>",
+        "«Array»<«Array»<«int»>?>",
+        "«Array»<((«int») => «bool»)?>",
+        "«Array»<(«int», «str») => «Array»<«bool»>>",
+        "«Array»<Map<«String», R>>",
+        "«Array»<«Promise»<«int»>>",
+        "«Array»<«Ordr»>",
+        "Map<string, «Array»<«int»>>?",
     ] {
         for source in [
-            format!("function void f(«{written}» a) {{ }}\nrecord R {{ string s }}\n"),
-            format!("record R {{ «{written}» a }}\n"),
+            format!("function void f({marked} a) {{ }}\nrecord R {{ string s }}\n"),
+            format!("record R {{ {marked} a }}\n"),
+            format!("record R {{ List<{marked}> a; string b }}\n"),
         ] {
             println!("{source}");
-            assert_errors(&[("lib/a.lr", &source)], &[write_instead("Array", laros)]);
+            assert_errors(&[("lib/a.lr", &source)], &errors_of_names(marked));
         }
-    }
-    // Inside a type of Laros's own, the array alone is the mistake.
-    assert_errors(
-        &[(
-            "lib/a.lr",
-            "record R { Map<string, «Array<int>»>? a; «int» b }\n",
-        )],
-        &[
-            write_instead("Array", "List<number>"),
-            write_instead("int", "number"),
-        ],
-    );
-}
-
-#[test]
-fn a_mistake_in_an_array_that_its_fix_leaves_is_an_error_too() {
-    assert_errors(
-        &[("lib/a.lr", "function void f(«Array<«Ordr»>» a) { }\n")],
-        &[write_instead("Array", "List<Ordr>"), no_type("Ordr")],
-    );
-}
-
-fn promise() -> Expected {
-    no_foreign_type("Promise")
-}
-
-/// Laros has no name for a promise, so the one advice says what to write for both.
-#[test]
-fn an_array_of_promises_is_one_error_that_names_both() {
-    let expected = error(F034::InLaros {
-        name: "Array",
-        fix: NoteId::WriteAndUse.with([
-            Arg::from("List<…>"),
-            Arg::from("Promise"),
-            Arg::from(NoteId::UseAsync),
-        ]),
-    });
-    for marked in [
-        "function void f(«Array<Promise<int>>» a) { }\n",
-        "function void f(List<«Array<Promise<string>>»> a) { }\n",
-        "record R { «Array<Promise<int>>» a }\n",
-    ] {
-        assert_errors(&[("lib/a.lr", marked)], std::slice::from_ref(&expected));
     }
 }
 
 #[test]
 fn a_type_of_any_value_has_no_name_in_laros() {
     for name in ["any", "unknown", "object"] {
-        let expected = error(F034::InLaros {
-            name,
-            fix: NoteId::NoTypeForAnyValue,
-        });
+        let expected = no_foreign_type(name);
         for marked in [
             "function void f(«T» a, List<«T»> b) { }\n",
             "function «T» f() { return f() }\n",
@@ -270,16 +201,15 @@ fn a_type_of_any_value_has_no_name_in_laros() {
 #[test]
 fn a_type_of_yours_with_such_a_name_is_found_first() {
     for name in ["Number", "Boolean", "String"] {
-        let list = format!("List<{name}>");
         // Declared, imported, and a type parameter.
         assert_errors(
             &[(
                 "lib/a.lr",
                 &format!(
-                    "record {name} {{ string s }}\nfunction {name} f({name} a, «Array<{name}>» b) {{ return a }}\n"
+                    "record {name} {{ string s }}\nfunction {name} f({name} a, «Array»<{name}> b) {{ return a }}\n"
                 ),
             )],
-            &[write_instead("Array", &list)],
+            &[no_foreign_type("Array")],
         );
         assert_errors(
             &[
@@ -287,18 +217,18 @@ fn a_type_of_yours_with_such_a_name_is_found_first() {
                 (
                     "lib/a.lr",
                     &format!(
-                        "import {{ {name} }} from \"./b\"\nfunction {name} f({name} a, «Array<{name}>» b) {{ return a }}\n"
+                        "import {{ {name} }} from \"./b\"\nfunction {name} f({name} a, «Array»<{name}> b) {{ return a }}\n"
                     ),
                 ),
             ],
-            &[write_instead("Array", &list)],
+            &[no_foreign_type("Array")],
         );
         assert_errors(
             &[(
                 "lib/a.lr",
-                &format!("function {name} f<{name}>({name} a, «Array<{name}>» b) {{ return a }}\n"),
+                &format!("function {name} f<{name}>({name} a, «Array»<{name}> b) {{ return a }}\n"),
             )],
-            &[write_instead("Array", &list)],
+            &[no_foreign_type("Array")],
         );
     }
     assert_no_errors(&[(
@@ -316,6 +246,6 @@ fn a_global_of_javascripts_keeps_its_own_message() {
             "lib/a.lr",
             "function void f(«Promise»<string> a) { «Number»(\"1\") }\n",
         )],
-        &[promise(), not_laros("Number")],
+        &[no_foreign_type("Promise"), not_laros("Number")],
     );
 }

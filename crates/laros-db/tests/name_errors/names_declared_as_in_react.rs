@@ -1,14 +1,21 @@
-//! A function with an arrow, a call of React's and a `require` are one error each, and what they
-//! name counts as declared: "one mistake gives one message" (Compiler → 12. Diagnostics → What
-//! stops a flood of follow-on errors). So every use below, the calls of a setter and the reads of
-//! `.current` too, adds none, and a name that nothing declares is reported as ever.
+//! What a function with an arrow, a call of React's or a `require` names counts as declared: "one
+//! mistake gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
+//! So every use below, the calls of a setter and the reads of `.current` too, adds no error, and a name
+//! that nothing declares is reported as ever.
+//!
+//! "Where a call of one is the value of a `const`, a `let` or a `var`, the line's error is the one about
+//! the name" (API reference → 3.10 JavaScript globals and what replaces them). With the value on the next
+//! line, the word has an error of its own, which writes the whole declaration.
 
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S156, S181, S182},
 };
 
-use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
+use crate::{
+    Expected, assert_declares, assert_errors, assert_undeclared, error, no_foreign_type, not_laros,
+    unknown,
+};
 
 const COMPONENT: &str = "components/a.component.lr";
 const SERVER: &str = "lib/a.server.lr";
@@ -32,6 +39,42 @@ fn assert_adds_no_second_error(path: &str, text: &str, table: &[Row]) {
             used,
             &[no_word(word, fix), unknown("wrong1", None)],
         );
+    }
+}
+
+/// A declaration whose value a function from elsewhere gives: its word and its names, the value with
+/// `«…»` around the function's name and around a type that isn't Laros's, what the word's error says
+/// where the function's isn't on its line, and a use of what it declares with `«…»` around each name.
+type FromElsewhere = (
+    &'static str,
+    &'static str,
+    Option<&'static str>,
+    &'static str,
+);
+
+/// Asserts of each row of `table`, in the `§` of `text` with its use in the `¤`, what
+/// [`assert_adds_no_second_error`] does: on one line, and with the value on the next one.
+#[track_caller]
+fn assert_the_functions_name_is_the_error(path: &str, text: &str, table: &[FromElsewhere]) {
+    for (declared, value, of_the_word, used) in table {
+        let mut marked = value.split('«').skip(1).map(|rest| {
+            let (name, _) = rest.split_once('»').expect("a mark to close");
+            name
+        });
+        let mut expected = vec![not_laros(marked.next().expect("the function's name"))];
+        expected.extend(marked.map(no_foreign_type));
+        expected.push(unknown("wrong1", None));
+        let one_line = format!("{declared} = {value}");
+        assert_declares((path, text), (&one_line, ""), used, &expected);
+        let (word, names) = declared.split_once(' ').expect("a word and its names");
+        let mark = |word: &str| match of_the_word {
+            Some(_) => format!("«{word}»"),
+            None => String::from(word),
+        };
+        let two_lines = format!("{} {names} =\n    {value}", mark(word));
+        let of_the_word = of_the_word.map(|fix| no_word(word, fix));
+        let expected: Vec<Expected> = of_the_word.into_iter().chain(expected).collect();
+        assert_declares((path, text), (&two_lines, ""), used, &expected);
     }
 }
 
@@ -86,63 +129,63 @@ fn a_function_with_an_arrow_is_declared_with_its_parameters() {
 
 #[test]
 fn state_and_the_other_calls_of_react_are_declared_with_their_setters() {
-    let table: [Row; 9] = [
+    let table: [FromElsewhere; 9] = [
         (
-            "«const» [count, setCount] = useState(0)",
-            "const",
-            "Write `mut number count = 0`, and `count = …` for `setCount(…)`.",
+            "const [count, setCount]",
+            "«useState»(0)",
+            Some("Write `mut number count = 0`, and `count = …` for `setCount(…)`."),
             "«setCount»(«count» + 1)",
         ),
         (
-            "«const» [count, setCount] = React.useState<number>(0)",
-            "const",
-            "Write `mut number count = 0`, and `count = …` for `setCount(…)`.",
+            "const [count, setCount]",
+            "«React.useState»<number>(0)",
+            Some("Write `mut number count = 0`, and `count = …` for `setCount(…)`."),
             "«setCount»((number c) => c + «count»)",
         ),
         (
-            "«const» timer = useRef(0)",
-            "const",
-            "Write `mut number timer = 0`, and `timer` for `timer.current`.",
+            "const timer",
+            "«useRef»(0)",
+            Some("Write `mut number timer = 0`, and `timer` for `timer.current`."),
             "log.info(«timer».current)",
         ),
         (
-            "const box = «useRef»(null)",
-            "useRef",
-            "Use `ref` for an element, or `mut` for a value.",
+            "const box",
+            "«useRef»(null)",
+            None,
             "«box».current?.focus()",
         ),
         (
-            "«const» box = useRef<HTMLDivElement>(null)",
-            "const",
-            "Write `ref dom.HTMLDivElement box`, and `box` for `box.current`.",
+            "const box",
+            "«useRef»<«HTMLDivElement»>(null)",
+            Some("Write `ref dom.HTMLDivElement box`, and `box` for `box.current`."),
             "log.info(«box».current)",
         ),
         (
-            "«const» twice = useMemo<number>(() => n, [n])",
-            "const",
-            "Write `derived number twice = n`.",
+            "const twice",
+            "«useMemo»<number>(() => n, [n])",
+            Some("Write `derived number twice = n`."),
             "log.info(«twice»)",
         ),
         (
-            "«const» save = useCallback((a: number) => { log.info(a, n) }, [n])",
-            "const",
-            "Write a function, like function void save(number a) { … }.",
+            "const save",
+            "«useCallback»((a: number) => { log.info(a, n) }, [n])",
+            None,
             "«save»(1)",
         ),
         (
-            "const theme = «useContext»(ThemeContext)",
-            "useContext",
-            "Read it from a `store`, with `uses Theme` in the header.",
+            "const theme",
+            "«useContext»(ThemeContext)",
+            None,
             "log.info(«theme»)",
         ),
         (
-            "const { items, add } = «useContext»(CartContext)",
-            "useContext",
-            "Read it from a `store`, with `uses Cart` in the header.",
+            "const { items, add }",
+            "«useContext»(CartContext)",
+            None,
             "«add»(«items»)",
         ),
     ];
-    assert_adds_no_second_error(
+    assert_the_functions_name_is_the_error(
         COMPONENT,
         "component A(number n) {\n  §\n  <button on:click=@{() => { ¤ }}>@{n} @{«wrong1»}</button>\n}\n",
         &table,
@@ -155,7 +198,7 @@ fn a_context_is_declared_for_the_components_below_it() {
         &[(
             COMPONENT,
             concat!(
-                "«const» ThemeContext = createContext(\"light\")\n",
+                "const ThemeContext = «createContext»(\"light\")\n",
                 "component A() {\n",
                 "  const theme = «useContext»(ThemeContext)\n",
                 "  <ThemeContext><p>@{theme} @{ThemeContext.name} @{«wrong1»}</p></ThemeContext>\n",
@@ -163,11 +206,8 @@ fn a_context_is_declared_for_the_components_below_it() {
             ),
         )],
         &[
-            no_word("const", "Write a `store`, like store Theme { … }."),
-            no_word(
-                "useContext",
-                "Read it from a `store`, with `uses Theme` in the header.",
-            ),
+            not_laros("createContext"),
+            not_laros("useContext"),
             unknown("wrong1", None),
         ],
     );
@@ -179,45 +219,60 @@ fn a_context_is_declared_for_the_components_below_it() {
 
 #[test]
 fn a_required_module_and_the_names_out_of_it_are_declared() {
-    let table: [Row; 5] = [
+    let table: [FromElsewhere; 5] = [
         (
-            "«const» fs = require(\"fs\")",
-            "const",
-            "Write `import * as fs from \"node:fs\"` at the top of the file.",
+            "const fs",
+            "«require»(\"fs\")",
+            Some("Write `import * as fs from \"node:fs\"` at the top of the file."),
             "«fs».readFileSync(\"a\")",
         ),
         (
-            "«const» { join, resolve: full } = require('path')",
-            "const",
-            "Write `import { join, resolve as full } from \"node:path\"` at the top of the file.",
-            "«join»(«full»(\"a\"), \"b\")",
-        ),
-        (
-            "«var» chart = require(\"chart.js\")",
-            "var",
-            "Write `import chart from \"chart.js\"` at the top of the file.",
+            "var chart",
+            "«require»(\"chart.js\")",
+            Some("Write `import chart from \"chart.js\"` at the top of the file."),
             "«chart»(1)",
         ),
         (
-            "const app = «require»(\"express\")()",
-            "require",
-            "Use an `import` at the top of the file.",
+            "const app",
+            "«require»(\"express\")()",
+            None,
             "«app».listen(1)",
         ),
         (
-            "const read = «require»(\"fs\").readFileSync",
-            "require",
-            "Use an `import` at the top of the file.",
+            "const read",
+            "«require»(\"fs\").readFileSync",
+            None,
             "«read»(\"a\")",
         ),
+        (
+            "const { join, resolve: full }",
+            "«require»('path')",
+            Some(NAMES_OF_PATH),
+            "«join»(«full»(\"a\"), \"b\")",
+        ),
     ];
-    for text in [
-        "§\nfunction void f() { log.info(¤, «wrong1») }\n",
-        "function void f() {\n  §\n  log.info(¤, «wrong1»)\n}\n",
-    ] {
-        assert_adds_no_second_error(SERVER, text, &table);
-    }
+    let in_a_function = "function void f() {\n  §\n  log.info(¤, «wrong1»)\n}\n";
+    assert_the_functions_name_is_the_error(SERVER, in_a_function, &table);
+    let of_a_file = "§\nfunction void f() { log.info(¤, «wrong1») }\n";
+    let (names_of_path, others) = table.split_last().expect("a row");
+    assert_the_functions_name_is_the_error(SERVER, of_a_file, others);
+    // A file's constant takes nothing apart, so the names stand for the whole line there.
+    let (.., used) = *names_of_path;
+    assert_adds_no_second_error(
+        SERVER,
+        of_a_file,
+        &[(
+            "«const» { join, resolve: full } = require('path')",
+            "const",
+            NAMES_OF_PATH,
+            used,
+        )],
+    );
 }
+
+/// What the error of `const { join, resolve: full } = require('path')` says at the `const`.
+const NAMES_OF_PATH: &str =
+    "Write `import { join, resolve as full } from \"node:path\"` at the top of the file.";
 
 /// "Write two imports" is one error, and "every name counts as declared" (Language specification →
 /// Modules → Imports, rule 2): the first name, `* as All`, and each in the braces under its own name.

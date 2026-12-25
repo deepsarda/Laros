@@ -6,11 +6,13 @@
 
 use laros_base::{ArenaMap, Idx, Name};
 use laros_diagnostics::messages::{F007, F034};
+use laros_diagnostics::words::Place;
 use laros_hir::{
     BinaryOp, Block, BlockRole, BodyKind, BodyKinds, CallArg, Expr, ExprId, FileKind, ItemKind,
     Literal, NumberBits, Path, ResolveAnchor, Stmt, compute_body_kinds,
 };
 
+use crate::of_word;
 use crate::resolve::{Full, full, full_at, named_resolutions, resolution_text, resolve_first_item};
 
 fn e(raw: u32) -> ExprId {
@@ -30,6 +32,11 @@ fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
         .iter()
         .map(|&(a, b)| (String::from(a), String::from(b)))
         .collect()
+}
+
+fn assert_outside_a_test(at: ExprId) -> Full {
+    let (code, message, fix) = of_word("assert", Place::Statement);
+    (code, ResolveAnchor::Expr(at), message, fix, None)
 }
 
 fn not_declared(at: ExprId, name: &str, near: Option<&str>) -> Full {
@@ -169,8 +176,8 @@ fn a_mock_of_a_name_that_names_nothing_is_one_error_at_the_mock() {
 }
 
 /// "Outside every `test` declaration, the three words are ordinary names": a function may
-/// declare one, and calling an undeclared one is an unknown name, in a `.test.lr` file's helper
-/// function as anywhere else.
+/// declare one. Calling an `assert` that nobody declared gets the error of its row, in a `.test.lr`
+/// file's helper function as anywhere else.
 #[test]
 fn outside_a_test_assert_mock_and_provide_are_ordinary_names() {
     let src = concat!(
@@ -187,7 +194,7 @@ fn outside_a_test_assert_mock_and_provide_are_ordinary_names() {
             .all(|(_, s)| !matches!(s, Stmt::Assert(_) | Stmt::Mock { .. } | Stmt::Provide(_)))
     );
     let mock = crate::resolve::local(&body, "mock").into_raw();
-    assert_eq!(full(&res), [not_declared(e(1), "assert", None)]);
+    assert_eq!(full(&res), [assert_outside_a_test(e(1))]);
     assert_eq!(
         named_resolutions(&body, &res),
         pairs(&[
@@ -220,7 +227,7 @@ fn outside_a_test_assert_mock_and_provide_are_ordinary_names() {
             },
         ]
     );
-    assert_eq!(full(&res), [not_declared(e(0), "assert", None)]);
+    assert_eq!(full(&res), [assert_outside_a_test(e(0))]);
 }
 
 const HELPERS: &str = concat!(

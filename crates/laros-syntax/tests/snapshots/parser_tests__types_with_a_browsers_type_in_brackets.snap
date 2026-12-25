@@ -214,18 +214,26 @@ SOURCE_FILE@0..312
         WHITESPACE@250..251 " "
         EQ@251..252 "="
         WHITESPACE@252..253 " "
-        NAME@253..261 "useState"
-        LT@261..262 "<"
-        NAME@262..267 "Array"
-        LT@267..268 "<"
-        NAME@268..279 "HTMLElement"
-        GT@279..280 ">"
-        GT@280..281 ">"
-        L_PAREN@281..282 "("
-        LIST_EXPR@282..284
-          L_BRACKET@282..283 "["
-          R_BRACKET@283..284 "]"
-        R_PAREN@284..285 ")"
+        CALL_EXPR@253..285
+          PATH_EXPR@253..261
+            NAME@253..261 "useState"
+          TYPE_ARG_LIST@261..281
+            LT@261..262 "<"
+            NAME_TYPE@262..280
+              NAME@262..267 "Array"
+              TYPE_ARG_LIST@267..280
+                LT@267..268 "<"
+                NAME_TYPE@268..279
+                  NAME@268..279 "HTMLElement"
+                GT@279..280 ">"
+            GT@280..281 ">"
+          ARG_LIST@281..285
+            L_PAREN@281..282 "("
+            ARG@282..284
+              LIST_EXPR@282..284
+                L_BRACKET@282..283 "["
+                R_BRACKET@283..284 "]"
+            R_PAREN@284..285 ")"
       NEWLINE@285..286 "\n"
       WHITESPACE@286..288 "  "
       EXPR_STMT@288..296

@@ -35,7 +35,6 @@ pub(crate) use self::colon_eq::{
 };
 pub(crate) use self::examples::{fills_a_message, list_to_write, record_example, union_example};
 pub(crate) use self::laros_type::{LarosType, RefusedTypes, in_laros, refused_in_laros};
-pub use self::laros_type::{TypeTokens, WrittenOut};
 pub use self::names::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use self::names::{
     is_element, is_foreign_function_word, is_foreign_null, is_word_before_a_declaration,

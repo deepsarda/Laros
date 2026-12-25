@@ -114,6 +114,9 @@ pub struct Diagnostic {
     /// It only says again what another error does, on its line or another, or may only follow from one, as
     /// far as the stage that found it can tell. [One per line](crate::one_per_line()) leaves it out.
     pub repeats: bool,
+    /// It's about a word that [gives way](crate::words::WordRow::yields) to the row of a name on its
+    /// line, like the `new` of `new Date()`.
+    pub yields: bool,
 }
 
 impl Diagnostic {
@@ -128,6 +131,7 @@ impl Diagnostic {
             allow_on: None,
             more: 0,
             repeats: false,
+            yields: false,
         }
     }
 
@@ -393,6 +397,7 @@ mod tests {
                 allow_on: Some(Anchor::File(f)),
                 more: 0,
                 repeats: false,
+                yields: false,
             }
         );
     }

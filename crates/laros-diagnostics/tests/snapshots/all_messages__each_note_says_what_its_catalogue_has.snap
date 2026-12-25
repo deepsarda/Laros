@@ -97,11 +97,9 @@ OneMoreFileHasOne: 1 more file has one.
 MoreFilesHaveOne: «0» more files have one.
 WriteType: Write `«0»`.
 WriteTypeAsIn: Write the type it holds, as in `«0»`.
-NoTypeForAnyValue: Laros has no type for any value, so write the type it holds.
 DeclareRecordWithItsFields: Declare a record with the fields it has.
 DeclareRecordInAnotherFile: In another file, declare a record with the fields it has, and import it.
 NoTypeForAnyValueBefore: Laros has no type for any value, so write the type it holds before the name, like `«0»`.
-NoTypeOfReact: Laros has none of React's types, so write the type it holds.
 WriteAndUse: Write `«0»`, and for `«1»` use «2».
 WriteWithNothingFor: Write `«0»`, without `«1»`: Laros has none, and needs nothing in its place.
 WriteWithNoneOfReact: Write `«0»`, with the type it holds: Laros has none of React's types.

@@ -27,8 +27,9 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::parse_expr;
 use crate::parser::foreign::{NamedCall, at_foreign_null, call_at, is_declaring_word};
-use crate::parser::parts::{self, Names, end_of_part, end_of_unit, end_of_value, opens_at};
+use crate::parser::parts::{self, Names, end_of_part, end_of_unit, opens_at};
 use crate::parser::stmt::ValueSite;
+use crate::parser::stmt::decl::parse_stmt_value;
 use crate::parser::stmt::foreign_call::advice::{Advice, advice_for, left_out_of};
 use crate::parser::stmt::foreign_call::given_value::{GivenValue, given_value_at, nested_value_at};
 use crate::parser::stmt::foreign_call::global_call::{CallOfGlobal, call_of_global_at};
@@ -176,9 +177,6 @@ pub(super) struct ValueInWords<'a> {
     ty: Option<&'a str>,
     /// What Laros has.
     instead: NoteId,
-    call: NamedCall,
-    /// Where the value ends.
-    end: usize,
 }
 
 /// The declaration at the cursor with such a value, if one stands there.
@@ -277,18 +275,11 @@ fn value_in_words<'a>(
     };
     let called = call_of_global_at(p, function)?;
     let instead = called.in_words()?;
-    let end = if called.gives_a_promise() {
-        end_of_value(p, first).last
-    } else {
-        called.call.is_last.then_some(called.call.end)?
-    };
-    Some(ValueInWords {
+    (called.gives_a_promise() || called.call.is_last).then(|| ValueInWords {
         words,
         name: &p.text()[item.name],
         ty: item.ty.filter(|_| !called.gives_a_promise()),
         instead,
-        call: called.call,
-        end,
     })
 }
 
@@ -301,11 +292,21 @@ impl<'a> ForeignValue<'a> {
             | Self::InWords(ValueInWords { name, ty, .. }) => Declared::One { name, ty },
         }
     }
+
+    /// Whether its function has a row in the table of words, so its name is read as any other: the row
+    /// is the line's error, once name lookup finds nothing of that name.
+    const fn has_a_row(&self) -> bool {
+        match self {
+            Self::OfAnotherForm(ForeignCall { function, .. }) => !function.is_own_word(),
+            Self::InWords(_) => true,
+            Self::Given(_) | Self::Nothing(_) => false,
+        }
+    }
 }
 
 /// Reads the [declaration at the cursor](foreign_value_at) into the error node open around it. Its
-/// names are declared. The function is no name to look up, since the one error is about it, and
-/// what it's given is read as any value.
+/// names are declared. A function that [has a row](ForeignValue::has_a_row) is a name to look up. Any
+/// other is none, since the one error is about it, and what it's given is read as any value.
 pub(super) fn parse_foreign_value<'a>(p: &mut Parser<'a>, declaration: ForeignValue<'a>) {
     let Advice {
         at,
@@ -328,6 +329,11 @@ pub(super) fn parse_foreign_value<'a>(p: &mut Parser<'a>, declaration: ForeignVa
         Declared::One { .. } => {
             let value = p.start();
             parse_name_and_type(p);
+            if declaration.has_a_row() {
+                parse_value_of(p, declaration, copied);
+                value.complete(p, SyntaxKind::VALUE_DECL);
+                return;
+            }
             value.complete(p, SyntaxKind::VALUE_DECL);
         }
     }
@@ -366,20 +372,28 @@ pub(super) fn parse_value_of(
             }
             (called.call, None)
         }
-        ForeignValue::InWords(ValueInWords { call, end, .. }) => {
-            parse_call(p, call);
-            while !p.at(SyntaxKind::EOF) && p.nth_offset(0) < end {
-                p.bump_unit(); // what's done with a promise
-            }
+        ForeignValue::InWords(_) => {
+            parse_named_value(p);
             return;
         }
     };
-    parse_call(p, call);
+    if declaration.has_a_row() {
+        parse_named_value(p);
+    } else {
+        parse_call(p, call);
+    }
     for range in [copied, left_out].into_iter().flatten() {
         p.cover(range);
     }
     if !call.is_last {
         p.skip_rest_of_line();
+    }
+}
+
+/// Reads the `=` at the cursor and the value behind it, whose names are looked up.
+fn parse_named_value(p: &mut Parser<'_>) {
+    if p.eat(SyntaxKind::EQ) {
+        parse_stmt_value(p, "=");
     }
 }
 

@@ -1,10 +1,13 @@
 //! `everyFrame((dt) => { … })`: "a word of Laros's own that isn't a function can't be called … Each is
 //! one compile error at the word, which shows how it's written" (API reference → 3.10 JavaScript globals
-//! and what replaces them). The advice has a block in the lambda's place, so the types that the lambda's
-//! parameters lack are no second mistake: "one mistake gives one message" (Compiler → 12. Diagnostics →
-//! What stops a flood of follow-on errors).
+//! and what replaces them). The advice has a block in the lambda's place, so nothing is said of the types
+//! that the lambda's parameters lack: "A line shows one error" (`docs/errors.md` → One error for
+//! a line).
 
-use laros_diagnostics::{NoteId, messages::S103};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S103},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, no_function, not_laros, unknown};
 
@@ -34,7 +37,7 @@ fn no_type(name: &str, like: &str) -> Expected {
 
 /// What stands in the parentheses: lambdas with parameters that have no type, whose names count as
 /// declared.
-const GIVEN: [&str; 9] = [
+const GIVEN: [&str; 8] = [
     "(x) => { log.info(x) }",
     "(x) => log.info(x)",
     "x => log.info(x)",
@@ -43,8 +46,10 @@ const GIVEN: [&str; 9] = [
     "500, (x) => { log.info(x) }",
     "(x) => { log.info(x) }, 500",
     "(x) => log.info(x), [1, 2]",
-    "(\n    x,\n    y,\n  ) => {\n    log.info(x, y)\n  }",
 ];
+
+/// A lambda whose parameters stand on lines of their own, so each is told about its type.
+const ON_MORE_LINES: &str = "(\n    «x»,\n    «y»,\n  ) => {\n    log.info(x, y)\n  }";
 
 /// Where a call stands, with `§` for it.
 const PLACES: [(&str, &str); 6] = [
@@ -59,32 +64,59 @@ const PLACES: [(&str, &str); 6] = [
     ),
 ];
 
-#[test]
-fn a_lambda_with_no_types_given_to_a_word_of_laros_is_the_one_error_of_the_call() {
-    for word in WORDS {
-        for given in GIVEN {
-            for (path, place) in PLACES {
-                println!("{word}({given}) in {place}");
-                let file = place.replace('§', &format!("«{word}»({given})"));
-                assert_errors(&[(path, &file)], &[no_function(word)]);
-            }
+/// Asserts that a call of `name` with a lambda is the error `of_the_call`, and nothing more on its line.
+#[track_caller]
+fn assert_one_error_on_the_line_of_the_call(name: &str, of_the_call: &Expected) {
+    let (x, y) = (no_type("x", "string x"), no_type("y", "string y"));
+    let on_more_lines = [of_the_call.clone(), x, y];
+    let given = GIVEN.map(|given| (given, std::slice::from_ref(of_the_call)));
+    for (given, expected) in given
+        .into_iter()
+        .chain([(ON_MORE_LINES, &on_more_lines[..])])
+    {
+        for (path, place) in PLACES {
+            println!("{name}({given}) in {place}");
+            let file = place.replace('§', &format!("«{name}»({given})"));
+            assert_errors(&[(path, &file)], expected);
         }
     }
 }
 
-/// `requestAnimationFrame((time) => { … })`: the advice is the same block, so the lambda's head goes with
-/// the call here too.
 #[test]
-fn a_lambda_with_no_types_given_to_a_function_that_is_a_block_in_laros_is_the_one_error_of_the_call()
+fn a_lambda_with_no_types_given_to_a_word_of_laros_is_the_one_error_of_the_calls_line() {
+    for word in WORDS {
+        assert_one_error_on_the_line_of_the_call(word, &no_function(word));
+    }
+}
+
+/// `requestAnimationFrame((time) => { … })`: the advice is the same block.
+#[test]
+fn a_lambda_with_no_types_given_to_a_function_of_react_or_javascript_is_the_one_error_of_the_calls_line()
  {
     for name in FUNCTIONS {
-        for given in GIVEN {
-            for (path, place) in PLACES {
-                println!("{name}({given}) in {place}");
-                let file = place.replace('§', &format!("«{name}»({given})"));
-                assert_errors(&[(path, &file)], &[not_laros(name)]);
-            }
-        }
+        assert_one_error_on_the_line_of_the_call(name, &not_laros(name));
+    }
+}
+
+/// A list of parameters on lines of its own is wrong by itself, so it's told beside the call, also where
+/// the code ends in the middle of the lambda.
+#[test]
+fn a_parameter_below_the_call_lacks_its_type_where_the_lambda_is_cut_off() {
+    let never_closed = error(S021 {
+        open: "{",
+        close: NoteId::CloseBlock,
+    });
+    for name in FUNCTIONS {
+        println!("{name}");
+        let file = format!("«{name}»((\n «y»\n)=>«{{»");
+        assert_errors(
+            &[(LR, &file)],
+            &[
+                not_laros(name),
+                no_type("y", "string y"),
+                never_closed.clone(),
+            ],
+        );
     }
 }
 

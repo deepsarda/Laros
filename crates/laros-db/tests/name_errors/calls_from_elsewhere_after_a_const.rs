@@ -1,6 +1,5 @@
-//! "Where a call of one is the value of a `const`, a `let` or a `var`, both together are one error,
-//! whose advice is the Laros form: … `const n = len(xs)` gets 'Write its type, and `xs.length`, like
-//! `number n = xs.length`.' One that gives no value, like `useEffect` or `onMount`, is told to write
+//! "Where the name tells the value and its type, both together are one error, whose advice is the Laros
+//! form: `const n = len(xs)` gets 'Write its type, and `xs.length`, like `number n = xs.length`.' One that gives no value, like `useEffect` or `onMount`, is told to write
 //! its statement, and nothing about a type. It goes by the name alone, even where the file has a
 //! function of its own called that" (API reference → 3.10 JavaScript globals and what replaces them).
 //! So are the calls of JavaScript's own globals there, like `Math.max(a, b)` and `parseInt(text)`.
@@ -10,7 +9,8 @@
 use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::{
-    Expected, assert_declares, assert_errors, assert_no_errors, assert_undeclared, error, unknown,
+    Expected, assert_declares, assert_errors, assert_no_errors, assert_undeclared, error,
+    not_laros, unknown,
 };
 
 const LR: &str = "lib/a.lr";
@@ -179,7 +179,8 @@ fn a_call_that_gives_no_value_is_one_error_that_says_nothing_of_a_type() {
     }
 }
 
-/// JavaScript's names tell no type here, so the advice has a `…` for it.
+/// JavaScript's names tell no type here. The advice for `JSON.parse` has a `…` for it, and `fetch`, whose
+/// answer has more than one form in Laros, is the line's error by its own row.
 #[test]
 fn a_call_that_gives_a_value_of_any_type_is_one_error_that_leaves_the_type_open() {
     let parse = NoteId::WriteItsTypeAndValue.with([
@@ -188,17 +189,20 @@ fn a_call_that_gives_a_value_of_any_type_is_one_error_that_leaves_the_type_open(
     ]);
     let http = NoteId::WriteItsTypeAndUse.with([Arg::from("… n"), Arg::from(NoteId::UseHttp)]);
     for (path, place) in PLACES {
-        for (written, fix) in [
-            ("«const» n = JSON.parse(title)", &parse),
-            ("«const» n = fetch(title)", &http),
-            ("«const» n = await fetch(title)", &http),
+        let fetch = not_laros("fetch");
+        for (written, expected) in [
+            (
+                "«const» n = JSON.parse(title)",
+                vec![no("const", parse.clone())],
+            ),
+            ("const n = «fetch»(title)", vec![fetch.clone()]),
+            ("const n = await «fetch»(title)", vec![fetch.clone()]),
+            (
+                "«const» n =\n    «fetch»(title)",
+                vec![no("const", http.clone()), fetch],
+            ),
         ] {
-            assert_declares(
-                (path, place),
-                (written, ""),
-                "«n»",
-                &[no("const", fix.clone())],
-            );
+            assert_declares((path, place), (written, ""), "«n»", &expected);
         }
     }
     assert_no_errors(&[(

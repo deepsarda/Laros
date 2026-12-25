@@ -14,8 +14,8 @@ mod validate;
 pub use lexer::{Lexed, Mode, Piece, Token, lex};
 pub use name_case::{file_name_for, right_name};
 pub use parser::{
-    MAX_NESTING_DEPTH, Parse, TypeInLaros, TypeTokens, WrittenOut, file_takes_export, foreign_type,
-    parse_file, type_in_laros,
+    MAX_NESTING_DEPTH, Parse, TypeInLaros, file_takes_export, foreign_type, parse_file,
+    type_in_laros,
 };
 pub use quote::{TextSource, TokenList};
 // Entry points for examples, a whole file or a fragment of one, with `...` placeholders: for

@@ -4,10 +4,11 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F002, F003, F029, F032, F050, S156},
+    messages::{F002, F003, F029, F050, S156},
+    words::Place,
 };
 
-use crate::{Expected, assert_errors, assert_no_errors, error};
+use crate::{Expected, assert_errors, assert_no_errors, error, of_word};
 
 fn empty(fix: NoteId) -> Expected {
     error(F050 { fix })
@@ -299,10 +300,6 @@ fn a_one_name_import_of_a_laros_file_is_an_error_at_the_name() {
                 "import «A» from \"./b\"\nfunction void f(A a) { log.info(a) }\n",
             ),
         ],
-        &[error(F032 {
-            name: "A",
-            file: "lib/b.lr",
-            path: "./b",
-        })],
+        &[of_word("import X from", Place::Import)],
     );
 }

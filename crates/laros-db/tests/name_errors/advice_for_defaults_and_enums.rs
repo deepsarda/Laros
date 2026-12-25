@@ -162,7 +162,6 @@ fn a_prop_and_a_state_that_hold_nothing() {
             ["let b: string = null", state, state],
             ["let b: Optional[str] = None", state, state],
             ["mut b: str | None = None", state, state],
-            ["const [b, setB] = useState<string>(null)", state, state],
             ["b: str = None", "string? b = null", "string? b = null"],
         ],
     );

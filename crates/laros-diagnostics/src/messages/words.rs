@@ -1,16 +1,6 @@
 //! Words and signs of other languages. What Laros writes instead.
 
 messages! {
-    F032 {
-        holes: [name, file, path],
-        text: "«file» is a Laros file, which has no default export, so «name» can't be imported from it",
-        help: ["Import its declarations by name: import { … } from \"«path»\"."],
-    }
-    F037 {
-        holes: [],
-        text: "`Self` is written only inside an interface, where it means the type that implements it",
-        help: ["Write the type's own name instead."],
-    }
     S003 {
         holes: [sign, fix],
         text: "`«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",

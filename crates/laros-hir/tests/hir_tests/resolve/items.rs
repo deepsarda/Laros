@@ -4,7 +4,8 @@
 use laros_base::{ArenaMap, Idx, Name};
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F005, F007, F037},
+    messages::{F005, F007},
+    words::Place,
 };
 use laros_hir::{
     BodyOwner, Expr, FileKind, ItemKey, ItemKind, ItemName, Path, Resolution, ResolveAnchor, StdId,
@@ -15,7 +16,7 @@ use laros_syntax::parse_file;
 
 use crate::resolve::{Full, full, full_at, resolve_first_item, resolve_first_signature};
 use crate::{
-    RelatedLocal, RelatedLocalKind, body_anchor, fp, related_local, render_diag_fix,
+    RelatedLocal, RelatedLocalKind, body_anchor, fp, of_word, related_local, render_diag_fix,
     render_diag_message, said_at,
 };
 
@@ -84,11 +85,16 @@ fn every_frame_timer_binds_dt_parameter_cleanly() {
     assert_eq!(res.element_resolutions, ArenaMap::default());
 }
 
-/// `F037` at the body's type `ty`: "In an interface, `Self` means the type that implements it.
+/// The error for the body's type `ty`: "In an interface, `Self` means the type that implements it.
 /// Anywhere else it's a compile error, in an `impl` too, which writes the type's own name"
 /// (Types → Interfaces, rule 1).
 fn self_outside_an_interface(ty: u32) -> Full {
-    full_at(ResolveAnchor::TypeRef(Idx::from_raw(ty)), F037 {}, None)
+    let (code, message, fix) = of_word("Self", Place::Type);
+    let at = ResolveAnchor::TypePath {
+        ty: Idx::from_raw(ty),
+        last: 0,
+    };
+    (code, at, message, fix, None)
 }
 
 #[test]

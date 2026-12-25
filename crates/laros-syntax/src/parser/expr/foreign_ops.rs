@@ -85,9 +85,14 @@ impl NewValue<'_> {
     pub(super) fn parse(self, p: &mut Parser<'_>) -> CompletedMarker {
         match self {
             Self::Class(class) => {
+                let from = p.current_range().start();
                 let value = class.parse(p);
                 if let Some(span) = value.span(p) {
                     leave_gap_without_form(p, span);
+                    // The `new` before a name that's looked up isn't in the value's node.
+                    if from < span.start() {
+                        leave_gap_without_form(p, TextRange::new(from, span.end()));
+                    }
                 }
                 value
             }

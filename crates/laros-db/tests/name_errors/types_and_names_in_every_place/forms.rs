@@ -34,14 +34,10 @@ pub(super) enum Slip {
     /// A type made out of others: joined with `&`, or with names of fields in it, which are no
     /// types.
     Fields(&'static str),
-    /// A type of TypeScript's that makes another out of the one in its `< >`.
-    Made(&'static str),
     /// A word that names no type in any language.
     NoType(&'static str),
-    /// Another language's name for a type, and Laros's.
-    Named(&'static str, &'static str),
-    /// Another language's name for a type that Laros has none of.
-    Nameless(&'static str),
+    /// Another language's names for types, in order, each with the error of its row in the table of words.
+    Named(&'static [&'static str]),
     /// A type that already has a `?`, with the marks written after it.
     Marks(&'static str, &'static str),
     /// `void`, which no variable has.
@@ -87,9 +83,7 @@ const fn form(written: &'static str, slip: Slip, right: &'static str) -> Form {
     }
 }
 
-use Slip::{
-    Fields, Joined, Made, Marks, Named, Nameless, NoType, Order, Record, Twice, Type, Void, Word,
-};
+use Slip::{Fields, Joined, Marks, Named, NoType, Order, Record, Twice, Type, Void, Word};
 
 const NAMED: Slip = Record("{ name: string }", "record Value { string name }");
 const PAIR: Slip = Record(
@@ -119,27 +113,27 @@ pub(super) const TYPE_FIRST: &[Form] = &[
     form("string | number a", Joined("string | number", "string | number"), "Value a"),
     form("string | number | null a", Joined("string | number | null", "string | number"), "Value? a"),
     form("User | Admin a", Joined("User | Admin", "type User | type Admin"), "Value a").beside(TWO_RECORDS),
-    form("int a", Named("int", "number"), "number a"),
-    form("int? a", Named("int", "number"), "number? a"),
-    form("float a", Named("float", "number"), "number a"),
-    form("Number a", Named("Number", "number"), "number a"),
-    form("bool a", Named("bool", "boolean"), "boolean a"),
-    form("Boolean a", Named("Boolean", "boolean"), "boolean a"),
-    form("str a", Named("str", "string"), "string a"),
-    form("char a", Named("char", "string"), "string a"),
-    form("String a", Named("String", "string"), "string a"),
-    form("Array<string> a", Named("Array<string>", "List<string>"), "List<string> a"),
-    form("Array<int> a", Named("Array<int>", "List<number>"), "List<number> a"),
-    form("Vec<string> a", Named("Vec<string>", "List<string>"), "List<string> a"),
-    form("ArrayList<string> a", Named("ArrayList<string>", "List<string>"), "List<string> a"),
-    form("Record<string, number> a", Named("Record<string, number>", "Map<string, number>"), "Map<string, number> a"),
-    form("Dict<string, number> a", Named("Dict<string, number>", "Map<string, number>"), "Map<string, number> a"),
-    form("Dictionary<string, number> a", Named("Dictionary<string, number>", "Map<string, number>"), "Map<string, number> a"),
-    form("HashMap<string, number> a", Named("HashMap<string, number>", "Map<string, number>"), "Map<string, number> a"),
-    form("HashMap<string, int> a", Named("HashMap<string, int>", "Map<string, number>"), "Map<string, number> a"),
-    form("HashSet<string> a", Named("HashSet<string>", "Set<string>"), "Set<string> a"),
-    form("Readonly<string> a", Named("Readonly<string>", "string"), "string a"),
-    form("List<Vec<string>> a", Named("Vec<string>", "List<string>"), "List<List<string>> a"),
+    form("int a", Named(&["int"]), "number a"),
+    form("int? a", Named(&["int"]), "number? a"),
+    form("float a", Named(&["float"]), "number a"),
+    form("Number a", Named(&["Number"]), "number a"),
+    form("bool a", Named(&["bool"]), "boolean a"),
+    form("Boolean a", Named(&["Boolean"]), "boolean a"),
+    form("str a", Named(&["str"]), "string a"),
+    form("char a", Named(&["char"]), "string a"),
+    form("String a", Named(&["String"]), "string a"),
+    form("Array<string> a", Named(&["Array"]), "List<string> a"),
+    form("Array<int> a", Named(&["Array", "int"]), "List<number> a"),
+    form("Vec<string> a", Named(&["Vec"]), "List<string> a"),
+    form("ArrayList<string> a", Named(&["ArrayList"]), "List<string> a"),
+    form("Record<string, number> a", Named(&["Record"]), "Map<string, number> a"),
+    form("Dict<string, number> a", Named(&["Dict"]), "Map<string, number> a"),
+    form("Dictionary<string, number> a", Named(&["Dictionary"]), "Map<string, number> a"),
+    form("HashMap<string, number> a", Named(&["HashMap"]), "Map<string, number> a"),
+    form("HashMap<string, int> a", Named(&["HashMap", "int"]), "Map<string, number> a"),
+    form("HashSet<string> a", Named(&["HashSet"]), "Set<string> a"),
+    form("Readonly<string> a", Named(&["Readonly"]), "string a"),
+    form("List<Vec<string>> a", Named(&["Vec"]), "List<List<string>> a"),
     form("Pick<User, \"s\"> a", Fields("Pick<User, \"s\">"), "string a").beside(TWO_RECORDS),
     form("Omit<User, \"s\"> a", Fields("Omit<User, \"s\">"), "string a").beside(TWO_RECORDS),
     form("Omit<User, \"s\" | \"t\"> a", Fields("Omit<User, \"s\" | \"t\">"), "string a").beside(TWO_RECORDS),
@@ -147,12 +141,12 @@ pub(super) const TYPE_FIRST: &[Form] = &[
     form("User & Admin a", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
     form("User & Admin & Team a", Fields("User & Admin & Team"), "string a").beside(THREE_RECORDS),
     form("List<User & Admin> a", Fields("User & Admin"), "List<string> a").beside(TWO_RECORDS),
-    form("Partial<User> a", Made("Partial<User>"), "string a").beside(TWO_RECORDS),
-    form("List<int> a", Named("int", "number"), "List<number> a"),
-    form("Map<string, int> a", Named("int", "number"), "Map<string, number> a"),
-    form("any a", Nameless("any"), "string a"),
-    form("unknown a", Nameless("unknown"), "string a"),
-    form("object a", Nameless("object"), "string a"),
+    form("Partial<User> a", Named(&["Partial"]), "string a").beside(TWO_RECORDS),
+    form("List<int> a", Named(&["int"]), "List<number> a"),
+    form("Map<string, int> a", Named(&["int"]), "Map<string, number> a"),
+    form("any a", Named(&["any"]), "string a"),
+    form("unknown a", Named(&["unknown"]), "string a"),
+    form("object a", Named(&["object"]), "string a"),
     form("string?? a", Marks("string", "??"), "string? a"),
     form("void a", Void, "string a"),
 ];

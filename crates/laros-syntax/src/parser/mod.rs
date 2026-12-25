@@ -53,7 +53,7 @@ pub(crate) use cursor::{
 };
 pub(crate) use expr::value_in_laros;
 pub(crate) use foreign::laros_name_in_type;
-pub use foreign::{TypeInLaros, TypeTokens, WrittenOut, foreign_type, type_in_laros};
+pub use foreign::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest, WithoutParens};
 pub(crate) use recovery::ListItemEnd;

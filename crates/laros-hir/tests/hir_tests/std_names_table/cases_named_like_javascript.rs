@@ -47,7 +47,8 @@ fn replaced(at: ResolveAnchor, name: &str) -> Full {
 }
 
 /// Called or read a member of, a name is no case, so there each one that's a JavaScript global
-/// has its error: two do.
+/// has its error: two do. So does the `None` of `@sameSite` before a member, which is Python's and Rust's.
+/// Called, it may be a case with a value, of a union that this file never names.
 #[test]
 fn two_cases_of_the_names_table_are_named_like_a_replaced_javascript_global() {
     let spec = spec();
@@ -65,7 +66,11 @@ fn two_cases_of_the_names_table_are_named_like_a_replaced_javascript_global() {
     };
     let both = [("Error", "LogLevel"), ("Symbol", "MoneyDisplay")];
     assert_eq!(is_javascript(|name| format!("{name}(\"x\")")), both);
-    assert_eq!(is_javascript(|name| format!("{name}.iterator")), both);
+    let [error, symbol] = both;
+    assert_eq!(
+        is_javascript(|name| format!("{name}.iterator")),
+        [error, ("None", "@sameSite"), symbol]
+    );
 }
 
 #[test]

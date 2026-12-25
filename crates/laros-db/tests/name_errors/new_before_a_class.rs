@@ -1,7 +1,8 @@
-//! JavaScript's `new` in a whole program. The error at the `new` says it all, so the class's name isn't
-//! looked up beside it, and what's in its `( )` is, as anywhere (Language specification → Modules →
-//! Replaced JavaScript built-ins; API reference → 3.10 JavaScript globals and what replaces them).
-//! Without the `new`, the name alone gets the same table's error.
+//! JavaScript's `new` in a whole program (Language specification → Modules → Replaced JavaScript
+//! built-ins; API reference → 3.10 JavaScript globals and what replaces them). Where Laros writes the
+//! object in one way, the error at the `new` says it all, so the class's name isn't looked up beside it.
+//! Where that goes by what the object is for, the `new` gives way to the class's name, which gets the error
+//! that it has without one. What's in the `( )` is looked up as anywhere.
 //!
 //! What the error says to write is put in its place here, and leaves no error. A class that nothing
 //! declares may be a union's case, so whether there is one waits for the types, and none is here.
@@ -15,12 +16,6 @@ use crate::advice_put_into_the_program::{Advised, assert_advice_works};
 use crate::{Expected, assert_errors, error, no_foreign_type, not_laros, unknown};
 
 const LR: &str = "lib/a.lr";
-
-const DATE: &str = "Use `time.now()` and the date types.";
-const PROMISE: &str = "Use line order in server code, browser functions and worker functions, and an \
-                       `Async` in components.";
-const PATTERN: &str =
-    "Use `regex(\"…\")`, with its pattern written out as a string, and its type `Regex`.";
 
 /// `S149` at a `new`.
 fn no_new(advice: &str) -> Expected {
@@ -52,24 +47,10 @@ const IN_SCOPE: (&str, &str) = (
 /// `S149` is a mistake of the grammar and `F008` one of the names, so it takes the whole program to
 /// see that there's only one.
 #[test]
-fn a_new_is_the_one_error_and_its_classs_name_is_no_other() {
+fn a_new_is_the_one_error_where_laros_writes_the_object_in_one_way() {
     for (object, advice) in [
-        ("«new» Date()", DATE),
-        ("«new» Date", DATE),
-        ("«new» Date(a).getTime()", DATE),
-        ("«new» Error(a)", "Use `Result`, `?` and `panic`."),
-        ("«new» RegExp(a)", PATTERN),
-        ("«new» Intl.NumberFormat(a).format(1)", "Use `format.…`."),
-        ("«new» URL(a, b)", "Use `Url`."),
-        (
-            "«new» WeakMap<User, string>()",
-            "Write this code without `WeakMap`: Laros has none, and needs nothing in its place.",
-        ),
         ("«new» Set(xs)", "Write `Set.from(xs)` instead."),
         ("«new» Map<string, User>()", "Write `{}` instead."),
-        ("«new» Promise((resolve) => resolve(1))", PROMISE),
-        ("«new» Promise((resolve, reject) => { reject(a) })", PROMISE),
-        ("«new» Promise(r => { r(a) })", PROMISE),
         ("«new» Stripe(a)", "Call the class's name: Stripe(a)."),
         ("«new» Item(1)", "Call the class's name: Item(1)."),
         ("«new» User(a)", "Write `User { … }` instead."),
@@ -81,53 +62,77 @@ fn a_new_is_the_one_error_and_its_classs_name_is_no_other() {
     }
 }
 
-/// Only the class's name is part of the error at the `new`.
+/// "`new Date()` is about the `Date`" (`docs/errors.md` → One error for a line).
+#[test]
+fn the_classs_name_is_the_one_error_where_what_to_write_goes_by_what_the_object_is_for() {
+    for (object, class) in [
+        ("new «Date»()", "Date"),
+        ("new «Date»", "Date"),
+        ("new «Date»(a).getTime()", "Date"),
+        ("new «Error»(a)", "Error"),
+        ("new «RegExp»(a)", "RegExp"),
+        ("new «Intl»", "Intl"),
+        ("new «Intl».NumberFormat(a).format(1)", "Intl"),
+        ("new «Intl.Collator»().compare(a, b)", "Intl.Collator"),
+        ("new «URL»(a, b)", "URL"),
+        ("new «WeakMap»<User, string>()", "WeakMap"),
+        ("new «Promise»((resolve) => resolve(1))", "Promise"),
+        (
+            "new «Promise»((resolve, reject) => { reject(a) })",
+            "Promise",
+        ),
+        ("new «Promise»(r => { r(a) })", "Promise"),
+    ] {
+        println!("{object}");
+        assert_errors(&[(LR, &with(object))], &[not_laros(class)]);
+    }
+}
+
+/// Only the class's name is part of the error of a `new`.
 #[test]
 fn a_name_in_the_parentheses_of_a_new_is_looked_up_as_ever() {
     let nope = unknown("nope", None);
-    for (object, advice, others) in [
+    for (object, of_the_new, other) in [
         (
             "«new» Set(«nope»)",
-            "Write `Set.from(nope)` instead.",
-            vec![nope.clone()],
+            no_new("Write `Set.from(nope)` instead."),
+            nope.clone(),
         ),
         (
             "«new» Set([a, «nope»])",
-            "Write `Set(a, nope)` instead.",
-            vec![nope.clone()],
+            no_new("Write `Set(a, nope)` instead."),
+            nope.clone(),
         ),
         (
             "«new» Map([[\"a\", «nope»]])",
-            "Write `{ \"a\": nope }` instead.",
-            vec![nope.clone()],
+            no_new("Write `{ \"a\": nope }` instead."),
+            nope.clone(),
         ),
-        ("«new» Date(«nope»)", DATE, vec![nope.clone()]),
-        ("«new» RegExp(«nope», a)", PATTERN, vec![nope.clone()]),
+        ("new «Date»(«nope»)", not_laros("Date"), nope.clone()),
+        ("new «RegExp»(«nope», a)", not_laros("RegExp"), nope.clone()),
         (
             "«new» Stripe(«nope»).b",
-            "Call the class's name: Stripe(nope).b.",
-            vec![nope.clone()],
+            no_new("Call the class's name: Stripe(nope).b."),
+            nope.clone(),
         ),
         (
-            "«new» Promise((resolve) => «nope»(resolve))",
-            PROMISE,
-            vec![nope],
+            "new «Promise»((resolve) => «nope»(resolve))",
+            not_laros("Promise"),
+            nope,
         ),
         (
-            "«new» Promise((resolve) => «setTimeout»(resolve, 5))",
-            PROMISE,
-            vec![not_laros("setTimeout")],
+            "new «Promise»((resolve) => «setTimeout»(resolve, 5))",
+            not_laros("Promise"),
+            not_laros("setTimeout"),
         ),
         (
-            "«new» Error(«Date.now»())",
-            "Use `Result`, `?` and `panic`.",
-            vec![not_laros("Date.now")],
+            "new «Error»(«Date.now»())",
+            not_laros("Error"),
+            not_laros("Date.now"),
         ),
     ] {
         println!("{object}");
-        let mut expected = vec![no_new(advice)];
-        expected.extend(others);
-        assert_errors(&[(LR, &with(object))], &expected);
+        assert_errors(&[(LR, &with(object))], &[of_the_new, other]);
     }
 }
 
@@ -181,7 +186,7 @@ fn reg_exp_by_itself_is_replaced_by_regex() {
 /// The types at a glance).
 #[test]
 fn reg_exp_as_a_type_is_replaced_by_regex_too() {
-    let no_reg_exp = no_foreign_type("RegExp").rewritten_as("Regex");
+    let no_reg_exp = no_foreign_type("RegExp");
     for file in [
         "function void g(«RegExp» r) { log.info(r) }\n",
         "function void g(«RegExp»? r, List<string> xs) { log.info(r, xs) }\n",
@@ -203,30 +208,33 @@ fn reg_exp_as_a_type_is_replaced_by_regex_too() {
     }]);
 }
 
-/// "Where a call of one is the value of a `const`, … both together are one error, whose advice is the
-/// Laros form".
+/// "Where a call of one is the value of a `const`, … the line's error is the one about the name". With the
+/// value on the next line, the `const` has its own.
 #[test]
-fn a_reducer_is_one_error_by_itself_and_one_with_its_const() {
+fn a_reducer_is_the_same_error_by_itself_and_as_a_consts_value() {
     let file = concat!(
         "function number step(number state, string action) { return state + action.length }\n",
         "function void f() {\n",
         "  log.info(«useReducer»(step, 0))\n",
-        "  «const» [state, dispatch] = useReducer(step, 0)\n",
-        "  log.info(state, dispatch)\n",
+        "  const [state, dispatch] = «useReducer»(step, 0)\n",
+        "  «const» [below, send] =\n    «useReducer»(step, 0)\n",
+        "  log.info(state, dispatch, below, send)\n",
         "}\n",
     );
     assert_errors(
         &[(LR, file)],
         &[
             not_laros("useReducer"),
+            not_laros("useReducer"),
             error(S156 {
                 word: "const",
                 fix: NoteId::WriteItAndItsUses.with([
-                    "mut number state = 0",
-                    "state = step(state, …)",
-                    "dispatch(…)",
+                    "mut number below = 0",
+                    "below = step(below, …)",
+                    "send(…)",
                 ]),
             }),
+            not_laros("useReducer"),
         ],
     );
 }
@@ -370,17 +378,17 @@ fn what_the_error_names_for_an_object_is_there_in_laros() {
         ],
         [
             "new Intl.Segmenter(\"en\").segment(a)",
-            "text.graphemes(s)",
+            "text.graphemes",
             "text.graphemes(a)",
         ],
         [
             "new Intl.NumberFormat(\"en\").format(1)",
-            "format.…",
+            "format",
             "format.number(1)",
         ],
         ["new Number(a)", "number.parse(text)", "number.parse(a)"],
         ["new Array(3)", "List.range", "List.range(0, 3)"],
-        ["new RegExp(a)", "regex(\"…\")", "regex(\"a\")"],
+        ["new RegExp(a)", "regex", "regex(\"a\")"],
         ["new Error(a)", "panic", "panic(a)"],
         ["new User(a)", "User { … }", "User { id: a }"],
         ["new User({ id: a })", "User { … }", "User { id: a }"],

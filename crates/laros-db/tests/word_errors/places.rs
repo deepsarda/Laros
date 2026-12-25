@@ -4,7 +4,7 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::words::{Place, QuickFix, RowId, row};
+use laros_diagnostics::words::{Place, QuickFix, RowId, Topic, row};
 
 use super::{
     File, Found, Wrong, assert_all, error_of_row, undeclared, unmarked, without_fix, words_at,
@@ -158,11 +158,6 @@ fn a_name_has_the_error_of_its_row_wherever_a_value_stands() {
     assert_all(|wrong| {
         for (id, _, word) in words_at(Place::Name) {
             for (how, code) in USES {
-                // It has no row's error anywhere yet, since a union that this file never names may have a
-                // case called so. Before a member, it's any name that nobody declared.
-                if word == "None" && matches!(how, Use::BeforeMember | Use::BeforeMethod) {
-                    continue;
-                }
                 check_in(wrong, &VALUES, code, (id, word), |path, mark| {
                     match (word, how) {
                         // Each is a case of one of Laros's own unions: `logLevel: Error`.
@@ -449,52 +444,56 @@ const TYPES: [File<'_>; 23] = [
     ),
 ];
 
-/// The types whose error is the one of their row: JavaScript's globals. Those of other languages, like
-/// `int` and `ReactNode`, still have errors from before the table.
-pub(super) const TYPES_OF_JAVASCRIPT: [&str; 17] = [
-    "BigInt",
-    "Date",
-    "Error",
-    "Function",
-    "Intl",
-    "JSON",
-    "Promise",
-    "Proxy",
-    "Reflect",
-    "RegExp",
-    "Symbol",
-    "TextDecoder",
-    "TextEncoder",
-    "URL",
-    "URLSearchParams",
-    "WeakMap",
-    "WeakRef",
-];
-
-/// So that a type which gets the error of its row is tested in every place, like the others.
-#[test]
-fn no_other_type_has_the_error_of_its_row_yet() {
-    let mut has_its_rows = Vec::new();
-    for (id, _, word) in words_at(Place::Type) {
-        let (text, mark) = program(TYPES[0].1, &format!("«{word}»"));
-        let expected = error_of_row(id, word, &text, mark);
-        let found = super::errors_of(&[(TYPES[0].0, &text)]);
-        if found.iter().any(|error| error.said == expected.said) {
-            has_its_rows.push(word);
+/// What's written behind `word`, a type's name. A program may well call a type of its own `Record`, and only
+/// miss its import, so such a name has the error of its row only with type arguments.
+pub(super) fn type_args_behind(word: &str) -> &'static str {
+    match word {
+        "Dict" | "Dictionary" | "Record" => "<string, number>",
+        "Dispatch" | "Omit" | "Option" | "Optional" | "Partial" | "Pick" | "Readonly" | "Vec" => {
+            "<string>"
         }
+        _ => "",
     }
-    has_its_rows.sort_unstable();
-    assert_eq!(has_its_rows, TYPES_OF_JAVASCRIPT);
+}
+
+/// The places of [`TYPES`] where `word` is read as a type, and is wrong as one. An interface's functions
+/// may write `Self`. A `nil` where a statement starts, and in a call's `< >`, is read as the value that it
+/// is in other languages.
+fn places_of_type(word: &str) -> Vec<File<'static>> {
+    let is_wrong = |&(_, place): &File<'_>| match word {
+        "Self" => !place.starts_with("interface"),
+        "nil" | "undefined" => {
+            let of_code = ["  § a = ", "mut §", "parse<§>"];
+            !of_code.iter().any(|code| place.contains(code))
+        }
+        _ => true,
+    };
+    TYPES.into_iter().filter(is_wrong).collect()
 }
 
 #[test]
 fn a_type_has_the_error_of_its_row_wherever_a_type_stands() {
     assert_all(|wrong| {
-        let of_javascript = |word: &str| TYPES_OF_JAVASCRIPT.contains(&word);
-        for (id, _, word) in words_at(Place::Type).filter(|(.., word)| of_javascript(word)) {
-            check_in(wrong, &TYPES, "«§»", (id, word), |_, _| None);
-            for (path, place) in TYPES {
-                // The browser's types, reached through `dom`, are the same.
+        for (id, _, word) in words_at(Place::Type) {
+            let code = format!("«§»{}", type_args_behind(word));
+            check_in(wrong, &places_of_type(word), &code, (id, word), |_, _| None);
+        }
+    });
+}
+
+/// The browser's types are reached through `dom`. It has none of JavaScript's, so `dom.Date` gets the same
+/// error as `Date`.
+#[test]
+fn a_type_behind_dom_has_the_error_of_its_row_without_a_quick_fix() {
+    let is_a_global =
+        |word: &str| row(word, Place::Name).is_some_and(|row| row.row().topic != Topic::Browser);
+    let words: Vec<_> = words_at(Place::Type)
+        .filter(|(.., word)| is_a_global(word))
+        .collect();
+    assert!(words.len() > 20, "{} types", words.len());
+    assert_all(|wrong| {
+        for (id, _, word) in words {
+            for (path, place) in places_of_type(word) {
                 let (text, mark) = program(place, &format!("dom.«{word}»"));
                 let expected = without_fix(id, word, mark);
                 wrong.check(&[(path, &text)], &[expected]);
@@ -509,7 +508,7 @@ fn a_type_has_the_error_of_its_row_wherever_a_type_stands() {
 fn a_word_with_two_places_has_the_row_of_the_place_where_it_stands() {
     let both: Vec<&str> = words_at(Place::Type)
         .map(|(.., word)| word)
-        .filter(|word| TYPES_OF_JAVASCRIPT.contains(word) && row(word, Place::Name).is_some())
+        .filter(|word| row(word, Place::Name).is_some())
         .collect();
     assert!(both.len() > 15, "{both:?}");
     assert_all(|wrong| {

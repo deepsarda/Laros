@@ -16,10 +16,11 @@ SOURCE_FILE@0..112
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    CALL_EXPR@4..17
-      ERROR@4..15
-        NAME@4..7 "new"
-        WHITESPACE@7..8 " "
+    ERROR@4..7
+      NAME@4..7 "new"
+    WHITESPACE@7..8 " "
+    CALL_EXPR@8..17
+      PATH_EXPR@8..15
         NAME@8..15 "WeakMap"
       ARG_LIST@15..17
         L_PAREN@15..16 "("
@@ -31,10 +32,11 @@ SOURCE_FILE@0..112
     WHITESPACE@19..20 " "
     EQ@20..21 "="
     WHITESPACE@21..22 " "
-    CALL_EXPR@22..49
-      ERROR@22..33
-        NAME@22..25 "new"
-        WHITESPACE@25..26 " "
+    ERROR@22..25
+      NAME@22..25 "new"
+    WHITESPACE@25..26 " "
+    CALL_EXPR@26..49
+      PATH_EXPR@26..33
         NAME@26..33 "WeakMap"
       TYPE_ARG_LIST@33..47
         LT@33..34 "<"
@@ -55,10 +57,11 @@ SOURCE_FILE@0..112
     WHITESPACE@51..52 " "
     EQ@52..53 "="
     WHITESPACE@53..54 " "
-    CALL_EXPR@54..68
-      ERROR@54..65
-        NAME@54..57 "new"
-        WHITESPACE@57..58 " "
+    ERROR@54..57
+      NAME@54..57 "new"
+    WHITESPACE@57..58 " "
+    CALL_EXPR@58..68
+      PATH_EXPR@58..65
         NAME@58..65 "WeakRef"
       ARG_LIST@65..68
         L_PAREN@65..66 "("
@@ -73,10 +76,11 @@ SOURCE_FILE@0..112
     WHITESPACE@70..71 " "
     EQ@71..72 "="
     WHITESPACE@72..73 " "
-    CALL_EXPR@73..89
-      ERROR@73..82
-        NAME@73..76 "new"
-        WHITESPACE@76..77 " "
+    ERROR@73..76
+      NAME@73..76 "new"
+    WHITESPACE@76..77 " "
+    CALL_EXPR@77..89
+      PATH_EXPR@77..82
         NAME@77..82 "Proxy"
       ARG_LIST@82..89
         L_PAREN@82..83 "("
@@ -97,10 +101,11 @@ SOURCE_FILE@0..112
     WHITESPACE@91..92 " "
     EQ@92..93 "="
     WHITESPACE@93..94 " "
-    CALL_EXPR@94..111
-      ERROR@94..106
-        NAME@94..97 "new"
-        WHITESPACE@97..98 " "
+    ERROR@94..97
+      NAME@94..97 "new"
+    WHITESPACE@97..98 " "
+    CALL_EXPR@98..111
+      PATH_EXPR@98..106
         NAME@98..106 "Function"
       ARG_LIST@106..111
         L_PAREN@106..107 "("

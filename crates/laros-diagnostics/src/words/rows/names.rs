@@ -48,8 +48,8 @@ const fn own_word(
 pub(super) const ROWS: &[WordRow] = &[
     // Other languages'.
     name(&["lambda"], LACKS, Lambdas, &[ARROW]),
-    // Many a union has a case `None`, so only type checking can ask for it.
-    name(&["None"], LACKS, Null, &["Write `null` instead."]).swap("null"),
+    // Many a union has a case `None`, so only type checking can tell one by itself from that, and swap it.
+    name(&["None"], LACKS, Null, &["Write `null` instead."]).own_fix(),
     name(&["nil", "undefined"], LACKS, Null, &[
         "Write `null` instead. It's the only empty value there is.",
     ]).own_fix(),

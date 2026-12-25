@@ -18,10 +18,11 @@ SOURCE_FILE@0..309
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    CALL_EXPR@4..40
-      ERROR@4..15
-        NAME@4..7 "new"
-        WHITESPACE@7..8 " "
+    ERROR@4..7
+      NAME@4..7 "new"
+    WHITESPACE@7..8 " "
+    CALL_EXPR@8..40
+      PATH_EXPR@8..15
         NAME@8..15 "Promise"
       ARG_LIST@15..40
         L_PAREN@15..16 "("
@@ -53,10 +54,11 @@ SOURCE_FILE@0..309
     WHITESPACE@42..43 " "
     EQ@43..44 "="
     WHITESPACE@44..45 " "
-    CALL_EXPR@45..93
-      ERROR@45..56
-        NAME@45..48 "new"
-        WHITESPACE@48..49 " "
+    ERROR@45..48
+      NAME@45..48 "new"
+    WHITESPACE@48..49 " "
+    CALL_EXPR@49..93
+      PATH_EXPR@49..56
         NAME@49..56 "Promise"
       ARG_LIST@56..93
         L_PAREN@56..57 "("
@@ -99,10 +101,11 @@ SOURCE_FILE@0..309
     WHITESPACE@95..96 " "
     EQ@96..97 "="
     WHITESPACE@97..98 " "
-    CALL_EXPR@98..132
-      ERROR@98..109
-        NAME@98..101 "new"
-        WHITESPACE@101..102 " "
+    ERROR@98..101
+      NAME@98..101 "new"
+    WHITESPACE@101..102 " "
+    CALL_EXPR@102..132
+      PATH_EXPR@102..109
         NAME@102..109 "Promise"
       ARG_LIST@109..132
         L_PAREN@109..110 "("
@@ -137,10 +140,11 @@ SOURCE_FILE@0..309
     WHITESPACE@134..135 " "
     EQ@135..136 "="
     WHITESPACE@136..137 " "
-    CALL_EXPR@137..183
-      ERROR@137..148
-        NAME@137..140 "new"
-        WHITESPACE@140..141 " "
+    ERROR@137..140
+      NAME@137..140 "new"
+    WHITESPACE@140..141 " "
+    CALL_EXPR@141..183
+      PATH_EXPR@141..148
         NAME@141..148 "Promise"
       TYPE_ARG_LIST@148..154
         LT@148..149 "<"
@@ -186,10 +190,11 @@ SOURCE_FILE@0..309
     PREFIX_EXPR@188..236
       KW_AWAIT@188..193 "await"
       WHITESPACE@193..194 " "
-      CALL_EXPR@194..236
-        ERROR@194..205
-          NAME@194..197 "new"
-          WHITESPACE@197..198 " "
+      ERROR@194..197
+        NAME@194..197 "new"
+      WHITESPACE@197..198 " "
+      CALL_EXPR@198..236
+        PATH_EXPR@198..205
           NAME@198..205 "Promise"
         ARG_LIST@205..236
           L_PAREN@205..206 "("
@@ -224,10 +229,11 @@ SOURCE_FILE@0..309
     WHITESPACE@238..239 " "
     EQ@239..240 "="
     WHITESPACE@240..241 " "
-    CALL_EXPR@241..287
-      ERROR@241..252
-        NAME@241..244 "new"
-        WHITESPACE@244..245 " "
+    ERROR@241..244
+      NAME@241..244 "new"
+    WHITESPACE@244..245 " "
+    CALL_EXPR@245..287
+      PATH_EXPR@245..252
         NAME@245..252 "Promise"
       ARG_LIST@252..287
         L_PAREN@252..253 "("
@@ -255,10 +261,11 @@ SOURCE_FILE@0..309
     WHITESPACE@289..290 " "
     EQ@290..291 "="
     WHITESPACE@291..292 " "
-    CALL_EXPR@292..308
-      ERROR@292..303
-        NAME@292..295 "new"
-        WHITESPACE@295..296 " "
+    ERROR@292..295
+      NAME@292..295 "new"
+    WHITESPACE@295..296 " "
+    CALL_EXPR@296..308
+      PATH_EXPR@296..303
         NAME@296..303 "Promise"
       ARG_LIST@303..308
         L_PAREN@303..304 "("

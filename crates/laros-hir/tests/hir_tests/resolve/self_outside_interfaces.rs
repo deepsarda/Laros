@@ -1,18 +1,22 @@
 //! "In an interface, `Self` means the type that implements it. Anywhere else it's a compile
 //! error, in an `impl` too, which writes the type's own name" (Language specification → Types →
 //! Interfaces, rule 1). Each place a file can write a type is checked with a `Self`: one error
-//! there, `F037`, and the name resolves to nothing, so nothing after it is reported.
+//! there, and the name resolves to nothing, so nothing after it is reported.
 
-use laros_diagnostics::messages::F037;
+use laros_diagnostics::words::Place;
 
+use crate::of_word;
 use crate::resolve::where_names::not_its_type_parameter;
 use crate::resolve::whole_file::{Found, resolve_whole_file};
 
 fn self_at(at: &str) -> Found {
+    let (code, message, fix) = of_word("Self", Place::Type);
     Found {
+        code,
         at: String::from(at),
         text: String::from("Self"),
-        ..Found::saying(F037 {})
+        message,
+        fix,
     }
 }
 

@@ -2,8 +2,6 @@
 
 use std::borrow::Cow;
 
-use laros_base::TextRange;
-
 /// A part of what's written, in order.
 #[derive(Debug)]
 pub(super) struct Piece<'a> {
@@ -30,8 +28,6 @@ pub(super) struct Meant {
     pub(super) args: usize,
     /// Whether it's meant whatever number of them is written.
     pub(super) is_nobodys_own: bool,
-    /// Where the other language's name stands.
-    pub(super) written: TextRange,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,9 +83,8 @@ pub(super) struct Open<'a> {
     pub(super) owner: Option<Written>,
     /// What Laros calls that type.
     pub(super) meant: Option<Meant>,
-    /// Where the type arguments end that Laros's type takes, once more of them follow: the piece
-    /// and the place in the text.
-    pub(super) enough: Option<(usize, usize)>,
+    /// The piece at which the type arguments end that Laros's type takes, once more of them follow.
+    pub(super) enough: Option<usize>,
     /// Whether these are the `< >` of `Readonly<T>`.
     pub(super) is_argument: bool,
     /// The fields of a record.

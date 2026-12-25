@@ -101,14 +101,7 @@ pub(super) const ROWS: &[Row] = &[
             Theirs("runs.current"),
         ],
     ),
-    declared(
-        "const go = useCallback(() => a, [a])",
-        &[Write(
-            "function … go() { … }",
-            IN_A_COMPONENT,
-            "function number go() { return a }",
-        )],
-    ),
+    declared("const go = useCallback(() => a, [a])", &[]),
     declared(
         "const Theme = createContext(\"light\")",
         &[

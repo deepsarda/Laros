@@ -107,7 +107,7 @@ const TOLD: [(&str, &str); 19] = [
 ];
 
 /// A call whose Laros form the code doesn't tell: its function's name, and the advice there.
-const NOT_TOLD: [(&str, &str, &str); 7] = [
+const NOT_TOLD: [(&str, &str, &str); 11] = [
     (
         "useRef(null)",
         "useRef",
@@ -143,19 +143,25 @@ const NOT_TOLD: [(&str, &str, &str); 7] = [
         "useContext",
         "Read it from a `store`, with `uses Cart` in the header.",
     ),
-];
-
-/// `useCallback` is "nothing: write the function by itself": the call, and the function's header.
-const CALLBACKS: [(&str, &str); 4] = [
-    ("useCallback(() => g(), [])", "… a()"),
+    (
+        "useCallback(() => g(), [])",
+        "useCallback",
+        "Use the function by itself.",
+    ),
     (
         "useCallback((x: number) => { g(x) }, [])",
-        "void a(number x)",
+        "useCallback",
+        "Use the function by itself.",
     ),
-    ("useCallback(async () => { g() }, [b, c])", "void a()"),
+    (
+        "useCallback(async () => { g() }, [b, c])",
+        "useCallback",
+        "Use the function by itself.",
+    ),
     (
         "React.useCallback((x: string) => { return x }, [])",
-        "string a(string x)",
+        "useCallback",
+        "Use the function by itself.",
     ),
 ];
 
@@ -236,18 +242,6 @@ fn a_call_whose_form_the_code_does_not_tell_is_one_error_at_the_functions_name()
     });
 }
 
-#[test]
-fn a_callback_is_a_function_by_itself() {
-    let written = CALLBACKS.map(|(call, _)| format!("a = {call}"));
-    assert_one_error(&written, |start, word, row| {
-        let fix = format!(
-            "Write a function, like function {} {{ … }}.",
-            CALLBACKS[row].1
-        );
-        no_word(start, word, &fix)
-    });
-}
-
 /// `const count = …` is an error in any case, so the advice goes by the name of the function alone,
 /// wherever that comes from: React, a file of the project's own, or this file.
 #[test]
@@ -309,7 +303,11 @@ fn the_trees_of_calls_brought_from_react() {
                 "Write `ref dom.HTMLDivElement box`, and `box` for `box.current`.",
             ),
             word(3, "Write `derived … total = …`."),
-            word(4, "Write a function, like function void save() { … }."),
+            no_word(
+                at(input, "useCallback", 0).start,
+                "useCallback",
+                "Use the function by itself.",
+            ),
             no_word(
                 at(input, "useContext", 0).start,
                 "useContext",

@@ -70,7 +70,7 @@ impl<'a> ScopeResolver<'a> {
     }
 
     /// The anchor of the `spec`th name of the file's `index`th import.
-    fn specifier_anchor(&self, index: usize, spec: usize) -> Anchor {
+    pub(super) fn specifier_anchor(&self, index: usize, spec: usize) -> Anchor {
         self.import_anchor(index, ImportPart::Specifier(place_in_list(spec)))
     }
 

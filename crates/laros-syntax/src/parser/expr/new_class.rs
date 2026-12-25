@@ -3,8 +3,9 @@
 //! name" would name a class that Laros has none of, or a call that means something else there:
 //! `Set(tags)` is a set with one list in it. So the error says what to write for the class.
 //!
-//! **The class's name is part of that error**, in one error node with the `new`: no name is looked up
-//! and no type is told from it, so it gives no second error. What's in its `( )` is read as in any
+//! **The name of a global of JavaScript's is looked up**, as the table of words has a row for each, which is
+//! the line's error: `new` gives way to it. The name of any other class is part of the error about the
+//! `new`, in one error node with it, so it gives no second one. What's in its `( )` is read as in any
 //! call. A name that the file declares or imports is the file's own (Language specification → Modules
 //! → Replaced JavaScript built-ins, rule 2), and is called as any class is. **A record that the file
 //! declares is never called**: it's written out as `Todo { … }`, or by its name alone when it has no
@@ -20,6 +21,7 @@ use laros_diagnostics::{Arg, Code, NoteId, messages::S149};
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
+use crate::parser::expr::atoms::parse_path_expr;
 use crate::parser::expr::called_class::{
     after_type_args, has_fields_behind, parse_uncalled_type_args,
 };
@@ -59,6 +61,8 @@ pub(super) struct ReplacedClass<'a> {
     /// The types of its items are part of the mistake, as what to write has them as Laros does, or not at
     /// all.
     drops_type_args: bool,
+    /// Whether its name has a row in the table of words.
+    has_a_row: bool,
 }
 
 /// The class behind the `new` at the cursor, if it's a record of the file's own, or if Laros has
@@ -151,6 +155,7 @@ pub(super) fn replaced_class_at<'a>(p: &mut Parser<'a>) -> Option<ReplacedClass<
         params,
         spread,
         drops_type_args: is_named_otherwise,
+        has_a_row: !has_code && !is_laros_class,
     })
 }
 
@@ -190,6 +195,7 @@ impl ReplacedClass<'_> {
             params: None,
             spread: None,
             drops_type_args: true,
+            has_a_row: false,
         }
     }
 
@@ -199,11 +205,16 @@ impl ReplacedClass<'_> {
         let word = p.current_range();
         let m = p.start();
         p.bump(); // `new`
-        p.bump(); // the class's name
-        if self.drops_type_args && p.at(SyntaxKind::LT) {
-            p.skip_type_args();
-        }
-        let class = m.complete(p, SyntaxKind::ERROR);
+        let class = if self.has_a_row {
+            m.complete(p, SyntaxKind::ERROR);
+            parse_path_expr(p)
+        } else {
+            p.bump(); // the class's name
+            if self.drops_type_args && p.at(SyntaxKind::LT) {
+                p.skip_type_args();
+            }
+            m.complete(p, SyntaxKind::ERROR)
+        };
         let class = parse_uncalled_type_args(p, class);
         let value = parse_postfix_chain(p, class);
         let advice = match self.instead {

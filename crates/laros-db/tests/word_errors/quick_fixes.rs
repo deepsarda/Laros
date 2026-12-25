@@ -4,7 +4,7 @@
 
 use laros_diagnostics::words::Place;
 
-use super::places::TYPES_OF_JAVASCRIPT;
+use super::places::type_args_behind;
 use super::{File, Fixed, assert_all, errors_of, unmarked, words_at};
 
 const LR: &str = "lib/a.lr";
@@ -44,19 +44,9 @@ fn in_a_function(code: &str) -> String {
 }
 
 /// The words at `place` that have the error of their row and whose quick fix is a swap, each with what goes
-/// in its place. `None` isn't one of them: it may be a case of a union that this file never names. Nor are
-/// the types that still have an error from before the table.
+/// in its place.
 fn swapped_at(place: Place) -> impl Iterator<Item = (&'static str, String)> {
-    let has_its_row = move |word: &str| {
-        if place == Place::Type {
-            TYPES_OF_JAVASCRIPT.contains(&word)
-        } else {
-            word != "None"
-        }
-    };
-    words_at(place)
-        .filter(move |(.., word)| has_its_row(word))
-        .filter_map(|(_, row, word)| Some((word, row.swapped(word)?)))
+    words_at(place).filter_map(|(_, row, word)| Some((word, row.swapped(word)?)))
 }
 
 /// Every row whose quick fix is a swap, wherever its word is used.
@@ -99,10 +89,16 @@ fn a_program_has_no_error_after_a_swap() {
         ] {
             for (word, written) in swapped_at(place) {
                 swaps += 1;
+                let args = if place == Place::Type {
+                    type_args_behind(word)
+                } else {
+                    ""
+                };
                 for (path, file) in files {
                     for code in uses {
-                        let [before, after] = [word, &written]
-                            .map(|name| file.replace('§', &code.replace('§', name)));
+                        let [before, after] = [word, &written].map(|name| {
+                            file.replace('§', &code.replace('§', &format!("{name}{args}")))
+                        });
                         // Each error swaps its own word: all of them together leave the right program.
                         let mut text = before.clone();
                         while let Some(error) = errors_of(&[(path, &text)]).first() {
@@ -217,8 +213,13 @@ fn no_type_is_swapped_for_one_that_the_reader_declares() {
     ];
     assert_all(|wrong| {
         for (word, written) in swapped_at(Place::Type) {
+            // Nobody can call a type of their own `number`, or `dom.Event`.
+            if !written.starts_with(|c: char| c.is_ascii_uppercase()) {
+                continue;
+            }
+            let word = format!("{word}{}", type_args_behind(word));
             for (path, file) in declaring {
-                let text = file.replace("OWN", &written).replace("WORD", word);
+                let text = file.replace("OWN", &written).replace("WORD", &word);
                 let found = errors_of(&[(path, &text)]);
                 let fixed: Vec<_> = found.into_iter().map(|error| error.fixed).collect();
                 if fixed != [None] {
@@ -325,6 +326,10 @@ fn undefined_is_swapped_where_it_stands_for_a_value() {
         ] {
             assert_not_fixed(LR, &in_a_function(&code.replace('§', word)));
         }
+    }
+    // By itself, a `None` may be a case of a union that this file never names.
+    for code in ["log.info(«None».size)", "log.info(«None»?.size)"] {
+        assert_not_fixed(LR, &in_a_function(code));
     }
 }
 

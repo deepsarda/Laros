@@ -51,7 +51,9 @@ A line shows one error. After a mistake, the parser goes on behind the statement
 **Which one is shown,** in this order:
 
 1. A syntax error, before an unknown name. **A word that has a row in the tables counts like a syntax error**, also where only the name lookup finds it, like `lambda` in `lambda v: v + 1`. Otherwise the error about what follows it would hide the real one.
-2. The earliest on the line. Of two that start at the same place, one about something missing comes first, since that belongs in front of the rest. So a `record {` that's never closed shows that its name is missing, and the open `{` shows on the next run, once the name is there. Of any other two, the longer one comes first. So an unclosed bracket, tag or string comes before the errors in what it holds, which mostly follow from it.
+2. The earliest on the line. Of two that start at the same place, one about something missing comes first, since that belongs in front of the rest. So a `record {` that's never closed shows that its name is missing, and the open `{` shows on the next run, once the name is there. Of any other two, the longer one comes first. So an unclosed bracket, tag or string comes before the errors in what it holds, which mostly follow from it. Of two about exactly the same text, the one whose word has a row comes first.
+
+**A word that only stands before a value gives way to a name with a row on its line.** So `new Date()` is about the `Date`, and `const [count, setCount] = useState(0)` is about the `useState`. These words are `let`, `var`, `const`, `val`, `auto` and `new`, and the `!` behind a value. In the tables, their rows say that they give way.
 
 An error over several lines also stands for the errors inside it, but only when it's about how the code is written. One about what the code means stands for none of them. So an unknown `<Nope>` over several lines doesn't hide the unknown names in it.
 

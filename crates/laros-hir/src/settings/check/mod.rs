@@ -7,6 +7,7 @@ mod value;
 
 use std::collections::HashSet;
 
+use laros_diagnostics::words::Topic;
 use laros_diagnostics::{
     Anchor, BodyPart, BodyRef, Diagnostic, ItemPart,
     messages::{G002, G003},
@@ -40,6 +41,7 @@ pub fn check_config(item: &Item, body: &Body, resolution: &BodyResolution) -> Co
         unfound: resolution
             .diagnostics
             .iter()
+            .filter(|error| !says_where_a_setting_goes(error))
             .map(|error| &error.anchor)
             .collect(),
         body,
@@ -54,10 +56,17 @@ pub fn check_config(item: &Item, body: &Body, resolution: &BodyResolution) -> Co
     check.out
 }
 
+/// Whether `error` is about a name like `process.env`, whose row says how a config has it. That's more
+/// than what the setting takes.
+fn says_where_a_setting_goes(error: &Diagnostic) -> bool {
+    let row = error.message.row();
+    row.is_some_and(|row| row.row().topic == Topic::Config)
+}
+
 struct Check<'a> {
     block: BodyRef,
     variables: Vec<&'a EnvEntry>,
-    /// Where name lookup has an error.
+    /// Where name lookup has an error that the check may take the place of.
     unfound: HashSet<&'a Anchor>,
     body: &'a Body,
     resolution: &'a BodyResolution,

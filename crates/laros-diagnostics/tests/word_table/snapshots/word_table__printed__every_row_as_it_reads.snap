@@ -466,7 +466,7 @@ the word stands:
   None (null)
     Laros doesn't have `None`.
     - Write `null` instead.
-    Quick fix: null
+    Quick fix: by what stands there
 
   nil, undefined (null)
     Laros doesn't have `nil`.
@@ -774,13 +774,13 @@ the word stands:
   AnimationEvent, BeforeUnloadEvent, ClipboardEvent, CompositionEvent, DragEvent, FocusEvent, InputEvent, KeyboardEvent, MouseEvent, PointerEvent, SubmitEvent, ToggleEvent, TouchEvent, TransitionEvent, UIEvent, WheelEvent (elements)
     `AnimationEvent` needs a `dom.` in front.
     - Write `dom.AnimationEvent` instead. Everything that only a browser has starts with `dom.`.
-    Quick fix: by what stands there
+    Quick fix: dom.AnimationEvent, dom.BeforeUnloadEvent, dom.ClipboardEvent, dom.CompositionEvent, dom.DragEvent, dom.FocusEvent, dom.InputEvent, dom.KeyboardEvent, dom.MouseEvent, dom.PointerEvent, dom.SubmitEvent, dom.ToggleEvent, dom.TouchEvent, dom.TransitionEvent, dom.UIEvent, dom.WheelEvent
 
   FormEvent (elements)
     Laros doesn't have a type `FormEvent`.
     - For the event when a form is sent, write `dom.SubmitEvent` instead.
     - For the event when someone types, write `dom.InputEvent` instead.
-    Quick fix: by what stands there (line 1)
+    Quick fix: dom.SubmitEvent (line 1)
 
   ChangeEvent, SyntheticEvent (elements)
     Laros doesn't have a type `ChangeEvent`.

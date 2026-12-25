@@ -45,11 +45,6 @@ messages! {
             text: "no type named «name» is declared or imported",
             help: ["«imports»"],
         }
-        InLaros {
-            holes: [name, fix],
-            text: "no type named «name» is declared or imported",
-            help: ["«fix»"],
-        }
     }
     F036 {
         Near {

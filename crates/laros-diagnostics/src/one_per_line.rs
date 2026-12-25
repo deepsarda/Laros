@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use laros_base::TextRange;
 
+use crate::words::Place;
 use crate::{Arg, Diagnostic, LineMap, NoteId};
 
 /// Which error of a line is shown: one of the first kind that it has.
@@ -23,7 +24,7 @@ enum Rank {
 impl Rank {
     fn of(error: &Diagnostic) -> Self {
         // `lambda v: v + 1` is another language's, though only the name lookup finds the word.
-        if error.message.row().is_some() || error.code().as_str().starts_with('S') {
+        if has_a_row(error) || error.code().as_str().starts_with('S') {
             Self::Writing
         } else {
             Self::Meaning
@@ -36,7 +37,9 @@ impl Rank {
 ///
 /// - **A line has one**, of those that start there. How the code is written comes before what it means.
 ///   Then it's the one that starts first, with something missing before what follows it, then the
-///   longest, then the one found first.
+///   longest. Of two about the same text it's the one from the words, then the one found first. One that
+///   [yields](Diagnostic::yields) gives way to the row of a name behind it: `new Date()` is about the
+///   `Date`.
 /// - **An error about how the code is written stands for what's inside its text**, on the lines below too.
 ///   One about what the code means, like an unknown name, stands for nothing: not for how that text is
 ///   written, and not for another name in it.
@@ -61,8 +64,9 @@ pub fn one_per_line(
             Some(range) => placed.push((Rank::of(&error), range, error)),
         }
     }
-    placed.sort_by_key(|&(rank, range, _)| {
-        (rank, range.start(), !range.is_empty(), Reverse(range.end()))
+    placed.sort_by_key(|(rank, range, error)| {
+        let (is_there, end) = (!range.is_empty(), Reverse(range.end()));
+        (*rank, range.start(), is_there, end, !has_a_row(error))
     });
     // The text of those that are inside no other: each ends after the one before, and starts no earlier.
     let mut outer: Vec<TextRange> = Vec::new();
@@ -81,15 +85,32 @@ pub fn one_per_line(
             continue;
         }
         let (line, _) = lines.to_code_point_1based(range.start());
-        if let Entry::Vacant(place) = of_line.entry(line) {
-            place.insert(error);
-            if !import.is_empty() {
-                imports.insert(import);
+        match of_line.entry(line) {
+            Entry::Vacant(line) => {
+                line.insert(error);
+                if !import.is_empty() {
+                    imports.insert(import);
+                }
             }
+            Entry::Occupied(mut first) if first.get().yields && is_of_a_name(&error) => {
+                first.insert(error);
+            }
+            Entry::Occupied(_) => {}
         }
     }
     shown.extend(of_line.into_values());
     shown
+}
+
+/// Whether what `error` says is a row of the [words](crate::words).
+const fn has_a_row(error: &Diagnostic) -> bool {
+    error.message.row().is_some()
+}
+
+/// Whether `error` is the row of a name: of JavaScript's `Date`, or of React's `useState`.
+fn is_of_a_name(error: &Diagnostic) -> bool {
+    let row = error.message.row();
+    row.is_some_and(|row| matches!(row.row().place, Place::Name | Place::CalledName))
 }
 
 /// The imports that the help of `error` offers for its name. Each mends every use of it in the file.

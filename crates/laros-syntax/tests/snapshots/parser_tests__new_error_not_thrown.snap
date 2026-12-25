@@ -10,10 +10,11 @@ SOURCE_FILE@0..45
   RETURN_STMT@0..21
     KW_RETURN@0..6 "return"
     WHITESPACE@6..7 " "
-    CALL_EXPR@7..21
-      ERROR@7..16
-        NAME@7..10 "new"
-        WHITESPACE@10..11 " "
+    ERROR@7..10
+      NAME@7..10 "new"
+    WHITESPACE@10..11 " "
+    CALL_EXPR@11..21
+      PATH_EXPR@11..16
         NAME@11..16 "Error"
       ARG_LIST@16..21
         L_PAREN@16..17 "("
@@ -31,10 +32,11 @@ SOURCE_FILE@0..45
       ARG_LIST@28..44
         L_PAREN@28..29 "("
         ARG@29..43
-          CALL_EXPR@29..43
-            ERROR@29..38
-              NAME@29..32 "new"
-              WHITESPACE@32..33 " "
+          ERROR@29..32
+            NAME@29..32 "new"
+          WHITESPACE@32..33 " "
+          CALL_EXPR@33..43
+            PATH_EXPR@33..38
               NAME@33..38 "Error"
             ARG_LIST@38..43
               L_PAREN@38..39 "("

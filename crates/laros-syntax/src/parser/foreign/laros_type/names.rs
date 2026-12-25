@@ -43,7 +43,6 @@ impl<'a> Writer<'a> {
                     name,
                     args,
                     is_nobodys_own,
-                    written: self.range_from(token),
                 });
                 self.write_type(token, written, Kind::Other);
             }
@@ -57,7 +56,6 @@ impl<'a> Writer<'a> {
             TypeInLaros::ItsArgument => {
                 // The type in the `< >` is the type, as if parentheses stood around it.
                 self.changed = true;
-                self.mended.push(self.range_from(token));
                 self.at += 1;
                 self.open_paren(token);
                 self.innermost().is_argument = true;
@@ -92,10 +90,7 @@ impl<'a> Writer<'a> {
     fn write_lacked(&mut self, token: Ahead, lacked: Lacked) {
         self.write_untold(token);
         self.pass_type_args();
-        if self.lacks.is_none() {
-            self.mended.push(self.range_from(token));
-            self.lacks = Some(lacked);
-        }
+        self.lacks.get_or_insert(lacked);
     }
 
     /// The names with a `.` between them that start with token `first`, each of which may stand on a
@@ -143,7 +138,6 @@ impl<'a> Writer<'a> {
         self.changed = true;
         self.write_type(token, instead, kind);
         self.pass_type_args();
-        self.mended.push(self.range_from(token));
     }
 
     /// What to write for a type that only the reader knows, where a message says that it's one: an

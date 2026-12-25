@@ -152,13 +152,6 @@ pub(crate) fn parse_kept_function(
     if function.body.is_some() {
         parse_body(p);
     }
-    if let Some(end) = function.callback_end {
-        let from = p.checkpoint();
-        skip_to(p, end); // what the function reads, which Laros sees itself
-        if let Some(left_out) = p.span_since(from) {
-            p.cover(left_out);
-        }
-    }
     header
 }
 

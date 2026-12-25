@@ -154,9 +154,8 @@ impl TypeInLaros {
 }
 
 /// What Laros has for the type written `path`, if it's one of another language's, of React's or of
-/// the browser's. This is the one table of them, for whoever reads a type: the parser where it's
-/// written in another language's order, and name resolution where a name is found nowhere. A type of
-/// the program's own may have the name too, and is meant then.
+/// the browser's. An advice that writes out a declaration goes by it. A type that's found nowhere has its
+/// row in the table of words. A type of the program's own may have the name too, and is meant then.
 ///
 /// `first_arg` is the path of its first type argument, if it has one: a program may miss a `Dispatch`
 /// or a `ClickEventHandler` of its own, but only React's takes a `SetStateAction` or an element.

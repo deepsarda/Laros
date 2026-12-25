@@ -29,7 +29,7 @@ use std::collections::BTreeSet;
 
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
-    Anchor, Arg, Change, Code, Diagnostic, Edit, Message, NoteId, Place, messages::S007,
+    Anchor, Arg, Change, Code, Diagnostic, Edit, Message, NoteId, Place, messages::S007, words,
 };
 
 use crate::lexer::{Mode, syntax_anchor};
@@ -207,6 +207,7 @@ impl Parser<'_> {
         error.repeats = (at_text_end
             && (self.errors.ended_inside_opening || self.ends_inside_comment()))
             || (is_at_token && self.is_swallowed(token));
+        error.yields = words::yields(&self.text()[range]);
         if is_at_token {
             self.errors.last_token_error = Some((token, self.consumed.count()));
         }

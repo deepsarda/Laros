@@ -20,9 +20,9 @@ const fn declared(mistake: &'static str, pieces: &'static [Piece]) -> Row {
     row(Code::S156, STATEMENT, mistake, pieces)
 }
 
-/// `F034`, for a parameter that's an array of what isn't a type.
+/// `S104`, for a parameter in TypeScript's order that's an array of what isn't a type.
 const fn array(mistake: &'static str, pieces: &'static [Piece]) -> Row {
-    row(Code::F034, FILE, mistake, pieces)
+    row(Code::S104, FILE, mistake, pieces)
 }
 
 /// `S149`, for a value.
@@ -32,7 +32,7 @@ const fn value(mistake: &'static str, pieces: &'static [Piece]) -> Row {
 
 const X: Piece = Write("… x", STATEMENT, "string x = s");
 const LIST: Piece = Write(
-    "List<…>",
+    "List<…> d",
     FILE,
     "function void f(List<string> d) { log.info(d) }",
 );
@@ -272,7 +272,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<decodeURIComponent> d) { }",
+        "function void f(d: Array<decodeURIComponent>) { }",
         &[
             LIST,
             Theirs("decodeURIComponent"),
@@ -280,7 +280,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<encodeURIComponent> d) { }",
+        "function void f(d: Array<encodeURIComponent>) { }",
         &[
             LIST,
             Theirs("encodeURIComponent"),
@@ -288,7 +288,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<document> d) { }",
+        "function void f(d: Array<document>) { }",
         &[
             LIST,
             Theirs("document"),
@@ -296,7 +296,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<window> d) { }",
+        "function void f(d: Array<window>) { }",
         &[
             LIST,
             Theirs("window"),
@@ -304,7 +304,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<navigator> d) { }",
+        "function void f(d: Array<navigator>) { }",
         &[
             LIST,
             Theirs("navigator"),
@@ -312,7 +312,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<localStorage> d) { }",
+        "function void f(d: Array<localStorage>) { }",
         &[
             LIST,
             Theirs("localStorage"),
@@ -324,7 +324,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<isFinite> d) { }",
+        "function void f(d: Array<isFinite>) { }",
         &[
             LIST,
             Theirs("isFinite"),
@@ -332,7 +332,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<isNaN> d) { }",
+        "function void f(d: Array<isNaN>) { }",
         &[
             LIST,
             Theirs("isNaN"),
@@ -340,7 +340,7 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(Array<parseInt> d) { }",
+        "function void f(d: Array<parseInt>) { }",
         &[
             LIST,
             Theirs("parseInt"),

@@ -8,7 +8,7 @@ use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::type_params::type_params_at;
-use crate::parser::foreign::{call_at, is_declaring_word};
+use crate::parser::foreign::is_declaring_word;
 use crate::parser::parts::{after_type, end_of_brackets, end_of_type};
 
 /// A function as JavaScript or TypeScript writes one, by where its parts stand.
@@ -27,8 +27,6 @@ pub(crate) struct ScriptFunction {
     pub(super) header_end: usize,
     /// The first token of its body, unless that's missing.
     pub(in crate::parser::decls) body: Option<Ahead>,
-    /// Where the `useCallback(…)` around it ends.
-    pub(in crate::parser::decls) callback_end: Option<usize>,
 }
 
 /// The function called `name`, whose parameters stand after its name. Its body may be a value after
@@ -64,13 +62,11 @@ pub(in crate::parser::decls) fn declared_at(
         returns,
         header_end,
         body,
-        callback_end: None,
     })
 }
 
 /// The function kept in the constant whose `const`, `let` or `var` is lookahead token `n`, when its
-/// value starts as a lambda or a function does: `const add = (a, b) => a + b`. React's
-/// `useCallback(…)` around one changes nothing.
+/// value starts as a lambda or a function does: `const add = (a, b) => a + b`.
 pub(crate) fn constant_function_at(p: &mut Parser<'_>, n: usize) -> Option<ScriptFunction> {
     if !is_declaring_word(p, n) || p.nth(n + 1) != SyntaxKind::NAME {
         return None;
@@ -89,9 +85,7 @@ pub(crate) fn kept_function_at(p: &mut Parser<'_>, name: TextRange) -> Option<Sc
     if token.kind != SyntaxKind::EQ {
         return None;
     }
-    let callback =
-        call_at(p, token.end).filter(|call| call.is_last && &p.text()[call.name] == "useCallback");
-    let mut value = code_at(p, callback.map_or(token.end, |call| call.open.end));
+    let mut value = code_at(p, token.end);
     let next = code_at(p, value.end);
     let is_async = &p.text()[value.start..value.end] == "async";
     if is_async && next.kind != SyntaxKind::FAT_ARROW && !next.break_before {
@@ -129,7 +123,6 @@ pub(crate) fn kept_function_at(p: &mut Parser<'_>, name: TextRange) -> Option<Sc
         returns: after.returns,
         header_end,
         body: Some(body).filter(|&body| !starts_no_body(p, body)),
-        callback_end: callback.map(|call| call.end),
     })
 }
 

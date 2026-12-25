@@ -376,15 +376,11 @@ impl ResolveCtx<'_> {
                             let res = Resolution::Currency(currency);
                             self.out.type_resolutions.insert(a, res);
                         }
-                        None if self.left_out.contains(&a) => self.resolve_type_quietly(a),
                         None => self.resolve_type_ref(a),
                     }
                 }
             }
-            TypeRef::Nullable(inner) => {
-                self.has_question = Some(*inner);
-                self.resolve_type_ref(*inner);
-            }
+            TypeRef::Nullable(inner) => self.resolve_type_ref(*inner),
             TypeRef::Function { params, ret } => {
                 for &p in params {
                     self.resolve_type_ref(p);

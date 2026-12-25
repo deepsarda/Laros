@@ -102,10 +102,11 @@ SOURCE_FILE@0..137
               COMMA@87..88 ","
               NEWLINE@88..89 "\n"
               WHITESPACE@89..91 "  "
-              CALL_EXPR@91..101
-                ERROR@91..99
-                  NAME@91..94 "new"
-                  WHITESPACE@94..95 " "
+              ERROR@91..94
+                NAME@91..94 "new"
+              WHITESPACE@94..95 " "
+              CALL_EXPR@95..101
+                PATH_EXPR@95..99
                   NAME@95..99 "Date"
                 ARG_LIST@99..101
                   L_PAREN@99..100 "("

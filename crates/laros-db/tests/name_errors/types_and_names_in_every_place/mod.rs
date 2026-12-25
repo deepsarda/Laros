@@ -13,13 +13,13 @@ use std::collections::BTreeSet;
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F034, S102, S104, S105, S150, S152, S153, S156, S172, S174},
+    messages::{S102, S104, S105, S150, S152, S153, S156, S172, S174},
 };
 use laros_syntax::{SyntaxKind, parse_file};
 
 use self::forms::{Form, OTHERS, Slip, TYPE_FIRST};
 use self::places::{CONFIG, PLACES, Place};
-use crate::{Expected, Line, compare, error, fp};
+use crate::{Expected, Line, compare, error, fp, no_foreign_type};
 
 /// The file with the types of a place whose own file takes none.
 const TYPES: &str = "lib/types.lr";
@@ -86,7 +86,7 @@ fn is_one_of(different: &[Different], place: &Place, form: &Form) -> bool {
 fn gets_a_text_form(place: &Place, form: &Form) -> bool {
     let made = matches!(
         form.slip,
-        Slip::Joined(..) | Slip::Record(..) | Slip::Fields(_) | Slip::Made(_)
+        Slip::Joined(..) | Slip::Record(..) | Slip::Fields(_)
     );
     let holds_others = ["List<", "Map<", "Set<"]
         .iter()
@@ -139,8 +139,20 @@ fn compared(files: &[(&'static str, String)], errors: &[Expected]) -> (Vec<Line>
     compare(&files, errors)
 }
 
-/// The form in its place with its one error's text marked, and that error.
-fn expected(place: &Place, form: &Form) -> (String, Expected) {
+/// The form in its place with its errors' text marked, and those errors: one, but where another language's
+/// type holds another.
+fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
+    if let Slip::Named(names) = form.slip {
+        let mut marked = String::from(place.words);
+        let mut rest = form.written;
+        for name in names {
+            let (before, after) = rest.split_once(name).expect("the name is in the form");
+            marked.push_str(&format!("{before}«{name}»"));
+            rest = after;
+        }
+        let errors = names.iter().map(|name| no_foreign_type(name)).collect();
+        return (format!("{marked}{rest}"), errors);
+    }
     let whole = format!("{}{}", place.words, form.written);
     let right = right(place, form);
     let is_first = TYPE_FIRST.iter().any(|f| f.written == form.written);
@@ -161,10 +173,6 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
         } else {
             fix
         }
-    };
-    let no_type_named = |name: &str, fix: Arg| {
-        let name = name.split('<').next().unwrap_or(name);
-        error(F034::InLaros { name, fix })
     };
     // Of a type with no text form, `or` is what a place that may have it says.
     let unless_text = |value: &str, or: Arg| {
@@ -262,11 +270,7 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
                 example: &right,
             }),
         ),
-        Slip::Named(name, laros) => {
-            let fix = unless_text("string", NoteId::WriteType.with([laros]));
-            (name, no_type_named(name, fix))
-        }
-        Slip::Nameless(name) => (name, no_type_named(name, NoteId::NoTypeForAnyValue.into())),
+        Slip::Named(_) => unreachable!("these have their errors already"),
         // After a name, what's wrong is the whole of both, as for a union.
         Slip::Fields(ty) => {
             let (at, value) = if is_first {
@@ -284,13 +288,6 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
                 }),
             )
         }
-        Slip::Made(ty) => (
-            ty,
-            no_type_named(
-                ty,
-                unless_text("string", NoteId::DeclareRecordWithItsFields.into()),
-            ),
-        ),
         Slip::Marks(ty, marks) => (
             marks,
             error(S105 {
@@ -300,7 +297,7 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
         ),
         Slip::Void => ("void", error(S102 { name: "a" })),
     };
-    (whole.replacen(at, &format!("«{at}»"), 1), error)
+    (whole.replacen(at, &format!("«{at}»"), 1), vec![error])
 }
 
 /// Fails with every cell in `wrong`, if there's one.
@@ -319,13 +316,11 @@ fn assert_none(wrong: &[String]) {
 fn a_type_and_a_name_of_another_language_are_the_same_one_error_in_every_place() {
     let mut wrong = Vec::new();
     for (place, form) in cells() {
-        let (marked, error) = if is_one_of(RIGHT, place, form) {
-            (format!("{}{}", place.words, form.written), None)
+        let (marked, errors) = if is_one_of(RIGHT, place, form) {
+            (format!("{}{}", place.words, form.written), Vec::new())
         } else {
-            let (marked, error) = expected(place, form);
-            (marked, Some(error))
+            expected(place, form)
         };
-        let errors: Vec<Expected> = error.into_iter().collect();
         let (found, expected) = compared(&project(place, form.beside, &marked), &errors);
         if found != expected {
             wrong.push(format!(
@@ -387,10 +382,8 @@ fn what_the_advice_writes_has_no_error_in_any_place() {
             | Slip::Type(..)
             | Slip::Word(_)
             | Slip::NoType(_)
-            | Slip::Named(..)
-            | Slip::Nameless(_)
+            | Slip::Named(_)
             | Slip::Fields(_)
-            | Slip::Made(_)
             | Slip::Marks(..)
             | Slip::Void => {}
         }

@@ -8,8 +8,7 @@ use laros_diagnostics::{
     messages::{S150, S156},
 };
 
-use crate::types_of_other_languages::write_instead;
-use crate::{Expected, assert_declares, assert_errors, error, no_type, unknown};
+use crate::{Expected, assert_declares, assert_errors, error, no_foreign_type, no_type, unknown};
 
 /// The error for the words `written`, which says to write `instead`.
 fn has_no(written: &str, instead: impl Into<Arg>) -> Expected {
@@ -125,12 +124,12 @@ fn a_mistake_inside_a_declaration_behind_such_a_word_has_its_own_error() {
         (
             "record Task { «Ordr» id; «int» n }",
             "record Task",
-            vec![no_type("Ordr"), write_instead("int", "number")],
+            vec![no_type("Ordr"), no_foreign_type("int")],
         ),
         (
             "interface Named { function «Ordr» label(«int» n) }",
             "interface Named",
-            vec![no_type("Ordr"), write_instead("int", "number")],
+            vec![no_type("Ordr"), no_foreign_type("int")],
         ),
         (
             "function void save() { «nope»() }",

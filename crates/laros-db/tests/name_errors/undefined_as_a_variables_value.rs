@@ -1,6 +1,8 @@
 //! `let x = undefined` is one error: "The value `undefined` there adds none either, since the
 //! declaration's advice already writes `null`" (API reference → 3.10 JavaScript globals and what
-//! replaces them). Where the advice leaves the value out, the value has its own error still.
+//! replaces them). Where the advice leaves the value out, the value's own error is the one that its line
+//! shows, before the word's: "A word that only stands before a value gives way to a name with a row on its
+//! line" (`docs/errors.md` → One error for a line).
 
 use laros_diagnostics::{
     Arg, NoteId,
@@ -20,6 +22,21 @@ fn has_no(word: &str, declaration: &str) -> Expected {
 
 fn use_null(name: &str) -> Expected {
     not_laros(name).rewritten_as("null")
+}
+
+/// Asserts that `let x = value`, with a mark in the value, is the one error `of_the_value`, and that the
+/// word has one of its own beside it where the value stands on the next line: one that writes `declaration`.
+#[track_caller]
+fn assert_let_gives_way(value: &str, declaration: &str, of_the_value: &Expected) {
+    println!("let x = {value}");
+    let in_go = |declared: &str| {
+        format!("function void go(number? n) {{\n  {declared}\n  log.info(x, n)\n}}\n")
+    };
+    let file = in_go(&format!("let x = {value}"));
+    assert_errors(&[(PATH, &file)], std::slice::from_ref(of_the_value));
+    let file = in_go(&format!("«let» x =\n    {value}"));
+    let of_the_word = has_no("let", declaration);
+    assert_errors(&[(PATH, &file)], &[of_the_word, of_the_value.clone()]);
 }
 
 /// The one error of `word x = name`, where `x` counts as declared: a constant of the file, which
@@ -233,8 +250,8 @@ fn an_undefined_that_the_first_errors_advice_leaves_is_a_second_error() {
     }
 }
 
-/// The advice shows the type alone here, so what's wrong in the value is a mistake that the reader
-/// would copy.
+/// The advice of the `let` shows the type alone here, so what's wrong in the value is a mistake that the
+/// reader would copy.
 #[test]
 fn undefined_inside_a_variables_value_is_an_error_of_its_own() {
     for name in ["undefined", "nil"] {
@@ -243,14 +260,7 @@ fn undefined_inside_a_variables_value_is_an_error_of_its_own() {
             ("[«§»]", "mut List<…> x"),
             ("if (n == 1) «§» else 2", "mut … x"),
         ] {
-            println!("let x = {value} with {name}");
-            let value = value.replace('§', name);
-            let file =
-                format!("function void go(number? n) {{\n  «let» x = {value}\n  log.info(x)\n}}\n");
-            assert_errors(
-                &[(PATH, &file)],
-                &[has_no("let", declaration), use_null(name)],
-            );
+            assert_let_gives_way(&value.replace('§', name), declaration, &use_null(name));
         }
     }
 }
@@ -272,11 +282,7 @@ fn undefined_after_a_type_and_a_name_is_the_one_error() {
 #[test]
 fn undefined_before_a_member_is_an_error_of_its_own_with_no_edit() {
     for name in ["undefined", "nil"] {
-        println!("{name}");
-        let file =
-            format!("function void go() {{\n  «let» x = «{name}».length\n  log.info(x)\n}}\n");
-        let no_edit = not_laros(name);
-        assert_errors(&[(PATH, &file)], &[has_no("let", "mut … x"), no_edit]);
+        assert_let_gives_way(&format!("«{name}».length"), "mut … x", &not_laros(name));
     }
 }
 
@@ -285,13 +291,8 @@ fn undefined_before_a_member_is_an_error_of_its_own_with_no_edit() {
 #[test]
 fn another_name_from_elsewhere_keeps_its_error_as_a_variables_value() {
     for name in ["useRef", "useMemo", "createContext", "print"] {
-        println!("{name}");
-        let file = format!("function void go() {{\n  «let» x = «{name}»\n  log.info(x)\n}}\n");
-        let no = not_laros(name);
-        assert_errors(
-            &[(PATH, &file)],
-            &[has_no("let", &format!("mut … x = {name}")), no],
-        );
+        let declaration = format!("mut … x = {name}");
+        assert_let_gives_way(&format!("«{name}»"), &declaration, &not_laros(name));
     }
 }
 

@@ -334,18 +334,12 @@ pub(super) struct ResolveCtx<'a> {
     /// What each initializer and body function reads, for the initializer-order check.
     pub(super) uses: InitUses,
     /// Whether a name found nowhere has no error in the type being resolved: it's in a
-    /// [`TypeRef::Valueless`], or one of [`Self::left_out`].
+    /// [`TypeRef::Valueless`].
     ///
     /// [`TypeRef::Valueless`]: crate::body::TypeRef::Valueless
     pub(super) in_quiet_type: bool,
     /// Whether the type being resolved is one a `uses` clause names.
     pub(super) in_uses_clause: bool,
-    /// The type resolved last that has a `?` after it, which its error leaves there.
-    pub(super) has_question: Option<TypeRefId>,
-    /// The types inside another one whose error says how to write them as well.
-    pub(super) written_out: BTreeSet<TypeRefId>,
-    /// The types inside another one whose error says to write it without them.
-    pub(super) left_out: BTreeSet<TypeRefId>,
     /// The name of a misnamed database file, as far as the code resolved last writes it.
     pub(super) db_file_name: Option<WrittenSoFar>,
     /// The path that is a part of such a name, like the `items` of `db.order-items.all()`.
@@ -399,9 +393,6 @@ impl<'a> ResolveCtx<'a> {
             uses: InitUses::default(),
             in_quiet_type: false,
             in_uses_clause: false,
-            has_question: None,
-            written_out: BTreeSet::new(),
-            left_out: BTreeSet::new(),
             db_file_name: None,
             db_file_name_part: None,
             caseless: None,

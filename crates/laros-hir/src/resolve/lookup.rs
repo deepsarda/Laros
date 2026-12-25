@@ -5,7 +5,7 @@
 use laros_base::Name;
 use laros_diagnostics::{
     Arg, Message,
-    messages::{F006, F007, F034, F036, F037, F055},
+    messages::{F006, F007, F034, F036, F055},
 };
 
 use crate::body::{ExprId, StrPart};
@@ -76,7 +76,7 @@ pub(super) enum Place {
 impl<'n> Next<'n> {
     /// Whether a union's case can stand before it. Nothing is a member of a case, so before a `.`
     /// stands the union's name (`Shape.Circle`), and before a string its tag, a function's.
-    const fn may_follow_a_case(self) -> bool {
+    pub(super) const fn may_follow_a_case(self) -> bool {
         match self {
             Self::Arguments | Self::Other => true,
             Self::Member { .. } | Self::Text { .. } => false,
@@ -190,8 +190,8 @@ impl ResolveCtx<'_> {
     }
 
     /// The lookup outside a body's own scopes: the file's scope, then the standard library
-    /// (a type's head first checks `Self`, which is an error outside an interface, `F037`, and
-    /// the type parameters in scope; a tag checks only the built-in components). A name found
+    /// (a type's head first checks `Self`, which is an error outside an interface, and the type
+    /// parameters in scope; a tag checks only the built-in components). A name found
     /// nowhere goes to [`Self::report_unresolved`].
     pub(super) fn resolve_global(
         &mut self,
@@ -207,7 +207,7 @@ impl ResolveCtx<'_> {
                 if self.in_interface() {
                     Some(Resolution::SelfType)
                 } else {
-                    self.report(F037 {}, anchor);
+                    self.report_word(name, Namespace::Type, anchor);
                     Some(Resolution::Unknown)
                 }
             }
@@ -256,8 +256,7 @@ impl ResolveCtx<'_> {
     /// have a case called `Date`. Anywhere else, a name of the table of words gets its row's message
     /// ([`Self::report_word`]), unless a union the file declares or imports has a case of that name, or
     /// one of Laros's own does and the name stands alone, as in `logLevel: Error` (Modules → Replaced
-    /// JavaScript built-ins, rule 2). Another type of another language gets Laros's own
-    /// ([`Self::report_foreign_type`]).
+    /// JavaScript built-ins, rule 2).
     /// Otherwise a capitalized value waits as a case does where one can stand
     /// ([`may_be_a_case`]). So does a case of a union the file declares or imports, wherever it
     /// stands: it's declared, so where no case can stand, as before the `.` of `Circle.area()`,
@@ -300,12 +299,7 @@ impl ResolveCtx<'_> {
             return Resolution::Unknown;
         }
         let errors_before = self.out.diagnostics.len();
-        let is_type = matches!(namespace, Namespace::Type | Namespace::IsTarget);
-        if (namespace != Namespace::Type && self.report_word(name, namespace, anchor))
-            || (is_type
-                && (self.report_foreign_type(anchor)
-                    || self.report_word(name, Namespace::Type, anchor)))
-        {
+        if self.report_word(name, namespace, anchor) {
             self.note_missing(name, (namespace, wanted), anchor, errors_before);
             return Resolution::Unknown;
         }

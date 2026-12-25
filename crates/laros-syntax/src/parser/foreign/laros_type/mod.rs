@@ -9,7 +9,6 @@ mod names;
 mod optional;
 mod pieces;
 mod refused;
-mod tokens;
 mod union;
 mod writer;
 
@@ -29,7 +28,6 @@ use crate::replaced_globals::Replacement;
 use laros_base::TextRange;
 
 pub(crate) use self::refused::{RefusedTypes, refused_in_laros};
-pub use self::tokens::{TypeTokens, WrittenOut};
 
 /// A type as Laros writes it.
 #[derive(Debug, Clone)]
@@ -270,10 +268,6 @@ fn own_types(p: &Parser<'_>, tokens: &[Ahead]) -> BTreeSet<usize> {
     }
     own
 }
-
-/// The kind of a token that stands for a part of a type which isn't there to be read: a node's,
-/// which no other token has.
-const LEFT_OUT: SyntaxKind = SyntaxKind::ERROR;
 
 /// The kind of a token that is all of a refused type: a node's, which no other token has.
 const REFUSED_TYPE: SyntaxKind = SyntaxKind::NULLABLE_TYPE;

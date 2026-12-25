@@ -211,12 +211,12 @@ F028  an imported name that its file doesn't declare
 F029  an imported name that its file declares and doesn't share
 F030  an imported name that its file shares only with server files  retired
 F031  an imported name from a route's file, which only test files can import from
-F032  a default import of a Laros file
+F032  a default import of a Laros file  retired
 F033  an asset imported with names, or with no name
 F034  unknown type name not declared or imported
 F035  a JavaScript built-in name that Laros has nothing in place of  retired
 F036  a dotted type whose first part no import brings in
-F037  `Self` written outside an interface
+F037  `Self` written outside an interface  retired
 F038  a `where` name that is no type parameter of its function
 F039  `self` written outside an `impl`
 F040  a statement at a file's top level that calls or sets a name no package's import brings in

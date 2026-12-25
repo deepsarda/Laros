@@ -222,10 +222,11 @@ SOURCE_FILE@0..344
             NAME@227..229 "at"
           COLON@229..230 ":"
           WHITESPACE@230..231 " "
-          CALL_EXPR@231..241
-            ERROR@231..239
-              NAME@231..234 "new"
-              WHITESPACE@234..235 " "
+          ERROR@231..234
+            NAME@231..234 "new"
+          WHITESPACE@234..235 " "
+          CALL_EXPR@235..241
+            PATH_EXPR@235..239
               NAME@235..239 "Date"
             ARG_LIST@239..241
               L_PAREN@239..240 "("

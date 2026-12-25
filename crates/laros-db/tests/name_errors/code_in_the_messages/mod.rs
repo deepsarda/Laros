@@ -84,6 +84,8 @@ const fn row(code: Code, place: Place, mistake: &'static str, pieces: &'static [
 /// An error, as far as it matters here.
 struct Told {
     code: Code,
+    /// Whether it's the row of a name in the table of words.
+    is_of_a_word: bool,
     message: String,
     fix: String,
     /// The names of its message and of the notes in it.
@@ -112,6 +114,7 @@ fn errors_of((path, text): Place, code: &str) -> Vec<Told> {
         notes_in(d.message.args(), &mut sentences);
         Told {
             code: d.code(),
+            is_of_a_word: d.message.row().is_some(),
             message: d.message.text(&locate),
             fix: d.message.help(&locate),
             sentences,
@@ -185,7 +188,10 @@ fn wrong_with(piece: &str, place: Place, code: &str) -> Option<String> {
 
 /// What's wrong with `row`, and the sentences its error is put together from.
 fn try_out(row: &Row) -> (Vec<String>, Vec<String>) {
-    let found = errors_of(row.place, row.mistake);
+    let mut found = errors_of(row.place, row.mistake);
+    // A name in it may have an error of its own, whose code `word_errors` tries out. The one of the row is
+    // what people read of a declaration whose value starts on the next line.
+    found.retain(|e| e.code == row.code || !e.is_of_a_word);
     let [told] = &found[..] else {
         let codes: Vec<Code> = found.iter().map(|e| e.code).collect();
         return (vec![format!("isn't one error: {codes:?}")], Vec::new());

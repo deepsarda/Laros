@@ -317,11 +317,11 @@ config {
 
 == variables read as in Node
 config {
-  publicUrl: «process.env.PUBLIC_URL»
-  target: Node(port: «process.env.PORT»)
+  publicUrl: «process.env».PUBLIC_URL
+  target: Node(port: «process.env».PORT)
 }
-! G003  example: publicUrl: "https://todos.example", name: publicUrl, takes: an `https://` address with no path
-! G003  example: target: Node(port: 3000), name: port, takes: a whole number from 1 to 65535
+! name: process.env
+! name: process.env
 
 == nothing closes a block, and nothing the file
 config «{»

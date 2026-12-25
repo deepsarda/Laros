@@ -27,10 +27,11 @@ SOURCE_FILE@0..442
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    CALL_EXPR@4..14
-      ERROR@4..12
-        NAME@4..7 "new"
-        WHITESPACE@7..8 " "
+    ERROR@4..7
+      NAME@4..7 "new"
+    WHITESPACE@7..8 " "
+    CALL_EXPR@8..14
+      PATH_EXPR@8..12
         NAME@8..12 "Date"
       ARG_LIST@12..14
         L_PAREN@12..13 "("
@@ -42,9 +43,10 @@ SOURCE_FILE@0..442
     WHITESPACE@16..17 " "
     EQ@17..18 "="
     WHITESPACE@18..19 " "
-    ERROR@19..27
+    ERROR@19..22
       NAME@19..22 "new"
-      WHITESPACE@22..23 " "
+    WHITESPACE@22..23 " "
+    PATH_EXPR@23..27
       NAME@23..27 "Date"
   NEWLINE@27..28 "\n"
   ASSIGN_STMT@28..54
@@ -53,10 +55,11 @@ SOURCE_FILE@0..442
     WHITESPACE@29..30 " "
     EQ@30..31 "="
     WHITESPACE@31..32 " "
-    CALL_EXPR@32..54
-      ERROR@32..40
-        NAME@32..35 "new"
-        WHITESPACE@35..36 " "
+    ERROR@32..35
+      NAME@32..35 "new"
+    WHITESPACE@35..36 " "
+    CALL_EXPR@36..54
+      PATH_EXPR@36..40
         NAME@36..40 "Date"
       ARG_LIST@40..54
         L_PAREN@40..41 "("
@@ -73,10 +76,11 @@ SOURCE_FILE@0..442
     WHITESPACE@56..57 " "
     EQ@57..58 "="
     WHITESPACE@58..59 " "
-    CALL_EXPR@59..80
-      ERROR@59..67
-        NAME@59..62 "new"
-        WHITESPACE@62..63 " "
+    ERROR@59..62
+      NAME@59..62 "new"
+    WHITESPACE@62..63 " "
+    CALL_EXPR@63..80
+      PATH_EXPR@63..67
         NAME@63..67 "Date"
       ARG_LIST@67..80
         L_PAREN@67..68 "("
@@ -107,12 +111,13 @@ SOURCE_FILE@0..442
     WHITESPACE@82..83 " "
     EQ@83..84 "="
     WHITESPACE@84..85 " "
-    CALL_EXPR@85..105
-      FIELD_EXPR@85..103
-        CALL_EXPR@85..95
-          ERROR@85..93
-            NAME@85..88 "new"
-            WHITESPACE@88..89 " "
+    ERROR@85..88
+      NAME@85..88 "new"
+    WHITESPACE@88..89 " "
+    CALL_EXPR@89..105
+      FIELD_EXPR@89..103
+        CALL_EXPR@89..95
+          PATH_EXPR@89..93
             NAME@89..93 "Date"
           ARG_LIST@93..95
             L_PAREN@93..94 "("
@@ -129,10 +134,11 @@ SOURCE_FILE@0..442
     WHITESPACE@107..108 " "
     EQ@108..109 "="
     WHITESPACE@109..110 " "
-    CALL_EXPR@110..124
-      ERROR@110..119
-        NAME@110..113 "new"
-        WHITESPACE@113..114 " "
+    ERROR@110..113
+      NAME@110..113 "new"
+    WHITESPACE@113..114 " "
+    CALL_EXPR@114..124
+      PATH_EXPR@114..119
         NAME@114..119 "Error"
       ARG_LIST@119..124
         L_PAREN@119..120 "("
@@ -149,10 +155,11 @@ SOURCE_FILE@0..442
     WHITESPACE@126..127 " "
     EQ@127..128 "="
     WHITESPACE@128..129 " "
-    CALL_EXPR@129..151
-      ERROR@129..136
-        NAME@129..132 "new"
-        WHITESPACE@132..133 " "
+    ERROR@129..132
+      NAME@129..132 "new"
+    WHITESPACE@132..133 " "
+    CALL_EXPR@133..151
+      PATH_EXPR@133..136
         NAME@133..136 "URL"
       ARG_LIST@136..151
         L_PAREN@136..137 "("
@@ -169,11 +176,12 @@ SOURCE_FILE@0..442
     WHITESPACE@153..154 " "
     EQ@154..155 "="
     WHITESPACE@155..156 " "
-    FIELD_EXPR@156..180
-      CALL_EXPR@156..175
-        ERROR@156..163
-          NAME@156..159 "new"
-          WHITESPACE@159..160 " "
+    ERROR@156..159
+      NAME@156..159 "new"
+    WHITESPACE@159..160 " "
+    FIELD_EXPR@160..180
+      CALL_EXPR@160..175
+        PATH_EXPR@160..163
           NAME@160..163 "URL"
         ARG_LIST@163..175
           L_PAREN@163..164 "("
@@ -195,12 +203,13 @@ SOURCE_FILE@0..442
     WHITESPACE@182..183 " "
     EQ@183..184 "="
     WHITESPACE@184..185 " "
-    CALL_EXPR@185..216
-      FIELD_EXPR@185..211
-        CALL_EXPR@185..207
-          ERROR@185..204
-            NAME@185..188 "new"
-            WHITESPACE@188..189 " "
+    ERROR@185..188
+      NAME@185..188 "new"
+    WHITESPACE@188..189 " "
+    CALL_EXPR@189..216
+      FIELD_EXPR@189..211
+        CALL_EXPR@189..207
+          PATH_EXPR@189..204
             NAME@189..204 "URLSearchParams"
           ARG_LIST@204..207
             L_PAREN@204..205 "("
@@ -225,12 +234,13 @@ SOURCE_FILE@0..442
     WHITESPACE@218..219 " "
     EQ@219..220 "="
     WHITESPACE@220..221 " "
-    CALL_EXPR@221..248
-      FIELD_EXPR@221..245
-        CALL_EXPR@221..238
-          ERROR@221..236
-            NAME@221..224 "new"
-            WHITESPACE@224..225 " "
+    ERROR@221..224
+      NAME@221..224 "new"
+    WHITESPACE@224..225 " "
+    CALL_EXPR@225..248
+      FIELD_EXPR@225..245
+        CALL_EXPR@225..238
+          PATH_EXPR@225..236
             NAME@225..236 "TextEncoder"
           ARG_LIST@236..238
             L_PAREN@236..237 "("
@@ -250,12 +260,13 @@ SOURCE_FILE@0..442
     WHITESPACE@250..251 " "
     EQ@251..252 "="
     WHITESPACE@252..253 " "
-    CALL_EXPR@253..280
-      FIELD_EXPR@253..277
-        CALL_EXPR@253..270
-          ERROR@253..268
-            NAME@253..256 "new"
-            WHITESPACE@256..257 " "
+    ERROR@253..256
+      NAME@253..256 "new"
+    WHITESPACE@256..257 " "
+    CALL_EXPR@257..280
+      FIELD_EXPR@257..277
+        CALL_EXPR@257..270
+          PATH_EXPR@257..268
             NAME@257..268 "TextDecoder"
           ARG_LIST@268..270
             L_PAREN@268..269 "("
@@ -275,10 +286,11 @@ SOURCE_FILE@0..442
     WHITESPACE@282..283 " "
     EQ@283..284 "="
     WHITESPACE@284..285 " "
-    CALL_EXPR@285..298
-      ERROR@285..295
-        NAME@285..288 "new"
-        WHITESPACE@288..289 " "
+    ERROR@285..288
+      NAME@285..288 "new"
+    WHITESPACE@288..289 " "
+    CALL_EXPR@289..298
+      PATH_EXPR@289..295
         NAME@289..295 "Number"
       ARG_LIST@295..298
         L_PAREN@295..296 "("
@@ -293,13 +305,14 @@ SOURCE_FILE@0..442
     WHITESPACE@300..301 " "
     EQ@301..302 "="
     WHITESPACE@302..303 " "
-    CALL_EXPR@303..340
-      FIELD_EXPR@303..337
-        CALL_EXPR@303..330
-          FIELD_EXPR@303..324
-            ERROR@303..311
-              NAME@303..306 "new"
-              WHITESPACE@306..307 " "
+    ERROR@303..306
+      NAME@303..306 "new"
+    WHITESPACE@306..307 " "
+    CALL_EXPR@307..340
+      FIELD_EXPR@307..337
+        CALL_EXPR@307..330
+          FIELD_EXPR@307..324
+            PATH_EXPR@307..311
               NAME@307..311 "Intl"
             DOT@311..312 "."
             NAME@312..324 "NumberFormat"
@@ -326,11 +339,12 @@ SOURCE_FILE@0..442
     WHITESPACE@342..343 " "
     EQ@343..344 "="
     WHITESPACE@344..345 " "
-    CALL_EXPR@345..374
-      FIELD_EXPR@345..368
-        ERROR@345..353
-          NAME@345..348 "new"
-          WHITESPACE@348..349 " "
+    ERROR@345..348
+      NAME@345..348 "new"
+    WHITESPACE@348..349 " "
+    CALL_EXPR@349..374
+      FIELD_EXPR@349..368
+        PATH_EXPR@349..353
           NAME@349..353 "Intl"
         DOT@353..354 "."
         NAME@354..368 "DateTimeFormat"
@@ -349,13 +363,14 @@ SOURCE_FILE@0..442
     WHITESPACE@376..377 " "
     EQ@377..378 "="
     WHITESPACE@378..379 " "
-    CALL_EXPR@379..412
-      FIELD_EXPR@379..406
-        CALL_EXPR@379..398
-          FIELD_EXPR@379..396
-            ERROR@379..387
-              NAME@379..382 "new"
-              WHITESPACE@382..383 " "
+    ERROR@379..382
+      NAME@379..382 "new"
+    WHITESPACE@382..383 " "
+    CALL_EXPR@383..412
+      FIELD_EXPR@383..406
+        CALL_EXPR@383..398
+          FIELD_EXPR@383..396
+            PATH_EXPR@383..387
               NAME@383..387 "Intl"
             DOT@387..388 "."
             NAME@388..396 "Collator"
@@ -382,11 +397,12 @@ SOURCE_FILE@0..442
     WHITESPACE@414..415 " "
     EQ@415..416 "="
     WHITESPACE@416..417 " "
-    CALL_EXPR@417..441
-      FIELD_EXPR@417..435
-        ERROR@417..425
-          NAME@417..420 "new"
-          WHITESPACE@420..421 " "
+    ERROR@417..420
+      NAME@417..420 "new"
+    WHITESPACE@420..421 " "
+    CALL_EXPR@421..441
+      FIELD_EXPR@421..435
+        PATH_EXPR@421..425
           NAME@421..425 "Intl"
         DOT@425..426 "."
         NAME@426..435 "Segmenter"

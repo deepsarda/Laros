@@ -4,7 +4,7 @@
 
 use laros_diagnostics::{Arg, NoteId, messages::S156};
 
-use crate::{assert_errors, assert_no_errors, error, not_laros, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, error, not_laros, unknown};
 
 const PATH: &str = "lib/a.lr";
 
@@ -231,75 +231,76 @@ fn a_name_that_another_function_declares_is_still_one_from_elsewhere() {
     );
 }
 
-/// A value from React or Node is one error with the word that declares it, in
-/// `names_declared_as_in_react.rs`. What the function is given there is a value as any other, also
-/// where the advice copies it.
+/// A value from React or Node is the error of the function's name, in `names_declared_as_in_react.rs`. What
+/// the function is given there is a value as any other, also where the word's advice copies it: that one is
+/// read where the value is on the next line.
 #[test]
 fn a_name_given_to_a_function_from_elsewhere_is_looked_up_as_ever() {
-    let no_word = |word: &str, advice: &str| error(S156 { word, fix: advice });
-    for (declaration, word, advice) in [
-        (
-            "«const» [count, setCount] = useState(«wrong1»)",
-            "const",
-            "Write `mut … count = wrong1`, and `count = …` for `setCount(…)`.",
-        ),
-        (
-            "«const» count = useRef(«wrong1»)",
-            "const",
-            "Write `mut … count = wrong1`, and `count` for `count.current`.",
-        ),
-        (
-            "const count = «useCallback»(«wrong1»)",
-            "useCallback",
-            "Use the function by itself.",
-        ),
-        (
-            "const count = «require»(«wrong1»)",
-            "require",
-            "Use an `import` at the top of the file.",
-        ),
+    let state = ["mut … count = wrong1", "count = …", "setCount(…)"];
+    let of_a_ref = ["mut … count = wrong1", "count", "count.current"];
+    for (names, function, advice) in [
+        ("[count, setCount]", "useState", Some(state)),
+        ("count", "useRef", Some(of_a_ref)),
+        ("count", "useCallback", None),
+        ("count", "require", None),
     ] {
-        println!("{declaration}");
-        let file = format!("function void go() {{\n  {declaration}\n  log.info(count)\n}}\n");
-        assert_errors(
-            &[(PATH, &file)],
-            &[no_word(word, advice), unknown("wrong1", None)],
-        );
+        println!("const {names} = {function}(wrong1)");
+        let value = format!("«{function}»(«wrong1»)");
+        let expected = [not_laros(function), unknown("wrong1", None)];
+        let file = in_go(&format!("const {names} = {value}"));
+        assert_errors(&[(PATH, &file)], &expected);
+        let Some(advice) = advice else { continue };
+        let file = in_go(&format!("«const» {names} =\n    {value}"));
+        let of_the_word = no_const(NoteId::WriteItAndItsUses.with(advice));
+        let expected: Vec<Expected> = [of_the_word].into_iter().chain(expected).collect();
+        assert_errors(&[(PATH, &file)], &expected);
     }
 }
 
-/// The advice writes `null` for it: "the values `undefined` and `nil` there add none either".
+/// `S156` at a `const`.
+fn no_const(advice: Arg) -> Expected {
+    error(S156 {
+        word: "const",
+        fix: advice,
+    })
+}
+
+/// A function that starts with `declaration`, which declares `count`, and reads it.
+fn in_go(declaration: &str) -> String {
+    format!("function void go() {{\n  {declaration}\n  log.info(count)\n}}\n")
+}
+
+/// The advice of the word writes `null` for it, and whoever reads the one of `useState` alone has the value
+/// left.
 #[test]
-fn undefined_given_to_a_function_from_elsewhere_is_no_error_of_its_own() {
+fn undefined_given_to_a_function_from_elsewhere_is_an_error_beside_it() {
     for name in ["undefined", "nil"] {
         println!("{name}");
-        let file = format!(
-            "function void go() {{\n  «const» [count, setCount] = useState({name})\n  log.info(count)\n}}\n"
-        );
-        let form = error(S156 {
-            word: "const",
-            fix: NoteId::WriteItAndItsUses.with([
-                "mut …? count = null",
-                "count = …",
-                "setCount(…)",
-            ]),
-        });
-        assert_errors(&[(PATH, &file)], &[form]);
+        let value = format!("«useState»(«{name}»)");
+        let expected = [not_laros("useState"), not_laros(name).rewritten_as("null")];
+        let file = in_go(&format!("const [count, setCount] = {value}"));
+        assert_errors(&[(PATH, &file)], &expected);
+        let file = in_go(&format!("«const» [count, setCount] =\n    {value}"));
+        let of_the_word = no_const(NoteId::WriteItAndItsUses.with([
+            "mut …? count = null",
+            "count = …",
+            "setCount(…)",
+        ]));
+        let expected: Vec<Expected> = [of_the_word].into_iter().chain(expected).collect();
+        assert_errors(&[(PATH, &file)], &expected);
     }
 }
 
 /// A value read out of what the call gives has no form of its own in the table.
 #[test]
-fn a_call_from_elsewhere_that_goes_on_is_an_error_beside_the_declarations() {
-    let file =
-        "function void go() {\n  «const» count = «useRef»(0).current\n  log.info(count)\n}\n";
+fn a_call_from_elsewhere_that_goes_on_leaves_the_type_open() {
+    let file = in_go("const count = «useRef»(0).current");
+    assert_errors(&[(PATH, &file)], &[not_laros("useRef")]);
+    let file = in_go("«const» count =\n    «useRef»(0).current");
     assert_errors(
-        &[(PATH, file)],
+        &[(PATH, &file)],
         &[
-            error(S156 {
-                word: "const",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… count")]),
-            }),
+            no_const(NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… count")])),
             not_laros("useRef"),
         ],
     );
@@ -317,9 +318,6 @@ fn a_function_of_the_files_own_is_told_the_laros_form_after_a_const_alone() {
         "  log.info(x, y, useRef(3))\n",
         "}\n",
     );
-    let form = error(S156 {
-        word: "const",
-        fix: NoteId::WriteItAndItsUses.with(["mut number x = 1", "x", "x.current"]),
-    });
+    let form = no_const(NoteId::WriteItAndItsUses.with(["mut number x = 1", "x", "x.current"]));
     assert_errors(&[(PATH, file)], &[form]);
 }

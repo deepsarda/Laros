@@ -2,14 +2,10 @@
 //! `dom.MouseEvent`. React's types, with `React.` or without it, get `Markup` for `ReactNode`,
 //! `ReactElement` and `JSX.Element`, `dom.Event` for `ChangeEvent`, `dom.SubmitEvent` for `FormEvent`,
 //! and the event of the same name in `dom` for the others, each without its type argument" (Language
-//! specification → Declarations → Scope). They stand before the name here, as Laros has a type, so the
-//! error is the one for an unknown type.
+//! specification → Declarations → Scope). They stand before the name here, as Laros has a type.
 
-use laros_diagnostics::{NoteId, messages::F034};
-
-use crate::generic_types_of_other_languages::assert_one_error;
-use crate::types_of_other_languages::write_instead;
-use crate::{Expected, assert_errors, assert_no_errors, error};
+use crate::generic_types_of_other_languages::{assert_in_every_place, errors_of_names};
+use crate::{assert_errors, assert_no_errors, no_foreign_type};
 
 const COMPONENT: &str = "components/a.component.lr";
 
@@ -40,105 +36,87 @@ const EVENTS: [&str; 12] = [
     "WheelEvent",
 ];
 
-/// Those of React's own names, and what Laros has.
-const RENAMED: [(&str, &str); 4] = [
-    ("ChangeEvent", "dom.Event"),
-    ("FormEvent", "dom.SubmitEvent"),
-    ("ReactNode", "Markup"),
-    ("ReactElement", "Markup"),
+/// Those of React's own names, which the browser has under another one.
+const RENAMED: [&str; 2] = ["ChangeEvent", "FormEvent"];
+
+/// "For the rest of them, like `React.FC` and `CSSProperties`": each marked behind its `§`, where a
+/// `React.` may stand.
+const REST: [&str; 11] = [
+    "«§ReactNode»",
+    "«§ReactElement»",
+    "«§CSSProperties»",
+    "«§FC»<User>",
+    "«§FC»",
+    "«§VFC»",
+    "«§RefObject»<«HTMLDivElement»>",
+    "«§Dispatch»<«§SetStateAction»<string>>",
+    "«§PropsWithChildren»<User>",
+    "«§HTMLAttributes»<«HTMLDivElement»>",
+    "«§ComponentProps»<User>",
 ];
-
-/// "For the rest of them, like `React.FC` and `CSSProperties`".
-const REST: [&str; 9] = [
-    "CSSProperties",
-    "FC<User>",
-    "FC",
-    "VFC",
-    "RefObject<HTMLDivElement>",
-    "Dispatch<SetStateAction<string>>",
-    "PropsWithChildren<User>",
-    "HTMLAttributes<HTMLDivElement>",
-    "ComponentProps<User>",
-];
-
-/// The error for a type of React's that Laros has nothing for.
-fn none_of_reacts(name: &str) -> Expected {
-    error(F034::InLaros {
-        name,
-        fix: NoteId::NoTypeOfReact,
-    })
-}
-
-fn name_of(written: &str) -> &str {
-    written.split('<').next().expect("a name")
-}
 
 #[test]
 fn an_elements_type_is_told_with_the_module_it_is_in() {
     for name in ELEMENTS {
-        assert_one_error(name, &write_instead(name, &format!("dom.{name}")));
+        assert_in_every_place(&format!("«{name}»"), &[no_foreign_type(name)]);
     }
 }
 
+/// The element that React's event is made with goes with the quick fix, as the browser's has none.
 #[test]
 fn an_events_type_with_react_before_it_and_its_element_behind_it_is_the_browsers() {
-    let same = EVENTS.map(|name| (name, format!("dom.{name}")));
-    let renamed = RENAMED.map(|(name, laros)| (name, laros.to_owned()));
-    for (name, laros) in same.into_iter().chain(renamed) {
-        let react = format!("React.{name}");
-        assert_one_error(name, &write_instead(name, &laros));
-        assert_one_error(&react, &write_instead(&react, &laros));
-        if name.ends_with("Event") {
-            let of = "<HTMLInputElement>";
-            assert_one_error(&format!("{name}{of}"), &write_instead(name, &laros));
-            assert_one_error(&format!("{react}{of}"), &write_instead(&react, &laros));
+    for name in EVENTS.into_iter().chain(RENAMED) {
+        let event = no_foreign_type(name);
+        let with_its_element = match event.rewrite.as_deref() {
+            Some(laros) => event.clone().rewritten_with("<HTMLInputElement>", laros),
+            // With more than one thing to write, only the reader knows which.
+            None => event.clone(),
+        };
+        for written in [format!("«{name}»"), format!("«React.{name}»")] {
+            assert_in_every_place(&written, std::slice::from_ref(&event));
+            assert_in_every_place(
+                &format!("{written}<«HTMLInputElement»>"),
+                &[
+                    with_its_element.clone(),
+                    no_foreign_type("HTMLInputElement"),
+                ],
+            );
         }
     }
-    for name in ["JSX.Element", "React.JSX.Element"] {
-        assert_one_error(name, &write_instead(name, "Markup"));
+    for written in ["«JSX.Element»", "«React.JSX.Element»"] {
+        assert_in_every_place(written, &[no_foreign_type("JSX.Element")]);
     }
 }
 
 #[test]
-fn a_type_of_reacts_that_laros_has_nothing_for_is_told_so() {
+fn a_type_of_reacts_has_the_error_of_its_row_with_react_before_it_and_without() {
     for written in REST {
-        assert_one_error(written, &none_of_reacts(name_of(written)));
-        let react = format!("React.{written}");
-        assert_one_error(&react, &none_of_reacts(name_of(&react)));
+        for react in ["", "React."] {
+            let written = written.replace('§', react);
+            assert_in_every_place(&written, &errors_of_names(&written));
+        }
     }
 }
 
-/// `Array<HTMLElement>` is one mistake, whose advice has both in Laros.
 #[test]
-fn a_list_of_a_browsers_type_is_told_whole() {
-    for (written, laros) in [
-        ("Array<HTMLDivElement>", "List<dom.HTMLDivElement>"),
-        ("Array<ReactNode>", "List<Markup>"),
-        ("Array<React.ReactNode>", "List<Markup>"),
-        ("Array<JSX.Element>", "List<Markup>"),
-        ("Vec<MouseEvent>", "List<dom.MouseEvent>"),
-        (
-            "Array<React.ChangeEvent<HTMLInputElement>>",
-            "List<dom.Event>",
-        ),
-        (
-            "Record<string, HTMLElement>",
-            "Map<string, dom.HTMLElement>",
-        ),
-        ("Readonly<HTMLElement>", "dom.HTMLElement"),
+fn a_list_of_a_browsers_type_has_an_error_at_each_name() {
+    for written in [
+        "«Array»<«HTMLDivElement»>",
+        "«Array»<«ReactNode»>",
+        "«Array»<«React.ReactNode»>",
+        "«Array»<«JSX.Element»>",
+        "«Vec»<«MouseEvent»>",
+        "«Record»<string, «HTMLElement»>",
+        "«Readonly»<«HTMLElement»>",
     ] {
-        assert_one_error(written, &write_instead(name_of(written), laros));
+        assert_in_every_place(written, &errors_of_names(written));
     }
 }
 
 /// A component's props and state, its `ref` and its handlers.
 #[test]
 fn the_types_of_a_component_as_in_react_are_told_in_laros() {
-    for (written, laros) in [
-        ("HTMLInputElement", "dom.HTMLInputElement"),
-        ("React.KeyboardEvent", "dom.KeyboardEvent"),
-        ("ChangeEvent", "dom.Event"),
-    ] {
+    for written in ["HTMLInputElement", "React.KeyboardEvent", "ChangeEvent"] {
         let file = concat!(
             "component A(«§»? a, («§») => void onDone) {\n",
             "  mut «§»? b = null\n",
@@ -146,15 +124,13 @@ fn the_types_of_a_component_as_in_react_are_told_in_laros() {
             "  <button on:click=@{(«§» d) => go(d)}>@{a == b}</button>\n",
             "}\n",
         );
-        assert_errors(
-            &[(COMPONENT, &file.replace('§', written))],
-            &vec![write_instead(written, laros); 5],
-        );
+        let file = file.replace('§', written);
+        assert_errors(&[(COMPONENT, &file)], &errors_of_names(&file));
     }
     let written = "component A() {\n  ref «HTMLInputElement» box\n  <input ref=@{box} />\n}\n";
     assert_errors(
         &[(COMPONENT, written)],
-        &[write_instead("HTMLInputElement", "dom.HTMLInputElement")],
+        &[no_foreign_type("HTMLInputElement")],
     );
 }
 

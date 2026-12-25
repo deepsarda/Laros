@@ -196,9 +196,14 @@ pub fn render_diag_fix(message: &Message) -> String {
 /// sentences of all rows are written out in the table's own snapshot, so a test names the word alone.
 #[track_caller]
 pub fn replaced(js: &str) -> (Code, String, String) {
-    let row = words::row(js, words::Place::Name).unwrap_or_else(|| panic!("no row for `{js}`"));
-    let says = Message::of_word(row, js);
-    (says.code(), says.text(&NoSource), says.help(&NoSource))
+    of_word(js, words::Place::Name)
+}
+
+/// The same for `word` at `place`.
+#[track_caller]
+pub fn of_word(word: &str, place: words::Place) -> (Code, String, String) {
+    let row = words::row(word, place).unwrap_or_else(|| panic!("no row for `{word}`"));
+    said(Message::of_word(row, word))
 }
 
 /// An error that says `message`, as these tests compare it: its code, its first line and its help. A test
