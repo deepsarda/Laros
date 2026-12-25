@@ -1,0 +1,116 @@
+What stands at the top of a file and belongs in a function, a component or a store.
+
+=== A call at the top of a file
+--- wrong
+«log.info("saved")»
+!! S072.to-do
+--- corrected
+function void start() {
+  log.info("saved")
+}
+--- lookalike
+string text = json.stringify("saved")
+
+=== A loop at the top of a file
+--- wrong
+List<number> all = [1, 2]
+«for (number n of all) { log.info("n", n: n) }»
+!! S072.to-do
+--- corrected
+List<number> all = [1, 2]
+function void show() {
+  for (number n of all) { log.info("n", n: n) }
+}
+--- lookalike
+List<number> all = [1, 2]
+List<number> twice = all.map((number n) => n * 2)
+
+=== A call at the top of a server file
+--- wrong, jobs/clean.server.lr
+«log.info("saved")»
+!! S072.to-do-on-the-server
+--- corrected
+@schedule("0 2 * * *")
+function void cleanUp() {
+  log.info("saved")
+}
+--- lookalike
+function void start() {
+  log.info("saved")
+}
+
+=== A package that's set up at the top of an ordinary file
+--- wrong
+import dayjs from "dayjs"
+import utc from "dayjs/plugin/utc"
+«dayjs.extend(utc)»
+!! S072.package
+--- corrected
+import dayjs from "dayjs"
+import utc from "dayjs/plugin/utc"
+function void f() {
+  dayjs.extend(utc)
+}
+--- lookalike, ui/card.component.lr
+import dayjs from "dayjs"
+import utc from "dayjs/plugin/utc"
+dayjs.extend(utc)
+component Card() { <p>Hi</p> }
+
+=== A `mut` at the top of a file
+--- wrong
+«mut» number retries = 4
+!! S072.variable-that-changes
+function number f() { return retries }
+--- after the quick fix
+number retries = 4
+function number f() { return retries }
+--- corrected, ui/tries.store.lr
+store Tries { mut number retries = 4 }
+--- lookalike
+function number f() {
+  mut number retries = 4
+  retries += 1
+  return retries
+}
+
+=== A `mut` at the top of a server file
+--- wrong, orders/a.server.lr
+«mut» number retries = 4
+!! S072.variable-that-changes-on-the-server
+--- after the quick fix
+number retries = 4
+--- lookalike
+export function number f() {
+  mut number retries = 4
+  retries += 1
+  return retries
+}
+
+=== A `derived` at the top of a component's file
+--- wrong, ui/card.component.lr
+«derived» number total = 2
+!! S072.derived  word: derived
+component Card() { <p>Hi</p> }
+--- corrected
+component Card(number price) {
+  derived number total = price * 2
+  <p>@{total}</p>
+}
+--- lookalike
+number derived = 2
+component Card() { <p>@{derived}</p> }
+
+=== A `ref` at the top of a component's file
+--- wrong, ui/card.component.lr
+«ref» dom.HTMLInputElement field
+!! S072.derived  word: ref
+component Card() { <p>Hi</p> }
+--- corrected
+component Card() {
+  ref dom.HTMLInputElement field
+  <input aria-label="Name" ref=@{field}>
+}
+--- lookalike
+number ref = 2
+component Card() { <p>@{ref}</p> }

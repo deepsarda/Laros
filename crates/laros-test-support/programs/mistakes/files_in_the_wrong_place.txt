@@ -1,0 +1,156 @@
+Files whose name or folder doesn't fit what they hold, and the one block of `tokens.lr`.
+
+=== A layout outside of `routes/`
+--- wrong, app/layout.lr
+!! F014.layout  file: layout.lr
+layout Frame(Markup children) { <main>@{children}</main> }
+--- corrected, routes/layout.lr
+layout Frame(Markup children) { <main>@{children}</main> }
+--- lookalike, ui/frame.component.lr
+component Frame(Markup children) { <main>@{children}</main> }
+
+=== An address of its own outside of `routes/`
+--- wrong, app/route.server.lr
+!! F014.route  file: route.server.lr
+@public @get
+function Response health(Request req) {
+  return Response(200)
+}
+--- corrected, routes/health/route.server.lr
+@public @get
+function Response health(Request req) {
+  return Response(200)
+}
+--- lookalike, lib/routes.server.lr
+export function Response health() {
+  return Response(200)
+}
+
+=== The page for an address that doesn't exist, outside of `routes/`
+--- wrong, app/not-found.lr
+!! F014.not-found  file: not-found.lr
+page NotFound() { <h1>Nothing here</h1> }
+--- corrected, routes/not-found.lr
+page NotFound() { <h1>Nothing here</h1> }
+--- lookalike, ui/not-found.component.lr
+component NotFound() { <h1>Nothing here</h1> }
+
+=== The page for people who may not see one, outside of `routes/`
+--- wrong, app/forbidden.lr
+!! F014.forbidden  file: forbidden.lr
+page Forbidden() { <h1>Not for you</h1> }
+--- corrected, routes/forbidden.lr
+page Forbidden() { <h1>Not for you</h1> }
+--- lookalike, ui/forbidden.component.lr
+component Forbidden() { <h1>Not for you</h1> }
+
+=== The tokens in a folder
+--- wrong, lib/tokens.lr
+!! F015.tokens  file: tokens.lr
+tokens { color { brand: "#0a7" } }
+--- corrected, tokens.lr
+tokens { color { brand: "#0a7" } }
+--- lookalike, lib/colors.lr
+string brand = "#0a7"
+
+=== The settings in a folder
+--- wrong, lib/app.config.lr
+!! F015.config  file: app.config.lr
+config { publicUrl: "https://todos.example" }
+--- corrected, app.config.lr
+config { publicUrl: "https://todos.example" }
+--- lookalike, lib/config.lr
+string publicUrl = "https://todos.example"
+
+=== A folder inside `db/`
+--- wrong, db/old/todos.lr
+!! F016
+@reads()
+function List<string> all() { return [] }
+--- corrected, db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- lookalike, lib/db/todos.lr
+function List<string> all() { return [] }
+
+=== A page whose file starts with a capital letter
+--- wrong, routes/Page.lr
+!! F020  found: Page.lr, right: page.lr, kind: a page
+page Home() { <h1>Hello</h1> }
+--- after the quick fix, routes/page.lr
+page Home() { <h1>Hello</h1> }
+--- lookalike, routes/Card.component.lr
+component Card() { <h1>Hello</h1> }
+
+=== A file in `db/` that ends like a server file
+--- wrong, db/todos.server.lr
+!! F052.ending  file: todos.server.lr, right: todos.lr
+@reads()
+function List<string> all() { return [] }
+--- after the quick fix, db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- lookalike, lib/todos.server.lr
+export function List<string> all() { return [] }
+
+=== A file in `db/` that's called like a page
+--- wrong, db/page.lr
+!! F052.whole-name  file: page.lr
+@reads()
+function List<string> all() { return [] }
+--- corrected, db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- lookalike, db/pages.lr
+@reads()
+function List<string> all() { return [] }
+
+=== A store beside a page
+The page's file has to keep its name, so the advice doesn't offer another one.
+--- wrong, routes/page.lr
+page Home() { <h1>Hello</h1> }
+«store» Cart { mut number count = 0 }
+!! F057.ending-in-a-file-with-a-fixed-name
+!!   kind: A store
+!!   ending: .store.lr
+!!   name: Cart
+!!   file: cart.store.lr
+--- corrected
+page Home() { <h1>Hello</h1> }
+--- with lib/cart.store.lr
+store Cart { mut number count = 0 }
+--- lookalike
+component Cart() { <p>Hi</p> }
+page Home() { <Cart /> }
+
+=== A second block of settings
+--- wrong, app.config.lr
+config { target: Static }
+«config» { publicUrl: "https://todos.example" }
+!! S190.second-config
+--- corrected
+config { target: Static; publicUrl: "https://todos.example" }
+--- lookalike
+config { target: Static }
+test "config" { assert(1 == 1) }
+
+=== Colors with no `tokens` around them
+--- wrong, tokens.lr
+«color» { brand: "#0a7" }
+!! S190.tokens
+--- corrected
+tokens { color { brand: "#0a7" } }
+--- lookalike
+theme Dark { color { brand: "#0fa" } }
+tokens { color { brand: "#0a7" } }
+
+=== A second block of tokens
+--- wrong, tokens.lr
+tokens { color { brand: "#0a7" } }
+«tokens» { color { accent: "#a07" } }
+!! S190.second-tokens
+--- corrected
+tokens { color { brand: "#0a7"; accent: "#a07" } }
+--- lookalike
+tokens { color { brand: "#0a7" } }
+theme Dark { color { brand: "#0fa" } }

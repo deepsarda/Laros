@@ -4,7 +4,7 @@ use std::ops::Range;
 use std::sync::OnceLock;
 
 use super::blocks::{Section, read_file};
-use super::folder;
+use super::{folder, with_characters};
 
 /// Where the first program of a block stands if it names no place.
 const USUAL_FILE: &str = "lib/a.lr";
@@ -166,7 +166,7 @@ fn in_place(section: &Section, place: &str) -> (usize, (String, String)) {
 fn text_of(lines: &[String], indentation: &str) -> String {
     let line = |line: &String| match &line[..] {
         "" => String::from("\n"),
-        line => format!("{indentation}{line}\n"),
+        line => format!("{indentation}{}\n", with_characters(line)),
     };
     lines.iter().map(line).collect()
 }

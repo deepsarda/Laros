@@ -2,6 +2,8 @@ The mistakes with a line that has no error at all today. Each stands on the list
 This list only gets shorter.
 
 An `if` and its `else` on two lines, without braces
+Several names of a page's file, each on a line of its own
+The whole file of a page
 `<script>` in a component
 `import Link from "next/link"`
 `useState`

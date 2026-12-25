@@ -109,10 +109,14 @@ pub(super) fn entries(text: &str) -> BTreeSet<String> {
     lines.map(str::to_owned).collect()
 }
 
-/// The list `text` with only `entries`, and its introduction as it is.
+/// The list `text` with only `entries`, and its introduction as it is. With none it ends there, since git
+/// takes an empty line at a file's end for a mistake.
 pub(super) fn with_entries(text: &str, entries: &BTreeSet<String>) -> String {
     let introduction = text.lines().take_while(|line| !line.is_empty());
-    let lines = introduction.map(str::to_owned).chain([String::new()]);
-    let lines: Vec<String> = lines.chain(entries.iter().cloned()).collect();
+    let mut lines: Vec<String> = introduction.map(str::to_owned).collect();
+    if !entries.is_empty() {
+        lines.push(String::new());
+        lines.extend(entries.iter().cloned());
+    }
     lines.join("\n") + "\n"
 }

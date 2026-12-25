@@ -1,0 +1,409 @@
+Names that a file doesn't share, and the files that nothing can be imported from.
+
+=== A function of a database file, imported by a page
+--- wrong, routes/page.lr
+import { «all» } from "~/db/todos"
+!! F029.database  name: all, right: db.todos.all
+page Home() {
+  <p>Hi</p>
+}
+--- with db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- corrected
+import { load } from "~/lib/todos.server"
+page Home() {
+  <p>Hi</p>
+}
+--- with lib/todos.server.lr
+@public expose function List<string> load() { return db.todos.all()? }
+--- with db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- lookalike
+import { Todo } from "~/db/todos"
+page Home() {
+  <p>Hi</p>
+}
+--- with db/todos.lr
+record Todo { string title }
+@reads()
+function List<Todo> all() { return [] }
+
+=== A function of a database file, imported by a server file
+Its calls have no error of their own.
+--- wrong, lib/a.server.lr
+import { «all» } from "~/db/todos"
+!! F029.database  name: all, right: db.todos.all
+export function List<string> load() { return all()? }
+--- with db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- corrected
+export function List<string> load() { return db.todos.all()? }
+--- lookalike
+import { all } from "~/lib/todos"
+export function List<string> load() { return all() }
+--- with lib/todos.lr
+function List<string> all() { return [] }
+
+=== A value of a database file
+--- wrong, lib/a.server.lr
+import { «limit» } from "~/db/todos"
+!! F029.value-of-the-database  name: limit
+export function number most() { return limit }
+--- with db/todos.lr
+number limit = 5
+@reads()
+function List<string> all() { return [] }
+--- corrected
+import { limit } from "~/lib/limits"
+export function number most() { return limit }
+--- with lib/limits.lr
+number limit = 5
+--- with db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- lookalike
+export function number most() { return db.todos.most()? }
+--- with db/todos.lr
+number limit = 5
+@reads()
+function number most() { return limit }
+
+=== A function that a server file keeps, imported by a component
+--- wrong, ui/card.component.lr
+import { «save» } from "~/lib/save.server"
+!! F029.server  name: save
+component Card() {
+  <button type="button" on:click=@{() => save()}>Save</button>
+}
+--- with lib/save.server.lr
+function void save() { }
+--- corrected
+import { save } from "~/lib/save.server"
+component Card() {
+  <button type="button" on:click=@{() => save()}>Save</button>
+}
+--- with lib/save.server.lr
+@public expose function void save() { }
+--- lookalike
+import { Draft } from "~/lib/save.server"
+component Card(Draft draft) {
+  <p>@{draft.title}</p>
+}
+--- with lib/save.server.lr
+record Draft { string title }
+function void save() { }
+
+=== A function that a server file keeps, imported by an ordinary file
+--- wrong
+import { «save» } from "./save.server"
+!! F029.server  name: save
+--- with lib/save.server.lr
+function void save() { }
+--- corrected
+import { save } from "./save.server"
+--- with lib/save.server.lr
+@public expose function void save() { }
+--- lookalike
+import { save } from "./save"
+--- with lib/save.lr
+function void save() { }
+
+=== A function that a server file keeps, imported by another server file
+Nothing in the advice opens it to everyone: that's only for a page or a component.
+--- wrong, lib/a.server.lr
+import { «save» } from "./save.server"
+!! F029.export  name: save
+--- with lib/save.server.lr
+function void save() { }
+--- corrected
+import { save } from "./save.server"
+--- with lib/save.server.lr
+export function void save() { }
+--- lookalike
+import { save } from "./save.server"
+--- with lib/save.server.lr
+@public expose function void save() { }
+
+=== A function that a server file keeps, imported by its test
+--- wrong, lib/save.test.lr
+import { «clean» } from "./save.server"
+!! F029.export  name: clean
+test "cleans" {
+  assert(clean("a") == "a")
+}
+--- with lib/save.server.lr
+function string clean(string text) { return text }
+--- corrected
+import { clean } from "./save.server"
+test "cleans" {
+  assert(clean("a") == "a")
+}
+--- with lib/save.server.lr
+export function string clean(string text) { return text }
+--- lookalike
+import { clean } from "./save"
+test "cleans" {
+  assert(clean("a") == "a")
+}
+--- with lib/save.lr
+function string clean(string text) { return text }
+
+=== A function that a client file keeps
+--- wrong, ui/card.component.lr
+import { «copy» } from "~/lib/clipboard.client"
+!! F029.export  name: copy
+component Card() {
+  <button type="button" on:click=@{() => copy()}>Copy</button>
+}
+--- with lib/clipboard.client.lr
+function void copy() { }
+--- corrected
+import { copy } from "~/lib/clipboard.client"
+component Card() {
+  <button type="button" on:click=@{() => copy()}>Copy</button>
+}
+--- with lib/clipboard.client.lr
+export function void copy() { }
+--- lookalike
+import { Copied } from "~/lib/clipboard.client"
+component Card(Copied copied) {
+  <p>@{copied.text}</p>
+}
+--- with lib/clipboard.client.lr
+record Copied { string text }
+function void copy() { }
+
+=== A function that a worker file keeps
+--- wrong, ui/card.component.lr
+import { «count» } from "~/lib/count.worker"
+!! F029.export  name: count
+component Card() {
+  <p>Hi</p>
+}
+--- with lib/count.worker.lr
+function number count(string text) { return text.length }
+--- corrected
+import { count } from "~/lib/count.worker"
+component Card() {
+  <p>Hi</p>
+}
+--- with lib/count.worker.lr
+export function number count(string text) { return text.length }
+--- lookalike
+import { count } from "~/lib/count"
+component Card() {
+  <p>Hi</p>
+}
+--- with lib/count.lr
+function number count(string text) { return text.length }
+
+=== A value of a server file
+--- wrong
+import { «limit» } from "./save.server"
+!! F029.value  name: limit
+--- with lib/save.server.lr
+number limit = 5
+export function void save() { }
+--- corrected
+import { limit } from "./limits"
+--- with lib/limits.lr
+number limit = 5
+--- lookalike
+import { save } from "./save.server"
+--- with lib/save.server.lr
+number limit = 5
+export function void save() { }
+
+=== A value of a client file
+--- wrong, ui/card.component.lr
+import { «limit» } from "~/lib/clipboard.client"
+!! F029.value  name: limit
+component Card() {
+  <p>@{limit}</p>
+}
+--- with lib/clipboard.client.lr
+number limit = 5
+export function void copy() { }
+--- corrected
+import { limit } from "~/lib/limits"
+component Card() {
+  <p>@{limit}</p>
+}
+--- with lib/limits.lr
+number limit = 5
+--- lookalike
+import { copy } from "~/lib/clipboard.client"
+component Card() {
+  <p>Hi</p>
+}
+--- with lib/clipboard.client.lr
+number limit = 5
+export function void copy() { }
+
+=== A page, imported by another file
+--- wrong
+import { Home } from «"~/routes/page"»
+!! F031  file: routes/page.lr, kind: page
+--- with routes/page.lr
+page Home() { <p>Hi</p> }
+--- corrected
+import { Price } from "~/ui/price.component"
+--- with routes/page.lr
+page Home() { <p>Hi</p> }
+--- with ui/price.component.lr
+component Price() { <p>Hi</p> }
+--- lookalike, routes/page.test.lr
+import { Home } from "./page"
+test "shows it" { }
+--- with routes/page.lr
+page Home() { <p>Hi</p> }
+
+=== A function that stands beside a page
+--- wrong, ui/card.component.lr
+import { price } from «"~/routes/cart/page"»
+!! F031  file: routes/cart/page.lr, kind: page
+component Card(number amount) {
+  <p>@{price(amount)}</p>
+}
+--- with routes/cart/page.lr
+function string price(number amount) { return "$@{amount}" }
+page Cart() { <p>@{price(2)}</p> }
+--- corrected
+import { price } from "~/lib/price"
+component Card(number amount) {
+  <p>@{price(amount)}</p>
+}
+--- with lib/price.lr
+function string price(number amount) { return "$@{amount}" }
+--- lookalike
+import { price } from "~/ui/price.component"
+component Card(number amount) {
+  <p>@{price(amount)}</p>
+}
+--- with ui/price.component.lr
+function string price(number amount) { return "$@{amount}" }
+component Price() { <p>@{price(2)}</p> }
+
+=== A type that stands beside a layout, imported by a page
+--- wrong, routes/page.lr
+import { Link } from «"./layout"»
+!! F031  file: routes/layout.lr, kind: layout
+page Home() {
+  <p>Hi</p>
+}
+--- with routes/layout.lr
+record Link { string title }
+layout Frame(Markup children) { <main>@{children}</main> }
+--- corrected
+import { Link } from "~/lib/links"
+page Home() {
+  <p>Hi</p>
+}
+--- with routes/layout.lr
+layout Frame(Markup children) { <main>@{children}</main> }
+--- with lib/links.lr
+record Link { string title }
+--- lookalike
+import { Link } from "./links"
+page Home() {
+  <p>Hi</p>
+}
+--- with routes/links.lr
+record Link { string title }
+
+=== Several names of a page's file, each on a line of its own
+It's one mistake, so it's one error.
+--- wrong
+import {
+  Home,
+  price,
+} from «"~/routes/page"»
+!! F031  file: routes/page.lr, kind: page
+--- with routes/page.lr
+function string price(number amount) { return "$@{amount}" }
+page Home() { <p>@{price(2)}</p> }
+--- corrected
+import {
+  Price,
+  price,
+} from "~/ui/price.component"
+--- with ui/price.component.lr
+function string price(number amount) { return "$@{amount}" }
+component Price() { <p>@{price(2)}</p> }
+--- lookalike
+import {
+  Price,
+  price,
+} from "~/routes/price.component"
+--- with routes/price.component.lr
+function string price(number amount) { return "$@{amount}" }
+component Price() { <p>@{price(2)}</p> }
+
+=== The whole file of a page
+--- wrong
+import * as home from «"~/routes/page"»
+!! F031  file: routes/page.lr, kind: page
+--- with routes/page.lr
+function string price(number amount) { return "$@{amount}" }
+page Home() { <p>@{price(2)}</p> }
+--- corrected
+import * as prices from "~/lib/prices"
+--- with lib/prices.lr
+function string price(number amount) { return "$@{amount}" }
+--- lookalike, routes/page.test.lr
+import * as home from "./page"
+test "shows it" { }
+--- with routes/page.lr
+function string price(number amount) { return "$@{amount}" }
+page Home() { <p>@{price(2)}</p> }
+
+=== A page, imported by a name without braces
+A file of Laros has no default export, but with braces it would be the same mistake again.
+--- wrong
+import Home from «"~/routes/page"»
+!! F031  file: routes/page.lr, kind: page
+--- with routes/page.lr
+page Home() { <p>Hi</p> }
+--- corrected
+import { Price } from "~/ui/price.component"
+--- with ui/price.component.lr
+component Price() { <p>Hi</p> }
+--- lookalike, routes/page.test.lr
+import { Home } from "./page"
+test "shows it" { }
+--- with routes/page.lr
+page Home() { <p>Hi</p> }
+
+=== A name that a page's file doesn't even have
+--- wrong
+import { Price } from «"~/routes/page"»
+!! F031  file: routes/page.lr, kind: page
+--- with routes/page.lr
+page Home() { <p>Hi</p> }
+--- corrected
+import { Price } from "~/ui/price.component"
+--- with ui/price.component.lr
+component Price() { <p>Hi</p> }
+--- lookalike
+import { Price } from "~/routes/price.component"
+--- with routes/price.component.lr
+component Price() { <p>Hi</p> }
+
+=== The page for an address that doesn't exist
+--- wrong
+import { NotFound } from «"~/routes/not-found"»
+!! F031  file: routes/not-found.lr, kind: page
+--- with routes/not-found.lr
+page NotFound() { <h1>Nothing here</h1> }
+--- corrected
+import { NotFound } from "~/ui/not-found.component"
+--- with ui/not-found.component.lr
+component NotFound() { <h1>Nothing here</h1> }
+--- lookalike, routes/not-found.test.lr
+import { NotFound } from "./not-found"
+test "shows it" { }
+--- with routes/not-found.lr
+page NotFound() { <h1>Nothing here</h1> }

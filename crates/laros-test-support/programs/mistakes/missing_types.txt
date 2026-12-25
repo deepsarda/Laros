@@ -1,0 +1,91 @@
+Variables, parameters and functions with no type in front.
+
+=== An environment variable written the way servers write it
+--- wrong, app.config.lr
+config {
+  env { «API_KEY»=abc }
+!! S103.server-name  name: API_KEY, ours: apiKey, line: @masked string apiKey
+}
+--- corrected
+config {
+  env { @masked string apiKey }
+}
+--- lookalike
+config {
+  env { string apiUrl }
+}
+
+=== A field with no type
+--- wrong
+record Todo { «title» }
+!! S103.variable-or-parameter  name: title
+--- corrected
+record Todo { string title }
+--- lookalike
+union Todo = Title | Text
+
+=== A parameter with no type beside one that has its type
+--- wrong
+function number area(number width, «height») { return width * height }
+!! S103.variable-or-parameter  name: height
+--- corrected
+function number area(number width, number height) { return width * height }
+--- lookalike
+function number area(number width, number height) { return width * height }
+
+=== Parameters with no types, in a function that has its own
+--- wrong
+function number area(«width», height) { return width * height }
+!! S103.several
+!!   names: `width` and `height`
+!!   first: width
+--- corrected
+function number area(number width, number height) { return width * height }
+--- lookalike
+function number area(number width, number height) { return width * height }
+number total = area(1, 2)
+
+=== A function of an interface that doesn't say what it gives back
+--- wrong
+interface Shelf { function «save»(string title) }
+!! S103.function  name: save
+--- corrected
+interface Shelf { function string save(string title) }
+--- lookalike
+interface Shelf { function void save(string title) }
+
+=== A function that gives something back and doesn't say what
+--- wrong
+function «save»(string title) { return title }
+!! S103.function-with-a-value  name: save
+--- corrected
+function string save(string title) { return title }
+--- lookalike
+function void save(string title) { return }
+
+=== A function that gives nothing back and doesn't say so
+--- wrong
+function «save»(string title) { log.info("title", title: title) }
+!! S103.function-with-nothing  name: save
+--- after the quick fix
+function void save(string title) { log.info("title", title: title) }
+--- lookalike
+function void save(string title) { log.info("title", title: title) }
+
+=== A function with a bare `return` that doesn't say what it gives back
+--- wrong
+function «save»(string title) {
+!! S103.function-with-nothing  name: save
+  if (title == "") { return }
+  log.info("title", title: title)
+}
+--- after the quick fix
+function void save(string title) {
+  if (title == "") { return }
+  log.info("title", title: title)
+}
+--- lookalike
+function void save(string title) {
+  if (title == "") { return }
+  log.info("title", title: title)
+}

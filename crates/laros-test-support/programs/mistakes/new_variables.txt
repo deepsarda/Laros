@@ -1,0 +1,414 @@
+A variable that's made with no type in front, as in Python, beside a misspelled name.
+
+=== A new variable with no type
+Only its first line has an error: the lines below it use a name that's there.
+--- wrong
+function number f() {
+  «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  number height = width * 2
+  return width * height
+}
+--- after the quick fix
+function number f() {
+  number width = 5
+  number height = width * 2
+  return width * height
+}
+--- lookalike
+function number f() {
+  mut number width = 1
+  width = 5
+  number height = width * 2
+  return width * height
+}
+
+=== A new variable with no type that holds a text
+The standard library has a function `same`, which is spelled nearly like it. Nobody can give a function a
+new value, so it isn't what's meant.
+--- wrong
+function string f() {
+  «name» = "Asha"
+!! F007.new-variable  name: name, type: string, value: "tea"
+  return "Hi @{name}"
+}
+--- after the quick fix
+function string f() {
+  string name = "Asha"
+  return "Hi @{name}"
+}
+--- lookalike
+function string f(string name) {
+  return "Hi @{name} = @{name}"
+}
+
+=== A new variable with no type that holds `true`
+--- wrong
+function boolean f() {
+  «open» = true
+!! F007.new-variable  name: open, type: boolean, value: false
+  return !open
+}
+--- after the quick fix
+function boolean f() {
+  boolean open = true
+  return !open
+}
+--- lookalike
+function boolean f() {
+  mut boolean open = false
+  open = true
+  return !open
+}
+
+=== A new variable with no type, whose value doesn't show it
+--- wrong
+function number f(List<string> names) {
+  «amount» = names.length
+!! F007.new-variable  name: amount, type: number, value: 0
+  return amount * 2
+}
+--- corrected
+function number f(List<string> names) {
+  number amount = names.length
+  return amount * 2
+}
+--- lookalike
+function number f(List<string> names) {
+  mut number amount = 0
+  amount = names.length
+  return amount * 2
+}
+
+=== A new variable with no type that gets another value below
+Those lines have no error of their own, and with the `mut` they have none afterwards.
+--- wrong
+function number f(boolean wide) {
+  «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  if (wide) {
+    width = 10
+  }
+  width += 1
+  return width
+}
+--- after the quick fix
+function number f(boolean wide) {
+  mut number width = 5
+  if (wide) {
+    width = 10
+  }
+  width += 1
+  return width
+}
+--- lookalike
+function number f(boolean wide) {
+  mut number width = 5
+  if (wide) {
+    width = 10
+  }
+  width += 1
+  return width
+}
+
+=== A new variable with no type, and one of the same name in another function
+Each is a variable of its own, so neither quick fix writes `mut`.
+--- wrong
+function number f() {
+  «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  return width
+}
+function number g() {
+  «width» = 6
+!! F007.new-variable  name: width, type: number, value: 0
+  return width
+}
+--- after the quick fix
+function number f() {
+  number width = 5
+  return width
+}
+function number g() {
+  number width = 6
+  return width
+}
+--- lookalike
+function number f() {
+  number width = 5
+  return width
+}
+function number g(number width) {
+  return width
+}
+
+=== Two new variables with no type, one made from the other
+--- wrong
+function number f() {
+  «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  «height» = width * 2
+!! F007.new-variable  name: height, type: number, value: 0
+  return width * height
+}
+--- left by the quick fix
+function number f() {
+  number width = 5
+  height = width * 2
+  return width * height
+}
+--- corrected
+function number f() {
+  number width = 5
+  number height = width * 2
+  return width * height
+}
+--- lookalike
+function number f(number width) {
+  mut number height = 0
+  height = width * 2
+  return width * height
+}
+
+=== A new variable with no type, and its name misspelled below
+The misspelled one is near the new one, which is there from its line on.
+--- wrong
+function number f() {
+  «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  number height = 2
+  return «widht» * height
+!! F007.near  name: widht, near: width
+}
+--- after the quick fix
+function number f() {
+  number width = 5
+  number height = 2
+  return width * height
+}
+--- lookalike
+function number f() {
+  number width = 5
+  number widht = 2
+  return widht * width
+}
+
+=== A misspelled name that a new value is written to
+It's no new variable, since one is there that's spelled nearly like it.
+--- wrong
+function number f() {
+  mut number width = 1
+  «widht» = 5
+!! F007.near  name: widht, near: width
+  return width
+}
+--- after the quick fix
+function number f() {
+  mut number width = 1
+  width = 5
+  return width
+}
+--- lookalike
+function number f() {
+  mut number width = 1
+  mut number widht = 2
+  widht = 5
+  return width + widht
+}
+
+=== A name that's nowhere, and that nothing gives a value to
+Only a line that writes to a name makes it for the lines below, so each of these has its error.
+--- wrong
+function number f() {
+  number total = «price» * 2
+!! F007.unknown  name: price
+  return total + «price»
+!! F007.unknown  name: price
+}
+--- corrected
+function number f(number price) {
+  number total = price * 2
+  return total + price
+}
+--- lookalike
+function number f() {
+  number price = 3
+  number total = price * 2
+  return total + price
+}
+
+=== A name used above the line that makes it with no type
+That line makes it for what's below it alone.
+--- wrong
+function number f() {
+  number height = «width» * 2
+!! F007.unknown  name: width
+  «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  return width * height
+}
+--- left by the quick fix
+function number f() {
+  number height = width * 2
+  number width = 5
+  return width * height
+}
+--- corrected
+function number f() {
+  number width = 5
+  number height = width * 2
+  return width * height
+}
+--- lookalike
+function number f(number width) {
+  number height = width * 2
+  return width * height
+}
+
+=== A new variable with no type in a block, used in that block
+--- wrong
+function void f(boolean open) {
+  if (open) {
+    «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+    log.info("@{width}")
+  }
+}
+--- after the quick fix
+function void f(boolean open) {
+  if (open) {
+    number width = 5
+    log.info("@{width}")
+  }
+}
+--- lookalike
+function void f(boolean open) {
+  mut number width = 0
+  if (open) {
+    width = 5
+    log.info("@{width}")
+  }
+}
+
+=== A new variable with no type in a block, used below the block too
+Python has it there as well. In Laros it's gone at the block's end, also once it has a type.
+--- wrong
+function number f(boolean open) {
+  if (open) {
+    «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  }
+  return «width» * 2
+!! F007.unknown  name: width
+}
+--- left by the quick fix
+function number f(boolean open) {
+  if (open) {
+    number width = 5
+  }
+  return width * 2
+}
+--- corrected
+function number f(boolean open) {
+  mut number width = 0
+  if (open) {
+    width = 5
+  }
+  return width * 2
+}
+--- lookalike
+function number f(boolean open) {
+  if (open) {
+    number width = 5
+    log.info("@{width}")
+  }
+  number width = 2
+  return width * 2
+}
+
+=== A new variable with no type in a component's body
+--- wrong, ui/card.component.lr
+component Card() {
+  «width» = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  <p>@{width}</p>
+}
+--- after the quick fix
+component Card() {
+  number width = 5
+  <p>@{width}</p>
+}
+--- lookalike
+component Card(number width) {
+  <p>width = @{width}</p>
+}
+
+=== A new variable with no type in a component's function
+It would be gone right after, so the advice names the component's top first.
+--- wrong, ui/card.component.lr
+component Card() {
+  function void show() {
+    «open» = true
+!! F007.new-variable-in-a-component  name: open, type: boolean, value: false, kind: component
+  }
+  <button type="button" on:click=@{show}>Open</button>
+}
+--- after the quick fix
+component Card() {
+  function void show() {
+    boolean open = true
+  }
+  <button type="button" on:click=@{show}>Open</button>
+}
+--- corrected
+component Card() {
+  mut boolean open = false
+  function void show() {
+    open = true
+  }
+  <button type="button" on:click=@{show}>Open</button>
+}
+--- lookalike
+component Card() {
+  mut boolean open = false
+  function void show() {
+    open = true
+  }
+  <button type="button" on:click=@{show}>Open</button>
+}
+
+=== A new variable with no type as all that a handler does
+A function without braces has room for one thing to do and for no new variable, so there's no quick fix.
+--- wrong, ui/card.component.lr
+component Card() {
+  <button type="button" on:click=@{() => «open» = true}>Open</button>
+!! F007.variable-to-change  name: open, where: at the top of the component, type: boolean, value: false
+}
+--- corrected
+component Card() {
+  mut boolean open = false
+  <button type="button" on:click=@{() => open = true}>Open</button>
+}
+--- lookalike
+component Card() {
+  mut boolean open = false
+  <button type="button" on:click=@{() => { open = true }}>Open</button>
+}
+
+=== A new variable with no type at the top of a file
+--- wrong
+«retries» = 4
+!! S072.variable  name: retries, type: number, value: 0
+function number f() {
+  return retries
+}
+--- after the quick fix
+number retries = 4
+function number f() {
+  return retries
+}
+--- lookalike
+number retries = 4
+function number f() {
+  return retries
+}

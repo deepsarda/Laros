@@ -44,6 +44,7 @@
 //! - **`§`** is each of the block's words in turn.
 //! - **`«…»`** is the part that the word's error marks. A mistake may have them too: none, or one for
 //!   each error, on its line. A `«»` with nothing in it is where something is missing.
+//! - **`‹U+00A0›`** is the character with that number, for one that nobody can see.
 //! - **`--- lookalike`** is a correct program that looks like the wrong one. A word has at least one.
 //! - **`!!`** is an error of the line above it, of a mistake. Above the first line it's an error of the
 //!   whole file. It names the error's [`Message`] and what's filled in, never the text: that stands
@@ -92,6 +93,22 @@ fn folder() -> PathBuf {
 #[must_use]
 pub fn updates_records() -> bool {
     std::env::var_os("LAROS_UPDATE_RECORDS").is_some_and(|value| value == "1")
+}
+
+/// `line` with each `‹U+00A0›` as the character it names.
+fn with_characters(line: &str) -> String {
+    let mut parts = line.split("‹U+");
+    let mut text = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let named = part.split_once('›').and_then(|(number, rest)| {
+            let number = u32::from_str_radix(number, 16).ok()?;
+            Some((char::from_u32(number)?, rest))
+        });
+        let (c, rest) = named.unwrap_or_else(|| panic!("a `‹U+…›` names no character: {line:?}"));
+        text.push(c);
+        text.push_str(rest);
+    }
+    text
 }
 
 /// `line` with what its `\n`, `\r`, `\t` and `\\` stand for.

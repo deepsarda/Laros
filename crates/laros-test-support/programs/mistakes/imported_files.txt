@@ -1,0 +1,365 @@
+Imports whose file, ending or name isn't right, and names behind `db.` and `env.` that aren't there.
+
+=== An import of a file that's nowhere
+--- wrong
+import { sum } from «"./helpers"»
+!! F002.unknown  found: ./helpers, file: lib/helpers.lr
+number total = sum(1, 2)
+--- corrected
+import { sum } from "./helpers"
+number total = sum(1, 2)
+--- with lib/helpers.lr
+function number sum(number a, number b) { return a + b }
+--- lookalike
+import { sum } from "~/lib/helpers"
+number total = sum(1, 2)
+--- with lib/helpers.lr
+function number sum(number a, number b) { return a + b }
+
+=== An import whose capital letters differ from the file's
+--- wrong
+import { greeting } from «"~/lib/Words"»
+!! F003.path  right: ~/lib/words
+--- with lib/words.lr
+string greeting = "Hello"
+--- after the quick fix
+import { greeting } from "~/lib/words"
+--- lookalike
+import { greeting } from "~/lib/Words"
+--- with lib/Words.lr
+string greeting = "Hello"
+
+=== A file of the database with a capital letter
+--- wrong, lib/a.server.lr
+export function List<string> f() { return db.«Todos».all()? }
+!! F003.database  right: db.todos
+--- with db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- after the quick fix
+export function List<string> f() { return db.todos.all()? }
+--- lookalike
+export function List<string> f() { return db.myTodos.all()? }
+--- with db/myTodos.lr
+@reads()
+function List<string> all() { return [] }
+
+=== An import of a JSON file
+--- wrong
+import prices from «"./prices.json"»
+!! F024.json
+--- with lib/prices.json
+{ "tea": 3 }
+--- corrected
+Map<string, number> prices = { "tea": 3 }
+--- lookalike
+import { prices } from "./prices"
+--- with lib/prices.lr
+Map<string, number> prices = { "tea": 3 }
+
+=== An import of a CSS file
+--- wrong, ui/card.component.lr
+import «"./card.css"»
+!! F024.css
+component Card() { <p>Hi</p> }
+--- with ui/card.css
+p { color: red }
+--- corrected
+component Card() {
+  <p>Hi</p>
+  style { p { color: red } }
+}
+--- lookalike
+import "leaflet/dist/leaflet.css"
+component Card() { <p>Hi</p> }
+
+=== An import that takes nothing from its file
+--- wrong
+«import "./words"»
+!! F024.no-names
+number total = 5
+--- with lib/words.lr
+string greeting = "Hello"
+--- after the quick fix
+number total = 5
+--- corrected
+import { greeting } from "./words"
+number total = 5
+--- lookalike
+import * as words from "./words"
+number total = 5
+
+=== An import of a font
+--- wrong
+import inter from «"./inter.woff2"»
+!! F024.font
+--- with lib/inter.woff2
+x
+--- corrected
+string font = "Inter"
+--- lookalike
+import { inter } from "./inter"
+--- with lib/inter.lr
+string inter = "Inter"
+
+=== An import of your own JavaScript
+--- wrong
+import { slug } from «"./slug.js"»
+!! F024.script
+--- with lib/slug.js
+export function slug(text) { return text }
+--- corrected
+import { slug } from "~/bindings/slug.ts"
+--- with bindings/slug.ts
+export function slug(text: string): string { return text }
+--- lookalike
+import { slug } from "./slug"
+--- with lib/slug.lr
+function string slug(string text) { return text }
+
+=== An import of your own TypeScript from outside of `bindings/`
+--- wrong
+import { slug } from «"./slug.ts"»
+!! F024.script
+--- with lib/slug.ts
+export function slug(text: string): string { return text }
+--- corrected
+import { slug } from "~/bindings/slug.ts"
+--- with bindings/slug.ts
+export function slug(text: string): string { return text }
+--- lookalike
+import { slug } from "../bindings/slug.ts"
+--- with bindings/slug.ts
+export function slug(text: string): string { return text }
+
+=== An import that ends in `.lr`
+--- wrong
+import { greeting } from «"./words.lr"»
+!! F027.laros-file  right: ./words
+--- with lib/words.lr
+string greeting = "Hello"
+--- after the quick fix
+import { greeting } from "./words"
+--- lookalike
+import { greeting } from "./words.server"
+--- with lib/words.server.lr
+export function string greeting() { return "Hello" }
+
+=== An import of a file of Laros that ends in `.ts`
+--- wrong
+import { greeting } from «"~/lib/words.ts"»
+!! F027.laros-file  right: ~/lib/words
+--- with lib/words.lr
+string greeting = "Hello"
+--- after the quick fix
+import { greeting } from "~/lib/words"
+--- lookalike
+import { greeting } from "~/bindings/words.ts"
+--- with bindings/words.ts
+export const greeting: string = "Hello"
+
+=== An import from `bindings/` without its ending
+--- wrong
+import { slug } from «"~/bindings/slug"»
+!! F027.missing-ending  right: ~/bindings/slug.ts
+--- with bindings/slug.ts
+export function slug(text: string): string { return text }
+--- after the quick fix
+import { slug } from "~/bindings/slug.ts"
+--- lookalike
+import { slug } from "~/lib/slug"
+--- with lib/slug.lr
+function string slug(string text) { return text }
+
+=== An import from `bindings/` that ends in `.js`
+--- wrong
+import { slug } from «"~/bindings/slug.js"»
+!! F027.wrong-ending  right: ~/bindings/slug.ts
+--- with bindings/slug.ts
+export function slug(text: string): string { return text }
+--- after the quick fix
+import { slug } from "~/bindings/slug.ts"
+--- lookalike
+import { slug } from "../bindings/slug.ts"
+
+=== An imported name that's spelled wrong
+--- wrong
+import { «greting» } from "./words"
+!! F028.near  file: lib/words.lr, name: greting, near: greeting
+--- with lib/words.lr
+string greeting = "Hello"
+--- after the quick fix
+import { greeting } from "./words"
+--- lookalike
+import { greeting as greting } from "./words"
+
+=== An imported name that its file doesn't have
+--- wrong
+import { «hello» } from "./words"
+!! F028.other-names
+!!   file: lib/words.lr
+!!   name: hello
+!!   names: `greeting` and `farewell`
+--- with lib/words.lr
+string greeting = "Hello"
+string farewell = "Bye"
+--- corrected
+import { greeting } from "./words"
+--- lookalike
+import { greeting as hello } from "./words"
+
+=== An import from a file that has nothing yet
+--- wrong
+import { «hello» } from "./words"
+!! F028.empty-file  file: lib/words.lr, name: hello
+--- with lib/words.lr
+<!-- later -->
+--- corrected
+import { hello } from "./words"
+--- with lib/words.lr
+string hello = "Hello"
+--- lookalike
+<!-- import { hello } from "./words" -->
+number total = 5
+
+=== A picture that's imported in braces
+--- wrong
+import { «hero» } from "./hero.png"
+!! F033.one-name  what: picture
+--- with lib/hero.png
+x
+--- after the quick fix
+import hero from "./hero.png"
+--- lookalike
+import { hero } from "./hero"
+--- with lib/hero.lr
+string hero = "hero.png"
+
+=== A drawing that's imported in braces
+--- wrong, ui/card.component.lr
+import { «Logo» } from "./logo.svg"
+!! F033.drawing
+component Card() { <Logo alt="Asha's Shop" /> }
+--- with ui/logo.svg
+<svg></svg>
+--- after the quick fix
+import Logo from "./logo.svg"
+component Card() { <Logo alt="Asha's Shop" /> }
+--- lookalike
+import { Logo } from "./logo.component"
+component Card() { <Logo /> }
+--- with ui/logo.component.lr
+component Logo() { <p>Asha's Shop</p> }
+
+=== A file of the database that's spelled wrong
+--- wrong, lib/a.server.lr
+export function List<string> f() { return db.«todo».all()? }
+!! F043.near  name: todo, near: todos
+--- with db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- after the quick fix
+export function List<string> f() { return db.todos.all()? }
+--- lookalike
+export function List<string> f() { return db.todo.all()? }
+--- with db/todo.lr
+@reads()
+function List<string> all() { return [] }
+
+=== A file of the database that isn't there, beside others
+--- wrong, lib/a.server.lr
+export function List<string> f() { return db.«people».all()? }
+!! F043.other-names
+!!   name: people
+!!   names: `todos` and `users`
+--- with db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- with db/users.lr
+@reads()
+function List<string> all() { return [] }
+--- corrected
+export function List<string> f() { return db.users.all()? }
+--- lookalike
+export function List<string> f(List<string> people) { return people }
+
+=== A file of the database when there's none yet
+--- wrong, lib/a.server.lr
+export function List<string> f() { return db.«todos».all()? }
+!! F043.no-files  name: todos
+--- corrected
+export function List<string> f() { return db.todos.all()? }
+--- with db/todos.lr
+@reads()
+function List<string> all() { return [] }
+--- lookalike
+export function List<string> f(List<string> todos) { return todos }
+
+=== A value behind `db.`
+--- wrong, lib/a.server.lr
+export function number most() { return db.todos.«limit» }
+!! F045  file: db/todos.lr
+--- with db/todos.lr
+number limit = 5
+@reads()
+function number most() { return limit }
+--- corrected
+import { limit } from "~/lib/limits"
+export function number most() { return limit }
+--- with lib/limits.lr
+number limit = 5
+--- corrected
+export function number most() { return db.todos.most()? }
+--- lookalike
+export function number most() { return db.todos.limit()? }
+--- with db/todos.lr
+@reads()
+function number limit() { return 5 }
+
+=== An environment variable that isn't in the config file
+--- wrong, lib/a.server.lr
+export function string f() { return env.«databaseUrl» }
+!! F046.unknown  name: databaseUrl, line: string databaseUrl
+--- corrected
+export function string f() { return env.databaseUrl }
+--- with app.config.lr
+config { env { string databaseUrl } }
+--- lookalike
+export function string f(string databaseUrl) { return databaseUrl }
+
+=== An environment variable that a component reads, and that isn't in the config file
+The browser gets only what's marked `public`, so the line to write has it.
+--- wrong, ui/card.component.lr
+component Card() { <p>@{env.«appName»}</p> }
+!! F046.unknown  name: appName, line: public string appName
+--- corrected
+component Card() { <p>@{env.appName}</p> }
+--- with app.config.lr
+config { env { public string appName } }
+--- lookalike
+component Card(string appName) { <p>@{appName}</p> }
+
+=== A key that isn't in the config file
+--- wrong, lib/a.server.lr
+export function string f() { return env.«stripeKey» }
+!! F046.unknown  name: stripeKey, line: @masked string stripeKey
+--- corrected
+export function string f() { return env.stripeKey }
+--- with app.config.lr
+config { env { @masked string stripeKey } }
+--- lookalike
+export function string f(string stripeKey) { return stripeKey }
+
+=== An environment variable that's spelled wrong
+--- wrong, lib/a.server.lr
+export function string f() { return env.«databseUrl» }
+!! F046.near  name: databseUrl, near: databaseUrl
+--- with app.config.lr
+config { env { string databaseUrl } }
+--- after the quick fix
+export function string f() { return env.databaseUrl }
+--- lookalike
+export function string f() {
+  string databseUrl = env.databaseUrl
+  return databseUrl
+}

@@ -72,11 +72,9 @@ fn the_lists_are_written_as_they_are_read() {
     assert_eq!(entries(text), set(&["name: a", "name: b"]));
     let shorter = "What it holds,\nover two lines.\n\nname: b\n";
     assert_eq!(with_entries(text, &set(&["name: b"])), shorter);
-    assert_eq!(
-        with_entries(text, &set(&[])),
-        "What it holds,\nover two lines.\n\n"
-    );
-    assert_eq!(entries("What it holds.\n\n"), set(&[]));
+    let empty = "What it holds,\nover two lines.\n";
+    assert_eq!(with_entries(text, &set(&[])), empty);
+    assert_eq!(entries(empty), set(&[]));
 
     for file in fs::read_dir(folder().join("waiting")).expect("the lists") {
         let path = file.expect("a file").path();

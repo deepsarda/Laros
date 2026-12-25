@@ -1,0 +1,295 @@
+Texts between quotes: the wrong quotes, and what a `\` writes in them.
+
+=== Text in single quotes
+--- wrong
+string greeting = «'Hello'»
+!! S006.quotes  words: single quotes
+--- after the quick fix
+string greeting = "Hello"
+--- lookalike
+string greeting = "'Hello'"
+
+=== Single quotes around a text with double ones in it
+--- wrong
+string greeting = «'She said "hi"'»
+!! S006.quotes  words: single quotes
+--- after the quick fix
+string greeting = "She said \"hi\""
+--- lookalike
+string greeting = "She said \"hi\""
+
+=== Single quotes with an escape that only JavaScript has
+--- wrong
+string cafe = «'caf\xe9'»
+!! S006.quotes  words: single quotes
+--- after the quick fix
+string cafe = "caf\u{E9}"
+--- lookalike
+string cafe = "café's"
+
+=== Single quotes with an escape that no string in Laros has
+JavaScript reads an old kind of number there, so what the text means is a guess.
+--- wrong
+string cafe = «'caf\351'»
+!! S006.quotes  words: single quotes
+--- corrected
+string cafe = "caf\u{e9}"
+--- lookalike
+string cafe = "caf\\351"
+
+=== Single quotes that are never closed
+--- wrong
+function string f() {
+  return «'Hello»
+!! S006.quotes  words: single quotes
+}
+--- corrected
+function string f() {
+  return "Hello"
+}
+--- lookalike
+function string f() {
+  return "Hello, it's me"
+}
+
+=== Backticks around a value
+--- wrong
+function string f(string name) {
+  return «`Hello ${name}`»
+!! S006.quotes  words: backticks
+}
+--- after the quick fix
+function string f(string name) {
+  return "Hello @{name}"
+}
+--- lookalike
+function string f(string name) {
+  return "`Hello` @{name}"
+}
+
+=== Backticks around code that isn't Laros
+--- wrong
+function string f(boolean open) {
+  return «`It's ${open ? "open" : "closed"}`»
+!! S006.quotes  words: backticks
+}
+--- corrected
+function string f(boolean open) {
+  return "It's @{if (open) "open" else "closed"}"
+}
+--- lookalike
+function string f(boolean open) {
+  return "`@{if (open) "open" else "closed"}`"
+}
+
+=== Backticks behind a member
+From: styled-components.
+--- wrong
+import styled from "styled-components"
+function void f() {
+  styled.button«`color: red`»
+!! S006.behind-a-dot
+}
+--- after the quick fix
+import styled from "styled-components"
+function void f() {
+  styled.button("color: red")
+}
+--- lookalike
+import css from "styled-components"
+function void f() {
+  css"color: red"
+}
+
+=== Backticks behind a member, with a value in them
+--- wrong
+import styled from "styled-components"
+function void f(string color) {
+  styled.button«`color: ${color}`»
+!! S006.behind-a-dot
+}
+--- after the quick fix
+import styled from "styled-components"
+function void f(string color) {
+  styled.button("color: @{color}")
+}
+--- lookalike
+import styled from "styled-components"
+function void f(string color) {
+  styled.button("color: `@{color}`")
+}
+
+=== Backticks behind a call
+--- wrong
+import styled from "styled-components"
+function void f() {
+  styled("a")«`color: red`»
+!! S006.behind-a-dot
+}
+--- after the quick fix
+import styled from "styled-components"
+function void f() {
+  styled("a")("color: red")
+}
+--- lookalike
+import styled from "styled-components"
+function void f() {
+  styled("a", "`color: red`")
+}
+
+=== A `\` in front of a letter where it means nothing
+--- wrong
+string digits = "«\d»+"
+!! S009.no-such-escape  found: \d, letter: d
+--- after the quick fix
+string digits = "\\d+"
+--- lookalike
+string digits = "\\d+\n\t\"\@{d}"
+
+=== The hexadecimal escape of JavaScript and Python
+--- wrong
+string cafe = "caf«\x»e9"
+!! S009.no-such-escape  found: \x, letter: x
+--- after the quick fix
+string cafe = "caf\\xe9"
+--- lookalike
+string cafe = "caf\u{e9}"
+
+=== A single quote with a `\` in front
+--- wrong
+string text = "It«\'»s tea"
+!! S009.other-quote  found: \', letter: '
+--- after the quick fix
+string text = "It's tea"
+--- lookalike
+string text = "It's \"tea\""
+
+=== A backtick with a `\` in front
+--- wrong
+string text = "Press the «\`» key"
+!! S009.other-quote  found: \`, letter: `
+--- after the quick fix
+string text = "Press the ` key"
+--- lookalike
+string text = "Press the ` key"
+
+=== The number of a character without its braces
+--- wrong
+string cafe = "caf«\u00e9»"
+!! S009.number-without-braces  digits: 00e9
+--- after the quick fix
+string cafe = "caf\u{00e9}"
+--- lookalike
+string cafe = "caf\u{00e9}"
+
+=== The number of a character without its braces, and a letter behind it
+In JavaScript it always has four digits, so the `e` behind them is text.
+--- wrong
+string names = "caf«\u00e9»es"
+!! S009.number-without-braces  digits: 00e9
+--- after the quick fix
+string names = "caf\u{00e9}es"
+--- lookalike
+string names = "caf\\u00e9es"
+
+=== An emoji written as two numbers without their braces
+JavaScript and Java write it so. Neither number is a character by itself, so the two become one.
+--- wrong
+string smile = "Hi «\uD83D\uDE00»"
+!! S009.number-without-braces  digits: 1F600
+--- after the quick fix
+string smile = "Hi \u{1F600}"
+--- lookalike
+string smile = "Hi \u{1F600}"
+
+=== Half an emoji
+It's no character, so braces around it would be the next error.
+--- wrong
+string smile = "Hi «\uD83D»"
+!! S008  found: \uD83D
+--- corrected
+string smile = "Hi \u{1F600}"
+--- lookalike
+string smile = "Hi \\uD83D"
+
+=== A `\` at a line's end in a text, to go on below
+The text ends where its `"` is, on the line below, so that line has no error of its own.
+--- wrong
+string tea = "Green tea «\»
+!! S009.line-end
+from Japan"
+number total = 5
+--- corrected
+string tea = "Green tea from Japan"
+number total = 5
+--- lookalike
+string tea = "Green tea \\"
+number total = 5
+
+=== A `\` at a line's end in a text of several lines
+--- wrong
+string tea = """
+  Green tea «\»
+!! S009.line-end-in-several-lines
+  from Japan
+  """
+--- after the quick fix
+string tea = """
+  Green tea \\
+  from Japan
+  """
+--- lookalike
+string tea = """
+  Green tea \n
+  from Japan
+  """
+
+=== A `\u` with no number behind it
+--- wrong
+string path = "C:«\u»sers"
+!! S009.no-such-escape  found: \u, letter: u
+--- after the quick fix
+string path = "C:\\users"
+--- lookalike
+string path = "C:\\users"
+
+=== Text in front of the last `"""`
+--- wrong
+function string f() {
+  return """
+    Hello
+    you«"""»
+!! S030.several-lines
+}
+--- after the quick fix
+function string f() {
+  return """
+    Hello
+    you
+    """
+}
+--- lookalike
+function string f() {
+  return """
+    Hello ""
+    you
+    """
+}
+
+=== An address with a space in it, in a style
+--- wrong, ui/card.component.lr
+component Card() {
+  <p>Hi</p>
+  style { p { background: «url(/my file.png)»; } }
+!! S060
+}
+--- after the quick fix
+component Card() {
+  <p>Hi</p>
+  style { p { background: url("/my file.png"); } }
+}
+--- lookalike
+component Card() {
+  <p>Hi</p>
+  style { p { background: url(/my-file.png); } }
+}

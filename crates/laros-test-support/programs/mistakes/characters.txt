@@ -1,0 +1,294 @@
+Characters that Laros has no use for in code: signs, spaces, line ends, and those nobody can see.
+
+=== A sign that means nothing between two values
+--- wrong
+function number f(number price) {
+  return price «$» 2
+!! S002.other-character  found: $
+}
+--- left by the quick fix
+function number f(number price) {
+  return price  2
+}
+--- corrected
+function number f(number price) {
+  return price * 2
+}
+--- lookalike
+function string f(number price) {
+  return "@{price} $ 2"
+}
+
+=== A sign left over at a line's end
+--- wrong
+function number f(number price) {
+  return price * 2 «#»
+!! S002.other-character  found: #
+}
+--- after the quick fix
+function number f(number price) {
+  return price * 2
+}
+--- lookalike
+function string f(number price) {
+  return "#@{price}"
+}
+
+=== The sign of an amount in front of a number
+--- wrong
+number price = «$»5
+!! S002.other-character  found: $
+--- after the quick fix
+number price = 5
+--- lookalike
+string price = "$5"
+
+=== A `$` behind a name, as for a stream
+--- wrong
+function number f(number clicks) {
+  return clicks«$» + 1
+!! S002.other-character  found: $
+}
+--- after the quick fix
+function number f(number clicks) {
+  return clicks + 1
+}
+--- lookalike
+function string f(number clicks) {
+  return "@{clicks}$"
+}
+
+=== A `\` at a line's end, to go on below
+From: Python, Bash.
+--- wrong
+function number f(number price) {
+  return price + «\»
+!! S002.backslash
+    2
+}
+--- after the quick fix
+function number f(number price) {
+  return price +
+    2
+}
+--- lookalike
+function string f() {
+  return "\\"
+}
+
+=== A `\` in the middle of a line
+--- wrong
+function number f(number price) {
+  return price «\»+ 2
+!! S002.backslash
+}
+--- after the quick fix
+function number f(number price) {
+  return price + 2
+}
+--- lookalike
+function boolean f(string text) {
+  return regex("\\d+").test(text)
+}
+
+=== A name with a `$` in front
+From: PHP, Svelte's stores.
+--- wrong
+function number f(number total) {
+  return «$»total
+!! S002.name-with-a-dollar  name: total
+}
+--- after the quick fix
+function number f(number total) {
+  return total
+}
+--- lookalike
+function string f(number total) {
+  return "$total is $@{total}"
+}
+
+=== A name with a `$` in front where it's made and where it's used
+Each line has one error, for its first `$`. The second one of a line is told on the next run.
+--- wrong
+function number add(number «$»first, number second) {
+!! S002.name-with-a-dollar  name: first
+  number «$»sum = first + second
+!! S002.name-with-a-dollar  name: sum
+  return «$»sum
+!! S002.name-with-a-dollar  name: sum
+}
+--- after the quick fix
+function number add(number first, number second) {
+  number sum = first + second
+  return sum
+}
+--- lookalike
+function number add(number first, number second) {
+  number _sum = first + second
+  return _sum
+}
+
+=== A name with a `$` in front, in markup
+From: Svelte's stores.
+--- wrong, ui/card.component.lr
+component Card(number count) {
+  <p>@{«$»count}</p>
+!! S002.name-with-a-dollar  name: count
+}
+--- after the quick fix
+component Card(number count) {
+  <p>@{count}</p>
+}
+--- lookalike
+component Card(number count) {
+  <p>$count, and $@{count}</p>
+}
+
+=== A name that only starts like `$state`
+The rows of the words table are for Svelte's four words alone.
+--- wrong
+function string f(string stateName) {
+  return «$»stateName
+!! S002.name-with-a-dollar  name: stateName
+}
+--- after the quick fix
+function string f(string stateName) {
+  return stateName
+}
+--- lookalike
+function string f(string state, string derived, string effect, string props) {
+  return "$state $derived $effect $props @{state}@{derived}@{effect}@{props}"
+}
+
+=== A comment with `/*` that's never closed
+Only the reader knows where it ends, so there's no quick fix (Language specification → Comments, rule 4).
+--- wrong
+function number f() {
+  «/*» half of it
+!! comment: /*
+  return 2
+}
+--- corrected
+function number f() {
+  <!-- half of it -->
+  return 2
+}
+--- lookalike
+string pattern = "/* half of it"
+
+=== A character that nobody can see behind a name
+--- wrong
+number total«‹U+200B›» = 5
+!! S038.invisible  code: U+200B
+--- after the quick fix
+number total = 5
+--- lookalike
+string total = "5‹U+200B›0"
+
+=== A byte-order mark in the middle of a file
+Two files were put together. At the very start of a file it's no error.
+--- wrong
+number one = 1
+«‹U+FEFF›»number two = 2
+!! S038.invisible  code: U+FEFF
+--- after the quick fix
+number one = 1
+number two = 2
+--- lookalike
+‹U+FEFF›number one = 1
+
+=== A space that keeps two words together
+--- wrong
+number total«‹U+00A0›»= 5
+!! S038.space  code: U+00A0
+--- after the quick fix
+number total = 5
+--- lookalike
+string total = "5‹U+00A0›kg"
+
+=== Four of them in front of a line, from a website
+A run of the same character is one error, and as many spaces take its place.
+--- wrong
+function number f() {
+«‹U+00A0›‹U+00A0›‹U+00A0›‹U+00A0›»return 5
+!! S038.space  code: U+00A0
+}
+--- after the quick fix
+function number f() {
+    return 5
+}
+--- lookalike, ui/card.component.lr
+component Card() {
+  <p>five‹U+00A0›‹U+00A0›hours</p>
+}
+
+=== The wide space of a Chinese or Japanese keyboard
+--- wrong
+number total =«‹U+3000›»5
+!! S038.space  code: U+3000
+--- after the quick fix
+number total = 5
+--- lookalike
+string total = "合計‹U+3000›五"
+
+=== A space that isn't an ordinary one between two attributes
+--- wrong, ui/card.component.lr
+component Card() {
+  <p class="a"«‹U+00A0›»id="b">Hi</p>
+!! S038.space  code: U+00A0
+}
+--- after the quick fix
+component Card() {
+  <p class="a" id="b">Hi</p>
+}
+--- lookalike
+component Card() {
+  <p class="a" title="b‹U+00A0›c">Hi</p>
+}
+
+=== A line that ends in a carriage return alone
+--- wrong
+number one = 1«‹U+000D›»number two = 2
+!! S038.line-break  code: U+000D
+--- after the quick fix
+number one = 1
+number two = 2
+--- lookalike
+number one = 1‹U+000D›
+number two = 2
+
+=== A whole file whose lines end in a carriage return alone
+To Laros it's one line, so it's one error, and its quick fix mends every line.
+--- wrong
+number one = 1«‹U+000D›»number two = 2‹U+000D›number three = 3
+!! S038.line-break  code: U+000D
+--- after the quick fix
+number one = 1
+number two = 2
+number three = 3
+--- lookalike
+number one = 1‹U+000D›
+number two = 2‹U+000D›
+number three = 3‹U+000D›
+
+=== The line breaks of Unicode
+They come along from a document or a chat. Most editors show nothing there, or a line's end.
+--- wrong
+number one = 1«‹U+2028›»number two = 2‹U+2028›number three = 3
+!! S038.line-break  code: U+2028
+--- after the quick fix
+number one = 1
+number two = 2
+number three = 3
+--- lookalike
+string text = "one‹U+2028›two"
+
+=== The mark between two paragraphs in Unicode
+--- wrong
+number one = 1«‹U+2029›»number two = 2
+!! S038.line-break  code: U+2029
+--- after the quick fix
+number one = 1
+number two = 2
+--- lookalike
+string text = "one‹U+2029›two"

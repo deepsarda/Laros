@@ -236,6 +236,32 @@ d
 }
 
 #[test]
+fn a_character_that_nobody_can_see_is_written_with_its_number() {
+    let text = "\
+=== A slip
+--- wrong
+a«‹U+A0›»b‹U+000D›c
+!! S024
+--- corrected
+a b
+--- lookalike
+‹U+FEFF›a
+";
+    let found = mistakes_of(&blocks(text));
+    let [mistake] = &found[..] else {
+        panic!("one mistake: {found:?}");
+    };
+    assert_eq!(mistake.project.text(), "a\u{A0}b\rc\n");
+    assert_eq!(mistake.wanted[0].mark, Some(1..3));
+    assert_eq!(mistake.lookalikes[0].text(), "\u{FEFF}a\n");
+    let unknown = text.replace("U+A0", "U+D800");
+    assert_fails(
+        || mistakes_of(&blocks(&unknown)),
+        "a `‹U+…›` names no character: \"a«‹U+D800›»b‹U+000D›c\"",
+    );
+}
+
+#[test]
 fn a_mistake_has_the_marks_of_its_errors_and_its_lookalikes() {
     let text = "\
 === Two slips

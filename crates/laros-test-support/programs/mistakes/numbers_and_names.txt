@@ -1,0 +1,468 @@
+Numbers, units, addresses without their quotes, and names that can't be one.
+
+=== Letters behind a number that make no unit
+--- wrong
+number total = «5abc»
+!! S010.letters  found: 5abc, digits: 5, rest: abc
+--- corrected
+number total = 5
+--- lookalike
+string total = "5abc"
+
+=== A number with a unit of CSS
+--- wrong
+string width = «5px»
+!! S010.css-unit  found: 5px, number: 5
+--- after the quick fix
+string width = "5px"
+--- lookalike, tokens.lr
+tokens { size { width: 5px } }
+
+=== A number with a point and a unit of CSS
+--- wrong, ui/card.component.lr
+component Card() {
+  <p style:margin=@{«1.5rem»}>Hi</p>
+!! S010.css-unit  found: 1.5rem, number: 1.5
+}
+--- after the quick fix
+component Card() {
+  <p style:margin=@{"1.5rem"}>Hi</p>
+}
+--- lookalike
+component Card() {
+  <p>Hi</p>
+  style { p { margin: 1.5rem } }
+}
+
+=== A number with a unit of CSS that starts like an exponent
+--- wrong
+string width = «2em»
+!! S010.css-unit  found: 2em, number: 2
+--- after the quick fix
+string width = "2em"
+--- lookalike
+number width = 2e3
+
+=== A `_` at the end of a number
+--- wrong
+number total = 1_000«_»
+!! S010.underscore
+--- after the quick fix
+number total = 1_000
+--- lookalike
+number total = 1_000
+
+=== Two `_` side by side in a number
+--- wrong
+number total = 1_«_»000
+!! S010.underscore
+--- after the quick fix
+number total = 1_000
+--- lookalike
+number total = 1_000_000
+
+=== A `_` behind the start of a hex number
+--- wrong
+number color = 0x«_»FF
+!! S010.underscore
+--- after the quick fix
+number color = 0xFF
+--- lookalike
+number color = 0xFF_FF
+
+=== A hex number with a letter behind `F`
+--- wrong
+number color = «0xZZ»
+!! S010.other-digits  found: 0xZZ, kind: a hex, example: 0xFF
+!!   digits: the digits 0 to 9 and a to f
+--- corrected
+number color = 0xFF
+--- lookalike
+string color = "0xZZ"
+
+=== The start of a hex number with nothing behind it
+--- wrong
+number color = «0x»
+!! S010.other-digits  found: 0x, kind: a hex, example: 0xFF
+!!   digits: the digits 0 to 9 and a to f
+--- corrected
+number color = 0xFF
+--- lookalike
+number color = 0
+
+=== A binary number with a 2 in it
+--- wrong
+number flags = «0b12»
+!! S010.other-digits  found: 0b12, kind: a binary, digits: the digits 0 and 1, example: 0b1010
+--- corrected
+number flags = 0b10
+--- lookalike
+Size flags = 0B
+
+=== An octal number with an 8 in it
+--- wrong
+number mode = «0o18»
+!! S010.other-digits  found: 0o18, kind: an octal, digits: the digits 0 to 7, example: 0o17
+--- corrected
+number mode = 0o17
+--- lookalike
+number mode = 18
+
+=== A hex number that starts with a capital letter
+--- wrong
+number color = «0X»FF
+!! S010.big-prefix  right: 0x
+--- after the quick fix
+number color = 0xFF
+--- lookalike
+number color = 0xFF
+
+=== A binary number that starts with a capital letter
+--- wrong
+number flags = «0B»1010
+!! S010.big-prefix  right: 0b
+--- after the quick fix
+number flags = 0b1010
+--- lookalike
+Size none = 0B
+
+=== An octal number that starts with a capital letter
+--- wrong
+number mode = «0O»17
+!! S010.big-prefix  right: 0o
+--- after the quick fix
+number mode = 0o17
+--- lookalike
+number mode = 0o17
+
+=== A point with no digit in front of it
+--- wrong
+number half = «.5»
+!! S012.no-digit-in-front  found: .5
+--- after the quick fix
+number half = 0.5
+--- lookalike
+function number f(number a) {
+  return a
+    .max(5)
+}
+
+=== A point with no digit behind it
+--- wrong
+number total = «5.»
+!! S012.no-digit-after  digits: 5
+--- after the quick fix
+number total = 5
+--- lookalike
+number total = 5.max(1)
+
+=== A point with no digit behind it, in front of a bracket
+--- wrong
+function number f(number a) {
+  return (a + «1_000.») * 2
+!! S012.no-digit-after  digits: 1_000
+}
+--- after the quick fix
+function number f(number a) {
+  return (a + 1_000) * 2
+}
+--- lookalike
+function number f(number a) {
+  return (a + 1_000.0) * 2
+}
+
+=== Two points between two numbers
+It's no number with its digit missing: it's how other languages write a range.
+--- wrong
+List<number> all = [1«..»5]
+!! between: ..
+--- corrected
+List<number> all = List.range(1, 5)
+--- lookalike
+List<number> all = [1.5]
+
+=== A number that starts with a `0`
+--- wrong
+number agent = «007»
+!! S051  found: 007, right: 7
+--- after the quick fix
+number agent = 7
+--- lookalike
+string agent = "007"
+
+=== A number of five digits that starts with a `0`
+It's likely a postcode, so there's no quick fix.
+--- wrong
+string postcode = «02134»
+!! S051  found: 02134, right: 2134
+--- corrected
+string postcode = "02134"
+--- lookalike
+number half = 0.02134
+
+=== A number with a unit that starts with a `0`
+--- wrong
+Duration wait = «05m»
+!! S051  found: 05m, right: 5m
+--- after the quick fix
+Duration wait = 5m
+--- lookalike
+Duration wait = 0.5m
+
+=== Only zeros
+--- wrong
+number none = «000»
+!! S051  found: 000, right: 0
+--- after the quick fix
+number none = 0
+--- lookalike
+number none = 0.000
+
+=== A size with a capital letter in the wrong place
+--- wrong
+Size limit = 10«KB»
+!! S048.letter-case  found: KB, right: kB
+--- after the quick fix
+Size limit = 10kB
+--- lookalike
+Size limit = 10MB
+
+=== A size in small letters
+--- wrong
+Size limit = 10«mb»
+!! S048.letter-case  found: mb, right: MB
+--- after the quick fix
+Size limit = 10MB
+--- lookalike
+Duration wait = 10m
+
+=== A length of time with a capital letter
+--- wrong
+Duration wait = 500«MS»
+!! S048.letter-case  found: MS, right: ms
+--- after the quick fix
+Duration wait = 500ms
+--- lookalike
+Duration wait = 1.5e3ms
+
+=== Units of size and time that Laros doesn't have
+--- wrong
+Size disk = 2«TB»
+!! S048.other  unit: TB
+Size memory = 2«KiB»
+!! S048.other  unit: KiB
+Duration holiday = 2«w»
+!! S048.other  unit: w
+Duration blink = 2«us»
+!! S048.other  unit: us
+--- corrected
+Size disk = 2_000GB
+Size memory = 2_048B
+Duration holiday = 14d
+Duration blink = 0.002ms
+--- lookalike
+Size disk = 2GB
+Duration blink = 2ms
+
+=== A length of time with a word for its unit
+--- wrong
+Duration wait = 5«sec»
+!! S048.time  unit: sec
+Duration pause = 10«min»
+!! S048.time  unit: min
+--- after the quick fix
+Duration wait = 5s
+Duration pause = 10m
+--- lookalike
+Duration wait = 5s
+number min = 10
+
+=== An address without its quotes
+--- wrong
+string site = «https://example.com»
+!! S183.address
+--- after the quick fix
+string site = "https://example.com"
+--- lookalike
+string site = "https://example.com"
+
+=== An import's path without its quotes
+--- wrong
+import { greeting } from «~/lib/words»
+!! S183.path
+--- with lib/words.lr
+string greeting = "Hello"
+--- after the quick fix
+import { greeting } from "~/lib/words"
+--- lookalike
+import { greeting } from "~/lib/words"
+
+=== The path of a file beside this one without its quotes
+--- wrong
+import { greeting } from «./words»
+!! S183.path
+--- with lib/words.lr
+string greeting = "Hello"
+--- after the quick fix
+import { greeting } from "./words"
+--- lookalike
+import { greeting } from "./words"
+
+=== A path of several folders without its quotes
+--- wrong
+import { greeting } from «../texts/words»
+!! S183.path
+--- with texts/words.lr
+string greeting = "Hello"
+--- after the quick fix
+import { greeting } from "../texts/words"
+--- lookalike
+number texts = 6
+number words = 3
+number each = texts/words
+
+=== A letter that names can't have
+--- wrong
+number «größe» = 5
+!! S013.other-letters  found: größe
+--- corrected
+number size = 5
+--- lookalike
+string size = "größe"
+
+=== A variable that starts with a digit
+--- wrong
+number «2nd» = 5
+!! S013.starts-with-a-digit  found: 2nd, example: item2
+--- corrected
+number second = 5
+--- lookalike
+number item2 = 5
+
+=== A parameter that starts with a digit
+--- wrong
+function number f(number «1st») {
+!! S013.starts-with-a-digit  found: 1st, example: item2
+  return 2
+}
+--- corrected
+function number f(number first) {
+  return 2
+}
+--- lookalike
+function number f(number _1st) {
+  return _1st
+}
+
+=== A variable that's only a `_`
+--- wrong
+function void f() {
+  number «_» = 5
+!! S013.underscore
+}
+--- corrected
+function void f() {
+  number count = 5
+}
+--- lookalike
+function void f() {
+  number _count = 5
+}
+
+=== A type that starts with a digit
+--- wrong
+record «3DPoint» { number x }
+!! S013.starts-with-a-digit  found: 3DPoint, example: Item2
+--- corrected
+record Point3D { number x }
+--- lookalike
+record Item2 { number x }
+
+=== A parameter that's only a `_`
+--- wrong
+function number f(number «_») {
+!! S013.underscore
+  return 2
+}
+--- corrected
+function number f(number count) {
+  return 2
+}
+--- corrected
+function number f(number _item) {
+  return 2
+}
+--- lookalike
+union Shape = Circle(number radius) | Square(number side)
+function number f(Shape shape) {
+  return match (shape) { Circle(_) => 1; Square(_) => 2 }
+}
+
+=== A variable with a `-` in its name
+--- wrong
+string «my-name» = "Asha"
+!! S013.dash  right: myName
+--- after the quick fix
+string myName = "Asha"
+--- lookalike
+number rest = 5-3
+
+=== A variable with two `-` in its name
+--- wrong
+function void f() {
+  mut number «items-per-page» = 5
+!! S013.dash  right: itemsPerPage
+}
+--- after the quick fix
+function void f() {
+  mut number itemsPerPage = 5
+}
+--- lookalike
+function number f(number items, number per, number page) {
+  return items-per-page
+}
+
+=== A field with a `-` in its name
+--- wrong
+record Person { string «first-name» }
+!! S013.dash  right: firstName
+--- after the quick fix
+record Person { string firstName }
+--- lookalike, ui/card.component.lr
+component Card() {
+  <p data-first-name="Asha">Hi</p>
+}
+
+=== A parameter with a `-` in its name
+--- wrong
+function string f(string «first-name») {
+!! S013.dash  right: firstName
+  return "Hi"
+}
+--- after the quick fix
+function string f(string firstName) {
+  return "Hi"
+}
+--- lookalike
+function number f(number first, number name = first - 1) {
+  return first-name
+}
+
+=== A function with a `-` in its name
+--- wrong
+function void «clean-up»() { }
+!! S013.dash  right: cleanUp
+--- after the quick fix
+function void cleanUp() { }
+--- lookalike
+function void cleanUp() { }
+
+=== A type with a `-` in its name
+A type's name starts with a capital letter, so the quick fix writes one.
+--- wrong
+record «todo-item» { string title }
+!! S013.dash  right: TodoItem
+--- after the quick fix
+record TodoItem { string title }
+--- lookalike
+record TodoItem { string title }

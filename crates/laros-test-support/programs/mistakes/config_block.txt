@@ -1,0 +1,143 @@
+What stands in `app.config.lr` that's no `config { … }` block.
+
+=== The word `config` with a `=` behind it
+--- wrong, app.config.lr
+config «=» {
+!! S190.config-with-a-sign  sign: =
+  target: Static
+}
+--- after the quick fix
+config  {
+  target: Static
+}
+--- lookalike
+config {
+  target: Static
+}
+
+=== The word `config` with a `:` behind it
+--- wrong, app.config.lr
+config«:» {
+!! S190.config-with-a-sign  sign: :
+  target: Static
+}
+--- after the quick fix
+config {
+  target: Static
+}
+--- lookalike
+config
+{
+  target: Static
+}
+
+=== The word `config`, called
+--- wrong, app.config.lr
+config«(»{
+!! S190.config-with-a-sign  sign: (
+  target: Static
+})
+--- after the quick fix
+config{
+  target: Static
+}
+--- lookalike
+config{
+  target: Static
+}
+
+=== The word `config` with a `=`, and a call behind it
+Without the `=` it would be no block either, so this is another tool's file.
+--- wrong, app.config.lr
+«config» = defineConfig({
+!! S190.config
+  target: "node"
+})
+--- corrected
+config {
+  target: Node()
+}
+--- lookalike
+config {
+  target: Node()
+}
+
+=== A constant beside the settings
+The setting that uses it has no error of its own.
+--- wrong, app.config.lr
+«string» host = "https://todos.example"
+!! S190.config-and-something-else
+config { publicUrl: host }
+--- corrected
+config { publicUrl: "https://todos.example" }
+--- lookalike
+import { host } from "~/lib/hosts"
+config { publicUrl: host }
+--- with lib/hosts.lr
+string host = "https://todos.example"
+
+=== A constant of JavaScript beside the settings
+--- wrong, app.config.lr
+«const» host = "https://todos.example"
+!! S190.config-and-something-else
+config { publicUrl: host }
+--- corrected
+config { publicUrl: "https://todos.example" }
+--- lookalike
+config { publicUrl: "https://todos.example" }
+
+=== A function below the settings
+--- wrong, app.config.lr
+config { publicUrl: "https://todos.example" }
+«function» number double(number a) { return a * 2 }
+!! S190.config-and-something-else
+--- corrected
+config { publicUrl: "https://todos.example" }
+--- lookalike
+config { publicUrl: "https://todos.example" }
+test "adds" { assert(1 + 1 == 2) }
+
+=== Several things around the settings
+It's one error for the file, at the first of them.
+--- wrong, app.config.lr
+«record» Host { string name }
+!! S190.config-and-something-else
+config { publicUrl: "https://todos.example" }
+string host = "todos"
+function string name() { return host }
+--- corrected
+config { publicUrl: "https://todos.example" }
+--- lookalike
+config { publicUrl: "https://todos.example" }
+
+=== Settings with no block around them
+--- wrong, app.config.lr
+«target»: Static
+!! S190.config
+publicUrl: "https://todos.example"
+--- corrected
+config {
+  target: Static
+  publicUrl: "https://todos.example"
+}
+--- lookalike
+config { target: Static; publicUrl: "https://todos.example" }
+
+=== The settings of Vite, in the file of Laros
+--- wrong, app.config.lr
+import { defineConfig } from "vite"
+«export» default defineConfig({
+!! S190.config
+  server: { port: 3000 },
+})
+--- corrected
+config {
+  target: Node(port: 3000)
+}
+--- lookalike
+import { port } from "~/lib/port"
+config {
+  target: Node(port: port)
+}
+--- with lib/port.lr
+number port = 3000

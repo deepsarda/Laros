@@ -1,0 +1,482 @@
+Names that are taken, that aren't there, or that are used before they have a value, and `self`.
+
+=== A second variable with the same name
+--- wrong
+function number f() {
+  number total = 0
+  number «total» = 5
+!! F005.variable  name: total, first: the variable on line 2
+  return total
+}
+--- after the quick fix
+function number f() {
+  mut number total = 0
+  total = 5
+  return total
+}
+--- corrected
+function number f() {
+  number total = 0
+  number sum = 5
+  return total + sum
+}
+--- lookalike
+function number f() {
+  number total = 0
+  number total2 = 5
+  return total + total2
+}
+
+=== A second variable with the same name, where the first one can change already
+--- wrong
+function number f() {
+  mut number total = 0
+  number «total» = 5
+!! F005.variable  name: total, first: the variable on line 2
+  return total
+}
+--- after the quick fix
+function number f() {
+  mut number total = 0
+  total = 5
+  return total
+}
+--- lookalike
+function number f() {
+  mut number total = 0
+  total = 5
+  return total
+}
+
+=== A second variable with the same name and another type
+--- wrong
+function string f() {
+  number total = 5
+  string «total» = "5"
+!! F005.anything-else  name: total, first: the variable on line 2
+  return total
+}
+--- corrected
+function string f() {
+  number total = 5
+  string text = "@{total}"
+  return text
+}
+--- lookalike
+function string f() {
+  number total = 5
+  string totals = "5"
+  return totals
+}
+
+=== A function called like an import
+--- wrong
+import { greet } from "~/lib/greetings"
+function string «greet»() { return "Hi" }
+!! F005.import  name: greet, first: the import on line 1
+--- with lib/greetings.lr
+function string greet() { return "Hello" }
+--- corrected
+import { greet } from "~/lib/greetings"
+function string wave() { return "Hi" }
+--- corrected
+import { greet as hello } from "~/lib/greetings"
+function string greet() { return "Hi" }
+--- lookalike
+import { greet as hello } from "~/lib/greetings"
+function string greet() { return hello() }
+
+=== `count += 1` with no `count`
+--- wrong
+function void f() {
+  «count» += 1
+!! F007.variable-to-change  name: count, where: on a line above, type: number, value: 0
+}
+--- corrected
+function void f() {
+  mut number count = 0
+  count += 1
+}
+--- lookalike
+function void f(List<number> all) {
+  mut number count = 0
+  for (number n of all) { count += n }
+}
+
+=== `count += 1` in a component's function, with no `count`
+--- wrong, ui/card.component.lr
+component Card() {
+  function void add() { «count» += 1 }
+!! F007.variable-to-change
+!!   name: count
+!!   where: at the top of the component
+!!   type: number
+!!   value: 0
+  <button type="button" on:click=@{add}>Add</button>
+}
+--- corrected
+component Card() {
+  mut number count = 0
+  function void add() { count += 1 }
+  <button type="button" on:click=@{add}>Add</button>
+}
+--- lookalike
+component Card() {
+  function void add() {
+    mut number count = 0
+    count += 1
+  }
+  <button type="button" on:click=@{add}>Add</button>
+}
+
+=== A text without its quotes
+--- wrong
+function string f() {
+  return «hello»
+!! F007.unknown-or-a-text  name: hello
+}
+--- after the quick fix
+function string f() {
+  return "hello"
+}
+--- corrected
+function string f(string hello) {
+  return hello
+}
+--- lookalike
+function string f() {
+  string hello = "tea"
+  return hello
+}
+
+=== A call of a function that's nowhere
+--- wrong
+function void f() {
+  «hello»()
+!! F007.function  name: hello
+}
+--- corrected
+function void hello() { }
+function void f() {
+  hello()
+}
+--- lookalike
+function void f(() => void hello) {
+  hello()
+}
+
+=== A component that's nowhere, with the name of a tag of HTML
+--- wrong, ui/card.component.lr
+component Card() {
+  <«Button» type="button">Save</Button>
+!! F007.component  name: Button
+}
+--- after the quick fix
+component Card() {
+  <button type="button">Save</button>
+}
+--- corrected
+import { Button } from "~/ui/parts.component"
+component Card() {
+  <Button />
+}
+--- with ui/parts.component.lr
+component Button() { <p>Hi</p> }
+--- lookalike
+component Button() { <p>Hi</p> }
+component Card() {
+  <Button />
+}
+
+=== A component that's nowhere
+HTML has no such tag, so there's no quick fix.
+--- wrong, ui/card.component.lr
+component Card() {
+  <«Price» />
+!! F007.component  name: Price
+}
+--- corrected
+component Price() { <p>Hi</p> }
+component Card() {
+  <Price />
+}
+--- lookalike
+import { Price } from "./price.component"
+component Card() {
+  <Price />
+}
+--- with ui/price.component.lr
+component Price() { <p>Hi</p> }
+
+=== A default that uses a parameter behind it
+--- wrong
+function number f(number total = «count» * 2, number count = 1) {
+!! F009  name: total, later: count
+  return total
+}
+--- corrected
+function number f(number count = 1, number total = count * 2) {
+  return total
+}
+--- lookalike
+number count = 3
+function number f(number total = count * 2) {
+  return total
+}
+
+=== A value that calls a function which needs something from below
+--- wrong, ui/card.component.lr
+component Card() {
+  function number sum() { return doubled() }
+  number total = «sum»()
+!! F010  name: total, function: sum, later: rate
+  mut number rate = 2
+  function number doubled() { return rate * 2 }
+  <p>@{total}</p>
+}
+--- corrected
+component Card() {
+  mut number rate = 2
+  function number sum() { return doubled() }
+  number total = sum()
+  function number doubled() { return rate * 2 }
+  <p>@{total}</p>
+}
+--- lookalike
+component Card() {
+  function number sum() { return doubled() }
+  mut number rate = 2
+  function number doubled() { return rate * 2 }
+  <p>@{sum()}</p>
+}
+
+=== Two patterns of one case that make different names
+--- wrong
+union Shape = Circle(number radius) | Square(number side)
+function number f(Shape shape) {
+  return match (shape) { Circle(radius) | «Square(side)» => 1 }
+!! F011
+}
+--- corrected
+union Shape = Circle(number radius) | Square(number side)
+function number f(Shape shape) {
+  return match (shape) { Circle(radius) => radius; Square(side) => side }
+}
+--- corrected
+union Shape = Circle(number radius) | Square(number side)
+function number f(Shape shape) {
+  return match (shape) { Circle(_) | Square(_) => 1 }
+}
+--- lookalike
+union Shape = Circle(number radius) | Square(number side)
+function number f(Shape shape) {
+  return match (shape) { Circle(size) | Square(size) => size }
+}
+
+=== A type that's nowhere
+--- wrong
+function void f(«Todo» todo) { }
+!! F034.unknown  name: Todo
+--- corrected
+record Todo { string title }
+function void f(Todo todo) { }
+--- lookalike
+import { Todo } from "./types"
+function void f(Todo todo) { }
+--- with lib/types.lr
+record Todo { string title }
+
+=== A type that's nowhere, in lowercase
+--- wrong
+function void f(«cart» mine) { }
+!! F034.unknown-in-lowercase  name: cart, right: Cart
+--- corrected
+record Cart { string title }
+function void f(Cart mine) { }
+--- lookalike
+function void f(string cart) { }
+
+=== A function for every type, without its `<T>`
+It's one mistake, so it's one error, at the first `T`.
+--- wrong
+function «T»? first(List<T> items) { return items.first }
+!! F034.single-letter  name: T
+--- corrected
+function T? first<T>(List<T> items) { return items.first }
+--- lookalike
+record T { string title }
+function T? first(List<T> items) { return items.first }
+
+=== A name behind `where` that the function doesn't have
+--- wrong
+function T? largest<T>(List<T> items) where «U» is Comparable { return items.first }
+!! F034.behind-where  name: U
+--- corrected
+function T? largest<T>(List<T> items) where T is Comparable { return items.first }
+--- lookalike
+function T? largest<T, U>(List<T> items, List<U> others) where U is Comparable { return items.first }
+
+=== A type behind the name of its file
+--- wrong
+import * as lib from "./b"
+function void f(«lib.Todo» todo) { }
+!! F034.behind-an-import  name: Todo, path: ./b
+--- with lib/b.lr
+record Todo { string title }
+--- corrected
+import { Todo } from "./b"
+function void f(Todo todo) { }
+--- lookalike
+import * as lib from "./b"
+function string f() { return lib.title() }
+--- with lib/b.lr
+function string title() { return "Tea" }
+
+=== A type behind a name that nothing imports
+--- wrong
+function void f(«foo».Todo todo) { }
+!! F034.nothing-imported  name: foo
+--- corrected
+import * as foo from "chart.js"
+function void f(foo.Todo todo) { }
+--- lookalike
+record Todo { string title }
+function void f(Todo todo) { }
+
+=== A type of this file behind a name that nothing imports
+--- wrong
+record Todo { string title }
+function void f(«foo».Todo todo) { }
+!! F034.nothing-imported  name: foo
+--- after the quick fix
+record Todo { string title }
+function void f(Todo todo) { }
+--- lookalike
+import * as foo from "chart.js"
+record Todo { string title }
+function void f(foo.Todo todo) { }
+
+=== `self` in a store
+--- wrong, ui/cart.store.lr
+store Cart {
+  mut number count = 0
+  function void add() { «self».count += 1 }
+!! F039.in-a-component  name: count
+}
+--- after the quick fix
+store Cart {
+  mut number count = 0
+  function void add() { count += 1 }
+}
+--- lookalike, lib/a.lr
+record Cart { number count }
+impl Cart {
+  function number twice() { return self.count * 2 }
+}
+
+=== A field that's set twice
+--- wrong
+record Todo { string title }
+Todo todo = Todo {
+  title: "Tea",
+  «title»: "Milk",
+!! F048  name: title, line: 3
+}
+--- corrected
+record Todo { string title }
+Todo todo = Todo {
+  title: "Tea",
+}
+--- lookalike
+record Todo { string title; string name }
+Todo todo = Todo {
+  title: "Tea",
+  name: "Milk",
+}
+
+=== A variable whose first value uses the variable itself
+--- wrong
+function number f() {
+  number total = «total» + 1
+!! F055.directly  name: total
+  return total
+}
+--- corrected
+function number f() {
+  number total = 0
+  return total + 1
+}
+--- lookalike
+function number f() {
+  mut number total = 0
+  total = total + 1
+  return total
+}
+
+=== A variable whose first value needs itself through a function
+--- wrong, ui/card.component.lr
+component Card() {
+  function number sum() { return doubled() }
+  number total = «sum»()
+!! F055.through-a-function  name: total, function: sum
+  function number doubled() { return total * 2 }
+  <p>@{total}</p>
+}
+--- corrected
+component Card() {
+  number total = 0
+  function number sum() { return doubled() }
+  function number doubled() { return total * 2 }
+  <p>@{sum()}</p>
+}
+--- lookalike
+component Card() {
+  function number sum() { return doubled() }
+  number total = 1
+  function number doubled() { return total * 2 }
+  number twice = sum()
+  <p>@{twice}</p>
+}
+
+=== A function that starts with a capital letter
+Its uses have no error of their own, and the quick fix writes them too.
+--- wrong
+function void «Save»() { }
+!! S106.lowercase  kind: a function, right: save
+function void f() { Save() }
+--- after the quick fix
+function void save() { }
+function void f() { save() }
+--- lookalike
+record Save { string title }
+function void save() { }
+
+=== A variable that starts with a capital letter
+--- wrong
+function number f() {
+  number «Total» = 5
+!! S106.lowercase  kind: a variable, right: total
+  return Total
+}
+--- after the quick fix
+function number f() {
+  number total = 5
+  return total
+}
+--- lookalike
+function number f() {
+  number aTotal = 5
+  return aTotal
+}
+
+=== A record in lowercase
+--- wrong
+record «todo» { string title }
+!! S106.uppercase  kind: a record, right: Todo
+function void f(todo mine) { }
+--- after the quick fix
+record Todo { string title }
+function void f(Todo mine) { }
+--- lookalike
+record Todo { string title }
+function void f(Todo todo) { }
