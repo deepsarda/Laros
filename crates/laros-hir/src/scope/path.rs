@@ -214,6 +214,14 @@ pub(super) fn rewrite_import_path_with_real_case(
     parts.join("/")
 }
 
+/// The path by which any file imports from the Laros file `file`: `~/lib/shop`. For one with a mistake in
+/// its own name, it's the one that names it once that's mended.
+pub(crate) fn path_from_root(file: &FilePath) -> String {
+    let file = LocalTarget::LarosFile.meant_path(file);
+    let path = file.as_str();
+    format!("~/{}", path.strip_suffix(".lr").unwrap_or(path))
+}
+
 /// The file `importer` most likely means by `raw_path`, a script's path with the extension
 /// `ext`: the Laros file of that name, or else the binding file. With it, the path that names it.
 /// A script that's in the project, in any letter case, is itself what the path means.

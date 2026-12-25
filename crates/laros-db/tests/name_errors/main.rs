@@ -60,6 +60,7 @@ mod names_declared_as_in_react;
 mod names_declared_twice;
 mod names_for_a_tested_value;
 mod names_from_elsewhere;
+mod names_in_other_files;
 mod names_like_a_misspelled_keyword;
 mod names_of_fields;
 mod names_written_after_react;
@@ -105,7 +106,7 @@ mod words_of_laros_called_as_functions;
 use std::ops::Range;
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, LarosDb, front_end_diagnostics, shown_diagnostics};
+use laros_db::{DbLocate, LarosDb, diagnostics_in_project, shown_diagnostics};
 use laros_diagnostics::{
     Anchor, Arg, Change, Code, Diagnostic, Locate, Message, NoSource, NoteId, Place,
     messages::{F007, F034, F036, S020, S106},
@@ -349,9 +350,7 @@ fn project<'p>(files: &[(&'p str, &str)]) -> (LarosDb, Vec<Mark<'p>>) {
 /// see. They see [one for a line](shown_diagnostics), but what's tested here is which names are
 /// found, and a line may look up several, or have another mistake beside them.
 fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
-    errors_as(db, files, |message, locate| {
-        in_full(message.code(), &message.text(locate), &message.help(locate))
-    })
+    errors_as(db, files, sentences)
 }
 
 /// [`errors_of`], each with what `says` gives for its message.
@@ -366,7 +365,10 @@ fn errors_as(
         let Some(file) = db.laros_file(&fp(path)) else {
             continue;
         };
-        let (all, shown) = (front_end_diagnostics(db, file), shown_diagnostics(db, file));
+        let (all, shown) = (
+            diagnostics_in_project(db, file),
+            shown_diagnostics(db, file),
+        );
         let is_name_error = |d: &Diagnostic| {
             let is_of_the_file =
                 matches!(d.code(), Code::F057 | Code::F058 | Code::F059 | Code::F060);
@@ -549,6 +551,11 @@ fn as_one_replacement(
         written += text;
     }
     (written, over.expect("a change"))
+}
+
+/// What `message` says, with its code.
+fn sentences(message: &Message, locate: &DbLocate<'_>) -> String {
+    in_full(message.code(), &message.text(locate), &message.help(locate))
 }
 
 /// An error's code and its sentences.

@@ -9604,12 +9604,23 @@ error: the value of `total` reads `total` itself, which has no value yet.
 error: no type named Ordr is declared or imported.
        Check the spelling, or import it: import { Ordr } from "…".
 
+error: `cart` isn't declared.
+       To use the one in `lib/shop.lr`, import it at the top: `import { cart } from "~/lib/shop"`.
+
 error: the default of `first` reads `last`, a parameter written after it.
        Move `last` before `first`, or work the value out in the body.
 
 error: the default of `start` reads `end`, a field of Slot written after it.
        Move `end` before `start`, or work the value out in a function.
 ```
+
+**Where other files of the project share the name, the error gives the import**, one line for each file. The ones in the nearest folders come first, then the order of the paths. After three it only says how many more there are, and a near name stands below them.
+
+- **A file counts only when what it shares can be used there**: a component or a store as a tag in markup, a type as a type, a function or a newtype in a call. An `export`ed function of a server file counts in other server files and in a page's `@shared(paths: …)`. One of a client or a worker file counts everywhere but in server files. In a `db/` file, none of them counts, not even an `expose`d one. A `mock` takes only an `expose`d function.
+- **An assignment gets no import**, since what is imported can't be set. Neither does an `impl`'s own type, in its head or in its functions: an `impl` only works in the file that declares its type.
+- **A word with a message of its own**, like `Error`, gets this one instead where the project has an `Error`.
+- **A file that also declares the name in a body**, for a variable or a parameter, keeps the plain error: with the import, that one would be declared twice.
+- **One import mends every use in the file**, so only the first use shows it.
 
 **A type's name from another language gets Laros's own name for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Declare a record with the fields it has." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types, and for `User & Address`, wherever a type can stand and with the name before it or after it. **In `app.config.lr` and `tokens.lr`, which hold no types**, advice never says to declare one there. An `env` entry holds text, so it's told: "An environment variable holds text, so write one type that has a text form, like `string`." A union of texts, like `"dev" | "prod"`, is one that `env` can have: "Declare it in another file, like `union Value = Dev | Prod`, import it, and write `Value` here." **The browser's types are in `dom`**: `HTMLDivElement` gets `dom.HTMLDivElement`, and `MouseEvent` gets `dom.MouseEvent`. **React's types**, with `React.` or without it, get `Markup` for `ReactNode`, `ReactElement` and `JSX.Element`, `dom.Event` for `ChangeEvent`, `dom.SubmitEvent` for `FormEvent`, and the event of the same name in `dom` for the others, each without its type argument. For the rest of them, like `React.FC` and `CSSProperties`, the advice is "Laros has none of React's types, so write the type it holds." For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
 
@@ -27868,7 +27879,7 @@ The words **query**, **input**, **revision**, **comes out equal** (salsa's *back
 | **A big answer is split into a small part most readers need and a detailed part few do** | `skeleton_shape` beside `part_skeleton`; `summary` beside `body_facts`; `style_model` beside `style_css`; `route_keys` with no sources, beside `key_sources`; the config's one answer per setting (below) | **Keys and the route graph**, under **Queries, and what an edit rebuilds**; **Styles and content**, under **Reading a style block** |
 | **Text is held by reference** where a later stage only copies it | Rewording a paragraph changes `html_chunks`, not the core tree | **Lowering and the emitters: the two output forms**, rule 4 and **The HTML emitter** |
 | **A diagnostic holds no words and no position** | After a blank line every diagnostic comes out equal; only where it's printed moves | **Diagnostics**, under **What a diagnostic is**, invariant 1 |
-| **Reverse indexes are read only by hover and `laros inspect`** | Adding a call changes `call_index`, which no check reads, so it costs nothing until you hover | **The fact engine**, under **Queries, and what an edit rebuilds** |
+| **Reverse indexes are read only by hover, `laros inspect` and what shows errors** | Adding a call changes `call_index`, which no check reads, so it costs nothing until you hover. A new declaration changes `declared_names`, which is read only for a name that some file misses | **The fact engine**, under **Queries, and what an edit rebuilds** |
 
 How far the graph's own pieces reach for each kind of edit is also listed, in the graph's words, in The graph → **Building it, and keeping it current**. This section gives the same answers query by query.
 
@@ -27904,7 +27915,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 3 | `validate` | file | `parse` | The file's validation errors are the same | **The front end** |
 | 4 | `file_kind` | file | The path alone | Always, after an edit to the text | **The front end** |
 | 5 | `file_items` | file | `parse` | No declaration's signature as written changed: an edit inside a body, a comment | **The front end** |
-| 6 | `file_exports` | file | `file_items`, `file_kind` | No shared name or kind changed. A retyped parameter keeps it equal | **The front end** |
+| 6 | `file_exports`; `declared_names`; `files_with_name` | file; none; name | `file_items`, `file_kind`; for `declared_names`, `FileList` and every file's `file_exports`; for `files_with_name`, `declared_names` | No name or kind changed, nor an `export` or `expose`. A retyped parameter keeps it equal. For `files_with_name`, no declaration of that name came, went or changed | **The front end** |
 | 7 | `binding_exports` | binding file | The file's text, read with Oxc | No export and no written type changed | **The front end** |
 | 8 | `package_exports` | package | `PackageFile` | No export changed | **The front end** |
 | 9 | `file_scope`, `file_scope_errors` | file | `file_items`; `file_at` of each import; the imported files' `file_exports`; `package_exports` and `locked_version` of each imported package | Every import resolves as before. The errors are a query of their own, so a new text of one, like another near name, resolves no body again | **The front end** |
@@ -29302,6 +29313,8 @@ A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolu
 | `FieldWaiting` | A field's bare name, in one of its three places | `confirm` in `FieldError { field: confirm, … }` |
 | `Unknown` | A name that resolves to nothing, after its one error | `Tod` after the failed import above |
 
+**A name found nowhere may be one that another file shares**, and its error then gives the import (Language specification → **Declarations**, under **Scope**). `body_resolution` reads no file for that: it only notes the name, and what it's used as. **What shows the errors asks `files_with_name`,** and puts the import into them. So a new declaration resolves no body of another file again, and the editor shows a file's errors before it has read the others.
+
 *In the example*, `todo`, `status`, `mark` and `retry` resolve to the parameters. `Pending`, `Done`, `Failed` and `GaveUp` wait for the type of `status`, and `class:done`, `checked` and `on:change` for the checks of markup.
 
 ### Bodies
@@ -29505,6 +29518,8 @@ fn validate(file: SourceFile) -> Arc<[Diagnostic]>;         // the typed layer's
 fn file_kind(file: SourceFile) -> Arc<FileKindResult>;      // reads the path only
 fn file_items(file: SourceFile) -> Arc<ItemTree>;
 fn file_exports(file: SourceFile) -> Arc<FileExports>;      // and the names it keeps, for the message about them
+fn declared_names() -> Arc<DeclaredNames>;                  // every file's names, for the error about a missing one
+fn files_with_name(name: NameId) -> Arc<[DeclaredName]>;    // the files that declare it, in any letter case
 fn binding_exports(file: SourceFile) -> Arc<BindingExports>; // a binding file's exports, read with Oxc
 fn package_exports(pkg: PackageFile) -> Arc<PackageExports>; // a package's export table
 fn file_scope(file: SourceFile) -> Arc<FileScope>;

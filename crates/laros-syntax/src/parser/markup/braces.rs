@@ -285,8 +285,8 @@ pub(super) fn report_names_in_value(
         };
         let insert = insert.with([Arg::from(name.name)]);
         let fix = match keep.clone() {
-            Some(keep) if name.is_likely_text => NoteId::TwoLines.with([keep, insert]),
-            Some(keep) => NoteId::TwoLines.with([insert, keep]),
+            Some(keep) if name.is_likely_text => NoteId::Lines.with([keep, insert]),
+            Some(keep) => NoteId::Lines.with([insert, keep]),
             None => insert,
         };
         let right = format!("@{{{}}}", name.name);

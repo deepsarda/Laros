@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use laros_base::{BadUtf8, FilePath};
+use laros_base::{BadUtf8, FilePath, Name};
 use laros_hir::ItemKey;
 
 use crate::Db;
@@ -77,6 +77,13 @@ pub struct FilePathId<'db> {
 pub struct FolderPathId<'db> {
     #[returns(ref)]
     pub path: FilePath,
+}
+
+/// Interned name for [`crate::files_with_name`].
+#[salsa::interned(debug)]
+pub struct NameId<'db> {
+    #[returns(ref)]
+    pub name: Name,
 }
 
 /// Interned position-free item key (Compiler → 10. The front end → Name resolution → A file's items, exports and kind).

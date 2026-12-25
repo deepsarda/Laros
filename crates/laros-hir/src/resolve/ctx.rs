@@ -9,7 +9,7 @@ use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use laros_base::{Container, Name};
+use laros_base::{Container, ItemName, Name};
 use laros_diagnostics::{Anchor, Arg, BodyRef, Diagnostic, Message, messages::F005};
 
 use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRefId};
@@ -436,6 +436,17 @@ impl<'a> ResolveCtx<'a> {
     /// Interfaces, rule 2).
     pub(super) fn in_impl(&self) -> bool {
         matches!(self.at.item.container, Some(Container::Impl(_)))
+    }
+
+    /// The name of the type that the `impl` is for whose head or function this body is.
+    pub(super) fn impl_type(&self) -> Option<&str> {
+        match (&self.at.item.name, &self.at.item.container) {
+            // The key has the type as it's written, with a space between each two tokens.
+            (ItemName::Impl(key), _) | (_, Some(Container::Impl(key))) => {
+                key.target_type.as_str().split(' ').next()
+            }
+            _ => None,
+        }
     }
 
     /// What `local`, a declaration of this body, is, as a redeclaration of its name says.

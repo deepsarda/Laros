@@ -45,6 +45,7 @@ mod growth_of_quotes;
 mod known_failures;
 mod linked;
 mod mutated;
+mod names_of_other_files;
 mod neutral_edits;
 mod pipeline;
 mod places;

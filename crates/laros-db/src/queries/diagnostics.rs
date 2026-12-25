@@ -15,7 +15,7 @@ use laros_hir::{
 
 use crate::Db;
 use crate::inputs::{ItemId, SourceFile};
-use crate::laros_file::{self as laros, LarosFile, laros_files};
+use crate::laros_file::{LarosFile, laros_files};
 use crate::locate::DbLocate;
 
 use super::files::line_map;
@@ -23,6 +23,7 @@ use super::hir::{
     body, body_resolution, body_source_map, file_items, file_scope_errors, signature_body,
     signature_body_source_map, signature_resolution,
 };
+use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
 use super::syntax::{file_kind, parse, validate};
 
@@ -178,16 +179,16 @@ pub fn placed_diagnostics(db: &dyn Db, command: CommandKind) -> Vec<PlacedDiagno
     place_all(&all, &DbLocate::new(db), command)
 }
 
-/// The front-end diagnostics of `file` that people see, of [all it has](laros::front_end_diagnostics):
+/// The front-end diagnostics of `file` that people see, of [all it has](diagnostics_in_project):
 /// [one for a line](one_per_line). It reads where code stands, so it's no query: only what shows errors
 /// asks for it.
 #[must_use]
 pub fn shown_diagnostics(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
-    let found = laros::front_end_diagnostics(db, file);
+    let found = diagnostics_in_project(db, file);
     if found.is_empty() {
-        return Vec::new();
+        return found;
     }
     let locate = DbLocate::new(db);
     let lines = line_map(db, file.source());
-    one_per_line(found.to_vec(), |error| locate.range(&error.anchor), &lines)
+    one_per_line(found, |error| locate.range(&error.anchor), &lines)
 }

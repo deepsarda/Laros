@@ -23,6 +23,7 @@ mod laros_source_only;
 mod lines_and_quotes;
 mod long_quotes;
 mod name_errors_after_an_edit;
+mod names_of_other_files;
 mod names_to_offer;
 mod placement;
 mod programs_that_differ;
@@ -159,7 +160,12 @@ pub fn scope_errors(db: &LarosDb, file: LarosFile) -> Arc<[Diagnostic]> {
 }
 
 /// The queries that take the database alone, so have no key of their own to name.
-const KEYLESS: &[&str] = &["project_modules", "content_files", "env_names"];
+const KEYLESS: &[&str] = &[
+    "project_modules",
+    "content_files",
+    "env_names",
+    "declared_names",
+];
 
 /// Drains the executed Salsa queries, each as its name and its key as `keys` names it (empty
 /// for a query that takes no key), sorted: the multiset of what ran, and for what. A key the

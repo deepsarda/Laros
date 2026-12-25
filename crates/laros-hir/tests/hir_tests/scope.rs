@@ -10,7 +10,7 @@ use laros_diagnostics::{
 use laros_hir::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, ExportEntry, ExportVisibility, FileBinding,
     FileExports, FileKind, ImportKind, ItemKey, ItemKind, ItemName, ItemTree, ProjectModules,
-    classify_file_kind, compute_file_exports, lower_item_tree, resolve_file_scope,
+    Shared, classify_file_kind, compute_file_exports, lower_item_tree, resolve_file_scope,
 };
 use laros_syntax::parse_file;
 
@@ -91,12 +91,14 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                     name: Name::new("Todo"),
                     kind: ItemKind::Record,
                     item: todo_key.clone(),
+                    shared: Shared::None,
                     visibility: ExportVisibility::AnyFile,
                 },
                 ExportEntry {
                     name: Name::new("Todos"),
                     kind: ItemKind::Tag,
                     item: todos_tag_key,
+                    shared: Shared::None,
                     visibility: ExportVisibility::AnyFile,
                 },
             ],
@@ -120,6 +122,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                         nth: 0,
                         container: None,
                     },
+                    shared: Shared::None,
                     visibility: ExportVisibility::AnyFile,
                 },
                 ExportEntry {
@@ -132,6 +135,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                         nth: 0,
                         container: None,
                     },
+                    shared: Shared::Expose,
                     visibility: ExportVisibility::AnyFile,
                 },
                 ExportEntry {
@@ -144,6 +148,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                         nth: 0,
                         container: None,
                     },
+                    shared: Shared::Export,
                     visibility: ExportVisibility::AnyFile,
                 },
             ],

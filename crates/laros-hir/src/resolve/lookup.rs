@@ -62,11 +62,15 @@ pub(super) enum Place {
     Any,
     /// The tag of a `@reads` or a `@writes`: only a `tag` can.
     Tag,
+    /// The function in `@shared(paths: articlePaths())`, which gives a list.
+    Paths,
     /// Before a `[`: a case holds no items.
     Indexed,
-    /// What an assignment sets, what a `mock` replaces, or what a setup statement starts with. A
-    /// case of the file's own there is a mistake with a message of its own, whatever its name.
+    /// What an assignment sets, or what a setup statement starts with. A case of the file's own there
+    /// is a mistake with a message of its own, whatever its name.
     Target,
+    /// The function that a `mock` replaces, which is like a [`Self::Target`].
+    Mocked,
 }
 
 impl<'n> Next<'n> {
@@ -295,12 +299,14 @@ impl ResolveCtx<'_> {
         if !may_be_a_case && self.is_missing_in_a_clause(name) {
             return Resolution::Unknown;
         }
+        let errors_before = self.out.diagnostics.len();
         let is_type = matches!(namespace, Namespace::Type | Namespace::IsTarget);
         if (namespace != Namespace::Type && self.report_word(name, namespace, anchor))
             || (is_type
                 && (self.report_foreign_type(anchor)
                     || self.report_word(name, Namespace::Type, anchor)))
         {
+            self.note_missing(name, (namespace, wanted), anchor, errors_before);
             return Resolution::Unknown;
         }
         if matches!(namespace, Namespace::Value { .. })
@@ -320,18 +326,23 @@ impl ResolveCtx<'_> {
         let near = self
             .nearest_name_of_kind(name, wanted)
             .or_else(|| self.nearest_keyword(name, at));
-        let name = name.clone();
-        let message: Message = match (namespace, near) {
-            (Namespace::Type, Some(near)) if is_module => F036::Near { name, near }.into(),
-            (Namespace::Type, None) if is_module => F036::Unknown { name }.into(),
-            (Namespace::Type | Namespace::IsTarget { .. }, Some(near)) => {
-                F034::Near { name, near }.into()
+        let message: Message = {
+            let name = name.clone();
+            match (namespace, near) {
+                (Namespace::Type, Some(near)) if is_module => F036::Near { name, near }.into(),
+                (Namespace::Type, None) if is_module => F036::Unknown { name }.into(),
+                (Namespace::Type | Namespace::IsTarget { .. }, Some(near)) => {
+                    F034::Near { name, near }.into()
+                }
+                (Namespace::Type | Namespace::IsTarget { .. }, None) => {
+                    F034::Unknown { name }.into()
+                }
+                (_, Some(near)) => F007::Near { name, near }.into(),
+                (_, None) => F007::Unknown { name }.into(),
             }
-            (Namespace::Type | Namespace::IsTarget { .. }, None) => F034::Unknown { name }.into(),
-            (_, Some(near)) => F007::Near { name, near }.into(),
-            (_, None) => F007::Unknown { name }.into(),
         };
         self.report(message, at);
+        self.note_missing(name, (namespace, wanted), anchor, errors_before);
         Resolution::Unknown
     }
 
@@ -347,8 +358,8 @@ impl ResolveCtx<'_> {
                         && ((next == Next::Other && is_laros_case(name.as_str()))
                             || self.names_own_case(name))
                 }
-                Place::Target => self.names_own_case(name),
-                Place::Any | Place::Tag | Place::Indexed => false,
+                Place::Target | Place::Mocked => self.names_own_case(name),
+                Place::Any | Place::Tag | Place::Paths | Place::Indexed => false,
             },
             Namespace::CasePattern { qualified: false } | Namespace::IsTarget => {
                 !is_decided && self.names_own_case(name)

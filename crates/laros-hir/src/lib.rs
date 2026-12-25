@@ -9,6 +9,7 @@ mod body;
 mod body_kinds;
 mod database_name;
 mod declared;
+mod declared_names;
 mod exports;
 mod file_kind;
 mod item_tree;
@@ -39,6 +40,7 @@ pub use body::{
     lower_body, lower_body_in, lower_signature_body, lower_signature_body_in,
 };
 pub use body_kinds::{BodyKind, BodyKinds, compute_body_kinds};
+pub use declared_names::{DeclaredName, DeclaredNames, Sharing};
 pub use exports::{ExportEntry, ExportVisibility, FileExports, compute_file_exports};
 pub use file_kind::{FileKind, FileKindResult, classify_file_kind};
 pub use item_tree::{
@@ -53,9 +55,9 @@ pub use literal::{
 };
 pub use misplaced::misplaced_items;
 pub use resolve::{
-    BodyResolution, NamesToOffer, ProjectMember, Resolution, ResolveAnchor, calls_of_statements,
-    provided_names, resolve_body, resolve_body_in_project, resolve_signature_body,
-    resolve_signature_body_in_project,
+    BodyResolution, MissingName, NamesToOffer, ProjectMember, Resolution, ResolveAnchor, UsedAs,
+    calls_of_statements, provided_names, resolve_body, resolve_body_in_project,
+    resolve_signature_body, resolve_signature_body_in_project, with_imports,
 };
 pub use scope::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget, LostNames,

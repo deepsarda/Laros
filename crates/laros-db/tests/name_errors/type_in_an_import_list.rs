@@ -7,6 +7,7 @@ use laros_diagnostics::{
     messages::{F028, S156},
 };
 
+use crate::names_in_other_files::Missing;
 use crate::{Expected, assert_errors, assert_no_errors, error, no_type, unknown};
 
 const TYPES: (&str, &str) = (
@@ -17,6 +18,11 @@ const TYPES: (&str, &str) = (
         "record C { string id }\n",
     ),
 );
+
+/// The type `name`, which the import leaves out, though the file it names declares it.
+fn left_out(name: &str) -> Expected {
+    Missing::Type.shared_by(name, &[TYPES.0])
+}
 
 /// The word `type` before `name` in the braces.
 fn type_before(name: &str) -> Expected {
@@ -53,7 +59,7 @@ fn a_name_after_type_counts_as_imported_and_no_other_does() {
                 ),
             ),
         ],
-        &[type_before("A"), no_type("Nope"), no_type("B")],
+        &[type_before("A"), no_type("Nope"), left_out("B")],
     );
 }
 
@@ -83,7 +89,7 @@ fn the_names_beside_it_are_imported_as_ever() {
                 ),
             ),
         ],
-        &[type_before("A"), type_before("C"), no_type("C")],
+        &[type_before("A"), type_before("C"), left_out("C")],
     );
 }
 
@@ -104,7 +110,7 @@ fn every_name_after_import_type_counts_as_imported_and_no_other_does() {
         &[
             import_type("{ A, B as Bee }"),
             no_type("Nope"),
-            no_type("C"),
+            left_out("C"),
             unknown("foo", None),
             unknown("Card", None),
         ],

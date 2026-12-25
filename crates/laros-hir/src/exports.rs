@@ -29,6 +29,9 @@ pub struct ExportEntry {
     pub name: Name,
     pub kind: ItemKind,
     pub item: ItemKey,
+    /// The word in front of it. Of a server file, an `expose`d function can be called from the
+    /// browser, and an `export`ed one only from other server files.
+    pub shared: Shared,
     pub visibility: ExportVisibility,
 }
 
@@ -171,6 +174,7 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
                 name: item.name.clone(),
                 kind: item.key.kind,
                 item: item.key.clone(),
+                shared: item.shared,
                 visibility,
             });
         } else {

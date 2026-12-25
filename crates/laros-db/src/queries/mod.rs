@@ -3,6 +3,7 @@
 mod diagnostics;
 mod files;
 mod hir;
+mod names_elsewhere;
 mod project;
 mod syntax;
 
@@ -20,6 +21,7 @@ pub use hir::{
 pub(crate) use hir::{
     file_exports, file_item_source_map, file_items, file_scope, file_scope_errors,
 };
+pub use names_elsewhere::{declared_names, diagnostics_in_project, files_with_name};
 pub use project::{env_names, project_modules};
 pub use syntax::file_kind;
 pub(crate) use syntax::{parse, token_list, validate};

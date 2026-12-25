@@ -82,8 +82,8 @@ fn errors(attribute: &str, start: usize, marked: &str, help: Help) -> Vec<Diag> 
             };
             let (insert, keep) = (line(insert, name), keep.clone());
             let fix = match help {
-                Help::ValueFirst => NoteId::TwoLines.with([insert, keep]),
-                Help::TextFirst => NoteId::TwoLines.with([keep, insert]),
+                Help::ValueFirst => NoteId::Lines.with([insert, keep]),
+                Help::TextFirst => NoteId::Lines.with([keep, insert]),
                 Help::ValueAlone => insert,
             };
             let says: Message = if is_whole {

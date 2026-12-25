@@ -9,6 +9,7 @@ mod attribute;
 mod call_graph;
 mod called_statement;
 mod ctx;
+mod elsewhere;
 mod expr;
 mod field_name;
 mod foreign_type;
@@ -41,6 +42,7 @@ use ctx::ResolveCtx;
 use misspelled_keyword::Leaves;
 
 pub use called_statement::calls_of_statements;
+pub use elsewhere::{MissingName, UsedAs, with_imports};
 pub(crate) use kept::kept_bodies;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
 pub use nearest::NamesToOffer;

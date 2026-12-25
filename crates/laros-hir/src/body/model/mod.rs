@@ -544,6 +544,18 @@ impl Body {
         (body, BodySourceMap::default())
     }
 
+    /// The names that this body declares in its own scopes: parameters, variables, functions and type
+    /// parameters, however deep. A field is none, since it's found through its type.
+    pub fn names_in_scopes(&self) -> impl Iterator<Item = &Name> {
+        let locals = self.locals.iter().map(|(_, local)| local);
+        let of_functions = self.inner.iter().flat_map(|(_, inner)| &inner.type_params);
+        locals
+            .filter(|local| !matches!(local.origin, LocalOrigin::Field))
+            .map(|local| &local.name)
+            .chain(&self.type_params)
+            .chain(of_functions)
+    }
+
     /// A body with nothing in it yet, for lowering to fill. Its root block is allocated after what
     /// stands in it, so until lowering sets [`Self::root`], that names no block.
     pub(in crate::body) fn unfinished() -> Self {

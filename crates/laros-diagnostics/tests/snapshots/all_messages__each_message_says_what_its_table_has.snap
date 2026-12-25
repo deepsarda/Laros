@@ -387,6 +387,8 @@ F007.near: `«name»` isn't declared
     - Check the spelling, or declare or import it. Did you mean `«near»`?
 F007.unknown: `«name»` isn't declared
     - Check the spelling, or declare or import it.
+F007.in-other-files: `«name»` isn't declared
+    - «imports»
 F009: the default of `«name»` reads `«later»`, «what» written after it
     - Move `«later»` before `«name»`, or work the value out in «where».
 F010: `«name»` is set by calling «function», which reads `«later»`, declared below
@@ -441,6 +443,8 @@ F034.near: no type named «name» is declared or imported
     - Check the spelling, or import it: import { «name» } from "…". Did you mean «near»?
 F034.unknown: no type named «name» is declared or imported
     - Check the spelling, or import it: import { «name» } from "…".
+F034.in-other-files: no type named «name» is declared or imported
+    - «imports»
 F034.in-laros: no type named «name» is declared or imported
     - «fix»
 F036.near: no module named «name» is imported

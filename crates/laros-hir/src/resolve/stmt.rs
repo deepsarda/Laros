@@ -338,7 +338,12 @@ impl<'a> ResolveCtx<'a> {
             // The target is a function, never a type's member, so what follows the head says
             // nothing about what it could have meant.
             let mock = ResolveAnchor::Stmt(stmt_id);
-            let found = self.lookup_value(head, Next::Arguments, Place::Target, mock);
+            let place = if fields.is_empty() {
+                Place::Mocked
+            } else {
+                Place::Target
+            };
+            let found = self.lookup_value(head, Next::Arguments, place, mock);
             let mut holder = Holder::of(head, &found.resolution);
             self.out.expr_resolutions.insert(at, found.resolution);
             let mut fields = fields.into_iter().rev();

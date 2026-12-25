@@ -10,6 +10,8 @@ use crate::item_tree::ItemKey;
 use crate::scope::FileBinding;
 use crate::std_lib::{CurrencyId, StdId};
 
+use super::elsewhere::MissingName;
+
 /// What a single identifier or path head resolved to (Compiler → 10. The front end → Name
 /// resolution → Scopes inside a body).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -127,6 +129,9 @@ pub struct BodyResolution {
     /// checking reports an error here only once the braces turn out to be a map (Language
     /// specification → Expressions → Literals).
     pub key_errors: Vec<(ExprId, Diagnostic)>,
+    /// The names found nowhere that another file of the project may share: their errors name the
+    /// files, once people see them.
+    pub missing: Vec<MissingName>,
 }
 
 impl BodyResolution {
@@ -180,6 +185,22 @@ impl BodyResolution {
             out.push_str("key_errors:\n");
             for (key, d) in &self.key_errors {
                 let _ = writeln!(out, "  e{}: {}", key.into_raw(), dump_diagnostic(d));
+            }
+        }
+        if !self.missing.is_empty() {
+            out.push_str("missing:\n");
+            for missing in &self.missing {
+                let MissingName {
+                    name,
+                    used_as,
+                    plain,
+                    reported,
+                } = missing;
+                let _ = write!(out, "  {name}: {used_as:?} {}@{:?}", plain.0, plain.1);
+                if reported != plain {
+                    let _ = write!(out, " in place of {}@{:?}", reported.0, reported.1);
+                }
+                out.push('\n');
             }
         }
         out

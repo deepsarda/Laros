@@ -49,5 +49,5 @@ SOURCE_FILE@0..74
   MARKUP_TEXT@73..74 "\n"
 === DIAGNOSTICS ===
 S191.beside-other-text@16..20 "{id}"
-    fix: TwoLines(InsertAValue(id), KeepBracesAsText(href="/users/\{id\}?a=\{b\}"))
+    fix: Lines(InsertAValue(id), KeepBracesAsText(href="/users/\{id\}?a=\{b\}"))
     not safe: "@{id}"

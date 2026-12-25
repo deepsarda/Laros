@@ -10,8 +10,8 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     DbModuleInfo, ExportEntry, ExportVisibility, FileBinding, FileExports, FileKind, ImportKind,
-    ImportTarget, ItemKey, ItemKind, ItemName, ItemTree, ProjectModules, compute_file_exports,
-    lower_item_tree, resolve_file_scope,
+    ImportTarget, ItemKey, ItemKind, ItemName, ItemTree, ProjectModules, Shared,
+    compute_file_exports, lower_item_tree, resolve_file_scope,
 };
 use laros_syntax::parse_file;
 
@@ -58,6 +58,7 @@ fn session_and_record_with_same_name_do_not_emit_duplicate_f005() {
                 name: Name::new("SessionData"),
                 kind: ItemKind::Record,
                 item: tree.items[0].key.clone(),
+                shared: Shared::None,
                 visibility: ExportVisibility::AnyFile,
             }],
             private_names: BTreeMap::new(),

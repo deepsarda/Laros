@@ -43,7 +43,7 @@ impl ResolveCtx<'_> {
                 if names_a_field(attr, position, arg) {
                     ctx.resolve_field_name(arg.value);
                 } else if !names_no_value(ctx.body, attr, position, arg) {
-                    ctx.caseless = tag_name(ctx.body, attr, arg).map(|tag| (tag, Place::Tag));
+                    ctx.caseless = caseless_name(ctx.body, attr, arg);
                     ctx.resolve_expr(arg.value);
                 }
             }
@@ -57,18 +57,21 @@ fn names_a_field(attr: &Name, position: usize, arg: &CallArg) -> bool {
     attr.as_str() == "field" && position == 0 && arg.name.is_none()
 }
 
-/// The name of the tag that `arg` is, in a `@reads` or a `@writes`: `Todos` in
-/// `@reads(Todos(owner: owner))`, or in `@writes(Todos)`.
-fn tag_name(body: &Body, attr: &Name, arg: &CallArg) -> Option<ExprId> {
-    if !matches!(attr.as_str(), "reads" | "writes") || arg.name.is_some() {
-        return None;
-    }
+/// The name that `arg` of `@attr` starts with where no union's case can stand, and what that place is:
+/// a tag, like `Todos` in `@reads(Todos(owner: owner))` or in `@writes(Todos)`, or the function in
+/// `@shared(paths: articlePaths())`.
+fn caseless_name(body: &Body, attr: &Name, arg: &CallArg) -> Option<(ExprId, Place)> {
+    let place = match (attr.as_str(), arg.name.as_ref().map(Name::as_str)) {
+        ("reads" | "writes", None) => Place::Tag,
+        ("shared", Some("paths")) => Place::Paths,
+        _ => return None,
+    };
     let name = if let Expr::Call { callee, .. } = &body.exprs[arg.value] {
         *callee
     } else {
         arg.value
     };
-    matches!(body.exprs[name], Expr::Path(_)).then_some(name)
+    matches!(body.exprs[name], Expr::Path(_)).then_some((name, place))
 }
 
 /// Whether the argument at `position` of `@attr` is a bare name of something no scope holds.

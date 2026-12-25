@@ -22,6 +22,12 @@ messages! {
             text: "`«name»` isn't declared",
             help: ["Check the spelling, or declare or import it."],
         }
+        // Other files of the project share it: `NoteId::Lines`, with a line for each import.
+        InOtherFiles {
+            holes: [name, imports],
+            text: "`«name»` isn't declared",
+            help: ["«imports»"],
+        }
     }
     F034 {
         Near {
@@ -33,6 +39,11 @@ messages! {
             holes: [name],
             text: "no type named «name» is declared or imported",
             help: ["Check the spelling, or import it: import { «name» } from \"…\"."],
+        }
+        InOtherFiles {
+            holes: [name, imports],
+            text: "no type named «name» is declared or imported",
+            help: ["«imports»"],
         }
         InLaros {
             holes: [name, fix],

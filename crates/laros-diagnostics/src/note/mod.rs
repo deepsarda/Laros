@@ -54,6 +54,8 @@ file_and_name_notes! {
     NamesAfterColon => "",
     /// The functions a call runs, in the order it calls them: "sum", "sum, which calls rate".
     CallPath => "",
+    /// Lines of help, one for each thing that the reader could have meant.
+    Lines => "",
     /// The end of a list cut short, after "and": how many items it leaves out.
     More => "«0» more",
 }
@@ -69,6 +71,8 @@ pub(crate) enum List {
     Commas,
     /// As they are, each after "which calls".
     Calls,
+    /// As they are, each on a line of its own.
+    Lines,
 }
 
 impl NoteId {
@@ -88,6 +92,8 @@ impl NoteId {
             Some(List::Commas)
         } else if matches!(self, Self::CallPath) {
             Some(List::Calls)
+        } else if matches!(self, Self::Lines) {
+            Some(List::Lines)
         } else {
             None
         }

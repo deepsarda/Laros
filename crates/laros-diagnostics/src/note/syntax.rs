@@ -641,8 +641,6 @@ macro_rules! syntax_notes {
             UseWithoutQuotes => "To use a value, write it without the quotes, and with an `@`: `@{«0»}`.",
             /// `«0»` is the whole attribute with a `\` in front of each brace.
             KeepBracesAsText => "To keep the braces as text, put a `\\` in front of each: `«0»`.",
-            /// Two lines of help.
-            TwoLines => "«0»\n«1»",
         }
     };
 }

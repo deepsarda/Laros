@@ -17,7 +17,7 @@ use laros_base::{BadUtf8, FilePath, SourceText, decode_source};
 use salsa::plumbing::ZalsaDatabase as _;
 use salsa::{Database as SalsaDatabase, DatabaseKeyIndex, Durability, EventKind, Setter};
 
-pub use inputs::{FileList, FilePathId, FolderPathId, ItemId, SourceFile};
+pub use inputs::{FileList, FilePathId, FolderPathId, ItemId, NameId, SourceFile};
 
 /// What every query reads besides its arguments: the project's one [`FileList`].
 ///
@@ -34,8 +34,9 @@ pub use laros_file::{
 };
 pub use locate::DbLocate;
 pub use queries::{
-    body, body_kinds, body_resolution, body_source_map, content_files, docs, env_names, file_at,
-    file_kind, files_in, placed_diagnostics, project_modules, shown_diagnostics, signature_body,
+    body, body_kinds, body_resolution, body_source_map, content_files, declared_names,
+    diagnostics_in_project, docs, env_names, file_at, file_kind, files_in, files_with_name,
+    placed_diagnostics, project_modules, shown_diagnostics, signature_body,
     signature_body_source_map, signature_resolution, style_css,
 };
 

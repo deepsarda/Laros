@@ -224,6 +224,16 @@ macro_rules! file_and_name_notes {
             /// A type the file already imports by name, as `«0»`.
             WriteOwnName => "Write «0»: the file imports it by that name",
 
+            // Where a name that's found nowhere can be imported from, a line of help for each file (Language
+            // specification → Declarations → Scope).
+
+            /// The file `«0»` shares the name `«1»`, and `«2»` is its import path.
+            ImportFromFile => "To use the one in `«0»`, import it at the top: `import { «1» } from \"«2»\"`.",
+            /// Below those.
+            OneMoreFileHasOne => "1 more file has one.",
+            /// Below those, how many.
+            MoreFilesHaveOne => "«0» more files have one.",
+
             // How a type that's found nowhere is mended (Language specification → Declarations →
             // Scope).
 

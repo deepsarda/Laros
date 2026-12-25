@@ -55,6 +55,8 @@ A line shows one error. After a mistake, the parser goes on behind the statement
 
 An error over several lines also stands for the errors inside it, but only when it's about how the code is written. One about what the code means stands for none of them. So an unknown `<Nope>` over several lines doesn't hide the unknown names in it.
 
+**A forgotten import** is one mistake, however often the name is used. Where the error gives the import, the first line that has no other error shows it, and the other uses are left out. A name that no file shares keeps every error, since each use may be a slip of its own.
+
 **An error that only says again what another one says** is marked as a repeat where it's recorded, for example a second one about something missing at the same place. Repeats are shown only in a file where nothing else was found.
 
 ## Which mistakes get a message of their own

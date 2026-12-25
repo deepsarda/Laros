@@ -6,6 +6,7 @@ Names:
 BareNames: 
 NamesAfterColon: 
 CallPath: 
+Lines: 
 More: «0» more
 ParameterOf: a parameter of `«0»`
 ParameterAt: a parameter declared at «0»
@@ -91,6 +92,9 @@ RemoveLine: Remove this line
 ImportItFrom: Import it: import { «0» } from "«1»"
 ImportItAs: Import it under another name: import { «0» as … } from "«1»"
 WriteOwnName: Write «0»: the file imports it by that name
+ImportFromFile: To use the one in `«0»`, import it at the top: `import { «1» } from "«2»"`.
+OneMoreFileHasOne: 1 more file has one.
+MoreFilesHaveOne: «0» more files have one.
 WriteType: Write `«0»`.
 WriteTypeAsIn: Write the type it holds, as in `«0»`.
 NoTypeForAnyValue: Laros has no type for any value, so write the type it holds.
@@ -400,8 +404,6 @@ DeclareAboveWithType: Write it on a line of its own with its type, like `«0» �
 InsertAValue: To insert a value, write `@{«0»}` instead.
 UseWithoutQuotes: To use a value, write it without the quotes, and with an `@`: `@{«0»}`.
 KeepBracesAsText: To keep the braces as text, put a `\` in front of each: `«0»`.
-TwoLines: «0»
-«1»
 AValueOrFunction: a value or a function
 AContentPath: a content path string
 AConfigEntry: a config setting
