@@ -1,0 +1,446 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (476 bytes, trailing-lf) ===
+x = "@{name}"
+x = "Hello @{name}!"
+x = "@{ user.name }"
+x = "@{a}@{b}"
+x = "\@{name}"
+x = "@\{name\}"
+x = "\@\{name\}"
+x = "\@{a} and @{b}"
+x = "\@{a @{b} c}"
+x = "\@{a"
+x = "@@{name}"
+x = "\@@{name}"
+x = "$@{price}"
+x = "$\{name\}"
+x = "$5 and 5$"
+x = "deep@example.com"
+x = "@deep and @ deep"
+x = "a@@b"
+x = "\@if (x) \{ y \}"
+x = "[0-9]\{4\}"
+x = "a@\{2\}"
+x = "\\@{dir}"
+x = "C:\\@{dir}"
+x = "C:\@{dir}"
+x = "C:\\\@{dir}"
+x = "C:\\\\@{dir}"
+Regex twice = regex("a@\{2\}")
+=== OUTPUT ===
+SOURCE_FILE@0..476
+  ASSIGN_STMT@0..13
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..13
+      STRING_OPEN@4..5 "\""
+      STRING_INTERP@5..12
+        AT_BRACE@5..7 "@{"
+        PATH_EXPR@7..11
+          NAME@7..11 "name"
+        R_BRACE@11..12 "}"
+      STRING_CLOSE@12..13 "\""
+  NEWLINE@13..14 "\n"
+  ASSIGN_STMT@14..34
+    PATH_EXPR@14..15
+      NAME@14..15 "x"
+    WHITESPACE@15..16 " "
+    EQ@16..17 "="
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..34
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..25 "Hello "
+      STRING_INTERP@25..32
+        AT_BRACE@25..27 "@{"
+        PATH_EXPR@27..31
+          NAME@27..31 "name"
+        R_BRACE@31..32 "}"
+      STRING_TEXT@32..33 "!"
+      STRING_CLOSE@33..34 "\""
+  NEWLINE@34..35 "\n"
+  ASSIGN_STMT@35..55
+    PATH_EXPR@35..36
+      NAME@35..36 "x"
+    WHITESPACE@36..37 " "
+    EQ@37..38 "="
+    WHITESPACE@38..39 " "
+    STRING_EXPR@39..55
+      STRING_OPEN@39..40 "\""
+      STRING_INTERP@40..54
+        AT_BRACE@40..42 "@{"
+        WHITESPACE@42..43 " "
+        FIELD_EXPR@43..52
+          PATH_EXPR@43..47
+            NAME@43..47 "user"
+          DOT@47..48 "."
+          NAME@48..52 "name"
+        WHITESPACE@52..53 " "
+        R_BRACE@53..54 "}"
+      STRING_CLOSE@54..55 "\""
+  NEWLINE@55..56 "\n"
+  ASSIGN_STMT@56..70
+    PATH_EXPR@56..57
+      NAME@56..57 "x"
+    WHITESPACE@57..58 " "
+    EQ@58..59 "="
+    WHITESPACE@59..60 " "
+    STRING_EXPR@60..70
+      STRING_OPEN@60..61 "\""
+      STRING_INTERP@61..65
+        AT_BRACE@61..63 "@{"
+        PATH_EXPR@63..64
+          NAME@63..64 "a"
+        R_BRACE@64..65 "}"
+      STRING_INTERP@65..69
+        AT_BRACE@65..67 "@{"
+        PATH_EXPR@67..68
+          NAME@67..68 "b"
+        R_BRACE@68..69 "}"
+      STRING_CLOSE@69..70 "\""
+  NEWLINE@70..71 "\n"
+  ASSIGN_STMT@71..85
+    PATH_EXPR@71..72
+      NAME@71..72 "x"
+    WHITESPACE@72..73 " "
+    EQ@73..74 "="
+    WHITESPACE@74..75 " "
+    STRING_EXPR@75..85
+      STRING_OPEN@75..76 "\""
+      STRING_ESCAPE@76..78 "\\@"
+      STRING_TEXT@78..84 "{name}"
+      STRING_CLOSE@84..85 "\""
+  NEWLINE@85..86 "\n"
+  ASSIGN_STMT@86..101
+    PATH_EXPR@86..87
+      NAME@86..87 "x"
+    WHITESPACE@87..88 " "
+    EQ@88..89 "="
+    WHITESPACE@89..90 " "
+    STRING_EXPR@90..101
+      STRING_OPEN@90..91 "\""
+      STRING_TEXT@91..92 "@"
+      STRING_ESCAPE@92..94 "\\{"
+      STRING_TEXT@94..98 "name"
+      STRING_ESCAPE@98..100 "\\}"
+      STRING_CLOSE@100..101 "\""
+  NEWLINE@101..102 "\n"
+  ASSIGN_STMT@102..118
+    PATH_EXPR@102..103
+      NAME@102..103 "x"
+    WHITESPACE@103..104 " "
+    EQ@104..105 "="
+    WHITESPACE@105..106 " "
+    STRING_EXPR@106..118
+      STRING_OPEN@106..107 "\""
+      STRING_ESCAPE@107..109 "\\@"
+      STRING_ESCAPE@109..111 "\\{"
+      STRING_TEXT@111..115 "name"
+      STRING_ESCAPE@115..117 "\\}"
+      STRING_CLOSE@117..118 "\""
+  NEWLINE@118..119 "\n"
+  ASSIGN_STMT@119..139
+    PATH_EXPR@119..120
+      NAME@119..120 "x"
+    WHITESPACE@120..121 " "
+    EQ@121..122 "="
+    WHITESPACE@122..123 " "
+    STRING_EXPR@123..139
+      STRING_OPEN@123..124 "\""
+      STRING_ESCAPE@124..126 "\\@"
+      STRING_TEXT@126..134 "{a} and "
+      STRING_INTERP@134..138
+        AT_BRACE@134..136 "@{"
+        PATH_EXPR@136..137
+          NAME@136..137 "b"
+        R_BRACE@137..138 "}"
+      STRING_CLOSE@138..139 "\""
+  NEWLINE@139..140 "\n"
+  ASSIGN_STMT@140..158
+    PATH_EXPR@140..141
+      NAME@140..141 "x"
+    WHITESPACE@141..142 " "
+    EQ@142..143 "="
+    WHITESPACE@143..144 " "
+    STRING_EXPR@144..158
+      STRING_OPEN@144..145 "\""
+      STRING_ESCAPE@145..147 "\\@"
+      STRING_TEXT@147..150 "{a "
+      STRING_INTERP@150..154
+        AT_BRACE@150..152 "@{"
+        PATH_EXPR@152..153
+          NAME@152..153 "b"
+        R_BRACE@153..154 "}"
+      STRING_TEXT@154..157 " c}"
+      STRING_CLOSE@157..158 "\""
+  NEWLINE@158..159 "\n"
+  ASSIGN_STMT@159..169
+    PATH_EXPR@159..160
+      NAME@159..160 "x"
+    WHITESPACE@160..161 " "
+    EQ@161..162 "="
+    WHITESPACE@162..163 " "
+    STRING_EXPR@163..169
+      STRING_OPEN@163..164 "\""
+      STRING_ESCAPE@164..166 "\\@"
+      STRING_TEXT@166..168 "{a"
+      STRING_CLOSE@168..169 "\""
+  NEWLINE@169..170 "\n"
+  ASSIGN_STMT@170..184
+    PATH_EXPR@170..171
+      NAME@170..171 "x"
+    WHITESPACE@171..172 " "
+    EQ@172..173 "="
+    WHITESPACE@173..174 " "
+    STRING_EXPR@174..184
+      STRING_OPEN@174..175 "\""
+      STRING_TEXT@175..176 "@"
+      STRING_INTERP@176..183
+        AT_BRACE@176..178 "@{"
+        PATH_EXPR@178..182
+          NAME@178..182 "name"
+        R_BRACE@182..183 "}"
+      STRING_CLOSE@183..184 "\""
+  NEWLINE@184..185 "\n"
+  ASSIGN_STMT@185..200
+    PATH_EXPR@185..186
+      NAME@185..186 "x"
+    WHITESPACE@186..187 " "
+    EQ@187..188 "="
+    WHITESPACE@188..189 " "
+    STRING_EXPR@189..200
+      STRING_OPEN@189..190 "\""
+      STRING_ESCAPE@190..192 "\\@"
+      STRING_INTERP@192..199
+        AT_BRACE@192..194 "@{"
+        PATH_EXPR@194..198
+          NAME@194..198 "name"
+        R_BRACE@198..199 "}"
+      STRING_CLOSE@199..200 "\""
+  NEWLINE@200..201 "\n"
+  ASSIGN_STMT@201..216
+    PATH_EXPR@201..202
+      NAME@201..202 "x"
+    WHITESPACE@202..203 " "
+    EQ@203..204 "="
+    WHITESPACE@204..205 " "
+    STRING_EXPR@205..216
+      STRING_OPEN@205..206 "\""
+      STRING_TEXT@206..207 "$"
+      STRING_INTERP@207..215
+        AT_BRACE@207..209 "@{"
+        PATH_EXPR@209..214
+          NAME@209..214 "price"
+        R_BRACE@214..215 "}"
+      STRING_CLOSE@215..216 "\""
+  NEWLINE@216..217 "\n"
+  ASSIGN_STMT@217..232
+    PATH_EXPR@217..218
+      NAME@217..218 "x"
+    WHITESPACE@218..219 " "
+    EQ@219..220 "="
+    WHITESPACE@220..221 " "
+    STRING_EXPR@221..232
+      STRING_OPEN@221..222 "\""
+      STRING_TEXT@222..223 "$"
+      STRING_ESCAPE@223..225 "\\{"
+      STRING_TEXT@225..229 "name"
+      STRING_ESCAPE@229..231 "\\}"
+      STRING_CLOSE@231..232 "\""
+  NEWLINE@232..233 "\n"
+  ASSIGN_STMT@233..248
+    PATH_EXPR@233..234
+      NAME@233..234 "x"
+    WHITESPACE@234..235 " "
+    EQ@235..236 "="
+    WHITESPACE@236..237 " "
+    STRING_EXPR@237..248
+      STRING_OPEN@237..238 "\""
+      STRING_TEXT@238..247 "$5 and 5$"
+      STRING_CLOSE@247..248 "\""
+  NEWLINE@248..249 "\n"
+  ASSIGN_STMT@249..271
+    PATH_EXPR@249..250
+      NAME@249..250 "x"
+    WHITESPACE@250..251 " "
+    EQ@251..252 "="
+    WHITESPACE@252..253 " "
+    STRING_EXPR@253..271
+      STRING_OPEN@253..254 "\""
+      STRING_TEXT@254..270 "deep@example.com"
+      STRING_CLOSE@270..271 "\""
+  NEWLINE@271..272 "\n"
+  ASSIGN_STMT@272..294
+    PATH_EXPR@272..273
+      NAME@272..273 "x"
+    WHITESPACE@273..274 " "
+    EQ@274..275 "="
+    WHITESPACE@275..276 " "
+    STRING_EXPR@276..294
+      STRING_OPEN@276..277 "\""
+      STRING_TEXT@277..293 "@deep and @ deep"
+      STRING_CLOSE@293..294 "\""
+  NEWLINE@294..295 "\n"
+  ASSIGN_STMT@295..305
+    PATH_EXPR@295..296
+      NAME@295..296 "x"
+    WHITESPACE@296..297 " "
+    EQ@297..298 "="
+    WHITESPACE@298..299 " "
+    STRING_EXPR@299..305
+      STRING_OPEN@299..300 "\""
+      STRING_TEXT@300..304 "a@@b"
+      STRING_CLOSE@304..305 "\""
+  NEWLINE@305..306 "\n"
+  ASSIGN_STMT@306..328
+    PATH_EXPR@306..307
+      NAME@306..307 "x"
+    WHITESPACE@307..308 " "
+    EQ@308..309 "="
+    WHITESPACE@309..310 " "
+    STRING_EXPR@310..328
+      STRING_OPEN@310..311 "\""
+      STRING_ESCAPE@311..313 "\\@"
+      STRING_TEXT@313..320 "if (x) "
+      STRING_ESCAPE@320..322 "\\{"
+      STRING_TEXT@322..325 " y "
+      STRING_ESCAPE@325..327 "\\}"
+      STRING_CLOSE@327..328 "\""
+  NEWLINE@328..329 "\n"
+  ASSIGN_STMT@329..345
+    PATH_EXPR@329..330
+      NAME@329..330 "x"
+    WHITESPACE@330..331 " "
+    EQ@331..332 "="
+    WHITESPACE@332..333 " "
+    STRING_EXPR@333..345
+      STRING_OPEN@333..334 "\""
+      STRING_TEXT@334..339 "[0-9]"
+      STRING_ESCAPE@339..341 "\\{"
+      STRING_TEXT@341..342 "4"
+      STRING_ESCAPE@342..344 "\\}"
+      STRING_CLOSE@344..345 "\""
+  NEWLINE@345..346 "\n"
+  ASSIGN_STMT@346..359
+    PATH_EXPR@346..347
+      NAME@346..347 "x"
+    WHITESPACE@347..348 " "
+    EQ@348..349 "="
+    WHITESPACE@349..350 " "
+    STRING_EXPR@350..359
+      STRING_OPEN@350..351 "\""
+      STRING_TEXT@351..353 "a@"
+      STRING_ESCAPE@353..355 "\\{"
+      STRING_TEXT@355..356 "2"
+      STRING_ESCAPE@356..358 "\\}"
+      STRING_CLOSE@358..359 "\""
+  NEWLINE@359..360 "\n"
+  ASSIGN_STMT@360..374
+    PATH_EXPR@360..361
+      NAME@360..361 "x"
+    WHITESPACE@361..362 " "
+    EQ@362..363 "="
+    WHITESPACE@363..364 " "
+    STRING_EXPR@364..374
+      STRING_OPEN@364..365 "\""
+      STRING_ESCAPE@365..367 "\\\\"
+      STRING_INTERP@367..373
+        AT_BRACE@367..369 "@{"
+        PATH_EXPR@369..372
+          NAME@369..372 "dir"
+        R_BRACE@372..373 "}"
+      STRING_CLOSE@373..374 "\""
+  NEWLINE@374..375 "\n"
+  ASSIGN_STMT@375..391
+    PATH_EXPR@375..376
+      NAME@375..376 "x"
+    WHITESPACE@376..377 " "
+    EQ@377..378 "="
+    WHITESPACE@378..379 " "
+    STRING_EXPR@379..391
+      STRING_OPEN@379..380 "\""
+      STRING_TEXT@380..382 "C:"
+      STRING_ESCAPE@382..384 "\\\\"
+      STRING_INTERP@384..390
+        AT_BRACE@384..386 "@{"
+        PATH_EXPR@386..389
+          NAME@386..389 "dir"
+        R_BRACE@389..390 "}"
+      STRING_CLOSE@390..391 "\""
+  NEWLINE@391..392 "\n"
+  ASSIGN_STMT@392..407
+    PATH_EXPR@392..393
+      NAME@392..393 "x"
+    WHITESPACE@393..394 " "
+    EQ@394..395 "="
+    WHITESPACE@395..396 " "
+    STRING_EXPR@396..407
+      STRING_OPEN@396..397 "\""
+      STRING_TEXT@397..399 "C:"
+      STRING_ESCAPE@399..401 "\\@"
+      STRING_TEXT@401..406 "{dir}"
+      STRING_CLOSE@406..407 "\""
+  NEWLINE@407..408 "\n"
+  ASSIGN_STMT@408..425
+    PATH_EXPR@408..409
+      NAME@408..409 "x"
+    WHITESPACE@409..410 " "
+    EQ@410..411 "="
+    WHITESPACE@411..412 " "
+    STRING_EXPR@412..425
+      STRING_OPEN@412..413 "\""
+      STRING_TEXT@413..415 "C:"
+      STRING_ESCAPE@415..417 "\\\\"
+      STRING_ESCAPE@417..419 "\\@"
+      STRING_TEXT@419..424 "{dir}"
+      STRING_CLOSE@424..425 "\""
+  NEWLINE@425..426 "\n"
+  ASSIGN_STMT@426..444
+    PATH_EXPR@426..427
+      NAME@426..427 "x"
+    WHITESPACE@427..428 " "
+    EQ@428..429 "="
+    WHITESPACE@429..430 " "
+    STRING_EXPR@430..444
+      STRING_OPEN@430..431 "\""
+      STRING_TEXT@431..433 "C:"
+      STRING_ESCAPE@433..435 "\\\\"
+      STRING_ESCAPE@435..437 "\\\\"
+      STRING_INTERP@437..443
+        AT_BRACE@437..439 "@{"
+        PATH_EXPR@439..442
+          NAME@439..442 "dir"
+        R_BRACE@442..443 "}"
+      STRING_CLOSE@443..444 "\""
+  NEWLINE@444..445 "\n"
+  VALUE_DECL@445..475
+    NAME_TYPE@445..450
+      NAME@445..450 "Regex"
+    WHITESPACE@450..451 " "
+    NAME_DEF@451..456
+      NAME@451..456 "twice"
+    WHITESPACE@456..457 " "
+    EQ@457..458 "="
+    WHITESPACE@458..459 " "
+    CALL_EXPR@459..475
+      PATH_EXPR@459..464
+        NAME@459..464 "regex"
+      ARG_LIST@464..475
+        L_PAREN@464..465 "("
+        ARG@465..474
+          STRING_EXPR@465..474
+            STRING_OPEN@465..466 "\""
+            STRING_TEXT@466..468 "a@"
+            STRING_ESCAPE@468..470 "\\{"
+            STRING_TEXT@470..471 "2"
+            STRING_ESCAPE@471..473 "\\}"
+            STRING_CLOSE@473..474 "\""
+        R_PAREN@474..475 ")"
+  NEWLINE@475..476 "\n"
+=== DIAGNOSTICS ===
+(none)

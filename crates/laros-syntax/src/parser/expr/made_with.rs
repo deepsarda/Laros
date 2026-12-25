@@ -7,7 +7,7 @@ use std::borrow::Cow;
 use laros_base::{TextRange, TextSize};
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
+use crate::lexer::{holds_hole, range_usize};
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::code_to_write::{LEFT_OUT, code_in, literal_in_laros};
@@ -325,7 +325,7 @@ fn entry_of(p: &mut Parser<'_>, pair: TextRange) -> Option<String> {
 /// out. A pattern made while the program runs has no form in Laros.
 fn regex_instead(p: &Parser<'_>, args: &[TextRange]) -> Option<String> {
     let string = |part: &TextRange| {
-        literal(p, *part).filter(|text| text.starts_with('"') && !text.contains("${"))
+        literal(p, *part).filter(|text| text.starts_with('"') && !holds_hole(text))
     };
     let mut code = format!("regex({}", string(args.first()?)?);
     if let Some(flags) = args.get(1) {

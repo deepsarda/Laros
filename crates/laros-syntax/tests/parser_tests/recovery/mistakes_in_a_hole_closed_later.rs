@@ -1,5 +1,5 @@
-//! A one-line string whose `${` closes on a later line, with a mistake of the lexer's own on the
-//! lines between, like an escape that isn't one. "A `${` closed on a later line, with the string's own
+//! A one-line string whose `@{` closes on a later line, with a mistake of the lexer's own on the
+//! lines between, like an escape that isn't one. "A `@{` closed on a later line, with the string's own
 //! quote after its `}` on that line, takes the lines between with it" (Compiler → 10. The front end →
 //! The parser → Recovery → 3. Lines), so that mistake is no error of its own, in broken code either.
 
@@ -11,16 +11,16 @@ use laros_syntax::SyntaxNode;
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// Strings with a mistake below the line of their `${`.
+/// Strings with a mistake below the line of their `@{`.
 const STRINGS: &[&str] = &[
-    "\"${\n\"\\q\"}\"",
-    "\"total ${price +\n\"\\d\"}\"",
-    "\"${f(\n\"\\q\",\n  \"a \\d\")}\"",
-    "\"a ${b +\n\"\\q\" + \"\\u{zz}\"} c ${d}\"",
-    "\"${() => {\n  g(\"\\q\")\n}}\"",
-    "\"${a +\n\"\"\"\\q\"\"\"}\"",
-    "\"${a +\n// b\n  c}\"",
-    "\"${a +\n  /* b */ c}\"",
+    "\"@{\n\"\\q\"}\"",
+    "\"total @{price +\n\"\\d\"}\"",
+    "\"@{f(\n\"\\q\",\n  \"a \\d\")}\"",
+    "\"a @{b +\n\"\\q\" + \"\\u{zz}\"} c @{d}\"",
+    "\"@{() => {\n  g(\"\\q\")\n}}\"",
+    "\"@{a +\n\"\"\"\\q\"\"\"}\"",
+    "\"@{a +\n// b\n  c}\"",
+    "\"@{a +\n  /* b */ c}\"",
 ];
 
 /// `text` with what's right, and as long, in the place of each mistake of [`STRINGS`].
@@ -75,7 +75,8 @@ const BROKEN: &[(Entry, &str)] = &[
     (Entry::Body, "x = <p title=@{a b §}>c</p>\n"),
     // In content.
     (Entry::Content, "<p>@{a b §}</p>\n"),
-    (Entry::Content, "<p>@if a == § { <b>c</b> }</p>\n"),
+    (Entry::Content, "<p>@if (a §) { <b>c</b> }</p>\n"),
+    (Entry::Content, "<p>@for (a b §) { <b>c</b> }</p>\n"),
     (Entry::Content, "<p>@else { @{§} }</p>\n"),
 ];
 
@@ -145,10 +146,10 @@ fn stands_at_the_top_level(input: &str) -> Diag {
 #[test]
 fn a_mistake_below_an_open_hole_in_code_with_no_place_in_a_file_is_part_of_its_one_error() {
     for (name, input) in [
-        ("mistake_in_a_hole_closed_later", "x \"${\n\"\\q\"}\"\n"),
+        ("mistake_in_a_hole_closed_later", "x \"@{\n\"\\q\"}\"\n"),
         (
             "mistake_after_an_operator_in_a_hole_closed_later",
-            "x \"total ${price +\n\"\\d\"}\"\n",
+            "x \"total @{price +\n\"\\d\"}\"\n",
         ),
     ] {
         assert_parse(name, Entry::File, input, &[stands_at_the_top_level(input)]);
@@ -157,8 +158,8 @@ fn a_mistake_below_an_open_hole_in_code_with_no_place_in_a_file_is_part_of_its_o
 
 #[test]
 fn a_mistake_below_an_open_hole_in_a_parameter_taken_apart_is_part_of_the_parameters_error() {
-    let input = "function f(\n{ a = \"${\n\"\\q\"}\" }) { }\n";
-    let parameter = "{ a = \"${\n\"\\q\"}\" }";
+    let input = "function f(\n{ a = \"@{\n\"\\q\"}\" }) { }\n";
+    let parameter = "{ a = \"@{\n\"\\q\"}\" }";
     assert_parse(
         "mistake_in_a_hole_closed_later_in_a_parameter",
         Entry::File,

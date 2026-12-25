@@ -8,7 +8,7 @@ postgres.Sql sql = postgres(env.databaseUrl)
 
 @reads(People)
 function Page<Person> list(string? after, string q) {
-  List<Person> rows = sql.unsafe<Person>("select * from people where id > $1 and name ilike $2 order by id limit 51", [after ?? "", "%${q}%"])?
+  List<Person> rows = sql.unsafe<Person>("select * from people where id > $1 and name ilike $2 order by id limit 51", [after ?? "", "%@{q}%"])?
   return Page { rows: rows.take(50), next: if (rows.length > 50) rows[49]?.id.value else null }
 }
 

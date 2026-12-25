@@ -209,8 +209,7 @@ fn class_text(p: &Parser<'_>, item: &str) -> Option<String> {
     if p.kind_of_inserted(item).is_some_and(is_member) {
         return Some(format!("@{{{item}}}"));
     }
-    let has_hole = item.contains("${") && !item.starts_with('`');
-    if !is_one_string(p, item) || has_hole || item.contains(['\\', '\n']) {
+    if !is_one_string(p, item) || item.contains(['\\', '\n']) {
         return None;
     }
     let text = text_in_quotes(p, item);

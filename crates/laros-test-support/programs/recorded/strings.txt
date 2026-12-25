@@ -161,9 +161,9 @@ Strings in backticks over several lines.
 
 === The same text in backticks and between triple quotes
 --- file
-- | string a = """\n  ${if (ok) "a" else "b"}\n  ${f(id)}\n  """\nstring b = "x"\n
+- | string a = """\n  @{if (ok) "a" else "b"}\n  @{f(id)}\n  """\nstring b = "x"\n
 - | string a = """\n  \\u{41} don't\n  `two`\n  """\nstring b = "x"\n
-- | string a = """\n  one ${id}\n  two\n  """\nstring b = "x"\n
+- | string a = """\n  one @{id}\n  two\n  """\nstring b = "x"\n
 - | string a = """\n  one \\"""\n  two\n  """\nstring b = "x"\n
 - | string a = """\n  one\n  two\n  """\nstring b = "x"\n
 1 | string a = `${ok ? `a` : `b`}\n  ${f(\n    id)}`\nstring b = "x"\n

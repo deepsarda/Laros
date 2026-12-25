@@ -273,7 +273,7 @@ mod tests {
     fn a_long_valid_text_takes_less_than_a_hundredth_of_the_limit() {
         let component = "component C(string a, List<number> b) {\n  \
              <ul class=\"d e\" id=@{a}>@for (number n of b; key n) { <li>@{n} f</li> }</ul>\n  \
-             string g = if (b.length > 1) a else \"h ${a}\"\n  \
+             string g = if (b.length > 1) a else \"h @{a}\"\n  \
              style { li { color: red } }\n}\n";
         let open_and_close = |open: &str, close: &str, count: usize| {
             format!("{}{}", open.repeat(count), close.repeat(count))

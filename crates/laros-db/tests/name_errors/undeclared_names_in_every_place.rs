@@ -64,7 +64,7 @@ fn an_undeclared_name_in_a_value_is_one_error_whatever_the_value() {
             "Map<number, number> x = { («zzz»): 1 }",
             "R x = R { a: «zzz» }",
             "R x = { a: «zzz» }",
-            "string x = \"a ${«zzz»} b ${«zzz»}\"",
+            "string x = \"a @{«zzz»} b @{«zzz»}\"",
             "List<number> x = l.map((number b) => «zzz»)",
             "l.map((number b) => { g(«zzz») })",
         ],

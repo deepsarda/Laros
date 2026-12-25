@@ -1,4 +1,4 @@
-//! The same holes with only their `}` missing: "the one error is at the `${` or the `@{`, and what follows
+//! The same holes with only their `}` missing: "the one error is at the `@{` or the `@{`, and what follows
 //! the quote reads as usual" (Language specification → Lexical structure → Literals → Strings, rule 5).
 //! A `""` right before that quote doesn't make a `"""` with it: a quote starts a string "unless it's the
 //! last on its line: then it ends the text, as in `title="@{b ?? """>`". "A hole that holds an element isn't
@@ -85,7 +85,7 @@ fn a_hole_in_a_string_with_only_its_brace_missing_is_one_error() {
                 let before = format!("x = {open}");
                 let behind = format!("{behind}{close}\ny = \"a\"\n");
                 all += 1;
-                wrong.extend(wrong_with(Entry::Body, &before, ("${", value), &behind));
+                wrong.extend(wrong_with(Entry::Body, &before, ("@{", value), &behind));
             }
         }
     }
@@ -96,8 +96,8 @@ fn a_hole_in_a_string_with_only_its_brace_missing_is_one_error() {
 #[test]
 fn a_quote_too_many_in_a_closed_hole_is_an_error_at_the_hole() {
     for (entry, opener, input) in [
-        (Entry::Body, "${", "x = \"${b ?? \"\"\"}\"\ny = \"a\"\n"),
-        (Entry::Body, "${", "x = \"k ${b == \"\"\"}\"\ny = \"a\"\n"),
+        (Entry::Body, "@{", "x = \"@{b ?? \"\"\"}\"\ny = \"a\"\n"),
+        (Entry::Body, "@{", "x = \"k @{b == \"\"\"}\"\ny = \"a\"\n"),
         (
             Entry::Content,
             "@{",

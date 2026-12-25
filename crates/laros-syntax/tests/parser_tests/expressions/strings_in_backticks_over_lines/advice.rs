@@ -1,13 +1,11 @@
 //! What else to change once `"""` stand for the backticks: the code in a `${…}`, an escape that Laros
 //! has no such meaning for, and a `"""` in the text. Each is said only where the string has one.
 
-use super::{over_lines, wrong_in};
+use super::{HOLES, over_lines, wrong_in};
 use crate::around::assert_none;
 use crate::{Entry, check};
 
-const HOLES: &str = " Write the code in each ${…} as Laros code, on one line.";
-const ESCAPES: &str =
-    " Check its escapes: there, only \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{…} are escapes.";
+const ESCAPES: &str = " Check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.";
 const TRIPLE_QUOTES: &str = " Write a `\"\"\"` in the text as `\\\"\"\"`.";
 
 const PLACE: (Entry, &str) = (Entry::File, "string a = §\nstring b = \"x\"\n");
@@ -36,14 +34,10 @@ fn a_string_that_reads_the_same_between_triple_quotes_needs_no_more_advice() {
     assert_adds(
         "",
         &[
-            "${id}",
-            "${user.name}${count + 1} ${f(a, b)} ${items[0]}",
-            // A `$` with no `{` right after it is text, and `\$` is one in Laros too.
+            // A `$` with no `{` right after it is text.
             "$5 $ {a} $",
-            "\\${id}",
-            "\\${'a'}",
             // Every escape that Laros has.
-            "\\\\ \\\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a}",
+            "\\\\ \\\" \\@ \\{ \\} \\n \\r \\t \\0 \\u{1F600} \\u{a}",
             // One or two quotes end no `"""` string.
             "\"one\" \"\" two",
             // The first `"` of three is escaped already.
@@ -53,10 +47,12 @@ fn a_string_that_reads_the_same_between_triple_quotes_needs_no_more_advice() {
 }
 
 #[test]
-fn code_in_a_hole_that_isnt_laros_code_on_one_line_is_named() {
+fn code_in_a_hole_is_named() {
     assert_adds(
         HOLES,
         &[
+            "${id}",
+            "${user.name}${count + 1} ${f(a, b)} ${items[0]}",
             "${f(\n    id)}",
             "${\n    id\n  }",
             "${'a'}",
@@ -97,6 +93,9 @@ fn an_escape_that_laros_doesnt_have_is_named() {
             "\\u0041",
             "don\\'t",
             "\\`a\\`",
+            "\\$5",
+            "\\${id}",
+            "\\${'a'}",
             "\\v",
             // JavaScript leaves out the line break behind a `\`.
             "a \\\n",
@@ -149,14 +148,14 @@ fn a_string_written_as_the_advice_says_has_no_error() {
     for (string, also, followed) in [
         (
             "`one ${id}\n  two`",
-            "",
-            "\"\"\"\n  one ${id}\n  two\n  \"\"\"",
+            HOLES,
+            "\"\"\"\n  one @{id}\n  two\n  \"\"\"",
         ),
         ("`\n  one\n  two\n`", "", "\"\"\"\n  one\n  two\n  \"\"\""),
         (
             "`${ok ? `a` : `b`}\n  ${f(\n    id)}`",
             HOLES,
-            "\"\"\"\n  ${if (ok) \"a\" else \"b\"}\n  ${f(id)}\n  \"\"\"",
+            "\"\"\"\n  @{if (ok) \"a\" else \"b\"}\n  @{f(id)}\n  \"\"\"",
         ),
         (
             "`\\x41 don\\'t\n  \\`two\\``",

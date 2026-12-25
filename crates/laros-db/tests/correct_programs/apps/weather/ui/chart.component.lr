@@ -29,7 +29,7 @@ component TemperatureChart(Forecast forecast, Degrees unit) {
 
   effect {
     number from = d3.min(values) ?? 0
-    dom.document.title = "From ${from}"
+    dom.document.title = "From @{from}"
   } cleanup {
     dom.document.title = "Weather"
   }

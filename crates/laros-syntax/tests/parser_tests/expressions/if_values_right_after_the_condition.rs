@@ -76,16 +76,16 @@ const AROUND_ANOTHER: [&str; 13] = [
 const WITH_A_BRACE: [&str; 20] = [
     "\"{\"",
     "\"{b}\"",
-    "\"${b}\"",
-    "\"a: ${b} {\"",
-    "\"${f({ \"a\": 1 })}\"",
+    "\"@{b}\"",
+    "\"a: @{b} {\"",
+    "\"@{f({ \"a\": 1 })}\"",
     "\"\"\"a {b}\"\"\"",
     "\"\"\"\n{b}\n\"\"\"",
-    "\"\"\"\n${b}\n\"\"\"",
+    "\"\"\"\n@{b}\n\"\"\"",
     "\"\"\"\n  a: 1; }\n  {\n\"\"\"",
     "\"\"\"\n<!-- {\n\"\"\"",
-    "css\"a { b: ${c} }\"",
-    "css\"\"\"\na { b: ${c} }\n\"\"\"",
+    "css\"a { b: @{c} }\"",
+    "css\"\"\"\na { b: @{c} }\n\"\"\"",
     "f({ \"a\": 1 })",
     "f({ a: 1, b: { c: 2 } })",
     "f({\n  \"a\": 1\n})",
@@ -184,7 +184,7 @@ fn comments_and_line_breaks_around_the_value_change_nothing() {
     let values = [
         "- a",
         "- 1 != \"\"\"\n{b}\n\"\"\"",
-        "(a) != \"${b}\"",
+        "(a) != \"@{b}\"",
         "[1]",
         "!a",
         "<b>\\{a\\}</b>",
@@ -244,7 +244,7 @@ fn such_an_if_has_no_error_in_any_place() {
     let is_value = |place: &str| !place.contains("{ §") && !place.contains("\n    §\n  })");
     assert_no_error_where(&on_one_line, is_value);
     assert_no_error_where(&over_lines, |place| {
-        is_value(place) && !place.contains("\"a ${") && !place.contains("class=\"")
+        is_value(place) && !place.contains("\"a @{") && !place.contains("class=\"")
     });
 }
 

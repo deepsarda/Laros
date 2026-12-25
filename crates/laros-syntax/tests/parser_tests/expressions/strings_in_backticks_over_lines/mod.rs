@@ -17,6 +17,14 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// What the advice says for every such string.
 const QUOTES: &str = "Write `\"\"\"` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.";
 
+/// What it adds for a string with code in it.
+const HOLES: &str = " Write the code in it as Laros code in @{…}, on one line.";
+
+/// What the advice for `string` adds, if all it may hold beside its text is code.
+fn about_code(string: &str) -> &'static str {
+    if string.contains("${") { HOLES } else { "" }
+}
+
 /// The one error of `string`, which starts at byte `start`. Its advice goes on with `also`. It has no
 /// edit: "`laros fix` leaves that one alone".
 fn over_lines(start: usize, string: &str, also: &str) -> Diag {
@@ -31,7 +39,7 @@ fn over_lines(start: usize, string: &str, also: &str) -> Diag {
 
 /// The error of `string`, which stands in backticks on one line, and what `laros fix` writes for it.
 fn on_one_line(start: usize, string: &str) -> Diag {
-    let fixed = format!("\"{}\"", string.trim_matches('`'));
+    let fixed = format!("\"{}\"", string.trim_matches('`').replace("${", "@{"));
     diag(
         Code::S006,
         start..start + string.len(),
@@ -124,7 +132,7 @@ fn a_string_over_several_lines_is_one_error_and_one_token_in_every_place() {
     for place in PLACES {
         for string in STRINGS {
             all += 1;
-            wrong.extend(wrong_in(place, string, ""));
+            wrong.extend(wrong_in(place, string, about_code(string)));
         }
     }
     assert_none(&wrong, all);
@@ -175,7 +183,7 @@ fn the_tree_of_a_file_with_strings_in_backticks_over_several_lines() {
         "`three\n    four`",
         "`five\nsix`",
     ]
-    .map(|string| over_lines(at(input, string, 0).start, string, ""));
+    .map(|string| over_lines(at(input, string, 0).start, string, about_code(string)));
     assert_parse(
         "strings_in_backticks_over_several_lines",
         Entry::File,

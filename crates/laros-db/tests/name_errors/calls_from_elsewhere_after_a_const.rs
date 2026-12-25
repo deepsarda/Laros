@@ -64,10 +64,10 @@ const VALUES: [(&str, &str, &str); 33] = [
     ("len(xs.filter(kept))", "number", "xs.filter(kept).length"),
     ("len(title + title)", "number", "(title + title).length"),
     ("len(range(count))", "number", "List.range(0, count).length"),
-    ("str(count)", "string", "\"${count}\""),
-    ("str(count + 1)", "string", "\"${count + 1}\""),
-    ("str(xs.length)", "string", "\"${xs.length}\""),
-    ("str(len(xs))", "string", "\"${xs.length}\""),
+    ("str(count)", "string", "\"@{count}\""),
+    ("str(count + 1)", "string", "\"@{count + 1}\""),
+    ("str(xs.length)", "string", "\"@{xs.length}\""),
+    ("str(len(xs))", "string", "\"@{xs.length}\""),
     ("range(5)", "List<number>", "List.range(0, 5)"),
     ("range(count)", "List<number>", "List.range(0, count)"),
     ("range(xs.length)", "List<number>", "List.range(0, xs.length)"),
@@ -79,9 +79,9 @@ const VALUES: [(&str, &str, &str); 33] = [
     ("not(xs.isEmpty())", "boolean", "!xs.isEmpty()"),
     ("typeof(count)", "boolean", "count is string"),
     ("typeof(xs[0])", "boolean", "xs[0] is string"),
-    ("f\"hi {title}\"", "string", "\"hi ${title}\""),
-    ("f'hi {title}'", "string", "\"hi ${title}\""),
-    ("f\"{title}{count}\"", "string", "\"${title}${count}\""),
+    ("f\"hi {title}\"", "string", "\"hi @{title}\""),
+    ("f'hi {title}'", "string", "\"hi @{title}\""),
+    ("f\"{title}{count}\"", "string", "\"@{title}@{count}\""),
     ("f\"hi\"", "string", "\"hi\""),
     ("Math.max(count, 2)", "number", "math.max(count, 2)"),
     ("Math.random()", "number", "random.number()"),
@@ -208,7 +208,7 @@ fn a_call_after_a_name_with_its_type_is_one_error_that_writes_the_declaration() 
     for (path, place) in PLACES {
         for (written, declared) in [
             ("«const» n: number = len(xs)", "number n = xs.length"),
-            ("«const» n: string = str(count)", "string n = \"${count}\""),
+            ("«const» n: string = str(count)", "string n = \"@{count}\""),
             (
                 "«const» n: List<number> = range(5)",
                 "List<number> n = List.range(0, 5)",
@@ -216,7 +216,7 @@ fn a_call_after_a_name_with_its_type_is_one_error_that_writes_the_declaration() 
             ("«const» n: boolean = not(done)", "boolean n = !done"),
             (
                 "«const» n: string = f\"hi {title}\"",
-                "string n = \"hi ${title}\"",
+                "string n = \"hi @{title}\"",
             ),
             // Text that's no number gives `null` in Laros.
             (
@@ -245,8 +245,8 @@ fn a_name_given_to_such_a_call_is_looked_up() {
         ),
         (
             "«let» n = str(«wrong1»)",
-            "\"${wrong1}\"",
-            "mut string n = \"${wrong1}\"",
+            "\"@{wrong1}\"",
+            "mut string n = \"@{wrong1}\"",
         ),
         (
             "«var» n = not(«wrong1»)",

@@ -10,7 +10,7 @@ match (p) {
   Plan.Free | Plan.Pro => 1
   Plan.Team(n) => n
 }
-x = "a::b ${c}: d"
+x = "a::b @{c}: d"
 === OUTPUT ===
 SOURCE_FILE@0..152
   EXPR_STMT@0..15
@@ -168,7 +168,7 @@ SOURCE_FILE@0..152
       STRING_OPEN@137..138 "\""
       STRING_TEXT@138..143 "a::b "
       STRING_INTERP@143..147
-        DOLLAR_L_BRACE@143..145 "${"
+        AT_BRACE@143..145 "@{"
         PATH_EXPR@145..146
           NAME@145..146 "c"
         R_BRACE@146..147 "}"

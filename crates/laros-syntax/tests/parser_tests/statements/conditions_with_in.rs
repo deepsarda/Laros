@@ -414,7 +414,7 @@ fn an_in_before_a_list_or_a_text_written_out_names_the_one_test_it_has() {
             "not in",
             "Write !\"aeiou\".includes(c).",
         ),
-        ("c in \"x${b}\"", "in", "Write \"x${b}\".includes(c)."),
+        ("c in \"x@{b}\"", "in", "Write \"x@{b}\".includes(c)."),
         // What a literal is only a part of may be either.
         (
             "a in [\"x\", y][0]",

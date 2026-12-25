@@ -41,7 +41,7 @@ macro_rules! topics {
 
 topics! {
     Addresses "addresses":
-        "A web address is a `Url` in Laros. `Url.parse` reads one from a text and gives you `null` if it isn't an address. After that you can ask for its parts, like `url.query`. To put a text of your own into an address, write it with `${ }`, and it's encoded by itself. You need `Url.encode` only when you put an address together as a plain text, and `Url.decode` to get such a text back.",
+        "A web address is a `Url` in Laros. `Url.parse` reads one from a text and gives you `null` if it isn't an address. After that you can ask for its parts, like `url.query`. To put a text of your own into an address, write it with `@{ }`, and it's encoded by itself. You need `Url.encode` only when you put an address together as a plain text, and `Url.decode` to get such a text back.",
         "Url? url = Url.parse(\"https://example.com/search?q=tea\")\nstring part = Url.encode(\"a b\")";
     Attributes "attributes":
         "Attributes have the same names as in HTML, so it's `class` and not `className`. To use a value from your code, write `@{ }` without quotes around it. If it's only a part of a text, it goes in the quotes, like `class=\"card @{size}\"`. For an event, write `on:` and its name. For a class that comes and goes, write `class:` and its name, and for a single style, `style:` and its name.",
@@ -114,7 +114,7 @@ topics! {
         "string label = match (count) {\n  0 => \"none\"\n  1 => \"one\"\n  _ => \"many\"\n}";
     Methods "methods":
         "To give a record functions of its own, write them in an `impl` with the record's name. In there, `self` is the value that the function was called on, and you don't have to write it as a parameter. If several types can do the same thing, describe it once in an `interface`.",
-        "record Customer { string name }\nimpl Customer {\n  function string greeting() {\n    return \"Hi ${self.name}\"\n  }\n}";
+        "record Customer { string name }\nimpl Customer {\n  function string greeting() {\n    return \"Hi @{self.name}\"\n  }\n}";
     Null "null":
         "`null` is the only empty value there is. If something can be `null`, put a `?` after its type, like `string?`. You check for it with `== null`. In a handler, copy a value of the component into a variable first, and check the copy, because the value itself can change. With `??` you can say what to use instead, and `?.` reads a field only when there's a value.",
         "string? nickname = null\nstring name = nickname ?? \"friend\"";
@@ -146,8 +146,8 @@ topics! {
         "A test is the word `test`, a name in quotes and a block of code. In it, you use `assert` to say what has to be true. You can write it right next to the code it checks, or in a file of its own whose name ends in `.test.lr`.",
         "test \"adds\" {\n  assert 1 + 1 == 2\n}";
     Texts "texts":
-        "Text goes in double quotes. To put a value into it, write `${ }` around the value. If you're looking for a pattern, use `regex`. To turn a text into bytes, use `Bytes.from`, and `string.from` turns them back into text.",
-        "string name = \"Ana\"\nstring greeting = \"Hi ${name}\"";
+        "Text goes in double quotes. To put a value into it, write `@{ }` around the value. If you're looking for a pattern, use `regex`. To turn a text into bytes, use `Bytes.from`, and `string.from` turns them back into text.",
+        "string name = \"Ana\"\nstring greeting = \"Hi @{name}\"";
     Timers "timers":
         "In the browser, `after` runs code once after some time, and `every` runs it again and again. `everyFrame` runs it before each new frame, and tells you how much time has passed. They all stop by themselves when the component goes away. In server code, use `sleep` to wait.",
         "after(3s) { log.info(\"three seconds later\") }\nevery(5s) { log.info(\"again\") }";
@@ -162,5 +162,5 @@ topics! {
         "string name = \"Ana\"\nmut number count = 0";
     Waiting "waiting":
         "You don't need a special word to wait for something. In server code, each line starts when the one above it is done. In a component, a call to the server gives you an `Async`, and with a `match` you say what to show while it's loading, when it's there and when it failed. A click never waits: to save something, make an `action` and run it, and it tells you if it's still on its way or has failed. To start several calls at the same time in server code, use `Async.all`.",
-        "function string load(string name) {\n  return \"page ${name}\"\n}\nfunction List<string> both() {\n  return Async.all(load(\"a\"), load(\"b\"))\n}";
+        "function string load(string name) {\n  return \"page @{name}\"\n}\nfunction List<string> both() {\n  return Async.all(load(\"a\"), load(\"b\"))\n}";
 }

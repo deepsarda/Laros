@@ -6,7 +6,7 @@ expression: snap
 throw new Error("a")
 throw new TypeError("a", { cause: e })
 if (c) { throw new Error("a") }
-f(() => { throw new Error("a ${b}") })
+f(() => { throw new Error("a @{b}") })
 throw new Set(xs)
 g()
 === OUTPUT ===
@@ -101,7 +101,7 @@ SOURCE_FILE@0..153
                 L_PAREN@117..118 "("
                 STRING_OPEN@118..119 "\""
                 STRING_TEXT@119..121 "a "
-                DOLLAR_L_BRACE@121..123 "${"
+                AT_BRACE@121..123 "@{"
                 NAME@123..124 "b"
                 R_BRACE@124..125 "}"
                 STRING_CLOSE@125..126 "\""

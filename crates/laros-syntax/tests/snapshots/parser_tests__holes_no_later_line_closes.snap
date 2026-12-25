@@ -5,9 +5,9 @@ expression: snap
 === SOURCE (106 bytes, trailing-lf) ===
 function void f() {
   if (a) {
-    log.info("a ${b)
+    log.info("a @{b)
   } else { log.info("c") }
-  log.info("d ${e)
+  log.info("d @{e)
   g()
 }
 === OUTPUT ===
@@ -55,7 +55,7 @@ SOURCE_FILE@0..106
                     STRING_OPEN@44..45 "\""
                     STRING_TEXT@45..47 "a "
                     STRING_INTERP@47..51
-                      DOLLAR_L_BRACE@47..49 "${"
+                      AT_BRACE@47..49 "@{"
                       PATH_EXPR@49..50
                         NAME@49..50 "b"
                       ERROR@50..51
@@ -103,7 +103,7 @@ SOURCE_FILE@0..106
                 STRING_OPEN@90..91 "\""
                 STRING_TEXT@91..93 "d "
                 STRING_INTERP@93..97
-                  DOLLAR_L_BRACE@93..95 "${"
+                  AT_BRACE@93..95 "@{"
                   PATH_EXPR@95..96
                     NAME@95..96 "e"
                   ERROR@96..97
@@ -121,7 +121,7 @@ SOURCE_FILE@0..106
       R_BRACE@104..105 "}"
   NEWLINE@105..106 "\n"
 === DIAGNOSTICS ===
-S046@47..49 "${": this `${` isn't closed on its line
+S046@47..49 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@93..95 "${": this `${` isn't closed on its line
+S046@93..95 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

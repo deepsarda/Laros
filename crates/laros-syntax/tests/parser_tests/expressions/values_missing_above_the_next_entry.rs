@@ -76,7 +76,7 @@ const PLACES: [(Entry, &str); 24] = [
 /// What may stand before the `:` of a map's entry: "`MapEntry = Expression \":\" Expression`".
 const KEYS: [&str; 14] = [
     "\"d\"",
-    "\"d${b}\"",
+    "\"d@{b}\"",
     "md\"d\"",
     "2",
     "-1",

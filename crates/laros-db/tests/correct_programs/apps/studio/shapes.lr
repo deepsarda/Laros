@@ -35,7 +35,7 @@ function Point middle(List<Point> path) {
 <!-- An SVG path's `d`. -->
 function string outline(Shape shape) {
   match (shape) {
-    Line(a, b) => { return "M${a.x} ${a.y}L${b.x} ${b.y}" }
+    Line(a, b) => { return "M@{a.x} @{a.y}L@{b.x} @{b.y}" }
     Free(path) => { return pathOf(path, closed: false) }
     Label(_, _) => { return "" }
     Star(c, points, radius) => {
@@ -51,8 +51,8 @@ function string outline(Shape shape) {
 }
 
 function string pathOf(List<Point> points, boolean closed) {
-  string steps = points.map((Point p, number i) => "${if (i == 0) "M" else "L"}${short(p.x)} ${short(p.y)}").join("")
-  return if (closed) "${steps}Z" else steps
+  string steps = points.map((Point p, number i) => "@{if (i == 0) "M" else "L"}@{short(p.x)} @{short(p.y)}").join("")
+  return if (closed) "@{steps}Z" else steps
 }
 
 function string short(number n) { return text.fixed(math.round(n, places: 1), places: 1) }

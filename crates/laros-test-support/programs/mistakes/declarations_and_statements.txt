@@ -149,11 +149,11 @@ From: TS.
 --- wrong
 function string show(any value) {
 !! type: any
-  return "${value}"
+  return "@{value}"
 }
 --- corrected
 function string show(number value) {
-  return "${value}"
+  return "@{value}"
 }
 
 === `export default` before a component
@@ -310,13 +310,13 @@ record Order { string id; string title }
 function string label(Order order) {
   const { title, id } = order
 !! S108.braces
-  return "${title} ${id}"
+  return "@{title} @{id}"
 }
 --- corrected
 record Order { string id; string title }
 
 function string label(Order order) {
-  return "${order.title} ${order.id}"
+  return "@{order.title} @{order.id}"
 }
 
 === `x = 5` with no type

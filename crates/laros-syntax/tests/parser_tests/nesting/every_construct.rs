@@ -149,8 +149,8 @@ mod values {
             around 0, [("(", 1)], levels 1, MATCH_EXPR;
         a_match_arms_block: Body, "x = ", "match (a) { _ => { ", "1", " } }", "\n",
             around 0, [("(", 1), ("{", 1), ("{", 2)], levels 2, MATCH_EXPR;
-        an_element_in_a_strings_hole: Body, "x = ", "\"${<b>@{", "a", "}</b>}\"", "\n",
-            around 0, [("${", 1), ("<", 2), ("@{", 3)], levels 3, STRING_INTERP;
+        an_element_in_a_strings_hole: Body, "x = ", "\"@{<b>@{", "a", "}</b>}\"", "\n",
+            around 0, [("@{", 1), ("<", 2), ("@{", 3)], levels 3, STRING_INTERP;
         a_case_pattern: Body, "x = match (a) { ", "A(", "_", ")", " => 1 }\n",
             around 1, [("(", 1)], levels 1, CASE_PAT;
         a_case_pattern_after_a_bar: Body, "x = match (a) { ", "A(B | C(", "_", "))", " => 1 }\n",

@@ -99,7 +99,7 @@ fn last_sign(before: &str) -> &str {
     let run = &before[start..];
     match run.rfind(['(', '[', '{', '"']) {
         Some(open) if open + 1 < run.len() => &run[open + 1..],
-        Some(open) if run.ends_with("${") => &run[open - 1..],
+        Some(open) if run.ends_with("@{") => &run[open - 1..],
         Some(open) => &run[open..],
         None => run,
     }

@@ -1,5 +1,5 @@
-//! A `${ }` in a string, a tagged string, and either over several lines between `"""`: "`interpolation =
-//! "${" Expression "}"`" (Language specification → Lexical structure → Literals → Strings).
+//! A `@{ }` in a string, a tagged string, and either over several lines between `"""`: "`interpolation =
+//! "@{" Expression "}"`" (Language specification → Lexical structure → Literals → Strings).
 
 use super::{PLAIN, all_values, inside};
 use crate::around::{around, assert_none};
@@ -9,12 +9,12 @@ use crate::{Entry, assert_parse, check};
 pub(super) const STRINGS: [(&str, &str); 9] = [
     ("\"", "\""),
     ("\"j ", "\""),
-    ("\"${a} ", "\""),
-    ("\"${f(\"a\")}", "\""),
+    ("\"@{a} ", "\""),
+    ("\"@{f(\"a\")}", "\""),
     ("css\"", "\""),
-    ("css\"color: ${a}; ", "\""),
+    ("css\"color: @{a}; ", "\""),
     ("\"\"\"\n  ", "\n  \"\"\""),
-    ("\"\"\"\n  j ${a}\n  \"k\" ", "\n  l\n  \"\"\""),
+    ("\"\"\"\n  j @{a}\n  \"k\" ", "\n  l\n  \"\"\""),
     ("css\"\"\"\n  ", "\n  \"\"\""),
 ];
 
@@ -26,9 +26,9 @@ pub(super) const BEHIND: [&str; 9] = [
     " > k",
     "; color: red",
     " it's k",
-    "${c}",
-    " ${c}",
-    " ${gql\"c\"} l",
+    "@{c}",
+    " @{c}",
+    " @{gql\"c\"} l",
 ];
 
 /// Code with `§` for the string.
@@ -62,8 +62,8 @@ fn wrong_in((entry, text): (Entry, &str), strings: &[(&str, &str)]) -> Vec<Strin
     let mut wrong = Vec::new();
     for (open, close) in strings {
         for behind in BEHIND {
-            let with = |code: &str| text.replace('§', &format!("{open}${{{code}}}{behind}{close}"));
-            let start = place + open.len() + "${".len();
+            let with = |code: &str| text.replace('§', &format!("{open}@{{{code}}}{behind}{close}"));
+            let start = place + open.len() + "@{".len();
             let whole = check(entry, &with(PLAIN));
             assert_eq!(whole.diags, [], "{behind:?} in {open:?} in {text:?}");
             let whole = around(&whole.root(), &(start..start + PLAIN.len()));
@@ -108,9 +108,9 @@ fn the_trees_of_closed_holes_with_quotes_and_tags_in_strings() {
         "closed_holes_with_quotes_and_tags_in_strings",
         Entry::Body,
         concat!(
-            "x = \"${if (gql\"k\" ?? b) \"$\" else <meta>} k\"\n",
-            "x = css\"${<b name=\"n\"> <br></b>}\"\n",
-            "x = \"\"\"\n  \"j\" ${\"k ${f(\"l\")}\"} ${c}\n  \"\"\"\n",
+            "x = \"@{if (gql\"k\" ?? b) \"$\" else <meta>} k\"\n",
+            "x = css\"@{<b name=\"n\"> <br></b>}\"\n",
+            "x = \"\"\"\n  \"j\" @{\"k @{f(\"l\")}\"} @{c}\n  \"\"\"\n",
             "y = \"a\"\n",
         ),
         &[],

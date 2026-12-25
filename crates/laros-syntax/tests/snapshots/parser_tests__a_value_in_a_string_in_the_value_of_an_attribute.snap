@@ -1,0 +1,56 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (46 bytes, trailing-lf) ===
+<p title="a @{f("b @{c} \@{d}")} \@{e}">z</p>
+=== OUTPUT ===
+SOURCE_FILE@0..46
+  ELEMENT@0..45
+    START_TAG@0..40
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..39
+        ATTR_NAME@3..8 "title"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..39
+          STRING_OPEN@9..10 "\""
+          ATTR_TEXT@10..12 "a "
+          INSERTION_EXPR@12..32
+            AT_BRACE@12..14 "@{"
+            EXPR_STMT@14..31
+              CALL_EXPR@14..31
+                PATH_EXPR@14..15
+                  NAME@14..15 "f"
+                ARG_LIST@15..31
+                  L_PAREN@15..16 "("
+                  ARG@16..30
+                    STRING_EXPR@16..30
+                      STRING_OPEN@16..17 "\""
+                      STRING_TEXT@17..19 "b "
+                      STRING_INTERP@19..23
+                        AT_BRACE@19..21 "@{"
+                        PATH_EXPR@21..22
+                          NAME@21..22 "c"
+                        R_BRACE@22..23 "}"
+                      STRING_TEXT@23..24 " "
+                      STRING_ESCAPE@24..26 "\\@"
+                      STRING_TEXT@26..29 "{d}"
+                      STRING_CLOSE@29..30 "\""
+                  R_PAREN@30..31 ")"
+            R_BRACE@31..32 "}"
+          ATTR_TEXT@32..33 " "
+          ATTR_TEXT@33..35 "\\@"
+          ATTR_TEXT@35..38 "{e}"
+          STRING_CLOSE@38..39 "\""
+      GT@39..40 ">"
+    CONTENT@40..41
+      MARKUP_TEXT@40..41 "z"
+    END_TAG@41..45
+      LT_SLASH@41..43 "</"
+      TAG_NAME@43..44 "p"
+      GT@44..45 ">"
+  MARKUP_TEXT@45..46 "\n"
+=== DIAGNOSTICS ===
+(none)

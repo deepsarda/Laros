@@ -13,7 +13,7 @@ x = a && !b
 if (!u) { g(!u, a != b) }
 x = u
 !b
-x = "${u}! u!.v"
+x = "@{u}! u!.v"
 <p title="@{u}! u!">Hi @{u}! u!.v u![0]</p>
 === OUTPUT ===
 SOURCE_FILE@0..162
@@ -179,7 +179,7 @@ SOURCE_FILE@0..162
     STRING_EXPR@105..117
       STRING_OPEN@105..106 "\""
       STRING_INTERP@106..110
-        DOLLAR_L_BRACE@106..108 "${"
+        AT_BRACE@106..108 "@{"
         PATH_EXPR@108..109
           NAME@108..109 "u"
         R_BRACE@109..110 "}"

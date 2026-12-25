@@ -515,7 +515,7 @@ log.info("a", v: «encodeURIComponent»(text))
 --- corrected
 log.info("a", v: Url.encode(text))
 --- corrected
-log.info("a", v: Url("https://example.com/search?q=${text}"))
+log.info("a", v: Url("https://example.com/search?q=@{text}"))
 --- lookalike, lib/a.lr
 function number f(number encodeURIComponent) { return encodeURIComponent + 1 }
 

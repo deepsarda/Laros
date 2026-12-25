@@ -93,7 +93,7 @@ pub(super) use self::spare_braces::SpareBraces;
 pub(super) use self::statement_signs::start_with_statement;
 pub(super) use self::step_lines::name_lines;
 pub(super) use self::steps::ReadStep;
-pub(crate) use self::strings::{parse_string, parse_string_expr};
+pub(crate) use self::strings::{parse_string_expr, parse_string_without_values};
 pub(super) use self::ternary::QuestionScans;
 pub(crate) use self::ternary::at_ternary_after_type;
 pub(super) use self::typeof_test::Compared;

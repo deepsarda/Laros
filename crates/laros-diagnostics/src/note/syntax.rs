@@ -140,7 +140,7 @@ macro_rules! syntax_notes {
             CloseCaseFields => "`)` after the case's fields",
             /// A `style` block's `}`.
             CloseCss => "`}}` where its CSS ends",
-            /// A `@{` hole's `}` that spans lines.
+            /// An `@{` hole's `}` that spans lines.
             CloseHole => "`}}` where its code ends",
             /// A start tag's end.
             CloseStartTag => "`>` or `/>`",
@@ -184,10 +184,10 @@ macro_rules! syntax_notes {
             // What else to change in a string in backticks over several lines (`S186`), after the
             // sentence about its quotes.
 
-            /// The code in its `${…}`.
-            AndTheCodeInHoles => " Write the code in each ${{…}} as Laros code, on one line.",
+            /// Its `${…}`.
+            AndTheCodeInHoles => " Write the code in it as Laros code in @{{…}}, on one line.",
             /// Escapes that mean something else in Laros.
-            AndItsEscapes => " Check its escapes: there, only \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{{…}} are escapes.",
+            AndItsEscapes => " Check its escapes: there, only \\\\, \\\", \\@, \\{{, \\}}, \\n, \\r, \\t, \\0 and \\u{{…}} are escapes.",
             /// A `"""` in its text.
             AndItsTripleQuotes => " Write a `\"\"\"` in the text as `\\\"\"\"`.",
 
@@ -206,7 +206,20 @@ macro_rules! syntax_notes {
             /// Its value is from `D800` to `DFFF`.
             Surrogate => "a surrogate, which isn't a character on its own",
 
-            // What an escape the table doesn't list stands before, after "for a backslash and".
+            // A `\` in a string that starts no escape (`S009`).
+
+            /// `{0}` is the two.
+            NoSuchEscape => "{0} isn't an escape",
+            /// The same `{0}`, and what the `\` stands before.
+            DoubleTheBackslash => "Write \\{0} for a backslash and {1}. The escapes are \\\\, \\\", \\@, \\{{, \\}}, \\n, \\r, \\t, \\0 and \\u{{…}}.",
+            /// Of a `\$`.
+            NoBackslashForADollar => "A `$` doesn't need a `\\` in front",
+            WriteTheDollarAlone => "Write just the `$`.\nFor a `\\` in front of the `$`, as in a pattern, write `\\\\$`.",
+            /// Of a `\${`.
+            BackslashInFrontOfTheBraces => "To write the text `${{`, the `\\` goes in front of the braces, not in front of the `$`",
+            EscapeBothBraces => "Write `$\\{{` and `\\}}`, for example: `\"$\\{{name\\}}\"`.\nFor a pattern that looks for the text `${{`, write `\\\\$\\\\{{` and `\\\\}}`, for example: `regex(\"\\\\$\\\\{{name\\\\}}\")`.",
+
+            // What it stands before.
 
             /// A character, quoted.
             AChar => "a {0}",
@@ -645,11 +658,12 @@ macro_rules! syntax_notes {
             /// `{1}` the name.
             DeclareAboveWithType => "Write it on a line of its own with its type, like `{0} {1} = …`, and use `{1}` here.",
 
-            /// How to insert a value between the quotes of an attribute, where a `${` stands (`S193`).
-            InsertInAnAttribute => "To insert a value, write an `@` in place of the `$`, for example: `class=\"card @{{color}}\"`.",
+            /// How to insert a value where a `${` stands (`S193`). In React's and Svelte's pages, and in the strings
+            /// of Python and Rust, the `$` of a `${price}` is one to see.
+            InsertWithAnAtSign => "To insert a value, write an `@` in place of the `$`, for example: `Hello @{{name}}`.\nTo write a `$` in front of the value, use both signs, for example: `$@{{price}}`.",
             /// The same behind a `\`, which would make the `@` of an `@{` text.
             InsertBehindABackslash => "To insert a value, write `@{{ }}` instead, for example: `@{{name}}`.\nTo write a `\\` and then a value, double the `\\`, for example: `\\\\@{{name}}`.",
-            /// How to write the sign itself there, or in page text.
+            /// How to write the sign itself.
             DollarAndBraceAsText => "To write the text `${{` itself, put a `\\` in front of each brace: `$\\{{` and `\\}}`.",
 
             // Bare braces in markup's text (`S191`): what they do there, and what to write instead.

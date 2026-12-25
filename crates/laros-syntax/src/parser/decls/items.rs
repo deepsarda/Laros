@@ -228,7 +228,7 @@ pub(super) fn parse_named_value_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> Sy
 pub(super) fn parse_test_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let header = Header::start(p);
     if at_string(p, 0) {
-        parse_plain_string(p, NoteId::ATestsName, NoteId::TheName);
+        parse_plain_string(p, NoteId::ATestsName, NoteId::ATestsNameInFull);
     } else if !skip_string_left_open(p) {
         p.error_expected_here(note(NoteId::ATestName));
     }

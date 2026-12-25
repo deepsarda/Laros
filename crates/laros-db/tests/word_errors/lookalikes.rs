@@ -52,7 +52,7 @@ fn is_capitalized(name: &str) -> bool {
 const VALUES: [&[File<'_>]; 22] = [
     &[(
         LR,
-        "function void go(number §) { log.info(§, § + 1, §.size, \"${§}\", §.go(1)) }\n",
+        "function void go(number §) { log.info(§, § + 1, §.size, \"@{§}\", §.go(1)) }\n",
     )],
     &[(
         LR,
@@ -132,7 +132,7 @@ const VALUES: [&[File<'_>]; 22] = [
     )],
     &[(
         COMPONENT,
-        "component C(number §) {\n  effect { log.info(§) }\n  <p title=@{\"${§}\"}>@{§} @{§.size}</p>\n}\n",
+        "component C(number §) {\n  effect { log.info(§) }\n  <p title=@{\"@{§}\"}>@{§} @{§.size}</p>\n}\n",
     )],
     &[(
         COMPONENT,

@@ -19,9 +19,9 @@ pub(super) const ROWS: &[Row] = &[
         File,
         "x = «`NAME ${a} b`»\n",
         "strings use double quotes, and QUOTE uses backticks",
-        "Write \"NAME ${a} b\". laros fix writes it.",
+        "Write \"NAME @{a} b\". laros fix writes it.",
     )
-    .safe("\"NAME ${a} b\""),
+    .safe("\"NAME @{a} b\""),
     row(
         Code::S008,
         File,
@@ -76,14 +76,14 @@ pub(super) const ROWS: &[Row] = &[
         File,
         "x = «'NAME\\1'»\n",
         "strings use double quotes, and QUOTE uses single ones",
-        "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
+        "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
     ),
     row(
         Code::S045,
         File,
         "x = «`NAME ${`b`} c`»\n",
         "strings use double quotes, and QUOTE uses backticks",
-        "Write it between double quotes, and the code in each ${…} as Laros code.",
+        "Write it between double quotes, and the code in it as Laros code, in @{…}.",
     ),
     row(
         Code::S049,

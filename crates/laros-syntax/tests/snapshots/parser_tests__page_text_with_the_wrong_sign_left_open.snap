@@ -1,0 +1,76 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+<p>a ${b</p>
+<p>c</p>
+<p>${</p>
+<p>d</p>
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  ELEMENT@0..12
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..8
+      MARKUP_TEXT@3..5 "a "
+      INSERTION_EXPR@5..8
+        AT_BRACE@5..7 "${"
+        EXPR_STMT@7..8
+          PATH_EXPR@7..8
+            NAME@7..8 "b"
+    END_TAG@8..12
+      LT_SLASH@8..10 "</"
+      TAG_NAME@10..11 "p"
+      GT@11..12 ">"
+  MARKUP_TEXT@12..13 "\n"
+  ELEMENT@13..21
+    START_TAG@13..16
+      LT@13..14 "<"
+      TAG_NAME@14..15 "p"
+      GT@15..16 ">"
+    CONTENT@16..17
+      MARKUP_TEXT@16..17 "c"
+    END_TAG@17..21
+      LT_SLASH@17..19 "</"
+      TAG_NAME@19..20 "p"
+      GT@20..21 ">"
+  MARKUP_TEXT@21..22 "\n"
+  ELEMENT@22..31
+    START_TAG@22..25
+      LT@22..23 "<"
+      TAG_NAME@23..24 "p"
+      GT@24..25 ">"
+    CONTENT@25..27
+      INSERTION_EXPR@25..27
+        AT_BRACE@25..27 "${"
+    END_TAG@27..31
+      LT_SLASH@27..29 "</"
+      TAG_NAME@29..30 "p"
+      GT@30..31 ">"
+  MARKUP_TEXT@31..32 "\n"
+  ELEMENT@32..40
+    START_TAG@32..35
+      LT@32..33 "<"
+      TAG_NAME@33..34 "p"
+      GT@34..35 ">"
+    CONTENT@35..36
+      MARKUP_TEXT@35..36 "d"
+    END_TAG@36..40
+      LT_SLASH@36..38 "</"
+      TAG_NAME@38..39 "p"
+      GT@39..40 ">"
+  MARKUP_TEXT@40..41 "\n"
+=== DIAGNOSTICS ===
+S193@5..7 "${": In Laros, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
+To write a `$` in front of the value, use both signs, for example: `$@{price}`.
+To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
+    not safe: "@{"
+S193@25..27 "${": In Laros, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
+To write a `$` in front of the value, use both signs, for example: `$@{price}`.
+To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
+    not safe: "@{"

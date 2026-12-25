@@ -59,7 +59,7 @@ function string hello(string name) {
 }
 --- after the quick fix
 function string hello(string name) {
-  return "Hello, ${name}!"
+  return "Hello, @{name}!"
 }
 
 === A `//` comment

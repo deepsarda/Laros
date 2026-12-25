@@ -3,24 +3,24 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (222 bytes, trailing-lf) ===
-s = "sum ${a
+s = "sum @{a
 }"
-s = "sum ${a
+s = "sum @{a
   } items"
-s = "sum ${a +
-  b} and ${c}"
-s = "sum ${f(a,
+s = "sum @{a +
+  b} and @{c}"
+s = "sum @{f(a,
   "b",
   c)}"
-s = "sum ${run(() => {
+s = "sum @{run(() => {
   a()
   b()
 })}"
-s = "sum ${f({
+s = "sum @{f({
   a: 1,
   b: "x"
 })} done"
-s = "sum ${a + <!-- one -->
+s = "sum @{a + <!-- one -->
   b}"
 t = 2
 === OUTPUT ===
@@ -35,7 +35,7 @@ SOURCE_FILE@0..222
       STRING_OPEN@4..5 "\""
       STRING_TEXT@5..9 "sum "
       STRING_INTERP@9..14
-        DOLLAR_L_BRACE@9..11 "${"
+        AT_BRACE@9..11 "@{"
         PATH_EXPR@11..12
           NAME@11..12 "a"
         NEWLINE@12..13 "\n"
@@ -52,7 +52,7 @@ SOURCE_FILE@0..222
       STRING_OPEN@20..21 "\""
       STRING_TEXT@21..25 "sum "
       STRING_INTERP@25..32
-        DOLLAR_L_BRACE@25..27 "${"
+        AT_BRACE@25..27 "@{"
         PATH_EXPR@27..28
           NAME@27..28 "a"
         NEWLINE@28..29 "\n"
@@ -71,7 +71,7 @@ SOURCE_FILE@0..222
       STRING_OPEN@44..45 "\""
       STRING_TEXT@45..49 "sum "
       STRING_INTERP@49..59
-        DOLLAR_L_BRACE@49..51 "${"
+        AT_BRACE@49..51 "@{"
         BIN_EXPR@51..54
           PATH_EXPR@51..52
             NAME@51..52 "a"
@@ -84,7 +84,7 @@ SOURCE_FILE@0..222
         R_BRACE@58..59 "}"
       STRING_TEXT@59..64 " and "
       STRING_INTERP@64..68
-        DOLLAR_L_BRACE@64..66 "${"
+        AT_BRACE@64..66 "@{"
         PATH_EXPR@66..67
           NAME@66..67 "c"
         R_BRACE@67..68 "}"
@@ -100,7 +100,7 @@ SOURCE_FILE@0..222
       STRING_OPEN@74..75 "\""
       STRING_TEXT@75..79 "sum "
       STRING_INTERP@79..98
-        DOLLAR_L_BRACE@79..81 "${"
+        AT_BRACE@79..81 "@{"
         CALL_EXPR@81..85
           PATH_EXPR@81..82
             NAME@81..82 "f"
@@ -134,7 +134,7 @@ SOURCE_FILE@0..222
       STRING_OPEN@104..105 "\""
       STRING_TEXT@105..109 "sum "
       STRING_INTERP@109..138
-        DOLLAR_L_BRACE@109..111 "${"
+        AT_BRACE@109..111 "@{"
         CALL_EXPR@111..122
           PATH_EXPR@111..114
             NAME@111..114 "run"
@@ -177,7 +177,7 @@ SOURCE_FILE@0..222
       STRING_OPEN@144..145 "\""
       STRING_TEXT@145..149 "sum "
       STRING_INTERP@149..175
-        DOLLAR_L_BRACE@149..151 "${"
+        AT_BRACE@149..151 "@{"
         CALL_EXPR@151..154
           PATH_EXPR@151..152
             NAME@151..152 "f"
@@ -219,7 +219,7 @@ SOURCE_FILE@0..222
       STRING_OPEN@186..187 "\""
       STRING_TEXT@187..191 "sum "
       STRING_INTERP@191..214
-        DOLLAR_L_BRACE@191..193 "${"
+        AT_BRACE@191..193 "@{"
         BIN_EXPR@193..196
           PATH_EXPR@193..194
             NAME@193..194 "a"
@@ -244,17 +244,17 @@ SOURCE_FILE@0..222
       NUMBER@220..221 "2"
   NEWLINE@221..222 "\n"
 === DIAGNOSTICS ===
-S046@9..11 "${": this `${` isn't closed on its line
+S046@9..11 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@25..27 "${": this `${` isn't closed on its line
+S046@25..27 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@49..51 "${": this `${` isn't closed on its line
+S046@49..51 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@79..81 "${": this `${` isn't closed on its line
+S046@79..81 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@109..111 "${": this `${` isn't closed on its line
+S046@109..111 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@149..151 "${": this `${` isn't closed on its line
+S046@149..151 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@191..193 "${": this `${` isn't closed on its line
+S046@191..193 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

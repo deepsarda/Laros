@@ -143,7 +143,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "If it has that type already, just take the `as` out.",
         "If it comes from JSON, say the type when you read it, for example: `json.parse<Todo>(text)`.",
         "If it could have one of several types, check which one it is, for example: `if (value is string) { … }`.",
-        "To turn a number into text, put it into a string, for example: `\"${count}\"`.",
+        "To turn a number into text, put it into a string, for example: `\"@{count}\"`.",
         "To turn text into a number, use `number.parse`, for example: `number.parse(text)`.",
         "To make an id or something like it, write its type around the value, for example: `UserId(\"u_1\")`.",
     ]),

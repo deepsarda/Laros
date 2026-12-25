@@ -4,10 +4,11 @@ mod at_keyword;
 mod borrowed;
 mod tag;
 
-use laros_diagnostics::{Arg, Code, Diagnostic, Edit, NoteId};
+use laros_diagnostics::{Arg, Code, Diagnostic};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
+use crate::lexer::hole::{Around, escape_len, starts_hole, wrong_sign};
 use crate::lexer::{Lexed, Piece, Src, Token, line_break_at, scan_nested_comment, ts};
 
 use self::at_keyword::check_at_keyword;
@@ -21,10 +22,10 @@ pub(crate) use self::tag::{
 
 /// Lexes one token in `Mode::AttrText` (inside `"..."` of a tag attribute).
 ///
-/// Only `"` (closing quote) and a hole's sign switch out; everything else up to EOL is `ATTR_TEXT`, with
-/// each [escape](escape_len) a token of its own. The sign is `@{`, or a string's `${` with `S193`. A value
-/// may go on below its line, but no single token can tell whether this one does, so the parser reads the
-/// text of a value itself (`QuotedValue` in `parser/markup/quoted_value.rs`).
+/// Only `"` (closing quote) and a [hole](starts_hole) switch out; everything else up to EOL is `ATTR_TEXT`,
+/// with each [escape](escape_len) a token of its own. A value may go on below its line, but no single token
+/// can tell whether this one does, so the parser reads the text of a value itself (`QuotedValue` in
+/// `parser/markup/quoted_value.rs`).
 pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
     let text = src.text;
     let trivia: SmallVec<[Piece; 2]> = SmallVec::new();
@@ -66,7 +67,7 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
         };
     }
     if starts_hole(&bytes[offset..]) {
-        errors.extend(string_sign(src, offset));
+        errors.extend(wrong_sign(src, offset, Around::Markup));
         return Lexed {
             trivia,
             token: Token {
@@ -112,61 +113,6 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
     }
 }
 
-/// The error of the hole of an attribute's value that starts at byte `at`, if it has a string's sign.
-fn string_sign(src: Src<'_>, at: usize) -> Option<Diagnostic> {
-    let (before, sign) = src.text.split_at(at);
-    if sign.starts_with('@') {
-        return None;
-    }
-    let end = at + "${".len();
-    // JavaScript's `\${` is text, and `\@{` would be text here too. So nothing is written there.
-    let is_behind_backslash = before.ends_with('\\');
-    let help = if is_behind_backslash {
-        [NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash]
-    } else {
-        [NoteId::InsertInAnAttribute, NoteId::DollarAndBraceAsText]
-    };
-    let error = src.error(
-        Code::S193,
-        at,
-        end,
-        help.map(|line| Arg::Note(line, [].into())),
-    );
-    if is_behind_backslash {
-        return Some(error);
-    }
-    // It's a guess even so: the two may be meant as text.
-    Some(error.with_edit(Edit::unsafe_replace(src.at(at, end), "@{")))
-}
-
-/// Whether a hole starts where `rest` does, in an attribute's quoted value. Markup writes a value as
-/// `@{…}`, and a string as `${…}`. That one is a hole here too, with an error (`S193`), so what follows is
-/// read as it was most likely meant.
-pub(crate) const fn starts_hole(rest: &[u8]) -> bool {
-    matches!(rest, [b'$' | b'@', b'{', ..])
-}
-
-/// Whether `text`, of a quoted value, has a [hole](starts_hole) in it.
-pub(crate) fn holds_hole(text: &str) -> bool {
-    text.as_bytes().windows("@{".len()).any(starts_hole)
-}
-
-/// How long the escape at byte `at` of markup's `text` is, if one starts there: a `\` in front of an `@`, a
-/// `{` or a `}`, which writes the sign itself (Language specification → Markup → Modes → Back to code with
-/// @, rule 8). In a row of `\` in front of a sign, each two write one, and one that's left over belongs to
-/// the sign. So **an escape stands for its second half**: `\{` for `{`, `\\` for `\`, `\\\{` for `\{`.
-///
-/// With no sign behind them, they're text. A place inside such a row starts nothing, so each row is read once.
-pub(crate) fn escape_len(text: &str, at: usize) -> Option<usize> {
-    let rest = text.as_bytes().get(at..)?;
-    if rest.first() != Some(&b'\\') || (at > 0 && text.as_bytes()[at - 1] == b'\\') {
-        return None;
-    }
-    let slashes = rest.iter().take_while(|&&byte| byte == b'\\').count();
-    let before_sign = matches!(rest.get(slashes), Some(b'@' | b'{' | b'}'));
-    before_sign.then_some(slashes + slashes % 2)
-}
-
 /// Lexes one token in `Mode::Content` (element children).
 ///
 /// Rules (Language specification → Markup → Modes → Back to code with @; Compiler → 10. The front
@@ -175,7 +121,7 @@ pub(crate) fn escape_len(text: &str, at: usize) -> Option<usize> {
 /// - At `<` starting a tag (`<name`, `</`, or the refused `<>`), returns `EOF` (len 0) so the
 ///   parser switches to `Mode::Tag`.
 /// - At a stray `<` (neither tag nor comment, e.g. `a < b`), emits `MARKUP_TEXT` with `S015`.
-/// - At `@{`, emits `AT_BRACE`.
+/// - At a [hole](starts_hole), emits `AT_BRACE`.
 /// - At an [escape](escape_len), like `\@`, `\{` or `\}`, emits it alone as `MARKUP_TEXT`. Bare braces stay
 ///   in the text around them: whether they're a mistake depends on the element they're in, so the parser
 ///   tells (`parser/markup/braces.rs`).
@@ -263,32 +209,31 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
         };
     }
 
-    if bytes[offset] == b'@' {
-        if bytes[offset..].starts_with(b"@{") {
-            return Lexed {
-                trivia,
-                token: Token {
-                    kind: SyntaxKind::AT_BRACE,
-                    len: ts(2),
-                    break_before,
-                },
-                errors,
-            };
-        }
-        if let Some((kind, kw_len, err)) = check_at_keyword(src, offset) {
-            if let Some(e) = err {
-                errors.push(e);
-            }
-            return Lexed {
-                trivia,
-                token: Token {
-                    kind,
-                    len: ts(kw_len),
-                    break_before,
-                },
-                errors,
-            };
-        }
+    if starts_hole(&bytes[offset..]) {
+        errors.extend(wrong_sign(src, offset, Around::Markup));
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::AT_BRACE,
+                len: ts(2),
+                break_before,
+            },
+            errors,
+        };
+    }
+    if bytes[offset] == b'@'
+        && let Some((kind, kw_len, err)) = check_at_keyword(src, offset)
+    {
+        errors.extend(err);
+        return Lexed {
+            trivia,
+            token: Token {
+                kind,
+                len: ts(kw_len),
+                break_before,
+            },
+            errors,
+        };
     }
 
     // Consume plain markup text up to the next `<` or special `@`.
@@ -301,12 +246,8 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
         match bytes[offset] {
             b'<' => break,
             b'\\' if escape_len(text, offset).is_some() => break,
-            b'@' => {
-                if bytes[offset..].starts_with(b"@{") || check_at_keyword(src, offset).is_some() {
-                    break;
-                }
-                offset += 1;
-            }
+            b'@' if check_at_keyword(src, offset).is_some() => break,
+            _ if starts_hole(&bytes[offset..]) => break,
             _ => offset += 1,
         }
     }

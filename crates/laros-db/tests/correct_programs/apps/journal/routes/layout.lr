@@ -1,6 +1,6 @@
 layout Site(Markup children) {
   head {
-    title: (string page) => "${page} | Field Journal"
+    title: (string page) => "@{page} | Field Journal"
     link(rel: Alternate, href: "/feed.xml", type: "application/rss+xml", title: "Field Journal")
     link(rel: Me, href: "https://social.example/@journal")
     meta(property: "og:site_name", content: "Field Journal")

@@ -245,10 +245,14 @@ fn an_escaped_quote_before_two_more_doesnt_end_a_string_that_spans_lines() {
     assert_eq!(chosen(&cases), all(&cases, Entry::Body));
 }
 
-/// A string's `${ }` holds code, whose own strings don't end the one around it.
+/// A string's `@{ }` holds code, whose own strings don't end the one around it. JavaScript's `${ }` does too, in
+/// an example of what's wrong.
 #[test]
 fn a_string_in_a_strings_insertion_doesnt_end_the_string_around_it() {
-    let cases = ["string s = \"${label(\"{\")}\"\nrecord Shown {}"];
+    let cases = [
+        "string s = \"@{label(\"{\")}\"\nrecord Shown {}",
+        "string s = \"${label(\"{\")}\"\nrecord Shown {}",
+    ];
     assert_eq!(chosen(&cases), all(&cases, Entry::File));
 }
 

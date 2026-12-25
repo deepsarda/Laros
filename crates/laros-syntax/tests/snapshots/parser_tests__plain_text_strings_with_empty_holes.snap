@@ -3,8 +3,8 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (55 bytes, trailing-lf) ===
-import { a } from "./${}"
-test "${}" { assert 1 == 1 }
+import { a } from "./@{}"
+test "@{}" { assert 1 == 1 }
 === OUTPUT ===
 SOURCE_FILE@0..55
   IMPORT_DECL@0..25
@@ -25,7 +25,7 @@ SOURCE_FILE@0..55
       STRING_OPEN@18..19 "\""
       STRING_TEXT@19..21 "./"
       STRING_INTERP@21..24
-        DOLLAR_L_BRACE@21..23 "${"
+        AT_BRACE@21..23 "@{"
         R_BRACE@23..24 "}"
       STRING_CLOSE@24..25 "\""
   NEWLINE@25..26 "\n"
@@ -35,7 +35,7 @@ SOURCE_FILE@0..55
     STRING_EXPR@31..36
       STRING_OPEN@31..32 "\""
       STRING_INTERP@32..35
-        DOLLAR_L_BRACE@32..34 "${"
+        AT_BRACE@32..34 "@{"
         R_BRACE@34..35 "}"
       STRING_CLOSE@35..36 "\""
     WHITESPACE@36..37 " "
@@ -57,7 +57,7 @@ SOURCE_FILE@0..55
       R_BRACE@53..54 "}"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S160@21..24 "${}": an import's path is plain text, so it holds no `${ … }`
-    fix: Write the path out in full: it's read before any code runs.
-S160@32..35 "${}": a test's name is plain text, so it holds no `${ … }`
-    fix: Write the name out in full: it's read before any code runs.
+S160@21..24 "@{}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"~/lib/words"`.
+S160@32..35 "@{}": You can't insert a value into the name of a test, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `test "adds two numbers"`.

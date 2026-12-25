@@ -51,7 +51,7 @@ const TAGS: [(Entry, &str); 12] = [
         "component C() {\n  <p §>x</p>\n  <i>w</i>\n}\nrecord R { string s }\n",
     ),
     (Entry::Body, "x = <p §>z</p>\ny = 1\n"),
-    (Entry::Body, "string s = \"a ${<p §>x</p>}\"\ny = 1\n"),
+    (Entry::Body, "string s = \"a @{<p §>x</p>}\"\ny = 1\n"),
 ];
 
 #[test]
@@ -185,14 +185,14 @@ const QUOTE_TAKEN: [(&str, &str, &str); 9] = [
         "// b\"",
         ">text</p>",
     ),
-    ("string s = \"a ${<p ", "// c}\"", ""),
-    ("string s = \"a ${<p ", "// c\"", ""),
-    ("string s = \"a ${<p id=\"b\" ", "// c}\"", ""),
-    ("f(\"a ${<p ", "// c\")", ""),
-    ("x = f(a, \"b ${<p ", "// c}\")", ""),
+    ("string s = \"a @{<p ", "// c}\"", ""),
+    ("string s = \"a @{<p ", "// c\"", ""),
+    ("string s = \"a @{<p id=\"b\" ", "// c}\"", ""),
+    ("f(\"a @{<p ", "// c\")", ""),
+    ("x = f(a, \"b @{<p ", "// c}\")", ""),
     // The `}` after it is in another string.
-    ("string s = \"a ${<p ", "// c\" + \"d}\"", ""),
-    ("string s = <p>@{f(\"a ${<b ", "// c\")}</p", ">"),
+    ("string s = \"a @{<p ", "// c\" + \"d}\"", ""),
+    ("string s = <p>@{f(\"a @{<b ", "// c\")}</p", ">"),
 ];
 
 #[test]
@@ -228,8 +228,8 @@ fn a_line_comment_that_takes_the_quote_around_its_hole_is_one_error_with_no_edit
 fn the_trees_of_line_comments_that_take_the_quote_around_their_hole() {
     let input = concat!(
         "string s = <p title=\"@{<p // b\">text</p>\n",
-        "string t = \"a ${<p // c}\"\n",
-        "f(\"a ${<p // d\")\n",
+        "string t = \"a @{<p // c}\"\n",
+        "f(\"a @{<p // d\")\n",
         "y = 1\n",
     );
     let error = |written: &str| left_alone(Code::S003, "//", at(input, written, 0).start, written);
@@ -247,22 +247,22 @@ fn the_trees_of_line_comments_that_take_the_quote_around_their_hole() {
 fn a_comment_whose_end_is_known_keeps_its_edit_whatever_quotes_it_holds() {
     let rows = [
         (
-            "string s = \"a ${<p §>x</p>}\"",
+            "string s = \"a @{<p §>x</p>}\"",
             "// say \"hi\"",
             "<!-- say \"hi\" -->",
         ),
-        ("string s = \"a ${<p §>x</p>}\"", "// b", "<!-- b -->"),
+        ("string s = \"a @{<p §>x</p>}\"", "// b", "<!-- b -->"),
         (
-            "string s = \"a ${<p §>x</p>}\" + \"d\"",
+            "string s = \"a @{<p §>x</p>}\" + \"d\"",
             "// b",
             "<!-- b -->",
         ),
         (
-            "string s = \"a ${<p §>x</p>}\"",
+            "string s = \"a @{<p §>x</p>}\"",
             "/* say \"hi\" */",
             "<!-- say \"hi\" -->",
         ),
-        ("string s = \"a ${b §}\"", "/* c */", "<!-- c -->"),
+        ("string s = \"a @{b §}\"", "/* c */", "<!-- c -->"),
         (
             "string s = <p title=\"@{<b §>x</b>}\">text</p>",
             "// c \"d\"",

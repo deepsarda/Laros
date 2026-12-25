@@ -8,7 +8,7 @@ use laros_diagnostics::Code;
 use crate::{assert_errors, assert_no_errors, error, no_type, unknown};
 
 /// "A `config`'s values are code too" (Compiler → 10. The front end → Bodies), at every depth: in a
-/// text's `${}`, a plugin and what it's given, a variable of `env`, and the default of an entry of
+/// text's `@{}`, a plugin and what it's given, a variable of `env`, and the default of an entry of
 /// `env`.
 #[test]
 fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
@@ -18,7 +18,7 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
             concat!(
                 "import tailwindcss from \"@tailwindcss/vite\"\n",
                 "config {\n",
-                "  publicUrl: \"https://${«wrong1»}\"\n",
+                "  publicUrl: \"https://@{«wrong1»}\"\n",
                 "  vite { plugins: [«wrong2»(), tailwindcss(«wrong3»)] }\n",
                 "  env {\n",
                 "    @masked string stripeKey\n",

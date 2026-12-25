@@ -33,11 +33,12 @@ fn assert_one_error_each(before: &[&str], functions: &[&str]) {
     for (entry, text) in PLACES {
         for before in before {
             for function in functions {
-                // A string's `${ }`, and a quoted value's `@{ }`, stand on one line.
-                let on_one_line = text.contains("${") || text.contains("\"c @{");
-                // Where a statement starts, in a `@{ }` too, a `function` declares something.
-                let starts_one =
-                    text.contains("@{§") || text.contains("c()\n§") || text.contains("c(); §");
+                // The code in a string's `@{ }`, or in a quoted value's `@{ }`, stands on one line.
+                let on_one_line = text.contains("\"c @{");
+                // Where a statement starts, in markup's `@{ }` too, a `function` declares something.
+                let starts_one = (text.contains("@{§") && entry == Entry::Content)
+                    || text.contains("c()\n§")
+                    || text.contains("c(); §");
                 // An arm's `function` with a name declares it: a statement, which goes in braces there.
                 let is_declared = text.contains("1 => §")
                     && before.is_empty()

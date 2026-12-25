@@ -42,7 +42,7 @@ fn a_comma_or_nothing_before_the_key_is_one_error_that_writes_the_semicolon() {
         // What the header is told by is text in a string.
         "find(\", key a; key b\")",
     ];
-    let keys = ["t.id", "t", "f(t, 1)", "\"${t.id}, key\""];
+    let keys = ["t.id", "t", "f(t, 1)", "\"@{t.id}, key\""];
     let between = [", ", " , ", ",", " ", "\n    ", ",\n    "];
     let mut wrong = Vec::new();
     for (word, entry, text) in PLACES {

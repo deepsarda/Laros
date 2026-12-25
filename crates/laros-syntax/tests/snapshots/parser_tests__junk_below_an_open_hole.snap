@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (26 bytes, trailing-lf) ===
-s = "${if (a
+s = "@{if (a
 * / b)
 t = 2
 === OUTPUT ===
@@ -18,7 +18,7 @@ SOURCE_FILE@0..26
       STRING_EXPR@4..12
         STRING_OPEN@4..5 "\""
         STRING_INTERP@5..12
-          DOLLAR_L_BRACE@5..7 "${"
+          AT_BRACE@5..7 "@{"
           IF_EXPR@7..12
             KW_IF@7..9 "if"
             WHITESPACE@9..10 " "
@@ -47,7 +47,7 @@ SOURCE_FILE@0..26
       NUMBER@24..25 "2"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S046@5..7 "${": this `${` isn't closed on its line
+S046@5..7 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
 S065@14..14 "": a value is missing after `*`
     fix: Write the value, or remove the `*`.

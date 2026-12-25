@@ -18,9 +18,9 @@ page Calculator() {
       Err(e)      => Mistake(why(e))
       Ok(formula) => match (evaluate(formula.simplified(), names: names)) {
         Ok(value)                    => Value(value)
-        Err(NoSuchName(name))        => Mistake("Nothing is called ${name}.")
+        Err(NoSuchName(name))        => Mistake("Nothing is called @{name}.")
         Err(DividedByZero)           => Mistake("This divides by zero.")
-        Err(WrongCount(name, count)) => Mistake("${name} takes ${count} ${if (count == 1) "value" else "values"}.")
+        Err(WrongCount(name, count)) => Mistake("@{name} takes @{count} @{if (count == 1) "value" else "values"}.")
       }
     }
   }
@@ -34,7 +34,7 @@ page Calculator() {
   }
 
   <h1>Calculator</h1>
-  <ol style:--width=@{"${longest}ch"}>
+  <ol style:--width=@{"@{longest}ch"}>
     @for (number i of List.range(0, lines.length); key lines[i]?.id ?? "") {
       if (lines[i] is Line) {
         <LineOf line=@{lines[i].orBug("the line is there")} outcome=@{outcomes[i] ?? Mistake("")}
@@ -73,9 +73,9 @@ component LineOf(Line line, Outcome outcome, boolean selected, void picked(strin
 function string why(ParseError e) {
   return match (e) {
     LexError inner  => match (inner) {
-      UnknownCharacter(character, at) => "`${character}` at ${at + 1} means nothing here."
+      UnknownCharacter(character, at) => "`@{character}` at @{at + 1} means nothing here."
     }
-    Missing(what)   => "${what} is missing."
-    Unexpected(text) => "${text} doesn't belong here."
+    Missing(what)   => "@{what} is missing."
+    Unexpected(text) => "@{text} doesn't belong here."
   }
 }

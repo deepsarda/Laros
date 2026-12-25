@@ -1,48 +1,61 @@
-//! Correct strings that look most like one whose `${` hole is left open: they have no error. A hole that's
+//! Correct strings that look most like one whose `@{` hole is left open: they have no error. A hole that's
 //! closed right before the quote, or holds strings of its own, "reads as it's written, a tagged string in
-//! it too", and a `$`, a `{` or an `@{` that opens no hole is text (Language specification → Lexical
+//! it too", and a `$`, a `{` or an `@` that opens no hole is text (Language specification → Lexical
 //! structure → Literals → Strings).
 
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, check};
 
-const CORRECT: [&str; 34] = [
-    "\"${x}\"",
-    "\"hi ${x}\"",
-    "\"${x}${y}\"",
-    "\"${x} and ${y}\"",
-    "\"${x.y}\"",
-    "\"${x?.y}\"",
-    "\"${xs[0]}\"",
-    "\"${m[\"k\"]}\"",
-    "\"${f(\"x\")}\"",
-    "\"${f(\"x\", y)}\"",
-    "\"${f({ a: 1 })}\"",
-    "\"${1}\"",
-    "\"${\"a\"}\"",
-    "\"${\"${x}\"}\"",
-    "\"a ${f(\"b ${c}\")} d\"",
-    "\"${sql\"a\"}\"",
-    "\"${sql\"a ${b}\"}\"",
-    "\"${x ?? \"a\"}\"",
-    "\"${if (x) \"a\" else \"b\"}\"",
-    "\"${match (x) { A => \"a\"; _ => \"b\" }}\"",
-    "\"${ x }\"",
-    "\"${x }\"",
+const CORRECT: [&str; 45] = [
+    "\"@{x}\"",
+    "\"hi @{x}\"",
+    "\"@{x}@{y}\"",
+    "\"@{x} and @{y}\"",
+    "\"@{x.y}\"",
+    "\"@{x?.y}\"",
+    "\"@{xs[0]}\"",
+    "\"@{m[\"k\"]}\"",
+    "\"@{f(\"x\")}\"",
+    "\"@{f(\"x\", y)}\"",
+    "\"@{f({ a: 1 })}\"",
+    "\"@{1}\"",
+    "\"@{\"a\"}\"",
+    "\"@{\"@{x}\"}\"",
+    "\"a @{f(\"b @{c}\")} d\"",
+    "\"@{sql\"a\"}\"",
+    "\"@{sql\"a @{b}\"}\"",
+    "\"@{x ?? \"a\"}\"",
+    "\"@{if (x) \"a\" else \"b\"}\"",
+    "\"@{match (x) { A => \"a\"; _ => \"b\" }}\"",
+    "\"@{ x }\"",
+    "\"@{x }\"",
     // No hole opens in these.
-    "\"\\${x\"",
-    "\"\\${x}\"",
+    "\"$\\{x\"",
+    "\"$\\{x\\}\"",
     "\"$\"",
     "\"$5\"",
     "\"$x\"",
     "\"$ {x\"",
     "\"{x\"",
     "\"x}\"",
-    "\"@{x\"",
-    "\"\\\"${x}\\\"\"",
+    "\"@ {x\"",
+    "\"\\\"@{x}\\\"\"",
+    // "Any other `$` is text": a price, a shell's variable, a query's parameter and the end of a regular
+    // expression.
+    "\"$@{x}\"",
+    "\"US$@{x} or $5.99\"",
+    "\"$$\"",
+    "\"x$\"",
+    "\"$@\"",
+    "\"echo $HOME && ls $(pwd)\"",
+    "sql\"select a from b where c = $1\"",
+    "regex(\"^[a-z]+$\")",
+    "regex(\"\\\\$\\\\{x\")",
     // A `"` is text in a string of several lines.
-    "\"\"\"\n  say \"${x}\"\n  \"\"\"",
-    "\"\"\"\n  \"x\" ${f(\"y\")} \"z\"\n  \"\"\"",
+    "\"\"\"\n  say \"@{x}\"\n  \"\"\"",
+    "\"\"\"\n  \"x\" @{f(\"y\")} \"z\"\n  \"\"\"",
+    "\"\"\"\n  const a = `b $\\{c\\}`;\n  $(\"#d\").text(\"$5\");\n  \"\"\"",
+    "\"\"\"\n  for f in *; do echo $f; done\n  \"\"\"",
 ];
 
 /// Places with `§` for a string. The strings behind it would be read inside out if it closed too late.
@@ -97,8 +110,8 @@ fn the_tree_of_correct_strings_with_holes() {
         "correct_strings_with_holes",
         Entry::Body,
         concat!(
-            "x = [\"hi ${x.y}\", \"${sql\"a\"}${b}\", \"c\"]\n",
-            "f(\"a ${g(\"b ${c}\")}\", \"\\${d\", \"$ {e}\")\n",
+            "x = [\"hi @{x.y}\", \"@{sql\"a\"}@{b}\", \"c\"]\n",
+            "f(\"a @{g(\"b @{c}\")}\", \"$\\{d\", \"$ {e}\")\n",
         ),
         &[],
     );

@@ -3,8 +3,8 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (73 bytes, trailing-lf) ===
-string s = "a ${<p /* c */ /* b"
-string t = "a ${<p /* d */>x</p>"
+string s = "a @{<p /* c */ /* b"
+string t = "a @{<p /* d */>x</p>"
 y = 1
 === OUTPUT ===
 SOURCE_FILE@0..73
@@ -21,7 +21,7 @@ SOURCE_FILE@0..73
       STRING_OPEN@11..12 "\""
       STRING_TEXT@12..14 "a "
       STRING_INTERP@14..18
-        DOLLAR_L_BRACE@14..16 "${"
+        AT_BRACE@14..16 "@{"
         ELEMENT@16..18
           START_TAG@16..18
             LT@16..17 "<"
@@ -45,7 +45,7 @@ SOURCE_FILE@0..73
       STRING_OPEN@44..45 "\""
       STRING_TEXT@45..47 "a "
       STRING_INTERP@47..66
-        DOLLAR_L_BRACE@47..49 "${"
+        AT_BRACE@47..49 "@{"
         ELEMENT@49..65
           START_TAG@49..60
             LT@49..50 "<"
@@ -72,7 +72,7 @@ SOURCE_FILE@0..73
       NUMBER@71..72 "1"
   NEWLINE@72..73 "\n"
 === DIAGNOSTICS ===
-S046@14..16 "${": this `${` isn't closed on its line
+S046@14..16 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@47..49 "${": this `${` isn't closed on its line
+S046@47..49 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

@@ -1,7 +1,7 @@
 //! A hole of a one-line string or a quoted value with a `"""` string in it: "**A `"""` at the end of a line
 //! opens a string there only where that string is closed inside the hole**: the next `"""` in the file
 //! starts its line, and that line goes on to the hole's own `}`, as in `""".trim()}`. That's a hole over
-//! several lines, one error at its `${` or `@{`, and its text and everything after it read as usual"
+//! several lines, one error at its `@{` or `@{`, and its text and everything after it read as usual"
 //! (Language specification → Lexical structure → Literals → Strings, rule 5). Otherwise the last of the
 //! three quotes ends the text around the hole, which was left open.
 
@@ -53,8 +53,8 @@ const LINES: [&str; 6] = [
     "\"\"\"\n  k\n  \"\"\"",
     "\"\"\"\nk\n\"\"\"",
     "\"\"\"\n  \"\"\"",
-    "\"\"\"\n  \"k\" } it's (\n\n  ${b} <i>\n  \"\"\"",
-    "\"\"\"\n  k ${f(\"l\")}\n    }\"\n  \"\"\"",
+    "\"\"\"\n  \"k\" } it's (\n\n  @{b} <i>\n  \"\"\"",
+    "\"\"\"\n  k @{f(\"l\")}\n    }\"\n  \"\"\"",
     // "Only spaces and tabs may come after the first, or before the second."
     "\"\"\" \t\n\tk\n\t\"\"\"",
 ];
@@ -71,24 +71,32 @@ fn codes() -> Vec<(String, &'static str)> {
         .collect()
 }
 
+/// What a hole stands in.
+#[derive(Clone, Copy)]
+enum Around {
+    String,
+    QuotedValue,
+}
+
 /// What's wrong with a hole of each code in the `§` of `text`, before each text of `behind`, if anything.
 /// The hole has one error, its code reads as it does alone, and what stands around it as it does around a
 /// plain name.
 fn wrong_in(
     (entry, text): (Entry, &str),
-    opener: &str,
+    around_it: Around,
     behind: &[&str],
     new_line: &str,
 ) -> Vec<String> {
+    let opener = "@{";
     let start = text.find('§').expect("a place for the hole");
     let codes: Vec<_> = codes()
         .into_iter()
         .map(|(code, blank)| {
             let code = code.replace('\n', new_line);
             // A hole of a quoted value holds what an insertion in a page's text does.
-            let alone = match opener {
-                "@{" => in_quoted_values::read_in_text(&code),
-                _ => in_strings::read_in_parentheses(&code),
+            let alone = match around_it {
+                Around::QuotedValue => in_quoted_values::read_in_text(&code),
+                Around::String => in_strings::read_in_parentheses(&code),
             };
             (code, blank, alone)
         })
@@ -108,9 +116,9 @@ fn wrong_in(
             let root = checked.root();
             let range = start..start + hole.len();
             let code_start = start + opener.len();
-            let read = match opener {
-                "@{" => inside(&root, &range),
-                _ => inside(&root, &(code_start..code_start + code.len())),
+            let read = match around_it {
+                Around::QuotedValue => inside(&root, &range),
+                Around::String => inside(&root, &(code_start..code_start + code.len())),
             };
             let same = read == *alone && around(&root, &range) == whole;
             if checked.diags != [over_lines(start, opener)] || !same {
@@ -129,12 +137,19 @@ fn a_hole_with_a_closed_string_of_several_lines_is_one_error_in_a_string() {
     let places = [
         "x = \"§\"\ny = \"a\"\n",
         "x = \"j §\"\ny = \"a\"\n",
-        "x = \"${f(\"a\")} §\"; y = \"a\"\n",
+        "x = \"@{f(\"a\")} §\"; y = \"a\"\n",
         "g(\"§\", \"b\")\ny = \"a\"\n",
     ];
     let wrong: Vec<_> = places
         .iter()
-        .flat_map(|text| wrong_in((Entry::Body, text), "${", &in_strings::BEHIND, "\n"))
+        .flat_map(|text| {
+            wrong_in(
+                (Entry::Body, text),
+                Around::String,
+                &in_strings::BEHIND,
+                "\n",
+            )
+        })
         .collect();
     let all = places.len() * in_strings::BEHIND.len() * codes().len();
     assert_none(&wrong, all);
@@ -151,7 +166,7 @@ fn a_hole_with_a_closed_string_of_several_lines_is_one_error_in_a_quoted_value()
         .flat_map(|text| {
             wrong_in(
                 (Entry::Content, text),
-                "@{",
+                Around::QuotedValue,
                 &in_quoted_values::BEHIND,
                 "\n",
             )
@@ -163,12 +178,17 @@ fn a_hole_with_a_closed_string_of_several_lines_is_one_error_in_a_quoted_value()
 
 #[test]
 fn a_hole_with_a_closed_string_of_several_lines_is_one_error_with_windows_line_ends() {
-    let behind = ["", " k", "${c}"];
+    let behind = ["", " k", "@{c}"];
     let text = "x = \"§\"\r\ny = \"a\"\r\n";
-    let mut wrong = wrong_in((Entry::Body, text), "${", &behind, "\r\n");
+    let mut wrong = wrong_in((Entry::Body, text), Around::String, &behind, "\r\n");
     let in_value = ["\">w</p>", " k\"\n  id=\"d\"\n>w</p>"];
     let text = "<p title=\"§\r\n<i>below</i>\r\n";
-    wrong.extend(wrong_in((Entry::Content, text), "@{", &in_value, "\r\n"));
+    wrong.extend(wrong_in(
+        (Entry::Content, text),
+        Around::QuotedValue,
+        &in_value,
+        "\r\n",
+    ));
     assert_none(&wrong, (behind.len() + in_value.len()) * codes().len());
 }
 
@@ -182,7 +202,7 @@ const BELOW_A_STRING: [&str; 16] = [
     "\"\n",
     "\"\ny = \"a\"\n",
     "\"\ny = \"\"\"\n  k\n  \"\"\"\n",
-    "\"\ny = \"\"\"\n  k ${b}\n  \"\"\"\nif (a) { f() }\n",
+    "\"\ny = \"\"\"\n  k @{b}\n  \"\"\"\nif (a) { f() }\n",
     "\"\ny = f(\"\"\"\n  k\n  \"\"\")\n",
     "\"\ny = [f(b, \"\"\"\n  k\n  \"\"\")]\n",
     // The `}` of a block, a lambda and a record.
@@ -216,7 +236,7 @@ const BELOW_A_VALUE: [&str; 8] = [
 fn a_hole_left_open_above_a_whole_string_of_several_lines_is_one_error_and_leaves_it_alone() {
     let mut wrong = Vec::new();
     for (entry, before, opener, below) in [
-        (Entry::Body, "x = \"", "${", &BELOW_A_STRING[..]),
+        (Entry::Body, "x = \"", "@{", &BELOW_A_STRING[..]),
         (Entry::Content, "<p title=\"", "@{", &BELOW_A_VALUE[..]),
     ] {
         for behind in below {
@@ -250,7 +270,7 @@ const WITHOUT_ITS_BRACE: [(&str, &str); 8] = [
 fn a_string_of_several_lines_without_the_holes_own_brace_behind_it_isnt_one_of_the_hole() {
     let mut wrong = Vec::new();
     let places = [
-        (Entry::Body, "x = \"", "${", "\"\ny = \"a\"\n"),
+        (Entry::Body, "x = \"", "@{", "\"\ny = \"a\"\n"),
         (Entry::Content, "<p title=\"", "@{", "\">w</p>\n"),
     ];
     let behind = ["", " k", " §c}"];
@@ -290,26 +310,26 @@ fn a_string_of_several_lines_without_the_holes_own_brace_behind_it_isnt_one_of_t
 /// Each hole has its own error, whichever of them is left open.
 #[test]
 fn a_hole_over_several_lines_beside_another_is_an_error_of_its_own() {
-    let several = |input: &str, nth| over_lines(at(input, "${", nth).start, "${");
-    let two = "x = \"${b ?? \"\"\"\n  k\n  \"\"\"} ${c ?? \"\"\"\n  l\n  \"\"\"}\"\ny = \"a\"\n";
+    let several = |input: &str, nth| over_lines(at(input, "@{", nth).start, "@{");
+    let two = "x = \"@{b ?? \"\"\"\n  k\n  \"\"\"} @{c ?? \"\"\"\n  l\n  \"\"\"}\"\ny = \"a\"\n";
     assert_eq!(
         check(Entry::Body, two).diags,
         [several(two, 0), several(two, 1)]
     );
-    let first_open = "x = \"${b ?? \"\"\"\ny = \"${c ?? \"\"\"\n  k\n  \"\"\"}\"\nz = \"a\"\n";
+    let first_open = "x = \"@{b ?? \"\"\"\ny = \"@{c ?? \"\"\"\n  k\n  \"\"\"}\"\nz = \"a\"\n";
     assert_eq!(
         check(Entry::Body, first_open).diags,
         [
-            never_closed(at(first_open, "${", 0).start, "${"),
+            never_closed(at(first_open, "@{", 0).start, "@{"),
             several(first_open, 1)
         ]
     );
     // The three quotes of the second don't start their line.
-    let one_too_many = "x = \"${b ?? \"\"\"\ny = \"${c ?? \"\"\"}\"\nz = \"a\"\n";
+    let one_too_many = "x = \"@{b ?? \"\"\"\ny = \"@{c ?? \"\"\"}\"\nz = \"a\"\n";
     assert_eq!(
         check(Entry::Body, one_too_many).diags,
         [
-            never_closed(at(one_too_many, "${", 0).start, "${"),
+            never_closed(at(one_too_many, "@{", 0).start, "@{"),
             several(one_too_many, 1)
         ]
     );
@@ -318,7 +338,7 @@ fn a_hole_over_several_lines_beside_another_is_an_error_of_its_own() {
 #[test]
 fn the_tree_of_holes_over_several_lines() {
     let input = concat!(
-        "x = \"j ${b ?? \"\"\"\n  k ${c}\n  \"\"\"} l\"\n",
+        "x = \"j @{b ?? \"\"\"\n  k @{c}\n  \"\"\"} l\"\n",
         "<p title=\"@{f([\"\"\"\n  k\n  \"\"\"])}\">w</p>\n",
         "y = \"a\"\n",
     );
@@ -327,8 +347,8 @@ fn the_tree_of_holes_over_several_lines() {
         Entry::Body,
         input,
         &[
-            over_lines(at(input, "${b", 0).start, "${"),
-            over_lines(at(input, "@{", 0).start, "@{"),
+            over_lines(at(input, "@{b", 0).start, "@{"),
+            over_lines(at(input, "@{f", 0).start, "@{"),
         ],
     );
 }

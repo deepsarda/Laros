@@ -12,10 +12,10 @@ a = new Date() -
 a = { "b": new Date(),
   "c": () => new Set() }
 a = """
-  ${new Date()} to
-  ${new Foo(1).b}
+  @{new Date()} to
+  @{new Foo(1).b}
   """
-a = "${new Date()} to ${new Foo(1).b}"
+a = "@{new Date()} to @{new Foo(1).b}"
 === OUTPUT ===
 SOURCE_FILE@0..228
   EXPR_STMT@0..26
@@ -172,7 +172,7 @@ SOURCE_FILE@0..228
       MULTILINE_STRING_OPEN@142..145 "\"\"\""
       STRING_TEXT@145..148 "\n  "
       STRING_INTERP@148..161
-        DOLLAR_L_BRACE@148..150 "${"
+        AT_BRACE@148..150 "@{"
         CALL_EXPR@150..160
           ERROR@150..158
             NAME@150..153 "new"
@@ -184,7 +184,7 @@ SOURCE_FILE@0..228
         R_BRACE@160..161 "}"
       STRING_TEXT@161..167 " to\n  "
       STRING_INTERP@167..182
-        DOLLAR_L_BRACE@167..169 "${"
+        AT_BRACE@167..169 "@{"
         ERROR@169..172
           NAME@169..172 "new"
         WHITESPACE@172..173 " "
@@ -213,7 +213,7 @@ SOURCE_FILE@0..228
     STRING_EXPR@193..227
       STRING_OPEN@193..194 "\""
       STRING_INTERP@194..207
-        DOLLAR_L_BRACE@194..196 "${"
+        AT_BRACE@194..196 "@{"
         CALL_EXPR@196..206
           ERROR@196..204
             NAME@196..199 "new"
@@ -225,7 +225,7 @@ SOURCE_FILE@0..228
         R_BRACE@206..207 "}"
       STRING_TEXT@207..211 " to "
       STRING_INTERP@211..226
-        DOLLAR_L_BRACE@211..213 "${"
+        AT_BRACE@211..213 "@{"
         ERROR@213..216
           NAME@213..216 "new"
         WHITESPACE@216..217 " "

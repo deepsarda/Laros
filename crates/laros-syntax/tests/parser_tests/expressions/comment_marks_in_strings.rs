@@ -9,7 +9,7 @@ fn comment_marks_in_strings_leave_the_comments_around_them_as_they_are() {
     let input = concat!(
         "string a = \"<!--\"\n",
         "number b = 1 <!-- c -->\n",
-        "string d = \"--> ${b} <!-- /*\"\n",
+        "string d = \"--> @{b} <!-- /*\"\n",
         "component E() {\n",
         "  <!-- f <!-- g --> h -->\n",
         "  <p title=\"<!--\">i <!-- j --> k</p>\n",

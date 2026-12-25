@@ -216,24 +216,24 @@ fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
     assert_eq!(check(Entry::Body, right).diags, []);
 }
 
-/// The `:` that counts stands outside each string, whatever the string and its `${ }` hold, and may
+/// The `:` that counts stands outside each string, whatever the string and its `@{ }` hold, and may
 /// start a line.
 #[test]
 fn a_ternary_with_colons_in_its_strings_or_over_lines_is_one_error() {
     for (name, input, right) in [
         (
             "ternary_with_a_hole_in_its_string",
-            "x = c ? \"a ${b} : e\" : d\ny = 2\n",
-            "if (c) \"a ${b} : e\" else d",
+            "x = c ? \"a @{b} : e\" : d\ny = 2\n",
+            "if (c) \"a @{b} : e\" else d",
         ),
         (
             "ternary_with_a_map_in_its_strings_hole",
-            "x = c ? \"a ${f({ \"k\": 1 })}\" : d\ny = 2\n",
-            "if (c) \"a ${f({ \"k\": 1 })}\" else d",
+            "x = c ? \"a @{f({ \"k\": 1 })}\" : d\ny = 2\n",
+            "if (c) \"a @{f({ \"k\": 1 })}\" else d",
         ),
         (
             "ternary_with_a_string_over_lines",
-            "x = c ? \"\"\"\n  a : ${b}\n  \"\"\" : d\ny = 2\n",
+            "x = c ? \"\"\"\n  a : @{b}\n  \"\"\" : d\ny = 2\n",
             "if (c) … else d",
         ),
         (

@@ -102,7 +102,7 @@ fn a_function_or_a_value_with_such_a_name_is_right_where_its_declared() {
         ),
         (
             COMPONENT,
-            "component C(number aPLACE) {\n  <p title=@{\"${¤}\"}>@{a}</p>\n}\n",
+            "component C(number aPLACE) {\n  <p title=@{\"@{¤}\"}>@{a}</p>\n}\n",
             ", number §",
             "«§»",
         ),
@@ -263,7 +263,7 @@ fn self_in_an_impl_is_right_wherever_it_stands() {
         "log.info(«self».title)",
         "log.info(«self»)",
         "log.info(«self».label(), («self»).title, «self»?.title)",
-        "log.info(\"${«self».title}\", a: «self», [«self»])",
+        "log.info(\"@{«self».title}\", a: «self», [«self»])",
         "take(«self»)",
         "log.info(«self» == «self»)",
         "xs.forEach((string x) => log.info(x + «self».title))",
@@ -335,7 +335,7 @@ fn a_name_that_only_has_such_a_name_in_it_is_a_name_like_any_other() {
             ),
             (
                 COMPONENT,
-                "component C(number a§) { <p class=@{\"${¤}\"}>@{a}</p> }\n",
+                "component C(number a§) { <p class=@{\"@{¤}\"}>@{a}</p> }\n",
                 ", number NAME",
                 "«NAME»",
             ),

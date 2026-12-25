@@ -40,7 +40,7 @@ fn each_initializer_calling_through_to_a_later_value_is_one_error_at_its_call() 
         "component C() {\n",
         "  function number f() { return g() }\n",
         "  number a = f()\n",
-        "  string b = \"val=${f()}\"\n",
+        "  string b = \"val=@{f()}\"\n",
         "  number later = 42\n",
         "  function number g() { return later }\n",
         "  <p>@{a} @{b}</p>\n",
@@ -468,7 +468,7 @@ runs_later! {
     a_head_may_read_values_declared_below:
         "routes/p/page.lr", Page, concat!(
             "page P() {\n",
-            "  head { title: \"${f()}\" }\n",
+            "  head { title: \"@{f()}\" }\n",
             "  function string f() { return g() }\n",
             "  string later = \"x\"\n",
             "  function string g() { return later }\n",

@@ -59,7 +59,7 @@ fn html_name(name: &str) -> String {
 }
 
 /// An `@{ }` in markup holds a value. One left open, or whose code broke, has had its error. In one that
-/// starts with a string's `${`, the sign is told first.
+/// starts with JavaScript's `${`, the sign is told first.
 fn validate_insertion_value(insertion: &ast::InsertionExpr, errors: &mut Errors<'_>) {
     let node = insertion.syntax();
     let in_markup = node.parent().is_some_and(|parent| {

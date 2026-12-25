@@ -259,7 +259,7 @@ fn a_bang_before_a_value_and_one_in_a_text_are_no_error() {
         "if (!u) { g(!u, a != b) }\n",
         "x = u\n",
         "!b\n",
-        "x = \"${u}! u!.v\"\n",
+        "x = \"@{u}! u!.v\"\n",
         "<p title=\"@{u}! u!\">Hi @{u}! u!.v u![0]</p>\n",
     );
     let checked = assert_parse("bangs_before_values_and_in_texts", Entry::Body, input, &[]);

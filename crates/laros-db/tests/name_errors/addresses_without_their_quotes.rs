@@ -41,7 +41,7 @@ fn no_part_of_an_address_without_its_quotes_is_a_name() {
     }
 }
 
-/// "A `${id}` in it becomes a hole once the quotes are there", so until then nothing in it is a name,
+/// "In the string that the advice writes, a `${id}` in it is a hole", so until then nothing in it is a name,
 /// not even one that nothing declares.
 #[test]
 fn a_name_in_an_address_without_its_quotes_isnt_looked_up() {
@@ -56,7 +56,7 @@ fn a_name_in_an_address_without_its_quotes_isnt_looked_up() {
         let expected = error(
             Code::S183,
             &format!("`{address}` is a text, and its quotes are missing"),
-            &format!("Write \"{address}\"."),
+            &format!("Write \"{}\".", address.replace("${", "@{")),
         );
         let source = source.replace('§', &format!("«{address}»"));
         assert_errors(&[("ui/a.component.lr", &source)], &[expected]);

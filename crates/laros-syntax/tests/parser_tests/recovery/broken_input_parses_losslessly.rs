@@ -169,15 +169,15 @@ fn a_string_left_open_before_a_brace_that_ends_the_file_is_the_one_error() {
 /// broken on its own.
 #[test]
 fn a_hole_left_open_above_a_brace_that_ends_the_file_is_one_error_and_the_brace_another() {
-    let input = "\"a ${b +\nc {\n";
+    let input = "\"a @{b +\nc {\n";
     assert_eq!(
         check(Entry::File, input).diags,
         [
             diag(
                 Code::S046,
-                at(input, "${", 0),
-                "${",
-                "this `${` isn't closed on its line",
+                at(input, "@{", 0),
+                "@{",
+                "this `@{` isn't closed on its line",
                 "Put the expression on one line, or compute it into a constant first.",
             ),
             not_at_the_top(input, ("c {", MOVE_IT)),

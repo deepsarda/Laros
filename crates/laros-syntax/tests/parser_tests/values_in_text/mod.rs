@@ -13,10 +13,6 @@ use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 use crate::{Diag, Entry, check};
 use model::{Kind, Shown, show};
 
-/// Whether the strings are tested too. They still insert with `${…}`: this turns `true` in the change that
-/// gives them `@{…}`, and a `${` on a page the error that it has in an attribute.
-const STRINGS_FOLLOW_THE_RULES: bool = false;
-
 /// A place for a text that inserts values, with `§` for the text.
 struct Place {
     kind: Kind,
@@ -52,14 +48,6 @@ const PLACES: [Place; 5] = [
     },
 ];
 
-/// The places whose text follows the two rules today.
-fn places() -> Vec<&'static Place> {
-    PLACES
-        .iter()
-        .filter(|place| place.kind != Kind::String || STRINGS_FOLLOW_THE_RULES)
-        .collect()
-}
-
 /// What the compiler reads in one place, where bytes count from the start of the text there.
 struct Seen {
     kind: Kind,
@@ -79,10 +67,6 @@ impl Seen {
     /// Whether `error` is `code`, and starts at byte `at` of the text.
     fn is_at(&self, error: &Diag, code: Code, at: usize) -> bool {
         let at = self.start + at;
-        if code == Code::S193 && self.kind == Kind::Page && !STRINGS_FOLLOW_THE_RULES {
-            // Still told as a bare brace: with its `$` around a name, and without it otherwise.
-            return error.code == Code::S191 && (at..=at + 1).contains(&error.at.start);
-        }
         (error.code, error.at.start) == (code, at)
     }
 }

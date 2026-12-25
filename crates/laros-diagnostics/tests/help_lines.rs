@@ -57,11 +57,11 @@ fn one_line_has_no_dash_and_each_of_several_has_one() {
     assert_eq!(printed("Write `else if`."), ["Write `else if`."]);
     assert_eq!(
         printed(
-            "To insert a value, write `${name}`.\nTo show the text `@{name}`, write `@@{name}`.\nOr remove it."
+            "To insert a value, write `@{name}`.\nTo show the text `@{name}`, write `\\@{name}`.\nOr remove it."
         ),
         [
-            "- To insert a value, write `${name}`.",
-            "- To show the text `@{name}`, write `@@{name}`.",
+            "- To insert a value, write `@{name}`.",
+            "- To show the text `@{name}`, write `\\@{name}`.",
             "- Or remove it.",
         ]
     );

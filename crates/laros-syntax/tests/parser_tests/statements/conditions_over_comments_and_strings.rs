@@ -53,7 +53,7 @@ const CONDITIONS: [(&str, usize, &str); 10] = [
     ("(a) - 1 > b", 4, "-"),
     ("(a) - 1 != \"{b}\"", 4, "-"),
     ("(a || b) && c", 9, "&&"),
-    ("(a) == \"${b}\"", 4, "=="),
+    ("(a) == \"@{b}\"", 4, "=="),
     ("(a) - f({ \"a\": 1 }) > b", 4, "-"),
     ("(a) == f(() => { g(b) })", 4, "=="),
     ("(a) == \";\"", 4, "=="),
@@ -66,7 +66,7 @@ const CONDITIONS: [(&str, usize, &str); 10] = [
 const PLAIN: [&str; 11] = [
     "a",
     "a > 1",
-    "a == \"${b}\" || c",
+    "a == \"@{b}\" || c",
     "a != \"{b}\"",
     "a == \"{b}\" || c",
     "a == \";\"",
@@ -168,9 +168,9 @@ fn an_if_of_markup_without_parentheses_is_one_error_that_quotes_the_whole_condit
 /// Values with a brace in them, as a header or a call may hold.
 const WITH_A_BRACE: [&str; 8] = [
     "\"{b}\"",
-    "\"${b} {\"",
+    "\"@{b} {\"",
     "\"\"\"\n{b}\n\"\"\"",
-    "\"\"\"\n${b}\n  }\n\"\"\"",
+    "\"\"\"\n@{b}\n  }\n\"\"\"",
     "f({ \"a\": 1 })",
     "f(() => { g(b) })",
     "Todo { a: 1 }",

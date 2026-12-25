@@ -32,7 +32,7 @@ const PLACES: [(Entry, &str); 18] = [
     (Entry::Body, "x = a[§]\nz()\n"),
     (Entry::Body, "if (§ == 1) { a() }\nz()\n"),
     (Entry::Body, "for (T t of §) { a() }\nz()\n"),
-    (Entry::Body, "string s = \"a ${§} b\"\nz()\n"),
+    (Entry::Body, "string s = \"a @{§} b\"\nz()\n"),
     (Entry::Body, "run((T t) => §)\nz()\n"),
     (Entry::Body, "return §\n"),
     (Entry::Content, "<p>@{§}</p>\n<i>z</i>\n"),

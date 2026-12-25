@@ -4,7 +4,7 @@ expression: snap
 ---
 === SOURCE (33 bytes, trailing-lf) ===
 s = """
-  ${a +
+  @{a +
   b}
   """
 t = 2
@@ -20,7 +20,7 @@ SOURCE_FILE@0..33
       MULTILINE_STRING_OPEN@4..7 "\"\"\""
       STRING_TEXT@7..10 "\n  "
       STRING_INTERP@10..15
-        DOLLAR_L_BRACE@10..12 "${"
+        AT_BRACE@10..12 "@{"
         BIN_EXPR@12..15
           PATH_EXPR@12..13
             NAME@12..13 "a"
@@ -39,5 +39,5 @@ SOURCE_FILE@0..33
       NUMBER@31..32 "2"
   NEWLINE@32..33 "\n"
 === DIAGNOSTICS ===
-S046@10..12 "${": this `${` isn't closed on its line
+S046@10..12 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

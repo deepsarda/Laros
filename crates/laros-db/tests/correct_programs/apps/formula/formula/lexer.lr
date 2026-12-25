@@ -36,7 +36,7 @@ function Token? nextToken(string rest) {
 impl Token {
   function number length() {
     return match (self) {
-      Amount(value)           => "${value}".length
+      Amount(value)           => "@{value}".length
       Word(text) | Sign(text) => text.length
     }
   }

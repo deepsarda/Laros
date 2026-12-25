@@ -22,8 +22,8 @@ component Canvas() {
   source ScrollPosition? scroll = sources.elementScroll(sheet)
   derived number sharp = color.contrast(color.parse(tint) ?? color.ink, color.fromHex(0xffffff))
   derived number? heldX = (if (held is Drawn) center(held.shape) else null)?.x
-  derived string count = "${drawn.length} of ${most}"
-  ((Point) => string) shown = (Point p) => "${short(p.x)}, ${short(p.y)}"
+  derived string count = "@{drawn.length} of @{most}"
+  ((Point) => string) shown = (Point p) => "@{short(p.x)}, @{short(p.y)}"
   ((string) => string) labelled = nameOfColor
   string start = labelled("#2e8b57")
 
@@ -137,7 +137,7 @@ component Canvas() {
 
 component Piece(Drawn drawn, boolean faint = false) {
   derived Point? c = center(drawn.shape)
-  derived string turn = if (c is Point) "rotate(${drawn.turn} ${c.x} ${c.y})" else ""
+  derived string turn = if (c is Point) "rotate(@{drawn.turn} @{c.x} @{c.y})" else ""
   <g transform=@{turn} opacity=@{if (faint) 0.5 else 1}>
     @match (drawn.shape) {
       Label(p, words) => <text x=@{p.x} y=@{p.y} fill=@{drawn.color.css()}>@{words}</text>
@@ -147,7 +147,7 @@ component Piece(Drawn drawn, boolean faint = false) {
 }
 
 function string nameOf(Tool tool) {
-  return match (tool) { Pick => "Pick"; Pen => "Pen"; Stars(n) => "${n}-pointed star"; Words => "Words" }
+  return match (tool) { Pick => "Pick"; Pen => "Pen"; Stars(n) => "@{n}-pointed star"; Words => "Words" }
 }
 
 function string nameOfColor(string hex) {

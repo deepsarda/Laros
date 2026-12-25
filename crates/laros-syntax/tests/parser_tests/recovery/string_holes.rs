@@ -1,4 +1,4 @@
-//! A string's `${` hole ends at its own `}` (Compiler → 10. The front end → The
+//! A string's `@{` hole ends at its own `}` (Compiler → 10. The front end → The
 //! parser → Recovery, rule 2): what
 //! breaks inside it is one error there, and the string around it still closes.
 
@@ -30,7 +30,7 @@ fn closes_nothing(input: &str) -> Diag {
 
 #[test]
 fn a_stray_paren_in_a_hole_closes_nothing() {
-    let input = "x = \"${)}\"\n";
+    let input = "x = \"@{)}\"\n";
     assert_parse(
         "hole_with_stray_paren",
         Entry::Body,
@@ -41,7 +41,7 @@ fn a_stray_paren_in_a_hole_closes_nothing() {
 
 #[test]
 fn a_stray_paren_after_a_holes_value_closes_nothing() {
-    let input = "x = \"${a )}\"\n";
+    let input = "x = \"@{a )}\"\n";
     assert_parse(
         "hole_value_then_stray_paren",
         Entry::Body,
@@ -52,7 +52,7 @@ fn a_stray_paren_after_a_holes_value_closes_nothing() {
 
 #[test]
 fn a_second_value_in_a_hole_is_one_error_before_it() {
-    let input = "x = \"${a b}\"\n";
+    let input = "x = \"@{a b}\"\n";
     assert_parse(
         "hole_two_values",
         Entry::Body,
@@ -63,7 +63,7 @@ fn a_second_value_in_a_hole_is_one_error_before_it() {
 
 #[test]
 fn a_brace_after_a_holes_value_is_one_error_and_the_hole_ends_at_its_own_brace() {
-    let input = "x = \"${a {b} c}\"\n";
+    let input = "x = \"@{a {b} c}\"\n";
     assert_parse(
         "hole_value_then_braces",
         Entry::Body,
@@ -74,7 +74,7 @@ fn a_brace_after_a_holes_value_is_one_error_and_the_hole_ends_at_its_own_brace()
 
 #[test]
 fn a_string_after_a_holes_value_is_one_error() {
-    let input = "x = \"${a \"q\" }\"\n";
+    let input = "x = \"@{a \"q\" }\"\n";
     assert_parse(
         "hole_value_then_string",
         Entry::Body,
@@ -85,7 +85,7 @@ fn a_string_after_a_holes_value_is_one_error() {
 
 #[test]
 fn a_second_value_in_a_multi_line_strings_hole_is_one_error() {
-    let input = "x = \"\"\"\n  a ${b c}\n  \"\"\"\n";
+    let input = "x = \"\"\"\n  a @{b c}\n  \"\"\"\n";
     assert_parse(
         "multiline_hole_two_values",
         Entry::Body,
@@ -98,16 +98,16 @@ fn a_second_value_in_a_multi_line_strings_hole_is_one_error() {
 /// structure → Literals → Strings, rule 5), so the string closes.
 #[test]
 fn a_hole_left_open_before_its_strings_quote_is_one_error() {
-    let input = "x = \"${a\"\n";
+    let input = "x = \"@{a\"\n";
     assert_parse(
         "hole_left_open_before_its_strings_quote",
         Entry::Body,
         input,
         &[diag(
             Code::S021,
-            at(input, "${", 0),
-            "${",
-            "this `${` is never closed",
+            at(input, "@{", 0),
+            "@{",
+            "this `@{` is never closed",
             "Close it with `}` where its code ends.",
         )],
     );
@@ -115,7 +115,7 @@ fn a_hole_left_open_before_its_strings_quote_is_one_error() {
 
 #[test]
 fn an_empty_hole_inside_a_call_is_a_missing_value() {
-    let input = "f(\"${)}\")\n";
+    let input = "f(\"@{)}\")\n";
     assert_parse(
         "empty_hole_in_a_call",
         Entry::Body,
@@ -124,13 +124,13 @@ fn an_empty_hole_inside_a_call_is_a_missing_value() {
             Code::S065,
             behind_the_token_before(input, ")", 0),
             "",
-            "a value is missing after `${`",
-            "Write the value, or remove the `${`.",
+            "a value is missing after `@{`",
+            "Write the value, or remove the `@{`.",
         )],
     );
 }
 
 #[test]
 fn a_hole_between_text_is_clean() {
-    assert_parse("hole_between_text", Entry::Body, "x = \"a${b}c\"\n", &[]);
+    assert_parse("hole_between_text", Entry::Body, "x = \"a@{b}c\"\n", &[]);
 }

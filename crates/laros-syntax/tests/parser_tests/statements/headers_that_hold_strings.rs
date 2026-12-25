@@ -15,7 +15,7 @@ use crate::{Diag, Entry, check, diag};
 #[rustfmt::skip]
 pub(crate) const STRINGS: [&str; 17] = [
     "\";\"", "\")\"", "\"(\"", "\"{\"", "\"}\"", "\"$\"", "\"->\"", "\" of \"", "\" in \"", "\"@\"",
-    "\"a ${b} c\"", "\"${f(\")\")}\"", "\":\"", "\" as \"", "\" and \"", "\"..\"", "\") {\"",
+    "\"a @{b} c\"", "\"@{f(\")\")}\"", "\":\"", "\" as \"", "\" and \"", "\"..\"", "\") {\"",
 ];
 
 /// The code that the advice `fix` writes, up to its block: `for (T x of l)` of "Write `for (T x of

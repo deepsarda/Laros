@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (31 bytes, trailing-lf) ===
-s = "sum ${a + * 2
+s = "sum @{a + * 2
   b}"
 t = 2
 === OUTPUT ===
@@ -18,7 +18,7 @@ SOURCE_FILE@0..31
       STRING_OPEN@4..5 "\""
       STRING_TEXT@5..9 "sum "
       STRING_INTERP@9..23
-        DOLLAR_L_BRACE@9..11 "${"
+        AT_BRACE@9..11 "@{"
         BIN_EXPR@11..18
           PATH_EXPR@11..12
             NAME@11..12 "a"
@@ -47,5 +47,5 @@ SOURCE_FILE@0..31
       NUMBER@29..30 "2"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S046@9..11 "${": this `${` isn't closed on its line
+S046@9..11 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

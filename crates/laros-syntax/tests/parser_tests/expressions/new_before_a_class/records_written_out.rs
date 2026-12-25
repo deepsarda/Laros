@@ -35,7 +35,7 @@ const RECORDS: [&str; 23] = [
     "Todo { title: \"b\" }.pick<string, number>(1).c",
     // Quotes, holes and brackets in its fields.
     "Todo { title: \"it's\" }.title",
-    "Todo { title: \"a ${b}\" }.title",
+    "Todo { title: \"a @{b}\" }.title",
     "Todo { list: [1, 2], sizes: { \"a\": 1 } }.list",
     "Todo { body: <p>a</p> }.body",
     "Todo { owner: User { name: \"a\" } }.owner.name",

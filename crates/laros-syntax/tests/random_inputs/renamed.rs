@@ -134,8 +134,8 @@ fn a_well_formed_text_keeps_its_tree_when_its_names_become_contextual_keywords()
 /// and nothing else does. Inside a test no name becomes `assert`, `mock` or `provide`.
 #[test]
 fn renaming_changes_the_name_of_every_value_and_nothing_else() {
-    let text = "import { a } from \"a\"\n\nTodo b = a(b: 1)?.x + sql\"b ${cleanup}\" <!-- a -->\n";
-    let renamed = "import { as } from \"a\"\n\nTodo assert = as(assert: 1)?.newtype + public\"b ${cleanup}\" <!-- a -->\n";
+    let text = "import { a } from \"a\"\n\nTodo b = a(b: 1)?.x + sql\"b @{cleanup}\" <!-- a -->\n";
+    let renamed = "import { as } from \"a\"\n\nTodo assert = as(assert: 1)?.newtype + public\"b @{cleanup}\" <!-- a -->\n";
     let root = parse("file", &file(), text).syntax();
     assert_eq!(with_names_renamed("file", &root, 0), renamed);
     let input = Input::one("file#0", text);

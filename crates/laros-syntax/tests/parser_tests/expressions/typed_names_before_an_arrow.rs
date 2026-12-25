@@ -127,7 +127,7 @@ fn a_type_and_a_name_before_the_arrow_of_an_arm_stay_a_pattern() {
         "  Todo t => t.title\n",
         "  ui.User u => u.name\n",
         "  string s => s\n",
-        "  number n => \"${n}\"\n",
+        "  number n => \"@{n}\"\n",
         "}\n",
         "match (a) { Todo t => { g(t) }; string s => g(s); _ => {} }\n",
         "x = match (a) { Todo t => 1; string s => 2; _ => 3 }\n",

@@ -4,7 +4,7 @@ expression: snap
 ---
 === SOURCE (25 bytes, trailing-lf) ===
 x = """
-  a ${b c}
+  a @{b c}
   """
 === OUTPUT ===
 SOURCE_FILE@0..25
@@ -18,7 +18,7 @@ SOURCE_FILE@0..25
       MULTILINE_STRING_OPEN@4..7 "\"\"\""
       STRING_TEXT@7..12 "\n  a "
       STRING_INTERP@12..18
-        DOLLAR_L_BRACE@12..14 "${"
+        AT_BRACE@12..14 "@{"
         PATH_EXPR@14..15
           NAME@14..15 "b"
         WHITESPACE@15..16 " "

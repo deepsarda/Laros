@@ -3,16 +3,19 @@
 //! Literals → Strings, rule 1).
 //!
 //! The JavaScript text is decoded by JavaScript's rules, then written again by Laros's:
-//! `\'` and `` \` `` become plain quotes, a `"` and a `\` are escaped, a `${` that's text
-//! becomes `\${`, and a backtick string's `${…}` stays an interpolation. A conversion is
-//! offered only where it's certain to keep the value.
+//! `\'` and `` \` `` become plain quotes, and a `"` and a `\` are escaped. A conversion is offered only
+//! where it's certain to keep the value.
+//!
+//! **Only the quotes are wrong, so what the string holds stays as it is.** An `@{…}` is a value in whatever
+//! quotes. A `${…}` in single quotes may be one or text, as in double quotes, and has the same error (`S193`).
+//! Only [in backticks](template_in_laros) it's certain.
 
 use std::iter::Peekable;
 use std::str::CharIndices;
 
 use laros_base::is_invisible_char;
 
-use crate::lexer::line_break_at;
+use crate::lexer::{line_break_at, starts_hole};
 
 /// Why a closed string has no conversion `laros fix` can make.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,22 +23,20 @@ pub(super) enum Unconvertible {
     /// An escape Laros can't say the same way, or JavaScript reads more than one way: a
     /// legacy octal escape, a malformed `\x` or `\u`, or a surrogate left on its own.
     Escape,
-    /// A backtick string's `${…}` whose code holds a quote, a brace or a backslash, or is never
-    /// closed, or the `{…}` of Python's `f'…'` whose code Laros may read another way: its code needs
-    /// rewriting by hand.
+    /// A hole whose code holds a quote, a brace or a backslash, or the `{…}` of Python's `f'…'` whose
+    /// code Laros may read another way: its code needs rewriting by hand.
     Interpolation,
 }
 
 /// One part of a string's value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Part<'a> {
-    /// A character, written as itself or with an escape whose form Laros keeps (`\\`,
-    /// `\"`, `\'`, `` \` ``, `\$`).
+    /// A character, written as itself or with an escape that stands for it, like `\\`, `\"` or `\$`.
     Char(char),
     /// A character written as an escape that names it: `\n`, `\t`, `\x41`, `\u{1F600}`, ….
     Escaped(char),
-    /// A backtick string's `${…}`, or Python's `{…}`: its code as written.
-    Interpolation(&'a str),
+    /// A hole: the sign in front of its braces, and its code as written.
+    Hole { sign: char, code: &'a str },
 }
 
 /// Where the JavaScript string whose quote stands at `start` ends, and whether a closing
@@ -87,7 +88,7 @@ pub(super) fn skip_code(bytes: &[u8], start: usize) -> (usize, bool) {
 
 /// Where the string that the typographic quote at byte `start` opens ends, and whether a quote ends
 /// it: `“c d”`, pasted from a document. It ends at its line's end at the latest, as any string does,
-/// and a `${…}` in it is skipped whole. `None` where the quote opens none: a `’` or a `”` straight
+/// and a hole in it is skipped whole. `None` where the quote opens none: a `’` or a `”` straight
 /// after a letter, as in `it’s`, or with nothing on its line to close, and any quote after which no
 /// text stands, as in `f(a “`.
 pub(super) fn scan_typographic_string(text: &str, start: usize) -> Option<(usize, bool)> {
@@ -104,7 +105,7 @@ pub(super) fn scan_typographic_string(text: &str, start: usize) -> Option<(usize
     let mut at = start + open.len_utf8();
     let mut holds_text = false;
     while at < bytes.len() && !line_break_at(bytes, at) {
-        if bytes[at..].starts_with(b"${") {
+        if starts_hole(&bytes[at..]) {
             at = skip_code(bytes, at + 2).0;
             holds_text = true;
             continue;
@@ -121,11 +122,11 @@ pub(super) fn scan_typographic_string(text: &str, start: usize) -> Option<(usize
 
 /// Whether `inner`, the text between two typographic quotes, may stand between straight ones as it is:
 /// no `"` ends the string early, no `\` takes the quote that ends it, and no typographic quote is left in
-/// the code of a `${…}`, where it's a mistake of its own. With a comment in that code, nothing tells for
+/// the code of a hole, where it's a mistake of its own. With a comment in that code, nothing tells for
 /// certain where the code ends: a comment may hold a `}`.
 pub(super) fn fits_in_straight_quotes(inner: &str) -> bool {
     let mut rest = inner;
-    while let Some(at) = rest.find(['"', '\\', '$']) {
+    while let Some(at) = rest.find(['"', '\\', '$', '@']) {
         let after = &rest[at + 1..];
         rest = if rest[at..].starts_with('"') {
             return false;
@@ -150,6 +151,27 @@ pub(super) fn fits_in_straight_quotes(inner: &str) -> bool {
     true
 }
 
+/// Where each closed hole starts in `inner`, the text of a string in quotes that Laros doesn't use.
+pub(super) fn closed_holes(inner: &str) -> Vec<usize> {
+    let bytes = inner.as_bytes();
+    let mut holes = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'\\' {
+            at += 2;
+        } else if starts_hole(&bytes[at..]) {
+            let (end, closed) = skip_code(bytes, at + "@{".len());
+            if closed {
+                holes.push(at);
+            }
+            at = end;
+        } else {
+            at += 1;
+        }
+    }
+    holes
+}
+
 /// `string`, a whole refused string, from its opening quote on: without the letter that Python has
 /// before one, as in `f'hi {name}'`.
 pub(crate) fn from_its_quote(string: &str) -> &str {
@@ -166,30 +188,42 @@ pub(crate) fn closes_refused_string(open: char, c: char) -> bool {
     }
 }
 
-/// The double-quoted Laros string with the value of the JavaScript string whose text
-/// between its quotes is `inner`: single-quoted, or a backtick string when `template`.
-pub(super) fn to_laros_string(inner: &str, template: bool) -> Result<String, Unconvertible> {
-    let parts = decode(inner, template)?;
+/// The double-quoted Laros string with the value of the backtick string whose text between its quotes
+/// is `inner`. A `${…}` can only be a value there.
+pub(super) fn template_in_laros(inner: &str) -> Result<String, Unconvertible> {
+    let mut parts = decode(inner)?;
+    for part in &mut parts {
+        if let Part::Hole { sign, .. } = part {
+            *sign = '@';
+        }
+    }
     Ok(encode(&parts))
 }
 
-fn decode(inner: &str, template: bool) -> Result<Vec<Part<'_>>, Unconvertible> {
+/// The double-quoted Laros string with the value of the single-quoted string whose text between its
+/// quotes is `inner`. A `${…}` stays as it is.
+pub(super) fn single_quoted_in_laros(inner: &str) -> Result<String, Unconvertible> {
+    Ok(encode(&decode(inner)?))
+}
+
+/// The parts of the JavaScript string whose text between its quotes is `inner`.
+fn decode(inner: &str) -> Result<Vec<Part<'_>>, Unconvertible> {
     let mut parts = Vec::new();
     let mut chars = inner.char_indices().peekable();
+    // Behind it no hole is closed, so none is looked for.
+    let last_close = inner.rfind('}').unwrap_or(0);
     while let Some((at, c)) = chars.next() {
         match c {
             '\\' => parts.push(decode_escape(&mut chars)?),
-            '$' if template && chars.peek().is_some_and(|&(_, next)| next == '{') => {
-                let code_start = at + 2;
-                let code_len = inner[code_start..]
-                    .find('}')
-                    .ok_or(Unconvertible::Interpolation)?;
-                let code = &inner[code_start..code_start + code_len];
+            '$' | '@'
+                if at < last_close
+                    && let Some(code) = code_in_braces(&inner[at + 1..]) =>
+            {
                 if is_code_to_rewrite(code) {
                     return Err(Unconvertible::Interpolation);
                 }
-                parts.push(Part::Interpolation(code));
-                let close = code_start + code_len;
+                parts.push(Part::Hole { sign: c, code });
+                let close = at + "@{".len() + code.len();
                 while chars.next_if(|&(i, _)| i <= close).is_some() {}
             }
             c => parts.push(Part::Char(c)),
@@ -198,7 +232,13 @@ fn decode(inner: &str, template: bool) -> Result<Vec<Part<'_>>, Unconvertible> {
     Ok(parts)
 }
 
-/// Whether the `code` of a backtick string's `${…}` may not be Laros code as it's written.
+/// What stands in the braces that `text` starts with, if a `}` closes them.
+fn code_in_braces(text: &str) -> Option<&str> {
+    let (code, _) = text.strip_prefix('{')?.split_once('}')?;
+    Some(code)
+}
+
+/// Whether the `code` of a string's `${…}` may not be Laros code as it's written.
 pub(super) fn is_code_to_rewrite(code: &str) -> bool {
     code.trim().is_empty() || code.contains(['{', '\'', '"', '`', '\\'])
 }
@@ -274,27 +314,38 @@ pub(super) fn hex_digits(
     Ok(value)
 }
 
+/// `text` as a Laros string.
+pub(crate) fn string_of(text: &str) -> String {
+    encode(&text.chars().map(Part::Char).collect::<Vec<_>>())
+}
+
 /// Writes the parts as a Laros string. A character that was written as an escape that names it
 /// stays an escape (`\x41` becomes `\u{41}`), so nothing invisible appears.
 pub(super) fn encode(parts: &[Part<'_>]) -> String {
     let mut out = String::from("\"");
-    for (index, part) in parts.iter().enumerate() {
+    // Whether a `{` was written with a `\`, which its `}` gets too.
+    let mut is_escaped = false;
+    for part in parts {
         match *part {
-            Part::Interpolation(code) => {
-                out.push_str("${");
+            Part::Hole { sign, code } => {
+                out.push(sign);
+                out.push('{');
                 out.push_str(code);
                 out.push('}');
             }
             Part::Char(c) | Part::Escaped(c) => match c {
                 '\\' => out.push_str("\\\\"),
                 '"' => out.push_str("\\\""),
-                // `${` that's text: only a `{` written as itself follows the `$` there.
-                '$' if parts.get(index + 1) == Some(&Part::Char('{')) => out.push_str("\\$"),
+                // Behind a sign, it would start a hole.
+                '{' if out.ends_with(['$', '@']) => {
+                    out.push_str("\\{");
+                    is_escaped = true;
+                }
+                '}' if std::mem::take(&mut is_escaped) => out.push_str("\\}"),
                 '\n' => out.push_str("\\n"),
                 '\r' => out.push_str("\\r"),
                 '\t' if matches!(part, Part::Escaped(_)) => out.push_str("\\t"),
                 '\0' => out.push_str("\\0"),
-                '$' => out.push('$'),
                 c if matches!(part, Part::Escaped(_)) => {
                     out.push_str(&format!("\\u{{{:X}}}", u32::from(c)));
                 }

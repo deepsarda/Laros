@@ -14,7 +14,7 @@ f()
 for (Todo new of l) { g(new) }
 match (a) {
   Todo new => new.title
-  _ => "${new}"
+  _ => "@{new}"
 }
 return new
 === OUTPUT ===
@@ -188,7 +188,7 @@ SOURCE_FILE@0..197
         STRING_EXPR@175..183
           STRING_OPEN@175..176 "\""
           STRING_INTERP@176..182
-            DOLLAR_L_BRACE@176..178 "${"
+            AT_BRACE@176..178 "@{"
             PATH_EXPR@178..181
               NAME@178..181 "new"
             R_BRACE@181..182 "}"

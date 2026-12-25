@@ -1,4 +1,4 @@
-//! "`${` in the quotes is an error": it's how a string writes a value. The hole is read as an `@{`
+//! "JavaScript's `${` in the quotes is an error, as it is in a string", and the hole is read as an `@{`
 //! (Language specification → Markup → Attributes).
 
 use super::{Sentence, differs};
@@ -25,8 +25,8 @@ const CLOSED: [&str; 30] = [
     "\"§{f(\"}\")}\"",
     "\"§{x ?? \"a\"} b\"",
     "\"§{if (x) \"a\" else \"b\"}\"",
-    // A string in the hole has the sign of a string.
-    "\"§{\"a ${x}\"}\"",
+    // A string in the hole has values of its own.
+    "\"§{\"a @{x}\"}\"",
     // Right behind text that isn't a sign.
     "\"$§{x}\"",
     "\"&amp;§{x}\"",
@@ -80,7 +80,7 @@ fn a_dollar_sign_before_a_hole_is_one_error_and_the_hole_is_read_as_markups() {
     for (entry, text) in PLACES {
         for value in CLOSED {
             let marked = text.replace('§', value);
-            let sentence = Sentence::DollarSignInAnAttribute;
+            let sentence = Sentence::DollarSign;
             wrong.extend(differs(entry, &marked, sentence, 0));
         }
     }
@@ -88,7 +88,7 @@ fn a_dollar_sign_before_a_hole_is_one_error_and_the_hole_is_read_as_markups() {
 }
 
 #[test]
-fn the_tree_of_values_with_a_strings_sign() {
+fn the_tree_of_values_with_the_wrong_sign() {
     let input = concat!(
         "<a href=\"/blog/${slug}\" title=\"${f(\"}\")} $5\n",
         "  @{b}\" class=\"$@{c}\">$@{d}</a>\n",
@@ -98,8 +98,8 @@ fn the_tree_of_values_with_a_strings_sign() {
         Entry::Content,
         input,
         &[
-            Sentence::DollarSignInAnAttribute.at(at(input, "${", 0).start),
-            Sentence::DollarSignInAnAttribute.at(at(input, "${", 1).start),
+            Sentence::DollarSign.at(at(input, "${", 0).start),
+            Sentence::DollarSign.at(at(input, "${", 1).start),
         ],
     );
 }
@@ -122,12 +122,12 @@ const LEFT_OPEN: [&str; 10] = [
 /// → Recovery): both are found at the sign, and its line shows the sign's. With the right sign, the missing
 /// `}` is the one error.
 #[test]
-fn a_hole_with_a_strings_sign_that_is_left_open_shows_the_error_of_its_sign_alone() {
+fn a_hole_with_the_wrong_sign_that_is_left_open_shows_the_error_of_its_sign_alone() {
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
         for value in LEFT_OPEN {
             let marked = text.replace('§', value);
-            let sentence = Sentence::DollarSignInAnAttribute;
+            let sentence = Sentence::DollarSign;
             wrong.extend(differs(entry, &marked, sentence, 1));
         }
     }
@@ -135,24 +135,24 @@ fn a_hole_with_a_strings_sign_that_is_left_open_shows_the_error_of_its_sign_alon
 }
 
 #[test]
-fn the_tree_of_values_with_a_strings_sign_that_are_left_open() {
+fn the_tree_of_values_with_the_wrong_sign_that_are_left_open() {
     let input = "<a href=\"/${b\" id=\"c\">x</a>\n<a title=\"d ${e\n  f\" id=\"g\">x</a>\n";
     assert_parse(
         "values_with_a_strings_sign_left_open",
         Entry::Content,
         input,
         &[
-            Sentence::DollarSignInAnAttribute.at(at(input, "${", 0).start),
-            Sentence::DollarSignInAnAttribute.at(at(input, "${", 1).start),
+            Sentence::DollarSign.at(at(input, "${", 0).start),
+            Sentence::DollarSign.at(at(input, "${", 1).start),
         ],
     );
 }
 
-/// A string takes `${`, wherever it stands, and in a comment the sign means nothing.
+/// A string in an insertion takes the same `@{`, and in a comment or in CSS the wrong sign is no error.
 #[test]
-fn a_strings_sign_is_right_in_a_string_and_no_error_in_a_comment() {
+fn the_right_sign_in_a_string_and_the_wrong_one_in_a_comment_or_css_are_no_error() {
     for input in [
-        "<a title=@{\"${a}\"} id=\"@{f(\"${b}\")}\">@{\"${c}\"}</a>\n",
+        "<a title=@{\"@{a}\"} id=\"@{f(\"@{b}\")}\">@{\"@{c}\"}</a>\n",
         "<!-- title=\"${b}\" -->\n<p>c</p>\n",
         "<style>\n  @media (width > 1px) { .a { content: \"${b}\"; } }\n</style>\n",
     ] {

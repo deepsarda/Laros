@@ -188,11 +188,11 @@ pub(super) const ROWS: &[Row] = &[
     given(
         "const t = str(a + b)",
         &[
-            Write("\"${a + b}\"", VALUE, "\"${a + b}\""),
+            Write("\"@{a + b}\"", VALUE, "\"@{a + b}\""),
             Write(
-                "string t = \"${a + b}\"",
+                "string t = \"@{a + b}\"",
                 STATEMENT,
-                "string t = \"${a + b}\"",
+                "string t = \"@{a + b}\"",
             ),
         ],
     ),
@@ -217,11 +217,11 @@ pub(super) const ROWS: &[Row] = &[
     given(
         "const hello = f\"hi {s}\"",
         &[
-            Write("\"hi ${s}\"", VALUE, "\"hi ${s}\""),
+            Write("\"hi @{s}\"", VALUE, "\"hi @{s}\""),
             Write(
-                "string hello = \"hi ${s}\"",
+                "string hello = \"hi @{s}\"",
                 STATEMENT,
-                "string hello = \"hi ${s}\"",
+                "string hello = \"hi @{s}\"",
             ),
         ],
     ),
@@ -247,8 +247,8 @@ pub(super) const ROWS: &[Row] = &[
     given(
         "const x = str()",
         &[
-            Write("\"${…}\"", VALUE, "\"${a}\""),
-            Write("string x = \"${…}\"", STATEMENT, "string x = \"${a}\""),
+            Write("\"@{…}\"", VALUE, "\"@{a}\""),
+            Write("string x = \"@{…}\"", STATEMENT, "string x = \"@{a}\""),
         ],
     ),
     given(
@@ -272,11 +272,11 @@ pub(super) const ROWS: &[Row] = &[
     given(
         "const name = f\"hi {s:>10}\"",
         &[
-            Write("\"…${…}\"", VALUE, "\"hi ${s}\""),
+            Write("\"…@{…}\"", VALUE, "\"hi @{s}\""),
             Write(
-                "string name = \"…${…}\"",
+                "string name = \"…@{…}\"",
                 STATEMENT,
-                "string name = \"hi ${s}\"",
+                "string name = \"hi @{s}\"",
             ),
         ],
     ),

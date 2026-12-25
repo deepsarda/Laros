@@ -13,7 +13,7 @@ pub enum StringPart {
     /// Text, its escapes decoded and, in a `"""` string, its shared indentation removed.
     /// Two pieces of text are never next to each other.
     Text(String),
-    /// A `${…}` hole.
+    /// An `@{…}` hole.
     Hole(StringInterp),
 }
 
@@ -93,7 +93,7 @@ pub struct StringValue {
 }
 
 impl StringValue {
-    /// Whether the string has a `${…}` hole.
+    /// Whether the string has an `@{…}` hole.
     #[must_use]
     pub fn has_holes(&self) -> bool {
         self.parts
@@ -115,6 +115,13 @@ impl StringValue {
 }
 
 impl StringExpr {
+    /// Whether its text has an escape in it. Its [value](Self::value) doesn't tell: `\{` is a `{` there.
+    #[must_use]
+    pub fn has_escapes(&self) -> bool {
+        let mut parts = self.syntax().children_with_tokens();
+        parts.any(|part| part.kind() == SyntaxKind::STRING_ESCAPE)
+    }
+
     /// The string's value: its escapes decoded, the quotes of a refused `'…'` or `` `…` ``
     /// string removed, and a `"""` string's lines laid out by its rules.
     #[must_use]
@@ -231,13 +238,15 @@ fn strip_refused_quotes(raw: &str) -> &str {
     }
 }
 
-/// Decodes one escape (`\\`, `\"`, `\$`, `\n`, `\r`, `\t`, `\0`, `\u{…}`). One the lexer
+/// Decodes one escape (`\\`, `\"`, `\@`, `\{`, `\}`, `\n`, `\r`, `\t`, `\0`, `\u{…}`). One the lexer
 /// already refused keeps its text.
 fn decode_escape(raw: &str) -> String {
     match raw {
         r"\\" => String::from("\\"),
         r#"\""# => String::from("\""),
-        r"\$" => String::from("$"),
+        r"\@" => String::from("@"),
+        r"\{" => String::from("{"),
+        r"\}" => String::from("}"),
         r"\n" => String::from("\n"),
         r"\r" => String::from("\r"),
         r"\t" => String::from("\t"),

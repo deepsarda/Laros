@@ -2,23 +2,23 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (162 bytes, trailing-lf) ===
+=== SOURCE (163 bytes, trailing-lf) ===
 number n = match (s) {
-  "a${b}c${d}" => 1
+  "a@{b}c@{d}" => 1
   """
-  a ${e}
+  a @{e}
   """ => 2
-  "x" | "a${f}" => 3
-  Circle("a${g}") => 4
+  "x" | "a@{f}" => 3
+  Circle("a@{g}") => 4
   "x" => 5
   """
   a
   """ => 6
-  "\${b}" => 7
+  "$\{b\}" => 7
 }
 === OUTPUT ===
-SOURCE_FILE@0..162
-  VALUE_DECL@0..161
+SOURCE_FILE@0..163
+  VALUE_DECL@0..162
     NAME_TYPE@0..6
       KW_NUMBER@0..6 "number"
     WHITESPACE@6..7 " "
@@ -27,7 +27,7 @@ SOURCE_FILE@0..162
     WHITESPACE@8..9 " "
     EQ@9..10 "="
     WHITESPACE@10..11 " "
-    MATCH_EXPR@11..161
+    MATCH_EXPR@11..162
       KW_MATCH@11..16 "match"
       WHITESPACE@16..17 " "
       L_PAREN@17..18 "("
@@ -44,13 +44,13 @@ SOURCE_FILE@0..162
             STRING_OPEN@25..26 "\""
             STRING_TEXT@26..27 "a"
             STRING_INTERP@27..31
-              DOLLAR_L_BRACE@27..29 "${"
+              AT_BRACE@27..29 "@{"
               PATH_EXPR@29..30
                 NAME@29..30 "b"
               R_BRACE@30..31 "}"
             STRING_TEXT@31..32 "c"
             STRING_INTERP@32..36
-              DOLLAR_L_BRACE@32..34 "${"
+              AT_BRACE@32..34 "@{"
               PATH_EXPR@34..35
                 NAME@34..35 "d"
               R_BRACE@35..36 "}"
@@ -68,7 +68,7 @@ SOURCE_FILE@0..162
             MULTILINE_STRING_OPEN@45..48 "\"\"\""
             STRING_TEXT@48..53 "\n  a "
             STRING_INTERP@53..57
-              DOLLAR_L_BRACE@53..55 "${"
+              AT_BRACE@53..55 "@{"
               PATH_EXPR@55..56
                 NAME@55..56 "e"
               R_BRACE@56..57 "}"
@@ -96,7 +96,7 @@ SOURCE_FILE@0..162
               STRING_OPEN@77..78 "\""
               STRING_TEXT@78..79 "a"
               STRING_INTERP@79..83
-                DOLLAR_L_BRACE@79..81 "${"
+                AT_BRACE@79..81 "@{"
                 PATH_EXPR@81..82
                   NAME@81..82 "f"
                 R_BRACE@82..83 "}"
@@ -117,7 +117,7 @@ SOURCE_FILE@0..162
               STRING_OPEN@99..100 "\""
               STRING_TEXT@100..101 "a"
               STRING_INTERP@101..105
-                DOLLAR_L_BRACE@101..103 "${"
+                AT_BRACE@101..103 "@{"
                 PATH_EXPR@103..104
                   NAME@103..104 "g"
                 R_BRACE@104..105 "}"
@@ -156,27 +156,33 @@ SOURCE_FILE@0..162
           NUMBER@143..144 "6"
       NEWLINE@144..145 "\n"
       WHITESPACE@145..147 "  "
-      MATCH_ARM@147..159
-        LITERAL_PAT@147..154
-          STRING_EXPR@147..154
+      MATCH_ARM@147..160
+        LITERAL_PAT@147..155
+          STRING_EXPR@147..155
             STRING_OPEN@147..148 "\""
-            STRING_ESCAPE@148..150 "\\$"
-            STRING_TEXT@150..153 "{b}"
-            STRING_CLOSE@153..154 "\""
-        WHITESPACE@154..155 " "
-        FAT_ARROW@155..157 "=>"
-        WHITESPACE@157..158 " "
-        LITERAL_EXPR@158..159
-          NUMBER@158..159 "7"
-      NEWLINE@159..160 "\n"
-      R_BRACE@160..161 "}"
-  NEWLINE@161..162 "\n"
+            STRING_TEXT@148..149 "$"
+            STRING_ESCAPE@149..151 "\\{"
+            STRING_TEXT@151..152 "b"
+            STRING_ESCAPE@152..154 "\\}"
+            STRING_CLOSE@154..155 "\""
+        WHITESPACE@155..156 " "
+        FAT_ARROW@156..158 "=>"
+        WHITESPACE@158..159 " "
+        LITERAL_EXPR@159..160
+          NUMBER@159..160 "7"
+      NEWLINE@160..161 "\n"
+      R_BRACE@161..162 "}"
+  NEWLINE@162..163 "\n"
 === DIAGNOSTICS ===
-S143@27..31 "${b}": a pattern's string holds no `${…}`: it's a value to compare with, not one to work out
-    fix: Match on a name, and compare it with the string in an `if`.
-S143@53..57 "${e}": a pattern's string holds no `${…}`: it's a value to compare with, not one to work out
-    fix: Match on a name, and compare it with the string in an `if`.
-S143@79..83 "${f}": a pattern's string holds no `${…}`: it's a value to compare with, not one to work out
-    fix: Match on a name, and compare it with the string in an `if`.
-S143@101..105 "${g}": a pattern's string holds no `${…}`: it's a value to compare with, not one to work out
-    fix: Match on a name, and compare it with the string in an `if`.
+S143@27..31 "@{b}": A case of a `match` has to be a fixed text, so you can't insert a value into it
+    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
+To write the braces as text, put a `\` in front of each: `\{` and `\}`.
+S143@53..57 "@{e}": A case of a `match` has to be a fixed text, so you can't insert a value into it
+    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
+To write the braces as text, put a `\` in front of each: `\{` and `\}`.
+S143@79..83 "@{f}": A case of a `match` has to be a fixed text, so you can't insert a value into it
+    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
+To write the braces as text, put a `\` in front of each: `\{` and `\}`.
+S143@101..105 "@{g}": A case of a `match` has to be a fixed text, so you can't insert a value into it
+    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
+To write the braces as text, put a `\` in front of each: `\{` and `\}`.

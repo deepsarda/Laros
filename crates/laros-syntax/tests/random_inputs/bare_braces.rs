@@ -103,12 +103,32 @@ fn a_brace_that_is_written_to_be_seen_is_no_bare_one() {
         "\\\\@{a}",
         "@@{a}",
         "@{f({ a: 1 })}",
+        "$@{a}",
         "@if (a) { <b>\\@{c}</b> }",
         "<style>p { color: red }</style><script>}</script>",
     ] {
         let text = format!("<p>{text}</p>\n");
         assert_eq!(read_bare_brace(&text), (None, false), "{text}");
     }
+}
+
+/// JavaScript's `${` starts a value too, with an error of its own at its sign (Lexical structure → Literals
+/// → Strings, rule 2). So its braces are code's, and a second error would say to escape them.
+#[test]
+fn a_brace_of_a_value_with_javascripts_sign_is_no_bare_one() {
+    for text in [
+        "${a}",
+        "$${a}",
+        "\\${a}",
+        "\\\\${a}",
+        "a ${b.c} d",
+        "${a} @{b}",
+    ] {
+        let text = format!("<p>{text}</p>\n");
+        assert_eq!(read_bare_brace(&text), (None, true), "{text}");
+    }
+    let (token, _) = read_bare_brace("<p>${a}}</p>\n");
+    assert_eq!(token, Some(7..8), "the `}}` behind it");
 }
 
 /// Each with a `§` before its first bare brace.
@@ -118,7 +138,6 @@ fn a_brace_that_nothing_escapes_is_a_bare_one() {
         "§{",
         "a §} b",
         "§{a}",
-        "$§{a}",
         // An even row of `\` writes itself, and leaves none for the brace.
         "\\\\§{",
         "\\\\§}",

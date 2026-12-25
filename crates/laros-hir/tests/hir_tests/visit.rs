@@ -191,7 +191,7 @@ const COMPONENT: &str = concat!(
     "  function number twice(number x) { return x * 2 }\n",
     "  string label = match (title) {\n",
     "    null => \"none\"\n",
-    "    string t => \"T: ${t}\"\n",
+    "    string t => \"T: @{t}\"\n",
     "  }\n",
     "  Map<string, number> m = { \"a\": twice(1) }\n",
     "  <ul class=\"list @{label}\" on:click=@{() => total += 1}>\n",

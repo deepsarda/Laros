@@ -18,7 +18,7 @@ function number shown(number celsius, Degrees unit) {
 
 function string degrees(number celsius, Degrees unit = Celsius) {
   string sign = if (unit is Celsius) "°C" else "°F"
-  return "${math.round(shown(celsius, unit))}${sign}"
+  return "@{math.round(shown(celsius, unit))}@{sign}"
 }
 
 impl Sky {

@@ -33,7 +33,7 @@ fn the_trees_of_colons_that_belong_where_they_stand() {
         "  Plan.Free | Plan.Pro => 1\n",
         "  Plan.Team(n) => n\n",
         "}\n",
-        "x = \"a::b ${c}: d\"\n",
+        "x = \"a::b @{c}: d\"\n",
     );
     assert_parse("colons_in_their_places", Entry::Body, input, &[]);
 }

@@ -951,19 +951,19 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 
 === `in` before a list, a text and a map
 --- body
-- | x = !"a ${b} c".includes(k)\ny = 1\n
+- | x = !"a @{b} c".includes(k)\ny = 1\n
 - | x = !"abc".includes(k)\ny = 1\n
 - | x = ![1, 2].has(k)\ny = 1\n
 - | x = ![].has(k)\ny = 1\n
-- | x = "a ${b} c".includes(k)\ny = 1\n
+- | x = "a @{b} c".includes(k)\ny = 1\n
 - | x = "abc".includes(k)\ny = 1\n
 - | x = [1, 2].has(k)\ny = 1\n
 - | x = [].has(k)\ny = 1\n
-1 | x = k in "a ${b} c"\ny = 1\n
+1 | x = k in "a @{b} c"\ny = 1\n
 1 | x = k in "abc"\ny = 1\n
 1 | x = k in [1, 2]\ny = 1\n
 1 | x = k in []\ny = 1\n
-1 | x = k not in "a ${b} c"\ny = 1\n
+1 | x = k not in "a @{b} c"\ny = 1\n
 1 | x = k not in "abc"\ny = 1\n
 1 | x = k not in [1, 2]\ny = 1\n
 1 | x = k not in []\ny = 1\n
@@ -2588,30 +2588,30 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 --- body
 - | x = Foo("")\ny = 1\n
 - | x = Foo("\\\\d+")\ny = 1\n
-- | x = Foo("a ${b} c")\ny = 1\n
+- | x = Foo("a @{b} c")\ny = 1\n
 - | x = Foo("b")\ny = 1\n
-- | x = Foo("hi ${b}")\ny = 1\n
+- | x = Foo("hi @{b}")\ny = 1\n
 - | x = Foo("it's")\ny = 1\n
 - | x = Foo("say \\"b\\"")\ny = 1\n
 - | x = Foo(1, "").c\ny = 1\n
 - | x = Foo(1, "\\\\d+").c\ny = 1\n
-- | x = Foo(1, "a ${b} c").c\ny = 1\n
+- | x = Foo(1, "a @{b} c").c\ny = 1\n
 - | x = Foo(1, "b").c\ny = 1\n
-- | x = Foo(1, "hi ${b}").c\ny = 1\n
+- | x = Foo(1, "hi @{b}").c\ny = 1\n
 - | x = Foo(1, "it's").c\ny = 1\n
 - | x = Foo(1, "say \\"b\\"").c\ny = 1\n
 - | x = Foo<string>("")\ny = 1\n
 - | x = Foo<string>("\\\\d+")\ny = 1\n
-- | x = Foo<string>("a ${b} c")\ny = 1\n
+- | x = Foo<string>("a @{b} c")\ny = 1\n
 - | x = Foo<string>("b")\ny = 1\n
-- | x = Foo<string>("hi ${b}")\ny = 1\n
+- | x = Foo<string>("hi @{b}")\ny = 1\n
 - | x = Foo<string>("it's")\ny = 1\n
 - | x = Foo<string>("say \\"b\\"")\ny = 1\n
 - | x = Set(a, "")\ny = 1\n
 - | x = Set(a, "\\\\d+")\ny = 1\n
-- | x = Set(a, "a ${b} c")\ny = 1\n
+- | x = Set(a, "a @{b} c")\ny = 1\n
 - | x = Set(a, "b")\ny = 1\n
-- | x = Set(a, "hi ${b}")\ny = 1\n
+- | x = Set(a, "hi @{b}")\ny = 1\n
 - | x = Set(a, "it's")\ny = 1\n
 - | x = Set(a, "say \\"b\\"")\ny = 1\n
 - | x = Todo { title: "" }.f(1)\ny = 1\n
@@ -2620,20 +2620,20 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 - | x = Todo { title: "\\\\d+" }.f(1)\ny = 1\n
 - | x = Todo { title: "\\\\d+" }.title\ny = 1\n
 - | x = Todo { title: "\\\\d+" }\ny = 1\n
-- | x = Todo { title: "a ${b} c" }.f(1)\ny = 1\n
-- | x = Todo { title: "a ${b} c" }.title\ny = 1\n
-- | x = Todo { title: "a ${b} c" }\ny = 1\n
+- | x = Todo { title: "a @{b} c" }.f(1)\ny = 1\n
+- | x = Todo { title: "a @{b} c" }.title\ny = 1\n
+- | x = Todo { title: "a @{b} c" }\ny = 1\n
 - | x = Todo { title: "b" }.f(1)\ny = 1\n
 - | x = Todo { title: "c" }.f("")\ny = 1\n
 - | x = Todo { title: "c" }.f("\\\\d+")\ny = 1\n
-- | x = Todo { title: "c" }.f("a ${b} c")\ny = 1\n
+- | x = Todo { title: "c" }.f("a @{b} c")\ny = 1\n
 - | x = Todo { title: "c" }.f("b")\ny = 1\n
-- | x = Todo { title: "c" }.f("hi ${b}")\ny = 1\n
+- | x = Todo { title: "c" }.f("hi @{b}")\ny = 1\n
 - | x = Todo { title: "c" }.f("it's")\ny = 1\n
 - | x = Todo { title: "c" }.f("say \\"b\\"")\ny = 1\n
-- | x = Todo { title: "hi ${b}" }.f(1)\ny = 1\n
-- | x = Todo { title: "hi ${b}" }.title\ny = 1\n
-- | x = Todo { title: "hi ${b}" }\ny = 1\n
+- | x = Todo { title: "hi @{b}" }.f(1)\ny = 1\n
+- | x = Todo { title: "hi @{b}" }.title\ny = 1\n
+- | x = Todo { title: "hi @{b}" }\ny = 1\n
 - | x = Todo { title: "it's" }.f(1)\ny = 1\n
 - | x = Todo { title: "it's" }.title\ny = 1\n
 - | x = Todo { title: "it's" }\ny = 1\n
@@ -2642,9 +2642,9 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 - | x = Todo { title: "say \\"b\\"" }\ny = 1\n
 1 | x = new Foo("")\ny = 1\n
 1 | x = new Foo("\\\\d+")\ny = 1\n
-1 | x = new Foo("a ${b} c")\ny = 1\n
+1 | x = new Foo("a @{b} c")\ny = 1\n
 1 | x = new Foo("b")\ny = 1\n
-1 | x = new Foo("hi ${b}")\ny = 1\n
+1 | x = new Foo("hi @{b}")\ny = 1\n
 1 | x = new Foo("it's")\ny = 1\n
 1 | x = new Foo("say \\"b\\"")\ny = 1\n
 1 | x = new Foo('')\ny = 1\n
@@ -2654,9 +2654,9 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 1 | x = new Foo('say "b"')\ny = 1\n
 1 | x = new Foo(1, "").c\ny = 1\n
 1 | x = new Foo(1, "\\\\d+").c\ny = 1\n
-1 | x = new Foo(1, "a ${b} c").c\ny = 1\n
+1 | x = new Foo(1, "a @{b} c").c\ny = 1\n
 1 | x = new Foo(1, "b").c\ny = 1\n
-1 | x = new Foo(1, "hi ${b}").c\ny = 1\n
+1 | x = new Foo(1, "hi @{b}").c\ny = 1\n
 1 | x = new Foo(1, "it's").c\ny = 1\n
 1 | x = new Foo(1, "say \\"b\\"").c\ny = 1\n
 1 | x = new Foo(1, '').c\ny = 1\n
@@ -2672,9 +2672,9 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 1 | x = new Foo(f'hi {b}')\ny = 1\n
 1 | x = new Foo<string>("")\ny = 1\n
 1 | x = new Foo<string>("\\\\d+")\ny = 1\n
-1 | x = new Foo<string>("a ${b} c")\ny = 1\n
+1 | x = new Foo<string>("a @{b} c")\ny = 1\n
 1 | x = new Foo<string>("b")\ny = 1\n
-1 | x = new Foo<string>("hi ${b}")\ny = 1\n
+1 | x = new Foo<string>("hi @{b}")\ny = 1\n
 1 | x = new Foo<string>("it's")\ny = 1\n
 1 | x = new Foo<string>("say \\"b\\"")\ny = 1\n
 1 | x = new Foo<string>('')\ny = 1\n
@@ -2687,9 +2687,9 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 1 | x = new Foo<string>(f'hi {b}')\ny = 1\n
 1 | x = new Map([["", 1]])\ny = 1\n
 1 | x = new Map([["\\\\d+", 1]])\ny = 1\n
-1 | x = new Map([["a ${b} c", 1]])\ny = 1\n
+1 | x = new Map([["a @{b} c", 1]])\ny = 1\n
 1 | x = new Map([["b", 1]])\ny = 1\n
-1 | x = new Map([["hi ${b}", 1]])\ny = 1\n
+1 | x = new Map([["hi @{b}", 1]])\ny = 1\n
 1 | x = new Map([["it's", 1]])\ny = 1\n
 1 | x = new Map([["say \\"b\\"", 1]])\ny = 1\n
 1 | x = new Map([['', 1]])\ny = 1\n
@@ -2702,9 +2702,9 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 1 | x = new Map([[f'hi {b}', 1]])\ny = 1\n
 1 | x = new Set([a, ""])\ny = 1\n
 1 | x = new Set([a, "\\\\d+"])\ny = 1\n
-1 | x = new Set([a, "a ${b} c"])\ny = 1\n
+1 | x = new Set([a, "a @{b} c"])\ny = 1\n
 1 | x = new Set([a, "b"])\ny = 1\n
-1 | x = new Set([a, "hi ${b}"])\ny = 1\n
+1 | x = new Set([a, "hi @{b}"])\ny = 1\n
 1 | x = new Set([a, "it's"])\ny = 1\n
 1 | x = new Set([a, "say \\"b\\""])\ny = 1\n
 1 | x = new Set([a, ''])\ny = 1\n
@@ -2719,15 +2719,15 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 1 | x = new Todo { title: "" }\ny = 1\n
 1 | x = new Todo { title: "\\\\d+" }.f(1)\ny = 1\n
 1 | x = new Todo { title: "\\\\d+" }\ny = 1\n
-1 | x = new Todo { title: "a ${b} c" }.f(1)\ny = 1\n
-1 | x = new Todo { title: "a ${b} c" }\ny = 1\n
+1 | x = new Todo { title: "a @{b} c" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "a @{b} c" }\ny = 1\n
 1 | x = new Todo { title: "b" }.f(1)\ny = 1\n
 1 | x = new Todo { title: "b" }\ny = 1\n
 1 | x = new Todo { title: "c" }.f("")\ny = 1\n
 1 | x = new Todo { title: "c" }.f("\\\\d+")\ny = 1\n
-1 | x = new Todo { title: "c" }.f("a ${b} c")\ny = 1\n
+1 | x = new Todo { title: "c" }.f("a @{b} c")\ny = 1\n
 1 | x = new Todo { title: "c" }.f("b")\ny = 1\n
-1 | x = new Todo { title: "c" }.f("hi ${b}")\ny = 1\n
+1 | x = new Todo { title: "c" }.f("hi @{b}")\ny = 1\n
 1 | x = new Todo { title: "c" }.f("it's")\ny = 1\n
 1 | x = new Todo { title: "c" }.f("say \\"b\\"")\ny = 1\n
 1 | x = new Todo { title: "c" }.f('')\ny = 1\n
@@ -2738,8 +2738,8 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 1 | x = new Todo { title: "c" }.f(`a ${b} c`)\ny = 1\n
 1 | x = new Todo { title: "c" }.f(`b`)\ny = 1\n
 1 | x = new Todo { title: "c" }.f(f'hi {b}')\ny = 1\n
-1 | x = new Todo { title: "hi ${b}" }.f(1)\ny = 1\n
-1 | x = new Todo { title: "hi ${b}" }\ny = 1\n
+1 | x = new Todo { title: "hi @{b}" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "hi @{b}" }\ny = 1\n
 1 | x = new Todo { title: "it's" }.f(1)\ny = 1\n
 1 | x = new Todo { title: "it's" }\ny = 1\n
 1 | x = new Todo { title: "say \\"b\\"" }.f(1)\ny = 1\n
@@ -2762,9 +2762,9 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 1 | x = new Todo { title: f'hi {b}' }\ny = 1\n
 1 | x = new Todo() { title: "" }.title\ny = 1\n
 1 | x = new Todo() { title: "\\\\d+" }.title\ny = 1\n
-1 | x = new Todo() { title: "a ${b} c" }.title\ny = 1\n
+1 | x = new Todo() { title: "a @{b} c" }.title\ny = 1\n
 1 | x = new Todo() { title: "b" }.title\ny = 1\n
-1 | x = new Todo() { title: "hi ${b}" }.title\ny = 1\n
+1 | x = new Todo() { title: "hi @{b}" }.title\ny = 1\n
 1 | x = new Todo() { title: "it's" }.title\ny = 1\n
 1 | x = new Todo() { title: "say \\"b\\"" }.title\ny = 1\n
 1 | x = new Todo() { title: '' }.title\ny = 1\n
@@ -2777,19 +2777,19 @@ Values as other languages write them: spreads, tests, `new` and operators, besid
 1 | x = new Todo() { title: f'hi {b}' }.title\ny = 1\n
 - | x = { "": 1 }\ny = 1\n
 - | x = { "\\\\d+": 1 }\ny = 1\n
-- | x = { "a ${b} c": 1 }\ny = 1\n
+- | x = { "a @{b} c": 1 }\ny = 1\n
 - | x = { "b": 1 }\ny = 1\n
-- | x = { "hi ${b}": 1 }\ny = 1\n
+- | x = { "hi @{b}": 1 }\ny = 1\n
 - | x = { "it's": 1 }\ny = 1\n
 - | x = { "say \\"b\\"": 1 }\ny = 1\n
 
 === `new` with quotes inside a string or a comment
 --- body
 - | x = Todo { body: <p>it's 'c' `d`</p> }.body\ny = 1\n
-- | x = Todo { title: "a ${f("it's")}" }\ny = 1\n
+- | x = Todo { title: "a @{f("it's")}" }\ny = 1\n
 - | x = Todo { title: "it's `b`" }.title\ny = 1\n
 1 | x = new Todo { body: <p>it's 'c' `d`</p> }.body\ny = 1\n
-1 | x = new Todo { title: "a ${f("it's")}" }\ny = 1\n
+1 | x = new Todo { title: "a @{f("it's")}" }\ny = 1\n
 1 | x = new Todo { title: "it's `b`" }.title\ny = 1\n
 
 === `new` with comments in its call

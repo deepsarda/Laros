@@ -89,7 +89,7 @@ impl MissingElses {
     }
 
     /// Whether `node` is the last thing in a one-line hole that broke off before its `}`: a
-    /// string's `${ }`, or the `@{ }` of a quoted attribute value.
+    /// `@{ }` of a string or of a quoted attribute value.
     fn ends_with_a_cut_hole(&mut self, node: &SyntaxNode) -> bool {
         let end = node.text_range().end();
         let mut passed = Vec::new();
@@ -193,9 +193,7 @@ const fn close_of(open: SyntaxKind) -> Option<SyntaxKind> {
     match open {
         SyntaxKind::L_PAREN => Some(SyntaxKind::R_PAREN),
         SyntaxKind::L_BRACKET => Some(SyntaxKind::R_BRACKET),
-        SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE | SyntaxKind::DOLLAR_L_BRACE => {
-            Some(SyntaxKind::R_BRACE)
-        }
+        SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => Some(SyntaxKind::R_BRACE),
         SyntaxKind::STRING_OPEN => Some(SyntaxKind::STRING_CLOSE),
         SyntaxKind::MULTILINE_STRING_OPEN => Some(SyntaxKind::MULTILINE_STRING_CLOSE),
         _ => None,

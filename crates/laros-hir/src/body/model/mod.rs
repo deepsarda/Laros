@@ -326,7 +326,7 @@ pub struct CallArg {
     pub value: ExprId,
 }
 
-/// One part of a string literal (plain text or `${expr}` interpolation).
+/// One part of a string literal (plain text or `@{expr}` interpolation).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum StrPart {
     Text(String),
@@ -417,6 +417,8 @@ pub enum Expr {
     Str {
         parts: Vec<StrPart>,
         tag: Option<ExprId>,
+        /// Whether its text has an escape in it, which the parts have decoded.
+        has_escapes: bool,
     },
     Element(ElementId),
     Timer {

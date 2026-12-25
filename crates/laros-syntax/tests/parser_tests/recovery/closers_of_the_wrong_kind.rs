@@ -76,11 +76,11 @@ fn it_closes_a_list_a_call_an_index_or_parentheses_and_the_value_goes_on() {
             ("x = l[0)\nc()\n", '[', ")", 0, "x = l[0]\nc()\n"),
             ("x = l[0) + 1\nc()\n", '[', ")", 0, "x = l[0] + 1\nc()\n"),
             (
-                "s = \"a ${[1, 2)} c\"\nd()\n",
+                "s = \"a @{[1, 2)} c\"\nd()\n",
                 '[',
                 ")",
                 0,
-                "s = \"a ${[1, 2]} c\"\nd()\n",
+                "s = \"a @{[1, 2]} c\"\nd()\n",
             ),
         ],
     );

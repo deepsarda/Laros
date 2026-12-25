@@ -85,7 +85,7 @@ pub(super) const ROWS: &[WordRow] = &[
     called(&["require"], LACKS, Sharing, &[
         "Import it at the top of the file, for example: `import { readFile } from \"node:fs/promises\"`.",
     ]),
-    called(&["str"], LACKS, Texts, &["Put the value into a string, for example: `\"${count}\"`."]),
+    called(&["str"], LACKS, Texts, &["Put the value into a string, for example: `\"@{count}\"`."]),
     called(&["typeof"], LACKS, Types, &[
         IS,
         NO_VALUE,
@@ -95,7 +95,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "Take it out. A block can simply be empty.",
     ]),
     WordRow::new(&["f"], Tag, "A string doesn't need an `f` in front", Texts, &[
-        "Take it out, and put a `$` before each `{`, for example: `\"hi ${name}\"`.",
+        "Take it out, and put an `@` before each `{`, for example: `\"hi @{name}\"`.",
     ]).own_fix(),
     own_word(&["after"], NO_FUNCTION, Timers, &[
         "Write the time in parentheses and then a block, for example: `after(3s) { … }`.",

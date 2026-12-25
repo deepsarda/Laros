@@ -5,8 +5,8 @@
 //!
 //! 1. an error node;
 //! 2. a token only wrong text has: a character no code holds, a string of the wrong quotes, an
-//!    operator of JavaScript's, a comment left open, a number or an escape its grammar refuses
-//!    ([`crate::literals`]), a bare brace in page text ([`bare_brace`]);
+//!    operator of JavaScript's or its sign for a value, a comment left open, a number or an escape
+//!    its grammar refuses ([`crate::literals`]), a bare brace in page text ([`bare_brace`]);
 //! 3. an opening, of a bracket, a string, a tag or an element, with no close, or a close with no
 //!    opening;
 //! 4. two items of a list with nothing between them that separates two, or two separators in a
@@ -236,7 +236,7 @@ const fn closes_of(open: K) -> Option<K> {
     match open {
         K::L_PAREN => Some(K::R_PAREN),
         K::L_BRACKET => Some(K::R_BRACKET),
-        K::L_BRACE | K::AT_BRACE | K::DOLLAR_L_BRACE => Some(K::R_BRACE),
+        K::L_BRACE | K::AT_BRACE => Some(K::R_BRACE),
         K::CSS_L_BRACE => Some(K::CSS_R_BRACE),
         K::LT => Some(K::GT),
         K::STRING_OPEN => Some(K::STRING_CLOSE),

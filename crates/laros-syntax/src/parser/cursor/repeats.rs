@@ -164,7 +164,7 @@ fn taken_by(rec: &Recorded, text: &str, line_end: usize) -> Option<Taken> {
 
 /// The closes in each of the `taken` texts whose opening isn't in it, each with where that text starts.
 ///
-/// Texts with the same end are read once, from there back: in `"${"${"${`, each `"` takes all the rest.
+/// Texts with the same end are read once, from there back: in `"@{"@{"@{`, each `"` takes all the rest.
 fn closes_taken(mut taken: Vec<Taken>, text: &str) -> Vec<(TextSize, char)> {
     const BRACKETS: [(char, char); 4] = [('(', ')'), ('[', ']'), ('{', '}'), ('<', '>')];
     taken.sort_unstable_by_key(|taken| Reverse((taken.range.end(), taken.range.start())));

@@ -328,7 +328,7 @@ StringExpr =
   StringInterp*
 
 StringInterp =
-  '${' Expr? '}'
+  '@{' Expr? '}'
 
 TaggedStringExpr =
   'tagged_string_name' StringExpr?

@@ -4,7 +4,7 @@ expression: snap
 ---
 === SOURCE (63 bytes, trailing-lf) ===
 component A() {
-  <Boundary>@catch("${
+  <Boundary>@catch("@{
 }
 record R { string s }
 === OUTPUT ===
@@ -34,7 +34,7 @@ SOURCE_FILE@0..63
               L_PAREN@34..35 "("
               ERROR@35..38
                 STRING_OPEN@35..36 "\""
-                DOLLAR_L_BRACE@36..38 "${"
+                AT_BRACE@36..38 "@{"
       NEWLINE@38..39 "\n"
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"

@@ -18,6 +18,7 @@ mod config_settings;
 mod deep_nesting;
 mod doc_comments;
 mod ended_chains;
+mod escapes_in_strings;
 mod file_kind;
 mod item_tree;
 mod keyword_imports;

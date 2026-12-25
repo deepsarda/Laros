@@ -43,18 +43,35 @@ fn a_name_in_two_pairs_of_braces_loses_them_both() {
     ]);
 }
 
-/// In React's `${price}` the `$` is a dollar sign, and in a template string's it belongs to the braces.
-/// So the error is over it too, and only the writer knows what's meant.
+/// In a template string of JavaScript's the `$` belongs to the braces, and in React's `${price}` it's a
+/// dollar sign. The error is the one of the sign, whose help names both, and the quick fix writes the value
+/// alone ([`value_signs`](crate::value_signs)).
 #[test]
-fn a_dollar_sign_right_before_the_braces_leaves_no_quick_fix() {
+fn a_dollar_sign_right_before_the_braces_is_the_error_whose_quick_fix_writes_an_at() {
     assert_in_every_place(&[
-        told("«${name}»", "@{name}"),
-        told("«${price}»", "$@{price}"),
-        told("costs «${ user.price }» now", "costs $@{user.price} now"),
-        told("«${{ price }}»", "$@{price}"),
-        told("$«${price}»", "$@{price}"),
+        fixed("«${»name}", &[Some("@{")], "@{name}"),
+        fixed("«${»price}", &[Some("@{")], "@{price}"),
+        fixed(
+            "costs «${» user.price } now",
+            &[Some("@{")],
+            "costs @{ user.price } now",
+        ),
+        fixed("$«${»price}", &[Some("@{")], "$@{price}"),
         // This `$` stands by itself.
         fixed("$ «{price}»", &[Some("@{price}")], "$ @{price}"),
+    ]);
+}
+
+/// "One with a `\` in front is told another way, since `\${name}` is the text `${name}` in JavaScript." An
+/// `@` behind the `\` would be text too, so there's no quick fix.
+#[test]
+fn a_dollar_sign_behind_a_backslash_leaves_no_quick_fix() {
+    assert_in_every_place(&[
+        told("\\«${»name}", "$\\{name\\}"),
+        told("costs \\«${»price} now", "costs $\\{price\\} now"),
+        told("@{a}\\«${»b}", "@{a}$\\{b\\}"),
+        told("\\\\«${»name}", "\\\\$\\{name\\}"),
+        told("\\{\\«${»name}\\}", "\\{$\\{name\\}\\}"),
     ]);
 }
 

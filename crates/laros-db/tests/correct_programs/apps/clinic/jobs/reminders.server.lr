@@ -7,10 +7,10 @@ function void remindEveryone() {
   for (Doctor d of db.visits.doctors()?) {
     for (Visit v of db.visits.soon(d.id, within: 24h)?) {
       remind(v.patient, PushNotification {
-        title: "Your visit with ${d.name}"
+        title: "Your visit with @{d.name}"
         body: format.dateTime(v.starts, time: Short, zone: true)
-        open: Link("/book?doctor=${d.id}")
-        tag: "visit-${v.id}"
+        open: Link("/book?doctor=@{d.id}")
+        tag: "visit-@{v.id}"
       })?
       count += 1
     }

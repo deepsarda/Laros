@@ -222,7 +222,7 @@ pub(super) const ROWS: &[WordRow] = &[
     ]).swap("Url.decode"),
     // No quick fix: most uses are in an address, which would be encoded twice.
     name(&["encodeURIComponent"], LACKS, Addresses, &[
-        "In a link or a `Url`, you don't need it. Put the value right in, for example: `Url(\"https://example.com/search?q=${text}\")`.",
+        "In a link or a `Url`, you don't need it. Put the value right in, for example: `Url(\"https://example.com/search?q=@{text}\")`.",
         "Anywhere else, write `Url.encode` instead.",
     ]),
     name(&["document"], NOT_BY_ITSELF, Browser, &[

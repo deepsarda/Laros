@@ -5,7 +5,7 @@ import { Price, AddButton } from "~/ui/price.component"
 page ProductPage(ProductId id) {
   head {
     title: product.name
-    canonical: "/products/${product.id.value}"
+    canonical: "/products/@{product.id.value}"
     structuredData: ProductData { name: product.name, sku: id.value }
   }
   derived Product product = await getProduct(id)

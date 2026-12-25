@@ -1,8 +1,8 @@
 //! String literals: one-line `"…"`, multi-line `"""…"""`, recovered `'…'` and `` `…` ``,
-//! and their `${ }` holes (Language specification → Lexical structure → Literals → Strings).
+//! and their `@{ }` holes (Language specification → Lexical structure → Literals → Strings).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
@@ -15,8 +15,17 @@ pub(crate) fn parse_string_expr(p: &mut Parser<'_>) -> CompletedMarker {
     parse_string(p).0
 }
 
-/// [`parse_string_expr`], with the text of the string's first `${ }`, if it holds one.
-pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextRange>) {
+/// Parses a string that can hold no value. `code` says so over each `@{ }` in it, whatever its sign is and
+/// whatever stands in it: to mend that would only lead here.
+pub(crate) fn parse_string_without_values(p: &mut Parser<'_>, code: Code, args: &[Arg]) {
+    let (_, holes) = parse_string(p);
+    for hole in holes {
+        p.error_over(code, hole, args);
+    }
+}
+
+/// [`parse_string_expr`], with the text of each `@{ }` in the string.
+fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Vec<TextRange>) {
     let m = p.start();
     let open_range = p.current_range();
     if p.at(SyntaxKind::BAD_STRING) {
@@ -25,7 +34,7 @@ pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextR
         if left_open {
             p.note_broken_string(open_range);
         }
-        return (m.complete(p, SyntaxKind::STRING_EXPR), None);
+        return (m.complete(p, SyntaxKind::STRING_EXPR), Vec::new());
     }
 
     let is_multi = p.at(SyntaxKind::MULTILINE_STRING_OPEN);
@@ -38,7 +47,7 @@ pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextR
         (Mode::StringSingle, SyntaxKind::STRING_CLOSE, "\"")
     };
 
-    let mut first_hole = None;
+    let mut holes = Vec::new();
     p.switch_mode(str_mode);
     loop {
         match p.current() {
@@ -57,10 +66,10 @@ pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextR
                 }
                 break;
             }
-            SyntaxKind::DOLLAR_L_BRACE => {
+            SyntaxKind::AT_BRACE => {
                 let before = p.checkpoint();
                 let hole = p.nested(Nest::Block, |p| parse_hole(p, is_multi));
-                first_hole = first_hole.or_else(|| p.span_since(before));
+                holes.extend(p.span_since(before));
                 p.switch_mode(str_mode);
                 if matches!(hole, Ok(HoleEnd::CutAtLine))
                     && !p.bump_text_after_cut_hole(SyntaxKind::STRING_TEXT, quote)
@@ -77,10 +86,10 @@ pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextR
     }
 
     p.switch_mode(Mode::Code);
-    (m.complete(p, SyntaxKind::STRING_EXPR), first_hole)
+    (m.complete(p, SyntaxKind::STRING_EXPR), holes)
 }
 
-/// `${ … }`, starting at `${`, leaving the cursor in `Mode::Code`. A hole ends at its
+/// `@{ … }`, starting at `@{`, leaving the cursor in `Mode::Code`. A hole ends at its
 /// line, like the string around it (Language specification → Lexical structure → Literals →
 /// Strings), and one cut there has its one error, so the string it cuts short gets none of its
 /// own (Compiler → 10. The front end → The lexers → How one mode is built; Compiler → 10. The
@@ -90,14 +99,16 @@ pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextR
 fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     let interp = p.start();
     let hole_range = p.current_range();
-    let (around, before) = (p.mode(), p.checkpoint());
-    p.bump(); // `${`
+    let around = p.mode();
+    p.bump(); // `@{`
+    // A wrong sign is a mistake of its own.
+    let in_code = p.checkpoint();
     let end = p.end_of_hole_left_open(p.offset(), around);
     let code = |p: &mut Parser<'_>| {
         p.switch_mode(Mode::Code);
-        expect_expr_after(p, "${");
+        expect_expr_after(p, "@{");
         if !p.at(SyntaxKind::EOF) && !p.at(SyntaxKind::R_BRACE) {
-            skip_to_hole_close(p, before);
+            skip_to_hole_close(p, in_code);
         }
         p.eat(SyntaxKind::R_BRACE)
     };
@@ -138,9 +149,9 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
 /// The tokens between a hole's value and its `}` on the same line, as one error node with
 /// one error, so the hole still ends at its own `}` and the text after it is read as the
 /// string's (Compiler → 10. The front end → The parser → Recovery). A stray `)` or `]` is reported
-/// as that; anything else as the `}` the hole expected, unless the hole, begun at `hole`, has had its error already.
-fn skip_to_hole_close(p: &mut Parser<'_>, hole: Checkpoint) {
-    if !p.found_mistake_since(hole) {
+/// as that; anything else as the `}` the hole expected, unless its code, from `code` on, has had its error already.
+fn skip_to_hole_close(p: &mut Parser<'_>, code: Checkpoint) {
+    if !p.found_mistake_since(code) {
         p.error_expected(token("}"));
     }
     let junk = p.start();

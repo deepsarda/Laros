@@ -3,8 +3,8 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (123 bytes, trailing-lf) ===
-import { "a${b}" as c } from "pkg"
-import { "aria-label" as label, "x${1}y${2}" as z, d } from "pkg"
+import { "a@{b}" as c } from "pkg"
+import { "aria-label" as label, "x@{1}y@{2}" as z, d } from "pkg"
 function void f() { }
 === OUTPUT ===
 SOURCE_FILE@0..123
@@ -19,7 +19,7 @@ SOURCE_FILE@0..123
           STRING_OPEN@9..10 "\""
           STRING_TEXT@10..11 "a"
           STRING_INTERP@11..15
-            DOLLAR_L_BRACE@11..13 "${"
+            AT_BRACE@11..13 "@{"
             PATH_EXPR@13..14
               NAME@13..14 "b"
             R_BRACE@14..15 "}"
@@ -64,13 +64,13 @@ SOURCE_FILE@0..123
           STRING_OPEN@67..68 "\""
           STRING_TEXT@68..69 "x"
           STRING_INTERP@69..73
-            DOLLAR_L_BRACE@69..71 "${"
+            AT_BRACE@69..71 "@{"
             LITERAL_EXPR@71..72
               NUMBER@71..72 "1"
             R_BRACE@72..73 "}"
           STRING_TEXT@73..74 "y"
           STRING_INTERP@74..78
-            DOLLAR_L_BRACE@74..76 "${"
+            AT_BRACE@74..76 "@{"
             LITERAL_EXPR@76..77
               NUMBER@76..77 "2"
             R_BRACE@77..78 "}"
@@ -114,7 +114,7 @@ SOURCE_FILE@0..123
       R_BRACE@121..122 "}"
   NEWLINE@122..123 "\n"
 === DIAGNOSTICS ===
-S160@11..15 "${b}": an exported name is plain text, so it holds no `${ … }`
-    fix: Write the name out in full: it's read before any code runs.
-S160@69..73 "${1}": an exported name is plain text, so it holds no `${ … }`
-    fix: Write the name out in full: it's read before any code runs.
+S160@11..15 "@{b}": You can't insert a value into the name of an export, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"$t"`.
+S160@69..73 "@{1}": You can't insert a value into the name of an export, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"$t"`.

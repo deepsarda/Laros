@@ -95,7 +95,7 @@ fn the_trees_of_statements_with_a_name_spelled_new() {
         "for (Todo new of l) { g(new) }\n",
         "match (a) {\n",
         "  Todo new => new.title\n",
-        "  _ => \"${new}\"\n",
+        "  _ => \"@{new}\"\n",
         "}\n",
         "return new\n",
     );

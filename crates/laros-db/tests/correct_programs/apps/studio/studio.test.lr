@@ -10,7 +10,7 @@ test "black on white has the most contrast" {
 test "a colour's three numbers come back" {
   for (Rgb each of named.values) {
     List<number> parts = [each.red, each.green, each.blue]
-    string hex = parts.map((number n) => Bytes.fromHex(if (n < 16) "0${n}" else "ff")?.toHex() ?? "").join("")
+    string hex = parts.map((number n) => Bytes.fromHex(if (n < 16) "0@{n}" else "ff")?.toHex() ?? "").join("")
     assert hex.length == 6 && each.css().startsWith("rgb(")
   }
 }

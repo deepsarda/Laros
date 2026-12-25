@@ -170,7 +170,7 @@ function void f(List<number> xs, number a, number b, (number) => number g, List<
   List<(number) => number> fs = [(number x) => x, twice, (number x) => { x }]
   List<string> titles = [Todo { title: "a" }.title, "b"]
   List<List<number>> nested = [[1, 2], [a, b], []]
-  string t = "${a > b} ${if (a > b) "x" else "y"} ${Todo { title: "a" }.title}"
+  string t = "@{a > b} @{if (a > b) "x" else "y"} @{Todo { title: "a" }.title}"
   string u = "a -> b, a => b, not a in b, { x = 1 }, new Todo()"
   log.info(s, s2, s3, l, r, c, d, e, h, i, j, k, m, nothing2, fs, titles, nested, t, u, todos)
 }

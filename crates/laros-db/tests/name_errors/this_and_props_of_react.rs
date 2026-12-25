@@ -24,7 +24,7 @@ const USES_IN_AN_IMPL: [&str; 9] = [
     "log.info(«this».title)",
     "log.info(«this»)",
     "log.info(«this».label())",
-    "log.info(\"${«this».title} a\")",
+    "log.info(\"@{«this».title} a\")",
     "if («this».title == «this».label()) { log.info(1) }",
     "Todo other = «this»",
     "log.info(«this»?.title, («this»).title)",

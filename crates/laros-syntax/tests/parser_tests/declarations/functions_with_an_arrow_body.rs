@@ -29,7 +29,7 @@ const PLACES: [&str; 8] = [
 const FUNCTIONS: [(&str, &str, &str); 13] = [
     ("number g(number a, number b)", "a + b", "{ return a + b }"),
     ("number g()", "1", "{ return 1 }"),
-    ("string g(string a)", "\"${a}: { b }\"", "{ return \"${a}: { b }\" }"),
+    ("string g(string a)", "\"@{a}: { b }\"", "{ return \"@{a}: { b }\" }"),
     ("boolean g(Todo t)", "t.done", "{ return t.done }"),
     ("Todo? g(string id)", "todos.first((Todo t) => t.id == id)", "{ return todos.first((Todo t) => t.id == id) }"),
     ("number g(boolean a)", "if (a) 1 else 2", "{ return if (a) 1 else 2 }"),

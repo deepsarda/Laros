@@ -145,16 +145,16 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
 /// The lines above the last are whole.
 #[test]
 fn a_hole_that_ends_with_the_file_is_one_error_at_its_opening() {
-    let input = "string a = \"x\"\nstring b = \"a ${b ";
+    let input = "string a = \"x\"\nstring b = \"a @{b ";
     assert_parse(
         "typed_hole",
         Entry::File,
         input,
         &[diag(
             Code::S046,
-            at(input, "${", 0),
-            "${",
-            "this `${` isn't closed on its line",
+            at(input, "@{", 0),
+            "@{",
+            "this `@{` isn't closed on its line",
             "Put the expression on one line, or compute it into a constant first.",
         )],
     );

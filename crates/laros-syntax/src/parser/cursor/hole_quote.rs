@@ -1,4 +1,4 @@
-//! A hole left open in a text that goes on to its quote: `title="a @{x">`, `"hi ${first ${last}"`
+//! A hole left open in a text that goes on to its quote: `title="a @{x">`, `"hi @{first @{last}"`
 //! (Compiler → 10. The front end → The parser → Recovery, rule 3).
 //!
 //! **The hole ends where its [value](super::hole_value) does**, with its one error, and what follows is the
@@ -15,7 +15,7 @@
 //! ends the text is a guess, and it only counts once the line ends without the `}`. An element's text is no
 //! code, so past one nothing tells whether the `}` comes, and the hole reads as it's written too.
 //!
-//! **A `}` may be another one's**, as in `{ a: "x ${f("y ${b")} z", c: "d" }`. Where a string is open at the
+//! **A `}` may be another one's**, as in `{ a: "x @{f("y @{b")} z", c: "d" }`. Where a string is open at the
 //! line's end once the hole in it is read as closed, and the holes around it close when it's left open, it's
 //! left open. A line is read again for that a few times only.
 //!
@@ -355,7 +355,7 @@ impl<'p, 'a, 'q> Reading<'p, 'a, 'q> {
     /// Goes on past `token`, of the text of the string opened by `opening`.
     fn read_text(&mut self, token: Ahead, opening: Opening) {
         match token.kind {
-            SyntaxKind::DOLLAR_L_BRACE => self.open_code(token.end, false, true),
+            SyntaxKind::AT_BRACE => self.open_code(token.end, false, true),
             SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                 self.parts.pop();
                 if opening.after_value && self.text_may_end_at(token.start) {
@@ -399,7 +399,7 @@ impl<'p, 'a, 'q> Reading<'p, 'a, 'q> {
                     self.end_text(token);
                     return true;
                 }
-                // In `"${name ?? """}"` a quote is too many, and the hole is closed behind it.
+                // In `"@{name ?? """}"` a quote is too many, and the hole is closed behind it.
                 let is_extra = self.parts.len() == 1 && text[token.end..].starts_with("}\"");
                 let may_end_text = match mode {
                     Mode::StringMulti => !is_extra,

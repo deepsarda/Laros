@@ -41,7 +41,7 @@ fn a_then_after_a_condition_is_one_error_at_it_and_both_branches_read_as_without
         (Entry::Body, "return if (a) §b else c\n"),
         (Entry::Body, "f(if (a) §b else c, 1)\nz = 1\n"),
         (Entry::Body, "x = [if (a) §b else c]\nz = 1\n"),
-        (Entry::Body, "x = \"a ${if (a) §b else c}\"\nz = 1\n"),
+        (Entry::Body, "x = \"a @{if (a) §b else c}\"\nz = 1\n"),
         (Entry::Content, "<p>@{if (a) §b else c}</p>\n<i>z</i>\n"),
         (
             Entry::Content,

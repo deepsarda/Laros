@@ -5,7 +5,7 @@ expression: snap
 === SOURCE (71 bytes, trailing-lf) ===
 if (a) { throw "no" }
 throw Error("no")
-throw new Error("no ${n}")
+throw new Error("no @{n}")
 j()
 === OUTPUT ===
 SOURCE_FILE@0..71
@@ -52,7 +52,7 @@ SOURCE_FILE@0..71
     L_PAREN@55..56 "("
     STRING_OPEN@56..57 "\""
     STRING_TEXT@57..60 "no "
-    DOLLAR_L_BRACE@60..62 "${"
+    AT_BRACE@60..62 "@{"
     NAME@62..63 "n"
     R_BRACE@63..64 "}"
     STRING_CLOSE@64..65 "\""

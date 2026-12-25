@@ -147,15 +147,15 @@ fn the_1001st_interpolation_is_the_one_error_and_its_strings_stay_strings() {
     on_small_stack(|| {
         let input = format!(
             "s = {}\"ok\"{}\n",
-            "\"${".repeat(1_005),
+            "\"@{".repeat(1_005),
             "}\"".repeat(1_005)
         );
         let checked = check(Entry::Body, &input);
-        let at = "s = ".len() + 1_000 * "\"${".len() + 1;
-        assert_eq!(checked.diags, [too_deep(at, "${")]);
+        let at = "s = ".len() + 1_000 * "\"@{".len() + 1;
+        assert_eq!(checked.diags, [too_deep(at, "@{")]);
         assert_one_error_node(
             &checked,
-            &format!("${{{}\"ok\"{}}}", "\"${".repeat(4), "}\"".repeat(4)),
+            &format!("@{{{}\"ok\"{}}}", "\"@{".repeat(4), "}\"".repeat(4)),
         );
     });
 }

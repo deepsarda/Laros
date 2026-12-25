@@ -3,10 +3,10 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (93 bytes, trailing-lf) ===
-x = "${<p /* b"
-x = "${<p a="b" <!-- c"
-x = "${<p>a <!-- b"
-x = """a ${<p>a</p /* b"""
+x = "@{<p /* b"
+x = "@{<p a="b" <!-- c"
+x = "@{<p>a <!-- b"
+x = """a @{<p>a</p /* b"""
 y = 1
 === OUTPUT ===
 SOURCE_FILE@0..93
@@ -19,7 +19,7 @@ SOURCE_FILE@0..93
     STRING_EXPR@4..15
       STRING_OPEN@4..5 "\""
       STRING_INTERP@5..9
-        DOLLAR_L_BRACE@5..7 "${"
+        AT_BRACE@5..7 "@{"
         ELEMENT@7..9
           START_TAG@7..9
             LT@7..8 "<"
@@ -37,7 +37,7 @@ SOURCE_FILE@0..93
     STRING_EXPR@20..39
       STRING_OPEN@20..21 "\""
       STRING_INTERP@21..31
-        DOLLAR_L_BRACE@21..23 "${"
+        AT_BRACE@21..23 "@{"
         ELEMENT@23..31
           START_TAG@23..31
             LT@23..24 "<"
@@ -62,7 +62,7 @@ SOURCE_FILE@0..93
     STRING_EXPR@44..59
       STRING_OPEN@44..45 "\""
       STRING_INTERP@45..52
-        DOLLAR_L_BRACE@45..47 "${"
+        AT_BRACE@45..47 "@{"
         ELEMENT@47..52
           START_TAG@47..50
             LT@47..48 "<"
@@ -83,7 +83,7 @@ SOURCE_FILE@0..93
       MULTILINE_STRING_OPEN@64..67 "\"\"\""
       STRING_TEXT@67..69 "a "
       STRING_INTERP@69..78
-        DOLLAR_L_BRACE@69..71 "${"
+        AT_BRACE@69..71 "@{"
         ELEMENT@71..78
           START_TAG@71..74
             LT@71..72 "<"
@@ -107,11 +107,11 @@ SOURCE_FILE@0..93
       NUMBER@91..92 "1"
   NEWLINE@92..93 "\n"
 === DIAGNOSTICS ===
-S046@5..7 "${": this `${` isn't closed on its line
+S046@5..7 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@21..23 "${": this `${` isn't closed on its line
+S046@21..23 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@45..47 "${": this `${` isn't closed on its line
+S046@45..47 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@69..71 "${": this `${` isn't closed on its line
+S046@69..71 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

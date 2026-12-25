@@ -10,8 +10,8 @@ flags &= 4
 name ??= ""
 save(1 + rate ** years,
   ~flags)
-string text = "${count !== 1 ? many : one}"
-string text = "${count == 2 ? many : one}"
+string text = "@{count !== 1 ? many : one}"
+string text = "@{count == 2 ? many : one}"
 === OUTPUT ===
 SOURCE_FILE@0..210
   VALUE_DECL@0..34
@@ -130,7 +130,7 @@ SOURCE_FILE@0..210
     STRING_EXPR@137..166
       STRING_OPEN@137..138 "\""
       STRING_INTERP@138..165
-        DOLLAR_L_BRACE@138..140 "${"
+        AT_BRACE@138..140 "@{"
         ERROR@140..164
           BIN_EXPR@140..151
             PATH_EXPR@140..145
@@ -165,7 +165,7 @@ SOURCE_FILE@0..210
     STRING_EXPR@181..209
       STRING_OPEN@181..182 "\""
       STRING_INTERP@182..208
-        DOLLAR_L_BRACE@182..184 "${"
+        AT_BRACE@182..184 "@{"
         ERROR@184..207
           BIN_EXPR@184..194
             PATH_EXPR@184..189

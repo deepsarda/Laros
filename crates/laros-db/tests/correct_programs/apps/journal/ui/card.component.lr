@@ -11,7 +11,7 @@ component Card(Post post, Markup? heading, Markup? children, Markup? footer) {
     @{heading ?? <h3>@{post.title}</h3>}
     <p class="by">
       <time datetime=@{post.published.text}>@{format.date(post.published, style: Long)}</time>
-      @if (author is string) { " by ${author}" }
+      @if (author is string) { " by @{author}" }
     </p>
     @{children ?? nothing}
     <a href="/posts/@{post.slug}" aria-label="Read @{post.title}">Read <Arrow alt="" /></a>

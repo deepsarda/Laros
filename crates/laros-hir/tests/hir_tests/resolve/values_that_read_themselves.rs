@@ -36,7 +36,7 @@ fn a_functions_variable_is_not_read_anywhere_in_its_own_first_value() {
             "  mut number n = «n» + 1\n",
             "  number twice = «twice» * «twice»\n",
             "  number most = math.max(«most», 1)\n",
-            "  string label = \"a ${«label»}\"\n",
+            "  string label = \"a @{«label»}\"\n",
             "  List<number> list = [1, «list».size]\n",
             "  number at = xs[«at»]\n",
             "  number picked = if (ok) «picked» else 1\n",

@@ -86,8 +86,8 @@ macro_rules! syntax_codes_s001_to_s046 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "{0} isn't an escape",
-                fix: "Write \\{0} for a backslash and {1}. The escapes are \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{{…}}.",
+                text: "{0}",
+                fix: "{1}",
                 explain: "Only the standard Laros escape sequences are recognized inside string literals.",
             }
             S010 {
@@ -286,7 +286,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 text: "a @{ } block holds constants and then its value, so `{0}` can't stand here. Code inside markup can't change variables",
                 fix: "Compute what you need above the markup, or change it in a handler, like on:click=@{{() => count += 1}}.",
-                explain: "Code inside markup is pure, so a `@{ }` block declares no state, assigns nothing and runs no loop.",
+                explain: "Code inside markup is pure, so an `@{ }` block declares no state, assigns nothing and runs no loop.",
             }
             S032 {
                 meaning: "value declaration missing initializer",
@@ -402,7 +402,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "strings use double quotes, and {0} uses {1}",
-                fix: "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{{…}} are escapes.",
+                fix: "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{{, \\}}, \\n, \\r, \\t, \\0 and \\u{{…}} are escapes.",
                 explain: "Laros strings use double quotes, and this one holds an escape that another language reads one way and Laros another, so it can't be carried over for certain.",
             }
             S045 {
@@ -411,11 +411,11 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "strings use double quotes, and {0} uses {1}",
-                fix: "Write it between double quotes, and the code in each ${{…}} as Laros code.",
+                fix: "Write it between double quotes, and the code in it as Laros code, in @{{…}}.",
                 explain: "Laros strings use double quotes, and the code in a template's `${…}` is JavaScript, which only you can write again as Laros. So is the code in an `f'{…}'`, which is Python.",
             }
             S046 {
-                meaning: "`${` or `@{` hole not closed on its line",
+                meaning: "`@{` hole not closed on its line",
                 severity: Error,
                 lint: None,
                 count_in_text: false,

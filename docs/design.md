@@ -588,13 +588,13 @@ Every declaration starts with the **type**, then the name, then the value. The b
 
 #### Strings
 
-Put values inside a string with `${}`:
+Put values inside a string with `@{}`:
 
 ```
-string greeting = "Hello, ${name}!"
+string greeting = "Hello, @{name}!"
 ```
 
-Joining strings with `+` isn't allowed. Use `${}` instead.
+Joining strings with `+` isn't allowed. Use `@{}` instead.
 
 A string's `length` counts **characters**, so `"😀".length` is `1`. What a person sees as one character can still be several, like a flag: `text.graphemes(s)` counts those. See API reference → **1.2 `string`**.
 
@@ -762,7 +762,7 @@ A parameter can have a default. That makes it an **option**: a call passes it **
 
 ```
 function string greet(string name, string greeting = "Hello") {
-  return "${greeting}, ${name}!"
+  return "@{greeting}, @{name}!"
 }
 
 greet("Asha")                        <!-- "Hello, Asha!" -->
@@ -952,8 +952,8 @@ For a member that is a type, write the type and a name. The name holds the value
 ```
 function string greeting(Account who) {      <!-- Account, Customer and Staff: declared above -->
   return match (who) {
-    Customer c => "Hi ${c.name}"
-    Staff s    => "Hi ${s.name}. You have ${s.permissions.length} permissions."
+    Customer c => "Hi @{c.name}"
+    Staff s    => "Hi @{s.name}. You have @{s.permissions.length} permissions."
   }
 }
 ```
@@ -986,7 +986,7 @@ With a member that is a type, `is` also **narrows** the value. Inside the `if`, 
 ```
 function string label(Account who) {         <!-- Account and Staff: declared above -->
   if (who is Staff) {
-    return "Staff: ${who.name}"
+    return "Staff: @{who.name}"
   }
   return who.name                  <!-- who is a Customer here: it's the one case left -->
 }
@@ -1029,7 +1029,7 @@ Methods go in an `impl` block. Inside a method, `self` is the value it was calle
 ```
 impl Customer {
   function string label() {
-    return "${self.name} (${self.email})"
+    return "@{self.name} (@{self.email})"
   }
 }
 
@@ -1071,7 +1071,7 @@ Handle a `Result` with `match`:
 match (checkTitle(input)) {                  <!-- checkTitle and TitleError: above -->
   Ok(title)         => save(title)
   Err(Empty)        => warn("The title can't be empty.")
-  Err(TooLong(max)) => warn("Titles can be ${max} characters at most.")
+  Err(TooLong(max)) => warn("Titles can be @{max} characters at most.")
 }
 ```
 
@@ -1124,7 +1124,7 @@ function Result<Note, NoteError> saveNote(string input) {
 match (saveNote(text)) {                      <!-- saveNote, just above -->
   Ok(note)                    => open(note)
   Err(TitleError(Empty))      => warn("The title can't be empty.")
-  Err(TitleError(TooLong(m))) => warn("Titles can be ${m} characters at most.")
+  Err(TitleError(TooLong(m))) => warn("Titles can be @{m} characters at most.")
   Err(SaveError e)            => warn("Your note couldn't be saved.")
 }
 ```
@@ -1210,7 +1210,7 @@ Your app is split into files, called **modules**, and it can use packages from n
 ```
 <!-- greetings.lr -->
 function string greet(string name) {
-  return "Hello, ${name}!"
+  return "Hello, @{name}!"
 }
 ```
 
@@ -1397,7 +1397,7 @@ A block can hold several statements, and its value is the last one. The statemen
 ```
 <p>@{
   number left = tasks.count((Task t) => !t.done)
-  "${left} left"
+  "@{left} left"
 }</p>
 ```
 
@@ -2315,7 +2315,7 @@ page BlogPostPage(string slug) {
     title: post.title
     description: post.summary
     image: post.cover
-    canonical: "/blog/${post.slug}"
+    canonical: "/blog/@{post.slug}"
     meta(property: "og:type", content: "article")
   }
   derived Post post = await getPost(slug)
@@ -2323,7 +2323,7 @@ page BlogPostPage(string slug) {
 }
 ```
 
-- A page's `title` **replaces** its layouts'. A layout can wrap every page's title instead: `title: (string page) => "${page} · Shop"`.
+- A page's `title` **replaces** its layouts'. A layout can wrap every page's title instead: `title: (string page) => "@{page} · Shop"`.
 - `image` writes the picture a link preview shows, and `canonical` the page's one true address, checked like a link.
 - For other tags, add `meta(...)` and `link(...)` lines.
 - A `head` that reads an awaited value waits for it, so the title is in the HTML. It also means the page can't start offline from its shell. See **Caching, freshness and offline**.
@@ -2879,7 +2879,7 @@ A raw route that sends a file looks like this:
 @get
 function Response invoice(Request req, OrderId id) requires Viewer {
   Bytes pdf = renderInvoice(Viewer.userId, id)?
-  return Response(200, body: pdf, type: "application/pdf", download: "invoice-${id}.pdf")
+  return Response(200, body: pdf, type: "application/pdf", download: "invoice-@{id}.pdf")
 }
 ```
 
@@ -3689,7 +3689,7 @@ expose function Result<Link, PayError> startCheckout(PayOrder p) requires Viewer
   }
   Stripe.Checkout.Session s = stripe.checkout.sessions.create(
     { mode: Payment, line_items: order.items.map((CartLine l) => lineItem(l)), client_reference_id: order.id.value, success_url: Link("/thanks").absolute.text },
-    { idempotencyKey: "${p.order}:${placed.attempt}" }                <!-- a key of your own: it never shifts -->
+    { idempotencyKey: "@{p.order}:@{placed.attempt}" }                <!-- a key of your own: it never shifts -->
   ).orUnavailable("Stripe answers every valid session")?
   db.orders.keepCheckout(Viewer.userId, order.id, placed.attempt, s.id)?      <!-- kept before the page is shown -->
   return Ok(Link.from(Url.parse(s.url ?? "").orBug("Stripe gives an address")))     <!-- Stripe's own payment page -->
@@ -5669,7 +5669,7 @@ expose function Result<Forecast, WeatherError> getForecast(CityId city) {
   if (!supported.has(city)) {
     return Err(UnknownCity)            <!-- a made-up id never reaches the paid API -->
   }
-  return Ok(http.get<Forecast>("https://api.weather.example/v1/forecast/${city.value}")
+  return Ok(http.get<Forecast>("https://api.weather.example/v1/forecast/@{city.value}")
     .orBug("the city is on the supported list, so the API has nothing to miss")?)
 }
 ```
@@ -5710,7 +5710,7 @@ union ArticleError = NotFound
 
 @public @rateLimit(120 per 1m, by: Ip) @reads(blog) @fresh(10m)
 expose function Result<Article, ArticleError> getArticle(string slug) {
-  return Ok(http.get<Article>("https://blog.example.com/api/articles/${slug}")
+  return Ok(http.get<Article>("https://blog.example.com/api/articles/@{slug}")
     .mapError((HttpError e) => NotFound)?)
 }
 
@@ -5718,7 +5718,7 @@ expose function Result<Article, ArticleError> getArticle(string slug) {
 export function List<Link> articlePaths() {
   List<string> slugs = http.get<List<string>>("https://blog.example.com/api/slugs")
     .orBug("one fixed URL with nothing to miss")?
-  return slugs.map((string slug) => Link("/articles/${slug}"))
+  return slugs.map((string slug) => Link("/articles/@{slug}"))
 }
 ```
 
@@ -6068,11 +6068,11 @@ expose function Stream<string, AskError> ask(Question q) requires Viewer {
   mut string answer = ""
   for (ChatCompletionChunk c of chunks.mapError((JsError e) => ModelRefused)?) {
     string piece = c.choices.first?.delta.content ?? ""
-    answer = "${answer}${piece}"
+    answer = "@{answer}@{piece}"
     if (!send(piece)) { break }                                    <!-- Stop: send returns false -->
   }
 
-  db.chats.add(Viewer.userId, "${q.id}:answer", Model, answer)?     <!-- in the body: runs after Stop too -->
+  db.chats.add(Viewer.userId, "@{q.id}:answer", Model, answer)?     <!-- in the body: runs after Stop too -->
   db.quota.use(Viewer.userId)?
 }
 ```
@@ -6337,7 +6337,7 @@ When a personal value does belong somewhere it's refused, **reveal it with a rea
 
 #### Labels stick to values
 
-Because the label is **part of the type**, it follows the value: `"Hi ${user.email}"` is a `Pii<string>`, and so is `user.email.toLowerCase()`, an email's HTML or a CSV file built from one. A record with a labeled field is masked as a whole. **The only way to remove a label is `.reveal("reason")`**, on one labeled value.
+Because the label is **part of the type**, it follows the value: `"Hi @{user.email}"` is a `Pii<string>`, and so is `user.email.toLowerCase()`, an email's HTML or a CSV file built from one. A record with a labeled field is masked as a whole. **The only way to remove a label is `.reveal("reason")`**, on one labeled value.
 
 > **Good to know:** a value needs the label to be protected everywhere. The compiler doesn't follow an unlabeled value across calls, so give data like an email address a `Pii` type, and the label goes wherever the value goes.
 
@@ -6355,7 +6355,7 @@ export function void sendReceipt(Order o) {
     to: o.email.reveal("the receipt goes to the buyer's own address"),
     subject: "Your order",
     html: html.render(<ReceiptEmail order=@{o} />).reveal("the receipt shows the buyer their own order")   <!-- the HTML holds o.email, so it's a Pii<string> -->
-  }, { idempotencyKey: "receipt-${o.id}" })                   <!-- a key of your own: a second send is the same email -->
+  }, { idempotencyKey: "receipt-@{o.id}" })                   <!-- a key of your own: a second send is the same email -->
   ...
 }
 ```
@@ -6522,7 +6522,7 @@ And the sending, for each of a person's devices:
 function void tellShipped(Owned<UserId> user, Order o) {
   List<PushSubscription> devices = db.devices.of(user)?
   for (PushSubscription d of devices) {
-    match (push.send(d, PushNotification { title: "Your order shipped", body: o.summary, open: Link("/orders/${o.id}") })) {
+    match (push.send(d, PushNotification { title: "Your order shipped", body: o.summary, open: Link("/orders/@{o.id}") })) {
       Ok(_)     => {}
       Err(Gone) => db.devices.forget(d.endpoint)?
       Failed(e) => log.warn("push not sent", failure: e)          <!-- one device's failure doesn't stop the others -->
@@ -6864,7 +6864,7 @@ Every API in this chapter has its full entry in API reference → **16. Observab
 log.info("checkout started", cartId: cart.id, items: cart.items.length)
 ```
 
-- **The message is a string literal**, with no `${}` in it, so every line of one kind is found by its message. Values go in **fields**, which are named arguments, like `cartId:` above.
+- **The message is a string literal**, with no `@{}` in it, so every line of one kind is found by its message. Values go in **fields**, which are named arguments, like `cartId:` above.
 - **A field only computes a value.** It can't write state or start a call, because a log line below `stripBelow` is removed from the production build with its fields: a field that did something would run in development and not in production. Compute the value on its own line, then log it:
 
 ```
@@ -7081,7 +7081,7 @@ test "nothing personal sits in a shared answer" {
   privacy.compare(
     Viewer { userId: asha, name: "Asha", sessionId: SessionId("s1") },
     Viewer { userId: ravi, name: "Ravi", sessionId: SessionId("s2") },
-    paths: ["/orders", "/orders/${ashaOrder}", "/account"]
+    paths: ["/orders", "/orders/@{ashaOrder}", "/account"]
   )
 }
 ```
@@ -7274,7 +7274,7 @@ This section defines the **tokens** of Laros code: how source text splits into n
 - Line endings may be `\n` or `\r\n`, and mean the same: wherever a line break of the file is part of a text, in a string, in markup or in a comment that documents a declaration, it's `\n`. The formatter writes `\n`.
 - Spaces and tabs separate tokens and are otherwise ignored. **Indentation has no meaning.**
 - A file can hold three languages: code, markup and CSS. This section covers **code**.
-- **Brackets, blocks and elements nest at most 1,000 levels deep**, counted together: a `(`, a `[`, a `{`, the `<` of a list of type arguments, an element, and a hole's `@{` or `${` each open one level. No hand-written code comes near it. Past it is a compile error, at the opening that goes one level too deep, and the code inside that opening isn't read:
+- **Brackets, blocks and elements nest at most 1,000 levels deep**, counted together: a `(`, a `[`, a `{`, the `<` of a list of type arguments, an element, and a hole's `@{` each open one level. No hand-written code comes near it. Past it is a compile error, at the opening that goes one level too deep, and the code inside that opening isn't read:
 
 ```
 error: this code nests more than 1,000 levels deep, counting brackets, blocks and elements together.
@@ -7282,7 +7282,7 @@ error: this code nests more than 1,000 levels deep, counting brackets, blocks an
 ```
 
 - **A file that isn't valid UTF-8** is one compile error, for the whole file: each broken sequence of bytes is read as one U+FFFD, the replacement character, as browsers and editors read it (the WHATWG decoder's rule: the longest start of a character that can't be finished is one U+FFFD), and the rest of the file is read as usual.
-- **A character that no token takes**, outside a string, a comment and markup text, is a compile error: `#`, a `$` that doesn't start `${`, a `\`, a typographic quote like `“` pasted from a document, an invisible character like a non-breaking space, a carriage return not followed by a line feed, or a NUL. An invisible one is named by its code point.
+- **A character that no token takes**, outside a string, a comment and markup text, is a compile error: `#`, a `$`, a `\`, a typographic quote like `“` pasted from a document, an invisible character like a non-breaking space, a carriage return not followed by a line feed, or a NUL. An invisible one is named by its code point.
 
 ```
 error: this file isn't valid UTF-8: byte 0xE9 at line 4 isn't part of any character.
@@ -7405,7 +7405,7 @@ comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
 3. Inside a comment, quotes mean nothing, so a `-->` ends the comment wherever it stands. Inside a string or a quoted attribute value, `<!--` and `-->` are text.
 4. `//` and `/* */` are comments **nowhere**:
    - in code and in a `style` block, each is a compile error, and `laros fix` turns it into `<!-- -->`. **It leaves four of them alone**, because only you know where they end: a `/*` that's never closed; a comment that holds a `<!--` or a `-->`; inside a hole, a `//` that takes the quote which closes the text around the hole, as in `title="@{<b // note">`; and, in a tag, a `//` that ends in a path or an address right before the tag's `>`, as in `<a // see https://example.com/>`, whose last `/` could belong to either. For all but the second, the advice is "Put the text between <!-- and -->, and close it with --> where the comment ends"; for the second, "Put the text between <!-- and -->, without the <!-- or --> it holds: inside a comment, those open or end one." In CSS, a stray `//` would silently drop the rule after it. A `//` inside a string, or inside a CSS `url(...)`, is part of it, not an error;
-   - **in code, an address without its quotes** isn't a comment either: a name with `://` right after it, and neither a space nor the line's end behind that, like `https://example.com/a`. The whole address is one error, and its value is the text as it's written: a `${id}` in it becomes a hole once the quotes are there. It ends before a space, a line's end, a quote, a `<`, a `,`, a `;`, or a closing bracket that it didn't open; a `.` or a `:` at its end isn't part of it. `laros fix` leaves it alone. Where no text can stand, like alone on a line of a component's body, the error is that place's own, and the only one. In a `style` block only `http` and `https` start an address, since `color://red` is a comment there, and the advice is `url("…")`;
+   - **in code, an address without its quotes** isn't a comment either: a name with `://` right after it, and neither a space nor the line's end behind that, like `https://example.com/a`. The whole address is one error, and its value is the text as it's written. In the string that the advice writes, a `${id}` in it is a hole, `@{id}`. It ends before a space, a line's end, a quote, a `<`, a `,`, a `;`, or a closing bracket that it didn't open; a `.` or a `:` at its end isn't part of it. `laros fix` leaves it alone. Where no text can stand, like alone on a line of a component's body, the error is that place's own, and the only one. In a `style` block only `http` and `https` start an address, since `color://red` is a comment there, and the advice is `url("…")`;
    - in markup text, both are plain text, as in HTML.
 5. A `-->` outside a comment is text in markup, and a compile error in code and in a `style` block.
 6. A comment directly above a declaration, on lines of its own, is its **documentation** (one that ends a line of code documents nothing): hover and `laros inspect` show it. The generated description of your public URLs, `laros.openapi.json`, carries it too; that file is *later* (API reference → **13.3 Files, folders and routes**).
@@ -7613,26 +7613,29 @@ The first four are rule 5's, the fifth rule 4's, the sixth rule 1's (for `1_` to
 
 ```ebnf
 string_lit    = `"` { char | escape | interpolation } `"` .
-interpolation = "${" Expression "}" .
-escape        = `\` ( `\` | `"` | "$" | "n" | "r" | "t" | "0" | "u{" hex_digit { hex_digit } "}" ) .
+interpolation = "@{" Expression "}" .
+escape        = `\` ( `\` | `"` | "@" | "{" | "}" | "n" | "r" | "t" | "0" | "u{" hex_digit { hex_digit } "}" ) .
 multiline_lit = `"""` { " " | tab } line_break { line } { " " | tab } `"""` .
-char          = /* any character but `"`, `\` and a line break. A `$` counts only when no `{` follows it */ .
+char          = /* any character but `"`, `\` and a line break. An `@` counts only when no `{` follows it */ .
 line          = { line_char | escape | interpolation } line_break .
-line_char     = /* any character but `\` and a line break, and no `"` that starts a `"""`. A `$` counts only when no `{` follows it */ .
+line_char     = /* any character but `\` and a line break, and no `"` that starts a `"""`. An `@` counts only when no `{` follows it */ .
 tagged_string = identifier ( string_lit | multiline_lit ) /* one token: nothing stands between the name and the quote */ .
 ```
 
 1. Strings use **double quotes only**. Single quotes and backticks are compile errors, and `laros fix` converts them. In JavaScript, a string in backticks may go on over several lines. When a backtick closes it within 500 lines, the whole of it is **one** error, whose advice is a `"""` string. `laros fix` leaves that one alone: a `"""` string leaves out the indentation that its lines share, so the text would change. A backtick that nothing closes ends at its line, and so does one after which the next backtick opens a string of its own.
-2. `${expr}` inserts the value of `expr`, which must be a **text value** (**Types**, under **Using one type where another is expected**). Anything else needs an explicit conversion, like `format.date(d)`. A `boolean` too: write `if (done) "yes" else "no"`, so the words `true` and `false` never reach a page by accident. **A value labeled `Pii` labels the whole string**: `"Hi ${user.email}"` is a `Pii<string>`. See **Types**, under **Labels**.
-3. Joining strings with `+` is a compile error. Use `${}`.
+2. **There's one way to insert a value into a text**, in a string, in page text and between the quotes of an attribute: `@{expr}` inserts the value of `expr`. To write the sign itself, put a `\` in front of it: `\@{name}` is the text `@{name}` (**Markup**, under **Back to code with @**, rule 8). In a string a `{` with no `@` in front is text, as in `"https://tile.example.com/{z}/{x}/{y}.png"`, and `@@{user}` is an `@` and then the value. **JavaScript's `${` is an error in all three places**, at the `${`, and the rest is read as if an `@{` stood there. Any other `$` is text, so `"$5"` and `"$@{price}"` need nothing, and the text `${name}` is written `$\{name\}`.
+
+   In a string, the value must be a **text value** (**Types**, under **Using one type where another is expected**). Anything else needs an explicit conversion, like `format.date(d)`. A `boolean` too: write `if (done) "yes" else "no"`, so the words `true` and `false` never reach a page by accident. **A value labeled `Pii` labels the whole string**: `"Hi @{user.email}"` is a `Pii<string>`. See **Types**, under **Labels**.
+3. Joining strings with `+` is a compile error. Use `@{}`.
 4. `\u{...}` takes **1 to 6** hex digits. The number must be a Unicode scalar value: at most `10FFFF`, and not a surrogate, `D800` to `DFFF`. Anything else is a compile error. A surrogate on its own isn't a character, and can't be encoded as UTF-8.
-5. An ordinary string sits on **one line**, and so does the code inside a `${ }`, in both kinds of string. A line break before the closing `"` or `}` is a compile error, so a quote or a brace left open is reported on its own line and doesn't swallow the code after it. Write `\n` for a line break in the text, use a `"""` string, or compute a long expression into a constant first. **A hole left open ends before the quote of the text around it.** No string starts right after a finished value: a name, a literal, a `)`, a `]` or a `}`. So when a `${ }` or an `@{ }` isn't closed on its line, the first quote after one belongs to the text around the hole. The one error is at the `${` or the `@{`, and what follows the quote reads as usual. After an operator, a `(` or a `,`, a quote starts a string, unless it's the last on its line: then it ends the text, as in `title="@{b ?? """>`. **A `"""` at the end of a line opens a string there only where that string is closed inside the hole**: the next `"""` in the file starts its line, and that line goes on to the hole's own `}`, as in `""".trim()}`. That's a hole over several lines, one error at its `${` or `@{`, and its text and everything after it read as usual. A hole that's closed on its line reads as it's written, a tagged string in it too. **A hole that holds an element isn't guessed at**, since an element's text may hold any quote: with its `}` missing, the errors are those of the text as it stands.
+5. An ordinary string sits on **one line**, and so does the code inside an `@{ }`, in both kinds of string. A line break before the closing `"` or `}` is a compile error, so a quote or a brace left open is reported on its own line and doesn't swallow the code after it. Write `\n` for a line break in the text, use a `"""` string, or compute a long expression into a constant first. **A hole left open ends before the quote of the text around it.** No string starts right after a finished value: a name, a literal, a `)`, a `]` or a `}`. So when an `@{ }` isn't closed on its line, the first quote after one belongs to the text around the hole. The one error is at the `@{`, and what follows the quote reads as usual. After an operator, a `(` or a `,`, a quote starts a string, unless it's the last on its line: then it ends the text, as in `title="@{b ?? """>`. **A `"""` at the end of a line opens a string there only where that string is closed inside the hole**: the next `"""` in the file starts its line, and that line goes on to the hole's own `}`, as in `""".trim()}`. That's a hole over several lines, one error at its `@{`, and its text and everything after it read as usual. A hole that's closed on its line reads as it's written, a tagged string in it too. **A hole that holds an element isn't guessed at**, since an element's text may hold any quote: with its `}` missing, the errors are those of the text as it stands.
 
 | Escape | Means |
 | --- | --- |
 | `\\` | A backslash |
 | `\"` | A double quote |
-| `\$` | A dollar sign, so `\${` is plain text |
+| `\@` | An `@`, so `\@{` is plain text |
+| `\{`, `\}` | A brace, so `@\{name\}` and `$\{name\}` are plain text |
 | `\n`, `\r`, `\t` | A line feed, a carriage return, a tab |
 | `\0` | The null character |
 | `\u{1F600}` | The Unicode code point in hex |
@@ -7641,14 +7644,14 @@ tagged_string = identifier ( string_lit | multiline_lit ) /* one token: nothing 
 error: this string isn't closed before the end of its line.
        Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
 
-error: this `${` isn't closed on its line.
+error: this `@{` isn't closed on its line.
        Put the expression on one line, or compute it into a constant first.
 
-error: this `${` is never closed.
+error: this `@{` is never closed.
        Close it with `}` where its code ends.
 ```
 
-The second is for a hole whose code goes on below its line: it ends after an operator, a `,` or an open bracket, or its `}` stands further down. The third is for one whose code is complete on its line, with only the `}` missing, and for one that the string's own `"` cuts off, as in `"hi ${a + "`. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
+The second is for a hole whose code goes on below its line: it ends after an operator, a `,` or an open bracket, or its `}` stands further down. The third is for one whose code is complete on its line, with only the `}` missing, and for one that the string's own `"` cuts off, as in `"hi @{a + "`. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
 
 ```
 error: strings use double quotes, and 'Saved' uses single ones.
@@ -7658,10 +7661,29 @@ error: \u{D800} is a surrogate, which isn't a character on its own.
        Write a character's code point, from 1 to 6 hex digits, at most 10FFFF and outside D800 to DFFF.
 
 error: \q isn't an escape.
-       Write \\q for a backslash and a q. The escapes are \\, \", \$, \n, \r, \t, \0 and \u{…}.
+       Write \\q for a backslash and a q. The escapes are \\, \", \@, \{, \}, \n, \r, \t, \0 and \u{…}.
+
+error: A `$` doesn't need a `\` in front.
+       - Write just the `$`.
+       - For a `\` in front of the `$`, as in a pattern, write `\\$`.
+
+error: To write the text `${`, the `\` goes in front of the braces, not in front of the `$`.
+       - Write `$\{` and `\}`, for example: `"$\{name\}"`.
+       - For a pattern that looks for the text `${`, write `\\$\\{` and `\\}`, for example: `regex("\\$\\{name\\}")`.
 ```
 
-Rule 1's names backticks too (`` `Saved` ``), and a string in backticks over several lines has an error of its own:
+The last two are for a `\$`, which JavaScript has for the text `${`. The quick fix writes what the first line says, and it isn't a safe one, since the `\` may be a pattern's own. The error for a `${`, in a string, in page text and between the quotes of an attribute:
+
+```
+error: In Laros, a value goes in `@{ }`, not in `${ }`.
+       - To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
+       - To write a `$` in front of the value, use both signs, for example: `$@{price}`.
+       - To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
+```
+
+The quick fix writes `@{`. It changes what the code does, so `laros fix` says so before it writes it: only you know whether you meant a value or the text. The second line is for the `$` of a price: JSX and Svelte show the one in `${price}`, and so do the strings of Python and Rust.
+
+Rule 1's names backticks too (`` `Saved` ``), and there a `${name}` can only be the value: the fix for `` `Hello ${name}` `` writes `"Hello @{name}"`. In single quotes it can be the value or text. So the fix for `'Hello ${name}'` changes only the quotes, to `"Hello ${name}"`, and the `${` has rule 2's error, as between double quotes. An `@{name}` is the value in whatever quotes: the fix for `'Hello @{name}'` writes `"Hello @{name}"`. A string in backticks over several lines has an error of its own:
 
 ```
 error: a string over several lines stands between `"""`, and this one between backticks.
@@ -7676,7 +7698,7 @@ A `"""` string spans lines. Its text starts on the line after the opening `"""`,
 
 ```
 string body = """
-  Hi ${name},
+  Hi @{name},
 
   Your order has shipped.
   """
@@ -7717,7 +7739,7 @@ string list = """
 ```
 PlainDate due = "2026-10-03"                    <!-- a PlainDate, checked when you compile -->
 redirect("/blog")                               <!-- a Link: the path must lead to a page -->
-Url rates = "https://api.rates.example/v1/${base}"   <!-- a Url: base is encoded for the path -->
+Url rates = "https://api.rates.example/v1/@{base}"   <!-- a Url: base is encoded for the path -->
 
 PlainDate wrong = "2026-13-40"                  <!-- error: there's no month 13 -->
 PlainDate typed = input                         <!-- error: input is a string, not a literal -->
@@ -7726,7 +7748,7 @@ PlainDate typed = input                         <!-- error: input is a string, n
 1. **A string literal where a type with a checked text form is expected is that type's literal.** The compiler reads the text when you compile, so a mistake in it is a compile error and never a failure while the app runs. The dates and times, `Duration`, `Size`, `Percent`, `Url` and `Link` are such types. The full list is in API reference → **1.1 The types at a glance**.
 2. **Where nothing says which type is expected, write the type's name around the literal**: `PlainDate("2026-10-03")`. Where an expression has an expected type is in **Types**, under **The expected type**.
 3. **Only a literal is read this way.** A `string` value where such a type is expected is a compile error that points to `T.parse(text)`, which gives a `T?`.
-4. **A `Url` or `Link` literal may insert values with `${}`.** The parts written out are checked, and each inserted value is encoded for the part of the address it's in. No other typed literal takes `${}`.
+4. **A `Url` or `Link` literal may insert values with `@{}`.** The parts written out are checked, and each inserted value is encoded for the part of the address it's in. No other typed literal takes `@{}`.
 
 ```
 error: `input` is a string, and a PlainDate is expected. Only a string literal is read as a date.
@@ -7735,11 +7757,11 @@ error: `input` is a string, and a PlainDate is expected. Only a string literal i
 
 ##### Tagged strings
 
-A name written directly before a string literal, with no space, **tags** it: `sql"select * from posts where id = ${id}"`. The name and the string are one token, `tagged_string`, so a name at the end of one line and a string on the next are two.
+A name written directly before a string literal, with no space, **tags** it: `sql"select * from posts where id = @{id}"`. The name and the string are one token, `tagged_string`, so a name at the end of one line and a string on the next are two.
 
 1. The name is a function from an npm package whose first parameter is a `TemplateStringsArray`. Any other name there is a compile error. **Only a single name tags a string.** Behind a member, a call, an index or type arguments the string is an argument: `styled.button("…")`, `css<Props>("…")`. JavaScript's string in backticks there is one error whose advice is that call, and `laros fix` leaves it alone.
-2. **Each `${}` value is handed to the function apart from the text**, never joined into it. That's what makes the line above a query with a parameter and not text with an id pasted in.
-3. **The string may be a `"""` string**, for text of several lines, like a query: `sql"""`, the lines, then the closing `"""`. Each `${}` is still handed over apart from the text.
+2. **Each `@{}` value is handed to the function apart from the text**, never joined into it. That's what makes the line above a query with a parameter and not text with an id pasted in.
+3. **The string may be a `"""` string**, for text of several lines, like a query: `sql"""`, the lines, then the closing `"""`. Each `@{}` is still handed over apart from the text.
 4. A tagged string is a call into a package, so it follows every rule of one. See **Expressions**, under **Calls**, and API reference → **7.3 npm packages and JavaScript**.
 
 #### Booleans, null and nothing
@@ -7922,7 +7944,7 @@ A `never` expression fits **wherever any type is expected**. That's why `raise e
 
 ```
 function never unknownPlan(string name) {
-  panic("no plan is called ${name}")
+  panic("no plan is called @{name}")
 }
 ```
 
@@ -8139,8 +8161,8 @@ union Account = type User | type Admin
 
 function string greeting(Account who) {
   return match (who) {
-    User u  => "Hi ${u.name}"
-    Admin a => "Hi ${a.name}. You have ${a.permissions.length} permissions."
+    User u  => "Hi @{u.name}"
+    Admin a => "Hi @{a.name}. You have @{a.permissions.length} permissions."
   }
 }
 ```
@@ -8525,7 +8547,7 @@ Every case of `RequestError`, `Denial` and `GiveUp`, the standard error types an
 record User { UserId id; string name; Pii<string> email }
 
 Pii<string> email = user.email
-Pii<string> greeting = "Hi ${user.email}"              <!-- text built from a Pii is a Pii -->
+Pii<string> greeting = "Hi @{user.email}"              <!-- text built from a Pii is a Pii -->
 Pii<boolean> same = user.email == other.email          <!-- and so is a comparison -->
 
 string plain = user.email                              <!-- error: a label comes off only with reveal -->
@@ -8539,7 +8561,7 @@ A **label** wraps a type and follows the value through your code. **`Pii<T>` is 
 | `Pii<T>` | Personal data, like an email. Where it may go, and where it's refused, is in API reference → **4.1 `Pii<T>`** |
 
 1. **A label sticks through everything the base type can do.** The methods and operators of the base type apply to a labeled value, and the result carries the label: `user.email.toLowerCase()` is a `Pii<string>`, `user.email.length` a `Pii<number>`, and a record with a labeled field carries it as a whole. An argument, or the other operand, takes the label: `user.email == typed` is a `Pii<boolean>`. A lambda passed to such a method takes the label on its parameters: on a `Pii<List<string>>`, `emails.filter((Pii<string> e) => e.endsWith("@example.com"))` is a `Pii<List<string>>`.
-2. **A label follows text built from the value.** A string with a `Pii` inserted by `${}`, the result of `html.render` on markup that shows one, `text.csv` with one in a field, and `json.stringify` of a value that holds one are each a `Pii<string>`. So a label can't be lost by passing the value through a helper that builds text.
+2. **A label follows text built from the value.** A string with a `Pii` inserted by `@{}`, the result of `html.render` on markup that shows one, `text.csv` with one in a field, and `json.stringify` of a value that holds one are each a `Pii<string>`. So a label can't be lost by passing the value through a helper that builds text.
 3. **A plain value can be used where a labeled one is expected**, and it takes the label: `Pii<string> email = "asha@example.com"`. The reverse never holds. See **Using one type where another is expected**.
 4. **`value.reveal("reason")` removes the label** and gives the plain value. The reason is a string literal, and `laros inspect` lists every one.
 5. **A labeled value is never used where its base type is expected**: not as the argument of a function that takes a plain `string`, and not to fill a plain field. Give the function or the field the labeled type, or `reveal`.
@@ -8841,7 +8863,7 @@ List<string> known = ["Asha", "Ravi"]
 List<string?> maybe = known                <!-- error: a List<string> isn't a List<string?> -->
 ```
 
-A **text value** is a `string`, a `number`, or a newtype of one. It's the one definition: `${ }` in a string, `@{ }` in markup and an attribute that takes text each use it.
+A **text value** is a `string`, a `number`, or a newtype of one. It's the one definition: `@{ }` in a string, `@{ }` in markup and an attribute that takes text each use it.
 
 A value of type `A` can be used where `B` is expected **only** when:
 
@@ -9292,7 +9314,7 @@ SignatureParam = ReturnType identifier "(" [ Params ] ")" .
 
 ```
 function string greet(string name, string greeting = "Hello") {
-  return "${greeting}, ${name}!"
+  return "@{greeting}, @{name}!"
 }
 
 greet("Asha")
@@ -9540,8 +9562,8 @@ TestDecl       = "test" string_lit Block .
 5. **`tokens` and `theme`.** A group holds tokens, never another group. A token's value is a string, whose text is the CSS value, or a number with or without a CSS unit, like `4px`, `1.5rem` or `700`: the lexer reads a token's value in its own mode, as it reads CSS, so `4px` is one token there. In code, a number takes only the units in **Unit literals**. See **Lexical structure**, under **Numbers**, rule 5.
 6. **`config`.** A setting is `name: value`, and a block `name { ... }` groups settings. In a block that's a map, like `redirects`, the name is the map's key, and it can be a string. `env` holds declarations, each with an optional `public` in front, and an optional attribute like `@masked` before that. **`env` is never a setting's name**, so `env: { … }`, as other tools write it, is an error at its `:`, and what's in its braces is read as variables. What each setting's value may be is in API reference → **17. Configuration, setting by setting**.
 7. **`metric`.** The type is `Counter`, `Gauge` or `Histogram`, with the label record as its first type argument.
-8. **`test`.** The name is a string of plain text, with no `${}`, since a test is listed and picked by it before any test runs. The body is a block. `assert`, `mock` and `provide` are statements only inside it. See **Statements**, under **Statements in a test**.
-9. **`messages`** is *later*, with translations. Its design: every message has parentheses, even one with no parameters, and its text in your default language follows `=`: `signOut() = "Sign out"`. That text may be the empty string, `""`, written on purpose: only a message with no text is an error. A long text may be a `"""` string. A `${ }` in a message's text is a compile error that says to write `{name}`: a message's parameters are written the ICU way, and a translator can't translate code. The text is ICU MessageFormat, and it's checked against the parameters with the same checks as a translation. A parameter is a `string` or a `number`, and has no default. In v1, an app has one language and writes its text in markup. The words `messages` and `t` stay reserved for it. The whole design is in API reference → **20.4 Translations *(later)***.
+8. **`test`.** The name is a string of plain text, with no `@{}`, since a test is listed and picked by it before any test runs. The body is a block. `assert`, `mock` and `provide` are statements only inside it. See **Statements**, under **Statements in a test**.
+9. **`messages`** is *later*, with translations. Its design: every message has parentheses, even one with no parameters, and its text in your default language follows `=`: `signOut() = "Sign out"`. That text may be the empty string, `""`, written on purpose: only a message with no text is an error. A long text may be a `"""` string. **A message has a format of its own**, ICU's, which translators' tools expect: a parameter is written `{name}` there, so an `@{ }` in a message's text is a compile error that says so. The text is ICU MessageFormat, and it's checked against the parameters with the same checks as a translation. A parameter is a `string` or a `number`, and has no default. In v1, an app has one language and writes its text in markup. The words `messages` and `t` stay reserved for it. The whole design is in API reference → **20.4 Translations *(later)***.
 
 Providers, scheduled work and endpoints aren't separate declarations. They're functions with attributes: `@provides`, `@schedule` and `expose`. A queued job, `@queue`, is *later*: see API reference → **5.5 Scheduled work**.
 
@@ -9740,7 +9762,7 @@ error: a condition can't declare a variable.
 
 `+`, `-`, `*`, `/` and `%` work on `number`, with JavaScript's number arithmetic.
 
-1. `+` on strings is a compile error. Use `${}`.
+1. `+` on strings is a compile error. Use `@{}`.
 2. `%` is the **modulo** operator, and only that: `count % 2` is a remainder. A percent is written with its unit, like `40pct`. See **Lexical structure**, under **Unit literals**.
 3. **Unit values, amounts of money and moments in time have their own rules**, each in **Types**: a `Duration` adds to a `Duration` and to an `Instant`; two amounts add only when the compiler can see they're in one currency. See **Unit types**, **Money and Currency** and **Dates and times**.
 
@@ -9935,7 +9957,7 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 - **List literals**: `[1, 2, 3]`. **Map literals**: `{ "Asha": 21 }`. Sets are built with a call: `Set("a", "b")`.
 - Number, string and unit literals are in **Lexical structure**. So is the rule that **a string literal is another type's literal where that type is expected**, as in `PlainDate due = "2026-10-03"`: see **A string literal as another type's literal**.
 - A `{` after a type name starts a record literal. Any other `{` in an expression starts a map literal, with three exceptions.
-- **Where a type from an npm package is expected, braces build that package's object**: `{ mode: Payment, quantity: 1 }`. The keys are the object's field names, written bare, and each value is checked against its field. No type name is written. A member of a package's tagged union is built by its case name, in the shape of a record literal: `System { content: "Answer briefly." }`. **A field whose name is a reserved word is written quoted** there, beside the bare ones: `{ mode: Payment, "function": tool }`. So where a key is a string with no `${ }` in it, a bare key that names nothing in scope is an error only once the expected type is known to be a map. See API reference → **7.3 npm packages and JavaScript**.
+- **Where a type from an npm package is expected, braces build that package's object**: `{ mode: Payment, quantity: 1 }`. The keys are the object's field names, written bare, and each value is checked against its field. No type name is written. A member of a package's tagged union is built by its case name, in the shape of a record literal: `System { content: "Answer briefly." }`. **A field whose name is a reserved word is written quoted** there, beside the bare ones: `{ mode: Payment, "function": tool }`. So where a key is a string with no `@{ }` in it, a bare key that names nothing in scope is an error only once the expected type is known to be a map. See API reference → **7.3 npm packages and JavaScript**.
 - **Where either an expression or a block may follow**, directly after `=>`, after the condition of an `if` and after `else`, a `{` opens a block, unless what's inside it is a map's entries. An entry, `key: value`, can't start a statement, so the compiler knows which it's reading by the first `:`. An empty `{}` is a map where a `Map` is expected, and an empty block anywhere else.
 - **Where a form's `start:` expects its input, braces set some of its fields by name**, also as a lambda's value: `start: () => { id: random.uuid(), title: "" }`. See API reference → **11.1 Forms**.
 
@@ -10033,7 +10055,7 @@ if (p.why is Offline) { ... }
    ```
    function string label(Account who) {
      if (who is Admin) {
-       return "Admin ${who.name}"
+       return "Admin @{who.name}"
      }
      return who.name                  <!-- who is a User here -->
    }
@@ -10650,7 +10672,7 @@ number area = match (shape) {
 | `_` | Anything | Nothing |
 | `x` | Anything | `x` |
 | `Viewer v` | A value of that type. On a nullable, any value that isn't `null`. On a union, the type case `Viewer`. On a package's value, an instance of that class | `v` |
-| `42`, `-1`, `"admin"`, `true` | Exactly that value. A string here holds no `${}`: it's a value to compare with, not one to work out | Nothing |
+| `42`, `-1`, `"admin"`, `true` | Exactly that value. A string here holds no `@{}`: it's a value to compare with, not one to work out | Nothing |
 | `null` | `null` | Nothing |
 | `Circle(r)` | The `Circle` case | Its fields, in order |
 | `TitleError(Empty)` | The type case `TitleError`, when its value matches the pattern inside | Whatever the inner pattern binds |
@@ -10797,7 +10819,7 @@ A read's value can go back to `Pending` while it still has its previous value: i
 derived string label = match (posts) {
   Pending    => "Loading…"
   Failed     => "Couldn't load the posts"
-  Done(list) => "${list.length} posts"
+  Done(list) => "@{list.length} posts"
 }
 ```
 
@@ -11080,11 +11102,11 @@ Inside markup, `@` switches to code **before these constructs only**:
 1. Their bodies are **code**, so a tag inside one switches to markup again.
 2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. **A misspelling of `else` there, or another language's word for it**, like `esle`, `Else` or `elif`, is an error as well, and is read as the `else`, if a `{` follows it, or an `if (…)` or a `(…)` and then a `{`: "Did you mean `else`?", or with a condition "Write `else if (…) { … }` instead." With anything else after it, it's text. An `else` straight after the block of the chain's last `else` is an error too: it has nothing to continue. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue.
 3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces, line breaks and comments allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. To show an `@` that would switch to code or be that error, put a `\` in front of it (rule 8): `\@if (`, `\@if x` and `\@{`. **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {`, `@elsif (…) {` and `@elif (…) {` get what Laros has instead: `@for (Todo todo of todos; key todo.id) { … }`, for `@while` too, `@match (x) { … }`, `@if (!a) { … }`, and `else if (b) { … }`. Without the `{` they're text, like `@watch (new)`.
-4. Inside a **quoted attribute value**, only `@{` switches to code (a `${` is an error: see **Attributes**), and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
+4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
 5. **A brace on its own in text is an error**, a `{` and a `}` alike, and so is an `if`, a `for` or a `match` with parentheses and a `{` after it, on its line or below it: that one lacks its `@`. `\{` and `\}` write a real brace (rule 8). In a quoted attribute value only a name in braces is an error (**Text**, rule 1).
 6. **Outside a tag's content you're in code already**, so `if`, `else`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. **Writing `@if`, `@else`, `@for` or `@match` there is an error**, one at the `@`, with a safe fix that drops it (`laros fix`). The parser reads past it as `if`, `else`, `for` or `match`, so nothing after it breaks. **`@catch` is an error there too**, since it stands only inside a `<Boundary>`: see **@catch**, rule 1. **So is `@{ }`**: in code, after `=>` as anywhere else, it's a compile error that says what to write.
 7. **`if`, `else`, `for`, `match` and `catch` are never attribute names**, so `@catch (err, ctx)` is always the fallback of a `<Boundary>`.
-8. **A `\` in front of an `@`, a `{` or a `}` writes the sign itself**, in text and in a quoted attribute value: `\@{name}` shows `@{name}`. It's the one escape there. Any other `\` is text, as in `C:\dir`, and `@@` is two signs, so `/@@{user}` is an `@` and then the value.
+8. **A `\` in front of an `@`, a `{` or a `}` writes the sign itself**, in text, in a quoted attribute value and in a string: `\@{name}` shows `@{name}`. In text and in an attribute it's the one escape. Any other `\` is text there, as in `C:\dir`, and `@@` is two signs, so `/@@{user}` is an `@` and then the value.
    - **`\@{` takes its `}` along**, so `\@{name}` needs no other `\`. It's the `}` that would close it, and both stand in the text of the same element, whatever elements are between them: `\@{<b>x</b>}` is right, and a `}` inside the `<b>` is an error of its own. Everything else goes sign by sign, so `\@if (x)` needs a `\{` and a `\}` for its block.
    - **Two `\` in front of a sign write one**, and the sign then does what it always does: `C:\\@{dir}` is `C:\` and the value. In a longer row each two write one, and one that's left over belongs to the sign. With no sign behind them they all stay: `\\server`.
 
@@ -11224,7 +11246,7 @@ There's no automatic fix: only you know which element to change.
 
 ### Text
 
-1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment. **A bare `{` or `}` in text is an error**, since visitors would see it: a value goes in `@{name}`. For a brace that's meant to be seen, write `\{` or `\}`. Any other `\` is text. Text with many braces, like a piece of code, goes in a string: `@{"""…"""}`. **In a quoted attribute value only a name in braces is an error**, or a path like `{user.name}`, each on its own and wherever it stands: `title="Hello {name}"` was most likely meant for the value, `title="Hello @{name}"`, and `value="{count}"` for `value=@{count}`. As text, it's written `\{name\}`, so a pattern writes `\p\{L\}`, and `\\{` where the regular expression needs a `\{`. Any other brace there is text, as in JSON or in `[0-9]{4}`, and a `${` has an error of its own (**Attributes**).
+1. Text inside a tag is plain text. HTML character references, like `&lt;` and `&amp;`, work in text and in quoted attribute values. A literal `<` in text is written `&lt;`, because inside markup a `<` always belongs to a tag or a comment. **A bare `{` or `}` in text is an error**, since visitors would see it: a value goes in `@{name}`. For a brace that's meant to be seen, write `\{` or `\}`. Any other `\` is text. Text with many braces, like a piece of code, goes in a string: `@{"""…"""}`. **In a quoted attribute value only a name in braces is an error**, or a path like `{user.name}`, each on its own and wherever it stands: `title="Hello {name}"` was most likely meant for the value, `title="Hello @{name}"`, and `value="{count}"` for `value=@{count}`. As text, it's written `\{name\}`, so a pattern writes `\p\{L\}`, and `\\{` where the regular expression needs a `\{`. Any other brace there is text, as in JSON or in `[0-9]{4}`. A `${` has an error of its own, in page text too (**Lexical structure**, under **Strings**, rule 2).
 2. Bare text can't sit at the top level of a component's, a page's or a layout's body, which is code, so words typed there, like `Hello there`, are reported as text in the wrong place, once for the whole line. Words that begin with a type, like `int a` or `int a, b`, are a declaration there too (**Declarations**, under **Values**). A block that produces markup, like an `if`'s or a `for`'s in a component, is code too, and gives the same error. Put it inside a tag, or write it as a string. **In a function's body**, where markup can't go, the same two words are a declaration that stops after its name, and get that message: `there` has no starting value (**Declarations**, under **Values**).
 3. In a block that produces markup, a string on a line of its own renders as text, like any markup statement. See **Markup statements**.
 
@@ -11315,7 +11337,7 @@ A `@{ }` can hold several statements:
 ```
 <p>@{
   number left = tasks.count((Task t) => !t.done)
-  "${left} left"
+  "@{left} left"
 }</p>
 ```
 
@@ -11471,22 +11493,18 @@ ConstDecl    = Type identifier "=" Expression .
 - **On the value's own line**, it closes the value: `class="a"id="b"` is two attributes. The one exception is a `"` straight after a `=` with neither white space, a comment, `/>` nor `>` after it, as in `class="a id="b"` and `class="a href="/about"`: that one opens the next value, so the first was left open. In `href="/search?q="` it closes.
 - **On a later line**, it closes the value if white space, a comment, `/>`, `>` or the end of the file comes after it. Otherwise it opens something else, like a link's path or a string in code, and this value was left open.
 
-A `@{ }` inside the quotes closes on the line it opens on, as a string's `${ }` does. Longer code goes in a constant first, or the attribute takes its whole value from `name=@{…}`.
+An `@{ }` inside the quotes closes on the line it opens on, as a string's does. Longer code goes in a constant first, or the attribute takes its whole value from `name=@{…}`.
 
-**`${` in the quotes is an error.** It's how a string writes a value. With `href="/blog/${slug}"`, the page would hold the sign and the code, and the link would lead nowhere. It's one error, at the `${`, and the rest is read as if an `@{` stood there. Any other `$` is text, so `title="$5"` and `title="$@{price}"` need nothing. The text `${name}` itself is written `$\{name\}` (**Back to code with @**, rule 8).
+**JavaScript's `${` in the quotes is an error**, as it is in a string (**Lexical structure**, under **Strings**, rule 2). With `href="/blog/${slug}"`, the page would hold the sign and the code, and the link would lead nowhere. In page text and in the quotes, one with a `\` in front is told another way, since `\${name}` is the text `${name}` in JavaScript:
 
 ```
-error: Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`.
-       - To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
-       - To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
-
-error: Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`.
+error: In Laros, a value goes in `@{ }`, not in `${ }`.
        - To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
        - To insert a value, write `@{ }` instead, for example: `@{name}`.
        - To write a `\` and then a value, double the `\`, for example: `\\@{name}`.
 ```
 
-The quick fix writes `@{`. It changes what the code does, so `laros fix` says so before it writes it: only you know whether you meant a value or the text. The second is for a `\` in front, as in `\${name}`, which is the text `${name}` in JavaScript. It has no quick fix, since `\@{name}` is a text here too.
+It has no quick fix, since `\@{name}` is a text here too.
 
 ```
 error: this attribute value is never closed.
@@ -12363,7 +12381,7 @@ import "leaflet/dist/leaflet.css"                            <!-- a package's st
 
 **Where a file is found**
 
-2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases. **A path is plain text**: it's read before any code runs, so it holds no `${}`, and it's never empty. The same holds for a name written as a string, in rule 6.
+2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases. **A path is plain text**: it's read before any code runs, so it holds no `@{}`, and it's never empty. The same holds for a name written as a string, in rule 6.
    **A `..` may stand anywhere in it, and goes up one folder from where the path is by then**: `~/lib/x/../b` is `~/lib/b`, whether or not there is a folder `x`. **A path never climbs above the project root**, not even to come back down: `~/x/../../b` is the error "~/x/../../b leads out of the project", with "Write a path that stays inside the project, starting with ./, ../ or ~/."
    **An import has one form, so two of JavaScript's at once are two imports**: `import React, { useState } from "react"` is one error over the names, "Write two imports: `import React from "react"` and `import { useState } from "react"`.", and `import React, * as All from "react"` is the same. Every name counts as declared, and `laros fix` writes the two.
 3. Leave off the `.lr` extension. A binding file is the one file imported with its extension, `.ts`: see **Binding files**.
@@ -12698,7 +12716,7 @@ expose function Result<Link, PayError> startCheckout(PayOrder p) requires Viewer
   ...
   Stripe.Checkout.Session s = stripe.checkout.sessions.create(
     { mode: Payment, line_items: order.items.map((CartLine l) => lineItem(l)), client_reference_id: order.id.value, success_url: Link("/thanks").absolute.text },
-    { idempotencyKey: "${p.order}:${placed.attempt}" }                <!-- a key of your own: it never shifts -->
+    { idempotencyKey: "@{p.order}:@{placed.attempt}" }                <!-- a key of your own: it never shifts -->
   ).orUnavailable("Stripe answers every valid session")?
   ...
 }
@@ -12803,15 +12821,15 @@ regex("^hello", ignoreCase: true)        <!-- a flag is a named argument -->
 regex(userInput)                         <!-- error: not a string literal -->
 ```
 
-1. The argument is a string literal with no `${}` in it. Anything else is a compile error, because there would be no pattern to check until the program runs.
-2. The pattern is the string's **value**, and it follows JavaScript's regular-expression syntax, in Unicode mode. A Laros string writes a backslash as `\\`, so the pattern `\d+` is written `"\\d+"`. A mistake in the pattern is a compile error at the literal.
+1. The argument is a string literal with no `@{}` in it. Anything else is a compile error, because there would be no pattern to check until the program runs.
+2. The pattern is the string's **value**, and it follows JavaScript's regular-expression syntax, in Unicode mode. A Laros string writes a backslash as `\\`, so the pattern `\d+` is written `"\\d+"`. In a string, `\{` is only a `{`, so a brace that the pattern looks for is `\\{`: `regex("\\$\\{name\\}")` finds the text `${name}`. A mistake in the pattern is a compile error at the literal.
 3. A pattern built while the program runs has no form in v1.
 4. **A `Regex` isn't data**: it can't travel between a server and the browser, be saved in a `local` field, or be compared with `==`.
 5. What `regex` gives, its flags, and the string methods that take a `Regex` are in API reference → **1.12 `Regex` and `RegexMatch`**.
 
 ```
 error: regex needs its pattern as a string literal, so it can be checked when you compile.
-       Write the pattern in quotes, with no ${} in it.
+       Write the pattern in quotes, with no @{} in it.
 ```
 
 ## Attributes
@@ -13045,7 +13063,7 @@ They come first because they let you guess most of the library.
 | 3 | **Updating pairs exist only on collections**: the verb updates a `mut`, the past participle returns a copy | `append` / `appended` |
 | 4 | **`.with(…)` copies a value with one part changed** | `user.with(username: "asha")`, `date.with(day: 1)` |
 | 5 | **`T.parse(text)` gives a `T?`**: one text form, never a guess, never a panic | `PlainDate.parse(input)`, `Currency.parse("EUR")` |
-| 6 | **A string literal where a type with a checked text form is expected is that type's literal**, checked when you compile; `Url` and `Link` literals may insert `${}` values, encoded | `redirect("/blog")`, `PlainDate("2026-10-03")`, `getByRole("button")` |
+| 6 | **A string literal where a type with a checked text form is expected is that type's literal**, checked when you compile; `Url` and `Link` literals may insert `@{}` values, encoded | `redirect("/blog")`, `PlainDate("2026-10-03")`, `getByRole("button")` |
 | 7 | **`.text` is the one text form** that `T.parse` reads back. One exception, on purpose: an outside `Link`'s text doesn't read back through `Link.parse` (chapter 1.15) | `date.text`, `url.text`, `link.text` |
 | 8 | **A lookup gives `null` for "not there"**, never `-1` | `list.indexOf("a")` |
 | 9 | **Positional parameters come first and are always passed. Options follow, each passed by name**; one with a default may be left out | `navigate("/todos", replace: true)` |
@@ -13289,7 +13307,7 @@ http.get<ExchangeRate>("https://api.rates.example/latest")   <!-- a Url literal:
 
 > **1. A string literal where a type with a checked text form is expected is that type's literal**, checked when you compile. These types have one: `PlainDate`, `PlainTime`, `PlainDateTime`, `Instant`, `ZonedDateTime`, `TimeZone`, `Duration`, `Size`, `Percent`, `Url` and `Link`.
 >
-> **2. A `Url` or `Link` literal may insert values with `${}`**, each one encoded.
+> **2. A `Url` or `Link` literal may insert values with `@{}`**, each one encoded.
 >
 > Both are rules of the language, with their errors: Language specification → **Lexical structure**, under **Strings**. So is a third that makes values: **a record with no fields is written by its name alone**, as in `Err(NotFound)` (Language specification → **Types**, under **Records**).
 
@@ -13312,10 +13330,10 @@ http.get<ExchangeRate>("https://api.rates.example/latest")   <!-- a Url literal:
 | `number? indexOf(string part, from: number = 0)`, `lastIndexOf(…)` | Where the first or last occurrence starts, or `null` | `from:` a whole number; `0` (from the end for `lastIndexOf`) | `s.indexOf("@") ?? 0` | v1 | `indexOf` (`-1`) |
 | `string take(number n)`, `takeLast(n)`, `skip(n)`, `skipLast(n)` | The first or last `n` characters, or all but them; past the end takes everything. A joined emoji can be cut: use `text.graphemes` for text a person reads | | `title.take(60)` | v1 | `slice`, `substring` |
 | `List<string> split(string or Regex separator)` | The pieces between separators; `""` gives `[""]` | | `"a, b".split(regex(",\\s*"))` | v1 | `split` |
-| `string replaceAll(string or Regex find, with: …)` | Replaces every occurrence. `with` is plain text (`$` is a dollar sign) or a function of the match | `with:` a `string` or `(RegexMatch m) => string`; required | `s.replaceAll(regex("(\\d+)"), with: (RegexMatch m) => "#${m.groups[0] ?? ""}")` | v1 | `replaceAll`, `replace(/x/g, …)` |
+| `string replaceAll(string or Regex find, with: …)` | Replaces every occurrence. `with` is plain text (`$` is a dollar sign) or a function of the match | `with:` a `string` or `(RegexMatch m) => string`; required | `s.replaceAll(regex("(\\d+)"), with: (RegexMatch m) => "#@{m.groups[0] ?? ""}")` | v1 | `replaceAll`, `replace(/x/g, …)` |
 | `string replaceFirst(string or Regex find, with: …)` | Replaces the first occurrence | as above | `s.replaceFirst("-", with: " ")` | v1 | `replace` |
 | `RegexMatch? find(Regex pattern)`, `List<RegexMatch> findAll(Regex pattern)` | The first match, or every match | | `findAll(regex("#(\\w+)"))` | v1 | `match`, `matchAll`, `exec` |
-| `string padStart(number length, with: string = " ")`, `padEnd(…)` | Pads to that many characters | `with:` any text; `" "` | `"${n}".padStart(3, with: "0")` | v1 | the same |
+| `string padStart(number length, with: string = " ")`, `padEnd(…)` | Pads to that many characters | `with:` any text; `" "` | `"@{n}".padStart(3, with: "0")` | v1 | the same |
 | `string repeat(number times)` | The text that many times | | `"-".repeat(20)` | v1 | `repeat` |
 | `string normalize(form: NormalForm = Nfc)` | Unicode normalization, so `é` typed two ways compares equal | `form:` `Nfc`, `Nfd`, `Nfkc`, `Nfkd`; `Nfc` | `name.normalize()` | v1 | `normalize` |
 | `number compare(string other)` | `Comparable`, by code point: `"Z"` before `"a"`. For names people read, `text.compare` | | `a.compare(b) < 0` | v1 | `<` on strings |
@@ -13384,7 +13402,7 @@ A `number` has no other members. Arithmetic is in `math`, display in `format.num
 | `string join(string separator)` | On strings or numbers; the separator is required | `names.join(", ")` | v1 | `join` |
 | `List.range(number from, number to)` | Whole numbers from `from` up to `to`, `to` left out | `List.range(0, 5)` | v1 | `Array.from({ length })` |
 
-The callbacks of `map`, `filter`, `forEach`, `count`, `any`, `all`, `find` and `indexWhere` may take a second parameter, the position: `names.map((string n, number i) => "${i + 1}. ${n}")`.
+The callbacks of `map`, `filter`, `forEach`, `count`, `any`, `all`, `find` and `indexWhere` may take a second parameter, the position: `names.map((string n, number i) => "@{i + 1}. @{n}")`.
 
 ```
 error: sorted() needs items that are Comparable, and User isn't.
@@ -13691,7 +13709,7 @@ error: a ZonedDateTime moves with .plus(...), so a calendar day and 24 hours can
 | `PlainDateTime at(PlainTime t)` | `PlainDate` | That date at that time | `date.at(PlainTime("09:00"))` | v1 | |
 | `PlainDate.of(number year, number month, number day)`, `PlainTime.of(number hour, number minute, second: number = 0)`, `PlainDateTime.of(…)` | | From numbers, as a `T?`: `null` when there's no such date or time | `PlainDate.of(y, m, d).orError(BadDate)?` | v1 | `new Date(y, m - 1, d)` |
 | `T.parse(string text)` | every date type and `TimeZone` | The one text form, as a `T?` | `PlainDate.parse(form.birthday)` | v1 | `Date.parse` |
-| `string text` | every date type and `TimeZone` | The one text form | `"report-${today.text}.csv"` | v1 | `toISOString` |
+| `string text` | every date type and `TimeZone` | The one text form | `"report-@{today.text}.csv"` | v1 | `toISOString` |
 | `boolean a == b` | `ZonedDateTime` | The same instant **and** the same zone; `a.instant == b.instant` for the same moment | `meeting.instant == other.instant` | v1 | `equals` |
 | `TimeZone.utc`, `string id` | `TimeZone` | The UTC zone; a zone's IANA name | `zone.id` | v1 | |
 
@@ -13737,11 +13755,11 @@ error: a regex flag is written as true or false, so the pattern can be checked w
 
 | Member | Does | Example | Status | Replaces |
 | --- | --- | --- | --- | --- |
-| `Url(string literal)` | A literal, checked when you compile: `http` or `https`; `${}` values encoded | `Url("https://api.example.com/v1/users/${id}")` | v1 | `new URL(text)` |
+| `Url(string literal)` | A literal, checked when you compile: `http` or `https`; `@{}` values encoded | `Url("https://api.example.com/v1/users/@{id}")` | v1 | `new URL(text)` |
 | `Url? Url.parse(string text)` | An absolute `http` or `https` URL from text, or `null` | `Url.parse(s.url ?? "")` | v1 | `new URL`, which throws |
 | `scheme`, `host`, `number? port`, `path`, `Map<string, List<string>> query`, `string? hash`, `text` | Its parts | `site.host == "github.com"` | v1 | `URL`'s fields |
 | `Url with(path: string, query: Map<string, List<string>>, hash: string?)` | A copy with parts changed; each an option | `api.with(path: "/v1/orders")` | v1 | setting `pathname` |
-| `Url withQuery(string name, string value)` | A copy with one query parameter set | `search.withQuery("page", "${n}")` | v1 | `searchParams.set` |
+| `Url withQuery(string name, string value)` | A copy with one query parameter set | `search.withQuery("page", "@{n}")` | v1 | `searchParams.set` |
 | `Url? resolve(string relative)` | A relative address resolved against this one; `null` when the result isn't `http` or `https` | `base.resolve("../img.png")` | v1 | `new URL(rel, base)` |
 | `Url.encode(string text)`, `string? Url.decode(string text)` | Encodes text for one part of a URL, and back | `Url.encode(q)` | v1 | `encodeURIComponent` |
 
@@ -13778,7 +13796,7 @@ Link pay = Link.from(Url.parse(checkout.url ?? "").orBug("Stripe gives an addres
 | `Link Link.from(Url url)` | A link to an outside address computed while running | `Link.from(session.url)` | v1 | |
 | `Link Link.here(…)` | This page's own address with the named `url` fields set; a click on it sets those fields and doesn't navigate (no new copy of the page is fetched). **In a component, it may name the `url` fields of the page it's rendered on**, checked against each page that renders it, so a pager can be a component | `Link.here(show: Open)` | v1 | hand-written `?show=open` |
 | `string text` | Its address as written | `link.text` | v1 | |
-| `Url absolute` | An in-app link as a full address, from the `publicUrl` setting; on an outside link, its own address (a `mailto:` or `tel:` one's too) | `Link("/orders/${order}").absolute` | v1 | gluing `env.publicUrl` to a path |
+| `Url absolute` | An in-app link as a full address, from the `publicUrl` setting; on an outside link, its own address (a `mailto:` or `tel:` one's too) | `Link("/orders/@{order}").absolute` | v1 | gluing `env.publicUrl` to a path |
 
 **`Link.parse(text)` gives a `Link` only when all three hold**; otherwise `null`:
 
@@ -13982,7 +14000,7 @@ A function with `reports S` answers once, with its result: a public URL never se
 | `Result<U, E> map(f)` | Turns the `Ok` value | both | `parsed.map((Row r) => r.total)` | v1 | |
 | `Result<T, F> mapError(f)` | Turns the `Err` value into a different error. An error that already fits the caller's error type needs none: `?` passes it | both | `checkTitle(t).mapError((TitleError e) => BadTitle)?` | v1 | |
 | `T orBug(string reason)` | The value; an `Err` becomes a `Bug`, logged with the reason | both | `json.parse<Config>(text).orBug("the file is ours")` | v1 | |
-| `Result<T, never> orUnavailable(string reason)` | An `Err` becomes the platform failure `GaveUp(Unavailable)`: "this error means the service is down" | server | `stripe.refunds.create({ payment_intent: pi }, { idempotencyKey: "refund-${pi}" }).orUnavailable("Stripe answers every valid refund")?` | v1 | |
+| `Result<T, never> orUnavailable(string reason)` | An `Err` becomes the platform failure `GaveUp(Unavailable)`: "this error means the service is down" | server | `stripe.refunds.create({ payment_intent: pi }, { idempotencyKey: "refund-@{pi}" }).orUnavailable("Stripe answers every valid refund")?` | v1 | |
 
 **Where the `?` goes after one of these.** A call that can also fail for platform reasons, like an `http` call, carries one `?`, at the end of its chain:
 
@@ -14287,7 +14305,7 @@ error: format.money takes a Money, and s.revenueMinor is a number. Write Money(s
 
 | API | Does | Options · default | Example | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
-| `string html.escape(string text)` | Text made safe to put inside HTML or XML, text or attribute: `&`, `<`, `>`, `"` and `'` become entities | | `"<title>${html.escape(p.title)}</title>"` | v1 | hand-escaping, broken feeds |
+| `string html.escape(string text)` | Text made safe to put inside HTML or XML, text or attribute: `&`, `<`, `>`, `"` and `'` become entities | | `"<title>@{html.escape(p.title)}</title>"` | v1 | hand-escaping, broken feeds |
 | `SafeHtml html.sanitize(string text, allow: HtmlProfile = Rich)` | Removes anything dangerous, with **DOMPurify**: in the browser over its own DOM; **on a server over jsdom**, at a version the toolchain pins, loaded at its first use and in the server bundle only where server code can reach the sanitizer. Both apply the same rules (two parsers may write the same safe HTML slightly differently). **It fails closed**: with no DOM it can use, it panics and never returns its input, and a request whose `SafeHtml` can't be sanitized fails as a `Bug`. **Not in a worker**: a compile error. Links keep their `href` (web, `mailto:`, `tel:` and relative only) and lose `target`. **In the browser it pulls in DOMPurify: 11.5 kB compressed** | `allow:` `Rich` (no forms, no inputs, no `style`, no SVG, no MathML) or `Inline` (`b`, `strong`, `i`, `em`, `u`, `s`, `mark`, `code`, `sub`, `sup`, `br`, `span`, `a`); `Rich` | `html.sanitize(comment.body, allow: Inline)` | v1 | `innerHTML` with DOMPurify |
 | `SafeHtml html.unsafe(string text, string reason)` | Inserts HTML with **no check**. The reason is a string literal; `laros inspect` lists every call | | `html.unsafe(svgFromOurBuild, "made by our own build step")` | v1 | `innerHTML` |
 | `string html.render(Markup m)` | Markup to an HTML string, from the values passed, for emails and documents. Nothing in it may load: a read, an `await`, a handler, state, a store or a browser API inside is a compile error. A component's `style` block comes along as one `<style>` element. Links and image addresses become full addresses from `publicUrl` (in the browser, the value the server sent with the page). **When anything passed in holds a `Pii`, the result is a `Pii<string>`**, so an email's HTML that carries someone's address needs `reveal` to leave (chapter 4). | | `html.render(<InvoiceEmail order=@{o} />)` | v1 | |
@@ -14318,7 +14336,7 @@ An RSS feed or a sitemap of your own is text you build with `html.escape`; it is
 | --- | --- | --- | --- |
 | `List<C> content.<Collection>.all()` | Every entry of a collection, ordered by slug | `content.BlogPost.all().find((BlogPost p) => p.slug == slug)` | v1 |
 | `entry.slug`, `entry.body` | The file's name without `.md`; the rendered body, a `SafeHtml`, inserted with `@{post.body}` | `@{post.body}` | v1 |
-| `string entry.bodyText` | The body as plain text, the Markdown taken out: for a reading time, an excerpt, a search index built ahead. **Each block's text, with a blank line between two blocks, and a line break between two list items or two table cells**; a code block's text is in it, an image's alt text isn't, and no HTML is. So `# Hello` then a paragraph `Read *this*.` is `"Hello\n\nRead this."`. (`.text` is a value's text form everywhere else) | `"${math.ceil(post.bodyText.split(regex("\\s+")).length / 200)} min read"` | v1 |
+| `string entry.bodyText` | The body as plain text, the Markdown taken out: for a reading time, an excerpt, a search index built ahead. **Each block's text, with a blank line between two blocks, and a line break between two list items or two table cells**; a code block's text is in it, an image's alt text isn't, and no HTML is. So `# Hello` then a paragraph `Read *this*.` is `"Hello\n\nRead this."`. (`.text` is a value's text form everywhere else) | `"@{math.ceil(post.bodyText.split(regex("\\s+")).length / 200)} min read"` | v1 |
 
 A collection is declared with `collection` (chapter 13).
 
@@ -14340,7 +14358,7 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `localeCompare`, `Intl.Collator` | `text.compare(a, b)` | yes |
 | `Intl.Segmenter` | `text.graphemes(s)` | no |
 | `URL`, `URLSearchParams` | `Url`, `url.query`, `url.withQuery(…)` | no |
-| `encodeURIComponent` | nothing in a `Url` or a link, where `${…}` is encoded by itself; elsewhere, `Url.encode` | no |
+| `encodeURIComponent` | nothing in a `Url` or a link, where `@{…}` is encoded by itself; elsewhere, `Url.encode` | no |
 | `decodeURIComponent` | `Url.decode` | yes |
 | `TextEncoder`, `TextDecoder` | `Bytes.from(text)`, `string.from(bytes)` | yes |
 | `atob`, `btoa` | `Bytes.fromBase64`, `bytes.toBase64()` | no |
@@ -14382,8 +14400,8 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `print`, `println`, `printf` | `log.info("…")` |
 | `len(x)` | `x.length` |
 | `range(n)` | `List.range(0, n)` |
-| `str(x)` | `"${x}"` |
-| `f"hi {name}"`, `f'hi {name}'` | `"hi ${name}"` |
+| `str(x)` | `"@{x}"` |
+| `f"hi {name}"`, `f'hi {name}'` | `"hi @{name}"` |
 | `require("x")` | an `import` at the top of the file |
 | `not(x)` | `!x` |
 | `typeof(x)` | `x is string` |
@@ -14454,7 +14472,7 @@ export function void sendReceipt(Order o) {
     to: o.email.reveal("the receipt goes to the buyer's own address"),
     subject: "Your order",
     html: html.render(<ReceiptEmail order=@{o} />).reveal("the receipt shows the buyer their own order")   <!-- the HTML holds o.email, so it's a Pii<string> -->
-  }, { idempotencyKey: "receipt-${o.id}" })                   <!-- a key of your own: a second send is the same email -->
+  }, { idempotencyKey: "receipt-@{o.id}" })                   <!-- a key of your own: a second send is the same email -->
   sent.orUnavailable("Resend answers every valid send")?      <!-- a failed send and a throw both land in Err (chapter 7.3, under Building a package's object, and receiving into your types) -->
 }
 ```
@@ -14482,7 +14500,7 @@ export function void sendReceipt(Order o) {
 | A read that is provably `null` for a guest | Its `null` is baked into the guest copy | A `null` holds no `Pii` |
 | **A package's call, or another service**: an argument to a package function; an `http` call's URL, header or body; an email's `to:`, an SMS's number; **a push notification's text**; **a `dom` API that sends data off the page or keeps it past the tab**: the clipboard, a `WebSocket` or `EventSource`, `postMessage`, a `BroadcastChannel`, `sendBeacon`, the browser's own storage; **a Node module** (`node:fs`; not `node:sqlite` in a `db/` file: below, under **Database packages**) | **A compile error until it's `reveal`ed with a reason**, at the call | Labels stop at npm packages and outside services: the compiler can't follow a value into either, so the way out is written. A push's text shows on a locked phone's screen |
 | **A `dom` API that works only on the page**: Web Crypto encrypting a message on the device, an element's text | **Allowed**, as it is: the rule's reason is what leaves, and sealing a message on the device sends nothing | Nothing leaves the page |
-| **Text built from a `Pii`**: `html.render(…)` of markup that shows one, a string with one inserted by `${}`, `text.csv` with one in a field, `json.stringify` of a value that holds one | **Is a `Pii<string>`**, so it needs the same `reveal` to leave. | A label that stopped at a helper would make the rule above easy to miss by accident |
+| **Text built from a `Pii`**: `html.render(…)` of markup that shows one, a string with one inserted by `@{}`, `text.csv` with one in a field, `json.stringify` of a value that holds one | **Is a `Pii<string>`**, so it needs the same `reveal` to leave. | A label that stopped at a helper would make the rule above easy to miss by accident |
 | **A database package**, called from a `db/` file: one the toolchain knows (the table below, under **Database packages**), or one you vouch for in `db { databases }` (chapter 17.3). **Also a binding file that calls one**: it sits in `bindings/` and only `db/` files import it (chapter 7.3) | Allowed with no `reveal` | Storing it is the point. `laros inspect` lists each package you vouch for, with your reason. **The manifest records each such package and binding file as somewhere personal data may be stored**, so adding one is acknowledged (`V006`): Deployment → **The manifest** |
 | **Any other package listed in `db { packages }`** (a sign-in library you haven't vouched for, an email service) | Allowed in `db/`, but **a `Pii` given to it needs `reveal`**, as for any package | The exception is for databases |
 | A log line, a trace, a browser log | **Always masked**, printed `[pii]` | Logs outlive the request |
@@ -14638,7 +14656,7 @@ What a `Password` field changes in a form, and what the compiler checks there, i
 1. **Required** on a variable used as a destination's `credentials` (`Bearer`, `Basic`, `Header` or `Query`), in `cookies { passphrases }`, or as `push { privateKey }`: those are keys by construction. Leaving it off is a compile error.
 2. **Two lints** (chapter 20.3): **`unmaskedKey`** on a variable named like a key with no `@masked`, and **`keyInSource`** on a key typed into the source as a string literal, which nothing can mask.
 3. `@masked` and `public` on one variable is an error: a public value is written into pages. (`push { publicKey }` is `public`, and never `@masked`.)
-4. Only the exact value is replaced. A value built from it, like `"Bearer ${env.stripeKey}"`, is replaced in the part that matches.
+4. Only the exact value is replaced. A value built from it, like `"Bearer @{env.stripeKey}"`, is replaced in the part that matches.
 5. **A `@masked` variable goes where a key belongs, and nowhere a browser or a person reads it.** The reason is the promise that API keys never reach the browser: a key is allowed as a credential, never in text meant for a person.
 
    | A `@masked` variable read straight into | Is |
@@ -14661,7 +14679,7 @@ http.get<Weather>("https://api.openweathermap.org/data/2.5/weather", query: { "q
 
 Its trace shows `appid=[env.weatherKey]`. With a `Query` credential on the destination, the call doesn't name the key at all (chapter 17.3).
 
-**What `@masked` doesn't catch, on purpose.** A helper that returns the key still compiles: `function string key() { return env.stripeKey }`, then `return key()`. And a key given to a package, **whole or inside a string built with `${}`**, is allowed even when the package sends it as an email's subject or an SMS: Laros has no email or SMS of its own, and the compiler can't see which of a package's arguments a person reads (`"Bearer ${env.stripeKey}"` handed to a package is a credential, and looks the same). Catching either would mean following the value through every call, which the compiler doesn't do. A non-`public` variable never reaches browser code at all.
+**What `@masked` doesn't catch, on purpose.** A helper that returns the key still compiles: `function string key() { return env.stripeKey }`, then `return key()`. And a key given to a package, **whole or inside a string built with `@{}`**, is allowed even when the package sends it as an email's subject or an SMS: Laros has no email or SMS of its own, and the compiler can't see which of a package's arguments a person reads (`"Bearer @{env.stripeKey}"` handed to a package is a credential, and looks the same). Catching either would mean following the value through every call, which the compiler doesn't do. A non-`public` variable never reaches browser code at all.
 
 The guarantee, and each place a value can go with its scope and lifetime, are in Security → **Sensitive data**. How the compiler follows a label through your code is in The graph → **22. Facts**, under **Labels**.
 
@@ -15227,7 +15245,7 @@ IncomingSms sms = req.form<IncomingSms>()?           <!-- Twilio sends its webho
 | `cache:` | Who may hold it, a `Caching`: `union Caching = NoStore \| Shared(Duration d)` | `NoStore` (`private, no-store`), or `Shared(Duration d)`: the CDN holds it for `d` | `NoStore` | `cache: Shared(1h)` |
 
 ```
-return Response(200, body: pdf, type: "application/pdf", download: "invoice-${id}.pdf")
+return Response(200, body: pdf, type: "application/pdf", download: "invoice-@{id}.pdf")
 return Response(200, body: xml, type: "application/rss+xml", cache: Shared(1h))
 ```
 
@@ -15255,7 +15273,7 @@ error: Response(302) needs a checked target. Write Response.redirect(...).
 | `status:` | How, a `RedirectStatus`: `union RedirectStatus = SeeOther \| Temporary \| Permanent` | `SeeOther` (`303`, the browser follows with `GET`), `Temporary` (`307`, same method), `Permanent` (`308`, same method, remembered) | `SeeOther` | `status: Permanent` |
 
 ```
-return Response.redirect("https://github.com/login/oauth/authorize?client_id=${env.githubClientId}&state=${state}")
+return Response.redirect("https://github.com/login/oauth/authorize?client_id=@{env.githubClientId}&state=@{state}")
 ```
 
 ---
@@ -16306,7 +16324,7 @@ The call's own error is an `HttpError` (7.1), and `currentRate`'s error type is 
 | --- | --- |
 | **Signature** | `http.get<T>(Url url, query: Map<string, string> = {}, headers: Map<string, string> = {}, maxSize: Size = 10MB)`; `http.delete<T>(…)` the same; `http.post<T>(Url url, body: B? = null, form: Map<string, string>? = null, query:, headers:, maxSize:)`, and `put`, `patch` as `post` |
 | **Runs** | server |
-| **Reads · writes · fails** | Its function says `@reads` or `@writes`, and may name the destination as a tag. **Inside a save, a call is keyed** when its destination names an `idempotencyHeader` (chapter 17.3; the runtime fills it with the call key unless `headers:` writes it) or its arguments hold `Idempotency.key`. **Inside one run**, a keyed call is sent again after a dropped connection, `408`, `429` or `502` to `504`, and a call with no key only when it couldn't connect. **When the body runs again, every call is sent again** (Runtime → **Writes happen at least once**). Values put into a literal URL with `${}` are encoded. **A `Pii` in its URL, a header or the body is a compile error until revealed.** **A `@masked` variable may go in its URL, its query or a header**: that address goes from your server to the service and never reaches a browser (chapter 4.3). Platform failures travel on their own channel and take a `?` |
+| **Reads · writes · fails** | Its function says `@reads` or `@writes`, and may name the destination as a tag. **Inside a save, a call is keyed** when its destination names an `idempotencyHeader` (chapter 17.3; the runtime fills it with the call key unless `headers:` writes it) or its arguments hold `Idempotency.key`. **Inside one run**, a keyed call is sent again after a dropped connection, `408`, `429` or `502` to `504`, and a call with no key only when it couldn't connect. **When the body runs again, every call is sent again** (Runtime → **Writes happen at least once**). Values put into a literal URL with `@{}` are encoded. **A `Pii` in its URL, a header or the body is a compile error until revealed.** **A `@masked` variable may go in its URL, its query or a header**: that address goes from your server to the service and never reaches a browser (chapter 4.3). Platform failures travel on their own channel and take a `?` |
 | **Status** | v1 |
 | **Replaces** | `fetch`, axios |
 
@@ -16358,7 +16376,7 @@ error: contact.email is a Pii, and this http call's body sends it to another ser
 It can't travel: turn it into a type of yours first.
 
 ```
-HttpResponse r = http.get<HttpResponse>("https://api.github.com/repos/${repo}/issues", query: { "per_page": "100" })?
+HttpResponse r = http.get<HttpResponse>("https://api.github.com/repos/@{repo}/issues", query: { "per_page": "100" })?
 if (r.status == 404) { return Err(NotFound) }
 List<Issue> page = r.json<List<Issue>>()?
 string? next = r.header("link")
@@ -16542,7 +16560,7 @@ string shown = match (charge.status) {                   <!-- Succeeded, Pending
   Succeeded               => "Paid"
   Pending                 => "Waiting for the bank"
   Failed                  => "Declined"
-  Unlisted(string tag, _) => "Status: ${tag}"           <!-- a status added after this build's package -->
+  Unlisted(string tag, _) => "Status: @{tag}"           <!-- a status added after this build's package -->
 }
 ```
 
@@ -16556,7 +16574,7 @@ string shown = match (charge.status) {                   <!-- Succeeded, Pending
 <!-- fragments: Stripe, and the storage package's Bucket, are imported from their packages -->
 Stripe.Checkout.Session s = stripe.checkout.sessions.create(
   { mode: Payment, line_items: [{ price: priceId, quantity: 1 }], success_url: Link("/thanks").absolute.text },   <!-- built field by field; Payment is a case -->
-  { idempotencyKey: "${p.order}:${placed.attempt}" }).orUnavailable("Stripe answers every valid session")?          <!-- a key of your own: the order's id and its attempt (Guide → A service's own package) -->
+  { idempotencyKey: "@{p.order}:@{placed.attempt}" }).orUnavailable("Stripe answers every valid session")?          <!-- a key of your own: the order's id and its attempt (Guide → A service's own package) -->
 
 
 record CreatedBucket { Bucket bucket }
@@ -16653,7 +16671,7 @@ for (ChatCompletionChunk c of chunks.mapError((JsError e) => ModelRefused)?) {
 | A promise that also has methods | A handle for its own methods: a member call goes to the builder, and the promise is waited for where the chain ends (`conn.select().from(posts).where(…)?`) | both | v1 |
 | A class where the package expects a constructor | The class itself: `Chart.register(BarController)` | both | v1 |
 | A lambda where the package declares `Function` | Allowed; you type its parameters, and what it receives is checked when it arrives | both | v1 |
-| `name"text ${value}"` | A tagged string, for a package function whose first parameter is a `TemplateStringsArray`: each `${}` goes apart, so `sql"select * from posts where id = ${id}"` is a parameterized query | server | v1 |
+| `name"text @{value}"` | A tagged string, for a package function whose first parameter is a `TemplateStringsArray`: each `@{}` goes apart, so `sql"select * from posts where id = @{id}"` is a parameterized query | server | v1 |
 | A callback handed to a package | Takes its context from the code that hands it over: a handler of that component from a `mount` or a handler, `foreign` from an `effect` or a server (Language specification → **Effects and contexts**, under **Contexts**) | both | v1 |
 
 **An overloaded function's call** takes the first overload, in the package's order, whose parameters every argument fits; the arguments are never tried against a later one once one fits. When none fits, the one error is at the call, and names each overload's parameter types:
@@ -16663,13 +16681,13 @@ error: f(3) fits none of f's overloads: f(text: string), and f(options: { text: 
        Pass what one of them takes: a string, or an object with text and strict.
 ```
 
-**A tagged string may be triple-quoted**, for a query of several lines. Each `${}` still goes apart from the text:
+**A tagged string may be triple-quoted**, for a query of several lines. Each `@{}` still goes apart from the text:
 
 ```
 List<Post> recent = sql"""
   select id, title
   from posts
-  where author_id = ${author}
+  where author_id = @{author}
   order by published desc
   """?
 ```
@@ -16988,11 +17006,11 @@ expose function Stream<string, AskError> ask(Question q) requires Viewer {
   mut string answer = ""
   for (ChatCompletionChunk c of chunks.mapError((JsError e) => ModelRefused)?) {
     string piece = c.choices.first?.delta.content ?? ""
-    answer = "${answer}${piece}"
+    answer = "@{answer}@{piece}"
     if (!send(piece)) { break }                                    <!-- Stop: send returns false -->
   }
 
-  db.chats.add(Viewer.userId, "${q.id}:answer", Model, answer)?     <!-- in the body: runs after Stop too -->
+  db.chats.add(Viewer.userId, "@{q.id}:answer", Model, answer)?     <!-- in the body: runs after Stop too -->
   db.quota.use(Viewer.userId)?
 }
 ```
@@ -17570,7 +17588,7 @@ Its design is written in full, rule by rule, where the move rule lives: See The 
 Form<NewProject, Project, ProjectError> create = formFor(createProject, label: "Creating the project")
 match (create.status) {
   null | Pending  => nothing
-  Done(Project p)  => redirect("/projects/${p.id}")
+  Done(Project p)  => redirect("/projects/@{p.id}")
   Failed(GaveUp(_)) => <p>The project wasn't created. <button on:click=@{() => create.retry()}>Try again</button></p>
   Failed           => raise
 }
@@ -17809,7 +17827,7 @@ impl NewInvoice {
   function List<FieldError> quantitiesArePositive() {
     return List.range(0, self.lines.length)
       .filter((number i) => (self.lines[i]?.quantity ?? 0) <= 0)
-      .map((number i) => FieldError { field: lines, item: i, itemField: quantity, message: "Line ${i + 1}: quantity must be more than 0" })
+      .map((number i) => FieldError { field: lines, item: i, itemField: quantity, message: "Line @{i + 1}: quantity must be more than 0" })
   }
 }
 ```
@@ -18299,8 +18317,8 @@ page Login() {
 | --- | --- | --- | --- | --- | --- | --- |
 | `<a href="…">`, `<a href=@{link}>` | A link, **checked when you compile**: a path in your app must match a page, a `@get` handler, a static file or a generated file, **in exact letter case**, so `/About` doesn't match `routes/about/` (Language specification → **Modules**, under **Imports**, under **Where a file is found**); inserted values are encoded. The value form takes a `Link`. A click goes through the router; a page with nothing to run ships no router, and its links load in full | both | A value that can't be read back renders an inert link and logs a `Bug` | `<a href="/blog/@{p.slug}">` | v1 | `<Link>` components |
 | **A link to this page, with only its `url` fields changed** | A click **sets those fields** and doesn't navigate: no new copy of the page is fetched. `Link.here(…)` writes one, in a page or in a component it renders; a literal like `"?show=open"` counts too | browser | | `<a href=@{Link.here(show: Open)}>Open</a>` | v1 | |
-| `void navigate(Link to, replace: boolean = false)` | **Goes to `to` from a handler, exactly as a click on a link to `to` would**: scroll, focus, loading ahead and Back behave the same; an address outside the app loads in full | browser, handler code only | Never fails: a page that fails shows its own failure | `navigate("/docs/${e.currentTarget.value}")` | v1 | `history.pushState`, `router.push` |
-| `never redirect(Link to)` | **Ends the page and sends the visitor to `to`**, as `notFound` ends it with a 404. Allowed where `notFound` is: in a page's, layout's or component's body, wherever markup is expected, and in a `@catch` arm | both | Reached before the first byte: **`303`**. Reached after, while the page is on screen: the router goes to `to` and **replaces** the history entry, so Back never lands on a page that redirects. **It fires once per value**: a kept page that comes back with the same `Done` doesn't redirect again; a new run that reaches the arm does. Hover says so | `Done(Post p) => redirect("/blog/${p.slug}")` | v1 | framework `redirect()` |
+| `void navigate(Link to, replace: boolean = false)` | **Goes to `to` from a handler, exactly as a click on a link to `to` would**: scroll, focus, loading ahead and Back behave the same; an address outside the app loads in full | browser, handler code only | Never fails: a page that fails shows its own failure | `navigate("/docs/@{e.currentTarget.value}")` | v1 | `history.pushState`, `router.push` |
+| `never redirect(Link to)` | **Ends the page and sends the visitor to `to`**, as `notFound` ends it with a 404. Allowed where `notFound` is: in a page's, layout's or component's body, wherever markup is expected, and in a `@catch` arm | both | Reached before the first byte: **`303`**. Reached after, while the page is on screen: the router goes to `to` and **replaces** the history entry, so Back never lands on a page that redirects. **It fires once per value**: a kept page that comes back with the same `Done` doesn't redirect again; a new run that reaches the arm does. Hover says so | `Done(Post p) => redirect("/blog/@{p.slug}")` | v1 | framework `redirect()` |
 | `prefetch="none"` | On `<a>`, and on a button that starts an action: turns off loading ahead for that link or button (below) | browser | | `<a href="/report" prefetch="none">` | v1 | `prefetch={false}` |
 | `void prefetch(read)` | **Starts one read early from a handler**, personal data included, under the two rules below | browser | Never fails: a failure is dropped | `prefetch(getMessage(nextId))` | v1 | `prefetchQuery` |
 | `navigation { viewTransitions: boolean }` | An animated change from page to page with the browser's view transitions: wanted later, with no design yet (Roadmap → **Later, with no design yet**) | browser | | | later | route animations |
@@ -18430,10 +18448,10 @@ component NavLink(Link href, string label) uses Location {
 
 | Field | Type | Renders | Default | Example |
 | --- | --- | --- | --- | --- |
-| `title` | `string`; **in a layout, also `(string page) => string`** | `<title>`. A page's title replaces its layouts'. A layout's function wraps the title of each page below it that writes one, innermost layout first | None: no `<title>` | `title: (string page) => "${page} · Shop"` |
+| `title` | `string`; **in a layout, also `(string page) => string`** | `<title>`. A page's title replaces its layouts'. A layout's function wraps the title of each page below it that writes one, innermost layout first | None: no `<title>` | `title: (string page) => "@{page} · Shop"` |
 | `description` | `string` | `<meta name="description">` | None | `description: post.summary` |
 | `image` | `ImageAsset` or `Url` | `og:image` as a full address, and `twitter:card` `summary_large_image` | None | `image: post.cover` |
-| `canonical` | `Link` | `<link rel="canonical">` as a full address | None | `canonical: "/blog/${post.slug}"` |
+| `canonical` | `Link` | `<link rel="canonical">` as a full address | None | `canonical: "/blog/@{post.slug}"` |
 | `structuredData` | Any value with a JSON form, or a list of them | `<script type="application/ld+json">`, written with `json.stringify` and escaped for a data block | None | `structuredData: BlogPosting { headline: post.title }` |
 | `meta(…)` lines | below | one `<meta>` each | none | `meta(property: "og:type", content: "article")` |
 | `link(…)` lines | below | one `<link>` each | none | `link(rel: Alternate, href: "/blog/feed.xml", type: "application/rss+xml", title: "Blog")` |
@@ -18455,7 +18473,7 @@ page BlogPostPage(string slug) {
     title: post.title
     description: post.summary
     image: post.cover
-    canonical: "/blog/${post.slug}"
+    canonical: "/blog/@{post.slug}"
     structuredData: BlogPosting { headline: post.title }      <!-- all three keys, with @context and @type -->
     meta(property: "og:type", content: "article")
   }
@@ -19251,7 +19269,7 @@ component Notifications() {
 function void tellShipped(Owned<UserId> user, Order o) {
   List<PushSubscription> devices = db.devices.of(user)?
   for (PushSubscription d of devices) {
-    match (push.send(d, PushNotification { title: "Your order shipped", body: o.summary, open: Link("/orders/${o.id}") })) {
+    match (push.send(d, PushNotification { title: "Your order shipped", body: o.summary, open: Link("/orders/@{o.id}") })) {
       Ok(_)     => {}
       Err(Gone) => db.devices.forget(d.endpoint)?
       Failed(e) => log.warn("push not sent", failure: e)          <!-- one device's failure doesn't stop the others -->
@@ -19369,7 +19387,7 @@ error: push.subscribe() comes after loadSettings(), which waits, so the click ha
 | --- | --- | --- | --- | --- |
 | `urgency:` | How the device weighs its battery against delivery | `VeryLow`, `Low`, `Normal`, `High` | `Normal` | `urgency: High` for a sign-in code |
 | `ttl:` | How long a push service keeps it for a device that's offline | `0s` to `28d` | `28d` | `ttl: 1h` |
-| `topic:` | An undelivered message with the same topic is replaced by this one | Up to 32 URL-safe base64 characters. **A literal over 32 is a compile error; a computed one over 32 fails the call as a `Bug` naming its length**, so `"order-${o.id}"` with a UUID (42) never fits. | `null` | `topic: "order-status"` |
+| `topic:` | An undelivered message with the same topic is replaced by this one | Up to 32 URL-safe base64 characters. **A literal over 32 is a compile error; a computed one over 32 fails the call as a `Bug` naming its length**, so `"order-@{o.id}"` with a UUID (42) never fits. | `null` | `topic: "order-status"` |
 
 #### `PushNotification`
 
@@ -19379,8 +19397,8 @@ error: push.subscribe() comes after loadSettings(), which waits, so the click ha
 | --- | --- | --- | --- |
 | `title` | The bold line | Required | `title: "Your order shipped"` |
 | `body` | The text under it | `null` | `body: o.summary` |
-| `open` | Where a click goes: the worker focuses an open tab of the app and navigates it there, or opens one | **Required**: no default taken from another setting | `open: Link("/orders/${o.id}")` |
-| `tag` | A new notification with the same tag replaces the old one on the device | `null` | `tag: "chat-${room}"` |
+| `open` | Where a click goes: the worker focuses an open tab of the app and navigates it there, or opens one | **Required**: no default taken from another setting | `open: Link("/orders/@{o.id}")` |
+| `tag` | A new notification with the same tag replaces the old one on the device | `null` | `tag: "chat-@{room}"` |
 | `icon` | The picture beside it | `null`: the browser shows the site's own icon. | `icon: logo` |
 
 **Every push shows a notification.** Safari revokes the permission of a site that receives a push and shows nothing, so Laros has no silent push.
@@ -19493,7 +19511,7 @@ The log line and the metric are **held** until `priceCart` has passed its `?`, a
 | --- | --- |
 | **Signature** | `log.debug`, `log.info`, `log.warn`, `log.error(string message, name: value, …)` |
 | **Runs** | both, in every context: a log line changes nothing the program can see |
-| **Reads · writes · fails** | Can't fail. **The message is a string literal** with no `${}`; values go in fields, any value with a JSON form. Context is added for you: request id, trace id, page, function, build, the providers that ran, the source line. In server code it's a **held** step |
+| **Reads · writes · fails** | Can't fail. **The message is a string literal** with no `@{}`; values go in fields, any value with a JSON form. Context is added for you: request id, trace id, page, function, build, the providers that ran, the source line. In server code it's a **held** step |
 | **Pulls in** | In the browser, the runtime's small `log` module; in production it sends only `warn` and `error` |
 | **Status** | v1 |
 | **Replaces** | `console.*` (`laros fix` converts) |
@@ -20435,7 +20453,7 @@ test "nothing personal sits in a shared answer" {
   privacy.compare(
     Viewer { userId: asha, name: "Asha", sessionId: SessionId("s1") },
     Viewer { userId: ravi, name: "Ravi", sessionId: SessionId("s2") },
-    paths: ["/orders", "/orders/${ashaOrder}", "/account"]
+    paths: ["/orders", "/orders/@{ashaOrder}", "/account"]
   )
 }
 ```
@@ -20861,7 +20879,7 @@ component Greeting(string name, number left) {
 | API | Does | Status |
 | --- | --- | --- |
 | `string t.<message>(args)` | A declared message in the page's language; a misspelled one is a compile error. Browser code gets only the messages it uses | later |
-| `messages { name(params) = "text" }` | In `messages.lr`, at the project root: ICU MessageFormat, checked against the parameters; `"""` allowed; `${}` an error; parameters `string` or `number`. A message with no parameters keeps its parentheses: `signOut() = "Sign out"`, then `t.signOut()` | later |
+| `messages { name(params) = "text" }` | In `messages.lr`, at the project root: ICU MessageFormat, checked against the parameters; `"""` allowed; `@{}` an error; parameters `string` or `number`. A message with no parameters keeps its parentheses: `signOut() = "Sign out"`, then `t.signOut()` | later |
 | `messages/<language>.json` | A text for every message, one file per language in `supported` besides the default. **`laros build` and `laros dev` write the default language's file from the declarations**, for translators' tools: it's generated, like the manifest, so don't edit it. Renaming a message renames its key in every file | later |
 | `uses Locale`, `Locale.code` | The language the page is shown in, as `supported` writes it | later |
 | Language prefixes | With more than one language, one more URL per language, `/hi/todos`; links get the page's prefix | later |
@@ -23006,7 +23024,7 @@ A finer key shares nothing it shouldn't. But it costs more than sharing: it can 
 
 ```
 function string stockLine(string name, number count, string viewer) {
-  return "${name}: ${count} left"                        <!-- `viewer` is never used -->
+  return "@{name}: @{count} left"                        <!-- `viewer` is never used -->
 }
 
 string line = stockLine(p.name, stock.count, v.name)     <!-- still keyed by who's signed in, because `v.name` is -->
@@ -23189,7 +23207,7 @@ So a visitor whose session has ended gets the signed-in copy, which holds nothin
 @reads(blog)
 export function List<Link> articlePaths() {
   ...
-  return slugs.map((string slug) => Link("/articles/${slug}"))
+  return slugs.map((string slug) => Link("/articles/@{slug}"))
 }
 ```
 
@@ -24235,7 +24253,7 @@ What a batch that runs out of time does with its saves is in API reference → *
 | The function | `laros fix` |
 | --- | --- |
 | `findPerson`, plain code, `addToTeam` | **1 trip**: the lines become `inviteByNameInOneTrip` |
-| `findPerson`, then `dom.window.confirm("Add ${t.name}?")`, then `addToTeam` | **Offers nothing: it stays 2.** The dialog is browser work between the calls, and it never moves. Hover says why |
+| `findPerson`, then `dom.window.confirm("Add @{t.name}?")`, then `addToTeam` | **Offers nothing: it stays 2.** The dialog is browser work between the calls, and it never moves. Hover says why |
 | `random.uuid()`, then `createTodo`, then `shareWith` | **1 trip**: the id is still made in the browser, and becomes a parameter of the new function (API reference → **10.8 Trips: how many times a click waits for the network**) |
 | A passkey sign-in: options, the browser asks, verify | Offers nothing: the passkey sits between |
 | A loop of `importBatch` calls | Offers nothing: it never merges a loop's turns |
@@ -24260,7 +24278,7 @@ Each removes a trip without a change to your code. All three are v1.
 
 #### Saver 1. A save's answer carries the page it leads to
 
-**Example first.** "Create project", then open it: the form's `Done` arm is `redirect("/projects/${p.id}")`. The code is in API reference → **10.9 Three more trip savers**.
+**Example first.** "Create project", then open it: the form's `Done` arm is `redirect("/projects/@{p.id}")`. The code is in API reference → **10.9 Three more trip savers**.
 
 Without the saver: the save (1 trip), then the router fetches the project's page (1 trip; 2 on a host where the CDN sends the page). **With it: 1 trip.**
 
@@ -25047,7 +25065,7 @@ Every error and warning in this section comes from analysis, so the editor, hove
 | # | Case | Why nothing can carry it | Examples |
 | --- | --- | --- | --- |
 | 1 | **A value whose type can't travel** is read where it can't go: made in a server's render and read by code that ships, or passed to a worker. An opaque value from a package, a `JsError`, a `Regex`, a `Request`, a record or list with a function inside. Values the browser makes never travel, so a `ref` or a boundary's `ctx` is no error. An `Upload` crosses to a worker as itself | Only a type with a checked decoder is data | A chart handle made by a package while a server renders, passed to a part pinned `@client` |
-| 2 | **A server must finish it, and can't.** A first-byte sink (the status, `head`, a redirect, a cookie) or an awaited part depends on an input a server knows only as a stand-in, or not at all. Or an `await` waits for something that **isn't a read a server can start**: an action's or a form's status, a draft, a source, a worker call, a picked file's content, a read whose own code reads `time.zone()`. Or a cookie is set by code that doesn't finish before its response's first byte. Or **`time.zone()` is read where no browser can have made the request** (API reference → **3.3 `time`**). **A time in the visitor's zone inside an awaited region is a part of its own**, so it's no error | The first byte goes first, and an awaited part is never sent without its content | `notFound` from a `local` field; `await getEmail(draftId)` with a `local` `draftId`; `await draft`; `await sources.windowSize()`; `await slotsFor(day)` where `slotsFor` reads the zone (write `match`, so a first visit has a `Pending` arm); `head { title: "Today, ${today.in(time.zone())}" }`; `time.zone()` in a `@schedule` function, in a function with a public URL, or in a webhook's raw route, which reads no session (pass the zone in); `session.clear()` from a function that returns a `Stream` |
+| 2 | **A server must finish it, and can't.** A first-byte sink (the status, `head`, a redirect, a cookie) or an awaited part depends on an input a server knows only as a stand-in, or not at all. Or an `await` waits for something that **isn't a read a server can start**: an action's or a form's status, a draft, a source, a worker call, a picked file's content, a read whose own code reads `time.zone()`. Or a cookie is set by code that doesn't finish before its response's first byte. Or **`time.zone()` is read where no browser can have made the request** (API reference → **3.3 `time`**). **A time in the visitor's zone inside an awaited region is a part of its own**, so it's no error | The first byte goes first, and an awaited part is never sent without its content | `notFound` from a `local` field; `await getEmail(draftId)` with a `local` `draftId`; `await draft`; `await sources.windowSize()`; `await slotsFor(day)` where `slotsFor` reads the zone (write `match`, so a first visit has a `Pending` arm); `head { title: "Today, @{today.in(time.zone())}" }`; `time.zone()` in a `@schedule` function, in a function with a public URL, or in a webhook's raw route, which reads no session (pass the zone in); `session.clear()` from a function that returns a `Stream` |
 | 3 | **Code must run where it can't**: browser code calls code that can't run in the browser and isn't exposed; a worker's function reads page state, `dom` or an exposed function; code a server runs calls a client file's function; a package call sits where none of its builds can load. **The error is at the call**, with the chain, never at the import. See **Where code may run: places, client files and packages** | Only exposed functions have a wire, a worker has no page, a client file runs only in the browser, and a package can only run where its build loads | `http.get` in a component; `env.weatherKey` in a component; a plain function that calls a server function, called from a component; `seal(…)` from a client file, in a part a server renders; `pool.query(…)` from `pg`, in a handler |
 | 4 | **Code does what its context doesn't allow.** The contexts are in Language specification → **Effects and contexts**. Whether a body waits is fixed by where it's written: a handler never waits (Language specification → **Calls**) | The context is what you wrote | A validator that calls a read; a handler that calls a write directly; a handler that waits: `upload.text()`, `sleep(d)`, a package or `dom` call that returns a promise (run it as an action), or the function an action runs; a call written in markup; `dom.window` in a component's body; an effect that assigns state; a `@get` function that learns who the caller is from a cookie and writes; a provider that calls a function that knows who is signed in, or that reaches a `@rateLimit` (call the function behind it); `push.subscribe()` after a call that waits, or in an action no click, key press or submit runs; `prompt.show()` outside a click handler |
 | 5 | **A value enters a sink whose scope it doesn't fit**: a `url` field, a URL the browser gets, a `local` field, a metric label, a cookie, the session, a tag's argument, a response to a visitor who isn't signed in, an exposed function's result, markup, a push notification's text, or a package, a service or a `dom` API that sends data off the page (a database package excepted: API reference → **4.1 `Pii<T>`**). Which sink refuses what is one table: **Facts**, under **Labels** | A URL is read by anyone with the link; a `local` field outlives the session; metric labels are kept forever; a public endpoint answers anyone; the compiler can't follow a value into JavaScript or another service; a person's screen is no place for a key | A `Pii` email in an `href`, a `url` field, a `local` field, a metric label or a cookie; a `@public` `getPost` whose author holds a `Pii` email; `mailer.send(to: user.email)`; a commenter's email in a push notification's text; `return env.stripeKey` from an exposed function; `env.partnerKey` in a push notification's text |
@@ -26865,7 +26883,7 @@ pub enum CExpr {
     IsNull(Box<CExpr>), OrElse(Box<CExpr>, Box<CExpr>),        // `x == null`, `x is T` on a nullable; `??`
     Decode { pair: DecoderPair, value: Box<CExpr> }, Encode { pair: EncoderPair, value: Box<CExpr> },
     Eq { lhs: Box<CExpr>, rhs: Box<CExpr>, how: EqHow },       // Strict (===), Number (NaN equals NaN), Deep ($eq)
-    Text(Vec<TextPart>),                                       // a `${ }` string: each hole by its type's text form
+    Text(Vec<TextPart>),                                       // an `@{ }` string: each hole by its type's text form
     Lambda(InnerBodyId), Cond { cond: Box<CExpr>, then: Box<CExpr>, else_: Box<CExpr> },
     Markup(MarkupId),                                          // a Markup value: kept as markup
     Await(Box<CExpr>),                                         // an `await` in render code: the parts pass makes it a region
@@ -26907,7 +26925,7 @@ pub enum CallTarget {
 | **`<` and the other orderings** | JavaScript's operator for `number`; the type's `compare` for any other `Comparable` type, through its API function or its `impl` | Same place, rule 1 |
 | **Arithmetic** | JavaScript's operator on `number`; the type's API function for a unit, an amount of money or a moment | Language specification → **Expressions**, under **Arithmetic** |
 | **`a?.b`** and **`list[i]`** | `OptField` and `At`, which give `null`, never JavaScript's `undefined` | Language specification → **Expressions**, under **Member access and indexing** |
-| **A `${ }` string** | `Text`: each hole written by its type's text form, through one runtime function shared by both forms | Language specification → **Types**, under **Using one type where another is expected** (a text value) |
+| **An `@{ }` string** | `Text`: each hole written by its type's text form, through one runtime function shared by both forms | Language specification → **Types**, under **Using one type where another is expected** (a text value) |
 | **A call of a function that waits**, in a body where calls are waited for | `wait: true`, and the body is `async`. Whether a callee waits is its summary's `Waits` op (**The fact engine**, under **Does**) | Language specification → **Expressions**, under **Calls**, rules 6 and 9 |
 | **A call of a server function in a body with a lifetime** | A live value: `Let { how: Live }` holding the read, made by its stub in the browser and by its read handle on a server | Same rules |
 | **`Async.all(…)`** | One call of `runtime/server`'s group, or of `runtime/async`'s in a task, over the calls; each `?` after it in written order | Language specification → **Expressions**, under **Starting calls together** |
@@ -26987,7 +27005,7 @@ pub enum Run { Static(u32), Value(u32) }   // a static text's length in UTF-16 u
 - **The same walk runs on a fresh clone and on HTML a server sent.** The shape is printed once (rule 7), so both hold the same nodes in the same order. The browser form uses that to attach without rendering (Runtime → **The browser runtime: attaching and updating**, under **Attaching a client frontier, step by step**, steps 3 and 4): each `Expect` is the kind check of step 3, and a kind that isn't as expected falls back to rendering the part from its data, step 5.
 - **Merged text is split, not marked.** `<p>Only @{stock.count} left</p>`, with `stock` a read a server filled, is one text node once a browser parses it: `Only 3 left`. Nothing inside a client frontier is marked (same section, under **Attaching without hydration**), so the walk can't count on three nodes. Its `Split` move knows the static runs' lengths, `Only ` is 5 UTF-16 units and ` left` is 5, and the browser knows the value's text from the same data the server used (the read's value, in the data block), so it splits the node at 5 and at 5 plus the value's length. An empty value leaves no text in the HTML, and the split makes an empty text node for it. The same move runs on a fresh clone, whose template holds `Only  left`. (A value no server knows, like a window's width from a source, is a different case: the part is rendered in the browser, not attached: Runtime, same section, under **Attaching without hydration**, its bullet **Values no server knows**.)
 - **A lone text hole that can be empty gets the same move.** A text hole with no static text beside it, whose value can be empty text (a string can; a number's text never is, so the badge's count needs nothing), is a `Split` of one value run: when the value is empty the server writes no text, so there's no text node to find, and the move makes an empty one at attach instead of failing the kind check. Without it, every attach where the value is empty would render the part again.
-- **Text is written as the browser will hold it.** Splitting by length assumes the browser's text node holds exactly the characters the server wrote, and a browser's HTML parser changes three things. So **both forms write a text value the same way**, through the one runtime function that writes a value's text (**1. core: one tree with nothing implicit**, its row **A `${ }` string**): a CR or a CRLF becomes an LF, as the parser would make it; a U+0000 is dropped, as the parser drops it in body text; and **the HTML emitter writes one extra LF after a `<pre>`, `<listing>` or `<textarea>` start tag** whose content may start with a newline, since the parser drops one LF there, as browsers' own serializers do. Then the length the walk splits by is the length of the node in the page. Each of the three is confirmed against html5ever and the listed browsers while building.
+- **Text is written as the browser will hold it.** Splitting by length assumes the browser's text node holds exactly the characters the server wrote, and a browser's HTML parser changes three things. So **both forms write a text value the same way**, through the one runtime function that writes a value's text (**1. core: one tree with nothing implicit**, its row **An `@{ }` string**): a CR or a CRLF becomes an LF, as the parser would make it; a U+0000 is dropped, as the parser drops it in body text; and **the HTML emitter writes one extra LF after a `<pre>`, `<listing>` or `<textarea>` start tag** whose content may start with a newline, since the parser drops one LF there, as browsers' own serializers do. Then the length the walk splits by is the length of the node in the page. Each of the three is confirmed against html5ever and the listed browsers while building.
 - **A part inside the walked part** is one move: `Hole(child)`. Its own code walks its own nodes, and hands back the node after its last one, so the walk goes on from there: an `@if` whose branch is shut takes no node, and one that's open takes its branch's. When attaching, the child knows which branch the server wrote, from the same data. A server part inside client code, a plan hole and a `<Boundary>`'s content are wrapped in markers (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers**), and the walk steps over the whole pair as one node.
 - **A `SafeHtml` value inside a part that may ship** holds a number of nodes no shape can know. Its hole's code parses the value in a `<template>`, with the hole's parent as the context, to count the nodes it makes, and steps over that many. **Its edges are treated like merged text**: text at the value's start or end joins the text beside it in the page, so in `<p>By @{bio}</p>` with `bio` being `Asha <b>K</b>`, the page holds one text node `By Asha `, where the value alone starts with its own `Asha `. So the value's first and last text runs join the static runs or text values beside them, and the walk splits the merged node by length, exactly as for merged text (above). Inside the value, the parse is the one the browser made of the page, since a value a sanitizer made is well formed. **A value from `html.unsafe` is the author's**, and needn't be (same section, under **Markers**, its first bullet): an unclosed `<div>` or `<p>` in it parses differently in the page, where it can close or swallow its neighbours, than alone in a `<template>`. The kind check catches some of those and renders the part again from its data; the rest is the author's risk, as that bullet already says of an unclosed raw-text element. The context parse is on the build list.
 
@@ -28696,11 +28714,11 @@ The Language specification reads a file in three modes, code, markup and CSS (**
 
 | Mode | Entered | Left | Gives |
 | --- | --- | --- | --- |
-| **Code** | At the file's start, a body or block, `@{`, `@if (` and the other switches, `${` | When the parser enters another mode | Names, the 28 reserved keywords, literals, operators, and `@` alone, which the parser joins to the name after it, so `@ public` is an attribute (Language specification → **Attributes**, under **Syntax**) |
+| **Code** | At the file's start, a body or block, `@{`, `@if (` and the other switches | When the parser enters another mode | Names, the 28 reserved keywords, literals, operators, and `@` alone, which the parser joins to the name after it, so `@ public` is an attribute (Language specification → **Attributes**, under **Syntax**) |
 | **Tag** | At a tag's `<`, and at a closing tag's `</`. It reads the tag's name, `-` included (`my-widget`) | At `>` or `/>` | `<` or `</`, the name, attribute names (`class:done` is one), `=`, `"`, `@{`, comments |
-| **Attribute text** | After a value's opening `"` | At its closing `"` | Text, escapes like `\@`, and `@{`, the one switch there. A `${` is given as one, with its error |
+| **Attribute text** | After a value's opening `"` | At its closing `"` | Text, escapes like `\@`, and `@{`, the one switch there |
 | **Content** | After a start tag's `>` | Where the element's closing tag starts | Text with its white space, `@{`, the `@` keywords, escapes like `\@`, comments. **At a `<` that doesn't start a comment it gives nothing**: it stops, and the parser asks Tag mode for the `<` or the `</` |
-| **String**, a mode each for `"` and `"""` | At `"` or `"""` | At the closing quote; for `"`, at the line's end | Text, escapes, `${` |
+| **String**, a mode each for `"` and `"""` | At `"` or `"""` | At the closing quote; for `"`, at the line's end | Text, escapes, `@{` |
 | **CSS** | After `style {` | At the matching `}` | Runs of CSS, CSS strings, `url(…)`, braces, comments |
 | **Design-token value** | After `:` in a group of `tokens { }` or `theme { }` | After one token | One `css_number`, like `4px` |
 
@@ -28803,7 +28821,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 | A line break before a string's `"` or a hole's `}` | **Strings**, rule 5 | A string or a hole that ends at the line's end |
 | `\u{}` with no digit or more than six, a value past `10FFFF`, or a surrogate (`\u{D800}` to `\u{DFFF}`) | **Strings**, rule 4 | An escape whose value is U+FFFD, the replacement character |
 | An escape the table doesn't list, like `\q` or `\x41` | **Strings**, the escape table | An escape whose value is the character after the backslash |
-| `${` in a quoted attribute value | Language specification → **Markup**, under **Attributes** | An `@{`, so what follows is read as the hole it was most likely meant to be. It has had its error, so a missing `}` gives no second one |
+| `${`, in a string, in page text or in a quoted attribute value | Language specification → **Lexical structure**, under **Strings**, rule 2 | An `@{`, so what follows is read as the hole it was most likely meant to be. Where its `}` is missing too, this error is the one to see |
 | `007`, `3x`, `5min`, `10KB`, `0XFF`, `0b12` | **Numbers**, rules 4 and 5 | One number, whose value is `Unknown` |
 | `1__000` and `1_` (an `_` not between two digits) | **Numbers**, rule 1 | One number, whose value is read with the `_` left out |
 | `.5` (a `.` directly followed by a digit), and `5.` followed by anything but a digit or a name | **Numbers**, rule 2 | One number, whose value is read as if the missing `0` were there |
@@ -28839,7 +28857,7 @@ Two errors, one per mistake. The condition is an ordinary comparison, so type ch
 
 #### Strings, and CSS
 
-**A string is lexed in pieces**: text, escapes, and a `${` that hands back to **Code** mode until its `}`. A tagged string, `sql"…"`, is a name directly followed by a quote, so it gets a token kind of its own. A literal's **value** (escapes decoded, a `"""` string's shared indentation removed) is worked out when bodies are made, and the errors of Language specification → **Lexical structure**, under **Multi-line strings**, are reported there.
+**A string is lexed in pieces**: text, escapes, and an `@{` that hands back to **Code** mode until its `}`. A tagged string, `sql"…"`, is a name directly followed by a quote, so it gets a token kind of its own. A literal's **value** (escapes decoded, a `"""` string's shared indentation removed) is worked out when bodies are made, and the errors of Language specification → **Lexical structure**, under **Multi-line strings**, are reported there.
 
 **At `style {`** the lexer reads CSS up to the matching `}`. A brace inside a CSS string, a comment (`/* */` included) or an unquoted `url(…)` doesn't count. The CSS itself is read later, by Lightning CSS. The query `style_css(item)` gives it the block's CSS with every comment taken out (Language specification → **Styles**, under **Syntax**, rule 4), and a map from that text back to the file, so a CSS error points into the source. **`style_css` is the front end's**: the formatter and the two style warnings read it, and the formatter puts the comments back.
 
@@ -28997,7 +29015,7 @@ These are the spots where the productions alone can't choose. For each, what the
 - **An extra one is skipped**, and the text after it is read as if it weren't there: `if (a)) { … }` keeps its body.
 - **One of the wrong kind closes the bracket it was typed for**, when no bracket of its own kind is open: `[1, 2)` is one error at the `)`, which closes the list. **A block is closed this way only when it's all on one line**, like `if (a) { b() )`. In a block over several lines, a `)` or `]` too many is the likelier slip, and closing the block there would leave its real `}` to close what's around it, so that closer is skipped as an extra one.
 
-**3. Lines.** A string or a hole ends at its line, and a broken statement resumes at the next line that can start one. **A value or a type that a line's end lacks is missing there**, one error at that end, where the next line is a statement, a declaration, or the next field, entry, named argument or arm: a `:` after its name or key on the same line, or an arm's `=>`, tells. So `c:` above `d: 1` is one error after the `c:`, and `d` stays. **A `{` missing after a header whose `(` is missing or never closed is part of that one mistake**, with no error of its own: `if (a b` with no `)` gives one error, not two. **What a broken string swallowed ends at that line too**, with no error of its own, since the string's error is the one: a quoted attribute value, a start tag, its element when no closing tag for it stands on a later line, and each bracket opened on that line, as in `log.info("abc)`. **A bracket opened on an earlier line ends there too when the string's text closes it and opens a block after it**: `"x) {` below `function void f(` is one error, and the lines after it are the function's body. **A list goes on when the line after plainly continues it**, as after a trailing `,`: `f("abc,` above `b)` is the string's one error, and the `)` closes the call. **A `${` closed on a later line, with the string's own quote after its `}` on that line, takes the lines between with it**: `"sum ${a +` above `b}"` is the one error at the `${`, and the statement goes on after the quote. **One word left over on a line is part of that line's one error**, and isn't looked up as a name: in `number x = 30 items`, the error for a second statement on the line is the only one. **A value missing at a line's end is one error there**, after the `=` or the operator, when the next line starts a declaration or a statement: `number x =` above `number y = 2` doesn't take `number` as its value. **A declaration below an unfinished one is kept whole, with its attributes**, also where something other than a value is missing: `union Z =` above `@title("a") page P() { … }` is one error, right behind the `=`, and the page keeps its title.
+**3. Lines.** A string or a hole ends at its line, and a broken statement resumes at the next line that can start one. **A value or a type that a line's end lacks is missing there**, one error at that end, where the next line is a statement, a declaration, or the next field, entry, named argument or arm: a `:` after its name or key on the same line, or an arm's `=>`, tells. So `c:` above `d: 1` is one error after the `c:`, and `d` stays. **A `{` missing after a header whose `(` is missing or never closed is part of that one mistake**, with no error of its own: `if (a b` with no `)` gives one error, not two. **What a broken string swallowed ends at that line too**, with no error of its own, since the string's error is the one: a quoted attribute value, a start tag, its element when no closing tag for it stands on a later line, and each bracket opened on that line, as in `log.info("abc)`. **A bracket opened on an earlier line ends there too when the string's text closes it and opens a block after it**: `"x) {` below `function void f(` is one error, and the lines after it are the function's body. **A list goes on when the line after plainly continues it**, as after a trailing `,`: `f("abc,` above `b)` is the string's one error, and the `)` closes the call. **An `@{` closed on a later line, with the string's own quote after its `}` on that line, takes the lines between with it**: `"sum @{a +` above `b}"` is the one error at the `@{`, and the statement goes on after the quote. **One word left over on a line is part of that line's one error**, and isn't looked up as a name: in `number x = 30 items`, the error for a second statement on the line is the only one. **A value missing at a line's end is one error there**, after the `=` or the operator, when the next line starts a declaration or a statement: `number x =` above `number y = 2` doesn't take `number` as its value. **A declaration below an unfinished one is kept whole, with its attributes**, also where something other than a value is missing: `union Z =` above `@title("a") page P() { … }` is one error, right behind the `=`, and the page keeps its title.
 
 Three broken inputs, each with its one error and its tree:
 
@@ -29348,7 +29366,7 @@ pub enum Expr {
     List(Vec<ExprId>), Map(Vec<(ExprId, ExprId)>), EmptyBraces,
     Record { ty: TypeRefId, fields: Vec<(Name, ExprId)> },
     Braces(Vec<(Name, ExprId)>),                 // braces with named fields: a package's object or a form's start
-    Str { parts: Vec<StrPart>, tag: Option<ExprId> },          // text and ${ } holes; a tagged string's function
+    Str { parts: Vec<StrPart>, tag: Option<ExprId>, has_escapes: bool }, // text and @{ } holes; a tagged string's function
     Element(ElementId),
     Timer { kind: TimerKind, arg: Option<ExprId>, param: Option<(LocalId, TypeRefId)>, block: BlockId },   // after, every; everyFrame has a parameter in place of the argument
     Raise(Option<ExprId>), NotFound, Nothing, Null, SelfValue,
@@ -29555,7 +29573,7 @@ union Account = type User | type Admin
 
 function string label(Account who) {
   if (who is Admin) {
-    return "Admin ${who.name}"
+    return "Admin @{who.name}"
   }
   return who.name
 }
@@ -29587,7 +29605,7 @@ function T largest<T>(List<T> items) where T is Comparable { return items.sorted
 
 function string label(Account who) {
   if (who is Admin) {
-    return "Admin ${who.name}"
+    return "Admin @{who.name}"
   }
   return who.name                          <!-- error 1: name isn't a field of Account -->
 }
@@ -29762,7 +29780,7 @@ API reference → **10. Actions, saves and streams** prints the AI chat's `ask`,
 | `mut string answer = ""` | A variable of this function: not state, since `ask` isn't a component |
 | `for (ChatCompletionChunk c of chunks.mapError(…)?)` | A `Stream` in a `for` header, with its `?`; its error, an `AskError` again, fits. The item type is `ChatCompletionChunk`, the written one |
 | `string piece = c.choices.first?.delta.content ?? ""` | `?.` makes the content nullable; `?? ""` gives a `string` |
-| `answer = "${answer}${piece}"` | `answer` is a `mut` of `ask`, and the loop is part of `ask`, so it may be assigned |
+| `answer = "@{answer}@{piece}"` | `answer` is a `mut` of `ask`, and the loop is part of `ask`, so it may be assigned |
 | `if (!send(piece)) { break }` | `send` takes the stream's `string` and gives a `boolean`; `break` is inside a `for` that produces no markup |
 | The end of the body | Reaching the end closes the stream: `Result<void, AskError>`'s `void` needs no value |
 
@@ -30322,7 +30340,7 @@ pub enum ReadingRow { DatabaseCall, PackageValue }   // Types → Reading: any c
 
 | The edit, in `accounts.lr` | Runs again | Comes out equal |
 | --- | --- | --- |
-| **"Admin ${who.name}" reworded** | `infer(label)`, `match_report(label)`, the file's `code_imports`, and `label`'s body graph | All of them: the text isn't in any. No other declaration's check runs |
+| **"Admin @{who.name}" reworded** | `infer(label)`, `match_report(label)`, the file's `code_imports`, and `label`'s body graph | All of them: the text isn't in any. No other declaration's check runs |
 | **The lambda in `labels` changed** | `infer(labels)`, its `match_report` and its file's `code_imports` | `signature(labels)`, so no caller is checked again |
 | **`label`'s return type changed** | `signature(label)`, and `infer` of every body that calls it | Those that still fit |
 | **A record `Guest`, and `type Guest` in `Account`, added** | `type_decl(Account)` and its `decl_checks`; `infer` of each body that puts a value in `Account` or tests one; `match_report` of each body that matches one | Each that never relied on two members. `label` doesn't: its second `who.name` is now an error |
@@ -30351,7 +30369,7 @@ export function void sendReceipt(Ordr o) {                 <!-- error: no type n
     from: "orders@shop.example",
     to: o.email,                                           <!-- no error yet: o is Unknown -->
     subject: "Your order",
-  }, { idempotencyKey: "receipt-${o.id}" })
+  }, { idempotencyKey: "receipt-@{o.id}" })
   ...
 }
 ```
@@ -42518,7 +42536,7 @@ None of them fails the build. Each says something the code doesn't show.
 | **That the app hashes passwords**, with the memory one hash takes and how many run at once per instance | Size the instance for them | API reference → **3.6 `crypto`** |
 
 ```text
-startCheckout, if it runs twice: db.orders.place (key p.order); db.orders.markPaid (no key); db.orders.nextAttempt (no key); stripe.checkout.sessions.create (key "${p.order}:${placed.attempt}"); db.orders.keepCheckout (no key)
+startCheckout, if it runs twice: db.orders.place (key p.order); db.orders.markPaid (no key); db.orders.nextAttempt (no key); stripe.checkout.sessions.create (key "@{p.order}:@{placed.attempt}"); db.orders.keepCheckout (no key)
 placeOrder, if it runs twice: db.orders.record (no key); texts.send (no key); stripe.paymentIntents.create (keyed by its position)
 ```
 

@@ -30,9 +30,9 @@ function Result<Formula, ParseError> parse(string text) {
 
 function string shown(Token t) {
   return match (t) {
-    Amount(value) => "${value}"
+    Amount(value) => "@{value}"
     Word(name)    => name
-    Sign(text)    => "`${text}`"
+    Sign(text)    => "`@{text}`"
   }
 }
 

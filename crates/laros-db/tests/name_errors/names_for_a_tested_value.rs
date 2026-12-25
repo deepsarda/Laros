@@ -32,7 +32,7 @@ const BODIES: [&str; 9] = [
     "if (s is Circle«§») { log.info(\"a\") }\n  return found.r",
     "if (s is Circle«§») { return 1 } else { return found.r }",
     "if (s is Circle«§») { return [1].map((number n) => n + found.r).length }\n  return 1",
-    "while (s is Circle«§») { log.info(\"${found.r}\") }\n  return 1",
+    "while (s is Circle«§») { log.info(\"@{found.r}\") }\n  return 1",
     "return if (s is Circle«§») found.r else 1",
     "boolean b = s is Circle«§»\n  return if (b) found.r else 1",
 ];
@@ -118,7 +118,7 @@ fn the_name_is_unknown_outside_its_function_and_above_the_test() {
     assert_beside_the_shapes(
         concat!(
             "function number area(Shape s) {\n",
-            "  log.info(\"${«found».r}\")\n",
+            "  log.info(\"@{«found».r}\")\n",
             "  if (s is Circle «found») { return found.r }\n",
             "  return 1\n",
             "}\n",

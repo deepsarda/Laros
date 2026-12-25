@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use laros_diagnostics::Code;
 
 use super::model::{Mistake, Shown, read};
-use super::{Seen, places};
+use super::{PLACES, Seen};
 use crate::around::assert_none;
 
 const PIECES: [&str; 12] = [
@@ -69,11 +69,10 @@ fn has_an_escape_only_of_strings(text: &str) -> bool {
 #[test]
 fn each_text_shows_what_the_two_rules_say_and_the_same_in_every_place() {
     let texts = texts();
-    let places = places();
     let mut wrong = Vec::new();
     for text in &texts {
         let mut shown: Option<Vec<Shown>> = None;
-        for place in &places {
+        for place in &PLACES {
             let seen = place.see(text);
             let meant = read(place.kind, text);
             let mut tell = |what: &str| {
@@ -96,5 +95,5 @@ fn each_text_shows_what_the_two_rules_say_and_the_same_in_every_place() {
             }
         }
     }
-    assert_none(&wrong, texts.len() * places.len());
+    assert_none(&wrong, texts.len() * PLACES.len());
 }

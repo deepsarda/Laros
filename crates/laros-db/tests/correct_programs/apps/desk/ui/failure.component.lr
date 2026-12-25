@@ -8,11 +8,11 @@ function string words(RequestError<never> error) {
   return match (error) {
     App(_)                    => unreachable()
     Invalid(errors)           => errors.map((FieldError e) => e.message).join(" ")
-    Denied(Limited(wait))     => "Too many tries. Wait ${format.duration(wait, style: Long)}."
+    Denied(Limited(wait))     => "Too many tries. Wait @{format.duration(wait, style: Long)}."
     Denied(Unauthenticated)   => "Sign in first."
     Denied(Forbidden | Redirect(_)) => "You can't do this."
     GaveUp(why)               => gaveUp(why)
-    Bug(ref)                  => "Something broke. Quote ${ref.errorId}."
+    Bug(ref)                  => "Something broke. Quote @{ref.errorId}."
   }
 }
 
@@ -25,6 +25,6 @@ function string gaveUp(GiveUp why) {
 }
 
 function string waitNote(WaitReason why, boolean slow = false) {
-  string note = match (why) { Loading => "Loading"; Retrying(attempt) => "Try ${attempt}"; Offline => "You're offline"; Queued => "In line" }
-  return if (slow) "${note}, sorry for the wait" else note
+  string note = match (why) { Loading => "Loading"; Retrying(attempt) => "Try @{attempt}"; Offline => "You're offline"; Queued => "In line" }
+  return if (slow) "@{note}, sorry for the wait" else note
 }

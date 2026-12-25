@@ -263,20 +263,20 @@ function void f() {
   e                    PATH_EXPR            42..43    "e"
 
 function void f() {
-  return "${a} b ${c}"
+  return "@{a} b @{c}"
 }
-  {                    BLOCK                18..44    "{\n  return \"${a} b ${c}\"\n}"
-  stmt Return          RETURN_STMT          22..42    "return \"${a} b ${c}\""
-  Str                  STRING_EXPR          29..42    "\"${a} b ${c}\""
+  {                    BLOCK                18..44    "{\n  return \"@{a} b @{c}\"\n}"
+  stmt Return          RETURN_STMT          22..42    "return \"@{a} b @{c}\""
+  Str                  STRING_EXPR          29..42    "\"@{a} b @{c}\""
   a                    PATH_EXPR            32..33    "a"
   c                    PATH_EXPR            39..40    "c"
 
 function void f() {
-  return sql"${a} b ${c}"
+  return sql"@{a} b @{c}"
 }
-  {                    BLOCK                18..47    "{\n  return sql\"${a} b ${c}\"\n}"
-  stmt Return          RETURN_STMT          22..45    "return sql\"${a} b ${c}\""
-  Str                  STRING_EXPR          32..45    "\"${a} b ${c}\""
+  {                    BLOCK                18..47    "{\n  return sql\"@{a} b @{c}\"\n}"
+  stmt Return          RETURN_STMT          22..45    "return sql\"@{a} b @{c}\""
+  Str                  STRING_EXPR          32..45    "\"@{a} b @{c}\""
   sql                  TAGGED_STRING_EXPR   29..32    "sql"
   a                    PATH_EXPR            35..36    "a"
   c                    PATH_EXPR            42..43    "c"

@@ -189,7 +189,6 @@ fn scan(p: &mut Parser<'_>, open: usize) {
             }
         }
         match kind {
-            SyntaxKind::DOLLAR_L_BRACE => parts.push(Part::Code(SyntaxKind::R_BRACE)),
             SyntaxKind::L_PAREN => parts.push(Part::Code(SyntaxKind::R_PAREN)),
             SyntaxKind::L_BRACKET => parts.push(Part::Code(SyntaxKind::R_BRACKET)),
             SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => parts.push(first_item(token.start)),

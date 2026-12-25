@@ -32,7 +32,7 @@ page Home() uses Notes {
   }
 
   <menu>
-    <li><button on:click=@{() => navigate("/note/${Notes.create("Untitled")}")}>New</button></li>
+    <li><button on:click=@{() => navigate("/note/@{Notes.create("Untitled")}")}>New</button></li>
     <li><button on:click=@{() => Notes.sortBy(if (Notes.sort is Newest) ByTitle else Newest)}>@{if (Notes.sort is Newest) "By title" else "By date"}</button></li>
     <li><button on:click=@{() => download(Notes.all)}>Download</button></li>
     <li><input type="file" accept="application/json" field=@{backup} aria-label="A backup" on:change=@{() => { if (backup is Upload) { restore.run(backup) } }} /></li>

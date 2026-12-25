@@ -1,7 +1,7 @@
-//! A string's `${` whose `}` is forgotten. "A hole left open ends before the quote of the text around it.
+//! A string's `@{` whose `}` is forgotten. "A hole left open ends before the quote of the text around it.
 //! No string starts right after a finished value: a name, a literal, a `)`, a `]` or a `}`. So when a
-//! `${ }` or an `@{ }` isn't closed on its line, the first quote after one belongs to the text around the
-//! hole. The one error is at the `${` or the `@{`, and what follows the quote reads as usual" (Language
+//! `@{ }` or an `@{ }` isn't closed on its line, the first quote after one belongs to the text around the
+//! hole. The one error is at the `@{` or the `@{`, and what follows the quote reads as usual" (Language
 //! specification → Lexical structure → Literals → Strings, rule 5).
 
 use laros_diagnostics::Code;
@@ -106,11 +106,11 @@ fn the_text_around_a_string_whose_hole_is_left_open_reads_as_with_the_hole_close
     let mut wrong = Vec::new();
     for place in PLACES.into_iter().chain(BEFORE_A_BRACE) {
         for value in VALUES {
-            for before in ["", "hi ", "${a} and "] {
-                let left = format!("\"{before}${{{value}\"");
-                let closed = format!("\"{before}${{{value}}}\"");
+            for before in ["", "hi ", "@{a} and "] {
+                let left = format!("\"{before}@{{{value}\"");
+                let closed = format!("\"{before}@{{{value}}}\"");
                 wrong.extend(differs(place, &left, &closed, |start| {
-                    left_open(start + "\"".len() + before.len(), "${")
+                    left_open(start + "\"".len() + before.len(), "@{")
                 }));
             }
         }
@@ -124,10 +124,10 @@ fn the_text_around_a_string_whose_hole_is_left_open_reads_as_with_the_hole_close
 fn a_hole_left_open_in_a_string_within_another_ones_hole_ends_with_the_inner_string() {
     let mut wrong = Vec::new();
     for place in PLACES.into_iter().chain(BEFORE_A_BRACE) {
-        let left = "\"a ${f(\"b ${c\")} d\"";
-        let closed = "\"a ${f(\"b ${c}\")} d\"";
+        let left = "\"a @{f(\"b @{c\")} d\"";
+        let closed = "\"a @{f(\"b @{c}\")} d\"";
         wrong.extend(differs(place, left, closed, |start| {
-            left_open(start + left.rfind("${").expect("the inner hole"), "${")
+            left_open(start + left.rfind("@{").expect("the inner hole"), "@{")
         }));
     }
     assert_none(&wrong, PLACES.len() + BEFORE_A_BRACE.len());
@@ -135,14 +135,14 @@ fn a_hole_left_open_in_a_string_within_another_ones_hole_ends_with_the_inner_str
 
 #[test]
 fn the_tree_of_strings_with_a_hole_left_open_in_a_call_and_in_a_list() {
-    let input = "f(\"hi ${x.y\", 1)\nx = [\"${a} b ${c\", \"d\"]\n";
+    let input = "f(\"hi @{x.y\", 1)\nx = [\"@{a} b @{c\", \"d\"]\n";
     assert_parse(
         "holes_left_open_in_strings_of_a_call_and_a_list",
         Entry::Body,
         input,
         &[
-            left_open(at(input, "${", 0).start, "${"),
-            left_open(at(input, "${", 2).start, "${"),
+            left_open(at(input, "@{", 0).start, "@{"),
+            left_open(at(input, "@{", 2).start, "@{"),
         ],
     );
 }
@@ -164,7 +164,7 @@ fn a_hole_closed_on_its_line_reads_as_written() {
         for (entry, input) in [
             (
                 Entry::Body,
-                format!("x = \"hi ${{{hole}}} there\"\ny = \"a\"\n"),
+                format!("x = \"hi @{{{hole}}} there\"\ny = \"a\"\n"),
             ),
             (
                 Entry::Content,
@@ -180,14 +180,14 @@ fn a_hole_closed_on_its_line_reads_as_written() {
 
 /// "After an operator, a `(` or a `,`, a quote starts a string", so there the code of the hole isn't
 /// finished before the quote of the text around it. The mistake is still the hole's, and "the one error is at
-/// the `${` or the `@{`, and what follows the quote reads as usual".
+/// the `@{` or the `@{`, and what follows the quote reads as usual".
 #[test]
 fn a_hole_left_open_after_an_operator_or_an_opening_bracket_is_the_one_error() {
     let mut all = 0;
     for hole in ["a + ", "f(", "f(a, ", "a == ", "a ?? ", ""] {
         for (entry, before, opener, after) in [
-            (Entry::Body, "x = \"hi ", "${", "\"\ny = \"b\"\n"),
-            (Entry::Body, "f(\"hi ", "${", "\")\ny = \"b\"\n"),
+            (Entry::Body, "x = \"hi ", "@{", "\"\ny = \"b\"\n"),
+            (Entry::Body, "f(\"hi ", "@{", "\")\ny = \"b\"\n"),
             (
                 Entry::Content,
                 "<p class=\"a ",

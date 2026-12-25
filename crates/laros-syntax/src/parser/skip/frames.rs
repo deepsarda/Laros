@@ -13,7 +13,7 @@ use crate::parser::markup::QuotedValue;
 pub(super) enum Frame {
     /// Code inside brackets, ending at `close`.
     Code { close: SyntaxKind },
-    /// The code of a one-line hole, a string's `${ }` or the `@{ }` of a quoted attribute
+    /// The code of a one-line hole, a string's `@{ }` or the `@{ }` of a quoted attribute
     /// value, ending at its `}` or with its line.
     Hole,
     /// The code of JSX's `{ }` in a tag, ending at its `}` or at a line break directly in it

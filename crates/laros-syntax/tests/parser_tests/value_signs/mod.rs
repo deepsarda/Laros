@@ -1,22 +1,27 @@
-//! A string's sign for a value, `${`, in the quotes of an attribute, which take markup's `@{` (Language
-//! specification → Markup → Attributes). It's one error, at the sign, "and the rest is read as if an `@{`
-//! stood there".
+//! JavaScript's sign for a value, `${`, in a string, in page text and in the quotes of an attribute, which
+//! all take `@{` (Language specification → Markup → Attributes). It's one error, at the sign, "and the rest
+//! is read as if an `@{` stood there".
 
 mod behind_a_backslash;
 mod in_attributes;
+mod in_other_quotes;
+mod in_strings;
 mod messages;
+mod on_a_page;
 
 use laros_diagnostics::{Arg, Code, NoteId};
 use laros_syntax::SyntaxNode;
 
+use crate::around::assert_none;
 use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check, diag};
 
 /// The two messages of `S193`. Their texts are in [`messages`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Sentence {
-    DollarSignInAnAttribute,
-    /// JavaScript's `\${`, which writes the text `${` there.
+    /// In a string, in page text and in the quotes of an attribute.
+    DollarSign,
+    /// JavaScript's `\${`, which writes the text `${` there. In a string it's an unknown escape.
     DollarSignBehindABackslash,
 }
 
@@ -25,9 +30,7 @@ impl Sentence {
     /// the sign may be meant as text too. Behind a `\` it writes nothing: "`\@{name}` is a text here too".
     pub(crate) fn at(self, start: usize) -> Diag {
         let help = match self {
-            Self::DollarSignInAnAttribute => {
-                [NoteId::InsertInAnAttribute, NoteId::DollarAndBraceAsText]
-            }
+            Self::DollarSign => [NoteId::InsertWithAnAtSign, NoteId::DollarAndBraceAsText],
             Self::DollarSignBehindABackslash => {
                 [NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash]
             }
@@ -36,7 +39,7 @@ impl Sentence {
         let (message, fix) = (Code::S193.message(&args), Code::S193.fix(&args));
         let error = diag(Code::S193, start..start + "${".len(), "${", &message, &fix);
         match self {
-            Self::DollarSignInAnAttribute => error.not_safe("@{"),
+            Self::DollarSign => error.not_safe("@{"),
             Self::DollarSignBehindABackslash => error,
         }
     }
@@ -94,6 +97,20 @@ fn differs(entry: Entry, marked: &str, sentence: Sentence, left_open: usize) -> 
     Some(format!(
         "{input:?}{tree}\n  {all:?}\n  shown: {shown:?}\n  with the right signs: {meant:?}"
     ))
+}
+
+/// Asserts that each of the `marked` texts reads as with the right signs (see [`differs`]).
+#[track_caller]
+fn assert_read_as_with_the_right_signs(
+    marked: &[(Entry, String)],
+    sentence: Sentence,
+    left_open: usize,
+) {
+    let wrong: Vec<String> = marked
+        .iter()
+        .filter_map(|(entry, marked)| differs(*entry, marked, sentence, left_open))
+        .collect();
+    assert_none(&wrong, marked.len());
 }
 
 /// The code, the start and the text of each error, for a failure that lists many texts.

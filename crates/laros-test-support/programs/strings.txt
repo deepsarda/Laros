@@ -365,7 +365,7 @@ g(§, 1)\ny = 1\n
 k § §
 k
 "abc"
-"a ${b} c"
+"a @{b} c"
 x = k § §\ny = 1\n
 §§.§(k)
 Write §.
@@ -593,7 +593,7 @@ single ones
 '\\\\d+'
 "\\\\d+"
 f'hi {b}'
-"hi ${b}"
+"hi @{b}"
 Todo { title: § }
 Todo { title: § }.f(1)
 Todo() { title: § }.title
@@ -610,7 +610,7 @@ x = new §\ny = 1\n
 {advice:?}
 Todo { body: <p>it's 'c' `d`</p> }.body
 Todo { title: "it's `b`" }.title
-Todo { title: "a ${f("it's")}" }
+Todo { title: "a @{f("it's")}" }
 new §
 Todo { title: "b" <!-- c --> }
 Todo { title: "b" }
@@ -682,7 +682,7 @@ x = new Todo { title: b! }.f()\n
 Todo { title: "b" }.f( … )
 Todo { … }.f()
  Write the code in each ${…} as Laros code, on one line.
- Check its escapes: there, only \\\\, \\", \\$, \\n, \\r, \\t, \\0 and \\u{…} are escapes.
+ Check its escapes: there, only \\\\, \\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.
 string a = §\nstring b = "x"\n
 `\n  §\n`
 ${id}
@@ -690,7 +690,7 @@ ${user.name}${count + 1} ${f(a, b)} ${items[0]}
 $5 $ {a} $
 \\${id}
 \\${'a'}
-\\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a}
+\\\\ \\" \\@ \\{ \\} \\n \\r \\t \\0 \\u{1F600} \\u{a}
 "one" "" two
 \\"""
 ${f(\n    id)}
@@ -722,9 +722,9 @@ a""""b
 `§\n  §`
  b 
 `one ${id}\n  two`
-"""\n  one ${id}\n  two\n  """
+"""\n  one @{id}\n  two\n  """
 """\n  one\n  two\n  """
-"""\n  ${if (ok) "a" else "b"}\n  ${f(id)}\n  """
+"""\n  @{if (ok) "a" else "b"}\n  @{f(id)}\n  """
 `\\x41 don\\'t\n  \\`two\\``
 """\n  \\u{41} don't\n  `two`\n  """
 `one """\n  two`

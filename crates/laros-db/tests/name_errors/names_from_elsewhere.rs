@@ -54,7 +54,7 @@ const PLACES: [(&str, &str); 16] = [
     (PATH, "function void go() { § }\n"),
     (PATH, "function void go() { log.info(§) }\n"),
     (PATH, "function void go() { log.info(() => [1, §]) }\n"),
-    (PATH, "function void go() { log.info(\"a ${§} b\") }\n"),
+    (PATH, "function void go() { log.info(\"a @{§} b\") }\n"),
     (PATH, "function void go() { if (§ != 1) { return } }\n"),
     (
         PATH,

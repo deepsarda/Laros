@@ -8,7 +8,7 @@ mod attribute_advice_for_lists_and_maps;
 mod attribute_names;
 mod attribute_values;
 mod attributes;
-mod braces_in_text;
+pub(crate) mod braces_in_text;
 mod brackets_in_text_beside_code;
 mod carriage_returns_in_text;
 mod casts_in_a_return;

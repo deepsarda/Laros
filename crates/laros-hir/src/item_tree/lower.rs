@@ -142,7 +142,7 @@ fn lower_import(decl: &ast::ImportDecl, items_before: u32) -> (Import, ImportSou
 }
 
 /// The text `string` spells where an import takes plain text: its path, or a name written as a
-/// string. `None` for one with a syntax error that leaves nothing to import by: a `${…}`, which
+/// string. `None` for one with a syntax error that leaves nothing to import by: an `@{…}`, which
 /// has no value before the code runs, or a string that breaks off at its opening quote.
 fn plain_text(string: &ast::StringExpr) -> Option<String> {
     let last = string.syntax().last_token()?;

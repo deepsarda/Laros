@@ -1,0 +1,84 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (73 bytes, trailing-lf) ===
+a = "costs \$5"
+b = "\$@{price}"
+c = "\${name}"
+d = """
+  \${name}
+  """
+=== OUTPUT ===
+SOURCE_FILE@0..73
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..15
+      STRING_OPEN@4..5 "\""
+      STRING_TEXT@5..11 "costs "
+      STRING_ESCAPE@11..13 "\\$"
+      STRING_TEXT@13..14 "5"
+      STRING_CLOSE@14..15 "\""
+  NEWLINE@15..16 "\n"
+  ASSIGN_STMT@16..32
+    PATH_EXPR@16..17
+      NAME@16..17 "b"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    STRING_EXPR@20..32
+      STRING_OPEN@20..21 "\""
+      STRING_ESCAPE@21..23 "\\$"
+      STRING_INTERP@23..31
+        AT_BRACE@23..25 "@{"
+        PATH_EXPR@25..30
+          NAME@25..30 "price"
+        R_BRACE@30..31 "}"
+      STRING_CLOSE@31..32 "\""
+  NEWLINE@32..33 "\n"
+  ASSIGN_STMT@33..47
+    PATH_EXPR@33..34
+      NAME@33..34 "c"
+    WHITESPACE@34..35 " "
+    EQ@35..36 "="
+    WHITESPACE@36..37 " "
+    STRING_EXPR@37..47
+      STRING_OPEN@37..38 "\""
+      STRING_ESCAPE@38..40 "\\$"
+      STRING_TEXT@40..46 "{name}"
+      STRING_CLOSE@46..47 "\""
+  NEWLINE@47..48 "\n"
+  ASSIGN_STMT@48..72
+    PATH_EXPR@48..49
+      NAME@48..49 "d"
+    WHITESPACE@49..50 " "
+    EQ@50..51 "="
+    WHITESPACE@51..52 " "
+    STRING_EXPR@52..72
+      MULTILINE_STRING_OPEN@52..55 "\"\"\""
+      STRING_TEXT@55..58 "\n  "
+      STRING_ESCAPE@58..60 "\\$"
+      STRING_TEXT@60..69 "{name}\n  "
+      MULTILINE_STRING_CLOSE@69..72 "\"\"\""
+  NEWLINE@72..73 "\n"
+=== DIAGNOSTICS ===
+S009@11..13 "\\$": A `$` doesn't need a `\` in front
+    fix: Write just the `$`.
+For a `\` in front of the `$`, as in a pattern, write `\\$`.
+    not safe: "$"
+S009@21..23 "\\$": A `$` doesn't need a `\` in front
+    fix: Write just the `$`.
+For a `\` in front of the `$`, as in a pattern, write `\\$`.
+    not safe: "$"
+S009@38..40 "\\$": To write the text `${`, the `\` goes in front of the braces, not in front of the `$`
+    fix: Write `$\{` and `\}`, for example: `"$\{name\}"`.
+For a pattern that looks for the text `${`, write `\\$\\{` and `\\}`, for example: `regex("\\$\\{name\\}")`.
+    not safe: "$\\{name\\}" over 38..46
+S009@58..60 "\\$": To write the text `${`, the `\` goes in front of the braces, not in front of the `$`
+    fix: Write `$\{` and `\}`, for example: `"$\{name\}"`.
+For a pattern that looks for the text `${`, write `\\$\\{` and `\\}`, for example: `regex("\\$\\{name\\}")`.
+    not safe: "$\\{name\\}" over 58..66

@@ -98,8 +98,8 @@ fn every_new_of_a_statement_is_an_error() {
         "a = [new Set(xs),\n  new Date()]\n",
         "a = new Date() -\n  new Date(b)\n",
         "a = { \"b\": new Date(),\n  \"c\": () => new Set() }\n",
-        "a = \"\"\"\n  ${new Date()} to\n  ${new Foo(1).b}\n  \"\"\"\n",
-        "a = \"${new Date()} to ${new Foo(1).b}\"\n",
+        "a = \"\"\"\n  @{new Date()} to\n  @{new Foo(1).b}\n  \"\"\"\n",
+        "a = \"@{new Date()} to @{new Foo(1).b}\"\n",
     );
     assert_parse(
         "new_several_times_in_a_statement",
@@ -213,7 +213,7 @@ fn a_new_that_is_thrown_is_part_of_the_throws_one_error() {
         "throw new Error(\"a\")\n",
         "throw new TypeError(\"a\", { cause: e })\n",
         "if (c) { throw new Error(\"a\") }\n",
-        "f(() => { throw new Error(\"a ${b}\") })\n",
+        "f(() => { throw new Error(\"a @{b}\") })\n",
         "throw new Set(xs)\n",
         "g()\n",
     );

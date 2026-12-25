@@ -9,13 +9,13 @@ macro_rules! syntax_codes_s160_to_s169 {
             $($rest),* ;
             $($rows)*
             S160 {
-                meaning: "`${ }` in an import's path, an exported name or a test's name",
+                meaning: "`@{ }` in an import's path, an exported name or a test's name",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "{0} is plain text, so it holds no `${{ … }}`",
-                fix: "Write {1} out in full: it's read before any code runs.",
-                explain: "The compiler reads an import's path to find the file, an exported name to find what's imported, and a test's name to list the tests and pick some. It does so before any code runs, so none of the three can hold a value that code works out. A dollar sign and a brace that belong to the text are written `\\${`.",
+                text: "You can't insert a value into {0}, because Laros reads it before any of your code runs",
+                fix: "Write it out in full, for example: `{1}`.",
+                explain: "The compiler reads an import's path to find the file, an exported name to find what's imported, and a test's name to list the tests and pick some. It does so before any code runs, so none of the three can hold a value that code works out. An `@{` that belongs to the text is written `\\@{`.",
             }
         }
     };

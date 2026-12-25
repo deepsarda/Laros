@@ -189,10 +189,10 @@ flowchart LR
 **Mistakes that wait for type checking.** They were noticed while building the front end, and give no error today, or a poor one. Each stays on this list until it has its error and a test, or a decision against it. What a message says follows [`errors.md`](./errors.md).
 
 *Everyday mistakes, first:*
-- **Joining text with `+`**, like `"Hello, " + name`: write `"Hello, ${name}"`. One of the most common habits from JavaScript.
+- **Joining text with `+`**, like `"Hello, " + name`: write `"Hello, @{name}"`. One of the most common habits from JavaScript.
 - **Changing what isn't `mut`**: `count = 2` after `number count = 1`, a parameter, or a field, as in `user.name = "x"`. For a record: write `user = user.with(name: "x")`.
 - **A condition that's no boolean**: `if (name)`, `if (xs.length)`, `name || "x"`. Write `name != null`, `xs.length > 0`, `name ?? "x"`.
-- **Text where a number goes**, and the other way round: `number a = "5"`, `5 == "5"`. Name `number.parse(…)` and `"${a}"`.
+- **Text where a number goes**, and the other way round: `number a = "5"`, `5 == "5"`. Name `number.parse(…)` and `"@{a}"`.
 - **A member of what may be `null`**: `user.name` where `user` is a `User?`. Say how to test it first.
 - **Members with another name in JavaScript, Java or Rust**: `push`, `concat`, `slice`, `forEach`, `toUpperCase()`, `substring`, `size()`, `length()`, `toString()`, `unwrap()`, `clone()`, `iter()`, `collect()`, `len()`. One table: the word, the type it belongs to, the message. The "Replaces" column in the spec's API tables has most of them.
 - **A record called like a function**: `Point(1, 2)` or `Point(x: 1)`. Write `Point { x: 1, y: 2 }`. A union's case without fields that's called, `Free()`: write `Free`.

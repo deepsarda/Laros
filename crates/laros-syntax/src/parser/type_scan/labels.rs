@@ -1,6 +1,7 @@
 //! What only TypeScript writes in a type's place or before one: a value, a name with its `:`.
 
 use crate::SyntaxKind;
+use crate::lexer::holds_hole;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
 use crate::parser::type_scan::TypeNames;
@@ -16,7 +17,7 @@ impl Parser<'_> {
                 let start = self.nth_offset(i);
                 let string = code_at(self, start);
                 let is_closed = string.kind == SyntaxKind::STRING_CLOSE;
-                if !is_closed || self.text()[string.start..string.end].contains("${") {
+                if !is_closed || holds_hole(&self.text()[string.start..string.end]) {
                     return None;
                 }
                 i + 1

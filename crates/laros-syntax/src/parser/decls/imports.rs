@@ -109,7 +109,7 @@ pub(super) fn parse_refused_exports(p: &mut Parser<'_>) {
 }
 
 fn parse_path(p: &mut Parser<'_>) {
-    parse_plain_string(p, NoteId::AnImportsPath, NoteId::ThePath);
+    parse_plain_string(p, NoteId::AnImportsPath, NoteId::APathInFull);
 }
 
 /// What an import names, up to its `from`. Returns whether that ended a list left open.
@@ -252,7 +252,7 @@ fn parse_import_spec(p: &mut Parser<'_>) {
     refuse_type_before_name(p);
     let is_string = at_string(p, 0);
     if is_string {
-        parse_plain_string(p, NoteId::AnExportedName, NoteId::TheName);
+        parse_plain_string(p, NoteId::AnExportedName, NoteId::AnExportedNameInFull);
     } else if p.at(SyntaxKind::NAME) {
         parse_name_def(p);
     } else if p.current().is_reserved_keyword() {

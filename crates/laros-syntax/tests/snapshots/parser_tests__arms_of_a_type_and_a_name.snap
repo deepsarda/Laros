@@ -7,7 +7,7 @@ x = match (a) {
   Todo t => t.title
   ui.User u => u.name
   string s => s
-  number n => "${n}"
+  number n => "@{n}"
 }
 match (a) { Todo t => { g(t) }; string s => g(s); _ => {} }
 x = match (a) { Todo t => 1; string s => 2; _ => 3 }
@@ -97,7 +97,7 @@ SOURCE_FILE@0..277
         STRING_EXPR@88..94
           STRING_OPEN@88..89 "\""
           STRING_INTERP@89..93
-            DOLLAR_L_BRACE@89..91 "${"
+            AT_BRACE@89..91 "@{"
             PATH_EXPR@91..92
               NAME@91..92 "n"
             R_BRACE@92..93 "}"

@@ -136,8 +136,8 @@ fn an_attribute_that_takes_only_code_is_told_the_value_alone() {
     assert_none(&wrong, tags.len() * rows.len());
 }
 
-/// `"${count}"` is a value with a string's sign (Markup → Attributes), so the error is the sign's, and its
-/// quick fix keeps the quotes.
+/// `"${count}"` is a value with JavaScript's sign (Markup → Attributes), so the error is the sign's, and
+/// its quick fix keeps the quotes.
 #[test]
 fn a_dollar_sign_right_before_the_braces_of_such_a_value_is_the_one_error() {
     let mut wrong = Vec::new();
@@ -146,7 +146,7 @@ fn a_dollar_sign_right_before_the_braces_of_such_a_value_is_the_one_error() {
             tag,
             "\"${count}\"",
             "\"@{count}\"",
-            |start| Sentence::DollarSignInAnAttribute.at(start + 1),
+            |start| Sentence::DollarSign.at(start + 1),
         ));
     }
     assert_none(&wrong, TAGS.len());
@@ -177,7 +177,7 @@ fn a_name_before_an_insertion_that_is_left_open_is_an_error_beside_its_own() {
             let input = tag.replace('§', &super::unmark(marked).0);
             let mut expected = errors("title", start, marked, Help::ValueFirst);
             if has_strings_sign {
-                expected.push(Sentence::DollarSignInAnAttribute.at(at(&input, "${", 0).start));
+                expected.push(Sentence::DollarSign.at(at(&input, "${", 0).start));
                 expected.push(left_open(&input, "${"));
             } else {
                 expected.push(left_open(&input, "@{"));

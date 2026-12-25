@@ -215,12 +215,12 @@ fn a_hole_open_in_a_prop_reads_apart_from_the_bracket_below() {
 
 #[test]
 fn a_hole_open_in_a_string_reads_apart_from_the_bracket_below() {
-    assert_apart("string s = \"${§\"");
+    assert_apart("string s = \"@{§\"");
 }
 
 #[test]
 fn a_hole_open_after_text_in_a_string_reads_apart_from_the_bracket_below() {
-    assert_apart("string s = \"text ${§ text\"");
+    assert_apart("string s = \"text @{§ text\"");
 }
 
 /// The error for the `nth` `@{` of `input`, which nothing closes.
@@ -382,20 +382,20 @@ string e = <p title=\"@{a ? b : \">text</p>
 #[test]
 fn holes_open_in_strings_each_cost_one_error_and_no_line_below() {
     let input = "\
-string a = \"${f b=\"
+string a = \"@{f b=\"
 { below: 1 }
-string b = \"${let a: T\"
+string b = \"@{let a: T\"
 [below]
-string c = \"${const a = 1, b = 2\"
+string c = \"@{const a = 1, b = 2\"
 (below)
-string d = \"${() => \"
+string d = \"@{() => \"
 { below: 1 }
-string e = \"${a ? b : \"
+string e = \"@{a ? b : \"
 [below]
-string g = \"${(a): \"
+string g = \"@{(a): \"
 (below)
 ";
-    let expected: Vec<Diag> = (0..6).map(|nth| left_open(input, "${", nth)).collect();
+    let expected: Vec<Diag> = (0..6).map(|nth| left_open(input, "@{", nth)).collect();
     assert_parse(
         "holes_open_in_strings_above_brackets",
         Entry::Body,
@@ -405,14 +405,14 @@ string g = \"${(a): \"
 }
 
 /// The text of a `"""` string goes on below a hole that's left open, so the bracket there is text.
-/// Each hole's line shows the `${` left open on it, which comes before what its code lacks.
+/// Each hole's line shows the `@{` left open on it, which comes before what its code lacks.
 #[test]
 fn a_bracket_below_a_hole_open_in_a_multiline_string_is_text() {
     let input = "\
 string a = \"\"\"
-    first ${(a):
+    first @{(a):
     { below: 1 }
-    second ${f b=
+    second @{f b=
     [below]
     \"\"\"
 string b = \"after\"
@@ -420,9 +420,9 @@ string b = \"after\"
     let hole = |nth: usize| {
         diag(
             Code::S046,
-            at(input, "${", nth),
-            "${",
-            "this `${` isn't closed on its line",
+            at(input, "@{", nth),
+            "@{",
+            "this `@{` isn't closed on its line",
             "Put the expression on one line, or compute it into a constant first.",
         )
     };

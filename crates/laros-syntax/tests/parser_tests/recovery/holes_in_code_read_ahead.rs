@@ -62,7 +62,7 @@ fn read_in_string(checked: &Checked, range: &Range<usize>) -> Lines {
 }
 
 /// Whether one error covers the string over `range` and what's around it, as the one over the whole
-/// `const { a = "${b"` above `} = c` does. The error is over all of it, or it's at the first word of what's
+/// `const { a = "@{b"` above `} = c` does. The error is over all of it, or it's at the first word of what's
 /// refused as a whole, which is one error node: "one error at its first word, which says what to write
 /// here" (Language specification → Declarations → The order of parts).
 fn is_refused_with_what_is_around(checked: &Checked, range: &Range<usize>) -> bool {
@@ -124,7 +124,7 @@ fn what_is_read_ahead_past_a_string_tells_nothing_of_the_code_in_its_open_hole()
     let mut all = 0;
     for before in BEFORE {
         for code in &codes {
-            let line = format!("{before}\"${{{code}\"");
+            let line = format!("{before}\"@{{{code}\"");
             // What's around the string may take the line below with it, as a comparison does.
             let string = before.len()..line.len();
             let in_string = string.start + "\"".len()..string.end;
@@ -141,7 +141,7 @@ fn what_is_read_ahead_past_a_string_tells_nothing_of_the_code_in_its_open_hole()
                     continue;
                 }
                 let reads_as_closed = || {
-                    let (open, closed) = (format!("${{{code}"), format!("${{{code}}}"));
+                    let (open, closed) = (format!("@{{{code}"), format!("@{{{code}}}"));
                     let meant = format!("{before}\"{closed}\"\n{below}");
                     let meant = check_as_written(Entry::Body, &meant);
                     let longer = string.start..string.end + "}".len();

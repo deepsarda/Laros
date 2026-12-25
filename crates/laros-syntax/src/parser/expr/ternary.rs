@@ -360,8 +360,7 @@ fn scan(
             SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET
             | SyntaxKind::L_BRACE
-            | SyntaxKind::AT_BRACE
-            | SyntaxKind::DOLLAR_L_BRACE => levels.push(Level {
+            | SyntaxKind::AT_BRACE => levels.push(Level {
                 waiting: Vec::new(),
                 lines_end: !matches!(token.kind, SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET),
             }),

@@ -1,10 +1,9 @@
 //! The patterns of a `match`'s arms (Language specification → Patterns → Pattern forms).
 
-use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::expr::strings::parse_string;
+use crate::parser::expr::strings::parse_string_without_values;
 use crate::parser::foreign::type_in_code_at;
 use crate::parser::{CompletedMarker, ListItemEnd, Nest, Parser, decls, note};
 
@@ -133,23 +132,10 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
         )
 }
 
-/// A string to compare with, which holds no `${ }`: one error at its first, unless the string has
-/// one already (Language specification → Patterns → Pattern forms). When that one is the missing `}` of
-/// the hole, closing it would only lead here.
+/// A string to compare with, which holds no `@{ }` (Language specification → Patterns → Pattern forms).
 fn parse_string_pattern(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
-    let before = p.checkpoint();
-    let (_, first_hole) = parse_string(p);
-    if let Some(hole) = first_hole {
-        if !p.found_mistake_since(before) {
-            p.error_at(Code::S143, hole, []);
-        } else if !p.text()[hole].ends_with('}') {
-            let sign = TextRange::at(hole.start(), TextSize::of("${"));
-            if let Some(left_open) = p.error_since(before, Code::S021, sign) {
-                p.replace_error(left_open, Code::S143, sign, []);
-            }
-        }
-    }
+    parse_string_without_values(p, Code::S143, &[]);
     m.complete(p, SyntaxKind::LITERAL_PAT)
 }
 

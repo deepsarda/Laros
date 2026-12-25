@@ -23,7 +23,7 @@ pub struct ImportSpec {
     /// Local binding name in this file (defaults to `imported` when no `as` alias is written).
     pub local: Name,
     /// `true` if `imported` is the text of a string (`"$t"`), which may be the empty one of
-    /// `{ "" as x }`. `false` for a string that has no text to import by, one with a `${…}` in
+    /// `{ "" as x }`. `false` for a string that has no text to import by, one with an `@{…}` in
     /// it or broken off at its opening quote: its syntax error is the one, and the name is lost.
     pub is_string_name: bool,
     /// `true` if an explicit `as <local>` alias was written.
@@ -73,7 +73,7 @@ pub enum ImportKind {
 pub struct Import {
     pub kind: ImportKind,
     /// The path as written, which may be the empty one of `import { a } from ""`. `None` when
-    /// the import has none, or one with a `${…}` in it: the syntax error is the one, and its
+    /// the import has none, or one with an `@{…}` in it: the syntax error is the one, and its
     /// names import nothing.
     pub path: Option<String>,
     /// How many of the file's top-level declarations ([`ItemTree::items`]) are written before

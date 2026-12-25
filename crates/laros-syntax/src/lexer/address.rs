@@ -106,10 +106,11 @@ fn missing_quotes(
     src.error(Code::S183, start, end, args)
 }
 
-/// The error of an address in code, whose advice is a string.
+/// The error of an address in code, whose advice is a string. A `${id}` in it is a value, as Laros writes one.
 pub(super) fn address_in_code(src: Src<'_>, range: (usize, usize)) -> Diagnostic {
     missing_quotes(src, range, |address| {
-        format!("\"{}\"", address.replace('\\', "\\\\"))
+        let text = address.replace('\\', "\\\\").replace("${", "@{");
+        format!("\"{text}\"")
     })
 }
 

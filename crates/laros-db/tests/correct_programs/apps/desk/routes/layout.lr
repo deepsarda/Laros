@@ -2,7 +2,7 @@ import { Nav } from "~/ui/nav.component"
 import { waitNote } from "~/ui/failure.component"
 
 layout Root(Markup children) {
-  head { title: (string page) => "${page} · Desk"; link(rel: Icon, href: "/icon.svg") }
+  head { title: (string page) => "@{page} · Desk"; link(rel: Icon, href: "/icon.svg") }
   @keepAtSignOut local mut string? theme = null
   source PageWait? wait = sources.waiting()
   <html data-theme=@{theme}>

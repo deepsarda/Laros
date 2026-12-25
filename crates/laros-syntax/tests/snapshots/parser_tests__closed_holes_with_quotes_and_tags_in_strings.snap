@@ -3,10 +3,10 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (128 bytes, trailing-lf) ===
-x = "${if (gql"k" ?? b) "$" else <meta>} k"
-x = css"${<b name="n"> <br></b>}"
+x = "@{if (gql"k" ?? b) "$" else <meta>} k"
+x = css"@{<b name="n"> <br></b>}"
 x = """
-  "j" ${"k ${f("l")}"} ${c}
+  "j" @{"k @{f("l")}"} @{c}
   """
 y = "a"
 === OUTPUT ===
@@ -20,7 +20,7 @@ SOURCE_FILE@0..128
     STRING_EXPR@4..43
       STRING_OPEN@4..5 "\""
       STRING_INTERP@5..40
-        DOLLAR_L_BRACE@5..7 "${"
+        AT_BRACE@5..7 "@{"
         IF_EXPR@7..39
           KW_IF@7..9 "if"
           WHITESPACE@9..10 " "
@@ -68,7 +68,7 @@ SOURCE_FILE@0..128
       STRING_EXPR@51..77
         STRING_OPEN@51..52 "\""
         STRING_INTERP@52..76
-          DOLLAR_L_BRACE@52..54 "${"
+          AT_BRACE@52..54 "@{"
           ELEMENT@54..75
             START_TAG@54..66
               LT@54..55 "<"
@@ -106,12 +106,12 @@ SOURCE_FILE@0..128
       MULTILINE_STRING_OPEN@82..85 "\"\"\""
       STRING_TEXT@85..92 "\n  \"j\" "
       STRING_INTERP@92..108
-        DOLLAR_L_BRACE@92..94 "${"
+        AT_BRACE@92..94 "@{"
         STRING_EXPR@94..107
           STRING_OPEN@94..95 "\""
           STRING_TEXT@95..97 "k "
           STRING_INTERP@97..106
-            DOLLAR_L_BRACE@97..99 "${"
+            AT_BRACE@97..99 "@{"
             CALL_EXPR@99..105
               PATH_EXPR@99..100
                 NAME@99..100 "f"
@@ -128,7 +128,7 @@ SOURCE_FILE@0..128
         R_BRACE@107..108 "}"
       STRING_TEXT@108..109 " "
       STRING_INTERP@109..113
-        DOLLAR_L_BRACE@109..111 "${"
+        AT_BRACE@109..111 "@{"
         PATH_EXPR@111..112
           NAME@111..112 "c"
         R_BRACE@112..113 "}"

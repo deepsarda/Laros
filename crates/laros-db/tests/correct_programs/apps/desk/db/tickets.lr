@@ -26,11 +26,11 @@ function Ticket save(Owned<UserId> owner, Ticket t) {
 }
 
 @writes(Notes(ticket: ticket))
-function void note(TicketId ticket, Note n) { put(env.databaseUrl, "${ticket}/${n.id}", json.stringify(n))? }
+function void note(TicketId ticket, Note n) { put(env.databaseUrl, "@{ticket}/@{n.id}", json.stringify(n))? }
 
 function Ticket read(string text) {
   match (json.parse<Ticket>(text)) {
     Ok(t)  => { return t }
-    Err(e) => { panic("a saved ticket doesn't fit: ${e.message}") }
+    Err(e) => { panic("a saved ticket doesn't fit: @{e.message}") }
   }
 }

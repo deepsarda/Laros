@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (99 bytes, trailing-lf) ===
-x = f(sql"a ${b}", styled.h1<Props>("c"))
+x = f(sql"a @{b}", styled.h1<Props>("c"))
 y = styled(Link)("d")
 z = a<b && c>"d"
 f(a < b, c > "d")
@@ -27,7 +27,7 @@ SOURCE_FILE@0..99
               STRING_OPEN@9..10 "\""
               STRING_TEXT@10..12 "a "
               STRING_INTERP@12..16
-                DOLLAR_L_BRACE@12..14 "${"
+                AT_BRACE@12..14 "@{"
                 PATH_EXPR@14..15
                   NAME@14..15 "b"
                 R_BRACE@15..16 "}"

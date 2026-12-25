@@ -1,5 +1,5 @@
-//! A comment opened in a string's `${ }` and never closed there. "An ordinary string sits on one
-//! line, and so does the code inside a `${ }`" (Language specification → Lexical structure →
+//! A comment opened in a string's `@{ }` and never closed there. "An ordinary string sits on one
+//! line, and so does the code inside a `@{ }`" (Language specification → Lexical structure →
 //! Strings), so the hole ends at its line, and a mistake below it is an error of its own: "one
 //! mistake gives one message" (Compiler → 12. Diagnostics), and two give two.
 
@@ -8,13 +8,13 @@ use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error at the `${` of `input`, whose `}` the comment holds.
+/// The error at the `@{` of `input`, whose `}` the comment holds.
 fn hole_left_open(input: &str) -> Diag {
     diag(
         Code::S046,
-        at(input, "${", 0),
-        "${",
-        "this `${` isn't closed on its line",
+        at(input, "@{", 0),
+        "@{",
+        "this `@{` isn't closed on its line",
         "Put the expression on one line, or compute it into a constant first.",
     )
 }
@@ -38,7 +38,7 @@ fn a_value_missing_below_a_comment_opened_in_a_strings_hole_is_an_error_beside_t
         ("a_missing_value_below_a_markup_comment_in_a_hole", "<!--"),
         ("a_missing_value_below_a_line_comment_in_a_hole", "//"),
     ] {
-        let input = format!("string s = \"${{{comment} }}\"\nnumber x =\ny = 1\n");
+        let input = format!("string s = \"@{{{comment} }}\"\nnumber x =\ny = 1\n");
         let expected = [hole_left_open(&input), no_value(&input)];
         let checked = assert_parse(name, Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2, "{input:?}");
@@ -50,7 +50,7 @@ fn a_value_missing_below_a_comment_opened_in_a_strings_hole_is_an_error_beside_t
 #[test]
 fn a_comments_end_many_lines_below_a_strings_hole_does_not_hide_the_lines_between() {
     let input = concat!(
-        "string s = \"${/* }\"\n",
+        "string s = \"@{/* }\"\n",
         "number x =\n",
         "y = 1\n",
         "a()\nb()\nc()\nd()\ne()\nf()\ng()\nh()\n",

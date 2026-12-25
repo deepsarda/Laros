@@ -35,7 +35,7 @@ const VALUES: [(&str, &str); 11] = [
     ("Free", "Pro"),
     ("a.b", "c.d"),
     ("f(k: 1)", "null"),
-    ("x.name", "\"a: ${b}\""),
+    ("x.name", "\"a: @{b}\""),
     ("a == b", "!c"),
 ];
 
@@ -66,8 +66,8 @@ const PLACES: [(Entry, &str); 12] = [
     (Entry::Content, "<p class=@{§}>a @{c}</p>\n<i>z</i>\n"),
 ];
 
-/// A string's `${ }` stands on one line.
-const IN_A_STRING: (Entry, &str) = (Entry::Body, "z = \"a ${§} b\"\ny = 2\n");
+/// A string's `@{ }` stands on one line.
+const IN_A_STRING: (Entry, &str) = (Entry::Body, "z = \"a @{§} b\"\ny = 2\n");
 
 const STATEMENTS: [(Entry, &str); 5] = [
     (Entry::Body, "§\ny = 2\n"),

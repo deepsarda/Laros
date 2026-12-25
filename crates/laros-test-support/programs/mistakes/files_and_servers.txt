@@ -20,7 +20,7 @@ import { greet } from "~/greetings"
 number retries = 3
 --- with greetings.lr
 function string greet(string name) {
-  return "Hello, ${name}!"
+  return "Hello, @{name}!"
 }
 
 === A page file in the wrong folder

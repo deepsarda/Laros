@@ -305,7 +305,7 @@ pub fn walk_expr<V: BodyVisitor>(visitor: &mut V, body: &Body, expr_id: ExprId) 
                 visitor.visit_expr(body, v);
             }
         }
-        Expr::Str { parts, tag } => {
+        Expr::Str { parts, tag, .. } => {
             if let Some(t) = tag {
                 visitor.visit_expr(body, *t);
             }

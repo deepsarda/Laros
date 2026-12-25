@@ -1,0 +1,109 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (97 bytes, trailing-lf) ===
+import { a } from "./${b}/${c}"
+import { "d${e}" as d } from "d"
+test "f ${g}" { assert 1 == 1 }
+=== OUTPUT ===
+SOURCE_FILE@0..97
+  IMPORT_DECL@0..31
+    KW_IMPORT@0..6 "import"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..12
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      WHITESPACE@10..11 " "
+      R_BRACE@11..12 "}"
+    WHITESPACE@12..13 " "
+    NAME@13..17 "from"
+    WHITESPACE@17..18 " "
+    STRING_EXPR@18..31
+      STRING_OPEN@18..19 "\""
+      STRING_TEXT@19..21 "./"
+      STRING_INTERP@21..25
+        AT_BRACE@21..23 "${"
+        PATH_EXPR@23..24
+          NAME@23..24 "b"
+        R_BRACE@24..25 "}"
+      STRING_TEXT@25..26 "/"
+      STRING_INTERP@26..30
+        AT_BRACE@26..28 "${"
+        PATH_EXPR@28..29
+          NAME@28..29 "c"
+        R_BRACE@29..30 "}"
+      STRING_CLOSE@30..31 "\""
+  NEWLINE@31..32 "\n"
+  IMPORT_DECL@32..64
+    KW_IMPORT@32..38 "import"
+    WHITESPACE@38..39 " "
+    IMPORT_LIST@39..55
+      L_BRACE@39..40 "{"
+      WHITESPACE@40..41 " "
+      IMPORT_SPEC@41..53
+        STRING_EXPR@41..48
+          STRING_OPEN@41..42 "\""
+          STRING_TEXT@42..43 "d"
+          STRING_INTERP@43..47
+            AT_BRACE@43..45 "${"
+            PATH_EXPR@45..46
+              NAME@45..46 "e"
+            R_BRACE@46..47 "}"
+          STRING_CLOSE@47..48 "\""
+        WHITESPACE@48..49 " "
+        IMPORT_ALIAS@49..53
+          NAME@49..51 "as"
+          WHITESPACE@51..52 " "
+          NAME_DEF@52..53
+            NAME@52..53 "d"
+      WHITESPACE@53..54 " "
+      R_BRACE@54..55 "}"
+    WHITESPACE@55..56 " "
+    NAME@56..60 "from"
+    WHITESPACE@60..61 " "
+    STRING_EXPR@61..64
+      STRING_OPEN@61..62 "\""
+      STRING_TEXT@62..63 "d"
+      STRING_CLOSE@63..64 "\""
+  NEWLINE@64..65 "\n"
+  TEST_DECL@65..96
+    NAME@65..69 "test"
+    WHITESPACE@69..70 " "
+    STRING_EXPR@70..78
+      STRING_OPEN@70..71 "\""
+      STRING_TEXT@71..73 "f "
+      STRING_INTERP@73..77
+        AT_BRACE@73..75 "${"
+        PATH_EXPR@75..76
+          NAME@75..76 "g"
+        R_BRACE@76..77 "}"
+      STRING_CLOSE@77..78 "\""
+    WHITESPACE@78..79 " "
+    BLOCK@79..96
+      L_BRACE@79..80 "{"
+      WHITESPACE@80..81 " "
+      ASSERT_STMT@81..94
+        NAME@81..87 "assert"
+        WHITESPACE@87..88 " "
+        BIN_EXPR@88..94
+          LITERAL_EXPR@88..89
+            NUMBER@88..89 "1"
+          WHITESPACE@89..90 " "
+          EQ_EQ@90..92 "=="
+          WHITESPACE@92..93 " "
+          LITERAL_EXPR@93..94
+            NUMBER@93..94 "1"
+      WHITESPACE@94..95 " "
+      R_BRACE@95..96 "}"
+  NEWLINE@96..97 "\n"
+=== DIAGNOSTICS ===
+S160@21..25 "${b}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"~/lib/words"`.
+S160@43..47 "${e}": You can't insert a value into the name of an export, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"$t"`.
+S160@73..77 "${g}": You can't insert a value into the name of a test, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `test "adds two numbers"`.

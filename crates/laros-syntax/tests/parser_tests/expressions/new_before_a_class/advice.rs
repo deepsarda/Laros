@@ -292,7 +292,7 @@ fn a_new_reg_exp_is_a_regex_with_a_named_argument_for_each_flag() {
     );
 }
 
-/// "The argument is a string literal with no `${}` in it", and "the pattern and every flag are
+/// "The argument is a string literal with no `@{}` in it", and "the pattern and every flag are
 /// literals", so there's no code to write for any other.
 #[test]
 fn a_new_reg_exp_of_a_pattern_made_as_it_runs_says_to_write_the_pattern_out() {
@@ -302,7 +302,7 @@ fn a_new_reg_exp_of_a_pattern_made_as_it_runs_says_to_write_the_pattern_out() {
             ("new RegExp(p)", PATTERN),
             ("new RegExp(p, \"i\")", PATTERN),
             ("new RegExp(\"a\", flags)", PATTERN),
-            ("new RegExp(\"a${b}\")", PATTERN),
+            ("new RegExp(\"a@{b}\")", PATTERN),
             ("new RegExp(\"a\" + b)", PATTERN),
             ("new RegExp", PATTERN),
         ],

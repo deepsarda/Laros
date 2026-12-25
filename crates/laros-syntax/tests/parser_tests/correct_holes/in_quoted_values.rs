@@ -15,7 +15,7 @@ pub(super) const CONSTANTS: [&str; 9] = [
     "string? x = b.first; ",
     "List<string> x = [\"H\", \"G\"]; ",
     "boolean x = b < \"H\"; ",
-    "string x = \"H ${f(\"G\")}\"; number y = 1; ",
+    "string x = \"H @{f(\"G\")}\"; number y = 1; ",
 ];
 
 /// The same, with an element in it.
@@ -134,7 +134,7 @@ fn the_trees_of_closed_holes_with_quotes_and_tags_in_quoted_values() {
         concat!(
             "<p title=\"@{ string x = \"H\"; <b name=\"n\"> <br></b> }\">x</p>\n",
             "<svg id=\"@{if (gql\"x\" ?? a) \"$\" else <meta>}\" title=\"b\">x</svg>\n",
-            "<p title=\"\n  j @{List<string> x = [\"H\"]; \"k ${f(\"l\")}\"} @{c}\n\" id=\"d\">w</p>\n",
+            "<p title=\"\n  j @{List<string> x = [\"H\"]; \"k @{f(\"l\")}\"} @{c}\n\" id=\"d\">w</p>\n",
         ),
         &[],
     );

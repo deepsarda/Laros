@@ -119,7 +119,7 @@ SOURCE_FILE@0..156
       BAD_STRING@146..156 "`five\nsix`"
 === DIAGNOSTICS ===
 S186@11..28 "`one ${id}\n  two`": a string over several lines stands between `"""`, and this one between backticks
-    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
+    fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text. Write the code in it as Laros code in @{…}, on one line.
 S186@52..59 "`\n  y\n`": a string over several lines stands between `"""`, and this one between backticks
     fix: Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
 S186@90..104 "`one\r\n    two`": a string over several lines stands between `"""`, and this one between backticks

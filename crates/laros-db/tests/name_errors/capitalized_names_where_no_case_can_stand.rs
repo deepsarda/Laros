@@ -30,7 +30,7 @@ fn an_unknown_capitalized_name_before_a_dot_is_an_error_at_once() {
         ("log.info(«Viewr»?.userId)", vec![viewr()]),
         ("log.info(«Viewr».userId.length)", vec![viewr()]),
         ("«Viewr».save()", vec![viewr()]),
-        ("log.info(\"a ${«Viewr».userId}\")", vec![viewr()]),
+        ("log.info(\"a @{«Viewr».userId}\")", vec![viewr()]),
         ("Shape s = «Shpe».Circle(n)", vec![shpe()]),
         ("if («Viewr».userId == \"a\") { return }", vec![viewr()]),
         (
@@ -219,7 +219,7 @@ fn an_unknown_capitalized_name_that_a_mock_replaces_is_an_error_at_once() {
 fn an_unknown_capitalized_name_that_tags_a_string_is_an_error_at_once() {
     for statement in [
         "log.info(«Sql»\"a\")",
-        "log.info(«Sql»\"a ${n}\")",
+        "log.info(«Sql»\"a @{n}\")",
         "log.info(«Sql»\"\"\"\n    a\n    \"\"\")",
     ] {
         println!("{statement}");

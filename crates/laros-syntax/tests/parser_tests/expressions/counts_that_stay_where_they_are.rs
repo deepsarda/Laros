@@ -25,7 +25,7 @@ const DECIDED: [&str; 21] = [
     "first = todo?.move(§)\nclose()\n",
     "first = if (open) § else 0\nclose()\n",
     "first = if (open) 0 else g(§)\nclose()\n",
-    "first = \"at ${if (open) § else 0}\"\nclose()\n",
+    "first = \"at @{if (open) § else 0}\"\nclose()\n",
     "g(open && § > 0)\nclose()\n",
     "return open && § > 0\n",
     "raise Late(if (open) § else 0)\n",
@@ -50,7 +50,7 @@ const READ_AGAIN: [&str; 14] = [
     "first = § + ¤\nclose()\n",
     "number first = ¤ * §\nclose()\n",
     "first = [¤, §]\nclose()\n",
-    "first = \"${§} of ${¤}\"\nclose()\n",
+    "first = \"@{§} of @{¤}\"\nclose()\n",
     "sizes[¤] = §\nclose()\n",
     "sizes[§] = ¤\nclose()\n",
     // With `i` at 1 it stays 1 in JavaScript. With the line below it would be 2.

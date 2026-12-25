@@ -6,7 +6,7 @@ expression: snap
 a = new RegExp(p)
 a = new RegExp(p, "i")
 a = new RegExp("a", flags)
-a = new RegExp("a${b}")
+a = new RegExp("a@{b}")
 a = new RegExp("a" + b)
 a = new RegExp
 === OUTPUT ===
@@ -97,7 +97,7 @@ SOURCE_FILE@0..131
             STRING_OPEN@83..84 "\""
             STRING_TEXT@84..85 "a"
             STRING_INTERP@85..89
-              DOLLAR_L_BRACE@85..87 "${"
+              AT_BRACE@85..87 "@{"
               PATH_EXPR@87..88
                 NAME@87..88 "b"
               R_BRACE@88..89 "}"

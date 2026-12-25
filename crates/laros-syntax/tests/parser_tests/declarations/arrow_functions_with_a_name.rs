@@ -107,7 +107,7 @@ const TYPES_FROM_THE_VALUE: [Row; 20] = [
         "(a: number) =>",
         "\"n\" + a",
         "string f(number a)",
-        "function string f(number a) { return \"n${a}\" }",
+        "function string f(number a) { return \"n@{a}\" }",
     ),
     (
         "() =>",

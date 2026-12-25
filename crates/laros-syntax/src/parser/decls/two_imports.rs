@@ -8,7 +8,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
+use crate::lexer::{holds_hole, range_usize};
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::foreign_words::{at_type_word, is_type_word};
@@ -253,7 +253,8 @@ fn path_at<'a>(p: &Parser<'a>, at: usize) -> Option<Path<'a>> {
         && path.kind == SyntaxKind::STRING_CLOSE;
     let written = is_path.then(|| text_of(p, path))?;
     let inside = written.get(1..written.len().checked_sub(1)?)?;
-    let is_plain = !inside.is_empty() && !inside.contains(['"', '\\', '$', '`', '\n']);
+    let is_plain =
+        !inside.is_empty() && !inside.contains(['"', '\\', '`', '\n']) && !holds_hole(inside);
     is_plain.then(|| Path {
         inside,
         range: range_usize(path.start, path.end),

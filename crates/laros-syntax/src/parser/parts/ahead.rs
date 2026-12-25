@@ -295,7 +295,7 @@ pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Opt
 /// How far the braces or the element that a header holds are read for their end, in bytes.
 ///
 /// They're read at the start of any statement with parentheses, so what's never closed there, like the
-/// `<p ` of `a({ "k": "${<p `, must not have the rest of the file read for each such line.
+/// `<p ` of `a({ "k": "@{<p `, must not have the rest of the file read for each such line.
 const LONGEST_IN_HEADER: usize = 1_000;
 
 /// Where the element ends whose `<` is at byte `start`, if it's short enough for a header.
@@ -389,9 +389,7 @@ const fn close_of(kind: SyntaxKind) -> Option<SyntaxKind> {
     match kind {
         SyntaxKind::L_PAREN => Some(SyntaxKind::R_PAREN),
         SyntaxKind::L_BRACKET => Some(SyntaxKind::R_BRACKET),
-        SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE | SyntaxKind::DOLLAR_L_BRACE => {
-            Some(SyntaxKind::R_BRACE)
-        }
+        SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => Some(SyntaxKind::R_BRACE),
         _ => None,
     }
 }

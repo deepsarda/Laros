@@ -121,20 +121,20 @@ fn a_backslash_before_any_other_character_goes_and_the_character_stays() {
     assert_eq!(text_of_the_edit("a\\\tb"), "a\tb");
 }
 
-/// A `${` that's text "is plain text" in Laros only as `\${`.
+/// A `${` that JavaScript has as text is one in Laros with a `\` in front of its braces.
 #[test]
 fn a_dollar_and_a_brace_that_are_text_stay_text() {
     for (inner, laros, value) in [
         (r"$5 a$b $", r#""$5 a$b $""#, "$5 a$b $"),
         (r"\$5", r#""$5""#, "$5"),
-        (r"\${x}", r#""\${x}""#, "${x}"),
-        (r"$\{x}", r#""\${x}""#, "${x}"),
-        (r"\$\{x}", r#""\${x}""#, "${x}"),
-        (r"\x24{x}", r#""\${x}""#, "${x}"),
-        (r"\x24\x7Bx}", r#""$\u{7B}x}""#, "${x}"),
-        (r"$\x7bx}", r#""$\u{7B}x}""#, "${x}"),
-        (r"$\${x}", r#""$\${x}""#, "$${x}"),
-        (r"\\\${x}", r#""\\\${x}""#, "\\${x}"),
+        (r"\${x}", r#""$\{x\}""#, "${x}"),
+        (r"$\{x}", r#""$\{x\}""#, "${x}"),
+        (r"\$\{x}", r#""$\{x\}""#, "${x}"),
+        (r"\x24{x}", r#""\u{24}{x}""#, "${x}"),
+        (r"\x24\x7Bx}", r#""\u{24}\u{7B}x}""#, "${x}"),
+        (r"$\x7bx}", r#""$\{x\}""#, "${x}"),
+        (r"$\${x}", r#""$$\{x\}""#, "$${x}"),
+        (r"\\\${x}", r#""\\$\{x\}""#, "\\${x}"),
     ] {
         assert_converted(inner, laros, value);
     }
@@ -263,7 +263,7 @@ fn an_escape_with_no_one_meaning_gets_no_edit() {
                     0..input.len(),
                     &input,
                     &format!("strings use double quotes, and {shown} uses {called}"),
-                    "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
+                    "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
                 )]
             );
         }

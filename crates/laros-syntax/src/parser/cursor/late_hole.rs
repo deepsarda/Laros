@@ -1,11 +1,11 @@
 //! A one-line string's hole whose `}` stands on a later line (Compiler → 10. The front end → The
-//! parser → Recovery, rule 3): `"sum ${a +` above `b} items"`. The code in it should have been on
+//! parser → Recovery, rule 3): `"sum @{a +` above `b} items"`. The code in it should have been on
 //! one line, which is the one mistake (`S046`), so the string goes on after the `}`.
 //!
 //! **The string's own quote tells that `}` from the one of a block around the string**: it stands
 //! after the `}`, and with it taken, the quotes on the rest of the line pair up. Before that quote,
 //! the string may open another hole that its line cuts, and with the string closed, the code goes on
-//! of the hole around it, in `"a ${f("b ${c` above `d}")} e"`. So the text is read to the end of the
+//! of the hole around it, in `"a @{f("b @{c` above `d}")} e"`. So the text is read to the end of the
 //! outermost string, once, and every close found is kept for the holes it closes.
 
 use std::collections::BTreeMap;
@@ -165,7 +165,7 @@ impl Parser<'_> {
             at = match token.kind {
                 SyntaxKind::EOF => return None,
                 SyntaxKind::STRING_CLOSE => return Some(RestOfString::Closed(token.end)),
-                SyntaxKind::DOLLAR_L_BRACE => {
+                SyntaxKind::AT_BRACE => {
                     let close = self.hole_close_after(token.end, 0, line_end);
                     let after = close.map(|close| close + "}".len());
                     match after

@@ -58,7 +58,7 @@ const FORMS: [(&str, &str); 8] = [
         "component Card(string title, number size = 2)",
     ),
     (
-        "«const Card = ({ title, size = 2 }) =>» {\n  string all = \"${title} ${size}\"\n  return <div>@{all} §</div>;\n};",
+        "«const Card = ({ title, size = 2 }) =>» {\n  string all = \"@{title} @{size}\"\n  return <div>@{all} §</div>;\n};",
         "component Card(string title, number size = 2)",
     ),
     (
@@ -334,7 +334,7 @@ fn an_uppercase_function_that_returns_a_number_is_to_be_renamed() {
 /// Each place where a real component's props are read, with `§` for its parameter and `¤` for them.
 const PLACES: [&str; 2] = [
     "component A(§) { <button on:click=@{() => log.info(¤)}>a</button> }\n",
-    "component A(number n, §) {\n  string all = \"${[¤]}\"\n  <p>@{all} @{n}</p>\n}\n",
+    "component A(number n, §) {\n  string all = \"@{[¤]}\"\n  <p>@{all} @{n}</p>\n}\n",
 ];
 
 #[test]

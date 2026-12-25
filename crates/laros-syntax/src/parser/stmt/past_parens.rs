@@ -115,8 +115,7 @@ fn holds(p: &Parser<'_>, at: usize, end: usize, kinds: &[SyntaxKind]) -> bool {
             SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET
             | SyntaxKind::L_BRACE
-            | SyntaxKind::AT_BRACE
-            | SyntaxKind::DOLLAR_L_BRACE => open += 1,
+            | SyntaxKind::AT_BRACE => open += 1,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
                 open = open.saturating_sub(1);
             }

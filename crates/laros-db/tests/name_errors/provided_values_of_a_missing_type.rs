@@ -15,7 +15,7 @@ fn the_uses_of_a_missing_type_that_a_function_requires_add_no_error() {
     for used in [
         "return Viewer.userId",
         "if (Viewer.name == \"x\") { return Viewer.userId }\n  return Viewer.name",
-        "return \"${Viewer.name} ${Viewer?.name}\"",
+        "return \"@{Viewer.name} @{Viewer?.name}\"",
         "List<string> all = [1].map((number n) => Viewer.name)\n  return all.join(\", \")",
         "List<string> all = [1].map((number n) => { return Viewer.name })\n  return all.join(\", \")",
         "function string inner() { return Viewer.name }\n  return inner()",
@@ -36,15 +36,15 @@ fn the_uses_of_a_missing_type_that_a_function_requires_add_no_error() {
 #[test]
 fn each_missing_type_of_a_clause_is_one_error_with_or_without_its_question_mark() {
     for (clause, used, missing) in [
-        ("uses «Cart»?", "\"${Cart.id} ${Cart?.id}\"", vec!["Cart"]),
+        ("uses «Cart»?", "\"@{Cart.id} @{Cart?.id}\"", vec!["Cart"]),
         (
             "uses «Cart»?, «Theme»",
-            "\"${Cart?.id} ${Theme.mode}\"",
+            "\"@{Cart?.id} @{Theme.mode}\"",
             vec!["Cart", "Theme"],
         ),
         (
             "requires «Viewer» uses «Cart»",
-            "\"${Viewer.name} ${Cart.id}\"",
+            "\"@{Viewer.name} @{Cart.id}\"",
             vec!["Viewer", "Cart"],
         ),
     ] {

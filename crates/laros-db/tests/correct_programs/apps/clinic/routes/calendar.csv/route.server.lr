@@ -17,7 +17,7 @@ function Response calendar(Request req, DoctorId doctor, PlainDate? from, boolea
     rows.appendAll(db.visits.ofDay(doctor, day.plus(days: n))?.map((Visit v) => rowOf(v)))
   }
   string file = text.csv(rows, forSpreadsheet: spreadsheet)
-  return Response(200, body: file, type: "text/csv", headers: { "x-from": day.text }, download: "visits-${day}.csv")
+  return Response(200, body: file, type: "text/csv", headers: { "x-from": day.text }, download: "visits-@{day}.csv")
 }
 
 function List<string> rowOf(Visit v) {

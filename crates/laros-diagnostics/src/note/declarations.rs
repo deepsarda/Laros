@@ -124,18 +124,17 @@ macro_rules! declaration_notes {
             /// The fix for a word that touches the string after it: `{0}` is the word.
             SpaceBeforeString => "Put a space after `{0}`: a name that touches a string tags it.",
 
-            // The strings that hold plain text (S160), and what to write out in each.
+            // The strings that hold plain text (S160), and one of each written out in full.
 
             /// `"./a"` in `import { a } from "./a"`.
-            AnImportsPath => "an import's path",
-            /// What's written out in one.
-            ThePath => "the path",
+            AnImportsPath => "the path of an import",
+            APathInFull => "\"~/lib/words\"",
             /// `"$t"` in `import { "$t" as translate } from "some-package"`.
-            AnExportedName => "an exported name",
+            AnExportedName => "the name of an export",
+            AnExportedNameInFull => "\"$t\"",
             /// `"adds two"` in `test "adds two" { … }`.
-            ATestsName => "a test's name",
-            /// What's written out in either.
-            TheName => "the name",
+            ATestsName => "the name of a test",
+            ATestsNameInFull => "test \"adds two numbers\"",
 
             // What's wrong with a newtype that has no parentheses (S178).
 

@@ -83,7 +83,7 @@ fn scan(p: &mut Parser<'_>, name: usize) {
             SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET
             | SyntaxKind::L_BRACE
-            | SyntaxKind::DOLLAR_L_BRACE => waiting.push(Vec::new()),
+            | SyntaxKind::AT_BRACE => waiting.push(Vec::new()),
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
                 keep(p, names, false);
                 waiting.pop();
@@ -93,8 +93,8 @@ fn scan(p: &mut Parser<'_>, name: usize) {
                     names.push(last.start);
                 }
             }
-            // An insertion in this one asks about its own code, so none is read twice.
-            SyntaxKind::LT | SyntaxKind::AT_BRACE | SyntaxKind::SEMI | SyntaxKind::EOF => {
+            // An insertion in an element asks about its own code, so none is read twice.
+            SyntaxKind::LT | SyntaxKind::SEMI | SyntaxKind::EOF => {
                 for mut names in waiting {
                     keep(p, &mut names, false);
                 }

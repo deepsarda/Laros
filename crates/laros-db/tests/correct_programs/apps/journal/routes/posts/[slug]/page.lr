@@ -9,13 +9,13 @@ record Article {
   PlainDate datePublished
 }
 
-@shared(paths: posts.map((Post p) => Link("/posts/${p.slug}")))
+@shared(paths: posts.map((Post p) => Link("/posts/@{p.slug}")))
 page PostPage(string slug) {
   head {
     title: post.title
     description: post.summary
     image: post.cover
-    canonical: "/posts/${slug}"
+    canonical: "/posts/@{slug}"
     structuredData: Article { headline: post.title, datePublished: post.published }
     meta(property: "og:type", content: "article")
     meta(name: "author", content: people.get(post.author)?.name ?? post.author)

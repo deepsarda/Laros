@@ -107,7 +107,7 @@ pub(super) const PLACES: [(Entry, &str); 37] = [
     (Entry::Body, "x = () => §\nz = 1\n"),
     (Entry::Body, "f(() => §, 1)\nz = 1\n"),
     (Entry::Body, "f(() => { c(); § })\nz = 1\n"),
-    (Entry::Body, "x = \"c ${§} d\"\nz = 1\n"),
+    (Entry::Body, "x = \"c @{§} d\"\nz = 1\n"),
     (Entry::Content, "<p>@{§}</p>\n<i>z</i>\n"),
     (Entry::Content, "<p class=@{§}>x</p>\n<i>z</i>\n"),
     (Entry::Content, "<p class=\"c @{§} d\">x</p>\n<i>z</i>\n"),
@@ -143,8 +143,8 @@ fn assert_one_error_in_every_place(before: &str, after: &str) {
     let (mut wrong, mut all) = (Vec::new(), 0);
     let over_lines = before.contains('\n') || after.contains('\n');
     for (entry, text) in PLACES {
-        // The code in a string's `${ }`, or in a quoted value's `@{ }`, stands on one line.
-        if over_lines && (text.contains("${") || text.contains("\"c @{")) {
+        // The code in a string's `@{ }`, or in a quoted value's `@{ }`, stands on one line.
+        if over_lines && text.contains("\"c @{") {
             continue;
         }
         for (op, right, error) in operators() {

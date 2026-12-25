@@ -26,7 +26,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
         "    second\n",
         "  \"\"\"\n",
         "  string interp = \"\"\"\n",
-        "    hello ${name}!\n",
+        "    hello @{name}!\n",
         "  \"\"\"\n",
         "}\n",
     );
@@ -62,7 +62,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
         init_expr(1),
         &Expr::Lit(Literal::String(String::from("  first  \n\n  second")))
     );
-    let Expr::Str { parts, tag } = init_expr(2) else {
+    let Expr::Str { parts, tag, .. } = init_expr(2) else {
         panic!("expected Expr::Str, got {:?}", init_expr(2));
     };
     assert_eq!(tag, &None);

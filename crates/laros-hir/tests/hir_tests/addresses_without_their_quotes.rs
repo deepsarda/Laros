@@ -44,7 +44,7 @@ const PLACES: [(&str, &str); 13] = [
     ),
     (
         "lib/a.lr",
-        "function void go() {\n  f(() => §,\n    \"a ${§} b\")\n}\n",
+        "function void go() {\n  f(() => §,\n    \"a @{§} b\")\n}\n",
     ),
     (
         "lib/a.lr",
@@ -80,12 +80,12 @@ fn an_address_has_the_value_of_its_text() {
     }
 }
 
-/// "A `${id}` in it becomes a hole once the quotes are there", and until then it's text, as `\${id}`
-/// is in quotes. So a pattern may have one too.
+/// "In the string that the advice writes, a `${id}` in it is a hole", and until then it's text, as
+/// `$\{id\}` is in quotes. So a pattern may have one too.
 #[test]
 fn a_dollar_brace_in_an_address_is_text_until_the_quotes_are_there() {
     let address = "https://example.com/${x}/a?b=${f(1)}";
-    let text = format!("\"{}\"", address.replace("${", "\\${"));
+    let text = format!("\"{}\"", address.replace("${", "$\\{"));
     for (path, place) in PLACES {
         let codes = vec![Code::S183; place.matches('§').count()];
         let src = place.replace('§', address);

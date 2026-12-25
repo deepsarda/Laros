@@ -138,7 +138,7 @@ impl Parser<'_> {
                     match self.skip_out_of(&mut open) {
                         Some((Frame::Hole, start)) if cut => {
                             let around = open.frames.last().map_or(caller_mode, Frame::mode);
-                            let hole = range_usize(start, start + "${".len());
+                            let hole = range_usize(start, start + "@{".len());
                             self.note_skipped_opening(hole, around);
                             self.skip_after_cut_hole(&open, start);
                         }
@@ -193,7 +193,7 @@ impl Parser<'_> {
     /// its `}` on a later line, when the string's quote follows it there, and otherwise from the
     /// line's end. After one [left open](Self::end_of_hole_left_open), the text goes on where its value ends.
     fn skip_after_cut_hole(&mut self, open: &Open, hole: usize) {
-        let code = hole + "${".len();
+        let code = hole + "@{".len();
         let Some(around) = open.frames.last() else {
             return;
         };
@@ -241,10 +241,7 @@ impl Parser<'_> {
     pub(crate) fn bump_unit(&mut self) {
         if matches!(
             self.current(),
-            SyntaxKind::STRING_OPEN
-                | SyntaxKind::MULTILINE_STRING_OPEN
-                | SyntaxKind::DOLLAR_L_BRACE
-                | SyntaxKind::AT_BRACE
+            SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN | SyntaxKind::AT_BRACE
         ) || self.at_code_tag_start()
         {
             self.skip_construct();
@@ -267,8 +264,14 @@ impl Parser<'_> {
         let frame = match self.current() {
             SyntaxKind::L_PAREN => CODE_IN_PARENS,
             SyntaxKind::L_BRACKET => CODE_IN_BRACKETS,
-            SyntaxKind::DOLLAR_L_BRACE => Frame::Hole,
-            SyntaxKind::AT_BRACE if mode == Mode::AttrText => Frame::Hole,
+            SyntaxKind::AT_BRACE
+                if matches!(
+                    mode,
+                    Mode::AttrText | Mode::StringSingle | Mode::StringMulti
+                ) =>
+            {
+                Frame::Hole
+            }
             SyntaxKind::L_BRACE if mode == Mode::Tag => Frame::JsxBraces,
             SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => CODE_IN_BRACES,
             SyntaxKind::STRING_OPEN if mode == Mode::Tag => self.quoted_value_frame(),
@@ -380,7 +383,7 @@ impl Parser<'_> {
             },
             Frame::Str { .. } => match kind {
                 SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => Step::Pop,
-                SyntaxKind::DOLLAR_L_BRACE => Step::Push(Frame::Hole),
+                SyntaxKind::AT_BRACE => Step::Push(Frame::Hole),
                 // A one-line string ends at its line.
                 SyntaxKind::EOF => Step::PopOnly,
                 _ => Step::Consume,

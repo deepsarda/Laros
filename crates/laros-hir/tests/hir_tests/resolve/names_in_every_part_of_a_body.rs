@@ -36,7 +36,7 @@ fn the_tag_of_a_tagged_string_is_looked_up() {
         concat!(
             "function void f(number id) {\n",
             "  log.info(«zzz»\"a\")\n",
-            "  log.info(«yyy»\"a ${id} ${«xxx»}\")\n",
+            "  log.info(«yyy»\"a @{id} @{«xxx»}\")\n",
             "  log.info(«www»\"\"\"\n",
             "    a\n",
             "    \"\"\")\n",

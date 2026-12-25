@@ -38,7 +38,7 @@ const PLACES: [(&str, &str); 9] = [
     (LR, "function void go() { § }\n"),
     (LR, "function void go() { log.info(§) }\n"),
     (LR, "function void go() { log.info(() => [1, §]) }\n"),
-    (LR, "function void go() { log.info(\"a ${§} b\") }\n"),
+    (LR, "function void go() { log.info(\"a @{§} b\") }\n"),
     (LR, "string a = §\n"),
     (LR, "record R { string a = § }\n"),
     ("lib/a.store.lr", "store S { mut number n = § }\n"),

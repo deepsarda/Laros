@@ -2,14 +2,15 @@
 source: crates/laros-syntax/tests/parser_tests/value_signs/messages.rs
 expression: printed
 ---
-DollarSignInAnAttribute
-S193@43..45 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
-    fix: To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
+DollarSign
+S193@43..45 "${": In Laros, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
+To write a `$` in front of the value, use both signs, for example: `$@{price}`.
 To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
     not safe: "@{"
 
 DollarSignBehindABackslash
-S193@39..41 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
+S193@39..41 "${": In Laros, a value goes in `@{ }`, not in `${ }`
     fix: To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
 To insert a value, write `@{ }` instead, for example: `@{name}`.
 To write a `\` and then a value, double the `\`, for example: `\\@{name}`.

@@ -75,7 +75,7 @@ pub(super) fn to_laros_string(inner: Src<'_>, prefix: Prefix) -> Result<String, 
                     let code = code_at(inner, at).ok_or(Unconvertible::Interpolation)?;
                     let close = at + 1 + code.len();
                     while chars.next_if(|&(i, _)| i <= close).is_some() {}
-                    Part::Interpolation(code)
+                    Part::Hole { sign: '@', code }
                 }
             }
             c => Part::Char(c),

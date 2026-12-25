@@ -27,7 +27,7 @@ pub(super) const TEXTS: [&str; 20] = [
     // Strings.
     r#""a) { \"b\" {""#,
     r#""\" ) {""#,
-    r#""${g(")")} {""#,
+    r#""@{g(")")} {""#,
     "\"\"\"\n  a \"b) {\n  \"\"\"",
     // The attributes of a tag.
     r#"<p title="a) {">b</p>"#,
@@ -175,7 +175,7 @@ fn a_call_named_like_a_statement_has_no_error_however_much_text_it_holds() {
         format!("<p title=\"{}\">a</p>", ") { it's ".repeat(300)),
         format!("[{}]", "<p>\") \\{</p>, ".repeat(100)),
         format!("{}1", "\") {\", ".repeat(100)),
-        format!("{}1", "\"${g(\")\")} {\", <b>\") \\{</b>, ".repeat(100)),
+        format!("{}1", "\"@{g(\")\")} {\", <b>\") \\{</b>, ".repeat(100)),
     ];
     let places = places(&PLACES[..5]);
     let words = ["catch", "switch", "unless", "evry", "effect", "retry"];
@@ -201,7 +201,7 @@ fn the_trees_of_calls_that_hold_text() {
     for (name, input) in [
         (
             "call_named_catch_with_a_string",
-            "catch(\"a) { \\\"b\\\" ${g(\")\")} {\")\ny = 2\n",
+            "catch(\"a) { \\\"b\\\" @{g(\")\")} {\")\ny = 2\n",
         ),
         (
             "call_named_switch_with_a_string_over_lines",

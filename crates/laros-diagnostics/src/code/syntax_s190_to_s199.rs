@@ -36,13 +36,13 @@ macro_rules! syntax_codes_s190_to_s199 {
                 explain: "Text in a tag is shown as it's written, and an `@` switches to code: `<p>@if (late) { <b>Hurry!</b> }</p>`. The `else` after its block takes none, and neither does an `if` that stands outside a tag's content, where you're in code already. To show the word and its braces as text, write the braces as `\\{` and `\\}`.",
             }
             S193 {
-                meaning: "a string's `${…}` between the quotes of an attribute, like `href=\"/blog/${slug}\"`",
+                meaning: "JavaScript's `${…}` in a string, in page text or between the quotes of an attribute, like `\"Hello ${name}\"`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "Between the quotes of an attribute, a value goes in `@{{ }}`, not in `${{ }}`",
+                text: "In Laros, a value goes in `@{{ }}`, not in `${{ }}`",
                 fix: "{0}\n{1}",
-                explain: "There are two signs for a value in a text. A string takes `${…}`, as in `\"Hello ${name}\"`. Markup takes `@{…}`, in page text and between the quotes of an attribute, as in `<p>Hello @{name}</p>` and `href=\"/blog/@{slug}\"`. With a string's sign there, your visitors would read the sign and the code, and a link would lead nowhere. So it's an error. The text `${name}` itself is written `$\\{name\\}` there.",
+                explain: "There's one sign for a value in a text: `@{…}`. It's the same in a string, `\"Hello @{name}\"`, in page text, `<p>Hello @{name}</p>`, and between the quotes of an attribute, `href=\"/blog/@{slug}\"`. JavaScript's `${…}` would be read as plain text there, and your visitors would see the code. So it's an error. A `$` in front of a value is no part of the sign, so a price is `$@{price}`. The text `${name}` itself is written `$\\{name\\}`.",
             }
         }
     };

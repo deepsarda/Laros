@@ -237,7 +237,7 @@ function number f(number require) { return require + 1 }
 --- wrong, in a function
 string s = «str»(count)
 --- corrected
-string s = "${count}"
+string s = "@{count}"
 --- lookalike, lib/a.lr
 function number f(number str) { return str + 1 }
 
@@ -376,7 +376,7 @@ function string greet(string name) {
 }
 --- after the quick fix
 function string greet(string name) {
-  return "hi ${name}"
+  return "hi @{name}"
 }
 --- lookalike
 function void g(string f) {

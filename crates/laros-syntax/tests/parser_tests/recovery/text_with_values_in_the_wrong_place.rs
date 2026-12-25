@@ -1,7 +1,7 @@
 //! `Hello, @{name}!` at the top level of a body is text in the wrong place, "once for the whole line",
 //! and the advice is to "put it inside a tag, or write it as a string" (Language specification →
-//! Markup → Text, rule 2). In a string a value stands in `${ }`, so there it's `"Hello, ${name}!"`,
-//! which shows what the tag does. A text that no string holds as it's written has the tag alone.
+//! Markup → Text, rule 2). "A string uses `@{ }` like markup", so the same text shows the same in both. One
+//! that would show something else in a string has the tag alone.
 
 use laros_diagnostics::Code;
 
@@ -43,37 +43,28 @@ fn in_the_wrong_place(start: usize, text: &str, advice: &str) -> Diag {
 #[test]
 fn text_with_a_value_is_told_the_tag_and_the_string_that_show_it() {
     let texts = [
-        ("Hello, @{name}!", "Hello, ${name}!"),
-        ("Hello there, @{user.name}", "Hello there, ${user.name}"),
-        ("Welcome back @{ name }", "Welcome back ${ name }"),
-        (
-            "You have @{count} items, @{name}.",
-            "You have ${count} items, ${name}.",
-        ),
+        "Hello, @{name}!",
+        "Hello there, @{user.name}",
+        "Welcome back @{ name }",
+        "You have @{count} items, @{name}.",
         // A keyword among the words of a text is one of them.
-        ("Total for @{n}", "Total for ${n}"),
-        ("No match for @{q}", "No match for ${q}"),
-        (
-            "Total for @{f(a, b)} and @{l[0]}",
-            "Total for ${f(a, b)} and ${l[0]}",
-        ),
-        (
-            "Hello there, @{if (a) b else c}!",
-            "Hello there, ${if (a) b else c}!",
-        ),
-        ("It's @{name}'s turn", "It's ${name}'s turn"),
-        // "A `$` counts only when no `{` follows it", and the one before a hole has a `$` after it.
-        ("It costs $@{price} now", "It costs $${price} now"),
-        ("It costs $5 now", "It costs $5 now"),
+        "Total for @{n}",
+        "No match for @{q}",
+        "Total for @{f(a, b)} and @{l[0]}",
+        "Hello there, @{if (a) b else c}!",
+        "It's @{name}'s turn",
+        // "Any other `$` is text" (Lexical structure → Literals → Strings, rule 2).
+        "It costs $@{price} now",
+        "It costs $5 now",
         // "Any other `@` … is text" (Modes → Back to code with @, rule 3).
-        ("Write to bob@match.com now", "Write to bob@match.com now"),
-        ("Write to us @@home", "Write to us @@home"),
-        ("Hello there, @@{name}", "Hello there, @${name}"),
+        "Write to bob@match.com now",
+        "Write to us @@home",
+        "Hello there, @@{name}",
     ];
     let mut wrong = Vec::new();
     for place in PLACES {
-        for (text, string) in texts {
-            let (tag, string) = (format!("<p>{text}</p>"), format!("\"{string}\""));
+        for text in texts {
+            let (tag, string) = (format!("<p>{text}</p>"), format!("\"{text}\""));
             let advice =
                 format!("Put it inside a tag, like {tag}, or write it as a string: {string}.");
             for right in [tag, string] {
@@ -86,10 +77,10 @@ fn text_with_a_value_is_told_the_tag_and_the_string_that_show_it() {
     assert_none(&wrong, 2 * PLACES.len() * texts.len());
 }
 
-/// A tag, a `"`, a `\` and a `${` are something else in a string, and `&amp;`, which shows `&` in a tag, shows
-/// as it's written.
+/// A tag, a `"` and most of what's behind a `\` are something else in a string, and `&amp;`, which shows `&`
+/// in a tag, shows as it's written.
 #[test]
-fn text_that_no_string_holds_as_it_is_is_told_the_tag_alone() {
+fn text_with_signs_that_a_string_reads_in_its_own_way_is_told_the_tag_alone() {
     let texts = [
         "Hello <b>there</b>",
         "Hello there <br> @{name}",
@@ -97,11 +88,12 @@ fn text_that_no_string_holds_as_it_is_is_told_the_tag_alone() {
         "They say \"hi\" to @{name}",
         "Hello there, @{f(\"x\")}!",
         "The files are in C:\\temp",
-        "It costs $\\{price\\} now",
-        "Hello there, $\\{name\\} and @{other}",
         "Fish &amp; chips",
         "Less than 5&nbsp;kg, @{name}",
         "It&#39;s @{name} again",
+        // These escapes are the same in both. The tag shows the text as well as a string would.
+        "It costs $\\{price\\} now",
+        "Hello there, $\\{name\\} and @{other}",
         "Hello there, \\@\\{name\\}",
         "Hello there, \\@{name}",
         "The files are in C:\\\\@{dir}",

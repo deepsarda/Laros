@@ -123,7 +123,7 @@ fn a_key_that_reads_a_later_parameter_in_a_default_keeps_its_error() {
 fn where_no_key_is_a_string_no_error_is_held() {
     for (braces, own) in [
         ("{ mode: 1, 2: 3 }", 1),
-        ("{ mode: 1, \"b${k}\": 3 }", 1),
+        ("{ mode: 1, \"b@{k}\": 3 }", 1),
         ("{ mode: 1, other: 3 }", 0),
         ("{ \"a\": 1, \"b\": 3 }", 0),
         ("{ \"a\": mode, \"b\": 3 }", 1),

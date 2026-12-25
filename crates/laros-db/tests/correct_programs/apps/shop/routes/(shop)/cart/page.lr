@@ -13,7 +13,7 @@ component CartLines(string? name) uses Cart {
   Action<PlaceOrder, Link, PayError> pay = action(checkout, by: (PlaceOrder p) => p.id, onDone: (Link to) => navigate(to))
 
   if (Cart.lines.isEmpty) {
-    <p>Your cart is empty@{if (name is string) ", ${name}" else ""}.</p>
+    <p>Your cart is empty@{if (name is string) ", @{name}" else ""}.</p>
   } else {
     <table>
       <tbody>

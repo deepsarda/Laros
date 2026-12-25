@@ -115,7 +115,6 @@ define_syntax_kind! {
         MULTILINE_STRING_CLOSE,
         STRING_TEXT,
         STRING_ESCAPE,
-        DOLLAR_L_BRACE,
         BAD_STRING,
         TAGGED_STRING_NAME,
         PLACEHOLDER,

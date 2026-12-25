@@ -1,6 +1,8 @@
 //! A design token's number, `css_number = decimal_lit [ css_unit ]`: a decimal number, as code
 //! writes one, and the CSS unit that touches it, letters or `%`.
 
+use crate::lexer::string_of;
+
 /// Why a value is no such number, each with the text to write instead.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Wrong {
@@ -218,16 +220,5 @@ pub(super) fn as_string(value: &str) -> String {
         .matches('(')
         .count()
         .saturating_sub(value.matches(')').count());
-    let mut out = String::with_capacity(value.len() + 2);
-    out.push('"');
-    let mut chars = value.chars().peekable();
-    while let Some(c) = chars.next() {
-        if matches!(c, '"' | '\\') || (c == '$' && chars.peek() == Some(&'{')) {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out.push_str(&")".repeat(unclosed));
-    out.push('"');
-    out
+    string_of(&format!("{value}{}", ")".repeat(unclosed)))
 }

@@ -12,15 +12,11 @@ pub(super) fn at_string(p: &mut Parser<'_>, n: usize) -> bool {
     matches!(p.nth(n), SyntaxKind::STRING_OPEN | SyntaxKind::BAD_STRING)
 }
 
-/// A string of plain text, which is read before any code runs: `what` it is, and the `part` of it
-/// to write out. A `${ }` in it is one error, at its first, whatever stands in it. In a string left
-/// open, that one's error is the string's (Language specification → Modules → Imports, rules 2 and
-/// 6; Language specification → Declarations → Other declarations, rule 8).
-pub(super) fn parse_plain_string(p: &mut Parser<'_>, what: NoteId, part: NoteId) {
-    let (_, first_hole) = expr::parse_string(p);
-    if let Some(hole) = first_hole {
-        p.error_over(Code::S160, hole, [note(what), note(part)]);
-    }
+/// A string of plain text, which is read before any code runs: `what` it is, and one written out `in_full`
+/// (Language specification → Modules → Imports, rules 2 and 6; Language specification → Declarations →
+/// Other declarations, rule 8).
+pub(super) fn parse_plain_string(p: &mut Parser<'_>, what: NoteId, in_full: NoteId) {
+    expr::parse_string_without_values(p, Code::S160, &[note(what), note(in_full)]);
 }
 
 /// Whether a string starts at lookahead token `n`, a tagged one too, that isn't closed on its line.

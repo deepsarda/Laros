@@ -4,9 +4,9 @@ expression: snap
 ---
 === SOURCE (106 bytes, trailing-lf) ===
 string a = """
-    first ${(a):
+    first @{(a):
     { below: 1 }
-    second ${f b=
+    second @{f b=
     [below]
     """
 string b = "after"
@@ -25,7 +25,7 @@ SOURCE_FILE@0..106
       MULTILINE_STRING_OPEN@11..14 "\"\"\""
       STRING_TEXT@14..25 "\n    first "
       STRING_INTERP@25..31
-        DOLLAR_L_BRACE@25..27 "${"
+        AT_BRACE@25..27 "@{"
         PAREN_EXPR@27..30
           L_PAREN@27..28 "("
           PATH_EXPR@28..29
@@ -35,7 +35,7 @@ SOURCE_FILE@0..106
           COLON@30..31 ":"
       STRING_TEXT@31..60 "\n    { below: 1 }\n    second "
       STRING_INTERP@60..66
-        DOLLAR_L_BRACE@60..62 "${"
+        AT_BRACE@60..62 "@{"
         PATH_EXPR@62..63
           NAME@62..63 "f"
         WHITESPACE@63..64 " "
@@ -60,7 +60,7 @@ SOURCE_FILE@0..106
       STRING_CLOSE@104..105 "\""
   NEWLINE@105..106 "\n"
 === DIAGNOSTICS ===
-S046@25..27 "${": this `${` isn't closed on its line
+S046@25..27 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@60..62 "${": this `${` isn't closed on its line
+S046@60..62 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

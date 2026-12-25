@@ -6,6 +6,7 @@ use std::ops::Range;
 
 use laros_diagnostics::{Arg, NoteId};
 
+use crate::lexer::holds_hole;
 use crate::parser::Parser;
 
 use super::LoopStart;
@@ -162,7 +163,7 @@ fn key_by_position(
         before = text;
     }
     // The item may stand in the hole of a string too.
-    let has_hole = |piece: &Piece<'_>| piece.kind == Kind::Text && piece.text().contains("${");
+    let has_hole = |piece: &Piece<'_>| piece.kind == Kind::Text && holds_hole(piece.text());
     let is_told = Tokens::of(&code).is_path_with_calls() && !code.iter().any(has_hole);
     if is_told && p.kind_of_inserted(&written).is_some() {
         written

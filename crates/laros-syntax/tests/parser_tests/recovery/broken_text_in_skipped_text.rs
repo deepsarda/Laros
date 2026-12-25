@@ -22,7 +22,7 @@ fn no_comma(input: &str, found: &str, nth: usize) -> Diag {
 fn a_string_or_a_hole_left_open_in_a_skipped_argument_is_no_second_error() {
     let input = concat!(
         "f(a one(\"abc)\n",
-        "f(a two \"x ${c +\n d}\")\n",
+        "f(a two \"x @{c +\n d}\")\n",
         "f(a three 'abc)\n",
         "g()\n",
     );

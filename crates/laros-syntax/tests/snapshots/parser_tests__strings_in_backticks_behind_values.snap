@@ -92,6 +92,6 @@ SOURCE_FILE@0..84
 S187@18..21 "`a`": strings use double quotes, and `a` uses backticks
     fix: Write a call, styled(Link)("a"): only a single name tags a string.
 S187@40..48 "`b ${c}`": strings use double quotes, and `b ${c}` uses backticks
-    fix: Write a call, css<Props>("b ${c}"): only a single name tags a string.
+    fix: Write a call, css<Props>("b @{c}"): only a single name tags a string.
 S186@76..83 "`\n  d\n`": a string over several lines stands between `"""`, and this one between backticks
     fix: Write a call, with `("""` for the first backtick and `""")` for the last, since only a single name tags a string: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.

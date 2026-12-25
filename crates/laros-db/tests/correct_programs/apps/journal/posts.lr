@@ -4,7 +4,7 @@ List<Post> posts = content.Post.all()
   .filter((Post p) => !p.draft)
   .sortedBy((Post p) => p.published, descending: true)
 
-Map<string, List<Post>> byYear = posts.groupedBy((Post p) => "${p.published.year}")
+Map<string, List<Post>> byYear = posts.groupedBy((Post p) => "@{p.published.year}")
 Map<string, Person> people = content.Person.all().indexedBy((Person p) => p.slug)
 
 function number minutes(Post p) {

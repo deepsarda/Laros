@@ -1,19 +1,19 @@
-//! A string's `${` hole "ends at its line" (Compiler → 10. The front end → The parser →
+//! A string's `@{` hole "ends at its line" (Compiler → 10. The front end → The parser →
 //! Recovery, rule 3), so what's still open in it there, a value, a call, a tag, an `if` or
-//! another hole, is the one mistake: one error, at the `${`, and the next line reads as usual.
+//! another hole, is the one mistake: one error, at the `@{`, and the next line reads as usual.
 
 use laros_diagnostics::Code;
 
 use super::{assert_the_first_is_shown, behind_the_token_before, mistakes};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error at the `nth` `${` of `input`, a hole with no `}` on its line.
+/// The error at the `nth` `@{` of `input`, a hole with no `}` on its line.
 fn not_closed(input: &str, nth: usize) -> Diag {
     diag(
         Code::S046,
-        at(input, "${", nth),
-        "${",
-        "this `${` isn't closed on its line",
+        at(input, "@{", nth),
+        "@{",
+        "this `@{` isn't closed on its line",
         "Put the expression on one line, or compute it into a constant first.",
     )
 }
@@ -29,30 +29,30 @@ macro_rules! one_error_at_the_hole {
 }
 
 one_error_at_the_hole! {
-    a_hole_open_after_an_operator: "s = \"${a +\nt = 2\n", hole 0;
-    a_hole_open_inside_a_calls_arguments: "s = \"${f(a,\nt = 2\n", hole 0;
-    a_hole_open_inside_an_element: "s = \"${<b>x\nt = 2\n", hole 0;
+    a_hole_open_after_an_operator: "s = \"@{a +\nt = 2\n", hole 0;
+    a_hole_open_inside_a_calls_arguments: "s = \"@{f(a,\nt = 2\n", hole 0;
+    a_hole_open_inside_an_element: "s = \"@{<b>x\nt = 2\n", hole 0;
     // Its `if` has no `else`, and it's the hole that never ended: no error for the `else`.
-    a_hole_open_after_an_ifs_value: "s = \"${if (c) \"x\"\nt = 2\n", hole 0;
+    a_hole_open_after_an_ifs_value: "s = \"@{if (c) \"x\"\nt = 2\n", hole 0;
     // The inner hole breaks off, and the call, the strings and the outer hole around it end at the same
     // line with it, which shows the outer one.
-    a_hole_open_inside_another_hole: "s = \"${f(\"${(b\nt = 2\n", hole 0;
+    a_hole_open_inside_another_hole: "s = \"@{f(\"@{(b\nt = 2\n", hole 0;
     // The lines below are the string's text again.
     a_hole_open_at_its_line_in_a_multi_line_string:
-        "s = \"\"\"\n  ${a +\n  b}\n  \"\"\"\nt = 2\n", hole 0;
+        "s = \"\"\"\n  @{a +\n  b}\n  \"\"\"\nt = 2\n", hole 0;
 }
 
-/// "A `${` closed on a later line, with the string's own quote after its `}` on that line, takes
-/// the lines between with it: `"sum ${a +` above `b}"` is the one error at the `${`, and the
+/// "A `@{` closed on a later line, with the string's own quote after its `}` on that line, takes
+/// the lines between with it: `"sum @{a +` above `b}"` is the one error at the `@{`, and the
 /// statement goes on after the quote."
 mod closed_on_a_later_line {
     use super::*;
 
     one_error_at_the_hole! {
         a_hole_closed_on_the_next_line_with_its_strings_quote:
-            "s = \"sum ${a +\nb}\" + c\nt = 2\n", hole 0;
+            "s = \"sum @{a +\nb}\" + c\nt = 2\n", hole 0;
         a_hole_over_four_lines_that_holds_a_match:
-            "s = \"${match (a) {\n  1 => \"x\"\n  _ => \"y\"\n}}\"\nt = 2\n", hole 0;
+            "s = \"@{match (a) {\n  1 => \"x\"\n  _ => \"y\"\n}}\"\nt = 2\n", hole 0;
     }
 
     /// Whatever the hole holds between, a call, a lambda's block, a map or a comment, and
@@ -61,13 +61,13 @@ mod closed_on_a_later_line {
     #[test]
     fn what_the_hole_and_the_string_hold_makes_no_second_error() {
         let input = concat!(
-            "s = \"sum ${a\n}\"\n",
-            "s = \"sum ${a\n  } items\"\n",
-            "s = \"sum ${a +\n  b} and ${c}\"\n",
-            "s = \"sum ${f(a,\n  \"b\",\n  c)}\"\n",
-            "s = \"sum ${run(() => {\n  a()\n  b()\n})}\"\n",
-            "s = \"sum ${f({\n  a: 1,\n  b: \"x\"\n})} done\"\n",
-            "s = \"sum ${a + <!-- one -->\n  b}\"\n",
+            "s = \"sum @{a\n}\"\n",
+            "s = \"sum @{a\n  } items\"\n",
+            "s = \"sum @{a +\n  b} and @{c}\"\n",
+            "s = \"sum @{f(a,\n  \"b\",\n  c)}\"\n",
+            "s = \"sum @{run(() => {\n  a()\n  b()\n})}\"\n",
+            "s = \"sum @{f({\n  a: 1,\n  b: \"x\"\n})} done\"\n",
+            "s = \"sum @{a + <!-- one -->\n  b}\"\n",
             "t = 2\n",
         );
         let checked = assert_parse(
@@ -85,9 +85,9 @@ mod closed_on_a_later_line {
     fn what_stands_around_the_string_goes_on_after_its_quote() {
         let input = concat!(
             "component C() {\n",
-            "  f(sql\"select ${a +\n    b}\")\n",
-            "  f(a: \"x ${b +\n    c}\", d: 2)\n",
-            "  <p>@{\"a ${b +\n    c}\"}</p>\n",
+            "  f(sql\"select @{a +\n    b}\")\n",
+            "  f(a: \"x @{b +\n    c}\", d: 2)\n",
+            "  <p>@{\"a @{b +\n    c}\"}</p>\n",
             "  <b>x</b>\n",
             "}\n",
         );
@@ -95,7 +95,8 @@ mod closed_on_a_later_line {
             "text_around_holes_closed_on_a_later_line",
             Entry::File,
             input,
-            &[0, 1, 2].map(|nth| not_closed(input, nth)),
+            // The third is the insertion around the last string.
+            &[0, 1, 3].map(|nth| not_closed(input, nth)),
         );
     }
 
@@ -103,8 +104,8 @@ mod closed_on_a_later_line {
     #[test]
     fn a_hole_inside_another_closed_on_the_next_line_is_one_error() {
         for input in [
-            "s = \"a ${\"b ${c +\nd}\"}\"\nt = 2\n",
-            "s = \"a ${f(\"b ${c +\nd}\")} e\"\nt = 2\n",
+            "s = \"a @{\"b @{c +\nd}\"}\"\nt = 2\n",
+            "s = \"a @{f(\"b @{c +\nd}\")} e\"\nt = 2\n",
         ] {
             let checked = crate::check(Entry::Body, input);
             assert_eq!(checked.diags, [not_closed(input, 1)], "{input}");
@@ -116,7 +117,7 @@ mod closed_on_a_later_line {
 /// none.
 #[test]
 fn a_hole_closed_on_a_later_line_is_shown_before_the_value_missing_in_it() {
-    let input = "s = \"sum ${a + * 2\n  b}\"\nt = 2\n";
+    let input = "s = \"sum @{a + * 2\n  b}\"\nt = 2\n";
     assert_the_first_is_shown(
         "missing_value_in_a_hole_closed_on_a_later_line",
         Entry::Body,
@@ -141,9 +142,9 @@ fn a_hole_that_no_later_line_closes_ends_with_its_line() {
     let input = concat!(
         "function void f() {\n",
         "  if (a) {\n",
-        "    log.info(\"a ${b)\n",
+        "    log.info(\"a @{b)\n",
         "  } else { log.info(\"c\") }\n",
-        "  log.info(\"d ${e)\n",
+        "  log.info(\"d @{e)\n",
         "  g()\n",
         "}\n",
     );
@@ -158,7 +159,7 @@ fn a_hole_that_no_later_line_closes_ends_with_its_line() {
 /// With its hole closed on its line, the `if` is a value like any other.
 #[test]
 fn an_if_with_no_else_in_a_closed_hole_is_the_ifs_error() {
-    let input = "s = \"${if (c) \"x\"}\"\nt = 2\n";
+    let input = "s = \"@{if (c) \"x\"}\"\nt = 2\n";
     assert_parse(
         "an_if_with_no_else_in_a_hole",
         Entry::Body,
@@ -178,7 +179,7 @@ fn an_if_with_no_else_in_a_closed_hole_is_the_ifs_error() {
 /// the first hides.
 #[test]
 fn junk_on_the_line_below_an_open_hole_is_that_lines_own_error() {
-    let input = "s = \"${if (a\n* / b)\nt = 2\n";
+    let input = "s = \"@{if (a\n* / b)\nt = 2\n";
     let errors = [
         not_closed(input, 0),
         diag(

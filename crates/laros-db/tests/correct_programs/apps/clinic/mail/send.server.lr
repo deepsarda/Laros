@@ -11,7 +11,7 @@ export function void sendConfirmation(Visit visit, Doctor doctor) {
     to: visit.patient.value,
     subject: "Your visit",
     html: html.render(<Confirmation visit=@{visit} doctor=@{doctor} />)
-  }, { idempotencyKey: "visit-${visit.id}" }).orUnavailable("it takes any mail")?
+  }, { idempotencyKey: "visit-@{visit.id}" }).orUnavailable("it takes any mail")?
   if (sent.error != null) { log.warn("a confirmation wasn't sent", visit: visit.id, reason: sent.error.message) }
 }
 

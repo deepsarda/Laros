@@ -41,8 +41,13 @@ pub(super) enum Next<'n> {
     /// The arguments of a call, or the name stands where only a function can: it's the target
     /// of a `mock`.
     Arguments,
-    /// The string that the name is the tag of, `whole`, by its parts: `f"hi {name}"`.
-    Text { parts: &'n [StrPart], whole: ExprId },
+    /// The string that the name is the tag of, `whole`, by its parts, and whether it has escapes:
+    /// `f"hi {name}"`.
+    Text {
+        parts: &'n [StrPart],
+        has_escapes: bool,
+        whole: ExprId,
+    },
     /// Anything else: the name is a value on its own.
     Other,
 }

@@ -42,7 +42,7 @@ fn a_timer_is_one_whatever_its_delay_holds() {
             "after(if (a) wait(b, [c, d], { \"e\": 1 }) else 5s) { a() }\n",
             "after(delay(\"a) b\")) { a() }\n",
             "every(delay(\"(\")) { a() }\n",
-            "every(delay(\"a${b(\")\")} {\")) { a() }\n",
+            "every(delay(\"a@{b(\")\")} {\")) { a() }\n",
             "after(delay(<p>a ) (</p>)) { a() }\n",
             "after(match (a) { 1 => 1s; _ => 2s }) { a() }\n",
         ),

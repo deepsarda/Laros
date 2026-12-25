@@ -6,7 +6,7 @@ expression: snap
 <p title="@{ string x = "H"; <b name="n"> <br></b> }">x</p>
 <svg id="@{if (gql"x" ?? a) "$" else <meta>}" title="b">x</svg>
 <p title="
-  j @{List<string> x = ["H"]; "k ${f("l")}"} @{c}
+  j @{List<string> x = ["H"]; "k @{f("l")}"} @{c}
 " id="d">w</p>
 === OUTPUT ===
 SOURCE_FILE@0..200
@@ -178,7 +178,7 @@ SOURCE_FILE@0..200
                 STRING_OPEN@165..166 "\""
                 STRING_TEXT@166..168 "k "
                 STRING_INTERP@168..177
-                  DOLLAR_L_BRACE@168..170 "${"
+                  AT_BRACE@168..170 "@{"
                   CALL_EXPR@170..176
                     PATH_EXPR@170..171
                       NAME@170..171 "f"

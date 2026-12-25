@@ -73,14 +73,22 @@ fn on_one_line(start: usize, string: &str, call: &str) -> Diag {
     )
 }
 
-/// The error of `string`, in backticks over several lines, whose advice is a call.
+/// The error of `string`, in backticks over several lines, whose advice is a call. It says what to do with
+/// code in the string, if there's some.
 fn over_lines(start: usize, string: &str) -> Diag {
+    let code = if string.contains("${") {
+        " Write the code in it as Laros code in @{…}, on one line."
+    } else {
+        ""
+    };
     diag(
         Code::S186,
         start..start + string.len(),
         string,
         "a string over several lines stands between `\"\"\"`, and this one between backticks",
-        "Write a call, with `(\"\"\"` for the first backtick and `\"\"\")` for the last, since only a single name tags a string: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.",
+        &format!(
+            "Write a call, with `(\"\"\"` for the first backtick and `\"\"\")` for the last, since only a single name tags a string: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.{code}"
+        ),
     )
 }
 
@@ -93,7 +101,7 @@ fn a_string_in_backticks_behind_a_value_is_one_error_whose_advice_is_a_call() {
         for (value, called) in VALUES.into_iter().chain(MEMBERS) {
             for text in ["color: red", "color: ${a}; width: ${f(b)}", ""] {
                 let string = format!("`{text}`");
-                let call = format!("{called}(\"{text}\")");
+                let call = format!("{called}(\"{}\")", text.replace("${", "@{"));
                 wrong.extend(differs(
                     place,
                     &format!("{value}{string}"),
@@ -113,7 +121,7 @@ fn a_string_in_backticks_over_lines_behind_a_value_is_one_error_whose_advice_is_
         for (value, called) in VALUES.into_iter().chain(MEMBERS) {
             for text in ["\n  color: red;\n", "\n  color: ${a};\n  width: 1px;\n"] {
                 let string = format!("`{text}`");
-                let call = format!("{called}(\"\"\"{text}\"\"\")");
+                let call = format!("{called}(\"\"\"{}\"\"\")", text.replace("${", "@{"));
                 wrong.extend(differs(
                     place,
                     &format!("{value}{string}"),
@@ -162,7 +170,7 @@ fn the_tree_of_strings_in_backticks_behind_values() {
             on_one_line(
                 at(input, "`b", 0).start,
                 "`b ${c}`",
-                "css<Props>(\"b ${c}\")",
+                "css<Props>(\"b @{c}\")",
             ),
             over_lines(at(input, "`\n  d", 0).start, "`\n  d\n`"),
         ],

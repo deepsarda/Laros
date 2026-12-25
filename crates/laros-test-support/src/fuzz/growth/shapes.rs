@@ -78,7 +78,7 @@ const NESTED: &[Shape] = &[
     nest("lambdas as arguments", 1, ["T a = ", "f((T x) => ", "x", ")", "\n"]),
     nest("matches", 1, ["T a = ", "match (b) { _ => ", "1", " }", "\n"]),
     nest("patterns", 1, ["T a = match (b) {\n", "A(", "_", ")", " => 1\n}\n"]),
-    nest("string holes", 1, ["string a = ", "\"${", "1", "}\"", "\n"]),
+    nest("string holes", 1, ["string a = ", "\"@{", "1", "}\"", "\n"]),
     nest("comments", 0, ["", "<!-- a ", "", " -->", "\n"]),
 ];
 
@@ -116,7 +116,7 @@ const UNCLOSED: &[Shape] = &[
     nest("unclosed conditions", 1, [BODY, "if (", "", "", ""]),
     nest("unclosed functions", 1, ["", "function void f() {\n", "", "", ""]),
     nest("unclosed matches", 1, ["T a = ", "match (b) { _ => ", "", "", ""]),
-    nest("unclosed string holes", 1, ["string a = ", "\"${", "", "", ""]),
+    nest("unclosed string holes", 1, ["string a = ", "\"@{", "", "", ""]),
     nest("unclosed comments", 0, ["", "<!-- ", "", "", ""]),
     nest("unclosed elements", 1, [UI, "<p>", "", "", ""]),
     nest("unclosed tags", 1, [UI, "<p ", "", "", ""]),
@@ -228,7 +228,7 @@ const MARKUP: &[Shape] = &[
     row("names in braces of an attribute", ["component C(T a) {\n<p id=\"", "{a}", "\"></p>\n}\n"]),
     row("backslashes of an attribute", ["component C(T a) {\n<p id=\"", "\\", "@{a}\"></p>\n}\n"]),
     row("escapes", ["string a = \"", "\\n", "\"\n"]),
-    row("holes of a string", ["string a = \"", "${b}", "\"\n"]),
+    row("holes of a string", ["string a = \"", "@{b}", "\"\n"]),
     row("lines of a string", ["string a = \"\"\"\n", "text\n", "\"\"\"\n"]),
     row("CSS rules", [CSS, ".a#, b > c { color: red }\n", "}\n}\n"]),
     row("CSS declarations", ["component C() {\nstyle {\n.a {\n", "color: red;\n", "}\n}\n}\n"]),
@@ -260,6 +260,11 @@ const REFUSED: &[Shape] = &[
     row("types in a row at the top", ["", "T ", "\n"]),
     row("strings with no end", [BODY, "\"a\n", "}\n"]),
     row("strings of several lines with no end", ["string a = ", "\"\"\"a ", ""]),
+    row("JavaScript's holes of a string", ["string a = \"", "${b}", "\"\n"]),
+    row("JavaScript's holes of a path", ["import \"", "${b}", "\"\n"]),
+    row("JavaScript's holes of a pattern", [BODY, "match (a) { \"${b}\" => 1 }\n", "}\n"]),
+    row("JavaScript's holes of page text", [TEXT, "${a} ", "</p>\n}\n"]),
+    row("JavaScript's escaped holes of a string", ["string a = \"", "\\${b", "\"\n"]),
     row("backquotes", [BODY, "`a` ", "\n}\n"]),
     row("letters no name may hold", [BODY, "é ", "\n}\n"]),
     row("null characters", [BODY, "\0", "\n}\n"]),
@@ -289,7 +294,7 @@ const REFUSED: &[Shape] = &[
 ///
 /// One text that's known to take more than linear time isn't here: calls around holes of strings,
 /// each closed in the right order, with a line below that's indented deeper, or
-/// `"number a = " + "g(" * n + "\"${" * n + "1" + " ) }" * n + "\n      x\n"`. Its time per level grows
+/// `"number a = " + "g(" * n + "\"@{" * n + "1" + " ) }" * n + "\n      x\n"`. Its time per level grows
 /// about threefold up to the nesting limit and no further, since what's past the limit isn't read
 /// as code. So the whole text stays at about 0.1 s in a debug build. Without the deeper line it's
 /// linear.
@@ -309,23 +314,23 @@ const COMBINED: &[Shape] = &[
 /// to the end of the file, for each line again, and stopped the parser on the longest.
 #[rustfmt::skip]
 const OPEN_IN_A_HOLE: &[Shape] = &[
-    row("block comments that open in a string's hole", [BODY, "a(\"${/* }\")\n", "}\n"]),
-    row("comments that open in a string's hole", [BODY, "a(\"${<!-- }\")\n", "}\n"]),
-    row("line comments that open in a string's hole", [BODY, "a(\"${// }\")\n", "}\n"]),
-    row("elements that open in a string's hole", [BODY, "a(\"${<p>\")\n", "}\n"]),
-    row("tags that open in a string's hole", [BODY, "a(\"${<p \")\n", "}\n"]),
-    row("comments that open in a loop's header", [BODY, "for (\"${<!-- }\") { }\n", "}\n"]),
-    row("comments that open in a returned string", [UI, "return \"${<!-- }\"\n", "}\n"]),
-    row("comments that open in a pattern's default", [BODY, "const { k = \"${<!-- }\" } = x\n", "}\n"]),
-    row("block comments that open in a pattern's default", [BODY, "const { k = \"${/* }\" } = x\n", "}\n"]),
-    row("comments that open in a lambda's pattern", [BODY, "g(({ a: \"${<!-- }\" }) => b)\n", "}\n"]),
-    row("block comments that open in a lambda's pattern", [BODY, "g(({ a: \"${/* }\" }) => b)\n", "}\n"]),
+    row("block comments that open in a string's hole", [BODY, "a(\"@{/* }\")\n", "}\n"]),
+    row("comments that open in a string's hole", [BODY, "a(\"@{<!-- }\")\n", "}\n"]),
+    row("line comments that open in a string's hole", [BODY, "a(\"@{// }\")\n", "}\n"]),
+    row("elements that open in a string's hole", [BODY, "a(\"@{<p>\")\n", "}\n"]),
+    row("tags that open in a string's hole", [BODY, "a(\"@{<p \")\n", "}\n"]),
+    row("comments that open in a loop's header", [BODY, "for (\"@{<!-- }\") { }\n", "}\n"]),
+    row("comments that open in a returned string", [UI, "return \"@{<!-- }\"\n", "}\n"]),
+    row("comments that open in a pattern's default", [BODY, "const { k = \"@{<!-- }\" } = x\n", "}\n"]),
+    row("block comments that open in a pattern's default", [BODY, "const { k = \"@{/* }\" } = x\n", "}\n"]),
+    row("comments that open in a lambda's pattern", [BODY, "g(({ a: \"@{<!-- }\" }) => b)\n", "}\n"]),
+    row("block comments that open in a lambda's pattern", [BODY, "g(({ a: \"@{/* }\" }) => b)\n", "}\n"]),
     row("comments that open in an attribute", [BODY, "<p a={{<!-- }\n", "}\n"]),
     row("block comments that open in an attribute", [BODY, "<p a={{/* }\n", "}\n"]),
-    row("attributes that open in a pattern's default", [BODY, "const { k = \"${<p a=\" }\"\n", "}\n"]),
-    row("attributes that open in a lambda's pattern", [BODY, "g(({ a: \"${<p a=\" }\"\n", "}\n"]),
-    row("tags that open in an unclosed pattern", [BODY, "const { k = \"${<p \n", "}\n"]),
-    row("tags that open in an unclosed map", [BODY, "a({ \"k\": \"${<p \n", "}\n"]),
+    row("attributes that open in a pattern's default", [BODY, "const { k = \"@{<p a=\" }\"\n", "}\n"]),
+    row("attributes that open in a lambda's pattern", [BODY, "g(({ a: \"@{<p a=\" }\"\n", "}\n"]),
+    row("tags that open in an unclosed pattern", [BODY, "const { k = \"@{<p \n", "}\n"]),
+    row("tags that open in an unclosed map", [BODY, "a({ \"k\": \"@{<p \n", "}\n"]),
 ];
 
 /// Text in the parentheses behind a word that starts a statement in another language. With a block behind
@@ -348,7 +353,7 @@ const BEHIND_A_STATEMENTS_WORD: &[Shape] = &[
     row("elements of a call named catch", ["function void f() {\ncatch(", "<p>\") \\{</p>, ", "1)\n}\n"]),
     row("holes of an element in a call named catch", ["function void f() {\ncatch(<p a=\"", "@{b(\") {\")}", "\">c</p>)\n}\n"]),
     nest("calls named catch in each other", 1, [BODY, "catch(", "\") {\"", ")", "\n}\n"]),
-    nest("calls named catch in strings", 2, [BODY, "catch(\"${", "1", "}\")", "\n}\n"]),
+    nest("calls named catch in strings", 2, [BODY, "catch(\"@{", "1", "}\")", "\n}\n"]),
     nest("calls named catch in elements", 3, [BODY, "catch(<p>text of a page that makes this level a long one @{", "1", "}</p>)", "\n}\n"]),
     nest("unclosed calls named catch in elements", 3, [BODY, "catch(<p>text of a page that makes this level a long one @{", "", "", ""]),
 ];

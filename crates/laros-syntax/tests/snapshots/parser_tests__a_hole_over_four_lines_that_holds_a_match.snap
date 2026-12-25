@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (51 bytes, trailing-lf) ===
-s = "${match (a) {
+s = "@{match (a) {
   1 => "x"
   _ => "y"
 }}"
@@ -19,7 +19,7 @@ SOURCE_FILE@0..51
     STRING_EXPR@4..44
       STRING_OPEN@4..5 "\""
       STRING_INTERP@5..43
-        DOLLAR_L_BRACE@5..7 "${"
+        AT_BRACE@5..7 "@{"
         MATCH_EXPR@7..18
           KW_MATCH@7..12 "match"
           WHITESPACE@12..13 " "
@@ -63,5 +63,5 @@ SOURCE_FILE@0..51
       NUMBER@49..50 "2"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S046@5..7 "${": this `${` isn't closed on its line
+S046@5..7 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

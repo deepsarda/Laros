@@ -83,7 +83,7 @@ fn errors_in(text: &str) -> Vec<Shown> {
             "f\"hi {s}\"",
             Place::Tag,
             "f",
-            &[("f", ""), ("\"hi {s}\"", "\"hi ${s}\"")],
+            &[("f", ""), ("\"hi {s}\"", "\"hi @{s}\"")],
         ),
     ]
 }

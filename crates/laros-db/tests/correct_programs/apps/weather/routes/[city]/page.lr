@@ -4,7 +4,7 @@ import { TemperatureChart } from "~/ui/chart.component"
 import { Place } from "~/ui/map.component"
 
 page City(CityId city) {
-  head { title: "Weather in ${city.value}" }
+  head { title: "Weather in @{city.value}" }
   url mut Degrees unit = Celsius
   url mut number hours = 24
   derived Async<Forecast, WeatherError> forecast = getForecast(city).poll(10m)
@@ -30,7 +30,7 @@ page City(CityId city) {
   </Boundary>
 
   match (forecast) {
-    Pending(p)               => <p class:slow=@{p.slow}>@{match (p.why) { Offline => "You're offline."; Retrying(n) => "Try ${n}…"; _ => "Asking the sky…" }}</p>
+    Pending(p)               => <p class:slow=@{p.slow}>@{match (p.why) { Offline => "You're offline."; Retrying(n) => "Try @{n}…"; _ => "Asking the sky…" }}</p>
     Failed(App(UnknownCity)) => notFound
     Failed(App(Away))        => <p>The weather service is away.</p>
     Failed(e)                => raise e

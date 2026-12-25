@@ -3,7 +3,7 @@ import { signOut } from "~/identity.server"
 
 layout RootLayout(Markup children) {
   head {
-    title: (string page) => "${page} · Leaf & Stem"
+    title: (string page) => "@{page} · Leaf & Stem"
     link(rel: Icon, href: "/leaf.svg", type: "image/svg+xml")
     meta(name: "theme-color", content: "#ffffff")
   }

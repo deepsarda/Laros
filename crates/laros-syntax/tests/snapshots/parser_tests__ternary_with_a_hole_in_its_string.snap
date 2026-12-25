@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (31 bytes, trailing-lf) ===
-x = c ? "a ${b} : e" : d
+x = c ? "a @{b} : e" : d
 y = 2
 === OUTPUT ===
 SOURCE_FILE@0..31
@@ -23,7 +23,7 @@ SOURCE_FILE@0..31
         STRING_OPEN@8..9 "\""
         STRING_TEXT@9..11 "a "
         STRING_INTERP@11..15
-          DOLLAR_L_BRACE@11..13 "${"
+          AT_BRACE@11..13 "@{"
           PATH_EXPR@13..14
             NAME@13..14 "b"
           R_BRACE@14..15 "}"
@@ -46,4 +46,4 @@ SOURCE_FILE@0..31
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
 S059@6..7 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) "a ${b} : e" else d.
+    fix: Write if (c) "a @{b} : e" else d.

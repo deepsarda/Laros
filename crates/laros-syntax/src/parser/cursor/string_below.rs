@@ -1,4 +1,4 @@
-//! A `"""` string in the code of a one-line hole: `"${b ?? """`, its lines, and `"""}"` (Language
+//! A `"""` string in the code of a one-line hole: `"@{b ?? """`, its lines, and `"""}"` (Language
 //! specification → Lexical structure → Literals → Strings, rule 5).
 //!
 //! The hole goes on over several lines then, which is its one mistake. **Where that string isn't closed in

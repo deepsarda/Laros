@@ -1,6 +1,6 @@
 //! `\${name}` in an attribute's quotes, "which is the text `${name}` in JavaScript. It has no quick fix, since
-//! `\@{name}` is a text here too" (Language specification → Markup → Attributes). And a value with a string's
-//! sign between quotes of another kind, which are an error of their own.
+//! `\@{name}` is a text here too" (Language specification → Markup → Attributes). And a value with
+//! JavaScript's sign between quotes of another kind, which are an error of their own.
 
 use laros_diagnostics::Code;
 
@@ -59,7 +59,7 @@ fn the_tree_of_a_value_behind_a_backslash() {
         input,
         &[
             Sentence::DollarSignBehindABackslash.at(at(input, "${", 0).start),
-            Sentence::DollarSignInAnAttribute.at(at(input, "${", 1).start),
+            Sentence::DollarSign.at(at(input, "${", 1).start),
         ],
     );
 }

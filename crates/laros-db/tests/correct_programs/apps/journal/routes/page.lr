@@ -5,7 +5,7 @@ import { Card } from "~/ui/card.component"
 page Home() {
   head {
     title: "Home"
-    description: "Notes on ${posts.length} things"
+    description: "Notes on @{posts.length} things"
   }
   Post? newest = posts.first
 

@@ -119,7 +119,7 @@ fn a_throw_is_one_error_over_its_line() {
     let input = concat!(
         "if (a) { throw \"no\" }\n",
         "throw Error(\"no\")\n",
-        "throw new Error(\"no ${n}\")\n",
+        "throw new Error(\"no @{n}\")\n",
         "j()\n",
     );
     assert_parse(

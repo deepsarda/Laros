@@ -203,7 +203,7 @@ fn what_an_in_looks_through_tells_which_of_the_two_to_ask() {
     let mut wrong = Vec::new();
     let rows = [
         ("\"abc\"", "includes"),
-        ("\"a ${b} c\"", "includes"),
+        ("\"a @{b} c\"", "includes"),
         ("[1, 2]", "has"),
         ("[]", "has"),
     ];

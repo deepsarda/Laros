@@ -112,7 +112,7 @@ fn what_an_action_or_a_form_is_given_beside_its_task_runs_during_setup() {
     for (made, nth) in [
         ("formFor(save, start: f)", 0),
         ("formFor(save, start: () => f())", 0),
-        ("formFor(save, start: () => { title: \"${f()}\" })", 0),
+        ("formFor(save, start: () => { title: \"@{f()}\" })", 0),
         ("formFor(save, start: f())", 0),
         ("formFor(save, start: { title: f() })", 0),
         // The task and the handler don't hide what stands beside them.

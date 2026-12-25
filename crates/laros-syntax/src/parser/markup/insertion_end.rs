@@ -85,7 +85,7 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
         match part {
             Part::Code | Part::Header { .. } => reading.read_code(p, token),
             Part::Text(_) => match token.kind {
-                SyntaxKind::DOLLAR_L_BRACE => reading.open_hole(p, part.mode()),
+                SyntaxKind::AT_BRACE => reading.open_hole(p, part.mode()),
                 SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                     reading.close(SyntaxKind::STRING_CLOSE);
                 }

@@ -4,7 +4,7 @@
 
 use laros_diagnostics::Code;
 
-use super::{on_one_line, over_lines};
+use super::{about_code, on_one_line, over_lines};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -44,7 +44,7 @@ fn a_tagged_string_in_backticks_over_several_lines_is_one_error() {
             "`select *\r\n  from a`",
         ] {
             wrong.extend(differs(place, string, "\"x\"", |start| {
-                over_lines(start, string, "")
+                over_lines(start, string, about_code(string))
             }));
         }
     }
@@ -79,7 +79,11 @@ fn the_tree_of_strings_over_several_lines_tagged_by_a_name_and_by_a_member() {
     );
     let [by_a_name, by_a_member] = ["`\n  select ${id}\n`", "`\n  color: red;\n`"];
     let expected = [
-        over_lines(at(input, by_a_name, 0).start, by_a_name, ""),
+        over_lines(
+            at(input, by_a_name, 0).start,
+            by_a_name,
+            about_code(by_a_name),
+        ),
         over_lines_behind_a_member(at(input, by_a_member, 0).start, by_a_member),
     ];
     assert_parse(

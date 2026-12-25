@@ -98,7 +98,7 @@ fn a_union_right_beside_another_declaration_keeps_its_own_cases() {
         "function string named(Color c) {\n",
         "  return match (c) {\n",
         "    Red => \"r\"\n",
-        "    Green(n) => \"${n}\"\n",
+        "    Green(n) => \"@{n}\"\n",
         "  }\n",
         "}\n",
         "function Color other(Color c) { return if (c is Red) Green(1) else Red }\n",

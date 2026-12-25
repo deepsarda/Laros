@@ -304,7 +304,9 @@ pub(super) const SMOOTH_ESCAPES: &[&str] = &[
     "\\0",
     "\\\"",
     "\\\\",
-    "\\$",
+    "\\@",
+    "\\{",
+    "\\}",
     "\\u{1F600}",
     "\\u{A}",
 ];
@@ -321,8 +323,8 @@ pub(super) const SMOOTH_ATTRIBUTES: &[&str] = &[
     "@rateLimit(10 per 1m, by: Ip)",
 ];
 
-/// Words of a string: anything but `"` and `\`. A `$` counts only before a `{`, where it opens a
-/// hole, as before `{x}`.
+/// Words of a string: text with no `"`. A `$` is text too, but not straight before a `{`, where it's
+/// JavaScript's sign for a value, so the braces have a letter before them.
 pub(super) const SMOOTH_STRING_WORDS: &[&str] = &[
     "Hello",
     "world",
@@ -334,8 +336,8 @@ pub(super) const SMOOTH_STRING_WORDS: &[&str] = &[
     "名前",
     " ",
     "<!-- text -->",
-    "{x}",
-    "@{y}",
+    "a {x}",
+    "\\@{y}",
     "$",
     "$5",
 ];

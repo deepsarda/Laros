@@ -52,7 +52,7 @@ const GOES_ON: [&str; 12] = [
     "sizes[§] = 1\nclose()\n",
     "first = [§, 2]\nclose()\n",
     "first = Todo { at: §, done: true }\nclose()\n",
-    "first = \"at ${§}\"\nclose()\n",
+    "first = \"at @{§}\"\nclose()\n",
 ];
 
 /// The same where nothing runs below the line, or not each time.

@@ -2,7 +2,7 @@ import { Trip, TripId, Friend, FriendId, Expense, Debt, SplitError } from "~/mon
 import { getTrip, debts, addExpense, NewExpense, AddError } from "~/trips.server"
 
 page TripPage(TripId id) {
-  head { title: "${trip.name}: who owes whom" }
+  head { title: "@{trip.name}: who owes whom" }
   derived Trip trip = await getTrip(id)
   derived Async<List<Debt>, SplitError> owed = debts(id)
   derived Map<FriendId, Friend> friends = trip.friends.indexedBy((Friend f) => f.id)
@@ -56,6 +56,6 @@ page TripPage(TripId id) {
 
 component Debts(List<Debt> all, string nameOf(FriendId friend)) {
   <ol>
-    @for (Debt d of all; key "${d.from}-${d.to}") { <li>@{nameOf(d.from)} pays @{nameOf(d.to)} @{format.money(d.amount)}</li> }
+    @for (Debt d of all; key "@{d.from}-@{d.to}") { <li>@{nameOf(d.from)} pays @{nameOf(d.to)} @{format.money(d.amount)}</li> }
   </ol>
 }

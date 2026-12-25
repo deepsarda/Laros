@@ -7,6 +7,8 @@ use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
+use crate::recovery::mistakes;
+use crate::value_signs::Sentence;
 use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
 /// What the assignment operator `op` in `input` is reported as, where `whole` is the assignment in full.
@@ -386,29 +388,30 @@ fn typographic_quotes_get_no_edit_where_the_text_between_wouldnt_fit_between_str
         let mut expected = typographic_pair(&input, &pair, "");
         expected.safe = None;
         let checked = check(Entry::Body, &input);
-        assert_eq!(checked.diags, [expected], "{input:?}");
+        assert_eq!(mistakes(&checked), [expected], "{input:?}");
         assert_eq!(strings(&checked), [pair], "{input:?}");
     }
 }
 
-/// In the text around a `${…}`, typographic quotes and the marks of a comment are text, and keep no edit
+/// In the text around an `@{…}`, typographic quotes and the marks of a comment are text, and keep no edit
 /// away.
 #[test]
 fn the_edit_of_typographic_quotes_gives_one_string_with_the_same_text() {
     for (open, text, close) in [
         ('“', "a b c", '”'),
-        ('“', "it’s ${name}", '”'),
-        ('“', "${name} isn’t here", '”'),
-        ('“', "a ${b} ’ ${c}", '”'),
-        ('“', "a ${b} <!-- ’ -->", '”'),
+        ('“', "it’s @{name}", '”'),
+        ('“', "@{name} isn’t here", '”'),
+        ('“', "a @{b} ’ @{c}", '”'),
+        ('“', "a @{b} <!-- ’ -->", '”'),
         ('“', "a // b /* c */ d", '”'),
         ('“', "C:\\\\a\\\\", '”'),
-        ('“', "a ${b}\\\\", '”'),
-        // With the `\` before it, a `"` ends no string, and a `${` opens no code.
+        ('“', "a @{b}\\\\", '”'),
+        // With the `\` before it, a `"` ends no string, and an `@{` opens no code.
         ('‘', "a \\\" b", '’'),
-        ('“', "a \\${‘b’} c", '”'),
+        ('“', "a \\@{‘b’} c", '”'),
+        ('“', "a $\\{‘b’\\} c", '”'),
         ('“', "a $‘ b", '”'),
-        ('“', "a ${ { b: 1 }.b } c", '”'),
+        ('“', "a @{ { b: 1 }.b } c", '”'),
     ] {
         let pair = format!("{open}{text}{close}");
         let input = format!("a()\nx = {pair}\nb()\n");
@@ -422,5 +425,35 @@ fn the_edit_of_typographic_quotes_gives_one_string_with_the_same_text() {
         let checked = check(Entry::Body, &edited);
         assert_eq!(checked.diags, [], "{edited:?}");
         assert_eq!(strings(&checked), [straight], "{edited:?}");
+    }
+}
+
+/// The edit changes only the quotes, so a `${` between them has its own error beside theirs, and keeps it
+/// behind the edit.
+#[test]
+fn a_dollar_sign_before_a_hole_in_typographic_quotes_is_an_error_beside_theirs() {
+    let signs = |input: &str| -> Vec<Diag> {
+        let starts = input.match_indices("${").map(|(at, _)| at);
+        starts.map(|start| Sentence::DollarSign.at(start)).collect()
+    };
+    for (open, text, close) in [
+        ('“', "Hello ${name}", '”'),
+        ('‘', "Hello ${name}", '’'),
+        ('“', "it’s ${name}", '”'),
+        ('“', "${a} and ${b.c}", '”'),
+        ('“', "@{a}, $${b}", '”'),
+        ('“', "a ${ { b: 1 }.b } c", '”'),
+    ] {
+        let pair = format!("{open}{text}{close}");
+        let input = format!("a()\nx = {pair}\nb()\n");
+        let mut expected = signs(&input);
+        expected.insert(0, typographic_pair(&input, &pair, text));
+        assert_eq!(mistakes(&check(Entry::Body, &input)), expected);
+
+        let straight = input.replace(&pair, &format!("\"{text}\""));
+        let left = mistakes(&check(Entry::Body, &straight));
+        assert_eq!(left, signs(&straight));
+        let right = straight.replace("${", "@{");
+        assert_eq!(check(Entry::Body, &right).diags, [], "{right:?}");
     }
 }

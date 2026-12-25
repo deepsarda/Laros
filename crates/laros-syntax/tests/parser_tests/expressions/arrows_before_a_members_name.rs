@@ -77,7 +77,7 @@ const PLACES: [(Entry, &str); 23] = [
     (Entry::Body, "for (Todo t of §) { g(t) }\ny = 1\n"),
     (Entry::Body, "x = match (§) { A => 1; B => 2 }\ny = 1\n"),
     (Entry::Body, "l.map((number n) => §)\ny = 1\n"),
-    (Entry::Body, "x = \"a ${§} b\"\ny = 1\n"),
+    (Entry::Body, "x = \"a @{§} b\"\ny = 1\n"),
     (Entry::Content, "<p class=@{§}>@{§} b</p>\n"),
     (Entry::File, "number n = §\nrecord Below { string s }\n"),
 ];

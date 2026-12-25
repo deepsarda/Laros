@@ -419,7 +419,7 @@ impl Writer<'_> {
                 "1",
                 "mode",
                 "\"function\"",
-                "\"${mode}\"",
+                "\"@{mode}\"",
                 "p.id",
                 "UserId(\"u1\")",
                 "(a + b)",

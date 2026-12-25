@@ -17,7 +17,7 @@ const TOLD: [Row; 19] = [
     ("any", "1", "number"),
     ("any", "-1", "number"),
     ("any", "\"a\"", "string"),
-    ("any", "\"a${b}\"", "string"),
+    ("any", "\"a@{b}\"", "string"),
     ("any", "true", "boolean"),
     ("any", "a > 1", "boolean"),
     ("any", "!b", "boolean"),

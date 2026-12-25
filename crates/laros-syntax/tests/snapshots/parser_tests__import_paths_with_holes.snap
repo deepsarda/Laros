@@ -3,10 +3,10 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (155 bytes, trailing-lf) ===
-import { a } from "./${x}"
-import { b } from "./a${"b"}c/${d}"
-import "./${e}.css"
-import * as g from "${h}"
+import { a } from "./@{x}"
+import { b } from "./a@{"b"}c/@{d}"
+import "./@{e}.css"
+import * as g from "@{h}"
 import { i } from "./i"
 function void f() { }
 === OUTPUT ===
@@ -29,7 +29,7 @@ SOURCE_FILE@0..155
       STRING_OPEN@18..19 "\""
       STRING_TEXT@19..21 "./"
       STRING_INTERP@21..25
-        DOLLAR_L_BRACE@21..23 "${"
+        AT_BRACE@21..23 "@{"
         PATH_EXPR@23..24
           NAME@23..24 "x"
         R_BRACE@24..25 "}"
@@ -53,7 +53,7 @@ SOURCE_FILE@0..155
       STRING_OPEN@45..46 "\""
       STRING_TEXT@46..49 "./a"
       STRING_INTERP@49..55
-        DOLLAR_L_BRACE@49..51 "${"
+        AT_BRACE@49..51 "@{"
         STRING_EXPR@51..54
           STRING_OPEN@51..52 "\""
           STRING_TEXT@52..53 "b"
@@ -61,7 +61,7 @@ SOURCE_FILE@0..155
         R_BRACE@54..55 "}"
       STRING_TEXT@55..57 "c/"
       STRING_INTERP@57..61
-        DOLLAR_L_BRACE@57..59 "${"
+        AT_BRACE@57..59 "@{"
         PATH_EXPR@59..60
           NAME@59..60 "d"
         R_BRACE@60..61 "}"
@@ -74,7 +74,7 @@ SOURCE_FILE@0..155
       STRING_OPEN@70..71 "\""
       STRING_TEXT@71..73 "./"
       STRING_INTERP@73..77
-        DOLLAR_L_BRACE@73..75 "${"
+        AT_BRACE@73..75 "@{"
         PATH_EXPR@75..76
           NAME@75..76 "e"
         R_BRACE@76..77 "}"
@@ -98,7 +98,7 @@ SOURCE_FILE@0..155
     STRING_EXPR@102..108
       STRING_OPEN@102..103 "\""
       STRING_INTERP@103..107
-        DOLLAR_L_BRACE@103..105 "${"
+        AT_BRACE@103..105 "@{"
         PATH_EXPR@105..106
           NAME@105..106 "h"
         R_BRACE@106..107 "}"
@@ -141,11 +141,11 @@ SOURCE_FILE@0..155
       R_BRACE@153..154 "}"
   NEWLINE@154..155 "\n"
 === DIAGNOSTICS ===
-S160@21..25 "${x}": an import's path is plain text, so it holds no `${ … }`
-    fix: Write the path out in full: it's read before any code runs.
-S160@49..55 "${\"b\"}": an import's path is plain text, so it holds no `${ … }`
-    fix: Write the path out in full: it's read before any code runs.
-S160@73..77 "${e}": an import's path is plain text, so it holds no `${ … }`
-    fix: Write the path out in full: it's read before any code runs.
-S160@103..107 "${h}": an import's path is plain text, so it holds no `${ … }`
-    fix: Write the path out in full: it's read before any code runs.
+S160@21..25 "@{x}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"~/lib/words"`.
+S160@49..55 "@{\"b\"}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"~/lib/words"`.
+S160@73..77 "@{e}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"~/lib/words"`.
+S160@103..107 "@{h}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"~/lib/words"`.

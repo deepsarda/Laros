@@ -14,7 +14,7 @@ page Docs() requires Viewer {
       @if (d.freshness is Stale) { <p role="status">You see what this device kept.</p> }
       <ol>
         @for (Doc doc of list; key doc.id) {
-          <li><a href="/docs/@{doc.id}" on:pointerenter=@{() => prefetch("/docs/${doc.id}")}>@{doc.title}</a> <small>@{firstLine(doc)}</small></li>
+          <li><a href="/docs/@{doc.id}" on:pointerenter=@{() => prefetch("/docs/@{doc.id}")}>@{doc.title}</a> <small>@{firstLine(doc)}</small></li>
         }
       </ol>
     </div>

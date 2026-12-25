@@ -3,9 +3,9 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (109 bytes, trailing-lf) ===
-import { a } from "./${b}
-import { c } from "./${d
-test "adds ${n} {
+import { a } from "./@{b}
+import { c } from "./@{d
+test "adds @{n} {
   assert 1 == 1
 }
 function void f() { }
@@ -29,7 +29,7 @@ SOURCE_FILE@0..109
       STRING_OPEN@18..19 "\""
       STRING_TEXT@19..21 "./"
       STRING_INTERP@21..25
-        DOLLAR_L_BRACE@21..23 "${"
+        AT_BRACE@21..23 "@{"
         PATH_EXPR@23..24
           NAME@23..24 "b"
         R_BRACE@24..25 "}"
@@ -52,7 +52,7 @@ SOURCE_FILE@0..109
       STRING_OPEN@44..45 "\""
       STRING_TEXT@45..47 "./"
       STRING_INTERP@47..50
-        DOLLAR_L_BRACE@47..49 "${"
+        AT_BRACE@47..49 "@{"
         PATH_EXPR@49..50
           NAME@49..50 "d"
   NEWLINE@50..51 "\n"
@@ -63,7 +63,7 @@ SOURCE_FILE@0..109
       STRING_OPEN@56..57 "\""
       STRING_TEXT@57..62 "adds "
       STRING_INTERP@62..66
-        DOLLAR_L_BRACE@62..64 "${"
+        AT_BRACE@62..64 "@{"
         PATH_EXPR@64..65
           NAME@64..65 "n"
         R_BRACE@65..66 "}"
@@ -105,7 +105,7 @@ SOURCE_FILE@0..109
 === DIAGNOSTICS ===
 S007@18..19 "\"": this string isn't closed before the end of its line
     fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S160@47..50 "${d": an import's path is plain text, so it holds no `${ … }`
-    fix: Write the path out in full: it's read before any code runs.
+S160@47..50 "@{d": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `"~/lib/words"`.
 S007@56..57 "\"": this string isn't closed before the end of its line
     fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

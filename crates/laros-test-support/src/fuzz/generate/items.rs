@@ -278,7 +278,7 @@ impl Writer<'_> {
     fn test_block(&mut self) {
         self.text("test \"");
         let name = self.pick(self.vocabulary(
-            &["counts todos", "shows ${x}", "é", ""],
+            &["counts todos", "shows @{x}", "é", ""],
             &["counts todos", "keeps the list while offline", "é"],
         ));
         self.text(name);

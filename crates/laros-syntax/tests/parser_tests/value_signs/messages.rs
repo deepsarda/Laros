@@ -1,10 +1,9 @@
 //! What the two messages of `S193` say. Each lists every meaning that the sign may have had, "a line for
 //! each", so whoever reads it finds their own, and each line written into the program is right.
 
-use laros_diagnostics::Code;
-
 use super::Sentence;
-use crate::{Entry, at, check, format_diags};
+use crate::recovery::mistakes;
+use crate::{Diag, Entry, at, check, format_diags};
 
 struct Case {
     sentence: Sentence,
@@ -13,13 +12,32 @@ struct Case {
     right: &'static [&'static str],
 }
 
-const CASES: [Case; 2] = [
+const CASES: [Case; 4] = [
     Case {
-        sentence: Sentence::DollarSignInAnAttribute,
+        sentence: Sentence::DollarSign,
         wrong: "page Home(string color) {\n  <p class=\"card ${color}\">Hi</p>\n}\n",
         right: &[
             "page Home(string color) {\n  <p class=\"card @{color}\">Hi</p>\n}\n",
+            "page Home(string color) {\n  <p class=\"card $@{color}\">Hi</p>\n}\n",
             "page Home(string color) {\n  <p class=\"card $\\{color\\}\">Hi</p>\n}\n",
+        ],
+    },
+    Case {
+        sentence: Sentence::DollarSign,
+        wrong: "page Home(string user) {\n  string hi = \"Hi ${user}\"\n  <p>@{hi}</p>\n}\n",
+        right: &[
+            "page Home(string user) {\n  string hi = \"Hi @{user}\"\n  <p>@{hi}</p>\n}\n",
+            "page Home(string user) {\n  string hi = \"Hi $@{user}\"\n  <p>@{hi}</p>\n}\n",
+            "page Home(string user) {\n  string hi = \"Hi $\\{user\\}\"\n  <p>@{hi}</p>\n}\n",
+        ],
+    },
+    Case {
+        sentence: Sentence::DollarSign,
+        wrong: "page Home(number price) {\n  <p>It costs ${price}</p>\n}\n",
+        right: &[
+            "page Home(number price) {\n  <p>It costs @{price}</p>\n}\n",
+            "page Home(number price) {\n  <p>It costs $@{price}</p>\n}\n",
+            "page Home(number price) {\n  <p>It costs $\\{price\\}</p>\n}\n",
         ],
     },
     Case {
@@ -33,15 +51,22 @@ const CASES: [Case; 2] = [
     },
 ];
 
+/// The one error of each message's first case.
+fn each_message() -> [(Sentence, Vec<Diag>); 2] {
+    [Sentence::DollarSign, Sentence::DollarSignBehindABackslash].map(|sentence| {
+        let case = CASES.iter().find(|case| case.sentence == sentence);
+        let found = mistakes(&check(Entry::File, case.expect("a case").wrong));
+        assert_eq!(found.len(), 1, "{found:?}");
+        (sentence, found)
+    })
+}
+
 #[test]
 fn the_text_of_each_message() {
     let mut printed = String::new();
-    for case in &CASES {
-        let found = check(Entry::File, case.wrong).diags;
-        let start = at(case.wrong, "${", 0).start;
-        assert_eq!(found, [case.sentence.at(start)], "{:?}", case.wrong);
+    for (sentence, found) in each_message() {
         for line in format_diags(&found) {
-            printed.push_str(&format!("{:?}\n{line}\n\n", case.sentence));
+            printed.push_str(&format!("{sentence:?}\n{line}\n\n"));
         }
     }
     insta::with_settings!({ snapshot_path => "../../snapshots", prepend_module_to_snapshot => false }, {
@@ -52,10 +77,11 @@ fn the_text_of_each_message() {
 #[test]
 fn every_meaning_of_a_message_is_right_in_the_program() {
     for case in &CASES {
-        let [found] = &check(Entry::File, case.wrong).diags[..] else {
-            panic!("one error in {:?}", case.wrong)
-        };
-        assert_eq!(found.code, Code::S193);
+        let found = case.sentence.at(at(case.wrong, "${", 0).start);
+        assert_eq!(
+            mistakes(&check(Entry::File, case.wrong)),
+            std::slice::from_ref(&found)
+        );
         // What `laros fix` writes, if anything, is the first of them.
         if let Some(written) = found.written() {
             let mut edited = case.wrong.to_owned();
@@ -68,30 +94,23 @@ fn every_meaning_of_a_message_is_right_in_the_program() {
     }
 }
 
-/// Every example that a message shows can be copied as it is. The `@{ }` in it is only the name of the sign.
+/// Every example that a message shows can be copied as it is, into a page, an attribute and a string. The
+/// `@{ }` in it is only the name of the sign.
 #[test]
 fn every_example_that_a_message_shows_has_no_error() {
     let mut shown = Vec::new();
-    for case in &CASES {
-        let found = check(Entry::File, case.wrong).diags;
+    for (_, found) in each_message() {
         for (_, behind) in found[0]
             .fix
             .lines()
             .filter_map(|line| line.split_once("for example: "))
         {
             let form = behind.trim_matches(['`', '.']);
-            let attribute = if form.contains('"') {
-                form.to_owned()
-            } else {
-                format!("title=\"{form}\"")
-            };
-            let input = format!("<p {attribute}>a</p>\n");
+            let input = format!("<p title=\"{form}\">{form} @{{\"{form}\"}}</p>\n");
             assert_eq!(check(Entry::Content, &input).diags, [], "{input:?}");
             shown.push(form.to_owned());
         }
     }
-    assert_eq!(
-        shown,
-        ["class=\"card @{color}\"", "@{name}", "\\\\@{name}",]
-    );
+    let expected = ["Hello @{name}", "$@{price}", "@{name}", "\\\\@{name}"];
+    assert_eq!(shown, expected);
 }

@@ -4,11 +4,11 @@ expression: snap
 ---
 === SOURCE (119 bytes, trailing-lf) ===
 component C() {
-  f(sql"select ${a +
+  f(sql"select @{a +
     b}")
-  f(a: "x ${b +
+  f(a: "x @{b +
     c}", d: 2)
-  <p>@{"a ${b +
+  <p>@{"a @{b +
     c}"}</p>
   <b>x</b>
 }
@@ -40,7 +40,7 @@ SOURCE_FILE@0..119
                   STRING_OPEN@23..24 "\""
                   STRING_TEXT@24..31 "select "
                   STRING_INTERP@31..43
-                    DOLLAR_L_BRACE@31..33 "${"
+                    AT_BRACE@31..33 "@{"
                     BIN_EXPR@33..36
                       PATH_EXPR@33..34
                         NAME@33..34 "a"
@@ -70,7 +70,7 @@ SOURCE_FILE@0..119
                 STRING_OPEN@53..54 "\""
                 STRING_TEXT@54..56 "x "
                 STRING_INTERP@56..68
-                  DOLLAR_L_BRACE@56..58 "${"
+                  AT_BRACE@56..58 "@{"
                   BIN_EXPR@58..61
                     PATH_EXPR@58..59
                       NAME@58..59 "b"
@@ -108,7 +108,7 @@ SOURCE_FILE@0..119
                   STRING_OPEN@84..85 "\""
                   STRING_TEXT@85..87 "a "
                   STRING_INTERP@87..99
-                    DOLLAR_L_BRACE@87..89 "${"
+                    AT_BRACE@87..89 "@{"
                     BIN_EXPR@89..92
                       PATH_EXPR@89..90
                         NAME@89..90 "b"
@@ -143,9 +143,9 @@ SOURCE_FILE@0..119
       R_BRACE@117..118 "}"
   NEWLINE@118..119 "\n"
 === DIAGNOSTICS ===
-S046@31..33 "${": this `${` isn't closed on its line
+S046@31..33 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@56..58 "${": this `${` isn't closed on its line
+S046@56..58 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S046@87..89 "${": this `${` isn't closed on its line
+S046@87..89 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

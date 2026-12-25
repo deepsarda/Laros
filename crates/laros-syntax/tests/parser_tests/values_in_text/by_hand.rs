@@ -4,7 +4,7 @@
 use laros_diagnostics::Code;
 
 use super::model::{Kind, Mistake, Shown, read};
-use super::{STRINGS_FOLLOW_THE_RULES, Seen, places};
+use super::{PLACES, Seen};
 use crate::around::assert_none;
 use crate::markup::bare;
 use crate::{Entry, assert_parse, at, check};
@@ -189,21 +189,21 @@ fn told(seen: &Seen, expected: &Reads) -> String {
 fn a_text_with_signs_values_and_escapes_shows_the_same_in_every_place() {
     let mut wrong = Vec::new();
     for (text, shown) in SAME_EVERYWHERE {
-        for place in places() {
+        for place in &PLACES {
             let seen = place.see(text);
             if !reads(&seen, &Shows(shown)) {
                 wrong.push(told(&seen, &Shows(shown)));
             }
         }
     }
-    assert_none(&wrong, SAME_EVERYWHERE.len() * places().len());
+    assert_none(&wrong, SAME_EVERYWHERE.len() * PLACES.len());
 }
 
 #[test]
 fn a_text_that_is_a_mistake_in_one_place_only_reads_as_that_place_says() {
     let mut wrong = Vec::new();
     for (text, expected) in &DIFFERENT {
-        for place in places() {
+        for place in &PLACES {
             let expected = place.kind.of(expected);
             let seen = place.see(text);
             if !reads(&seen, expected) {
@@ -211,7 +211,7 @@ fn a_text_that_is_a_mistake_in_one_place_only_reads_as_that_place_says() {
             }
         }
     }
-    assert_none(&wrong, DIFFERENT.len() * places().len());
+    assert_none(&wrong, DIFFERENT.len() * PLACES.len());
 }
 
 /// The model that every short text is compared with gives what's written out here, so it's the same rules.
@@ -236,7 +236,7 @@ fn the_model_reads_each_text_as_it_is_written_here() {
 /// Such a path is common on Windows. In a string, the `\` would write the quote.
 #[test]
 fn a_path_may_end_in_a_backslash_on_a_page_and_before_the_quote_of_an_attribute() {
-    for place in places() {
+    for place in &PLACES {
         if place.kind != Kind::String {
             let seen = place.see("C:\\dir\\");
             assert!(
@@ -278,27 +278,23 @@ fn attributes_with_signs_values_and_escapes_between_their_quotes() {
 
 #[test]
 fn strings_with_signs_values_and_escapes() {
-    if STRINGS_FOLLOW_THE_RULES {
-        let input = each_correct_text_in("x = \"§\"") + "Regex twice = regex(\"a@\\{2\\}\")\n";
-        assert_parse(
-            "texts_with_signs_values_and_escapes_in_strings",
-            Entry::Body,
-            &input,
-            &[],
-        );
-    }
+    let input = each_correct_text_in("x = \"§\"") + "Regex twice = regex(\"a@\\{2\\}\")\n";
+    assert_parse(
+        "texts_with_signs_values_and_escapes_in_strings",
+        Entry::Body,
+        &input,
+        &[],
+    );
 }
 
 #[test]
 fn a_value_in_a_string_in_the_value_of_an_attribute() {
-    if STRINGS_FOLLOW_THE_RULES {
-        assert_parse(
-            "a_value_in_a_string_in_the_value_of_an_attribute",
-            Entry::Content,
-            "<p title=\"a @{f(\"b @{c} \\@{d}\")} \\@{e}\">z</p>\n",
-            &[],
-        );
-    }
+    assert_parse(
+        "a_value_in_a_string_in_the_value_of_an_attribute",
+        Entry::Content,
+        "<p title=\"a @{f(\"b @{c} \\@{d}\")} \\@{e}\">z</p>\n",
+        &[],
+    );
 }
 
 /// An `@` before a real `@if` is only a sign.

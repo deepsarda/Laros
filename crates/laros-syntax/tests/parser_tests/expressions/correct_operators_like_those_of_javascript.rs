@@ -117,7 +117,7 @@ fn a_question_mark_before_a_colon_of_something_else_is_correct() {
         "save(first: load()?, second: 2)",
         "save((Todo? todo) => { \"a\": todo })",
         "known = Todo { at: load()?; done: true }",
-        "shown = \"${load()?}: ${name}\"",
+        "shown = \"@{load()?}: @{name}\"",
         "for (Todo? todo of todos) { save(todo: todo) }",
     ];
     assert_no_error(Entry::Body, &IN_A_BODY, &lines);

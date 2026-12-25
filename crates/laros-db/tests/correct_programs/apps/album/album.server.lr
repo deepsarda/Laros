@@ -20,7 +20,7 @@ expose function Result<Album, AlbumError> getAlbum(AlbumId id) {
 @public @maxBody(4.5MB) @rateLimit(100 per 1h, by: Ip)
 expose function Result<Item, AlbumError> addPhoto(NewPhoto input) {
   Dimensions size = sizeOf(input.photo).orError(NotAPhoto)?
-  Key key = Key("${input.album}/${random.id(length: 12)}")
+  Key key = Key("@{input.album}/@{random.id(length: 12)}")
   Url address = Url("https://photos.example").with(path: key.value)
   http.put<void>(address, body: input.photo).orUnavailable("the bucket takes any photo")?
   Item item = Item { key: key, caption: input.caption, media: Photo(size), address: address, added: time.now() }
@@ -31,7 +31,7 @@ expose function Result<Item, AlbumError> addPhoto(NewPhoto input) {
 @public @reads(s3)
 expose function Result<Ticket, AlbumError> clipTicket(AlbumId album, string type, Size size) {
   if (size > 2GB || !type.startsWith("video/")) { return Err(NotAPhoto) }
-  Key key = Key("${album}/${random.id()}")
+  Key key = Key("@{album}/@{random.id()}")
   string address = getSignedUrl(s3, PutObjectCommand({ Bucket: "clips", Key: key.value, ContentType: type }), { expiresIn: 1800 }).orBug("the key is the app's own")?
   return Ok(Ticket { key: key, address: Url.parse(address).orBug("the package makes a full address")? })
 }

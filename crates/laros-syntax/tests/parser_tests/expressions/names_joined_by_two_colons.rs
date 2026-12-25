@@ -56,7 +56,7 @@ const VALUES: [(Entry, &str); 20] = [
     (Entry::Body, "x = { \"a\": § }\ny = 1\n"),
     (Entry::Body, "x = -§ + b\ny = 1\n"),
     (Entry::Body, "if (a == §) { g() }\ny = 1\n"),
-    (Entry::Body, "x = \"a ${§} b\"\ny = 1\n"),
+    (Entry::Body, "x = \"a @{§} b\"\ny = 1\n"),
     (Entry::Body, "x = if (a) § else b\ny = 1\n"),
     (Entry::Body, "return §\n"),
     (Entry::Content, "<p>@{§}</p>\n"),
@@ -113,7 +113,7 @@ const INDEXES: [(Entry, &str); 7] = [
     (Entry::Body, "xs[§] = 1\ny = 1\n"),
     (Entry::Body, "x = xs[f(§)]\ny = 1\n"),
     (Entry::Body, "x = xs[n + ys[§]]\ny = 1\n"),
-    (Entry::Body, "x = \"a ${xs[§]} b\"\ny = 1\n"),
+    (Entry::Body, "x = \"a @{xs[§]} b\"\ny = 1\n"),
     (Entry::Content, "<p>@{xs[§]}</p>\n"),
 ];
 

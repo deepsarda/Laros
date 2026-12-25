@@ -6,7 +6,7 @@ expression: snap
 after(if (a) wait(b, [c, d], { "e": 1 }) else 5s) { a() }
 after(delay("a) b")) { a() }
 every(delay("(")) { a() }
-every(delay("a${b(")")} {")) { a() }
+every(delay("a@{b(")")} {")) { a() }
 after(delay(<p>a ) (</p>)) { a() }
 after(match (a) { 1 => 1s; _ => 2s }) { a() }
 === OUTPUT ===
@@ -157,7 +157,7 @@ SOURCE_FILE@0..231
               STRING_OPEN@125..126 "\""
               STRING_TEXT@126..127 "a"
               STRING_INTERP@127..136
-                DOLLAR_L_BRACE@127..129 "${"
+                AT_BRACE@127..129 "@{"
                 CALL_EXPR@129..135
                   PATH_EXPR@129..130
                     NAME@129..130 "b"

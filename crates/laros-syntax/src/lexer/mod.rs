@@ -9,6 +9,7 @@ mod address;
 mod code;
 mod comment_ends;
 mod css;
+mod hole;
 mod markup;
 mod name;
 mod number;
@@ -23,13 +24,15 @@ use crate::SyntaxKind;
 
 pub(crate) use address::is_address;
 pub(crate) use code::{
-    closes_refused_string, format_string_in_laros, from_its_quote, refused, type_args_start,
+    closes_refused_string, format_string_in_laros, from_its_quote, refused, string_of,
+    type_args_start,
 };
 pub(crate) use comment_ends::CommentEnds;
+pub(crate) use hole::{escape_len, holds_hole, starts_hole};
 pub(crate) use markup::{
     AtKeyword, BareHeader, CommentEnd, ELSE_IFS, bare_header, else_if_word, ends_at_keyword,
-    escape_len, holds_hole, one_word_else_if, quoted_word_end, refused_comment_end,
-    starts_at_keyword, starts_hole, starts_tag, starts_tag_in_code, tag_name_len,
+    one_word_else_if, quoted_word_end, refused_comment_end, starts_at_keyword, starts_tag,
+    starts_tag_in_code, tag_name_len,
 };
 pub(crate) use units::SaidUnit;
 pub use units::{DurationUnit, SizeUnit, Unit};
@@ -48,9 +51,9 @@ pub enum Mode {
     /// Inside element content `>...</`: markup text (preserving spaces/newlines), `@{`, `@`
     /// keywords, escapes, comments.
     Content,
-    /// Inside a single-line `"..."` string: text, escapes, `${`, closing `"`, EOL error.
+    /// Inside a single-line `"..."` string: text, escapes, `@{`, closing `"`, EOL error.
     StringSingle,
-    /// Inside a multi-line `"""..."""` string: text, escapes, `${`, closing `"""`.
+    /// Inside a multi-line `"""..."""` string: text, escapes, `@{`, closing `"""`.
     StringMulti,
     /// Inside `style { ... }`: CSS text, strings, unquoted `url(...)`, `{`, `}`, comments.
     Css,

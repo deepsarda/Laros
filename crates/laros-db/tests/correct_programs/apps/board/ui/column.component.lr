@@ -14,7 +14,7 @@ component BoardColumn(Column column, List<Card> cards, void dropped(CardId card,
   }
 
   <section aria-label=@{column.name} class:full=@{full} on:drop=@{(dom.DragEvent e) => drop(e)} on:dragover=@{(dom.DragEvent e) => e.preventDefault()}>
-    <h2>@{column.name} <small>@{cards.length}@{if (column.limit is number) " / ${column.limit}" else ""}</small></h2>
+    <h2>@{column.name} <small>@{cards.length}@{if (column.limit is number) " / @{column.limit}" else ""}</small></h2>
     @for (number i of List.range(0, cards.length); key cards[i]?.id.value ?? "") {
       <CardView card=@{cards[i].orBug("inside the range")} above=@{over == i}
         on:picked=@{(CardId id) => picked(id)} on:entered=@{() => over = i} />

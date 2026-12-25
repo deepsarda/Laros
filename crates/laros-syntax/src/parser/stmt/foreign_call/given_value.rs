@@ -1,5 +1,5 @@
 //! A value that a function, a word or a string of another language gives, where Laros has other code
-//! for it: `xs.length` for `len(xs)`, `!done` for `not done`, `"hi ${name}"` for `f"hi {name}"` (API
+//! for it: `xs.length` for `len(xs)`, `!done` for `not done`, `"hi @{name}"` for `f"hi {name}"` (API
 //! reference → 3.10 JavaScript globals and what replaces them). So is `math.max(a, b)` for
 //! [`Math.max(a, b)`](GlobalCall).
 //!
@@ -10,7 +10,7 @@ use laros_base::TextRange;
 use laros_diagnostics::enough_to_show;
 
 use crate::SyntaxKind;
-use crate::lexer::{format_string_in_laros, range_usize};
+use crate::lexer::{format_string_in_laros, holds_hole, range_usize};
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::UNTOLD;
@@ -98,10 +98,10 @@ impl<'a> Gives<'a> {
         let example = match self {
             Self::Length => "….length",
             Self::Numbers => "List.range(…)",
-            Self::Text => "\"${…}\"",
+            Self::Text => "\"@{…}\"",
             Self::Opposite => "!…",
             Self::TypeTest => "… is …",
-            Self::TextWithHoles => "\"…${…}\"",
+            Self::TextWithHoles => "\"…@{…}\"",
             Self::Global(call) => return call.example(),
             Self::Decoded => "json.parse<…>(…)",
         };
@@ -257,7 +257,7 @@ impl GivenValue<'_> {
                 text.code.clone()
             }
             (Gives::Text, [value]) => {
-                let text = format!("\"${{{}}}\"", value.code);
+                let text = format!("\"@{{{}}}\"", value.code);
                 // Not all code can stand in a string.
                 p.kind_of_inserted(&text).map(|_| text)?
             }
@@ -317,10 +317,10 @@ impl GivenValue<'_> {
         if !written.starts_with('"') {
             return literal_in_laros(p, range_usize(string.start, string.end));
         }
-        // One of several lines starts with three. In Python a `$` is text, and whoever writes
-        // `${name}` there means Laros's hole.
+        // One of several lines starts with three. In Python the `$` of a `${name}` is text, and so is an
+        // `@` there. Whoever writes either may mean the sign of a hole just as well.
         let inside = written.strip_prefix('"')?.strip_suffix('"')?;
-        if inside.starts_with('"') || inside.contains('$') {
+        if inside.starts_with('"') || holds_hole(inside) {
             return None;
         }
         format_string_in_laros(p.file(), inside)

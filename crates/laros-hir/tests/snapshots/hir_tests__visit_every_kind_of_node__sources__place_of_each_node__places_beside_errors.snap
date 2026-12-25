@@ -173,13 +173,13 @@ function void f() {
   type C               NAME_TYPE            35..36    "C"
 
 function void f() {
-  a = "b ${}"
+  a = "b @{}"
 }
-  {                    BLOCK                18..35    "{\n  a = \"b ${}\"\n}"
-  stmt Assign          ASSIGN_STMT          22..33    "a = \"b ${}\""
+  {                    BLOCK                18..35    "{\n  a = \"b @{}\"\n}"
+  stmt Assign          ASSIGN_STMT          22..33    "a = \"b @{}\""
   a                    PATH_EXPR            22..23    "a"
-  Str                  STRING_EXPR          26..33    "\"b ${}\""
-  Missing              STRING_INTERP        29..32    "${}"
+  Str                  STRING_EXPR          26..33    "\"b @{}\""
+  Missing              STRING_INTERP        29..32    "@{}"
 
 function void f() {
   a = match (b) { C( => d }

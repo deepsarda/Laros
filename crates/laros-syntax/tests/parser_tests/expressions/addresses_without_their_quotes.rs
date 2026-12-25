@@ -20,7 +20,7 @@ fn no_quotes(start: usize, address: &str) -> Diag {
         start..start + address.len(),
         address,
         &format!("`{address}` is a text, and its quotes are missing"),
-        &format!("Write \"{address}\"."),
+        &format!("Write \"{}\".", address.replace("${", "@{")),
     )
 }
 
@@ -122,9 +122,9 @@ fn an_address_is_one_error_in_every_place_of_a_value() {
     assert_none(&wrong, all);
 }
 
-/// "A `${id}` in it becomes a hole once the quotes are there", so the advice quotes it as it stands.
+/// "A `${id}` in it" is JavaScript's, so the advice writes it as Laros's `@{id}`.
 #[test]
-fn an_address_with_a_hole_is_quoted_as_it_stands() {
+fn an_address_with_a_hole_is_quoted_with_the_sign_of_laros() {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for place in PLACES {
         for address in [
@@ -158,7 +158,7 @@ const ENDS: [(Entry, &str); 27] = [
     (Entry::Body, "f(§)\nz = 1\n"),
     (Entry::Body, "x = [§]\nz = 1\n"),
     (Entry::Body, "x = { \"b\": §}\nz = 1\n"),
-    (Entry::Body, "x = \"b ${§}\"\nz = 1\n"),
+    (Entry::Body, "x = \"b @{§}\"\nz = 1\n"),
     (Entry::Content, "<p title=@{§}>x</p>\n"),
     (Entry::Body, "x = §)\nz = 1\n"),
     (Entry::Body, "f([§)\nz = 1\n"),
@@ -293,7 +293,7 @@ fn an_address_in_a_string_or_in_page_text_is_no_error() {
             Entry::Body,
             "x = \"see https://example.com/a // b /* c */ d\"\n",
         ),
-        (Entry::Body, "x = \"https://example.com/${b}/c\"\n"),
+        (Entry::Body, "x = \"https://example.com/@{b}/c\"\n"),
         (
             Entry::Body,
             "x = \"\"\"\n  https://example.com/a // b\n  \"\"\"\n",

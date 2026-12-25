@@ -33,6 +33,9 @@ pub(super) struct TextBraces {
     /// Whether an `@if`, or another word like it, was read without its block, since its header has a
     /// mistake: the next pair is that block.
     lacks_block: bool,
+    /// Whether the element [has a mistake](has_mistake) before the last `}` that nothing opened. Once it has
+    /// one, no later `}` asks again.
+    has_mistake: bool,
     found: Vec<BareBrace>,
 }
 
@@ -100,10 +103,19 @@ impl TextBraces {
                 if is_mistake {
                     self.mistaken_block = Some(at + brace.len());
                 }
-            } else if self.found.is_empty() && !has_mistake(p) {
-                self.found.push(BareBrace { at, keyword: None });
+            } else if self.found.is_empty() && !self.has_mistake {
+                self.has_mistake = has_mistake(p);
+                if !self.has_mistake {
+                    self.found.push(BareBrace { at, keyword: None });
+                }
             }
         }
+    }
+
+    /// Whether what stands here is no page's text, so a `${` in it is JavaScript's own, as in
+    /// `<script>`, or part of a mistake that's told: `{ok ? `a ${b}` : c}`.
+    pub(super) fn is_code(&self) -> bool {
+        self.is_skipped || self.is_in_mistake()
     }
 
     /// Whether the text was read to a place between two braces that are a mistake.
@@ -116,7 +128,7 @@ impl TextBraces {
     pub(super) fn around(&mut self, p: &mut Parser<'_>, parse: impl FnOnce(&mut Parser<'_>)) {
         let before = p.checkpoint();
         parse(p);
-        let is_mistaken = p.mistakes_since(before).next().is_some();
+        let is_mistaken = p.mistakes_since(before).any(may_leave_a_brace);
         match p.last_token_range() {
             Some(last) if &p.text()[last] == "}" => {
                 self.mistaken_block = is_mistaken.then(|| last.end().into());
@@ -139,7 +151,7 @@ impl TextBraces {
     /// Reports what was found, once the text is known to be the element's.
     pub(super) fn report(self, p: &mut Parser<'_>) {
         for BareBrace { at, keyword } in self.found {
-            let (before, braces) = p.text().split_at(at);
+            let braces = &p.text()[at..];
             if let Some(Keyword { start, word, .. }) = keyword.filter(|it| !it.is_escaped) {
                 let end = start + word.len();
                 // The `<` of `if (a < b) {` is code's too.
@@ -164,10 +176,6 @@ impl TextBraces {
             let help = Arg::Note(NoteId::WriteAValueOrABrace, [brace].into());
             let args = [note(NoteId::BracesShowUpOnThePage), help];
             match name_in_braces(braces) {
-                // JSX shows the `$`, and a JavaScript string doesn't, so nobody knows whether it's to stay.
-                Some((_, len)) if before.ends_with('$') => {
-                    p.error_at(Code::S191, range_usize(at - 1, at + len), args);
-                }
                 Some((name, len)) => {
                     let range = range_usize(at, at + len);
                     let right = format!("@{{{name}}}");
@@ -183,9 +191,15 @@ impl TextBraces {
 /// rest of that one, as in `<p @click={a > b}>c</p>`.
 fn has_mistake(p: &Parser<'_>) -> bool {
     match p.open_elements.last() {
-        Some(element) => p.mistakes_since(element.opened).next().is_some(),
-        None => p.recorded_errors() > 0,
+        Some(element) => p.mistakes_since(element.opened).any(may_leave_a_brace),
+        None => p.codes_since(0).any(may_leave_a_brace),
     }
+}
+
+/// Whether a brace behind a mistake may be the rest of it. The value of a `${name}` is read as it was meant,
+/// and only its sign is wrong, so in `${name}}` the last `}` is a mistake of its own.
+fn may_leave_a_brace(mistake: Code) -> bool {
+    mistake != Code::S193
 }
 
 /// The name in `text`, which a value has in its quotes, when that's nothing but a name in braces, as in

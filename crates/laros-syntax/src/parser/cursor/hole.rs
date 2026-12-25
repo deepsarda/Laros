@@ -1,4 +1,4 @@
-//! One-line holes: a string's `${ }`, in both kinds of string, and the `@{ }` of a quoted
+//! One-line holes: a string's `@{ }`, in both kinds of string, and the `@{ }` of a quoted
 //! attribute value. The code in one sits on one line (Language specification → Lexical structure →
 //! Literals → Strings; Compiler → 10. The front end → The parser → Recovery, rule 3).
 //!
@@ -243,8 +243,8 @@ impl Parser<'_> {
     /// of `kind`. Returns whether the quote is there.
     ///
     /// The hole's code read all of the line it could, so only spaces and a comment that runs to
-    /// the line's end are left, and a `${` in that comment opens nothing. The quote is no part of
-    /// the comment: in `"${a // b}"` it closes the string, which is what its writer meant. In a
+    /// the line's end are left, and an `@{` in that comment opens nothing. The quote is no part of
+    /// the comment: in `"@{a // b}"` it closes the string, which is what its writer meant. In a
     /// string, one after a `\` is text, as everywhere else in it.
     pub(crate) fn bump_text_after_cut_hole(&mut self, kind: SyntaxKind, quote: &str) -> bool {
         let (start, line_end) = (self.offset, self.end_of_line());

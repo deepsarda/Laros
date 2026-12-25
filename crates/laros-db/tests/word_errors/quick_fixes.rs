@@ -68,7 +68,7 @@ fn a_program_has_no_error_after_a_swap() {
             (LR, "function void go() { § }\n"),
             (LR, "function void go() { log.info(§, a: [§]) }\n"),
             (LR, "number a = §\n"),
-            (LR, "function void go() { log.info(\"${§}\") }\n"),
+            (LR, "function void go() { log.info(\"@{§}\") }\n"),
             (
                 COMPONENT,
                 "component C() {\n  effect { log.info(§) }\n  <p>a</p>\n}\n",
@@ -250,7 +250,7 @@ fn console_log_is_swapped_only_with_one_text_thats_written_out() {
             "name",
             "n",
             "user.name",
-            "\"hi ${name}\"",
+            "\"hi @{name}\"",
             "\"a\" + name",
             "[name, name]",
             "\"saved\", name",
@@ -379,10 +379,12 @@ fn this_in_an_impl_is_swapped_for_self() {
 #[test]
 fn a_string_with_an_f_is_swapped_only_with_plain_names_in_its_holes() {
     for (before, after) in [
-        ("f\"hi {name}\"", "\"hi ${name}\""),
-        ("f\"{user.name}, {n}\"", "\"${user.name}, ${n}\""),
+        ("f\"hi {name}\"", "\"hi @{name}\""),
+        ("f\"{user.name}, {n}\"", "\"@{user.name}, @{n}\""),
         ("f\"hi\"", "\"hi\""),
-        ("f\"{{n}} is {n}\"", "\"{n} is ${n}\""),
+        ("f\"{{n}} is {n}\"", "\"{n} is @{n}\""),
+        ("f\"a $ {n}\"", "\"a $ @{n}\""),
+        ("f\"it costs $5, {name}\"", "\"it costs $5, @{name}\""),
     ] {
         let [before, after] =
             [before, after].map(|code| in_a_function(&format!("log.info({code})")));
@@ -394,7 +396,6 @@ fn a_string_with_an_f_is_swapped_only_with_plain_names_in_its_holes() {
         "\"{n:.2f}\"",
         "\"{names[0]}\"",
         "\"{None}\"",
-        "\"a $ {n}\"",
     ] {
         assert_not_fixed(LR, &in_a_function(&format!("log.info(«f»{string})")));
     }

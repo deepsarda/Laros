@@ -8,8 +8,9 @@ const DURATION_UNITS: &[&str] = &["ms", "s", "m", "h", "d"];
 const SIZE_UNITS: &[&str] = &["B", "kB", "MB", "GB"];
 const PERCENT_UNITS: &[&str] = &["pct"];
 
-/// Whether `text` is what a token of `kind` may hold; true of every kind that isn't a number's
-/// or an escape's.
+/// Whether `text` is what a token of `kind` may hold; true of every kind that isn't a number's,
+/// an escape's or a sign's. A value has one sign, `@{`, in every text (Markup → Modes → Back to code
+/// with @).
 pub(crate) fn is_well_formed(kind: K, text: &str) -> bool {
     if kind == K::NUMBER {
         is_number(text)
@@ -21,6 +22,8 @@ pub(crate) fn is_well_formed(kind: K, text: &str) -> bool {
         is_decimal_with(text, PERCENT_UNITS)
     } else if kind == K::STRING_ESCAPE {
         is_escape(text)
+    } else if kind == K::AT_BRACE {
+        text == "@{"
     } else {
         true
     }
@@ -77,7 +80,7 @@ fn is_escape(text: &str) -> bool {
                 && u32::from_str_radix(digits, 16).is_ok_and(|n| char::from_u32(n).is_some())
         });
     }
-    matches!(name, "\\" | "\"" | "$" | "n" | "r" | "t" | "0")
+    matches!(name, "\\" | "\"" | "@" | "{" | "}" | "n" | "r" | "t" | "0")
 }
 
 /// The spec's own examples of each literal, right and wrong.
@@ -93,8 +96,9 @@ fn the_specs_example_literals_are_told_apart() {
         (K::PERCENT_LIT, "40pct 12.5pct"),
         (
             K::STRING_ESCAPE,
-            "\\\\ \\\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{10FFFF}",
+            "\\\\ \\\" \\@ \\{ \\} \\n \\r \\t \\0 \\u{1F600} \\u{10FFFF}",
         ),
+        (K::AT_BRACE, "@{"),
     ];
     let wrong = [
         (
@@ -106,8 +110,9 @@ fn the_specs_example_literals_are_told_apart() {
         (K::PERCENT_LIT, "40% pct"),
         (
             K::STRING_ESCAPE,
-            "\\q \\ \\x41 \\u{} \\u{D800} \\u{110000} \\u{0000041} \\u{41 \\u41",
+            "\\q \\$ \\ \\x41 \\u{} \\u{D800} \\u{110000} \\u{0000041} \\u{41 \\u41",
         ),
+        (K::AT_BRACE, "${"),
     ];
     for (kind, texts) in right {
         for text in texts.split(' ') {

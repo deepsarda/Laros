@@ -261,7 +261,7 @@ fn a_ternary_as_a_value_inside_a_statement_keeps_the_advice_for_a_value() {
     let places = [
         (Entry::Body, "() => §\ny = 2\n"),
         (Entry::Body, "match (x) {\n  1 => §\n  _ => c()\n}\ny = 2\n"),
-        (Entry::Body, "g(\"${§}\")\ny = 2\n"),
+        (Entry::Body, "g(\"@{§}\")\ny = 2\n"),
         (Entry::Content, "<Button onClick=@{() => §} />\n<p>y</p>\n"),
     ];
     let mut wrong = Vec::new();

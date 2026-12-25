@@ -418,7 +418,7 @@ fn bom_and_crlf_produce_identical_item_tree_and_body_as_lf_without_bom() {
         "    hello\n",
         "    world\n",
         "  \"\"\"\n",
-        "  return \"${label}: ${item.name}\"\n",
+        "  return \"@{label}: @{item.name}\"\n",
         "}\n",
     );
     let bom_crlf_src = format!("\u{FEFF}{}", lf_src.replace('\n', "\r\n"));

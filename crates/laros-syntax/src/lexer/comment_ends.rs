@@ -1,7 +1,7 @@
 //! Where the comments of a text end.
 //!
 //! The lexer reads a comment whole, and one that's left open to the end of the text. In a file of lines
-//! like `a("${/* }")`, a look ahead from each line meets the next one's, and would read the rest of the file
+//! like `a("@{/* }")`, a look ahead from each line meets the next one's, and would read the rest of the file
 //! each time. So the ends of all of them are found at once, when the first is asked for.
 
 use std::cell::OnceCell;

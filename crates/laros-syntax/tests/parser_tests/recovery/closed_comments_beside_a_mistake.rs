@@ -245,17 +245,17 @@ fn a_closed_comment_at_any_space_of_a_broken_text_leaves_its_errors_as_they_are(
 #[test]
 fn the_trees_of_closed_comments_in_holes_left_open() {
     let input = concat!(
-        "string s = \"a ${<p /* c */ /* b\"\n",
-        "string t = \"a ${<p /* d */>x</p>\"\n",
+        "string s = \"a @{<p /* c */ /* b\"\n",
+        "string t = \"a @{<p /* d */>x</p>\"\n",
         "y = 1\n",
     );
     let comment = |written: &str, right: &str| refused(at(input, written, 0).start, written, right);
     let hole = |nth: usize| {
         diag(
             Code::S046,
-            at(input, "${", nth),
-            "${",
-            "this `${` isn't closed on its line",
+            at(input, "@{", nth),
+            "@{",
+            "this `@{` isn't closed on its line",
             "Put the expression on one line, or compute it into a constant first.",
         )
     };

@@ -52,7 +52,7 @@ const ALONE: [(Entry, &str); 12] = [
     (Entry::Body, "return s is Circle§\n"),
     (Entry::Body, "x = [s is Circle§, b]\nz = 1\n"),
     (Entry::Body, "x = () => s is Circle§\nz = 1\n"),
-    (Entry::Body, "x = \"a ${s is Circle§}\"\nz = 1\n"),
+    (Entry::Body, "x = \"a @{s is Circle§}\"\nz = 1\n"),
     (
         Entry::Body,
         "match (a) {\n  A => s is Circle§\n  B => c\n}\nz = 1\n",

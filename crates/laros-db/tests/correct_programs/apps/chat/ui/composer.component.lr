@@ -12,7 +12,7 @@ component Composer(boolean busy, void sent(string text)) {
 
   effect {
     box.style.height = "auto"
-    box.style.height = "${box.scrollHeight}px"
+    box.style.height = "@{box.scrollHeight}px"
   }
 
   <form on:submit=@{(dom.SubmitEvent e) => { e.preventDefault(); submit() }}>

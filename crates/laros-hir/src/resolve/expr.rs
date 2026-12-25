@@ -100,10 +100,15 @@ impl ResolveCtx<'_> {
                 self.resolve_record_fields(expr_id, Some(*ty), fields);
             }
             Expr::Braces(fields) => self.resolve_record_fields(expr_id, None, fields),
-            Expr::Str { parts, tag } => {
+            Expr::Str {
+                parts,
+                tag,
+                has_escapes,
+            } => {
                 if let Some(tag) = tag {
                     let next = Next::Text {
                         parts,
+                        has_escapes: *has_escapes,
                         whole: expr_id,
                     };
                     self.resolve_path(*tag, next, PathUse::Refer);

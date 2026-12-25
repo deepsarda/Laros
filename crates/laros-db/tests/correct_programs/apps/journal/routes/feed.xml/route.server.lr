@@ -9,16 +9,16 @@ string head = """
 @get @public
 function Response feed(Request req) {
   string items = posts.take(20).map((Post p) => item(p)).join("\n")
-  return Response(200, body: "${head}${items}</channel></rss>", type: "application/rss+xml", cache: Shared(1h))
+  return Response(200, body: "@{head}@{items}</channel></rss>", type: "application/rss+xml", cache: Shared(1h))
 }
 
 function string item(Post p) {
-  Url address = Link("/posts/${p.slug}").absolute
+  Url address = Link("/posts/@{p.slug}").absolute
   return """
     <item>
-      <title>${html.escape(p.title)}</title>
-      <link>${address.text}</link>
-      <description>${html.escape(p.summary)}</description>
+      <title>@{html.escape(p.title)}</title>
+      <link>@{address.text}</link>
+      <description>@{html.escape(p.summary)}</description>
     </item>
     """
 }

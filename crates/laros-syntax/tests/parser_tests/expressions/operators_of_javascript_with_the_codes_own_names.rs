@@ -411,8 +411,8 @@ fn the_trees_of_operators_of_javascript_with_the_codes_own_names() {
         "flags &= 4\n",
         "name ??= \"\"\n",
         "save(1 + rate ** years,\n  ~flags)\n",
-        "string text = \"${count !== 1 ? many : one}\"\n",
-        "string text = \"${count == 2 ? many : one}\"\n",
+        "string text = \"@{count !== 1 ? many : one}\"\n",
+        "string text = \"@{count == 2 ? many : one}\"\n",
     );
     let refused = |code, op: &str, message: &str, right: &str| {
         diag(

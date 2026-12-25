@@ -1,16 +1,19 @@
 //! `@{ … }` in markup, in content and as an attribute's value, and where one left open ends
 //! (Language specification → Markup → Inserting values).
 
+use laros_base::TextRange;
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, starts_at_keyword, starts_tag, starts_tag_in_code, tag_name_len};
+use crate::lexer::{
+    Mode, starts_at_keyword, starts_hole, starts_tag, starts_tag_in_code, tag_name_len,
+};
 use crate::parser::{ClosingTags, HoleEnd, Nest, Parser, note, stmt};
 
 use super::next_attribute::{attributes_at, name_at_end};
 
 /// Where an `@{ }` in markup stands. It may run to its `}` across lines, but in a quoted attribute
-/// value on its own line only, as a `${ }` in a string does (Language specification → Lexical
+/// value on its own line only, as an `@{ }` in a string does (Language specification → Lexical
 /// structure → Literals → Strings; Compiler → 10. The front end → The lexers → How one mode is
 /// built).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,8 +46,8 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
     let end = p.nested(Nest::Block, |p| {
         let m = p.start();
         let open_range = p.current_range();
-        let before = p.checkpoint();
         p.bump(); // `@{`
+        let in_code = p.checkpoint();
         let left_open_end = if one_line {
             p.end_of_hole_left_open(p.offset(), caller_mode)
         } else {
@@ -79,9 +82,10 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
             // ends it and came to a `}` after all.
             let missing = end != HoleEnd::Closed;
             if let Some(hole) = m.span(p).filter(|_| missing) {
-                p.cover(hole);
+                // A wrong sign is a mistake of its own.
+                p.cover(TextRange::new(open_range.end(), hole.end()));
             }
-            if p.found_mistake_since(before) {
+            if p.found_mistake_since(in_code) {
                 code.complete_unless_empty(p, SyntaxKind::ERROR);
             } else {
                 code.abandon(p);
@@ -353,7 +357,7 @@ fn scan_line<'a>(p: &Parser<'a>, start: usize, place: InsertionIn) -> (&'a str, 
     let mut in_tag = place == InsertionIn::Tag;
     // Where the last attributes looked at end, which aren't the tag's.
     let mut looked_to = 0;
-    // What closes each bracket open, innermost last; a `"` for a string, whose `${` opens code.
+    // What closes each bracket open, innermost last; a `"` for a string, whose `@{` opens code.
     let mut open = Vec::new();
     let mut at = 0;
     let end = loop {
@@ -379,7 +383,7 @@ fn scan_line<'a>(p: &Parser<'a>, start: usize, place: InsertionIn) -> (&'a str, 
                     open.pop();
                 }
                 b'\\' if rest.get(1) != Some(&b'\n') => at += 1,
-                b'$' if rest.starts_with(b"${") => {
+                _ if starts_hole(rest) => {
                     open.push(b'}');
                     at += 1;
                 }

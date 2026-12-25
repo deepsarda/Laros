@@ -72,8 +72,8 @@ fn a_colon_equals_after_a_value_is_the_one_error_of_an_equals_sign_there() {
         }
         for &(left, right) in sides(meant) {
             for after in [" ", "\n    "] {
-                // The code in a string's `${ }`, or in a quoted value's `@{ }`, stands on one line.
-                if after != " " && (text.contains("${") || text.contains("\"a @{")) {
+                // The code in a string's `@{ }`, or in a quoted value's `@{ }`, stands on one line.
+                if after != " " && (text.contains("\"c @{") || text.contains("\"a @{")) {
                     continue;
                 }
                 all += 1;

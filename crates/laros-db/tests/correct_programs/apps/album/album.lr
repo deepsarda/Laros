@@ -12,7 +12,7 @@ impl Item {
       Photo(Dimensions size) => if (size.width >= size.height) "A wide photo" else "A tall photo"
       Clip(length)           => {
         if (length < 10s) { return "A short clip" }
-        return "A clip of ${format.duration(length)}"
+        return "A clip of @{format.duration(length)}"
       }
     }
   }

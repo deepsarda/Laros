@@ -4,8 +4,8 @@ expression: snap
 ---
 === SOURCE (90 bytes, trailing-lf) ===
 string s = <p title="@{<p // b">text</p>
-string t = "a ${<p // c}"
-f("a ${<p // d")
+string t = "a @{<p // c}"
+f("a @{<p // d")
 y = 1
 === OUTPUT ===
 SOURCE_FILE@0..90
@@ -58,7 +58,7 @@ SOURCE_FILE@0..90
       STRING_OPEN@52..53 "\""
       STRING_TEXT@53..55 "a "
       STRING_INTERP@55..59
-        DOLLAR_L_BRACE@55..57 "${"
+        AT_BRACE@55..57 "@{"
         ELEMENT@57..59
           START_TAG@57..59
             LT@57..58 "<"
@@ -77,7 +77,7 @@ SOURCE_FILE@0..90
             STRING_OPEN@69..70 "\""
             STRING_TEXT@70..72 "a "
             STRING_INTERP@72..76
-              DOLLAR_L_BRACE@72..74 "${"
+              AT_BRACE@72..74 "@{"
               ELEMENT@74..76
                 START_TAG@74..76
                   LT@74..75 "<"

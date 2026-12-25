@@ -73,7 +73,7 @@ fn place(lexed: &Lexed, at: usize) -> Ahead {
 }
 
 /// Code read token by token from a byte on, through the holes of its strings: the code in a hole
-/// comes too, from the `${` through its `}`, and a string's text doesn't. One [left
+/// comes too, from the `@{` through its `}`, and a string's text doesn't. One [left
 /// open](Parser::end_of_hole_left_open) has a `}` with no text after its value.
 #[derive(Debug)]
 pub(super) struct CodeTokens {
@@ -150,7 +150,7 @@ impl CodeTokens {
             }
             self.at = token.end;
             match (self.open.last_mut(), token.kind) {
-                (Some(&mut StringPart::Text(mode)), SyntaxKind::DOLLAR_L_BRACE) => {
+                (Some(&mut StringPart::Text(mode)), SyntaxKind::AT_BRACE) => {
                     self.open.push(StringPart::hole(p, token.end, mode));
                 }
                 (Some(StringPart::Text(_)), kind) => {
@@ -189,7 +189,7 @@ impl CodeTokens {
     /// returns where it ends. `None` when it starts none, or one that has no end.
     ///
     /// **In a string's hole, the element has the hole's line and no more**, as when the cursor comes to it.
-    /// So a file of lines like `a({ "k": "${<p ` isn't read to its end for each of them.
+    /// So a file of lines like `a({ "k": "@{<p ` isn't read to its end for each of them.
     pub(super) fn pass_element(
         &mut self,
         p: &mut Parser<'_>,
@@ -283,11 +283,11 @@ pub(super) fn end_on_line(p: &mut Parser<'_>, at: usize) -> usize {
         tags.pass(CodeTokens::last_kind(token.kind));
         match token.kind {
             _ if token.break_before => break,
-            SyntaxKind::DOLLAR_L_BRACE => {
+            SyntaxKind::AT_BRACE => {
                 open += 1;
                 braces += 1;
             }
-            SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE if open > 0 => {
+            SyntaxKind::L_BRACE if open > 0 => {
                 open += 1;
                 braces += 1;
             }
@@ -395,7 +395,7 @@ fn read_string(p: &Parser<'_>, mode: Mode, at: usize, open: &mut Vec<usize>) -> 
             StringPart::Text(mode) => {
                 let token = token_at(p, *mode, at);
                 match token.kind {
-                    SyntaxKind::DOLLAR_L_BRACE => match p.end_of_hole_left_open(token.end, *mode) {
+                    SyntaxKind::AT_BRACE => match p.end_of_hole_left_open(token.end, *mode) {
                         Some(end) => {
                             at = end;
                             continue;

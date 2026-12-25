@@ -23,8 +23,8 @@ page Orders() requires Viewer {
 function string when(Status status, Instant now) {
   return match (status) {
     Placed           => "Waiting for payment"
-    Paid(at)         => "Paid ${format.relative(at, from: now)}"
-    Sent(at, parcel) => "Sent ${format.relative(at, from: now)}, parcel ${parcel}"
+    Paid(at)         => "Paid @{format.relative(at, from: now)}"
+    Sent(at, parcel) => "Sent @{format.relative(at, from: now)}, parcel @{parcel}"
     Canceled         => "Canceled"
   }
 }

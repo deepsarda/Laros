@@ -1,4 +1,4 @@
-//! A string's value (Language specification → Lexical structure → Literals → Strings): escapes decoded, `${}` holes in order, a
+//! A string's value (Language specification → Lexical structure → Literals → Strings): escapes decoded, `@{}` holes in order, a
 //! `"""` string laid out by its six rules, with the spec's two worked values, and a tagged
 //! string's text. Text pieces are never next to each other.
 
@@ -62,8 +62,8 @@ fn an_empty_string_has_no_parts() {
 
 #[test]
 fn each_escape_of_the_table_is_its_character() {
-    let value = value_of(r#""a\\b\"c\$d\ne\rf\tg\0h""#);
-    assert_eq!(parts(&value), ["T:a\\b\"c$d\ne\rf\tg\0h"]);
+    let value = value_of(r#""a\\b\"c\@d\{e\}f\ng\rh\ti\0j""#);
+    assert_eq!(parts(&value), ["T:a\\b\"c@d{e}f\ng\rh\ti\0j"]);
 }
 
 #[test]
@@ -75,18 +75,18 @@ fn a_unicode_escape_is_its_code_point() {
 #[test]
 fn a_dollar_is_text_unless_a_brace_follows_it() {
     assert_eq!(parts(&value_of(r#""a$b $ c$""#)), ["T:a$b $ c$"]);
-    // `\${` is plain text.
-    assert_eq!(parts(&value_of(r#""\${x}""#)), ["T:${x}"]);
+    // So are braces behind a `\`.
+    assert_eq!(parts(&value_of(r#""$\{x\}""#)), ["T:${x}"]);
 }
 
 #[test]
 fn holes_stand_between_text_in_order() {
     assert_eq!(
-        parts(&value_of("\"Hi ${name}, you have ${count + 1} new\"")),
+        parts(&value_of("\"Hi @{name}, you have @{count + 1} new\"")),
         ["T:Hi ", "H:name", "T:, you have ", "H:count + 1", "T: new"]
     );
-    assert_eq!(parts(&value_of("\"${a}${b}\"")), ["H:a", "H:b"]);
-    let value = value_of("\"${a}\"");
+    assert_eq!(parts(&value_of("\"@{a}@{b}\"")), ["H:a", "H:b"]);
+    let value = value_of("\"@{a}\"");
     assert_eq!(
         (value.has_holes(), value.plain_text()),
         (true, String::new())
@@ -95,14 +95,14 @@ fn holes_stand_between_text_in_order() {
 
 #[test]
 fn a_string_inside_a_hole_has_its_own_value() {
-    let parse = clean_body("x = \"a${ \"b${c}\" }d\"\n");
+    let parse = clean_body("x = \"a@{ \"b@{c}\" }d\"\n");
     let values: Vec<Vec<String>> = all::<StringExpr>(&parse)
         .iter()
         .map(|s| parts(&s.value()))
         .collect();
     assert_eq!(
         values,
-        [vec!["T:a", "H:\"b${c}\"", "T:d"], vec!["T:b", "H:c"]]
+        [vec!["T:a", "H:\"b@{c}\"", "T:d"], vec!["T:b", "H:c"]]
     );
 }
 
@@ -110,7 +110,7 @@ fn a_string_inside_a_hole_has_its_own_value() {
 fn an_escape_next_to_text_joins_it() {
     // Text pieces are never next to each other.
     assert_eq!(
-        parts(&value_of(r#""a\nb${c}\t""#)),
+        parts(&value_of(r#""a\nb@{c}\t""#)),
         ["T:a\nb", "H:c", "T:\t"]
     );
 }
@@ -118,7 +118,7 @@ fn an_escape_next_to_text_joins_it() {
 #[test]
 fn a_multi_line_strings_shared_indentation_is_removed() {
     // The spec's first worked value (Strings → Multi-line strings).
-    let value = value_of("\"\"\"\n  Hi ${name},\n\n  Your order has shipped.\n  \"\"\"");
+    let value = value_of("\"\"\"\n  Hi @{name},\n\n  Your order has shipped.\n  \"\"\"");
     assert_eq!(
         parts(&value),
         ["T:Hi ", "H:name", "T:,\n\nYour order has shipped."]
@@ -185,7 +185,7 @@ fn an_escaped_line_break_is_text_and_breaks_no_line() {
 
 #[test]
 fn a_hole_at_the_start_of_a_line_keeps_the_indentation_past_the_shared() {
-    let value = value_of("\"\"\"\n    ${x}\n  \"\"\"");
+    let value = value_of("\"\"\"\n    @{x}\n  \"\"\"");
     assert_eq!(parts(&value), ["T:  ", "H:x"]);
 }
 
@@ -203,9 +203,9 @@ fn each_layout_mistake_of_a_multi_line_string_is_one_error() {
     let cases = [
         ("\"\"\" a\n  b\n  \"\"\"", after.to_owned()),
         ("\"\"\"a\"\"\"", after.to_owned()),
-        ("\"\"\"${x}\n  b\n  \"\"\"", after.to_owned()),
+        ("\"\"\"@{x}\n  b\n  \"\"\"", after.to_owned()),
         ("\"\"\"\n  a\n  b \"\"\"", before.to_owned()),
-        ("\"\"\"\n  a\n  ${x}\"\"\"", before.to_owned()),
+        ("\"\"\"\n  a\n  @{x}\"\"\"", before.to_owned()),
         ("\"\"\"\n  a\n\tb\n  \"\"\"", mixed(3, "a tab", 2, "spaces")),
         (
             "\"\"\"\n\ta\n\n  b\n\t\"\"\"",
@@ -247,7 +247,7 @@ fn each_layout_mistake_of_a_multi_line_string_is_one_error() {
 
 #[test]
 fn a_tagged_strings_value_is_its_strings() {
-    let parse = clean_body("x = sql\"select * from posts where id = ${id}\"\n");
+    let parse = clean_body("x = sql\"select * from posts where id = @{id}\"\n");
     let [tagged] = all::<TaggedStringExpr>(&parse)
         .try_into()
         .expect("one tagged string");
@@ -262,7 +262,7 @@ fn a_tagged_strings_value_is_its_strings() {
 #[test]
 fn a_string_left_open_at_its_line_is_the_text_written() {
     // Strings rule 5: the string ends at its line, with its one error.
-    let src = "x = \"abc ${d}\ny = 1\n";
+    let src = "x = \"abc @{d}\ny = 1\n";
     let parse = parse_body_snippet(src);
     assert_eq!(errors(&parse), [(Code::S007, at(src, "\"", 0))]);
     let [string] = all::<StringExpr>(&parse).try_into().expect("one string");

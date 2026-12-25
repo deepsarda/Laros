@@ -3,8 +3,8 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (117 bytes, trailing-lf) ===
-test "adds ${n}" { assert 1 == 1 }
-test "a ${"b"} c ${d}" { assert "${e}" == "f" }
+test "adds @{n}" { assert 1 == 1 }
+test "a @{"b"} c @{d}" { assert "@{e}" == "f" }
 test "adds one" { assert 1 == 1 }
 === OUTPUT ===
 SOURCE_FILE@0..117
@@ -15,7 +15,7 @@ SOURCE_FILE@0..117
       STRING_OPEN@5..6 "\""
       STRING_TEXT@6..11 "adds "
       STRING_INTERP@11..15
-        DOLLAR_L_BRACE@11..13 "${"
+        AT_BRACE@11..13 "@{"
         PATH_EXPR@13..14
           NAME@13..14 "n"
         R_BRACE@14..15 "}"
@@ -45,7 +45,7 @@ SOURCE_FILE@0..117
       STRING_OPEN@40..41 "\""
       STRING_TEXT@41..43 "a "
       STRING_INTERP@43..49
-        DOLLAR_L_BRACE@43..45 "${"
+        AT_BRACE@43..45 "@{"
         STRING_EXPR@45..48
           STRING_OPEN@45..46 "\""
           STRING_TEXT@46..47 "b"
@@ -53,7 +53,7 @@ SOURCE_FILE@0..117
         R_BRACE@48..49 "}"
       STRING_TEXT@49..52 " c "
       STRING_INTERP@52..56
-        DOLLAR_L_BRACE@52..54 "${"
+        AT_BRACE@52..54 "@{"
         PATH_EXPR@54..55
           NAME@54..55 "d"
         R_BRACE@55..56 "}"
@@ -69,7 +69,7 @@ SOURCE_FILE@0..117
           STRING_EXPR@67..73
             STRING_OPEN@67..68 "\""
             STRING_INTERP@68..72
-              DOLLAR_L_BRACE@68..70 "${"
+              AT_BRACE@68..70 "@{"
               PATH_EXPR@70..71
                 NAME@70..71 "e"
               R_BRACE@71..72 "}"
@@ -110,7 +110,7 @@ SOURCE_FILE@0..117
       R_BRACE@115..116 "}"
   NEWLINE@116..117 "\n"
 === DIAGNOSTICS ===
-S160@11..15 "${n}": a test's name is plain text, so it holds no `${ … }`
-    fix: Write the name out in full: it's read before any code runs.
-S160@43..49 "${\"b\"}": a test's name is plain text, so it holds no `${ … }`
-    fix: Write the name out in full: it's read before any code runs.
+S160@11..15 "@{n}": You can't insert a value into the name of a test, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `test "adds two numbers"`.
+S160@43..49 "@{\"b\"}": You can't insert a value into the name of a test, because Laros reads it before any of your code runs
+    fix: Write it out in full, for example: `test "adds two numbers"`.

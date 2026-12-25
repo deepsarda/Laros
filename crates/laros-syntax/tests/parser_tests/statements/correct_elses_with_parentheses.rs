@@ -50,7 +50,7 @@ fn a_value_whose_else_is_in_parentheses_has_no_error() {
         ),
         (
             Body,
-            "string s = \"${if (a) \"x\" else (b)} {\"\nz = 1\n",
+            "string s = \"@{if (a) \"x\" else (b)} {\"\nz = 1\n",
             1,
         ),
         (

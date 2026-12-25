@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (10 bytes, trailing-lf) ===
-f("${)}")
+f("@{)}")
 === OUTPUT ===
 SOURCE_FILE@0..10
   EXPR_STMT@0..9
@@ -16,7 +16,7 @@ SOURCE_FILE@0..10
           STRING_EXPR@2..8
             STRING_OPEN@2..3 "\""
             STRING_INTERP@3..7
-              DOLLAR_L_BRACE@3..5 "${"
+              AT_BRACE@3..5 "@{"
               ERROR@5..6
                 R_PAREN@5..6 ")"
               R_BRACE@6..7 "}"
@@ -24,5 +24,5 @@ SOURCE_FILE@0..10
         R_PAREN@8..9 ")"
   NEWLINE@9..10 "\n"
 === DIAGNOSTICS ===
-S065@5..5 "": a value is missing after `${`
-    fix: Write the value, or remove the `${`.
+S065@5..5 "": a value is missing after `@{`
+    fix: Write the value, or remove the `@{`.

@@ -3,17 +3,17 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (203 bytes, trailing-lf) ===
-string a = "${f b="
+string a = "@{f b="
 { below: 1 }
-string b = "${let a: T"
+string b = "@{let a: T"
 [below]
-string c = "${const a = 1, b = 2"
+string c = "@{const a = 1, b = 2"
 (below)
-string d = "${() => "
+string d = "@{() => "
 { below: 1 }
-string e = "${a ? b : "
+string e = "@{a ? b : "
 [below]
-string g = "${(a): "
+string g = "@{(a): "
 (below)
 === OUTPUT ===
 SOURCE_FILE@0..203
@@ -29,7 +29,7 @@ SOURCE_FILE@0..203
     STRING_EXPR@11..19
       STRING_OPEN@11..12 "\""
       STRING_INTERP@12..15
-        DOLLAR_L_BRACE@12..14 "${"
+        AT_BRACE@12..14 "@{"
         PATH_EXPR@14..15
           NAME@14..15 "f"
       STRING_TEXT@15..18 " b="
@@ -61,7 +61,7 @@ SOURCE_FILE@0..203
     STRING_EXPR@44..56
       STRING_OPEN@44..45 "\""
       STRING_INTERP@45..50
-        DOLLAR_L_BRACE@45..47 "${"
+        AT_BRACE@45..47 "@{"
         PATH_EXPR@47..50
           NAME@47..50 "let"
       STRING_TEXT@50..55 " a: T"
@@ -86,7 +86,7 @@ SOURCE_FILE@0..203
     STRING_EXPR@76..98
       STRING_OPEN@76..77 "\""
       STRING_INTERP@77..84
-        DOLLAR_L_BRACE@77..79 "${"
+        AT_BRACE@77..79 "@{"
         PATH_EXPR@79..84
           NAME@79..84 "const"
       STRING_TEXT@84..97 " a = 1, b = 2"
@@ -111,7 +111,7 @@ SOURCE_FILE@0..203
     STRING_EXPR@118..128
       STRING_OPEN@118..119 "\""
       STRING_INTERP@119..126
-        DOLLAR_L_BRACE@119..121 "${"
+        AT_BRACE@119..121 "@{"
         LAMBDA_EXPR@121..126
           PARAM_LIST@121..123
             L_PAREN@121..122 "("
@@ -147,7 +147,7 @@ SOURCE_FILE@0..203
     STRING_EXPR@153..165
       STRING_OPEN@153..154 "\""
       STRING_INTERP@154..157
-        DOLLAR_L_BRACE@154..156 "${"
+        AT_BRACE@154..156 "@{"
         PATH_EXPR@156..157
           NAME@156..157 "a"
       STRING_TEXT@157..164 " ? b : "
@@ -172,7 +172,7 @@ SOURCE_FILE@0..203
     STRING_EXPR@185..194
       STRING_OPEN@185..186 "\""
       STRING_INTERP@186..191
-        DOLLAR_L_BRACE@186..188 "${"
+        AT_BRACE@186..188 "@{"
         PAREN_EXPR@188..191
           L_PAREN@188..189 "("
           PATH_EXPR@189..190
@@ -189,15 +189,15 @@ SOURCE_FILE@0..203
       R_PAREN@201..202 ")"
   NEWLINE@202..203 "\n"
 === DIAGNOSTICS ===
-S021@12..14 "${": this `${` is never closed
+S021@12..14 "@{": this `@{` is never closed
     fix: Close it with `}` where its code ends.
-S021@45..47 "${": this `${` is never closed
+S021@45..47 "@{": this `@{` is never closed
     fix: Close it with `}` where its code ends.
-S021@77..79 "${": this `${` is never closed
+S021@77..79 "@{": this `@{` is never closed
     fix: Close it with `}` where its code ends.
-S021@119..121 "${": this `${` is never closed
+S021@119..121 "@{": this `@{` is never closed
     fix: Close it with `}` where its code ends.
-S021@154..156 "${": this `${` is never closed
+S021@154..156 "@{": this `@{` is never closed
     fix: Close it with `}` where its code ends.
-S021@186..188 "${": this `${` is never closed
+S021@186..188 "@{": this `@{` is never closed
     fix: Close it with `}` where its code ends.

@@ -111,7 +111,7 @@ const UNTYPED: [(&str, &str); 12] = [
     ),
     (
         LR,
-        "function void go(User user) { log.info(\"${§} ${user}\") }\n",
+        "function void go(User user) { log.info(\"@{§} @{user}\") }\n",
     ),
     (
         COMPONENT,
@@ -253,7 +253,7 @@ fn a_field_or_a_value_called_new_has_no_error() {
         "record Change { string old; string new }\nfunction string go(Change change) { return change.new }\n",
         "record Change { string old; string new = \"\" }\nfunction Change go(string a) { return Change { old: a, new: a } }\n",
         "record Change { string old\n  string new\n}\nfunction Change go(Change change) { return change.with(new: change.old) }\n",
-        "function void go(string old, string new) { log.info(old, new, new.length, \"${new}\") }\n",
+        "function void go(string old, string new) { log.info(old, new, new.length, \"@{new}\") }\n",
         "function void go(string old, string new = \"a\") { log.info(old, new) }\nfunction void stop() { go(\"a\", new: \"b\") }\n",
         "function void go() {\n  mut number new = 0\n  new = new + 1\n  new += 1\n  if (new == 2) { return }\n  log.info((new), [new])\n}\n",
         "number new = 1\nfunction number go() { return new }\n",

@@ -1,5 +1,7 @@
 //! Code-mode scanning loop and identifier / bad-string recovery helpers.
 
+use std::ops::Range;
+
 use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 use logos::Logos;
 use smallvec::SmallVec;
@@ -12,6 +14,7 @@ use crate::lexer::code::js_string::{self, Unconvertible};
 use crate::lexer::code::python_string::{self, Prefix};
 use crate::lexer::code::tagging_value::value_before;
 use crate::lexer::code::{CodeToken, map_simple_code_token};
+use crate::lexer::hole::{Around, wrong_sign};
 use crate::lexer::name::{NameChars, scan_name};
 use crate::lexer::{
     Lexed, Piece, Src, Token, number, scan_nested_comment, scan_refused_block_comment,
@@ -260,8 +263,8 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                 };
             }
             Ok(CodeToken::SingleQuote) => {
-                let (len, err) = scan_single_quoted_string(src, offset);
-                errors.push(err);
+                let (len, found) = scan_single_quoted_string(src, offset);
+                errors.extend(found);
                 return Lexed {
                     trivia,
                     token: Token {
@@ -333,8 +336,8 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                     };
                 }
 
-                if let Some((len, err)) = scan_typographic_string(src, offset) {
-                    errors.push(err);
+                if let Some((len, found)) = scan_typographic_string(src, offset) {
+                    errors.extend(found);
                     return Lexed {
                         trivia,
                         token: Token {
@@ -374,12 +377,28 @@ fn starts_tagged_string(text: &str, at: usize) -> bool {
     }
 }
 
-/// A string in single quotes: its length, and [its one error](refused_string).
-fn scan_single_quoted_string(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
+/// A string in single quotes: its length, and its errors.
+fn scan_single_quoted_string(src: Src<'_>, start: usize) -> (usize, Vec<Diagnostic>) {
     let (end, closed) = js_string::scan_js_string(src.text.as_bytes(), start);
-    let fixed = closed.then(|| js_string::to_laros_string(&src.text[start + 1..end - 1], false));
+    let inner = start + 1..end - usize::from(closed);
+    let fixed = closed.then(|| js_string::single_quoted_in_laros(&src.text[inner.clone()]));
     let error = refused_string(src, (start, end), NoteId::SingleQuotes, fixed);
-    (end - start, error)
+    (end - start, with_signs_left(src, error, inner))
+}
+
+/// The errors of a string whose quotes have the `error`, and whose text between them is at `inner`. An
+/// edit changes only the quotes, so each `${` that it leaves has an error too, as in double quotes.
+fn with_signs_left(src: Src<'_>, error: Diagnostic, inner: Range<usize>) -> Vec<Diagnostic> {
+    let has_edit = error.edit.is_some();
+    let mut errors = vec![error];
+    if has_edit {
+        let holes = js_string::closed_holes(&src.text[inner.clone()]);
+        let signs = holes
+            .into_iter()
+            .filter_map(|at| wrong_sign(src, inner.start + at, Around::String));
+        errors.extend(signs);
+    }
+    errors
 }
 
 /// A string in backticks, over several lines too: its length, and its one error. A `${` left open at
@@ -405,7 +424,7 @@ fn scan_backtick_string(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
     } else if inner.contains('\n') {
         backticks::error_over_lines(src, range, tagged_by.is_some())
     } else {
-        let fixed = js_string::to_laros_string(inner, true);
+        let fixed = js_string::template_in_laros(inner);
         match tagged_by {
             Some(value) => tagged_by_value(src, range, &value, fixed.ok()),
             None => refused_string(src, range, NoteId::Backticks, Some(fixed)),
@@ -476,22 +495,24 @@ fn refused_string(
     src.error(code, start, end, [quote, quotes])
 }
 
-/// A string in typographic quotes, like `“c d”`: its length, and its one error. The text between
+/// A string in typographic quotes, like `“c d”`: its length, and its errors. The text between
 /// them was pasted with them, so `laros fix` writes both as `"` and keeps it, where it
 /// [fits between those](js_string::fits_in_straight_quotes). `None` where the quote at `start` opens no
 /// string.
-fn scan_typographic_string(src: Src<'_>, start: usize) -> Option<(usize, Diagnostic)> {
+fn scan_typographic_string(src: Src<'_>, start: usize) -> Option<(usize, Vec<Diagnostic>)> {
     let (end, closed) = js_string::scan_typographic_string(src.text, start)?;
     let written = &src.text[start..end];
     let mut inner = written.chars();
     let open = inner.next()?;
     inner.next_back();
     let inner = inner.as_str();
-    let args = [src.quote(start, start + open.len_utf8())];
+    let inner_at = start + open.len_utf8();
+    let args = [src.quote(start, inner_at)];
     let err = if closed && js_string::fits_in_straight_quotes(inner) {
         src.fixable_error(Code::S037, (start, end), args, format!("\"{inner}\""))
     } else {
         src.error(Code::S037, start, end, args)
     };
-    Some((written.len(), err))
+    let errors = with_signs_left(src, err, inner_at..inner_at + inner.len());
+    Some((written.len(), errors))
 }

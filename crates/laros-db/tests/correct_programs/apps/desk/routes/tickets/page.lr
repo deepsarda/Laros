@@ -40,7 +40,7 @@ page Tickets() requires Staff {
             <td><input type="checkbox" checked=@{chosen.has(t.id)} on:click=@{(dom.MouseEvent e) => choose(t.id, e)} aria-label="Choose" /></td>
             <td><a href="/tickets/@{t.id}">@{t.subject}</a></td>
             <td>@{nameOf(t.asker)}</td>
-            <td>@{match (t.state) { Open => "Open"; Waiting(since) => "Waits since ${format.date(since.in(time.zone()), style: Short)}"; Closed(_, why) => why ?? "Closed" }}</td>
+            <td>@{match (t.state) { Open => "Open"; Waiting(since) => "Waits since @{format.date(since.in(time.zone()), style: Short)}"; Closed(_, why) => why ?? "Closed" }}</td>
             <td>@if (t.urgency is Burning) { <strong>Now</strong> } else { <button on:click=@{() => quick.run(Change { id: t.id, urgency: Burning })}>It burns</button> }</td>
           </tr>
         }

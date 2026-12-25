@@ -36,13 +36,13 @@ macro_rules! syntax_codes_s140_to_s149 {
                 explain: "A pattern's first letter says what it is: `Circle(r)` and `Shape.Circle(r)` name a case, and a lowercase name on its own, `x`, matches anything and names it.",
             }
             S143 {
-                meaning: "`${ }` in a pattern's string",
+                meaning: "`@{ }` in a pattern's string",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "a pattern's string holds no `${{…}}`: it's a value to compare with, not one to work out",
-                fix: "Match on a name, and compare it with the string in an `if`.",
-                explain: "The patterns of a `match` are compared with its value as they're written, so the compiler can tell which arms can match. A string worked out as the page runs is compared with `==`, in the arm of a name: `other => if (other == \"${a}-${b}\") … else …`.",
+                text: "A case of a `match` has to be a fixed text, so you can't insert a value into it",
+                fix: "To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) {{ … }}`.\nTo write the braces as text, put a `\\` in front of each: `\\{{` and `\\}}`.",
+                explain: "The patterns of a `match` are compared with its value as they're written, so the compiler can tell which arms can match. A string worked out as the page runs is compared with `==`, in the arm of a name: `other => if (other == \"@{a}-@{b}\") … else …`.",
             }
             S144 {
                 meaning: "`)`, `]` or `}` where a bracket of another kind closes",

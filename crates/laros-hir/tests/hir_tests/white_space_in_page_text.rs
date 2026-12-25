@@ -146,7 +146,7 @@ fn a_component_is_the_same_body_with_either_line_ending() {
         "  string whole = \"\"\"\n",
         "    a\n",
         "\n",
-        "      b ${x}\n",
+        "      b @{x}\n",
         "    \"\"\"\n",
         "  function string first(\n",
         "    number n,\n",

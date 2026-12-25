@@ -34,7 +34,7 @@ fn a_lambdas_braces_hold_a_map_whatever_its_first_key_is() {
             "f(() => { a[0]: 1 })\n",
             "f(() => { null: 1 })\n",
             "f(() => { 5m: 1 })\n",
-            "f(() => { \"a${b}\": 1 })\n",
+            "f(() => { \"a@{b}\": 1 })\n",
             "f(() => { \"a\".trim(): 1 })\n",
             "f(() => { md\"x\": 1 })\n",
             "f(() => { [1]: 1 })\n",

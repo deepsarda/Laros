@@ -36,20 +36,20 @@ fn the_text_after_a_quoted_value_with_a_hole_left_open_names_nothing() {
 #[test]
 fn the_code_after_a_string_with_a_hole_left_open_names_nothing_new() {
     for statement in [
-        "string s = \"hi «${»b\"",
-        "string s = \"hi «${»b\" + b",
-        "log.info(\"hi «${»b\", b)",
-        "List<string> s = [\"hi «${»b.length\", \"some words\"]",
-        "string s = \"hi ${b} and «${»b\"",
-        "string s = \"a ${f(\"some ${b} and «${»b\")} words\"",
-        "if (b == \"hi «${»b\") { log.info(\"some words\") }",
-        "return match (b) { \"some words\" => \"hi «${»b\"; _ => \"more words\" }",
+        "string s = \"hi «@{»b\"",
+        "string s = \"hi «@{»b\" + b",
+        "log.info(\"hi «@{»b\", b)",
+        "List<string> s = [\"hi «@{»b.length\", \"some words\"]",
+        "string s = \"hi @{b} and «@{»b\"",
+        "string s = \"a @{f(\"some @{b} and «@{»b\")} words\"",
+        "if (b == \"hi «@{»b\") { log.info(\"some words\") }",
+        "return match (b) { \"some words\" => \"hi «@{»b\"; _ => \"more words\" }",
     ] {
         let file = format!(
             "function string f(string b) {{\n  {statement}\n  log.info(\"more words\")\n  return b\n}}\n"
         );
         println!("{file}");
-        assert_errors(&[("lib/a.lr", &file)], &[left_open("${")]);
+        assert_errors(&[("lib/a.lr", &file)], &[left_open("@{")]);
     }
 }
 
@@ -65,9 +65,9 @@ fn a_name_declared_nowhere_in_a_hole_left_open_is_reported() {
     assert_errors(
         &[(
             "lib/a.lr",
-            "function string f(string b) {\n  return \"hi «${»«qqqq»\" + b\n}\n",
+            "function string f(string b) {\n  return \"hi «@{»«qqqq»\" + b\n}\n",
         )],
-        &[left_open("${"), unknown("qqqq", None)],
+        &[left_open("@{"), unknown("qqqq", None)],
     );
 }
 
@@ -98,14 +98,14 @@ fn correct_values_and_strings_with_holes_have_no_error() {
         }
     }
     for statement in [
-        "string s = \"hi ${b}\"",
-        "string s = \"hi \\${words}\"",
-        "string s = \"hi $words {words} @{words}\"",
-        "log.info(\"hi ${b}\")",
-        "List<string> s = [\"hi ${b.length}\", \"some words\"]",
-        "string s = \"a ${f(\"some ${b}\")} words\"",
-        "if (b == \"hi ${b}\") { log.info(\"some words\") }",
-        "return match (b) { \"some words\" => \"hi ${b}\"; _ => \"more words\" }",
+        "string s = \"hi @{b}\"",
+        "string s = \"hi $\\{words\\}\"",
+        "string s = \"hi $words {words} @words\"",
+        "log.info(\"hi @{b}\")",
+        "List<string> s = [\"hi @{b.length}\", \"some words\"]",
+        "string s = \"a @{f(\"some @{b}\")} words\"",
+        "if (b == \"hi @{b}\") { log.info(\"some words\") }",
+        "return match (b) { \"some words\" => \"hi @{b}\"; _ => \"more words\" }",
     ] {
         let file = format!(
             "function string f(string b) {{\n  {statement}\n  log.info(\"more words\")\n  return b\n}}\n"

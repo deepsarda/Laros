@@ -136,7 +136,7 @@ fn error_of(input: &str, code: &str) -> Diag {
         at,
         &string,
         &single_quotes(&string),
-        "Write it between double quotes, and the code in each ${…} as Laros code.",
+        "Write it between double quotes, and the code in it as Laros code, in @{…}.",
     )
 }
 
@@ -147,7 +147,7 @@ fn code_that_python_and_laros_read_alike_is_rewritten_and_parses_with_no_error()
             let code = around.replace('¤', code);
             println!("{code}");
             let input = format!("x = f'n: {{{code}}}!'\ny = 1");
-            let laros = format!("\"n: ${{{code}}}!\"");
+            let laros = format!("\"n: @{{{code}}}!\"");
             let mut expected = error_of(&input, &code);
             expected.code = Code::S006;
             expected.fix = format!("Write {laros}. laros fix writes it.");

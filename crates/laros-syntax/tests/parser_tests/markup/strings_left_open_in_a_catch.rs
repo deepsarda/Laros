@@ -25,9 +25,9 @@ fn open_string(input: &str) -> Diag {
 fn open_hole(input: &str) -> Diag {
     diag(
         Code::S046,
-        at(input, "${", 0),
-        "${",
-        "this `${` isn't closed on its line",
+        at(input, "@{", 0),
+        "@{",
+        "this `@{` isn't closed on its line",
         "Put the expression on one line, or compute it into a constant first.",
     )
 }
@@ -112,7 +112,7 @@ one_open_string! {
 fn a_string_left_open_in_a_catch_at_the_end_of_the_file_is_one_error() {
     let quote = "component A() { <Boundary>@catch(\"";
     let second_name = "component A() { <Boundary>@catch (err, \"";
-    let quote_and_hole = "component A() { <Boundary>@catch(\"${";
+    let quote_and_hole = "component A() { <Boundary>@catch(\"@{";
     for (name, input, errors) in [
         ("the_first", quote, vec![open_string(quote)]),
         ("the_second", second_name, vec![open_string(second_name)]),
@@ -134,7 +134,7 @@ fn a_string_left_open_in_a_catch_at_the_end_of_the_file_is_one_error() {
 /// Its line cuts off both, and shows the first of them.
 #[test]
 fn a_string_with_a_hole_left_open_in_a_catch_is_one_error_at_the_string() {
-    let input = in_a_catch("\"${");
+    let input = in_a_catch("\"@{");
     assert_the_first_is_shown(
         "a_quote_and_a_hole_after_a_catchs_parenthesis",
         Entry::File,

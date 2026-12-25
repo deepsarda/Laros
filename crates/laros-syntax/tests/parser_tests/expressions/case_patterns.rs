@@ -95,34 +95,36 @@ fn a_union_with_a_keyword_or_nothing_after_its_dot_is_one_error_and_the_arm_stay
     );
 }
 
-/// The error at the first `hole` of a pattern's string, from its `${` to its `}` if it has one.
+/// The error at the first `hole` of a pattern's string, from its `@{` to its `}` if it has one.
 fn works_out(input: &str, hole: &str, nth: usize) -> Diag {
     diag(
         Code::S143,
         at(input, hole, nth),
         hole,
-        "a pattern's string holds no `${…}`: it's a value to compare with, not one to work out",
-        "Match on a name, and compare it with the string in an `if`.",
+        "A case of a `match` has to be a fixed text, so you can't insert a value into it",
+        "To compare with a text that has a value in it, use an `if`, for example: \
+         `if (name == fullName) { … }`.\n\
+         To write the braces as text, put a `\\` in front of each: `\\{` and `\\}`.",
     )
 }
 
-/// "A string here holds no `${}`: it's a value to compare with, not one to work out" (Pattern
+/// "A string here holds no `@{}`: it's a value to compare with, not one to work out" (Pattern
 /// forms), wherever in the pattern it stands.
 #[test]
 fn a_hole_in_a_patterns_string_is_one_error_at_the_first() {
     let input = concat!(
         "number n = match (s) {\n",
-        "  \"a${b}c${d}\" => 1\n",
+        "  \"a@{b}c@{d}\" => 1\n",
         "  \"\"\"\n",
-        "  a ${e}\n",
+        "  a @{e}\n",
         "  \"\"\" => 2\n",
-        "  \"x\" | \"a${f}\" => 3\n",
-        "  Circle(\"a${g}\") => 4\n",
+        "  \"x\" | \"a@{f}\" => 3\n",
+        "  Circle(\"a@{g}\") => 4\n",
         "  \"x\" => 5\n",
         "  \"\"\"\n",
         "  a\n",
         "  \"\"\" => 6\n",
-        "  \"\\${b}\" => 7\n",
+        "  \"$\\{b\\}\" => 7\n",
         "}\n",
     );
     assert_parse(
@@ -130,23 +132,23 @@ fn a_hole_in_a_patterns_string_is_one_error_at_the_first() {
         Entry::Body,
         input,
         &[
-            works_out(input, "${b}", 0),
-            works_out(input, "${e}", 0),
-            works_out(input, "${f}", 0),
-            works_out(input, "${g}", 0),
+            works_out(input, "@{b}", 0),
+            works_out(input, "@{e}", 0),
+            works_out(input, "@{f}", 0),
+            works_out(input, "@{g}", 0),
         ],
     );
 }
 
-/// "A hole left open ends before the quote of the text around it", and "the one error is at the `${`"
+/// "A hole left open ends before the quote of the text around it", and "the one error is at the `@{`"
 /// (Language specification → Lexical structure → Literals → Strings, rule 5). It says that a pattern's
-/// string holds none, as of a closed one: with a `}` the hole would still be an error. In single quotes
-/// `${` is text, and the string that `laros fix` writes says so.
+/// string holds none, as of a closed one: with a `}` the hole would still be an error. In single quotes a
+/// `${` can be a value or text, so the fix changes only the quotes.
 #[test]
 fn a_hole_left_open_in_a_patterns_string_is_its_one_error() {
     let input = concat!(
         "number n = match (s) {\n",
-        "  \"a${b\" => 1\n",
+        "  \"a@{b\" => 1\n",
         "  'a${b}' => 2\n",
         "  _ => 3\n",
         "}\n",
@@ -156,15 +158,15 @@ fn a_hole_left_open_in_a_patterns_string_is_its_one_error() {
         Entry::Body,
         input,
         &[
-            works_out(input, "${", 0),
+            works_out(input, "@{b", 0),
             diag(
                 Code::S006,
                 at(input, "'a${b}'", 0),
                 "'a${b}'",
                 "strings use double quotes, and 'a${b}' uses single ones",
-                "Write \"a\\${b}\". laros fix writes it.",
+                "Write \"a${b}\". laros fix writes it.",
             )
-            .safe("\"a\\${b}\""),
+            .safe("\"a${b}\""),
         ],
     );
 }

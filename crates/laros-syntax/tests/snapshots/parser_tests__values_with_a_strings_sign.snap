@@ -83,7 +83,8 @@ SOURCE_FILE@0..76
       GT@74..75 ">"
   MARKUP_TEXT@75..76 "\n"
 === DIAGNOSTICS ===
-S193@15..17 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
-    fix: To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
+S193@15..17 "${": In Laros, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
+To write a `$` in front of the value, use both signs, for example: `$@{price}`.
 To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
     not safe: "@{"

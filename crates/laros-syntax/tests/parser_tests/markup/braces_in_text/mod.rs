@@ -13,6 +13,7 @@ use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use crate::around::assert_none;
 use crate::recovery::{mistakes, one_for_each_line};
+use crate::value_signs::Sentence;
 use crate::{Diag, Entry, check, diag};
 
 mod attribute_values;
@@ -25,7 +26,7 @@ mod values;
 mod values_in_other_quotes;
 
 /// Where a page can show text, with `§` for it.
-const PLACES: [(Entry, &str); 16] = [
+pub(crate) const PLACES: [(Entry, &str); 16] = [
     (Entry::Content, "<p>§</p>\n<i>z</i>\n"),
     (Entry::Content, "<p>Hello, § and more</p>\n<i>z</i>\n"),
     (Entry::Content, "<p>@{a} § @{b}</p>\n<i>z</i>\n"),
@@ -183,8 +184,8 @@ impl Row {
     }
 }
 
-/// The error at `at`: at `if`, `for` or `match`, that the word needs its `@`, and at a brace, that the
-/// page shows it.
+/// The error at `at`: at `if`, `for` or `match`, that the word needs its `@`, at a `${`, that a value has
+/// another sign, and at a brace, that the page shows it.
 pub(crate) fn bare(input: &str, at: Range<usize>) -> Diag {
     let text = &input[at.clone()];
     if text.starts_with(char::is_alphabetic) {
@@ -195,6 +196,14 @@ pub(crate) fn bare(input: &str, at: Range<usize>) -> Diag {
             &format!("`{text}` in page text needs an @"),
             &format!("Write @{text} (…) {{ … }}."),
         );
+    }
+    if text == "${" {
+        let sentence = if input[..at.start].ends_with('\\') {
+            Sentence::DollarSignBehindABackslash
+        } else {
+            Sentence::DollarSign
+        };
+        return sentence.at(at.start);
     }
     let brace = if text == "}" { "\\}" } else { "\\{" };
     diag(

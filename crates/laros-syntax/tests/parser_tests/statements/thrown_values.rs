@@ -43,7 +43,7 @@ fn a_thrown_value_stands_in_the_advice_as_laros_writes_it() {
         ("f(1, b)", "f(1, b)"),
         ("f({ \"a\": 1 })", "f({ \"a\": 1 })"),
         ("Failure(\"a\")", "Failure(\"a\")"),
-        ("\"no ${n}\"", "\"no ${n}\""),
+        ("\"no @{n}\"", "\"no @{n}\""),
         ("'no'", "\"no\""),
         ("a ?? b", "a ?? b"),
         ("a and b", "a && b"),
@@ -71,7 +71,7 @@ fn a_thrown_value_stands_in_the_advice_as_laros_writes_it() {
 fn an_object_made_to_be_thrown_is_dots_in_the_advice_and_no_second_error() {
     let objects = [
         "new Error(\"a\")",
-        "new Error(\"a: ${b}\", { cause: e })",
+        "new Error(\"a: @{b}\", { cause: e })",
         "new HttpError(404)",
         "new a.B(1)",
         "Error(\"a\")",
@@ -125,7 +125,7 @@ fn a_mistake_in_a_thrown_value_is_dots_in_the_advice_and_is_found_beside_it() {
 fn returned_errors_and_your_own_throw_have_no_error() {
     let statements = [
         "return Err(e)",
-        "return Err(\"no ${n}\")",
+        "return Err(\"no @{n}\")",
         "return Err(Failure(\"a\"))",
         "return Err(if (a) b else c)",
         "throw()",

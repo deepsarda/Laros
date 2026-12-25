@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (20 bytes, no-trailing-lf) ===
-@{f("${<!--","${{"")
+@{f("@{<!--","@{{"")
 === OUTPUT ===
 SOURCE_FILE@0..20
   INSERTION_EXPR@0..20
@@ -18,7 +18,7 @@ SOURCE_FILE@0..20
             STRING_EXPR@4..12
               STRING_OPEN@4..5 "\""
               STRING_INTERP@5..7
-                DOLLAR_L_BRACE@5..7 "${"
+                AT_BRACE@5..7 "@{"
               STRING_TEXT@7..11 "<!--"
               STRING_CLOSE@11..12 "\""
           COMMA@12..13 ","
@@ -26,7 +26,7 @@ SOURCE_FILE@0..20
             STRING_EXPR@13..20
               STRING_OPEN@13..14 "\""
               STRING_INTERP@14..20
-                DOLLAR_L_BRACE@14..16 "${"
+                AT_BRACE@14..16 "@{"
                 MAP_EXPR@16..19
                   L_BRACE@16..17 "{"
                   MAP_ENTRY@17..19
@@ -36,5 +36,5 @@ SOURCE_FILE@0..20
                 ERROR@19..20
                   R_PAREN@19..20 ")"
 === DIAGNOSTICS ===
-S046@5..7 "${": this `${` isn't closed on its line
+S046@5..7 "@{": this `@{` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.

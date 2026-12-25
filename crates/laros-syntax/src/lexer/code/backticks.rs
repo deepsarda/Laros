@@ -18,7 +18,7 @@
 use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 
 use crate::lexer::Src;
-use crate::lexer::code::js_string::{is_code_to_rewrite, scan_js_string, skip_code};
+use crate::lexer::code::js_string::{scan_js_string, skip_code};
 use crate::lexer::code::tagging_value::{before_named_value, type_args_start};
 use crate::lexer::line_break_at;
 
@@ -342,7 +342,7 @@ pub(super) fn error_over_lines(
 /// What else changes in a string in backticks once it stands between `"""`.
 #[derive(Default)]
 struct Needs {
-    /// The code in a `${…}`, by the rule for a string on one line, or because it has several lines.
+    /// A `${…}`.
     code: bool,
     /// An escape that isn't Laros's, or means something else there.
     escapes: bool,
@@ -362,12 +362,8 @@ impl Needs {
                 needs.escapes |= !is_escape_of_laros(escaped);
                 at += 1 + escaped.chars().next().map_or(0, char::len_utf8);
             } else if rest.starts_with("${") {
-                let code = at + 2;
-                let closed;
-                (at, closed) = search.hole_end(code);
-                let code = inner[code..at].strip_suffix('}').filter(|_| closed);
-                needs.code |=
-                    code.is_none_or(|code| is_code_to_rewrite(code) || code.contains('\n'));
+                needs.code = true;
+                (at, _) = search.hole_end(at + "${".len());
             } else if rest.starts_with("\"\"\"") {
                 needs.quotes = true;
                 at += 3;
@@ -383,7 +379,7 @@ impl Needs {
 fn is_escape_of_laros(escaped: &str) -> bool {
     let mut chars = escaped.chars();
     match chars.next() {
-        Some('\\' | '"' | '$' | 'n' | 'r' | 't') => true,
+        Some('\\' | '"' | '@' | '{' | '}' | 'n' | 'r' | 't') => true,
         // `\0` before a digit is a legacy octal escape.
         Some('0') => !chars.next().is_some_and(|c| c.is_ascii_digit()),
         Some('u') => chars

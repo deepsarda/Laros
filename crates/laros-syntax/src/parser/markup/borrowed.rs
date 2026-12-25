@@ -124,8 +124,7 @@ pub(in crate::parser) fn parens_after(
             SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET
             | SyntaxKind::L_BRACE
-            | SyntaxKind::AT_BRACE
-            | SyntaxKind::DOLLAR_L_BRACE => depth += 1,
+            | SyntaxKind::AT_BRACE => depth += 1,
             SyntaxKind::R_PAREN if depth == 1 => break token,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if depth > 1 => {
                 depth -= 1;

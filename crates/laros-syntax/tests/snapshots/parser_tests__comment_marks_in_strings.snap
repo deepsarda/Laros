@@ -5,7 +5,7 @@ expression: snap
 === SOURCE (231 bytes, trailing-lf) ===
 string a = "<!--"
 number b = 1 <!-- c -->
-string d = "--> ${b} <!-- /*"
+string d = "--> @{b} <!-- /*"
 component E() {
   <!-- f <!-- g --> h -->
   <p title="<!--">i <!-- j --> k</p>
@@ -59,7 +59,7 @@ SOURCE_FILE@0..231
       STRING_OPEN@53..54 "\""
       STRING_TEXT@54..58 "--> "
       STRING_INTERP@58..62
-        DOLLAR_L_BRACE@58..60 "${"
+        AT_BRACE@58..60 "@{"
         PATH_EXPR@60..61
           NAME@60..61 "b"
         R_BRACE@61..62 "}"

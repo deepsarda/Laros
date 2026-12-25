@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (25 bytes, trailing-lf) ===
-s = "a ${[1, 2)]} c"
+s = "a @{[1, 2)]} c"
 d()
 === OUTPUT ===
 SOURCE_FILE@0..25
@@ -17,7 +17,7 @@ SOURCE_FILE@0..25
       STRING_OPEN@4..5 "\""
       STRING_TEXT@5..7 "a "
       STRING_INTERP@7..17
-        DOLLAR_L_BRACE@7..9 "${"
+        AT_BRACE@7..9 "@{"
         LIST_EXPR@9..16
           L_BRACKET@9..10 "["
           LITERAL_EXPR@10..11

@@ -1,0 +1,95 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+f("a ${b.c", "d")
+x = """
+  ${e
+  f
+  """
+y = "${g
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  EXPR_STMT@0..17
+    CALL_EXPR@0..17
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..17
+        L_PAREN@1..2 "("
+        ARG@2..11
+          STRING_EXPR@2..11
+            STRING_OPEN@2..3 "\""
+            STRING_TEXT@3..5 "a "
+            STRING_INTERP@5..10
+              AT_BRACE@5..7 "${"
+              FIELD_EXPR@7..10
+                PATH_EXPR@7..8
+                  NAME@7..8 "b"
+                DOT@8..9 "."
+                NAME@9..10 "c"
+            STRING_CLOSE@10..11 "\""
+        COMMA@11..12 ","
+        WHITESPACE@12..13 " "
+        ARG@13..16
+          STRING_EXPR@13..16
+            STRING_OPEN@13..14 "\""
+            STRING_TEXT@14..15 "d"
+            STRING_CLOSE@15..16 "\""
+        R_PAREN@16..17 ")"
+  NEWLINE@17..18 "\n"
+  ASSIGN_STMT@18..41
+    PATH_EXPR@18..19
+      NAME@18..19 "x"
+    WHITESPACE@19..20 " "
+    EQ@20..21 "="
+    WHITESPACE@21..22 " "
+    STRING_EXPR@22..41
+      MULTILINE_STRING_OPEN@22..25 "\"\"\""
+      STRING_TEXT@25..28 "\n  "
+      STRING_INTERP@28..31
+        AT_BRACE@28..30 "${"
+        PATH_EXPR@30..31
+          NAME@30..31 "e"
+      STRING_TEXT@31..38 "\n  f\n  "
+      MULTILINE_STRING_CLOSE@38..41 "\"\"\""
+  NEWLINE@41..42 "\n"
+  ASSIGN_STMT@42..50
+    PATH_EXPR@42..43
+      NAME@42..43 "y"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    STRING_EXPR@46..50
+      STRING_OPEN@46..47 "\""
+      STRING_INTERP@47..50
+        AT_BRACE@47..49 "${"
+        PATH_EXPR@49..50
+          NAME@49..50 "g"
+  NEWLINE@50..51 "\n"
+  ASSIGN_STMT@51..56
+    PATH_EXPR@51..52
+      NAME@51..52 "z"
+    WHITESPACE@52..53 " "
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    LITERAL_EXPR@55..56
+      NUMBER@55..56 "1"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+S193@5..7 "${": In Laros, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
+To write a `$` in front of the value, use both signs, for example: `$@{price}`.
+To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
+    not safe: "@{"
+S193@28..30 "${": In Laros, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
+To write a `$` in front of the value, use both signs, for example: `$@{price}`.
+To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
+    not safe: "@{"
+S193@47..49 "${": In Laros, a value goes in `@{ }`, not in `${ }`
+    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
+To write a `$` in front of the value, use both signs, for example: `$@{price}`.
+To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
+    not safe: "@{"

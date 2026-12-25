@@ -15,7 +15,7 @@ use logos::Logos;
 use crate::SyntaxKind;
 use crate::lexer::Src;
 
-pub(crate) use js_string::{closes_refused_string, from_its_quote};
+pub(crate) use js_string::{closes_refused_string, from_its_quote, string_of};
 pub(crate) use python_string::format_string_in_laros;
 pub(crate) use scan::lex_code;
 pub(crate) use tagging_value::type_args_start;

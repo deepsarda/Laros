@@ -156,11 +156,11 @@ fn in_a_value_it_leaves_the_value_whole() {
         ("a) = 3\nc()\n", 0, "a = 3\nc()\n"),
         ("a) += 3\nc()\n", 0, "a += 3\nc()\n"),
         (
-            "s = \"a ${f(b))} c\"\nd()\n",
+            "s = \"a @{f(b))} c\"\nd()\n",
             1,
-            "s = \"a ${f(b)} c\"\nd()\n",
+            "s = \"a @{f(b)} c\"\nd()\n",
         ),
-        ("s = \"a ${b)} c\"\nd()\n", 0, "s = \"a ${b} c\"\nd()\n"),
+        ("s = \"a @{b)} c\"\nd()\n", 0, "s = \"a @{b} c\"\nd()\n"),
     ];
     assert_skipped(Entry::Body, ")", &cases);
     let brackets = [

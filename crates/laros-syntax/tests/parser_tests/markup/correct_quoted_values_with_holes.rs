@@ -16,7 +16,7 @@ const CORRECT: [&str; 50] = [
     "\"@{m[\"k\"]}\"",
     "\"@{sql\"x\"}\"",
     "\"@{\"x\"}\"",
-    "\"@{\"x ${b}\"}\"",
+    "\"@{\"x @{b}\"}\"",
     "\"@{if (b) \"c\" else \"d\"}\"",
     "\"@{b == \"c\"}\"",
     "\"@{ b }\"",
@@ -25,7 +25,7 @@ const CORRECT: [&str; 50] = [
     "@{\"b\"}",
     "@{f(\"b\")}",
     "@{sql\"b\"}",
-    "@{\"a ${b}\"}",
+    "@{\"a @{b}\"}",
     // No hole opens in these.
     "\"\"",
     "\"a@b.com\"",
@@ -56,10 +56,10 @@ const CORRECT: [&str; 50] = [
     // Values that hold JSON: braces are text here.
     "\"{'a': 1, 'b': {'c': 2}}\"",
     "\"{&quot;a&quot;:{&quot;b&quot;:1}}\"",
-    // A string writes the text `${` too.
-    "@{\"\\${b}\"}",
-    "@{\"a \\${b} ${c}\"}",
-    "\"@{\"\\${b}\"}\"",
+    // A string writes the text `@{` too.
+    "@{\"$\\{b\\}\"}",
+    "@{\"a $\\{b\\} @{c}\"}",
+    "\"@{\"\\@{b}\"}\"",
 ];
 
 const PLACES: [(Entry, &str); 7] = [

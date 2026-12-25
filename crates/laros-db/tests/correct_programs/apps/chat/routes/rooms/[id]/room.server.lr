@@ -35,7 +35,7 @@ expose function Stream<string, AskError> ask(Ask a) requires Me {
   mut string answer = ""
   for (ChatCompletionChunk c of chunks.mapError((JsError e) => ModelRefused)?) {
     string piece = c.choices.first?.delta.content ?? ""
-    answer = "${answer}${piece}"
+    answer = "@{answer}@{piece}"
     if (!send(piece)) { break }
   }
   db.rooms.add(Message { id: random.uuid(), room: a.room, by: Assistant, text: answer, sent: time.now() })?

@@ -71,8 +71,8 @@ const CLOSE_BELOW: &str = "*/ below(1)";
 
 /// Statements with a one-line hole for `§`, some with a second hole after it.
 pub(super) const ONE_LINE: &[&str] = &[
-    "string s = \"${§\"",
-    "string s = \"text ${§ text\"",
+    "string s = \"@{§\"",
+    "string s = \"text @{§ text\"",
     "string s = <p title=\"@{§\">text</p>",
     "string s = <p style=\"color: @{§\">text</p>",
 ];
@@ -80,11 +80,11 @@ pub(super) const ONE_LINE: &[&str] = &[
 /// Statements with a one-line hole for `§` and a second hole after it: closed, left open, and with a
 /// brace of its own left open.
 pub(super) const WITH_A_SECOND_HOLE: &[&str] = &[
-    "string s = \"${§ ${b}\"",
-    "f(\"${§\", \"${b}\")",
-    "f(\"${§\", \"${b\")",
-    "f(\"${§\", \"${{\"\")",
-    "f(\"${§\", \"${/* b\")",
+    "string s = \"@{§ @{b}\"",
+    "f(\"@{§\", \"@{b}\")",
+    "f(\"@{§\", \"@{b\")",
+    "f(\"@{§\", \"@{{\"\")",
+    "f(\"@{§\", \"@{/* b\")",
     "string s = <p title=\"@{§\" id=\"@{b}\">text</p>",
     "string s = <p title=\"@{§\" id=\"@{b\">text</p>",
     "string s = <p title=\"@{§\">@{b}</p>",
@@ -92,12 +92,12 @@ pub(super) const WITH_A_SECOND_HOLE: &[&str] = &[
 
 /// The same in an insertion, itself closed or left open.
 pub(super) const IN_AN_INSERTION: &[&str] = &[
-    "string s = <p>@{f(\"${§\", \"${b}\")}</p>",
-    "string s = <p>@{f(\"${§\", \"${b\")}</p>",
-    "string s = <p>@{f(\"${§\",\"${{\"\")}</p>",
-    "string s = <p>@{f(\"${§\",\"${{\"\")</p>",
-    "string s = <p title=@{f(\"${§\", \"${b}\")}>text</p>",
-    "string s = <p>@{\"${§\"} @{\"${b\"}</p>",
+    "string s = <p>@{f(\"@{§\", \"@{b}\")}</p>",
+    "string s = <p>@{f(\"@{§\", \"@{b\")}</p>",
+    "string s = <p>@{f(\"@{§\",\"@{{\"\")}</p>",
+    "string s = <p>@{f(\"@{§\",\"@{{\"\")</p>",
+    "string s = <p title=@{f(\"@{§\", \"@{b}\")}>text</p>",
+    "string s = <p>@{\"@{§\"} @{\"@{b\"}</p>",
 ];
 
 /// Statements with a hole for `§` that may go on below its line, and a second one after it in some.
@@ -142,13 +142,13 @@ fn closed_comment(start: usize) -> Diag {
     .safe("<!-- a -->")
 }
 
-/// The error at the `nth` `${` of `input`, which its line cuts off.
+/// The error at the `nth` `@{` of `input`, which its line cuts off.
 fn hole_cut(input: &str, nth: usize) -> Diag {
     diag(
         Code::S046,
-        at(input, "${", nth),
-        "${",
-        "this `${` isn't closed on its line",
+        at(input, "@{", nth),
+        "@{",
+        "this `@{` isn't closed on its line",
         "Put the expression on one line, or compute it into a constant first.",
     )
 }
@@ -220,7 +220,7 @@ fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_
     for quote in ["\"", "\"\"\""] {
         let in_its_code = in_its_code.iter().filter(|_| quote == "\"");
         for code in in_a_tag.iter().chain(in_its_code) {
-            let input = format!("x = {quote}a ${{{code}{quote}\ny = 1\n");
+            let input = format!("x = {quote}a @{{{code}{quote}\ny = 1\n");
             let checked = check(Entry::Body, &input);
             assert_eq!(checked.diags, [hole_cut(&input, 0)], "{input:?}");
             let statements: Vec<String> = checked
@@ -233,10 +233,10 @@ fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_
         }
     }
     let input = concat!(
-        "x = \"${<p /* b\"\n",
-        "x = \"${<p a=\"b\" <!-- c\"\n",
-        "x = \"${<p>a <!-- b\"\n",
-        "x = \"\"\"a ${<p>a</p /* b\"\"\"\n",
+        "x = \"@{<p /* b\"\n",
+        "x = \"@{<p a=\"b\" <!-- c\"\n",
+        "x = \"@{<p>a <!-- b\"\n",
+        "x = \"\"\"a @{<p>a</p /* b\"\"\"\n",
         "y = 1\n",
     );
     assert_parse(
@@ -356,17 +356,18 @@ fn a_comment_open_in_the_first_of_two_strings_in_an_insertion_leaves_the_second_
         ("a_line_comment_before_a_second_hole", "//"),
         ("a_markup_comment_before_a_second_hole", "<!--"),
     ] {
-        let input = format!("@{{f(\"${{{comment}\",\"${{{{\"\")");
+        let input = format!("@{{f(\"@{{{comment}\",\"@{{{{\"\")");
         let expected = [
-            hole_cut(&input, 0),
+            // The one behind the insertion's own.
+            hole_cut(&input, 1),
             diag(
                 Code::S065,
-                at(&input, "${", 0).end..at(&input, "${", 0).end,
+                at(&input, "@{", 1).end..at(&input, "@{", 1).end,
                 "",
-                "a value is missing after `${`",
-                "Write the value, or remove the `${`.",
+                "a value is missing after `@{`",
+                "Write the value, or remove the `@{`.",
             ),
-            hole_cut(&input, 1),
+            hole_cut(&input, 2),
             diag(
                 Code::S021,
                 at(&input, "{", 3),

@@ -385,7 +385,7 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 text: "a @{ } block holds constants and then its value, so `{0}` can't stand here",
                 fix: "Leave only constants in the block, then the value it inserts.",
-                explain: "A `@{ }` block's last statement is the value it inserts, and every statement before it declares a constant.",
+                explain: "An `@{ }` block's last statement is the value it inserts, and every statement before it declares a constant.",
             }
             S093 {
                 meaning: "`if` arm with no `else` in a `match` used as a value",

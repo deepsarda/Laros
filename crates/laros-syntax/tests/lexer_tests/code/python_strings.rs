@@ -34,17 +34,17 @@ fn assert_one_error(string: &str, code: Code, fix: &str, rewrite: Option<&str>) 
 #[test]
 fn a_python_string_in_single_quotes_is_rewritten_as_the_string_with_its_value() {
     for (string, laros) in [
-        ("f'hi {name}'", r#""hi ${name}""#),
-        ("F'{a}{b.c}'", r#""${a}${b.c}""#),
-        ("f'{ n + 1 }'", r#""${ n + 1 }""#),
+        ("f'hi {name}'", r#""hi @{name}""#),
+        ("F'{a}{b.c}'", r#""@{a}@{b.c}""#),
+        ("f'{ n + 1 }'", r#""@{ n + 1 }""#),
         ("f'hi'", r#""hi""#),
         ("f''", r#""""#),
         // Two braces are one of the text.
-        ("f'{{n}} is {n}'", r#""{n} is ${n}""#),
+        ("f'{{n}} is {n}'", r#""{n} is @{n}""#),
         // Python's `$` is text, and Laros's needs its `\` before a brace.
-        ("f'${{n}}'", r#""\${n}""#),
-        (r#"f'say "{name}"'"#, r#""say \"${name}\"""#),
-        (r"f'it\'s {name}\n'", r#""it's ${name}\n""#),
+        ("f'${{n}}'", r#""$\{n\}""#),
+        (r#"f'say "{name}"'"#, r#""say \"@{name}\"""#),
+        (r"f'it\'s {name}\n'", r#""it's @{name}\n""#),
         // A raw string's `\` is a character of the text.
         (r"r'\d+'", r#""\\d+""#),
         (r"R'a\'b'", r#""a\\'b""#),
@@ -82,7 +82,7 @@ fn code_that_only_python_reads_is_left_to_the_writer() {
         assert_one_error(
             string,
             Code::S045,
-            "Write it between double quotes, and the code in each ${…} as Laros code.",
+            "Write it between double quotes, and the code in it as Laros code, in @{…}.",
             None,
         );
     }
@@ -100,7 +100,7 @@ fn an_escape_that_laros_has_no_form_for_gets_no_edit() {
         assert_one_error(
             string,
             Code::S044,
-            "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
+            "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
             None,
         );
     }

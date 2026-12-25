@@ -41,8 +41,8 @@ function string words(Json value) {
     JsonNumber(n)       => format.number(n, notation: Compact)
     JsonText(s)         => s.normalize()
     JsonArray(items)    => items.map(words).join(" ")
-    JsonObject(members) => members.entries.map((MapEntry<string, Json> e) => "${e.key} ${words(e.value)}").join(" ")
+    JsonObject(members) => members.entries.map((MapEntry<string, Json> e) => "@{e.key} @{words(e.value)}").join(" ")
   }
 }
 
-function never lost(TicketId id) { panic("ticket ${id} has no asker") }
+function never lost(TicketId id) { panic("ticket @{id} has no asker") }

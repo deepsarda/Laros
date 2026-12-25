@@ -33,9 +33,9 @@ const STRINGS: [(&str, &str); 8] = [
     ("''", "\"\""),
     ("'it\\'s'", "\"it's\""),
     ("'say \"b\"'", "\"say \\\"b\\\"\""),
-    ("`a ${b} c`", "\"a ${b} c\""),
+    ("`a ${b} c`", "\"a @{b} c\""),
     ("'\\\\d+'", "\"\\\\d+\""),
-    ("f'hi {b}'", "\"hi ${b}\""),
+    ("f'hi {b}'", "\"hi @{b}\""),
 ];
 
 /// Code behind a `new` with `§` for a string, what the advice for it is, and what it is where the string
@@ -108,7 +108,7 @@ fn quotes_that_open_no_string_stay_as_they_are_in_the_advice() {
     let rows = [
         "Todo { body: <p>it's 'c' `d`</p> }.body",
         "Todo { title: \"it's `b`\" }.title",
-        "Todo { title: \"a ${f(\"it's\")}\" }",
+        "Todo { title: \"a @{f(\"it's\")}\" }",
     ];
     for record in rows {
         let written = format!("new {record}");

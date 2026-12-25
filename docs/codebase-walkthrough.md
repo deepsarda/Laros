@@ -587,7 +587,7 @@ This only makes the name *known*. Its members and types have nowhere to go until
 | **Firewall** | A query that exists so that changes stop at it |
 | **Foreign** | Written as in another language |
 | **HIR** | The item tree and the bodies, as opposed to the syntax tree |
-| **Hole** | A `${…}` in a string or an `@{…}` in quoted text. Also a `{0}` in an error's text |
+| **Hole** | An `@{…}` in a string or in quoted text. Also a `{0}` in an error's text |
 | **Lost** | A declaration or an import whose name an error swallowed |
 | **Lowering** | Turning one form into a simpler one; here, tree to body |
 | **Marker** | An opened node that isn't finished yet. It has to be completed or abandoned |

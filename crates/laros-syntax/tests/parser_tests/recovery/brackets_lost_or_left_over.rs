@@ -85,7 +85,7 @@ fn a_lambda_or_a_map_that_lost_its_opening_brace_is_one_error() {
 /// A `)` too many in a list, with no `(` open around it in the hole.
 #[test]
 fn a_paren_too_many_in_a_strings_hole_leaves_the_list_and_the_text_after_it() {
-    let input = "s = \"a ${[1, 2)]} c\"\nd()\n";
+    let input = "s = \"a @{[1, 2)]} c\"\nd()\n";
     assert_parse(
         "paren_too_many_in_a_strings_hole",
         Entry::Body,
@@ -108,7 +108,7 @@ fn a_list_that_lost_its_bracket_in_a_call_over_lines_is_one_error_at_its_opening
 
 #[test]
 fn a_call_that_lost_its_paren_in_a_strings_hole_is_one_error_and_the_text_goes_on() {
-    let input = "s = \"a ${f(b} c\"\nd()\n";
+    let input = "s = \"a @{f(b} c\"\nd()\n";
     assert_parse(
         "call_without_its_paren_in_a_strings_hole",
         Entry::Body,

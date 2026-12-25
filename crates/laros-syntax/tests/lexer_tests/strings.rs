@@ -8,7 +8,7 @@ use crate::{LexDiag, ldiag, lex_all_in_mode, lex_diags, test_file, tok};
 #[test]
 fn string_single_and_multi_escapes_interpolations_and_errors() {
     // Valid escapes + interpolation inside single-line string (after opening `"`).
-    let s = "Hi \\n\\u{1F600}\\$${x}\"";
+    let s = "Hi \\n\\u{1F600}\\@@{x}\"";
     let mut offset = 0usize;
     let mut parts = Vec::new();
     let mut errors = Vec::new();
@@ -27,7 +27,7 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
         parts.push((l.token.kind, slice));
         reconstructed.push_str(slice);
         offset += len;
-        if l.token.kind == SyntaxKind::DOLLAR_L_BRACE {
+        if l.token.kind == SyntaxKind::AT_BRACE {
             // Switch to Code for `x}`
             let c1 = lex(
                 &test_file(),
@@ -63,8 +63,8 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
             (SyntaxKind::STRING_TEXT, "Hi "),
             (SyntaxKind::STRING_ESCAPE, "\\n"),
             (SyntaxKind::STRING_ESCAPE, "\\u{1F600}"),
-            (SyntaxKind::STRING_ESCAPE, "\\$"),
-            (SyntaxKind::DOLLAR_L_BRACE, "${"),
+            (SyntaxKind::STRING_ESCAPE, "\\@"),
+            (SyntaxKind::AT_BRACE, "@{"),
             (SyntaxKind::NAME, "x"),
             (SyntaxKind::R_BRACE, "}"),
             (SyntaxKind::STRING_CLOSE, "\""),
@@ -132,7 +132,7 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
                 33..35,
                 "\\q",
                 "\\q isn't an escape",
-                "Write \\\\q for a backslash and a q. The escapes are \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{…}.",
+                "Write \\\\q for a backslash and a q. The escapes are \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…}.",
             ),
             bad_code_point(35..40, "\\u{1F", "\\u{1F is missing its closing `}`"),
         ]
@@ -154,8 +154,8 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
 
 #[test]
 fn string_multi_escapes_interpolation_four_quotes_and_unclosed_eof() {
-    // Escapes (`\n`, `\u{1F600}`), `${x}` interpolation, and 4 quotes (`""""`) in Mode::StringMulti.
-    let s = "a\\n\\u{1F600}${x}\"\"\"\"";
+    // Escapes (`\n`, `\u{1F600}`), `@{x}` interpolation, and 4 quotes (`""""`) in Mode::StringMulti.
+    let s = "a\\n\\u{1F600}@{x}\"\"\"\"";
     let mut off = 0usize;
     let mut parts = Vec::new();
     let mut errs = Vec::new();
@@ -177,7 +177,7 @@ fn string_multi_escapes_interpolation_four_quotes_and_unclosed_eof() {
         parts.push((l.token.kind, slice));
         reconstructed.push_str(slice);
         off += len;
-        if l.token.kind == SyntaxKind::DOLLAR_L_BRACE {
+        if l.token.kind == SyntaxKind::AT_BRACE {
             let c1 = lex(
                 &test_file(),
                 Mode::Code,
@@ -214,7 +214,7 @@ fn string_multi_escapes_interpolation_four_quotes_and_unclosed_eof() {
             (SyntaxKind::STRING_TEXT, "a"),
             (SyntaxKind::STRING_ESCAPE, "\\n"),
             (SyntaxKind::STRING_ESCAPE, "\\u{1F600}"),
-            (SyntaxKind::DOLLAR_L_BRACE, "${"),
+            (SyntaxKind::AT_BRACE, "@{"),
             (SyntaxKind::NAME, "x"),
             (SyntaxKind::R_BRACE, "}"),
             (SyntaxKind::MULTILINE_STRING_CLOSE, "\"\"\""),
@@ -281,9 +281,44 @@ fn string_single_crlf_and_trailing_lone_backslash_at_eof() {
             3..4,
             "\\",
             "\\ isn't an escape",
-            "Write \\\\ for a backslash and nothing. The escapes are \\\\, \\\", \\$, \\n, \\r, \\t, \\0 and \\u{…}.",
+            "Write \\\\ for a backslash and nothing. The escapes are \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…}.",
         )]
     );
+}
+
+/// Escapes for signs, and signs that need none, in strings of both kinds. The braces behind an escaped `@`,
+/// and those with no sign before them, are text.
+#[test]
+fn escapes_for_signs_stand_alone_and_other_signs_are_text() {
+    for (mode, closing, close) in [
+        (Mode::StringSingle, SyntaxKind::STRING_CLOSE, "\""),
+        (
+            Mode::StringMulti,
+            SyntaxKind::MULTILINE_STRING_CLOSE,
+            "\"\"\"",
+        ),
+    ] {
+        let input = format!("a\\@{{b}}\\{{c\\}}\\\\\\@ $5 {{d}} e@f$\\{{{close}");
+        let (items, errors) = lex_all_in_mode(mode, &input);
+        assert_eq!(
+            items,
+            [
+                tok(SyntaxKind::STRING_TEXT, "a", false),
+                tok(SyntaxKind::STRING_ESCAPE, "\\@", false),
+                tok(SyntaxKind::STRING_TEXT, "{b}", false),
+                tok(SyntaxKind::STRING_ESCAPE, "\\{", false),
+                tok(SyntaxKind::STRING_TEXT, "c", false),
+                tok(SyntaxKind::STRING_ESCAPE, "\\}", false),
+                tok(SyntaxKind::STRING_ESCAPE, "\\\\", false),
+                tok(SyntaxKind::STRING_ESCAPE, "\\@", false),
+                tok(SyntaxKind::STRING_TEXT, " $5 {d} e@f$", false),
+                tok(SyntaxKind::STRING_ESCAPE, "\\{", false),
+                tok(closing, close, false),
+            ],
+            "{input:?}"
+        );
+        assert_eq!(lex_diags(&input, &errors), [], "{input:?}");
+    }
 }
 
 /// Every `\u{…}` mistake shares one fix line (Language specification → Lexical structure → Literals → Strings, the printed errors).

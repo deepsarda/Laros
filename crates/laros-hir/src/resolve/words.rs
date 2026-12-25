@@ -253,7 +253,15 @@ impl ResolveCtx<'_> {
                     self.scopes.declared(member).is_some() || self.root.all.contains_key(member);
                 is_declared.then(|| self.replace(ResolveAnchor::Expr(dotted), member.as_str()))
             }
-            ("f", Next::Text { parts, whole }) => {
+            // An escape would have to be written again.
+            (
+                "f",
+                Next::Text {
+                    parts,
+                    has_escapes: false,
+                    whole,
+                },
+            ) => {
                 let string = with_laros_holes(parts)?;
                 let (tag, text) = (
                     self.replace(at, ""),
@@ -273,16 +281,16 @@ impl ResolveCtx<'_> {
     }
 }
 
-/// The string of `f"hi {name}"`, read as Laros's `parts`, with its holes as Laros writes them:
-/// `"hi ${name}"`. `None` where that isn't plain: a hole with more in it than a variable and its
-/// members, which may be written otherwise in Laros, or a text with an escape in it.
+/// The string of `f"hi {name}"`, read as Laros's `parts` with no escape in them, with its holes as Laros
+/// writes them: `"hi @{name}"`. `None` where that isn't plain: a hole with more in it than a variable and
+/// its members, which may be written otherwise in Laros, or a text that would need an escape.
 fn with_laros_holes(parts: &[StrPart]) -> Option<String> {
     let text = match parts {
         [] => "",
         [StrPart::Text(text)] => text.as_str(),
         _ => return None,
     };
-    if text.contains(|c: char| c.is_control() || matches!(c, '"' | '\\' | '`' | '$')) {
+    if text.contains(|c: char| c.is_control() || matches!(c, '"' | '`')) {
         return None;
     }
     let mut out = String::from("\"");
@@ -303,7 +311,7 @@ fn with_laros_holes(parts: &[StrPart]) -> Option<String> {
             if !names.next().is_some_and(is_variable) || !names.all(is_name) {
                 return None;
             }
-            out.push_str("${");
+            out.push_str("@{");
             out.push_str(value);
             out.push('}');
             rest = after;

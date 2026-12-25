@@ -323,13 +323,13 @@ enum StringPart {
     Line,
     /// The text of a `"""…"""` string, which spans lines.
     Lines,
-    /// The code of a `${ }`, or of braces inside one, which stands on one line.
+    /// The code of an `@{ }`, or of braces inside one, which stands on one line.
     Code,
 }
 
 /// The offset after the string opening at `open`, a `"…"` or a `"""…"""`, as Laros reads one
 /// (Language specification → Lexical structure → Literals → Strings): a `\` escapes the
-/// character after it, and a `${ }` holds code, whose own strings, holes and comments end
+/// character after it, and an `@{ }` holds code, whose own strings, holes and comments end
 /// nothing around them. A line break ends the holes and the one-line strings still open on its
 /// line, so one left open ends there; a `"""` left open runs to the end of `bytes`.
 fn skip_string(bytes: &[u8], open: usize) -> usize {
@@ -366,7 +366,8 @@ fn skip_string(bytes: &[u8], open: usize) -> usize {
             }
             // A line break is never escaped: a one-line string ends there all the same.
             (StringPart::Line | StringPart::Lines, b'\\') if rest.get(1) != Some(&b'\n') => at += 2,
-            (StringPart::Line | StringPart::Lines, b'$') if rest.starts_with(b"${") => {
+            // JavaScript's `${` opens code here too, in an example of what's wrong.
+            (StringPart::Line | StringPart::Lines, b'@' | b'$') if rest.get(1) == Some(&b'{') => {
                 parts.push(StringPart::Code);
                 at += 2;
             }

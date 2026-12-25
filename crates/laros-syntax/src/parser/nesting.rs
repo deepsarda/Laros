@@ -24,7 +24,7 @@ pub(crate) enum Nest {
     Header,
     /// `[`: a list literal or an index.
     Bracket,
-    /// `{` of a block, and the `{` of `@{ }` and `${ }`, which hold code.
+    /// `{` of a block, and the `{` of `@{ }`, which holds code.
     Block,
     /// `{` of a map or named braces, whose entries have a `,` between them.
     Map,

@@ -136,7 +136,7 @@ fn a_slash_star_left_open_before_a_value_is_one_error_and_the_tag_keeps_its_end(
     assert_none(&wrong, tags.len() * left_open.len());
 }
 
-/// "An ordinary string sits on one line, and so does the code inside a `${ }`" (Language specification →
+/// "An ordinary string sits on one line, and so does the code inside a `@{ }`" (Language specification →
 /// Lexical structure → Strings), so there the comment ends with the line, and takes the hole's `}` with
 /// it: the one error is the hole's. A `*/` below isn't the comment's.
 #[test]
@@ -153,15 +153,15 @@ fn a_slash_star_left_open_before_a_value_in_a_strings_hole_is_the_holes_one_erro
     let mut wrong = Vec::new();
     for tag in tags {
         for below in below {
-            let line = format!("string s = \"a ${{{tag}\"");
+            let line = format!("string s = \"a @{{{tag}\"");
             let input = format!("{line}\n{below}\n");
             let checked = check(Entry::Body, &input);
-            let hole = line.find("${").expect("the hole");
+            let hole = line.find("@{").expect("the hole");
             let cut = diag(
                 Code::S046,
                 hole..hole + 2,
-                "${",
-                "this `${` isn't closed on its line",
+                "@{",
+                "this `@{` isn't closed on its line",
                 "Put the expression on one line, or compute it into a constant first.",
             );
             let statements: Vec<String> = checked

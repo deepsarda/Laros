@@ -3,8 +3,8 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (79 bytes, trailing-lf) ===
-x = ["hi ${x.y}", "${sql"a"}${b}", "c"]
-f("a ${g("b ${c}")}", "\${d", "$ {e}")
+x = ["hi @{x.y}", "@{sql"a"}@{b}", "c"]
+f("a @{g("b @{c}")}", "$\{d", "$ {e}")
 === OUTPUT ===
 SOURCE_FILE@0..79
   ASSIGN_STMT@0..39
@@ -19,7 +19,7 @@ SOURCE_FILE@0..79
         STRING_OPEN@5..6 "\""
         STRING_TEXT@6..9 "hi "
         STRING_INTERP@9..15
-          DOLLAR_L_BRACE@9..11 "${"
+          AT_BRACE@9..11 "@{"
           FIELD_EXPR@11..14
             PATH_EXPR@11..12
               NAME@11..12 "x"
@@ -32,7 +32,7 @@ SOURCE_FILE@0..79
       STRING_EXPR@18..33
         STRING_OPEN@18..19 "\""
         STRING_INTERP@19..28
-          DOLLAR_L_BRACE@19..21 "${"
+          AT_BRACE@19..21 "@{"
           TAGGED_STRING_EXPR@21..27
             TAGGED_STRING_NAME@21..24 "sql"
             STRING_EXPR@24..27
@@ -41,7 +41,7 @@ SOURCE_FILE@0..79
               STRING_CLOSE@26..27 "\""
           R_BRACE@27..28 "}"
         STRING_INTERP@28..32
-          DOLLAR_L_BRACE@28..30 "${"
+          AT_BRACE@28..30 "@{"
           PATH_EXPR@30..31
             NAME@30..31 "b"
           R_BRACE@31..32 "}"
@@ -65,7 +65,7 @@ SOURCE_FILE@0..79
             STRING_OPEN@42..43 "\""
             STRING_TEXT@43..45 "a "
             STRING_INTERP@45..59
-              DOLLAR_L_BRACE@45..47 "${"
+              AT_BRACE@45..47 "@{"
               CALL_EXPR@47..58
                 PATH_EXPR@47..48
                   NAME@47..48 "g"
@@ -76,7 +76,7 @@ SOURCE_FILE@0..79
                       STRING_OPEN@49..50 "\""
                       STRING_TEXT@50..52 "b "
                       STRING_INTERP@52..56
-                        DOLLAR_L_BRACE@52..54 "${"
+                        AT_BRACE@52..54 "@{"
                         PATH_EXPR@54..55
                           NAME@54..55 "c"
                         R_BRACE@55..56 "}"
@@ -89,8 +89,9 @@ SOURCE_FILE@0..79
         ARG@62..68
           STRING_EXPR@62..68
             STRING_OPEN@62..63 "\""
-            STRING_ESCAPE@63..65 "\\$"
-            STRING_TEXT@65..67 "{d"
+            STRING_TEXT@63..64 "$"
+            STRING_ESCAPE@64..66 "\\{"
+            STRING_TEXT@66..67 "d"
             STRING_CLOSE@67..68 "\""
         COMMA@68..69 ","
         WHITESPACE@69..70 " "

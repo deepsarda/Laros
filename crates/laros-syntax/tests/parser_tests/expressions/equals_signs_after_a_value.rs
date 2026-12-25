@@ -158,7 +158,7 @@ pub(super) const PLACES: [(Meant, Entry, &str); 69] = [
     (Value, Entry::Body, "x = match (§) { _ => 1 }\nz = 1\n"),
     (Value, Entry::Body, "x = if (c) § else 2\nz = 1\n"),
     (Value, Entry::Body, "for (Todo t of §) { d() }\nz = 1\n"),
-    (Value, Entry::Body, "x = \"c ${§} d\"\nz = 1\n"),
+    (Value, Entry::Body, "x = \"c @{§} d\"\nz = 1\n"),
     (
         Value,
         Entry::Content,
@@ -241,8 +241,8 @@ fn an_equals_sign_after_a_value_is_one_error_whose_advice_fits_its_place() {
             let repaired = repaired(meant, left, right);
             // A line that breaks beside the `=` goes on, in brackets or out of them.
             for (before, after) in [(" ", " "), (" ", "\n    "), ("\n    ", " ")] {
-                // The code in a string's `${ }`, or in a quoted value's `@{ }`, stands on one line.
-                let one_line = text.contains("${") || text.contains("\"a @{");
+                // The code in a string's `@{ }`, or in a quoted value's `@{ }`, stands on one line.
+                let one_line = text.contains("\"c @{") || text.contains("\"a @{");
                 if one_line && (before, after) != (" ", " ") {
                     continue;
                 }

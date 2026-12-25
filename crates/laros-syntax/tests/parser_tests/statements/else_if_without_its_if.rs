@@ -157,7 +157,7 @@ fn an_else_with_a_condition_and_a_block_in_a_value_is_one_error_too() {
         (Entry::Body, "return if (a) { 1 } else § { 2 } else { 3 }\n"),
         (
             Entry::Body,
-            "string s = \"${if (a) { 1 } else § { 2 } else { 3 }}\"\nz = 1\n",
+            "string s = \"@{if (a) { 1 } else § { 2 } else { 3 }}\"\nz = 1\n",
         ),
         (
             Entry::Content,

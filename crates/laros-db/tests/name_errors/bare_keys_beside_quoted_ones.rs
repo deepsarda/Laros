@@ -77,9 +77,9 @@ fn an_unknown_key_of_a_map_with_no_quoted_key_is_an_error() {
 #[test]
 fn a_string_with_a_hole_is_no_fields_name() {
     let body = concat!(
-        "  Map<string, number> a = { «mode»: 1, \"b${k}\": 2 }\n",
-        "  Map<string, number> b = { \"b${k}\": 2, «mode»: 1 }\n",
-        "  Tool c = { mode: 1, \"b${k}\": 2, \"function\": 3 }\n",
+        "  Map<string, number> a = { «mode»: 1, \"b@{k}\": 2 }\n",
+        "  Map<string, number> b = { \"b@{k}\": 2, «mode»: 1 }\n",
+        "  Tool c = { mode: 1, \"b@{k}\": 2, \"function\": 3 }\n",
     );
     assert_errors(
         &[("lib/a.lr", &file(body))],

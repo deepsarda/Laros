@@ -56,7 +56,7 @@ pub(super) fn shows_after(p: &mut Parser<'_>, at: usize, operators: &[SyntaxKind
         let kind = operator_in_laros(p, token, &tags);
         match kind {
             SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => open += 1,
-            SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE | SyntaxKind::DOLLAR_L_BRACE => {
+            SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => {
                 open += 1;
                 braces += 1;
             }
@@ -127,8 +127,7 @@ fn goes_on_with_ternary(p: &mut Parser<'_>, needs_blank: bool) -> bool {
             SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET
             | SyntaxKind::L_BRACE
-            | SyntaxKind::AT_BRACE
-            | SyntaxKind::DOLLAR_L_BRACE => open += 1,
+            | SyntaxKind::AT_BRACE => open += 1,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if open > 0 => {
                 open -= 1;
             }

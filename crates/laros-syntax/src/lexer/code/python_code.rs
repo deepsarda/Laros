@@ -1,5 +1,5 @@
 //! Which of Python's expressions Laros reads the same way, so that `laros fix` may copy the code of
-//! an `f'{…}'` into a `"${…}"` (Language specification → Lexical structure → Literals → Strings,
+//! an `f'{…}'` into an `"@{…}"` (Language specification → Lexical structure → Literals → Strings,
 //! rule 1).
 //!
 //! It lists what's the same, over Laros's own tokens, and anything else is for the reader to

@@ -45,7 +45,7 @@ const VALUES: [File<'_>; 31] = [
         LR,
         "record R { number n }\nfunction R go() { return R { n: § } }\n",
     ),
-    (LR, "function void go() { log.info(\"a ${§} b\") }\n"),
+    (LR, "function void go() { log.info(\"a @{§} b\") }\n"),
     // In a condition.
     (LR, "function void go() { if (§ != 1) { return } }\n"),
     (

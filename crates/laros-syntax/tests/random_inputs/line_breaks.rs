@@ -323,8 +323,9 @@ fn innermost(node: &SyntaxNode, before: &SyntaxToken, in_code: bool) -> Around {
                     open.push(Around::Free);
                 }
                 K::L_BRACE => open.push(Around::Items),
+                K::AT_BRACE if node.kind() == K::STRING_INTERP => open.push(Around::NoCode),
                 K::AT_BRACE => open.push(Around::Items),
-                K::DOLLAR_L_BRACE | K::CSS_L_BRACE => open.push(Around::NoCode),
+                K::CSS_L_BRACE => open.push(Around::NoCode),
                 kind if is_close(kind) || kind == K::CSS_R_BRACE => {
                     open.pop();
                 }

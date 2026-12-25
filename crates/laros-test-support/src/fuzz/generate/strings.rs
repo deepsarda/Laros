@@ -41,10 +41,10 @@ impl Writer<'_> {
         }
     }
 
-    /// `${ value }`, whose code stays on its line in a string of several lines too (Strings, rule
+    /// `@{ value }`, whose code stays on its line in a string of several lines too (Strings, rule
     /// 5).
     fn string_hole(&mut self, depth: u32) {
-        self.text("${");
+        self.text("@{");
         self.on_one_line(|w| w.expr(depth.saturating_sub(1)));
         self.close("}");
     }

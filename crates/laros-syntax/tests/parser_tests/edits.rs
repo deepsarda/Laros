@@ -20,7 +20,11 @@ const MOST_READ: usize = 16 * 1024;
 /// `<1a>x</1a>`: the first `<` is text, and then the closing tag closes nothing. And a statement with a
 /// mistake isn't told too that another one stands before it on its line, or that its `foreach` is none.
 /// Behind bare braces, `{ a } b }`, a `}` alone and the block of an `else` are told of once these are gone.
-const HIDDEN: [(Code, Code); 5] = [
+/// And neither the text of a `match` case nor an import's path can hold a value, which shows once its quotes
+/// are right.
+const HIDDEN: [(Code, Code); 7] = [
+    (Code::S006, Code::S143),
+    (Code::S006, Code::S160),
     (Code::S015, Code::S131),
     (Code::S149, Code::S067),
     (Code::S149, Code::S159),
@@ -52,11 +56,9 @@ pub(crate) fn assert_edits_mend(entry: Entry, input: &str, shown: &[Diag], found
                 left.swap_remove(at);
                 continue;
             }
-            let may_come = if shown.contains(mended) {
-                HIDDEN.contains(&(mended.code, diag.code))
-            } else {
-                diag.code != mended.code
-            };
+            let is_inside_another = !shown.contains(mended);
+            let may_come = HIDDEN.contains(&(mended.code, diag.code))
+                || is_inside_another && diag.code != mended.code;
             assert!(
                 may_come && edit.is_on_the_line_of(&text, &diag),
                 "the edit of {:?} in {input:?} gives {text:?}, with an error that isn't one of the \

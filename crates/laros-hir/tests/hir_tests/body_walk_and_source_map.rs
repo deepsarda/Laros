@@ -121,7 +121,7 @@ fn each_expression_and_element_is_found_from_its_node() {
     let src = concat!(
         "component C(number n) {\n",
         "  mut number count = 0\n",
-        "  string s = \"a ${n} b\"\n",
+        "  string s = \"a @{n} b\"\n",
         "  <button on:click=@{() => count += 1}>@{(n)}</button>\n",
         "  <p>x</p>\n",
         "}\n",

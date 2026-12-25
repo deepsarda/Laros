@@ -186,6 +186,12 @@ pub(crate) fn parse_content_until(
                     expect_close_of_no_tag(p);
                 }
             }
+            SyntaxKind::AT_BRACE if p.current_text() == "${" && braces.is_code() => {
+                let sign = p.current_range();
+                p.bump_trivia();
+                p.bump_text_to(SyntaxKind::MARKUP_TEXT, sign.end().into());
+                braces.read(p, sign);
+            }
             SyntaxKind::AT_BRACE => {
                 parse_insertion(p, InsertionIn::Content);
                 braces.follow(p, '}');

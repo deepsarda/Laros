@@ -5,6 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::{Mode, SyntaxKind};
 
+use crate::value_signs::dollar_sign;
 use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
 
 #[test]
@@ -171,8 +172,7 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
 
 /// `laros fix` turns every closed single-quoted or backtick string into the double-quoted
 /// string with the same text (Lexical structure → Literals → Strings, rule 1): JavaScript's escapes are rewritten,
-/// a `"` gets its backslash, and a single-quoted `${` stays text while a backtick's `${`
-/// stays a value.
+/// a `"` gets its backslash, and a backtick's `${` becomes the sign of Laros's own values.
 pub(super) fn converted(input: &str, quotes: &str, laros: &str) -> LexDiag {
     ldiag(
         Code::S006,
@@ -203,10 +203,19 @@ closed_js_string! {
         "'it\\'s'", "single ones" => "\"it's\"";
     an_escaped_double_quote_stays_escaped:
         "'a\\\"b'", "single ones" => "\"a\\\"b\"";
-    a_single_quoted_dollar_brace_stays_text:
-        "'${x}'", "single ones" => "\"\\${x}\"";
     a_backtick_interpolation_stays_a_value:
-        "`a ${b} c`", "backticks" => "\"a ${b} c\"";
+        "`a ${b} c`", "backticks" => "\"a @{b} c\"";
+}
+
+/// "In single quotes it can be the value or text. So the fix … changes only the quotes, … and the `${` has
+/// rule 2's error, as between double quotes" (Lexical structure → Literals → Strings).
+#[test]
+fn a_dollar_and_a_brace_in_single_quotes_are_an_error_beside_the_one_of_the_quotes() {
+    let input = "'${x}'";
+    let (items, errors) = lex_all_in_mode(Mode::Code, input);
+    assert_eq!(items, vec![tok(SyntaxKind::BAD_STRING, input, false)]);
+    let expected = [converted(input, "single ones", "\"${x}\""), dollar_sign(1)];
+    assert_eq!(lex_diags(input, &errors), expected);
 }
 
 #[test]
@@ -239,7 +248,7 @@ fn a_backtick_string_nested_in_a_backtick_interpolation_is_one_error_with_no_rew
             0..input.len(),
             input,
             "strings use double quotes, and `a ${`b`} c` uses backticks",
-            "Write it between double quotes, and the code in each ${…} as Laros code.",
+            "Write it between double quotes, and the code in it as Laros code, in @{…}.",
         )]
     );
 }

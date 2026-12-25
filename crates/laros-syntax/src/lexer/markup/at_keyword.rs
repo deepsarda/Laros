@@ -229,7 +229,7 @@ fn string_end(line: &[u8], start: usize) -> Option<usize> {
                 }
             }
             b'\\' if in_text => at += 1,
-            b'$' if close == b'"' && line.get(at) == Some(&b'{') => {
+            b'$' | b'@' if close == b'"' && line.get(at) == Some(&b'{') => {
                 closes.push(b'}');
                 at += 1;
             }
