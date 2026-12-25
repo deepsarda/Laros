@@ -102,6 +102,21 @@ fn a_cleanup_with_an_element_may_follow_a_question_mark() {
     assert_passes(&Input::one("file", text), check_well_formed);
 }
 
+/// A `mount`'s value on the line below its `=`, which reads like a function's type up to the
+/// `cleanup` behind it.
+#[test]
+fn a_lambda_in_a_lambda_below_its_equals_sign_may_have_a_cleanup() {
+    let text = concat!(
+        "@client component Shape() {\n",
+        "\tmount Todo it =\n",
+        "\t\t() => () => Plan.Pro cleanup {\n",
+        "\t\tsave()\n",
+        "\t}\n",
+        "}\n",
+    );
+    assert_passes(&Input::one("file", text), check_well_formed);
+}
+
 /// The `}` of a `match` is its own, whatever word starts the line below it.
 #[test]
 fn a_statement_of_a_test_may_follow_a_match() {

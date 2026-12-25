@@ -99,32 +99,6 @@ fn a_value_below_its_equals_sign_is_read_with_it_in_a_store_and_in_a_function() 
     assert_none(&wrong, 5);
 }
 
-/// `cleanup` is the word after a mounted value, whatever the value looks like, so
-/// `Plan.Pro cleanup` is no declaration.
-#[test]
-fn a_mounted_value_below_its_equals_sign_keeps_its_cleanup() {
-    let mut wrong = Vec::new();
-    let unfinished = ["mount Plan p =", "mount Plan p = a ??"];
-    let values = [
-        "Plan.Pro",
-        "Pro",
-        "stripe.Charge",
-        "x",
-        "x.y",
-        "f()",
-        "page",
-        "derived",
-    ];
-    for first in unfinished {
-        for value in values {
-            let second = format!("{value} cleanup {{ f() }}");
-            let place = (Entry::File, COMPONENT);
-            wrong.extend(reads_otherwise(place, first, &second, "<p>a</p>"));
-        }
-    }
-    assert_none(&wrong, unfinished.len() * values.len());
-}
-
 /// The `=` has no value where the next line is a declaration of its own.
 #[test]
 fn an_equals_sign_above_a_whole_declaration_is_one_error_and_both_stay() {

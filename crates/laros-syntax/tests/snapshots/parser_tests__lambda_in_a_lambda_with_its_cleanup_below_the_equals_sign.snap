@@ -1,0 +1,85 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (92 bytes, trailing-lf) ===
+@client component Shape() {
+	mount Todo it =
+		() => () => Plan.Pro cleanup {
+		save()
+	}
+}
+=== OUTPUT ===
+SOURCE_FILE@0..92
+  COMPONENT_DECL@0..91
+    ATTRIBUTE@0..7
+      AT@0..1 "@"
+      NAME_REF@1..7
+        NAME@1..7 "client"
+    WHITESPACE@7..8 " "
+    NAME@8..17 "component"
+    WHITESPACE@17..18 " "
+    NAME_DEF@18..23
+      NAME@18..23 "Shape"
+    PARAM_LIST@23..25
+      L_PAREN@23..24 "("
+      R_PAREN@24..25 ")"
+    WHITESPACE@25..26 " "
+    BLOCK@26..91
+      L_BRACE@26..27 "{"
+      NEWLINE@27..28 "\n"
+      WHITESPACE@28..29 "\t"
+      MOUNT_DECL@29..89
+        NAME@29..34 "mount"
+        WHITESPACE@34..35 " "
+        NAME_TYPE@35..39
+          NAME@35..39 "Todo"
+        WHITESPACE@39..40 " "
+        NAME_DEF@40..42
+          NAME@40..42 "it"
+        WHITESPACE@42..43 " "
+        EQ@43..44 "="
+        NEWLINE@44..45 "\n"
+        WHITESPACE@45..47 "\t\t"
+        LAMBDA_EXPR@47..67
+          PARAM_LIST@47..49
+            L_PAREN@47..48 "("
+            R_PAREN@48..49 ")"
+          WHITESPACE@49..50 " "
+          FAT_ARROW@50..52 "=>"
+          WHITESPACE@52..53 " "
+          LAMBDA_EXPR@53..67
+            PARAM_LIST@53..55
+              L_PAREN@53..54 "("
+              R_PAREN@54..55 ")"
+            WHITESPACE@55..56 " "
+            FAT_ARROW@56..58 "=>"
+            WHITESPACE@58..59 " "
+            FIELD_EXPR@59..67
+              PATH_EXPR@59..63
+                NAME@59..63 "Plan"
+              DOT@63..64 "."
+              NAME@64..67 "Pro"
+        WHITESPACE@67..68 " "
+        CLEANUP_CLAUSE@68..89
+          NAME@68..75 "cleanup"
+          WHITESPACE@75..76 " "
+          BLOCK@76..89
+            L_BRACE@76..77 "{"
+            NEWLINE@77..78 "\n"
+            WHITESPACE@78..80 "\t\t"
+            EXPR_STMT@80..86
+              CALL_EXPR@80..86
+                PATH_EXPR@80..84
+                  NAME@80..84 "save"
+                ARG_LIST@84..86
+                  L_PAREN@84..85 "("
+                  R_PAREN@85..86 ")"
+            NEWLINE@86..87 "\n"
+            WHITESPACE@87..88 "\t"
+            R_BRACE@88..89 "}"
+      NEWLINE@89..90 "\n"
+      R_BRACE@90..91 "}"
+  NEWLINE@91..92 "\n"
+=== DIAGNOSTICS ===
+(none)

@@ -434,13 +434,14 @@ fn at_statement_only(p: &mut Parser<'_>) -> bool {
 }
 
 /// Whether a value that reads like a type, or like a declaration's word, stands at the cursor with a
-/// [word that goes on with it](at_word_after_value): `Plan.Pro cleanup {` and `page cleanup {` are
-/// mounted values with what cleans them up, and declare no `cleanup`.
+/// [word that goes on with it](at_word_after_value): `Plan.Pro cleanup {`, `() => Todo cleanup {` and
+/// `page cleanup {` are mounted values with what cleans them up, and declare no `cleanup`.
 fn at_value_that_goes_on(p: &mut Parser<'_>) -> bool {
-    if !p.at(SyntaxKind::NAME) {
-        return false;
-    }
-    let after = p.scan_type_lookahead(0).unwrap_or(1);
+    let after = match p.scan_type_lookahead(0) {
+        Some(after) => after,
+        None if p.at(SyntaxKind::NAME) => 1,
+        None => return false,
+    };
     at_word_after_value(p, after)
 }
 
