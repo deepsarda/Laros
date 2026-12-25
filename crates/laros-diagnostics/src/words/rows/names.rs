@@ -1,0 +1,123 @@
+//! Names of other languages than JavaScript, where a value, a call or a string's tag goes, and Laros's
+//! own words where one is called like a function (API reference → 3.10 JavaScript globals and what
+//! replaces them).
+
+use crate::words::Place::{CalledName, CalledWord, Line, Name, Tag};
+use crate::words::Topic::{
+    self, Conditions, Effects, Elements, Lambdas, Lists, Logging, Methods, Null, OtherLanguages,
+    Records, Sharing, State, Texts, Timers, Types,
+};
+use crate::words::WordRow;
+
+use super::{
+    ARROW, COUNT, EFFECT, ELEMENT, IN_BROWSER, IS, LACKS, MOUNT, NO_VALUE, NOT, NOT_NEEDED, PRINT,
+    REMEMBER,
+};
+
+const NO_FUNCTION: &str = "`{0}` isn't a function";
+
+const fn name(
+    words: &'static [&'static str],
+    wrong: &'static str,
+    topic: Topic,
+    help: &'static [&'static str],
+) -> WordRow {
+    WordRow::new(words, Name, wrong, topic, help)
+}
+
+const fn called(
+    words: &'static [&'static str],
+    wrong: &'static str,
+    topic: Topic,
+    help: &'static [&'static str],
+) -> WordRow {
+    WordRow::new(words, CalledName, wrong, topic, help)
+}
+
+/// One of Laros's own words, called as if it were a function.
+const fn own_word(
+    words: &'static [&'static str],
+    wrong: &'static str,
+    topic: Topic,
+    help: &'static [&'static str],
+) -> WordRow {
+    WordRow::new(words, CalledWord, wrong, topic, help)
+}
+
+#[rustfmt::skip]
+pub(super) const ROWS: &[WordRow] = &[
+    // Other languages'.
+    name(&["lambda"], LACKS, Lambdas, &[ARROW]),
+    // Many a union has a case `None`, so only type checking can ask for it.
+    name(&["None"], LACKS, Null, &["Write `null` instead."]).swap("null"),
+    name(&["nil", "undefined"], LACKS, Null, &[
+        "Write `null` instead. It's the only empty value there is.",
+    ]).own_fix(),
+    name(&["print"], LACKS, Logging, &[
+        PRINT,
+        "To print the page on paper, use `dom.window.print()`.",
+    ]),
+    name(&["printf", "println"], LACKS, Logging, &[PRINT]),
+    name(&["super"], LACKS, Records, &[
+        "Nothing inherits here. Put the one record inside the other, as a field, and use it through that field.",
+    ]),
+    name(&["this"], "`this` doesn't mean anything here", Methods, &[
+        "In a component, use the name of the variable or function itself.",
+        "In an `impl`, write `self` for the value that the function was called on.",
+    ]).own_fix(),
+    called(&["len"], LACKS, Lists, &[
+        "Put `.length` at the end instead, for example: `names.length`.",
+    ]),
+    called(&["new"], NOT_NEEDED, Records, &[
+        "To make a list, use square brackets: `[]` is an empty one.",
+        "To make a map, use braces: `{}` is an empty one.",
+        "To make a record, write its name and its fields, for example: `Todo { title: \"Buy milk\" }`.",
+    ]),
+    called(&["not"], LACKS, Conditions, &[NOT]),
+    called(&["onDestroy"], LACKS, Effects, &[
+        "To clean up when the component goes away, add a `cleanup` to the effect, for example: `effect { … } cleanup { … }`.",
+    ]),
+    called(&["onMount"], LACKS, Effects, &[
+        EFFECT,
+        MOUNT,
+    ]),
+    called(&["range"], LACKS, Lists, &[COUNT]),
+    called(&["require"], LACKS, Sharing, &[
+        "Import it at the top of the file, for example: `import { readFile } from \"node:fs/promises\"`.",
+    ]),
+    called(&["str"], LACKS, Texts, &["Put the value into a string, for example: `\"${count}\"`."]),
+    called(&["typeof"], LACKS, Types, &[
+        IS,
+        NO_VALUE,
+        IN_BROWSER,
+    ]),
+    WordRow::new(&["pass"], Line, NOT_NEEDED, OtherLanguages, &[
+        "Take it out. A block can simply be empty.",
+    ]),
+    WordRow::new(&["f"], Tag, "A string doesn't need an `f` in front", Texts, &[
+        "Take it out, and put a `$` before each `{`, for example: `\"hi ${name}\"`.",
+    ]).own_fix(),
+    own_word(&["after"], NO_FUNCTION, Timers, &[
+        "Write the time in parentheses and then a block, for example: `after(3s) { … }`.",
+    ]),
+    own_word(&["derived"], NO_FUNCTION, State, &[
+        "Put it in front of a variable, for example: `derived number total = price * count`. It's always up to date.",
+    ]),
+    own_word(&["effect"], NO_FUNCTION, Effects, &[
+        "Write a block right after it, for example: `effect { … }`. It runs again whenever something it uses changes.",
+    ]),
+    own_word(&["every"], NO_FUNCTION, Timers, &[
+        "Write the time in parentheses and then a block, for example: `every(5s) { … }`.",
+    ]),
+    own_word(&["everyFrame"], NO_FUNCTION, Timers, &[
+        "Give the time since the last frame a name, and then write a block, for example: `everyFrame (Duration step) { … }`.",
+    ]),
+    own_word(&["mount"], NO_FUNCTION, Effects, &[
+        EFFECT,
+        MOUNT,
+    ]),
+    own_word(&["ref"], NO_FUNCTION, Elements, &[
+        REMEMBER,
+        ELEMENT,
+    ]),
+];

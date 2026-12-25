@@ -1,16 +1,15 @@
 //! Python's `f"hi {name}"` is `"hi ${name}"` in Laros (API reference → 3.10 JavaScript globals and
-//! what replaces them), and the one error, at the `f`, writes out the whole string where that's
-//! plain. Before anything else `f` is a name like any other.
+//! what replaces them). `laros fix` writes the whole string where that's plain. Before anything else `f` is a name like any other.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::words::Place;
 
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, of_word, unknown};
 
 const PATH: &str = "lib/a.lr";
 
-/// The error of an `f` before a string, whose advice is `written`.
-fn no_f(written: &str) -> Expected {
-    error(Code::F008, "Laros has no `f`", &format!("Use `{written}`."))
+/// The error of an `f` before a string.
+fn no_f() -> Expected {
+    of_word("f", Place::Tag)
 }
 
 /// `code`, in a function with a `string name` and a `number n`, whose errors are `expected`.
@@ -22,7 +21,7 @@ fn assert_in_a_function(code: &str, expected: &[Expected]) {
 }
 
 #[test]
-fn a_string_with_an_f_is_told_the_same_string_with_laross_holes() {
+fn a_string_with_an_f_is_rewritten_as_the_same_string_with_laross_holes() {
     for (string, written) in [
         (r#""hi {name}""#, r#""hi ${name}""#),
         (r#""{name}""#, r#""${name}""#),
@@ -35,14 +34,15 @@ fn a_string_with_an_f_is_told_the_same_string_with_laross_holes() {
         (r#""{{n}} is {n}""#, r#""{n} is ${n}""#),
         ("\"\"\"\n    hi {name}\n    \"\"\"", r#""hi ${name}""#),
     ] {
-        assert_in_a_function(&format!("log.info(«f»{string})"), &[no_f(written)]);
+        let code = format!("log.info(«f»{string})");
+        assert_in_a_function(&code, &[no_f().rewritten_with(string, written)]);
     }
 }
 
 /// What a hole holds may be written otherwise in Laros, like `len(name)`, and `{n:.2f}` has no form
-/// there. So the advice shows the table's example, and doesn't write out something wrong.
+/// there. So there's no edit, which would write out something wrong.
 #[test]
-fn a_string_with_more_than_names_in_its_holes_is_told_the_example() {
+fn a_string_with_more_than_names_in_its_holes_has_no_edit() {
     for string in [
         r#""{len(name)}""#,
         r#""{n + 1}""#,
@@ -70,16 +70,18 @@ fn a_string_with_more_than_names_in_its_holes_is_told_the_example() {
         r#""\"{name}\"""#,
     ] {
         let code = format!("log.info(«f»{string})");
-        assert_in_a_function(&code, &[no_f(r#""hi ${name}""#)]);
+        assert_in_a_function(&code, &[no_f()]);
     }
 }
 
-/// A message is one line, so it doesn't copy a text of any length.
+/// The advice is as short as ever, and `laros fix` writes the whole string.
 #[test]
-fn a_long_string_with_an_f_is_told_the_example() {
-    let string = format!("\"{}{{name}}\"", "word after word ".repeat(20));
+fn a_long_string_with_an_f_is_written_out_whole() {
+    let words = "word after word ".repeat(20);
+    let string = format!("\"{words}{{name}}\"");
     let code = format!("log.info(«f»{string})");
-    assert_in_a_function(&code, &[no_f("\"hi ${name}\"")]);
+    let written = format!("\"{words}${{name}}\"");
+    assert_in_a_function(&code, &[no_f().rewritten_with(&string, &written)]);
 }
 
 /// The names in an f-string's holes are text here, so a wrong one adds no error; one in Laros's own
@@ -89,8 +91,8 @@ fn only_a_hole_of_laross_own_is_looked_up_in_a_string_with_an_f() {
     assert_in_a_function(
         "log.info(«f»\"{nope}\", «f»\"${«nope»}\")",
         &[
-            no_f("\"${nope}\""),
-            no_f("\"hi ${name}\""),
+            no_f().rewritten_with("\"{nope}\"", "\"${nope}\""),
+            no_f(),
             unknown("nope", None),
         ],
     );

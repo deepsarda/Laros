@@ -5,7 +5,9 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, assert_no_errors, error, no_type};
+use crate::{
+    Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type, not_laros,
+};
 
 /// `F034` for the type `name`, found nowhere, for which Laros writes `laros`.
 pub(crate) fn write_instead(name: &str, laros: &str) -> Expected {
@@ -226,11 +228,7 @@ fn a_mistake_in_an_array_that_its_fix_leaves_is_an_error_too() {
 }
 
 fn promise() -> Expected {
-    error(
-        Code::F008,
-        "Laros has no `Promise`",
-        "Use line order in server code, browser functions and worker functions, and an `Async` in components.",
-    )
+    no_foreign_type("Promise")
 }
 
 /// Laros has no name for a promise, so the one advice says what to write for both.
@@ -319,15 +317,8 @@ fn a_global_of_javascripts_keeps_its_own_message() {
     assert_errors(
         &[(
             "lib/a.lr",
-            "function void f(«Promise<string>» a) { «Number»(\"1\") }\n",
+            "function void f(«Promise»<string> a) { «Number»(\"1\") }\n",
         )],
-        &[
-            promise(),
-            error(
-                Code::F008,
-                "Laros has no `Number`",
-                "Use `number.parse(text)` and `math.…`.",
-            ),
-        ],
+        &[promise(), not_laros("Number")],
     );
 }

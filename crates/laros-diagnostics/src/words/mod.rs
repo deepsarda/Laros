@@ -1,0 +1,80 @@
+//! The table of words: what people write as another language has it, and what Laros has for it
+//! (`docs/errors.md`, "What a row holds").
+//!
+//! A row holds its words and its sentences as they're printed, and apart from them only what the quick fix
+//! writes. Every example in them comes after "for example:", so none can pass for the reader's own code.
+//!
+//! [`row`] finds the row of a word, by the [`Place`] where the word stands, and [`Diagnostic::of_word`]
+//! makes the error. [`explain`] prints the page of a word.
+
+mod explain;
+mod place;
+mod row;
+mod rows;
+mod topic;
+
+pub use explain::explain;
+pub use place::Place;
+pub use row::{QuickFix, ReadAs, WordRow};
+pub use topic::Topic;
+
+use crate::{Anchor, Arg, Diagnostic, Edit};
+
+/// Names a row of the table. It holds for one version of the compiler, so nothing stores it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RowId {
+    group: u8,
+    nth: u16,
+}
+
+impl RowId {
+    /// The row that this names.
+    #[must_use]
+    pub const fn row(self) -> &'static WordRow {
+        &rows::GROUPS[self.group as usize][self.nth as usize]
+    }
+}
+
+/// The row of `word` at `place`, if the table has one.
+#[must_use]
+pub fn row(word: &str, place: Place) -> Option<RowId> {
+    let mut here = all().filter(|(_, row)| row.place == place);
+    let is_told = |row: &WordRow| row.others.is_some_and(|is_one| is_one(word));
+    // A word that stands in a row comes before the rule of another.
+    here.clone()
+        .find(|(_, row)| row.words.contains(&word))
+        .or_else(|| here.find(|(_, row)| is_told(row)))
+        .map(|(id, _)| id)
+}
+
+/// Every row, in the table's order.
+pub fn all() -> impl Iterator<Item = (RowId, &'static WordRow)> + Clone {
+    (0..).zip(rows::GROUPS).flat_map(|(group, rows)| {
+        (0..)
+            .zip(*rows)
+            .map(move |(nth, row)| (RowId { group, nth }, row))
+    })
+}
+
+impl Diagnostic {
+    /// The error of `row` for `word`, as it's written at `at`, with the row's own quick fix. The code
+    /// is that of the row's place.
+    ///
+    /// Where the reader may have meant several things, the quick fix goes by one of them, so it isn't
+    /// safe.
+    #[must_use]
+    pub fn of_word(row: RowId, word: &str, at: Anchor) -> Self {
+        let error = Self::new(
+            row.row().place.code(),
+            at.clone(),
+            [Arg::Word(row, word.into())],
+        );
+        match row.row().swapped(word) {
+            Some(code) => error.with_edit(Edit {
+                safe: row.row().help.len() == 1,
+                ..Edit::safe_replace(at, code)
+            }),
+            None => error,
+        }
+    }
+}

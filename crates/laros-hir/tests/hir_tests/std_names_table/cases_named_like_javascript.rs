@@ -39,24 +39,11 @@ fn errors_of(name: &str, value: &str) -> (Vec<Full>, Resolution, ResolveAnchor) 
     (full(&res), resolution, ResolveAnchor::Expr(at))
 }
 
-/// The error of a name that Laros has nothing in place of, or whose replacement is `laros`.
-fn replaced(at: ResolveAnchor, name: &str, laros: Option<&str>) -> Full {
-    match laros {
-        Some(laros) => (
-            Code::F008,
-            at,
-            format!("Laros has no `{name}`"),
-            format!("Use {laros}."),
-            None,
-        ),
-        None => (
-            Code::F035,
-            at,
-            format!("Laros has no `{name}`, and needs nothing in its place"),
-            String::from("Write this code without it."),
-            None,
-        ),
-    }
+/// The error of the JavaScript name `name` at `at`.
+#[track_caller]
+fn replaced(at: ResolveAnchor, name: &str) -> Full {
+    let (code, message, fix) = crate::replaced(name);
+    (code, at, message, fix, None)
 }
 
 /// Called or read a member of, a name is no case, so there each one that's a JavaScript global
@@ -72,9 +59,7 @@ fn two_cases_of_the_names_table_are_named_like_a_replaced_javascript_global() {
             .copied()
             .filter(|(name, _)| {
                 let (errors, ..) = errors_of(name, &use_of(name));
-                errors
-                    .iter()
-                    .any(|e| matches!(e.0, Code::F008 | Code::F035))
+                errors.iter().any(|e| e.0 == Code::F008)
             })
             .collect::<Vec<_>>()
     };
@@ -89,19 +74,14 @@ fn a_case_of_the_names_table_written_bare_is_never_a_javascript_name() {
     let wrong: Vec<_> = cases(&spec)
         .into_iter()
         .map(|case| (case, errors_of(case.0, case.0).0))
-        .filter(|(_, errors)| {
-            errors
-                .iter()
-                .any(|e| matches!(e.0, Code::F008 | Code::F035))
-        })
+        .filter(|(_, errors)| errors.iter().any(|e| e.0 == Code::F008))
         .collect();
     assert_eq!(wrong, []);
 }
 
 #[test]
 fn error_and_symbol_are_cases_bare_and_javascript_names_with_anything_after_them() {
-    let error = Some("`Result`, `?` and `panic`");
-    for (name, laros) in [("Error", error), ("Symbol", None)] {
+    for name in ["Error", "Symbol"] {
         for value in [name.to_owned(), format!("[{name}]"), format!("({name})")] {
             let (errors, resolution, _) = errors_of(name, &value);
             assert_eq!(
@@ -112,7 +92,7 @@ fn error_and_symbol_are_cases_bare_and_javascript_names_with_anything_after_them
         }
         for value in [format!("{name}(\"x\")"), format!("{name}.iterator")] {
             let (errors, resolution, at) = errors_of(name, &value);
-            let expected = vec![replaced(at, name, laros)];
+            let expected = vec![replaced(at, name)];
             assert_eq!(
                 (errors, resolution),
                 (expected, Resolution::Unknown),
@@ -123,11 +103,10 @@ fn error_and_symbol_are_cases_bare_and_javascript_names_with_anything_after_them
 }
 
 /// Every other capitalized global of API reference → 3.10 JavaScript globals and what replaces
-/// them has its error written bare too: one that names a replacement, and the table's last row,
-/// "none".
+/// them has its error written bare too.
 #[test]
 fn a_javascript_global_that_is_no_case_is_an_error_written_bare() {
-    let with_a_replacement = [
+    for name in [
         "Array",
         "Date",
         "Intl",
@@ -140,21 +119,15 @@ fn a_javascript_global_that_is_no_case_is_an_error_written_bare() {
         "TextEncoder",
         "URL",
         "URLSearchParams",
-    ];
-    let with_none = [
-        "BigInt", "Function", "Proxy", "Reflect", "WeakMap", "WeakRef",
-    ];
-    let replaced = with_a_replacement.map(|name| (name, Code::F008, ""));
-    let none = with_none.map(|name| (name, Code::F035, ", and needs nothing in its place"));
-    for (name, code, rest) in replaced.into_iter().chain(none) {
+        "BigInt",
+        "Function",
+        "Proxy",
+        "Reflect",
+        "WeakMap",
+        "WeakRef",
+    ] {
         let (errors, resolution, at) = errors_of(name, name);
-        // The fixes are `resolve::replaced_and_unknown_names`'s.
-        let errors: Vec<_> = errors
-            .into_iter()
-            .map(|(code, at, message, _, related)| (code, at, message, related))
-            .collect();
-        let message = format!("Laros has no `{name}`{rest}");
-        assert_eq!(errors, [(code, at, message, None)]);
+        assert_eq!(errors, [replaced(at, name)]);
         assert_eq!(resolution, Resolution::Unknown, "{name}");
     }
 }

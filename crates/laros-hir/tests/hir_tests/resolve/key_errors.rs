@@ -57,6 +57,7 @@ fn each_bare_key_beside_a_quoted_one_keeps_its_own_error_in_written_order() {
 
     let key = |name: &str| ResolveAnchor::Expr(uses(&body, name)[0]);
     let later = local(&body, "later");
+    let (code, message, fix) = crate::replaced("document");
     assert_eq!(
         held(&res),
         [
@@ -94,13 +95,7 @@ fn each_bare_key_beside_a_quoted_one_keeps_its_own_error_in_written_order() {
                 String::from("Check the spelling, or declare or import it."),
                 None,
             ),
-            (
-                Code::F008,
-                key("document"),
-                String::from("Laros has no `document`"),
-                String::from("Use `dom.document`."),
-                None,
-            ),
+            (code, key("document"), message, fix, None),
         ]
     );
 }

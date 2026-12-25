@@ -1,10 +1,10 @@
-//! "The names people bring along from React and from other languages get the same error, 'Laros has
-//! no `useState`', with what to write. As with the names above, one that your file declares or
+//! "The names people bring along from React and from other languages get the same error, like
+//! '`useState` comes from React, and Laros doesn't need it', with what to write. As with the names above, one that your file declares or
 //! imports is yours" (API reference → 3.10 JavaScript globals and what replaces them).
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{assert_errors, assert_no_errors, error, not_laros, unknown};
 
 const PATH: &str = "lib/a.lr";
 
@@ -18,74 +18,36 @@ enum Meant {
 
 use Meant::{Anywhere, Called};
 
-/// The table's names, and what each one's advice says to use. The tag `f` has tests of its own, and so
-/// have `this`, `props` and `Fragment`, whose advice goes by where they stand.
-const NAMES: [(&str, Meant, &str); 24] = [
-    (
-        "useState",
-        Anywhere,
-        "`mut number count = 0` for a value that changes",
-    ),
-    (
-        "useReducer",
-        Anywhere,
-        "`mut number state = 0`, and `state = reducer(state, …)` for `dispatch(…)`",
-    ),
-    (
-        "useEffect",
-        Anywhere,
-        "`effect { … }`, or `mount` for what's made once",
-    ),
-    (
-        "useLayoutEffect",
-        Anywhere,
-        "`effect { … }`, or `mount` for what's made once",
-    ),
-    ("useMemo", Anywhere, "a `derived` value"),
-    (
-        "useRef",
-        Anywhere,
-        "`ref` for an element, or `mut` for a value",
-    ),
-    ("useCallback", Anywhere, "the function by itself"),
-    ("memo", Called, "the component by itself"),
-    ("forwardRef", Anywhere, "the component by itself"),
-    ("useContext", Anywhere, "a `store`"),
-    ("createContext", Anywhere, "a `store`"),
-    ("undefined", Anywhere, "`null`"),
-    ("nil", Anywhere, "`null`"),
-    ("print", Anywhere, "`log.info(\"…\")`"),
-    ("println", Anywhere, "`log.info(\"…\")`"),
-    ("printf", Anywhere, "`log.info(\"…\")`"),
-    ("len", Called, "`x.length`"),
-    ("range", Called, "`List.range(0, n)`"),
-    ("str", Called, "`\"${x}\"`"),
-    ("require", Called, "an `import` at the top of the file"),
-    ("not", Called, "`!`, like `!done`"),
-    (
-        "typeof",
-        Called,
-        "`is` to test the type of a value, like `x is string`",
-    ),
-    (
-        "onMount",
-        Called,
-        "`effect { … }`, or `mount` for what's made once",
-    ),
-    (
-        "super",
-        Anywhere,
-        "a union of the types, or a record inside a record: nothing inherits",
-    ),
+/// The table's names. The tag `f` has tests of its own, and so have `this`, `props` and `Fragment`,
+/// which go by where they stand.
+const NAMES: [(&str, Meant); 26] = [
+    ("useState", Anywhere),
+    ("useReducer", Anywhere),
+    ("useEffect", Anywhere),
+    ("useLayoutEffect", Anywhere),
+    ("useMemo", Anywhere),
+    ("useRef", Anywhere),
+    ("useCallback", Anywhere),
+    ("memo", Called),
+    ("forwardRef", Anywhere),
+    ("useContext", Anywhere),
+    ("createContext", Anywhere),
+    ("undefined", Anywhere),
+    ("nil", Anywhere),
+    ("print", Anywhere),
+    ("println", Anywhere),
+    ("printf", Anywhere),
+    ("len", Called),
+    ("range", Called),
+    ("str", Called),
+    ("require", Called),
+    ("not", Called),
+    ("typeof", Called),
+    ("onMount", Called),
+    ("onDestroy", Called),
+    ("lambda", Anywhere),
+    ("super", Anywhere),
 ];
-
-fn no(name: &str, instead: &str) -> Expected {
-    error(
-        Code::F008,
-        &format!("Laros has no `{name}`"),
-        &format!("Use {instead}."),
-    )
-}
 
 /// Each place where code stands, with `§` for the code.
 const PLACES: [(&str, &str); 16] = [
@@ -127,11 +89,11 @@ const PLACES: [(&str, &str); 16] = [
 
 #[test]
 fn a_name_from_react_or_another_language_is_one_error_with_its_laros_form_wherever_its_called() {
-    for (name, _, instead) in NAMES {
+    for (name, _) in NAMES {
         for (path, place) in PLACES {
             println!("{name} in {place}");
             let file = place.replace('§', &format!("«{name}»(1)"));
-            assert_errors(&[(path, &file)], &[no(name, instead)]);
+            assert_errors(&[(path, &file)], &[not_laros(name)]);
         }
     }
 }
@@ -140,10 +102,10 @@ fn a_name_from_react_or_another_language_is_one_error_with_its_laros_form_wherev
 /// would point away from that.
 #[test]
 fn a_name_by_itself_is_one_from_elsewhere_unless_it_could_be_a_missing_variable() {
-    for (name, meant, instead) in NAMES {
+    for (name, meant) in NAMES {
         let expected = match (name, meant) {
-            ("undefined" | "nil", _) => no(name, instead).rewritten_as("null"),
-            (_, Anywhere) => no(name, instead),
+            ("undefined" | "nil", _) => not_laros(name).rewritten_as("null"),
+            (_, Anywhere) => not_laros(name),
             (_, Called) => unknown(name, None),
         };
         for (path, place) in PLACES {
@@ -158,9 +120,9 @@ fn a_name_by_itself_is_one_from_elsewhere_unless_it_could_be_a_missing_variable(
 /// a swap would leave `null.size`.
 #[test]
 fn a_name_before_a_member_has_no_safe_edit() {
-    for (name, meant, instead) in NAMES {
+    for (name, meant) in NAMES {
         let expected = match meant {
-            Anywhere => no(name, instead),
+            Anywhere => not_laros(name),
             Called => unknown(name, None),
         };
         for member in ["size", "size()", "size.width"] {
@@ -175,7 +137,7 @@ fn a_name_before_a_member_has_no_safe_edit() {
 #[test]
 fn undefined_and_nil_are_rewritten_as_null() {
     for name in ["undefined", "nil"] {
-        let null = no(name, "`null`").rewritten_as("null");
+        let null = not_laros(name).rewritten_as("null");
         for code in [
             "if (x == «§») { log.info(1) }",
             "if («§» != x) { log.info(1) }",
@@ -204,7 +166,7 @@ fn a_name_the_file_declares_or_imports_is_its_own() {
         "export function number §(number a) { return a }\n",
         "export function number other() { return 1 }\n",
     );
-    for name in NAMES.map(|(name, ..)| name).into_iter().chain(["f"]) {
+    for name in NAMES.map(|(name, _)| name).into_iter().chain(["f"]) {
         for file in [
             "function number §(number a) { return a }\nfunction void go() { log.info(§(1), §) }\n",
             "number § = 1\nfunction void go() { log.info(§(1), §, §.size) }\n",
@@ -230,7 +192,7 @@ fn a_name_the_file_declares_or_imports_is_its_own() {
 /// "`dom.window.print()`" is the browser's own.
 #[test]
 fn a_member_a_field_or_an_argument_may_have_any_of_the_names() {
-    for name in NAMES.map(|(name, ..)| name).into_iter().chain(["f"]) {
+    for name in NAMES.map(|(name, _)| name).into_iter().chain(["f"]) {
         println!("{name}");
         let file = concat!(
             "record R { number § }\n",
@@ -252,7 +214,7 @@ fn a_member_a_field_or_an_argument_may_have_any_of_the_names() {
 /// Only where its name is declared: `print` is one function's variable here, and no other's.
 #[test]
 fn a_name_that_another_function_declares_is_still_one_from_elsewhere() {
-    let print = no("print", "`log.info(\"…\")`");
+    let print = not_laros("print");
     assert_errors(
         &[
             (
@@ -337,11 +299,7 @@ fn a_call_from_elsewhere_that_goes_on_is_an_error_beside_the_declarations() {
                 "Laros has no `const`",
                 "Write a type, like … count.",
             ),
-            error(
-                Code::F008,
-                "Laros has no `useRef`",
-                "Use `ref` for an element, or `mut` for a value.",
-            ),
+            not_laros("useRef"),
         ],
     );
 }

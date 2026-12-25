@@ -268,8 +268,13 @@ fn report_type_twice(
     let fix = elsewhere.unwrap_or_else(|| what_to_write(Some(ty), format!("{example}{value}")));
     let name = p.nth_range(pair.name);
     let args = [p.quote(name), fix];
-    // Only the same type can go with nothing else to decide.
-    let is_told = !goes_elsewhere && p.text()[whole] == format!("{example}: {}", ty.text);
+    // Only the same type can go with nothing else to decide. With a third one behind it, that would
+    // be the second one then, and the error the same.
+    let is_told = !goes_elsewhere
+        && p.text()[whole] == format!("{example}: {}", ty.text)
+        && pair
+            .end()
+            .is_some_and(|end| p.nth(end) != SyntaxKind::COLON);
     let edit = if is_told {
         edit_as_advised(p, pair, whole, example)
     } else {

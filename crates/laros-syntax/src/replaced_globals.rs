@@ -1,7 +1,7 @@
 //! The JavaScript globals that Laros replaces, each with what to write instead (API reference → 3.10
-//! JavaScript globals and what replaces them, its first table). This is the one table of them: name
-//! resolution reads it for a name that's found nowhere, and the parser for the class behind a `new`,
-//! which Laros has none of either.
+//! JavaScript globals and what replaces them, its first table), for the parser: it reads the class
+//! behind a `new`, which Laros has none of. A name that's found nowhere has its row in the table of
+//! words (`laros_diagnostics::words`).
 
 use laros_diagnostics::NoteId;
 
@@ -94,7 +94,7 @@ const REPLACED_JS_MEMBERS: &[(&str, &str, Replacement)] = &[
 /// Laros replaces it: the member's own row when the table names it apart, `math.<member>` for
 /// a function of `Math` (`Math.floor` and the rest), and otherwise the global's row.
 #[must_use]
-pub fn replaced_js_global(name: &str, member: Option<&str>) -> Option<Replacement> {
+pub(crate) fn replaced_js_global(name: &str, member: Option<&str>) -> Option<Replacement> {
     if let Some(member) = member {
         if let Ok(index) = REPLACED_JS_MEMBERS
             .binary_search_by(|&(global, written, _)| (global, written).cmp(&(name, member)))

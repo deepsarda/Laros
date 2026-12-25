@@ -62,7 +62,7 @@ pub(crate) use control::{
     at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, parse_if_header,
     report_stray_at, stray_at_keyword,
 };
-pub use decl::starting_value_example;
+pub(super) use decl::starting_value_example;
 pub(crate) use decl::{
     ValueSite, at_assignment, at_value_modifier, parse_value_decl_inner, starts_statement_only,
 };

@@ -1,0 +1,1604 @@
+---
+source: crates/laros-diagnostics/tests/word_table/printed.rs
+expression: text
+---
+What the compiler says about each word of another language, by the code of the error and the place where
+the word stands:
+
+  the words of the row (its topic)
+    What's wrong, here for its first word.
+    - What to do: a line for each thing that the reader could have meant.
+    What the quick fix writes, if the row has one, and the line that it's for.
+
+=== F008, name
+
+  Array (lists)
+    Laros doesn't have `Array`.
+    - To make a list, write its items in square brackets, for example: `[1, 2, 3]`.
+    - To make a list of a certain length, start with `List.range`, for example: `List.range(0, 3).map((number i) => "")`.
+
+  Array.from (lists)
+    Laros doesn't have `Array.from`.
+    - To count, use `List.range`, for example: `List.range(0, 10)`. That gives you 0 to 9.
+    - To turn a set into a list, ask it for its `items`, for example: `tags.items`.
+    - If you already have a list, you can use it as it is.
+
+  Array.isArray (types)
+    Laros doesn't have `Array.isArray`.
+    - Check the type with `is`, for example: `value is List<string>`.
+
+  Date (dates)
+    Laros doesn't have `Date`.
+    - To get the current time, use `time.now()`.
+    - To read a moment from a text, use `Instant.parse`, for example: `Instant.parse(text)`.
+    - To write down a certain day, use `PlainDate`, for example: `PlainDate("2026-10-03")`.
+    - To read a day that someone typed in, use `PlainDate.parse`, for example: `PlainDate.parse(text)`.
+    - To write down a certain moment, use `Instant`, for example: `Instant("2026-10-03T04:00:00Z")`.
+    - To show a date, use `format`, for example: `format.date(day)`.
+
+  Date.now (dates)
+    Laros doesn't have `Date.now`.
+    - To get the current time, write `time.now` instead. It gives you a moment, not a number of milliseconds.
+    - To measure how long something takes, call `time.elapsed()` before and after it, and subtract.
+    - To make an id, use `random.id`, for example: `random.id()`.
+
+  Error (errors)
+    Laros doesn't have `Error`.
+    - To say that something went wrong, give the error back, for example: `return Err(NotFound)`. `NotFound` is a name you choose yourself, in a `union` with your errors.
+    - In a component, hand it on with `raise` in the `match`, for example: `Failed(error) => raise error`.
+    - To stop because something is badly wrong, use `panic`, for example: `panic("no count")`.
+
+  Intl (formatting)
+    Laros doesn't have `Intl`.
+    - To show numbers, money or dates in your app's language, use `format`, for example: `format.money(total)`.
+    - To sort text the way people expect it in your app's language, use `text.compare`, for example: `text.compare(a, b)`.
+    - To split a text into its characters, use `text.graphemes`, for example: `text.graphemes(name)`.
+
+  Intl.Collator (formatting)
+    Laros doesn't have `Intl.Collator`.
+    - To sort text the way people expect it in your app's language, use `text.compare`, for example: `text.compare(a, b)`.
+
+  Intl.Segmenter (texts)
+    Laros doesn't have `Intl.Segmenter`.
+    - To split a text into its characters, use `text.graphemes`, for example: `text.graphemes(name)`. An emoji counts as one.
+
+  JSON (json)
+    Laros doesn't have `JSON`.
+    - To read JSON, use `json.parse` and say which type you expect, for example: `json.parse<Todo>(text)`.
+    - To turn a value into JSON, use `json.stringify`, for example: `json.stringify(todo)`.
+
+  JSON.parse (json)
+    Laros doesn't have `JSON.parse`.
+    - Use `json.parse` and say which type you expect, for example: `json.parse<Todo>(text)`. It checks the text for you, so you get either a `Todo` or an error.
+    - If the JSON could be anything, use the type `Json`, for example: `json.parse<Json>(text)`.
+
+  JSON.stringify (json)
+    Laros doesn't have `JSON.stringify`.
+    - Write `json.stringify` instead, all in lowercase. To write it over several lines, add `indent`, for example: `json.stringify(todo, indent: 2)`.
+    Quick fix: by what stands there
+
+  Math (numbers)
+    Laros doesn't have `Math`.
+    - Write `math` instead, in lowercase.
+    Quick fix: math
+
+  Math.E (numbers)
+    Laros doesn't have `Math.E`.
+    - Write `math.e` instead, all in lowercase.
+    Quick fix: math.e
+
+  Math.PI (numbers)
+    Laros doesn't have `Math.PI`.
+    - Write `math.pi` instead, all in lowercase.
+    Quick fix: math.pi
+
+  Math.random (numbers)
+    Laros doesn't have `Math.random`.
+    - To get a number between 0 and 1, write `random.number` instead.
+    - To get a whole number, use `random.whole`, for example: `random.whole(1, 6)`. That's like rolling a die.
+    - To pick something from a list, use `random.pick`, for example: `random.pick(names)`.
+    - To make an id, use `random.id`, for example: `random.id()`.
+
+  Math.round (numbers)
+    Laros doesn't have `Math.round`.
+    - Write `math.round` instead. There's one difference: a negative number that's halfway, like -2.5, becomes -3 and not -2.
+
+  Number, Number.parseFloat, parseFloat (numbers)
+    Laros doesn't have `Number`.
+    - To turn text into a number, use `number.parse`, for example: `number.parse(text)`. You get `null` if the text isn't a number.
+    - For money, use `Money.of`, for example: `Money.of(text, Inr)`.
+
+  Number.parseInt, parseInt (numbers)
+    Laros doesn't have `Number.parseInt`.
+    - To turn text into a number, use `number.parse`, for example: `number.parse(text)`. You get `null` if the text isn't a number.
+    - To drop what's after the decimal point, use `math.trunc`, for example: `math.trunc(3.7)`.
+
+  Number.MAX_SAFE_INTEGER (numbers)
+    Laros doesn't have `Number.MAX_SAFE_INTEGER`.
+    - Write `math.maxSafeWhole` instead.
+    Quick fix: math.maxSafeWhole
+
+  Number.isFinite, isFinite (numbers)
+    Laros doesn't have `Number.isFinite`.
+    - Write `math.isFinite` instead.
+    Quick fix: math.isFinite
+
+  Number.isInteger (numbers)
+    Laros doesn't have `Number.isInteger`.
+    - Write `math.isWhole` instead.
+    Quick fix: math.isWhole
+
+  Number.isNaN, isNaN (numbers)
+    Laros doesn't have `Number.isNaN`.
+    - To find out if a text is a number, check what `number.parse` gives you, for example: `number.parse(text) == null`.
+    - To check a number, write `math.isNaN` instead.
+
+  Object (maps)
+    Laros doesn't have `Object`.
+    - To see what's in a map, ask the map itself, for example: `prices.keys`. It has `values` and `entries`, too.
+    - To copy a record and change some of its fields, use `with`, for example: `todo.with(done: true)`.
+
+  Object.assign (records)
+    Laros doesn't have `Object.assign`.
+    - To copy a record and change some of its fields, use `with`, for example: `todo.with(done: true)`.
+    - To change an entry of a map, use `set`, for example: `prices.set("tea", 3)`.
+
+  Object.entries (maps)
+    Laros doesn't have `Object.entries`.
+    - For a map, ask the map itself, for example: `prices.entries`.
+    - For a record, write out the fields you need, for example: `[todo.title, todo.note]`. It can't list them itself.
+
+  Object.freeze (state)
+    You don't need `Object.freeze` in Laros.
+    - Take it out and keep what's in the parentheses. A value can't change anyway, unless you put `mut` in front of it.
+
+  Object.fromEntries (maps)
+    Laros doesn't have `Object.fromEntries`.
+    - To make a map from a list of entries, use `Map.from`, for example: `Map.from(entries)`.
+
+  Object.groupBy (lists)
+    Laros doesn't have `Object.groupBy`.
+    - To sort a list into groups, use `groupedBy`, for example: `todos.groupedBy((Todo t) => t.done)`.
+
+  Object.keys (maps)
+    Laros doesn't have `Object.keys`.
+    - For a map, ask the map itself, for example: `prices.keys`.
+    - For a record, write out the fields you need, for example: `[todo.title, todo.note]`. It can't list them itself.
+
+  Object.values (maps)
+    Laros doesn't have `Object.values`.
+    - For a map, ask the map itself, for example: `prices.values`.
+    - For a record, write out the fields you need, for example: `[todo.title, todo.note]`. It can't list them itself.
+
+  Promise (waiting)
+    You don't need `Promise` in Laros.
+    - In server code, just call the function and use what it gives you. Laros waits for the result by itself.
+    - In a component, the call gives you an `Async`, and with a `match` you say what to show while it's loading.
+    - To do something when someone clicks, run the function as an action, for example: `Action<void, void> save = action(saveAll)`.
+    - To wait a moment in the middle of server code, use `sleep`, for example: `sleep(3s)`.
+
+  Promise.all (waiting)
+    Laros doesn't have `Promise.all`.
+    - To do several things at the same time, use `Async.all`, for example: `Async.all(first(), second())`. You don't need a list around them.
+    - In server code, you can also do the same with each item of a list, for example: `Async.all(ids, (string id) => load(id))`.
+
+  Promise.allSettled (waiting)
+    Laros doesn't have `Promise.allSettled`.
+    - In server code, use `Async.settled`, for example: `Async.settled(first(), second())`. You get every result, the failed ones too.
+    - In a component, call each one by itself. Then you can show with a `match` which of them failed.
+
+  RegExp (texts)
+    Laros doesn't have `RegExp`.
+    - Use `regex` with the pattern in quotes, for example: `regex("[0-9]+")`. The pattern has to be written out, so it can't come from a variable. To ignore uppercase and lowercase, add `ignoreCase: true`.
+
+  TextDecoder (texts)
+    Laros doesn't have `TextDecoder`.
+    - To turn bytes into text, use `string.from`, for example: `string.from(bytes)`.
+
+  TextEncoder (texts)
+    Laros doesn't have `TextEncoder`.
+    - To turn text into bytes, use `Bytes.from`, for example: `Bytes.from(text)`.
+
+  URL (addresses)
+    Laros doesn't have `URL`.
+    - To read an address from a text, use `Url.parse`, for example: `Url.parse(text)`. You get `null` if the text isn't an address.
+    - To write down an address you know, use `Url`, for example: `Url("https://example.com")`.
+
+  URLSearchParams (addresses)
+    Laros doesn't have `URLSearchParams`.
+    - To keep something in the address of your page, put `url mut` in front of a variable, for example: `url mut string q = ""`.
+    - To read what's behind the `?` of an address, ask the address, for example: `url.query`.
+    - To add something there, use `withQuery`, for example: `url.withQuery("page", "2")`.
+
+  atob (texts)
+    Laros doesn't have `atob`.
+    - Write `Bytes.fromBase64` instead. It gives you bytes, or `null` if the text isn't base64. `string.from` turns bytes into text.
+
+  btoa (texts)
+    Laros doesn't have `btoa`.
+    - Turn the text into bytes first, and then call `toBase64`, for example: `Bytes.from(text).toBase64()`.
+
+  console (logging)
+    Laros doesn't have `console`.
+    - To print something, use `log.info`, for example: `log.info("saved")`. To print a value, give it a name after the text, for example: `log.info("count", count: count)`.
+    - To measure how long something takes, call `time.elapsed()` before and after it, and subtract.
+
+  console.error (logging)
+    Laros doesn't have `console.error`.
+    - To print an error, use `log.error`, for example: `log.error("no answer")`. To print a value, give it a name after the text, for example: `log.error("count", count: count)`.
+    Quick fix: by what stands there
+
+  console.info, console.log (logging)
+    Laros doesn't have `console.info`.
+    - To print something, use `log.info`, for example: `log.info("saved")`. To print a value, give it a name after the text, for example: `log.info("count", count: count)`.
+    Quick fix: by what stands there
+
+  console.warn (logging)
+    Laros doesn't have `console.warn`.
+    - To print a warning, use `log.warn`, for example: `log.warn("no answer")`. To print a value, give it a name after the text, for example: `log.warn("count", count: count)`.
+    Quick fix: by what stands there
+
+  decodeURIComponent (addresses)
+    Laros doesn't have `decodeURIComponent`.
+    - Write `Url.decode` instead.
+    Quick fix: Url.decode
+
+  encodeURIComponent (addresses)
+    Laros doesn't have `encodeURIComponent`.
+    - In a link or a `Url`, you don't need it. Put the value right in, for example: `Url("https://example.com/search?q=${text}")`.
+    - Anywhere else, write `Url.encode` instead.
+
+  document (browser)
+    Laros doesn't have `document` by itself.
+    - To work with the whole page, write `dom.document` instead. Everything that only a browser has starts with `dom.`.
+    - To get hold of an element on the page, use `ref` with the element's type, for example: `ref dom.HTMLInputElement box`.
+    - To do something when someone clicks or types anywhere on the page, use `<Document>`, for example: `<Document on:click=@{close} />`.
+    - To set the title of a page, use `head`, for example: `head { title: "About us" }`.
+    Quick fix: dom.document (line 1)
+
+  navigator (browser)
+    Laros doesn't have `navigator` by itself.
+    - Write `dom.navigator` instead. Everything that only a browser has starts with `dom.`.
+    Quick fix: dom.navigator
+
+  window (browser)
+    Laros doesn't have `window` by itself.
+    - Write `dom.window` instead. Everything that only a browser has starts with `dom.`.
+    - To go to another page, use `navigate`, for example: `navigate("/settings")`.
+    - To do something when a key is pressed or the window changes, use `<Window>`, for example: `<Window on:keydown=@{press} />`.
+    - To know how wide the window is, use a source, for example: `source number width = sources.windowSize().width`.
+    Quick fix: dom.window (line 1)
+
+  alert, confirm, prompt (browser)
+    Laros doesn't have `alert` by itself.
+    - Write `dom.window.alert` instead. Everything that only a browser has starts with `dom.`.
+    Quick fix: dom.window.alert, dom.window.confirm, dom.window.prompt
+
+  history (browser)
+    Laros doesn't have `history` by itself.
+    - To go to another page, use `navigate`, for example: `navigate("/settings")`.
+    - To go back, write `dom.history.back()`. Everything that only a browser has starts with `dom.`.
+
+  location (browser)
+    Laros doesn't have `location` by itself.
+    - To go to another page, use `navigate`, for example: `navigate("/settings")`.
+    - To read the address, write `dom.window.location` instead. Everything that only a browser has starts with `dom.`.
+    - To keep something in the address of your page, put `url mut` in front of a variable, for example: `url mut string q = ""`.
+
+  addEventListener, removeEventListener (browser)
+    Laros doesn't have `addEventListener`.
+    - For a tag, write `on:` and the event's name, for example: `on:click=@{save}`.
+    - To do something when a key is pressed or the window changes, use `<Window>`, for example: `<Window on:keydown=@{press} />`.
+
+  exports, module.exports (sharing)
+    You don't need `exports` in Laros.
+    - Take this line out. Other files import what they need by its name.
+    - In a server, client or worker file, put `export` in front of each function they need, for example: `export function void save() { … }`.
+
+  fetch (http)
+    Laros doesn't have `fetch`.
+    - To call another service from the server, use `http`, for example: `http.get<string>("https://example.com")`.
+    - To do the same from the browser, use `http.browser`.
+    - To call your own server, you need neither: put `@public expose` in front of the function there, and just call it. If only some people may call it, use `expose` with `requires` instead.
+
+  localStorage, sessionStorage (state)
+    Laros doesn't have `localStorage`.
+    - To remember something in the browser, put `local mut` in front of a variable, for example: `local mut string theme = "light"`.
+
+  performance (dates)
+    Laros doesn't have `performance`.
+    - To measure how long something takes, call `time.elapsed()` before and after it, and subtract.
+
+  performance.now (dates)
+    Laros doesn't have `performance.now`.
+    - Write `time.elapsed` instead. It gives you a `Duration`, not a number of milliseconds.
+    Quick fix: time.elapsed
+
+  process.env (config)
+    Laros doesn't have `process.env`.
+    - List the variable in the `env` block of `app.config.lr`. Then you can read it by its name, for example: `env.apiKey`. If it's a secret, like a key, put `@masked` in front of it there. If the browser needs it, put `public` in front.
+
+  requestAnimationFrame (timers)
+    Laros doesn't have `requestAnimationFrame`.
+    - Use `everyFrame`, for example: `everyFrame (Duration step) { … }`. It runs again before each new frame, so you don't have to ask for the next one.
+
+  setInterval (timers)
+    Laros doesn't have `setInterval`.
+    - To run code again and again, use `every`, for example: `every(5s) { … }`. It stops by itself when the component goes away.
+    - To show a clock, use `sources.clock`, for example: `source Instant now = sources.clock(every: 1s)`.
+    - To load something again and again, use `poll`, for example: `load(id).poll(5s)`.
+    - To run a function on the server at certain times, put `@schedule` in front of it, for example: `@schedule("0 9 * * *")`.
+
+  clearInterval, clearTimeout (timers)
+    Laros doesn't have `clearInterval`.
+    - Keep the timer in a variable, and call `cancel` on it, for example: `hide?.cancel()`. When the component goes away, its timers stop by themselves.
+
+  setTimeout (timers)
+    Laros doesn't have `setTimeout`.
+    - To run code later in the browser, use `after`, for example: `after(3s) { … }`.
+    - To wait a moment in the middle of server code, use `sleep`, for example: `sleep(3s)`.
+    - To do something on the server once the answer is out, use `after response`, for example: `after response { … }`.
+
+  structuredClone (state)
+    You don't need `structuredClone` in Laros.
+    - Take it out and use the value itself. A value can't change behind your back, so you never have to copy it.
+
+  BigInt (numbers)
+    Laros doesn't have `BigInt`.
+    - For money, use `Money`. It's always exact, for example: `Money(19999, Inr)`.
+    - For other whole numbers, use `number`. It's exact for up to 15 digits.
+    - For something longer that you never calculate with, like an id, use a `string`.
+
+  Function (lambdas)
+    Laros doesn't have `Function`.
+    - To make a function without a name, write its parameters, an arrow and the result, for example: `(number v) => v + 1`.
+    - To run code that's in a text, there's no way: write it as normal code instead.
+
+  Proxy (effects)
+    Laros doesn't have `Proxy`.
+    - To do something when a value changes, use an `effect`, for example: `effect { … }`. It runs again whenever something it uses changes.
+    - To work a value out from others, use `derived`, for example: `derived number total = price * count`. It's always up to date.
+
+  Reflect (records)
+    Laros doesn't have `Reflect`.
+    - For a map, ask the map itself, for example: `prices.keys`.
+    - For a record, write out the fields you need, for example: `[todo.title, todo.note]`. It can't list them itself.
+
+  Symbol (unions)
+    Laros doesn't have `Symbol`.
+    - For a value that's one of a few, make a `union`, for example: `union Theme = Light | Dark`.
+    - For an id that nothing else has, use `random.id`, for example: `random.id()`.
+
+  WeakMap (maps)
+    Laros doesn't have `WeakMap`.
+    - Use a normal map, for example: `mut Map<string, number> seen = {}`. When you don't need an entry any more, take it out with `remove`.
+
+  WeakRef (state)
+    You don't need `WeakRef` in Laros.
+    - Take it out and use the value itself. Laros frees it as soon as nothing uses it any more.
+
+  eval (javascript)
+    Laros can't run code that's in a text.
+    - To choose what to do from a text, use a `match`, for example: `match (name) { "save" => save(); _ => cancel() }`.
+    - To read data from a text, use `json.parse`, for example: `json.parse<Todo>(text)`.
+
+  globalThis (stores)
+    Laros doesn't have `globalThis`.
+    - To use something that only a browser has, write `dom.window` instead.
+    - To share something between components, put it in a store, for example: `store Theme { … }`.
+    - To share a value that never changes, write it outside of any component, and import it where you need it.
+
+  process.argv (config)
+    Laros doesn't have `process.argv`.
+    - To give your app a setting from outside, list a variable in the `env` block of `app.config.lr`. Then you can read it by its name, for example: `env.apiKey`. If it's a secret, like a key, put `@masked` in front of it there.
+
+  process.cwd (sharing)
+    Laros doesn't have `process.cwd`.
+    - To use a picture, a video or a PDF of your project, import it, for example: `import hero from "./hero.png"`.
+    - To use a folder of Markdown files, make a `collection`, for example: `collection BlogPost from "content/blog/*.md" { string title }`.
+    - To get the folder the server runs in, import `cwd` in a server file: `import { cwd } from "node:process"`.
+
+  process.exit (errors)
+    Laros doesn't have `process.exit`.
+    - To leave a function early, use `return`.
+    - To stop because something is badly wrong, use `panic`, for example: `panic("no count")`.
+
+  process.on (errors)
+    You don't need `process.on` in Laros.
+    - Take it out. Errors that nobody handled end up in your log by themselves, and the server lets running requests finish before it stops.
+
+  process.stdout (logging)
+    Laros doesn't have `process.stdout`.
+    - To print something, use `log.info`, for example: `log.info("saved")`. To print a value, give it a name after the text, for example: `log.info("count", count: count)`.
+
+  process.nextTick, queueMicrotask (timers)
+    You don't need `process.nextTick` in Laros.
+    - To run something after this line, just write it in the next line.
+    - To run code later in the browser, use `after`, for example: `after(3s) { … }`.
+    - To do something on the server once the answer is out, use `after response`, for example: `after response { … }`.
+
+  createContext, useContext (stores)
+    `createContext` comes from React, and Laros doesn't need it.
+    - When several components need the same data, put it in a store, for example: `store Theme { … }`. Then put `<Theme>` around them, and add `uses Theme` to each one that needs it, for example: `component Card() uses Theme { … }`.
+
+  forwardRef (components)
+    `forwardRef` comes from React, and Laros doesn't need it.
+    - Write the component by itself, without `forwardRef` around it.
+
+  useCallback (functions)
+    `useCallback` comes from React, and Laros doesn't need it.
+    - Write a normal function inside the component, for example: `function void save() { … }`.
+
+  useEffect, useLayoutEffect (effects)
+    `useEffect` comes from React, and Laros doesn't need it.
+    - To run code when the component is on the page, use an `effect`, for example: `effect { … }`. It runs again whenever something it uses changes.
+    - To work a value out from others, use `derived`, for example: `derived number total = price * count`. It's always up to date.
+    - To load data, just call the function that loads it, right where you need the data.
+    - To make something once, like a chart, and keep it, use `mount`, for example: `mount Chart chart = Chart(canvas, options)`.
+
+  useMemo (state)
+    `useMemo` comes from React, and Laros doesn't need it.
+    - Put `derived` in front of the value, for example: `derived number total = price * count`. It's always up to date.
+
+  useReducer, useState (state)
+    `useReducer` comes from React, and Laros doesn't need it.
+    - Make a normal variable and put `mut` in front, for example: `mut number count = 0`. When you change it, the page updates by itself.
+
+  useRef (elements)
+    `useRef` comes from React, and Laros doesn't need it.
+    - To remember a value, make a normal variable with `mut` in front, for example: `mut number count = 0`.
+    - To get hold of an element on the page, use `ref` with the element's type, for example: `ref dom.HTMLInputElement box`.
+
+  React (components)
+    You don't need `React` in Laros.
+    - Take it out. Components and everything they need are part of the language.
+
+  props (components)
+    Laros doesn't have `props`.
+    - To read one, use the name of the parameter itself, for example: `title`.
+    - To add one, write it in the parentheses of the component, for example: `component Card(string title) { … }`.
+    Quick fix: by what stands there (line 1)
+
+  lambda (lambdas)
+    Laros doesn't have `lambda`.
+    - Write the parameters, an arrow and the result, for example: `(number v) => v + 1`.
+
+  None (null)
+    Laros doesn't have `None`.
+    - Write `null` instead.
+    Quick fix: null
+
+  nil, undefined (null)
+    Laros doesn't have `nil`.
+    - Write `null` instead. It's the only empty value there is.
+    Quick fix: by what stands there
+
+  print (logging)
+    Laros doesn't have `print`.
+    - To print something, use `log.info`, for example: `log.info("saved")`. To print a value, give it a name after the text, for example: `log.info("count", count: count)`.
+    - To print the page on paper, use `dom.window.print()`.
+
+  printf, println (logging)
+    Laros doesn't have `printf`.
+    - To print something, use `log.info`, for example: `log.info("saved")`. To print a value, give it a name after the text, for example: `log.info("count", count: count)`.
+
+  super (records)
+    Laros doesn't have `super`.
+    - Nothing inherits here. Put the one record inside the other, as a field, and use it through that field.
+
+  this (methods)
+    `this` doesn't mean anything here.
+    - In a component, use the name of the variable or function itself.
+    - In an `impl`, write `self` for the value that the function was called on.
+    Quick fix: by what stands there (line 1)
+
+=== F008, called name
+
+  memo (components)
+    `memo` comes from React, and Laros doesn't need it.
+    - Write the component by itself, without `memo` around it.
+
+  len (lists)
+    Laros doesn't have `len`.
+    - Put `.length` at the end instead, for example: `names.length`.
+
+  new (records)
+    You don't need `new` in Laros.
+    - To make a list, use square brackets: `[]` is an empty one.
+    - To make a map, use braces: `{}` is an empty one.
+    - To make a record, write its name and its fields, for example: `Todo { title: "Buy milk" }`.
+
+  not (conditions)
+    Laros doesn't have `not`.
+    - Put a `!` in front and the whole test in parentheses, for example: `if (!(a == b)) { … }`.
+
+  onDestroy (effects)
+    Laros doesn't have `onDestroy`.
+    - To clean up when the component goes away, add a `cleanup` to the effect, for example: `effect { … } cleanup { … }`.
+
+  onMount (effects)
+    Laros doesn't have `onMount`.
+    - To run code when the component is on the page, use an `effect`, for example: `effect { … }`. It runs again whenever something it uses changes.
+    - To make something once, like a chart, and keep it, use `mount`, for example: `mount Chart chart = Chart(canvas, options)`.
+
+  range (lists)
+    Laros doesn't have `range`.
+    - To count, use `List.range`, for example: `List.range(0, 10)`. That gives you 0 to 9.
+
+  require (sharing)
+    Laros doesn't have `require`.
+    - Import it at the top of the file, for example: `import { readFile } from "node:fs/promises"`.
+
+  str (texts)
+    Laros doesn't have `str`.
+    - Put the value into a string, for example: `"${count}"`.
+
+  typeof (types)
+    Laros doesn't have `typeof`.
+    - Check the type with `is`, for example: `value is string`.
+    - To check if there's a value at all, use `== null`, for example: `name == null`.
+    - To run code only in the browser, put it in an `effect`, for example: `effect { … }`.
+
+=== F008, element
+
+  Fragment (markup)
+    You don't need `Fragment` in Laros.
+    - Take it out and keep what's inside. You can put as many tags as you like under each other.
+
+=== F008, line
+
+  pass (other languages)
+    You don't need `pass` in Laros.
+    - Take it out. A block can simply be empty.
+
+=== F008, tag
+
+  f (texts)
+    A string doesn't need an `f` in front.
+    - Take it out, and put a `$` before each `{`, for example: `"hi ${name}"`.
+    Quick fix: by what stands there
+
+=== F008, behind is
+
+  None, nil, null, undefined (null)
+    `is` checks for a type or for a case of a union.
+    - To check for `null`, use `==`, for example: `name == null`.
+
+  "…" (values)
+    `is` checks for a type or for a case of a union.
+    - To compare with a text, use `==`, for example: `plan == "free"`.
+    - If it's a case of a union, write its name without quotes, for example: `plan is Free`.
+
+=== F024, import
+
+  import type (sharing)
+    You don't need `type` in an import.
+    - Write `import` instead. A type is imported like everything else.
+    Quick fix: import
+
+  type (sharing)
+    You don't need `type` in an import.
+    - Take it out. A type is imported like everything else.
+    Quick fix: takes it out
+
+  import X from (sharing)
+    This name needs braces around it.
+    - Put it between `{` and `}`, for example: `import { Card } from "~/ui/card.component"`. Only a package or a file like a picture or a PDF can go without them.
+
+  from (sharing)
+    In Laros, an import starts with `import`.
+    - Say what you need, and then which file it's in, for example: `import { todos } from "./todos"`.
+
+  #include, use, using (sharing)
+    Laros writes `import`, not `#include`.
+    - Say what you need, and then which file it's in, for example: `import { todos } from "./todos"`.
+
+  package (sharing)
+    You don't need `package` in Laros.
+    - Take this line out. Other files find this one by its name and its folder.
+
+  next, react, react-dom, svelte, vue (components)
+    You don't need `next` in Laros.
+    - Take this import out. Components and everything they need are part of the language.
+    Quick fix: by what stands there
+
+  next/image (components)
+    You don't need `next/image` in Laros.
+    - Take this import out. `<Image>` is part of Laros, so you can just use it.
+    Quick fix: by what stands there
+
+  next/link (markup)
+    You don't need `next/link` in Laros.
+    - Take this import out, and use a normal link, for example: `<a href="/blog">Blog</a>`.
+
+  next/head (pages)
+    You don't need `next/head` in Laros.
+    - Take this import out, and set the title in a `head` block, for example: `head { title: "Home" }`.
+
+=== F034, type
+
+  Double, Float, Int, Integer, Long, Number, double, float, i32, int, integer, isize, long, num, short, uint, usize, and others by their spelling (types)
+    Laros has just one type for numbers, so there's no `Double`.
+    - Write `number` instead.
+    Quick fix: number
+
+  decimal (numbers)
+    Laros has just one type for numbers, so there's no `decimal`.
+    - For money, use `Money`, for example: `Money<Inr> price`. It's always exact.
+    - For anything else, write `number` instead.
+    Quick fix: number (line 2)
+
+  byte (types)
+    Laros has just one type for numbers, so there's no `byte`.
+    - For raw data, like a file, use `Bytes`, for example: `Bytes picture`.
+    - For a small number, write `number` instead.
+
+  Char, String, char, str (types)
+    Laros doesn't have a type `Char`.
+    - Write `string` instead.
+    Quick fix: string
+
+  Boolean, bool (types)
+    Laros doesn't have a type `Boolean`.
+    - Write `boolean` instead.
+    Quick fix: boolean
+
+  Array, ArrayList, ReadonlyArray, Vec (lists)
+    Laros doesn't have a type `Array`.
+    - Write `List` instead.
+    Quick fix: List
+
+  HashSet (lists)
+    Laros doesn't have a type `HashSet`.
+    - Write `Set` instead.
+    Quick fix: Set
+
+  Dict, Dictionary, HashMap, Record (maps)
+    Laros doesn't have a type `Dict`.
+    - To look values up by a key, write `Map` instead.
+    - If you already know all the keys, make a record with a field for each, for example: `record User { string name }`.
+    Quick fix: Map (line 1)
+
+  any, unknown (types)
+    Laros doesn't have a type for just anything.
+    - Write the type that the value really has.
+    - To allow a few different types, make a `union` of them, for example: `union Value = string | number`.
+    - If it's JSON and could be anything, use `Json`, for example: `Json answer`.
+    - To write a function that works with every type, put a `T` after its name, for example: `function T? first<T>(List<T> items) { … }`.
+
+  Object, object (records)
+    Laros doesn't have a type `Object`.
+    - If you know its fields, make a record with them, for example: `record User { string name }`.
+    - If you don't know the names in it yet, use a map, for example: `Map<string, number> prices`.
+
+  Omit, Partial, Pick (records)
+    Laros can't make a type out of another one.
+    - Make a record with just the fields you need, for example: `record UserName { string name }`.
+    - If a field may be missing, put a `?` after its type, for example: `record UserChange { string? name }`.
+
+  Readonly (types)
+    You don't need `Readonly` in Laros.
+    - Take it out, and keep only the type inside it. A value can't change anyway, unless you put `mut` in front of it.
+
+  None, Option, Optional, nil, undefined (null)
+    Laros doesn't have a type `None`.
+    - If the value can be empty, put a `?` after its type, for example: `string?`.
+    - If a function gives nothing back, write `void`, for example: `function void save() { … }`.
+
+  Self (methods)
+    `Self` only works inside an `interface`.
+    - Write the name of the type itself.
+
+  Date (dates)
+    Laros doesn't have a type `Date`.
+    - For a moment, use `Instant`, for example: `Instant createdAt`.
+    - For a day, use `PlainDate`, for example: `PlainDate birthday`.
+    - For a time on the clock, use `PlainTime`, for example: `PlainTime opensAt`.
+
+  Error (errors)
+    Laros doesn't have a type `Error`.
+    - Make a `union` of the things that can go wrong, for example: `union LoadError = NotFound | Offline`.
+    - For an error from a package or the browser, use `JsError`, for example: `Result<string, JsError>`.
+
+  Function (lambdas)
+    Laros doesn't have a type `Function`.
+    - Write what goes in, an arrow and what comes out, for example: `(number) => string`.
+
+  Intl (formatting)
+    Laros doesn't have a type `Intl`.
+    - Call `format` right where you show the text, for example: `format.money(total)`. There's nothing to keep in a variable.
+
+  JSON (json)
+    Laros doesn't have a type `JSON`.
+    - Write `Json` instead.
+    Quick fix: Json
+
+  Promise (waiting)
+    You don't need `Promise` in Laros.
+    - In server code, write only the type inside it. Laros waits for the result by itself.
+    - In a component, use `Async` for something that's still loading, for example: `Async<string> name = loadName()`.
+
+  RegExp (texts)
+    Laros doesn't have a type `RegExp`.
+    - Write `Regex` instead.
+    Quick fix: Regex
+
+  TextDecoder, TextEncoder (texts)
+    Laros doesn't have a type `TextDecoder`.
+    - To turn text into bytes, call `Bytes.from` right where you need them, for example: `Bytes.from(text)`.
+    - To turn bytes into text, call `string.from`, for example: `string.from(bytes)`.
+
+  URL (addresses)
+    Laros doesn't have a type `URL`.
+    - Write `Url` instead.
+    Quick fix: Url
+
+  URLSearchParams (addresses)
+    Laros doesn't have a type `URLSearchParams`.
+    - Use the whole address, for example: `Url url`. You can ask it for `url.query`.
+
+  BigInt (numbers)
+    Laros doesn't have a type `BigInt`.
+    - For money, use `Money`. It's always exact, for example: `Money<Inr> price`.
+    - For other whole numbers, use `number`. It's exact for up to 15 digits.
+    - For something longer that you never calculate with, like an id, use a `string`.
+
+  Symbol (unions)
+    Laros doesn't have a type `Symbol`.
+    - For a value that's one of a few, make a `union`, for example: `union Theme = Light | Dark`.
+    - For an id that nothing else has, use a `string`, and make it with `random.id()`.
+
+  WeakMap (maps)
+    Laros doesn't have a type `WeakMap`.
+    - Use a normal map, for example: `Map<string, number> seen`. When you don't need an entry any more, take it out with `remove`.
+
+  WeakRef (state)
+    You don't need `WeakRef` in Laros.
+    - Take it out, and keep only the type inside it. Laros frees a value as soon as nothing uses it any more.
+
+  Proxy (effects)
+    Laros doesn't have a type `Proxy`.
+    - To do something when a value changes, use an `effect`, for example: `effect { … }`. It runs again whenever something it uses changes.
+    - To work a value out from others, use `derived`, for example: `derived number total = price * count`. It's always up to date.
+
+  Reflect (records)
+    Laros doesn't have a type `Reflect`.
+    - For a map, ask the map itself, for example: `prices.keys`.
+    - For a record, write out the fields you need, for example: `[todo.title, todo.note]`. It can't list them itself.
+
+  CanvasRenderingContext2D, HTMLDivElement, and others by their spelling (elements)
+    `CanvasRenderingContext2D` needs a `dom.` in front.
+    - Write `dom.CanvasRenderingContext2D` instead. Everything that only a browser has starts with `dom.`.
+    Quick fix: dom.CanvasRenderingContext2D, dom.HTMLDivElement
+
+  AnimationEvent, BeforeUnloadEvent, ClipboardEvent, CompositionEvent, DragEvent, FocusEvent, InputEvent, KeyboardEvent, MouseEvent, PointerEvent, SubmitEvent, ToggleEvent, TouchEvent, TransitionEvent, UIEvent, WheelEvent (elements)
+    `AnimationEvent` needs a `dom.` in front.
+    - Write `dom.AnimationEvent` instead. Everything that only a browser has starts with `dom.`.
+    Quick fix: by what stands there
+
+  FormEvent (elements)
+    Laros doesn't have a type `FormEvent`.
+    - For the event when a form is sent, write `dom.SubmitEvent` instead.
+    - For the event when someone types, write `dom.InputEvent` instead.
+    Quick fix: by what stands there (line 1)
+
+  ChangeEvent, SyntheticEvent (elements)
+    Laros doesn't have a type `ChangeEvent`.
+    - Write `dom.Event` instead.
+    - If you only want what someone typed, you don't need the event. Use `field`, for example: `<input field=@{title} aria-label="Title" />`.
+
+  JSX.Element, ReactChild, ReactElement, ReactNode, ReactPortal (components)
+    Laros doesn't have a type `JSX.Element`.
+    - Write `Markup` instead.
+    Quick fix: Markup
+
+  FC, FunctionComponent, React.Component, VFC (components)
+    You don't need React's types in Laros.
+    - Write the component with its parameters, for example: `component Card(string title) { … }`.
+
+  PropsWithChildren (components)
+    You don't need React's types in Laros.
+    - Give the component a parameter for what goes inside it, for example: `component Card(Markup children) { … }`.
+
+  ForwardedRef, MutableRefObject, RefObject (elements)
+    You don't need React's types in Laros.
+    - To hold an element of the page, use `ref` with the element's type, for example: `ref dom.HTMLInputElement box`.
+    - To remember a value, make a normal variable with `mut` in front, for example: `mut number count = 0`.
+
+  Dispatch, SetStateAction, and others by their spelling (functions)
+    You don't need React's types in Laros.
+    - Write what the function takes, an arrow and what it gives back, for example: `(number) => void`.
+
+  CSSProperties, ComponentProps, ComponentPropsWithRef, ComponentPropsWithoutRef, ComponentType, HTMLAttributes, JSXElementConstructor, React, and others by their spelling (components)
+    You don't need React's types in Laros.
+    - Give the component a parameter for each thing it needs, for example: `component Card(string title) { … }`.
+
+=== F056, called word
+
+  after (timers)
+    `after` isn't a function.
+    - Write the time in parentheses and then a block, for example: `after(3s) { … }`.
+
+  derived (state)
+    `derived` isn't a function.
+    - Put it in front of a variable, for example: `derived number total = price * count`. It's always up to date.
+
+  effect (effects)
+    `effect` isn't a function.
+    - Write a block right after it, for example: `effect { … }`. It runs again whenever something it uses changes.
+
+  every (timers)
+    `every` isn't a function.
+    - Write the time in parentheses and then a block, for example: `every(5s) { … }`.
+
+  everyFrame (timers)
+    `everyFrame` isn't a function.
+    - Give the time since the last frame a name, and then write a block, for example: `everyFrame (Duration step) { … }`.
+
+  mount (effects)
+    `mount` isn't a function.
+    - To run code when the component is on the page, use an `effect`, for example: `effect { … }`. It runs again whenever something it uses changes.
+    - To make something once, like a chart, and keep it, use `mount`, for example: `mount Chart chart = Chart(canvas, options)`.
+
+  ref (elements)
+    `ref` isn't a function.
+    - To remember a value, make a normal variable with `mut` in front, for example: `mut number count = 0`.
+    - To get hold of an element on the page, use `ref` with the element's type, for example: `ref dom.HTMLInputElement box`.
+
+=== S003, comment
+
+  #, /*, // (comments)
+    A comment doesn't start with `#` in Laros.
+    - Write it between `<!--` and `-->`, for example: `<!-- a comment -->`.
+    Quick fix: by what stands there
+
+=== S152, behind type
+
+  [] (lists)
+    Laros doesn't write a list's type with `[]`.
+    - Write `List` with the type of its items, for example: `List<string>`.
+    Quick fix: by what stands there
+
+  | null, | undefined (null)
+    You don't need `| null` in Laros.
+    - Put a `?` after the type instead, for example: `string?`.
+    Quick fix: by what stands there
+
+  | (unions)
+    You can't join types with a `|` here.
+    - For one of a few choices, make a `union` first, for example: `union Theme = Light | Dark`. Then write its name here.
+    - For one of a few types, make a `union` of them first, for example: `union Value = string | number`.
+
+=== S159, statement
+
+  elif, elseif, elsif (conditions)
+    Laros doesn't have `elif`.
+    - Write `else if` instead.
+    Quick fix: else if
+
+  unless (conditions)
+    Laros doesn't have `unless`.
+    - Use `if`, put a `!` in front and the whole test in parentheses, for example: `if (!(a == b)) { … }`.
+
+  then (conditions)
+    You don't need `then` in Laros.
+    - Take it out. The code goes in braces right after the test. A value goes there without braces, for example: `if (open) "yes" else "no"`.
+    Quick fix: by what stands there
+
+  switch (match)
+    Laros calls this a `match`, not a `switch`.
+    - Write each case with an arrow after it, for example: `match (plan) { Free => "free"; Pro => "pro" }`. You don't need `break`, because only one case ever runs.
+
+  foreach (loops)
+    Laros doesn't have `foreach`.
+    - Use `for`, and put the type in front of the name, for example: `for (Task task of tasks) { … }`.
+
+  until (loops)
+    Laros doesn't have `until`.
+    - Use `while`, put a `!` in front and the whole test in parentheses, for example: `while (!(a == b)) { … }`.
+
+  loop (loops)
+    Laros doesn't have `loop`.
+    - Use a `while` that never ends by itself, for example: `while (true) { … }`. You get out of it with `break`.
+
+  do (loops)
+    Laros doesn't have `do`.
+    - Use a `while` that never ends by itself, and get out of it with `break`, for example: `while (true) { …; if (!open) { break } }`.
+
+  goto (other languages)
+    Laros doesn't have `goto`.
+    - To run something again, use a loop, for example: `while (true) { … }`.
+    - To leave a loop early, use `break`. To skip to its next round, use `continue`.
+    - To leave a function early, use `return`.
+
+  catch, try (errors)
+    Laros doesn't have `try` and `catch`.
+    - A function that can fail gives back either its result or an error. Handle both with a `match`, for example: `match (load()) { Ok(todo) => todo.title; Err(error) => "failed" }`.
+    - To pass the error on to whoever called you, put a `?` after the call, for example: `load()?`.
+
+  throw (errors)
+    Laros doesn't have `throw`.
+    - To say that something went wrong, give the error back, for example: `return Err(NotFound)`. Whoever calls the function then decides what to do.
+    - In a component, hand it on with `raise` in the `match`, for example: `Failed(error) => raise error`.
+    - To stop because something is badly wrong, use `panic`, for example: `if (count < 0) { panic("no count") }`.
+
+  assert (tests)
+    `assert` only works in a `test`.
+    - To stop because something is badly wrong, use `panic`, for example: `if (count < 0) { panic("no count") }`.
+    - To check your code, put the `assert` in a test, for example: `test "adds" { assert 1 + 1 == 2 }`.
+
+  yield (waiting)
+    Laros doesn't have `yield`.
+    - To give back a whole list, fill it in a loop and `return` it at the end.
+    - To give back one piece after the other while the function still runs, let it give a `Stream`, and hand over each piece with `send`.
+
+  del, delete (maps)
+    Laros doesn't have `del`.
+    - To take something out of a map, use `remove`, for example: `prices.remove(key)`.
+    - To take something out of a list, use `removeAt` and its position, for example: `names.removeAt(0)`.
+    - To empty a field or a variable that can be `null`, set it to `null`, for example: `name = null`.
+
+  with (values)
+    A line can't start with `with` in Laros.
+    - Put the value in a variable first, for example: `Todo todo = load()`. Then use it in the lines below.
+
+  let, var (values)
+    You don't need `let` in Laros.
+    - Start with the type instead, and put `mut` in front if it changes later, for example: `mut number total = 0`.
+
+  auto, const, val (values)
+    You don't need `auto` in Laros.
+    - Start with the type instead, for example: `number total = 0`. It can't change later, unless you put `mut` in front.
+
+  final (values)
+    You don't need `final` in Laros.
+    - Take it out. A value can't change anyway, unless you put `mut` in front.
+    Quick fix: takes it out
+
+  let … else (null)
+    Laros doesn't have `let … else`.
+    - Put the value in a variable of its own, and then check that for `null`, for example: `string? found = name`, and below it `if (found == null) { return }`. After these two lines, `found` can't be `null` any more.
+    - If a call can fail, put a `?` after it to pass the error on, for example: `string text = load()?`.
+
+  end (other languages)
+    In Laros, a block ends with a `}`.
+    - Write `}` instead of `end`.
+
+=== S159, arm
+
+  case (match)
+    You don't need `case` in a `match`.
+    - Take it out, and write an arrow instead of the `:`, for example: `Free => "free"`.
+    - For several at once, put a `|` between them, for example: `Pro | Team => "paid"`.
+
+  default (match)
+    A `match` doesn't have a `default`.
+    - To handle all other texts or numbers at once, use `_`, for example: `_ => "other"`.
+    - For the cases of a union, write every case out. Then Laros tells you when one is missing.
+
+=== S159, declaration
+
+  def, fn, fun, func (functions)
+    Laros writes `function`, not `def`.
+    - Write `function`, then what it gives back, its name and its parameters, for example: `function number total(number price) { … }`. If it gives nothing back, write `void`.
+
+  abstract class, class, data class (records)
+    Laros doesn't have `abstract class`.
+    - To keep data together, make a `record`, for example: `record User { string name }`.
+    - To give a record functions of its own, add an `impl`, for example: `impl User { … }`.
+    - To share data between components, make a `store`, for example: `store Cart { … }`.
+    - To show something on the page, make a `component`, for example: `component Card(string title) { … }`.
+    - To say what several types can do, make an `interface`, for example: `interface Shape { … }`.
+
+  struct (records)
+    Laros calls this a `record`, not a `struct`.
+    - Put the type of each field in front of its name, for example: `record User { string name }`.
+
+  enum (unions)
+    Laros calls this a `union`, not an `enum`.
+    - List the choices with a `|` between them, for example: `union Color = Red | Green`.
+
+  type (types)
+    Laros doesn't have `type`.
+    - For something with fields, use `record`, for example: `record User { string name }`.
+    - For what a component needs, write it as the component's parameters, for example: `component Card(string title) { … }`.
+    - For one of a few choices, use `union`, for example: `union Color = Red | Green`.
+    - For an id or something like it that shouldn't get mixed up with others, use `newtype`, for example: `newtype UserId(string)`.
+    - For a function, write its type right where you need it, for example: `(number) => string`.
+
+  protocol, trait (methods)
+    Laros calls this an `interface`, not a `protocol`.
+    - Write `interface` instead.
+
+  mod, module, namespace (sharing)
+    You don't need `mod` in Laros.
+    - Put the code in a file of its own. Other files then import what they need from it, for example: `import { todos } from "./todos"`.
+    - If the code is in a file of its own already, just take this line out.
+
+  export * from, export { … } (sharing)
+    You don't need a list of what a file shares.
+    - To pass on something from another file, take it out. Other files import it right from the file it's in, for example: `import { todos } from "./todos"`.
+    - In most files, take it out. Everything in them is shared already.
+    - In a server, client or worker file, put `export` in front of each function instead, for example: `export function void save() { … }`.
+
+  default, export default (sharing)
+    You don't need `default` in Laros.
+    - In most files, take it out. Other files import this by its name.
+    - In a server, client or worker file, write `export` instead, for example: `export function void save() { … }`.
+    - If only a name comes after it, take out the whole line.
+
+  pub, public (sharing)
+    You don't need `pub` in Laros.
+    - In most files, take it out. Everything in them is shared already.
+    - In a server, client or worker file, write `export` instead, for example: `export function void save() { … }`.
+    - To let the browser call a function in a server file, write `@public expose` instead, for example: `@public expose function void save() { … }`.
+
+  private, protected (sharing)
+    Laros doesn't have `private`.
+    - Take it out. In most files, nothing can be hidden. In a server, client or worker file, a function is private as long as it has no `export` or `expose` in front.
+    Quick fix: takes it out
+
+  async (waiting)
+    You don't need `async` in Laros.
+    - Take it out. A function that waits for something doesn't need a word for it.
+    Quick fix: takes it out
+
+  static (methods)
+    Laros doesn't have `static`.
+    - Write it outside of the type, as a normal function or value.
+    - If it's outside of a type already, just take the word out.
+
+  readonly (values)
+    You don't need `readonly` in Laros.
+    - Take it out. Nothing can change anyway, unless the variable that holds it has `mut` in front.
+    Quick fix: takes it out
+
+  abstract (methods)
+    Laros doesn't have `abstract`.
+    - To say what several types can do, make an `interface`, for example: `interface Shape { … }`.
+    - If the function has a body, just take the word out.
+
+  declare, extern (sharing)
+    Laros doesn't have `declare`.
+    - To use something from an npm package, just import it, for example: `import { nanoid } from "nanoid"`.
+    - If the types of a package aren't enough, write a TypeScript file in the folder `bindings/`, and import it from there.
+
+  case, data, inline, inner, internal, open, override, partial, sealed, suspend, unsafe, value, virtual (other languages)
+    Laros doesn't have `case`.
+    - Take it out.
+    Quick fix: takes it out
+
+  #[derive(…)] (records)
+    You don't need `#[…]` in Laros.
+    - Take it out. You can compare, copy and print a record without it.
+    Quick fix: takes it out
+
+  #[test] (tests)
+    Laros doesn't have `#[test]`.
+    - Put the code in a `test` and give it a name, for example: `test "adds two numbers" { … }`.
+
+=== S159, before
+
+  not (conditions)
+    Laros doesn't have `not`.
+    - Put a `!` in front and the whole test in parentheses, for example: `if (!(a == b)) { … }`.
+
+  typeof (types)
+    Laros doesn't have `typeof`.
+    - Check the type with `is`, for example: `value is string`.
+    - To check if there's a value at all, use `== null`, for example: `name == null`.
+    - To run code only in the browser, put it in an `effect`, for example: `effect { … }`.
+
+  new (records)
+    You don't need `new` in Laros.
+    - For a class from a package, take it out.
+    - For a record, write its name and its fields, for example: `Todo { title: "Buy milk" }`.
+
+  new Map (maps)
+    You don't need `new` to make a map.
+    - For an empty one, write `{}`.
+    - To start with some entries, write them in braces, for example: `{ "tea": 3 }`.
+    - If you have a list of entries, use `Map.from`, for example: `Map.from(entries)`.
+
+  new Set (lists)
+    You don't need `new` to make a set.
+    - For an empty one, write `Set()`.
+    - To start with some values, write them in the parentheses, for example: `Set("a", "b")`.
+    - If you have a list, use `Set.from`, for example: `Set.from(names)`.
+
+  async (waiting)
+    You don't need `async` in Laros.
+    - Take it out. A function that waits for something doesn't need a word for it.
+    Quick fix: takes it out
+
+  function (lambdas)
+    You only need `function` for a function with a name.
+    - Write the parameters, an arrow and the result, for example: `(number v) => v + 1`.
+
+  |v| (lambdas)
+    Laros puts a function's parameters in parentheses, not between `|`.
+    - Write the parameters, an arrow and the result, for example: `(number v) => v + 1`.
+
+  move, || (lambdas)
+    Laros puts a function's parameters in parentheses, even when there are none.
+    - Write `()`, an arrow and what it does, for example: `() => save()`.
+
+  & (values)
+    You don't need `&` in Laros.
+    - Take it out, and use the value itself.
+    Quick fix: takes it out
+
+  &mut (values)
+    A function can't change what you give it.
+    - Let it give back the new value, and set it yourself, for example: `names = cleaned(names)`.
+
+  ~ (numbers)
+    Laros doesn't have `~`.
+    - To flip all the bits of a number, use `math.bitNot`, for example: `math.bitNot(a)`.
+    - To drop what's after the decimal point, use `math.trunc`, for example: `math.trunc(3.7)`.
+
+  $state (state)
+    `$state` comes from Svelte, and Laros doesn't need it.
+    - Make a normal variable and put `mut` in front, for example: `mut number count = 0`. When you change it, the page updates by itself.
+
+  $derived (state)
+    `$derived` comes from Svelte, and Laros doesn't need it.
+    - Put `derived` in front of the value, for example: `derived number total = price * count`. It's always up to date.
+
+  $effect (effects)
+    `$effect` comes from Svelte, and Laros doesn't need it.
+    - Put the code in an `effect` block, for example: `effect { … }`. It runs again whenever something it uses changes.
+
+  $props (components)
+    `$props` comes from Svelte, and Laros doesn't need it.
+    - Write each one as a parameter of the component, for example: `component Card(string title) { … }`.
+
+=== S159, between
+
+  and (conditions)
+    Laros doesn't have `and`.
+    - Write `&&` instead.
+    Quick fix: &&
+
+  or (conditions)
+    Laros doesn't have `or`.
+    - Between two tests, write `||` instead.
+    - To use something else when it's `null`, write `??`, for example: `name ?? "none"`.
+    Quick fix: || (line 1)
+
+  === (values)
+    Laros only has `==`, not `===`.
+    - Write `==` instead. It never converts types here, so there's no need for a stricter one.
+    Quick fix: ==
+
+  !== (values)
+    Laros only has `!=`, not `!==`.
+    - Write `!=` instead. It never converts types here, so there's no need for a stricter one.
+    Quick fix: !=
+
+  <> (values)
+    Laros doesn't have `<>`.
+    - Write `!=` instead.
+    Quick fix: !=
+
+  =! (values)
+    Laros doesn't have `=!`.
+    - To check that two things are different, write `!=` instead.
+    - To turn a `true` into a `false` and the other way round, put a space in between, for example: `open = !open`.
+    Quick fix: != (line 1)
+
+  instanceof (types)
+    Laros doesn't have `instanceof`.
+    - Write `is` instead.
+    Quick fix: is
+
+  in (lists)
+    You can't check with `in` if something is there.
+    - Use `has`, for example: `names.has(name)`. It works for lists, sets and maps.
+    - In a text, use `includes`, for example: `text.includes("a")`.
+
+  not in (lists)
+    Laros doesn't have `not in`.
+    - Use `has` and put a `!` in front, for example: `!names.has(name)`. It works for lists, sets and maps.
+    - In a text, do the same with `includes`, for example: `!text.includes("a")`.
+
+  is not (types)
+    Laros doesn't have `is not`.
+    - To check that two values are different, use `!=`, for example: `name != null`.
+    - To check that something has another type, put a `!` in front and the whole test in parentheses, for example: `!(value is string)`.
+
+  as (types)
+    You can't change the type of a value with `as`.
+    - If it has that type already, just take the `as` out.
+    - If it comes from JSON, say the type when you read it, for example: `json.parse<Todo>(text)`.
+    - If it could have one of several types, check which one it is, for example: `if (value is string) { … }`.
+    - To turn a number into text, put it into a string, for example: `"${count}"`.
+    - To turn text into a number, use `number.parse`, for example: `number.parse(text)`.
+    - To make an id or something like it, write its type around the value, for example: `UserId("u_1")`.
+
+  satisfies (types)
+    You don't need `satisfies` in Laros.
+    - Take it out, and write the type in front of the variable's name, for example: `Theme theme = Light`.
+
+  ? : (conditions)
+    Laros doesn't have `? :`.
+    - Use `if` and `else`. They can give you a value, too, for example: `if (open) "yes" else "no"`.
+
+  ?: (null)
+    Laros doesn't have `?:`.
+    - Write `??` instead.
+    Quick fix: ??
+
+  ?-> (null)
+    Laros doesn't have `?->`.
+    - Write `?.` instead.
+    Quick fix: ?.
+
+  -> (values)
+    Laros doesn't have `->`.
+    - To get a field or a function of a value, write `.` instead, for example: `user.name`.
+    - For a function without a name, or after a case in a `match`, write `=>` instead, for example: `(number v) => v + 1`.
+
+  :: (values)
+    Laros doesn't have `::`.
+    - Write `.` instead, for example: `Plan.Free`.
+    - In front of a `<`, just take it out, for example: `json.parse<Todo>(text)`.
+    - Laros's own types need nothing in front of them, for example: `string`.
+    Quick fix: by what stands there (line 1)
+
+  ** (numbers)
+    Laros doesn't have `**`.
+    - Use `math.pow`, for example: `math.pow(2, 8)`.
+
+  & (numbers)
+    Laros doesn't have a single `&`.
+    - To check two things at once, use `&&`, for example: `open && ready`.
+    - To work with bits, use `math.bitAnd`, for example: `math.bitAnd(a, b)`.
+
+  | (numbers)
+    Laros doesn't have a single `|` between two values.
+    - To check if at least one of two things is true, use `||`, for example: `open || ready`.
+    - To work with bits, use `math.bitOr`, for example: `math.bitOr(a, b)`.
+
+  ^ (numbers)
+    Laros doesn't have `^`.
+    - To raise a number to a power, use `math.pow`, for example: `math.pow(2, 8)`.
+    - To work with bits, use `math.bitXor`, for example: `math.bitXor(a, b)`.
+
+  << (numbers)
+    Laros doesn't have `<<`.
+    - To work with bits, use `math.shiftLeft`, for example: `math.shiftLeft(a, 2)`.
+    - To add something to a list, use `append`, for example: `names.append(name)`.
+
+  >> (numbers)
+    Laros doesn't have `>>`.
+    - To work with bits, use `math.shiftRight`, for example: `math.shiftRight(a, 2)`.
+
+  >>> (numbers)
+    Laros doesn't have `>>>`.
+    - To work with bits, use `math.shiftRightUnsigned`, for example: `math.shiftRightUnsigned(a, 2)`.
+
+  .., ..= (loops)
+    Laros doesn't have `..`.
+    - To count, use `List.range`, for example: `List.range(0, 10)`. That gives you 0 to 9. To get the 10, too, write `List.range(0, 11)`.
+    - To check if a number is between two others, use `>=` and `<=`, for example: `x >= 1 && x <= 10`.
+    - To get a part of a list, use `skip` and `take`, for example: `names.skip(1).take(3)`.
+
+  := (values)
+    Laros doesn't have `:=`.
+    - To make a new variable, start with its type, for example: `number total = 0`.
+    - To change one you already have, use `=`, for example: `total = 0`.
+
+  ??= (null)
+    Laros doesn't have `??=`.
+    - Write it out, for example: `name = name ?? "none"`.
+
+  ||= (conditions)
+    Laros doesn't have `||=`.
+    - Write it out, for example: `open = open || ready`.
+    - To use something else when it's `null`, write `??`, for example: `name = name ?? "none"`.
+
+  &&= (conditions)
+    Laros doesn't have `&&=`.
+    - Write it out, for example: `open = open && ready`.
+
+  **= (numbers)
+    Laros doesn't have `**=`.
+    - Write it out, for example: `size = math.pow(size, 2)`.
+
+  &= (numbers)
+    Laros doesn't have `&=`.
+    - Write it out, for example: `flags = math.bitAnd(flags, 4)`.
+
+  |= (numbers)
+    Laros doesn't have `|=`.
+    - Write it out, for example: `flags = math.bitOr(flags, 4)`.
+
+  ^= (numbers)
+    Laros doesn't have `^=`.
+    - Write it out, for example: `flags = math.bitXor(flags, 4)`.
+
+  <<= (numbers)
+    Laros doesn't have `<<=`.
+    - Write it out, for example: `flags = math.shiftLeft(flags, 4)`.
+
+  >>= (numbers)
+    Laros doesn't have `>>=`.
+    - Write it out, for example: `flags = math.shiftRight(flags, 4)`.
+
+  >>>= (numbers)
+    Laros doesn't have `>>>=`.
+    - Write it out, for example: `flags = math.shiftRightUnsigned(flags, 4)`.
+
+=== S159, behind
+
+  ++ (values)
+    Laros doesn't have `++`.
+    - To add 1, use `+=` on a line of its own, for example: `count += 1`.
+    Quick fix: by what stands there
+
+  -- (values)
+    Laros doesn't have `--`.
+    - To take 1 away, use `-=` on a line of its own, for example: `count -= 1`.
+    Quick fix: by what stands there
+
+  ! (null)
+    Laros doesn't have a `!` after a value.
+    - If you know that it's never `null` here, say why, for example: `name.orBug("checked before")`.
+    - If it can be `null`, check that first, for example: `if (name != null) { … }`.
+    - To use something else when it's `null`, write `??`, for example: `name ?? "none"`.
+    - To read a field only when there's a value, write `?.`, for example: `user?.name`.
+
+  ?.( (null)
+    `?.` only works in front of a name.
+    - If it's an event of your component, just call it, for example: `closed()`. If nobody listens, nothing happens.
+    - Anything else, check for `null` first, for example: `if (save != null) { save() }`.
+
+  ?.[ (null)
+    `?.` only works in front of a name.
+    - Check for `null` first, for example: `if (names != null) { … }`.
+
+  !(, ![ (null)
+    Laros doesn't have a `!` there.
+    - If you know that it's never `null` here, say why, for example: `names.orBug("checked before")`.
+    - If it can be `null`, check that first, for example: `if (names != null) { … }`.
+    - If it's a macro from Rust, take out the `!`, and call it like any other function.
+
+  vec! (lists)
+    Laros doesn't have macros.
+    - Write the list itself, for example: `[1, 2, 3]`.
+
+=== S159, lambda
+
+  -> (lambdas)
+    Laros writes this arrow with a `=`.
+    - Write `=>` instead.
+    Quick fix: =>
+
+=== S159, list
+
+  ... (lists)
+    Laros doesn't have `...`.
+    - To add something at the end of a list, use `appended`, for example: `names.appended(name)`.
+    - To add something at the start, use `prepended`, for example: `names.prepended(name)`.
+    - To put two lists together, use `appendedAll`, for example: `names.appendedAll(more)`.
+    - To turn a set into a list, ask it for its `items`, for example: `tags.items`.
+    - To copy a list, just use it as it is. A value can't change behind your back.
+
+=== S159, record
+
+  ... (records)
+    Laros doesn't have `...`.
+    - To copy a record and change some of its fields, use `with`, for example: `todo.with(done: true)`.
+    - To copy a map and change one entry, use `with`, too, for example: `prices.with("tea", 3)`.
+
+=== S159, call
+
+  ... (functions)
+    Laros doesn't have `...`.
+    - Pass the list itself, for example: `sum(values)`.
+    - To get the largest or the smallest value, ask the list, for example: `prices.max()`.
+    - To add a whole list to another, use `appendAll`, for example: `names.appendAll(more)`.
+
+=== S159, unit
+
+  % (numbers)
+    Laros writes a percentage with `pct`, not with `%`.
+    - Put `pct` right after the number, for example: `40pct`.
+    Quick fix: by what stands there
+
+=== S159, top
+
+  "use client" (server)
+    You don't need `"use client"` in Laros.
+    - Take it out. Laros works out by itself what has to run in the browser.
+    Quick fix: takes it out
+
+  "use server" (server)
+    You don't need `"use server"` in Laros.
+    - Put the function in a file whose name ends in `.server.lr`, and write `@public expose` in front of it, for example: `@public expose function void save() { … }`. Then every browser can call it.
+    - If only some people may call it, write `requires` instead of `@public`, for example: `expose function void save() requires Viewer { … }`.
+
+  "use strict" (javascript)
+    You don't need `"use strict"` in Laros.
+    - Take it out. Laros is always strict.
+    Quick fix: takes it out
+
+  <script> (components)
+    You don't need a `<script>` in Laros.
+    - Put the code and the tags together in a component, for example: `component Counter() { … }`.
+
+=== S159, markup word
+
+  @foreach (loops)
+    Laros writes `@for`, not `@foreach`.
+    - Write the type of the items, a name for each and a key, for example: `@for (Task task of tasks; key task.id) { … }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.
+
+  @while (loops)
+    Laros doesn't have `@while`.
+    - To show a list, use `@for` and give each item a key, for example: `@for (Task task of tasks; key task.id) { … }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.
+
+  @switch (match)
+    Laros calls this `@match`, not `@switch`.
+    - Write each case with an arrow after it, for example: `@match (plan) { Free => <p>Free</p>; Pro => <p>Pro</p> }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.
+
+  @unless (conditions)
+    Laros doesn't have `@unless`.
+    - Use `@if`, put a `!` in front and the whole test in parentheses, for example: `@if (!(a == b)) { … }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.
+
+  @elif, @else if, @elseif, @elsif (conditions)
+    You don't need an `@` in front of an `else`.
+    - Write `else if` instead.
+    Quick fix: else if
+
+  @else (conditions)
+    You don't need an `@` in front of an `else`.
+    - Write `else` instead.
+    Quick fix: else
+
+  <> (markup)
+    You don't need `<>` in Laros.
+    - Take it out, and the `</>` that belongs to it. You can put as many tags as you like under each other.
+    Quick fix: by what stands there
+
+=== S159, attribute
+
+  onChange, onInput, onchange, oninput (forms)
+    In Laros, an event starts with `on:`, so there's no `onChange`.
+    - To get what someone types, use `field`, for example: `field=@{name}`. It shows the value, and changes it by itself.
+    - For anything else, write `on:` and the event's name in lowercase, for example: `on:change=@{save}`.
+
+  onDoubleClick (attributes)
+    In Laros, an event starts with `on:`, so there's no `onDoubleClick`.
+    - The browser calls this one `dblclick`, so write `on:dblclick` instead, for example: `on:dblclick=@{edit}`.
+    Quick fix: by what stands there
+
+  onClick, and others by their spelling (attributes)
+    In Laros, an event starts with `on:`, so there's no `onClick`.
+    - Write `on:` and the event's name in lowercase, for example: `on:click=@{save}`. An event of your own component keeps its name, for example: `on:itemAdded=@{add}`.
+    Quick fix: by what stands there
+
+  onblur, onclick, onfocus, onkeydown, onkeyup, onload, onsubmit (attributes)
+    In Laros, an event starts with `on:`, so there's no `onblur`.
+    - Write `on:` and the event's name in lowercase, for example: `on:click=@{save}`. An event of your own component keeps its name, for example: `on:itemAdded=@{add}`.
+
+  @click, and others by their spelling (attributes)
+    In Laros, an event starts with `on:`, so there's no `@click`.
+    - Write `on:` and the event's name in lowercase, for example: `on:click=@{save}`. An event of your own component keeps its name, for example: `on:itemAdded=@{add}`.
+
+  :class (attributes)
+    You don't need the `:` in front of an attribute.
+    - To add a class only sometimes, write `class:` and its name, for example: `class:open=@{isOpen}`.
+    - Otherwise, take the `:` out and put the value in `@{ }`, for example: `class=@{name}`.
+
+  :href, and others by their spelling (attributes)
+    You don't need the `:` in front of an attribute.
+    - Take it out, and put the value in `@{ }`, for example: `href=@{link}`.
+
+  className (attributes)
+    In Laros it's `class`, as in HTML.
+    - Write `class` instead.
+    Quick fix: by what stands there
+
+  htmlFor (attributes)
+    In Laros it's `for`, as in HTML.
+    - Write `for` instead.
+    Quick fix: by what stands there
+
+  style={{ … }} (attributes)
+    A style doesn't go in `{{ }}` in Laros.
+    - To set a style from your code, write `style:` and its name, for example: `style:color=@{"red"}`. Write one of these for each style.
+    - If the styles never change, write them as text, for example: `style="color: red"`.
+
+  bind:value, v-model (forms)
+    Laros calls this `field`, not `bind:value`.
+    - Write `field`, for example: `field=@{name}`. It shows the value, and changes it when someone types.
+
+  v-if (conditions)
+    Laros doesn't have `v-if`.
+    - Put an `@if` around the tag, for example: `@if (open) { … }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.
+
+  v-show (conditions)
+    Laros doesn't have `v-show`.
+    - To only hide the tag, write `hidden`, for example: `hidden=@{!open}`.
+    - To leave it out completely, put an `@if` around the tag, for example: `@if (open) { … }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.
+
+  v-for (loops)
+    Laros doesn't have `v-for`.
+    - Put an `@for` around the tag, for example: `@for (Task task of tasks; key task.id) { … }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.
+
+  dangerouslySetInnerHTML (markup)
+    Laros doesn't have `dangerouslySetInnerHTML`.
+    - Make the HTML safe first, and put it between the tags, for example: `@{html.sanitize(text)}`.
+    - If you made the HTML yourself, say so, for example: `@{html.unsafe(text, "made by our own build")}`.
+
+  {...props} (attributes)
+    You can't pass on all attributes at once.
+    - Write each one by itself, for example: `title=@{title}`.
+
+=== S188, parameter
+
+  ... (functions)
+    Laros doesn't have `...`.
+    - Take a list instead, for example: `function number sum(List<number> values) { … }`.
+
+  &mut self (methods)
+    You don't write `&mut self` as a parameter in Laros.
+    - In an `impl`, take it out. You can use `self` there without it.
+    - To change the value, give back a changed copy, for example: `self.with(done: true)`.
+
+  &self, self (methods)
+    You don't write `&self` as a parameter in Laros.
+    - In an `impl`, take it out. You can use `self` there without it.
+    - Anywhere else, give the parameter a type and a name, for example: `Todo todo`.
+
+=== S191, page text
+
+  {#if} (conditions)
+    `{#if}` comes from Svelte, and Laros uses an `@` for this.
+    - Write `@if` and put what it shows in braces, for example: `@if (open) { … }`.
+
+  {:else if} (conditions)
+    `{:else if}` comes from Svelte, and Laros uses normal braces for this.
+    - Close the part above and open the next one, for example: `} else if (open) {`.
+
+  {:else} (conditions)
+    `{:else}` comes from Svelte, and Laros uses normal braces for this.
+    - Write `} else {` instead.
+    - After a list, write `}` instead, and add an `@if` below it, for example: `@if (tasks.length == 0) { … }`.
+    Quick fix: by what stands there (line 1)
+
+  {/if} (conditions)
+    `{/if}` comes from Svelte, and Laros uses normal braces for this.
+    - Write `}` instead.
+    Quick fix: }
+
+  {#each} (loops)
+    `{#each}` comes from Svelte, and Laros uses an `@` for this.
+    - Write `@for` and give each item a key, for example: `@for (Task task of tasks; key task.id) { … }`.
+
+  {/each} (loops)
+    `{/each}` comes from Svelte, and Laros uses normal braces for this.
+    - Write `}` instead.
+    Quick fix: }
+
+  {@html} (markup)
+    `{@html}` comes from Svelte, and Laros doesn't have it.
+    - Make the HTML safe first, and then show it, for example: `@{html.sanitize(text)}`.
+    - If you made the HTML yourself, say so, for example: `@{html.unsafe(text, "made by our own build")}`.
+
+  {… && …} (markup)
+    This brace would show up on your page.
+    - To show something only sometimes, use `@if`, for example: `@if (open) { … }`.
+    - To show a list, use `@for` and give each item a key, for example: `@for (Task task of tasks; key task.id) { … }`.
+    - To show this on the page as it is, put a `\` in front of each brace: `\{` and `\}`.
+
+  {… ? … : …} (conditions)
+    These braces would show up on your page.
+    - To show one of two things, use `@if` with an `else`, for example: `@if (open) { <p>Open</p> } else { <p>Closed</p> }`.
+    - To show this on the page as it is, put a `\` in front of each brace: `\{` and `\}`.
+
+  {/* … */} (comments)
+    `{/* … */}` isn't a comment in Laros.
+    - Write it between `<!--` and `-->`, for example: `<!-- the title -->`.
+    Quick fix: by what stands there

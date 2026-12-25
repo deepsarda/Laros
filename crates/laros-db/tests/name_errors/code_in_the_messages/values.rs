@@ -5,7 +5,7 @@
 use laros_diagnostics::Code;
 
 use super::Piece::{Theirs, Write};
-use super::globals::SERVER;
+use super::classes::SERVER;
 use super::{FILE, IN_A_COMPONENT, Piece, Place, Row, STATEMENT, VALUE, row};
 
 const STORE: Place = ("lib/a.store.lr", "§\n");
@@ -60,6 +60,17 @@ pub(super) const ROWS: &[Row] = &[
             ),
             Theirs("setCount(…)"),
         ],
+    ),
+    // The code doesn't tell what each of these gives.
+    declared("const { x } = useState(0)", &[all("mut number count = 0")]),
+    declared(
+        "const { x } = useMemo(() => 1, [])",
+        &[Write("derived", IN_A_COMPONENT, "derived number total = 1")],
+    ),
+    declared("const { x } = useCallback(() => 1, [])", &[]),
+    declared(
+        "const { x } = require(a)",
+        &[Write("import", FILE, "import * as fs from \"node:fs\"")],
     ),
     declared(
         "const total = useMemo(() => 1, [])",

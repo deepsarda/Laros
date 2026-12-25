@@ -22,6 +22,7 @@ mod shown;
 mod sorted_names;
 mod source_line;
 mod text;
+pub mod words;
 
 pub use anchor::{Anchor, BodyNode, BodyPart, BodyRef, ImportPart, ItemPart};
 pub use code::{Code, CodeRow, CommandKind, SettledSeverity, Severity};

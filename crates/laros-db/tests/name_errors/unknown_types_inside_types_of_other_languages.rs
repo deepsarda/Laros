@@ -6,7 +6,7 @@
 use laros_diagnostics::Code;
 
 use crate::types_of_other_languages::write_instead;
-use crate::{Expected, assert_errors, assert_no_errors, error, no_type};
+use crate::{Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type};
 
 const PATH: &str = "lib/a.lr";
 
@@ -22,11 +22,7 @@ fn no_such_type(name: &str, advice: &str) -> Expected {
 }
 
 fn no_promise() -> Expected {
-    error(
-        Code::F008,
-        "Laros has no `Promise`",
-        "Use line order in server code, browser functions and worker functions, and an `Async` in components.",
-    )
+    no_foreign_type("Promise")
 }
 
 /// `S152`, for a type written as TypeScript does.
@@ -38,7 +34,8 @@ fn as_in_typescript(written: &str, laros: &str) -> Expected {
     )
 }
 
-/// A type of another language's around `§`, and the error it has with any type there.
+/// A type of another language's around `§`, and the error it has with any type there: at the whole type, or at
+/// what's marked.
 fn around(name: &str) -> Vec<(&'static str, Expected)> {
     vec![
         ("Array<§>", write_instead("Array", &format!("List<{name}>"))),
@@ -61,10 +58,19 @@ fn around(name: &str) -> Vec<(&'static str, Expected)> {
             "Vec<Readonly<§>>",
             write_instead("Vec", &format!("List<{name}>")),
         ),
-        ("Promise<§>", no_promise()),
+        ("«Promise»<§>", no_promise()),
         ("React.FC<§>", no_such_type("React.FC", NONE_OF_REACT)),
         ("FC<§>", no_such_type("FC", NONE_OF_REACT)),
     ]
+}
+
+/// `written` with the marks around all of it, where it marks no part.
+fn marked(written: &str) -> String {
+    if written.starts_with('«') {
+        written.to_owned()
+    } else {
+        format!("«{written}»")
+    }
 }
 
 /// Where a type stands by itself, and inside another.
@@ -79,7 +85,7 @@ const PLACES: [&str; 5] = [
 #[test]
 fn an_unknown_type_inside_one_of_another_language_has_an_error_of_its_own() {
     for (written, expected) in around("Ordr") {
-        let marked = format!("«{}»", written.replace('§', "«Ordr»"));
+        let marked = marked(written).replace('§', "«Ordr»");
         for place in PLACES {
             let file = place.replace('§', &marked);
             println!("{file}");
@@ -91,7 +97,7 @@ fn an_unknown_type_inside_one_of_another_language_has_an_error_of_its_own() {
 #[test]
 fn a_declared_type_inside_one_of_another_language_has_no_error() {
     for (written, expected) in around("Order") {
-        let marked = format!("«{}»", written.replace('§', "Order"));
+        let marked = marked(written).replace('§', "Order");
         for place in PLACES {
             let file = format!(
                 "{}record Order {{ number n }}\n",

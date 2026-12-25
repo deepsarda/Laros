@@ -91,6 +91,8 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 
 **The more precise row wins.** `Date` in `new Date()` and `$state` in `let count = $state(0)` have rows of their own, and those say more than the ones for `new` and `let`. So the reader gets the answer in one run, not after three.
 
+**A quick fix never changes what a program means.** A variable called `json` hides the module, so `json.stringify` in place of `JSON.stringify` would call the variable. There the error stays, without a quick fix.
+
 **A row is right in every place where it's shown**, or it isn't one row. "Write `!`" for `not` would turn `not a == b` into `!a == b`, so its row says `!(…)`. "Write `export`" for `pub` is wrong in files that share every declaration.
 
 `laros explain elif` prints the row, with its topic's explanation and link. The editor puts the link on the error's code.

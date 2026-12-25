@@ -7,7 +7,7 @@ use laros_diagnostics::Code;
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error over `written`, a type and the name `a` with a type after it.
 fn written_twice(start: usize, written: &str, right: &str) -> Diag {
@@ -133,6 +133,35 @@ fn two_different_types_around_a_name_are_the_same_one_error() {
         }
     }
     assert_none(&wrong, types.len() * places.len());
+}
+
+/// The edit takes the second type out, so a third one would be the second then, and the same error
+/// would be there again: `string a:a` for `string a: string:a`.
+#[test]
+fn a_type_written_twice_has_no_edit_where_a_third_type_follows() {
+    let written = "string a: string";
+    let twice = |start| written_twice(start, written, "string a");
+    for file in [
+        "record R { §; number b }\n",
+        "function void f(§, number b) { }\n",
+        "component C(§) { }\n",
+        "union U = One(§) | Two\n",
+    ] {
+        let start = at(file, "§", 0).start;
+        let errors = |third: &str| {
+            let input = file.replace('§', &format!("{written}{third}"));
+            check(Entry::File, &input).diags
+        };
+        assert_eq!(errors(""), [twice(start).safe("string a")], "{file:?}");
+        for third in [":a", ": string"] {
+            assert_eq!(errors(third), [twice(start)], "{third:?} in {file:?}");
+        }
+    }
+    // The field above has an edit of its own.
+    let input = "record R {\n  string a: string\n  string a: string: a\n}\n";
+    let [first, second] = [0, 1].map(|nth| twice(at(input, written, nth).start));
+    let expected = [first.safe("string a"), second];
+    assert_eq!(check(Entry::File, input).diags, expected);
 }
 
 /// The whole tree: the first type is the declaration's, and the second one follows the `:` that

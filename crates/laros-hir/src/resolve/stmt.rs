@@ -98,7 +98,7 @@ impl<'a> ResolveCtx<'a> {
     /// the names of every declaration refused in it, whose own error is the only one wherever
     /// in the block they're used.
     /// Gives back what the block declared.
-    fn resolve_block_with(
+    pub(super) fn resolve_block_with(
         &mut self,
         block_id: BlockId,
         mut each: impl FnMut(&mut Self, StmtId),
@@ -341,10 +341,9 @@ impl<'a> ResolveCtx<'a> {
             let found = self.lookup_value(head, Next::Arguments, Place::Target, mock);
             let mut holder = Holder::of(head, &found.resolution);
             self.out.expr_resolutions.insert(at, found.resolution);
-            let mut fields = fields.into_iter().rev().peekable();
+            let mut fields = fields.into_iter().rev();
             while let (Some(current), Some((field, name))) = (holder, fields.next()) {
-                let next = fields.peek().map(|&(_, next)| next);
-                holder = self.resolve_field_member(field, &current, name, next);
+                holder = self.resolve_field_member(field, &current, name);
             }
         }
     }
@@ -386,8 +385,7 @@ impl<'a> ResolveCtx<'a> {
                     for &param in &params {
                         ctx.declare_local(param);
                     }
-                    let leaves = ctx.leaves_in_function(ib_id);
-                    ctx.leaving(leaves, |ctx| ctx.resolve_nested_block(ib.block));
+                    ctx.resolve_function_block(ib_id);
                 });
             });
         });

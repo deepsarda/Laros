@@ -186,7 +186,7 @@ F004  imported name not exported or not shared by target module  retired
 F005  name declared more than once in the same or enclosing scope
 F006  name used before its declaration
 F007  unknown name not declared in scope
-F008  a name of JavaScript's, React's or another language's that Laros has something else for
+F008  a name of JavaScript's, React's or another language's that Laros doesn't have
 F009  parameter or record field default references a later parameter or field
 F010  initializer calls a body function that, directly or through other calls, reads a value declared below it
 F011  or-pattern alternative binds different names than the first alternative
@@ -213,7 +213,7 @@ F031  an imported name from a route's file, which only test files can import fro
 F032  a default import of a Laros file
 F033  an asset imported with names, or with no name
 F034  unknown type name not declared or imported
-F035  a JavaScript built-in name that Laros has nothing in place of
+F035  a JavaScript built-in name that Laros has nothing in place of  retired
 F036  a dotted type whose first part no import brings in
 F037  `Self` written outside an interface
 F038  a `where` name that is no type parameter of its function

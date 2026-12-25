@@ -48,8 +48,8 @@ impl Arg {
     /// Prints this argument into a hole of `line`: a name as written (a missing one as
     /// `<missing>`), a type and other text as they are, and quoted code from `source`, each as far
     /// as the line shows code; a count as a number, a duration in seconds or milliseconds, a place
-    /// from `source`, and a note from the catalogue with its own holes filled, or its items joined
-    /// as its list says.
+    /// from `source`, a note from the catalogue with its own holes filled, or its items joined
+    /// as its list says, and a word's row as the whole message or fix.
     #[must_use]
     pub fn print(&self, source: &dyn Source, line: MessageLine) -> String {
         match self {
@@ -73,6 +73,10 @@ impl Arg {
             Self::Note(note, args) => match note.list() {
                 Some(list) => print_list(list, args, source, line),
                 None => fill(note.text(), args, source, line),
+            },
+            Self::Word(row, word) => match line {
+                MessageLine::First => row.row().message(word),
+                MessageLine::Fix => row.row().fix(word),
             },
         }
     }

@@ -6,8 +6,9 @@
 use laros_base::{TextRange, TextSize};
 use laros_db::{ItemId, LarosDb, body, docs, file_items, front_end_diagnostics, style_css};
 use laros_diagnostics::Code;
+use laros_diagnostics::words::Place;
 
-use crate::{Shown, TODO_ITEM_SRC, fp, nth_range, shown};
+use crate::{Shown, TODO_ITEM_SRC, fp, nth_range, row_says, shown};
 
 fn range_of(src: &str, needle: &str) -> TextRange {
     let start = src
@@ -87,6 +88,7 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
     // Every stage's errors, in stage order: the file's name, its imports, then the page's
     // block body (lowering, then resolution), then its signature.
     let ml = "\"\"\"\n  ok\n\tmixed\n  \"\"\"";
+    let [math, use_math] = row_says("Math", Place::Name);
     assert_eq!(
         shown(
             &db,
@@ -160,16 +162,22 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
                 "Move its declaration above this line.",
                 None,
             ),
-            // Scopes inside a body: `Math.max(a, b)`'s one error names `math.max`.
+            // Scopes inside a body: `Math.max(a, b)`'s one error names `math`.
             at(
                 Code::F008,
                 page,
                 page_src,
                 "Math",
                 0,
-                "Laros has no `Math`",
-                "Use `math.max`.",
-                None,
+                &math,
+                &use_math,
+                Some((
+                    vec![format!(
+                        "replace {:?} with math",
+                        nth_range(page_src, "Math", 0)
+                    )],
+                    true,
+                )),
             ),
             // Scope: "the default of `first` reads `last`, a parameter written after it."
             at(
@@ -293,6 +301,7 @@ fn front_end_diagnostics_does_not_duplicate_unknown_parameter_type_errors() {
         "component Card(Date d) { <p>hi</p> }\n",
     );
     let sf = db.set_file(fp(path), src);
+    let [date, use_a_date_type] = row_says("Date", Place::Type);
     assert_eq!(
         shown(
             &db,
@@ -312,13 +321,13 @@ fn front_end_diagnostics_does_not_duplicate_unknown_parameter_type_errors() {
             ),
             // API reference → 3.10: "`Date`, `Date.now()` | `time.now()` and the date types".
             at(
-                Code::F008,
+                Code::F034,
                 path,
                 src,
                 "Date",
                 0,
-                "Laros has no `Date`",
-                "Use `time.now()` and the date types.",
+                &date,
+                &use_a_date_type,
                 None,
             ),
         ]

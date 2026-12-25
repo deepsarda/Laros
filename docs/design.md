@@ -12737,8 +12737,9 @@ setTimeout(() => save(), 500)
 ```
 
 ```
-error: Laros has no `setTimeout`.
-       Use `after(500ms) { ... }` to run code once, or `every(...)` to repeat.
+error: Laros doesn't have `setTimeout`.
+       - To run code later, use `after`, for example: `after(3s) { … }`.
+       - To wait a moment in the middle of server code, use `sleep`, for example: `sleep(3s)`.
 ```
 
 **Using a JavaScript built-in that Laros replaces is a compile error that names its replacement.** `laros fix` makes the swap where it's one for one. The table of every built-in and what replaces it is in API reference → **3.10 JavaScript globals and what replaces them**.
@@ -14290,23 +14291,26 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `Math.round` | `math.round(x)`, `rounding: Nearest`: a tie away from zero | no |
 | `Math.random` | `random.number()`, `random.whole`, `random.pick` | no |
 | `&`, `\|`, `^`, `~`, `<<`, `>>`, `>>>`, `**` | `math.bitAnd` and the rest, `math.pow` | yes |
-| `Number.isInteger`, `isFinite`, `isNaN`, `Number.MAX_SAFE_INTEGER` | `math.isWhole`, `math.isFinite`, `math.isNaN`, `math.maxSafeWhole` | yes |
+| `Number.isInteger`, `isFinite`, `Number.MAX_SAFE_INTEGER` | `math.isWhole`, `math.isFinite`, `math.maxSafeWhole` | yes |
+| `isNaN`, `Number.isNaN` | for a text, `number.parse(text) == null`; for a number, `math.isNaN` | no |
 | `parseInt`, `parseFloat`, `Number(x)` | `number.parse(text)`; an amount of money, `Money.of(text, currency)` | no |
 | `n.toFixed(2)` | `text.fixed(n, places: 2)`, `format.number(n, places: 2)`, or `m.decimal` for money | no |
 | `toLocaleString`, `Intl.*Format` | `format.…` | no |
 | `localeCompare`, `Intl.Collator` | `text.compare(a, b)` | yes |
 | `Intl.Segmenter` | `text.graphemes(s)` | no |
 | `URL`, `URLSearchParams` | `Url`, `url.query`, `url.withQuery(…)` | no |
-| `encodeURIComponent`, `decodeURIComponent` | `Url.encode`, `Url.decode` | yes |
+| `encodeURIComponent` | nothing in a `Url` or a link, where `${…}` is encoded by itself; elsewhere, `Url.encode` | no |
+| `decodeURIComponent` | `Url.decode` | yes |
 | `TextEncoder`, `TextDecoder` | `Bytes.from(text)`, `string.from(bytes)` | yes |
 | `atob`, `btoa` | `Bytes.fromBase64`, `bytes.toBase64()` | no |
 | `crypto.getRandomValues`, `crypto.randomUUID` | `random.bytes(n)`, `random.uuid()` | yes |
 | `crypto.subtle.digest`, `sign` (HMAC) | `crypto.hash`, `crypto.hmac` | no |
 | `performance.now()` | `time.elapsed()` | yes |
 | `Date`, `Date.now()` | `time.now()` and the date types | no |
-| `JSON.parse`, `JSON.stringify` | `json.parse<T>`, `json.stringify` | `stringify` yes |
+| `JSON.parse`, `JSON.stringify` | `json.parse<T>`, `json.stringify(value, indent: 2)` | `stringify` yes, with one value |
 | `structuredClone` | nothing: values never change | |
 | `Object.keys`, `entries`, `values`, `fromEntries`, `assign` | a map's `keys`, `entries`, `values`, `Map.from`; a record's `.with(…)` | no |
+| `Object.groupBy` | `list.groupedBy(…)` | no |
 | `Array.from`, `Array.isArray`, `typeof`, `instanceof` | `List.range`, `Set.from`; `is` | no |
 | `new Map()`, `new Map(entries)` | `{}`, `Map.from(entries)` | `new Map()` yes |
 | `new Set()`, `new Set([a, b])`, `new Set(list)` | `Set()`, `Set(a, b)`, `Set.from(list)` | yes |
@@ -14314,14 +14318,15 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `[...a, ...b]`, `{ ...o }` | `appendedAll`, `.with(…)` | no |
 | `Promise`, `async`, `await` on a promise | line order in server code, browser functions and worker functions; an `Async` in components | no |
 | `throw`, `try`, `catch`, `Error` | `Result`, `?`, `panic` | no |
-| `console.*` | `log.*` | yes |
+| `console.*` | `log.*`: `log.info("saved")`, `log.info("count", count: count)` | yes, with one text |
 | `fetch` | `http` on a server, `http.browser` in the browser | no |
 | `setTimeout`, `setInterval`, `requestAnimationFrame` | `after`, `every`, `everyFrame` (chapter 12) | no |
+| `clearTimeout`, `clearInterval` | `timer.cancel()` (chapter 12) | no |
 | `localStorage`, `sessionStorage` | `local mut` fields | no |
 | `window`, `document` and every browser global | `dom.window`, `dom.document`, `dom.…` (chapter 12) | yes |
 | `BigInt`, `Symbol`, `Proxy`, `Reflect`, `WeakMap`, `WeakRef`, `globalThis`, `queueMicrotask`, `eval`, `Function` | none | |
 
-**The names people bring along from React and from other languages** get the same error, "Laros has no `useState`", with what to write. As with the names above, one that your file declares or imports is yours. **Where a call of one is the value of a `const`, a `let` or a `var`, both together are one error**, whose advice is the Laros form: `const fs = require("fs")` gets the `import`, `const box = useRef(null)` the `ref`, and `const n = len(xs)` gets "Write its type, and `xs.length`, like `number n = xs.length`." One that gives no value, like `useEffect` or `onMount`, is told to write its statement, and nothing about a type. It goes by the name alone, even where the file has a function of its own called that, since such a line is an error in any case. The values `undefined` and `nil` there add none either, since the declaration's advice already writes `null`.
+**The names people bring along from React and from other languages** get the same error, like "`useState` comes from React, and Laros doesn't need it", with what to write. As with the names above, one that your file declares or imports is yours. **Where a call of one is the value of a `const`, a `let` or a `var`, both together are one error**, whose advice is the Laros form: `const fs = require("fs")` gets the `import`, `const box = useRef(null)` the `ref`, and `const n = len(xs)` gets "Write its type, and `xs.length`, like `number n = xs.length`." One that gives no value, like `useEffect` or `onMount`, is told to write its statement, and nothing about a type. It goes by the name alone, even where the file has a function of its own called that, since such a line is an error in any case. The values `undefined` and `nil` there add none either, since the declaration's advice already writes `null`.
 
 | Name | Laros |
 | --- | --- |
@@ -14341,20 +14346,21 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `require("x")` | an `import` at the top of the file |
 | `not(x)` | `!x` |
 | `typeof(x)` | `x is string` |
-| `new()`, `new("a")`, as in C# | the type and its fields, `User { … }`, or `[]` for a list, by the type that's declared there |
+| `new()`, `new("a")`, as in C# | the value itself: `[]` for a list, `{}` for a map, or a record with its fields, `User { … }` |
 | `onMount(…)` | `effect { … }`, or `mount` for what's made once (chapter 12) |
 | `this` | `self` in an `impl`. Elsewhere the value's own name: `title` for `this.title` |
 | `props`, in a component, a page or a layout | the parameter's own name: `title` for `props.title` |
 | `super` | nothing: a union of the types, or a record inside a record |
 | `Fragment` | nothing: write its children by themselves |
 
-**After `React.` these names get the same error**, at the whole `React.useState`. Before any other member the error is "Laros has no `React`". Neither says to import it.
+**After `React.` these names get the same error**, at the whole `React.useState`. Before any other member the error is "You don't need `React` in Laros". Neither says to import it.
 
 **A word of Laros's own that isn't a function** can't be called: `effect(…)`, `mount(…)`, `after(…)`, `every(…)`, `everyFrame(…)`, `derived(…)` and `ref(…)`. Each is one compile error at the word, which shows how it's written:
 
 ```
 error: `effect` isn't a function.
-       Write its code in a block: `effect { … }`.
+       Write a block right after it, for example: `effect { … }`. It runs again whenever something
+       it uses changes.
 ```
 
 ## 4. Sensitive data: `Pii`, `Password` and masked keys
@@ -20436,7 +20442,7 @@ test "nothing personal sits in a shared answer" {
 | `laros fix` | Applies the compiler's fixes: each error's and lint's own fix, and the JavaScript habits it knows (`console.*` to `log`, `new RegExp("…", "i")` to `regex("…", ignoreCase: true)`). After a major toolchain version, lists every `match` whose catch-all would take a new case of a platform union, once (below, under **Toolchain versions**). **Writes the one-trip server function** an action's hover offers, **only for an action named, or the actions of a file named** (`laros fix placeOrder`, `laros fix routes/cart/page.lr`), never in a run over the whole project, asking of a caller what its calls asked: who may call, the field checks, and a `@deadline` only when the longest of its calls' is over 60 s; each call's limit still counts at its own line (chapter 10.8). **Fills a package call's missing idempotency key with the input's one `@uuid` field**; with none, or several, it writes nothing and says why (20.3). It shows each change first, and applies it only when asked, **change by change**: `y` applies it, `n` skips it, and `a` applies it and every change after it in this run. **A change that changes what the code does says so, in one line of the preview**, like `changes what the code does: stripe.paymentIntents.create now sends an idempotency key`; a change that only changes the spelling, like an import's letter case, has none | `[file or name]` | v1 |
 | `laros add <package>` | Installs a package with the project's package manager, translates its types into `.laros/npm/`, names its union members by the one rule (chapter 7), **works out where it can run, per place, from its own builds** (chapter 7.4), warns when a built-in replaces it, and **shows each install script the package or a dependency would run, and asks**, writing the answer in the package manager's own list (npm's `allowScripts`, pnpm's `allowBuilds`, Bun's `trustedDependencies`, Yarn's setting). Its report is below | | v1 |
 | `laros inspect` | Everything the compiler knows. It lists **every way around a check**, with its file, line and reason: each `reveal` (of a `Pii`, or of a `Password` to a package), `html.unsafe`, `Link.from`, **`asOwner`**, `@allow`, and each database package you vouch for (chapter 17.3). **`--trips`** lists every action's and form's trips; each link's entry says what it loads ahead | `[file or name]`, `--public`, `--authority`, `--trips`, `--json` | v1 |
-| `laros explain <code, lint or setting>` | The rule behind a diagnostic, with an example that breaks it, one that follows it, and the fix. `laros explain runtimeText` prints the languages whose runtime texts ship | `--json` | v1 |
+| `laros explain <code, lint, setting or word>` | The rule behind a diagnostic, with an example that breaks it, one that follows it, and the fix. For a word of another language, like `useState`, what Laros has instead. `laros explain runtimeText` prints the languages whose runtime texts ship | `--json` | v1 |
 | `laros push keys` | Prints a new VAPID key pair for web push, as `PUSH_PUBLIC_KEY=…` and `PUSH_PRIVATE_KEY=…` lines for `.env` | | v1 |
 | `laros lsp` | The language server, on `lsp-server`. How it runs is in Compiler → **8. The language server** | | v1 |
 | `laros upgrade` | Updates the toolchain and applies its automatic migrations: wanted later, with no design yet. In v1 the toolchain is an npm package, updated like any other | | later |
@@ -29198,7 +29204,7 @@ The lambda in `on:click` isn't a function of the body, so it doesn't see `toggle
 Three more failing cases, each one error at one anchor:
 
 - **A local named like a module.** `string format = "short"` then `format.date(d)` on a later line: name resolution resolves `format` to the local, as Scope, rule 3, says, and records that it took a module's name. Type checking finds no member `date` on a `string`, and gives the message of Language specification → **Declarations**, under **Scope**, for a name a variable has taken, anchored at `format.date`.
-- **A replaced JavaScript name.** `Math.max(a, b)`: `Math` resolves to nothing, so the resolver looks it up in the replaced built-ins table, and the one error is that table's message, which names `math.max`.
+- **A replaced JavaScript name.** `Math.max(a, b)`: `Math` resolves to nothing, so the resolver looks it up in the replaced built-ins table, and the one error is that table's message, which names `math`.
 - **A name declared twice.** A parameter `title` and a local `string title = …` in the same function: the local's declaration walks out, meets the parameter, and gives the redeclaration error at the local, naming the parameter.
 
 **A signature body's names** (below, under **Bodies**) resolve in scopes of their own. **An attribute's arguments** see the file's scope plus the declaration's parameters, as `@reads(Todos(owner: owner))` names the parameter `owner`. **A record's field checks' arguments** see the file's scope only, since a record has no parameters. **A record's field default** sees the file's scope and the fields written before it, as a parameter's default sees the parameters before it (Language specification → **Declarations**, under **Scope**, rule 7): it resolves in a scope that holds each earlier field by name, and a field written after it is the error printed there.
@@ -30362,7 +30368,7 @@ An **`Arg`** is one thing the text names. A **`Link`** is one line of a chain. A
 | `safe` | Means | Example |
 | --- | --- | --- |
 | `true` | The program does the same after the edit: only its spelling changes | `// note` becomes `<!-- note -->`; an import's path gets its real letter case |
-| `false` | The program does something else after the edit | An idempotency key added to a package call, which changes what the call sends |
+| `false` | The program does something else after the edit, or may do, since the message shows several meanings and the edit goes by one of them | An idempotency key added to a package call, which changes what the call sends |
 
 **An edit never joins the code beside it.** Where the first or last character it writes, or the characters it leaves side by side, would become one word or one operator with their neighbour, it writes a space between them: `1@if` becomes `1 if`, and `x<>=1` becomes `x!= =1`, so the rest keeps its own error. Behind a `>`, a `=` always gets its space, even where the `>` closes type arguments: `f<string>:=1` becomes `f<string> =1`. Apart from that, the spacing stays the writer's. Where the text it copies is wrong itself, as in `4 per 2_ hours`, there's no edit.
 
@@ -30516,6 +30522,8 @@ CodeRow { code: "L…", severity: Error, lint: None,                  // a graph
 ```
 
 **A hole** is written `{0}`, `{1}` and so on in a row's text and fix, and filled from `args` in order: the row of "`count` isn't declared yet" holds `{0} isn't declared yet`, and its diagnostic one `Arg::Name`.
+
+**The names and words of other languages have a table of their own**, with one row for a word in a place: what's wrong, what to write, whether `laros fix` can swap it, and its topic (`docs/errors.md`). The diagnostic holds the row, and the place gives the code: `F008` for a name, `F034` for a type, `F056` for a word of Laros's own that's called.
 
 - **A code never changes and is never reused.** Beside the table sits a committed list of every code ever given, `codes.list` in the compiler's source: one line per code, with the code, a line saying what it means, and `retired` when it's no longer made. A test fails when a code leaves the table without being marked retired on that list, when its meaning line changes, or when a number comes back. A code no longer made stays listed, marked retired. Three lines of it:
 

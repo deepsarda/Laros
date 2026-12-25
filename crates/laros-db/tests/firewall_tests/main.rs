@@ -28,6 +28,7 @@ mod programs_that_differ;
 mod project_names;
 mod provided_names;
 mod signature_types;
+mod words_of_other_languages;
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
@@ -35,7 +36,16 @@ use std::ops::Range;
 
 use laros_base::FilePath;
 use laros_db::{DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, file_items};
-use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Edit, Locate, Place};
+use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Edit, Locate, Place, words};
+
+/// The message and the fix for `word`, as the row for it at `place` in the table of words has them. The
+/// sentences of all rows are written out in the table's own snapshot, so a test names the word alone.
+#[track_caller]
+fn row_says(word: &str, place: words::Place) -> [String; 2] {
+    let row = words::row(word, place).unwrap_or_else(|| panic!("no row for `{word}`"));
+    let args = [Arg::Word(row, word.into())];
+    [place.code().message(&args), place.code().fix(&args)]
+}
 
 pub fn fp(s: &str) -> FilePath {
     FilePath::new(s).expect("valid test path")

@@ -6,42 +6,22 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, error, no_function, not_laros, unknown};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
 
-/// Each word, and how the advice writes it.
-const WORDS: [(&str, &str); 6] = [
-    ("effect", "Write its code in a block: `effect { … }`."),
-    (
-        "mount",
-        "Write `effect { … }` instead, or `mount T name = …` for a value that's made once.",
-    ),
-    ("after", "Write its code in a block: `after(500ms) { … }`."),
-    ("every", "Write its code in a block: `every(5s) { … }`."),
-    (
-        "everyFrame",
-        "Write its code in a block: `everyFrame (Duration step) { … }`.",
-    ),
-    ("derived", "Write `derived number total = a + b`."),
-];
+const WORDS: [&str; 6] = ["effect", "mount", "after", "every", "everyFrame", "derived"];
 
-/// The functions of React and of JavaScript in whose place Laros has one of these words, and the advice
-/// for each.
-#[rustfmt::skip]
-const FUNCTIONS: [(&str, &str); 6] = [
-    ("useEffect", "Use `effect { … }`, or `mount` for what's made once."),
-    ("useLayoutEffect", "Use `effect { … }`, or `mount` for what's made once."),
-    ("onMount", "Use `effect { … }`, or `mount` for what's made once."),
-    ("setTimeout", "Use `after(500ms) { ... }` to run code once, or `every(...)` to repeat."),
-    ("setInterval", "Use `every(...) { ... }` to run code again and again."),
-    ("requestAnimationFrame", "Use `everyFrame (Duration step) { ... }` to run code on every frame."),
+/// The functions of React and of JavaScript in whose place Laros has one of these words.
+const FUNCTIONS: [&str; 6] = [
+    "useEffect",
+    "useLayoutEffect",
+    "onMount",
+    "setTimeout",
+    "setInterval",
+    "requestAnimationFrame",
 ];
-
-fn no_function(word: &str, advice: &str) -> Expected {
-    error(Code::F056, &format!("`{word}` isn't a function"), advice)
-}
 
 /// The error at a parameter that lacks its type, `like` that.
 fn no_type(name: &str, like: &str) -> Expected {
@@ -81,12 +61,12 @@ const PLACES: [(&str, &str); 6] = [
 
 #[test]
 fn a_lambda_with_no_types_given_to_a_word_of_laros_is_the_one_error_of_the_call() {
-    for (word, advice) in WORDS {
+    for word in WORDS {
         for given in GIVEN {
             for (path, place) in PLACES {
                 println!("{word}({given}) in {place}");
                 let file = place.replace('§', &format!("«{word}»({given})"));
-                assert_errors(&[(path, &file)], &[no_function(word, advice)]);
+                assert_errors(&[(path, &file)], &[no_function(word)]);
             }
         }
     }
@@ -97,13 +77,12 @@ fn a_lambda_with_no_types_given_to_a_word_of_laros_is_the_one_error_of_the_call(
 #[test]
 fn a_lambda_with_no_types_given_to_a_function_that_is_a_block_in_laros_is_the_one_error_of_the_call()
  {
-    for (name, advice) in FUNCTIONS {
+    for name in FUNCTIONS {
         for given in GIVEN {
             for (path, place) in PLACES {
                 println!("{name}({given}) in {place}");
                 let file = place.replace('§', &format!("«{name}»({given})"));
-                let no_function = error(Code::F008, &format!("Laros has no `{name}`"), advice);
-                assert_errors(&[(path, &file)], &[no_function]);
+                assert_errors(&[(path, &file)], &[not_laros(name)]);
             }
         }
     }
@@ -112,20 +91,20 @@ fn a_lambda_with_no_types_given_to_a_function_that_is_a_block_in_laros_is_the_on
 /// What the lambda's body holds is read as ever, and so is a lambda given to anything else in it.
 #[test]
 fn another_mistake_in_such_a_lambda_is_an_error_of_its_own() {
-    for (word, advice) in WORDS {
+    for word in WORDS {
         println!("{word}");
         let file =
             format!("function void go() {{\n  «{word}»((x) => {{ log.info(x, «wrong1») }})\n}}\n");
         assert_errors(
             &[(LR, &file)],
-            &[no_function(word, advice), unknown("wrong1", None)],
+            &[no_function(word), unknown("wrong1", None)],
         );
         let file = format!(
             "function void go(List<string> xs) {{\n  «{word}»((x) => {{ xs.forEach((«y») => log.info(x, y)) }})\n}}\n"
         );
         assert_errors(
             &[(LR, &file)],
-            &[no_function(word, advice), no_type("y", "string y")],
+            &[no_function(word), no_type("y", "string y")],
         );
     }
 }
@@ -133,7 +112,7 @@ fn another_mistake_in_such_a_lambda_is_an_error_of_its_own() {
 /// "One that your file declares or imports is yours", so there the lambda is what lacks a type.
 #[test]
 fn a_lambda_with_no_types_given_to_a_function_of_the_files_own_lacks_them() {
-    for (word, _) in WORDS.into_iter().chain(FUNCTIONS) {
+    for word in WORDS.into_iter().chain(FUNCTIONS) {
         for file in [
             "function void §((number) => void f) { f(1) }\nfunction void go() { §((«x») => { log.info(x) }) }\n",
             "import { § } from \"timers\"\nfunction void go() { §((«x») => { log.info(x) }) }\n",
@@ -148,7 +127,7 @@ fn a_lambda_with_no_types_given_to_a_function_of_the_files_own_lacks_them() {
 
 #[test]
 fn a_lambda_with_types_given_to_a_function_of_the_files_own_has_no_error() {
-    for (word, _) in WORDS.into_iter().chain(FUNCTIONS) {
+    for word in WORDS.into_iter().chain(FUNCTIONS) {
         for file in [
             "function void §((number) => void f) { f(1) }\nfunction void go() { §((number x) => { log.info(x) }) }\n",
             "import { § } from \"timers\"\nfunction void go() { §((number x) => { log.info(x) }) }\n",

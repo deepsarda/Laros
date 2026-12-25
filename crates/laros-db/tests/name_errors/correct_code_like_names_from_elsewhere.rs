@@ -9,7 +9,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_declares, assert_errors, assert_no_errors, error};
+use crate::{assert_declares, assert_errors, assert_no_errors, error, no_function, not_laros};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
@@ -35,13 +35,6 @@ const NAMES: [&str; 18] = [
     "print",
     "useState",
 ];
-
-fn no_function(word: &str, advice: &str) -> Expected {
-    error(Code::F056, &format!("`{word}` isn't a function"), advice)
-}
-
-const NO_REF: &str =
-    "Write `mut number count = 0` for a value, or `ref dom.HTMLDivElement box` for an element.";
 
 /// Each way to declare a name, and its uses. Without the declaration each use is an error.
 #[test]
@@ -195,73 +188,54 @@ fn an_attribute_with_such_a_name_is_right() {
 /// Each word in the form that the language has for it, and the same call written as a function.
 #[test]
 fn the_real_forms_of_the_words_are_right() {
-    for (word, right, called, advice) in [
+    for (word, right, called) in [
         (
             "effect",
             "effect { log.info(a) }",
             "«effect»(() => { log.info(a) })",
-            "Write its code in a block: `effect { … }`.",
         ),
         (
             "effect",
             "effect { log.info(a) } cleanup { log.info(1) }",
             "«effect»(() => { log.info(a) }, [a])",
-            "Write its code in a block: `effect { … }`.",
         ),
         (
             "mount",
             "mount Chart chart = Chart(canvas)",
             "Chart chart = «mount»(() => Chart(canvas))",
-            "Write `effect { … }` instead, or `mount T name = …` for a value that's made once.",
         ),
         (
             "mount",
             "mount Chart chart = Chart(canvas) cleanup { chart.destroy() }",
             "«mount»(() => { log.info(Chart(canvas)) })",
-            "Write `effect { … }` instead, or `mount T name = …` for a value that's made once.",
         ),
         (
             "after",
             "effect { after(500ms) { log.info(a) } }",
             "effect { «after»(500ms, () => { log.info(a) }) }",
-            "Write its code in a block: `after(500ms) { … }`.",
         ),
         (
             "every",
             "effect { every(5s) { log.info(a) } }",
             "effect { «every»(5s, () => { log.info(a) }) }",
-            "Write its code in a block: `every(5s) { … }`.",
         ),
         (
             "everyFrame",
             "effect { everyFrame (Duration step) { log.info(step) } }",
             "effect { «everyFrame»((Duration step) => { log.info(step) }) }",
-            "Write its code in a block: `everyFrame (Duration step) { … }`.",
         ),
         (
             "derived",
             "derived number b = a + 1",
             "number b = «derived»(() => a + 1)",
-            "Write `derived number total = a + b`.",
         ),
         (
             "derived",
             "derived number b = (a + 1) * 2",
             "number b = «derived»((a + 1) * 2)",
-            "Write `derived number total = a + b`.",
         ),
-        (
-            "ref",
-            "ref dom.HTMLDivElement box",
-            "number box = «ref»(0)",
-            NO_REF,
-        ),
-        (
-            "ref",
-            "mut number box = 0",
-            "mut number box = «ref»(0)",
-            NO_REF,
-        ),
+        ("ref", "ref dom.HTMLDivElement box", "number box = «ref»(0)"),
+        ("ref", "mut number box = 0", "mut number box = «ref»(0)"),
     ] {
         let component = |line: &str| {
             let canvas = "ref dom.HTMLCanvasElement canvas";
@@ -271,10 +245,7 @@ fn the_real_forms_of_the_words_are_right() {
         };
         println!("{right}");
         assert_no_errors(&[(COMPONENT, &component(right))]);
-        assert_errors(
-            &[(COMPONENT, &component(called))],
-            &[no_function(word, advice)],
-        );
+        assert_errors(&[(COMPONENT, &component(called))], &[no_function(word)]);
     }
 }
 
@@ -463,6 +434,6 @@ fn text_a_string_and_a_comment_may_say_anything() {
     let in_a_hole = file.replace("@{a}", "@{a + «this».title}");
     assert_errors(
         &[(COMPONENT, &in_a_hole)],
-        &[error(Code::F008, "Laros has no `this`", "Use `title`.")],
+        &[not_laros("this").rewritten_with(".title", "title")],
     );
 }

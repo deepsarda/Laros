@@ -104,7 +104,7 @@ use std::ops::Range;
 
 use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
-use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Locate, Place};
+use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Locate, Place, words};
 
 /// An error a marked project expects at one of its marks.
 #[derive(Debug, Clone)]
@@ -153,7 +153,8 @@ impl Expected {
         }
     }
 
-    /// [`rewritten_as`](Self::rewritten_as) for an edit that changes what the program does.
+    /// [`rewritten_as`](Self::rewritten_as) for an edit that changes what the program does, or that is what
+    /// only some readers mean.
     pub fn rewritten_to_do(self, text: &str) -> Self {
         Self {
             changes_the_program: true,
@@ -213,6 +214,43 @@ pub fn unknown(name: &str, near: Option<&str>) -> Expected {
             near.map_or_else(String::new, |near| format!(" Did you mean `{near}`?"))
         ),
     )
+}
+
+/// The error of the row for `word` at `place` in the table of words, if it has one. The sentences of all
+/// rows are written out in the table's own snapshot, so a test names the word alone.
+fn of_row(word: &str, place: words::Place) -> Option<Expected> {
+    // One of React's may stand behind its name, and is told as it's written.
+    let row = words::row(word.strip_prefix("React.").unwrap_or(word), place)?;
+    let args = [Arg::Word(row, word.into())];
+    let code = place.code();
+    Some(error(code, &code.message(&args), &code.fix(&args)))
+}
+
+/// The error of `word` at `place`, which has a row.
+#[track_caller]
+pub fn of_word(word: &str, place: words::Place) -> Expected {
+    of_row(word, place).unwrap_or_else(|| panic!("no row for `{word}`"))
+}
+
+/// `F008`, for the `name` of another language that a value or a component goes by.
+#[track_caller]
+pub fn not_laros(name: &str) -> Expected {
+    use words::Place::{CalledName, Element, Name};
+    let rows = [Name, CalledName, Element].map(|place| of_row(name, place));
+    let row = rows.into_iter().flatten().next();
+    row.unwrap_or_else(|| panic!("no row for `{name}`"))
+}
+
+/// `F056`, for a word of Laros's own that's called as if it were a function.
+#[track_caller]
+pub fn no_function(word: &str) -> Expected {
+    of_word(word, words::Place::CalledWord)
+}
+
+/// `F034`, for the type `name` of another language.
+#[track_caller]
+pub fn no_foreign_type(name: &str) -> Expected {
+    of_word(name, words::Place::Type)
 }
 
 /// `F034`, for a type declared nowhere, with no name near it.
@@ -346,15 +384,23 @@ pub fn assert_undeclared(files: &[(&str, &str)]) {
             let name = marked.strip_prefix('<').unwrap_or(marked);
             let end = name.find(|c: char| !c.is_alphanumeric() && c != '_');
             let name = &name[..end.unwrap_or(name.len())];
-            // A value's or a tag's, the same for a name that React or another language has and for a
-            // word of Laros's own that's called, a type's, and a dotted type's.
-            let as_each_kind = [
+            // A value's or a tag's, a type's, a dotted type's, and the same for a name that React or
+            // another language has, and for a word of Laros's own that's called.
+            let mut as_each_kind = vec![
                 format!("F007: `{name}` isn't declared"),
-                format!("F008: Laros has no `{name}`"),
-                format!("F056: `{name}` isn't a function"),
                 format!("F034: no type named {name} is declared or imported"),
                 format!("F036: no module named {name} is imported"),
             ];
+            let of_a_word = [
+                words::Place::Element,
+                words::Place::Name,
+                words::Place::CalledName,
+                words::Place::CalledWord,
+            ];
+            as_each_kind.extend(of_a_word.into_iter().filter_map(|place| {
+                let row = of_row(name, place)?;
+                Some(format!("{:?}: {}", row.code, row.message))
+            }));
             let kind = as_each_kind
                 .iter()
                 .position(|said| found.get(n).is_some_and(|(.., found)| found == said));
@@ -413,7 +459,7 @@ pub fn assert_no_errors(files: &[(&str, &str)]) {
 
 fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
     let locate = DbLocate::new(db);
-    let bytes = |anchor| {
+    let bytes = |anchor: &Anchor| {
         let range = locate
             .range(anchor)
             .unwrap_or_else(|| panic!("{:?} at {anchor:?} places nowhere", d.code));
@@ -430,26 +476,50 @@ fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
         _ => None,
     });
     let text_edit = d.edit.as_ref().filter(|_| rename.is_none());
-    let rewrite = text_edit.map(|edit| match &edit.changes[..] {
-        [
-            Change::Text {
-                at: changed,
-                place: Place::Replace,
-                text,
-            },
-        ] => {
+    let rewrite = text_edit.map(|edit| {
+        let (text, over) = as_one_replacement(&edit.changes, |changed| {
             assert_eq!(changed.file(), d.anchor.file());
-            let over = bytes(changed);
-            (text.as_str(), (Some(&over) != at.as_ref()).then_some(over))
-        }
-        _ => panic!("the edit isn't one replacement: {edit:?}"),
+            bytes(changed)
+        });
+        (text, (Some(&over) != at.as_ref()).then_some(over))
     });
     let message = d.code.message_in(&d.args, &locate);
     let fix = d.code.fix_in(&d.args, &locate);
     let file = d.anchor.file().expect("an error in a file");
+    let rewrite = rewrite.as_ref();
+    let rewrite = rewrite.map(|(text, over)| (text.as_str(), over.clone()));
     let words = said(d.code, &message, &fix, rewrite);
     let words = with_safety(words, text_edit.is_some_and(|edit| !edit.safe));
     (file.to_string(), at, with_rename(words, rename))
+}
+
+/// What `changes` write, and over what: each replaces what stands right behind the one before it, like the
+/// `f` and the string of `f"hi {name}"`.
+#[track_caller]
+fn as_one_replacement(
+    changes: &[Change],
+    bytes: impl Fn(&Anchor) -> Range<u32>,
+) -> (String, Range<u32>) {
+    let mut written = String::new();
+    let mut over: Option<Range<u32>> = None;
+    for change in changes {
+        let Change::Text {
+            at,
+            place: Place::Replace,
+            text,
+        } = change
+        else {
+            panic!("the edit isn't a replacement: {changes:?}");
+        };
+        let at = bytes(at);
+        let start = over.map_or(at.start, |before| {
+            assert_eq!(before.end, at.start, "{changes:?}");
+            before.start
+        });
+        over = Some(start..at.end);
+        written += text;
+    }
+    (written, over.expect("a change"))
 }
 
 /// An error's words, and what `laros fix` writes: its text, and where, when that isn't the error's

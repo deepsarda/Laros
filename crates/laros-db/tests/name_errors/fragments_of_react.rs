@@ -1,18 +1,12 @@
 //! "`Fragment` | nothing: write its children by themselves" (API reference → 3.10 JavaScript globals
 //! and what replaces them).
 
-use laros_diagnostics::Code;
-
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown};
 
 const COMPONENT: &str = "components/a.component.lr";
 
 fn no_fragment() -> Expected {
-    error(
-        Code::F008,
-        "Laros has no `Fragment`",
-        "Use what's inside it by itself: markup holds any number of children side by side.",
-    )
+    not_laros("Fragment")
 }
 
 #[test]

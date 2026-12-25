@@ -102,19 +102,33 @@ impl ResolveCtx<'_> {
         }
     }
 
-    /// What the block of `inner`, a function or a lambda inside the body, can leave. A lambda
-    /// whose whole body is one name gives it as its value, so nothing there reads as `return`.
-    pub(super) fn leaves_in_function(&self, inner: InnerBodyId) -> Leaves {
+    /// Resolves the block of `inner`, a function or a lambda inside the body.
+    pub(super) fn resolve_function_block(&mut self, inner: InnerBodyId) {
         let inner = &self.body.inner[inner];
         let is_lambda = match inner.origin {
             InnerBodyOrigin::Lambda | InnerBodyOrigin::EventHandlerLambda => true,
             InnerBodyOrigin::NestedFunction { .. } => false,
         };
+        // A lambda whose whole body is one name gives it as its value, with braces or without.
         if is_lambda && is_one_name(self.body, inner.block) {
-            Leaves::nothing()
+            self.resolve_value_body(inner.block);
         } else {
-            Leaves::function()
+            self.leaving(Leaves::function(), |ctx| {
+                ctx.resolve_nested_block(inner.block)
+            });
         }
+    }
+
+    /// Resolves the block of a body that is one value, like a constant's. The value isn't a statement,
+    /// so a name there reads neither as `return` misspelled nor as Python's `pass`.
+    pub(super) fn resolve_value_body(&mut self, block: BlockId) {
+        self.resolve_block_with(block, |ctx, stmt| {
+            if let Stmt::Expr(value) = &ctx.body.stmts[stmt] {
+                ctx.resolve_expr(*value);
+            } else {
+                ctx.resolve_stmt(stmt);
+            }
+        });
     }
 }
 

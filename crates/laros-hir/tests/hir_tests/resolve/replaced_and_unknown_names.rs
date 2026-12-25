@@ -8,7 +8,7 @@
 use laros_base::{ArenaMap, Name};
 use laros_diagnostics::Code;
 use laros_hir::{
-    Body, BodyResolution, ElementId, FileKind, Pat, PatId, Path, Resolution, ResolveAnchor,
+    Body, BodyResolution, ElementId, Expr, FileKind, Pat, PatId, Path, Resolution, ResolveAnchor,
 };
 
 use crate::resolve::{local, resolve_first_item};
@@ -31,25 +31,31 @@ fn full(res: &BodyResolution) -> Vec<Full> {
         .collect()
 }
 
-/// `F008` for the JavaScript name `js`, whose replacement is `laros` (API reference → 3.10
-/// JavaScript globals and what replaces them, its right column), in the words of Modules →
-/// Replaced JavaScript built-ins: "Laros has no `setTimeout`." / "Use `after(500ms) { ... }`
-/// to run code once, or `every(...)` to repeat."
-fn replaced(anchor: ResolveAnchor, js: &str, laros: &str) -> Full {
-    (
-        Code::F008,
-        anchor,
-        format!("Laros has no `{js}`"),
-        format!("Use {laros}."),
-    )
+/// The error for the JavaScript name `js` at `anchor`.
+#[track_caller]
+fn replaced(anchor: ResolveAnchor, js: &str) -> Full {
+    let (code, message, fix) = crate::replaced(js);
+    (code, anchor, message, fix)
 }
 
-/// The table's replacement for `Math` written alone: its rows for `Math`'s functions, `round`
-/// and `random`.
-const MATH: &str = "`math.…`, and `random.number()` for a random number";
-
-/// The table's row for `Date` and `Date.now()`: "`time.now()` and the date types".
-const DATE: &str = "`time.now()` and the date types";
+/// Where `js` stands in `body`: a name, or one with a member behind it, `Date.now`.
+fn at(body: &Body, js: &str) -> ResolveAnchor {
+    let (global, member) = match js.split_once('.') {
+        Some((global, member)) => (global, Some(member)),
+        None => (js, None),
+    };
+    let is_global = |e: &Expr| matches!(e, Expr::Path(p) if *p == Path::single(Name::new(global)));
+    let is_meant = |e: &Expr| match (e, member) {
+        (Expr::Field { base, name, .. }, Some(member)) => {
+            *name == Name::new(member) && is_global(&body.exprs[*base])
+        }
+        (_, Some(_)) => false,
+        (_, None) => is_global(e),
+    };
+    let found = body.exprs.iter().find(|(_, e)| is_meant(e));
+    let (id, _) = found.unwrap_or_else(|| panic!("no use of `{js}`"));
+    ResolveAnchor::Expr(id)
+}
 
 fn case_pat(body: &Body, name: &str, nth: usize) -> PatId {
     let want = Path::single(Name::new(name));
@@ -99,8 +105,10 @@ fn a_case_pattern_named_like_a_replaced_javascript_name_waits_for_the_values_typ
     );
 }
 
+/// What replaces `Date` is a value, and no element. A component of the reader's own may well be called
+/// so, with its import missing.
 #[test]
-fn component_elements_named_like_replaced_javascript_names_get_that_message() {
+fn a_component_element_named_like_a_javascript_name_is_a_component_that_nobody_declared() {
     let (body, res) = resolve_first_item(
         "components/c.component.lr",
         FileKind::Component,
@@ -112,17 +120,20 @@ fn component_elements_named_like_replaced_javascript_names_get_that_message() {
         element(&body, "Math"),
         element(&body, "Nope"),
     ];
+    let undeclared = |at, name: &str| -> Full {
+        (
+            Code::F007,
+            ResolveAnchor::Element(at),
+            format!("`{name}` isn't declared"),
+            String::from("Check the spelling, or declare or import it."),
+        )
+    };
     assert_eq!(
         full(&res),
         [
-            replaced(ResolveAnchor::Element(date), "Date", DATE),
-            replaced(ResolveAnchor::Element(math), "Math", MATH),
-            (
-                Code::F007,
-                ResolveAnchor::Element(nope),
-                String::from("`Nope` isn't declared"),
-                String::from("Check the spelling, or declare or import it."),
-            ),
+            undeclared(date, "Date"),
+            undeclared(math, "Math"),
+            undeclared(nope, "Nope"),
         ]
     );
     assert_eq!(
@@ -143,28 +154,8 @@ fn replaced_javascript_values_in_code_get_that_message() {
         "function void h() {\n  number t = Date.now()\n  setTimeout(h, 1)\n  JSON.parse(\"\")\n}\n",
         false,
     );
-    let path = |name: &str| {
-        body.exprs
-            .iter()
-            .find(|(_, e)| {
-                matches!(e, laros_hir::Expr::Path(p) if *p == Path::single(Name::new(name)))
-            })
-            .map(|(id, _)| ResolveAnchor::Expr(id))
-            .unwrap()
-    };
-    assert_eq!(
-        full(&res),
-        [
-            // `Date.now()` is the row's own pair: `time.now()`.
-            replaced(path("Date"), "Date", "`time.now()`"),
-            replaced(
-                path("setTimeout"),
-                "setTimeout",
-                "`after(500ms) { ... }` to run code once, or `every(...)` to repeat",
-            ),
-            replaced(path("JSON"), "JSON", "`json.parse<T>`"),
-        ]
-    );
+    let names = ["Date.now", "setTimeout", "JSON.parse"];
+    assert_eq!(full(&res), names.map(|js| replaced(at(&body, js), js)));
 }
 
 #[test]
@@ -208,108 +199,78 @@ fn or_pattern_alternatives_binding_other_names_are_each_one_error() {
     );
 }
 
-/// The JavaScript names of `src`'s function `f`, each one `F008` with the replacement its row of
-/// the table names: a member the table names apart gets its own row (`Math.round`,
-/// `Number.isInteger`, `JSON.stringify`, `Intl.Collator`), a function of `Math` its `math` twin,
-/// and any other member its global's row.
-#[test]
-fn a_replaced_globals_member_gets_its_own_row_of_the_table() {
-    let cases: &[(&str, &str, &str)] = &[
-        ("Math.floor(1.5)", "Math", "`math.floor`"),
-        ("Math.max(1, 2)", "Math", "`math.max`"),
-        (
-            "Math.round(1.5)",
-            "Math",
-            "`math.round(x)`, with `rounding: Nearest` for a tie away from zero",
-        ),
-        (
-            "Math.random()",
-            "Math",
-            "`random.number()`, `random.whole` or `random.pick`",
-        ),
-        ("Number.isInteger(1)", "Number", "`math.isWhole`"),
-        ("Number.isNaN(1)", "Number", "`math.isNaN`"),
-        ("Number.MAX_SAFE_INTEGER", "Number", "`math.maxSafeWhole`"),
-        (
-            "Number.parseInt(\"1\")",
-            "Number",
-            "`number.parse(text)`, or `Money.of(text, currency)` for an amount of money",
-        ),
-        ("JSON.stringify(1)", "JSON", "`json.stringify`"),
-        ("Intl.Collator()", "Intl", "`text.compare(a, b)`"),
-        ("Intl.NumberFormat()", "Intl", "`format.…`"),
-        ("Intl.Segmenter()", "Intl", "`text.graphemes(s)`"),
-        ("console.log(1)", "console", "`log.…`"),
-        (
-            "fetch(\"/x\")",
-            "fetch",
-            "`http` on a server, or `http.browser` in the browser",
-        ),
-        (
-            "localStorage.getItem(\"k\")",
-            "localStorage",
-            "a `local mut` field",
-        ),
-        ("performance.now()", "performance", "`time.elapsed()`"),
-        (
-            "encodeURIComponent(\"a b\")",
-            "encodeURIComponent",
-            "`Url.encode`",
-        ),
-    ];
-    for &(code, js, laros) in cases {
+/// Asserts that each code, which holds a JavaScript name, has one error at that name, by the name's row.
+#[track_caller]
+fn assert_replaced(cases: &[(&str, &str)]) {
+    for &(code, js) in cases {
         let src = format!("function number f() {{\n  return {code}\n}}\n");
         let (body, res) = resolve_first_item("lib/js.lr", FileKind::Ordinary, &src, false);
-        let at = body
-            .exprs
-            .iter()
-            .find(
-                |(_, e)| matches!(e, laros_hir::Expr::Path(p) if *p == Path::single(Name::new(js))),
-            )
-            .map(|(id, _)| ResolveAnchor::Expr(id))
-            .unwrap_or_else(|| panic!("no use of `{js}` in `{code}`"));
-        assert_eq!(full(&res), [replaced(at, js, laros)], "{code}");
+        assert_eq!(full(&res), [replaced(at(&body, js), js)], "{code}");
     }
 }
 
-/// The globals the table replaces with nothing ("none", and `structuredClone`, since values
-/// never change) are their own error: Laros needs nothing in their place.
+/// A member that the table names apart gets its own row, at the whole `Math.round`, and any other
+/// member its global's, at the global.
 #[test]
-fn a_global_with_nothing_in_its_place_says_so() {
-    for js in [
-        "eval",
-        "Symbol",
-        "WeakMap",
-        "WeakRef",
-        "Proxy",
-        "Reflect",
-        "BigInt",
-        "globalThis",
-        "queueMicrotask",
-        "Function",
-        "structuredClone",
-    ] {
-        let src = format!("function void f() {{\n  {js}(1)\n}}\n");
-        let (body, res) = resolve_first_item("lib/none.lr", FileKind::Ordinary, &src, false);
-        let at = body
-            .exprs
-            .iter()
-            .find(
-                |(_, e)| matches!(e, laros_hir::Expr::Path(p) if *p == Path::single(Name::new(js))),
-            )
-            .map(|(id, _)| ResolveAnchor::Expr(id))
-            .unwrap();
-        assert_eq!(
-            full(&res),
-            [(
-                Code::F035,
-                at,
-                format!("Laros has no `{js}`, and needs nothing in its place"),
-                String::from("Write this code without it."),
-            )],
-            "{js}"
-        );
-    }
+fn a_replaced_globals_member_gets_its_own_row_of_the_table() {
+    assert_replaced(&[
+        ("Math.floor(1.5)", "Math"),
+        ("Math.max(1, 2)", "Math"),
+        ("Math.round(1.5)", "Math.round"),
+        ("Math.random()", "Math.random"),
+        ("Math.PI", "Math.PI"),
+        ("Math.E", "Math.E"),
+        ("Date.now()", "Date.now"),
+        ("Number.isInteger(1)", "Number.isInteger"),
+        ("Number.isNaN(1)", "Number.isNaN"),
+        ("Number.isFinite(1)", "Number.isFinite"),
+        ("Number.MAX_SAFE_INTEGER", "Number.MAX_SAFE_INTEGER"),
+        ("Number.parseInt(\"1\")", "Number.parseInt"),
+        ("Number.parseFloat(\"1\")", "Number.parseFloat"),
+        ("Number.toString()", "Number"),
+        ("JSON.stringify(1)", "JSON.stringify"),
+        ("JSON.parse(1)", "JSON.parse"),
+        ("Intl.Collator()", "Intl.Collator"),
+        ("Intl.Segmenter()", "Intl.Segmenter"),
+        ("Intl.NumberFormat()", "Intl"),
+        ("console.log(1)", "console.log"),
+        ("console.info(1)", "console.info"),
+        ("console.table(1)", "console"),
+        ("console.warn(1)", "console.warn"),
+        ("console.error(1)", "console.error"),
+        ("performance.now()", "performance.now"),
+        ("performance.mark(\"a\")", "performance"),
+        ("Object.keys(1)", "Object.keys"),
+        ("Object.values(1)", "Object.values"),
+        ("Object.entries(1)", "Object.entries"),
+        ("Object.fromEntries(1)", "Object.fromEntries"),
+        ("Object.assign(1)", "Object.assign"),
+        ("Object.freeze(1)", "Object.freeze"),
+        ("Object.create(1)", "Object"),
+        ("Array.from(1)", "Array.from"),
+        ("Array.isArray(1)", "Array.isArray"),
+        ("Promise.all(1)", "Promise.all"),
+        ("process.env.KEY", "process.env"),
+        ("module.exports", "module.exports"),
+    ]);
+}
+
+/// The globals that have nothing of their own in Laros.
+#[test]
+fn a_global_with_nothing_in_its_place_has_its_row_too() {
+    assert_replaced(&[
+        ("eval(1)", "eval"),
+        ("Symbol(1)", "Symbol"),
+        ("WeakMap(1)", "WeakMap"),
+        ("WeakRef(1)", "WeakRef"),
+        ("Proxy(1)", "Proxy"),
+        ("Reflect(1)", "Reflect"),
+        ("BigInt(1)", "BigInt"),
+        ("globalThis(1)", "globalThis"),
+        ("queueMicrotask(1)", "queueMicrotask"),
+        ("Function(1)", "Function"),
+        ("process.exit(1)", "process.exit"),
+    ]);
 }
 
 /// "A name your file declares or imports is yours": a function called `fetch`, a parameter
@@ -363,104 +324,40 @@ fn a_javascript_name_the_file_declares_is_an_ordinary_name() {
     );
 }
 
-/// Every other row of the table (API reference → 3.10 JavaScript globals and what replaces
-/// them), each global written as code uses it: the replacement its row names, split where one
-/// row pairs several globals with several replacements (`TextEncoder` and `TextDecoder`, `atob`
-/// and `btoa`, `URL` and `URLSearchParams`).
+/// The globals of the table by themselves, each as code uses it. Where one row of the documentation
+/// pairs several globals with several replacements, each has its own (`TextEncoder` and `TextDecoder`,
+/// `atob` and `btoa`, `URL` and `URLSearchParams`).
 #[test]
 fn every_other_replaced_global_names_its_rows_replacement() {
-    let cases: &[(&str, &str, &str)] = &[
-        (
-            "Array.from(1)",
-            "Array",
-            "`List.range` or `Set.from`, and `is` to test a type",
-        ),
-        ("Error(\"x\")", "Error", "`Result`, `?` and `panic`"),
-        (
-            "Object.keys(1)",
-            "Object",
-            "a map's `keys`, `entries` and `values`, `Map.from`, or a record's `.with(…)`",
-        ),
-        (
-            "Promise.all(1)",
-            "Promise",
-            "line order in server code, browser functions and worker functions, and an `Async` in components",
-        ),
-        ("TextEncoder()", "TextEncoder", "`Bytes.from(text)`"),
-        ("TextDecoder()", "TextDecoder", "`string.from(bytes)`"),
-        ("URL(\"x\")", "URL", "`Url`"),
-        (
-            "URLSearchParams(\"x\")",
-            "URLSearchParams",
-            "`url.query` and `url.withQuery(…)`",
-        ),
-        ("atob(\"x\")", "atob", "`Bytes.fromBase64`"),
-        ("btoa(\"x\")", "btoa", "`bytes.toBase64()`"),
-        (
-            "decodeURIComponent(\"x\")",
-            "decodeURIComponent",
-            "`Url.decode`",
-        ),
-        ("window.x", "window", "`dom.window`"),
-        ("document.title", "document", "`dom.document`"),
-        ("navigator.x", "navigator", "`dom.navigator`"),
-        ("isFinite(1)", "isFinite", "`math.isFinite`"),
-        ("isNaN(1)", "isNaN", "`math.isNaN`"),
-        (
-            "parseInt(\"1\")",
-            "parseInt",
-            "`number.parse(text)`, or `Money.of(text, currency)` for an amount of money",
-        ),
-        (
-            "parseFloat(\"1\")",
-            "parseFloat",
-            "`number.parse(text)`, or `Money.of(text, currency)` for an amount of money",
-        ),
-        (
-            "Number(\"1\")",
-            "Number",
-            "`number.parse(text)` and `math.…`",
-        ),
-        (
-            "setInterval(1)",
-            "setInterval",
-            "`every(...) { ... }` to run code again and again",
-        ),
-        (
-            "requestAnimationFrame(1)",
-            "requestAnimationFrame",
-            "`everyFrame (Duration step) { ... }` to run code on every frame",
-        ),
-        ("sessionStorage.x", "sessionStorage", "a `local mut` field"),
-        ("console.error(1)", "console", "`log.…`"),
-        ("JSON.parse(1)", "JSON", "`json.parse<T>`"),
-        ("Number.isFinite(1)", "Number", "`math.isFinite`"),
-        ("Intl.DateTimeFormat()", "Intl", "`format.…`"),
-        ("Intl.RelativeTimeFormat()", "Intl", "`format.…`"),
-        // A global alone, or a member its row doesn't name: the global's own row.
-        ("Date", "Date", "`time.now()` and the date types"),
-        (
-            "Math.PI",
-            "Math",
-            "`math.…`, and `random.number()` for a random number",
-        ),
-        (
-            "Intl",
-            "Intl",
-            "`format.…`, `text.compare` or `text.graphemes`",
-        ),
-    ];
-    for &(code, js, laros) in cases {
-        let src = format!("function number f() {{\n  return {code}\n}}\n");
-        let (body, res) = resolve_first_item("lib/js.lr", FileKind::Ordinary, &src, false);
-        let at = body
-            .exprs
-            .iter()
-            .find(
-                |(_, e)| matches!(e, laros_hir::Expr::Path(p) if *p == Path::single(Name::new(js))),
-            )
-            .map(|(id, _)| ResolveAnchor::Expr(id))
-            .unwrap_or_else(|| panic!("no use of `{js}` in `{code}`"));
-        assert_eq!(full(&res), [replaced(at, js, laros)], "{code}");
-    }
+    assert_replaced(&[
+        ("Array(1)", "Array"),
+        ("Date", "Date"),
+        ("Error(\"x\")", "Error"),
+        ("Intl", "Intl"),
+        ("Promise(1)", "Promise"),
+        ("RegExp(\"a\")", "RegExp"),
+        ("TextEncoder()", "TextEncoder"),
+        ("TextDecoder()", "TextDecoder"),
+        ("URL(\"x\")", "URL"),
+        ("URLSearchParams(\"x\")", "URLSearchParams"),
+        ("atob(\"x\")", "atob"),
+        ("btoa(\"x\")", "btoa"),
+        ("decodeURIComponent(\"x\")", "decodeURIComponent"),
+        ("encodeURIComponent(\"a b\")", "encodeURIComponent"),
+        ("window.x", "window"),
+        ("document.title", "document"),
+        ("navigator.x", "navigator"),
+        ("isFinite(1)", "isFinite"),
+        ("isNaN(1)", "isNaN"),
+        ("parseInt(\"1\")", "parseInt"),
+        ("parseFloat(\"1\")", "parseFloat"),
+        ("Number(\"1\")", "Number"),
+        ("fetch(\"/x\")", "fetch"),
+        ("localStorage.getItem(\"k\")", "localStorage"),
+        ("sessionStorage.x", "sessionStorage"),
+        ("setInterval(1)", "setInterval"),
+        ("requestAnimationFrame(1)", "requestAnimationFrame"),
+        ("structuredClone(1)", "structuredClone"),
+        ("exports.a", "exports"),
+    ]);
 }

@@ -124,18 +124,22 @@ impl<'a> Check<'a> {
             | Expr::Record { .. }
             | Expr::Null => false,
             Expr::Path(path) => path.segments.len() > 1 || self.is_brought_in(id),
-            Expr::Field { .. } => !self.is_unfound(self.start(id)),
+            Expr::Field { .. } => !self.starts_unfound(id),
             Expr::Unary { op, operand } => *op != UnaryOp::Neg || self.waits(*operand),
             _ => true,
         }
     }
 
-    /// What the value `id` starts with: the `process` of `process.env.PORT`.
-    pub(super) fn start(&self, mut id: ExprId) -> ExprId {
+    /// Whether name lookup found nothing by what `id` starts with: the `process.env` of
+    /// `process.env.PORT`, or the `site` of `site.port`.
+    fn starts_unfound(&self, mut id: ExprId) -> bool {
         while let Expr::Field { base, .. } = self.body.exprs[id] {
+            if self.is_unfound(id) {
+                return true;
+            }
             id = base;
         }
-        id
+        self.is_unfound(id)
     }
 
     /// Whether the name `id` is one that the file imports or declares, not a built-in value's. What it

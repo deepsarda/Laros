@@ -3,36 +3,20 @@
 //! the word, which shows how it's written" (API reference → 3.10 JavaScript globals and what
 //! replaces them).
 
-use laros_diagnostics::Code;
-
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{assert_errors, assert_no_errors, no_function, unknown};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
 
-/// Each word, and how the advice writes it.
-const WORDS: [(&str, &str); 7] = [
-    ("effect", "Write its code in a block: `effect { … }`."),
-    (
-        "mount",
-        "Write `effect { … }` instead, or `mount T name = …` for a value that's made once.",
-    ),
-    ("after", "Write its code in a block: `after(500ms) { … }`."),
-    ("every", "Write its code in a block: `every(5s) { … }`."),
-    (
-        "everyFrame",
-        "Write its code in a block: `everyFrame (Duration step) { … }`.",
-    ),
-    ("derived", "Write `derived number total = a + b`."),
-    (
-        "ref",
-        "Write `mut number count = 0` for a value, or `ref dom.HTMLDivElement box` for an element.",
-    ),
+const WORDS: [&str; 7] = [
+    "effect",
+    "mount",
+    "after",
+    "every",
+    "everyFrame",
+    "derived",
+    "ref",
 ];
-
-fn no_function(word: &str, advice: &str) -> Expected {
-    error(Code::F056, &format!("`{word}` isn't a function"), advice)
-}
 
 /// What stands in the parentheses.
 const GIVEN: [&str; 7] = [
@@ -65,12 +49,12 @@ const PLACES: [(&str, &str); 8] = [
 
 #[test]
 fn a_word_of_laros_that_is_called_is_one_error_at_the_word() {
-    for (word, advice) in WORDS {
+    for word in WORDS {
         for given in GIVEN {
             for (path, place) in PLACES {
                 println!("{word}({given}) in {place}");
                 let file = place.replace('§', &format!("«{word}»({given})"));
-                assert_errors(&[(path, &file)], &[no_function(word, advice)]);
+                assert_errors(&[(path, &file)], &[no_function(word)]);
             }
         }
     }
@@ -79,7 +63,7 @@ fn a_word_of_laros_that_is_called_is_one_error_at_the_word() {
 /// `items.forEach(effect)`: what isn't called may as well be a variable that nobody declared.
 #[test]
 fn a_word_of_laros_that_is_not_called_is_a_name_like_any_other() {
-    for (word, _) in WORDS {
+    for word in WORDS {
         for uses in [
             "log.info(«§»)",
             "number a = «§»",
@@ -96,7 +80,7 @@ fn a_word_of_laros_that_is_not_called_is_a_name_like_any_other() {
 
 #[test]
 fn a_function_of_the_files_own_may_have_the_word_as_its_name() {
-    for (word, _) in WORDS {
+    for word in WORDS {
         for file in [
             "function number §(number a) { return a }\nfunction void go() { log.info(§(1), §) }\n",
             "import { § } from \"./b\"\nfunction void go() { log.info(§(1), §) }\n",
@@ -135,12 +119,12 @@ fn each_word_written_as_the_advice_says_is_no_error() {
 /// The call is the one mistake, and what it's given is read as ever.
 #[test]
 fn a_name_given_to_a_word_that_is_called_is_looked_up() {
-    for (word, advice) in WORDS {
+    for word in WORDS {
         println!("{word}");
         let file = format!("function void go() {{ log.info(«{word}»(1, «wrong1»)) }}\n");
         assert_errors(
             &[(LR, &file)],
-            &[no_function(word, advice), unknown("wrong1", None)],
+            &[no_function(word), unknown("wrong1", None)],
         );
     }
 }

@@ -4,7 +4,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_declares, assert_errors, error, no_type, unknown};
+use crate::{Expected, assert_declares, assert_errors, error, no_type, not_laros, unknown};
 
 const LR: &str = "lib/a.lr";
 const COMPONENT: &str = "components/a.component.lr";
@@ -104,17 +104,9 @@ fn a_union_case_and_an_interfaces_function_with_a_rest_parameter_are_declared() 
         &[(LR, uses)],
         &[
             no_type("U"),
-            error(
-                Code::F008,
-                "Laros has no `Date`",
-                "Use `time.now()` and the date types.",
-            ),
+            not_laros("Date"),
             no_type("U"),
-            error(
-                Code::F035,
-                "Laros has no `Proxy`, and needs nothing in its place",
-                "Write this code without it.",
-            ),
+            not_laros("Proxy"),
             no_type("I"),
         ],
     );

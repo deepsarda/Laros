@@ -2,35 +2,13 @@
 //! "`props`, in a component, a page or a layout | the parameter's own name: `title` for
 //! `props.title`" (API reference → 3.10 JavaScript globals and what replaces them).
 
-use laros_diagnostics::Code;
-
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
 
-fn no(name: &str, instead: &str) -> Expected {
-    error(
-        Code::F008,
-        &format!("Laros has no `{name}`"),
-        &format!("Use {instead}."),
-    )
-}
-
-/// `this` where nothing in scope has the name after it.
-fn this_with_no_name() -> Expected {
-    no(
-        "this",
-        "each value by its own name, like `title` for `this.title`",
-    )
-}
-
-/// `props` where no parameter has the name after it.
-fn props_with_no_name() -> Expected {
-    no(
-        "props",
-        "each parameter by its own name, like `title` for `props.title`",
-    )
+fn no_props() -> Expected {
+    not_laros("props")
 }
 
 /// A type with methods, whose one body is `§`.
@@ -41,41 +19,27 @@ const IN_AN_IMPL: [&str; 4] = [
     "interface Named { function string label() }\nrecord Todo { string title }\nimpl Named for Todo {\n  function string label() {\n    §\n    return \"a\"\n  }\n}\n",
 ];
 
-/// What a method does with `this`, with a mark on each, and what each advice writes.
-const USES_IN_AN_IMPL: [(&str, &[&str]); 9] = [
-    ("log.info(«this».title)", &["self.title"]),
-    ("log.info(«this»)", &["self"]),
-    ("log.info(«this».label())", &["self.label"]),
-    ("log.info(\"${«this».title} a\")", &["self.title"]),
-    (
-        "if («this».title == «this».label()) { log.info(1) }",
-        &["self.title", "self.label"],
-    ),
-    ("Todo other = «this»", &["self"]),
-    (
-        "log.info(«this»?.title, («this»).title)",
-        &["self.title", "self.title"],
-    ),
-    (
-        "log.info([«this»], a: «this».title.length)",
-        &["self", "self.title"],
-    ),
-    (
-        "log.info(«this»[0], «this» == «this»)",
-        &["self", "self", "self"],
-    ),
+/// What a method does with `this`, with a mark on each.
+const USES_IN_AN_IMPL: [&str; 9] = [
+    "log.info(«this».title)",
+    "log.info(«this»)",
+    "log.info(«this».label())",
+    "log.info(\"${«this».title} a\")",
+    "if («this».title == «this».label()) { log.info(1) }",
+    "Todo other = «this»",
+    "log.info(«this»?.title, («this»).title)",
+    "log.info([«this»], a: «this».title.length)",
+    "log.info(«this»[0], «this» == «this»)",
 ];
 
 /// "`laros fix`" writes `self` for it, and nothing is left to say of the method.
 #[test]
 fn this_in_an_impl_is_self_and_is_right_once_thats_written() {
     for place in IN_AN_IMPL {
-        for (uses, written) in USES_IN_AN_IMPL {
+        for uses in USES_IN_AN_IMPL {
             println!("{uses} in {place}");
-            let expected: Vec<Expected> = written
-                .iter()
-                .map(|written| no("this", &format!("`{written}`")).rewritten_as("self"))
-                .collect();
+            let count = uses.matches("«this»").count();
+            let expected = vec![not_laros("this").rewritten_as("self"); count];
             assert_errors(&[(LR, &place.replace('§', uses))], &expected);
             let mended = uses.replace("«this»", "self");
             assert_no_errors(&[(LR, &place.replace('§', &mended))]);
@@ -130,12 +94,13 @@ fn this_anywhere_else_is_the_own_name_of_what_follows_it() {
         ),
     ] {
         println!("{file}");
-        assert_errors(&[(path, &file)], &[no("this", &format!("`{name}`"))]);
+        let this = not_laros("this").rewritten_with(&format!(".{name}"), name);
+        assert_errors(&[(path, &file)], &[this]);
     }
 }
 
 #[test]
-fn this_with_nothing_in_scope_behind_it_has_an_example() {
+fn this_with_nothing_in_scope_behind_it_has_no_edit() {
     for uses in [
         "log.info(«this».missing)",
         "log.info(«this»)",
@@ -149,11 +114,11 @@ fn this_with_nothing_in_scope_behind_it_has_an_example() {
     ] {
         println!("{uses}");
         let file = A_COMPONENT.replace('§', uses);
-        assert_errors(&[(COMPONENT, &file)], &[this_with_no_name()]);
+        assert_errors(&[(COMPONENT, &file)], &[not_laros("this")]);
     }
     assert_errors(
         &[("lib/a.test.lr", "test \"a\" { log.info(«this».a) }\n")],
-        &[this_with_no_name()],
+        &[not_laros("this")],
     );
     // A field of the record has no name of its own outside the `impl`.
     assert_errors(
@@ -161,7 +126,7 @@ fn this_with_nothing_in_scope_behind_it_has_an_example() {
             LR,
             "record Todo { string title }\nfunction string f(Todo todo) { return «this».title }\n",
         )],
-        &[this_with_no_name()],
+        &[not_laros("this")],
     );
 }
 
@@ -202,12 +167,13 @@ fn props_in_a_component_a_page_or_a_layout_is_the_own_name_of_the_parameter() {
         ),
     ] {
         println!("{file}");
-        assert_errors(&[(path, &file)], &[no("props", &format!("`{name}`"))]);
+        let props = no_props().rewritten_with(&format!(".{name}"), name);
+        assert_errors(&[(path, &file)], &[props]);
     }
 }
 
 #[test]
-fn props_with_no_parameter_behind_it_has_an_example() {
+fn props_with_no_parameter_behind_it_has_no_edit() {
     for uses in [
         "log.info(«props».missing)",
         "log.info(«props»)",
@@ -217,7 +183,7 @@ fn props_with_no_parameter_behind_it_has_an_example() {
     ] {
         println!("{uses}");
         let file = A_COMPONENT.replace('§', uses);
-        assert_errors(&[(COMPONENT, &file)], &[props_with_no_name()]);
+        assert_errors(&[(COMPONENT, &file)], &[no_props()]);
     }
 }
 

@@ -9,8 +9,7 @@
 //!
 //! Name lookup doesn't look into a module, so nothing here shows that `math.floor` is there.
 
-mod globals;
-mod names;
+mod classes;
 mod settings;
 mod values;
 
@@ -50,6 +49,9 @@ const THEME: (&str, &str) = (
     "lib/theme.store.lr",
     "store Theme { mut string name = \"a\" }\n",
 );
+
+/// The settings beside every program, with a variable to read.
+const CONFIG: (&str, &str) = ("app.config.lr", "config {\n  env { string apiKey }\n}\n");
 
 /// A piece of code in an error's advice.
 enum Piece {
@@ -101,6 +103,7 @@ fn notes_in(args: &[Arg], notes: &mut Vec<NoteId>) {
 fn errors_of((path, text): Place, code: &str) -> Vec<Told> {
     let mut db = LarosDb::default();
     db.set_file(fp(THEME.0), THEME.1);
+    db.set_file(fp(CONFIG.0), CONFIG.1);
     db.set_file(fp(path), text.replace('§', code).as_str());
     let file = db.laros_file(&fp(path)).expect("a Laros file");
     let locate = laros_db::DbLocate::new(&db);
@@ -225,16 +228,19 @@ fn assert_code_is_right(rows: &[&[Row]], notes: &[NoteId]) {
 }
 
 /// The first note of the tables of names (API reference → 3.10 JavaScript globals and what replaces
-/// them), and the first one behind them in the catalogue.
+/// them), and the first one behind them in the catalogue. The parser puts its messages together from
+/// them. A name that's found nowhere has a row in the table of words, and `word_errors` tries out the
+/// code of each.
 const OF_THE_TABLES: (NoteId, NoteId) = (NoteId::UseListOrSet, NoteId::Quoted);
 
 #[test]
-fn every_message_for_a_name_of_another_language_writes_code_that_is_right() {
+fn every_note_for_a_name_of_another_language_writes_code_that_is_right() {
     let (first, end) = OF_THE_TABLES;
     let of_the_tables =
         |note: &NoteId| (first..end).contains(note) && !OF_THE_SETTINGS.contains(note);
     let notes: Vec<NoteId> = NoteId::ALL.iter().copied().filter(of_the_tables).collect();
-    assert_code_is_right(&[globals::ROWS, names::ROWS], &notes);
+    let rows = [classes::ROWS, values::ROWS];
+    assert_code_is_right(&rows, &notes);
 }
 
 /// The notes of the errors about the files with one block, `app.config.lr` and `tokens.lr`.

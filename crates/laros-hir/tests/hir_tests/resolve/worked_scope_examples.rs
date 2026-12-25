@@ -106,21 +106,14 @@ fn a_local_named_like_a_module_resolves_to_the_local_and_is_recorded() {
 }
 
 /// A replaced JavaScript name: `Math` resolves to nothing, and the one error is the replaced
-/// built-ins table's message, which names `math.max`.
+/// built-ins table's message, which names `math`: its members have the same names.
 #[test]
-fn a_replaced_javascript_member_call_names_the_laros_member() {
+fn a_replaced_javascript_member_call_names_the_laros_module() {
     let src = "function number f(number a, number b) { return Math.max(a, b) }\n";
     let (body, res) = resolve_first_item("lib/max.lr", FileKind::Ordinary, src, false);
-    assert_eq!(
-        full(&res),
-        vec![(
-            Code::F008,
-            ResolveAnchor::Expr(uses(&body, "Math")[0]),
-            String::from("Laros has no `Math`"),
-            String::from("Use `math.max`."),
-            None,
-        )]
-    );
+    let at = ResolveAnchor::Expr(uses(&body, "Math")[0]);
+    let (code, message, fix) = crate::replaced("Math");
+    assert_eq!(full(&res), [(code, at, message, fix, None)]);
 }
 
 /// A name declared twice: the local's declaration walks out, meets the parameter, and gives
@@ -236,16 +229,9 @@ fn set_timeout_in_an_action_task_is_the_replaced_built_in_error() {
         src,
         false,
     );
-    assert_eq!(
-        full(&res),
-        vec![(
-            Code::F008,
-            ResolveAnchor::Expr(uses(&body, "setTimeout")[0]),
-            String::from("Laros has no `setTimeout`"),
-            String::from("Use `after(500ms) { ... }` to run code once, or `every(...)` to repeat."),
-            None,
-        )]
-    );
+    let at = ResolveAnchor::Expr(uses(&body, "setTimeout")[0]);
+    let (code, message, fix) = crate::replaced("setTimeout");
+    assert_eq!(full(&res), [(code, at, message, fix, None)]);
     let kinds = compute_body_kinds(
         laros_hir::ItemKind::Component,
         FileKind::Component,

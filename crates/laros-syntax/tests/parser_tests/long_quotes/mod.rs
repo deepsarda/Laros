@@ -240,7 +240,8 @@ pub(crate) fn assert_has_a_row(code: Code, args: &[Arg], parse: &Parse) {
             | Arg::Count(_)
             | Arg::Duration(_)
             | Arg::Text(_)
-            | Arg::At(_) => {}
+            | Arg::At(_)
+            | Arg::Word(..) => {}
         }
     }
 }

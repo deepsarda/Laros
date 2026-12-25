@@ -1,20 +1,16 @@
 //! `x is undefined` compares a value with one, and "to compare with a whole value, use `==`"
 //! (Language specification → Expressions → is, rule 1). `undefined` and `nil` are Laros's `null`
-//! (API reference → 3.10 JavaScript globals and what replaces them), so the advice is the whole
+//! (API reference → 3.10 JavaScript globals and what replaces them), so the advice is a whole
 //! comparison, and not `null` alone, which can't stand after `is`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::words::Place;
 
-use crate::{Expected, assert_errors, assert_no_errors, error};
+use crate::{Expected, assert_errors, assert_no_errors, of_word};
 
 const PATH: &str = "lib/a.lr";
 
-fn compare(name: &str, tested: &str) -> Expected {
-    error(
-        Code::F008,
-        &format!("Laros has no `{name}`"),
-        &format!("Use `{tested} == null`."),
-    )
+fn compare(name: &str) -> Expected {
+    of_word(name, Place::BehindIs)
 }
 
 /// Each in every place a test stands, with what it tests written as the program has it. There's no
@@ -22,7 +18,6 @@ fn compare(name: &str, tested: &str) -> Expected {
 #[test]
 fn a_test_with_is_against_undefined_or_nil_is_told_to_compare_with_null() {
     for name in ["undefined", "nil"] {
-        // In brackets, `x ?? 1 == null` would compare the `1`.
         for tested in ["x", "p.nick", "l[0]", "first(l)", "(x ?? 1)"] {
             for place in [
                 "if (¤) { return }",
@@ -37,7 +32,7 @@ fn a_test_with_is_against_undefined_or_nil_is_told_to_compare_with_null() {
                     "record P {{ string? nick }}\nfunction number? first(List<number?> l) {{ return l[0] }}\nfunction void go(number? x, P p, List<number?> l) {{\n  {}\n}}\n",
                     place.replace('¤', &test)
                 );
-                assert_errors(&[(PATH, &file)], &[compare(name, tested)]);
+                assert_errors(&[(PATH, &file)], &[compare(name)]);
             }
         }
     }
@@ -50,10 +45,7 @@ fn a_test_against_undefined_in_markup_is_told_to_compare_with_null() {
         let file = format!(
             "component C(string? title) {{\n  <div>\n    @if (title is «{name}») {{ <p>None</p> }}\n    <p hidden=@{{title is «{name}»}}>a</p>\n  </div>\n}}\n"
         );
-        assert_errors(
-            &[(path, &file)],
-            &[compare(name, "title"), compare(name, "title")],
-        );
+        assert_errors(&[(path, &file)], &[compare(name), compare(name)]);
     }
 }
 

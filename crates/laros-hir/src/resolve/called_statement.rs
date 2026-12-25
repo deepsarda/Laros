@@ -10,7 +10,8 @@
 use std::collections::BTreeSet;
 
 use laros_base::Idx;
-use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, NoteId};
+use laros_diagnostics::words::{RowId, Topic};
+use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic};
 
 use crate::body::{Body, Expr, ExprId};
 
@@ -46,7 +47,7 @@ fn replaced_by_statement(error: &Diagnostic) -> Option<ExprId> {
     else {
         return None;
     };
-    let is_statement = |arg: &Arg| matches!(arg, Arg::Note(note, _) if takes_no_lambda(*note));
+    let is_statement = |arg: &Arg| matches!(arg, Arg::Word(row, _) if takes_no_lambda(*row));
     error
         .args
         .iter()
@@ -54,21 +55,13 @@ fn replaced_by_statement(error: &Diagnostic) -> Option<ExprId> {
         .then(|| Idx::from_raw(at))
 }
 
-/// Whether `note` tells to write what takes a block, or a value by itself, where a function took a
-/// lambda. `useCallback` gives its lambda back, so there its parameters stay.
-const fn takes_no_lambda(note: NoteId) -> bool {
-    matches!(
-        note,
-        NoteId::AfterBlock
-            | NoteId::EffectBlock
-            | NoteId::EffectBlockOrMount
-            | NoteId::EveryBlock
-            | NoteId::EveryFrameBlock
-            | NoteId::UseAfter
-            | NoteId::UseDerived
-            | NoteId::UseEffectOrMount
-            | NoteId::UseEvery
-            | NoteId::UseEveryFrame
-            | NoteId::WriteADerivedValue
-    )
+/// Whether `row` says to write what takes a block, or a value by itself, where a function took a lambda.
+/// `useCallback` gives its lambda back, so there its parameters stay.
+fn takes_no_lambda(row: RowId) -> bool {
+    let row = row.row();
+    matches!(row.topic, Topic::Effects | Topic::Timers)
+        || row
+            .words
+            .iter()
+            .any(|word| matches!(*word, "derived" | "useMemo"))
 }

@@ -50,7 +50,7 @@ mod white_space_in_page_text;
 use laros_base::{FilePath, Name, TextRange};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, Change, Code, Diagnostic, ImportPart, MessageLine, Place,
-    ShownCode, Source,
+    ShownCode, Source, words,
 };
 use laros_hir::{
     BodyKind, BodyOwner, FileKind, ItemName, ItemTree, LocalId, MarkupChild, Resolution,
@@ -142,6 +142,17 @@ pub fn render_diag_message(code: Code, args: &[Arg]) -> String {
 /// A diagnostic's fix, its places printed by [`NamedPlaces`].
 pub fn render_diag_fix(code: Code, args: &[Arg]) -> String {
     code.fix_in(args, &NamedPlaces)
+}
+
+/// The code, the message and the fix for the JavaScript name `js` where a value goes, as the row for it in
+/// the table of words has them (API reference → 3.10 JavaScript globals and what replaces them). The
+/// sentences of all rows are written out in the table's own snapshot, so a test names the word alone.
+#[track_caller]
+pub fn replaced(js: &str) -> (Code, String, String) {
+    let row = words::row(js, words::Place::Name).unwrap_or_else(|| panic!("no row for `{js}`"));
+    let args = [Arg::Word(row, js.into())];
+    let code = Code::F008;
+    (code, code.message(&args), code.fix(&args))
 }
 
 /// A resolution diagnostic's link to a local of its body, read back from the place its message

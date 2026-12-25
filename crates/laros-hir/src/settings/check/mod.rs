@@ -175,10 +175,16 @@ impl<'a> Check<'a> {
             }
             (_, Some(value)) => self.value(to, takes, value),
             (Takes::EnvBlock, None) => {
-                // `env: { … }`. In `"env" { … }` it's the quotes, and there's no `:` to take away.
-                let without_colon = matches!(key, SettingKey::Name(_))
-                    .then(|| (At::Part(ItemPart::SettingColon(n)), String::new()));
-                self.report_wrong(to, takes, setting(n), without_colon);
+                if matches!(key, SettingKey::Name(_)) {
+                    // `env: { … }`.
+                    let without_colon = (At::Part(ItemPart::SettingColon(n)), String::new());
+                    self.report_wrong(to, takes, setting(n), Some(without_colon));
+                } else {
+                    // `"env" { … }`: a word of the block, and no setting's name.
+                    let takes = "a block, with no quotes around its name";
+                    let args = [to.name, takes, to.row.example].map(text);
+                    self.report(Code::G003, setting(n), args);
+                }
                 self.pass(None, nested);
             }
             (_, None) => {

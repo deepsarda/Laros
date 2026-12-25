@@ -5,33 +5,20 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, assert_no_errors, error, no_type, unknown};
-
-fn replaced(name: &str, fix: &str) -> Expected {
-    error(
-        Code::F008,
-        &format!("Laros has no `{name}`"),
-        &format!("Use {fix}."),
-    )
-}
-
-fn nothing_for(name: &str) -> Expected {
-    error(
-        Code::F035,
-        &format!("Laros has no `{name}`, and needs nothing in its place"),
-        "Write this code without it.",
-    )
-}
+use crate::{
+    Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type, not_laros, unknown,
+};
 
 fn date() -> Expected {
-    replaced("Date", "`time.now()` and the date types")
+    not_laros("Date")
+}
+
+fn date_type() -> Expected {
+    no_foreign_type("Date")
 }
 
 fn fetch() -> Expected {
-    replaced(
-        "fetch",
-        "`http` on a server, or `http.browser` in the browser",
-    )
+    not_laros("fetch")
 }
 
 /// "The cases of a union your file declares or imports are yours too: with `union Token =
@@ -61,7 +48,7 @@ fn a_case_of_a_union_the_file_declares_or_imports_is_no_javascript_name() {
             ),
         ],
         // A union of a file imported whole isn't one the file imports.
-        &[date(), nothing_for("Proxy")],
+        &[date(), not_laros("Proxy")],
     );
 }
 
@@ -80,11 +67,7 @@ fn a_case_of_laross_own_union_is_a_javascript_name_only_when_called_or_read_from
                 "}\n",
             ),
         )],
-        &[
-            replaced("Error", "`Result`, `?` and `panic`"),
-            nothing_for("Symbol"),
-            nothing_for("Symbol"),
-        ],
+        &[not_laros("Error"), not_laros("Symbol"), not_laros("Symbol")],
     );
 }
 
@@ -106,16 +89,13 @@ fn a_javascript_name_reached_through_dom_is_the_same_error_at_the_name() {
             ),
         )],
         &[
-            date(),
-            date(),
+            date_type(),
+            date_type(),
             fetch(),
             fetch(),
             fetch(),
-            replaced(
-                "setTimeout",
-                "`after(500ms) { ... }` to run code once, or `every(...)` to repeat",
-            ),
-            nothing_for("eval"),
+            not_laros("setTimeout"),
+            not_laros("eval"),
         ],
     );
 }

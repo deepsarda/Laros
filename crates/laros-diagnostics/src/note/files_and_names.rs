@@ -372,8 +372,6 @@ macro_rules! file_and_name_notes {
 
             /// For `useState`.
             UseMut => "`mut number count = 0` for a value that changes",
-            /// For `useReducer`.
-            UseMutAndReducer => "`mut number state = 0`, and `state = reducer(state, …)` for `dispatch(…)`",
             /// For `useEffect` and `useLayoutEffect`.
             UseEffectOrMount => "`effect { … }`, or `mount` for what's made once",
             /// For `useMemo`.
@@ -382,61 +380,14 @@ macro_rules! file_and_name_notes {
             UseRefOrMut => "`ref` for an element, or `mut` for a value",
             /// For `useCallback`.
             UseTheFunction => "the function by itself",
-            /// For `memo` and `forwardRef`.
-            UseTheComponent => "the component by itself",
             /// For `useContext` and `createContext`.
             UseAStore => "a `store`",
             /// For `print`, `println` and `printf`.
             UseLogInfo => "`log.info(\"…\")`",
-            /// For `len(x)`.
-            UseLength => "`x.length`",
-            /// For `range(n)`.
-            UseListRange => "`List.range(0, n)`",
-            /// For `str(x)`.
-            UseStringOfOneHole => "`\"${x}\"`",
-            /// For `f"hi {name}"`, whose text isn't written out.
-            UseStringWithHoles => "`\"hi ${name}\"`",
-            /// For `undefined` in `x is undefined`: `{0}` is the tested value, and `{1}` what the
-            /// name is in Laros.
-            UseComparison => "`{0} == {1}`",
-            /// The same, where the tested value stands in brackets that it needs here too:
-            /// `(x ?? 1) is undefined`.
-            UseComparisonOfBrackets => "`({0}) == {1}`",
-            /// For `not(a)`.
-            UseBang => "`!`, like `!done`",
-            /// For `typeof(a)`.
-            UseIs => "`is` to test the type of a value, like `x is string`",
-            /// For C#'s `new()` where no type is written beside it.
-            UseTheTypeAndItsFields => "the type and its fields, like `… { … }`, or `[]` for a list",
-            /// For `this` outside an `impl`, where nothing in scope has the name after it.
-            UseEachValueByName => "each value by its own name, like `title` for `this.title`",
-            /// For `props` in a component, where no parameter has the name after it.
-            UseEachParameterByName => "each parameter by its own name, like `title` for `props.title`",
-            /// For a member of `React` that Laros has nothing else for.
-            UseStateAndMarkup => "Laros's own state and markup, like `mut number count = 0` and `<p>@{{count}}</p>`",
             /// For `<Fragment>`.
             UseWhatIsInside => "what's inside it by itself: markup holds any number of children side by side",
-            /// For `super`.
-            UseNoInheritance => "a union of the types, or a record inside a record: nothing inherits",
             /// For `require("x")`.
             UseAnImport => "an `import` at the top of the file",
-
-            // What to write where a word of Laros's own is called as a function.
-
-            /// For `effect(() => { … })`.
-            EffectBlock => "Write its code in a block: `effect { … }`.",
-            /// For `mount(() => { … })`.
-            EffectBlockOrMount => "Write `effect { … }` instead, or `mount T name = …` for a value that's made once.",
-            /// For `after(500ms, () => { … })`.
-            AfterBlock => "Write its code in a block: `after(500ms) { … }`.",
-            /// For `every(5s, () => { … })`.
-            EveryBlock => "Write its code in a block: `every(5s) { … }`.",
-            /// For `everyFrame(() => { … })`.
-            EveryFrameBlock => "Write its code in a block: `everyFrame (Duration step) { … }`.",
-            /// For `derived(() => a + b)`.
-            WriteADerivedValue => "Write `derived number total = a + b`.",
-            /// For `ref(0)`.
-            WriteMutOrRef => "Write `mut number count = 0` for a value, or `ref dom.HTMLDivElement box` for an element.",
 
             // What to write in `app.config.lr`.
 

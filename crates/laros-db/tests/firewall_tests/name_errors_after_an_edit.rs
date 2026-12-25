@@ -8,10 +8,11 @@
 
 use laros_db::{ItemId, LarosDb, body_kinds, body_resolution, file_items, front_end_diagnostics};
 use laros_diagnostics::Code;
+use laros_diagnostics::words::Place;
 
 use crate::{
     CONFIG, Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range,
-    queries, shown,
+    queries, row_says, shown,
 };
 
 /// A file with a name another file settles, that other file, and an edit of it.
@@ -248,12 +249,8 @@ fn a_replaced_javascript_name_is_no_error_once_an_imported_union_has_a_case_of_i
         from: Some("union U = Fine | Slow\n"),
         to: "union U = Fine | Date\n",
     };
-    let replaced = edited.error(
-        Code::F008,
-        "Date",
-        "Laros has no `Date`",
-        "Use `time.now()` and the date types.",
-    );
+    let [message, fix] = row_says("Date", Place::Name);
+    let replaced = edited.error(Code::F008, "Date", &message, &fix);
     edited.assert_errors(
         &[replaced],
         &[],
@@ -461,12 +458,8 @@ fn assert_no_new_case(to: &str, ran: Ran<'_>) {
         from: Some("union U = Fine | Slow\nrecord R { string id }\n"),
         to,
     };
-    let replaced = [edited.error(
-        Code::F008,
-        "Date",
-        "Laros has no `Date`",
-        "Use `time.now()` and the date types.",
-    )];
+    let [message, fix] = row_says("Date", Place::Name);
+    let replaced = [edited.error(Code::F008, "Date", &message, &fix)];
     let edit: [(&str, &[&str]); 2] = [(OTHER, REPARSE), (OTHER, &["file_exports"])];
     edited.assert_errors(&replaced, &replaced, &[&edit[..], ran].concat());
 }

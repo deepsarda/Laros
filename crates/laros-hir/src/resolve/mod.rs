@@ -21,14 +21,13 @@ mod misnamed_db_file;
 mod misspelled_keyword;
 mod model;
 mod nearest;
-mod new_by_type;
 mod pat;
 mod provided;
-mod replaced_name;
 mod setup;
 mod signature;
 mod stmt;
 mod type_params;
+mod words;
 
 use laros_diagnostics::{BodyPart, BodyRef};
 
@@ -131,6 +130,8 @@ fn resolve(
                 ctx.leaving(Leaves::function(), |ctx| {
                     ctx.resolve_nested_block(body.root)
                 });
+            } else if item.kind == ItemKind::Constant {
+                ctx.resolve_value_body(body.root);
             } else if item.kind == ItemKind::Setup {
                 ctx.resolve_setup_statement();
             } else {

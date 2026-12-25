@@ -1,21 +1,15 @@
-//! `User user = new()`, C#'s short `new`, which makes a value of the type that's declared for it: "the
-//! type and its fields, `User { … }`, or `[]` for a list, by the type that's declared there" (API
+//! `User user = new()`, C#'s short `new`, which makes a value of the type that's declared for it (API
 //! reference → 3.10 JavaScript globals and what replaces them). A `new` before a class's name is in
 //! `new_before_a_class.rs`.
 
-use laros_diagnostics::Code;
-
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown};
 
 const LR: &str = "lib/a.lr";
 const COMPONENT: &str = "components/a.component.lr";
 const STORE: &str = "lib/a.store.lr";
 
-/// The advice where no type stands beside the `new`.
-const ANY: &str = "Use the type and its fields, like `… { … }`, or `[]` for a list.";
-
-fn no_new(advice: &str) -> Expected {
-    error(Code::F008, "Laros has no `new`", advice)
+fn no_new() -> Expected {
+    not_laros("new")
 }
 
 /// The declarations that the types below are of.
@@ -27,7 +21,7 @@ const TYPES: &str = concat!(
     "newtype Email(string)\n",
 );
 
-/// A type, and its value that the advice writes, with `…` for what only the program knows.
+/// A type, and a value of it, with `…` for what only the program knows.
 const DECLARED: [(&str, &str); 14] = [
     ("User", "User { … }"),
     ("User?", "User { … }"),
@@ -132,33 +126,32 @@ fn with(place: &str, value: &str) -> String {
 }
 
 #[test]
-fn a_new_for_a_declared_type_is_one_error_with_that_types_value() {
+fn a_new_for_a_declared_type_is_one_error() {
     for (path, place) in TYPED {
-        for (ty, value) in DECLARED {
+        for (ty, _) in DECLARED {
             let place = place.replace("TYPE", ty);
             for given in GIVEN {
                 println!("{ty} new({given}) in {place}");
                 let file = with(&place, &format!("«new»({given})"));
-                assert_errors(&[(path, &file)], &[no_new(&format!("Use `{value}`."))]);
+                assert_errors(&[(path, &file)], &[no_new()]);
             }
         }
     }
 }
 
 #[test]
-fn a_new_with_no_type_beside_it_is_one_error_that_shows_both_forms() {
+fn a_new_with_no_type_beside_it_is_one_error() {
     for (path, place) in UNTYPED {
         for given in GIVEN {
             println!("new({given}) in {place}");
             let file = with(place, &format!("«new»({given})"));
-            assert_errors(&[(path, &file)], &[no_new(ANY)]);
+            assert_errors(&[(path, &file)], &[no_new()]);
         }
     }
 }
 
-/// Written as the advice says, with the program's own code for each `…`.
 #[test]
-fn a_value_of_each_declared_type_as_the_advice_writes_it_has_no_error() {
+fn a_value_of_each_declared_type_has_no_error() {
     for (path, place) in TYPED {
         for (ty, value) in DECLARED {
             let value = value.replace("{ … }", "{ }").replace('…', "\"a\"");
@@ -181,13 +174,13 @@ fn another_mistake_beside_such_a_new_is_an_error_of_its_own() {
     for (declaration, errors) in [
         (
             "User it = «new»(«wrong1»)",
-            [no_new("Use `User { … }`."), unknown("wrong1", None)],
+            [no_new(), unknown("wrong1", None)],
         ),
         (
             "List<User> it = «new»(«wrong1», 5)",
-            [no_new("Use `[]`."), unknown("wrong1", None)],
+            [no_new(), unknown("wrong1", None)],
         ),
-        ("User it = [«new»(), «new»()]", [no_new(ANY), no_new(ANY)]),
+        ("User it = [«new»(), «new»()]", [no_new(), no_new()]),
     ] {
         println!("{declaration}");
         let place = "function void go() {\n  §\n  log.info(it)\n}\n";

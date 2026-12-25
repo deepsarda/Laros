@@ -9,7 +9,7 @@
 use laros_diagnostics::Code;
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_errors, error, no_foreign_type, not_laros, unknown};
 
 const LR: &str = "lib/a.lr";
 
@@ -22,11 +22,6 @@ const PATTERN: &str =
 /// `S149` at a `new`.
 fn no_new(advice: &str) -> Expected {
     error(Code::S149, "Laros has no `new`", advice)
-}
-
-/// `F008` at a name that Laros has something else for.
-fn replaced(name: &str, advice: &str) -> Expected {
-    error(Code::F008, &format!("Laros has no `{name}`"), advice)
 }
 
 /// A program with `code` as an argument, where the names of [`IN_SCOPE`] are declared.
@@ -115,15 +110,12 @@ fn a_name_in_the_parentheses_of_a_new_is_looked_up_as_ever() {
         (
             "«new» Promise((resolve) => «setTimeout»(resolve, 5))",
             PROMISE,
-            vec![replaced(
-                "setTimeout",
-                "Use `after(500ms) { ... }` to run code once, or `every(...)` to repeat.",
-            )],
+            vec![not_laros("setTimeout")],
         ),
         (
-            "«new» Error(«Date».now())",
+            "«new» Error(«Date.now»())",
             "Use `Result`, `?` and `panic`.",
-            vec![replaced("Date", "Use `time.now()`.")],
+            vec![not_laros("Date.now")],
         ),
     ] {
         println!("{object}");
@@ -161,7 +153,7 @@ fn a_new_before_a_class_of_the_projects_own_says_to_call_it() {
 /// `new` before it or not.
 #[test]
 fn reg_exp_by_itself_is_replaced_by_regex() {
-    let no_reg_exp = replaced("RegExp", PATTERN);
+    let no_reg_exp = not_laros("RegExp");
     for code in [
         "«RegExp»(\"a\")",
         "«RegExp»(a, \"i\")",
@@ -174,11 +166,11 @@ fn reg_exp_by_itself_is_replaced_by_regex() {
     }
 }
 
-/// A type's name isn't called, so the words name `Regex` too, "a pattern, in Unicode mode" (API
-/// reference → 1.1 The types at a glance).
+/// A type's name isn't called, so there it's `Regex`, "a pattern, in Unicode mode" (API reference → 1.1
+/// The types at a glance).
 #[test]
 fn reg_exp_as_a_type_is_replaced_by_regex_too() {
-    let no_reg_exp = replaced("RegExp", PATTERN);
+    let no_reg_exp = no_foreign_type("RegExp").rewritten_as("Regex");
     for file in [
         "function void g(«RegExp» r) { log.info(r) }\n",
         "function void g(«RegExp»? r, List<string> xs) { log.info(r, xs) }\n",
@@ -215,10 +207,7 @@ fn a_reducer_is_one_error_by_itself_and_one_with_its_const() {
     assert_errors(
         &[(LR, file)],
         &[
-            replaced(
-                "useReducer",
-                "Use `mut number state = 0`, and `state = reducer(state, …)` for `dispatch(…)`.",
-            ),
+            not_laros("useReducer"),
             error(
                 Code::S156,
                 "Laros has no `const`",

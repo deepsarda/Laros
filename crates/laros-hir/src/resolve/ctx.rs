@@ -359,6 +359,9 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) in_first_value_of: BTreeSet<LocalId>,
     /// The first value resolved last that a type is declared for, and that type.
     pub(super) first_value: Option<(ExprId, TypeRefId)>,
+    /// The function that the call resolved last calls, and its value, when that's the only one and has no
+    /// name.
+    pub(super) called_with_one: Option<(ExprId, ExprId)>,
     /// The value resolved last that stands on its own, and how it does.
     pub(super) standing_alone: Option<(ExprId, Alone)>,
     /// What the file's names offer one found nowhere, once there's such a name.
@@ -404,6 +407,7 @@ impl<'a> ResolveCtx<'a> {
             caseless: None,
             in_first_value_of: BTreeSet::new(),
             first_value: None,
+            called_with_one: None,
             standing_alone: None,
             names_of_file: OnceCell::new(),
             names_compared: 0,

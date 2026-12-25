@@ -68,7 +68,7 @@ fn generic_nested_function_binds_type_params_in_body_and_resolution() {
 }
 
 #[test]
-fn qualified_case_pattern_diagnoses_unresolved_and_replaced_js_qualifiers() {
+fn a_case_pattern_behind_a_name_that_is_no_union_is_an_unknown_name() {
     let src = concat!(
         "function number classify(number x) {\n",
         "  return match (x) {\n",
@@ -105,7 +105,8 @@ fn qualified_case_pattern_diagnoses_unresolved_and_replaced_js_qualifiers() {
         vec![
             (Code::F007, ResolveAnchor::Pat(p_typo), None),
             (Code::F007, ResolveAnchor::Pat(p_unknown_union), None),
-            (Code::F008, ResolveAnchor::Pat(p_math), None),
+            // A union's name goes here, so `math` for `Math` would be wrong.
+            (Code::F007, ResolveAnchor::Pat(p_math), None),
         ]
     );
 

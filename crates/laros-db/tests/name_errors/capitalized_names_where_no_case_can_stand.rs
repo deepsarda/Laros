@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{assert_errors, error, not_laros, unknown};
 
 const PATH: &str = "lib/a.lr";
 
@@ -256,26 +256,13 @@ fn an_unknown_capitalized_name_that_starts_a_setup_statement_is_an_error_at_once
 /// file's own with such a name doesn't stand before a `.`.
 #[test]
 fn a_javascript_name_before_a_dot_keeps_its_own_advice_beside_a_case_of_that_name() {
-    let replaced = |name: &str, instead: &str| -> Expected {
-        error(
-            Code::F008,
-            &format!("Laros has no `{name}`"),
-            &format!("Use {instead}."),
-        )
-    };
     let file = concat!(
         "union Token = Number(number n) | Date | End\n",
-        "function void f() { log.info(Number(1), Date, «Date».now(), «React.useState»(1)) }\n",
+        "function void f() { log.info(Number(1), Date, «Date.now»(), «React.useState»(1)) }\n",
     );
     assert_errors(
         &[(PATH, file)],
-        &[
-            replaced("Date", "`time.now()`"),
-            replaced(
-                "useState",
-                "`mut number count = 0` for a value that changes",
-            ),
-        ],
+        &[not_laros("Date.now"), not_laros("React.useState")],
     );
 }
 

@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use laros_base::{FilePath, Name};
 
+use crate::words::RowId;
 use crate::{Anchor, Code, NoteId};
 
 /// One thing a message names, filling one hole of its code's text or fix.
@@ -32,6 +33,9 @@ pub enum Arg {
     At(Anchor),
     /// A fixed note from the catalogue, with holes of its own.
     Note(NoteId, Box<[Arg]>),
+    /// A word with a row in the [table of words](crate::words), as it's written. It fills both lines of
+    /// its message: the first says what's wrong with it, and the last what to do.
+    Word(RowId, Box<str>),
 }
 
 /// One line of a chain: the code at `at`, quoted, and its note.
@@ -109,7 +113,10 @@ impl Diagnostic {
     #[must_use]
     pub fn new(code: Code, anchor: Anchor, args: impl Into<Box<[Arg]>>) -> Self {
         let args = args.into();
-        code.debug_assert_arg_count(args.len());
+        // A word's row fills both lines, whatever else its code has errors about.
+        if !matches!(&*args, [Arg::Word(..)]) {
+            code.debug_assert_arg_count(args.len());
+        }
         Self {
             code,
             anchor,
@@ -188,9 +195,12 @@ impl Arg {
         match self {
             Self::Quote(anchor) | Self::At(anchor) => Box::new(std::iter::once(anchor)),
             Self::Note(_, args) => Box::new(args.iter_mut().flat_map(Self::anchors_mut)),
-            Self::Name(_) | Self::Ty(_) | Self::Count(_) | Self::Duration(_) | Self::Text(_) => {
-                Box::new(std::iter::empty())
-            }
+            Self::Name(_)
+            | Self::Ty(_)
+            | Self::Count(_)
+            | Self::Duration(_)
+            | Self::Text(_)
+            | Self::Word(..) => Box::new(std::iter::empty()),
         }
     }
 }

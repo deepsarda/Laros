@@ -15,6 +15,7 @@ use crate::file_kind::FileKind;
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
+use super::lookup::Namespace;
 use super::nearest::Wanted;
 
 /// The types that hold values of another, so they have no text form.
@@ -43,7 +44,7 @@ impl ResolveCtx<'_> {
     ///
     /// Where the parser refused a part of the type, as in `Record<string, int[]>`, its error is the
     /// one error, and this one waits until that part can be written out too. A JavaScript global has
-    /// [a message of its own](Self::report_replaced_js).
+    /// [a message of its own](Self::report_word).
     pub(super) fn report_foreign_type(&mut self, at: ResolveAnchor) -> bool {
         let ResolveAnchor::TypeRef(ty) = at else {
             return false;
@@ -68,7 +69,7 @@ impl ResolveCtx<'_> {
                 self.written_out.insert(meant);
                 let head = self.path_of(meant).and_then(|path| path.segments.first());
                 let head = head.cloned().unwrap_or_else(Name::missing);
-                return self.report_replaced_js(&head, None, ResolveAnchor::TypeRef(meant));
+                return self.report_word(&head, Namespace::Type, ResolveAnchor::TypeRef(meant));
             }
             // `Vec<string>` for a variable of `env`, which can't be a `List` either.
             Some(TypeInLaros::Named { name, .. })

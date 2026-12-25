@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, expected_found, no_type, unknown};
+use crate::{Expected, assert_errors, error, expected_found, no_type, not_laros, unknown};
 
 fn keyword(word: &str) -> Expected {
     error(
@@ -61,12 +61,9 @@ fn a_name_of_javascripts_with_a_capital_is_no_function_that_lost_its_name() {
     assert_errors(
         &[(
             "lib/a.lr",
-            "function void «if»() { }\nfunction void g() { «Date».now(foo) }\n",
+            "function void «if»() { }\nfunction void g() { «Date.now»(foo) }\n",
         )],
-        &[
-            keyword("if"),
-            error(Code::F008, "Laros has no `Date`", "Use `time.now()`."),
-        ],
+        &[keyword("if"), not_laros("Date.now")],
     );
 }
 

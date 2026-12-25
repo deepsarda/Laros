@@ -125,9 +125,9 @@ impl Member {
 }
 
 impl ResolveCtx<'_> {
-    /// Resolves the field expression `field`: its base, then its own name. `next` is the name
-    /// written after it. Gives back what that one is looked up in.
-    pub(super) fn resolve_field(&mut self, field: ExprId, next: Option<&Name>) -> Option<Holder> {
+    /// Resolves the field expression `field`: its base, then its own name. Gives back what a name
+    /// after it is looked up in.
+    pub(super) fn resolve_field(&mut self, field: ExprId) -> Option<Holder> {
         laros_base::maybe_grow(|| {
             let Expr::Field { base, name, .. } = &self.body.exprs[field] else {
                 return None;
@@ -149,12 +149,12 @@ impl ResolveCtx<'_> {
                 }
                 Holder::of(head, found)
             } else if let Some(inner) = self.field_before(*base) {
-                self.resolve_field(inner, Some(name))
+                self.resolve_field(inner)
             } else {
                 self.resolve_expr(*base);
                 None
             };
-            self.resolve_field_member(field, &holder?, name, next)
+            self.resolve_field_member(field, &holder?, name)
         })
     }
 
@@ -176,7 +176,6 @@ impl ResolveCtx<'_> {
         field: ExprId,
         holder: &Holder,
         name: &Name,
-        next: Option<&Name>,
     ) -> Option<Holder> {
         let at = MemberAt {
             name: ResolveAnchor::ExprName {
@@ -188,7 +187,7 @@ impl ResolveCtx<'_> {
         if let (Holder::Database, Some(project)) = (holder, self.project) {
             self.begin_db_file_name(&project.modules(), field, name);
         }
-        let member = self.member_of(holder, name, next, at);
+        let member = self.member_of(holder, name, at);
         let then = member.holder();
         if let Member::Project(member) = member {
             self.out.member_resolutions.insert(field, member);
@@ -212,8 +211,7 @@ impl ResolveCtx<'_> {
             let Some(current) = holder else {
                 break;
             };
-            let next = usize::try_from(n).ok().and_then(|n| segments.get(n + 1));
-            let member = self.member_of(&current, name, next, at(n));
+            let member = self.member_of(&current, name, at(n));
             if matches!(member, Member::Project(ProjectMember::Unknown)) {
                 return Resolution::Unknown;
             }
@@ -223,20 +221,14 @@ impl ResolveCtx<'_> {
     }
 
     /// Looks `name` up in `holder`, reporting at `at` when it isn't there, or when it's a type of
-    /// a Laros file, whatever it's written for. `next` is the name written after it.
-    fn member_of(
-        &mut self,
-        holder: &Holder,
-        name: &Name,
-        next: Option<&Name>,
-        at: MemberAt,
-    ) -> Member {
+    /// a Laros file, whatever it's written for.
+    fn member_of(&mut self, holder: &Holder, name: &Name, at: MemberAt) -> Member {
         if name.is_missing() {
             return Member::WaitsForTypes;
         }
         let project = self.project;
         match (holder, project) {
-            (Holder::Dom | Holder::DomWindow, _) => self.member_of_dom(name, next, at.name),
+            (Holder::Dom | Holder::DomWindow, _) => self.member_of_dom(name, at.name),
             (_, None) => Member::WaitsForTypes,
             (Holder::Database, Some(project)) => {
                 self.member_of_db(&project.modules(), name, at.name)
@@ -264,12 +256,12 @@ impl ResolveCtx<'_> {
     }
 
     /// A member of `dom` or of `dom.window`: the browser's globals, reached through either.
-    /// `window`, `document` and `navigator` are replaced by `dom`'s own, so they're there.
-    fn member_of_dom(&mut self, name: &Name, next: Option<&Name>, at: ResolveAnchor) -> Member {
+    /// `print` is a browser's as well as another language's.
+    fn member_of_dom(&mut self, name: &Name, at: ResolveAnchor) -> Member {
         match name.as_str() {
             "window" => Member::DomWindow,
-            "document" | "navigator" => Member::WaitsForTypes,
-            _ if self.report_replaced_js(name, next, at) => Member::UNKNOWN,
+            "print" => Member::WaitsForTypes,
+            _ if self.report_word_of_dom(name, at) => Member::UNKNOWN,
             _ => Member::WaitsForTypes,
         }
     }

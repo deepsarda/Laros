@@ -56,13 +56,13 @@ macro_rules! file_and_name_codes {
                 explain: "Every identifier must refer to a parameter, local, declaration, import, or standard library item in scope.",
             }
             F008 {
-                meaning: "a name of JavaScript's, React's or another language's that Laros has something else for",
+                meaning: "a name of JavaScript's, React's or another language's that Laros doesn't have",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "Laros has no `{0}`",
-                fix: "Use {1}.",
-                explain: "Laros replaces the JavaScript globals that are easy to misuse (such as `Math`, `Date`, `JSON`, `console`) with its own modules and types, and has its own way to write what names like `useState`, `undefined` and `print` do elsewhere. One that the file declares or imports is the file's own.",
+                text: "{0}",
+                fix: "{0}",
+                explain: "Laros replaces the JavaScript globals that are easy to misuse (such as `Math`, `Date`, `JSON`, `console`) with its own modules and types, and has its own way to write what names like `useState`, `undefined` and `print` do elsewhere. A few, like `eval`, `Symbol` and `WeakMap`, have nothing in their place. One that the file declares or imports is the file's own.",
             }
             F009 {
                 meaning: "parameter or record field default references a later parameter or field",
@@ -291,15 +291,6 @@ macro_rules! file_and_name_codes {
                 near: "Did you mean {2}?",
                 explain: "Every type a declaration names must be declared in its file, imported, a type parameter in scope, or one of the standard library's. A name another language has for a type isn't one of those: int is number, and Array<T> is List<T>.",
             }
-            F035 {
-                meaning: "a JavaScript built-in name that Laros has nothing in place of",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                text: "Laros has no `{0}`, and needs nothing in its place",
-                fix: "Write this code without it.",
-                explain: "Some JavaScript globals, like eval, Symbol and WeakMap, have no counterpart in Laros, which needs none.",
-            }
             F036 {
                 meaning: "a dotted type whose first part no import brings in",
                 severity: Error,
@@ -487,8 +478,8 @@ macro_rules! file_and_name_codes {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "`{0}` isn't a function",
-                fix: "{1}",
+                text: "{0}",
+                fix: "{0}",
                 explain: "`effect`, `mount`, `after`, `every`, `everyFrame`, `derived` and `ref` are words of the language, and none is a function. An `effect` and a timer have their code in a block: `effect { … }`, `after(500ms) { … }`, `every(5s) { … }`, `everyFrame (Duration step) { … }`. A `mount` declares a value that's made once in the browser, like `mount Chart chart = newChart(canvas)`, and code that runs once and keeps nothing is an `effect` that reads no state. A `derived` value is declared with what it's worked out from, like `derived number total = a + b`, and a `ref` with the type of its element, like `ref dom.HTMLDivElement box`. A function of one of these names that the file declares or imports is the file's own.",
             }
         }

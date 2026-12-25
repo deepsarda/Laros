@@ -426,6 +426,7 @@ dependencies = [
 name = "laros-diagnostics"
 version = "0.1.0"
 dependencies = [
+ "insta",
  "laros-base",
  "laros-test-support",
  "line-index",

@@ -4,7 +4,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error};
+use crate::{Expected, assert_errors, error, not_laros};
 
 const PATH: &str = "lib/a.lr";
 
@@ -17,7 +17,7 @@ fn has_no(word: &str, declaration: &str) -> Expected {
 }
 
 fn use_null(name: &str) -> Expected {
-    error(Code::F008, &format!("Laros has no `{name}`"), "Use `null`.").rewritten_as("null")
+    not_laros(name).rewritten_as("null")
 }
 
 /// The one error of `word x = name`, where `x` counts as declared: a constant of the file, which
@@ -260,7 +260,7 @@ fn undefined_before_a_member_is_an_error_of_its_own_with_no_edit() {
         println!("{name}");
         let file =
             format!("function void go() {{\n  «let» x = «{name}».length\n  log.info(x)\n}}\n");
-        let no_edit = error(Code::F008, &format!("Laros has no `{name}`"), "Use `null`.");
+        let no_edit = not_laros(name);
         assert_errors(&[(PATH, &file)], &[has_no("let", "mut … x"), no_edit]);
     }
 }
@@ -269,15 +269,10 @@ fn undefined_before_a_member_is_an_error_of_its_own_with_no_edit() {
 /// said nowhere else.
 #[test]
 fn another_name_from_elsewhere_keeps_its_error_as_a_variables_value() {
-    for (name, instead) in [
-        ("useRef", "Use `ref` for an element, or `mut` for a value."),
-        ("useMemo", "Use a `derived` value."),
-        ("createContext", "Use a `store`."),
-        ("print", "Use `log.info(\"…\")`."),
-    ] {
+    for name in ["useRef", "useMemo", "createContext", "print"] {
         println!("{name}");
         let file = format!("function void go() {{\n  «let» x = «{name}»\n  log.info(x)\n}}\n");
-        let no = error(Code::F008, &format!("Laros has no `{name}`"), instead);
+        let no = not_laros(name);
         assert_errors(
             &[(PATH, &file)],
             &[has_no("let", &format!("mut … x = {name}")), no],

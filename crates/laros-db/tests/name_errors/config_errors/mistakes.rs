@@ -125,7 +125,7 @@ config {
 config {
   «"env"» { string databaseUrl }
 }
-! G003 `env` takes a block, with no `:`
+! G003 `env` takes a block, with no quotes around its name
 ! Write it like `env { string databaseUrl }`.
 "##,
     );

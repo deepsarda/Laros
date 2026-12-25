@@ -6,7 +6,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, error, not_laros, unknown};
 
 /// The file `lib/a.lr`: the imports of a package's types, and a function whose block is `body`.
 fn file(body: &str) -> String {
@@ -120,13 +120,6 @@ fn a_key_that_could_be_a_field_has_no_error_for_a_name_out_of_reach_either() {
     assert_no_errors(&[("lib/a.lr", &plain)]);
 
     let marked = keys_that_no_name_in_scope_answers("2", |key| format!("«{key}»"));
-    let replaced = |name: &str, fix: &str| {
-        error(
-            Code::F008,
-            &format!("Laros has no `{name}`"),
-            &format!("Use {fix}."),
-        )
-    };
     assert_errors(
         &[("lib/a.lr", &marked)],
         &[
@@ -140,8 +133,8 @@ fn a_key_that_could_be_a_field_has_no_error_for_a_name_out_of_reach_either() {
                 "the default of `a` reads `mode`, a parameter written after it",
                 "Move `mode` before `a`, or work the value out in the body.",
             ),
-            replaced("document", "`dom.document`"),
-            replaced("Date", "`time.now()` and the date types"),
+            not_laros("document").rewritten_to_do("dom.document"),
+            not_laros("Date"),
         ],
     );
 }

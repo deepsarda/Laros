@@ -50,11 +50,7 @@ const NO_TYPE: &str = "  t0: Missing\n";
 const STRING: &str = "  t0: Named { path: Path { segments: [Name(\"string\")] }, args: [] }\n";
 
 fn no(name: &str) -> Vec<(Code, String, String)> {
-    vec![(
-        Code::F008,
-        format!("Laros has no `{name}`"),
-        String::from("Use `null`."),
-    )]
+    vec![crate::replaced(name)]
 }
 
 #[test]

@@ -6,7 +6,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Expected, assert_errors, error, expected_found, no_type, unknown};
+use crate::{Expected, assert_errors, error, expected_found, no_type, not_laros, unknown};
 
 /// The error at a token where a declaration's name goes.
 fn no_name(found: &str) -> Expected {
@@ -106,14 +106,10 @@ fn a_local_without_its_name_silences_no_type_and_no_capitalized_name() {
         concat!(
             "function void f() {\n",
             "  mut number «=» 0\n",
-            "  «Order» o = «Date».now(n)\n",
+            "  «Order» o = «Date.now»(n)\n",
             "}\n",
         ),
-        &[
-            no_name("="),
-            no_type("Order"),
-            error(Code::F008, "Laros has no `Date`", "Use `time.now()`."),
-        ],
+        &[no_name("="), no_type("Order"), not_laros("Date.now")],
     );
 }
 
