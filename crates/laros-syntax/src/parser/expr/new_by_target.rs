@@ -89,7 +89,15 @@ impl NewByTarget<'_> {
 /// The type in `Todo t = `, straight before the cursor, without a `?`. `None` where no type and name
 /// stand there on one line.
 pub(super) fn type_declared_before<'a>(p: &Parser<'a>) -> Option<Declared<'a>> {
-    let before = |after: usize| p.consumed_start(after).map(|start| code_at(p, start));
+    // What was read as text, behind a broken tag or in a string left open, may be no code, or code that
+    // goes on behind it.
+    let before = |after: usize| {
+        let start = p.consumed_start(after)?;
+        let next = after.checked_sub(1);
+        let end = next.map_or(Some(p.offset()), |next| p.consumed_start(next))?;
+        let token = code_at(p, start);
+        (token.start == start && token.end <= end).then_some(token)
+    };
     let [eq, name] = [before(0)?, before(1)?];
     if eq.kind != SyntaxKind::EQ || name.kind != SyntaxKind::NAME {
         return None;

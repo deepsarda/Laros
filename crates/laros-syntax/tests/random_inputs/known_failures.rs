@@ -159,3 +159,19 @@ fn a_wrong_token_has_an_error_wherever_it_stands() {
         assert_passes(&Input::one("file", text), check_input);
     }
 }
+
+/// A `new` with no class, below a tag or a string that breaks off: what was read last before its name is
+/// text. As code it would be the name itself, or a type behind a comment that ends below the `new`.
+#[test]
+fn a_new_with_no_class_below_a_line_that_breaks_off_parses_without_panicking() {
+    for (entry, text) in [
+        ("body", "<b{ \nx=new("),
+        ("file", "component C() {\n  <b{ \n  x=new("),
+        ("body", "\" \nx=new("),
+        ("body", "<b>/* \n.T x=new() */ Y"),
+        ("body", "<b \"/* \n.T x=new( */ Y { }"),
+        ("body", "\"/*\n.T x=new()\n*/ Y"),
+    ] {
+        assert_passes(&Input::one(entry, text), check_input);
+    }
+}

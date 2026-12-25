@@ -5,6 +5,7 @@
 //! `new`, whatever the class.
 
 mod advice;
+mod below_a_line_that_breaks_off;
 mod code_in_the_advice;
 mod lines_and_open_brackets;
 mod lists_and_sets_with_items;

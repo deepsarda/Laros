@@ -1,0 +1,33 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (11 bytes, no-trailing-lf) ===
+<b{ 
+x=new(
+=== OUTPUT ===
+SOURCE_FILE@0..11
+  EXPR_STMT@0..4
+    ELEMENT@0..4
+      START_TAG@0..3
+        LT@0..1 "<"
+        TAG_NAME@1..2 "b"
+        ERROR@2..3
+          L_BRACE@2..3 "{"
+      CONTENT@3..4
+        MARKUP_TEXT@3..4 " "
+  NEWLINE@4..5 "\n"
+  ASSIGN_STMT@5..11
+    PATH_EXPR@5..6
+      NAME@5..6 "x"
+    EQ@6..7 "="
+    CALL_EXPR@7..11
+      PATH_EXPR@7..10
+        NAME@7..10 "new"
+      ARG_LIST@10..11
+        L_PAREN@10..11 "("
+=== DIAGNOSTICS ===
+S078@2..3 "{": `{` can't stand among a tag's attributes
+    fix: Remove it, or write an attribute: name="text" or name=@{value}.
+S021@10..11 "(": this `(` is never closed
+    fix: Close it with `)`.

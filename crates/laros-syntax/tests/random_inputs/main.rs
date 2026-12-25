@@ -31,6 +31,8 @@
 //! when its names become such words (`renamed`), and it often holds one directly after a value, a
 //! `?`, a block, an element or a lambda (`words_after`, which counts them). Not random at all:
 //! each such word in each form and place, and each pair of them (`keywords_as_names`).
+//! Neither is each text that breaks off with a `new()` below it, whose type the parser looks for in what
+//! it read before (`new_below_broken_text`).
 //!
 //! Each case runs on a thread with a 1 MiB stack; a failure prints its seed, its case index
 //! and its input, minimized and whole, and the command that runs it alone (see
@@ -50,6 +52,7 @@ mod line_breaks;
 mod literals;
 mod mixed_texts;
 mod mutated;
+mod new_below_broken_text;
 mod printed;
 mod renamed;
 mod required;
